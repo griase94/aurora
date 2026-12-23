@@ -30,8 +30,8 @@
 		/** Spacing scope for what is inside; default from the context. */
 		density?: Density;
 		/**
-		 * The pitch of the fields inside, frame to next label: `tight`, `regular`
-		 * or `roomy`. Default: the app's `formRhythm`, else the density's
+		 * The pitch of the fields inside, frame to next label: `tight`, `snug`,
+		 * `regular` or `roomy`. Default: the app's `formRhythm`, else the density's
 		 * (`compact` is tight, every other regular).
 		 */
 		rhythm?: FormRhythm;

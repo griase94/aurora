@@ -34,6 +34,9 @@
   [data-app-form-rhythm="tight"] {
     --_row-app: 1rem;
   }
+  [data-app-form-rhythm="snug"] {
+    --_row-app: 1.25rem;
+  }
   [data-app-form-rhythm="regular"] {
     --_row-app: 2rem;
   }
@@ -42,6 +45,9 @@
   }
   [data-aurora-form-rhythm="tight"] {
     --au-field-row-gap: 1rem;
+  }
+  [data-aurora-form-rhythm="snug"] {
+    --au-field-row-gap: 1.25rem;
   }
   [data-aurora-form-rhythm="regular"] {
     --au-field-row-gap: 2rem;

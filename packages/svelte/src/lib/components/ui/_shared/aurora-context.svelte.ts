@@ -198,8 +198,9 @@ export interface AuroraContextInput {
   dateQuickAt?: DateQuickAt;
   /**
    * The pitch of the forms below, from a field's frame to the next label:
-   * `tight` (16 px, a sentence moves the form), `regular` (32 px, a one-line
-   * sentence fits) or `roomy` (40 px). AuroraRoot stamps it; an app that calls
+   * `tight` (16 px) or `snug` (20 px), where a sentence moves the form,
+   * `regular` (32 px, a one-line sentence fits) or `roomy` (40 px).
+   * AuroraRoot stamps it; an app that calls
    * `provideAurora` spreads `formRhythmAttrs` on its root. Default: unset, so
    * the density decides (`compact` is tight, every other regular).
    */

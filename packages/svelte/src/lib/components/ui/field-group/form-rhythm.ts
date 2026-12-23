@@ -8,23 +8,24 @@
  * outside one a field keeps its own height.
  *
  *   tight    16  no room kept: a sentence opens its row, and the form moves
+ *   snug     20  close at rest: a one-line sentence moves what follows by 12
  *   regular  32  a one-line sentence fits, nothing moves (the default)
  *   roomy    40  the same with more air; a row of chips fits too
  *
  * A dense scope (`data-aurora-density="compact"`) is `tight` until a rhythm is
  * named. Any other pitch is the token itself: `--au-field-row-gap: 2.25rem` on
  * the form. It counts from 1rem (the gap between two fields) up; under 2rem a
- * sentence opens its row, as in `tight`.
+ * sentence opens its row, as in `snug`.
  *
  * Name it app-wide with the context's `formRhythm` (`provideAurora`,
  * `AuroraRoot`), for one form with `Fieldset`'s `rhythm` or
  * `formRhythmAttrs(rhythm)` on the form. On an element inside a form it holds
  * for that part: `tight` on a row where a button stands beside a field.
  */
-export type FormRhythm = "tight" | "regular" | "roomy";
+export type FormRhythm = "tight" | "snug" | "regular" | "roomy";
 
 /** Every rhythm, from the densest. */
-export const FORM_RHYTHMS: readonly FormRhythm[] = Object.freeze(["tight", "regular", "roomy"]);
+export const FORM_RHYTHMS: readonly FormRhythm[] = Object.freeze(["tight", "snug", "regular", "roomy"]);
 
 /**
  * The attribute that names the rhythm of a scope; nothing when the caller

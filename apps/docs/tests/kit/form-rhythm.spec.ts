@@ -166,11 +166,28 @@ for (const width of [390, 1440]) {
       });
     }
 
-    test("tight: 16 px where a field is silent", async ({ page }) => {
-      await open(page, "formRhythm:tight;says:nothing");
-      for (const p of await pitches(page))
-        expect(Math.abs(p - 16)).toBeLessThanOrEqual(1);
-    });
+    for (const [rhythm, px] of [
+      ["tight", 16],
+      ["snug", 20],
+    ] as const)
+      test(`${rhythm}: ${px} px where a field is silent, a sentence opens its row`, async ({
+        page,
+      }) => {
+        await open(page, `formRhythm:${rhythm};says:nothing`);
+        for (const p of await pitches(page))
+          expect(Math.abs(p - px)).toBeLessThanOrEqual(1);
+        await open(page, `formRhythm:${rhythm};says:errors`);
+        const all = await pitches(page);
+        expect(
+          all.some((p) => Math.abs(p - 32) <= 1),
+          all.join(", "),
+        ).toBe(true);
+        for (const p of all)
+          expect(
+            Math.min(Math.abs(p - px), Math.abs(p - 32)),
+            all.join(", "),
+          ).toBeLessThanOrEqual(1);
+      });
 
     test("regular: a question that comes while someone types moves nothing", async ({
       page,
