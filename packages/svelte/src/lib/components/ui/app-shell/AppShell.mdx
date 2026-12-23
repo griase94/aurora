@@ -270,6 +270,33 @@ your own right under the top bar, such as a month row, says so with
 </div>
 ```
 
+### One line at the top of a phone
+
+A page whose own line stays pinned, such as a list's title with its tools, may
+put it in the bar's place on a phone instead of under it. Mark the sticky line
+with `data-takes-bar`: below a 40rem shell it slides over the top bar with the
+scroll and pins where the bar was. Wider, it pins under the bar.
+
+```svelte
+<div
+  use:stuck
+  data-takes-bar
+  class="sticky top-(--au-app-shell-inset-top) z-30 flex min-h-14 items-center chrome-pinned pinned-fade-below"
+>
+  <h1>Invoices</h1>
+</div>
+```
+
+- Make it as tall as the bar (`--au-app-shell-topbar-height`, 3.5rem), so it
+  covers the bar.
+- Give it a layer from 30. The bar goes below that while such a line is on the page.
+- What the bar holds is away while the page is scrolled. Keep in the line what
+  people need there. The bar stays in the tab order, and keyboard focus brings
+  it back over the line.
+- One such line per page.
+
+<Canvas of={Stories.BarLine} sourceState="none" withToolbar={false} />
+
 When the bars would take more than 40 % of the window's height (400 % zoom, a
 phone on its side, large text), the shell sets `data-short`: the bottom bar
 shrinks to a 44 px row of icons, and where the document scrolls the top bar

@@ -39,6 +39,7 @@ const PENDING = "components-page-frames-appshell--pending";
 const SIDEBAR_FROM = "components-page-frames-appshell--sidebar-from";
 const SELECTION_DOCK = "components-page-frames-appshell--selection-dock";
 const TOP = "components-page-frames-appshell--top-navigation";
+const BAR_LINE = "components-page-frames-appshell--bar-line";
 const TOP_BOTTOM = "components-page-frames-appshell--top-navigation-bottom";
 
 const shell = (page: Page) => page.locator('[data-slot="app-shell"]');
@@ -1417,3 +1418,92 @@ test("in a window the page fills, the three anchors are one", async ({
   expect(await openAnchor(page, "anchored", 1440)).toEqual(centred);
   expect(await openAnchor(page, "rail", 1440)).toEqual(centred);
 });
+
+// ── A line of the page in the bar's place (data-takes-bar) ──
+
+for (const scroll of ["document", "main"] as const) {
+  const scrollTo = (page: Page, top: number) =>
+    page.evaluate(
+      ([to, inMain]) => {
+        const el = inMain
+          ? document.querySelector('[data-slot="app-shell-main"]')!
+          : document.scrollingElement!;
+        el.scrollTop = to as number;
+      },
+      [top, scroll === "main"] as const,
+    );
+  /** What a tap in the middle of the bar's row would hit. */
+  const hitsBar = (page: Page) =>
+    page.evaluate(() =>
+      Boolean(
+        document
+          .elementFromPoint(innerWidth - 30, 28)
+          ?.closest('[data-slot="app-shell-topbar"]'),
+      ),
+    );
+  const openLine = async (page: Page, width: number) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${storyUrl(BAR_LINE)}&args=scroll:${scroll}`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+  };
+
+  test(`scroll=${scroll}: on a phone the page's line pins in the bar's place`, async ({
+    page,
+  }) => {
+    await openLine(page, 390);
+    const line = page.locator("[data-takes-bar]");
+    const bar = slot(page, "app-shell-topbar");
+    const top = async () => (await line.boundingBox())!.y;
+    const barBox = (await bar.boundingBox())!;
+    // At rest the page starts under the bar, as every page does.
+    expect(await top()).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+    expect(await hitsBar(page)).toBe(true);
+    // Halfway it moves with the scroll: no jump, and nothing shows through it.
+    const rest = await top();
+    await scrollTo(page, 30);
+    await expect.poll(top).toBeCloseTo(rest - 30, 0);
+    await expect(line).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await scrollTo(page, 600);
+    await expect.poll(top).toBe(0);
+    await expect(line).toHaveAttribute("data-stuck", "");
+    expect((await line.boundingBox())!.height).toBe(barBox.height);
+    expect(await hitsBar(page)).toBe(false);
+  });
+
+  test(`scroll=${scroll}: keyboard focus in the covered bar brings it back`, async ({
+    page,
+  }) => {
+    await openLine(page, 390);
+    await scrollTo(page, 600);
+    await expect.poll(() => hitsBar(page)).toBe(false);
+    await page.keyboard.press("Tab");
+    for (let i = 0; i < 12; i++) {
+      const inBar = await page.evaluate(() =>
+        Boolean(
+          document.activeElement?.closest('[data-slot="app-shell-topbar"]'),
+        ),
+      );
+      if (inBar) break;
+      await page.keyboard.press("Tab");
+    }
+    await expect.poll(() => hitsBar(page)).toBe(true);
+    await page.locator("[data-takes-bar] button").first().focus();
+    await expect.poll(() => hitsBar(page)).toBe(false);
+  });
+
+  test(`scroll=${scroll}: from a 40rem shell the line pins under the bar`, async ({
+    page,
+  }) => {
+    await openLine(page, 768);
+    await scrollTo(page, 600);
+    const bar = (await slot(page, "app-shell-topbar").boundingBox())!;
+    await expect
+      .poll(
+        async () => (await page.locator("[data-takes-bar]").boundingBox())!.y,
+      )
+      .toBeCloseTo(bar.y + bar.height, 0);
+    expect(await hitsBar(page)).toBe(true);
+  });
+}

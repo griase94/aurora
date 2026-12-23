@@ -6,6 +6,7 @@
 	import Bell from "@lucide/svelte/icons/bell";
 	import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 	import { AppShell } from "@aurora/svelte/app-shell";
+	import { stuck } from "@aurora/svelte/actions";
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
@@ -570,6 +571,43 @@
 					<Button variant="outline" class="flex-1">Cancel</Button>
 					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
 				</StickyActionBar>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 390, body)}
+	{/snippet}
+</Story>
+
+<Story name="A line in the bar's place" exportName="BarLine" tags={["!dev"]} argTypes={{ scroll: { control: "inline-radio", options: ["document", "main"] } }} args={{ scroll: "main" } as never}>
+	{#snippet template(args, ctx)}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				url={pageOf("bar-line", "/invoices")}
+				scroll={(args as { scroll?: string }).scroll as never}
+				onclick={follow("bar-line")}
+				action={newJob}
+				command={search}
+				account={me}
+			>
+				<div class="mx-auto flex max-w-300 flex-col px-4 pb-6">
+					<!-- The line and what scrolls away with the page: the count is not in the pinned box. -->
+					<div
+						use:stuck
+						data-takes-bar
+						class="sticky top-(--au-app-shell-inset-top) z-30 -mx-4 flex min-h-14 items-center gap-1 px-4 chrome-pinned pinned-fade-below"
+					>
+						<h1 class="m-0 min-w-0 flex-1 truncate text-title-s font-semibold text-ink-900">Invoices</h1>
+						<Button size="icon" variant="ghost" aria-label="Search invoices"><Search /></Button>
+						<Button size="icon" variant="ghost" aria-label="Filter invoices"><SlidersHorizontal /></Button>
+					</div>
+					<p class="m-0 mb-4 text-meta text-ink-500">30 invoices, 4 of them open</p>
+					<ul class="m-0 flex list-none flex-col gap-3 p-0">
+						{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
+							<li class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">Invoice {2040 + n}, boiler service</li>
+						{/each}
+					</ul>
+				</div>
 			</AppShell>
 		{/snippet}
 		{@render box(ctx.viewMode, 390, body)}

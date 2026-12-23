@@ -262,7 +262,7 @@
   /* A head stuck right under the bar is opaque and brings its own fade: the
      bar's would wash over it. An app marks a sticky head of its own with
      data-pinned-under. A table in its own box has its head there, not here. */
-  [data-slot="app-shell"]:has(:is([data-slot="list-head-bar"], [data-slot="entity-list-header"], [data-pinned-under])[data-stuck], [data-head-stuck]:not([data-scroll="own"])) [data-slot="app-shell-topbar"] {
+  [data-slot="app-shell"]:has(:is([data-slot="list-head-bar"], [data-slot="entity-list-header"], [data-pinned-under], [data-takes-bar])[data-stuck], [data-head-stuck]:not([data-scroll="own"])) [data-slot="app-shell-topbar"] {
     --au-pinned-fade-shown: 0;
   }
 
@@ -1312,6 +1312,60 @@
     overscroll-behavior: contain;
     padding-block-end: var(--_fab-overhang, 0px);
     scroll-padding-block: var(--au-pinned-fade, 24px) calc(var(--_fab-overhang, 0px) + var(--au-pinned-fade, 24px));
+  }
+
+  /* ── A line of the page in the bar's place (data-takes-bar) ──
+     On a phone one line stays at the top, not two: a list's title with its
+     tools slides over the top bar with the scroll and pins where the bar was.
+     The bar keeps its place below it, and in the tab order: keyboard focus in
+     it lifts it back over the line. The page reads the edge it pins at from
+     the inset, as it does everywhere. */
+  @media screen {
+    @container app-shell (width < 40rem) {
+      [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-topbar"]:not(:has(:focus-visible)) {
+        /* Under the line's layer (30, chrome of the page that sticks), over the rows. */
+        z-index: 29;
+      }
+
+      [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-main"] {
+        --au-app-shell-inset-top: calc(var(--_banner-h, 0px) + var(--_safe-top));
+      }
+
+      /* The bar's own height: html's inset is the bar and the banner over it. */
+      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-column"] {
+        --_under: calc(var(--au-app-shell-inset-top, 3.5rem) - var(--_banner-h, 0px));
+      }
+
+      /* Main starts under the bar in this mode. For the line to reach the bar's
+         row main runs beneath it, and starts with as much empty room. */
+      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-main"] {
+        --au-app-shell-inset-top: var(--_safe-top);
+        margin-block-start: calc(-1 * var(--_under));
+        scroll-padding-block-start: calc(var(--_under) + var(--au-pinned-fade, 24px));
+      }
+
+      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-main"]::before {
+        content: "";
+        display: block;
+        block-size: var(--_under);
+      }
+
+      /* Opaque from the start: it passes over the bar's controls before it is stuck. */
+      [data-slot="app-shell-main"] [data-takes-bar] {
+        --au-pinned-fill: var(--_bar);
+        background-color: var(--au-pinned-fill);
+      }
+
+      /* The safe area above the line, where the bar has its own. */
+      [data-slot="app-shell-main"] [data-takes-bar][data-stuck]::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 100%;
+        block-size: var(--_safe-top);
+        background: inherit;
+      }
+    }
   }
 
   [data-slot="app-shell"][data-scroll="main"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
