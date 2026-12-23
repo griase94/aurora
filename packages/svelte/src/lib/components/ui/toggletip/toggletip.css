@@ -201,7 +201,8 @@
 
   /* The tip: 22 by 10, drawn pointing down and turned by the overlay foundation
      to the side it stands on. It overlaps the bubble's edge by a pixel, so the
-     line runs around both as one. */
+     line runs around both as one. At the bubble's side its foot is 14 wide: that
+     is what the corners leave of the straight edge beside one line of text. */
   [data-slot="toggletip-pointer"] {
     display: block;
     inline-size: 22px;
@@ -228,6 +229,25 @@
     overflow: visible;
     fill: none;
     stroke: var(--_line);
+  }
+  [data-slot="toggletip-pointer"] path:last-child {
+    display: none;
+  }
+  [data-slot="toggletip-content"]:is([data-side="left"], [data-side="right"])
+    [data-slot="toggletip-pointer"]::before {
+    clip-path: path(
+      "M4 0H18V1C14.6 1 13.9 4.2 12.5 8.7C11.8 10.3 10.2 10.3 9.5 8.7C8.1 4.2 7.4 1 4 1Z"
+    );
+  }
+  [data-slot="toggletip-content"]:is([data-side="left"], [data-side="right"])
+    [data-slot="toggletip-pointer"]
+    path {
+    display: none;
+  }
+  [data-slot="toggletip-content"]:is([data-side="left"], [data-side="right"])
+    [data-slot="toggletip-pointer"]
+    path:last-child {
+    display: inline;
   }
   @media (forced-colors: active) {
     [data-slot="toggletip-content"] {

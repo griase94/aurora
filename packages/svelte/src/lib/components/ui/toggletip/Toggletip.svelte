@@ -278,6 +278,7 @@
 									<span {...pointer} data-slot="toggletip-pointer">
 										<svg viewBox="0 0 22 10" width="22" height="10" aria-hidden="true">
 											<path d="M0-.5C5.5-.5 7.7 2.2 9.95 7.5C10.5 8.7 11.5 8.7 12.05 7.5C14.3 2.2 16.5-.5 22-.5" />
+											<path d="M4-.5C7.6-.5 8.4 3 9.95 7.5C10.5 8.7 11.5 8.7 12.05 7.5C13.6 3 14.4-.5 18-.5" />
 										</svg>
 									</span>
 								{/snippet}
