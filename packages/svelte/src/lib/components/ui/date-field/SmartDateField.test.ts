@@ -911,15 +911,17 @@ describe("SmartDateField: where the quick picks stand", () => {
 
   it("a problem on leave opens the row after the line only once the press is over", async () => {
     const { container } = render(Harness, {
-      props: { hint: "", field: { quick: ["today"], max: "2026-09-30" } },
+      props: { hint: "", field: { quick: ["today"] } },
     });
     await settle();
     const after = () => container.querySelector("[data-slot=field-after]");
-    type("01.10.2026");
+    // Only the leave names a word it cannot read: nothing opened while typing.
+    type("blub");
+    expect(after()).toBeNull();
     document.dispatchEvent(new Event("pointerdown"));
     input().blur();
     await settle();
-    expect(container.querySelector("[data-smart-line]")?.textContent).toContain("Spätestens heute");
+    expect(container.querySelector("[data-smart-line]")?.textContent).toContain("‚blub‘ verstehen wir nicht");
     expect(after()).toBeNull();
     document.dispatchEvent(new Event("pointerup"));
     await settle();
