@@ -1,0 +1,6 @@
+[data-slot="popover-content"][data-side="left"] {
+  margin-inline-end: 2px;
+}
+.menu[data-side="right"] {
+  margin: 0;
+}
