@@ -109,9 +109,10 @@ export const FIELD_SURFACE = [
   // State order: invalid beats hover; a read-only field promises no hover.
   "enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-hover",
   "aria-invalid:border-severity-critical-accent",
+  "transition-[border-color] duration-(--dur-fast)",
   // The mark sits at the inline end: `--field-icon-pos` flips with `dir`
   // (styles/form-fields.css), the padding is logical.
-  "aria-invalid:bg-(image:--field-invalid-icon) aria-invalid:bg-no-repeat aria-invalid:bg-size-[0.875rem] aria-invalid:bg-position-(--field-icon-pos) aria-invalid:pe-9",
+  "aria-invalid:bg-(image:--field-invalid-icon) aria-invalid:bg-no-repeat aria-invalid:bg-size-[1rem] aria-invalid:bg-position-(--field-icon-pos) aria-invalid:pe-9",
   "[&[readonly]]:not-aria-invalid:border-field-edge-readonly",
   "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-(--au-field-disabled-ground) disabled:text-ink-500",
   // Forced colours map the well and ink-500 to Canvas and CanvasText, so a
@@ -147,7 +148,7 @@ export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE}`;
  * The icon is the field's own (the status slot), never a background image:
  * the shell has no `aria-invalid`, and the slot keeps one place for it.
  *
- * Padding and gap read `--smart-pad-x` / `--smart-gap`, so `[data-density]`
+ * Padding and gap read `--smart-pad-x` / `--smart-gap`, so `[data-aurora-density]`
  * can tighten them without touching the height.
  */
 export const FIELD_SHELL_CLASS = [
