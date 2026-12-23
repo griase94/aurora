@@ -105,9 +105,10 @@ On `secondary`, `critical` and `success` a `shadow-…` or a gradient of your ow
 replaces the look's at rest, under a pointer, pressed and focused. A disabled,
 gated or charging button drops it with the look's own; a disabled link keeps it.
 With `buttonVariants` on an element of your own, write the gradient as a `bg-…`
-utility, not as `[background-image:…]`. The primary keeps its own: a `shadow-…`
-of yours holds only at rest there, and a gradient utility does not replace its
-fill; a fill of your own goes through `--au-button-fill`.
+utility, not as `[background-image:…]`. The primary is not made for either: a
+`shadow-…` of yours holds only at rest there, and a gradient (`bg-linear-…`,
+`bg-[…]`) is either ignored or takes the brand's fill away from under the label.
+A fill of your own goes through `--au-button-fill`.
 
 `fill` is the slot for an app's identity act: a solid fill the caller names
 through `--button-fill`, behind the primary foreground. Core ships no identity

@@ -238,8 +238,8 @@ and the brand's slots. So an axis works in every brand, in Light and Dark, and
 under a brand stylesheet that is served without a build.
 
 The table of axes is `LOOK_AXES` (`packages/tokens/src/lib/tokens/types.ts`):
-attribute, presets, default, and the preset `prefers-contrast: more` takes. A
-knob is a row in `core.ts` with its value per preset. `pnpm tokens:gen` writes
+attribute, presets, default, and, where it has one, the preset
+`prefers-contrast: more` takes. A knob is a row in `core.ts` with its value per preset. `pnpm tokens:gen` writes
 the scopes; it also restates, on every scope of an axis, the roles that read
 its knobs and their old names, because a formula resolves on the element that
 declares it.
@@ -367,6 +367,11 @@ The Button reads the roles: `--au-button-critical-elev`, `-elev-hover` and
 `-press`, the same three for `success`, and `--au-button-secondary-elev`,
 `-press` and `-face`. An IconButton with one of these looks wears them too.
 
+**Which value.** `raised` looks like `soft` until a critical or success button is
+on the screen; beside one, the primary leads by its fill, no longer by its depth.
+`plastic` suits forms and panels. In a list toolbar a secondary Button would be a
+key among toolbar buttons that stay outlines.
+
 **What has no depth.** The tinted, ghost and link looks; a primary with a fill of its own
 (`--au-button-fill`), which has no glow either; toolbar buttons, which wear the
 secondary's edge, and the sort button beside them, in every value. Surfaces
@@ -399,7 +404,8 @@ it off. A brand still moves it, through its own slots:
 `--au-button-primary-lip`, `-elev`, `-elev-hover` and `-press`.
 
 **A flat primary.** A brand takes the lift off its primary button with
-`FLAT_PRIMARY`; together with `data-aurora-depth="flat"` no button is raised.
+`FLAT_PRIMARY`. Set `data-aurora-depth="flat"` with it, then no button is raised:
+under the default a secondary button would have a shadow and the primary none.
 It has a cost: the one action a screen is built around no longer stands out by
 depth, only by its colour. Two glows are separate. A selected pill keeps its own,
 the slot `--au-glow-brand`. The completion moment of the primary keeps its check

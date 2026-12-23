@@ -234,6 +234,8 @@
 		<div class="flex flex-wrap gap-2">
 			<Button>Save</Button>
 			<Button variant="secondary">Cancel</Button>
+		</div>
+		<div class="flex flex-wrap gap-2">
 			<Button tone="critical">Delete</Button>
 			<Button tone="success">Approve</Button>
 		</div>

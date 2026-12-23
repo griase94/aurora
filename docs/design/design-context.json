@@ -1,0 +1,44 @@
+{
+  "$comment": "What in DESIGN.md is taken from the shipped code, and what a person has to read again when that code changes. A block is the text between `generated:start <name>` and `generated:end <name>`; its values are copied from the files named here, and are compared again when those change.",
+  "blocks": {
+    "tokens": {
+      "file": "DESIGN.md",
+      "form": "frontmatter",
+      "brand": "aurora",
+      "mode": "light",
+      "colors": {
+        "page": "--au-surface",
+        "card": "--au-surface-raised",
+        "well": "--au-surface-sunken",
+        "ink-strong": "--au-ink-1",
+        "ink-body": "--au-ink-2",
+        "ink-quiet": "--au-ink-3",
+        "ink-mark": "--au-ink-4",
+        "primary": "--au-primary-fill",
+        "primary-on": "--au-primary-on",
+        "primary-partner": "--au-primary-partner",
+        "primary-text": "--au-primary-text",
+        "critical": "--au-critical-fill",
+        "critical-text": "--au-critical-text",
+        "warn": "--au-warn-fill",
+        "warn-mark": "--au-warn-mark",
+        "warn-text": "--au-warn-text",
+        "info": "--au-info-fill",
+        "success": "--au-success-fill"
+      },
+      "typography": { "from": "--text-<role>", "family": "--au-font-sans" },
+      "rounded": { "from": "--au-radius-<role>", "full": "9999px" },
+      "spacing": { "from": "--space-<role>" }
+    }
+  },
+  "sections": {
+    "Overview": ["data-aurora-*", "packages/tokens/src/lib/brand/contract.ts"],
+    "Colors": ["--au-*-fill", "--au-*-text", "--au-*-mark", "--au-tint-*", "--au-ink-*", "--au-surface*", "--au-edge-*"],
+    "Typography": ["--text-*", "--au-font-*"],
+    "Layout": ["--space-*", "--au-form-row-gap", "--au-control-h*", "page-shell"],
+    "Elevation & Depth": ["--au-elev-*", "--au-button-primary-*", "--au-button-*-elev", "--au-button-*-press", "--au-depth-*", "--au-pinned-*"],
+    "Shapes": ["--au-radius*"],
+    "Components": ["button", "field-class", "pill-class", "callout", "status-pill", "toast", "--au-field-*", "--au-selected-*", "--au-current-*"],
+    "Do's and Don'ts": []
+  }
+}
