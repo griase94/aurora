@@ -30,7 +30,7 @@
 	/** The examples the refusals give, as the field itself writes them. */
 	const example = $derived({
 		cents: money.write(1250),
-		whole: new Intl.NumberFormat(lf.locale).format(100)
+		whole: new Intl.NumberFormat(lf.locale, { numberingSystem: 'latn' }).format(100)
 	});
 	/** Room for the symbol; a code (`CHF`) needs more than a sign does. */
 	const markRoom = $derived.by(() => {

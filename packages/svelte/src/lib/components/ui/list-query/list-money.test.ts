@@ -59,6 +59,18 @@ describe("ResultLine's sum", () => {
 });
 
 describe("MoneyRangeFacet", () => {
+  it("refuses with an example it would read, in a locale with digits of its own", async () => {
+    setAuroraFallback({ locale: "ar-EG", currency: "EGP" });
+    const { container } = render(MoneyRangeFacet, {
+      props: { facet, value: undefined, onChange: () => {}, idPrefix: "m" },
+    });
+    const max = screen.getByTestId<HTMLInputElement>("m-max");
+    await fireEvent.input(max, { target: { value: "x" } });
+    await fireEvent.keyDown(max, { key: "Enter" });
+    expect(container.textContent).toContain("100");
+    expect(container.textContent).not.toMatch(/[\u0660-\u0669]/);
+  });
+
   it("writes, marks and reads the app's own money", async () => {
     setAuroraFallback(usd);
     const onChange = vi.fn();
