@@ -17,10 +17,15 @@ import {
   entryOf,
   findTriageComment,
   isSafeDemo,
+  judgedAs,
   main,
   parseDecisions,
+  parseOldDecisions,
+  plan,
+  queueData,
   queueScript,
   readStandard,
+  startOrder,
   triageComment,
   validate,
 } from "./triage.mjs";
@@ -209,7 +214,7 @@ describe("validate", () => {
     expect(lines({ size: "xl" })).toContain('unknown size "xl"');
     expect(lines({ benefit: "x".repeat(141) })).toContain("140 characters");
     expect(lines({ verdict: "ready" })).toMatch(
-      /without a size[\s\S]*without a benefit[\s\S]*judgement needs 6/,
+      /without a size[\s\S]*without a benefit[\s\S]*judgement needs 7/,
     );
     expect(
       lines({ ...ready, judgement: [...judged.slice(1), "yes"] }),
@@ -242,6 +247,179 @@ describe("validate", () => {
         { section: "Responsive", reason: "inline" },
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("verdicts, kinds and order", () => {
+  const one = (n: number, entry: object, from = issues) =>
+    validate(
+      [from.find((i) => i.number === n)!],
+      { tranches: [], issues: { [n]: entry } },
+      standard,
+    ).join("\n");
+  const writes = (n: number, entry: object) =>
+    plan(issue(n), entry, standard, [], REPOSITORY);
+  const data = (entries: Record<number, object>, list = issues) =>
+    queueData(
+      list,
+      {
+        tranches: [{ id: "t", title: "T", why: "" }],
+        issues: entries,
+      },
+      standard,
+      { lang: "en", repo: REPOSITORY, now: NOW },
+    );
+
+  it("closes a shipped issue as completed, and wants to know where", () => {
+    expect(one(1, { verdict: "shipped" })).toContain("note saying where");
+    const entry = { verdict: "shipped", note: "In release 1.0." };
+    expect(one(1, entry)).toBe("");
+    expect(writes(1, entry).map((w) => w.args[1])).toEqual([
+      "comment",
+      "edit",
+      "close",
+    ]);
+    expect(writes(1, entry)[0]?.args.at(-1)).toContain("already shipped");
+    expect(writes(1, entry)[1]?.args).toContain("state:needs-triage");
+    expect(writes(1, entry)[1]?.args).not.toContain("--add-label");
+    expect(writes(1, entry)[2]?.args.at(-1)).toBe("completed");
+  });
+
+  it("labels a deferred issue deferred, and nothing else", () => {
+    expect(writes(1, { verdict: "defer" })[1]?.args.slice(5)).toEqual([
+      "--add-label",
+      "state:deferred",
+      "--remove-label",
+      "state:needs-triage",
+    ]);
+  });
+
+  it("judges an issue as the kind the entry names", () => {
+    expect(one(4, { verdict: "ready" })).toContain("ready needs a kind");
+    expect(one(4, { kind: "wish" })).toContain('unknown kind "wish"');
+    expect(one(4, { verdict: "ready", kind: "defect" })).toContain(
+      '"Aurora version" is missing',
+    );
+    const entry = { verdict: "needs-info", missing: ["?"], kind: "defect" };
+    expect(triageComment(issue(1), entry, standard)).toContain(
+      "**Triage** · defect",
+    );
+    expect(writes(1, entry)[1]?.args).toContain("state:needs-info,kind:defect");
+    expect(writes(1, entry)[1]?.args).toContain(
+      "kind:request,state:needs-triage",
+    );
+    expect(judgedAs(issue(1), entry, standard).ready).toHaveLength(
+      standard.kinds.defect!.ready.length,
+    );
+    const page = data({ 1: entry });
+    expect(page.issues[0]).toMatchObject({ kind: "defect" });
+    expect(page.issues[0]?.ready.judgement).toHaveLength(
+      standard.kinds.defect!.judgement.length,
+    );
+  });
+
+  it("wants the reason for an open judgement line", () => {
+    const open = { ...ready, judgement: [false, ...judged.slice(1)] };
+    expect(one(1, open)).toContain("needs the reason in note");
+    expect(one(1, { ...open, note: "Accepted." })).toBe("");
+  });
+
+  it("marks a waived section with its reason", () => {
+    const page = data({
+      3: { waive: [{ section: "States", reason: "none apply" }] },
+    });
+    const sections = page.issues.find((i) => i.number === 3)!.ready.sections;
+    expect(sections.filter((x) => "waived" in x)).toEqual([
+      { section: "States", ok: false, waived: "none apply" },
+    ]);
+  });
+
+  it("lists what to start first: dependencies, priority, number", () => {
+    const list = [
+      { number: 9, priority: "p1", after: [2] },
+      { number: 4, priority: "", after: [] },
+      { number: 3, priority: "p2", after: [] },
+      { number: 2, priority: "", after: [] },
+    ];
+    expect(startOrder(list, (i) => i.after).map((i) => i.number)).toEqual([
+      3, 2, 9, 4,
+    ]);
+    const all = Object.fromEntries(
+      issues.map((i) => [i.number, { verdict: "ready" } as object]),
+    );
+    all[1] = { verdict: "ready", tranche: "t", dependsOn: [3] };
+    all[3] = { verdict: "ready", tranche: "t" };
+    all[4] = { verdict: "ready", dependsOn: [5] };
+    const page = data(all, [...issues].reverse());
+    expect(page.tranches[0]?.issues).toEqual([3, 1]);
+    expect(page.issues.filter((i) => !i.tranche).map((i) => i.number)).toEqual([
+      2, 5, 4,
+    ]);
+  });
+
+  it("reads old decisions only where the shape is plain", () => {
+    expect(
+      parseOldDecisions(
+        "Where does it sit?\n\n- left (recommended)\n- right,\n  below\n\nMore prose.",
+      ),
+    ).toEqual([
+      {
+        question: "Where does it sit?",
+        options: [
+          { key: "a", text: "left (recommended)", recommended: true },
+          { key: "b", text: "right, below", recommended: false },
+        ],
+      },
+    ]);
+    expect(
+      parseOldDecisions("- a) keep\n- b) drop")[0]?.options.map((o) => o.text),
+    ).toEqual(["keep", "drop"]);
+    for (const text of [
+      "Keep it, or drop it.",
+      "- one question\n- another question",
+      "1. a first way\n2. a second way",
+    ])
+      expect(parseOldDecisions(text), text).toEqual([]);
+    const headings = {
+      ...standard.legacy.headings,
+      Options: "Decisions for the maintainer",
+    };
+    const [old] = buildIssues(
+      [raw(7, "Old", [], "## Options\n\nKeep it, or drop it.")],
+      { ...standard, legacy: { ...standard.legacy, headings } },
+      NOW,
+    );
+    expect(old?.decisions).toEqual([]);
+  });
+
+  it("keeps what was said, cut short, without the triage comment", () => {
+    const [built] = buildIssues(
+      [
+        raw(8, "Said", [], "", {
+          triageComment: { id: 1, body: MARKER },
+          comments: [
+            { id: 1, body: MARKER },
+            {
+              id: 2,
+              body: "x".repeat(5000),
+              user: { login: "someone" },
+              author_association: "NONE",
+              created_at: "2000-01-02T00:00:00Z",
+            },
+          ],
+        }),
+      ],
+      standard,
+      NOW,
+    );
+    expect(built?.comments).toEqual([
+      {
+        author: "someone",
+        association: "NONE",
+        createdAt: "2000-01-02T00:00:00Z",
+        body: "x".repeat(4000),
+      },
+    ]);
   });
 });
 
@@ -293,6 +471,7 @@ describe("the commands", () => {
   let out: string[];
   let errors: string[];
   let comments: object[];
+  let labels: string[];
 
   const run = (...args: string[]) =>
     main([...args, "--out", dir, "--repo", REPOSITORY], {
@@ -302,6 +481,8 @@ describe("the commands", () => {
       error: (l) => errors.push(l),
       gh: (a) => {
         calls.push(a);
+        if (a[0] === "label")
+          return JSON.stringify(labels.map((name) => ({ name })));
         return a[0] === "api" && a[1]?.endsWith("/comments")
           ? JSON.stringify([a[1].includes("/issues/1/") ? comments : []])
           : "";
@@ -320,6 +501,15 @@ describe("the commands", () => {
     out = [];
     errors = [];
     comments = [];
+    labels = [
+      ...JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, "../.github/labels.json"),
+          "utf8",
+        ),
+      ).map((l: { name: string }) => l.name),
+      "state:deferred",
+    ];
     writeFileSync(join(dir, "from.json"), JSON.stringify(RAW));
     expect(run("queue", "--from", join(dir, "from.json"))).toBe(0);
   });
@@ -335,19 +525,78 @@ describe("the commands", () => {
     expect(calls).toEqual([]);
   });
 
-  it("reads comments only of issues that have some", () => {
+  it("reads comments only of issues that have some, and the pull requests", () => {
     const listed = [{ ...RAW[0], comments: [{}] }, RAW[1]];
+    const pulls = [
+      {
+        number: 20,
+        title: "Disclosure",
+        isDraft: true,
+        url: "u",
+        closingIssuesReferences: [{ number: 1 }],
+      },
+    ];
     main(["queue", "--out", dir, "--repo", REPOSITORY], {
       log: () => {},
       gh: (a) => {
         calls.push(a);
-        return a[0] === "api" ? "[[]]" : JSON.stringify(listed);
+        if (a[0] === "pr") return JSON.stringify(pulls);
+        return a[0] === "api"
+          ? JSON.stringify([[{ id: 5, body: "Also on phones." }]])
+          : JSON.stringify(listed);
       },
     });
     expect(calls.map((c) => c.slice(0, 2).join(" "))).toEqual([
       "issue list",
+      "pr list",
       `api repos/${REPOSITORY}/issues/1/comments`,
     ]);
+    const [first, second] = JSON.parse(read("issues.json"));
+    expect(first.pullRequests).toEqual([
+      { number: 20, title: "Disclosure", draft: true, url: "u" },
+    ]);
+    expect(first.comments[0].body).toBe("Also on phones.");
+    expect(second.pullRequests).toEqual([]);
+  });
+
+  it("briefs the triage note and the open pull requests", () => {
+    const from = [
+      {
+        ...RAW[0],
+        pullRequests: [{ number: 20, title: "Wip", draft: true, url: "u" }],
+      },
+    ];
+    writeFileSync(join(dir, "from.json"), JSON.stringify(from));
+    run("queue", "--from", join(dir, "from.json"));
+    judge({ 1: { ...ready, note: "Mind the focus." } });
+    out = [];
+    expect(run("brief", "1")).toBe(0);
+    const brief = out.join("\n");
+    expect(brief).toContain(
+      "About What was tried.\n\n## Triage note\n\nMind the focus.",
+    );
+    expect(brief).toContain("## Open pull requests\n\n- #20 Wip (draft): u");
+    const page = queueData(
+      JSON.parse(read("issues.json")),
+      JSON.parse(read("triage.json")),
+      standard,
+      { lang: "en", repo: REPOSITORY, now: NOW },
+    );
+    expect(page.issues[0]?.pullRequests).toHaveLength(1);
+  });
+
+  it("writes nothing when GitHub lacks a label it would add", () => {
+    labels = [];
+    judge({ 1: ready });
+    expect(run("apply", "--confirm")).toBe(1);
+    expect(run("brief", "1", "--start")).toBe(1);
+    expect(errors.join("\n")).toContain(
+      "create them first: node scripts/issue-labels.mjs --apply",
+    );
+    expect(errors.join("\n")).toContain("state:ready, size:m");
+    expect(
+      calls.filter((c) => c[0] !== "label" && !c[1]?.endsWith("/comments")),
+    ).toEqual([]);
   });
 
   it("builds the page with safe demos only, and refuses a bad entry", () => {
@@ -427,6 +676,7 @@ describe("the commands", () => {
     expect(calls).toEqual([]);
     expect(run("brief", "1", "--start")).toBe(0);
     expect(calls).toEqual([
+      ["label", "list", "-R", REPOSITORY, "--limit", "500", "--json", "name"],
       [
         "issue",
         "edit",

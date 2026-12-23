@@ -17,7 +17,9 @@
  *
  * The script fills in what a machine can know; judgement goes into
  * triage.json. Nothing is written to GitHub without `apply --confirm` or
- * `brief --start`, which are the maintainer's word. Exit codes: 0 done, 1 a validation failed, 2 usage.
+ * `brief --start`, which are the maintainer's word; both write nothing when
+ * GitHub lacks a label they would add. Exit codes: 0 done, 1 a validation
+ * failed, 2 usage.
  */
 import { execFileSync } from "node:child_process";
 import {
@@ -39,11 +41,13 @@ export const MARKER = "<!-- aurora-triage -->";
 
 /** The page the queue data is shown on, relative to the repository root. */
 const TEMPLATE = ".claude/skills/triaging-issues/assets/queue/index.html";
+const COMMENT_LIMIT = 4000;
 const DEMO_LIMIT = 20 * 1024;
 const VERDICTS = {
   ready: "ready to build",
   "needs-info": "needs information",
   duplicate: "duplicate",
+  shipped: "already shipped",
   "out-of-scope": "out of scope",
   defer: "deferred",
 };
@@ -56,21 +60,28 @@ const VERDICTS = {
  * @typedef {{ question: string, options: Option[] }} Decision
  * @typedef {{ number: number, title: string, body?: string, url: string, createdAt: string,
  *   labels?: { name: string }[], author?: { login?: string } | null,
- *   comments?: unknown[], triageComment?: Comment | null }} RawIssue
+ *   comments?: RawComment[], triageComment?: Comment | null,
+ *   pullRequests?: PullRequest[] }} RawIssue
+ * @typedef {{ id?: number | string, body?: string, user?: { login?: string } | null,
+ *   author?: { login?: string } | null, author_association?: string,
+ *   authorAssociation?: string, created_at?: string, createdAt?: string }} RawComment
+ * @typedef {{ author: string, association: string, createdAt: string, body: string }} Remark
+ * @typedef {{ number: number, title: string, draft: boolean, url: string }} PullRequest
  * @typedef {{ number: number, title: string, url: string, ageDays: number, author: string,
  *   kind: string, state: string, size: string, priority: string, areas: string[],
  *   decision: boolean, labels: string[], component: string,
  *   sections: Record<string, string>, ready: { section: string, ok: boolean }[],
  *   decisions: Decision[], demo: string, demoSafe: boolean, similar: number[],
- *   triageComment: Comment | null }} Issue
+ *   triageComment: Comment | null, comments: Remark[],
+ *   pullRequests: PullRequest[] }} Issue
  * @typedef {{ verdict: string, scope: string, duplicateOf: number | null, missing: string[],
  *   judgement: boolean[], size: string, benefit: string, dependsOn: number[],
- *   tranche: string, note: string, waive?: { section: string, reason: string }[] }} Entry
+ *   tranche: string, note: string, kind: string, waive?: { section: string, reason: string }[] }} Entry
  * @typedef {{ id: string, title: string, why: string }} Tranche
  * @typedef {{ tranches: Tranche[], issues: Record<string, Partial<Entry>> }} Triage
  * @typedef {{ gh: (args: string[]) => string, now: () => Date,
  *   log: (line: string) => void, error: (line: string) => void, root: string }} IO
- * @typedef {{ text: string, args: string[] }} Write
+ * @typedef {{ text: string, args: string[], adds?: string[] }} Write
  */
 
 /** @returns {Standard} */
@@ -91,6 +102,7 @@ export function entryOf(raw = {}) {
     dependsOn: [],
     tranche: "",
     note: "",
+    kind: "",
     ...raw,
   };
 }
@@ -215,6 +227,62 @@ export function parseDecisions(text) {
     .filter((d) => d.question || d.options.length);
 }
 
+/**
+ * Decisions written before the standard: a question line followed by
+ * bullets, or bullets that carry their own `a)` keys. Any other shape gives
+ * nothing: a wrong decision is worse than none.
+ * @param {string} text
+ * @returns {Decision[]}
+ */
+export function parseOldDecisions(text) {
+  /** @type {{ question: string[], bullets: string[] }[]} */
+  const blocks = [];
+  let block = {
+    question: /** @type {string[]} */ ([]),
+    bullets: /** @type {string[]} */ ([]),
+  };
+  let gap = false;
+  for (const line of text.split("\n")) {
+    const bullet = /^[-*][ \t]+(.*)$/.exec(line);
+    if (!line.trim()) gap = true;
+    else if (bullet) {
+      if (!block.bullets.length) blocks.push(block);
+      block.bullets.push(bullet[1] ?? "");
+      gap = false;
+    } else if (block.bullets.length && /^\s/.test(line)) {
+      block.bullets[block.bullets.length - 1] += ` ${line.trim()}`;
+    } else {
+      // a new paragraph, or prose after the bullets, starts the next question
+      if (block.bullets.length || gap) block = { question: [], bullets: [] };
+      block.question.push(line.trim());
+      gap = false;
+    }
+  }
+  const decisions = blocks.flatMap(({ question, bullets }) => {
+    if (bullets.length < 2) return [];
+    const parts = bullets.map((b) => {
+      const m = /^(?:\*\*)?\(?([a-h])\)(?:\*\*)?[ \t]+(.*)$/.exec(b.trim());
+      return { key: m?.[1] ?? "", text: (m?.[2] ?? b).trim() };
+    });
+    const keyed = parts.every((p, i) => p.key === "abcdefgh"[i]);
+    if (!keyed && (!question.length || bullets.length > 8)) return [];
+    return [
+      {
+        question: question.join(" ") || "Options",
+        options: parts.map((p, i) => ({
+          key: "abcdefgh"[i] ?? "",
+          text: p.text,
+          recommended: /\(recommended/i.test(p.text),
+        })),
+      },
+    ];
+  });
+  if (decisions.length) return decisions;
+  // numbered questions count when each brings its own options
+  const numbered = parseDecisions(text);
+  return numbered.every((d) => d.options.length > 1) ? numbered : [];
+}
+
 /** The first fenced `html` block of the section "Demo". @param {string} text */
 export function demoOf(text) {
   const m = /^[ \t]*(`{3,}|~{3,})[ \t]*html\b.*\n([\s\S]*?)^[ \t]*\1/im.exec(
@@ -263,6 +331,54 @@ export function alike(a, b) {
 }
 
 /**
+ * @param {Record<string, string>} sections
+ * @param {string} kind
+ * @param {Standard} standard
+ */
+function readySections(sections, kind, standard) {
+  return (standard.kinds[kind]?.ready ?? []).map((section) => ({
+    section,
+    ok: Boolean(sections[section]),
+  }));
+}
+
+/**
+ * The issue as triage judges it: the entry's `kind` wins over the labels', and
+ * the ready sections are those of that kind.
+ * @param {Issue} issue
+ * @param {Partial<Entry>} raw
+ * @param {Standard} standard
+ * @returns {Issue}
+ */
+export function judgedAs(issue, raw, standard) {
+  const kind =
+    raw.kind && Object.hasOwn(standard.kinds, raw.kind) ? raw.kind : issue.kind;
+  return {
+    ...issue,
+    kind,
+    ready: readySections(issue.sections, kind, standard),
+  };
+}
+
+/**
+ * What was said on an issue after it was filed, the triage comment left out.
+ * Reads the shapes of the REST API and of `gh issue list`.
+ * @param {RawComment[]} comments
+ * @param {Comment | null} [triage]
+ * @returns {Remark[]}
+ */
+function remarks(comments, triage) {
+  return comments
+    .filter((c) => c.body && !(triage && c.id === triage.id))
+    .map((c) => ({
+      author: c.user?.login ?? c.author?.login ?? "",
+      association: c.author_association ?? c.authorAssociation ?? "",
+      createdAt: c.created_at ?? c.createdAt ?? "",
+      body: (c.body ?? "").slice(0, COMMENT_LIMIT),
+    }));
+}
+
+/**
  * @param {RawIssue[]} raw
  * @param {Standard} standard
  * @param {Date} now
@@ -287,15 +403,18 @@ export function buildIssues(raw, standard, now) {
       labels,
       component: componentOf(r.title),
       sections,
-      ready: (standard.kinds[meta.kind]?.ready ?? []).map((section) => ({
-        section,
-        ok: Boolean(sections[section]),
-      })),
-      decisions: parseDecisions(sections["Decisions for the maintainer"] ?? ""),
+      ready: readySections(sections, meta.kind, standard),
+      decisions: (/^#{2,3}[ \t]+Decisions for the maintainer[ \t\r]*$/im.test(
+        r.body ?? "",
+      )
+        ? parseDecisions
+        : parseOldDecisions)(sections["Decisions for the maintainer"] ?? ""),
       demo,
       demoSafe: isSafeDemo(demo),
       similar: /** @type {number[]} */ ([]),
       triageComment: r.triageComment ?? null,
+      comments: remarks(r.comments ?? [], r.triageComment),
+      pullRequests: r.pullRequests ?? [],
     };
   });
   for (const a of issues)
@@ -308,7 +427,7 @@ export function buildIssues(raw, standard, now) {
 /**
  * The triage comment among an issue's comments. The repository is public and
  * apply edits what it finds, so an outsider's marker does not count.
- * @param {{ id: number, body?: string, author_association?: string }[]} comments
+ * @param {RawComment[]} comments
  * @returns {Comment | null}
  */
 export function findTriageComment(comments) {
@@ -318,11 +437,14 @@ export function findTriageComment(comments) {
       (!c.author_association ||
         ["OWNER", "MEMBER", "COLLABORATOR"].includes(c.author_association)),
   );
-  return found ? { id: found.id, body: found.body ?? "" } : null;
+  return found ? { id: Number(found.id), body: found.body ?? "" } : null;
 }
 
-/** @param {IO} io @param {string} repo @param {number} number */
-function fetchTriageComment(io, repo, number) {
+/**
+ * @param {IO} io @param {string} repo @param {number} number
+ * @returns {RawComment[]}
+ */
+function fetchComments(io, repo, number) {
   const pages = JSON.parse(
     io.gh([
       "api",
@@ -331,7 +453,57 @@ function fetchTriageComment(io, repo, number) {
       "--slurp",
     ]),
   );
-  return findTriageComment(pages.flat());
+  return pages.flat();
+}
+
+/** @param {IO} io @param {string} repo @returns {Map<number, PullRequest[]>} by issue */
+function fetchPullRequests(io, repo) {
+  /** @type {{ number: number, title: string, isDraft: boolean, url: string,
+   *   closingIssuesReferences?: { number: number, url?: string }[] }[]} */
+  const list = JSON.parse(
+    io.gh([
+      "pr",
+      "list",
+      "-R",
+      repo,
+      "--state",
+      "open",
+      "--limit",
+      "200",
+      "--json",
+      "number,title,isDraft,url,closingIssuesReferences",
+    ]),
+  );
+  /** @type {Map<number, PullRequest[]>} */
+  const by = new Map();
+  for (const { number, title, isDraft, url, closingIssuesReferences } of list)
+    for (const ref of closingIssuesReferences ?? []) {
+      // a reference to another repository's issue of the same number is not ours
+      if (ref.url && !ref.url.includes(`/${repo}/`)) continue;
+      const pr = { number, title, draft: isDraft, url };
+      by.set(ref.number, [...(by.get(ref.number) ?? []), pr]);
+    }
+  return by;
+}
+
+/**
+ * Whether GitHub has every label the writes would add; says so when not, as
+ * `gh` would fail halfway through.
+ * @param {IO} io @param {string} repo @param {Write[]} writes
+ */
+function labelsExist(io, repo, writes) {
+  /** @type {{ name: string }[]} */
+  const list = JSON.parse(
+    io.gh(["label", "list", "-R", repo, "--limit", "500", "--json", "name"]),
+  );
+  const have = new Set(list.map((l) => l.name.toLowerCase()));
+  const missing = [...new Set(writes.flatMap((w) => w.adds ?? []))].filter(
+    (l) => !have.has(l.toLowerCase()),
+  );
+  if (!missing.length) return true;
+  io.error(`triage: ${repo} lacks the label(s) ${missing.join(", ")}`);
+  io.error("create them first: node scripts/issue-labels.mjs --apply");
+  return false;
 }
 
 /**
@@ -346,7 +518,12 @@ export function validate(issues, triage, standard) {
   const open = new Set(issues.map((i) => i.number));
   const tranches = triage.tranches ?? [];
   const used = new Set();
-  for (const issue of issues) {
+  for (const found of issues) {
+    const issue = judgedAs(
+      found,
+      triage.issues?.[found.number] ?? {},
+      standard,
+    );
     const say = (/** @type {string} */ text) =>
       problems.push(`#${issue.number}: ${text}`);
     const raw = triage.issues?.[issue.number];
@@ -358,12 +535,19 @@ export function validate(issues, triage, standard) {
     const kind = standard.kinds[issue.kind];
     if (e.verdict && !Object.hasOwn(VERDICTS, e.verdict))
       say(`unknown verdict "${e.verdict}"`);
+    if (e.kind && !Object.hasOwn(standard.kinds, e.kind))
+      say(`unknown kind "${e.kind}"`);
     if (!["core", "brand", "product", ""].includes(e.scope))
       say(`unknown scope "${e.scope}"`);
     if (!["s", "m", "l", ""].includes(e.size)) say(`unknown size "${e.size}"`);
     if ((e.benefit ?? "").length > 140)
       say("benefit is longer than 140 characters");
+    if (e.verdict === "shipped" && !e.note)
+      say("shipped needs a note saying where");
     if (e.verdict === "ready") {
+      if (!kind) say("ready needs a kind (set kind in the entry)");
+      if (Array.isArray(e.judgement) && e.judgement.includes(false) && !e.note)
+        say("ready with an open judgement line needs the reason in note");
       if (!e.size) say("ready without a size");
       if (!e.benefit) say("ready without a benefit");
       for (const { section, ok } of issue.ready)
@@ -411,17 +595,18 @@ export function validate(issues, triage, standard) {
  */
 export function triageComment(issue, raw, standard, tranches = []) {
   const e = entryOf(raw);
+  const { kind, ready } = judgedAs(issue, e, standard);
   const verdict =
     VERDICTS[/** @type {keyof typeof VERDICTS} */ (e.verdict)] ??
     "not yet judged";
   const size = e.size ? e.size.toUpperCase() : "open";
   const box = (/** @type {boolean} */ ok) => (ok ? "- [x]" : "- [ ]");
-  const sections = issue.ready.map(({ section, ok }) => {
+  const sections = ready.map(({ section, ok }) => {
     if (ok) return `${box(ok)} ${section}`;
     const reason = e.waive?.find((w) => w.section === section)?.reason;
     return `${box(ok)} ${section}: ${reason ? `waived, ${reason}` : "missing"}`;
   });
-  const judgement = (standard.kinds[issue.kind]?.judgement ?? []).flatMap(
+  const judgement = (standard.kinds[kind]?.judgement ?? []).flatMap(
     (text, i) =>
       typeof e.judgement[i] === "boolean"
         ? [`${box(e.judgement[i])} ${text}`]
@@ -438,7 +623,7 @@ export function triageComment(issue, raw, standard, tranches = []) {
     title ? `**Tranche** ${title}` : "",
   ];
   return [
-    `${MARKER}\n**Triage** · ${issue.kind} · size ${size} · ${verdict}`,
+    `${MARKER}\n**Triage** · ${kind} · size ${size} · ${verdict}`,
     e.benefit,
     block("Sections", sections),
     block("Judgement", judgement),
@@ -458,7 +643,9 @@ function proposedState(issue, verdict) {
   // work under way stays under way
   if (verdict === "ready" && issue.state === "started") return "started";
   if (verdict === "ready" || verdict === "needs-info") return verdict;
-  if (verdict === "duplicate" || verdict === "out-of-scope") return "closed";
+  if (["duplicate", "out-of-scope", "shipped"].includes(verdict))
+    return "closed";
+  if (verdict === "defer") return "deferred";
   return issue.state;
 }
 
@@ -502,15 +689,17 @@ export function plan(issue, raw, standard, tranches, repo) {
   // a closed issue carries no state
   const state = proposed === "closed" ? "" : `state:${proposed}`;
   const size = e.size ? `size:${e.size}` : "";
-  const kind = standard.kinds[issue.kind]?.label ?? "";
+  const kind = standard.kinds[judgedAs(issue, e, standard).kind]?.label ?? "";
   const add = [state, size, kind].filter((l) => l && !issue.labels.includes(l));
   const remove = issue.labels.filter(
     (l) =>
       (l.startsWith("state:") && l !== state) ||
-      (size && l.startsWith("size:") && l !== size),
+      (size && l.startsWith("size:") && l !== size) ||
+      (e.kind && kind && l.startsWith("kind:") && l !== kind),
   );
   if (add.length || remove.length)
     writes.push({
+      adds: add,
       text: [
         add.length ? `add ${add.join(", ")}` : "",
         remove.length ? `remove ${remove.join(", ")}` : "",
@@ -528,27 +717,64 @@ export function plan(issue, raw, standard, tranches, repo) {
       ],
     });
 
-  if (proposed === "closed")
+  if (proposed === "closed") {
+    const reason = e.verdict === "shipped" ? "completed" : "not planned";
     writes.push({
       text:
         e.verdict === "duplicate"
-          ? `close as not planned, folded into #${e.duplicateOf}`
-          : "close as not planned",
-      args: ["issue", "close", n, "-R", repo, "--reason", "not planned"],
+          ? `close as ${reason}, folded into #${e.duplicateOf}`
+          : `close as ${reason}`,
+      args: ["issue", "close", n, "-R", repo, "--reason", reason],
     });
+  }
   return writes;
 }
 
 /**
+ * The order to start a list in: an issue after those of the list it depends
+ * on, then by priority, then the older number. A cycle is cut at its best.
+ * @template {{ number: number, priority: string }} T
+ * @param {T[]} list
+ * @param {(item: T) => number[]} dependsOn
+ * @returns {T[]}
+ */
+export function startOrder(list, dependsOn) {
+  const rank = (/** @type {T} */ i) => i.priority || "p9";
+  const left = [...list].sort(
+    (a, b) => rank(a).localeCompare(rank(b)) || a.number - b.number,
+  );
+  /** @type {T[]} */
+  const out = [];
+  while (left.length) {
+    const free = left.findIndex((i) =>
+      dependsOn(i).every((n) => !left.some((o) => o.number === n)),
+    );
+    out.push(...left.splice(Math.max(free, 0), 1));
+  }
+  return out;
+}
+
+/**
  * What the queue page reads.
- * @param {Issue[]} issues
+ * @param {Issue[]} found
  * @param {Triage} triage
  * @param {Standard} standard
  * @param {{ lang: string, repo: string, now: Date }} meta
  */
-export function queueData(issues, triage, standard, { lang, repo, now }) {
+export function queueData(found, triage, standard, { lang, repo, now }) {
   const tranches = triage.tranches ?? [];
-  const entries = issues.map((i) => entryOf(triage.issues[i.number]));
+  const entry = (/** @type {number} */ n) => entryOf(triage.issues[n]);
+  const depends = (/** @type {Issue} */ i) => entry(i.number).dependsOn;
+  const judged = found.map((i) => judgedAs(i, entry(i.number), standard));
+  // the page lists the loose ready issues as they come here: sort those among
+  // their own places and leave the rest of the queue as it was
+  const loose = (/** @type {Issue} */ i) =>
+    entry(i.number).verdict === "ready" && !entry(i.number).tranche;
+  const sorted = startOrder(judged.filter(loose), depends);
+  const issues = judged.map((i) =>
+    loose(i) ? /** @type {Issue} */ (sorted.shift()) : i,
+  );
+  const entries = issues.map((i) => entry(i.number));
   const count = (/** @type {"state" | "kind"} */ field) => {
     /** @type {Record<string, number>} */
     const out = {};
@@ -564,9 +790,10 @@ export function queueData(issues, triage, standard, { lang, repo, now }) {
       id,
       title,
       why,
-      issues: issues
-        .filter((_, at) => entries[at]?.tranche === id)
-        .map((i) => i.number),
+      issues: startOrder(
+        issues.filter((i) => entry(i.number).tranche === id),
+        depends,
+      ).map((i) => i.number),
     })),
     issues: issues.map((i, at) => {
       const e = /** @type {Entry} */ (entries[at]);
@@ -591,12 +818,18 @@ export function queueData(issues, triage, standard, { lang, repo, now }) {
         tranche: e.tranche,
         note: e.note,
         ready: {
-          sections: i.ready,
+          sections: i.ready.map((r) => {
+            const reason = e.waive?.find(
+              (w) => w.section === r.section,
+            )?.reason;
+            return !r.ok && reason ? { ...r, waived: reason } : r;
+          }),
           judgement: (standard.kinds[i.kind]?.judgement ?? []).map(
             (text, j) => ({ text, ok: e.judgement[j] === true }),
           ),
         },
         decisions: i.decisions,
+        pullRequests: i.pullRequests ?? [],
         demo: i.demo && i.demoSafe ? `demos/${i.number}.html` : "",
         changes: plan(i, e, standard, tranches, repo).map((w) => w.text),
       };
@@ -672,10 +905,27 @@ export function briefText(issue, raw, order, chosen = {}, size = "") {
     `Kind: ${issue.kind} · Size: ${(size || e.size || issue.size).toUpperCase() || "open"} · Layer: ${layer}`,
     section("Goal", s["Use case"] ?? ""),
     section("What exists and falls short", s["What was tried"] ?? ""),
+    section("Triage note", e.note),
+    section(
+      "Open pull requests",
+      (issue.pullRequests ?? [])
+        .map(
+          (p) =>
+            `- #${p.number} ${p.title}${p.draft ? " (draft)" : ""}: ${p.url}`,
+        )
+        .join("\n"),
+    ),
     ...order
       .filter((h) => !shown.includes(h))
       .map((h) => section(h, s[h] ?? "")),
     section("Decided", decided.join("\n")),
+    // options that could not be read still reach the builder, as written
+    issue.decisions.length
+      ? ""
+      : section(
+          "Decisions for the maintainer",
+          s["Decisions for the maintainer"] ?? "",
+        ),
     section("Acceptance checks", s["Acceptance checks"] ?? ""),
     section("Still open", open.join("\n")),
   ]
@@ -764,9 +1014,7 @@ function run(argv, io) {
     if (values.from) {
       raw = readJson(resolve(values.from));
       for (const r of raw)
-        r.triageComment ??= findTriageComment(
-          /** @type {{ id: number, body?: string }[]} */ (r.comments ?? []),
-        );
+        r.triageComment ??= findTriageComment(r.comments ?? []);
     } else {
       const name = repo();
       raw = JSON.parse(
@@ -784,10 +1032,14 @@ function run(argv, io) {
           "number,title,body,labels,createdAt,updatedAt,url,author,comments",
         ]),
       );
-      for (const r of raw)
-        r.triageComment = r.comments?.length
-          ? fetchTriageComment(io, name, r.number)
-          : null;
+      const pulls = fetchPullRequests(io, name);
+      for (const r of raw) {
+        r.comments = r.comments?.length
+          ? fetchComments(io, name, r.number)
+          : [];
+        r.triageComment = findTriageComment(r.comments);
+        r.pullRequests = pulls.get(r.number) ?? [];
+      }
     }
     const issues = buildIssues(raw, standard, io.now());
     mkdirSync(out, { recursive: true });
@@ -819,8 +1071,9 @@ function run(argv, io) {
 
   if (command === "brief") {
     const number = Number(String(rest[0]).replace(/^#/, ""));
-    const issue = issues.find((i) => i.number === number);
-    if (!issue) throw new UsageError(`no open issue ${rest[0]} in the queue`);
+    const listed = issues.find((i) => i.number === number);
+    if (!listed) throw new UsageError(`no open issue ${rest[0]} in the queue`);
+    const issue = judgedAs(listed, triage.issues[number] ?? {}, standard);
     if (!["", "s", "m", "l"].includes(values.size))
       throw new UsageError("--size is s, m or l");
     /** @type {Record<number, string>} */
@@ -843,6 +1096,11 @@ function run(argv, io) {
     );
     const order = form?.fields.map((f) => f.label) ?? [];
     const name = values.start ? repo() : "";
+    if (
+      values.start &&
+      !labelsExist(io, name, [{ text: "", args: [], adds: ["state:started"] }])
+    )
+      return 1;
     io.log(briefText(issue, entry, order, chosen, values.size));
     if (values.start) {
       // the queue may predate the last apply, so `state:ready` goes either way
@@ -901,30 +1159,29 @@ function run(argv, io) {
   }
 
   const name = repo();
-  let count = 0;
-  for (const issue of issues) {
+  const writes = issues.flatMap((issue) => {
     const entry = entryOf(triage.issues[issue.number]);
-    if (!entry.verdict) continue;
+    if (!entry.verdict) return [];
     // the queue may be older than the last apply: look again before writing,
     // so there is never a second triage comment
     const current = values.confirm
       ? {
           ...issue,
-          triageComment: fetchTriageComment(io, name, issue.number),
+          triageComment: findTriageComment(
+            fetchComments(io, name, issue.number),
+          ),
         }
       : issue;
-    for (const w of plan(
-      current,
-      entry,
-      standard,
-      triage.tranches ?? [],
-      name,
-    )) {
-      if (values.confirm) io.gh(w.args);
-      io.log(`#${issue.number}: ${w.text}`);
-      count++;
-    }
+    return plan(current, entry, standard, triage.tranches ?? [], name).map(
+      (w) => ({ ...w, number: issue.number }),
+    );
+  });
+  if (values.confirm && !labelsExist(io, name, writes)) return 1;
+  for (const w of writes) {
+    if (values.confirm) io.gh(w.args);
+    io.log(`#${w.number}: ${w.text}`);
   }
+  const count = writes.length;
   io.log(
     values.confirm
       ? `triage: ${count} write(s) to ${name}`

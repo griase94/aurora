@@ -206,6 +206,9 @@
       .s-duplicate {
         background: var(--muted);
       }
+      .s-shipped {
+        background: color-mix(in srgb, var(--go) 45%, var(--sunken));
+      }
       .s-out-of-scope {
         background: color-mix(in srgb, var(--muted) 55%, var(--sunken));
       }
@@ -380,6 +383,27 @@
         background: none;
         box-shadow: inset 0 0 0 1.5px var(--warn);
       }
+      .dots i.wv {
+        background: none;
+        box-shadow: inset 0 0 0 1.5px var(--muted);
+      }
+      .pr {
+        font: 600 11.5px/1 var(--fm);
+        padding: 4px 7px;
+        border-radius: 5px;
+        background: var(--hold-soft);
+        color: var(--hold);
+        white-space: nowrap;
+      }
+      .pr:hover {
+        text-decoration: underline;
+      }
+      .tnote {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
       .sizes {
         display: inline-flex;
         border-radius: 7px;
@@ -478,6 +502,9 @@
       }
       .check .no {
         color: var(--warn);
+      }
+      .check .wv {
+        color: var(--muted);
       }
       .tick {
         width: 14px;
@@ -722,6 +749,7 @@
               ready: "ready",
               "needs-info": "needs info",
               duplicate: "duplicate",
+              shipped: "already shipped",
               "out-of-scope": "not for Aurora",
               defer: "deferred",
               open: "not judged yet",
@@ -747,9 +775,14 @@
             sections: "Sections",
             judgement: "Judgement",
             decisions: "Decisions",
+            nDecisions: (n) => `${n} decision${n === 1 ? "" : "s"}`,
             recommended: "recommended",
             demo: "Demo",
             note: "Note for the agent",
+            triageNote: "Triage note",
+            waived: (why) => `waived: ${why}`,
+            pr: (n, draft) => `PR #${n}${draft ? " (draft)" : ""}`,
+            shipped: "Already shipped",
             changes: "Triage would write",
             open: "Open the issue",
             needsInfo: "Needs information",
@@ -783,6 +816,7 @@
               ready: "bereit",
               "needs-info": "braucht Angaben",
               duplicate: "Duplikat",
+              shipped: "schon ausgeliefert",
               "out-of-scope": "nicht für Aurora",
               defer: "zurückgestellt",
               open: "noch nicht beurteilt",
@@ -808,9 +842,14 @@
             sections: "Abschnitte",
             judgement: "Urteil",
             decisions: "Entscheidungen",
+            nDecisions: (n) => `${n} Entscheidung${n === 1 ? "" : "en"}`,
             recommended: "empfohlen",
             demo: "Demo",
             note: "Notiz für den Agenten",
+            triageNote: "Notiz der Triage",
+            waived: (why) => `erlassen: ${why}`,
+            pr: (n, draft) => `PR #${n}${draft ? " (Entwurf)" : ""}`,
+            shipped: "Schon ausgeliefert",
             changes: "Das würde die Triage schreiben",
             open: "Issue öffnen",
             needsInfo: "Braucht Angaben",
@@ -867,6 +906,16 @@
         };
         const kindChip = (k) =>
           `<span class="kind ${esc(k)}"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ICON.unknown}</svg>${esc(t.kinds[k] || k)}</span>`;
+        /* a waived section is settled: triage gave a reason for going without it */
+        const fine = (s) => s.ok || Boolean(s.waived);
+        const mark = (s) => (s.ok ? "" : s.waived ? "wv" : "no");
+        const prs = (i) =>
+          list(i.pullRequests)
+            .map(
+              (p) =>
+                `<a class="pr" href="${esc(p.url)}" title="${esc(p.title)}">${esc(t.pr(p.number, p.draft))}</a>`,
+            )
+            .join("");
         const tick = (ok) =>
           `<svg class="tick${ok ? "" : " no"}" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ok ? '<path d="M3 7.5l2.6 2.6L11 4.2"/>' : '<path d="M4 7h6"/>'}</svg>`;
 
@@ -895,6 +944,7 @@
           "ready",
           "needs-info",
           "duplicate",
+          "shipped",
           "out-of-scope",
           "defer",
           "open",
@@ -904,11 +954,19 @@
           order.map((k) => [k, issues.filter((i) => bucket(i) === k).length]),
         );
         const total = issues.length || 1;
+        /* the moment the backlog was read, in the reader's own time zone */
+        const readDate = new Date(Q.generatedAt);
+        const readAt = Number.isNaN(readDate.getTime())
+          ? String(Q.generatedAt || "")
+          : readDate.toLocaleString(T[Q.lang] ? Q.lang : "en", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            });
         const kindCounts = Object.entries(
           issues.reduce((m, i) => ((m[i.kind] = (m[i.kind] || 0) + 1), m), {}),
         ).sort((a, b) => b[1] - a[1]);
         const head = `
-  <header class="head"><div><h1>${esc(t.title)}</h1><p class="sub"><b class="mono">${esc(Q.repo)}</b> · ${esc(t.sub(issues.length, Q.generatedAt || ""))}</p></div></header>
+  <header class="head"><div><h1>${esc(t.title)}</h1><p class="sub"><b class="mono">${esc(Q.repo)}</b> · ${esc(t.sub(issues.length, readAt))}</p></div></header>
   <section class="flow" aria-label="${esc(t.title)}">
     <div class="flowbar" role="img" aria-label="${esc(
       order
@@ -933,14 +991,14 @@
         function card(i) {
           const st = S.items[i.number] || {};
           const sections = list(i.ready?.sections);
-          const okCount = sections.filter((s) => s.ok).length;
+          const okCount = sections.filter(fine).length;
           const decisions = list(i.decisions);
           const chosen = (d, n) =>
             st.decisions?.[n + 1] ||
             list(d.options).find((o) => o.recommended)?.key ||
             "";
           return `<li class="card" id="i${i.number}" data-n="${i.number}" data-pick="${esc(st.pick || "")}">
-      <div class="top">${kindChip(i.kind)}<a class="num" href="${esc(i.url)}">#${i.number}</a>${i.priority ? `<span class="prio ${esc(i.priority)}">${esc(i.priority.toUpperCase())}</span>` : ""}${list(i.dependsOn).length ? `<span class="mono" style="color:var(--muted)">${esc(t.dependsOn)} ${i.dependsOn.map((n) => `#${n}`).join(", ")}</span>` : ""}</div>
+      <div class="top">${kindChip(i.kind)}<a class="num" href="${esc(i.url)}">#${i.number}</a>${i.priority ? `<span class="prio ${esc(i.priority)}">${esc(i.priority.toUpperCase())}</span>` : ""}${prs(i)}${list(i.dependsOn).length ? `<span class="mono" style="color:var(--muted)">${esc(t.dependsOn)} ${i.dependsOn.map((n) => `#${n}`).join(", ")}</span>` : ""}</div>
       <h3>${esc(i.title)}</h3>
       ${i.benefit ? `<p class="benefit">${esc(i.benefit)}</p>` : ""}
       <div class="facts">
@@ -949,13 +1007,13 @@
           sections.length
             ? `<span class="dots" title="${esc(
                 sections
-                  .filter((s) => !s.ok)
+                  .filter((s) => !fine(s))
                   .map((s) => s.section)
                   .join(", "),
-              )}">${sections.map((s) => `<i class="${s.ok ? "" : "no"}"></i>`).join("")}<span style="margin-inline-start:4px">${okCount}/${sections.length}</span></span>`
+              )}">${sections.map((s) => `<i class="${mark(s)}"></i>`).join("")}<span style="margin-inline-start:4px">${okCount}/${sections.length}</span></span>`
             : ""
         }
-        ${decisions.length ? `<span>${decisions.length} ${esc(t.decisions)}</span>` : ""}
+        ${decisions.length ? `<span>${esc(t.nDecisions(decisions.length))}</span>` : ""}
       </div>
       <div class="acts">
         <button type="button" class="btn start" data-pick="start" aria-pressed="${st.pick === "start"}">${esc(t.start)}</button>
@@ -963,7 +1021,7 @@
         <button type="button" class="btn quiet" data-pick="decline" aria-pressed="${st.pick === "decline"}">${esc(t.decline)}</button>
       </div>
       <details><summary>${esc(t.details)}</summary><div class="more">
-        ${sections.length ? `<div><h4>${esc(t.sections)}</h4><ul class="check">${sections.map((s) => `<li class="${s.ok ? "" : "no"}">${tick(s.ok)}<span>${esc(s.section)}</span></li>`).join("")}</ul>${list(i.ready?.judgement).length ? `<h4 style="margin-top:12px">${esc(t.judgement)}</h4><ul class="check">${i.ready.judgement.map((j) => `<li class="${j.ok ? "" : "no"}">${tick(j.ok)}<span>${esc(j.text)}</span></li>`).join("")}</ul>` : ""}</div>` : ""}
+        ${sections.length ? `<div><h4>${esc(t.sections)}</h4><ul class="check">${sections.map((s) => `<li class="${mark(s)}">${tick(s.ok)}<span>${esc(s.section)}${s.waived ? ` · ${esc(t.waived(s.waived))}` : ""}</span></li>`).join("")}</ul>${list(i.ready?.judgement).length ? `<h4 style="margin-top:12px">${esc(t.judgement)}</h4><ul class="check">${i.ready.judgement.map((j) => `<li class="${j.ok ? "" : "no"}">${tick(j.ok)}<span>${esc(j.text)}</span></li>`).join("")}</ul>` : ""}</div>` : ""}
         ${
           decisions.length
             ? `<div><h4>${esc(t.decisions)}</h4>${decisions
@@ -974,7 +1032,7 @@
                     )
                       .map(
                         (o) =>
-                          `<button type="button" data-dec="${n + 1}" data-key="${esc(o.key)}" aria-pressed="${chosen(d, n) === o.key}"><span class="k">${esc(o.key)}</span>${esc(o.what)}${o.recommended ? `<span class="rec">${esc(t.recommended)}</span>` : ""}</button>`,
+                          `<button type="button" data-dec="${n + 1}" data-key="${esc(o.key)}" aria-pressed="${chosen(d, n) === o.key}"><span class="k">${esc(o.key)}</span>${esc(o.text ?? o.what)}${o.recommended ? `<span class="rec">${esc(t.recommended)}</span>` : ""}</button>`,
                       )
                       .join("")}</div></div>`,
                 )
@@ -982,6 +1040,7 @@
             : ""
         }
         ${i.demo ? `<div><h4>${esc(t.demo)}</h4><iframe class="demo" src="${esc(i.demo)}" sandbox="" loading="lazy" title="${esc(t.demo)} #${i.number}"></iframe></div>` : ""}
+        ${i.note ? `<div><h4>${esc(t.triageNote)}</h4><p class="tnote">${esc(i.note)}</p></div>` : ""}
         <div><h4>${esc(t.note)}</h4><textarea id="note-${i.number}" data-note aria-label="${esc(t.note)} #${i.number}">${esc(st.note || "")}</textarea>${list(i.changes).length ? `<h4 style="margin-top:12px">${esc(t.changes)}</h4><ul class="changes">${i.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}</div>
       </div></details>
     </li>`;
@@ -1011,7 +1070,7 @@
           `<section class="lane"><header><div><h2>${esc(title)}</h2>${why ? `<p class="why">${esc(why)}</p>` : ""}</div><div class="meta"><span>${esc(t.issues(members.length))}${sizeSum(members) ? ` · ${esc(sizeSum(members))}` : ""}</span>${id ? `<button type="button" class="btn" data-lane="${esc(id)}">${esc(t.startAll)}</button>` : ""}</div></header><ul class="cards">${members.map(card).join("")}</ul></section>`;
         const rows = (title, members, detail) =>
           members.length
-            ? `<section class="lane"><header><h2>${esc(title)}</h2><div class="meta">${esc(t.issues(members.length))}</div></header><ul class="rows">${members.map((i) => `<li><a class="num" href="${esc(i.url)}">#${i.number}</a><span class="t">${esc(i.title)}</span><span class="d">${detail(i)}</span></li>`).join("")}</ul></section>`
+            ? `<section class="lane"><header><h2>${esc(title)}</h2><div class="meta">${esc(t.issues(members.length))}</div></header><ul class="rows">${members.map((i) => `<li><a class="num" href="${esc(i.url)}">#${i.number}</a><span class="t">${esc(i.title)}</span><span class="d">${detail(i)}${prs(i) ? ` ${prs(i)}` : ""}</span></li>`).join("")}</ul></section>`
             : "";
 
         const app = document.getElementById("app");
@@ -1034,6 +1093,11 @@
             t.duplicates,
             issues.filter((i) => bucket(i) === "duplicate"),
             (i) => esc(t.folds(i.duplicateOf)),
+          ) +
+          rows(
+            t.shipped,
+            issues.filter((i) => bucket(i) === "shipped"),
+            (i) => esc(i.note || ""),
           ) +
           rows(
             t.outOfScope,
