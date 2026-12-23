@@ -133,7 +133,7 @@
       "was": "The centre action of the bottom bar was a 58 px circle in the primary tint, 19 px above the bar.",
       "now": "It is a 56 px circle in the primary button's fill, 20 px above the bar.",
       "keep": {
-        "manual": "On `[data-slot=\"bottom-nav\"]` set `--au-bottom-nav-action-size: 3.625rem`, `--au-bottom-nav-action-lift: calc((56px - 3.625rem) / 2 + 3.625rem / 3)`, `--au-bottom-nav-action-fill: var(--au-primary-tint)` and `--au-bottom-nav-action-ink: var(--au-primary-on-tint)`. Only its icon stays at 24 px instead of 20."
+        "manual": "On `[data-slot=\"bottom-nav\"]` set `--au-bottom-nav-action-size: 3.625rem`, `--au-bottom-nav-action-lift: calc((56px - 3.625rem) / 2 + 3.625rem / 3)`, `--au-bottom-nav-action-fill: var(--au-primary-tint)`, `--au-bottom-nav-action-ink: var(--au-primary-on-tint)` and `--au-bottom-nav-action-elevation: inset 0 0 0 1px var(--au-primary-edge, transparent), 0 0 0 4px var(--_surface), 0 2px 6px -1px color-mix(in oklab, var(--au-ink-1) 22%, transparent), 0 6px 16px -6px color-mix(in oklab, var(--au-ink-1) 18%, transparent)`. Only its icon stays at 24 px instead of 20."
       },
       "design": ["navigation", "buttons"]
     },
