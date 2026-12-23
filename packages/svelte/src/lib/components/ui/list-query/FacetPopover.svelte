@@ -117,6 +117,7 @@
 		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content
+		presentation="anchored"
 		role="dialog"
 		aria-labelledby={titleId}
 		bind:ref={contentEl}

@@ -78,7 +78,11 @@
 		() => toast.info("The export is running", { ...KEEP, id: IDS[1], description: "You get an email when it is ready." }),
 		() => toast.success("Payment booked", { ...KEEP, id: IDS[2], description: toastFacts("INV-0042", "69.00") }),
 		() => toast.warn("Receipt missing", { ...KEEP, id: IDS[3], description: "Without a receipt the expense cannot be paid out." }),
-		() => toast.critical("The IBAN is missing", { ...KEEP, id: IDS[4], description: "Add it to the member, then the payout works." }),
+		() => toast.critical("The IBAN is missing", {
+				id: IDS[4],
+				description: "Add it to the member, then the payout works.",
+				action: { label: "Open member", onAction: () => {} },
+			}),
 		() =>
 			toast("Expense deleted", {
 				id: IDS[5],

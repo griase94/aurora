@@ -600,6 +600,13 @@ describe("stylesheet", () => {
     expect(css.indexOf("forced-colors: active")).toBeGreaterThan(css.indexOf("border: 0;\n\t\tbox-shadow: var(--elev-3)"));
   });
 
+  it("starts an action under the text where the text starts, and gives it an edge in forced colours", () => {
+    const { css } = stylesheet();
+    const action = String.raw`\[data-sonner-toast\]\[data-styled="true"\] \[data-slot="toast-action"\]\) \{[^}]*`;
+    expect(css).toMatch(new RegExp(String.raw`\[data-face="panel"\] ${action}margin-inline: 0;`));
+    expect(css.slice(css.indexOf("forced-colors: active"))).toMatch(new RegExp(`${action}border: 1px solid ButtonText`));
+  });
+
   it("insets the close X at the inline end", () => {
     const { rules } = stylesheet();
     const close = rules.find((r) => r.selectors.some((s) => s.endsWith("[data-close-button]")) && r.body.includes("inset-inline-end"))!;

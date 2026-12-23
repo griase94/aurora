@@ -27,6 +27,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   spoken.length = 0;
 });
 
@@ -34,6 +35,16 @@ function setOnline(value: boolean) {
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(value);
   window.dispatchEvent(new Event(value ? "online" : "offline"));
   flushSync();
+}
+
+/** A phone: a coarse pointer on a small screen, where a Popover opens as a sheet by itself. */
+function phone() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(pointer: coarse)" || query === "(width < 40rem)",
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
 }
 
 const root = () => document.querySelector("[data-slot=connection-status]")!;
@@ -58,6 +69,15 @@ describe("ConnectionStatus", () => {
     // in the initial state, only inside the effect.
     const src = readFileSync(resolve(__dirname, "ConnectionStatus.svelte"), "utf8");
     expect(src).toMatch(/let shown = \$state<[^>]+>\("none"\);/);
+  });
+
+  it("keeps its details at the pill on a phone: a sheet's code could not load offline", async () => {
+    phone();
+    render(ConnectionStatus, { props: { online: false } });
+    await fireEvent.click(pill()!);
+    const details = await screen.findByRole("dialog", { name: "Offline" });
+    expect(details.getAttribute("data-slot")).toBe("popover-content");
+    expect(document.querySelector("[data-overlay-scrim]")).toBeNull();
   });
 
   it("follows the browser: offline event shows the pill after the settle time", () => {

@@ -7,7 +7,9 @@
  * into the base numbers is a pull request of its own.
  *
  * Read by scripts/kit-entry-size.mjs (the entries) and
- * apps/docs/scripts/check-atlas-budgets.mjs (Atlas).
+ * apps/docs/scripts/check-atlas-budgets.mjs, which no longer counts the
+ * `atlas` part (its budgets have room over a baseline, site-budgets.mjs) and
+ * only lists the files that still carry one.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
