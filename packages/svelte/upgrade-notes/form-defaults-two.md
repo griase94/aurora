@@ -7,7 +7,8 @@
   run time moves the fields below it by those 7 px, also at `regular`: keep it set.
   - Remove a margin you added under a field with a hint. Find: `grep -rnE "hint=|description=" src`.
 - A sentence that comes later (an error, a question, "Looks good.") keeps that gap too, at every
-  pitch closer than `regular`, so all sentences of a form stand alike. It was 9 px. At `regular`
+  pitch closer than `regular`, so all sentences of a form stand alike. It was 9 px, and nothing
+  brings that back: the field that said something stood nearest to the next one. At `regular`
   nothing changes: a sentence fits there and moves nothing.
 - A form in a `Dialog` or `Sheet` that names no rhythm stands 10 px apart, frame to next label, and
   from 640 px on 16 px; it was 16 px, and 20 px from 768 px on. This is `formRhythm="auto"`.
@@ -22,7 +23,8 @@
 - A stacked `HeroPair` in a form keeps the form's gap (it was 12 px everywhere). Remove `gap-y-*`
   from it. Find: `grep -rn "<HeroPair" src`.
 - The calendar button in a `DateField` stays 44 px wide when someone enlarges the text; it grew with
-  it and cut the year of the date at 200 % on a phone. At the usual text size nothing changes.
+  it and cut the year of the date at 200 % on a phone. At the usual text size nothing changes, so
+  there is nothing to keep.
 - An `EmailField` with `asciiOnly` no longer keeps an empty second row on a phone in a form at
   `tight` or `snug`.
 - A row of fields inside a form (`grid gap-4`) that stacks on a phone: give it the class

@@ -12,7 +12,7 @@
  *                in a Dialog or Sheet dense under 40rem, tight from there up
  *   dense    10  the label 4 px over its control: a long form in a phone's sheet
  *   tight    16  no room kept: a sentence opens its row, and the form moves
- *   snug     20  close at rest: a one-line sentence moves what follows by 12
+ *   snug     20  close at rest: a one-line sentence moves what follows by 19
  *   regular  32  a one-line sentence fits, nothing moves
  *   roomy    40  the same with more air; a row of chips fits too
  *
