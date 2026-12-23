@@ -825,10 +825,6 @@ describe("gap present", () => {
   it.each<[string, (r: Json) => void]>([
     ["summary", (r) => (r.summary.oneLine = "Zebrafish folds nothing.")],
     ["stranger's sentence", (r) => (r.strangerRead = "It is Zebrafish.")],
-    [
-      "field the draft shortens",
-      (r) => (r.public.decisions[0].options[1].why = "Zebrafish has it"),
-    ],
   ])("--hosted refuses a private term in the %s", async (_name, change) => {
     const root = app();
     await draft(root);
@@ -836,6 +832,20 @@ describe("gap present", () => {
     edit(root, change);
     expect(await run(root, ["present", SLUG, "--hosted"])).toBe(1);
     expect(said()).toContain("on the hosted page: terms");
+    expect(existsSync(join(folder(root), "presentation-hosted"))).toBe(false);
+  });
+
+  it("finds a private term in the defence of an option that is not recommended", async () => {
+    // every option's defence is in the draft, so the draft's own scrub sees it
+    const root = app();
+    await draft(root);
+    await run(root, ["read", SLUG, SENTENCE]);
+    edit(
+      root,
+      (r) => (r.public.decisions[0].options[1].why = "Zebrafish has it"),
+    );
+    expect(await run(root, ["present", SLUG, "--hosted"])).toBe(1);
+    expect(said()).toContain("private terms (1): Zebrafish");
     expect(existsSync(join(folder(root), "presentation-hosted"))).toBe(false);
   });
 
