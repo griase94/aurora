@@ -189,17 +189,15 @@
 		lg: "[--kbd-h:1.75rem] px-2",
 		xl: "[--kbd-h:2.25rem] px-2.5",
 	};
-	/** The text colour around it at 80 %, so it reads on whatever ground that text is on. */
-	const INVERSE_INK =
-		"text-[color-mix(in_oklab,currentColor_80%,transparent)]";
+	/** The text colour around it, at full strength: a lighter one would fall under 4.5:1 on a tint, where that text has little to spare. */
+	const INVERSE_INK = "text-current";
 	const LOOK: Record<KbdVariant, string> = {
-		// The lip is the scrim colour, which stays dark in both modes; it is listed first so it paints over the ring.
-		cap: "bg-(--au-surface-sunken) text-(--au-ink-2) shadow-[inset_0_-1px_0_color-mix(in_oklab,var(--au-scrim)_70%,transparent),inset_0_0_0_1px_var(--au-edge-hairline)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
+		// The lip is a shadow in Light and a light edge in Dark, where a shadow would vanish in the card; it is listed first so it paints over the ring.
+		cap: "bg-(--au-surface-sunken) text-(--au-ink-2) shadow-[inset_0_-1px_0_light-dark(color-mix(in_oklab,var(--au-scrim)_70%,transparent),color-mix(in_oklab,var(--au-ink-1)_30%,transparent)),inset_0_0_0_1px_var(--au-edge-hairline)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
 		plain: "text-(--au-ink-3)",
-		// The ring mixes the cap's own ink: a quarter of 80 % is a fifth of the text colour around it.
 		inverse:
 			INVERSE_INK +
-			" shadow-[inset_0_0_0_1px_color-mix(in_oklab,currentColor_25%,transparent)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
+			" shadow-[inset_0_0_0_1px_color-mix(in_oklab,currentColor_24%,transparent)] forced-colors:border forced-colors:border-[CanvasText] forced-colors:shadow-none",
 	};
 
 	const keyClass = (reserves: boolean) =>
