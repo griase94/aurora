@@ -134,6 +134,32 @@ describe("record-detail: where the focus is after the page changed in place", ()
     expect(document.activeElement).toBe(head());
   });
 
+  it("stays on what the reader focused, also after their own decision", async () => {
+    const { rerender } = render(RecordDetail, {
+      props: { ...sample().default, onapprove: stays },
+    });
+    const back = screen.getByRole("link", { name: /Claims/ });
+    back.focus();
+    await fireEvent.submit(button("Approve").closest("form")!);
+    await rerender({ claim: sample().approved.claim });
+    expect(document.activeElement).toBe(back);
+  });
+
+  it("is on the head after a return whose answer passed through a load", async () => {
+    const { rerender } = render(RecordDetail, {
+      props: { ...sample().default, onreturn: stays },
+    });
+    await fireEvent.click(button("Return claim"));
+    const dialog = await screen.findByRole("dialog");
+    const note = dialog.querySelector("textarea") as HTMLTextAreaElement;
+    await fireEvent.input(note, { target: { value: "The total is cut off." } });
+    await fireEvent.submit(document.querySelector('form[id$="-return"]')!);
+    // The dialog goes with the page while it loads and cannot hand its focus back.
+    await rerender({ loading: true });
+    await rerender({ loading: false, claim: sample().returned.claim });
+    expect(document.activeElement).toBe(head());
+  });
+
   it("is left alone on a claim the page simply arrives with", () => {
     render(RecordDetail, { props: { ...sample().default } });
     expect(document.activeElement).toBe(document.body);

@@ -266,9 +266,10 @@
 			if (acted && (!document.activeElement || document.activeElement === document.body)) head?.focus();
 			acted = false;
 		};
-		// A dialog that was open hands its focus back itself.
+		// A dialog that was open hands its focus back itself. Where it could not, because it went with the page
+		// during a load, nothing holds the focus and the head takes it.
 		if (was?.asked) {
-			acted = false;
+			if (!shown.asked) settle();
 			return;
 		}
 		// The first claim on the page, or another one: the reader's own only after "Try again".
