@@ -1464,11 +1464,12 @@
 }
 
 /* The fade lies on the sheet alone and follows its corners. It is a utility (pinned-fade-below), which
-   sets its own width: hence the `!important`. */
+   sets its own box, from the bar's top down: hence the `!important`. */
 @layer aurora.components {
   @container app-shell (min-width: 40rem) {
     [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"]::after {
       inset-inline: var(--_sheet-lead) var(--_sheet-gap) !important;
+      inset-block-start: 100% !important;
       border-start-start-radius: var(--au-radius-stage);
       border-start-end-radius: var(--au-radius-stage);
     }

@@ -52,12 +52,19 @@ The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means fo
 
 ## Shared utilities
 
-`chrome-pinned` paints the opaque chrome (`--au-pinned-fill`, default `--au-surface-raised`);
+`chrome-pinned` paints the opaque chrome with `--au-pinned-fill`: a colour, a gradient or a tint
+laid over a colour, default the ground of the surface it stands in (`--au-pinned-ground`), else
+`--au-surface-raised`. A gradient is laid out on the window, so a bar on the page's wash sets
+`--au-pinned-fill: var(--bg-wash)` and shows no edge;
 `pinned-fade-above` and `pinned-fade-below` draw the fade over `--au-pinned-fade`, shown while
 the host carries `data-scrolled` or `data-stuck`. The library's own bars (`StickyActionBar`,
 the sticky `ListHead`, EntityList's column head, the Table's sticky head, the docked
 `SelectionBar`) use them; build a new pinned region of your own with them rather than a fade
 of your own.
+
+A head that pins right under another bar (a month under a list's title) carries `data-pinned-under`
+beside `use:stuck`: while it is stuck the bar above drops its fade, which would lie over the
+head's words.
 
 ## Worked example: a sticky head in a padded scroller
 
