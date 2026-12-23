@@ -57,6 +57,7 @@
 			"--au-app-shell-nav-active-fill",
 			"--au-app-shell-nav-active-ink",
 			"--au-app-shell-nav-focus-ring",
+			"--au-app-shell-nav-subitem-height",
 			"--au-app-shell-ground",
 			"--au-app-shell-bar-min",
 			"--au-app-shell-brand-width",
