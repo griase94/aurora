@@ -7,7 +7,9 @@
  */
 import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Component } from "svelte";
+import { flushSync, type Component } from "svelte";
+import type { Dismissal, DismissalRoot } from "./dismissal.svelte.js";
+import Probe from "./dismissal-probe.test.svelte";
 import DialogHarness from "../dialog/dialog.test.svelte";
 import SheetHarness from "../sheet/sheet.test.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
@@ -174,5 +176,75 @@ describe.each(SURFACES)("$name — dismissal", ({ slot, harness, keep, docked })
     expect(onDismiss.mock.calls.map(([d]) => d.reason)).toEqual(["escape", "back", "back"]);
     expect(content()).toBeTruthy();
     expect(announced).toEqual([]);
+  });
+
+  /** An `open` the caller keeps in the router; its close goes Back. */
+  function routedOpen(close: () => void) {
+    const { router } = historyLikeRouter();
+    setAuroraFallback({ router });
+    return {
+      open: () => router.state.panel === true,
+      setOpen: (next: boolean) => (next ? router.pushState("", { panel: true }) : close()),
+    };
+  }
+
+  it("an open that closes through history.back() is asked once and never shakes", async () => {
+    const onDismiss = vi.fn();
+    await open({ routed: routedOpen(() => history.back()) }, { onDismiss });
+    let shook = false;
+    const watch = new MutationObserver(() => (shook ||= !!content()?.hasAttribute("data-refused")));
+    watch.observe(content()!, { attributes: true });
+    await gestures.escape();
+    await gestures.escape(); // before the traversal lands
+    await waitFor(() => expect(content()).toBeNull());
+    await new Promise((r) => setTimeout(r, 200));
+    watch.disconnect();
+    expect(shook).toBe(false);
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "escape" });
+    expect(history.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("an open kept in the router that refuses shakes after the wait, and is asked again", async () => {
+    const onDismiss = vi.fn();
+    await open({ routed: routedOpen(() => {}) }, { onDismiss });
+    await gestures.escape();
+    await waitFor(() => expect(content()!.hasAttribute("data-refused")).toBe(true));
+    await gestures.escape();
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    expect(content()).toBeTruthy();
+  });
+});
+
+describe("the exit", () => {
+  function probe() {
+    const onDismiss = vi.fn();
+    let found!: { root: DismissalRoot; dismissal: Dismissal };
+    render(Probe, { props: { onDismiss, found: (r: typeof found) => (found = r) } });
+    flushSync();
+    return { ...found, onDismiss };
+  }
+
+  it("a gesture after the app closed the surface reports nothing", () => {
+    const { root, dismissal, onDismiss } = probe();
+    root.setOpen(false);
+    flushSync();
+    expect(dismissal.attempt("close-button")).toBe(true);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("a refusal still queued, or playing, ends with the close", async () => {
+    const queued = probe();
+    queued.dismissal.refuse();
+    queued.root.setOpen(false);
+    flushSync();
+    await settle();
+    expect(queued.dismissal.refused).toBe(false);
+
+    const playing = probe();
+    playing.dismissal.refuse();
+    await waitFor(() => expect(playing.dismissal.refused).toBe(true));
+    playing.root.setOpen(false);
+    flushSync();
+    expect(playing.dismissal.refused).toBe(false);
   });
 });

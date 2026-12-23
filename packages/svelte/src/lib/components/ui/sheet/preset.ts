@@ -9,12 +9,8 @@
  */
 import { getContext, hasContext, setContext } from "svelte";
 
-/**
- * The presets built over Sheet. `bottom-sheet-routed` is a BottomSheet whose
- * open state is a history entry the caller owns (the deprecated `isOpen`): its
- * close lands with the traversal, after the gesture.
- */
-export type SheetPreset = "bottom-sheet" | "bottom-sheet-routed";
+/** The presets built over Sheet. */
+export type SheetPreset = "bottom-sheet";
 
 /** Set by a preset, claimed (and cleared) by the next Sheet.Root. */
 const OFFERED = Symbol.for("aurora.sheet.preset");

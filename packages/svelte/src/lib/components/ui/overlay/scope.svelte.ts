@@ -31,7 +31,7 @@ export class ScopeBox {
   inline = $state<number | null>(null);
   /** Block size in px; `null` until the first measurement. */
   block = $state<number | null>(null);
-  #rem = 16;
+  #rem = $state(16);
 
   get compact(): boolean {
     return this.inline !== null && this.inline < COMPACT_REM * this.#rem;
@@ -63,6 +63,8 @@ export class ScopeBox {
         scopes.delete(el);
       };
     const ro = new ResizeObserver((entries) => {
+      // The person may have changed the browser's text size meanwhile.
+      this.#rem = mediaRem();
       for (const e of entries) {
         const size = e.borderBoxSize?.[0];
         if (size) this.measure(size.inlineSize, size.blockSize);

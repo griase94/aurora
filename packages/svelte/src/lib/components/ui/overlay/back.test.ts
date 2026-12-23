@@ -343,6 +343,81 @@ describe("historyEntry: the traversal of a dismissal", () => {
     expect(reasons).toEqual(["escape", "back"]);
     ctl.destroy();
   });
+
+  it("unmounted before it lands: the entry is left once and nothing reopens", () => {
+    const h = historyLikeRouter();
+    const onRestore = vi.fn();
+    const ctl = createOverlayBack({ router: h.router, historyEntry: "edit", onDismiss: () => {}, onRestore });
+    ctl.start();
+    flushSync();
+    ctl.dismiss("escape");
+    ctl.end();
+    ctl.destroy();
+    h.land();
+    expect(h.back).toHaveBeenCalledTimes(1);
+    expect(h.index()).toBe(0);
+    expect(h.router.state).toEqual({});
+    expect(onRestore).not.toHaveBeenCalled();
+  });
+});
+
+describe("historyEntry: a parent and a child that each own an entry", () => {
+  function pair() {
+    const h = historyLikeRouter();
+    const onRestore = vi.fn();
+    const own = (historyEntry: string) =>
+      createOverlayBack({ router: h.router, historyEntry, onDismiss: () => {}, onRestore });
+    const parent = own("edit");
+    const child = own("discard");
+    parent.start();
+    flushSync();
+    child.start();
+    flushSync();
+    expect(h.index()).toBe(2);
+    return { ...h, onRestore, parent, child };
+  }
+  type Pair = ReturnType<typeof pair>;
+
+  const orders: [string, (p: Pair) => void][] = [
+    ["the child ends first", ({ parent, child }) => (child.end(), parent.end())],
+    ["the parent ends first", ({ parent, child }) => (parent.end(), child.end())],
+    [
+      "only the parent is dismissed and unmounts the child",
+      ({ parent, child }) => {
+        parent.dismiss("escape");
+        parent.end();
+        flushSync();
+        child.end();
+        child.destroy();
+      },
+    ],
+  ];
+  it.each(orders)("closing together, %s: both entries are left and neither reopens", (_name, close) => {
+    const p = pair();
+    close(p);
+    flushSync();
+    p.land();
+    expect(p.index()).toBe(0);
+    expect(p.router.state).toEqual({});
+    expect(p.back).toHaveBeenCalledTimes(2);
+    expect(p.onRestore).not.toHaveBeenCalled();
+    p.parent.destroy();
+    p.child.destroy();
+  });
+
+  it("only the child closes: the parent keeps its entry and stays open", () => {
+    const p = pair();
+    p.child.dismiss("escape");
+    p.child.end();
+    flushSync();
+    p.land();
+    expect(p.index()).toBe(1);
+    expect(p.router.state).toEqual({ edit: true });
+    expect(p.parent.open).toBe(true);
+    expect(p.back).toHaveBeenCalledTimes(1);
+    p.parent.destroy();
+    p.child.destroy();
+  });
 });
 
 describe("a nested pair with mixed Back mechanisms", () => {

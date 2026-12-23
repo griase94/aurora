@@ -96,7 +96,8 @@ again while a modal locks the page, so an Undo runs and the modal stays open.
 ## Dismissal and its reasons
 
 Every modal reports how it was dismissed, once per open cycle (the first reason
-wins, so Esc and Back arriving together dismiss once):
+wins, so Esc and Back arriving together dismiss once), and once per attempt
+while a controlled `open` refuses the close:
 
 | Reason         | Gesture                                                              |
 | -------------- | -------------------------------------------------------------------- |
@@ -108,8 +109,15 @@ wins, so Esc and Back arriving together dismiss once):
 | `drag`         | a released drag past the threshold (docked and bottom surfaces)      |
 
 `onDismiss({ reason })` fires before `onOpenChange(false)`. A surface that
-refuses (a request in flight, a dialog that must be answered) refuses every
-reason alike.
+refuses (a request in flight, a dialog that must be answered, a controlled
+`open` that stays true) refuses every reason alike.
+
+A controlled `open` refuses through a function binding (`bind:open={get, set}`
+whose setter keeps it true), or through a `bind:open` that `onOpenChange` sets
+back at once: the surface plays the refuse motion without an announcement and
+stays, with Back armed. A one-way `open={x}` cannot refuse: Svelte writes a
+local override and the surface closes. A setter that closes through
+`history.back()` is no refusal: the surface waits a moment for it to land.
 
 ## Back
 

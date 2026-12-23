@@ -229,7 +229,7 @@ and returns focus to the trigger.
 			if (side === "left" || side === "right")
 				warn(`side="${side}"`, `use side="${side === "left" ? "start" : "end"}" (it follows \`dir\`).`);
 			// BottomSheet hands its own `portalProps` down here and warns itself.
-			if (portalProps !== undefined && preset === undefined) warn("portalProps", "use `portal={target}` (or `portal={null}` to render in place).");
+			if (portalProps !== undefined && preset !== "bottom-sheet") warn("portalProps", "use `portal={target}` (or `portal={null}` to render in place).");
 			if (onOpenAutoFocus) warn("onOpenAutoFocus", "use `initialFocus`.");
 			if (onCloseAutoFocus) warn("onCloseAutoFocus", "use `returnFocus`.");
 			if (legacyFramed)
@@ -273,7 +273,7 @@ and returns focus to the trigger.
 			dragToDismiss &&
 			dismissible &&
 			dens.current !== "kiosk" &&
-			(policy.grabber === "all" || (policy.grabber === "bottom-sheet" && preset !== undefined)),
+			(policy.grabber === "all" || (policy.grabber === "bottom-sheet" && preset === "bottom-sheet")),
 	);
 
 	let trigger: HTMLElement | null = null;
@@ -290,7 +290,6 @@ and returns focus to the trigger.
 		// Read once: Back is armed per surface, not per render.
 		closeOnBack: scoped || framedByContext ? false : untrack(() => closeOnBack),
 		historyEntry: scoped || framedByContext ? undefined : untrack(() => historyEntry),
-		closesLater: preset === "bottom-sheet-routed",
 	});
 
 	// ── the background: hidden from assistive technology while open ────────
