@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { Snippet } from 'svelte';
+	import type { Snippet } from 'svelte'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 
 	/**
 	 * Layout axis: the strip couples to the rail.
@@ -137,7 +137,7 @@
 
 {#if density === 'compact'}
 	<div
-		data-slot="stat-card-strip"
+		data-slot="stat-card-strip" data-list-measure=""
 		data-testid="kpi-strip-compact"
 		data-orientation={orientation}
 		data-density="compact"
@@ -234,7 +234,7 @@
 	     style of its own. It is the outer element, so a caller's `class`
 	     (placement: col-span, self-*, order-*) lands here; the attributes
 	     stay on the strip itself. -->
-	<div class={['kpi-cq w-full min-w-0', className]}>
+	<div data-list-measure="" class={['kpi-cq w-full min-w-0', className]}>
 		<div
 			data-slot="stat-card-strip"
 			data-orientation={orientation}

@@ -5,12 +5,14 @@
  *   title track on every row (a 0px gutter fused long titles with the date).
  * - Phone selection mode never cuts its own count („2 ausgewä…").
  * - A pill beside a row's name sits where its list says.
+ * - Without a page column the head, the figures and the list stop at the list
+ *   measure; a page column lifts it.
  *
  * The application's own components (its tab bar, sidebar, ledger rows and
  * bulk bar) are measured by the application's own tests, against the
  * stories it serves.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 for (const id of ["patterns-list-page--compose"]) {
@@ -190,3 +192,115 @@ for (const width of [320, 360, 390, 768]) {
     }
   });
 }
+
+/** The edges of a story's list parts and the content box they stand in, at 3440. */
+async function measureAt3440(page: Page, url: string, box: string) {
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.goto(url, { waitUntil: "load" });
+  await page.locator('[data-slot="entity-list"]').first().waitFor();
+  return listEdges(page, box);
+}
+
+function listEdges(page: Page, box: string) {
+  return page.evaluate((selector) => {
+    const edges = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { start: r.left, end: r.right, width: r.width };
+    };
+    const at = (sel: string) => {
+      const el = document.querySelector(sel);
+      return el ? edges(el) : null;
+    };
+    const host = document.querySelector(selector)!;
+    const cs = getComputedStyle(host);
+    const r = edges(host);
+    const start = r.start + parseFloat(cs.paddingLeft);
+    const end = r.end - parseFloat(cs.paddingRight);
+    return {
+      box: { start, end, width: end - start },
+      head: at('[data-testid="list-head-scope"]')!,
+      list: at('[data-slot="entity-list"]')!,
+      strip: at('[data-slot="stat-card-strip"]'),
+    };
+  }, box);
+}
+
+const WIDE_WINDOW = "components-data-display-listhead--wide-window";
+
+for (const [measure, width] of [
+  ["list", 1200],
+  ["wide", 1680],
+  ["none", null],
+] as const) {
+  test(`${WIDE_WINDOW}: head, figures and list share both edges at 3440, measure ${measure}`, async ({
+    page,
+  }) => {
+    // The default runs without the arg: it is what an app gets with nothing set.
+    const arg = measure === "list" ? "" : `&args=measure:${measure}`;
+    const m = await measureAt3440(
+      page,
+      `${storyUrl(WIDE_WINDOW)}${arg}`,
+      "article:has([data-testid=list-head-scope])",
+    );
+    expect(m.head.width).toBeCloseTo(width ?? m.box.width, 0);
+    if (width === null) expect(m.box.width).toBeGreaterThan(3000);
+    expect(m.head.start).toBeCloseTo(m.box.start, 0);
+    for (const part of [m.list, m.strip!]) {
+      expect(part.start).toBeCloseTo(m.head.start, 0);
+      expect(part.end).toBeCloseTo(m.head.end, 0);
+    }
+  });
+}
+
+for (const [id, slot] of [
+  ["components-data-display-entitylist--playground", "entity-list"],
+  ["components-data-display-statcardstrip--playground", "stat-card-strip"],
+] as const) {
+  test(`${id}: on its own it stops at the list measure at 3440`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 3440, height: 1440 });
+    await page.goto(storyUrl(id), { waitUntil: "load" });
+    const part = page.locator(`[data-slot="${slot}"]`).first();
+    await part.waitFor();
+    const width = await part.evaluate((el) => el.getBoundingClientRect().width);
+    expect(width).toBeCloseTo(1200, 0);
+  });
+}
+
+test("components-data-display-listhead--rail: a docked rail takes the wide cap", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1000 });
+  await page.goto(storyUrl("components-data-display-listhead--rail"), {
+    waitUntil: "load",
+  });
+  const head = page.getByTestId("list-head-scope");
+  await head.waitFor();
+  const width = () => head.evaluate((el) => el.getBoundingClientRect().width);
+  expect(await width()).toBeCloseTo(1680, 0);
+  await page.setViewportSize({ width: 2239, height: 1000 });
+  expect(await width()).toBeCloseTo(1200, 0);
+});
+
+test("patterns-list-page--playground: a page column keeps deciding the list's width at 3440", async ({
+  page,
+}) => {
+  const column = '[data-slot="page-shell-column"]';
+  const m = await measureAt3440(
+    page,
+    storyUrl("patterns-list-page--playground"),
+    column,
+  );
+  // The list page's 1200px column less its 32px gutters.
+  expect(m.box.width).toBeCloseTo(1136, 0);
+  expect(m.list.width).toBeCloseTo(m.box.width, 0);
+  expect(m.head.width).toBeCloseTo(m.box.width, 0);
+  // A column wider than the list measure still fills.
+  await page
+    .locator('[data-slot="page-shell"]')
+    .evaluate((el) => el.setAttribute("data-width", "full"));
+  const full = await listEdges(page, column);
+  expect(full.box.width).toBeCloseTo(2336, 0);
+  expect(full.list.width).toBeCloseTo(full.box.width, 0);
+});

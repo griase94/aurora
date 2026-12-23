@@ -58,6 +58,8 @@
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { onMount } from 'svelte';
 	import { stuck } from '../../../actions/stuck.js';
+	// The cap where no page column gives one: --au-list-max-width.
+	import '../_shared/list-measure.css';
 	/**
 	 * EntityList — one list wrapper for every entity list.
 	 *
@@ -119,6 +121,7 @@
 	<div
 		data-testid={testId}
 		data-slot="entity-list"
+		data-list-measure=""
 		data-variant="ledger"
 		data-loading=""
 		aria-busy="true"
@@ -130,6 +133,7 @@
 	<div
 		data-testid={testId}
 		data-slot="entity-list"
+		data-list-measure=""
 		data-variant="ledger"
 		class={cn(CARD_SURFACE, 'overflow-clip', header && '@container', className)}
 	>
@@ -153,6 +157,7 @@
 	<div
 		data-testid={testId}
 		data-slot="entity-list"
+		data-list-measure=""
 		data-variant="cards"
 		class={cn('flex flex-col gap-2', className)}
 		role="list"

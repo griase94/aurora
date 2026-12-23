@@ -47,7 +47,15 @@
 		view: boolean;
 	}
 
-	type Args = ComponentProps<typeof ListHead> & { parts: Parts };
+	/** The "Wide window" story's own arg: what the box around the head says. */
+	const MEASURES = {
+		list: undefined,
+		wide: "var(--au-page-width-wide, 105rem)",
+		none: "none",
+	};
+	type Measure = keyof typeof MEASURES;
+
+	type Args = ComponentProps<typeof ListHead> & { parts: Parts; measure?: Measure };
 
 	const ALL_PARTS: Parts = {
 		kpi: true,
@@ -156,8 +164,13 @@
 				classes: "h-11 — 44 px, the touch floor",
 				guard: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
 			},
+			{
+				size: "Width",
+				classes: "--au-list-max-width — unset 75rem, 105rem with a docked rail; a page column lifts it",
+				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
+			},
 		],
-		tokens: ["--hairline", "--ink-900", "--ink-500", "--card"],
+		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width"],
 		related: ["FilterChips", "SelectionBar", "StatCardStrip", "EntityRow", "PageHeader"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
@@ -174,13 +187,13 @@
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1021",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1023",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1351",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1353",
 			},
 			{
 				date: "2026-09-28",
@@ -532,7 +545,7 @@
 					{width} px — row 1 with five counted chips
 				</p>
 				<div class="overflow-x-auto">
-					<div style="width: {width}px">
+					<div style="width: {width}px; --au-list-max-width: none">
 						<ListHead
 							title="Ausgaben"
 							search={SEARCH}
@@ -623,6 +636,45 @@
 			/>
 		</div>
 	</div>
+</Story>
+
+<!--
+	No page column around the head, on purpose: at 2560 or 3440 the head, its
+	figures and its rows stop at the list measure by themselves. The article
+	keeps the head's <header> from being the canvas's banner landmark.
+-->
+<Story
+	name="Wide window"
+	exportName="WideWindow"
+	parameters={{ layout: "fullscreen" }}
+	argTypes={{
+		measure: {
+			control: "inline-radio",
+			options: ["list", "wide", "none"],
+			description:
+				"Story arg, not a component prop: `--au-list-max-width` on the box around the head. `list` sets nothing, `wide` is the wide page's 105rem, `none` leaves the width to the page.",
+		},
+	}}
+	args={{ measure: "list" }}
+>
+	{#snippet template(args)}
+		<article
+			class="min-h-dvh bg-wash px-4 py-6 sm:px-6"
+			style:--au-list-max-width={MEASURES[(args as { measure?: Measure }).measure ?? "list"]}
+		>
+			<ListHead
+				title="Mitglieder"
+				meta={metaLine}
+				primary={primaryAction}
+				kpi={kpiStrip}
+				search={SEARCH}
+				lens={lensChips}
+				filter={filterTrigger}
+				sort={sortControl}
+				children={listBody}
+			/>
+		</article>
+	{/snippet}
 </Story>
 
 <!--

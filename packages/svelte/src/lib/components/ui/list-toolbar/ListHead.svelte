@@ -324,7 +324,7 @@
 	import ToolbarActions from './ToolbarActions.svelte';
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
-	import { overflowClass } from './tiers.js';
+	import { overflowClass } from './tiers.js'; import '../_shared/list-measure.css'; // the cap, --au-list-max-width
 	import { pageAnchor } from '../_shared/page-anchor.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
@@ -716,7 +716,7 @@
 
 <div
 	bind:this={rootEl}
-	data-testid="list-head-scope"
+	data-testid="list-head-scope" data-list-measure="head"
 	class={[
 		'flex min-w-0 flex-col',
 		stickNow && 'max-md:[--list-head-h:var(--list-head-bar-h,0px)]',
