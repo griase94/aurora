@@ -284,11 +284,9 @@ export function scriptFacts(source) {
   const { code, literals, numbers, inserts } = read(plain);
   const out = literals.flatMap((l) => {
     const classes = literalClasses(l);
-    return classes.length
-      ? classes.sort()
-      : l.trim()
-        ? [`"${squeeze(l)}"`]
-        : [];
+    // Class names and nothing else: their order paints nothing.
+    if (classes.length === words(l).length) return classes.sort();
+    return [...classes.sort(), `"${squeeze(l)}"`];
   });
   out.push(...numbers, ...inserts.map((x) => `\${${x}}`));
   for (const m of code.matchAll(/\?\?\s*([\w$.]+)/g)) out.push(`?? ${m[1]}`);

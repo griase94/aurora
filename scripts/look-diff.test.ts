@@ -172,6 +172,11 @@ describe("lookChanges sees", () => {
       script('const s = size ?? "md"; const px = { a: 18 };'),
     ],
     [
+      "a number in a style text beside var()",
+      script("const w = `--_own: calc(var(--_steps, 0rem) * (2 * ${n}ch))`;"),
+      script("const w = `--_own: calc(var(--_steps, 0rem) * (3 * ${n}ch))`;"),
+    ],
+    [
       "a number inside a template",
       script("const t = `translate(${dx * 0.55}px)`;"),
       script("const t = `translate(${dx * 0.65}px)`;"),
