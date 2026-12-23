@@ -25,6 +25,7 @@
 		hint,
 		error,
 		errorKey,
+		missing,
 		required = false,
 		accept = "image/*,application/pdf",
 		maxBytes = 10 * 1024 * 1024,
@@ -39,10 +40,12 @@
 		name?: string;
 		label: string;
 		hint?: string;
-		/** What is wrong with the file, or that one is missing: the form says it. */
+		/** What the server says is wrong with the file it was sent. It steps back once that file is removed or replaced. */
 		error?: string;
 		/** The identity of the answer that carries `error`: a new answer shows the same sentence again. */
 		errorKey?: unknown;
+		/** Said while the field holds no file: the form passes it once it has asked for one. Kept apart from `error`, which is about a file. */
+		missing?: string;
 		required?: boolean;
 		/** What the picker offers, as the `accept` attribute. */
 		accept?: string;
@@ -76,7 +79,9 @@
 			dismissed = undefined;
 		});
 	});
-	const shown = $derived(refused || (error !== undefined && error !== dismissed ? error : undefined));
+	// One sentence at a time: the file that was just turned away, then the
+	// server's word on the file it got, then that a file is missing.
+	const shown = $derived(refused || (error !== undefined && error !== dismissed ? error : undefined) || (chosen ? undefined : missing));
 
 	function size(bytes: number): string {
 		if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -86,7 +91,12 @@
 	function release() {
 		if (chosen?.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(chosen.previewUrl);
 	}
-	onDestroy(release);
+	// The file lives in this part's input: when the part goes, the form no
+	// longer holds it, and must not go on showing its name.
+	onDestroy(() => {
+		release();
+		chosen = null;
+	});
 
 	function onchange() {
 		const file = input?.files?.[0];
@@ -111,6 +121,8 @@
 		if (input) input.value = "";
 		chosen = null;
 		refused = "";
+		// The server's word was about this file.
+		dismissed = error;
 		// The picker button returns in place of the file line: focus follows it.
 		requestAnimationFrame(() => document.getElementById(id)?.focus());
 	}
@@ -121,7 +133,7 @@
 		<!--
 			The input posts the file and is never a tab stop. It carries no
 			`required`: whether a file is missing is the form's to say, through
-			`error`, in the form's own words.
+			`missing`, in the form's own words.
 		-->
 		<input bind:this={input} type="file" {name} {accept} class="sr-only" tabindex="-1" aria-hidden="true" {onchange} />
 		{#if chosen}

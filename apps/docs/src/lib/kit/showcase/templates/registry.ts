@@ -23,7 +23,6 @@ export interface TemplateManifest {
   files: {
     path: string;
     role: "screen" | "part" | "layout" | "module" | "fixtures";
-    to?: string;
   }[];
   /** Every `@aurora/svelte/<entry>` the template imports. */
   entries: string[];

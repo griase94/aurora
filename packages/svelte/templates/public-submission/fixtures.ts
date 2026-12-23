@@ -40,6 +40,7 @@ export function states(demo: {
         ok: false,
         errors: {
           date: "This date is more than 90 days ago. Claims are paid for the last 90 days.",
+          proof: "We could not read this file. Add a clear photo or a PDF.",
           iban: "We could not reach this account. Check the IBAN with your bank.",
         },
         values: { ...claim, date: "2026-05-02", consent: true },
@@ -59,9 +60,9 @@ export function states(demo: {
     closed: {
       ...base,
       closed: {
-        title: "Claims are paused until 1 October",
+        title: "Claims are paused until 1\u00a0October",
         description:
-          "We are moving to a new bank account. From 1 October you can hand in claims again, also for what you pay in the meantime.",
+          "We are moving to a new bank account. From 1\u00a0October you can hand in claims again, also for what you pay in the meantime.",
       },
     },
     submitted: {
@@ -81,7 +82,7 @@ export function states(demo: {
         what: "Replacement glazing for the workshop skylight after the storm, including delivery, fitting and disposal of the broken panes",
         amountCents: 1_284_990,
         name: "Maximiliane Ottilie von Hohenfels-Wintersteiger",
-        email: "maximiliane.von.hohenfels-wintersteiger@mossandlantern.example",
+        email: "maximiliane.von.hohenfels-wintersteiger@example.org",
       },
       proof: {
         name: "2026-09-12 invoice glazier workshop skylight replacement final version signed.pdf",

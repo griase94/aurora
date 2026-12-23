@@ -93,10 +93,6 @@
           "role": {
             "description": "screen: the screen component. part: a component only this screen uses. module: a TypeScript module the screen and its route share (a list definition, the record's type and vocabulary). layout: the frame around the screen, for an app that has none yet. fixtures: fabricated data for every state; an app deletes it once its own data is wired.",
             "enum": ["screen", "part", "module", "layout", "fixtures"]
-          },
-          "to": {
-            "description": "Where the file usually goes in a SvelteKit app. Advice for the person adapting it; the command copies into the folder it is given.",
-            "type": "string"
           }
         }
       }

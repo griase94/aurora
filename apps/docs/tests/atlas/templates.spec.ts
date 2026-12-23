@@ -123,3 +123,30 @@ test("the public form asks for the confirmation before it posts", async ({
   ).toBeVisible();
   await expect(form.locator("#claim-consent")).toBeFocused();
 });
+
+test("the server's word on a receipt goes with that file, and the next one starts clean", async ({
+  page,
+}) => {
+  await open(page, "#/t/public-submission?state=refused");
+  await expect(
+    page.locator("[data-template-stage] iframe[data-frame-ready]"),
+  ).toHaveCount(1, { timeout: 15_000 });
+  const form = screen(page);
+  // Under the field; the summary on top says it too, and keeps saying it.
+  const refusal = form
+    .locator('[data-slot="field-group"]:has(#claim-proof)')
+    .getByText("We could not read this file.", { exact: false });
+  await expect(refusal).toBeVisible();
+  await form.getByRole("button", { name: /^Remove / }).click();
+  await expect(form.getByText("Add the receipt again.")).toBeVisible();
+  await expect(refusal).toHaveCount(0);
+  await form.locator('input[type="file"]').setInputFiles({
+    name: "receipt.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("made up"),
+  });
+  await expect(form.getByText("receipt.pdf")).toBeVisible();
+  await expect(form.getByText("Add the receipt again.")).toHaveCount(0);
+  // The old file's refusal does not come back on the new one.
+  await expect(refusal).toHaveCount(0);
+});

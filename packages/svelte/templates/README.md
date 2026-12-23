@@ -13,11 +13,13 @@ brand, theme and density) and ships as source inside `@aurora/svelte`.
 pnpm exec aurora-templates list                 # what this version ships, with "use when"
 pnpm exec aurora-templates list <words>         # the ones that match, best first; exit 1 if none
 pnpm exec aurora-templates show <id>            # the manifest, readable
-pnpm exec aurora-templates add <id> --to <dir>  # copy the files into the app
+pnpm exec aurora-templates add <id> [--to <dir>]  # copy the files into the app
 ```
 
-`add` copies and never overwrites. The first line of each copied file names the template and
-the version it came from (`aurora-template: <id>@<version>`). After copying:
+`add` copies and never overwrites. Without `--to` the files go to a folder of their own under the
+app's lib folder (`screens/<id>`); a project without a lib folder has to name one. The first line
+of each copied file names the template and the version it came from
+(`aurora-template: <id>@<version>`). After copying:
 
 1. Hand the screen its props (`data` in the manifest) from the route's `load` and form action.
 2. Change the places `adapt` names, in its order: the fields or columns, the record's shape,

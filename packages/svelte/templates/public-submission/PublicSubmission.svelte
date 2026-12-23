@@ -146,9 +146,10 @@
 	// The submit is ready from the start. A press with something missing is
 	// answered by the fields: the smart fields' submit guard stops it, every
 	// required field that is empty or malformed says so in its own line, and
-	// focus moves to the first. The guard cannot speak for the receipt and the
-	// confirmation, so the screen does, on the same press: it hears every
-	// press the guard judged. `submit` below runs only once the fields pass.
+	// focus moves to the first of them. The guard cannot speak for the receipt
+	// and the confirmation, so the screen does, on the same press: it hears
+	// every press the guard judged. Focus reaches those two once the fields
+	// pass: `submit` below runs only then.
 	let formEl: HTMLFormElement | undefined = $state();
 	let pressed = $state(false);
 	$effect(() => {
@@ -162,9 +163,11 @@
 	});
 	const errors = $derived<Partial<Record<ClaimField, string>>>({
 		...refused?.errors,
-		...(pressed && !chosen ? { proof: "Add the receipt." } : {}),
 		...(pressed && !consent ? { consent: "Confirm that you paid this yourself." } : {}),
 	});
+	// The receipt's own sentence while there is none. A page that comes back
+	// refused cannot bring the file with it: say so at once, not on the next press.
+	const receiptMissing = $derived(chosen ? undefined : refused ? "Add the receipt again." : pressed ? "Add the receipt." : undefined);
 
 	function submit(event: SubmitEvent) {
 		pressed = true;
@@ -269,7 +272,8 @@
 			</section>
 
 			<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-				<Button variant="secondary" href="?">Claim another expense</Button>
+				<!-- A full page load, also under a client router: the next claim starts from an empty form and an empty file input. -->
+				<Button variant="secondary" href="?" data-sveltekit-reload>Claim another expense</Button>
 				{#if statusHref}
 					<DrillLink href={statusHref(received.reference)}>Check the status</DrillLink>
 				{/if}
@@ -327,7 +331,7 @@
 									{/snippet}
 								</FieldGroup>
 							</HeroPair>
-							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={errors.proof} errorKey={form} hint="A photo or a PDF, up to 10 MB." />
+							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={refused?.errors.proof} errorKey={form} missing={receiptMissing} hint="A photo or a PDF, up to 10 MB." />
 						</Fieldset.Root>
 
 						<Fieldset.Root variant="section" description="So we know who to pay and where to reach you.">
@@ -364,10 +368,10 @@
 								{submitting}
 								submitLabel="Send claim"
 								messages={{ submitting: "Sending…" }}
-								nonFieldError={refused?.message
-									? { severity: "critical", message: refused.message }
-									: offline && heldOffline
-										? { severity: "warn", message: "You are offline. Send the claim once you are back online." }
+								nonFieldError={offline && heldOffline
+									? { severity: "warn", message: "You are offline. Send the claim once you are back online." }
+									: refused?.message
+										? { severity: "critical", message: refused.message }
 										: undefined}
 							/>
 						</div>

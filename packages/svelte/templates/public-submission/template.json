@@ -36,7 +36,7 @@
     },
     {
       "place": "PublicFrame.svelte",
-      "change": "The organisation's public header and footer links; delete it when the app already has a layout for public pages."
+      "change": "The organisation's public header and footer links. It is the layout of the public pages: move it into the app's layout for them, or delete it when the app already has one."
     },
     {
       "place": "The consent line and the privacy sentence above the button",
@@ -56,18 +56,15 @@
   "files": [
     {
       "path": "PublicSubmission.svelte",
-      "role": "screen",
-      "to": "src/lib/screens/PublicSubmission.svelte"
+      "role": "screen"
     },
     {
       "path": "ProofField.svelte",
-      "role": "part",
-      "to": "src/lib/screens/ProofField.svelte"
+      "role": "part"
     },
     {
       "path": "PublicFrame.svelte",
-      "role": "layout",
-      "to": "src/routes/(public)/+layout.svelte"
+      "role": "layout"
     },
     {
       "path": "fixtures.ts",
@@ -167,24 +164,27 @@
     {
       "id": "default",
       "title": "Empty form",
-      "note": "Press the button with fields empty: each required field says what it needs, and focus moves to the first."
+      "note": "Press the button with fields empty: each required field says what it needs, the receipt and the confirmation with them, and focus moves to the first field."
     },
     {
       "id": "filled",
-      "title": "Filled in"
+      "title": "Filled in",
+      "note": "Everything but the confirmation: a press asks for it and moves focus to it."
     },
     {
       "id": "refused",
       "title": "Refused by the server",
-      "note": "The server refused the post: the summary lists what it named and every value is still there. It takes focus when the page loads refused, and is announced when the answer arrives in place."
+      "note": "The server refused the post: the summary lists what it named and every value is still there. The receipt stays where an enhanced form kept the page; after a full page load its line asks for it again. The summary takes focus when the page loads refused, and is announced when the answer arrives in place."
     },
     {
       "id": "submitting",
-      "title": "Sending"
+      "title": "Sending",
+      "note": "A post is out: the button says so and takes no second press."
     },
     {
       "id": "offline",
-      "title": "Offline"
+      "title": "Offline",
+      "note": "The form stays usable; a press on the complete form is held and the footer says that sending waits."
     },
     {
       "id": "closed",
@@ -198,7 +198,8 @@
     },
     {
       "id": "long",
-      "title": "Long content"
+      "title": "Long content",
+      "note": "A long purpose, name and address: the fields keep their height, and a long purpose scrolls inside its line."
     }
   ],
   "decisions": [
@@ -227,11 +228,17 @@
     {
       "id": "empty-fields",
       "question": "When does the form say what is missing?",
-      "default": "On the first press of the button: every empty or malformed field says so in its own line, the receipt and the confirmation with them, and focus moves to the first. The button is never disabled or pale on arrival. The summary on top is for what the server refuses.",
+      "default": "On the first press of the button: every empty or malformed field says so in its own line, the receipt and the confirmation with them. Focus moves to the first field that is missing; the receipt and the confirmation take it once the fields are complete. The button is never disabled or pale on arrival. The summary on top is for what the server refuses.",
       "options": [
         "On the first press",
         "The footer names what is missing from the start"
       ]
+    },
+    {
+      "id": "purpose-length",
+      "question": "Is the purpose one line, or room for a few sentences?",
+      "default": "One line: a short answer is asked for, and a longer one scrolls inside the field.",
+      "options": ["One line", "A text area that grows with the text"]
     },
     {
       "id": "confirmation",
@@ -264,6 +271,10 @@
     {
       "what": "The submit guard's sentence reaches only a field group's line. A required checkbox it stops shows none, and a plain input has to sit in a field group to show one, where a server error then stays while the person corrects it.",
       "standIn": "The confirmation is not `required` on its input: the screen hears every press from the form's submit guard and hands the confirmation, and the receipt, their sentences. The two plain inputs sit in field groups, and the server's sentence stands until the next answer."
+    },
+    {
+      "what": "The submit guard cannot be told about a control of the screen's own. It does not count the receipt among what is missing, so on a press focus passes the receipt over when a field below it is missing too, and the receipt's sentence is not announced then.",
+      "standIn": "The receipt shows its sentence on the same press; focus reaches it once the fields pass."
     },
     {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",

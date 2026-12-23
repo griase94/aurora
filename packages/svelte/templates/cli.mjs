@@ -6,7 +6,7 @@
  *
  *   pnpm exec aurora-templates list [words…] [--json]
  *   pnpm exec aurora-templates show <id> [--json]
- *   pnpm exec aurora-templates add <id> --to <dir> [--no-fixtures] [--dry-run]
+ *   pnpm exec aurora-templates add <id> [--to <dir>] [--no-fixtures] [--dry-run]
  *
  * (Without a bin link: `node node_modules/<installed name>/templates/cli.mjs`,
  * e.g. `@aurora/svelte` when the app was pinned with aurora-pin.)
@@ -44,14 +44,15 @@ const WIDTH = 100;
 
 const USAGE = `Usage: aurora-templates list [words…] [--json]
        aurora-templates show <id> [--json]
-       aurora-templates add <id> --to <dir> [--no-fixtures] [--dry-run]
+       aurora-templates add <id> [--to <dir>] [--no-fixtures] [--dry-run]
 
 Copies a screen template of this Aurora version into the app.
   list            the shipped templates and when to use each
   list <words…>   the templates matching the words, best first (exit 1: none)
   show <id>       the template's manifest: files, data, states, decisions, gaps
   add <id>        copy the template's files; never overwrites
-  --to <dir>      where add copies to (relative to the current directory)
+  --to <dir>      where add copies to (relative to the current directory);
+                  without it: src/lib/screens/<id>, in a project that has src/lib
   --no-fixtures   leave the fixtures out
   --dry-run       print what add would write and write nothing
   --json          machine-readable output (list, show)
@@ -61,7 +62,7 @@ Copies a screen template of this Aurora version into the app.
 class TemplateError extends Error {}
 
 /**
- * @typedef {{ path: string, role: string, to?: string }} TemplateFile
+ * @typedef {{ path: string, role: string }} TemplateFile
  * @typedef {{
  *   id: string, title: string, purpose: string, status: string, frame: string,
  *   useWhen: string[],
@@ -282,9 +283,7 @@ export function describeTemplate(/** @type {Manifest} */ m) {
   );
   section(
     "Files",
-    m.files.map((f) =>
-      wrap(`- ${f.path} (${f.role})${f.to ? ` -> ${f.to}` : ""}`, "  "),
-    ),
+    m.files.map((f) => wrap(`- ${f.path} (${f.role})`, "  ")),
   );
   section(
     "Parts",
@@ -405,10 +404,18 @@ function score(m, words) {
  */
 function add(options, cwd, root, name) {
   const { manifest } = readTemplate(options.id, root);
-  if (!options.to) throw usage("add needs --to <dir>");
-  const target = resolve(cwd, options.to);
+  // Without --to the files go where an app keeps what its routes import: a
+  // folder of their own under the lib folder. A project without one has to
+  // say where.
+  const lib = join("src", "lib");
+  const hasLib =
+    existsSync(join(cwd, lib)) && statSync(join(cwd, lib)).isDirectory();
+  if (!options.to && !hasLib)
+    throw usage(`add needs --to <dir>: this folder has no ${lib}`);
+  const to = options.to ?? join(lib, "screens", manifest.id);
+  const target = resolve(cwd, to);
   if (existsSync(target) && !statSync(target).isDirectory())
-    throw new TemplateError(`${options.to} is not a folder`);
+    throw new TemplateError(`${to} is not a folder`);
   const chosen = manifest.files.filter(
     (f) => !(options.noFixtures && f.role === "fixtures"),
   );

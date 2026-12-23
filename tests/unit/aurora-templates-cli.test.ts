@@ -307,6 +307,22 @@ describe("the aurora-templates bin", () => {
     }
   });
 
+  it("copies under the app's lib folder when no folder is named", async () => {
+    const root = fake();
+    const app = temp();
+    mkdirSync(join(app, "src", "lib"), { recursive: true });
+    expect(await run(["add", "alpha-screen"], app, root)).toBe(0);
+    const to = join(app, "src", "lib", "screens", "alpha-screen");
+    expect(existsSync(join(to, "Screen.svelte"))).toBe(true);
+    expect(out.join("\n")).toContain(
+      join("src", "lib", "screens", "alpha-screen", "Screen.svelte"),
+    );
+    // A project without a lib folder is asked where: nothing is guessed.
+    const bare = temp();
+    expect(await run(["add", "alpha-screen"], bare, root)).toBe(2);
+    expect(existsSync(join(bare, "src"))).toBe(false);
+  });
+
   it("prints usage, and refuses what it does not know with exit 2", async () => {
     const root = fake();
     expect(await run(["--help"], temp(), root)).toBe(0);

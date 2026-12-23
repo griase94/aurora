@@ -155,13 +155,14 @@ them and copies one into the app:
 pnpm exec aurora-templates list                 # what this version ships, with "use when"
 pnpm exec aurora-templates list refund claim    # the templates matching the words, best first
 pnpm exec aurora-templates show <id>            # files, data, states, decisions, known gaps
-pnpm exec aurora-templates add <id> --to <dir>  # copy the files into the app
+pnpm exec aurora-templates add <id> [--to <dir>]  # copy the files into the app
 ```
 
 `add` never overwrites: when a destination file exists, it copies nothing. The copy belongs to the
 app. A version bump does not update it, and the first line of each copied file
-(`aurora-template: <id>@<version>`) says where it came from. `--no-fixtures` leaves out the sample
-data, `--dry-run` shows what would be written.
+(`aurora-template: <id>@<version>`) says where it came from. Without `--to` the files go to a folder
+of their own under the app's lib folder (`screens/<id>`); a project without a lib folder has to name
+one. `--no-fixtures` leaves out the sample data, `--dry-run` shows what would be written.
 Without the bin link: `node node_modules/@aurora/svelte/templates/cli.mjs`.
 
 ## How a bump reaches an app
