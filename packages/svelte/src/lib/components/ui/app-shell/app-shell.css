@@ -1726,11 +1726,14 @@
       --au-pinned-fade: 0.625rem;
     }
 
+    /* It starts at the bar's edge, whole for its first row, and draws the sheet's line itself: the line is
+       half transparent, so whatever ran past it showed through. */
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-topbar"]::after {
-      inset-inline: calc(var(--_sheet-lead) + 1px) calc(var(--_sheet-gap) + 1px) !important;
-      inset-block-start: calc(100% + 1px) !important;
-      border-start-start-radius: calc(var(--au-radius-stage) - 1px);
-      border-start-end-radius: calc(var(--au-radius-stage) - 1px);
+      inset-inline: var(--_sheet-lead) var(--_sheet-gap) !important;
+      inset-block: 100% calc(-1 * var(--au-pinned-fade) - 1px) !important;
+      border-start-start-radius: var(--au-radius-stage);
+      border-start-end-radius: var(--au-radius-stage);
+      box-shadow: var(--au-elev-0) !important;
     }
 
     [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"] {
