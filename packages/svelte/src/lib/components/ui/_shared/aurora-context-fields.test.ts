@@ -59,6 +59,19 @@ describe("hourCycle", () => {
   });
 });
 
+describe("tabsVariant", () => {
+  it("is unset by default, takes the input, is inherited and follows update()", () => {
+    expect(createAuroraContext().tabsVariant).toBeUndefined();
+    const outer = createAuroraContext({ tabsVariant: "soft" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).tabsVariant).toBe("soft");
+    expect(createAuroraContext({ tabsVariant: "underline" }, outer).tabsVariant).toBe("underline");
+    outer.update({ tabsVariant: "underline" });
+    expect(outer.tabsVariant).toBe("underline");
+    outer.update(null);
+    expect(outer.tabsVariant).toBe("soft");
+  });
+});
+
 describe("switchThumbGlyph", () => {
   it("is unset by default, takes the input and is inherited by a nested provider", () => {
     expect(createAuroraContext().switchThumbGlyph).toBeUndefined();
@@ -74,19 +87,6 @@ describe("switchThumbGlyph", () => {
     expect(ctx.switchThumbGlyph).toBe("marks");
     ctx.update(null);
     expect(ctx.switchThumbGlyph).toBe("plain");
-  });
-});
-
-describe("tabsVariant", () => {
-  it("is unset by default, takes the input, is inherited and follows update()", () => {
-    expect(createAuroraContext().tabsVariant).toBeUndefined();
-    const outer = createAuroraContext({ tabsVariant: "soft" });
-    expect(createAuroraContext({ locale: "fr-FR" }, outer).tabsVariant).toBe("soft");
-    expect(createAuroraContext({ tabsVariant: "underline" }, outer).tabsVariant).toBe("underline");
-    outer.update({ tabsVariant: "underline" });
-    expect(outer.tabsVariant).toBe("underline");
-    outer.update(null);
-    expect(outer.tabsVariant).toBe("soft");
   });
 });
 
