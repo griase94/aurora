@@ -220,6 +220,32 @@ out keeps the value of the scope around it, or the default's:
 - **What has no depth.** The tinted, ghost and link buttons, and any button that
   is disabled or gated. Surfaces follow in a later release.
 
+#### A flat primary
+
+A brand takes the lift off its primary button with
+`FLAT_PRIMARY`; together with `data-aurora-depth="flat"` no button is raised at
+all. It has a cost: the one action a screen is built around no longer stands out
+by depth, only by its colour.
+
+```ts
+import { renderBrandCss } from "@aurora/tokens/generate";
+import { FLAT_PRIMARY } from "@aurora/tokens/tokens";
+
+const values = { ...brand.values, ...FLAT_PRIMARY };
+renderBrandCss({ id: brand.id, values }); // or applyBrand(element, { id: brand.id, values })
+```
+
+A brand written by hand sets the four properties:
+
+```css
+[data-aurora-brand="kranich"] {
+  --au-button-primary-lip: inset 0 0 0 0 transparent;
+  --au-button-primary-elev: 0 0 #0000;
+  --au-button-primary-elev-hover: 0 0 #0000;
+  --au-button-primary-press: 0 0 #0000;
+}
+```
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

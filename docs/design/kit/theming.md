@@ -367,6 +367,30 @@ built around, so it keeps its full depth in every value and no preset switches
 it off. A brand still moves it, through its own slots:
 `--au-button-primary-lip`, `-elev`, `-elev-hover` and `-press`.
 
+**A flat primary.** A brand takes the lift off its primary button with
+`FLAT_PRIMARY`; together with `data-aurora-depth="flat"` no button is raised at
+all. It has a cost: the one action a screen is built around no longer stands out
+by depth, only by its colour.
+
+```ts
+import { renderBrandCss } from "@aurora/tokens/generate";
+import { FLAT_PRIMARY } from "@aurora/tokens/tokens";
+
+const values = { ...brand.values, ...FLAT_PRIMARY };
+renderBrandCss({ id: brand.id, values }); // or applyBrand(element, { id: brand.id, values })
+```
+
+A brand written by hand sets the four properties:
+
+```css
+[data-aurora-brand="kranich"] {
+  --au-button-primary-lip: inset 0 0 0 0 transparent;
+  --au-button-primary-elev: 0 0 #0000;
+  --au-button-primary-elev-hover: 0 0 #0000;
+  --au-button-primary-press: 0 0 #0000;
+}
+```
+
 **States.** A disabled, gated or focused button has no shadow in any value, and
 a disabled or gated one no face. `prefers-contrast: more` changes nothing here:
 depth is never the only cue. Forced colours drop shadow and face.

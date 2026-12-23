@@ -7,7 +7,7 @@
 	import { Input } from "@aurora/svelte/input";
 	import { RadioGroup } from "@aurora/svelte/radio-group";
 	import { Select } from "@aurora/svelte/select";
-	import { LOOK_AXES } from "@aurora/tokens/tokens";
+	import { FLAT_PRIMARY, LOOK_AXES } from "@aurora/tokens/tokens";
 	import BrandPreview from "../handbuch/BrandPreview.svelte";
 	import TokenRoleTable from "../handbuch/TokenRoleTable.svelte";
 
@@ -39,6 +39,26 @@
 		table: { disable: false },
 	});
 
+	/** The style of the Depth specimen: the knobs of a custom scope, the brand's flat primary. */
+	function depthStyle(
+		args: { depth?: string; commit?: number; contact?: number; key?: number; primary?: string },
+		mode: "light" | "dark",
+	): string | undefined {
+		const knobs =
+			args.depth === "custom"
+				? [
+						`--au-depth-commit: ${args.commit ?? 0}%`,
+						`--au-depth-contact: ${args.contact ?? 0}%`,
+						`--au-depth-key: ${args.key ?? 0}%`,
+					]
+				: [];
+		const primary =
+			args.primary === "flat"
+				? Object.entries(FLAT_PRIMARY).map(([name, value]) => `--${name}: ${value[mode] ?? value.light}`)
+				: [];
+		return [...knobs, ...primary].join("; ") || undefined;
+	}
+
 	/** The controls of the Depth story, in place of the edges ones. */
 	const DEPTH_ARG_TYPES = {
 		edges: HIDDEN,
@@ -52,6 +72,12 @@
 		commit: depthKnob("Custom only: the share of its lift a filled commit other than the primary wears, in percent."),
 		contact: depthKnob("Custom only: the share of the contact shadow under a neutral button, in percent."),
 		key: depthKnob("Custom only: the share of the key (top light, face, underside) a neutral button wears, in percent."),
+		primary: {
+			control: "inline-radio" as const,
+			options: ["plastic", "flat"],
+			description: "The brand's primary button, which is not on the axis: with its depth, or with FLAT_PRIMARY.",
+			table: { disable: false },
+		},
 	};
 
 	const { Story } = defineMeta({
@@ -71,6 +97,7 @@
 			commit: HIDDEN,
 			contact: HIDDEN,
 			key: HIDDEN,
+			primary: HIDDEN,
 		},
 		args: {
 			edges: EDGES.default as string,
@@ -79,6 +106,7 @@
 			commit: 60,
 			contact: 100,
 			key: 40,
+			primary: "plastic",
 		},
 	});
 </script>
@@ -182,13 +210,17 @@
 {/snippet}
 
 <Story name="Depth" exportName="Depth" argTypes={DEPTH_ARG_TYPES}>
-	{#snippet template(args)}
+	{#snippet template(args, context)}
+		{@const mode = context.globals["theme"] === "Dark" ? "dark" : "light"}
+		{@const flat = args.primary === "flat"}
+		<!-- A flat primary is a brand's: the wrapper is a brand scope then, which
+		     restates the mode it stands in. -->
 		<div
 			class="max-w-md"
+			data-theme={flat ? "aurora" : undefined}
+			data-aurora-mode={flat ? mode : undefined}
 			data-aurora-depth={args.depth}
-			style={args.depth === "custom"
-				? `--au-depth-commit: ${args.commit ?? 0}%; --au-depth-contact: ${args.contact ?? 0}%; --au-depth-key: ${args.key ?? 0}%`
-				: undefined}
+			style={depthStyle(args, mode)}
 		>
 			{@render buttonRows()}
 		</div>
