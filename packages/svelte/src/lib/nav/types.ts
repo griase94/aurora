@@ -47,6 +47,13 @@ export interface NavItem {
 export type NavLayout = "expanded" | "rail" | "drawer";
 
 /**
+ * How a navigation marks the current item, the same in every form it takes:
+ * `tint` a soft brand surface, `ink` a neutral surface with the colour in the
+ * icon, `bar` a short line at the edge and no surface.
+ */
+export type NavMark = "tint" | "ink" | "bar";
+
+/**
  * What a navigation hands its `item` snippet for one item (C-SNIPPET-1): a
  * navigation's item is not selected but current.
  */
