@@ -383,11 +383,11 @@ export function kitSelector({ files, read }) {
       seen.add(f);
       const own = ownPages(f);
       for (const page of own) pages.add(page);
-      // A component with a page of its own shows the type there. A module
-      // passes it on to whatever takes its types, a part without a page to
-      // whatever shows the part.
-      if (!f.endsWith(".svelte")) queue.push(...(graph.typedBy.get(f) ?? []));
-      else if (!own.length) queue.push(...(graph.loadedBy.get(f) ?? []));
+      // Whatever takes types from here may build its own props on them. A
+      // part without a page also shows them wherever the part is shown.
+      queue.push(...(graph.typedBy.get(f) ?? []));
+      if (f.endsWith(".svelte") && !own.length)
+        queue.push(...(graph.loadedBy.get(f) ?? []));
     }
     return [...pages];
   };
@@ -417,16 +417,20 @@ export function kitSelector({ files, read }) {
       graph.loadedBy,
       isCatalogue(file) ? undefined : isCatalogue,
     );
-    const found = [
-      ...[...from].filter((f) => isPage(f) || isSpec(f)),
-      ...pagesOfTypes(file),
-      ...(isPage(file) ? pagesLinking(file) : []),
-    ];
-    if (found.length) return found;
-    if (ATLAS.some((re) => re.test(file))) return null;
+    const loading = [...from].filter((f) => isPage(f) || isSpec(f));
+    const typed = pagesOfTypes(file);
+    if (loading.length)
+      return [
+        ...loading,
+        ...typed,
+        ...(isPage(file) ? pagesLinking(file) : []),
+      ];
+    if (ATLAS.some((re) => re.test(file))) return typed.length ? typed : null;
     // An entry module no page loads only passes a component on to apps, and a
-    // file whose types reach no page's component shows nowhere.
-    if (/\/index\.ts$/.test(file) || graph.typedBy.has(file)) return [];
+    // file nothing loads has only its types to show. A module that something
+    // loads and no page reaches is one the graph cannot place.
+    if (/\/index\.ts$/.test(file)) return typed;
+    if (graph.typedBy.has(file) && !graph.loadedBy.has(file)) return typed;
     return `${file} reaches no page and no spec`;
   };
 

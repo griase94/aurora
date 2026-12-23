@@ -222,9 +222,15 @@ describe("kitUnits", () => {
       [`${UI}/shelf/Shelf.stories.svelte`]: stories("Components/Shelf", [
         "./Shelf.svelte",
       ]),
+      // Crate builds its props on Box's.
+      [`${UI}/crate/Crate.svelte`]: `<script>\n\timport type { BoxProps } from "../box/Box.svelte";\n</script>`,
+      [`${UI}/crate/Crate.stories.svelte`]: stories("Components/Crate", [
+        "./Crate.svelte",
+      ]),
     };
     expect(picked(units([`${UI}/leaf/types.ts`], box))).toEqual([
       "Components/Box",
+      "Components/Crate",
       "Components/Leaf",
       "Workshop/Board",
     ]);
@@ -302,6 +308,18 @@ describe("kitUnits", () => {
       expect(units([`${UI}/box/Box.svelte`, file], extra)).toEqual({
         mode: "full",
         reason: `${file} ${reason}`,
+      });
+    });
+
+    it("a module something loads and no page reaches, types or not", () => {
+      const file = "packages/svelte/src/lib/engines/sum.ts";
+      const extra = {
+        [file]: "export const sum = 1;",
+        "packages/svelte/src/lib/engines/all.ts": `export * from "./sum.js";`,
+      };
+      expect(units([file], extra)).toEqual({
+        mode: "full",
+        reason: `${file} reaches no page and no spec`,
       });
     });
 
