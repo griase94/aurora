@@ -211,28 +211,30 @@
 							{@render bar('block size-9 rounded-full')}
 						</span>
 					{/if}
-					<span data-slot="entity-row-title" class="flex min-w-0 items-center text-lead font-medium">
-						<span
-							class={cn(
-								'skeleton-bar inline-block h-[0.62em] rounded-inner',
-								['w-2/5', 'w-1/2', 'w-1/3'][i % 3]
-							)}
-						></span>&#8203;
-					</span>
-					<span data-slot="entity-row-meta" class="text-meta">
-						<span class="flex items-center"
-							><span
+					<span data-slot="entity-row-body">
+						<span data-slot="entity-row-title" class="flex min-w-0 items-center text-lead font-medium">
+							<span
 								class={cn(
 									'skeleton-bar inline-block h-[0.62em] rounded-inner',
-									['w-24', 'w-20', 'w-28'][i % 3]
+									['w-2/5', 'w-1/2', 'w-1/3'][i % 3]
 								)}
-							></span>&#8203;</span
-						>
-					</span>
-					<span data-slot="entity-row-trail">
-						<span class="flex items-center text-lead font-semibold"
-							><span class="skeleton-bar inline-block h-[0.62em] w-16 rounded-inner"></span>&#8203;</span
-						>
+							></span>&#8203;
+						</span>
+						<span data-slot="entity-row-meta" class="text-meta">
+							<span class="flex items-center"
+								><span
+									class={cn(
+										'skeleton-bar inline-block h-[0.62em] rounded-inner',
+										['w-24', 'w-20', 'w-28'][i % 3]
+									)}
+								></span>&#8203;</span
+							>
+						</span>
+						<span data-slot="entity-row-trail">
+							<span class="flex items-center text-lead font-semibold"
+								><span class="skeleton-bar inline-block h-[0.62em] w-16 rounded-inner"></span>&#8203;</span
+							>
+						</span>
 					</span>
 				</span>
 			</span>
