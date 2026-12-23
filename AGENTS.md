@@ -67,6 +67,8 @@ private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
   `aurora-skills` bin); their paths are an app's. A release that changes what an app must do
   updates them.
 - `docs/CONSUMING.md`: the consumer contract. Change it with any change to how apps install Aurora.
+- `PRODUCT.md` (whom Aurora serves and what it promises) and `DESIGN.md` (the rules of its look, and which
+  of them an app or a brand decides): read both before you design, change or review how anything looks.
 
 **Keep the relative layout.** Paths between these folders are relative and written out in many
 places: `apps/docs/package.json` runs `../../scripts/slot.mjs`, `apps/docs/vercel.json` runs
