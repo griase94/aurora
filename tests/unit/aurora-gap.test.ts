@@ -282,6 +282,32 @@ describe("gap new and gap check", () => {
     },
   );
 
+  it("a second look at an unchanged draft changes no file", async () => {
+    const root = app();
+    await draft(root);
+    expect(await run(root, ["check", SLUG]), said()).toBe(0);
+    const files = () =>
+      ["gap.json", "issue.md"].map((name) =>
+        readFileSync(join(folder(root), name), "utf8"),
+      );
+    const first = files();
+    const at = (day: string) =>
+      terminal("", { now: () => new Date(`2030-01-${day}T00:00:00Z`) }).io;
+    expect(await run(root, ["check", SLUG], at("03"))).toBe(0);
+    expect(files()).toEqual(first);
+    // A changed draft is a new result, with its own time.
+    edit(root, (r) => (r.public.useCase += " One more sentence."));
+    expect(await run(root, ["check", SLUG], at("04"))).toBe(0);
+    expect(read(root).scrub.at).toBe("2030-01-04T00:00:00.000Z");
+    // So is the same draft against a longer list of private terms.
+    write(root, ".aurora/private-terms.txt", "Zebrafish\nNarwhal\n");
+    expect(await run(root, ["check", SLUG], at("05"))).toBe(0);
+    expect(read(root).scrub).toMatchObject({
+      at: "2030-01-05T00:00:00.000Z",
+      terms: 2,
+    });
+  });
+
   it("holds a decision's options to the letters triage reads, in order", async () => {
     const root = app();
     await draft(root);
@@ -734,6 +760,32 @@ describe("gap present", () => {
     expect(said()).toContain("Nothing has been posted.");
   });
 
+  it("the page carries its data, so it opens where only that file is shown", async () => {
+    const tag = '<script src="gap-data.js"></script>';
+    const template = readFileSync(
+      resolve(
+        "packages/svelte/skills/aurora-reporting-gaps/assets/presentation/index.html",
+      ),
+      "utf8",
+    );
+    expect(template.split(tag)).toHaveLength(2);
+    const root = app();
+    await draft(root);
+    expect(await present(root), said()).toBe(0);
+    const dir = join(folder(root), "presentation");
+    const html = readFileSync(join(dir, "index.html"), "utf8");
+    expect(html).not.toContain(tag);
+    // The title holds "<in>": no value can end the element it stands in.
+    const inline =
+      /<script>\n(window\.AURORA_GAP = [\s\S]*?)<\/script>/.exec(html)?.[1] ??
+      "";
+    expect(inline).toBe(readFileSync(join(dir, "gap-data.js"), "utf8"));
+    const window: Json = {};
+    runInNewContext(inline, { window });
+    expect(window.AURORA_GAP.summary.title).toBe("Open <in> place");
+    expect(window.AURORA_GAP.issue.hash).toBe(read(root).presented.hash);
+  });
+
   it("carries every field the page's example has", async () => {
     const root = app();
     await draft(root);
@@ -809,6 +861,10 @@ describe("gap present", () => {
     expect(readdirSync(dir).sort()).toEqual(["gap-data.js", "index.html"]);
     const text = readFileSync(join(dir, "gap-data.js"), "utf8");
     expect(text).not.toMatch(/"private"|Zebrafish|Quokka|phone\.png/);
+    // The page holds the same data, and nothing more.
+    expect(readFileSync(join(dir, "index.html"), "utf8")).not.toMatch(
+      /"private"|Zebrafish|Quokka|phone\.png/,
+    );
   });
 
   it("--hosted builds nothing while the scrub fails; the local page shows the matches", async () => {
@@ -1708,6 +1764,48 @@ describe("gap file", () => {
     await run(root, ["status"]);
     expect(said()).toContain(`build it again with gap present ${SLUG}`);
     expect(said()).not.toContain("index.html");
+  });
+
+  it("status says when a gap not yet filed was found on another version", async () => {
+    const root = await presented();
+    const install = (version: string) =>
+      write(
+        root,
+        "node_modules/@aurora/svelte/package.json",
+        JSON.stringify({
+          version,
+          repository: { url: `git+https://github.com/${REPO}.git` },
+        }),
+      );
+    // A package read from a workspace has a placeholder for a version.
+    install("0.0.0");
+    expect(await run(root, ["status"])).toBe(0);
+    expect(said()).not.toContain("found on");
+    output = [];
+    install("1.3.0");
+    expect(await run(root, ["status"])).toBe(0);
+    expect(said()).toContain(
+      `found on 1.2.3, and the app has 1.3.0 now: see that it still holds there`,
+    );
+    // The page the person reads names the old version until it is built again.
+    expect(said()).toContain(`then gap present ${SLUG}, since its page names`);
+    output = [];
+    await run(root, ["status", "--json"]);
+    expect(JSON.parse(said())[0]).toMatchObject({
+      foundAt: "1.2.3",
+      installed: "1.3.0",
+    });
+    // Once the record names the version the app has, the line is gone.
+    edit(root, (r) => (r.aurora.version = "1.3.0"));
+    output = [];
+    await run(root, ["status"]);
+    expect(said()).not.toContain("found on");
+    // A gap that stays private is nobody's to check again.
+    edit(root, (r) => (r.aurora.version = "1.2.3"));
+    expect(await run(root, ["keep", SLUG])).toBe(0);
+    output = [];
+    await run(root, ["status"]);
+    expect(said()).not.toContain("found on");
   });
 
   it("keep marks a record private", async () => {

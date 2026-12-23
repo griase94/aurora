@@ -66,6 +66,7 @@
 	import { announce } from "../../../a11y/announce.js";
 	import { refuse } from "../../../motion/refuse.js";
 	import { resolveControlSize } from "../_shared/control-size.js";
+	import { onFormReset } from "../_shared/form-reset.js";
 	import { useWords } from "../_shared/words.js";
 	import { joinField } from "../field/join.js";
 	import { switchMessagesEn } from "./messages.js";
@@ -154,21 +155,16 @@
 	$effect(() => {
 		const owner = ref?.form;
 		if (!owner) return;
-		// The reset event fires before the browser resets the input to its
-		// default, which Svelte never sets: write the input after it. Heard
-		// in the document's capture phase, before any listener of the caller:
-		// a caller that writes `checked` in its own reset listener keeps it.
-		const doc = owner.ownerDocument;
-		const reset = (e: Event) => {
-			if (e.target !== owner) return;
-			const before = checked;
-			queueMicrotask(() => {
+		// The browser has cleared the input by then, and a caller that wrote
+		// `checked` in its own reset listener keeps it.
+		return onFormReset(
+			owner,
+			() => checked,
+			(before) => {
 				if (checked === before) checked = initial;
 				if (ref) ref.checked = checked;
-			});
-		};
-		doc.addEventListener("reset", reset, true);
-		return () => doc.removeEventListener("reset", reset, true);
+			},
+		);
 	});
 
 	const blocked = () => pending || locked;

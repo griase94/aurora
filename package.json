@@ -49,7 +49,8 @@
     "aurora:links": "node scripts/check-aurora-links.mjs",
     "kit:entry-size": "node scripts/kit-entry-size.mjs",
     "kit:pack": "node scripts/slot.mjs run --class build -- node scripts/aurora-pack.mjs",
-    "slot": "node scripts/slot.mjs"
+    "slot": "node scripts/slot.mjs",
+    "train:budgets": "node scripts/slot.mjs run --class build -- node scripts/train-budgets.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",

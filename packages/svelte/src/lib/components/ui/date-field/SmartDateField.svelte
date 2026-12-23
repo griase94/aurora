@@ -292,11 +292,13 @@
 			const raw = field?.getRaw() ?? '';
 			// A date still being typed is dropped for the committed value: its
 			// groups mean something else in the new order.
-			const rewritten = convertDateText(raw, prev, next) ?? isoToDisplay(lastIso, next);
-			// A prefill, never an edit: no undo step back to the old order's text.
+			const same = convertDateText(raw, prev, next);
+			const rewritten = same ?? isoToDisplay(lastIso, next);
+			// Never an edit: no undo step back to the old order's text. The same
+			// day in the new order stays whose it was, a typed one with its check.
 			if (rewritten === raw) return;
 			if (ownText !== null) ownText = rewritten;
-			field?.reseed(rewritten);
+			field?.reseed(rewritten, { keep: same !== null });
 		});
 	});
 	/** A quick pick that says what the line's word chip already offers („Gestern" / „gestern"). */
@@ -1326,7 +1328,7 @@
 	@layer aurora.components {
 		/* The figure twin of a Betrag (DateField heroAnatomy="figure", as
 		   DateFieldCore's hero): HERO_INPUT's bold, right-aligned, tabular figure
-		   in ink-900 on the amount surface, the calendar glyph leading in ink-500. */
+		   in ink-900 on the hero ground, the calendar glyph leading in ink-500. */
 		[data-variant='hero'] :global(.date-shell) {
 			container-type: inline-size;
 			contain-intrinsic-inline-size: 9.5rem;
@@ -1484,9 +1486,9 @@
 			padding-inline: 0;
 		}
 		[data-variant='hero'] :global(.date-shell:not(:has(input:disabled))) {
-			background: var(--amount-surface);
 			/* The badge's halo takes the figure's own surface. */
-			--field-bg: var(--amount-surface);
+			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			background: var(--field-bg);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
 		   (the 24 px glyph box of HERO_PREFIX; the hit area stays 44 px), so
