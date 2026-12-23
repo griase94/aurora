@@ -280,6 +280,7 @@ number, never a `var()`.
   --au-edges-rest: 35%;
   --au-edges-hover: 45%;
   --au-edges-readonly: 45%;
+  --au-edges-action: 35%; /* the buttons and pills beside the fields: the same line */
 }
 ```
 
@@ -303,13 +304,22 @@ old name when the values give only the old one; in a hand-written or cached
 stylesheet it stays the default brand's.
 
 The old names are deprecated. A hand-written brand that sets one of them runs
-`pnpm exec aurora-codemods --rule field-edge-slots --write src`, or sets all
-three: with the rest edge alone pinned, the hover edge is still a share of the
-default brand's and can come out lighter than the pinned one.
+`pnpm exec aurora-codemods --rule field-edge-slots --write src`. Pinning is no
+way to keep a look: with the rest edge alone pinned, the hover edge is still a
+share of the default brand's and can come out lighter than the pinned one, and
+a pinned field edge never reaches the secondary Button, the toolbar buttons or
+the pills, which read `--au-button-edge`, a share of `--au-field-edge-strong`.
+A brand's own edge reaches all of them only through the `-strong` slots.
+
+**What `strong` is.** Fields and the secondary Button drew the brand's full
+edge before the axis existed, so under `strong` they look as they did. Toolbar
+buttons and pills had a lighter edge of their own; under `strong` they take the
+full edge too, because the preset means 3:1 on every outline of a row.
 
 **The older field presets.** `data-field-style="crisp"` and `"flat"` set the
-roles on a subtree and still work. They are deprecated in favour of the axis:
-`crisp` is close to `strong`, `flat` to `quiet`.
+field roles on a subtree and still work; they do not reach buttons or pills.
+They are deprecated in favour of the axis: `crisp` is close to `strong`, `flat`
+to `quiet`.
 
 ## 5 · The rule
 

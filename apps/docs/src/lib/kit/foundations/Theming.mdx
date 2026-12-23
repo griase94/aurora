@@ -147,7 +147,7 @@ out keeps the value of the scope around it, or the default's:
 ```html
 <form
   data-aurora-edges="custom"
-  style="--au-edges-rest: 35%; --au-edges-hover: 45%; --au-edges-readonly: 45%"
+  style="--au-edges-rest: 35%; --au-edges-hover: 45%; --au-edges-readonly: 45%; --au-edges-action: 35%"
 >
   …
 </form>
@@ -161,8 +161,13 @@ out keeps the value of the scope around it, or the default's:
   `-readonly` were brand slots before they became roles. A brand that still
   sets one keeps that exact edge on its own scope, whatever
   `data-aurora-edges` says there. Rename the slots with
-  `pnpm exec aurora-codemods --rule field-edge-slots --write src`, or set all
-  three: a brand that pins the rest edge alone can get a lighter hover edge.
+  `pnpm exec aurora-codemods --rule field-edge-slots --write src`: a pinned
+  edge never reaches the secondary Button, the toolbar buttons or the pills,
+  which read `--au-button-edge`, and a brand that pins the rest edge alone can
+  get a lighter hover edge.
+- **What `strong` is.** Fields and the secondary Button look as they did
+  before the axis. Toolbar buttons and pills had a lighter edge of their own
+  and take the full edge under `strong` too.
 
 ## Make a brand
 
