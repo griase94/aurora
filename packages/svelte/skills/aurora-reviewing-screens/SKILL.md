@@ -36,6 +36,9 @@ Go through the screen part by part: every control, list, message and overlay.
 - **Bent?** Classes that fight the component (a colour, height or radius forced over it), a
   copy of its markup, a wrapper that changes what it does. A finding; when the reason is a
   real shortfall of the component, also a gap candidate.
+- **Chosen?** Before you call a look a defect, read the app's own record of design
+  decisions where it keeps one (a decisions folder, an ADR, a design log). A look the owner
+  picked is no finding; say that it is a pick, and name the record.
 - **Deprecated?** A component or a prop the installed version marks deprecated is a finding,
   with what replaces it. The card names a deprecated component; for props read the
   component's entry in `node_modules/@aurora/svelte/kit.json` (the description starts with
