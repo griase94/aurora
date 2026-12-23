@@ -70,8 +70,6 @@ export interface PopoverAnchoredProps {
   preventScroll?: boolean;
   /** Keep selecting text inside it from selecting the page; default `true`. */
   preventOverflowTextSelection?: boolean;
-  /** Called each time it has been placed. */
-  onPlaced?: () => void;
   /** Keep it mounted while closed (for a transition of your own in `child`); default `false`. */
   forceMount?: boolean;
   /**
@@ -103,8 +101,8 @@ export type PopoverContentProps = WithElementRef<
      */
     presentation?: PopoverPresentation;
     /**
-     * The side of the anchor; default `bottom`. `start` and `end` follow
-     * `dir`; the deprecated `left` and `right` still place it physically
+     * The side of the anchor: `top`, `bottom` (default), `start` or `end`,
+     * which follow `dir`; the deprecated `left` and `right` still place it physically
      * (warns in development).
      */
     side?: PopoverSide | PopoverLegacySide;

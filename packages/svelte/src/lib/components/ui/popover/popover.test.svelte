@@ -17,6 +17,7 @@
 		portalWrapper,
 		onOpenChange,
 		onOpenChangeComplete,
+		onRef,
 		body,
 	}: {
 		open?: boolean;
@@ -37,10 +38,16 @@
 		portalWrapper?: { to?: string; disabled?: boolean };
 		onOpenChange?: (open: boolean) => void;
 		onOpenChangeComplete?: (open: boolean) => void;
+		/** The Content's bound `ref`, each time it changes. */
+		onRef?: (el: HTMLElement | null) => void;
 		body?: Snippet;
 	} = $props();
 	// svelte-ignore state_referenced_locally
 	if (scope) setScopeBox(scope);
+	let contentRef = $state<HTMLElement | null>(null);
+	$effect(() => {
+		onRef?.(contentRef);
+	});
 	let cellEl = $state<HTMLElement | null>(null);
 </script>
 
@@ -59,7 +66,7 @@
 	>
 		{#if !noTrigger}<Popover.Trigger>open</Popover.Trigger>{/if}
 		{#snippet surface()}
-			<Popover.Content anchor={cell ? cellEl : undefined} {...content}>
+			<Popover.Content bind:ref={contentRef} anchor={cell ? cellEl : undefined} {...content}>
 				{#if body}
 					{@render body()}
 				{:else if parts}

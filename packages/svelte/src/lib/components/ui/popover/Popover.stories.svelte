@@ -238,22 +238,20 @@
 	o: { presentation?: PopoverPresentation; size?: PopoverSize; label?: string; height?: string } = {},
 )}
 	<OverlayFrame height={o.height ?? "20rem"} label={o.label}>
-		{#snippet children()}
-			<div class="p-4">
-				<Popover.Root open>
-					<Popover.Trigger>
-						{#snippet child({ props })}<Button {...props} variant="secondary">Hourly rate</Button>{/snippet}
-					</Popover.Trigger>
-					<Popover.Content
-						presentation={o.presentation ?? "anchored"}
-						size={o.size}
-						aria-label={kind === "text" ? "About the hourly rate" : undefined}
-					>
-						{@render contents(kind, id)}
-					</Popover.Content>
-				</Popover.Root>
-			</div>
-		{/snippet}
+		<div class="p-4">
+			<Popover.Root open>
+				<Popover.Trigger>
+					{#snippet child({ props })}<Button {...props} variant="secondary">Hourly rate</Button>{/snippet}
+				</Popover.Trigger>
+				<Popover.Content
+					presentation={o.presentation ?? "anchored"}
+					size={o.size}
+					aria-label={kind === "text" ? "About the hourly rate" : undefined}
+				>
+					{@render contents(kind, id)}
+				</Popover.Content>
+			</Popover.Root>
+		</div>
 	</OverlayFrame>
 {/snippet}
 
@@ -406,18 +404,16 @@
 		<div class="grid max-w-5xl gap-6 md:grid-cols-2">
 			{#each CORNERS as c (c.label)}
 				<OverlayFrame height="18rem" label={`${c.label} · side="${c.side}" align="${c.align}"`}>
-					{#snippet children()}
-						<div class="absolute {c.at}">
-							<Popover.Root open>
-								<Popover.Trigger>
-									{#snippet child({ props })}<Button {...props} variant="secondary" size="sm">Rate</Button>{/snippet}
-								</Popover.Trigger>
-								<Popover.Content presentation="anchored" size="sm" side={c.side} align={c.align} aria-label="About the hourly rate">
-									{@render text()}
-								</Popover.Content>
-							</Popover.Root>
-						</div>
-					{/snippet}
+					<div class="absolute {c.at}">
+						<Popover.Root open>
+							<Popover.Trigger>
+								{#snippet child({ props })}<Button {...props} variant="secondary" size="sm">Rate</Button>{/snippet}
+							</Popover.Trigger>
+							<Popover.Content presentation="anchored" size="sm" side={c.side} align={c.align} aria-label="About the hourly rate">
+								{@render text()}
+							</Popover.Content>
+						</Popover.Root>
+					</div>
 				</OverlayFrame>
 			{/each}
 		</div>
@@ -444,21 +440,19 @@
 		<div dir="rtl" class="grid max-w-5xl gap-6 md:grid-cols-2">
 			{#each ["start", "end"] as const as side (side)}
 				<OverlayFrame height="16rem" label={`dir=rtl · side="${side}"`}>
-					{#snippet children()}
-						<div class="grid h-full place-items-center">
-							<Popover.Root open>
-								<Popover.Trigger>
-									{#snippet child({ props })}<Button {...props} variant="secondary" size="sm">السعر</Button>{/snippet}
-								</Popover.Trigger>
-								<Popover.Content presentation="anchored" {side} class="w-36">
-									<Popover.Header>
-										<Popover.Title>السعر بالساعة</Popover.Title>
-										<Popover.Description>يشمل السعر الضريبة.</Popover.Description>
-									</Popover.Header>
-								</Popover.Content>
-							</Popover.Root>
-						</div>
-					{/snippet}
+					<div class="grid h-full place-items-center">
+						<Popover.Root open>
+							<Popover.Trigger>
+								{#snippet child({ props })}<Button {...props} variant="secondary" size="sm">السعر</Button>{/snippet}
+							</Popover.Trigger>
+							<Popover.Content presentation="anchored" {side} class="w-36">
+								<Popover.Header>
+									<Popover.Title>السعر بالساعة</Popover.Title>
+									<Popover.Description>يشمل السعر الضريبة.</Popover.Description>
+								</Popover.Header>
+							</Popover.Content>
+						</Popover.Root>
+					</div>
 				</OverlayFrame>
 			{/each}
 		</div>

@@ -22,9 +22,9 @@ tall, the act nearest the thumb.
 	countPart("footer");
 </script>
 
-{#if Sheet}
-	<Sheet.Footer bind:ref class={className} {...restProps}>{@render children?.()}</Sheet.Footer>
-{:else}
+<!-- Docked it is the Sheet's own part, `data-slot="sheet-footer"` included: the
+     Sheet's layout is keyed on that name. -->
+{#if !Sheet}
 	<div
 		bind:this={ref}
 		data-slot="popover-footer"
@@ -33,4 +33,6 @@ tall, the act nearest the thumb.
 	>
 		{@render children?.()}
 	</div>
+{:else}
+	<Sheet.Footer bind:ref class={className} {...restProps}>{@render children?.()}</Sheet.Footer>
 {/if}

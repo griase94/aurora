@@ -21,10 +21,12 @@ the body scrolls. In the sheet it is the Sheet's header.
 	countPart("header");
 </script>
 
-{#if Sheet}
-	<Sheet.Header bind:ref class={className} {...restProps}>{@render children?.()}</Sheet.Header>
-{:else}
+<!-- Docked it is the Sheet's own part, `data-slot="sheet-header"` included: the
+     Sheet's layout is keyed on that name. -->
+{#if !Sheet}
 	<div bind:this={ref} data-slot="popover-header" class={cn("flex flex-col gap-1", className)} {...restProps}>
 		{@render children?.()}
 	</div>
+{:else}
+	<Sheet.Header bind:ref class={className} {...restProps}>{@render children?.()}</Sheet.Header>
 {/if}
