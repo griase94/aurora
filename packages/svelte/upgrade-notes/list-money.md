@@ -4,8 +4,10 @@
   `money-range` facet printed German euros in every app. They now follow AuroraContext, as the
   filter chips and `Money` do. The facet's fields read the locale's own marks (`1,250.50` in
   English), and refuse an amount that could mean two (`1.250` in English).
-- An app that sets `locale: "de-DE"` and `currency: "EUR"` sees no difference. One that sets no
-  currency now sees plain numbers in these places.
+- An app that never set `currency` loses its euro sign in these three places and sees plain
+  numbers. Without a `locale` the marks are English (`1,250.50`).
+- A euro app sets `currency: "EUR"` in `provideAurora` (or on `AuroraRoot`), and
+  `locale: "de-DE"` for German marks. With both it sees no difference.
+- The search field's own amount matching still reads German and plain decimals only.
 - Find: `grep -rnE "provideAurora|<AuroraRoot" src`.
-- Do: pass `currency` (and `locale`) there if amounts should carry a symbol.
 - Check: a list with a sum, a selection with a sum, and a money filter.

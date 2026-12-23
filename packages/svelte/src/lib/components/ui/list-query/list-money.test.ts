@@ -3,12 +3,17 @@
  * currency in the result line, the facet's fields and what they read.
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MoneyRangeFacet from "./MoneyRangeFacet.svelte";
 import ResultLine from "./ResultLine.svelte";
 import { facetMoney } from "./facet-money.js";
+import { formatListAmount } from "./labels.js";
+import { LIST_FORMAT_EN } from "./list-format.js";
 import type { FacetDef, FilterDef } from "../../../engines/query/types.js";
 import {
+  AURORA_CONTEXT_KEY,
+  createAuroraContext,
   setAuroraFallback,
   type AuroraContextInput,
 } from "../_shared/aurora-context.js";
@@ -129,9 +134,81 @@ describe("facetMoney", () => {
     expect(de.mark).toEqual({ text: "€", first: false });
   });
 
-  it("reads back what it writes", () => {
-    for (const m of [de, us, facetMoney({ locale: "en" })])
-      for (const cents of [0, 5, 1250, 100000, 123456789])
-        expect(m.read(m.write(cents))).toBe(cents);
+  it.each([
+    ["de-DE", "EUR"],
+    ["en-US", "USD"],
+    ["en", undefined],
+    ["de-CH", "CHF"],
+    ["fr-FR", "EUR"],
+    ["en-IN", "INR"],
+    ["fr-TN", "TND"],
+    ["ja-JP", "JPY"],
+  ])("writes as the chip does and reads it back (%s)", (locale, currency) => {
+    const m = facetMoney({ locale, currency });
+    const amounts = [0, 5, 1250, 100000, 10000000, 123456789, 900719925474];
+    for (const minor of [...amounts, Number.MAX_SAFE_INTEGER])
+      expect(m.read(m.write(minor))).toBe(minor);
+    for (const minor of amounts)
+      expect(
+        formatListAmount(minor, { ...LIST_FORMAT_EN, locale, currency }),
+      ).toContain(m.write(minor));
+  });
+
+  it("refuses groups that are not threes before a decimal mark", () => {
+    for (const text of ["1.2,50", "1.25,00", "1,2.50"])
+      expect(de.read(text)).toBeNull();
+    expect(de.read("1.250,00")).toBe(125000);
+    expect(de.read("1250,00")).toBe(125000);
+    expect(us.read("1,250.50")).toBe(125050);
+    // Lakh groups only where the locale writes them.
+    expect(us.read("1,25,000.50")).toBeNull();
+    const inr = facetMoney({ locale: "en-IN", currency: "INR" });
+    expect(inr.read("1,25,000.50")).toBe(12500050);
+    expect(inr.read("1,00,000")).toBe(10000000);
+    expect(inr.read("1,23.00")).toBeNull();
+  });
+
+  it.each([
+    ["ja-JP", "JPY", "\u00a55000", 5000],
+    ["en-CA", "USD", "$40", 4000],
+    ["en-CA", "USD", "US$40", 4000],
+    ["da-DK", "DKK", "40 kr", 4000],
+    ["da-DK", "DKK", "40 kr.", 4000],
+  ])("reads a common spelling (%s %s %s)", (locale, currency, text, minor) => {
+    expect(facetMoney({ locale, currency }).read(text)).toBe(minor);
+  });
+
+  it("refuses another currency's symbol", () => {
+    expect(us.read("\u20ac40")).toBeNull();
+    expect(facetMoney({ locale: "en-CA", currency: "CAD" }).read("US$40")).toBe(
+      null,
+    );
+  });
+
+  it("rounds a fraction of a minor unit and leaves a non-number empty", () => {
+    expect(us.write(12.5)).toBe("0.13");
+    for (const bound of [NaN, Infinity, -Infinity])
+      expect(us.write(bound)).toBe("");
+  });
+});
+
+describe("a runtime switch of locale and currency", () => {
+  it("writes the committed range anew", async () => {
+    const ctx = createAuroraContext(usd);
+    const { container } = render(MoneyRangeFacet, {
+      props: {
+        facet,
+        value: { kind: "money-range", min: 125050 },
+        onChange: () => {},
+        idPrefix: "m",
+      },
+      context: new Map([[AURORA_CONTEXT_KEY, ctx]]),
+    });
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    expect(min.value).toBe("1,250.50");
+    ctx.update({ locale: "de-DE", currency: "EUR" });
+    await tick();
+    expect(min.value).toBe("1.250,50");
+    expect(mark(container)?.textContent).toBe("\u20ac");
   });
 });
