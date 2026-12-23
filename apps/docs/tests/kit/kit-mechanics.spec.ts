@@ -500,12 +500,10 @@ test.describe("kit mechanics", () => {
       "channel",
     );
     await rendered(page);
-    await settledMarkup(page);
-    expect(await finishWebAnimations(page, true)).toEqual({
-      needed: false,
-      late: false,
-      why: null,
-    });
+    // The last story's timers go on for twice as long as this waits.
+    await expect
+      .poll(() => finishWebAnimations(page, true), { timeout: 10_000 })
+      .toEqual({ needed: false, late: false, why: null });
   });
 });
 
