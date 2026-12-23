@@ -192,8 +192,8 @@
 <!-- One look for the three marks of a form, beside a field. The knob is the
      look axis `edges`: it moves the field's edge and the marks' width. -->
 <Story
-	name="Marks in a form"
-	exportName="MarksInAForm"
+	name="Form marks"
+	exportName="FormMarks"
 	argTypes={{ edges: { control: "inline-radio", options: ["quiet", "regular", "strong"], description: "`data-aurora-edges` on any part" } }}
 	args={{ edges: "regular" }}
 >

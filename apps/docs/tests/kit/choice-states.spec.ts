@@ -76,7 +76,7 @@ test("a checkbox stands on the first line of its label, however long", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "components-choice-checkbox--marks-in-a-form");
+  await open(page, "components-choice-checkbox--form-marks");
   const offsets = await page.evaluate(() =>
     [...document.querySelectorAll('[data-slot="checkbox-row"]')].map((row) => {
       const box = row
