@@ -61,10 +61,11 @@ contrast no longer gets it there.
 
 ## 3. Set it
 
-- **Whole app.** On the element that carries the brand: the one with `data-aurora-brand`,
-  or with `data-theme` in an app set up before that name (both count). `AuroraRoot`'s
-  `mode`, `density` and `brand` props stamp their attributes there; a look axis is written
-  onto the same element, or onto `<html>` in `src/app.html`:
+- **Whole app: a look axis and the brand** go on `<html>` in `src/app.html`, where the
+  brand attribute sits (`data-aurora-brand`, or `data-theme` in an app set up before that
+  name; both count). Dialogs, sheets and menus render into `<body>`, outside every
+  component, so an axis set further in (on `AuroraRoot`, on a layout's wrapper) never
+  reaches them:
 
   ```html
   <html data-aurora-brand="aurora" data-aurora-edges="quiet">
@@ -72,8 +73,14 @@ contrast no longer gets it there.
   </html>
   ```
 
-- **One part.** The attribute on that part's own element. Components that span a region
-  (a table, a card, a fieldset, an overlay's content) take `density` as a prop.
+- **Whole app: density and mode** in an app with `AuroraRoot` are its `density` and `mode`
+  props. The root stamps both on its own element whether or not they are passed
+  (`comfortable` and `system` by default), so `data-aurora-density` on `<html>` alone loses
+  inside it; dialogs and sheets take the root's density from its context. An app without
+  `AuroraRoot` writes the attributes on `<html>`.
+- **One part.** The attribute on that part's own element. `Table`, `Fieldset` and the
+  content of a dialog or sheet take `density` as a prop. An overlay opened from the part
+  renders outside it: give its content the attribute too.
 
   ```svelte
   <!-- filled in outdoors on a phone: the outlines have to carry -->
@@ -88,6 +95,7 @@ contrast no longer gets it there.
     /* <form class="booking-form" data-aurora-edges="custom"> */
     --au-edges-rest: 35%;
     --au-edges-hover: 45%;
+    --au-edges-action: 35%; /* the buttons beside the fields: the same line */
   }
   ```
 
@@ -114,8 +122,9 @@ Each line has to hold before the change is done; hand back any you could not loo
 - **What the preset promises.** A quieter preset trades contrast for calm on purpose;
   [look-axes.md](references/look-axes.md) says what each one still guarantees. An app with
   a stated accessibility requirement is held against that line, not against the look.
-- **A brand passes the contract**: `checkContrast` reports no failing pair, and
-  `createBrand` no `error` diagnostic ([brand.md](references/brand.md)).
+- **A brand passes the contract**: `createBrand` reports no `error` diagnostic, and a
+  brand from data fails no pair beyond the default palette's known gaps; the test is in
+  [brand.md](references/brand.md).
 - **A second brand.** Look at the changed screens once under the grey brand the tokens
   package ships: import `@aurora/tokens/brands/neutral.css` after the app's Aurora import,
   set `data-aurora-brand="neutral"` on the root, look, and take both out again. A screen

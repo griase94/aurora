@@ -15,12 +15,14 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
 1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`
    (imports, styles, the API charter in short).
 2. **A whole new screen starts from a template when one fits.**
-   `pnpm exec aurora-templates list <words for the screen>` prints the shipped screens that
-   match, best first, each with its "use when"; exit 1 means none does, which is the common
-   case: go on with step 3. A template fits when its "Use when" describes this screen and no
-   line of its "Not for" does (`pnpm exec aurora-templates show <id>` prints both). One that
-   fits is taken step by step as [templates.md](references/templates.md) says; one that
-   nearly fits is not bent into shape: build from parts.
+   `pnpm exec aurora-templates list <key words>` prints the shipped screens that match, best
+   first, each with its "use when". Give two or three key words as separate arguments
+   (`list expense claim`): each is matched on its own, so a quoted sentence finds nothing
+   and a filler word finds everything. Exit 1 means none matched: go on with step 3. A hit
+   is a candidate, no more: a template fits when its "Use when" describes this screen and
+   no line of its "Not for" does (`pnpm exec aurora-templates show <id>` prints both). One
+   that fits is taken step by step as [templates.md](references/templates.md) says; one
+   that nearly fits is not bent into shape: build from parts.
 3. **Choose parts from the catalogue, not from memory.**
    `pnpm exec aurora-skills choose "<what the person does, in plain words>"` prints the
    decision table of the matching family and the nearest components with when to use them.

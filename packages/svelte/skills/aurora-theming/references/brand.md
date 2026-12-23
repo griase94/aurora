@@ -29,23 +29,9 @@ node -p 'Object.entries(require("./node_modules/@aurora/tokens/dist/custom-prope
 
 ## Three ways to make one
 
-**By hand**, for the app's own brand: custom properties only, in Aurora's token layer.
-
-```css
-@layer aurora.tokens {
-  [data-aurora-brand="kranich"] {
-    --au-identity: #0f766e;
-    --au-primary-fill: #0f766e;
-    --au-primary-text: light-dark(#0f766e, #5eead4);
-  }
-}
-```
-
-**From data**, in a build script: `renderBrandCss({ id, values })` from
-`@aurora/tokens/generate` writes the stylesheet, and a test walks the contract with
-`checkContrast(values)` from `@aurora/tokens/brand`.
-
-**From two colours**, for a tenant at runtime:
+**From two colours**: the way to a new colour, for the app's own brand in a build script
+and for a tenant at runtime. `createBrand` fills every slot from the seeds and solves the
+contrast contract in Light and Dark.
 
 ```ts
 import {
@@ -60,6 +46,7 @@ const brand = createBrand({
   accent: "#f59e0b",
 });
 brand.css; // one rule: [data-aurora-brand="kranich"] { … }, Light and Dark
+brand.values; // its value for every slot, as data
 brand.diagnostics; // what the contrast solver moved, and why
 ```
 
@@ -69,6 +56,28 @@ the root, or hand the brand to `AuroraRoot`. `applyBrand(element, brand, mode)` 
 brand on one element, for a settings screen. `createBrand`'s input is checked first: a wrong
 field throws a sentence that names it.
 
+**From data**, when the app holds exact values (a designer's palette): keep them as one
+object, slot name without the dashes to `{ light, dark }`. `renderBrandCss({ id, values })`
+from `@aurora/tokens/generate` writes the stylesheet in a build script, and a test of the
+app checks the same object (below).
+
+**By hand**, for shape and type: custom properties only, in Aurora's token layer.
+
+```css
+@layer aurora.tokens {
+  [data-aurora-brand="kranich"] {
+    --au-radius: 0.375rem;
+    --au-font-sans: "Source Sans 3", system-ui, sans-serif;
+  }
+}
+```
+
+A colour is not changed by hand. The primary alone is a family of slots (the command above
+prints them: the fill, the text, the colour on it, its partner, the sources of its tints,
+the active pill, the gradients, the button's depth), balanced against each other in both
+modes. A brand that sets three of them is half the old colour and fails the contract. A new
+colour goes through `createBrand`; exact values go through data.
+
 ## The contrast check
 
 A brand is done when it passes the contract in Light and Dark.
@@ -76,8 +85,23 @@ A brand is done when it passes the contract in Light and Dark.
 - `createBrand` solves for it: a pale seed deepens in Light, a dark one lifts in Dark, and
   each move is a line in `brand.diagnostics`. A pair it cannot fix is a diagnostic of level
   `error`: show it to the person who chose the colours; never ship over it.
-- A brand written by hand or from data has no solver: `checkContrast(values)` in a test of
-  the app is its check.
+- A brand from data has no solver; a test of the app is its check:
+
+  ```ts
+  import { checkContrast, isPaletteGap } from "@aurora/tokens/brand";
+
+  const failing = checkContrast(values).filter(
+    (r) => !r.pass && !isPaletteGap(r),
+  );
+  expect(failing).toEqual([]);
+  ```
+
+  `isPaletteGap` names the pairs the default palette itself misses today. A brand that
+  leaves those slots alone inherits them, and they are the library's to close, so the test
+  holds the brand against everything else. Each failing entry names its two slots, the
+  mode and the measured ratio.
+
+- A colour slot set by hand is restated in that object and held by the same test.
 - The contract measures the field edge at full strength (the `-strong` slots). How much of
   it shows is the app's choice on the `edges` axis ([look-axes.md](look-axes.md)).
 

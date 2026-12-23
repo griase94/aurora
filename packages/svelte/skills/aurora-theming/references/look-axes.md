@@ -66,7 +66,7 @@ by the outline alone sets `strong` on its root.
 | `--au-edges-hover`      | the share of the strong hover edge under a pointer                            |
 | `--au-edges-readonly`   | the share of the strong read-only edge                                        |
 | `--au-edges-action`     | the share a neutral outline button and a pill rest on: keep it at the field's |
-| `--au-edges-mark-width` | the edge width of a checkbox or radio mark                                    |
+| `--au-edges-mark-width` | the edge width of a checkbox or radio mark; no component reads it yet         |
 
 - Fields, the secondary button, toolbar buttons and filter or toggle pills follow the axis.
 - **Marks do not.** The outline of a checkbox, a radio or a switch is the control itself,
