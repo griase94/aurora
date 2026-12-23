@@ -86,8 +86,10 @@ without a line. A `class` on `Fieldset.Legend` wins over all three, property by 
 
 A heading inside a titled container is a rank of its own: it differs from a label in
 kind (case, tracking, a line), not by two pixels. It stands 8px above its fields and
-28px below the section before it, 12px and 32px from 640px on. A heading that wraps
-drops the line.
+28px below the section before it, 12px and 32px from 640px on, where the fields stand
+as close as `auto` puts them; at a wider rhythm it keeps 12px more than their pitch
+(44px at `regular`). For that the sections stand in a stack with the class
+`form-rows`. A heading that wraps drops the line.
 
 <Canvas of={Stories.InDialog} sourceState="none" withToolbar={false} />
 

@@ -38,6 +38,12 @@ describe("Fieldset: the heading of a section", () => {
     expect(heading.tagName).toBe("H2");
   });
 
+  it("stays one on a page that shares a Dialog's Root with its trigger", async () => {
+    const { root, heading } = await section({ over: "beside" });
+    expect(root.dataset.heading).toBe("title");
+    expect(heading.tagName).toBe("H2");
+  });
+
   it.each(["dialog", "sheet"] as const)(
     "is caps of level 3 in a %s, written as it was",
     async (over) => {

@@ -97,7 +97,7 @@
   }
   /* A caps heading needs less: the form's gap and the room under the last field
      are one pitch already, so this is what comes on top. 28 px at a pitch of
-     10 and of 16, from 40rem 32 at 16 and at 20; always 12 more than the pitch. */
+     10 and of 16, from 40rem 32 at 16 and at 20; at least 12 more than the pitch. */
   [data-slot="fieldset"][data-variant="section"] + [data-slot="fieldset"][data-heading="caps"] {
     margin-block-start: max(0.75rem, 1.75rem - var(--_form-pitch, 2rem));
   }

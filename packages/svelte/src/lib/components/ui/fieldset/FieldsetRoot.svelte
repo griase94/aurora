@@ -64,7 +64,7 @@ inside; its description and error sit under the Legend and describe the group.
 	import { useAurora } from "../_shared/aurora-context.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import { errorState, provideFieldDefaults, setFieldGroup } from "../field/context.svelte.js";
-	import { getDialogContext } from "../dialog/context.js";
+	import { inDialogContent } from "../dialog/context.js";
 	import { setFieldsetContext, type FieldsetContext } from "./context.js";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import "../field-group/form-rhythm.css";
@@ -90,8 +90,8 @@ inside; its description and error sit under the Legend and describe the group.
 	}: FieldsetRootProps = $props();
 
 	const aurora = useAurora();
-	// A Dialog and a Sheet share this context: their title is one rank above.
-	const titled = getDialogContext() !== undefined;
+	// In a Dialog or a Sheet: their title is one rank above.
+	const titled = inDialogContent();
 	const look = $derived(heading ?? (titled ? "caps" : "title"));
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
