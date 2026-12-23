@@ -155,7 +155,7 @@
 	let changedEl = $state<HTMLButtonElement | null>(null);
 	let addEl = $state<HTMLButtonElement | null>(null);
 	const activeTab = () =>
-		rootEl?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [data-testid="list-query-view-menu"], [role="radio"][aria-checked="true"]');
+		rootEl?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [data-testid="list-query-view-menu"], [aria-checked="true"]');
 	const toActiveTab = handOffFocus(activeTab);
 	/** A popover that only closes gives focus back to its own button. */
 	const fromMenu = handOffFocus(() => (changedEl?.isConnected ? false : activeTab()));

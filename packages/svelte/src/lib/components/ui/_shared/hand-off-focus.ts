@@ -19,8 +19,18 @@ import { tick } from "svelte";
 import type { Attachment } from "svelte/attachments";
 
 /** What can take focus with the keyboard. */
-export const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled],[type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+export const FOCUSABLE = [
+  "a[href]",
+  "button",
+  "input",
+  "select",
+  "textarea",
+  "[tabindex]",
+]
+  .map((s) => `${s}:not([disabled],[type="hidden"],[tabindex^="-"])`)
+  .join();
+
+const DIALOG = "dialog,[role=dialog],[role=alertdialog]";
 
 /** What a person types into. */
 const TEXT_ENTRY =
@@ -36,8 +46,7 @@ function placesOf(node: Element): Place[] {
   const places: Place[] = [];
   for (let el = node; el.parentElement; el = el.parentElement) {
     // The page itself is no place: a page that was left has its own focus.
-    if (el.matches("body, main, dialog, [role=dialog], [role=alertdialog]"))
-      break;
+    if (el.matches(`body,main,${DIALOG}`)) break;
     const before: Element[] = [];
     for (let s = el.previousElementSibling; s; s = s.previousElementSibling)
       before.push(s);
@@ -65,8 +74,7 @@ function follows(a: Element, b: Element): boolean {
 
 function controlsIn(root: ParentNode): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) =>
-      !el.matches(TEXT_ENTRY) && !(Number(el.getAttribute("tabindex")) < 0),
+    (el) => !el.matches(TEXT_ENTRY),
   );
 }
 
@@ -75,9 +83,7 @@ function* successors(parent: Element, before?: Element) {
   yield* controlsIn(parent).filter(
     (el) => !before || (follows(el, before) && !before.contains(el)),
   );
-  const scope =
-    parent.closest("dialog, [role=dialog], [role=alertdialog]") ?? document;
-  yield* controlsIn(scope)
+  yield* controlsIn(parent.closest(DIALOG) ?? document)
     .filter((el) => follows(parent, el) || parent.contains(el))
     .reverse();
 }
@@ -116,13 +122,13 @@ export function handOffFocus(
           held = null;
       });
     if (holds()) hold();
-    document.addEventListener("focusin", follow, true);
-    document.addEventListener("pointerdown", press, true);
-    node.addEventListener("focusout", leave);
+    const gone = new AbortController();
+    const on = { capture: true, signal: gone.signal };
+    document.addEventListener("focusin", follow, on);
+    document.addEventListener("pointerdown", press, on);
+    node.addEventListener("focusout", leave, on);
     return () => {
-      document.removeEventListener("focusin", follow, true);
-      document.removeEventListener("pointerdown", press, true);
-      node.removeEventListener("focusout", leave);
+      gone.abort();
       const left = held;
       // The router changes the address before it renders the new page.
       if (!left || left.path !== location.pathname) return;
@@ -151,7 +157,7 @@ export function handOffFocus(
         // and where focus goes in it is not this control's to say.
         if (
           !before &&
-          (place.before.length > 0 || place.parent.matches("body, main"))
+          (place.before.length > 0 || place.parent.matches("body,main"))
         )
           return;
         for (const el of successors(place.parent, before)) if (take(el)) return;

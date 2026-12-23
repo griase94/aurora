@@ -131,7 +131,7 @@ describe("drilling into a facet", () => {
     const row = await screen.findByTestId("list-query-menu-betrag");
     row.focus();
     await fireEvent.click(row);
-    const back = screen.getByRole("button", { name: /Filter/ });
+    const back = screen.getByRole("button", { name: "Zurück zur Filterliste" });
     await vi.waitFor(() => expect(document.activeElement).toBe(back));
     await fireEvent.click(back);
     await vi.waitFor(() =>
