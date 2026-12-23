@@ -203,3 +203,23 @@ cleanup release forces it.
 
 - Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
   app's lifetime constant with the named value.
+- Smart fields read `data-aurora-density="compact"`, the attribute every density scope sets. A
+  `data-density="compact"` on a form no longer tightens them; smart fields inside an existing
+  compact scope get tighter.
+  - Find: `grep -rnE "data-density|data-aurora-density|density=" src`.
+  - Decide per form: rename the attribute to keep the tight fields; it also moves the other
+    density tokens (control heights, rows). Check forms in compact scopes by eye.
+- `FormFooter`'s `nonFieldError` box has the surface radius and 13 px text.
+  - Check: a form with a server error.
+- `STICKY_FOOTER` sets `--au-pinned-fill` (the page background) on the footer itself, so a value
+  from an ancestor no longer reaches it.
+  - Find: `grep -rn "STICKY_FOOTER" src`.
+  - Decide per site: a footer on another surface (`bg-card`) sets
+    `--au-pinned-fill: var(--card)` in the footer's own `style`.
+- `Combobox` inside a `Field.Root` takes the Field's `required` and `readonly`: a native submit
+  stops while nothing is chosen, and a read-only one does not open. In any form a reset brings
+  its initial value back, and a pick dispatches a bubbling `input` and `change`.
+  - Find: `grep -rn "<Combobox" src`.
+  - Check: submit the form empty; remove a workaround that dispatched the events, cleared the
+    error or reset the value by hand. In a multiple list Enter before the cursor has moved
+    closes the list and keeps the choice.

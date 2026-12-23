@@ -10,7 +10,9 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 A choice from a list too long to scan: a member, a category. The trigger is
 shaped and labelled like every other field; it opens a popover with a search
-input and a listbox. Type to narrow, arrow to move, Enter to pick.
+input and a listbox. Type to narrow, arrow to move, Enter to pick. The list opens
+at the first chosen option; Enter before the cursor has moved closes the list and
+changes nothing.
 
 One value API, as on every selection control in Aurora: `value` (an array, so
 single and multiple share one shape) with `onValueChange`, and `open` with
@@ -38,8 +40,13 @@ single and multiple share one shape) with `onValueChange`, and `open` with
 
 - More options than a phone shows at once (roughly eight and up), or a list
   people search by name rather than scan.
+- Inside a `Field.Root`: the trigger joins on its own and takes the id, `name`,
+  `required`, `disabled`, `readonly`, the description and the error.
 - Inside a `FieldGroup`: pass `id`, `aria-describedby` and `aria-invalid`, and
   the trigger takes the label, the hint or error, and the invalid edge.
+- In a form: with a `name`, each chosen value is submitted under it. `required`
+  stops a native submit while nothing is chosen, a pick dispatches a bubbling
+  `input` and `change`, and a form reset brings the initial value back.
 
 **No**
 
@@ -57,7 +64,8 @@ single and multiple share one shape) with `onValueChange`, and `open` with
 
 The trigger's states. Invalid: the red edge, the alert icon just
 inside the chevron, and the sentence under the field; focus is the pink
-outline outside the edge.
+outline outside the edge. Read-only: no edge and no ground, a lock in place of
+the chevron; the trigger stays focusable and does not open.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -73,6 +81,9 @@ search input and the listbox take the same name.
 
 **Drives** the list with `aria-activedescendant` from the search input, so focus
 stays where you type while the active option moves; the list scrolls with it.
+
+**Read-only** is not announced: the trigger is a button, and `aria-readonly` is
+not valid on that role. Where the state matters, say it in the description.
 
 **Escape** closes the list and stops there: a combobox inside a sheet or a
 dialog does not close its surface too.
