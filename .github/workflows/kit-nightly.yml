@@ -301,8 +301,8 @@ jobs:
             range="No merge since the last green nightly (\`${green:0:9}\`)."
           else
             merges="$(gh api "repos/$GH_REPO/compare/$green...$SHA" \
-              --jq '.commits[] | "- `\(.sha[0:9])` \(.commit.message | split("\n")[0])"')"
-            range="$(printf 'Merges since the last green nightly (`%s`), to `%s`:\n\n%s' "${green:0:9}" "${SHA:0:9}" "$merges")"
+              --jq '.commits[] | "- \(.sha[0:9]) \(.commit.message | split("\n")[0])"')"
+            range="Merges since the last green nightly (\`${green:0:9}\`), to \`${SHA:0:9}\`:"$'\n\n'"$merges"
           fi
           printf '\n%s\n' "$range" >>"$GITHUB_STEP_SUMMARY"
           # Only a scheduled run on main is a verdict on main; a cancelled
