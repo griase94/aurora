@@ -5,7 +5,8 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/svelte";
-import { Callout, CALLOUT_ACTION, CALLOUT_CONTAINER, CALLOUT_TILE_PLACE } from "./index.js";
+import { Callout, CALLOUT_ACTION, CALLOUT_CONTAINER } from "./index.js";
+import { CALLOUT_TILE_PLACE } from "./tile-place.js";
 import CalloutWithAction from "./CalloutWithAction.test.svelte";
 
 afterEach(() => cleanup());

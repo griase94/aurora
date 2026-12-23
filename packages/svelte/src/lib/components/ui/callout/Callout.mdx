@@ -33,9 +33,7 @@ tint without any edge, the glyph on a 32px tile one step deeper; `tint` is the
 tint with a bare glyph, warn, critical and open adding their 1px tone edge;
 `edge` is the card's ground with the tone edge.
 
-Where the tile stands beside a long text is `CALLOUT_TILE_PLACE`: `middle` (shipped)
-centres it on the whole text block; `lead` centres it on the first two lines, so a long
-notice starts with its tile and title together. Up to two lines the two look the same.
+The tile is centred on the whole text block, however long it is.
 
 How a secondary act in `actions` is drawn is a second constant,
 `CALLOUT_ACTION`: `tinted` (recommended,
@@ -181,12 +179,12 @@ lead line, not the tooltip, and `role` is limited to three values.
 `tone` is a core `Tone` (`crit` and `ok` deprecated). `icon`, `children` and
 `actions` are snippets; `showIcon` (default `true`) can drop the tone's glyph.
 `compact`, `slim` and `titleBreak` are booleans; `stage` is deprecated and
-ignored. `container` overrides `CALLOUT_CONTAINER`, `tilePlace` overrides
-`CALLOUT_TILE_PLACE` and `actionStyle` overrides `CALLOUT_ACTION` for one instance.
+ignored. `container` overrides `CALLOUT_CONTAINER` and `actionStyle` overrides
+`CALLOUT_ACTION` for one instance.
 
 Module exports: `Callout`, `CALLOUT_ACTION`, `CALLOUT_CONTAINER`,
-`CALLOUT_SHELL`, `CALLOUT_TILE`, `CALLOUT_TILE_PLACE`, `calloutTone`, `CalloutAction`,
-`CalloutContainer`, `CalloutProps`, `CalloutTilePlace`, `CalloutTone`.
+`CALLOUT_SHELL`, `CALLOUT_TILE`, `calloutTone`, `CalloutAction`,
+`CalloutContainer`, `CalloutProps`, `CalloutTone`.
 
 <KitProps of={Stories.Playground} />
 

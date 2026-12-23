@@ -26,6 +26,7 @@
 	the deprecated names of `critical` and `success`.
 -->
 <script lang="ts" module>
+	import { CALLOUT_TILE_PLACE, type CalloutTilePlace } from './tile-place.js';
 	import { cn } from '../../../utils.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -47,17 +48,6 @@
 
 	/** The shipped container look, in ONE place. */
 	export const CALLOUT_CONTAINER: CalloutContainer = 'tile';
-
-	/**
-	 * Where the icon tile stands beside a text of many lines:
-	 *  - `middle`: centred on the whole text block (the shipped place);
-	 *  - `lead`: centred on the first two lines, so a long notice starts with
-	 *    its tile and title together. Up to two lines both look the same.
-	 */
-	export type CalloutTilePlace = 'middle' | 'lead';
-
-	/** The shipped place of the icon tile, in ONE place. */
-	export const CALLOUT_TILE_PLACE: CalloutTilePlace = 'middle';
 
 	/**
 	 * How a secondary or ghost act in the callout's actions row is drawn.
@@ -132,7 +122,8 @@
 		 */
 		container?: CalloutContainer;
 		/**
-		 * Overrides {@link CALLOUT_TILE_PLACE} (the specimen shows both).
+		 * Where the icon tile stands beside a long text; not in `compact` or
+		 * `slim`. Overrides {@link CALLOUT_TILE_PLACE} (the specimen shows both).
 		 * @studio
 		 */
 		tilePlace?: CalloutTilePlace;

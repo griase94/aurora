@@ -3,11 +3,10 @@
 	import {
 		Callout,
 		CALLOUT_ACTION,
-		CALLOUT_TILE_PLACE,
 		type CalloutAction,
 		type CalloutContainer,
-		type CalloutTilePlace,
 	} from "./index.js";
+	import { CALLOUT_TILE_PLACE, type CalloutTilePlace } from "./tile-place.js";
 	import { TONES as CORE_TONES, type Tone } from "../_shared/tone";
 	import { Button } from "../button/index.js";
 	import ClockIcon from "@lucide/svelte/icons/clock";
