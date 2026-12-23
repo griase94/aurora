@@ -65,7 +65,8 @@
 
 <div class="min-w-0">
 	<p class="text-meta text-ink-500">Only New and Checking claims can be approved.</p>
-	<!-- The dock's height is reserved at the end of the list, not up here. -->
+	<!-- The dock's height is reserved at the end of the list, not up here. Its "all" box cannot be
+	     switched off, so it steps aside while an approval is on its way. -->
 	<SelectionBar
 		placement="dock"
 		reserve={false}
@@ -76,7 +77,7 @@
 		onexit={onExit}
 		submitting={approving}
 		extra={missingProof > 0 ? unusual : undefined}
-		selectAll={wide.current && pickable > 0
+		selectAll={wide.current && pickable > 0 && !approving
 			? {
 					checked: allOpenChecked,
 					indeterminate: allOpenMixed({ count, allOpenChecked, allOpenIndeterminate }),

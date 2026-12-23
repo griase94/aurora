@@ -16,14 +16,16 @@
 	export type ListStatus = ResultStatus | "loading";
 
 	/**
-	 * Approves the claims with these ids. Answering `false`, or rejecting, says
-	 * they were not approved; anything else says they were.
+	 * Approves the claims with these ids and answers when that is done: `false`,
+	 * or a rejection, says they were not approved; anything else says they were.
+	 * It returns the promise of the approval itself, never nothing: the screen
+	 * says "approved" the moment it resolves.
 	 */
-	export type ApproveClaims = (ids: string[]) => void | boolean | Promise<void | boolean>;
+	export type ApproveClaims = (ids: string[]) => Promise<void | boolean>;
 </script>
 
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { Checkbox } from "@aurora/svelte/checkbox";
 	import { useAurora } from "@aurora/svelte/context";
@@ -91,7 +93,12 @@
 		 * and the screen says so. Left out, nothing can be picked.
 		 */
 		onapprove?: ApproveClaims;
-		/** An approval is on its way, for a route that tracks it itself. A promise `onapprove` returns is tracked here. */
+		/**
+		 * An approval that was started elsewhere is on its way (one that began
+		 * before this screen was mounted again, say): the bar is busy and nothing
+		 * can be ticked. It never stands in for the promise `onapprove` returns,
+		 * which the screen tracks itself.
+		 */
 		approving?: boolean;
 		/**
 		 * Claims already picked when the screen opens; an empty array opens the
@@ -149,9 +156,9 @@
 			untrack(() => {
 				snap = next;
 				// A claim that left the screen leaves the selection: a page link, a sort or a
-				// filter can do that, "show more" never does. Before the rows are in there is
-				// nothing to compare the picks with.
-				if (!loading && !next.pending) ids = chosen.map((claim) => claim.id);
+				// filter can do that, "show more" never does. Before the rows are in (a first
+				// load on its way, or one that failed) there is nothing to compare the picks with.
+				if (!loading && !failed && !next.pending) ids = chosen.map((claim) => claim.id);
 			}),
 		),
 	);
@@ -161,9 +168,23 @@
 		ids = on ? [...now, id] : now.filter((other) => other !== id);
 	}
 	function toggleAll() {
+		if (busy) return;
 		ids = everyOne ? [] : pickable.map((claim) => claim.id);
 	}
+	/** The notice of a refused approval. It stays until closed, so the screen takes it back when it stops being true. */
+	let refusal: string | undefined;
+	function retract() {
+		if (refusal) toast.dismiss(refusal);
+		refusal = undefined;
+	}
+	/** The screen was left; an approval may still be on its way and will say how it ended. */
+	let gone = false;
+	onDestroy(() => {
+		gone = true;
+		retract();
+	});
 	function close() {
+		retract();
 		selecting = false;
 		ids = [];
 	}
@@ -174,6 +195,7 @@
 	async function approve() {
 		if (busy || chosen.length === 0) return;
 		const claims = chosen;
+		retract();
 		submitting = true;
 		let approved: boolean;
 		try {
@@ -186,8 +208,12 @@
 			close();
 			toast.success(`${countNoun(claims.length, snap.def.noun, format)} approved`);
 		} else {
-			// Not the person's doing and not to be missed: it stays until closed.
-			toast.critical(`${claims.length === 1 ? "The claim was" : "The claims were"} not approved. Your selection is still here.`);
+			// Not the person's doing and not to be missed: it stays until closed. A filter or a
+			// reload may have taken picks off the screen meanwhile, or the screen was left; then
+			// it does not say they are here.
+			const here = new Set(chosen.map((claim) => claim.id));
+			const kept = !gone && claims.every((claim) => here.has(claim.id));
+			refusal = toast.critical(`${claims.length === 1 ? "The claim was" : "The claims were"} not approved.${kept ? " Your selection is still here." : ""}`);
 		}
 	}
 
@@ -210,19 +236,24 @@
 			: null,
 	);
 
-	/** "18 waiting for approval, €4,579.40", while nothing narrows the list and no answer is on its way. */
+	/** What was last true of the whole list: it stands while an answer is on its way, so a sort or a page link does not blink it. */
+	let lastWaitingFact = "";
+	/** "18 waiting for approval, €4,579.40", while nothing narrows the list. */
 	const waitingFact = $derived.by(() => {
-		if (!isUnfiltered(snap.live) || snap.pending) return "";
+		if (!isUnfiltered(snap.live)) return "";
+		if (snap.pending) return lastWaitingFact;
 		const counts = snap.result.facetCounts?.["status"];
 		const n = counts ? WAITING.reduce((sum, status) => sum + (counts[status] ?? 0), 0) : 0;
 		const cents = typeof snap.result.sumCents === "number" ? snap.result.sumCents : 0;
-		if (n > 0) return `${formatCount(n, aurora.locale)} waiting for approval${cents ? `, ${money(cents)}` : ""}`;
-		return cents ? `${money(cents)} waiting for approval` : "";
+		const fact = n > 0 ? `${formatCount(n, aurora.locale)} waiting for approval${cents ? `, ${money(cents)}` : ""}` : cents ? `${money(cents)} waiting for approval` : "";
+		lastWaitingFact = fact;
+		return fact;
 	});
 
 	const actions = $derived<ToolbarAction[]>([
-		...(onapprove ? [{ id: "claims-select", label: "Select", icon: ListChecks, onclick: () => (selecting = true), inlineFrom: "lg" as const, ariaLabel: "Select claims to approve" }] : []),
-		...(onexport ? [{ id: "claims-export", label: "Export", icon: Download, onclick: onexport, inlineFrom: "never" as const }] : []),
+		// While the first claims load the tools stand where they will be, switched off.
+		...(onapprove ? [{ id: "claims-select", label: "Select", icon: ListChecks, onclick: () => (selecting = true), inlineFrom: "lg" as const, ariaLabel: "Select claims to approve", disabled: loading }] : []),
+		...(onexport ? [{ id: "claims-export", label: "Export", icon: Download, onclick: onexport, inlineFrom: "never" as const, disabled: loading }] : []),
 	]);
 	const sorts = $derived((snap.def.sort ?? []).map((s) => ({ value: s.key, label: s.label, effect: s.effect })));
 </script>
@@ -247,7 +278,7 @@
 
 <ListHead
 		title="Claims"
-		primary={firstUse || selection ? undefined : newClaim}
+		primary={bare || selection ? undefined : newClaim}
 		primaryPlacement="square"
 		query={bare
 			? undefined
@@ -264,13 +295,14 @@
 					headCount: true,
 					sumUnfiltered: false,
 				}}
-		sort={bare || loading ? undefined : sort}
-		actions={bare || loading ? [] : actions}
+		sort={bare ? undefined : sort}
+		actions={bare ? [] : actions}
 		selectionBar={ApproveBar}
 		{selection}
 	>
 		{#snippet meta()}
-			<!-- The line holds its room from the first paint, so the head does not move when the claims arrive. -->
+			<!-- The line holds its room from the first paint, so the head does not move when the claims arrive
+			     (on the narrowest phones the facts take a second line). -->
 			{#if loading}
 				<span data-meta-fact>Loading claims</span>
 			{:else if snap.result.totalAll > 0}
@@ -290,7 +322,8 @@
 				{#snippet action()}{@render newClaim()}{/snippet}
 			</EmptyState>
 		{:else if failed}
-			<!-- A failure is no first use: words and the retry, without the picture. -->
+			<!-- A failure is no first use: words and the retry, without the picture. The retry is the one
+			     lit thing here, so the head keeps "New claim" back. -->
 			<EmptyState
 				headingLevel={2}
 				character="words"
@@ -298,7 +331,7 @@
 				description={status === "offline" ? "You are offline. Try again once you are back online." : "Try again in a moment."}
 			>
 				{#snippet action()}
-					{#if onretry}<Button variant="secondary" loading={retrying} onclick={retry}>Try again</Button>{/if}
+					{#if onretry}<Button loading={retrying} onclick={retry}>Try again</Button>{/if}
 				{/snippet}
 			</EmptyState>
 		{:else if rows.length > 0}

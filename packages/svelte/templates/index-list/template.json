@@ -45,7 +45,7 @@
     },
     {
       "place": "The app shell around the page",
-      "change": "Set `--selection-dock-bottom` to the tab bar's height and `--au-selection-bar-dock-inset-start` to the sidebar's width, until the shell does so itself. In the app's root stylesheet, add the dock's height to the toast region's inset, so the notice about a refused approval stands above the bar and not on its button: `--au-toast-inset: calc(var(--au-app-shell-inset-bottom, 0px) + var(--au-selection-bar-dock-h, 0px))`."
+      "change": "Set `--selection-dock-bottom` to the tab bar's height and `--au-selection-bar-dock-inset-start` to the sidebar's width, until the shell does so itself. In the app's root stylesheet, let the toast region clear the dock, so the notice about a refused approval stands above the bar and not on its button: `--au-toast-inset: max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px))` (the dock's height already holds the tab bar it stands on)."
     }
   ],
   "notFor": [
@@ -116,7 +116,7 @@
     {
       "prop": "people",
       "type": "readonly FacetOption[]",
-      "meaning": "Everyone who handed in a claim, for the person filter: claimantOptions(names). Fewer than two leave the filter out."
+      "meaning": "Everyone who handed in a claim, for the person filter: claimantOptions(names, locale). Fewer than two leave the filter out. Hand them over with the first paint where the route can: the filter takes its place when they arrive."
     },
     {
       "prop": "newHref",
@@ -132,13 +132,13 @@
     },
     {
       "prop": "onapprove",
-      "type": "(ids: string[]) => void | boolean | Promise<void | boolean>",
-      "meaning": "Approves the claims ticked on screen, then brings the list up to date. Once it answers, the screen says how many were approved and closes the selection. Answering false, or rejecting, says they were not approved: the selection stays and the screen says so. Left out, nothing can be picked."
+      "type": "(ids: string[]) => Promise<void | boolean>",
+      "meaning": "Approves the claims ticked on screen, then brings the list up to date. It returns the promise of the approval itself: when that resolves, the screen says how many were approved and closes the selection. Resolving with false, or rejecting, says they were not approved: the selection stays and the screen says so until the next try. A route that starts a mutation hands back its promise (mutateAsync, not mutate). Left out, nothing can be picked."
     },
     {
       "prop": "approving",
       "type": "boolean",
-      "meaning": "An approval is on its way, for a route that tracks it itself; a promise onapprove returns is tracked by the screen. The commit shows it, the boxes and the exit wait, and a second press does nothing."
+      "meaning": "An approval that was started elsewhere is on its way, one that began before this screen was mounted again, say. The commit shows it, the boxes and the exit wait, and a press does nothing. It never stands in for the promise onapprove returns, which the screen tracks itself."
     },
     {
       "prop": "picked",
@@ -175,7 +175,7 @@
     {
       "id": "approve-failed",
       "title": "Approval refused",
-      "note": "Press the commit: the answer is no. The selection stays as it was and a notice that stays says so."
+      "note": "Press the commit: the answer is no. The selection stays as it was and a notice that stays says so. Press again: this time it goes through, and the notice goes with the try."
     },
     {
       "id": "filtered",
@@ -205,7 +205,7 @@
     {
       "id": "failed",
       "title": "First load failed",
-      "note": "There is no earlier list to show, so the reason and the retry stand in its place, without search, filters or a picture."
+      "note": "There is no earlier list to show, so the reason and the retry stand in its place, without search, filters or a picture. The retry is the one lit action; \"New claim\" waits until there is a list."
     },
     {
       "id": "offline",
@@ -312,11 +312,11 @@
     },
     {
       "what": "A toast and the docked SelectionBar share the bottom edge: the bar publishes its height for other chrome, and the toast region does not read it, so a notice covers the commit.",
-      "standIn": "The app adds the dock's height to `--au-toast-inset` once, in its root stylesheet (see `adapt`)."
+      "standIn": "The app lets `--au-toast-inset` clear the dock once, in its root stylesheet (see `adapt`)."
     },
     {
-      "what": "SelectionBar has no place for what the person should know before the commit; its count line is cut when it gets long.",
-      "standIn": "The count of claims without a receipt stands as a pill in `extra`, which on a phone takes a line of its own."
+      "what": "SelectionBar has no place for what the person should know before the commit; its count line is cut when it gets long, and on a phone `extra` takes a line of its own even where it would fit beside the count.",
+      "standIn": "The count of claims without a receipt stands as a pill in `extra`. On a phone the docked bar is one line taller while such a claim is ticked."
     },
     {
       "what": "ListHead mounts its selection bar when picking starts and unmounts it when it ends, and moves focus at neither moment: after Select, and after an approval, the keyboard's place is the page's start.",
@@ -327,12 +327,12 @@
       "standIn": "None."
     },
     {
-      "what": "SelectionBar's select-all cannot be disabled, so the dock's box stays live while an approval is on its way.",
-      "standIn": "A tick made in that moment changes nothing: the approval took its claims when it started, and the phone head's box, which can be disabled, is."
+      "what": "SelectionBar's select-all cannot be disabled.",
+      "standIn": "While an approval is on its way the dock's box steps aside and comes back with the answer; the phone head's box, which can be disabled, is."
     },
     {
-      "what": "SortButton offers each sort in the one direction its definition names; the other direction is reachable by address alone.",
-      "standIn": "None. A queue that is worked oldest first sets dir asc on the Submitted sort."
+      "what": "SortButton reports a key and no direction, so each sort is offered in the one direction its definition names.",
+      "standIn": "Not done here. The options could carry key and direction in one value and the screen split it for setSort(key, dir). A queue that is worked oldest first sets dir asc on the Submitted sort."
     },
     {
       "what": "EmptyState has no variant for a load that failed: its quiet glyph hangs on a deprecated prop.",

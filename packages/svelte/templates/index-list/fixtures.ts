@@ -235,9 +235,13 @@ export function states(demo: {
   const props = (
     claims: readonly Claim[] | undefined,
     search?: string,
-    more: Partial<Props> = {},
+    /** What this state changes; a function gets the list's own approval to build on. */
+    change:
+      | Partial<Props>
+      | ((approve: (ids: string[]) => void) => Partial<Props>) = {},
   ): Props => {
     const list = claimsQuery(claims, search);
+    const more = typeof change === "function" ? change(list.approve) : change;
     return {
       query: list.query,
       people: claimantOptions(
@@ -261,9 +265,18 @@ export function states(demo: {
     default: props(CLAIMS),
     selecting: props(CLAIMS, "", { picked }),
     approving: props(CLAIMS, "", { picked, approving: true }),
-    "approve-failed": props(CLAIMS, "", {
-      picked,
-      onapprove: () => later(() => false),
+    // The first press is refused, the next goes through: what a retry after a hiccup looks like.
+    "approve-failed": props(CLAIMS, "", (approve) => {
+      let refused = false;
+      return {
+        picked,
+        onapprove: (ids) =>
+          later(() => {
+            if (refused) return approve(ids);
+            refused = true;
+            return false;
+          }),
+      };
     }),
     filtered: props(CLAIMS, "?status=new&q=for"),
     none: props(CLAIMS, "?q=trampoline"),
