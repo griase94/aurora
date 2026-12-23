@@ -70,14 +70,11 @@
 }
 
 /* ── The page column, lifted to the root ─────────────────────────────────
- * Topbar align="column" reads --page-max and --page-pad. Both belong to
- * whichever PageShell the route renders, and the topbar is not its
- * descendant (custom properties only inherit downwards), so the root takes
- * them from the shell with :has(). BOTH are scoped to :has(): on a route
- * without a PageShell neither is set, and the topbar's own fallbacks
- * (100% and its 16 / 24px window scale) reproduce align="window" exactly.
- * The widths, the pad scale and the rail rule mirror PageShell; the
- * PageShell.vars test pins both copies. */
+ * Deprecated: --page-max and --page-pad on the root, read by an app's own
+ * page frame that marks itself with data-page-shell. Inside a PageShell,
+ * and in the AppShell bars around it, --au-page-max and --au-page-pad
+ * replace them (ui/_shared/page-column.css). These rules leave in a cleanup
+ * release. */
 @layer aurora.tokens {
   :root:has([data-page-shell]) {
     --page-pad: 1rem;

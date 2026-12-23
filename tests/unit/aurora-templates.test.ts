@@ -256,8 +256,9 @@ describe.each(folders)("template %s", (folder) => {
     expect(Object.keys(states).sort()).toEqual(
       manifest.states.map((s) => s.id).sort(),
     );
-    // The first import of a fixture compiles the parts it reads.
-  }, 30_000);
+    // The first import of a fixture compiles the parts it reads; the list's
+    // read the whole list family (8 s alone, 25 s beside other suites).
+  }, 60_000);
 
   it("styles nothing locally and passes the screen check", () => {
     const svelte = sources.filter((f) => f.endsWith(".svelte"));

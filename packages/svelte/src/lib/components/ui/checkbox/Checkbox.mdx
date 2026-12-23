@@ -16,8 +16,8 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 Four layers, and the split is the whole idea: a **transparent native
 `<input>`** carries semantics, keyboard, focus and form participation
-(`Checkbox.svelte:137`); a drawn surrogate under it carries the look and
-reacts through `peer-*` (`Checkbox.svelte:162`): `peer-focus-visible:focus-ring`, the outline every field wears.
+(`Checkbox.svelte`); a drawn surrogate under it carries the look and
+reacts through `peer-*` (`Checkbox.svelte`): `peer-focus-visible:focus-ring`, the outline every field wears.
 
 The input is `opacity-0` on top of the box, **not** `display:none` (it would
 no longer be a tab stop, and all the inherited keyboard behaviour would be
@@ -26,10 +26,13 @@ gone) and no longer `sr-only` beside it: an `sr-only` input's 1px box carried
 could land on whatever was underneath. An unchecked box whose input carries
 `aria-invalid` takes the field family's critical edge.
 
-This page has **no numbered overlay**, and that is not an oversight: the
-component emits neither a `data-slot` nor a `data-testid`, so there is nothing
-to point at. Adding an attribute for a docs page is ruled out, so the
-page names the layers in prose instead and lists the gap in chapter 07.
+The box stands on the **first line** of its label, whatever the label's length:
+centred, it slid between the lines of a label that wraps. It reads the label's
+own line height, so type set on `labelClass` moves the box with it.
+
+This page has **no numbered overlay**: the layers lie on top of each other, so
+the page names them in prose. The label is `data-slot="checkbox"`, the drawn box
+`data-slot="checkbox-box"`.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -39,7 +42,7 @@ page names the layers in prose instead and lists the gap in chapter 07.
 
 - Row and bulk selection: the reference app's Mitglieder list (its member
   row and mobile member card) and the select-all box in a list head
-  (`ListHead.svelte:840`, and the reference app's bulk bar).
+  (`ListHead.svelte`, and the reference app's bulk bar).
 - A single yes/no setting with a visible label.
 - With `contentClass` as soon as the label is more than one word.
 
@@ -62,7 +65,7 @@ page names the layers in prose instead and lists the gap in chapter 07.
   (default) applies that minimum under a coarse pointer only, `"always"` on every
   pointer. Use plain `Checkbox` for a box inside a custom row (a table cell, a list
   head) that sets its own height.
-- Mutually exclusive → `ui/option-grid` (native radios) or
+- Mutually exclusive → `ui/radio-group` (`layout="cards"` for a row of cards) or
   `ui/segmented-control`.
 - Multi-select filter that takes effect at once → `FilterChips` with
   `mode="multiple"`.
@@ -107,7 +110,11 @@ one mixed) and at 320, 390, 768 and 1280 px wide. `id`, `form`, `aria-*`,
 
 ## 05 States
 
-Checked and unchecked, each at rest, focused or disabled. Invalid applies to
+Checked and unchecked, each at rest, under the pointer, focused, read-only or
+disabled. **Read-only** (`readonly`, or a Field that is) dashes the edge, keeps
+the tick at full strength, stays a tab stop and is submitted; a press does
+nothing. Browsers ignore the native attribute on a checkbox, so the component
+refuses the toggle and says `aria-readonly`. Invalid applies to
 the unchecked box only: with `aria-invalid` on the input (a required consent
 after a refused submit) it takes the field family's critical edge,
 `border-severity-critical-accent`, and with focus the ring sits outside it, as
@@ -121,9 +128,15 @@ The unchecked box is the interesting case; see chapter 07.
 ## 06 Sizes & canon
 
 `size="sm"` draws a `size-4` box with a `size-3` tick, `md` a `size-5` box with
-a `size-3.5` tick (`Checkbox.svelte:76-77`). No test pins these sizes:
+a `size-3.5` tick (`Checkbox.svelte`). No test pins these sizes:
 `Checkbox.test.ts` covers behaviour (toggle, disabled, forwarding, naming), not
 geometry, so the guard column says so.
+
+The edge is 1.5 px wide, the radio's too, and 2 px under
+`data-aurora-edges="strong"` or when the person asks for more contrast. Its
+colour keeps 3:1 in every preset. For another width set
+`--au-edges-mark-width` on a part with `data-aurora-edges="custom"`. Browsers
+draw whole device pixels, so 1.5 px is one pixel on a standard screen.
 
 <KitCanon />
 
@@ -135,7 +148,7 @@ geometry, so the guard column says so.
 
 **Expects** a name: either visible `children` text or a `label`. The component
 puts `aria-label` on the wrapper **only** when there is no visible label
-(`Checkbox.svelte:134`). Naming it twice would be worse than not naming it at
+(`Checkbox.svelte`). Naming it twice would be worse than not naming it at
 all.
 
 **The unchecked box is drawn with `--control-border`, not `--input`**,
@@ -147,7 +160,7 @@ control.
 
 The numbers are not in this prose; they are in the guard. The pairing is pinned
 in `aurora-theme-contrast.test.ts` („--control-border identifies an unchecked
-switch (1.4.11)“, line 257), and the Tokens table below shows the resolved
+switch (1.4.11)“), and the Tokens table below shows the resolved
 value. A value typed out here would be a third copy that nobody checks.
 
 Not every checkbox in the app goes through this component. Several single
@@ -176,11 +189,11 @@ yes/no settings still render a raw `<input type="checkbox">` with the UA box
 
 `checked` is bindable. Controlled callers pass `checked` one-way plus
 `onchange`, which is forwarded to the `<input>` together with `data-testid`
-(`Checkbox.svelte:137`, via `...rest`).
+(`Checkbox.svelte`, via `...rest`).
 
 Three class props, and their differences are why each exists on its own:
 `class` sits on the drawn box, `labelClass` on the wrapper around everything,
-`contentClass` on the label **body** (`Checkbox.svelte:194`).
+`contentClass` on the label **body** (`Checkbox.svelte`).
 
 <KitProps of={Stories.Playground} />
 
