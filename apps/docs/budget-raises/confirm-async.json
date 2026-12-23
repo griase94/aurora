@@ -1,0 +1,6 @@
+{
+  "why": "The confirm dialog shows why its act failed in a Callout, which it did not load before.",
+  "entries": {
+    "confirm-dialog": 5652
+  }
+}

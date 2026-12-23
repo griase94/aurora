@@ -1,0 +1,11 @@
+{
+  "why": "A Popover opens as a sheet under a finger. The Sheet loads on demand, and the budget counts code that loads on demand.",
+  "entries": {
+    "combobox": 27300,
+    "connection-status": 26559,
+    "date-field": 11809,
+    "hero-field": 11499,
+    "list-query": 14263,
+    "popover": 32346
+  }
+}
