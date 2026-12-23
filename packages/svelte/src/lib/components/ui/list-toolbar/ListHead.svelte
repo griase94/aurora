@@ -318,7 +318,7 @@
 	import ListStateLine from './ListStateLine.svelte';
 	import SearchMode from './SearchMode.svelte';
 	import { allOpenMixed } from './selection.js';
-	import { formatMoney } from '../money/index.js';
+	import { formatListAmount } from '../list-query/labels.js';
 	import { formatCount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
 	import ToolbarActions from './ToolbarActions.svelte';
@@ -835,7 +835,7 @@
 						>
 							<span>{t.selectedCount(String(selection.count))}</span>
 							{#if selection.sumCents !== undefined && selection.count > 0}<span class="text-meta font-medium text-ink-500"
-									><span class="sr-only">{t.together}&nbsp;</span>{formatMoney(selection.sumCents)}</span
+									><span class="sr-only">{t.together}&nbsp;</span>{formatListAmount(selection.sumCents, lf)}</span
 								>{/if}
 						</span>
 						<span aria-hidden="true" class="flex-1"></span>
