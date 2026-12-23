@@ -193,15 +193,15 @@ export function smartSubmitGuard(
     // A custom error is a component's own sentence and says more than the general one.
     return (el.validity.customError && el.validationMessage) || m.notYet;
   }
-  function markNative(el: HTMLInputElement) {
-    el.dispatchEvent(
-      new CustomEvent("fieldproblem", { bubbles: true, detail: { message: nativeMessage(el) } }),
-    );
+  function markNative(el: HTMLInputElement, message = nativeMessage(el)) {
+    el.dispatchEvent(new CustomEvent("fieldproblem", { bubbles: true, detail: { message } }));
   }
   function sayNative(el: HTMLInputElement) {
+    // Read first: a NumberField clears its own sentence when it gets focus.
+    const message = nativeMessage(el);
     el.focus();
-    markNative(el);
-    announce(nativeMessage(el), { from: el });
+    markNative(el, message);
+    announce(message, { from: el });
   }
 
   // The guard IS the validator: the browser's own bubble must never appear

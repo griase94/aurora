@@ -98,11 +98,16 @@ press goes through. Smart fields in the form install a
 submit guard, which then does the holding; `data-guard="off"` on the button opts
 out of the guard, not of this one look. A button that saves nothing (Back,
 Delete) takes `formnovalidate`; one with `formmethod="dialog"` is never held.
+A plain button in a `<form method="dialog">` is held once like any other.
 `form.submit()` sends no event, so nothing can hold it: call `requestSubmit()`.
 
-A form that submits while the person is still typing gets the number so far,
-within the bounds. The text stays as it is, and `onCommit` waits for the end of
-the entry. While the text is no number, nothing is sent.
+A form that saves by itself while the person types gets the number so far. The
+text stays as it is, and `onCommit` waits for the end of the entry. `clamp`
+gives the nearest allowed number; `validate` passes the number on as typed, and
+`verdict` is `invalid`. While the text is no number, a lone minus too, the
+submit is held without a word. An entry that was dropped in another field holds
+it as well: its line says why, focus stays, and the hold lasts until the person
+goes back to that field or presses a button.
 
 `value` waits until an entry is finished. `onStateChange` tells what is typed
 right now, in the words the smart fields use:
@@ -142,18 +147,21 @@ right now, in the words the smart fields use:
 ```
 
 A Save button with `type="button"` sends no `submit`, so nothing can be held.
-Stop there yourself and go to the field; once the person is back in it,
-`dropped` is false and the next press saves:
+Stop there yourself and go to the field; once the person is in it, the next
+press saves:
 
 ```ts
 function save() {
-  if (entry?.verdict === "malformed" || entry?.dropped) {
+  if (entry?.verdict === "malformed" || (entry?.dropped && !entry.focused)) {
     document.getElementById("hours")?.focus();
     return;
   }
   saved = hours;
 }
 ```
+
+`dropped` and `dirty` clear when another number comes from outside. A new record
+with the same number looks like no change: wrap the field in `{#key id}`.
 
 ### What it reads
 

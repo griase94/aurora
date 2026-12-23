@@ -1,11 +1,14 @@
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { announce } from "../../../a11y/announce.js";
 import { posted } from "../../../test-support/posted.test.helpers.js";
 import { smartSubmitGuard } from "../smart-field/submit-guard.js";
 import type { NumberFieldState } from "./NumberField.svelte";
 import Host from "./NumberField.test.svelte";
 import { CLICK_AFTER_MS, HOLD_DELAY_MS, HOLD_REPEAT_MS } from "./timing.js";
+
+vi.mock("../../../a11y/announce", () => ({ announce: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -350,7 +353,7 @@ describe("in a form that checks itself", () => {
     f.form.requestSubmit();
     await tick();
     expect(f.submitted).not.toHaveBeenCalled();
-    expect(f.reasons).toEqual(["Only numbers fit here."]);
+    expect(f.reasons).toEqual([]); // still being typed: held without a word
     expect(f.input.value).toBe("22,,5");
     await f.type("22,5");
     f.form.requestSubmit();
@@ -364,9 +367,11 @@ describe("in a form that checks itself", () => {
     expect(f.input.value).toBe("1,");
     await f.type("1,5");
     expect(f.submitted).toHaveBeenLastCalledWith(1.5);
+    const sent = f.submitted.mock.calls.length;
     await f.type("-");
     expect(f.input.value).toBe("-");
     expect(f.value()).toBe(1.5);
+    expect(f.submitted).toHaveBeenCalledTimes(sent); // held: the old number is not what stands there
     await f.type("-2");
     expect(f.submitted).toHaveBeenLastCalledWith(-2);
     expect(f.onCommit).not.toHaveBeenCalled();
@@ -382,6 +387,49 @@ describe("in a form that checks itself", () => {
     await f.type("15");
     expect(f.input.value).toBe("15");
     expect(f.submitted).toHaveBeenLastCalledWith(15);
+  });
+
+  it("says nothing while a form that saves on every key waits for the rest of a number", async () => {
+    const f = selfChecking({ autosave: true, locale: "en-US" });
+    const spoken = vi.mocked(announce);
+    spoken.mockClear();
+    await f.type("1,234,5");
+    expect(f.submitted).not.toHaveBeenCalled();
+    await f.type("1,234,567");
+    expect(f.submitted).toHaveBeenCalledExactlyOnceWith(1234567);
+    expect(f.reasons).toEqual([]);
+    expect(spoken).not.toHaveBeenCalled();
+  });
+
+  it("leaves focus where the person types, and keeps the look for the next press", async () => {
+    const f = selfChecking();
+    await f.set({ second: true, autosave: true });
+    const breaks = f.form.querySelector('input[aria-label="Breaks"]') as HTMLInputElement;
+    await f.type("22,,5");
+    breaks.focus();
+    await tick();
+    const spoken = vi.mocked(announce);
+    spoken.mockClear();
+    f.reasons.length = 0;
+    await fireEvent.input(breaks, { target: { value: "1" } });
+    expect(f.submitted).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(breaks);
+    expect(f.reasons).toEqual(["Only numbers fit here."]); // in the line of the field they left
+    expect(spoken).not.toHaveBeenCalled();
+    await f.click();
+    expect(f.submitted).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(f.input);
+    await f.click();
+    expect(f.submitted).toHaveBeenCalledExactlyOnceWith(20);
+  });
+
+  it("lets a corrected entry through at once, however soon after the hold", async () => {
+    const f = selfChecking();
+    await f.type("22,,5");
+    await f.click();
+    await f.type("22,5");
+    await f.click("save", 200);
+    expect(f.submitted).toHaveBeenCalledExactlyOnceWith(22.5);
   });
 
   it("marks and clears the native validity in the same task", async () => {

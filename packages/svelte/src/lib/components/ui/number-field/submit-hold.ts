@@ -24,22 +24,29 @@ export interface HoldField {
 const fields = new Set<HoldField>();
 /** Every field listens; the first one to hear a submit answers for all. */
 const answered = new WeakSet<Event>();
+/** The last press a form held, until something is typed or a submit passes. */
 const lastHold = new WeakMap<HTMLFormElement, { at: number; input: HTMLInputElement }>();
+/** Focus here is a press on a button, also one that calls `requestSubmit()` itself. */
+const PRESSED = "button, a, summary, [role=button], input:is([type=button], [type=submit], [type=reset], [type=image])";
 
 function onSubmit(e: Event) {
   if (answered.has(e)) return;
   answered.add(e);
   const form = e.target as HTMLFormElement;
   const by = (e as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
-  if (e.defaultPrevented || by?.formNoValidate || by?.getAttribute("formmethod")?.toLowerCase() === "dialog") return;
+  if (e.defaultPrevented) return;
+  if (by?.formNoValidate || by?.getAttribute("formmethod")?.toLowerCase() === "dialog") {
+    lastHold.delete(form);
+    return;
+  }
+  const byButton = !!by && (by as Element) !== form;
 
   const stop = () => {
     e.preventDefault();
     e.stopImmediatePropagation();
   };
   const last = lastHold.get(form);
-  // Only a button is double-clicked: a form that saves by itself may well be back this soon.
-  if (last && by && (by as Element) !== form && performance.now() - last.at < DOUBLE_CLICK_MS) {
+  if (last && byButton && performance.now() - last.at < DOUBLE_CLICK_MS) {
     stop();
     last.input.focus();
     return;
@@ -50,8 +57,22 @@ function onSubmit(e: Event) {
     .sort((a, b) => (a.input.compareDocumentPosition(b.input) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
     .filter((f) => f.waits());
   const first = waiting[0];
-  if (!first) return;
-  lastHold.set(form, { at: performance.now(), input: first.input });
+  if (!first) {
+    lastHold.delete(form);
+    return;
+  }
+
+  // No button, and the person is in a field of this form: it saves by itself while they type. Focus
+  // stays, nothing is spoken, and a dropped entry keeps its mark for the next press. The line of a
+  // field they left says why; the one they are in is not finished.
+  const active = (first.input.getRootNode() as Document | ShadowRoot).activeElement;
+  const inForm = !!active && (form.contains(active) || (active as HTMLInputElement).form === form);
+  if (!byButton && inForm && !active.matches(PRESSED)) {
+    stop();
+    for (const f of waiting) if (f.input !== active) f.explain(false);
+    return;
+  }
+  if (byButton) lastHold.set(form, { at: performance.now(), input: first.input });
 
   // The library's guard holds it and speaks for every field: it reads the marks, which go after
   // this press. On the form itself (see `attach`) the guard may have run already.
@@ -81,12 +102,18 @@ export function holdSubmits(field: HoldField): () => void {
       target.addEventListener("submit", listen, { capture: true });
     }
   };
+  // Typed over: the next press is a new one, however soon.
+  const forget = () => {
+    if (input.form) lastHold.delete(input.form);
+  };
   attach();
   fields.add(field);
   input.addEventListener("focus", attach);
+  input.addEventListener("input", forget);
   return () => {
     fields.delete(field);
     input.removeEventListener("focus", attach);
+    input.removeEventListener("input", forget);
     for (const target of heard) target.removeEventListener("submit", listen, { capture: true });
   };
 }

@@ -641,9 +641,9 @@ plain number (`1234.5`). Joins the nearest Field.
 		if (draft !== null) {
 			// Still typing (a form that saves on every key): the text is the person's, `value` follows it.
 			if ((ref.getRootNode() as Document | ShadowRoot).activeElement === ref) {
-				if (unreadable(draft)) return true;
 				const { typed, taken } = read(draft);
-				if (typed !== null || !draft.trim()) take(taken);
+				if (typed === null && draft.trim()) return true; // a lone sign too: a digit may follow
+				take(taken);
 				return false;
 			}
 			settle();
