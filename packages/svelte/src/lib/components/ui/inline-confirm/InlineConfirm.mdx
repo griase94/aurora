@@ -51,17 +51,16 @@ line (`inline-confirm-consequence`); the button's `data-testid` is configurable.
 **Instead**
 
 - Irreversible → `ConfirmDialog` with `consequence` and, where it matters,
-  `typedConfirm`.
+  `requireTyped`.
 - An action that completes something good → `Button` with `tone="success"`.
 
 **Ask first**
 
-- Is the consequence clear from the label? If not, give it a `consequence` line or use a
-  ConfirmDialog.
+- Is the consequence clear from the label and the row? If not, give it a `consequence` line.
 - Is it in a dense row? Then `consequencePlacement="overlay"` and `reserveArmedWidth`, so
   nothing moves.
-- Can it be left armed by accident? Then `armedTimeout`; it waits while the pointer or the focus
-  is on it.
+- Can it be left armed by accident? Then `armedTimeout`; it waits while the pointer or the
+  keyboard focus is on it.
 
 **Also called**
 

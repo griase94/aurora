@@ -1,11 +1,11 @@
-# A dialog that opens by itself on a phone draws no ring around its title
+# The title of a dialog or sheet draws no focus ring
 
-- A Dialog or Sheet that opens under a finger without a tap puts the first focus on its title, so
-  the keyboard stays down. The title no longer draws a focus ring: it is no control. Forced
-  colours keep their outline.
-- A form that pins a footer of its own in a Dialog or Sheet without one no longer covers the
-  surface's bottom edge.
-- Check: nothing to change; screenshot tests of such a form move by nothing but that 1px line.
+- Under a finger the title of a Dialog or Sheet takes the first focus, so the keyboard stays
+  down. It no longer draws a ring where the surface opened without a tap, for example with the
+  page: it is no control. Forced colours keep their outline.
+- A form that pins a footer of its own in the `Body` of a centred Dialog or of a Sheet from the
+  side, without a `Footer` there, no longer covers the surface's bottom edge.
+- Check: nothing to change. In screenshot tests that pinned footer stands 1px higher.
 
 ```json aurora-entry
 {
@@ -25,7 +25,7 @@
       "components": ["dialog", "sheet"],
       "look": "changed",
       "was": "A form's own pinned footer covered the 1px edge at the bottom of the surface.",
-      "now": "It ends above the edge; the content keeps its place.",
+      "now": "It ends above the edge, 1px higher than before.",
       "keep": {
         "none": "defect",
         "why": "The form's footer hid the surface's own edge."

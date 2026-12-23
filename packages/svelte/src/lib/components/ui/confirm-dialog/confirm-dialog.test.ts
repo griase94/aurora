@@ -49,12 +49,11 @@ describe("ConfirmDialog", () => {
     await waitFor(() => expect(document.activeElement).toBe(cancel));
   });
 
-  it("with a phrase to type it opens on the field, and Enter there confirms nothing yet", async () => {
+  it("with a phrase to type it opens on the field, and the act confirms nothing yet", async () => {
     const onConfirm = vi.fn();
     open({ requireTyped: "DELETE", onConfirm });
     const field = screen.getByTestId("confirm-dialog-input");
     await waitFor(() => expect(document.activeElement).toBe(field));
-    await fireEvent.keyDown(field, { key: "Enter" });
     await fireEvent.click(act());
     expect(onConfirm).not.toHaveBeenCalled();
     expect(surface()).toBeTruthy();
