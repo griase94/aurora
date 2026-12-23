@@ -169,7 +169,9 @@
 	}
 </script>
 
-<div data-slot="error-summary-live" class={className}>
+<!-- With nothing to list it is out of the flow: always mounted, it took one
+     gap of a form that spaces its children with `gap`. -->
+<div data-slot="error-summary-live" class={[items.length === 0 && 'absolute', className]}>
 	<p role="status" class="sr-only" data-slot="error-summary-status">{announcement}</p>
 	{#if items.length > 0}
 		<!-- A named group, not a <section>: a named section is a region
