@@ -1,0 +1,9 @@
+{
+  "why": "The shared focus helper: when a retry, a reset or a selection's exit leaves with its own success, keyboard focus moves to the control at its place. Each entry with such a button carries it.",
+  "entries": {
+    "empty-state": 1573,
+    "list-toolbar": 3115,
+    "selection-bar": 1102,
+    "table": 1926
+  }
+}
