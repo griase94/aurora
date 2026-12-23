@@ -25,7 +25,10 @@ comment or a file are never that word.
    already carry it (judge it, keep it out of the tranches; its card shows the pull request)?
    On a backlog too large for one sitting, judge by priority label, highest first, then the
    unlabelled, newest first; say in your report where you stopped. The page shows the rest
-   as not yet judged.
+   as not yet judged. An issue `queue` reports as answered had `needs-info` and got a comment
+   since: its `missing` still holds what was asked. Read the answer in `comments`; what it
+   supplies is no longer missing, so waive that section with the answer as the reason
+   ("answered in a comment: closed, open, disabled"). The brief carries the comments too.
 3. **Group the ready ones into tranches.** A tranche is a set to build together: one family
    or one mechanism, one reviewer's attention, each issue its own pull request. Give it a
    title and a `why` (what the issues share, at most 160 characters). Record what must land
@@ -46,7 +49,8 @@ comment or a file are never that word.
      `node scripts/triage.mjs brief <n> --size m --decision 1=b --start` writes size and
      decisions into the entry, labels the issue `state:started` and prints the brief. The
      brief is the builder's task: hand its text to whoever builds (`.triage/` is local to
-     this checkout), with the skill `taking-an-issue-to-release`.
+     this checkout), with the skill `taking-an-issue-to-release`; an issue of kind `skill`
+     goes with `maintaining-skills` instead, which reproduces the record before it edits.
    - Rebuild the page (step 4) when an entry changed.
    - "Apply the triage": `node scripts/triage.mjs apply` prints every write with the full
      text of each comment. Read it as the reporter would, then
@@ -106,8 +110,9 @@ it properly; a wrong verdict costs more than a missing one.
 
 ## If this skill misled you
 
-Add `Skill notes: triaging-issues: <what it said or missed> → <what was right>` to your
-report. The maintainer or the next review turns it into an issue labelled `area:skills`.
+A triage opens no pull request, so its note has no body to ride in. Draft the issue yourself,
+in the form "Skill feedback" (`.github/ISSUE_TEMPLATE/5-skill-feedback.yml`): the skill, what
+it said or missed, what was right. Put the draft in your report; the maintainer files it.
 
 ## Check your work
 

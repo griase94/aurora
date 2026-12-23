@@ -100,7 +100,10 @@ that matches your task before you start:
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
-changes a convention updates its skill in the same pull request.
+changes a convention updates its skill in the same pull request. When any skill here sent you
+wrong or left out what you needed, say so in one line of your pull request, outside the Changelog:
+`Skill notes: <skill>: <what it said or missed> → <what was right>`. The review turns it into an
+issue; without the line the next agent is misled the same way.
 
 ## What belongs here
 

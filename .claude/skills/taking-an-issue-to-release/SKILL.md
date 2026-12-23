@@ -10,7 +10,8 @@ One issue, one pull request, one release. The route is a line of **stations**; e
 **proof**, something a reviewer can open or run. Move on with the proof in hand, and put every
 proof into the pull request: the review reads them instead of repeating the work.
 
-This skill is the route. The depth of each station lives in the skill it names.
+This skill is the route. The depth of each station lives in the skill it names. An issue of
+kind `skill` takes another route, `maintaining-skills`: a skill is fixed from a reproduced record.
 
 ## Which stations a kind passes
 
@@ -21,7 +22,7 @@ This skill is the route. The depth of each station lives in the skill it names.
 | 3 API                | yes     | yes          | if the fix needs   | no: tokens, CSS      |
 | 4 Decisions          | yes     | yes          | rarely             | yes                  |
 | 5 Tests              | yes     | yes          | the guard first    | visual proof         |
-| 6 Page, specimen, 03 | yes     | what changed | if docs were wrong | if the page shows it |
+| 6 Page and specimen  | yes     | what changed | if docs were wrong | if the page shows it |
 | 7 Note for apps      | yes     | yes          | if visible         | if visible           |
 | 8 Pull request       | yes     | yes          | yes                | yes                  |
 | 9 Reviews, merge     | yes     | yes          | yes                | yes                  |
@@ -98,8 +99,9 @@ test is green.
 ## 7. The note for apps
 
 Whatever an app must do or will see goes into `## Changelog` in the words of an app developer:
-what changed, what to do, the codemod when the change is mechanical (a rule under
-`packages/svelte/codemods/rules/`). A new public entry gets its budget file under
+what changed, what to do, the issue it answers (`#<number>`: release notes print the Changelog,
+and the app that reported the issue finds its record by that number), the codemod when the
+change is mechanical (a rule under `packages/svelte/codemods/rules/`). A new public entry gets its budget file under
 `apps/docs/kit-entry-budgets/`. `release` holds the label rules and deprecation form. A fix
 that changes what an existing call does in some app is breaking, whatever its size: the
 breaking label, and the way out in the Changelog.

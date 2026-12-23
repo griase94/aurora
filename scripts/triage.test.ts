@@ -669,11 +669,19 @@ describe("the commands", () => {
     expect(second.pullRequests).toEqual([]);
   });
 
-  it("briefs the triage note and the open pull requests", () => {
+  it("briefs the triage note, what was said and the open pull requests", () => {
     const from = [
       {
         ...RAW[0],
         pullRequests: [{ number: 20, title: "Wip", draft: true, url: "u" }],
+        comments: [
+          {
+            id: 4,
+            body: "Closed, open\nand disabled.",
+            user: { login: "reporter" },
+            created_at: "2030-01-03T00:00:00Z",
+          },
+        ],
       },
     ];
     queueFrom(from);
@@ -684,7 +692,9 @@ describe("the commands", () => {
     expect(brief).toContain(
       "About What was tried.\n\n## Triage note\n\nMind the focus.",
     );
-    expect(brief).toContain("## Open pull requests\n\n- #20 Wip (draft): u");
+    expect(brief).toContain(
+      "## Said on the issue\n\n> reporter, 2030-01-03:\n> Closed, open\n> and disabled.\n\n## Open pull requests\n\n- #20 Wip (draft): u",
+    );
     const page = queueData(
       JSON.parse(read("issues.json")).issues,
       JSON.parse(read("triage.json")),
@@ -814,6 +824,42 @@ describe("the commands", () => {
     judge({ 3: { verdict: "defer", note: "Later." } });
     queueFrom(reopened);
     expect(JSON.parse(read("triage.json")).issues[3].verdict).toBe("defer");
+  });
+
+  it("judges an issue again once its question was answered", () => {
+    const entry = {
+      verdict: "needs-info",
+      missing: ["States"],
+      note: "Which?",
+    };
+    judge({ 3: entry });
+    const asked = {
+      id: 9,
+      body: `${MARKER}\nasked`,
+      updated_at: "2030-01-02T00:00:00Z",
+    };
+    const answer = {
+      id: 10,
+      body: "Closed, open and disabled.",
+      user: { login: "reporter" },
+      created_at: "2030-01-03T00:00:00Z",
+    };
+    const withComments = (comments: object[]) =>
+      RAW.map((r) => (r.number === 3 ? { ...r, comments } : r));
+    // asked, and silence since: the verdict stands
+    queueFrom(withComments([asked]));
+    expect(JSON.parse(read("triage.json")).issues[3].verdict).toBe(
+      "needs-info",
+    );
+    out = [];
+    queueFrom(withComments([asked, answer]));
+    expect(out.join("\n")).toContain(
+      "#3: answered since triage asked for information",
+    );
+    expect(JSON.parse(read("triage.json")).issues[3]).toMatchObject({
+      verdict: "",
+      missing: ["States"],
+    });
   });
 
   it("warns when a list call returns its limit", () => {

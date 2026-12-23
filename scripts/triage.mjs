@@ -65,7 +65,7 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 /**
  * @typedef {{ form: string, label: string, ready: string[], judgement: string[] }} Kind
  * @typedef {{ kinds: Record<string, Kind>, legacy: { labels: Record<string, string>, headings: Record<string, string> } }} Standard
- * @typedef {{ id: number, body: string }} Comment
+ * @typedef {{ id: number, body: string, at?: string }} Comment
  * @typedef {{ key: string, text: string, recommended: boolean }} Option
  * @typedef {{ question: string, options: Option[] }} Decision
  * @typedef {{ number: number, title: string, body?: string, url: string, createdAt: string,
@@ -74,7 +74,8 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
  *   pullRequests?: PullRequest[] }} RawIssue
  * @typedef {{ id?: number | string, body?: string, user?: { login?: string } | null,
  *   author?: { login?: string } | null, author_association?: string,
- *   authorAssociation?: string, created_at?: string, createdAt?: string }} RawComment
+ *   authorAssociation?: string, created_at?: string, createdAt?: string,
+ *   updated_at?: string }} RawComment
  * @typedef {{ author: string, association: string, createdAt: string, body: string }} Remark
  * @typedef {{ number: number, title: string, draft: boolean, url: string }} PullRequest
  * @typedef {{ number: number, title: string, url: string, ageDays: number, author: string,
@@ -485,7 +486,14 @@ export function findTriageComment(comments) {
       (!c.author_association ||
         ["OWNER", "MEMBER", "COLLABORATOR"].includes(c.author_association)),
   );
-  return found ? { id: Number(found.id), body: found.body ?? "" } : null;
+  return found
+    ? {
+        id: Number(found.id),
+        body: found.body ?? "",
+        // when triage last wrote it: an answer is a comment after that
+        at: found.updated_at ?? found.created_at ?? found.createdAt ?? "",
+      }
+    : null;
 }
 
 /**
@@ -1065,6 +1073,18 @@ export function briefText(issue, raw, order) {
     section("From the issue", s["Use case"] ? intro : ""),
     section("What exists and falls short", s["What was tried"] ?? ""),
     section("Triage note", e.note),
+    // an answer to a question of triage is a comment, not a section
+    section(
+      "Said on the issue",
+      (issue.comments ?? [])
+        .map((c) =>
+          [`${c.author || "someone"}, ${c.createdAt.slice(0, 10)}:`]
+            .concat(c.body.trim().split("\n"))
+            .map((line) => `> ${line}`.trimEnd())
+            .join("\n"),
+        )
+        .join("\n\n"),
+    ),
     section(
       "Open pull requests",
       (issue.pullRequests ?? [])
@@ -1214,6 +1234,21 @@ function run(argv, io) {
       : { tranches: [], issues: {} };
     for (const i of issues) {
       const entry = (triage.issues[i.number] ??= entryOf());
+      // triage asked for information, and someone has written since: the
+      // verdict stood on what was missing then. What was asked stays in
+      // `missing`, so the next judge can hold the answer against it.
+      const asked = i.triageComment?.at ?? "";
+      if (
+        entry.verdict === "needs-info" &&
+        asked &&
+        i.comments.some((c) => c.createdAt > asked)
+      ) {
+        entry.verdict = "";
+        io.log(
+          `#${i.number}: answered since triage asked for information; its verdict is cleared, read its comments and judge it again`,
+        );
+        continue;
+      }
       // open, though triage closed it: a person reopened it, and the entry that
       // closed it must not do so again. Any other verdict is newer than that.
       const said = closedAs(i.triageComment);

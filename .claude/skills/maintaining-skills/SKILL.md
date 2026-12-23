@@ -16,8 +16,9 @@ agents in apps. The second set ships in the package, so a change there is a rele
 
 ## The queue
 
-One queue: the open issues labelled `area:skills`
-(`gh issue list --label area:skills --state open`). Records reach it three ways:
+One queue: the open issues labelled `area:skills` or `kind:skill`
+(`gh issue list --state open --label area:skills`, then the same with `kind:skill`: the form
+sets both, triage sets only the kind). Records reach it three ways:
 
 - an agent in an app drafted one (kind `skill`) and its person filed it;
 - a pull request carried a `Skill notes:` line and its review turned the line into an issue;
