@@ -46,6 +46,8 @@
 		$props();
 
 	const ORIGIN = "https://app.example.test";
+	/** The number the navigation's badge shows too. */
+	const unassigned = FIELD_JOBS.filter((j) => !j.technician).length;
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
 	const GREEN = createBrand({ id: "frame-demo-green", primary: "#0f7a4d", radius: "sharp" });
 	const GREEN_NAME: AuroraBrand = { name: "Northside Repairs" };
@@ -53,8 +55,8 @@
 	let followed = $state<URL | null>(null);
 	let width = $state(0);
 	let frame = $state<HTMLElement | null>(null);
-	const url = $derived(followed ?? new URL(page === "record" ? "/jobs/1042" : "/jobs/open", ORIGIN));
-	const job = $derived(FIELD_JOBS.find((j) => url.pathname === `/jobs/${j.id}`));
+	const url = $derived(followed ?? new URL(page === "record" ? "/jobs/open/1042" : "/jobs/open", ORIGIN));
+	const job = $derived(FIELD_JOBS.find((j) => url.pathname === `/jobs/open/${j.id}`));
 	const title = $derived(job?.title ?? (url.pathname === "/jobs/open" ? "Open jobs" : (matchNav(items, url).current?.label ?? "Jobs")));
 	const wide = $derived(width >= 640);
 
@@ -118,12 +120,12 @@
 	<Button><Plus />New job</Button>
 {/snippet}
 
-{#snippet jobsMeta()}{FIELD_JOBS.length} open, 3 without a technician{/snippet}
+{#snippet jobsMeta()}{FIELD_JOBS.length} open, {unassigned} without a technician{/snippet}
 
 {#snippet jobFigures()}
 	<StatCardStrip density="compact" label="Key figures">
 		<StatCard label="Open jobs" value={String(FIELD_JOBS.length)} format="count" />
-		<StatCard label="Without a technician" value="3" format="count" />
+		<StatCard label="Without a technician" value={String(unassigned)} format="count" />
 		<StatCard label="Waiting for parts" value="2" format="count" />
 		<StatCard label="Late" value="1" format="count" />
 	</StatCardStrip>
@@ -150,7 +152,7 @@
 				<StatusPill tone={row.status.tone}>{row.status.label}</StatusPill>
 				<Money valueInCents={row.cents} class="text-lead font-semibold" />
 			{/snippet}
-			<EntityRow role="listitem" title={row.title} href="/jobs/{row.id}" meta={facts} trailing={figures} />
+			<EntityRow role="listitem" title={row.title} href="/jobs/open/{row.id}" meta={facts} trailing={figures} />
 		{/each}
 	</EntityList>
 {/snippet}

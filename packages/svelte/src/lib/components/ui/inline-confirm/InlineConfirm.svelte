@@ -179,6 +179,9 @@
 		armed = false;
 	}
 
+	const LABEL_HERE = 'transition-opacity duration-(--dur-fast) ease-out';
+	const LABEL_AWAY = 'invisible opacity-0';
+
 	function handleKeydown(e: KeyboardEvent) {
 		// A held Enter clicks a button again and again: only the first press counts.
 		if (e.key === 'Enter' && e.repeat) return e.preventDefault();
@@ -239,7 +242,7 @@
 		onpointerleave={() => (hovering = false)}
 		onkeydown={handleKeydown}
 		style:--confirm-window={timed ? `${armedTimeout}ms` : undefined}
-		class="hit-area text-action relative inline-flex min-h-9 items-center gap-1.5 rounded-control px-2.5 transition-colors duration-(--dur-fast) ease-out focus-visible:focus-ring disabled:cursor-default {armed
+		class="hit-area text-action relative inline-flex min-h-9 items-center gap-1.5 rounded-control px-2.5 transition-[color,background-color,scale] duration-(--dur-fast) ease-out press-scale focus-visible:focus-ring disabled:cursor-default {armed
 			? INLINE_CONFIRM_LOOK.armed
 			: ground === 'warn'
 				? INLINE_CONFIRM_LOOK.restOnWarn
@@ -248,10 +251,11 @@
 		{#if reserveArmedWidth}
 			<!-- Both labels share one grid cell, so the button is as wide as the
 			     wider one at rest and armed. The inactive layer is invisible, which
-			     also keeps it out of the accessible name. -->
+			     also keeps it out of the accessible name. The label that leaves is
+			     gone at once, the one that arrives fades in: two words never overlap. -->
 			<span data-slot="inline-confirm-label-stack" class="inline-grid justify-items-center [&>*]:[grid-area:1/1]">
-				<span class={armed ? 'invisible' : undefined} aria-hidden={armed ? 'true' : undefined}>{label}</span>
-				<span class={armed ? undefined : 'invisible'} aria-hidden={armed ? undefined : 'true'}>{armedLabel}</span>
+				<span class={armed ? LABEL_AWAY : LABEL_HERE} aria-hidden={armed ? 'true' : undefined}>{label}</span>
+				<span class={armed ? LABEL_HERE : LABEL_AWAY} aria-hidden={armed ? undefined : 'true'}>{armedLabel}</span>
 			</span>
 		{:else}
 			<span>{armed ? armedLabel : label}</span>

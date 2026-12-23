@@ -161,9 +161,10 @@
 		 * since the old text may mean something else now), nothing said, no
 		 * take. `value` follows the new text, with no `onValueChange`. For a
 		 * host whose format changed under the field (a locale) or whose value
-		 * was set from outside.
+		 * was set from outside. `keep`: the same value in another spelling, so
+		 * it stays whose it was, with its check.
 		 */
-		reseed(text: string): void;
+		reseed(text: string, options?: { keep?: boolean }): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
 	}
@@ -890,8 +891,10 @@
 		tstate = reduceTiming(tstate, {
 			type: 'edit',
 			snap: snapOf(s, next),
-			// Settling is no edit: the value stays whose it was (an autofill the person's).
-			source: tstate.dirty ? 'type' : (tstate.lastSource ?? 'prefill'),
+			// Settling is no edit: the value stays whose it was (an autofill the
+			// person's, one the page put back after an edit the page's).
+			source:
+				tstate.dirty && tstate.lastSource !== 'prefill' ? 'type' : (tstate.lastSource ?? 'prefill'),
 			now: now(),
 			settle: true
 		});
@@ -1838,7 +1841,7 @@
 		return raw;
 	}
 	/** Rewrite the text as a prefill, with no undo step (see SmartFieldApi.reseed). */
-	export function reseed(text: string) {
+	export function reseed(text: string, { keep = false }: { keep?: boolean } = {}) {
 		const r = applyWhole(mask, '', text);
 		raw = r.raw;
 		binding?.write(r.raw);
@@ -1855,12 +1858,13 @@
 		value = out;
 		progress = next.progress ?? NaN;
 		endHold();
-		tstate = reduceTiming(tstate, {
-			type: 'edit',
-			snap: snapOf(r.raw, next),
-			source: 'prefill',
-			now: now()
-		});
+		const snap = snapOf(r.raw, next);
+		tstate = reduceTiming(
+			tstate,
+			keep
+				? { type: 'revalidate', snap, now: now() }
+				: { type: 'edit', snap, source: 'prefill', now: now() }
+		);
 	}
 	/** Speak through the field's throttled polite channel (lowest priority: never over a refusal or a blocking problem). */
 	export function say(text: string, current?: () => boolean) {
