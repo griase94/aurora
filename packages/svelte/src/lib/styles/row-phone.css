@@ -38,10 +38,9 @@
         flex-wrap: wrap;
         align-items: baseline;
         align-content: flex-start;
+        /* Never a size container: the unnamed queries of the parts inside
+         * would ask it instead of the row. */
         column-gap: 0.75rem;
-        /* Stands in for the meta, whose width the facts ask (a short name
-         * for a long one): it gives up being a size container below. */
-        container: row-meta / inline-size;
       }
       /* The line break between the name and the facts. */
       > [data-slot="entity-row-body"]::before {
@@ -75,6 +74,22 @@
         min-width: 0;
         /* A size container has no width of its own to give the line. */
         container: none;
+      }
+      /* So its own width cannot be asked: outside a measuring list the
+       * Sphäre takes its short name, as on any meta under 19rem. */
+      [data-meta-sphere]:not([data-sphere-names] *) > [data-sphere-full] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      [data-meta-sphere]:not([data-sphere-names] *) > [data-sphere-short] {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
       }
       [data-slot="entity-row-trail"] {
         display: contents;
