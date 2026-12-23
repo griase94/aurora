@@ -19,6 +19,12 @@
   buttons or the pills: they read `--au-button-edge`, a share of `--au-field-edge-strong`,
   which only a generated brand fills from the old name. Run the codemod, so that the brand
   fills the `-strong` slots.
+- `data-field-style="crisp"` and `"flat"` move fields only now. The secondary Button and the
+  toolbar buttons followed them while they read the field edge; they read `--au-button-edge`,
+  so inside such a subtree a button keeps the edge of `data-aurora-edges` and no longer
+  matches the fields beside it. Find: `grep -rn "data-field-style" src`. On the same element
+  `data-aurora-edges="strong"` is close to `crisp` and `data-aurora-edges="quiet"` to `flat`,
+  and both move fields and buttons together.
 - `createBrand(…).values` has the `-strong` keys only: `brand.values["au-field-edge"]` is
   undefined now. `brand.roles` and `brand.mail` still hold the roles, at the default preset.
 - `rounded-nested` (a well inside a padded card) takes the control radius when the padding

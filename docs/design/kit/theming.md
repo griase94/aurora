@@ -306,10 +306,14 @@ stylesheet it stays the default brand's.
 The old names are deprecated. A hand-written brand that sets one of them runs
 `pnpm exec aurora-codemods --rule field-edge-slots --write src`. Pinning is no
 way to keep a look: with the rest edge alone pinned, the hover edge is still a
-share of the default brand's and can come out lighter than the pinned one, and
-a pinned field edge never reaches the secondary Button, the toolbar buttons or
-the pills, which read `--au-button-edge`, a share of `--au-field-edge-strong`.
-A brand's own edge reaches all of them only through the `-strong` slots.
+share of the default brand's and can come out lighter than the pinned one. The
+secondary Button, the toolbar buttons and the pills read `--au-button-edge`, a
+share of `--au-field-edge-strong`, so a pinned field edge reaches them only
+where that slot holds the brand's value: in a brand from `renderBrandCss` or
+`applyBrand`, which fill it from the old name, and not in a hand-written
+stylesheet, where the buttons keep the default brand's edge beside the pinned
+fields. A brand's own edge reaches all of them, in every preset, only through
+the `-strong` slots.
 
 **What `strong` is.** Fields and the secondary Button drew the brand's full
 edge before the axis existed, so under `strong` they look as they did. Toolbar
@@ -317,7 +321,10 @@ buttons and pills had a lighter edge of their own; under `strong` they take the
 full edge too, because the preset means 3:1 on every outline of a row.
 
 **The older field presets.** `data-field-style="crisp"` and `"flat"` set the
-field roles on a subtree and still work; they do not reach buttons or pills.
+field roles on a subtree and still work. They move fields only: the secondary
+Button and the toolbar buttons followed them while they read the field edge,
+and read `--au-button-edge` now, so a button inside such a subtree keeps the
+edge that `data-aurora-edges` gives it. Pills never followed them.
 They are deprecated in favour of the axis: `crisp` is close to `strong`, `flat`
 to `quiet`.
 
