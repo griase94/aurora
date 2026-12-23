@@ -17,6 +17,7 @@ pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack
 pnpm scope:check          # every @<scope>/aurora-<name> agrees with package.json
 pnpm scope:set <scope>    # move all packages to another npm scope
 node scripts/release.mjs  # release logic (CI runs it on main; you never release by hand)
+pnpm train:budgets <ref>… # size budgets of origin/main plus these heads (--atlas for Atlas's)
 ```
 
 The kit (Handbook, Atlas, examples):
