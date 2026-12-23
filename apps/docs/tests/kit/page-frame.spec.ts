@@ -463,6 +463,10 @@ test("a local nav taller than the window scrolls by itself", async ({
 test("the wheel over a short local nav scrolls the page", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 400 });
   await page.goto(storyUrl(SHELL_STATES), { waitUntil: "load" });
+  // The story's last frame: without room below it the page can already stand at its end.
+  await page.evaluate(() => {
+    document.body.style.paddingBlockEnd = "100vh";
+  });
   await page
     .getByTestId("nav-columns")
     .locator('[data-slot="page-shell-nav-area"]')
