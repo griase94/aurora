@@ -26,6 +26,7 @@ export const STRINGS = {
     de: "↑↓ bewegen · Enter öffnen · Esc schließen",
   },
   "search.kind.component": { en: "Component", de: "Komponente" },
+  "search.kind.template": { en: "Screen template", de: "Bildschirm-Vorlage" },
   "search.recent": { en: "Recent", de: "Zuletzt" },
   "search.suggested": { en: "Suggested", de: "Vorschläge" },
   "search.suggest.adopt": { en: "The quick start", de: "Der Schnellstart" },
@@ -124,6 +125,8 @@ export const STRINGS = {
   "nav.foundations": { en: "Foundations", de: "Grundlagen" },
   "nav.components": { en: "Components", de: "Komponenten" },
   "nav.patterns": { en: "Patterns", de: "Muster" },
+  "nav.templates": { en: "Templates", de: "Vorlagen" },
+  "nav.templates.all": { en: "All templates", de: "Alle Vorlagen" },
   "nav.all": { en: "All of Aurora", de: "Ganz Aurora" },
   "nav.tour": { en: "The tour", de: "Die Tour" },
   "nav.status": { en: "Status", de: "Status" },
@@ -748,6 +751,8 @@ export const STRINGS = {
   "stage.density": { en: "Density", de: "Dichte" },
   "stage.density.comfortable": { en: "Comfortable", de: "Komfortabel" },
   "stage.density.compact": { en: "Compact", de: "Kompakt" },
+  "stage.density.touch": { en: "Touch", de: "Touch" },
+  "stage.density.kiosk": { en: "Kiosk", de: "Kiosk" },
   "stage.density.note": {
     en: "Compact preview: only what already reads a density role responds; the other parts keep their own sizes.",
     de: "Kompakt-Vorschau: Nur was schon eine Dichte-Rolle liest, reagiert; die übrigen Teile behalten ihre eigenen Größen.",
@@ -1277,8 +1282,8 @@ export const STRINGS = {
     de: "Konzentrisches Verschachteln",
   },
   "shape.nesting.lede": {
-    en: "The inner corner is the outer corner minus the padding, never below 4 px: rounded-nested computes it from --nest-outer and --nest-pad on the parent. Move either slider and the inner corner follows.",
-    de: "Die innere Ecke ist die äußere minus den Abstand, nie unter 4 px: rounded-nested rechnet sie aus --nest-outer und --nest-pad am Elternteil. Verschieb einen Regler, die innere Ecke folgt.",
+    en: "The inner corner is the outer corner minus the padding, never below 4 px; once the padding exceeds the outer radius it is the control radius. rounded-nested computes it from --nest-outer and --nest-pad on the parent. Move either slider and the inner corner follows.",
+    de: "Die innere Ecke ist die äußere minus den Abstand, nie unter 4 px; ist der Abstand größer als der äußere Radius, gilt der Radius der Bedienelemente. rounded-nested rechnet sie aus --nest-outer und --nest-pad am Elternteil. Verschieb einen Regler, die innere Ecke folgt.",
   },
   "shape.nesting.outer": { en: "Outer radius", de: "Äußerer Radius" },
   "shape.nesting.pad": { en: "Padding", de: "Abstand" },
@@ -1692,6 +1697,58 @@ export const STRINGS = {
   "p.compose.desk": { en: "Desk", de: "Schreibtisch" },
   "p.compose.phone": { en: "390", de: "390" },
   "p.compose.width": { en: "Width", de: "Breite" },
+
+  // screen templates
+  "tpl.lede": {
+    en: "Whole screens built only from Aurora's parts, live in every state; an app copies one and owns the copy.",
+    de: "Ganze Bildschirme nur aus Auroras Teilen, live in jedem Zustand; eine App kopiert einen, und die Kopie gehört ihr.",
+  },
+  "tpl.frame.app": { en: "Inside the app shell", de: "In der App-Hülle" },
+  "tpl.frame.public": {
+    en: "On a public page",
+    de: "Auf einer öffentlichen Seite",
+  },
+  "tpl.frame.stage": {
+    en: "Alone on a stage",
+    de: "Allein auf einer Bühne",
+  },
+  "tpl.states.n": {
+    en: "{n, plural, one {# state} other {# states}}",
+    de: "{n, plural, one {# Zustand} other {# Zustände}}",
+  },
+  "tpl.controls": { en: "Preview", de: "Vorschau" },
+  "tpl.state": { en: "State", de: "Zustand" },
+  "tpl.width": { en: "Width", de: "Breite" },
+  "tpl.alone": { en: "Open alone", de: "Allein öffnen" },
+  "tpl.vp.fellback": {
+    en: "{asked} is too wide here, showing {w}",
+    de: "{asked} ist hier zu breit, gezeigt wird {w}",
+  },
+  "tpl.use": { en: "Use when", de: "Passt, wenn" },
+  "tpl.not": { en: "Not for", de: "Nicht für" },
+  "tpl.not.instead": { en: "Instead:", de: "Stattdessen:" },
+  "tpl.parts": { en: "Parts", de: "Teile" },
+  "tpl.data": { en: "Data", de: "Daten" },
+  "tpl.data.required": { en: "required", de: "erforderlich" },
+  "tpl.adapt": { en: "Change first", de: "Zuerst anpassen" },
+  "tpl.states": { en: "States", de: "Zustände" },
+  "tpl.decide": {
+    en: "Decisions when adapting",
+    de: "Entscheidungen beim Anpassen",
+  },
+  "tpl.decide.default": { en: "Default:", de: "Vorgabe:" },
+  "tpl.decide.options": { en: "Options:", de: "Möglichkeiten:" },
+  "tpl.gaps": { en: "Known gaps", de: "Bekannte Lücken" },
+  "tpl.gaps.standIn": { en: "Until then:", de: "Bis dahin:" },
+  "tpl.gaps.issue": { en: "Follow the issue", de: "Zum Issue" },
+  "tpl.take": { en: "Take it into an app", de: "In eine App übernehmen" },
+  "tpl.take.note": {
+    en: "The files are copied into the app and are the app's own from then on.",
+    de: "Die Dateien werden in die App kopiert und gehören ab dann ihr.",
+  },
+  "tpl.take.list": { en: "List", de: "Auflisten" },
+  "tpl.take.show": { en: "Read", de: "Lesen" },
+  "tpl.take.add": { en: "Copy in", de: "Hineinkopieren" },
 
   // ── round 1 additions
   "nav.stubs": {

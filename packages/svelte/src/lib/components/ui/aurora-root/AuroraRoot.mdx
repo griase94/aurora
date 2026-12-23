@@ -11,7 +11,8 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 AuroraRoot is the app's one root. It provides the context (it takes the same
 input as `provideAurora`) and renders one element that carries what the page
 needs to match it: `lang` and `dir` from the locale, `data-aurora-density`,
-`data-aurora-mode`, and the brand's id as `data-aurora-brand`. The attributes are part of the server's HTML, so the first
+`data-aurora-mode`, `data-aurora-form-rhythm` where `formRhythm` is named, and
+the brand's id as `data-aurora-brand`. The attributes are part of the server's HTML, so the first
 paint is right.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
@@ -90,7 +91,7 @@ Nothing is written by the component. Pass the locale as a BCP 47 tag
 
 AuroraRoot takes the fields of `AuroraContextInput` (locale, currency, time
 zone, week start, clocks, router, direction, messages, brand, density, mode,
-hour cycle, platform, user agent, portal) and the attributes of a `div`, except
+hour cycle, form rhythm, platform, user agent, portal) and the attributes of a `div`, except
 `lang` and `dir`. `userAgent` is the request's user agent header: with it the
 server draws the right shortcut glyphs; without one the browser corrects
 `platform` after mount.

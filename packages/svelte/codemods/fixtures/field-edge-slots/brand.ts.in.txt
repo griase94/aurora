@@ -1,0 +1,23 @@
+import { renderBrandCss } from "@aurora/tokens/generate";
+
+const single = { 'au-field-edge': { light: "#777777" } };
+export const css = renderBrandCss({
+  id: "kranich",
+  values: {
+    "au-identity": { light: "#0f766e" },
+    "au-field-edge": { light: "rgb(15 40 38 / 0.5)", dark: "#888888" },
+    "au-field-edge-hover": {
+      light: "rgb(15 40 38 / 0.7)",
+    },
+    "au-field-edge-readonly": readonlyEdge,
+  },
+});
+
+const both = {
+  "au-field-edge": { light: "#777777" },
+  "au-field-edge-strong": { light: "#666666" },
+};
+values["au-field-edge"] = { light: "#777777" };
+element.style.setProperty("--au-field-edge", "#777777");
+const role = hovered ? "au-field-edge" : "au-edge";
+const read = "var(--au-field-edge)";

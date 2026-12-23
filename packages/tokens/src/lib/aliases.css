@@ -13,6 +13,9 @@
 @layer aurora.tokens {
   :where([data-aurora-brand], [data-theme]) {
     --placeholder: var(--au-field-placeholder);
+    --field-edge: var(--au-field-edge);
+    --field-edge-hover: var(--au-field-edge-hover);
+    --field-edge-readonly: var(--au-field-edge-readonly);
     --blur-glass: var(--au-blur-glass);
     --brand-tint: var(--au-primary-tint);
     --brand-on-tint: var(--au-primary-on-tint);
@@ -133,9 +136,6 @@
     --border: var(--au-edge);
     --input: var(--au-edge-input);
     --hairline: var(--au-edge-hairline);
-    --field-edge: var(--au-field-edge);
-    --field-edge-hover: var(--au-field-edge-hover);
-    --field-edge-readonly: var(--au-field-edge-readonly);
     --control-border: var(--au-control-edge);
     --brand-vivid: var(--au-identity);
     --primary-strong: var(--au-primary-fill);
@@ -176,5 +176,14 @@
     --shadow-lift: var(--au-elev-2-drop);
     --elev-3-drop: var(--au-elev-3-drop);
     --elev-4-drop: var(--au-elev-4-drop);
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-edges]) {
+    --field-edge: var(--au-field-edge);
+    --field-edge-hover: var(--au-field-edge-hover);
+    --field-edge-readonly: var(--au-field-edge-readonly);
+    --pill-edge: var(--au-pill-edge);
+    --pill-edge-ring: var(--au-pill-edge-ring);
   }
 }

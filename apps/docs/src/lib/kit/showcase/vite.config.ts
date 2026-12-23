@@ -69,6 +69,8 @@ export const atlasOptions: AtlasOptions = {
     join(KIT, "fixtures/**/*.ts"),
     // The anatomy tag the Handbuch and this site share.
     join(KIT, "handbuch/pin.ts"),
+    // The screen templates the Templates pages render from the package.
+    join(REPO, "packages/svelte/templates/**/*.{svelte,ts}"),
   ],
   brandsDir: join(REPO, BRAND_DIR),
   exampleAppCss: join(REPO, EXAMPLE_APP_CSS),

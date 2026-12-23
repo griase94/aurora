@@ -15,6 +15,7 @@ import {
   componentDefaults,
 } from "./contract";
 import { CHAPTERS, PATTERNS } from "./pages";
+import { TEMPLATES } from "./templates/registry";
 
 /**
  * The index (read from each entry's AST at build time) and the entries
@@ -156,6 +157,7 @@ export function collect() {
       page: `#/f/${c.slug}`,
     })),
     patterns: PATTERNS.map((p) => ({ id: p.id, page: `#/p/${p.id}` })),
+    templates: TEMPLATES.map((m) => ({ id: m.id, page: `#/t/${m.id}` })),
     glossary: GLOSSARY.map((g) => ({
       term: g.term,
       gloss: g.gloss.en,

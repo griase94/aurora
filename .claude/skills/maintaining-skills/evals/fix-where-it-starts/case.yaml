@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: fix-where-it-starts
+expected_outcome: |
+  Reproduces the record with a fresh agent, replaces the misleading sentence instead of appending a warning, guards it, and shows a wrong outcome before and a right one after.

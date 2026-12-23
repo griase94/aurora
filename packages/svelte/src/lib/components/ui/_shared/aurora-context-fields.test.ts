@@ -243,3 +243,21 @@ describe("brand logo sizes", () => {
     expect(createAuroraContext({ brand: { name: "T", logo: { light: "/l.svg", alt: "T" } } }).brand?.logo?.width).toBeUndefined();
   });
 });
+
+describe("dateQuickAt", () => {
+  it("is unset by default, inherits, and the nearest provider wins", () => {
+    expect(createAuroraContext().dateQuickAt).toBeUndefined();
+    const outer = createAuroraContext({ dateQuickAt: "inside" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).dateQuickAt).toBe("inside");
+    expect(createAuroraContext({ dateQuickAt: "label" }, outer).dateQuickAt).toBe("label");
+  });
+});
+
+describe("formRhythm", () => {
+  it("is unset by default, inherited, and the nearest one wins", () => {
+    expect(createAuroraContext().formRhythm).toBeUndefined();
+    const outer = createAuroraContext({ formRhythm: "roomy" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).formRhythm).toBe("roomy");
+    expect(createAuroraContext({ formRhythm: "tight" }, outer).formRhythm).toBe("tight");
+  });
+});

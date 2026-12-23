@@ -1,10 +1,130 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { Button } from "@aurora/svelte/button";
+	import { Checkbox } from "@aurora/svelte/checkbox";
+	import { DateField } from "@aurora/svelte/date-field";
+	import { FieldGroup } from "@aurora/svelte/field-group";
+	import { Input } from "@aurora/svelte/input";
+	import { RadioGroup } from "@aurora/svelte/radio-group";
+	import { Select } from "@aurora/svelte/select";
+	import { LOOK_AXES } from "@aurora/tokens/tokens";
 	import BrandPreview from "../handbuch/BrandPreview.svelte";
 	import TokenRoleTable from "../handbuch/TokenRoleTable.svelte";
 
-	const { Story } = defineMeta({ title: "Foundations/Theming and brands" });
+	const EDGES = LOOK_AXES.edges;
+
+	const SEATING = [
+		{ value: "hall", label: "In the hall" },
+		{ value: "garden", label: "In the garden" },
+	];
+
+	/**
+	 * The knobs a custom scope sets, from the one the control offers: the hover
+	 * and the read-only edge keep a small lead, as they do in every preset.
+	 */
+	function customKnobs(rest: number): string {
+		const lead = Math.min(100, rest + 10);
+		return `--au-edges-rest: ${rest}%; --au-edges-hover: ${lead}%; --au-edges-readonly: ${lead}%`;
+	}
+
+	const { Story } = defineMeta({
+		title: "Foundations/Theming and brands",
+		argTypes: {
+			edges: {
+				control: "inline-radio",
+				options: [...EDGES.presets, "custom"],
+				description: "The value of data-aurora-edges on the form.",
+			},
+			rest: {
+				control: { type: "range", min: 0, max: 100, step: 1 },
+				if: { arg: "edges", eq: "custom" },
+				description: "Custom only: the share of the brand's strong field edge a field rests on, in percent.",
+			},
+		},
+		args: { edges: EDGES.default as string, rest: 35 },
+	});
 </script>
+
+<!-- One of everything that draws an outline: what the axis moves (the fields
+     and the secondary button) beside what it leaves alone (the checkbox and
+     the radios keep their 3:1 edge, the invalid field its red one). -->
+{#snippet eventForm(id: string)}
+	<div class="rounded-surface bg-card shadow-elev-1 text-ink-900 grid content-start gap-4 p-4">
+		<FieldGroup label="Event" for="{id}-event">
+			{#snippet children({ describedBy, invalid })}
+				<Input id="{id}-event" value="Summer picnic" aria-describedby={describedBy} aria-invalid={invalid} />
+			{/snippet}
+		</FieldGroup>
+		<FieldGroup label="Room" for="{id}-room">
+			{#snippet children({ describedBy, invalid })}
+				<Select id="{id}-room" aria-describedby={describedBy} aria-invalid={invalid}>
+					<option value="large">Large hall</option>
+					<option value="small">Small hall</option>
+				</Select>
+			{/snippet}
+		</FieldGroup>
+		<FieldGroup label="Date" for="{id}-date">
+			{#snippet children({ describedBy, invalid })}
+				<DateField id="{id}-date" name="{id}-date" value="2030-06-15" aria-describedby={describedBy} aria-invalid={invalid} />
+			{/snippet}
+		</FieldGroup>
+		<FieldGroup label="Booking number" for="{id}-number" hint="Set when the booking was made.">
+			{#snippet children({ describedBy, invalid })}
+				<Input id="{id}-number" value="B-1042" readonly aria-describedby={describedBy} aria-invalid={invalid} />
+			{/snippet}
+		</FieldGroup>
+		<FieldGroup label="Guests" for="{id}-guests" error="Enter how many guests you expect.">
+			{#snippet children({ describedBy, invalid })}
+				<Input id="{id}-guests" inputmode="numeric" aria-describedby={describedBy} aria-invalid={invalid} />
+			{/snippet}
+		</FieldGroup>
+		<RadioGroup label="Seating" items={SEATING} value="hall" />
+		<Checkbox><span class="text-body">Send me a reminder</span></Checkbox>
+		<div class="flex flex-wrap gap-2">
+			<Button>Book</Button>
+			<Button variant="secondary">Save draft</Button>
+		</div>
+	</div>
+{/snippet}
+
+<Story name="Edges" exportName="Edges">
+	{#snippet template(args, context)}
+		<div
+			class="max-w-sm"
+			data-aurora-edges={args.edges}
+			style={args.edges === "custom" ? customKnobs(args.rest ?? 0) : undefined}
+		>
+			{@render eventForm(context.id)}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Edges side by side" exportName="EdgesSideBySide" tags={["!dev"]}>
+	{#snippet template(_args, context)}
+		<div class="grid gap-4">
+			{#each ["light", "dark"] as const as mode (mode)}
+				<!-- A brand scope per mode; the presets inside it are plain elements. -->
+				<div
+					data-theme="aurora"
+					data-aurora-mode={mode}
+					class="rounded-surface bg-wash text-ink-900 grid gap-3 p-4"
+				>
+					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
+					<div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr))">
+						{#each EDGES.presets as preset (preset)}
+							<figure class="m-0 grid content-start gap-2" data-aurora-edges={preset}>
+								<figcaption class="text-meta text-ink-700">
+									<code>{preset}</code>{preset === (EDGES.default as string) ? " (default)" : ""}
+								</figcaption>
+								{@render eventForm(`${context.id}-${mode}-${preset}`)}
+							</figure>
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
 
 <Story name="The brand contract" exportName="BrandSlots" tags={["!dev"]}>
 	{#snippet template()}
