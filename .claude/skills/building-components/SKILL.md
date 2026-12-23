@@ -114,6 +114,10 @@ A component pull request is done when every line holds:
 9. The pull request carries one release label (`aurora:patch` for a fix, `aurora:minor` for
    a feature or any breaking change while 0.x) and its template's **Changelog** line says
    what an app developer sees.
+10. `node scripts/ci/look-check.mjs` exits 0: every component whose look can have changed is in
+    the `aurora-entry` block of an upgrade note, with the way an app keeps the old look
+    (format: `packages/svelte/upgrade-notes/README.md`). Prefer a change a custom property can
+    turn back: a look made of utility classes leaves an app only a prop or work by hand.
 
 ## Check your work
 
@@ -130,6 +134,7 @@ pnpm -C apps/docs kit:build                   # kit:test serves this build: buil
 pnpm -C apps/docs kit:test axe-stories target-size -g "<Title> · " --workers=2
 pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
 pnpm check && pnpm lint
+node scripts/ci/look-check.mjs                # after the commit: it reads commits, not files
 ```
 
 With a `Keyboard` story, also run `pnpm -C apps/docs kit:test keyboard-plays -g "<docs-id-prefix>--" --workers=2`.
