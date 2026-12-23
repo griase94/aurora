@@ -405,7 +405,7 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
       props: { options: OPTIONS, active: "", paramName: "typ", allowFive: true, bleed: true },
     });
     const tokens = container.querySelector('[role="radiogroup"]')!.className.split(/\s+/);
-    expect(tokens).toEqual(expect.arrayContaining(["max-sm:pe-10", "max-sm:-me-4", "max-sm:overscroll-x-contain"]));
+    expect(tokens).toEqual(expect.arrayContaining(["max-sm:pe-10", "max-sm:-me-4", "overscroll-x-contain"]));
     // A physical padding is emitted after a logical one and would win.
     expect(tokens).not.toContain("max-sm:pr-4");
   });
