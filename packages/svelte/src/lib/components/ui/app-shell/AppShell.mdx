@@ -108,6 +108,13 @@ width; main has no inline padding.
 - The column of a page → `ui/page-shell`.
 - A navigation inside a page → `ui/side-nav`.
 
+**Ask first**
+
+- How many places does the navigation have? Three to six without children can stand in the bar: `navigation="top"`; more: `auto`.
+- Which three to five places do people open on a phone every day? They are `bottomItems`; without a clear answer leave it out and use the drawer.
+- Is there one thing people create all day? It becomes the bar's centre `action`.
+- Does a page need its own scroll area, such as a board? Then `scroll="main"`.
+
 ### Rules
 
 - **The header always stays.** The top bar is sticky and never hides on
