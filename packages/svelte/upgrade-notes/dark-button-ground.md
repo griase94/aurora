@@ -3,12 +3,14 @@
 - Before, a secondary Button in Dark had the colour of a card wherever it stood: darker than a
   dialog, a sheet or a menu, and the same as a text field beside it. Now it is a light layer,
   one step above the surface under it. Toolbar buttons (`TOOLBAR_BUTTON`, a ListHead's actions
-  and its sort button) and the month arrows of a calendar follow. In Light nothing changes at
-  rest; a toolbar button and a month arrow take the Button's hover, a hair darker than theirs.
+  and its sort button) and a calendar's month arrows and clear button follow.
+- In Light a secondary Button does not change. The buttons that follow take its hover, a hair
+  darker than theirs was, and a calendar's clear button is white instead of the page's tint.
 - The ground is see-through in Dark. Where a secondary button lies on a picture or on a bar
   without a ground of its own, look at it once.
 - Keep the previous look: set `--au-button-secondary-ground` and
-  `--au-button-secondary-ground-hover` as the block below does.
+  `--au-button-secondary-ground-hover` as the block below does. It holds for the buttons that
+  follow too, except for the two differences above.
 - Find: `grep -rnE "bg-card" src | grep -iE "button|toolbar"`. Do: a button of your own that
   copies the old look (`bg-card` and a button's edge) takes
   `bg-(--au-button-secondary-ground)`, with `hover:bg-(--au-button-secondary-ground-hover)`.
@@ -18,7 +20,7 @@
 {
   "changes": [
     {
-      "components": ["button", "icon-button", "list-toolbar", "date-field"],
+      "components": ["button", "icon-button"],
       "look": "changed",
       "was": "In Dark a secondary button had the card's colour on every surface, so in a dialog it looked like a field.",
       "now": "In Dark it is a light layer, one step above the surface it stands on.",
@@ -26,7 +28,18 @@
         "css": ":root, [data-aurora-brand], [data-theme] { --au-button-secondary-ground: var(--au-surface-raised); --au-button-secondary-ground-hover: color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%); }"
       },
       "story": "components-actions-button--grounds",
-      "design": ["buttons", "colors"]
+      "design": ["buttons", "colour"]
+    },
+    {
+      "components": ["list-toolbar", "date-field"],
+      "look": "changed",
+      "was": "In Dark a toolbar button and a calendar's own buttons had one fixed colour on every surface.",
+      "now": "They wear the ground and the hover of a secondary Button, a light layer in Dark.",
+      "keep": {
+        "manual": "The Button's block brings their ground in Dark back. What stays: their hover is the Button's, a hair darker in Light, and a calendar's clear button is white in Light."
+      },
+      "story": "components-actions-button--grounds",
+      "design": ["buttons", "lists"]
     },
     {
       "components": ["tokens"],

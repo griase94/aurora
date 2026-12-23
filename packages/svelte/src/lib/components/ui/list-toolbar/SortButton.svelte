@@ -167,10 +167,12 @@
 			</DropdownMenu.Trigger>
 		{:else}
 			<DropdownMenu.Trigger
-				class={[
-					buttonVariants({ variant: 'ghost', size: 'icon-toolbar' }),
-					'border-hairline bg-(--au-button-secondary-ground) hover:bg-(--au-button-secondary-ground-hover)'
-				]}
+				class={buttonVariants({
+					variant: 'ghost',
+					size: 'icon-toolbar',
+					class:
+						'bg-(--au-button-secondary-ground) hover:bg-(--au-button-secondary-ground-hover) aria-expanded:bg-(--au-button-secondary-ground-hover)'
+				})}
 				data-testid={testId}
 				aria-label={ariaLabel}
 			>

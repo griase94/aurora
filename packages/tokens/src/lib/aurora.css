@@ -213,7 +213,7 @@
       var(--au-surface-raised),
       color-mix(in srgb, var(--au-ref-white) 4.5%, transparent)
     );
-    /* the same button under a pointer, or with its menu open */
+    /* the same button under a pointer; a Button with its menu open wears it too */
     --au-button-secondary-ground-hover: light-dark(
       color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%),
       color-mix(in srgb, var(--au-ref-white) 7.5%, transparent)

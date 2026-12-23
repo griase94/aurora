@@ -138,7 +138,7 @@ ancestor's `--au-button-fill` never reaches a plain primary; an ancestor's
 In Light all three are white and the edge carries the neutral button. In Dark they are three
 steps, so the button is not a colour but a layer: `--au-button-secondary-ground` lies one step
 above whichever it stands on, and `--au-button-secondary-ground-hover` one more. A toolbar's
-buttons and the month arrows of a calendar wear the same two.
+buttons and a calendar's month arrows and clear button wear the same two.
 
 <Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
 <Controls of={Stories.Grounds} />
@@ -148,7 +148,9 @@ An app sets its own on the brand's scope:
 ```css
 [data-aurora-brand],
 [data-theme] {
-  --au-button-secondary-ground: var(--au-surface-raised); /* the card's colour everywhere */
+  /* the card's colour everywhere */
+  --au-button-secondary-ground: var(--au-surface-raised);
+  --au-button-secondary-ground-hover: color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%);
 }
 ```
 

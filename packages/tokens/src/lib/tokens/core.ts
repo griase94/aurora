@@ -627,7 +627,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Button",
     "au-button-secondary-ground-hover",
     "color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%)",
-    "the same button under a pointer, or with its menu open",
+    "the same button under a pointer; a Button with its menu open wears it too",
     { tier: "comp", dark: white(7.5) },
   ),
   // The depth of the other buttons (data-aurora-depth). The primary is not on

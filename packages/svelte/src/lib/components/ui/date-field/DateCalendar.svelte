@@ -535,7 +535,7 @@
 				data-testid="date-calendar-clear"
 				class={cn(
 					controlH,
-					'flex items-center rounded-full border border-button-edge bg-background px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring'
+					'flex items-center rounded-full border border-button-edge bg-(--au-button-secondary-ground) px-3.5 text-body font-semibold text-ink-700 transition-colors duration-(--dur-fast) hover:bg-(--au-button-secondary-ground-hover) hover:text-ink-900 focus-visible:focus-ring'
 				)}
 			>
 				{messages.clearDate}
