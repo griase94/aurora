@@ -31,12 +31,20 @@ import { compareVersions, parseVersion } from "./looks.mjs";
 /** Sizes that differ by less than this are rounding. */
 const SIZE = 1.5;
 
+/**
+ * Two pixels are one colour up to this step per channel: something that moves
+ * over a gradient changes by as much, and nobody sees it.
+ */
+const STEP = 4;
+
 /** Properties that change a picture and move nothing. */
 const PAINT =
   /colou?r|shadow|opacity|radius|decoration|backgroundImage|filter|fill|stroke|drawing|outline|clipPath|zIndex/i;
 /** Properties that show through, or lie over, everything inside. */
 const THROUGH =
   /^(background|opacity|filter|backdropFilter|css transform|css scale|css rotate|clipPath|::)/;
+/** Properties that change a line around an element, not what is in it. */
+const LINE = /^(border|outline|boxShadow)/;
 /** Properties by which an element moves itself or its neighbours. */
 const PLACE =
   /^(css|position|display|align|justify|order|flex|gap|padding|verticalAlign|textAlign)/;
@@ -260,6 +268,30 @@ const AXES = /** @type {const} */ ([
   },
 ]);
 
+const SIDES = {
+  Color: ["Top", "Right", "Bottom", "Left"],
+  Style: ["Top", "Right", "Bottom", "Left"],
+  Width: ["Top", "Right", "Bottom", "Left"],
+  Radius: ["TopLeft", "TopRight", "BottomRight", "BottomLeft"],
+};
+
+/** The same change of a border on every side, said once. @param {Difference[]} changes */
+function oneBorder(changes) {
+  let out = changes;
+  for (const [what, sides] of Object.entries(SIDES)) {
+    const names = sides.map((s) => `border${s}${what}`);
+    const hits = out.filter((c) => names.includes(c.prop));
+    const said = hits.map((c) => c.text.slice(c.prop.length));
+    if (hits.length < 4 || new Set(said).size > 1) continue;
+    const prop = `border${what}`;
+    out = [
+      ...out.filter((c) => !hits.includes(c)),
+      { prop, text: `${prop}${said[0]}` },
+    ];
+  }
+  return out;
+}
+
 /**
  * The elements that changed by themselves.
  * @param {Drawn[]} before
@@ -331,12 +363,14 @@ export function causes(
   before.forEach((d, i) => {
     if (at(to, i) < 0) return;
     const n = at(after, at(to, i));
-    const changes = Object.keys({ ...d.style, ...n.style })
-      .filter((p) => (d.style[p] ?? "") !== (n.style[p] ?? ""))
-      .map((p) => ({
-        prop: p,
-        text: `${p}: ${d.style[p] || "none"} -> ${n.style[p] || "none"}`,
-      }));
+    const changes = oneBorder(
+      Object.keys({ ...d.style, ...n.style })
+        .filter((p) => (d.style[p] ?? "") !== (n.style[p] ?? ""))
+        .map((p) => ({
+          prop: p,
+          text: `${p}: ${d.style[p] || "none"} -> ${n.style[p] || "none"}`,
+        })),
+    );
     if (d.text !== n.text)
       changes.push({ prop: "text", text: `text: "${d.text}" -> "${n.text}"` });
     if (changes.length) own.set(i, changes);
@@ -849,6 +883,122 @@ function windowsOf(list, scroll) {
   return own;
 }
 
+/** Whether an element hides what lies under its box; a picture counts as one that does. @param {Drawn} d */
+const opaque = (d) => {
+  const ground = d.style["backgroundColor"] ?? "";
+  const full =
+    /^(img|canvas|video|iframe)$/.test(d.tag) ||
+    (!!ground && !/rgba|\/|transparent/.test(ground));
+  return full && !d.style["opacity"] && !d.style["clipPath"];
+};
+
+/** The widest corner of an element. @param {Drawn} d */
+const cornerOf = (d) =>
+  Math.max(
+    0,
+    ...Object.entries(d.style)
+      .filter(([p]) => /^border.*Radius$/.test(p))
+      .map(([, v]) => parseFloat(v) || 0),
+  );
+
+/** How far its own lines reach into an element. @param {Drawn} d */
+function lineOf(d) {
+  let most = 0;
+  for (const side of SIDES.Width)
+    most = Math.max(most, parseFloat(d.style[`border${side}Width`] ?? "") || 0);
+  for (const shadow of (d.style["boxShadow"] ?? "").split(/,(?![^(]*\))/)) {
+    if (!shadow.includes("inset") || /rgba\(0, 0, 0, 0\)/.test(shadow))
+      continue;
+    const sizes = [...shadow.matchAll(/(-?[\d.]+)px/g)].map((m) =>
+      Math.abs(Number(m[1])),
+    );
+    most = Math.max(
+      most,
+      (sizes[2] ?? 0) +
+        (sizes[3] ?? 0) +
+        Math.max(sizes[0] ?? 0, sizes[1] ?? 0),
+    );
+  }
+  return Math.ceil(most) + 1;
+}
+
+/**
+ * Which changed element each pixel may show through what lies over it: the
+ * whole of one whose ground, opacity or the like changed, the lines of one
+ * whose border or shadow did. An opaque box over it hides it again.
+ * @param {Drawn[]} list
+ * @param {Region[]} regions
+ * @param {Picture} pic
+ * @param {number} scroll
+ * @param {Map<number, "whole" | "lines">} changed
+ */
+function changedUnder(list, regions, { width, height }, scroll, changed) {
+  const under = new Int32Array(width * height).fill(-1);
+  if (!changed.size) return under;
+  const windows = windowsOf(list, scroll);
+  const fill = (
+    /** @type {Region} */ r,
+    /** @type {Region} */ w,
+    /** @type {number} */ value,
+    /** @type {(y: number) => [number, number] | null} */ gap,
+    /** @type {(y: number) => number} */ inset = () => 0,
+  ) => {
+    const x0 = Math.min(width, Math.max(0, r.x0, w.x0));
+    const x1 = Math.min(width, Math.max(0, Math.min(r.x1, w.x1)));
+    for (
+      let y = Math.max(0, r.y0, w.y0);
+      y < Math.min(height, r.y1, w.y1);
+      y++
+    ) {
+      const row = y * width;
+      const from = Math.max(x0, Math.min(x1, r.x0 + inset(y)));
+      const to = Math.min(x1, Math.max(from, r.x1 - inset(y)));
+      const hole = gap(y);
+      if (!hole || hole[1] <= hole[0]) under.fill(value, row + from, row + to);
+      else {
+        under.fill(
+          value,
+          row + from,
+          row + Math.max(from, Math.min(to, hole[0])),
+        );
+        under.fill(
+          value,
+          row + Math.min(to, Math.max(from, hole[1])),
+          row + to,
+        );
+      }
+    }
+  };
+  for (const i of paintOrder(list)) {
+    const d = at(list, i);
+    const box = {
+      x0: Math.round(d.x),
+      y0: Math.round(d.y - scroll),
+      x1: Math.round(d.x + d.w),
+      y1: Math.round(d.y + d.h - scroll),
+    };
+    const corner = Math.min(cornerOf(d), d.w / 2, d.h / 2);
+    if (opaque(d) && d.draws !== false)
+      fill(
+        box,
+        at(windows, i),
+        -1,
+        () => null,
+        (y) =>
+          y < box.y0 + corner || y >= box.y1 - corner ? Math.ceil(corner) : 0,
+      );
+    const how = changed.get(i);
+    if (!how) continue;
+    const line = Math.max(lineOf(d), Math.ceil(corner));
+    fill(at(regions, i), at(windows, i), i, (y) =>
+      how === "lines" && y >= box.y0 + line && y < box.y1 - line
+        ? [box.x0 + lineOf(d), box.x1 - lineOf(d)]
+        : null,
+    );
+  }
+  return under;
+}
+
 /**
  * Which element each pixel shows: the last one painted there; -1 is the page
  * itself.
@@ -882,7 +1032,7 @@ function ownersOf(list, regions, { width, height }, scroll) {
  * @param {{ list: Drawn[], picture: Picture, scroll?: number }} before
  * @param {{ list: Drawn[], picture: Picture, scroll?: number }} after
  * @param {number[]} to the partners
- * @param {(i: number, x: number, y: number) => boolean} [skip]
+ * @param {(i: number, x: number, y: number, dx: number, dy: number) => boolean} [skip]
  * @returns {Map<number, Region>} by index before, -1 for the page itself
  */
 export function pictureDiff(before, after, to, skip = () => false) {
@@ -900,6 +1050,17 @@ export function pictureDiff(before, after, to, skip = () => false) {
   });
   /** @type {Map<number, Region>} */
   const out = new Map();
+  const like = (/** @type {number} */ p, /** @type {number} */ q) => {
+    const v = a.pixels[p] ?? 0;
+    const w = b.pixels[q] ?? 0;
+    return (
+      v === w ||
+      (Math.abs((v & 255) - (w & 255)) <= STEP &&
+        Math.abs(((v >> 8) & 255) - ((w >> 8) & 255)) <= STEP &&
+        Math.abs(((v >> 16) & 255) - ((w >> 16) & 255)) <= STEP &&
+        Math.abs((v >>> 24) - (w >>> 24)) <= STEP)
+    );
+  };
 
   const look = (
     /** @type {number} */ i,
@@ -923,13 +1084,13 @@ export function pictureDiff(before, after, to, skip = () => false) {
             const q = (y + dy) * b.width + x + dx;
             if (ownB[q] !== j) continue;
             seen = true;
-            if (a.pixels[p] === b.pixels[q]) {
+            if (like(p, q)) {
               same = true;
               break;
             }
           }
         }
-        if (!seen || same || skip(i, x, y)) continue;
+        if (!seen || same || skip(i, x, y, xs[0] ?? 0, ys[0] ?? 0)) continue;
         if (!region) region = { x0: x, y0: y, x1: x + 1, y1: y + 1 };
         region.x0 = Math.min(region.x0, x);
         region.x1 = Math.max(region.x1, x + 1);
@@ -979,9 +1140,10 @@ export function pictureDiff(before, after, to, skip = () => false) {
 }
 
 /**
- * What only the pictures show. Pixels of a cause are explained by it; so is
- * everything inside one whose background, opacity or the like changed, which
- * `unchecked` names, because no picture can tell more there.
+ * What only the pictures show. Pixels of a cause are explained by it; so are
+ * those that show a changed one through what lies over it (changedUnder).
+ * Where that is its ground or its opacity, `unchecked` names it, because no
+ * picture can tell more there.
  * @param {{ list: Drawn[], picture: Picture, scroll?: number }} before
  * @param {{ list: Drawn[], picture: Picture, scroll?: number }} after
  * @param {number[]} to the partners
@@ -1006,40 +1168,58 @@ export function pictureCauses(
   );
   const has = (/** @type {number} */ i, /** @type {RegExp} */ prop) =>
     found.some((c) => c.a === i && c.changes.some((d) => prop.test(d.prop)));
-  const through = new Set([...known].filter((i) => has(i, THROUGH)));
-  // A corner that became rounder cuts what lies in it.
-  const corners = [...known]
-    .filter((i) => has(i, /^border.*Radius$/))
-    .map((i) => {
-      const n = at(after.list, at(to, i));
-      const radius = Math.max(
-        0,
-        ...[at(before.list, i), n].flatMap((d) =>
-          Object.entries(d.style)
-            .filter(([p]) => /^border.*Radius$/.test(p))
-            .map(([, v]) => parseFloat(v) || 0),
-        ),
-      );
-      const r = regionOf(at(before.list, i), before.scroll ?? 0);
-      const most = Math.min(radius, (r.x1 - r.x0) / 2, (r.y1 - r.y0) / 2);
-      return { ...r, radius: Math.ceil(most) };
-    });
+  /** @param {(c: Cause) => number} side */
+  const changed = (side) =>
+    new Map(
+      [...known].flatMap((i) => {
+        const c = found.find((f) => f.a === i);
+        const how = has(i, THROUGH) ? "whole" : has(i, LINE) ? "lines" : null;
+        const k = c ? side(c) : -1;
+        return how && k >= 0
+          ? [/** @type {[number, "whole" | "lines"]} */ ([k, how])]
+          : [];
+      }),
+    );
+  const under = (
+    /** @type {typeof before} */ page,
+    /** @type {(c: Cause) => number} */ side,
+  ) => {
+    const scroll = page.scroll ?? 0;
+    const regions = page.list.map((d) => regionOf(d, scroll));
+    return changedUnder(
+      page.list,
+      regions,
+      page.picture,
+      scroll,
+      changed(side),
+    );
+  };
+  const underA = under(before, (c) => c.a);
+  const underB = under(after, (c) => c.b);
+  const keyA = (/** @type {number} */ k) => at(before.list, k).key;
+  const back = new Map(to.map((j, i) => [j, i]));
   const skip = (
     /** @type {number} */ i,
     /** @type {number} */ x,
     /** @type {number} */ y,
+    /** @type {number} */ dx,
+    /** @type {number} */ dy,
   ) => {
     const n = noise.get(i);
     if (n && x >= n.x0 && x < n.x1 && y >= n.y0 && y < n.y1) return true;
-    return corners.some(
-      (c) =>
-        x >= c.x0 &&
-        x < c.x1 &&
-        y >= c.y0 &&
-        y < c.y1 &&
-        (x < c.x0 + c.radius || x >= c.x1 - c.radius) &&
-        (y < c.y0 + c.radius || y >= c.y1 - c.radius),
-    );
+    const { width, height } = after.picture;
+    let k = underA[y * before.picture.width + x] ?? -1;
+    if (
+      k < 0 &&
+      x + dx >= 0 &&
+      x + dx < width &&
+      y + dy >= 0 &&
+      y + dy < height
+    )
+      k = back.get(underB[(y + dy) * width + x + dx] ?? -1) ?? -1;
+    if (k < 0) return false;
+    if (k !== i && has(k, THROUGH) && !known.has(i)) unchecked.add(keyA(k));
+    return true;
   };
   /** @type {Cause[]} */
   const out = [];
@@ -1047,17 +1227,6 @@ export function pictureCauses(
   const unchecked = new Set();
   for (const [i, r] of pictureDiff(before, after, to, skip)) {
     if (known.has(i)) continue;
-    let p =
-      i >= 0
-        ? at(before.list, i).parent
-        : ([...through].find((k) =>
-            ["html", "body"].includes(at(before.list, k).tag),
-          ) ?? -1);
-    while (p >= 0 && !through.has(p)) p = at(before.list, p).parent;
-    if (p >= 0) {
-      unchecked.add(at(before.list, p).key);
-      continue;
-    }
     const d = i < 0 ? null : at(before.list, i);
     const text = "the picture differs, and no measured fact does";
     out.push({

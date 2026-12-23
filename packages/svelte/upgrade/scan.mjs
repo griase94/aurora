@@ -234,7 +234,13 @@ export function measure(facts) {
         return [];
       if (p.startsWith("textDecoration") && c.textDecorationLine === "none")
         return [];
-      const v = String(c[p] ?? "");
+      let v = String(c[p] ?? "");
+      // `start` and `left` look the same in one writing direction.
+      if (p === "textAlign" && c.direction) {
+        const [start, end] =
+          c.direction === "rtl" ? ["right", "left"] : ["left", "right"];
+        v = v === "start" || v === start ? nothing : v === "end" ? end : v;
+      }
       return v === nothing ? [] : [[p, v]];
     });
   const paints = (/** @type {any} */ c) =>
