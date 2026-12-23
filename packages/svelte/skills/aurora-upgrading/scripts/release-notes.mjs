@@ -60,15 +60,27 @@ export function summarise(body) {
     body.trim();
   /** @type {string[]} */
   const act = [];
-  // A release can carry several entries; each heading ends with its pull
-  // request, and a line that says "not stated" is answered there.
+  // A release carries one entry per pull request: a heading that ends with
+  // its number, the Changelog as it was written, then the two lines the
+  // release run adds. A line of those that says "not stated" is answered in
+  // that pull request. Only the first heading after the entry before names an
+  // entry: a heading inside a Changelog, or in a code block there, does not.
   let entry = "";
+  let inEntry = false;
   for (const line of changes.split("\n")) {
     const l = line.trim();
-    if (/^###\s/.test(l)) entry = /\(#(\d+)\)$/.exec(l)?.[1] ?? "";
+    if (/^##\s/.test(l)) {
+      entry = "";
+      inEntry = false;
+    } else if (/^###\s/.test(l) && !inEntry) {
+      entry = /\(#(\d+)\)$/.exec(l)?.[1] ?? "";
+      inEntry = true;
+    }
     /** @type {string | null} */
     let note = null;
-    if (/not stated/i.test(l))
+    // the run's own two lines end an entry; its Changelog cannot hold them
+    if (/^(Visible in apps|Codemods):/.test(l)) inEntry = false;
+    if (/^(Visible in apps|Codemods):\s*not stated\b/i.test(l))
       note = `${l} -> read ${entry ? `pull request #${entry}'s` : "that pull request's"} Changelog yourself`;
     else if (/^Codemods:/.test(l) && !/^Codemods:\s*none\b/i.test(l)) note = l;
     else if (/^Visible in apps:\s*(fix|improvement)/i.test(l)) note = l;

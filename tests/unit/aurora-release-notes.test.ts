@@ -55,6 +55,65 @@ describe("the lines to act on", () => {
     ]);
   });
 
+  it("takes the pull request from the entry's heading, not from a heading inside its Changelog", () => {
+    const { act } = summarise(
+      body(
+        [
+          "### Dialogs close by one set of rules (#40)",
+          "",
+          "### Migration",
+          "",
+          "Rename the prop.",
+          "",
+          "### After the sheet work (#9)",
+          "",
+          "```md",
+          "### A heading in an example (#7)",
+          "```",
+          "",
+          "Visible in apps: not stated",
+          "",
+          "Codemods: not stated",
+          "",
+          "### The next entry (#41)",
+          "",
+          "Codemods: not stated",
+        ].join("\n"),
+      ),
+    );
+    expect(act).toEqual([
+      "Visible in apps: not stated -> read pull request #40's Changelog yourself",
+      "Codemods: not stated -> read pull request #40's Changelog yourself",
+      "Codemods: not stated -> read pull request #41's Changelog yourself",
+    ]);
+  });
+
+  it("takes only the release run's own lines, not a sentence with the same words", () => {
+    const { act } = summarise(
+      body(
+        [
+          "### Notes (#50)",
+          "",
+          "The list names the pull request behind a line that is not stated.",
+          "",
+          "Visible in apps: none",
+          "",
+          "Codemods: none",
+          "",
+          "## Upgrade notes",
+          "",
+          "### A note's title",
+          "",
+          "Codemods: not stated",
+        ].join("\n"),
+      ),
+    );
+    // Under the notes no pull request is in reach any more.
+    expect(act).toEqual([
+      "Codemods: not stated -> read that pull request's Changelog yourself",
+    ]);
+  });
+
   it("lists a named codemod, a visible change and a breaking note, and no line that says none", () => {
     const { act, changes } = summarise(
       body(

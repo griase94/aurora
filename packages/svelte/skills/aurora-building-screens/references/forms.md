@@ -11,9 +11,12 @@
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
      and its `children` snippet hands `describedBy` and `invalid` to the control.
-     The first list is complete for this version (a test in the library holds it against the
-     code); a control not on it goes in a `FieldGroup`, or, if it is a native control of your
-     own, joins through `Field.Control`. A section with a legend is a `Fieldset`
+     The first list is complete for this version for the controls that join by themselves
+     (a test in the library holds it against the code). `NumberField` joins too, through the
+     `Input` inside it, so its own examples stand in a `Field.Root`; it still reads best in
+     a `FieldGroup`, whose line under the field shows why a number was refused or changed,
+     which a Field does not show. Any other control goes in a `FieldGroup`, or, if it is a
+     native control of your own, joins through `Field.Control`. A section with a legend is a `Fieldset`
      (`@aurora/svelte/fieldset`, `headingLevel` set). A bare `Label` is only for a control
      with nothing else to wire: no hint, no error, not required.
 2. **Specialised fields for specialised values.** Never a plain input with a hand-written
@@ -32,27 +35,32 @@
    A number is not an `Input` with `type="number"` or `inputmode="decimal"`: `NumberField`
    reads it as the reader's language writes it and posts the plain number. Two things about
    it shape the form around it. Its `value` moves when an entry is finished (leaving the
-   field, Enter, a step), never while a number is half typed, so a guard against leaving
-   with unsaved input listens for `input` on the form and does not compare bound values. And
-   an entry it cannot read is dropped: the last number stays and the input reports the
-   reason through the browser's own validity. A form that sets `novalidate` and judges its
-   fields itself therefore asks `form.checkValidity()` before it saves, or it saves the last
-   number as if nothing had been typed. Digits that are a
+   field, Enter, a step), never while a number is half typed: a guard against leaving with
+   unsaved input that compares bound values also listens for `input` on this field, or it
+   misses the number being typed. And an entry it cannot read is dropped: the last number
+   stays, and the input reports the reason through the browser's own validity. The
+   library's submit guard asks every control for that, and a form has the guard as soon as
+   it holds a `DateField`, a `MoneyField` or another smart field. A form without one that
+   sets `novalidate`, and any submit button with `formnovalidate` or `data-guard="off"`,
+   asks `form.checkValidity()` itself before it saves, or it saves the last number as if
+   nothing had been typed. Digits that are a
    name and not an amount (a phone number, a membership number) stay an `Input`. Two rarer
    cases have a page of their own: the one headline amount of an entry form (`AmountField`
    beside a `DateField` with `size="hero"`, both in a `HeroPair`), and an obligation with two
    ways through, such as a receipt or a reason for going without one (`GateLine`).
 
-3. **The fields of a form stand at one pitch**, from a field's frame to the next label,
-   whether a field has something to say or not. Fields inside a `Fieldset` have it by
-   themselves. A stack of your own takes the class `form-rows` on the element that stacks
-   the fields, beside `flex flex-col` or `grid`, and no `gap-*`: the class sets the gap the
-   pitch counts on. Without one of the two, each field keeps its own height and the rows
-   drift. The pitch has a name (`tight`, `snug`, `regular`, `roomy`) and the app chooses it
-   once, at the root: `formRhythm` on `AuroraRoot`. An app that calls `provideAurora`
+3. **The fields of a form stand at one pitch**, from a field's frame to the next label.
+   Fields inside a `Fieldset` have it by themselves. A stack of your own takes the class
+   `form-rows` on the element that stacks the fields, beside `flex flex-col` or `grid`, and
+   no `gap-*`: the class sets the gap the pitch counts on. Without one of the two, each
+   field keeps its own height and the rows drift. The pitch has a name and the app chooses
+   it once. At `regular` (the default) and `roomy` the line under a field, a hint or an
+   error, fits inside the pitch, so nothing moves when it appears; `tight` and `snug` keep
+   less room, and a sentence under a field moves the rows below it. The app names the
+   pitch at the root: `formRhythm` on `AuroraRoot`. An app that calls `provideAurora`
    instead gives `formRhythm` there and also spreads `{...formRhythmAttrs(name)}` on its
-   root element: the attribute sets the pages, the provider's value the dialogs and sheets,
-   and with only one of the two the other keeps the default. `rhythm` on a `Fieldset` or
+   root element. Set both: the provider's value reaches the dialogs, the sheets and every
+   `Fieldset`, the attribute the `form-rows` stacks on the pages. `rhythm` on a `Fieldset` or
    `{...formRhythmAttrs("roomy")}` on a form (`@aurora/svelte/field-group`) is for the one
    form the app decided to set apart, not for making a screen look right. A row where a
    button stands beside a field takes `{...formRhythmAttrs("tight")}`, so both end on one
@@ -65,7 +73,9 @@
    `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. A toast
    is not where an input error goes.
 6. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
-   instead of disabling the button; `submitting` shows the busy state.
+   instead of disabling the button; `submitting` shows the busy state. A press while
+   something is missing moves focus to the first control marked `data-missing="true"`
+   instead of submitting, so mark each field that is still a gap.
 7. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
    phone the footer stacks with the submit on top (the default `layout="stack"`), and every
    control in it is as wide as the buttons.
@@ -108,10 +118,11 @@
 
 <!-- form-rows gives the fields one pitch; it replaces a gap-* of your own. -->
 <form method="POST" class="form-rows flex flex-col">
-  <!-- Input joins the Field: no id, name or aria-* on the control itself. -->
+  <!-- Input joins the Field: no id, name or aria-* on the control itself.
+       data-missing is where a press on the gated submit lands. -->
   <Field.Root name="title" required error={form?.errors?.title}>
     <Field.Label>Title</Field.Label>
-    <Input bind:value={title} />
+    <Input bind:value={title} data-missing={title ? undefined : "true"} />
   </Field.Root>
 
   <!-- The specialised fields go in a FieldGroup: it labels them and hands them the wiring. -->
