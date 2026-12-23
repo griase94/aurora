@@ -17,7 +17,7 @@
     keywords: ["person", "user", "initials", "picture", "photo", "profile", "organisation"],
     controls: {
       name: { type: "text", default: "Imani Rookwood" },
-      picture: { type: "select", options: ["none", "loads", "fails"], default: "none", label: { en: "picture" } },
+      picture: { type: "select", options: ["none", "loads", "fails"], default: "none", label: { en: "no picture, one that loads or one that fails" } },
       size: { type: "select", options: ["sm", "md", "lg"], default: "md" },
       shape: { type: "select", options: ["circle", "rounded"], default: "circle" },
       hue: { type: "select", options: ["name", "neutral"], default: "name" },
