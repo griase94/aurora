@@ -5,6 +5,8 @@
 	import { Textarea } from "../textarea/index.js";
 	import { Select } from "../select/index.js";
 	import { Checkbox } from "../checkbox/index.js";
+	import { NumberField } from "../number-field/index.js";
+	import { refusal } from "../smart-field/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -32,8 +34,11 @@
 		guards: [
 			"packages/svelte/src/lib/components/ui/field/field.test.ts",
 			"packages/svelte/src/lib/components/ui/field/field.ssr.test.ts",
+			"packages/svelte/src/lib/components/ui/field/field-refusal.test.ts",
 		],
 	};
+
+	const digits = (ch: string) => (/\d/.test(ch) ? null : "A member number has digits only.");
 
 	const { Story } = defineMeta({
 		title: "Components/Fields/Field",
@@ -206,6 +211,22 @@
 					{@render amount(`${ctx.id}-${box}`, { orientation: "horizontal", width: "md" })}
 				</div>
 			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Type a letter in the first, 30 in the second. -->
+<Story name="Refused keys" exportName="RefusedKeys" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="grid max-w-2xl gap-6 sm:grid-cols-2">
+			<Field.Root for="{ctx.id}-member" description="On the membership card.">
+				<Field.Label>Member number</Field.Label>
+				<Input inputmode="numeric" {@attach refusal(digits)} />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-hours" description="At most 24 hours.">
+				<Field.Label>Hours</Field.Label>
+				<NumberField min={0} max={24} />
+			</Field.Root>
 		</div>
 	{/snippet}
 </Story>

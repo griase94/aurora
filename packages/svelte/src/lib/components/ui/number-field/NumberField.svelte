@@ -361,7 +361,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		own = false;
 	}
 
-	/** The reason in the group's line, and spoken. */
+	/** The reason in the line of the Field or FieldGroup, and spoken. */
 	function explain(event: "fieldrefuse" | "fieldproblem", text: string, speak = true) {
 		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, detail: { reason: text, message: text } }));
 		if (speak) announce(text, { from: ref });
