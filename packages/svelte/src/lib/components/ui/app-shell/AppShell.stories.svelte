@@ -336,6 +336,7 @@
 			screens={[PHONE, TABLET, DESKTOP]}
 			args={{ page: String(a.page), brand: String(a.brand) }}
 			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
 		/>
 	{/snippet}
 </Story>
@@ -358,6 +359,7 @@
 			screens={[DESKTOP, DESKTOP_SCROLLED, PHONE_SCROLLED]}
 			args={{ page: String(a.page), brand: String(a.brand) }}
 			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
 		/>
 	{/snippet}
 </Story>
@@ -380,6 +382,7 @@
 			screens={[PHONE, PHONE_PINNED]}
 			args={{ page: String(a.page), brand: String(a.brand) }}
 			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
 		/>
 	{/snippet}
 </Story>
@@ -401,6 +404,7 @@
 			screens={[PHONE_SCROLLED, { ...PHONE, label: "Phone, 390 px, at rest" }, DESKTOP_SCROLLED]}
 			args={{ page: String(a.page), brand: String(a.brand), scrolled: false }}
 			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
 		/>
 	{/snippet}
 </Story>

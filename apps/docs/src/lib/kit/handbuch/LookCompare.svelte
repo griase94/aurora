@@ -7,6 +7,9 @@
 	A phone is drawn whole. A wider screen keeps at least three quarters of its
 	size and shows its top start part, because a look cannot be judged on a
 	thumbnail.
+
+	On a documentation page (`ask`) the frames wait for a click, like the Stage's:
+	each is a second preview with an app in it. The story itself starts live.
 -->
 <script lang="ts" module>
 	export interface LookOption {
@@ -26,6 +29,7 @@
 </script>
 
 <script lang="ts">
+	import { Button } from "@aurora/svelte/button";
 	import { frameUrl, type KitTheme } from "./frame";
 
 	interface Props {
@@ -38,8 +42,13 @@
 		/** Args of the story on every screen. */
 		args?: Record<string, string | boolean>;
 		theme: KitTheme;
+		/** List the values and mount the frames on request. */
+		ask?: boolean;
 	}
-	let { storyId, arg, options, screens, args = {}, theme }: Props = $props();
+	let { storyId, arg, options, screens, args = {}, theme, ask = false }: Props = $props();
+
+	let asked = $state(false);
+	const live = $derived(!ask || asked);
 
 	const GAP = 24;
 	const PHONE = 480;
@@ -66,7 +75,21 @@
 </script>
 
 <div class="flex w-full flex-col gap-10" bind:clientWidth={room}>
-	{#if room > 0}
+	{#if ask}
+		<div class="flex flex-col items-start gap-4">
+			{#if !live}
+				<ul class="text-body text-ink-700 m-0 flex list-none flex-col gap-2 p-0">
+					{#each options as option (option.value)}
+						<li><code class="text-ink-900 font-medium">{arg}="{option.value}"</code> {option.note}</li>
+					{/each}
+				</ul>
+			{/if}
+			<Button variant="secondary" aria-expanded={live} onclick={() => (asked = !asked)}>
+				{live ? "Hide the live pages" : "Compare them on live pages"}
+			</Button>
+		</div>
+	{/if}
+	{#if live && room > 0}
 		{#each screens as screen (screen.label)}
 			{@const at = place(screen)}
 			<section class="flex flex-col gap-3" aria-label={screen.label}>
