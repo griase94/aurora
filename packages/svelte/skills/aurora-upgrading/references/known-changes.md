@@ -61,8 +61,10 @@ cleanup release forces it.
     stays;
   - a refusal of their own input or action (validation, a missing choice, a locked record):
     the field's `error` or `FormFooter`'s `nonFieldError`; where there is no field, a toast
-    with a lifetime from ONE named constant (`FEEDBACK_TOAST_MS`), so the named lifetimes
-    that follow replace it in one place.
+    with a lifetime: `duration: "long"` where the target has named lifetimes, else ONE named
+    constant (`FEEDBACK_TOAST_MS`).
+- The codemod prints a manual note at every former `toast.error` in newer versions: triage
+  each one.
 - Also: `toast.warning` becomes `toast.warn` and `toast.message` becomes `toast`;
   `action: { onClick }` becomes `{ label, onAction }`; a toast with an action stays until
   closed unless the call gives a `duration`; `toast.promise`'s error state is `critical`.
@@ -201,8 +203,3 @@ cleanup release forces it.
   `@sveltejs/kit@^2.21.0`. The peer is optional and the warning harmless on SvelteKit 3.
 - `pushState` is asynchronous on SvelteKit 3: read the history index only after it has
   landed.
-
-## Pending (not released when this file was written; check the target's notes)
-
-- Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
-  app's lifetime constant with the named value.

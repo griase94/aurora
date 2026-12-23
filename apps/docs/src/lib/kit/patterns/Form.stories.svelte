@@ -4,7 +4,7 @@
 	import type { KitParameters } from "../kit-parameters";
 	import Stage from "../handbuch/Stage.svelte";
 	import DoDont from "../handbuch/DoDont.svelte";
-	import PageShell from "../stand-ins/PageShell.svelte";
+	import { PageShell } from "@aurora/svelte/page-shell";
 	import PageHeader from "../stand-ins/PageHeader.svelte";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { Input } from "@aurora/svelte/input";
@@ -57,7 +57,7 @@
 		lineage: "kit-original",
 		source: "apps/docs/src/lib/kit/patterns/Form.stories.svelte",
 		anatomy: [
-			{ n: 1, label: "The lane — width=\"form\", 640 px reading width", selector: "[data-page-shell]" },
+			{ n: 1, label: "The lane — width=\"form\", 640 px reading width", selector: '[data-slot="page-shell-column"]' },
 			{ n: 2, label: "The field group — label, control, and exactly ONE hint line", selector: '[data-slot="field-group"]' },
 			{ n: 3, label: "The gate — what is still missing, in amber", selector: '[role="status"][data-ok]' },
 			{ n: 4, label: "The submit row — a footer on the phone, a quiet row from md", selector: '[data-slot="sticky-action-bar"]' },
@@ -67,7 +67,7 @@
 			{ keys: "Tab", effect: "Walks the fields top to bottom and ends on Speichern.", provenBy: "States" },
 		],
 		canon: [
-			{ size: "Lane", classes: 'PageShell width="form" — max-w-[640px]', guard: "Held by the consuming app's layout primitives test." },
+			{ size: "Lane", classes: 'PageShell width="form" — a 40rem cap', guard: "page-frame.spec.ts" },
 			{ size: "Field", classes: "FIELD_CLASS — flat h-11 min-h-11 at every width", guard: "tests/unit/control-height-canon.test.ts" },
 			{ size: "Submit", classes: 'Button size="cta" — flat 44 px at every width, level with the fields (app#421)', guard: "tests/unit/control-height-canon.test.ts" },
 		],
