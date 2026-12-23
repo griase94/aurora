@@ -2,7 +2,7 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem, NavMark, NavMode, ShellSlotLayout } from "../../../nav/index.js";
+	import type { NavItem, NavMark, NavMode, NavSubitemHeight, ShellSlotLayout } from "../../../nav/index.js";
 	import type { BottomNavActionVariant } from "../bottom-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
@@ -65,6 +65,8 @@
 		railLabels?: "always" | "touch" | "never";
 		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
 		navMark?: NavMark;
+		/** How tall the items under a parent are with a mouse, in the sidebar, the drawer and a rail's flyout: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
+		subitemHeight?: NavSubitemHeight | (string & {});
 		/** How the bars meet the page: `blend` (default) they are the page's own edge, `tone` a frame around a slightly tinted page, `sheet` the page is a raised sheet on the app's ground. `sheet` needs `scroll="main"` and a 40rem shell, else it is `blend`. */
 		frame?: AppShellFrame;
 		/** How the bottom bar's centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. While the page has a primary button or pins an action of its own, every look wears the tint. */
@@ -167,6 +169,7 @@
 		topbarAlign = "column",
 		railLabels = "always",
 		navMark = "tint",
+		subitemHeight = "compact",
 		frame = "blend",
 		actionLook = "raised",
 		titleInBar = "scrolled",
@@ -399,39 +402,74 @@
 	let mainEl = $state<HTMLElement | null>(null);
 	/** The keyboard was seen open since the field took focus. */
 	let kbSeen = false;
+	/**
+	 * A pointer is down. The bar moves a footer pinned above it as it comes
+	 * back, so its return waits: what is pressed stays under the pointer until
+	 * its click has come.
+	 */
+	let pressed = false;
+	function settleKeyboard() {
+		clearTimeout(settle);
+		settle = setTimeout(() => {
+			settle = undefined;
+			syncViewport();
+			syncKeyboard();
+		}, KEYBOARD_SETTLE_MS);
+	}
 	function onMainFocusIn(e: FocusEvent) {
 		if (!editable(e.target) || !matchMedia("(pointer: coarse)").matches) return;
 		clearTimeout(settle);
+		settle = undefined;
 		kbHidden = true;
 	}
 	function onMainFocusOut() {
-		if (!kbHidden) return;
-		clearTimeout(settle);
-		settle = setTimeout(syncKeyboard, KEYBOARD_SETTLE_MS);
+		if (kbHidden) settleKeyboard();
 	}
 	/** Clear the hidden state when no field in main holds focus any more (a removed field fires no focusout). */
 	function syncKeyboard() {
-		if (kbHidden && !keyboardHeld(document.activeElement, mainEl)) kbHidden = false;
+		if (!pressed && kbHidden && !keyboardHeld(document.activeElement, mainEl)) kbHidden = false;
+	}
+	/** The keyboard can close while the field keeps focus: the bar returns, and leaves again with the keyboard. */
+	function syncViewport() {
+		const open = keyboardOpen();
+		if (pressed || open === null || open === kbSeen) return;
+		kbSeen = open;
+		kbHidden = open && keyboardHeld(document.activeElement, mainEl);
 	}
 	$effect(() => {
 		const onVisibility = () => {
 			if (document.visibilityState === "visible") syncKeyboard();
 		};
-		document.addEventListener("focusin", syncKeyboard);
-		document.addEventListener("visibilitychange", onVisibility);
-		// The keyboard can close while the field keeps focus: the bar returns, and leaves again with the keyboard.
-		const onViewport = () => {
-			const open = keyboardOpen();
-			if (open === null || open === kbSeen) return;
-			kbSeen = open;
-			kbHidden = open && keyboardHeld(document.activeElement, mainEl);
+		// A field that lost its focus is waited for already.
+		const onFocusIn = () => {
+			if (!settle) syncKeyboard();
+		};
+		// A second finger neither starts nor ends the press.
+		const onPress = (e: PointerEvent) => {
+			if (e.isPrimary !== false) pressed = true;
+		};
+		const onRelease = (e: PointerEvent | FocusEvent) => {
+			if ("isPrimary" in e && e.isPrimary === false) return;
+			pressed = false;
+			settleKeyboard();
 		};
 		const vv = window.visualViewport;
-		vv?.addEventListener("resize", onViewport);
+		vv?.addEventListener("resize", syncViewport);
+		document.addEventListener("focusin", onFocusIn);
+		document.addEventListener("visibilitychange", onVisibility);
+		document.addEventListener("pointerdown", onPress, true);
+		document.addEventListener("pointerup", onRelease, true);
+		document.addEventListener("pointercancel", onRelease, true);
+		// A blocking dialog or another window can swallow the release.
+		window.addEventListener("blur", onRelease);
 		return () => {
-			vv?.removeEventListener("resize", onViewport);
-			document.removeEventListener("focusin", syncKeyboard);
+			vv?.removeEventListener("resize", syncViewport);
+			document.removeEventListener("focusin", onFocusIn);
 			document.removeEventListener("visibilitychange", onVisibility);
+			document.removeEventListener("pointerdown", onPress, true);
+			document.removeEventListener("pointerup", onRelease, true);
+			document.removeEventListener("pointercancel", onRelease, true);
+			window.removeEventListener("blur", onRelease);
 		};
 	});
 	$effect(() => () => clearTimeout(settle));
@@ -727,7 +765,7 @@
 				{#if workspace}
 					<div data-slot="app-shell-workspace" class="pinned-fade-below" data-scrolled={navEdges.before ? "" : undefined}>{@render workspace(navState)}</div>
 				{/if}
-				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {navMark} aria-label={t.nav} />
+				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {navMark} {subitemHeight} aria-label={t.nav} />
 				{#if navFoot || collapsible}
 				<div
 					data-slot="app-shell-nav-foot"

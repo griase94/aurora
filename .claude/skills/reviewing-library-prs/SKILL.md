@@ -59,6 +59,13 @@ Majors:
     plus a custom one, settable per app and per use.
 11. **Pinned regions** added or changed are opaque, flush and never move at the scroll end
     (the rule in `packages/svelte/skills/aurora-building-screens/references/pinned-regions.md`).
+    **A page-level part** (an app frame, a page shell or header, a screen template, a list or
+    detail page, a table, the place a dialog or sheet stands) has a rendering in a very wide
+    window (3440 px) beside the phone and the desktop one, and it shows what the extra room
+    does. A field-level component needs it only where width changes it.
+    **A default works untouched.** "The app can set it" does not answer a default that looks
+    wrong at one of the three widths: that is a finding. The maintainer picks the new
+    default, and the old value stays a named one.
 12. **Direction.** Logical properties only; no `:dir(` (the guard
     `tests/unit/kit-no-dir-pseudo.test.ts`).
 13. **Someone can choose it.** A new or changed component has its "When to use" blocks

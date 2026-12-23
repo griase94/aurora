@@ -509,6 +509,36 @@ test("scroll=main: the bar hidden for the keyboard leaves its row, main reaches 
   ).toBe(true);
 });
 
+// A field held the bar away. The press that leaves the field must not bring it
+// back at once: the footer above it would move off under the pointer.
+test.describe("under a coarse pointer", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("scroll=main: the first press after typing reaches the footer's button", async ({
+    page,
+  }) => {
+    await open(page, SCROLL_MAIN, 390);
+    const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
+    await page.locator("[data-stand-in]").evaluate((el) => {
+      const field = document.createElement("input");
+      field.setAttribute("aria-label", "Note");
+      el.prepend(field);
+    });
+    await page.getByRole("textbox", { name: "Note" }).fill("Bring a ladder");
+    await expect(bar).toHaveAttribute("data-hidden", "");
+    const save = page.getByRole("button", { name: "Save job" });
+    const at = (await save.boundingBox())!;
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    // Held longer than the bar waits after a field loses its focus.
+    await page.waitForTimeout(400);
+    expect((await save.boundingBox())!.y).toBe(at.y);
+    await page.mouse.up();
+    await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+    await expect(bar).not.toHaveAttribute("data-hidden", "");
+  });
+});
+
 // dir="rtl" on the shell element itself: More's drawer enters from the inline
 // end (the left).
 test("with dir=rtl on the shell itself the drawer slides in from the left at 390 px", async ({

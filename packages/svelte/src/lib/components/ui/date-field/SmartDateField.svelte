@@ -1287,7 +1287,7 @@
 	@layer aurora.components {
 		/* The figure twin of a Betrag (DateField heroAnatomy="figure", as
 		   DateFieldCore's hero): HERO_INPUT's bold, right-aligned, tabular figure
-		   in ink-900 on the amount surface, the calendar glyph leading in ink-500. */
+		   in ink-900 on the hero ground, the calendar glyph leading in ink-500. */
 		[data-variant='hero'] :global(.date-shell) {
 			container-type: inline-size;
 			contain-intrinsic-inline-size: 9.5rem;
@@ -1445,9 +1445,9 @@
 			padding-inline: 0;
 		}
 		[data-variant='hero'] :global(.date-shell:not(:has(input:disabled))) {
-			background: var(--amount-surface);
 			/* The badge's halo takes the figure's own surface. */
-			--field-bg: var(--amount-surface);
+			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			background: var(--field-bg);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
 		   (the 24 px glyph box of HERO_PREFIX; the hit area stays 44 px), so

@@ -54,10 +54,11 @@ export const FORCE_LABEL = "ci:full";
 export const KIT_SHARDS = 10;
 
 /**
- * The share of a full kit run that no selection saves: the specs that make no
- * test per story. The rest grows with the stories selected.
+ * The share of a full kit run that no selection saves: the specs that always
+ * run (rule 5 in kit-units.mjs), by the seconds of a full run in CI. The rest
+ * grows with the stories selected.
  */
-const FIXED_SHARE = 0.18;
+const FIXED_SHARE = 0.16;
 
 /** Inputs every browser job reads in full. */
 const SHARED = [
