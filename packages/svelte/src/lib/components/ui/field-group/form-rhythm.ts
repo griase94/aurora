@@ -7,9 +7,10 @@
  * form is a `Fieldset`, or a stack of fields with the class `form-rows`;
  * outside one a field keeps its own height.
  *
+ *   auto         follows the screen: tight on a phone, snug from 48rem (the default)
  *   tight    16  no room kept: a sentence opens its row, and the form moves
  *   snug     20  close at rest: a one-line sentence moves what follows by 12
- *   regular  32  a one-line sentence fits, nothing moves (the default)
+ *   regular  32  a one-line sentence fits, nothing moves
  *   roomy    40  the same with more air; a row of chips fits too
  *
  * A dense scope (`data-aurora-density="compact"`) starts at `tight`; a rhythm
@@ -22,10 +23,10 @@
  * `formRhythmAttrs(rhythm)` on the form. On an element inside a form it holds
  * for that part: `tight` on a row where a button stands beside a field.
  */
-export type FormRhythm = "tight" | "snug" | "regular" | "roomy";
+export type FormRhythm = "auto" | "tight" | "snug" | "regular" | "roomy";
 
-/** Every rhythm, from the densest. */
-export const FORM_RHYTHMS: readonly FormRhythm[] = Object.freeze(["tight", "snug", "regular", "roomy"]);
+/** Every rhythm: the one that follows the screen, then from the densest. */
+export const FORM_RHYTHMS: readonly FormRhythm[] = Object.freeze(["auto", "tight", "snug", "regular", "roomy"]);
 
 /**
  * The attribute that names the rhythm of a scope; nothing when the caller

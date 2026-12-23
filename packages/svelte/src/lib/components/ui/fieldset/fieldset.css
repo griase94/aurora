@@ -50,8 +50,10 @@
   [data-slot="fieldset"] > [data-slot="fieldset-line"][data-empty] {
     margin-block-start: -1rem;
   }
-  /* Sections in a row: 48 px between them. */
+  /* Sections in a row: they come closer with the fields inside and stay the
+     larger step. With the gap of `form-rows` (1rem) and the room under the
+     last field that is 40 px at a pitch of 16, 48 at 20, 64 at 32. */
   [data-slot="fieldset"][data-variant="section"] + [data-slot="fieldset"][data-variant="section"] {
-    margin-block-start: 2rem;
+    margin-block-start: min(var(--_form-pitch, 2rem) + 0.5rem, 2rem);
   }
 }

@@ -3,6 +3,8 @@
 	import { expect } from "storybook/test";
 	import { RadioGroup } from "./index.js";
 	import * as Field from "../field/index.js";
+	import { Button } from "../button/index.js";
+	import { Switch } from "../switch/index.js";
 	import { CONTROL_SIZES } from "../density/index.js";
 	import { RADIO_INDICATOR, type RadioIndicator } from "./indicator.js";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -140,8 +142,10 @@
 			<RadioGroup label="Invalid" items={plans} error="Choose a plan to continue." name="{ctx.id}-b" />
 			<RadioGroup label="Disabled" disabled items={plans} value="monthly" name="{ctx.id}-c" />
 			<RadioGroup label="Read-only" readonly items={plans} value="quarterly" name="{ctx.id}-d" />
+			<RadioGroup label="Read-only, unanswered" readonly items={plans} name="{ctx.id}-g" />
 			<RadioGroup label="Cards, invalid" layout="cards" items={plans} error="Choose a plan to continue." name="{ctx.id}-e" />
 			<RadioGroup label="Cards, read-only" layout="cards" readonly items={plans} value="yearly" name="{ctx.id}-f" />
+			<RadioGroup label="Cards" layout="cards" items={plans} value="yearly" name="{ctx.id}-h" />
 		</div>
 	{/snippet}
 </Story>
@@ -164,6 +168,16 @@
 				<RadioGroup items={plans} />
 			</Field.Root>
 		</div>
+	{/snippet}
+</Story>
+
+<Story name="Reset" exportName="Reset" tags={["!dev"]}>
+	{#snippet template()}
+		<form class="form-rows flex w-96 max-w-full flex-col" onsubmit={(e) => e.preventDefault()}>
+			<RadioGroup label="Membership plan" name="plan" items={plans} value="yearly" />
+			<Switch name="reminder" checked>Remind me before it renews</Switch>
+			<Button type="reset" variant="secondary">Undo changes</Button>
+		</form>
 	{/snippet}
 </Story>
 

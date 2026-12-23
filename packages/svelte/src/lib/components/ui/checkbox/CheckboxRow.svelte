@@ -9,6 +9,7 @@
 		| 'children'
 		| 'checked'
 		| 'disabled'
+		| 'readonly'
 		| 'size'
 		| 'type'
 		| 'name'
@@ -25,6 +26,8 @@
 		/** Fires with the new state after a toggle. */
 		onCheckedChange?: (checked: boolean) => void;
 		disabled?: boolean;
+		/** Shows the state, cannot be changed, stays focusable and is submitted. */
+		readonly?: boolean;
 		/** The visible label, rendered as text. Use `children` for richer content. */
 		label?: string;
 		/** A second line under the label; it describes the box for screen readers. */
@@ -54,7 +57,9 @@
 	 * at least as tall as the control height token. Use it for labelled
 	 * lists, where `Checkbox` alone leaves rows as tall as their text.
 	 */
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { cn } from '../../../utils.js';
+	import { guardProblem } from '../_shared/guard-problem.svelte.js';
 	import Checkbox from './Checkbox.svelte';
 
 	const uid = $props.id();
@@ -65,7 +70,7 @@
 		checked = $bindable(false),
 		indeterminate = false,
 		onCheckedChange,
-		disabled = false,
+		disabled,
 		label,
 		description,
 		name,
@@ -81,11 +86,15 @@
 
 	const labelId = $derived(`${uid}-label`);
 	const descriptionId = $derived(`${uid}-description`);
+	const errorId = $derived(`${uid}-error`);
+
+	/** A row that no Field stands around says itself why the form did not go. */
+	const guard = guardProblem(() => ref, { alone: true });
 
 	// The row's own ids first, then whatever the consumer points at.
 	const join = (...ids: (string | undefined | null | false)[]) => ids.filter(Boolean).join(' ') || undefined;
 	const labelledby = $derived(join(labelId, ariaLabelledby));
-	const describedby = $derived(join(description && descriptionId, ariaDescribedby));
+	const describedby = $derived(join(description && descriptionId, guard.message !== null && errorId, ariaDescribedby));
 </script>
 
 <div
@@ -105,22 +114,30 @@
 		{required}
 		{...rest}
 		data-slot="checkbox-row-input"
-		aria-invalid={invalid || (rest['aria-invalid'] !== undefined && rest['aria-invalid'] !== false && rest['aria-invalid'] !== 'false') ? 'true' : undefined}
+		aria-invalid={invalid || guard.message !== null || (rest['aria-invalid'] !== undefined && rest['aria-invalid'] !== false && rest['aria-invalid'] !== 'false') ? 'true' : undefined}
 		aria-labelledby={labelledby}
 		aria-describedby={describedby}
 		labelClass={cn(
-			'flex w-full gap-3 py-2',
-			description ? 'items-start' : 'items-center',
+			'grid w-full gap-3 py-2 text-lead',
 			touchHeight === 'always' ? 'min-h-control-md' : 'pointer-coarse:min-h-control-md'
 		)}
-		contentClass="flex min-w-0 flex-1 flex-col"
+		contentClass="flex min-w-0 flex-col"
 	>
-		<span id={labelId} data-slot="checkbox-row-label" class={cn('text-sm', disabled ? 'text-ink-500' : 'text-ink-900')}>
+		<span id={labelId} data-slot="checkbox-row-label" class="text-ink-900 group-data-disabled/checkbox:text-ink-500">
 			{#if children}{@render children()}{:else}{label}{/if}
 		</span>
 		{#if description}
-			<span id={descriptionId} data-slot="checkbox-row-description" class="text-xs text-ink-500">
+			<span id={descriptionId} data-slot="checkbox-row-description" class="text-meta text-ink-500">
 				{description}
+			</span>
+		{/if}
+		{#if guard.message !== null}
+			<span
+				id={errorId}
+				data-slot="checkbox-row-error"
+				class="flex items-start gap-1.5 text-meta text-severity-critical-text"
+			>
+				<CircleAlertIcon class="mt-px size-3.5 flex-none" aria-hidden="true" /><span class="text-balance">{guard.message}</span>
 			</span>
 		{/if}
 	</Checkbox>

@@ -1,7 +1,7 @@
 {
   "id": "marks",
   "title": "Marking a thing",
-  "job": "A small mark beside a thing says how it stands, what it is, how many, or which one.",
+  "job": "A small mark beside a thing says how it stands, what it is, how many, which one, or who.",
   "words": [
     "badge",
     "chip",
@@ -11,7 +11,9 @@
     "status",
     "counter",
     "id",
-    "shortcut"
+    "shortcut",
+    "avatar",
+    "initials"
   ],
   "questions": [
     {
@@ -22,6 +24,7 @@
         "kind": "what a thing is: a category, a type",
         "count": "a number that belongs to the word beside it",
         "id": "an assigned identifier people read out",
+        "who": "a person or an organisation, beside its name",
         "key": "a key to press",
         "problem": "something is missing and blocks the person"
       }
@@ -50,6 +53,12 @@
       "use": "IdChip",
       "note": "`pending` while no identifier is assigned.",
       "why": "An identifier is a fact, never a state: plain text, tabular figures, no status colour."
+    },
+    {
+      "when": { "says": "who" },
+      "use": "Avatar",
+      "note": "`shape=\"rounded\"` for an organisation; the name still stands beside it.",
+      "why": "Initials or a picture help the eye find a name again in a list; the hue means nothing else."
     },
     {
       "when": { "says": "key" },

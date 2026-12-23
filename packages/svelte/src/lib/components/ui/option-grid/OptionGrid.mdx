@@ -20,7 +20,7 @@ card reacts through `has-[:checked]` and `peer-checked`.
 
 The native radio is this component's whole decision. Arrow keys, the roving tab
 stop and the group semantics come with it for free — and none of them can be
-rebuilt to the same quality (`OptionGrid.svelte:23-26`).
+rebuilt to the same quality (`OptionGrid.svelte`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -101,8 +101,8 @@ needs to say „Grund der Ablehnung, radio group, 1 of 5“.
 the Keyboard story proves that Tab lands on the **chosen** radio (one stop for
 the group) and that Arrow Down moves the selection. It rebuilds nothing.
 
-**The radio dot wears `border-control-border`** (`OptionGrid.svelte:113`),
-the edge the Checkbox moved to (`Checkbox.svelte:79-89`): an unchecked
+**The radio dot wears `border-control-border`** (`OptionGrid.svelte`),
+the edge the Checkbox moved to (`Checkbox.svelte`): an unchecked
 control is nothing but its border, so WCAG 1.4.11 applies with 3:1. `--input`
 measured 1.23:1 Tag and 1.51:1 Nacht against the card; `--control-border`
 measures 3.3:1 and 4.4:1.
@@ -131,7 +131,10 @@ from looking like input.
 
 ## 10 API
 
-The props are `options`, `value`, `name`, `legend`, `testid` and `onselect`.
+The props are `options`, `value`, `name`, `legend`, `legendClass`, `columns`,
+`branch`, `testid` and `onselect`. `columns={2}` puts two options side by side
+from `sm`, where an option with `full` takes the whole row; `branch` renders a
+follow-up under the chosen option.
 `value` is bindable; set `name` as soon as the grid is submitted with a form.
 
 <KitProps of={Stories.Playground} />

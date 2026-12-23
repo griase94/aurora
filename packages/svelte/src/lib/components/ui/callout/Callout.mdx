@@ -33,6 +33,8 @@ tint without any edge, the glyph on a 32px tile one step deeper; `tint` is the
 tint with a bare glyph, warn, critical and open adding their 1px tone edge;
 `edge` is the card's ground with the tone edge.
 
+The tile is centred on the whole text block, however long it is.
+
 How a secondary act in `actions` is drawn is a second constant,
 `CALLOUT_ACTION`: `tinted` (recommended,
 shipped) wears the tone's tile, the same deeper step the glyph sits on, with no
@@ -52,8 +54,8 @@ Those importers move onto `toneStyle()`, and the next major version removes both
 
 **Yes**
 
-- For a notice that belongs to the surface it stands on: „Buchungsjahr 2025 ist
-  festgeschrieben“, „Julia prüft gerade drei Auslagen“.
+- For a notice that belongs to the surface it stands on: "The books for 2025 are
+  closed", "Two receipts are still missing".
 - When the notice has a way forward: put it in `actions`, right beside it.
 - When the sentence has a link or a `<strong>` in the middle: use `children`
   instead of title + subtitle.
@@ -62,18 +64,19 @@ Those importers move onto `toneStyle()`, and the next major version removes both
 
 **No**
 
-- Brand pink for a warning. `warn` and `critical` never borrow the brand.
+- The brand colour for a warning. `warn` and `critical` never borrow the brand.
 - As a question before an action. A callout cannot confirm anything.
-- For „nothing here yet“. That is an `EmptyState`.
+- For "nothing here yet". That is an `EmptyState`.
 - `compact` for `warn` or `critical`: those have to stay loud. The component
   does not enforce this; the caller has to.
 
 **Instead**
 
-- A question → `ui/ConfirmDialog`.
-- An empty list → `ui/empty-state`.
-- A named gap with a place to jump to → `ui/ProblemFlag`.
-- Festschreibung → the app's own lock banner, the neutral preset of this callout.
+- A question → `ConfirmDialog`.
+- An empty list → `EmptyState`.
+- The result of one action → `Toaster` with `toast`.
+- A named gap with a place to jump to → `ProblemFlag`.
+- One field's problem → the field's own error line.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -89,6 +92,10 @@ are the deprecated names of `critical` and `success`.
 ### The container
 
 <Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+
+### A long text
+
+<Canvas of={Stories.TallNotice} />
 
 ### The action
 
@@ -143,8 +150,8 @@ container); every tone and part is measured in both themes in
 
 ## 08 Content & voice
 
-- The title is a **statement**, not a label: „Buchungsjahr 2025 ist
-  festgeschrieben.“, not „Festschreibung“.
+- The title is a **statement**, not a label: „Dieser Monat ist
+  abgeschlossen.“, not „Monatsabschluss“.
 - The subtitle says what follows from it, for the reader, not for the system.
 - No apology, no exclamation marks. The tone carries the urgency; the language
   stays calm.

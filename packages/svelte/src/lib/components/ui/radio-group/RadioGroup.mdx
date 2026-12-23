@@ -70,7 +70,8 @@ item span the whole row, such as a catch-all "Other".
 ## 05 States
 
 The chosen radio is a filled disc with a light dot, the language of the filled
-Checkbox. Required shows nothing until submit; then the browser and the form's
+Checkbox; the empty circle's edge is 1.5 px, the checkbox's too, and 2 px under
+`data-aurora-edges="strong"`. Required shows nothing until submit; then the browser and the form's
 summary say "Choose one option". Invalid marks the empty indicators and the card
 edges and shows the error under the group. Read-only keeps the answer at full
 strength, draws the other indicators dashed, and stays one tab stop.
@@ -78,6 +79,11 @@ strength, draws the other indicators dashed, and stays one tab stop.
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.InField} sourceState="none" withToolbar={false} />
+
+A form reset brings the first answer back, as it does for a Switch and a
+Combobox. A `value` you write in your own `onreset` stays.
+
+<Canvas of={Stories.Reset} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
