@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Aurora screen template manifest",
+  "description": "What a screen template is for, what it is made of, the data it expects and what to decide when an app adapts it. One template.json per folder under templates/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "purpose",
+    "status",
+    "frame",
+    "useWhen",
+    "keywords",
+    "adapt",
+    "notFor",
+    "files",
+    "entries",
+    "data",
+    "states",
+    "decisions",
+    "gaps"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "description": "The folder name, and the template's name everywhere: the Atlas route, the command line.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "title": { "type": "string", "minLength": 3, "maxLength": 48 },
+    "purpose": {
+      "description": "One sentence: who does what on this screen, and what they leave with.",
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 200
+    },
+    "status": { "enum": ["beta", "stable", "deprecated"] },
+    "frame": {
+      "description": "Where the screen sits in an app: inside the app shell, on a public page without navigation, or alone on a centred stage.",
+      "enum": ["app", "public", "stage"]
+    },
+    "useWhen": {
+      "description": "The cases this template is the right start for. An agent picks a template by these lines.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 10 }
+    },
+    "keywords": {
+      "description": "Words someone looking for this screen would type, lower case: the task, the kind of record, near synonyms. `aurora-templates list <words>` ranks by them.",
+      "type": "array",
+      "minItems": 3,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9 -]*$" }
+    },
+    "adapt": {
+      "description": "The named places an app changes first, in the order to change them: where each is in the source, and what to put there.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["place", "change"],
+        "properties": {
+          "place": { "type": "string", "minLength": 3 },
+          "change": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "notFor": {
+      "description": "Near misses, each with the template or part to take instead.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case", "instead"],
+        "properties": {
+          "case": { "type": "string", "minLength": 10 },
+          "instead": { "type": "string", "minLength": 2 }
+        }
+      }
+    },
+    "files": {
+      "description": "The files of the template, relative to its folder. Exactly one has the role screen.",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "role"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" },
+          "role": {
+            "description": "screen: the screen component. part: a component only this screen uses. module: a TypeScript module the screen and its route share (a list definition, the record's type and vocabulary). layout: the frame around the screen, for an app that has none yet. fixtures: fabricated data for every state; an app deletes it once its own data is wired.",
+            "enum": ["screen", "part", "module", "layout", "fixtures"]
+          },
+          "to": {
+            "description": "Where the file usually goes in a SvelteKit app. Advice for the person adapting it; the command copies into the folder it is given.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "entries": {
+      "description": "Every @aurora/svelte entry the template imports, sorted. A test derives this list from the sources.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^@aurora/svelte/[a-z0-9/-]+$" }
+    },
+    "data": {
+      "description": "The props of the screen component: what the app has to hand it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prop", "type", "meaning"],
+        "properties": {
+          "prop": { "type": "string" },
+          "type": { "type": "string" },
+          "required": { "type": "boolean" },
+          "meaning": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "states": {
+      "description": "Every state the screen is designed for. Each has fixture props under the same id and renders in the Atlas.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "title": { "type": "string", "minLength": 3, "maxLength": 40 },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "decisions": {
+      "description": "What to decide when adapting the template to an app. Each has the template's default, so an answer of 'as is' is a decision too.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "question", "default"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "question": { "type": "string", "minLength": 10 },
+          "default": { "type": "string", "minLength": 3 },
+          "options": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "gaps": {
+      "description": "What the library does not have yet for this screen, and how the template stands in for it until then.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["what", "standIn"],
+        "properties": {
+          "what": { "type": "string", "minLength": 5 },
+          "standIn": { "type": "string", "minLength": 5 },
+          "issue": { "type": "string", "pattern": "^https://" }
+        }
+      }
+    }
+  }
+}
