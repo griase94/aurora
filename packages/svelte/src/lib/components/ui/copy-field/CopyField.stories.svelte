@@ -41,7 +41,7 @@
 				kind: "note",
 				date: "2026-09-15",
 				what: "No data-slot on the button (only the copied label has one), so the anatomy is described in prose; the only hooks are the testids copy-{field} and copy-{field}-disabled. (Corrected 2026-09-29: this entry used to say there was no render test — a render test in the consuming app renders CopyField itself in five cases: value not label, onCopied, disabled copies nothing, the disabled name, onError.)",
-				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:108-110",
+				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:111-113",
 			},
 			{
 				date: "2026-09-15",
