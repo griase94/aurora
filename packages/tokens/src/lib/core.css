@@ -68,10 +68,17 @@
         calc(var(--au-edges-readonly) * var(--au-readonly-box)),
       transparent
     );
-    /* read-only field ground: the card of an editable field, none without the box */
+    /* ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down */
+    --au-field-ground: light-dark(var(--au-surface-raised), rgb(0 0 0 / 0.28));
+    /* ground of a hero-size field on a card: the brand's shallow well in Light, every field's ground in Dark */
+    --au-field-hero-well: light-dark(
+      var(--au-surface-hero),
+      var(--au-field-ground)
+    );
+    /* read-only field ground: the ground of an editable field, none without the box */
     --au-field-readonly-ground: color-mix(
       in srgb,
-      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      var(--au-field-ground) calc(var(--au-readonly-box) * 100%),
       transparent
     );
 
@@ -766,7 +773,7 @@
     );
     --au-field-readonly-ground: color-mix(
       in srgb,
-      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      var(--au-field-ground) calc(var(--au-readonly-box) * 100%),
       transparent
     );
   }

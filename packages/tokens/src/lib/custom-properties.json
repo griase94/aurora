@@ -217,7 +217,13 @@
     "--au-field-edge-strong": {
       "source": "brands/default.css"
     },
+    "--au-field-ground": {
+      "source": "core.css"
+    },
     "--au-field-h": {
+      "source": "core.css"
+    },
+    "--au-field-hero-well": {
       "source": "core.css"
     },
     "--au-field-placeholder": {
