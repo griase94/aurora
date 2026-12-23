@@ -94,7 +94,7 @@ describe("overlay motion", () => {
     expect(flat).toContain("--overlay-rise: 0.5rem;");
     // Leaving, `0 0` differs from the resting `none`, so a rise cut short
     // turns to the exit's timing (dialog-geometry.spec.ts measures it).
-    expect(flat.replace(/\/\*.*?\*\/ /g, "")).toContain(
+    expect(flat).toContain(
       ".overlay-travel-dock { --_ov-from-translate: 0 var(--overlay-rise); --_ov-to-translate: 0 0; }",
     );
     expect(flat).toMatch(
