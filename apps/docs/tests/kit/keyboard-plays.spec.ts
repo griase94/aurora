@@ -74,7 +74,10 @@ const SMART_IDS = new Set(SMART.map((e) => e.id));
  * Stories whose play is the proof a page or an ADR cites: the Handbook's
  * runtime language switch (ADR L003: a switch re-renders in place).
  */
-const PROOF_IDS = ["start-context-and-languages--runtime-switch"];
+const PROOF_IDS = [
+  "components-overlays-confirmdialog--failure",
+  "start-context-and-languages--runtime-switch",
+];
 const PROOFS = ENTRIES.filter((e) => PROOF_IDS.includes(e.id));
 const CHECKED = [...KEYBOARD, ...FAMILY, ...SMART, ...PROOFS];
 
