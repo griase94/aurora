@@ -79,12 +79,32 @@ export function seedBytes(/** @type {number} */ size) {
 export async function entrySize(file) {
   const { build } = await import("vite");
   const { svelte } = await import("@sveltejs/vite-plugin-svelte");
+  // The production build, whoever calls this. Vite decides production from
+  // NODE_ENV, not from `mode`, and vitest sets NODE_ENV to "test": the budget
+  // test measured a build 100 to 200 B larger per entry than this script run
+  // from a shell, so a raise written here fell short in CI. The variable is
+  // process-wide: measure one entry at a time (measureEntries does), never
+  // several of these calls at once.
+  const before = process.env["NODE_ENV"];
+  process.env["NODE_ENV"] = "production";
+  try {
+    return await productionSize(build, svelte, file);
+  } finally {
+    if (before === undefined) delete process.env["NODE_ENV"];
+    else process.env["NODE_ENV"] = before;
+  }
+}
+
+/**
+ * @param {typeof import("vite").build} build
+ * @param {typeof import("@sveltejs/vite-plugin-svelte").svelte} svelte
+ * @param {string} file
+ */
+async function productionSize(build, svelte, file) {
   const out = /** @type {any} */ (
     await build({
       root: REPO,
       configFile: false,
-      // Production whatever calls this: under vitest NODE_ENV is "test", and
-      // Svelte would compile its dev build.
       mode: "production",
       logLevel: "silent",
       plugins: [

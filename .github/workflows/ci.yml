@@ -460,9 +460,18 @@ jobs:
   # two cannot disagree. A re-run of an old draft run replays its draft event
   # and stays `ci-draft`, whatever the pull request is by then. Without a
   # selection the name is `ci-ok` and the step below fails.
+  #
+  # It runs after any result of the jobs it needs, failed and skipped ones
+  # included, but not in a run that was cancelled as a whole: opening a pull
+  # request with a label sends `opened` and `labeled` at once, two runs start
+  # for one head, and the concurrency group cancels one of them. With
+  # `always()` the cancelled run still reported a red `ci-ok` on that head
+  # beside the other run's verdict. A cancelled run now gives no verdict (its
+  # check ends skipped or cancelled, never failed); a job that fails inside a
+  # run that goes on still turns it red.
   ci-ok:
     name: ${{ needs.changes.outputs.lane == 'draft' && 'ci-draft' || 'ci-ok' }}
-    if: always()
+    if: ${{ !cancelled() }}
     needs:
       [
         changes,
