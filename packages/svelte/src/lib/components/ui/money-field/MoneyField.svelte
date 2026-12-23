@@ -1524,7 +1524,7 @@
 		}
 		/* A figure too wide at the fit floor takes the status mark's room (the
 		   fit effect sets data-money-crowded). */
-		.money-field[data-size='hero'] :global(.smart-shell[data-money-crowded] [data-slot='smart-status']:not([data-s='lock'])) {
+		.money-field[data-size='hero'] :global(.smart-shell[data-money-crowded] [data-slot='smart-status']) {
 			display: none;
 		}
 		.money-field[data-size='hero'] :global(.smart-slot) {

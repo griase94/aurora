@@ -16,9 +16,12 @@ interface Field {
   edge: string;
   /** Width of the lock, rendered or painted. */
   lock: number;
-  /** Rendered in a hero: how far its lower edge ends above the figure. */
-  above: number | null;
-  /** From the label's inline start to the value's. */
+  /** A rendered lock: from the box's end edge to the lock's. */
+  toEnd: number | null;
+  /** In a hero: from the lock to the figure's input, and off its middle. */
+  toFigure: number | null;
+  offMiddle: number;
+  /** From the label's inline start to the value's, its currency included. */
   indent: number;
 }
 
@@ -71,10 +74,14 @@ function read(page: Page): Promise<{ fields: Field[]; editable: number }> {
           px(own.borderLeftWidth) +
           px(own.paddingLeft);
       }
+      const currency = box.querySelector('[data-slot="money-currency"]');
+      if (currency)
+        start = Math.min(start, currency.getBoundingClientRect().left);
       const mark = box.querySelector('[data-slot="field-lock"]');
       const lock = mark?.getBoundingClientRect();
       const hero = box.matches('[data-size="hero"], [data-hero-shell]');
       const figure = control.getBoundingClientRect();
+      const edge = box.getBoundingClientRect();
       return {
         name: label.textContent!.trim(),
         hero,
@@ -83,12 +90,11 @@ function read(page: Page): Promise<{ fields: Field[]; editable: number }> {
         edgeWidth: px(cs.borderTopWidth),
         edge: cs.borderTopColor,
         lock: lock ? lock.width : px(cs.backgroundSize),
-        above:
-          hero && lock
-            ? (figure.top + figure.bottom) / 2 -
-              px(getComputedStyle(control).fontSize) / 2 -
-              lock.bottom
-            : null,
+        toEnd: lock ? edge.right - lock.right : null,
+        toFigure: hero && lock ? figure.left - lock.right : null,
+        offMiddle: lock
+          ? Math.abs((lock.top + lock.bottom - edge.top - edge.bottom) / 2)
+          : 0,
         indent: start - text.getBoundingClientRect().left,
       };
     });
@@ -107,8 +113,21 @@ function expectBoxed(fields: Field[], editable: number) {
   expect(fields).toHaveLength(KINDS);
   for (const f of fields) {
     expect(f.edgeWidth, `${f.name}: edge`).toBe(1);
-    expect(f.lock, `${f.name}: lock`).toBeCloseTo(14, 0);
-    if (!f.hero && !f.multiline)
+    expect(f.lock, `${f.name}: lock`).toBeCloseTo(f.hero ? 18 : 14, 0);
+    if (!f.multiline)
+      expect(f.offMiddle, `${f.name}: lock in the middle`).toBeLessThan(2);
+    if (f.hero) {
+      // A figure is right-aligned: its lock stands at the other end.
+      expect(f.toFigure, `${f.name}: lock beside the figure`).not.toBeNull();
+      expect(
+        f.toFigure!,
+        `${f.name}: lock beside the figure`,
+      ).toBeGreaterThanOrEqual(0);
+      continue;
+    }
+    if (f.toEnd !== null)
+      expect(f.toEnd, `${f.name}: lock at the end`).toBeLessThan(18);
+    if (!f.multiline)
       expect(f.height, `${f.name}: height`).toBeCloseTo(editable, 0);
   }
   const heroes = fields.filter((f) => f.hero).map((f) => Math.round(f.height));
@@ -122,11 +141,6 @@ test("boxed: every field has the editable box, one edge and a lock", async ({
   const { fields, editable } = await read(page);
   expectBoxed(fields, editable);
   expect(new Set(fields.map((f) => f.edge)).size).toBe(1);
-  // The figure keeps its ruler: the lock ends above its line.
-  const above = fields.flatMap((f) => (f.above === null ? [] : [f]));
-  expect(above).toHaveLength(3);
-  for (const f of above)
-    expect(f.above!, `${f.name}: lock over the figure`).toBeGreaterThan(-1);
 });
 
 test("plain: the value starts where its label starts, with no box and no lock", async ({

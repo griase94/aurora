@@ -39,7 +39,7 @@ export const HERO_WRAP =
   // side-by-side Betrag/Datum pair (`grid-cols-2`) by 11px at 375 and 66px
   // at 320. A column narrower than the floor now gets a
   // narrower shell, and the figure steps down inside it.
-  "@container relative flex items-center min-w-0 [contain-intrinsic-inline-size:9.5rem] sm:[contain-intrinsic-inline-size:11rem] min-h-14 rounded-control overflow-hidden border " +
+  "@container flex items-center min-w-0 [contain-intrinsic-inline-size:9.5rem] sm:[contain-intrinsic-inline-size:11rem] min-h-14 rounded-control overflow-hidden border " +
   "bg-[var(--amount-surface)] transition-[border-color] duration-(--dur-fast) " +
   // The hover step skips a disabled, read-only or invalid field (invalid
   // beats hover, as in FIELD_CLASS).
@@ -88,9 +88,9 @@ export const HERO_INVALID_ICON =
 export const HERO_PREFIX =
   "flex-none grid place-items-center size-6 ml-1.5 mr-0.5 sm:ml-3.5 sm:mr-2 text-[color:var(--hero-accent)]";
 
-/** Added to a read-only hero's static glyph: it goes with the box, as the insets do. */
+/** Added to a read-only hero's glyph, where the lock stands: it goes with the box, as the insets do. */
 export const READONLY_GLYPH =
-  "w-[calc(1.5rem*var(--au-readonly-box,1))] ml-[calc(0.375rem*var(--au-readonly-box,1))] mr-[calc(0.125rem*var(--au-readonly-box,1))] sm:ml-[calc(0.875rem*var(--au-readonly-box,1))] sm:mr-[calc(0.5rem*var(--au-readonly-box,1))]";
+  "[--field-lock:1.125rem] w-[calc(1.5rem*var(--au-readonly-box,1))] ml-[calc(0.375rem*var(--au-readonly-box,1))] mr-[calc(0.125rem*var(--au-readonly-box,1))] sm:ml-[calc(0.875rem*var(--au-readonly-box,1))] sm:mr-[calc(0.5rem*var(--au-readonly-box,1))]";
 
 /** Added to a read-only hero's input: with the box the figure stands at its
  *  ruler, without one the input takes its text's width and starts where the

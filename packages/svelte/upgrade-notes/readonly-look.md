@@ -1,7 +1,7 @@
 # Read-only fields have one look, `boxed` or `plain` (`data-aurora-readonly`)
 
 - Every read-only field keeps the box of the editable one, with a quieter edge and a lock at the
-  inline end. Input, Textarea and Combobox get their edge and ground back; the smart fields,
+  inline end (at the start of a hero amount or date). Input, Textarea and Combobox get their edge and ground back; the smart fields,
   DateField, PostcodeCity and any input that wears `FIELD_CLASS` get the lock. An invalid one
   shows the red edge and the alert as before, a disabled one no lock.
 - `data-aurora-readonly="plain"` on the root, or on any part of a page, shows the value as a line

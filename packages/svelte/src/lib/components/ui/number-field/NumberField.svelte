@@ -97,6 +97,8 @@
 	const ROW = [
 		"tabular-nums [&>[data-slot=input-leading]]:contents [&>[data-slot=input-trailing]]:contents",
 		"[&>[data-slot=input-status]]:order-1 [&_input]:[direction:ltr] [&_input]:text-ellipsis",
+		// The lock speaks for the field, not for the number: at the end, as in every field.
+		"[&>[data-slot=input-status][data-status=readonly]]:ms-auto",
 	].join(" ");
 
 	const BUTTON = [

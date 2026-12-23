@@ -422,6 +422,9 @@
 			// two callsites had grown.
 			size === 'row' &&
 				'md:h-10 md:min-h-10 md:[--field-h:2.5rem] pointer-coarse:h-11 pointer-coarse:min-h-11 pointer-coarse:[--field-h:2.75rem]',
+			// No line box around it: without its height a read-only field would
+			// stand lower than its neighbours.
+			'block',
 			// The paired date: the same field, as tall as the
 			// Betrag's hero shell beside it, so the row shares one top and one
 			// bottom edge without the date wearing a second display figure.
@@ -476,10 +479,10 @@
 			{#if readonly}
 				<!-- Read-only has no calendar to open: the trigger goes (a
 				     disabled button, whose :disabled dimmed the label as if
-				     the whole field were off), and the glyph stays as a static mark
-				     in the hero's anatomy, at full accent like the Betrag's sign. -->
+				     the whole field were off) and the lock takes its glyph's place, so
+				     the figure keeps its ruler. Invalid or disabled, the glyph stays. -->
 				<span class={cn(HERO_PREFIX, locked && READONLY_GLYPH)} aria-hidden="true" data-slot="date-field-glyph"
-					><CalendarIcon class="size-5 max-w-full" /></span
+					>{#if locked}<FieldLock />{:else}<CalendarIcon class="size-5" />{/if}</span
 				>
 			{:else}
 				<DatePicker
@@ -528,10 +531,6 @@
 					aria-hidden="true"
 					data-slot="hero-invalid-icon"
 				/>
-			{/if}
-			{#if locked}
-				<!-- In the box's top corner, above the figure's line: the figure keeps its ruler. -->
-				<FieldLock class="absolute end-1.5 top-[0.3125rem]" />
 			{/if}
 			<input type="hidden" {name} value={iso} />
 		</div>

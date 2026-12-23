@@ -363,7 +363,8 @@ word brings back the box with the red edge and the alert, which stands where
 the lock would.
 
 **A hero figure.** A large amount or date is set at a right-hand ruler. Its lock
-stands in the box's top corner and takes no room beside the figure. In `plain`
+stands at the other end: in the place of the date's calendar glyph, and before
+the sign of an amount. An amount too wide for its field shows no lock. In `plain`
 the figure starts where the label starts; a browser without
 `field-sizing: content` indents it there.
 

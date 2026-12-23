@@ -200,6 +200,7 @@
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import DatePicker from './DatePicker.svelte';
 	import { READONLY_GLYPH } from '../hero-field/hero-field-class.js';
+	import FieldLock from '../_shared/FieldLock.svelte';
 	import { DATE_SEEDED_CHECK, DATE_STATUS_AT, PAIR_BADGE_BELOW_PX } from './date-trail.js';
 	import { createDateMask } from './date-mask.js';
 	import { datePlaceholder } from './date-chrome.js';
@@ -878,8 +879,8 @@
 			? 'line'
 			: askedQuickAt
 	);
-	/** The server's or the group's word: a read-only field keeps its box and wears the alert. */
-	const refused = $derived(!!error || invalid || ariaInvalid === true);
+	/** Read-only and nothing else to show: a refused or a disabled field keeps that look. */
+	const locked = $derived(readonly && !disabled && !error && !invalid && ariaInvalid !== true);
 	const quickOn = $derived(picks.length > 0 && !readonly);
 	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
 	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
@@ -1152,12 +1153,12 @@
 {/snippet}
 
 {#snippet staticGlyph()}
-	<!-- Read-only has no calendar to open: the glyph stays as a static mark in
-	     the figure's anatomy, as DateFieldCore's hero keeps it. -->
+	<!-- Read-only has no calendar to open: the lock takes the glyph's place, as
+	     in DateFieldCore's hero. Invalid or disabled, the glyph stays. -->
 	<span
-		class={cn('ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2', !refused && READONLY_GLYPH)}
+		class={cn('ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2', locked && READONLY_GLYPH)}
 		aria-hidden="true"
-		data-slot="date-field-glyph"><CalendarIcon class="size-5 max-w-full" /></span
+		data-slot="date-field-glyph">{#if locked}<FieldLock />{:else}<CalendarIcon class="size-5" />{/if}</span
 	>
 {/snippet}
 
