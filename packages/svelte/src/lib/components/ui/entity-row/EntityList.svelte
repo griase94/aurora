@@ -4,6 +4,7 @@
 	import { CARD_SURFACE } from '../card-class.js';
 	import { getContext, setContext, type Snippet } from 'svelte';
 	import { Skeleton } from '../skeleton/index.js';
+	import type { EntityRowPhoneLayout } from './phone-layout.js';
 
 	/** Matches `EntityRow`'s variant — `cards` hosts `card` rows, `ledger` hosts `flush` rows. */
 	export type EntityListVariant = 'cards' | 'ledger';
@@ -20,6 +21,13 @@
 		 * shortcuts, not a list of things of one kind).
 		 */
 		variant?: EntityListVariant;
+		/**
+		 * Where the rows put status and amount on a phone (below 30rem).
+		 * `compact`: beside the name and the meta, the amount over the status.
+		 * `regular`: on a line of their own. A row's own `phoneLayout` wins;
+		 * unset, the context's `entityRowPhoneLayout` applies, else `compact`.
+		 */
+		phoneLayout?: EntityRowPhoneLayout;
 		/**
 		 * Optional column header (ledger only): one quiet row of column names
 		 * above the first entry, sticky while the list scrolls under it (below a
@@ -55,6 +63,7 @@
 
 <script lang="ts">
 	import { statusMessages } from '../skeleton/messages.js';
+	import { setListPhoneLayout } from './phone-layout.js';
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { onMount } from 'svelte';
 	import { stuck } from '../../../actions/stuck.js';
@@ -73,6 +82,7 @@
 	let {
 		label,
 		variant = 'ledger',
+		phoneLayout,
 		header,
 		loading = false,
 		loadingRows = 7,
@@ -84,6 +94,7 @@
 	const t = useMessages(statusMessages, () => ownMessages);
 
 	setContext(VARIANT_KEY, () => variant);
+	setListPhoneLayout(() => phoneLayout);
 
 	/**
 	 * The column header is pinned chrome while it sticks: opaque fill, its
