@@ -18,12 +18,7 @@
 {
   "changes": [
     {
-      "components": [
-        "hero-field",
-        "money-field",
-        "date-field",
-        "styles"
-      ],
+      "components": ["hero-field", "money-field", "date-field", "styles"],
       "look": "changed",
       "was": "An AmountField, a hero MoneyField and a hero DateField wore the shallow well everywhere.",
       "now": "They wear the ground of every other field, and the well only on a card, a dialog, a sheet or a popover.",
@@ -31,15 +26,10 @@
       "keep": {
         "css": "[data-aurora-brand], [data-theme] { --au-field-hero-surface: var(--amount-surface, var(--au-surface-hero)); }"
       },
-      "design": [
-        "fields",
-        "colour"
-      ]
+      "design": ["fields", "colour"]
     },
     {
-      "components": [
-        "tokens"
-      ],
+      "components": ["tokens"],
       "look": "same",
       "why": "The contrast check covers one more pair."
     }

@@ -9,24 +9,17 @@
 {
   "changes": [
     {
-      "components": [
-        "side-nav",
-        "app-shell"
-      ],
+      "components": ["side-nav", "app-shell"],
       "look": "changed",
       "was": "With a mouse the items under a parent were 36px tall.",
       "now": "They are 32px tall, a step under their parent.",
       "keep": {
         "css": "[data-slot=\"side-nav\"][data-layout][data-subitem-height=\"compact\"] { --_sub: var(--au-option-h); }"
       },
-      "design": [
-        "navigation"
-      ]
+      "design": ["navigation"]
     },
     {
-      "components": [
-        "nav"
-      ],
+      "components": ["nav"],
       "look": "same",
       "why": "Only a type for the new prop."
     }
