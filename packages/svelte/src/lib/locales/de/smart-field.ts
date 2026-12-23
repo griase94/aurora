@@ -41,6 +41,7 @@ export const smartFieldMessagesDe: SmartFieldMessages = {
   ok: "Passt.",
   checking: "Wird geprüft …",
   required: "Das brauchen wir noch.",
+  requiredCheck: "Setz hier noch das Häkchen.",
   bidiRemoved: "Unsichtbare Steuerzeichen haben wir weggelassen.",
   didYouMean: "Meintest du",
   didYouMeanAfter: "?",

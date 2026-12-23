@@ -84,6 +84,7 @@
 	 */
 	import { resolveControlSize } from "../_shared/control-size.js";
 	import { useWords } from "../_shared/words.js";
+	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { joinField } from "../field/join.js";
 	import { radioGroupMessagesEn } from "./messages.js";
 	import { RADIO_INDICATOR } from "./indicator.js";
@@ -124,8 +125,11 @@
 	const uid = $props.id();
 	const initial = value;
 
+	/** The submit guard's word where no Field stands around; the caller's error goes first. */
+	const guard = guardProblem(() => ref, { alone: true });
+	const problem = $derived(error ? null : guard.message);
 	const ownDescribedBy = $derived(
-		[description && `${uid}-d`, error && `${uid}-e`, rest["aria-describedby"]].filter(Boolean).join(" ") ||
+		[description && `${uid}-d`, (error || problem !== null) && `${uid}-e`, rest["aria-describedby"]].filter(Boolean).join(" ") ||
 			undefined,
 	);
 	const field = joinField(
@@ -135,7 +139,7 @@
 			required,
 			disabled,
 			readonly,
-			"aria-invalid": invalid ?? (error ? true : undefined),
+			"aria-invalid": invalid ?? (error || problem !== null ? true : undefined),
 			"aria-describedby": ownDescribedBy,
 		}),
 		() => () => focusAnswer(),
@@ -144,7 +148,7 @@
 	const fa = $derived(field?.attrs);
 	const off = $derived(field ? field.disabled : !!disabled);
 	const locked = $derived(field ? field.readonly : !!readonly);
-	const bad = $derived(field ? field.invalid : !!invalid || !!error);
+	const bad = $derived(field ? field.invalid : !!invalid || !!error || problem !== null);
 	const needed = $derived(field ? field.required : !!required);
 	const groupName = $derived(fa?.name ?? name ?? uid);
 	const sz = $derived(resolveControlSize(size));
@@ -276,4 +280,6 @@
 	<div aria-live="polite" data-slot="radio-group-error-live">
 		{#if error}<p id="{uid}-e" data-slot="radio-group-error">{error}</p>{/if}
 	</div>
+	<!-- Outside the live region: the guard has already spoken this sentence. -->
+	{#if problem !== null}<p id="{uid}-e" data-slot="radio-group-error">{problem}</p>{/if}
 </fieldset>
