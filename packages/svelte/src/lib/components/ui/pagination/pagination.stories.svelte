@@ -37,7 +37,7 @@
 			{
 				date: "2026-10-06",
 				what: "The nav's name is the pagination family's one label („Pagination“; German „Seitennavigation“) and the component takes no label of its own, so two paginations on one screen are two landmarks nobody can tell apart (axe landmark-unique). A list with a pagination above and below the rows cannot be built correctly today; this Handbuch hits it on every canvas that shows two specimens.",
-				where: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:66",
+				where: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:91",
 				axeRule: "landmark-unique",
 				axeScope: { target: '[data-slot="pagination"]' },
 			},
@@ -55,7 +55,7 @@
 			{
 				date: "2026-09-28",
 				ruling: "The pager's buttons move from size=cta to size=row — byte-identical to the old cta, so nothing moves; cta became a flat 44 px for form submits.",
-				ref: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:71",
+				ref: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:96",
 			},
 		],
 	};
