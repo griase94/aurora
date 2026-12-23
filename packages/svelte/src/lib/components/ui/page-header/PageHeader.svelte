@@ -126,7 +126,7 @@
 									{#if title !== undefined || trailing}{@render titleGroup()}{/if}
 									<div data-slot="page-header-figure" class="figure">{@render figure()}</div>
 								</div>
-							{:else}
+							{:else if title !== undefined || trailing}
 								{@render titleGroup()}
 							{/if}
 						</div>
@@ -366,6 +366,8 @@
 			.with-leading {
 				display: grid;
 				grid-template-columns: auto minmax(0, 1fr);
+				/* A picture taller than the words leaves its room below them. */
+				grid-template-rows: auto auto 1fr;
 				column-gap: 0.75rem;
 			}
 
