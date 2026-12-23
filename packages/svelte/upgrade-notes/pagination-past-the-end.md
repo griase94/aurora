@@ -12,9 +12,7 @@
 {
   "changes": [
     {
-      "components": [
-        "pagination"
-      ],
+      "components": ["pagination"],
       "look": "changed",
       "was": "With `page` past the last page the bar printed an impossible range (\"51-50 of 50\"), or was gone when one page was left.",
       "now": "It shows the last real range and stays while `page` is above 1 and there are rows.",
@@ -23,9 +21,7 @@
         "why": "The earlier bar left a person on an empty page without a way back."
       },
       "story": "components-data-display-pagination--states",
-      "design": [
-        "lists"
-      ]
+      "design": ["lists"]
     }
   ]
 }
