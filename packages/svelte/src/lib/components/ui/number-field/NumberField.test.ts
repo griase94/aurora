@@ -332,7 +332,7 @@ describe("in a form that checks itself", () => {
   it("holds each entry anew", async () => {
     const f = selfChecking();
     for (const presses of [1, 2]) {
-      await f.type("3-4");
+      await f.type("22,,5");
       await f.click();
       expect(f.submitted).toHaveBeenCalledTimes(presses - 1);
       await f.click();
