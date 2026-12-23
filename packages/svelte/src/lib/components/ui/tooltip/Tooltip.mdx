@@ -79,6 +79,16 @@ of it, so it is hidden from assistive technology.
 - A few controls next to the thing they belong to → Popover.
 - A key trailing a menu item → DropdownMenu.
 
+**Ask first**
+
+- Is the hint needed to finish the task? Then do not hide it here: write it on the page.
+- Is the trigger an icon without a name? Then `type="label"`, so the text names it; else keep
+  the default, which describes it.
+
+**Also called**
+
+- hover text, title attribute, hint bubble
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

@@ -63,6 +63,9 @@ The shape in a few lines, a story and the chapter that embeds it, is in
   In a new play, prefer `expect` and `step` from `storybook/test`: the panel shows each step.
   A `throw` fails too (`apps/docs/tests/kit/keyboard-plays.spec.ts` treats a logged error as
   red), so existing plays that throw need no rewrite.
+  `userEvent.tab` there goes on from the control the key was pressed on, even when a handler
+  moved focus first (a popover that closes and hands focus to its trigger). Prove where such
+  a Tab lands with real keys in a spec, as `apps/docs/tests/kit/overlay-focus.spec.ts` does.
 - Element ids derive from the story (`context.id`): specimens of one page share a document.
 - Data comes from the docs app's invented fixtures (`apps/docs/src/lib/kit/fixtures`), never
   from an app's server code or real records: the site is public.

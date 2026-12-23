@@ -54,6 +54,19 @@ line (`inline-confirm-consequence`); the button's `data-testid` is configurable.
   `typedConfirm`.
 - An action that completes something good → `Button` with `tone="success"`.
 
+**Ask first**
+
+- Is the consequence clear from the label? If not, give it a `consequence` line or use a
+  ConfirmDialog.
+- Is it in a dense row? Then `consequencePlacement="overlay"` and `reserveArmedWidth`, so
+  nothing moves.
+- Can it be left armed by accident? Then `armedTimeout`; it waits while the pointer or the focus
+  is on it.
+
+**Also called**
+
+- two-step delete, armed button, click again to confirm, double confirm
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

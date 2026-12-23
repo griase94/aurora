@@ -51,6 +51,18 @@ Surface, items and a separator. The label row names the object the actions apply
 - One value from a list → Select.
 - A short explanation → Popover.
 
+**Ask first**
+
+- Does a row destroy something? Then `variant="destructive"` on it, last, behind a separator.
+- Does the person pick one of a few values? Then `DropdownMenu.RadioGroup`, so the current one
+  is marked.
+- Does every row have a clear icon? Then give every row one; if only some have, leave the icons
+  out.
+
+**Also called**
+
+- context menu, overflow menu, kebab menu, three-dot menu, action menu, more menu
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour
