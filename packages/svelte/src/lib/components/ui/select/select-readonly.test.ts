@@ -13,6 +13,10 @@ afterEach(cleanup);
 function show(props: ComponentProps<typeof Harness> = {}) {
   const view = render(Harness, { props });
   const select = view.container.querySelector("select")!;
+  // Svelte asks the element for its `:checked` option, which happy-dom knows on inputs only.
+  const ask = select.querySelector.bind(select);
+  select.querySelector = (selector: string) =>
+    selector === ":checked" ? (select.selectedOptions[0] ?? null) : ask(selector);
   const sent = () => new FormData(select.form!).get("kind");
   return { ...view, select, sent };
 }
