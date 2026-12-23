@@ -5,6 +5,7 @@
  * `pnpm aurora:pack` (svelte-package's `.svelte-kit/__package__`, `dist/`)
  * once doubled it and made the budget pass locally where CI failed.
  */
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -59,7 +60,25 @@ describe("countSpecimens", () => {
       expect(walksInto(name), name).toBe(false);
   });
 
-  it("finds the kit's specimens in this repository", () => {
-    expect(countSpecimens(resolve("packages"))).toBeGreaterThan(0);
+  // Tracked and new (untracked, not ignored) files: what CI's checkout holds
+  // once the change is pushed. Build output is git-ignored, so a doubled
+  // count, or a source folder the walk skips, shows here.
+  it("counts exactly the specimens git sees in this repository", () => {
+    const listed = execFileSync(
+      "git",
+      [
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "--",
+        "packages/**/*.showcase.svelte",
+      ],
+      { encoding: "utf8" },
+    )
+      .split("\n")
+      .filter(Boolean);
+    expect(listed.length).toBeGreaterThan(0);
+    expect(countSpecimens(resolve("packages"))).toBe(listed.length);
   });
 });
