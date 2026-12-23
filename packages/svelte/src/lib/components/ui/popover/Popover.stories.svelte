@@ -99,6 +99,7 @@
 		],
 		"guards": [
 			"packages/svelte/src/lib/components/ui/popover/popover.test.ts",
+			"apps/docs/tests/kit/overlay-focus.spec.ts",
 			"tests/unit/overlay-canon.test.ts"
 		],
 		"knownIssues": [],
@@ -464,7 +465,6 @@
 	exportName="Keyboard"
 	play={async ({ canvas, userEvent, step }) => {
 		const trigger = canvas.getByRole("button", { name: "Hourly rate" });
-		const next = canvas.getByRole("button", { name: "Next control" });
 		const open = async (key: string) => {
 			trigger.focus();
 			await userEvent.keyboard(key);
@@ -473,11 +473,13 @@
 			await expect(trigger).toHaveAttribute("aria-expanded", "true");
 			await expect(trigger).toHaveAttribute("aria-controls", el.id);
 		};
-		await step("Enter opens it; Tab past the last control closes it and goes on", async () => {
+		// Storybook's `userEvent.tab` goes on from the control the key was pressed
+		// on, not from the trigger that has focus by then, so where a real Tab
+		// lands is proven with real keys (overlay-focus.spec.ts).
+		await step("Enter opens it; Tab past the last control closes it", async () => {
 			await open("{Enter}");
 			await userEvent.tab();
 			await gone();
-			await waitFor(() => expect(next).toHaveFocus());
 		});
 		await step("Space opens it; Shift+Tab from the first control is back on the trigger", async () => {
 			await open(" ");
