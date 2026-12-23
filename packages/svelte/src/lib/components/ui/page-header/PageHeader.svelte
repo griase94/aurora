@@ -153,7 +153,8 @@
 			align-items: center;
 			align-self: flex-start;
 			gap: 0.25rem;
-			min-block-size: 2.5rem;
+			/* As tall as a trail, so the title stands at one height under either. */
+			min-block-size: 2rem;
 			max-inline-size: 100%;
 			border-radius: var(--au-radius-inner);
 			font-size: 0.8125rem;
@@ -176,6 +177,8 @@
 			flex: none;
 			inline-size: 1rem;
 			block-size: 1rem;
+			/* The icon's box is empty at its side: the drawn line stands on the title's edge. */
+			margin-inline-start: -0.3125rem;
 		}
 
 		/* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
@@ -287,9 +290,12 @@
 		}
 
 		@media (pointer: coarse) {
+			/* The target grows into the space around it, not the space itself. */
 			.back {
 				min-block-size: var(--au-hit-min);
+				margin-block: calc((2rem - var(--au-hit-min)) / 2);
 			}
+
 		}
 
 		@container page-header (width < 30rem) {
