@@ -12,8 +12,8 @@
 	export type ToggletipAlign = OverlayAlign;
 	/** How the button reaches the hit minimum (44px) under a coarse pointer. */
 	export type ToggletipTouchTarget = "overlay" | "box";
-	/** How the mark looks at rest: a ring, the brand's tint, or a filled disc. */
-	export type ToggletipVariant = "outline" | "tint" | "solid";
+	/** How the mark looks at rest: a ring or a filled disc. */
+	export type ToggletipVariant = "outline" | "solid";
 
 	export type ToggletipProps = WithElementRef<
 		Omit<HTMLAttributes<HTMLSpanElement>, "children" | "aria-label">
@@ -31,14 +31,13 @@
 		open?: boolean;
 		/** Called after the bubble opened or closed. */
 		onOpenChange?: (open: boolean) => void;
-		/** The trigger's size: `sm` 16, `md` 20 (default), `lg` 24, `xl` 32 px; the tap target is 44 under a coarse pointer. */
+		/** The trigger's size: `sm` 16, `md` 20 (default), `lg` 24, `xl` 32 px. The tap target around it: `touchTarget`. */
 		size?: ControlSize;
 		/**
-		 * The mark's look. `outline` (default): a ring on the card, the firmest
-		 * at rest without colour. `tint`: the brand's tint, for a page where the
-		 * mark may stand out. `solid`: a filled grey disc, for a busy ground. A
-		 * look of your own: the `--au-toggletip-mark*` hooks. No effect on a
-		 * `child` trigger.
+		 * The mark's look. `outline` (default): a ring and an ink glyph, calm
+		 * where a form has several. `solid`: a filled grey disc, for a page with
+		 * one or two marks or a toned ground. A look of your own: the
+		 * `--au-toggletip-mark*` hooks. No effect on a `child` trigger.
 		 */
 		variant?: ToggletipVariant;
 		/**
@@ -117,8 +116,8 @@
 	/** A docs specimen is a picture: it neither closes nor takes focus back. */
 	const framed = framedOverlays();
 	const scale = $derived(resolveControlSize(size));
-	/** The glyph by trigger size: 14 px in the 20 px circle, with strokes near 2 px. */
-	const GLYPH = { sm: 11, md: 14, lg: 16, xl: 21 } as const;
+	/** The glyph by trigger size, even like the circle, so it centres on whole pixels. */
+	const GLYPH = { sm: 12, md: 14, lg: 16, xl: 22 } as const;
 
 	const PHYSICAL = {
 		top: { ltr: "top", rtl: "top" },
@@ -139,15 +138,20 @@
 	/** The tip's height, and the room between it and the mark. */
 	const POINTER = 10;
 	const GAP = POINTER + 2;
+	/** Room between the bubble's corner and the tip, whose foot is 22px; floating-ui counts 10 of them beside the mark. */
+	const cornerRoom = $derived(side === "start" || side === "end" ? 20 : 14);
 	/**
-	 * How far the bubble stands from the mark: the tip and 2px, or as far as the
-	 * target around the mark reaches, so the open bubble never covers a part of
-	 * the button that closes it. The tip lets a tap through.
+	 * How far the bubble stands from the button's box: the tip and 2px from the
+	 * drawn circle, or as far as the target around it reaches, so the open bubble
+	 * never covers a part of the button that closes it. The tip lets a tap
+	 * through, so it may stand on the circle inside a box that grew.
 	 */
 	const gap = $derived.by(() => {
 		if (!open || !triggerEl || !globalThis.matchMedia?.("(any-pointer: coarse)")?.matches) return GAP;
-		const target = parseFloat(getComputedStyle(triggerEl, "::after").height);
-		return Math.max(GAP, (target - triggerEl.offsetHeight) / 2 || 0);
+		const box = triggerEl.offsetHeight;
+		const target = parseFloat(getComputedStyle(triggerEl, "::after").height) || 0;
+		const circle = (!renderTrigger && parseFloat(getComputedStyle(triggerEl, "::before").height)) || box;
+		return Math.max(GAP - (box - circle) / 2, (target - box) / 2, 0);
 	});
 	/** What the status region says: the message, one frame after opening; empty while closed. */
 	let status = $state("");
@@ -245,7 +249,7 @@
 				side={physicalSide}
 				{align}
 				sideOffset={gap - POINTER}
-				arrowPadding={14}
+				arrowPadding={cornerRoom}
 				collisionPadding={8}
 				trapFocus={false}
 				interactOutsideBehavior={framed ? "ignore" : "close"}

@@ -157,8 +157,20 @@ describe("Toggletip", () => {
     render(Host);
     expect(trigger().getAttribute("data-variant")).toBe("outline");
     cleanup();
-    render(Host, { props: { variant: "tint" } });
-    expect(trigger().getAttribute("data-variant")).toBe("tint");
+    render(Host, { props: { variant: "solid" } });
+    expect(trigger().getAttribute("data-variant")).toBe("solid");
+  });
+
+  it("keeps a colour of the app's own under a pointer and while open", () => {
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8");
+    const rule = (selector: string) =>
+      css.slice(css.indexOf(`${selector} {`)).split("}")[0]!;
+    const mark = '[data-slot="toggletip-trigger"]';
+    expect(rule(`${mark}:hover`)).toContain("var(--au-toggletip-mark-ink, ");
+    expect(rule(`${mark}:hover::before`)).toContain("var(--_own-hover, ");
+    expect(rule(`${mark}:hover::before`)).toContain("var(--au-toggletip-mark-edge, ");
+    expect(rule(`${mark}[data-state="open"]`)).toContain("var(--au-toggletip-mark-ink-open, ");
+    expect(rule(`${mark}[data-state="open"]::before`)).toContain("var(--au-toggletip-mark-open, ");
   });
 
   it("opens above the mark, with a tip that lets a tap through and stays out of the spoken message", async () => {

@@ -735,7 +735,6 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
   }),
   // The toggletip mark's glyph is its graphical object (WCAG 1.4.11): on the
   // card inside its ring, on the solid disc, the card surface on ink-1 when open.
-  // The tint look is the primary tint with its own ink, measured there.
   (m) => ({
     name: "toggletip glyph in its ring (rest)",
     fg: px("--au-ink-1", m),

@@ -13,7 +13,7 @@
 	const SIDES = ["top", "bottom", "start", "end"] as const;
 	const ALIGNS = ["start", "center", "end"] as const;
 	const TOUCH_TARGETS = ["overlay", "box"] as const;
-	const VARIANTS = ["outline", "tint", "solid"] as const;
+	const VARIANTS = ["outline", "solid"] as const;
 
 	const kit: KitParameters = {
 		importLine: 'import { Toggletip } from "@aurora/svelte/toggletip";',
@@ -34,10 +34,10 @@
 			{ keys: "Tab", effect: "Goes into the bubble's link when it has one, else on to the next control and closes the bubble.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "sm", classes: "16 px circle, 44 px tap target under a coarse pointer", guard: "Toggletip.test.ts" },
-			{ size: "md", classes: "20 px circle, 44 px tap target under a coarse pointer", guard: "Toggletip.test.ts" },
-			{ size: "lg", classes: "24 px circle, 44 px tap target under a coarse pointer", guard: "Toggletip.test.ts" },
-			{ size: "xl", classes: "32 px circle", guard: "Toggletip.test.ts" },
+			{ size: "sm", classes: "16 px circle; the tap target reaches 44 px, less what a control beside it covers", guard: "Toggletip.test.ts" },
+			{ size: "md", classes: "20 px circle; the same target", guard: "Toggletip.test.ts" },
+			{ size: "lg", classes: "24 px circle; the same target", guard: "Toggletip.test.ts" },
+			{ size: "xl", classes: "32 px circle; the same target", guard: "Toggletip.test.ts" },
 		],
 		tokens: [
 			"--au-toggletip-size",
@@ -45,6 +45,8 @@
 			"--au-toggletip-mark",
 			"--au-toggletip-mark-ink",
 			"--au-toggletip-mark-edge",
+			"--au-toggletip-mark-open",
+			"--au-toggletip-mark-ink-open",
 			"--au-toggletip-surface",
 			"--au-toggletip-ink",
 			"--au-overlay-layer",
@@ -76,7 +78,7 @@
 </script>
 
 <!-- A bubble pinned open: a function binding that always reads true and refuses every change. -->
-{#snippet pinned(variant: "outline" | "tint" | "solid" = "outline")}
+{#snippet pinned(variant: "outline" | "solid" = "outline")}
 	<Toggletip {variant} aria-label="About the hourly rate" bind:open={() => true, () => {}}>
 		The rate excludes tax and travel.
 	</Toggletip>
@@ -159,7 +161,7 @@
 	{/snippet}
 </Story>
 
-<!-- The three looks of the mark in a form, where it has to be found at a glance:
+<!-- The looks of the mark in a form, where it has to be found at a glance:
      closed, open, and inside a field. -->
 <Story name="Looks" exportName="Looks" tags={["!dev"]}>
 	{#snippet template()}
@@ -192,20 +194,31 @@
 	{/snippet}
 </Story>
 
-<!-- A look of your own, by the hooks: here the bubble in ink. The bubble is in a portal, so an app sets them on `:root`. -->
+<!-- Looks of your own, by the hooks: the mark in the brand's tint, and the bubble
+     in ink. The bubble is in a portal, so an app sets its two hooks on `:root`. -->
 <Story name="Own colours" exportName="OwnColours" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex min-h-28 items-end gap-2 text-body text-ink-900">
-			Hourly rate
-			<Toggletip
-				aria-label="About the hourly rate"
-				bind:open={() => true, () => {}}
-				contentProps={{
-					style: "--au-toggletip-surface: var(--au-ink-1); --au-toggletip-ink: var(--au-surface-raised)",
-				}}
-			>
-				The rate excludes tax and travel.
-			</Toggletip>
+		<div
+			class="grid max-w-[20rem] gap-4 text-body text-ink-900"
+			style="--au-toggletip-mark: var(--au-primary-tint); --au-toggletip-mark-ink: var(--au-primary-on-tint); --au-toggletip-mark-edge: var(--au-primary-edge); --au-toggletip-mark-open: var(--au-primary-fill); --au-toggletip-mark-ink-open: var(--au-primary-on)"
+		>
+			{@render hours("hours-own")}
+			<div class="flex items-center gap-1.5">
+				Hourly rate
+				<Toggletip
+					aria-label="About the hourly rate"
+					bind:open={() => true, () => {}}
+					contentProps={{
+						style: "--au-toggletip-surface: var(--au-ink-1); --au-toggletip-ink: var(--au-surface-raised)",
+					}}
+				>
+					The rate excludes tax and travel.
+				</Toggletip>
+			</div>
+			<div class="flex items-center gap-1.5">
+				Tax-free allowance
+				<Toggletip aria-label="About the allowance">Counts once per calendar year.</Toggletip>
+			</div>
 		</div>
 	{/snippet}
 </Story>
@@ -268,7 +281,7 @@
 		<div class="flex min-h-32 items-end gap-2 text-body text-ink-900">
 			Hourly rate
 			<Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>
-				The rate excludes tax and travel. <a href="#rates">How rates are set</a>
+				The rate excludes tax. <a href="#rates">See all rates</a>
 			</Toggletip>
 		</div>
 	{/snippet}

@@ -15,7 +15,7 @@
     stage: { mode: "frame", height: 260 },
     controls: {
       size: { type: "select", options: ["sm", "md", "lg", "xl"], default: "md" },
-      variant: { type: "select", options: ["outline", "tint", "solid"], default: "outline" },
+      variant: { type: "select", options: ["outline", "solid"], default: "outline" },
       side: { type: "select", options: ["top", "bottom", "start", "end"], default: "top" },
       align: { type: "select", options: ["start", "center", "end"], default: "start" },
       touchTarget: { type: "select", options: ["overlay", "box"], default: "overlay" },
@@ -40,7 +40,7 @@
         { keys: "Tab", effect: { en: "Goes into the bubble's link when it has one, else on, closing the bubble." } },
       ],
       focus: { en: "Focus stays on the button while the bubble is open." },
-      hit: { en: "44 px around the circle under a coarse pointer, or the button's own box with touchTarget=\"box\"." },
+      hit: { en: "Up to 44 px around the circle under a coarse pointer, less what a field right under the label covers; a full 44 px box with touchTarget=\"box\"." },
     },
   };
 </script>

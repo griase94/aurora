@@ -68,25 +68,26 @@ Popover.
 
 ## 04 Variants
 
-`variant` names the mark's look. All three carry the same glyph, bubble and target.
+`variant` names the mark's look. Both carry the same glyph, bubble and target.
 
 | `variant` | The mark at rest | For |
 | --- | --- | --- |
 | `outline` (default) | a ring at 3:1 on the card, ink glyph | labels and headings, several on one screen |
-| `tint` | the brand's tint and ink | one or two marks a person should notice |
-| `solid` | a filled grey disc | a busy or toned ground, where a ring gets lost |
+| `solid` | a filled grey disc | a page with one or two marks, or a toned ground |
 
 <Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
 
-Keep one look per app. A look of your own takes the hooks: `--au-toggletip-mark`,
-`--au-toggletip-mark-ink` and `--au-toggletip-mark-edge` for the mark at rest,
-`--au-toggletip-surface` and `--au-toggletip-ink` for the bubble. Set them on `:root`: the
-bubble is in a portal, so a wrapper around the mark does not reach it.
+Keep one look per app. A look of your own takes the hooks. For the mark:
+`--au-toggletip-mark`, `--au-toggletip-mark-ink` and `--au-toggletip-mark-edge` (a pointer
+deepens the fill), and `--au-toggletip-mark-open` with `--au-toggletip-mark-ink-open` while
+the bubble is open. For the bubble: `--au-toggletip-surface` and `--au-toggletip-ink`. Set
+the bubble's two on `:root`: it is in a portal, so a wrapper around the mark does not reach
+it. A red or pink mark at the end of a field reads as an error; keep such colours to labels.
 
 <Canvas of={Stories.OwnColours} sourceState="none" withToolbar={false} />
 
 The bubble opens above the mark, so the field under a label stays in sight, and below where
-there is no room above. Its tip stands on the mark. `side` and `align` move it, and `start`
+there is no room above. Its tip points at the mark. `side` and `align` move it, and `start`
 and `end` follow the writing direction.
 
 <Canvas of={Stories.WithLink} sourceState="none" withToolbar={false} />
@@ -120,8 +121,8 @@ that clips (`overflow: hidden`) cuts the target back.
 
 For the whole app, set the hook once: `:root { --au-toggletip-touch-box: 44px }`; any
 other length with a unit works too. Where the control itself has room, put the button in
-its `trailing` slot instead, as the third field shows. A trigger of your own (`child`)
-brings its own target.
+its `trailing` slot instead, as the third field shows: the mark lines up with the text's
+inset. A trigger of your own (`child`) brings its own target.
 
 <Canvas of={Stories.TouchTarget} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
