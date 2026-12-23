@@ -6,6 +6,8 @@ export const tabs: FamilyStories = {
   stories: [
     "components-choice-tabs--all-variants",
     "components-choice-tabs--overflow",
+    "components-choice-tabs--looks-compared",
+    "components-choice-tabs--layouts",
   ],
   known: {},
 };

@@ -1,0 +1,33 @@
+<script lang="ts">
+  import * as Popover from "@aurora/svelte/popover";
+
+  let { target, disabled, side, portalProps, wanted, pick, ...rest } = $props();
+</script>
+
+<Popover.Root>
+  <Popover.Content portalProps={{ to: target, disabled }}>One</Popover.Content>
+</Popover.Root>
+<Popover.Root>
+  <Popover.Content portalProps={{ to: target, ...rest }}>Two</Popover.Content>
+</Popover.Root>
+<Popover.Root>
+  <Popover.Content portal={pick(target, "a, b")}>Three</Popover.Content>
+</Popover.Root>
+<Popover.Root>
+  <Popover.Content {portalProps} {side}>Four</Popover.Content>
+</Popover.Root>
+<Popover.Root>
+  <Popover.Content side={wanted} {...rest}>Five</Popover.Content>
+</Popover.Root>
+<Popover.Root>
+  <Popover.Content
+    class="data-[side=left]:me-2 data-[side=right]:ms-2"
+    onkeydown={() => {
+      // the reader's own } stays
+      pick(target); /* it's } done */
+    }}
+    side="end"
+  >
+    Six
+  </Popover.Content>
+</Popover.Root>

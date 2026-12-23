@@ -164,8 +164,14 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   without a file. A pull request that grows past a budget never edits the base file: it adds
   `apps/docs/budget-raises/<slug>.json` (`{ "why", "entries"?, "atlas"? }`, format in that
   folder's README); `node scripts/kit-entry-size.mjs --raise <slug> --why "<reason>"` writes
-  the entries part. Atlas's own budgets (`apps/docs/scripts/check-atlas-budgets.mjs`) add the
-  `atlas` part. The reason also goes in the pull request.
+  the entries part. The reason also goes in the pull request. These budgets protect what an app
+  loads and stay tight.
+- **Docs site budgets** (Atlas's and the Handbook's, `apps/docs/scripts/check-atlas-budgets.mjs`
+  and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
+  baseline in `apps/docs/site-budgets.json` plus 10 % room, so a pull request that adds pages
+  needs no raise file. Every line prints the room left. A change that uses the room up records
+  a new baseline (the value CI's failing line prints) and says why in the pull request. A raise
+  file's `atlas` part is not counted any more; do not add one.
 - **Upgrade note** (a change an app must act on that no type check catches): add
   `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
@@ -180,7 +186,9 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   open, plus a green `ci-ok` on the final head commit. A draft reports `ci-draft`, which is not
   `ci-ok`. GitHub does not enforce the gate, so look `ci-ok` up by name on the head commit
   before you merge: after `gh pr ready` the checks of the draft run are green until the new run
-  starts. A pull request whose base changed needs a new run too. Never an admin override. The merge releases by
+  starts. A pull request whose base changed needs a new run too. A run cancelled as a whole (a twin
+  run of the same head, a run a new push replaced) gives no verdict (its check ends skipped or
+  cancelled, never failed): the verdict is the run that finished. Never an admin override. The merge releases by
   itself; never tag or create releases by hand, never commit a version bump.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English

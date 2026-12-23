@@ -14,18 +14,16 @@ export interface AppShellMessages {
   nav: string;
   /** The accessible name of the drawer's dialog, distinct from the navigation landmark inside it. */
   drawer: string;
-  /** The accessible name of the home link around the brand. */
-  home: string;
+  /** The accessible name of the home link around the brand; `name` is the brand's, so the visible word is part of it. */
+  home: (a: { name?: string }) => string;
   /** The accessible name of the bottom bar, distinct from the drawer's. */
   bar: string;
   /** The accessible name of the menu button that opens the drawer. */
   menu: string;
   /** The accessible name of the button that closes the drawer. */
   closeMenu: string;
-  /** The accessible name of the toggle that turns the sidebar into a rail. */
-  collapseSidebar: string;
-  /** The accessible name of the toggle that turns the rail back into a sidebar. */
-  expandSidebar: string;
+  /** The accessible name of the toggle between the sidebar and the rail; `aria-expanded` says which one shows. */
+  sidebar: string;
   /** The accessible name of the pending line under the top bar. */
   loading: string;
 }
@@ -35,12 +33,11 @@ export const appShellMessagesEn: AppShellMessages = {
   skipToNav: "Skip to navigation",
   nav: "Main",
   drawer: "Navigation menu",
-  home: "Home",
+  home: ({ name }) => (name ? `${name}, home` : "Home"),
   bar: "Shortcuts",
   menu: "Open navigation",
   closeMenu: "Close navigation",
-  collapseSidebar: "Collapse sidebar",
-  expandSidebar: "Expand sidebar",
+  sidebar: "Sidebar",
   loading: "Loading page",
 };
 

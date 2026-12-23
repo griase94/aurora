@@ -30,8 +30,10 @@ import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
+import type { TabsStripVariant } from "../tabs/variant.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
+import type { ToastLifetimes } from "../toast/lifetime.js";
 
 export type AuroraDir = "ltr" | "rtl";
 export type AuroraDensity = "compact" | "comfortable" | "touch" | "kiosk";
@@ -120,6 +122,11 @@ export interface AuroraContext {
    */
   readonly entityRowPhoneLayout: EntityRowPhoneLayout | undefined;
   /**
+   * The look of every Tabs strip that names none: `underline` or `soft`.
+   * Unset, Tabs draws its default (`underline`).
+   */
+  readonly tabsVariant: TabsStripVariant | undefined;
+  /**
    * Where the quick picks of every DateField that names no `quickAt` stand:
    * `line`, `inside`, `label` or `calendar`. Unset, a DateField uses its
    * default (`line`).
@@ -130,6 +137,12 @@ export interface AuroraContext {
    * Unset, it follows the density (`compact` is tight, every other regular).
    */
   readonly formRhythm: FormRhythm | undefined;
+  /**
+   * How long toasts stay: what `short` and `long` mean and the lifetime of
+   * each tone. The Toaster reads it where it stands, for every toast of the
+   * page. Unset, the library's lifetimes hold.
+   */
+  readonly toastLifetimes: ToastLifetimes | undefined;
   /**
    * The keyboard family shortcuts are drawn for. The server value comes from
    * the user agent the app passes in (`other` without one). Without a named
@@ -146,10 +159,11 @@ export interface AuroraContext {
    * Change values of this provider at runtime, from an event handler (a
    * kiosk's language button). A patched value wins over the provider's input
    * until `update(null)` drops every patch; patched `messages` layer over the
-   * input's packs. Not during server rendering: the server keeps the first
-   * resolution, so the client would hydrate other words. On the built-in
-   * default or a host fallback it does nothing (they are shared by the whole
-   * page); provide a context and update that one.
+   * input's packs, patched `toastLifetimes` over the input's keys. Not during
+   * server rendering: the server keeps the first resolution, so the client
+   * would hydrate other words. On the built-in default or a host fallback it
+   * does nothing (they are shared by the whole page); provide a context and
+   * update that one.
    */
   update(patch: AuroraContextInput | null): void;
 }
@@ -203,6 +217,11 @@ export interface AuroraContextInput {
    */
   entityRowPhoneLayout?: EntityRowPhoneLayout;
   /**
+   * The look of every Tabs strip below that names no `variant`: `underline`
+   * or `soft`. Default: unset, so each strip draws `underline`.
+   */
+  tabsVariant?: TabsStripVariant;
+  /**
    * Where the quick picks of every DateField below that names no `quickAt`
    * stand: `line` (the row under the frame), `inside` (in the frame while it
    * is empty), `label` (the end of the label's row) or `calendar` (only in
@@ -218,6 +237,16 @@ export interface AuroraContextInput {
    * the density decides (`compact` is tight, every other regular).
    */
   formRhythm?: FormRhythm;
+  /**
+   * How long toasts stay: `short` and `long` in ms, and a lifetime (`off`,
+   * `short`, `long` or ms) per `tone`. Merged per key over the provider above
+   * and, through `update()`, over this input, so a reader's own setting names
+   * only what it changes; a second `update({ toastLifetimes })` replaces the
+   * first. Name it on the provider the Toaster stands in.
+   * Default: `short` 8000, `long` 12000; neutral, info and success `short`,
+   * warn `long`, critical `off`.
+   */
+  toastLifetimes?: ToastLifetimes;
   /** Default: read from `userAgent`, else `other` (corrected after mount when neither is named). */
   platform?: AuroraPlatform;
   /**
@@ -283,6 +312,17 @@ function asList(m: AuroraContextInput["messages"]): readonly (MessagePack | unde
   return Array.isArray(m) ? m : [m as MessagePack];
 }
 
+/** `own` over `base`, key by key and tone by tone; a key left undefined keeps the base's. */
+function mergeToastLifetimes(
+  base: ToastLifetimes | undefined,
+  own: ToastLifetimes | undefined,
+): ToastLifetimes | undefined {
+  if (!base || !own) return own ?? base;
+  const merged = assignDefined({ ...base }, own);
+  if (base.tone && own.tone) merged.tone = assignDefined({ ...base.tone }, own.tone);
+  return merged;
+}
+
 /**
  * What `input` makes of `base`: a value `input` names wins, one it leaves
  * out is inherited. The week start and the direction follow a new locale
@@ -340,8 +380,10 @@ function resolve(
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
     entityRowPhoneLayout:
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
+    tabsVariant: input.tabsVariant ?? base?.tabsVariant,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     formRhythm: input.formRhythm ?? base?.formRhythm,
+    toastLifetimes: mergeToastLifetimes(base?.toastLifetimes, input.toastLifetimes),
     platform,
     portal: input.portal ?? base?.portal,
   };
@@ -423,11 +465,17 @@ class AuroraContextState implements AuroraContext {
   get entityRowPhoneLayout() {
     return this.#r.entityRowPhoneLayout;
   }
+  get tabsVariant() {
+    return this.#r.tabsVariant;
+  }
   get dateQuickAt() {
     return this.#r.dateQuickAt;
   }
   get formRhythm() {
     return this.#r.formRhythm;
+  }
+  get toastLifetimes() {
+    return this.#r.toastLifetimes;
   }
   get platform() {
     return this.#r.platform;
@@ -476,12 +524,13 @@ export function adoptDevicePlatform(ctx: AuroraContext): void {
 /**
  * The input with the patch over it. Patched `messages` layer over the
  * input's packs instead of replacing them, so a tenant pack set at runtime
- * keeps the language below it.
+ * keeps the language below it; patched `toastLifetimes` merge the same way.
  */
 function withPatch(input: AuroraContextInput, patch: AuroraContextInput): AuroraContextInput {
   const out = assignDefined({ ...input }, patch);
   if (patch.messages !== undefined && input.messages !== undefined)
     out.messages = [...asList(input.messages), ...asList(patch.messages)];
+  out.toastLifetimes = mergeToastLifetimes(input.toastLifetimes, patch.toastLifetimes);
   return out;
 }
 

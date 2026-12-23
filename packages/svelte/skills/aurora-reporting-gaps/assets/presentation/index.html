@@ -473,6 +473,12 @@
       .tried .why b {
         font-weight: 600;
       }
+      /* Running text keeps a readable measure, however wide its column gets. */
+      .tried .purpose,
+      .tried .why,
+      .answer p {
+        max-width: 72ch;
+      }
       .chip {
         font: 600 12px/1 var(--fb);
         padding: 5px 8px;
@@ -887,6 +893,8 @@
       }
       .read {
         padding: 10px 12px;
+        /* the box spans the column, its sentence keeps the measure */
+        padding-inline-end: max(12px, calc(100% - 72ch));
         border-radius: var(--r-s);
         background: var(--sunken);
         font-size: 14px;
@@ -942,6 +950,15 @@
         font-size: 13px;
         font-weight: 600;
         color: var(--hold);
+      }
+      /* the second way: quieter than the line to say yes with */
+      .answer p.self {
+        margin-top: 6px;
+        font-size: 13px;
+      }
+      .say.self code {
+        font-size: 12px;
+        color: var(--muted);
       }
 
       /* lightbox */
@@ -1100,7 +1117,10 @@
             next: "Your call",
             aFile: "File it",
             aFileP:
-              "You file it yourself: one command in a terminal, or copy the text into the form on GitHub. The agent cannot file.",
+              "Say yes to the agent, in your own words or with the line below. It then files exactly this text and keeps your words with the note. Without your yes nothing is posted.",
+            aFileSelf:
+              "Or file it yourself: the command in a terminal, or the form.",
+            sayFile: (s, h) => `Yes, file ${s} as shown${h ? ` (${h})` : ""}.`,
             aFileBlocked: "Clear the matches of the privacy check first.",
             openForm: "Open the form on GitHub",
             aChange: "Change something",
@@ -1217,7 +1237,10 @@
             next: "Deine Entscheidung",
             aFile: "Einreichen",
             aFileP:
-              "Du reichst selbst ein: ein Befehl im Terminal, oder den Text ins Formular auf GitHub kopieren. Der Agent kann nicht einreichen.",
+              "Sag dem Agenten Ja, in deinen Worten oder mit der Zeile unten. Er reicht dann genau diesen Text ein und merkt sich deine Worte bei der Notiz. Ohne dein Ja wird nichts gepostet.",
+            aFileSelf:
+              "Oder selbst einreichen: der Befehl im Terminal, oder das Formular.",
+            sayFile: (s, h) => `Ja, reiche ${s} so ein${h ? ` (${h})` : ""}.`,
             aFileBlocked: "Erst die Treffer der Privat-Prüfung klären.",
             openForm: "Formular auf GitHub öffnen",
             aChange: "Etwas ändern",
@@ -1671,6 +1694,11 @@
           `<ul class="checks">${checks.map((c) => `<li>${mark(c.ok)}<div><p class="what">${esc(ruleLabel(c))}</p><p class="res">${c.ok ? esc(t.clean) : esc(t.hits(c.count ?? list(c.matches).length))}</p>${list(c.matches).length ? `<div class="hits">${c.matches.map((m) => `<span class="hit">${esc(m)}</span>`).join("")}</div>` : ""}</div></li>`).join("")}</ul>${scrub.strangerRead ? `<p class="read"><span>${esc(t.stranger)}</span>${esc(scrub.strangerRead)}</p>` : ""}`,
         );
         const fileCmd = `pnpm exec aurora-skills gap file ${G.slug}`;
+        // The line to say yes with names the text by the hash shown under it.
+        const fileSay = t.sayFile(
+          G.slug,
+          String(issue.hash || "").slice(0, 12),
+        );
         const formUrl =
           repo && issue.form
             ? `https://github.com/${repo}/issues/new?template=${encodeURIComponent(issue.form)}`
@@ -1685,7 +1713,7 @@
           ? panel(
               t.next,
               `<div class="answers">
-      <div class="answer ${scrubOk ? "primary" : "blocked"}"><h4>${esc(t.aFile)}</h4><p>${esc(scrubOk ? t.aFileP : t.aFileBlocked)}</p>${scrubOk ? `<div class="say"><code>${esc(fileCmd)}</code><button type="button" class="btn" data-copy-text="${esc(fileCmd)}">${esc(t.copy)}</button></div>${formUrl ? `<div class="say"><a href="${esc(formUrl)}">${esc(t.openForm)}</a></div>` : ""}` : ""}</div>
+      <div class="answer ${scrubOk ? "primary" : "blocked"}"><h4>${esc(t.aFile)}</h4><p>${esc(scrubOk ? t.aFileP : t.aFileBlocked)}</p>${scrubOk ? `<div class="say"><code>${esc(fileSay)}</code><button type="button" class="btn" data-copy-text="${esc(fileSay)}">${esc(t.copy)}</button></div><p class="self">${esc(t.aFileSelf)}</p><div class="say self"><code>${esc(fileCmd)}</code><button type="button" class="btn" data-copy-text="${esc(fileCmd)}">${esc(t.copy)}</button>${formUrl ? `<a href="${esc(formUrl)}">${esc(t.openForm)}</a>` : ""}</div>` : ""}</div>
       <div class="answer"><h4>${esc(t.aChange)}</h4><p>${esc(t.aChangeP)}</p><div class="say"><code>${esc(t.sayChange(G.slug))}…</code><button type="button" class="btn" data-copy-text="${esc(t.sayChange(G.slug))}">${esc(t.copy)}</button></div></div>
       <div class="answer"><h4>${esc(t.aKeep)}</h4><p>${esc(t.aKeepP)}</p><div class="say"><code>${esc(t.sayKeep(G.slug))}</code><button type="button" class="btn" data-copy-text="${esc(t.sayKeep(G.slug))}">${esc(t.copy)}</button></div></div>
       <div class="answer"><h4>${esc(t.aLater)}</h4><p>${esc(t.aLaterP)}</p><div class="say"><code>${esc(t.sayLater(G.slug))}</code><button type="button" class="btn" data-copy-text="${esc(t.sayLater(G.slug))}">${esc(t.copy)}</button></div></div>
