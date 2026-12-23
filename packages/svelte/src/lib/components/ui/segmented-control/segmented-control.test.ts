@@ -171,7 +171,7 @@ describe("SegmentedControl", () => {
         props: { "aria-label": "Auswahl", options, value: "a", onChange: () => {}, variant },
       });
       const on = screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/);
-      expect(on, variant).toContain("text-(--segment-on-ink)");
+      expect(on, variant).toContain("text-(--segment-on-ink,var(--primary-text))");
       expect(on, variant).toContain("bg-card");
       cleanup();
     }
@@ -180,10 +180,12 @@ describe("SegmentedControl", () => {
   it("maps the deprecated variants onto size, stretch and iconOnly", () => {
     render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", variant: "field" } });
     const track = screen.getByRole("radiogroup");
-    // `field` always meant a form field: the flat 44 of the inputs.
-    expect(track.dataset.size).toBe("field");
-    expect(track.className.split(/\s+/)).toContain("min-h-11");
-    expect(track.className).not.toMatch(/\bmd:min-h-10\b/);
+    // `field` was a choice in its own row: `md`, stretched.
+    expect(track.dataset.size).toBe("md");
+    expect(track.className.split(/\s+/)).not.toContain("min-h-11");
+    expect(screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["min-h-(--segment-h,var(--au-control-h-row))", "flex-1", "px-3"]),
+    );
     // `flex`, never `flex w-full`: a block flex fills its container and
     // still honours a caller's margin (GateLine's mx-4 overflowed by it).
     expect(track.className.split(/\s+/)).toContain("flex");
@@ -200,6 +202,27 @@ describe("SegmentedControl", () => {
     const seg = screen.getByRole("radio", { name: "Option A" });
     expect(seg.getAttribute("title")).toBe("Option A");
     expect(seg.textContent?.trim()).toBe("");
+    expect(screen.getByRole("radiogroup").dataset.size).toBe("row");
+  });
+
+  it("an explicit size wins over the deprecated variant", () => {
+    render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", variant: "icons", size: "md" } });
+    expect(screen.getByRole("radiogroup").dataset.size).toBe("md");
+    expect(screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/)).toContain("w-[max(--spacing(10),var(--segment-h,var(--au-control-h-row)))]");
+  });
+
+  it.each([
+    ["md", "rounded-(--segment-track-radius,var(--au-radius-surface))", "rounded-(--segment-radius,var(--au-radius-control))"],
+    ["row", "rounded-control", "rounded-inner"],
+    ["sm", "rounded-control", "rounded-inner"],
+    ["field", "rounded-control", "rounded-inner"],
+  ] as const)("%s: the track is %s, segment and indicator %s", (size, outer, inner) => {
+    render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", size } });
+    const unscoped = (el: Element) =>
+      el.className.split(/\s+/).filter((c) => c.startsWith("rounded-"));
+    expect(unscoped(screen.getByRole("radiogroup"))).toEqual([outer]);
+    expect(unscoped(screen.getByRole("radio", { name: "Option A" }))).toEqual([inner]);
+    expect(unscoped(document.querySelector('[data-slot="segment-indicator"]')!)).toEqual([inner]);
   });
 
   it("gives each segment exactly one focus indicator, the inset focus ring", () => {
@@ -226,7 +249,7 @@ describe("SegmentedControl", () => {
   });
 
   it("every segment answers a 44px touch (hit-area) at every size", () => {
-    for (const size of ["sm", "md", "field"] as const) {
+    for (const size of ["sm", "md", "row", "field"] as const) {
       render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", size } });
       for (const r of screen.getAllByRole("radio")) {
         expect(r.className.split(/\s+/)).toContain("hit-area");
@@ -308,30 +331,40 @@ describe("SegmentedControl — the icons variant", () => {
   });
 });
 
-describe("SegmentedControl — the owner's segment picks", () => {
-  it("the selected label is the brand's text pink", () => {
+describe("SegmentedControl — the chosen segment", () => {
+  const draw = () => {
     render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a" } });
-    const track = screen.getByRole("radiogroup").className.split(/\s+/);
-    expect(track).toContain("[--segment-on-ink:var(--primary-text)]");
-    expect(track.join(" ")).not.toContain("var(--selection)");
+    return {
+      track: screen.getByRole("radiogroup").className.split(/\s+/),
+      on: screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/),
+      off: screen.getByRole("radio", { name: "Option B" }).className.split(/\s+/),
+    };
+  };
+
+  it("reads the ink role with the brand's text colour as its fallback, and sets none", () => {
+    const { track, on } = draw();
+    expect(on).toContain("text-(--segment-on-ink,var(--primary-text))");
+    expect(track.join(" ")).not.toContain("--segment-on-ink");
   });
 
-  it("no chip edge, the selected label is 600", () => {
-    render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a" } });
-    const on = screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/);
-    const off = screen.getByRole("radio", { name: "Option B" }).className.split(/\s+/);
-    expect(on).toContain("font-semibold");
-    expect(off).not.toContain("font-semibold");
+  it("reads the weight role with 600 as its fallback", () => {
+    const { on, off } = draw();
+    expect(on).toContain("font-(weight:--segment-on-weight,600)");
+    expect(on).not.toContain("font-medium");
+    expect(off).toContain("font-medium");
+  });
+
+  it("reads the edge role with a transparent fallback, never a bare or 0px ring", () => {
+    draw();
     for (const el of [
       screen.getByRole("radio", { name: "Option A" }),
       document.querySelector('[data-slot="segment-indicator"]'),
     ]) {
       const cls = (el?.className ?? "").split(/\s+/);
-      expect(cls).not.toContain("inset-ring");
-      expect(cls.filter((c) => c.startsWith("inset-ring-("))).toEqual([]);
-      // A 0px ring still names `currentColor` (the pink label) in the
-      // box-shadow; Atlas's ink-focus guard flags it. Bare or behind
-      // any variant (`group-data-[indicator]/track:inset-ring-0`), it is out.
+      expect(cls).toContain("inset-ring");
+      expect(cls).toContain("inset-ring-(--segment-chip-edge,transparent)");
+      // A 0px ring still names `currentColor` (the label's ink) in the
+      // box-shadow; Atlas's ink-focus guard flags it.
       expect(cls.filter((c) => /(^|:)inset-ring-0$/.test(c))).toEqual([]);
     }
   });
@@ -344,7 +377,7 @@ describe("SegmentedControl — the owner's segment picks", () => {
       // stays the only text, so the name and textContent are the label once.
       expect(label?.getAttribute("data-label")).toBe(radio.textContent?.trim());
       expect(label?.className.split(/\s+/)).toEqual(
-        expect.arrayContaining(["after:font-semibold", "after:invisible", "after:h-0"]),
+        expect.arrayContaining(["after:font-(weight:--segment-on-weight,600)", "after:invisible", "after:h-0"]),
       );
     }
   });
