@@ -161,9 +161,10 @@
 		 * since the old text may mean something else now), nothing said, no
 		 * take. `value` follows the new text, with no `onValueChange`. For a
 		 * host whose format changed under the field (a locale) or whose value
-		 * was set from outside.
+		 * was set from outside. `keep`: the same value in another spelling, so
+		 * it stays whose it was, with its check.
 		 */
-		reseed(text: string): void;
+		reseed(text: string, options?: { keep?: boolean }): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
 	}
@@ -455,6 +456,7 @@
 	} from './timing.js';
 	import { smartSubmitGuard, type SmartGuard } from './submit-guard.js';
 	import { getSmartStill, STILL_PAUSE_MS } from './still.js';
+	import FieldLock from '../_shared/FieldLock.svelte';
 	import { readonlyPointer } from './readonly-focus.js';
 	import { attachFormData } from './form-data.js';
 	import { smartFieldMessages } from './messages.js';
@@ -583,8 +585,6 @@
 	const fieldCharge = $derived<FieldCharge>(fieldChargeProp ?? 'ring');
 	const ringOn = $derived(fieldCharge === 'ring' || fieldCharge === 'ring+edge');
 	const edgeOn = $derived(fieldCharge === 'edge' || fieldCharge === 'ring+edge');
-	/** A badge with no trail to ride on takes the lead's corner instead. */
-	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead);
 	// A field with a product `chargeOf` and an explicit ring keeps the ring at rest.
 	const persistentRing = $derived(
 		ringAtRest && !!chargeOf && ringOn
@@ -890,8 +890,10 @@
 		tstate = reduceTiming(tstate, {
 			type: 'edit',
 			snap: snapOf(s, next),
-			// Settling is no edit: the value stays whose it was (an autofill the person's).
-			source: tstate.dirty ? 'type' : (tstate.lastSource ?? 'prefill'),
+			// Settling is no edit: the value stays whose it was (an autofill the
+			// person's, one the page put back after an edit the page's).
+			source:
+				tstate.dirty && tstate.lastSource !== 'prefill' ? 'type' : (tstate.lastSource ?? 'prefill'),
 			now: now(),
 			settle: true
 		});
@@ -1538,6 +1540,7 @@
 		persistentRing &&
 			statusBase === 'none' &&
 			!disabled &&
+			!readonly &&
 			!view.problem &&
 			result.verdict !== 'invalid' &&
 			result.verdict !== 'malformed'
@@ -1550,6 +1553,11 @@
 	const statusShown = $derived<SmartFieldState['status']>(
 		shellTone === 'critical' && !disabled ? 'alert' : statusKept
 	);
+
+	// The status slot of a read-only field holds the lock; an alert takes its place.
+	const locked = $derived(readonly && !disabled && shellTone !== 'critical');
+	/** A badge with no trail to ride on takes the lead's corner instead. */
+	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead && !locked);
 
 	// Marks as display segments: [text before, marked text, …]. The end is one
 	// past the last marked char, so a following separator is not underlined.
@@ -1838,7 +1846,7 @@
 		return raw;
 	}
 	/** Rewrite the text as a prefill, with no undo step (see SmartFieldApi.reseed). */
-	export function reseed(text: string) {
+	export function reseed(text: string, { keep = false }: { keep?: boolean } = {}) {
 		const r = applyWhole(mask, '', text);
 		raw = r.raw;
 		binding?.write(r.raw);
@@ -1855,12 +1863,13 @@
 		value = out;
 		progress = next.progress ?? NaN;
 		endHold();
-		tstate = reduceTiming(tstate, {
-			type: 'edit',
-			snap: snapOf(r.raw, next),
-			source: 'prefill',
-			now: now()
-		});
+		const snap = snapOf(r.raw, next);
+		tstate = reduceTiming(
+			tstate,
+			keep
+				? { type: 'revalidate', snap, now: now() }
+				: { type: 'edit', snap, source: 'prefill', now: now() }
+		);
 	}
 	/** Speak through the field's throttled polite channel (lowest priority: never over a refusal or a blocking problem). */
 	export function say(text: string, current?: () => boolean) {
@@ -1925,7 +1934,7 @@
 		bind:this={statusEl}
 		class="smart-status"
 		data-slot="smart-status"
-		data-s={statusShown}
+		data-s={locked ? 'lock' : statusShown}
 		data-quiet={tstate.checkQuiet || undefined}
 		aria-hidden="true"
 	>
@@ -1944,6 +1953,7 @@
 		<span class="smart-q">?</span>
 		<span class="smart-alert"><CircleAlert /></span>
 		<span class="smart-spin"></span>
+		{#if locked}<FieldLock class="smart-lock" />{/if}
 	</span>
 {/snippet}
 
