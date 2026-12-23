@@ -9,7 +9,7 @@
 	 *
 	 * No layout shift while the person is in the field (doctrine 12): the line
 	 * reserves `reserve` rows (one chip row, `--smart-line-min`, 28 px; 24 px
-	 * under `[data-density="compact"]`; each further row one text line). While
+	 * under `[data-aurora-density="compact"]`; each further row one text line). While
 	 * `hold` is on (focused) the line keeps the height it had when focus came,
 	 * and a sentence that needs more rows is clamped to them with an ellipsis
 	 * (the whole sentence stays in the DOM, so the description reads it all).
@@ -505,7 +505,7 @@
 			line-clamp: var(--smart-line-fit, 1);
 			overflow: hidden;
 		}
-		:global([data-density='compact']) .smart-line {
+		:global([data-aurora-density='compact']) .smart-line {
 			--smart-line-min: 1.5rem;
 		}
 		.smart-line-cell {

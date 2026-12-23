@@ -169,12 +169,14 @@ button and a trailing unit or action. Joins the nearest Field.
 	const showClear = $derived(clearable && value != null && value !== "" && !dis && !ro);
 	const status = $derived(pending ? "pending" : inv ? "invalid" : ro ? "readonly" : "");
 
-	// A null default would arrive as the word "null". The key goes with it: while hydrating, Svelte
-	// clears the server's text for a later form reset only where no `defaultValue` is named at all.
+	// While hydrating, Svelte clears the server's text for a later form reset only where no
+	// `defaultValue` is named at all, so the key stays out until there is a default. Once there was
+	// one, a missing default is "": Svelte would write a key that disappears as the word "null".
+	let hadDefault = false;
 	const nativeProps = $derived.by(() => {
-		if (restProps.defaultValue !== null) return restProps;
-		const { defaultValue: _null, ...others } = restProps;
-		return others;
+		const { defaultValue, ...others } = restProps;
+		if (defaultValue != null) hadDefault = true;
+		return hadDefault ? { ...others, defaultValue: defaultValue ?? "" } : others;
 	});
 
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a

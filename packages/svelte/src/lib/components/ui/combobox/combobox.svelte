@@ -370,7 +370,7 @@
 		<!-- Always empty and without a name: `required` alone says whether a choice is missing. -->
 		<input
 			bind:this={standIn}
-			data-slot="combobox-input"
+			data-slot="combobox-stand-in"
 			class="sr-only"
 			aria-hidden="true"
 			tabindex="-1"
@@ -382,7 +382,7 @@
 		/>
 	{/if}
 	{#if name}
-		{#each value as v}<input type="hidden" {name} value={v} {disabled} />{/each}
+		{#each value as v, i (i)}<input type="hidden" {name} value={v} {disabled} />{/each}
 	{/if}
 	<Popover.Content
 		data-slot="combobox-content"

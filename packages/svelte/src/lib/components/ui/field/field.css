@@ -49,11 +49,15 @@
     gap: 0.25rem;
   }
   /* One icon per error: a control that marks itself invalid inside its own
-     edge (the field surface's in-field icon) keeps the line's icon off. */
+     edge (the field surface's in-field icon) keeps the line's icon off, also
+     from inside one wrapper. A pending Input shows its spinner there instead,
+     so the line keeps its icon. */
   [data-slot="field"]:has(
       > :is(input:not([type="checkbox"], [type="radio"]), textarea)[aria-invalid="true"],
-      > :is([data-slot="input"], [data-slot="textarea"])[data-invalid],
+      > :is([data-slot="input"]:not([data-pending]), [data-slot="textarea"])[data-invalid],
       > [data-slot="combobox-trigger"][aria-invalid="true"],
+      > * > :is([data-slot="input"]:not([data-pending]), [data-slot="textarea"])[data-invalid],
+      > * > [data-slot="combobox-trigger"][aria-invalid="true"],
       > * > select[aria-invalid="true"]
     )
     > [data-slot="field-line"]
