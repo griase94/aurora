@@ -163,7 +163,7 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "fokus"]}
-			rule="`has-[:checked]:border-primary has-[:checked]:bg-primary/5`: the card reacts to its own radio, not to a state in JavaScript."
+			rule="`has-[:checked]:border-(--au-selected-edge) has-[:checked]:bg-(--au-selected-tint)`: the card reacts to its own radio, not to a state in JavaScript."
 			ruleSource="OptionGrid.svelte:101"
 		>
 			{#snippet specimen(state)}

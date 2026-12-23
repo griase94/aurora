@@ -33,9 +33,7 @@
 		status: "unverified",
 		purpose: "Select rows and sets: native behaviour under a kit surface.",
 		lineage: "kit-original",
-		// Checkbox emits no data-slot and wraps no kit component, so there is
-		// nothing to point a numbered overlay at. Said on the page rather than
-		// solved by adding an attribute for the site.
+		// Four plain parts, named in the Anatomy story's prose.
 		anatomy: [],
 		keymap: [
 			{ keys: "Space", effect: "Toggles. Comes from the native <input>, not from us.", provenBy: "Keyboard" },
@@ -127,11 +125,6 @@
 
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template()}
-		<!--
-			No numbered overlay: the component emits no data-slot, and the kit forbids
-			adding one for the site. The parts are named in prose instead, which is
-			the honest fallback.
-		-->
 		<div class="flex flex-col gap-3 text-body text-ink-700">
 			<Checkbox checked>
 				<span class="text-sm text-ink-900">Marlene Haberl</span>
@@ -171,7 +164,7 @@
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
 		<StatesRow
-			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
+			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
 			rule="Unchecked: `border-control-border bg-card` at `--au-mark-weight` (1.5px), one step darker under the pointer; read-only: the same edge dashed. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a dashed edge when invalid."
 			ruleSource="Checkbox.svelte"
 		>
@@ -186,9 +179,9 @@
 					</span>
 				{:else}
 					<span class="flex items-center gap-4">
-						<Checkbox checked={false} disabled={state === "gesperrt"} label="Nicht ausgewählt" />
-						<Checkbox checked={false} indeterminate disabled={state === "gesperrt"} label="Teilweise ausgewählt" />
-						<Checkbox checked disabled={state === "gesperrt"} label="Ausgewählt" />
+						<Checkbox checked={false} disabled={state === "gesperrt"} readonly={state === "lesen"} label="Nicht ausgewählt" />
+						<Checkbox checked={false} indeterminate disabled={state === "gesperrt"} readonly={state === "lesen"} label="Teilweise ausgewählt" />
+						<Checkbox checked disabled={state === "gesperrt"} readonly={state === "lesen"} label="Ausgewählt" />
 					</span>
 				{/if}
 			{/snippet}

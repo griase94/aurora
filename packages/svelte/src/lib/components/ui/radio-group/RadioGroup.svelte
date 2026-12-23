@@ -85,6 +85,7 @@
 	import { resolveControlSize } from "../_shared/control-size.js";
 	import { useWords } from "../_shared/words.js";
 	import { joinField } from "../field/join.js";
+	import { formHasSummary } from "../field-messages/jump.js";
 	import { radioGroupMessagesEn } from "./messages.js";
 	import { RADIO_INDICATOR } from "./indicator.js";
 	import "./radio-group.css";
@@ -146,8 +147,12 @@
 	const locked = $derived(field ? field.readonly : !!readonly);
 	const bad = $derived(field ? field.invalid : !!invalid || !!error);
 	const needed = $derived(field ? field.required : !!required);
+	/** Read-only cannot be answered, so it never stops a form. */
+	const asked = $derived(needed && !locked);
 	const groupName = $derived(fa?.name ?? name ?? uid);
 	const sz = $derived(resolveControlSize(size));
+	/** The form's ErrorSummary speaks for every field. */
+	const summaryOwned = $derived(formHasSummary(ref));
 
 	const inputs = () => [...(ref?.querySelectorAll<HTMLInputElement>('[data-slot="radio-group-input"]') ?? [])];
 
@@ -171,7 +176,7 @@
 	const shape = $derived(items.map((it) => `${getKey(it)}:${!!getDisabled(it)}`).join("\n"));
 	$effect(() => {
 		void [items.length, shape, off];
-		const message = needed && value == null ? t.required : "";
+		const message = asked && value == null ? t.required : "";
 		const all = inputs();
 		for (const r of all) r.setCustomValidity("");
 		all.find((r) => !r.disabled)?.setCustomValidity(message);
@@ -251,7 +256,7 @@
 					value={key}
 					{form}
 					{checked}
-					required={needed}
+					required={asked}
 					disabled={itemOff}
 					aria-labelledby={item ? undefined : `${uid}-${index}-l`}
 					aria-describedby={text ? `${uid}-${index}-d` : undefined}
@@ -273,7 +278,7 @@
 		{/each}
 	</div>
 	<!-- Always mounted: an error that comes later is announced. -->
-	<div aria-live="polite" data-slot="radio-group-error-live">
+	<div aria-live={summaryOwned ? "off" : "polite"} data-slot="radio-group-error-live">
 		{#if error}<p id="{uid}-e" data-slot="radio-group-error">{error}</p>{/if}
 	</div>
 </fieldset>

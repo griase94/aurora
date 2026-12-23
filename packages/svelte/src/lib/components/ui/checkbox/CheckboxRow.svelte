@@ -112,10 +112,10 @@
 		aria-labelledby={labelledby}
 		aria-describedby={describedby}
 		labelClass={cn(
-			'flex w-full flex-wrap content-center gap-3 py-2 text-lead',
+			'grid w-full gap-3 py-2 text-lead',
 			touchHeight === 'always' ? 'min-h-control-md' : 'pointer-coarse:min-h-control-md'
 		)}
-		contentClass="flex min-w-0 flex-1 flex-col"
+		contentClass="flex min-w-0 flex-col"
 	>
 		<span id={labelId} data-slot="checkbox-row-label" class="text-ink-900 group-data-disabled/checkbox:text-ink-500">
 			{#if children}{@render children()}{:else}{label}{/if}

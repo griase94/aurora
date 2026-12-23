@@ -92,5 +92,68 @@ test("a checkbox stands on the first line of its label, however long", async ({
     }),
   );
   expect(offsets.some((o) => o.lines > 1)).toBe(true);
-  for (const { off } of offsets) expect(off).toBeLessThanOrEqual(1);
+  // The line is 21.75 px and the box 20: half a pixel tells the two apart.
+  for (const { off } of offsets) expect(off).toBeLessThanOrEqual(0.5);
+});
+
+test("a one-line label with a height keeps box and text in its middle", async ({
+  page,
+}) => {
+  await open(page, "components-choice-checkbox--all-variants");
+  const label = page.locator('[data-slot="checkbox"]', { hasText: "Marlene" });
+  const middle = (l: Locator) =>
+    l.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    });
+  const row = label.first();
+  expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const at = await middle(row);
+  for (const part of ['[data-slot="checkbox-box"]', "text=Marlene"])
+    expect(Math.abs((await middle(row.locator(part))) - at)).toBeLessThan(1.5);
+});
+
+test.describe("forced colours", () => {
+  test.use({ forcedColors: "active" });
+
+  test("a switch keeps its edge inside a field or group in another state", async ({
+    page,
+  }) => {
+    await open(page, "components-choice-switch--states");
+    const track = page
+      .locator(
+        '[data-slot="switch"]:not([data-invalid], [data-readonly], [data-disabled])[data-state="unchecked"] [data-slot="switch-track"]',
+      )
+      .first();
+    const edge = await style(track, "box-shadow");
+    expect(edge).not.toBe("none");
+    await page
+      .locator("#storybook-root")
+      .evaluate((el) =>
+        ["invalid", "readonly", "disabled"].forEach((s) =>
+          el.setAttribute(`data-${s}`, ""),
+        ),
+      );
+    expect(await style(track, "box-shadow")).toBe(edge);
+  });
+
+  test("read-only and invalid marks differ in shape, a radio card has an edge", async ({
+    page,
+  }) => {
+    await open(page, "components-choice-radiogroup--states");
+    const mark = (name: string) =>
+      page
+        .getByRole("radiogroup", { name, exact: true })
+        .locator('[data-state="unchecked"] [data-slot="radio-group-indicator"]')
+        .first();
+    expect(await style(mark("Invalid"), "border-top-style")).toBe("double");
+    expect(await style(mark("Read-only, unanswered"), "border-top-style")).toBe(
+      "dashed",
+    );
+    const card = page
+      .getByRole("radiogroup", { name: "Cards", exact: true })
+      .locator('[data-slot="radio-group-item"]')
+      .first();
+    expect(await style(card, "border-top-style")).toBe("solid");
+  });
 });

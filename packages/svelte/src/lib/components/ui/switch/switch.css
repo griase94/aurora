@@ -341,11 +341,12 @@
     [data-slot="switch-track"][data-state="checked"] {
       background: Highlight;
     }
-    [data-invalid] [data-slot="switch-track"][data-state="unchecked"],
-    [data-readonly] [data-slot="switch-track"] {
+    /* The switch's own state: a Field or Fieldset around it carries the same names. */
+    [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"],
+    [data-slot="switch"][data-readonly] [data-slot="switch-track"] {
       box-shadow: none;
     }
-    [data-disabled] [data-slot="switch-track"] {
+    [data-slot="switch"][data-disabled] [data-slot="switch-track"] {
       background: Canvas;
       box-shadow: inset 0 0 0 1px GrayText;
     }

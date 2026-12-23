@@ -175,7 +175,7 @@ describe("CheckboxRow", () => {
   it("the row's label classes win deterministically over the checkbox's own", () => {
     const { container } = render(CheckboxRow, { props: { label: "x", description: "y" } });
     const cls = container.querySelector('[data-slot="checkbox"]')!.className;
-    expect(cls).not.toContain("inline-flex");
+    expect(cls).not.toContain("inline-grid");
     expect(cls).toContain("gap-3");
     expect(cls).not.toContain("gap-2");
     expect(cls).toContain("items-start");
