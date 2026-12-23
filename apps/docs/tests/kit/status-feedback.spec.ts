@@ -15,6 +15,11 @@ async function open(page: Page, story: string, args = "") {
     waitUntil: "load",
   });
   await page.locator("#storybook-root").waitFor();
+  // Text is measured below: a late Inter leaves the fallback font's line, one
+  // pixel off in every row.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
 }
 
 const ACTION = "[data-sonner-toast] [data-button]:not([data-cancel])";
