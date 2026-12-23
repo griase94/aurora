@@ -18,6 +18,8 @@
 		keep = false,
 		content = {},
 		policy,
+		onOpenChange,
+		routed,
 	}: {
 		open?: boolean;
 		footer?: boolean;
@@ -33,6 +35,9 @@
 		keep?: boolean;
 		content?: Partial<DialogContentProps>;
 		policy?: Partial<OverlayPolicy>;
+		onOpenChange?: (open: boolean) => void;
+		/** An open state the caller keeps in the router. */
+		routed?: { open: () => boolean; setOpen: (open: boolean) => void };
 	} = $props();
 	// svelte-ignore state_referenced_locally
 	if (policy) setOverlayPolicy(policy);
@@ -51,7 +56,8 @@
 		data-testid="dialog-opener"
 		disabled={openerDisabled}
 		onclick={() => {
-			open = true;
+			if (routed) routed.setOpen(true);
+			else open = true;
 			if (removeOpener) queueMicrotask(() => (openerShown = false));
 			if (disableOpener) queueMicrotask(() => (openerDisabled = true));
 		}}>Open</button
@@ -59,10 +65,12 @@
 {/if}
 
 <Dialog.Root
-	bind:open={() => open, (next) => {
-		if (next || !keep) open = next;
+	bind:open={() => (routed ? routed.open() : open), (next) => {
+		if (routed) routed.setOpen(next);
+		else if (next || !keep) open = next;
 	}}
 	{alert}
+	{onOpenChange}
 >
 	{#if trigger}<Dialog.Trigger data-testid="dialog-trigger">Rename</Dialog.Trigger>{/if}
 	<Dialog.Content {...content}>

@@ -610,6 +610,25 @@ describe("ui/dialog — deprecated props map and warn", () => {
     expect(target.contains(content())).toBe(true);
   });
 
+  it("Dialog.Portal reaches its own Content only: what opens inside keeps the page's target", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const target = document.createElement("div");
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    for (const props of [{ to: target }, { disabled: true }]) {
+      let found: { portal: () => HTMLElement | null } | undefined;
+      const inside = (r: { portal: () => HTMLElement | null }) => (found = r);
+      render(PortalHarness, { props: { dialog: true, nested: true, inside, ...props } });
+      const host = "to" in props ? target : screen.getByTestId("portal-host");
+      await waitFor(() => expect(screen.getByTestId("inner-sheet")).toBeTruthy());
+      expect(host.contains(content())).toBe(true);
+      expect(found!.portal()).toBe(document.body);
+      expect(host.contains(screen.getByTestId("inner-dialog"))).toBe(false);
+      expect(host.contains(screen.getByTestId("inner-sheet"))).toBe(false);
+      cleanup();
+    }
+  });
+
   it("Dialog.Portal's `disabled` still renders the Content in place", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     render(PortalHarness, { props: { dialog: true, disabled: true } });
