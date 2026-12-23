@@ -480,6 +480,33 @@ test.describe("kit mechanics", () => {
   }) => {
     await openStill(page);
   });
+
+  // Storybook sets a 100 ms and a 5 s timer of its own at the end of every
+  // render, and a story can leave one behind. If those counted, no story
+  // would ever be still.
+  test("settle on need does not wait for Storybook's timers or the last story's", async ({
+    page,
+  }) => {
+    const nav = new StoryNavigator(page);
+    await nav.show(A!.id, A!.importPath, "Light", "fresh");
+    await rendered(page);
+    await page.evaluate(
+      `for (let ms = 200; ms < 20_000; ms += 200) setTimeout(() => {}, ms)`,
+    );
+    expect(await finishWebAnimations(page, true)).toMatchObject({
+      why: "timer",
+    });
+    expect(await nav.show(B!.id, B!.importPath, "Light", "fresh")).toBe(
+      "channel",
+    );
+    await rendered(page);
+    await settledMarkup(page);
+    expect(await finishWebAnimations(page, true)).toEqual({
+      needed: false,
+      late: false,
+      why: null,
+    });
+  });
 });
 
 // docs-pages.spec.ts (KIT_MECHANICS) and the flag-off docs-axe and docs-390
