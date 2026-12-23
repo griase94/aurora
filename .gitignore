@@ -48,3 +48,6 @@ apps/docs/src/lib/kit/generated/
 /examples/*/dist/
 /examples/*/build/
 /examples/*/.svelte-kit/
+
+# The triage queue scripts/triage.mjs writes.
+/.triage/

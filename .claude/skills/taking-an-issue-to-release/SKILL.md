@@ -1,0 +1,140 @@
+---
+name: taking-an-issue-to-release
+description: >-
+  Takes one Aurora issue from the queue to a released change, station by station, each with its proof: the brief, anatomy and states before code, the API in charter words, open decisions as live candidates, tests, the Handbook page and specimen with the "When to use" blocks, the note for apps, the pull request, the reviews and the merge. Use when asked to build, start or implement an issue (component request, component change, defect, design refinement), when handed a brief from the triage queue, or when a component has to be brought to the bar.
+---
+
+# Taking an issue to release
+
+One issue, one pull request, one release. The route is a line of **stations**; each ends in a
+**proof**, something a reviewer can open or run. Move on with the proof in hand, and put every
+proof into the pull request: the review reads them instead of repeating the work.
+
+This skill is the route. The depth of each station lives in the skill it names.
+
+## Which stations a kind passes
+
+| Station              | request | change       | defect             | refinement           |
+| -------------------- | ------- | ------------ | ------------------ | -------------------- |
+| 1 Brief              | yes     | yes          | yes                | yes                  |
+| 2 Anatomy and states | all     | what changes | the failing state  | the states named     |
+| 3 API                | yes     | yes          | if the fix needs   | no: tokens, CSS      |
+| 4 Decisions          | yes     | yes          | rarely             | yes                  |
+| 5 Tests              | yes     | yes          | the guard first    | visual proof         |
+| 6 Page, specimen, 03 | yes     | what changed | if docs were wrong | if the page shows it |
+| 7 Note for apps      | yes     | yes          | if visible         | if visible           |
+| 8 Pull request       | yes     | yes          | yes                | yes                  |
+| 9 Reviews, merge     | yes     | yes          | yes                | yes                  |
+
+## 1. The brief
+
+Start only from an issue the maintainer picked: label `state:started`, or their word in this
+conversation. `node scripts/triage.mjs brief <number>` prints the brief: goal, what exists and
+falls short, the sections of the issue, what was decided, the acceptance checks, what is still
+open. An issue without a triage verdict goes to `triaging-issues` first.
+
+**Proof:** the brief, with every line under "Still open" either answered by the maintainer or
+carried as a decision into station 4. A brief with a missing section you cannot fill from the
+repository goes back to triage; guessing a use case builds the wrong part.
+
+## 2. Anatomy and states, before code
+
+Write the parts (name, role, optional or not) and the states the change touches. The state list
+is in [references/bar.md](references/bar.md); read it now, it is short. For a defect, name the
+one state that fails and reproduce it in a story or a test first.
+
+**Proof:** the part list and the state list in the pull request's **What**; for a defect, the
+failing story or test, red.
+
+## 3. The API, in the charter's words
+
+`building-components` holds the vocabulary, the file layout, the entry table and how to read
+`kit:api`. Two rules decide most reviews: a prop that only compares looks is not API
+(R-LOOKS-1), and a behaviour with a range (a lifetime, a delay, a density, a threshold) offers
+named values plus a custom one, settable per app and per use.
+
+**Proof:** `pnpm kit:api` exits 0 and `apps/docs/kit-api.exceptions.json` did not grow.
+
+## 4. Decisions the maintainer has not taken
+
+The issue's **Decisions for the maintainer** list options; the brief says which were picked.
+For each one still open, build the candidates so they can be seen side by side: as values of a
+real prop when every option is a legitimate setting, otherwise as a `@studio` knob whose names
+come from the unstable `studio-looks` entry (R-LOOKS-1). Ship the recommended option as the
+default. A candidate you cannot defend in one sentence is not a candidate; drop it.
+
+**Proof:** one story that shows the candidates next to each other, named in the pull request
+under **Not checked by CI** with the recommended one and the sentence for each.
+
+## 5. Tests
+
+A guard per fix: the test fails before the change and passes after. A component gets its unit
+tests beside it, a `Keyboard` story when it takes keys (R-KEYBOARD-1), and its family's fit
+spec. `building-components` lists the commands under "Check your work"; run the ones your
+change touches, one suite at a time.
+
+**Proof:** the commands and exit codes in the pull request's **Tests**.
+
+## 6. Handbook page, specimen, "When to use"
+
+`writing-handbook-pages` for the page and stories, `building-atlas-specimens` for the specimen.
+The page's chapter "When to use" is the catalogue apps choose from: **Yes**, **No**,
+**Instead** (situation → component), and for a new component also **Ask first** (what to ask a
+person before choosing it) and **Also called** (the words people use for it).
+`tests/unit/kit-catalog.test.ts` fails on a block it cannot read and on a target that does not
+exist.
+
+**Proof:** the page and the specimen open at 390 and 1440 px, Light and Dark; the catalogue
+test is green.
+
+## 7. The note for apps
+
+Whatever an app must do or will see goes into `## Changelog` in the words of an app developer:
+what changed, what to do, the codemod when the change is mechanical (a rule under
+`packages/svelte/codemods/rules/`). A new public entry gets its budget file under
+`apps/docs/kit-entry-budgets/`. `release` holds the label rules and deprecation form.
+
+**Proof:** the Changelog reads as an instruction without the diff beside it; `Visible in apps:`
+and `Codemods:` are filled.
+
+## 8. The pull request
+
+Fill the template; `Closes #<number>`; exactly one `aurora:*` label. Everything pushed is
+published at once: read the diff, the commit messages and the body once for names, paths and
+quotes that do not belong in a public repository before the first push.
+
+**Proof:** `pnpm lint && pnpm check` exit 0, CI green on the head commit.
+
+## 9. Reviews and merge
+
+An independent reviewer runs `reviewing-library-prs` over the whole diff. A visible change also
+gets a design review: the same story before and after, at 390 and 1440 px, Light and Dark,
+held against [references/bar.md](references/bar.md). Two fix rounds at most; what stays open
+becomes an issue of its own (draft it by the issue standard; the maintainer files or approves
+it). The merge releases by the label (`release`).
+
+**Proof:** the review's verdict line and the release the merge produced.
+
+## If this skill misled you
+
+Where a station sent you wrong or left something out, add one line to the pull request:
+`Skill notes: <skill>: <what it said or missed> → <what was right>`. Write nothing when nothing
+misled you. The review turns the line into an issue labelled `area:skills`.
+
+## Check your work
+
+```sh
+pnpm kit:api                 # exit 0, no problem lines
+pnpm test:fast tests/unit/kit-catalog.test.ts
+pnpm lint && pnpm check      # exit 0
+```
+
+Then read the pull request as the reviewer will: every station you passed has its proof in the
+body, and "Not checked by CI" names what a person must look at.
+
+## Sources
+
+- The charter, rule ids cited above: `packages/svelte/CHARTER.md`
+- The issue standard a brief is built from: `.github/issue-standard.json`
+- WAI-ARIA Authoring Practices, for anatomy and keyboard models:
+  https://www.w3.org/WAI/ARIA/apg/patterns/
