@@ -37,7 +37,9 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { flushSync, type Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '../../utils.js';
 	import type { FormMessages } from './form-messages.js';
 	import { formMessages } from './form-messages.js';
 	import { useMessages } from './_shared/aurora-context.js';
@@ -46,9 +48,11 @@
 	 *
 	 * Live "Fehlt noch" reason (GateReason) states what's missing; while gaps exist the submit
 	 * is `gated` (focusable, announced, never disabled) and pressing it FOCUSES
-	 * the first gap instead of submitting. Consumers
-	 * mark gap fields with data-missing="true" (merge client AND server/Zod
-	 * results into `missing`). The non-field error slot carries network
+	 * the first gap instead of submitting: its `target`, or for a gap that is
+	 * only a label the first field marked data-missing="true" (merge client AND
+	 * server/Zod results into `missing`). Such a press sends no submit event, so
+	 * the footer says `formrefuse` on the form, and the smart fields' guard shows
+	 * every gap's sentence under its field. The non-field error slot carries network
 	 * failures, unique-constraint conflicts, and the Festschreibung race —
 	 * a server-side lock rejection should re-render the form read-only with
 	 * LockBanner instead.
@@ -59,9 +63,13 @@
 	 * inline reading order; the stacked phone layouts reorder with CSS `order`
 	 * only. The footer never disables the secondary: `submitting` and the gate
 	 * act on the submit alone, so Cancel stays usable while a request runs.
+	 *
+	 * In the flow it stands 24 px under what comes before it, on top of the
+	 * parent's own gap; `class="mt-0"` leaves the distance to the parent.
 	 */
 	import { Button, BUTTON_FIT_CONTAINER } from './button/index.js';
-	import { GateReason, GATED_ACTION_ROW } from './gate-line/index.js';
+	import { GateReason } from './gate-line/index.js';
+	import { jumpTo, type FormGap } from './field-messages/jump.js';
 	import { cn } from '../../utils.js';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -74,10 +82,18 @@
 		sticky = false,
 		messages: ownMessages,
 		secondary,
-		layout = 'stack',
-	}: {
-		/** The required fields still empty, by label; the footer names them instead of a disabled submit. */
-		missing?: string[];
+		layout: layoutProp,
+		ref = $bindable(null),
+		class: className,
+		...rest
+	}: WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, 'children'>, HTMLDivElement> & {
+		/**
+		 * The required fields still empty, in the form's order; the footer names them instead of
+		 * a disabled submit. A press focuses the first one's `target` (an id or a CSS selector),
+		 * whatever kind of field it is. `smartSubmitGuard(form).gaps()` gives such a list. For a
+		 * plain label it focuses the first field marked `data-missing="true"`.
+		 */
+		missing?: readonly (string | FormGap)[];
 		/** An error that belongs to no single field (the server refused the whole form), shown above the submit. */
 		nonFieldError?: { severity: 'warn' | 'critical'; message: string };
 		/** The submit button's words; default: the form family's `submit` ("Save" in English). */
@@ -92,21 +108,33 @@
 		secondary?: Snippet;
 		/**
 		 * How `secondary` and the submit sit below ~28rem of footer width, from there up both
-		 * sit on one line, secondary then submit, end-aligned: `stack` (default) full width,
-		 * submit on top; `stack-reverse` full width, secondary on top; `inline` side by side
-		 * at every width. Without `secondary` it has no effect.
+		 * sit on one line, secondary then submit, end-aligned: `stack` full width, submit on
+		 * top; `stack-reverse` full width, secondary on top; `inline` side by side, the submit
+		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons
+		 * pinned over a phone take too much of it), else `stack`. Without `secondary` it has
+		 * no effect.
 		 */
 		layout?: 'inline' | 'stack' | 'stack-reverse';
 	} = $props();
 	const t = useMessages(formMessages, () => ownMessages);
 	const submitLabel = $derived(submitLabelProp ?? t.submit);
+	const layout = $derived(layoutProp ?? (sticky ? 'inline' : 'stack'));
 
 	const missingId = $props.id();
 
 	function onSubmitClick(e: MouseEvent): void {
 		if (missing.length === 0) return;
 		e.preventDefault();
-		const form = (e.currentTarget as HTMLElement).closest('form');
+		const submit = e.currentTarget as HTMLButtonElement;
+		const form = submit.closest('form');
+		form?.dispatchEvent(new CustomEvent('formrefuse'));
+		// What the refusal changes is on the page before focus moves: a summary above
+		// the field would push it away afterwards. A list the page last read at a press
+		// may be out of date; read again and empty, this press sends.
+		flushSync();
+		const first = missing[0];
+		if (first === undefined) return form?.requestSubmit(submit);
+		if (typeof first === 'object' && jumpTo(first.target)) return;
 		form?.querySelector<HTMLElement>('[data-missing="true"]')?.focus();
 	}
 </script>
@@ -129,10 +157,12 @@
 {/snippet}
 
 {#snippet reason(cls?: string)}
-	<div class={cn('min-w-0', cls)} aria-live="polite" aria-atomic="true">
+	<!-- An empty (still mounted) live region leaves the flex flow: no blank line, no
+	     row gap beside the buttons (a negative margin cannot cancel a wrapped line's gap). -->
+	<div class={cn('min-w-0 empty:absolute', cls)} aria-live="polite" aria-atomic="true">
 		{#if missing.length > 0}
 			<GateReason id={missingId} live={false} data-testid="form-footer-missing">
-				{t.missing} {missing.join(', ')}
+				{t.missing} {missing.map((gap) => (typeof gap === 'string' ? gap : gap.label)).join(', ')}
 			</GateReason>
 		{/if}
 	</div>
@@ -178,16 +208,31 @@
 			>
 				<div
 					data-slot="form-footer-secondary"
-					class={cn('flex max-w-full gap-2', layout !== 'inline' && 'flex-col items-stretch @md:flex-row', layout === 'stack' && 'order-3 @md:order-none')}
+					class={cn(
+						'flex max-w-full gap-2',
+						// Alone on its line it fills it; beside the submit the 999 there
+						// leaves it next to nothing to grow by.
+						layout === 'inline'
+							? 'grow flex-wrap justify-end *:grow @md:grow-0 @md:*:grow-0'
+							: 'flex-col items-stretch @md:flex-row',
+						layout === 'stack' && 'order-3 @md:order-none'
+					)}
 				>
 					{@render secondary()}
 				</div>
-				{@render submitButton(layout === 'stack' ? 'order-1 @md:order-none' : undefined)}
+				<!-- At rest the basis is the label, so the row wraps before a word
+				     breaks. Busy, the basis is 0 and the Button's locked width stands
+				     in: the longer busy label wraps inside it, the row stays put. -->
+				{@render submitButton(
+					layout === 'inline'
+						? cn('grow-[999] @md:grow-0', submitting && 'basis-0 @md:basis-auto')
+						: layout === 'stack'
+							? 'order-1 @md:order-none'
+							: undefined
+				)}
 				{@render reason(
 					cn(
-						// An empty (still mounted) live region leaves the flex flow: no blank line, no
-						// row gap above the buttons (a negative margin cannot cancel a wrapped line's gap).
-						'empty:absolute @md:order-first @md:flex-1 @md:basis-48',
+						'@md:order-first @md:flex-1 @md:basis-48',
 						layout === 'inline' && 'order-first basis-full',
 						layout === 'stack' && 'order-2'
 					)
@@ -195,26 +240,43 @@
 			</div>
 		</div>
 	{:else}
-		<!-- The gated commit and its reason: beside it from `sm`, under it on a
-		     phone (GATED_ACTION_ROW). The live region stays mounted and only its
-		     text comes and goes, so screen readers announce the change. -->
-		<div class={GATED_ACTION_ROW}>
-			{@render submitButton()}
-			{@render reason()}
+		<!-- The gated commit and its reason: beside it from @md, under it in a
+		     narrower form, where the submit is as wide as the fields. The live
+		     region stays mounted and only its text comes and goes, so screen
+		     readers announce the change. -->
+		<div class="@container">
+			<div
+				class={cn(
+					BUTTON_FIT_CONTAINER,
+					'flex flex-col items-stretch gap-1.5 @md:flex-row @md:flex-wrap @md:items-center @md:gap-x-3'
+				)}
+			>
+				{@render submitButton()}
+				{@render reason()}
+			</div>
 		</div>
 	{/if}
 {/snippet}
 
 {#if sticky}
 	<div
-		class={cn('flex flex-col gap-3 pt-4', STICKY_FOOTER)}
+		bind:this={ref}
+		data-slot="form-footer"
 		data-testid="form-footer"
+		class={cn('flex flex-col gap-3 pt-4', STICKY_FOOTER, className)}
 		use:stickyFooter
+		{...rest}
 	>
 		{@render body()}
 	</div>
 {:else}
-	<div class="mt-6 flex flex-col gap-3" data-testid="form-footer">
+	<div
+		bind:this={ref}
+		data-slot="form-footer"
+		data-testid="form-footer"
+		class={cn('mt-6 flex flex-col gap-3', className)}
+		{...rest}
+	>
 		{@render body()}
 	</div>
 {/if}

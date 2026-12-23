@@ -31,9 +31,9 @@ import {
 
 The gate's pin is `[role="status"][data-ok]`: `FormGateLine` writes its
 `data-slot` from a prop whose default is `form-gate-line`
-(`FormGateLine.svelte:242, 275`), so the literal `data-slot="form-gate-line"`
+(`FormGateLine.svelte:258, 299`), so the literal `data-slot="form-gate-line"`
 never occurs in its source and cannot be pinned; `role="status"` and `data-ok`
-do (`FormGateLine.svelte:282, 282`).
+do (`FormGateLine.svelte:306, 306`).
 
 The pale pink-to-blue ground behind the lane is not part of the pattern. In the
 app's admin shell paints it (`bg-wash`); the stories
@@ -69,7 +69,7 @@ nothing to enter, only something to confirm.
 
 A gap never disables the CTA. A disabled button cannot explain itself: while
 the gate names a gap, the CTA waits in the tab order and a press focuses the
-first gap instead of submitting (`FormGateLine.svelte:185-187`). Disabled is
+first gap instead of submitting (`FormGateLine.svelte:200-202`). Disabled is
 kept for the two moments when there is truly nothing to press for: nothing
 has changed in an edit form, and a submit is already in flight. The entry
 masks follow the same rule; a fresh mask names its gaps rather than greying

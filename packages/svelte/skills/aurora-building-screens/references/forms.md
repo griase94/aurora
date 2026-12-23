@@ -25,10 +25,13 @@
    `tone="critical"`, `role="alert"`) above the submit, cleared on the next submit. A toast
    is not where an input error goes.
 5. **The submit stays enabled.** `FormFooter`'s `missing` names the empty required fields
-   instead of disabling the button; `submitting` shows the busy state.
+   instead of disabling the button; `submitting` shows the busy state. Each gap is
+   `{ label, target }`, the target the id of its control: a press while something is
+   missing moves focus there instead of submitting.
 6. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
    phone the footer stacks with the submit on top (the default `layout="stack"`), and every
-   control in it is as wide as the buttons.
+   control in it is as wide as the buttons. A `sticky` footer lays the two side by side
+   instead (its default `layout="inline"`).
 7. **Dates have a plausible window.** `DateField`'s `plausible` is `"recent"` by default
    (about a year around today); a birth date takes `"past"`, a due date `"future"`, a fixed
    range `{ from, to }`. Use `bind:value` on your own `$state`: a one-way `value={data.x}`
@@ -55,15 +58,17 @@
   let date = $state("");
   let cents = $state<number | null>(null);
   const missing = $derived(
-    [!title && "Title", !date && "Date", cents === null && "Amount"].filter(
-      (x): x is string => !!x,
-    ),
+    [
+      { open: !title, label: "Title", target: "entry-title" },
+      { open: !date, label: "Date", target: "entry-date" },
+      { open: cents === null, label: "Amount", target: "entry-amount" },
+    ].filter((gap) => gap.open),
   );
 </script>
 
 <form method="POST">
   <!-- Input joins the Field: no id, name or aria-* on the control itself. -->
-  <Field.Root name="title" required error={form?.errors?.title}>
+  <Field.Root for="entry-title" name="title" required error={form?.errors?.title}>
     <Field.Label>Title</Field.Label>
     <Input bind:value={title} />
   </Field.Root>

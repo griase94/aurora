@@ -1,6 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import FormFooter from "./FormFooter.svelte";
+	import GapsDemo from "./FormFooterGaps.demo.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -66,7 +67,8 @@
 			"Components/Actions/Button"
 		],
 		"guards": [
-			"packages/svelte/src/lib/components/ui/guardrails.test.ts"
+			"packages/svelte/src/lib/components/ui/guardrails.test.ts",
+			"packages/svelte/src/lib/components/ui/FormFooter.gaps.test.ts"
 		],
 		"knownIssues": [],
 		"history": [
@@ -93,11 +95,12 @@
 			nonFieldError: { control: false },
 			messages: { control: false },
 		},
-		args: { layout: "stack", withSecondary: true },
+		args: { withSecondary: true },
 	});
 </script>
 
 {#snippet cancel()}<Button type="button" variant="outline" size="cta">Abbrechen</Button>{/snippet}
+{#snippet discard()}<Button type="button" variant="outline" size="cta">Entwurf verwerfen</Button>{/snippet}
 {#snippet form(missing: string[] = [], err?: { severity: "warn" | "critical"; message: string }, layout?: Layout, fill = false, flags: { submitting?: boolean; sticky?: boolean } = {})}
 	{@const id = nextId()}
 	<form class={["flex flex-col gap-3", !fill && "max-w-md"]} onsubmit={(e) => e.preventDefault()}>
@@ -105,14 +108,18 @@
 		     server errors show a form that really is complete. -->
 		<FieldGroup label="Betrag" for={id}>
 			{#snippet children({ describedBy })}
-				<Input
-					{id}
-					class="w-[min(100%,10rem)] tabular-nums"
-					inputmode="decimal"
-					value={missing.includes("Betrag") ? "" : "12,50 €"}
-					aria-describedby={describedBy}
-					data-missing={missing.includes("Betrag") ? "true" : undefined}
-				/>
+				<!-- Both fields fill a narrow form, by the form's own width, so a 390px
+				     frame on a wide page shows what a phone shows. -->
+				<div class="@container">
+					<Input
+						{id}
+						class="w-full tabular-nums @md:w-40"
+						inputmode="decimal"
+						value={missing.includes("Betrag") ? "" : "12,50 €"}
+						aria-describedby={describedBy}
+						data-missing={missing.includes("Betrag") ? "true" : undefined}
+					/>
+				</div>
 			{/snippet}
 		</FieldGroup>
 		<!-- The second named gap is a real field too, so every name in
@@ -121,17 +128,19 @@
 			{#snippet children({ describedBy })}
 				<!-- The width goes on a wrapper: Select's class reaches the inner
 				     <select>, while its chevron sits in Select's own full-width box. -->
-				<div class="w-[min(100%,16rem)]">
-					<Select
-						id="{id}-kategorie"
-						value={missing.includes("Kategorie") ? "" : "buero"}
-						aria-describedby={describedBy}
-						data-missing={missing.includes("Kategorie") ? "true" : undefined}
-					>
-						<option value="" disabled>Kategorie wählen</option>
-						<option value="buero">Bürobedarf</option>
-						<option value="reise">Reisekosten</option>
-					</Select>
+				<div class="@container">
+					<div class="w-full @md:w-64">
+						<Select
+							id="{id}-kategorie"
+							value={missing.includes("Kategorie") ? "" : "buero"}
+							aria-describedby={describedBy}
+							data-missing={missing.includes("Kategorie") ? "true" : undefined}
+						>
+							<option value="" disabled>Kategorie wählen</option>
+							<option value="buero">Bürobedarf</option>
+							<option value="reise">Reisekosten</option>
+						</Select>
+					</div>
 				</div>
 			{/snippet}
 		</FieldGroup>
@@ -147,12 +156,12 @@
      block of its bar (position: fixed), so the bar docks to that frame and
      not to the page. The bar frame pads its scroller by the bar (56px) plus
      24px of room, as an app shell pads its main on phones. -->
-{#snippet stickyFrame(bar: boolean)}
+{#snippet stickyFrame(bar: boolean, second?: "short" | "long")}
 	{@const id = nextId()}
 	<div
 		class="relative h-80 overflow-hidden rounded-md border border-hairline"
 		style="transform: translateZ(0)"
-		data-testid={bar ? "sticky-frame-bar" : "sticky-frame"}
+		data-testid={second === "long" ? "sticky-frame-long" : second ? "sticky-frame-secondary" : bar ? "sticky-frame-bar" : "sticky-frame"}
 	>
 		<div class={["h-full overflow-y-auto px-4 pt-4", bar ? "pb-20" : "pb-6"]} data-testid="sticky-scroller">
 			<form class="flex flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
@@ -163,7 +172,13 @@
 						{/snippet}
 					</FieldGroup>
 				{/each}
-				<FormFooter sticky submitLabel="Speichern" />
+				{#if second === "long"}
+					<FormFooter sticky submitLabel="Ausgabe speichern und schließen" secondary={discard} />
+				{:else if second}
+					<FormFooter sticky submitLabel="Speichern" secondary={cancel} />
+				{:else}
+					<FormFooter sticky submitLabel="Speichern" />
+				{/if}
 			</form>
 		</div>
 		{#if bar}
@@ -184,7 +199,7 @@
 {/snippet}
 
 <Story name="Playground" exportName="Playground">
-	{#snippet template(args)}{@render form(args.missing ?? ["Betrag"], undefined, args.withSecondary === false ? undefined : (args.layout ?? "stack"), false, { submitting: args.submitting, sticky: args.sticky })}{/snippet}
+	{#snippet template(args)}{@render form(args.missing ?? ["Betrag"], undefined, args.withSecondary === false ? undefined : (args.layout ?? (args.sticky ? "inline" : "stack")), false, { submitting: args.submitting, sticky: args.sticky })}{/snippet}
 </Story>
 
 <!-- A secondary action before the submit, at the four widths the footer is
@@ -230,11 +245,18 @@
 	{#snippet template()}{@render form(["Betrag"])}{/snippet}
 </Story>
 
+<!-- An amount, a plain input, a date, an IBAN and a checkbox: a press leads to the first one. -->
+<Story name="Gaps of every kind" exportName="GapsOfEveryKind" tags={["!dev"]}>
+	{#snippet template()}<GapsDemo />{/snippet}
+</Story>
+
 <Story name="Sticky" exportName="Sticky" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="grid max-w-3xl gap-8 md:grid-cols-2">
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">No bar: flush on the scroller's edge</figcaption>{@render stickyFrame(false)}</figure>
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">A fixed bar: down onto the bar</figcaption>{@render stickyFrame(true)}</figure>
+			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">With a secondary: side by side</figcaption>{@render stickyFrame(false, "short")}</figure>
+			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">Labels too long for one line: each fills its own</figcaption>{@render stickyFrame(false, "long")}</figure>
 		</div>
 	{/snippet}
 </Story>

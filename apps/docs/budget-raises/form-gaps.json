@@ -1,0 +1,8 @@
+{
+  "why": "FormFooter and FormGateLine jump to a gap of any kind of field, and the smart fields' guard lists native controls with their names and sentences.",
+  "entries": {
+    "form-footer": 260,
+    "gate-line": 300,
+    "smart-field": 260
+  }
+}

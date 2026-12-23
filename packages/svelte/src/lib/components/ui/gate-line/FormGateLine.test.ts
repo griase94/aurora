@@ -178,7 +178,35 @@ describe("FormGateLine — count mode", () => {
     expect(line().textContent!.trim()).toBe("2 still open — A / B");
   });
 
-  it("calls onjump(index) on click", async () => {
+  it("a gap with a target puts focus on its field by itself", async () => {
+    document.body.insertAdjacentHTML("beforeend", '<input id="fgl-iban" />');
+    const gaps = [
+      { label: "Amount", target: "fgl-amount" },
+      { label: "IBAN", target: "fgl-iban" },
+    ];
+    const { rerender } = render(FormGateLine, { props: { gaps } });
+    expect(gapButtons().map((b) => b.textContent)).toEqual(["Amount", "IBAN"]);
+    await fireEvent.click(gapButtons()[1]!);
+    const field = document.getElementById("fgl-iban")!;
+    expect(document.activeElement).toBe(field);
+    // A page that has to show the field first jumps itself.
+    const onJump = vi.fn();
+    await rerender({ gaps, onJump });
+    gapButtons()[1]!.focus();
+    await fireEvent.click(gapButtons()[1]!);
+    expect(onJump).toHaveBeenCalledWith(1);
+    expect(document.activeElement).not.toBe(field);
+    field.remove();
+  });
+
+  it("calls onJump(index) for gaps that are only names", async () => {
+    const onJump = vi.fn();
+    render(FormGateLine, { props: { gaps: ["A", "B", "C", "D"], onJump } });
+    await fireEvent.click(gapButtons()[2]!);
+    expect(onJump).toHaveBeenCalledWith(2);
+  });
+
+  it("calls the old name onjump(index) on click", async () => {
     const onjump = vi.fn();
     render(FormGateLine, { props: { gaps: ["A", "B", "C", "D"], onjump } });
     await fireEvent.click(gapButtons()[2]!);

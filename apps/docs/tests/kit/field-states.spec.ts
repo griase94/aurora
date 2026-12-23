@@ -112,6 +112,62 @@ for (const dir of ["ltr", "rtl"] as const) {
   });
 }
 
+test("an empty ErrorSummary takes no room in a form", async ({ page }) => {
+  await open(page, "components-feedback-errorsummary--before-refusal");
+  for (const layout of ["flex", "grid", "block"]) {
+    const [withOne, without] = await Promise.all(
+      ["with", "without"].map((which) =>
+        page.getByTestId(`${layout}-${which}-summary`).evaluate((form) => {
+          const field = form.querySelector('[data-slot="field-group"]')!;
+          return (
+            field.getBoundingClientRect().top - form.getBoundingClientRect().top
+          );
+        }),
+      ),
+    );
+    expect(withOne, layout).toBeCloseTo(without!, 1);
+  }
+});
+
+test("an ErrorSummary's rows are 44px targets that read as one list", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page, "components-feedback-errorsummary--all-variants");
+  const rows = await page
+    .locator('[data-slot="error-summary-link"]')
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const box = link.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(link);
+        const lines = text.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(link).lineHeight);
+        // The glyphs' box is lower than the line: half the difference each side.
+        const rest = (line - (text.getClientRects()[0]?.height ?? line)) / 2;
+        return {
+          wraps: lines.height > line * 1.5,
+          height: box.height,
+          above: lines.top - rest - box.top,
+          below: box.bottom - lines.bottom - rest,
+        };
+      }),
+    );
+  expect(rows.some((row) => row.wraps)).toBe(true);
+  expect(rows.some((row) => !row.wraps)).toBe(true);
+  for (const row of rows) {
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(row.above - row.below)).toBeLessThanOrEqual(1);
+    if (row.wraps) expect(Math.abs(row.above - 6)).toBeLessThanOrEqual(1);
+  }
+  await context.close();
+});
+
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({
   page,
 }) => {

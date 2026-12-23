@@ -37,7 +37,7 @@
     ],
     a11y: {
       role: "group: a gated submit + its reason (polite)",
-      focus: { en: "A press with gaps moves focus to the first field marked data-missing.", de: "Ein Druck mit Lücken setzt den Fokus ins erste Feld mit data-missing." },
+      focus: { en: "A press with gaps moves focus to the first one: its target, or the first field marked data-missing.", de: "Ein Druck mit Lücken setzt den Fokus in die erste: ihr Ziel oder das erste Feld mit data-missing." },
     },
   };
 </script>

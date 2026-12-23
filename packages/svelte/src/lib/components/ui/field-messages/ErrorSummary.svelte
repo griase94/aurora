@@ -38,6 +38,11 @@
 		 * Replaces the default jump (focus the target, scroll it to the centre)
 		 * for a target that has to be revealed first, e.g. a collapsed block.
 		 */
+		onJump?: (item: ErrorSummaryItem) => void | Promise<void>;
+		/**
+		 * The old name of `onJump`.
+		 * @deprecated Use `onJump`.
+		 */
 		onjump?: (item: ErrorSummaryItem) => void | Promise<void>;
 		/**
 		 * Announce the heading again when this changes, e.g. a submit counter.
@@ -77,17 +82,19 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { getFieldMessages } from './messages.js';
-	import { jumpScrollBehavior } from './jump.js';
+	import { isElementId, jumpTo } from './jump.js';
 
 	let {
 		items,
 		title,
 		focusOnMount = false,
+		onJump: onJumpProp,
 		onjump,
 		announceKey,
 		class: className
 	}: ErrorSummaryProps = $props();
 
+	const onJump = $derived(onJumpProp ?? onjump);
 	const messages = getFieldMessages();
 	const heading = $derived(title ?? messages.summaryTitle(items.length));
 	const headingId = $props.id();
@@ -149,29 +156,22 @@
 		clearTimeout(holdTimer);
 	});
 
-	function isId(target: string): boolean {
-		return /^[A-Za-z][\w:.-]*$/.test(target);
-	}
-
 	async function jump(event: MouseEvent, item: ErrorSummaryItem) {
 		event.preventDefault();
-		if (onjump) {
-			await onjump(item);
+		if (onJump) {
+			await onJump(item);
 			return;
 		}
 		await tick();
-		const el = isId(item.target)
-			? document.getElementById(item.target)
-			: document.querySelector<HTMLElement>(item.target);
-		if (!el) return;
-		el.focus({ preventScroll: true });
-		el.scrollIntoView({ block: 'center', behavior: jumpScrollBehavior() });
+		jumpTo(item.target);
 	}
 </script>
 
-<!-- With nothing to list it is out of the flow: always mounted, it took one
-     gap of a form that spaces its children with `gap`. -->
-<div data-slot="error-summary-live" class={[items.length === 0 && 'absolute', className]}>
+<!-- The wrapper stays mounted so the status line can speak. While it holds no
+     summary it leaves the flow: an empty block would still take a row gap of
+     a `gap` form. `display: none` or `visibility: hidden` would silence the
+     status line. The caller's `class` applies once the summary shows. -->
+<div data-slot="error-summary-live" class={items.length > 0 ? className : 'pointer-events-none absolute'}>
 	<p role="status" class="sr-only" data-slot="error-summary-status">{announcement}</p>
 	{#if items.length > 0}
 		<!-- A named group, not a <section>: a named section is a region
@@ -193,16 +193,19 @@
 			     inline-flex wrap kept a short row on one line and stacked a long
 			     one's sentence under its name, so rows read in two shapes. Now
 			     every row flows like a sentence. Rows sit 24px tall and 4px apart
-			     for a mouse; under a coarse pointer each grows to 44px. -->
+			     for a mouse. Under a coarse pointer each is at least 44px, a
+			     short sentence in its middle; a sentence that wraps is tall
+			     enough by itself and takes 6px above and below, so the rows
+			     read as one list. -->
 			<ul class="mt-2 flex flex-col gap-1 pl-6 pointer-coarse:gap-0">
 				{#each items as item (item.key)}
 					<li>
 						<a
-							href={isId(item.target) ? `#${item.target}` : '#'}
+							href={isElementId(item.target) ? `#${item.target}` : '#'}
 							data-slot="error-summary-link"
 							data-target={item.target}
 							onclick={(e) => jump(e, item)}
-							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:py-2.5"
+							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:content-center pointer-coarse:py-1.5"
 							><span class="font-medium underline decoration-1 underline-offset-2 group-hover/link:decoration-2"
 								>{item.label}</span
 							>:&#32;<span data-quiet={item.quiet || undefined} class={item.quiet ? 'text-ink-700' : undefined}
