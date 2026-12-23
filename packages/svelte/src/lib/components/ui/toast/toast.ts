@@ -12,15 +12,18 @@
  * toast list): critical and `important` toasts assertively, the rest
  * politely. The facade announces nothing of its own.
  *
- * Lifetimes (WCAG 2.2.1): neutral, info and success stay 8 s, warn 12 s;
- * critical and any toast with an action stay until closed (a toast that
- * carries a decision or an error does not time out). Every timer pauses on
- * hover, on keyboard focus in the stack and while the page is hidden.
+ * Lifetimes (WCAG 2.2.1): neutral, info and success stay `short`, warn
+ * `long`; critical and any toast with an action stay until closed (a toast
+ * that carries a decision or an error does not time out). An app sets its own
+ * with `toastLifetimes` (lifetime.ts); they are read when a toast is drawn.
+ * Every timer pauses on hover, on keyboard focus in the stack and while the
+ * page is hidden.
  */
 import type { Component } from "svelte";
 import { toast as sonner } from "svelte-sonner";
 import type { Tone } from "../../../styles/tone.js";
 import { withProps } from "./bind.js";
+import { currentToastLifetimes, resolveToastLifetime, type ToastLifetime } from "./lifetime.js";
 import ToastActionButton from "./ToastAction.svelte";
 
 /** The tones a toast speaks. */
@@ -42,10 +45,11 @@ export interface ToastOptions {
   /** The second line: what the first line is about. */
   description?: string;
   /**
-   * ms; `Number.POSITIVE_INFINITY` stays until closed. Defaults: neutral, info, success 8000;
-   * warn 12000; critical and any toast with an `action`: until closed.
+   * How long it stays: `short` (8 s), `long` (12 s), `off` (until closed) or ms. Default: `off`
+   * with an `action`, else the app's `toastLifetimes` for the tone, else neutral, info and
+   * success `short`, warn `long`, critical `off`.
    */
-  duration?: number;
+  duration?: ToastLifetime;
   /** One action. A toast with one stays until closed or acted on. */
   action?: ToastAction;
   /** Replaces the tone's icon. */
@@ -76,22 +80,6 @@ export interface ToastApi {
   update(id: string, options: ToastOptions & { message?: string; tone?: ToastTone }): void;
   /** Close one toast, or every toast without an id. */
   dismiss(id?: string): void;
-}
-
-/** How long a toast of each tone stays (ms) when the caller sets nothing. */
-export const TOAST_DURATION: Readonly<Record<ToastTone, number>> = {
-  neutral: 8000,
-  info: 8000,
-  success: 8000,
-  warn: 12000,
-  critical: Number.POSITIVE_INFINITY,
-};
-
-/** A toast's lifetime: the caller's, else until closed with an action, else its tone's. */
-export function toastDuration(tone: ToastTone, options: Pick<ToastOptions, "duration" | "action"> = {}): number {
-  if (options.duration !== undefined) return options.duration;
-  if (options.action) return Number.POSITIVE_INFINITY;
-  return TOAST_DURATION[tone];
 }
 
 /**
@@ -189,10 +177,9 @@ function show(message: string, tone: ToastTone, options: ToastOptions, pending =
   // A critical toast is always spoken assertively.
   const important = tone === "critical" || options.important === true;
   const action = options.action;
-  const data = {
+  const shown = {
     id,
     description: options.description,
-    duration: pending ? Number.POSITIVE_INFINITY : toastDuration(tone, options),
     important,
     icon: options.icon,
     action: action
@@ -211,6 +198,11 @@ function show(message: string, tone: ToastTone, options: ToastOptions, pending =
     onAutoClose: () => settle(id, "timeout"),
   };
   deliver(() => {
+    // Resolved here, not above: a held toast takes the lifetimes of the Toaster that draws it.
+    const duration = pending
+      ? Number.POSITIVE_INFINITY
+      : resolveToastLifetime(tone, options, currentToastLifetimes());
+    const data = { ...shown, duration };
     if (pending) sonner.loading(message, data);
     else if (tone === "neutral") sonner(message, data);
     else sonner[SONNER_TYPE[tone]](message, data);

@@ -52,6 +52,46 @@ describe("Checkbox", () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
+  it("read-only shows its state, refuses the toggle and stays focusable", async () => {
+    const onchange = vi.fn();
+    const onCheckedChange = vi.fn();
+    render(Checkbox, {
+      props: { checked: true, readonly: true, label: "x", onchange, onCheckedChange },
+    });
+    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(box.getAttribute("aria-readonly")).toBe("true");
+    // The native attribute does nothing on a checkbox and must not pretend to.
+    expect(box.hasAttribute("readonly")).toBe(false);
+    expect(box.disabled).toBe(false);
+    await fireEvent.click(box);
+    expect(box.checked).toBe(true);
+    expect(onchange).not.toHaveBeenCalled();
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+
+  it("read-only and unticked does not stop the form, though it is required", () => {
+    render(Checkbox, { props: { checked: false, readonly: true, required: true, label: "x" } });
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checkValidity()).toBe(true);
+    cleanup();
+    render(Checkbox, { props: { checked: false, required: true, label: "x" } });
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checkValidity()).toBe(false);
+  });
+
+  it("read-only is submitted, and refuses where an ancestor stops the click", () => {
+    const form = document.body.appendChild(document.createElement("form"));
+    const target = form.appendChild(document.createElement("div"));
+    target.addEventListener("click", (e) => e.stopPropagation());
+    render(Checkbox, {
+      target,
+      props: { checked: true, readonly: true, name: "news", value: "yes", label: "x" },
+    });
+    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    box.click();
+    expect(box.checked).toBe(true);
+    expect(new FormData(form).get("news")).toBe("yes");
+    form.remove();
+  });
+
   it("forwards data-testid to the underlying input", () => {
     render(Checkbox, {
       props: { label: "x", "data-testid": "member-row-select" },
