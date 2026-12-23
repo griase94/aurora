@@ -9,7 +9,7 @@
  *   1. its spec file is a whole unit (edited, imports a changed file, or names
  *      a selected story literally), or
  *   2. its title names a selected story: the title itself
- *      (`Components/Actions/Button · Primary`, `… · links`) or a story id of
+ *      (`Components/Actions/Button · every story, Light and Dark`) or a story id of
  *      it (`components-actions-button--states at 390`), or
  *   3. it is a suite-level check of an index-driven spec (one that reads
  *      `index.json` and makes a test per story): a test that names no story

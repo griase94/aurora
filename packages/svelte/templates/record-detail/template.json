@@ -55,7 +55,7 @@
   "notFor": [
     {
       "case": "The record is edited in place, field by field.",
-      "instead": "A sectioned form inside the app shell; no template for it yet."
+      "instead": "form-sectioned"
     },
     {
       "case": "Many records are decided in one go.",

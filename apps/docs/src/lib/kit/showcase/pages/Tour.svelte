@@ -18,7 +18,7 @@
   import { IdChip } from "../../../../../../../packages/svelte/src/lib/components/ui/id-chip/index.js";
   import ReviewChip from "../../stand-ins/ReviewChip.svelte";
   import FileLine from "../../stand-ins/FileLine.svelte";
-  import Avatar from "../../stand-ins/Avatar.svelte";
+  import { Avatar } from "../../../../../../../packages/svelte/src/lib/components/ui/avatar/index.js";
   import { formatMoney } from "../../../../../../../packages/svelte/src/lib/components/ui/money/money.svelte";
   import { REVIEW_STATUS } from "../../stand-ins/review-status";
   import Xr from "../stage/Xr.svelte";
@@ -136,7 +136,7 @@
       <Xr name="StatusPill"><span class="contents" data-part="fill"><ReviewChip tone={pres.tone} label={pres.label} /></span></Xr>
     </div>
     <div class="flex items-center gap-3">
-      <span class="contents" data-part="fill"><Avatar first="Anna" last="Huber" /></span>
+      <Xr name="Avatar"><span class="contents" data-part="fill"><Avatar name="Anna Huber" /></span></Xr>
       <div class="min-w-0 flex-1">
         <p class="t-ink relative text-lead font-semibold text-ink-900" data-line="name">
           Anna Huber{#if !twin && on("inks") && ratios["name"]}<span class="t-tag" aria-hidden="true">ink-900 · {num(ratios["name"])}:1</span>{/if}

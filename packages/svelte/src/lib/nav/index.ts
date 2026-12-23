@@ -7,6 +7,7 @@ export type {
   NavMark,
   NavMatch,
   NavMatchResult,
+  NavSubitemHeight,
   ShellSlotLayout,
 } from "./types.js";
 export type {

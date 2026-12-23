@@ -1,7 +1,8 @@
 /**
  * What only the cascade decides about a field's states: an invalid field shows
  * one alert icon (its own, or the line's), a narrowed Select keeps its chevron
- * inside, and a pinned form footer lets the form fade into it.
+ * inside, a pinned form footer lets the form fade into it, and a hero field wears
+ * the other fields' ground except on a card.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -132,4 +133,75 @@ test("a pinned form footer has no line and no shadow; the form fades into it", a
   // on a page every one of them is transparent.
   for (const layer of look.shadow.split(/,(?![^(]*\))/))
     expect(layer.trim()).toMatch(/^(none|rgba\(0, 0, 0, 0\) .*)$/);
+});
+
+/** Computed grounds in the Grounds story, and two tokens resolved beside them. */
+async function grounds(page: Page) {
+  return page.evaluate(() => {
+    const ground = (el: Element) => getComputedStyle(el).backgroundColor;
+    const at = (name: string) => {
+      const box = document.querySelector(`[data-ground="${name}"]`)!;
+      return {
+        amount: ground(
+          box.querySelector('[data-slot="amount-field"] .smart-shell')!,
+        ),
+        date: ground(
+          box.querySelector('[data-testid="date-field"] .smart-shell')!,
+        ),
+        plain: ground(box.querySelector('[data-slot="input"]')!),
+      };
+    };
+    const probe = document.createElement("div");
+    document.querySelector('[data-ground="card"]')!.append(probe);
+    probe.style.background = "var(--au-surface-hero)";
+    const well = ground(probe);
+    probe.remove();
+    return {
+      page: at("page"),
+      card: at("card"),
+      tinted: at("tinted"),
+      dark: at("dark"),
+      well,
+    };
+  });
+}
+
+for (const theme of ["Light", "Dark"] as const) {
+  test(`a hero field wears the other fields' ground, and the well on a card, ${theme}`, async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("components-fields-amountfield--grounds", theme), {
+      waitUntil: "load",
+    });
+    await page.locator('[data-ground="tinted"] .smart-shell').first().waitFor();
+    const g = await grounds(page);
+    expect(g.well).not.toBe(g.page.plain);
+    for (const at of [g.page, g.tinted, g.dark]) {
+      expect(at.amount).toBe(at.plain);
+      expect(at.date).toBe(at.plain);
+    }
+    expect(g.card.amount).toBe(g.well);
+    expect(g.card.date).toBe(g.well);
+    // The Dark scope inside the card really is Dark.
+    if (theme === "Light") expect(g.dark.plain).not.toBe(g.card.plain);
+  });
+}
+
+test("--au-field-hero-surface is the hero fields' colour on the page and on a card", async ({
+  page,
+}) => {
+  await open(page, "components-fields-amountfield--grounds");
+  const before = await grounds(page);
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty(
+      "--au-field-hero-surface",
+      "rgb(1, 2, 3)",
+    ),
+  );
+  const g = await grounds(page);
+  for (const name of ["page", "card", "tinted", "dark"] as const) {
+    expect(g[name].amount).toBe("rgb(1, 2, 3)");
+    expect(g[name].date).toBe("rgb(1, 2, 3)");
+    expect(g[name].plain).toBe(before[name].plain);
+  }
 });

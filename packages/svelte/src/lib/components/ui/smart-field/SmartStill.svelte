@@ -79,10 +79,13 @@
 			// The field attaches its engine on mount; one tick and a frame later
 			// it listens.
 			await tick();
+			// Gone already: no frame to ask for, and in a test no window either.
+			if (gone) return;
 			await nextFrame();
 			if (ready) {
 				await ready();
 				await tick();
+				if (gone) return;
 				await nextFrame();
 			}
 			if (gone || !root) return;
@@ -118,7 +121,9 @@
 			// screen. Settled before it, a capture caught the long sentence on
 			// one load and the short on the next (a capture caught it).
 			await tick();
+			if (gone) return;
 			await nextFrame();
+			if (gone) return;
 			await nextFrame();
 			await tick();
 			if (!gone) settled = true;

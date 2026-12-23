@@ -32,6 +32,7 @@ import type { EntityRowPhoneLayout } from "../entity-row/phone-layout.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
 import type { TabsStripVariant } from "../tabs/variant.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
+import type { NumberFieldSteppers } from "../number-field/steppers.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
 import type { ToastFace } from "../toast/face.js";
 import type { ToastLifetimes } from "../toast/lifetime.js";
@@ -129,13 +130,19 @@ export interface AuroraContext {
   readonly tabsVariant: TabsStripVariant | undefined;
   /**
    * Where the quick picks of every DateField that names no `quickAt` stand:
-   * `line`, `inside`, `label` or `calendar`. Unset, a DateField uses its
-   * default (`line`).
+   * `auto`, `line`, `inside`, `label` or `calendar`. Unset, a DateField uses
+   * its default (`auto`).
    */
   readonly dateQuickAt: DateQuickAt | undefined;
   /**
-   * The pitch of every form that names none: `tight`, `regular` or `roomy`.
-   * Unset, it follows the density (`compact` is tight, every other regular).
+   * Where the step buttons of every NumberField that names no `steppers`
+   * stand. Unset, a NumberField uses its default (`auto`).
+   */
+  readonly numberSteppers: NumberFieldSteppers | undefined;
+  /**
+   * The pitch of every form that names none: `auto`, `tight`, `snug`,
+   * `regular` or `roomy`. Unset, it follows the density (`compact` is tight,
+   * every other `auto`).
    */
   readonly formRhythm: FormRhythm | undefined;
   /**
@@ -229,18 +236,28 @@ export interface AuroraContextInput {
   tabsVariant?: TabsStripVariant;
   /**
    * Where the quick picks of every DateField below that names no `quickAt`
-   * stand: `line` (the row under the frame), `inside` (in the frame while it
-   * is empty), `label` (the end of the label's row) or `calendar` (only in
-   * the calendar). Default: unset, so each DateField uses `line`.
+   * stand: `auto` (`inside` from 48rem, `line` on a smaller screen), `line`
+   * (the row under the frame), `inside` (in the frame while it is empty),
+   * `label` (the end of the label's row) or `calendar` (only in the
+   * calendar). Default: unset, so each DateField uses `auto`.
    */
   dateQuickAt?: DateQuickAt;
   /**
+   * Where the step buttons of every NumberField below that names no
+   * `steppers` stand: `auto` (a pair at the end with a mouse, either side of
+   * the number under a finger), `trailing`, `split`, `stacked` or `none`.
+   * Default: unset, so each NumberField uses `auto`.
+   */
+  numberSteppers?: NumberFieldSteppers;
+  /**
    * The pitch of the forms below, from a field's frame to the next label:
-   * `tight` (16 px) or `snug` (20 px), where a sentence moves the form,
-   * `regular` (32 px, a one-line sentence fits) or `roomy` (40 px).
-   * AuroraRoot stamps it; an app that calls
-   * `provideAurora` spreads `formRhythmAttrs` on its root. Default: unset, so
-   * the density decides (`compact` is tight, every other regular).
+   * `auto` (`tight` on a phone, `snug` from 48rem), `tight` (16 px) or
+   * `snug` (20 px), where a sentence moves the form, `regular` (32 px, a
+   * one-line sentence fits) or `roomy` (40 px).
+   * AuroraRoot stamps it. An app that calls `provideAurora` itself names it
+   * twice: here, for dialogs and sheets, and as `formRhythmAttrs` (or
+   * `data-aurora-form-rhythm` on `<html>`) for its pages. Default: unset, so
+   * the density decides (`compact` is tight, every other `auto`).
    */
   formRhythm?: FormRhythm;
   /**
@@ -395,6 +412,7 @@ function resolve(
       input.entityRowPhoneLayout ?? base?.entityRowPhoneLayout,
     tabsVariant: input.tabsVariant ?? base?.tabsVariant,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
+    numberSteppers: input.numberSteppers ?? base?.numberSteppers,
     formRhythm: input.formRhythm ?? base?.formRhythm,
     toastFace: input.toastFace ?? base?.toastFace,
     toastLifetimes: mergeToastLifetimes(base?.toastLifetimes, input.toastLifetimes),
@@ -484,6 +502,9 @@ class AuroraContextState implements AuroraContext {
   }
   get dateQuickAt() {
     return this.#r.dateQuickAt;
+  }
+  get numberSteppers() {
+    return this.#r.numberSteppers;
   }
   get formRhythm() {
     return this.#r.formRhythm;

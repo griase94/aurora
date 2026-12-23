@@ -3,8 +3,8 @@
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/components/ui/segmented-control/segmented-control.svelte:133": "221ac909de3fc263",
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/styles/motion.css:304-305": "9233a085a94d2b8e",
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/styles/utilities.css:59-61": "be543f9b2bad4613",
-  "apps/docs/src/lib/kit/foundations/Accessibility.mdx → tests/unit/helpers/aurora-contrast-pairs.ts:32": "1ef566880211067c",
-  "apps/docs/src/lib/kit/foundations/Accessibility.mdx → tests/unit/helpers/aurora-contrast-pairs.ts:34": "9b4ece9c1cccfd3a",
+  "apps/docs/src/lib/kit/foundations/Accessibility.mdx → tests/unit/helpers/aurora-contrast-pairs.ts:36": "1ef566880211067c",
+  "apps/docs/src/lib/kit/foundations/Accessibility.mdx → tests/unit/helpers/aurora-contrast-pairs.ts:38": "9b4ece9c1cccfd3a",
   "apps/docs/src/lib/kit/foundations/Spacing-Radius-Canon.mdx → packages/svelte/src/lib/styles/motion.css:304-305": "9233a085a94d2b8e",
   "apps/docs/src/lib/kit/foundations/States.mdx → apps/docs/.storybook/preview.css:59-65": "c51630b0fbe7a80f",
   "apps/docs/src/lib/kit/foundations/VoiceAndTone.mdx → packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:182-184": "c9793aeaf81f03ad",
@@ -25,7 +25,6 @@
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/ConfirmDialog.svelte:8-10": "cfd3f11f28d746e1",
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/date-field/pick-container.ts:41": "d9009d3d7ca7e87b",
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/inline-confirm/InlineConfirm.svelte:19": "a22ecf09c6520386",
-  "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:545-550": "2b23ec0fb15c77e8",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:113": "45ade63228e1be9b",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:148-186": "5878c869d1062f16",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:16-18": "2eb918d2a8f012fe",
@@ -229,5 +228,6 @@
   "packages/svelte/src/lib/components/ui/field-group/FieldGroup.mdx → packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:407": "732184db56ce4bba",
   "packages/svelte/src/lib/components/ui/field-group/FieldGroup.mdx → packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:421": "2a62d711b1bc506e",
   "packages/svelte/src/lib/components/ui/field-group/FieldGroup.stories.svelte → packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:407": "732184db56ce4bba",
-  "packages/svelte/src/lib/components/ui/label/label.mdx → packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:407": "732184db56ce4bba"
+  "packages/svelte/src/lib/components/ui/label/label.mdx → packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:407": "732184db56ce4bba",
+  "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:583-588": "2b23ec0fb15c77e8"
 }
