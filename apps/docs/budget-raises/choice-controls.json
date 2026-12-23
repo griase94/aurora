@@ -1,0 +1,7 @@
+{
+  "why": "Checkbox, Switch and RadioGroup can be read-only, keep every state apart in forced colours and announce a late error.",
+  "entries": {
+    "checkbox": 295,
+    "radio-group": 284
+  }
+}
