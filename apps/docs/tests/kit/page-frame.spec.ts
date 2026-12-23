@@ -21,6 +21,33 @@ const CRUMB_STATES = "components-page-frames-breadcrumbs--states";
 const CRUMB_LONG = "components-page-frames-breadcrumbs--long-content";
 const CRUMB_RTL = "components-page-frames-breadcrumbs--rtl";
 
+/** The story's own play works the same menu: opens it and waits until the play is through and its menu has left. */
+async function openCrumbMenuStory(page: Page) {
+  await page.goto(storyUrl(CRUMB_KEYBOARD), { waitUntil: "load" });
+  await page.waitForFunction(() => {
+    const phase = (
+      window as unknown as {
+        __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } };
+      }
+    ).__STORYBOOK_PREVIEW__?.currentRender?.phase;
+    return ["played", "completing", "completed", "finished"].includes(
+      phase ?? "",
+    );
+  });
+  await expect(
+    page.locator('[data-slot="breadcrumbs-overflow-content"]'),
+  ).toHaveCount(0);
+  await twoFrames(page);
+}
+
+const twoFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+
 /** Both sides do the same arithmetic: only rounding may part them. */
 const TOLERANCE = 0.5;
 
@@ -725,7 +752,7 @@ test("in a toolbar row the trail keeps its width; a level without a link is mute
 test("the overflow menu closes when the container gets too narrow for its button", async ({
   page,
 }) => {
-  await page.goto(storyUrl(CRUMB_KEYBOARD), { waitUntil: "load" });
+  await openCrumbMenuStory(page);
   const trigger = page.locator('[data-slot="breadcrumbs-overflow-trigger"]');
   await trigger.focus();
   await page.keyboard.press("Enter");
@@ -742,7 +769,7 @@ test("the overflow menu closes when the container gets too narrow for its button
 test("the breadcrumb overflow menu works by keyboard and reports overflowOpen", async ({
   page,
 }) => {
-  await page.goto(storyUrl(CRUMB_KEYBOARD), { waitUntil: "load" });
+  await openCrumbMenuStory(page);
   const trigger = page.locator('[data-slot="breadcrumbs-overflow-trigger"]');
   await expect(trigger).toHaveAccessibleName("Show 2 more levels");
   await trigger.focus();
@@ -752,6 +779,8 @@ test("the breadcrumb overflow menu works by keyboard and reports overflowOpen", 
     "overflowOpen: true",
   );
   await expect(page.locator(":focus")).toHaveAttribute("href", "/customers");
+  // The menu sets its first focus twice while it opens; a key in between is undone.
+  await twoFrames(page);
   await page.keyboard.press("ArrowDown");
   await expect(page.locator(":focus")).toHaveAttribute(
     "href",
