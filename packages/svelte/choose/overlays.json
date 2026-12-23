@@ -13,7 +13,12 @@
     "hint",
     "confirm",
     "overlay",
-    "flyout"
+    "flyout",
+    "popover",
+    "delete",
+    "ask before",
+    "edit",
+    "create"
   ],
   "questions": [
     {
@@ -23,8 +28,8 @@
         "name": "the name of an icon-only control, or a quiet hint on a control that has a name",
         "explain": "a short explanation of a term, a figure or a rule",
         "controls": "a few controls next to the thing they belong to",
-        "actions": "the actions of one row, object or toolbar",
-        "menu": "a short menu of choices on a phone",
+        "actions": "the actions of one row, object or toolbar, behind a button",
+        "menu": "a handful of choices the person picks from to go on, on a phone",
         "confirm": "a question before an act",
         "task": "a task: create, edit, filter, look at details"
       }
@@ -80,19 +85,19 @@
     {
       "when": { "what": "confirm", "undo": "no" },
       "use": "ConfirmDialog",
-      "note": "`consequence` says what is lost; `typedConfirm` where a slip would be costly.",
+      "note": "`consequence` says what is lost; `requireTyped` where a slip would be costly.",
       "why": "An act that cannot be undone needs a sentence that has been read."
     },
     {
       "when": { "what": "confirm", "undo": "yes", "place": "row" },
       "use": "InlineConfirm",
-      "why": "Two gestures without a surface; the row stays visible and says what is affected."
+      "why": "A second tap in place for an act that is cheap to take back and annoying to trigger by accident; the row stays visible and says what is affected."
     },
     {
       "when": { "what": "confirm", "undo": "yes" },
       "use": "Toaster",
       "note": "Do it and offer Undo with `undoToast`; ask nothing.",
-      "why": "A question before an act that can be taken back only teaches people to click through questions."
+      "why": "Outside a row nothing holds a second tap in place, and a dialog before an act that can be taken back only teaches people to click through dialogs."
     },
     {
       "when": { "what": "task", "page": "yes" },

@@ -72,7 +72,7 @@
     {
       "when": { "shows": "figures" },
       "use": "StatCardStrip",
-      "why": "Three to five figures read as one situation above a list or a report."
+      "why": "Two to five figures read as one situation above a list or a report; with more, keep the ones that decide something and give the rest a FactsTable."
     }
   ]
 }

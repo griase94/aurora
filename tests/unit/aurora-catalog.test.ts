@@ -2,9 +2,17 @@
 /**
  * `aurora-skills choose` and `aurora-skills component`: an agent in an app
  * finds the decision table and the component by the words it has, and is told
- * plainly when there is none. Run against a small made-up catalogue.
+ * plainly when there is none. Run against a small made-up catalogue, and for
+ * the words people use against the real decision tables.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +49,7 @@ const SAMPLE = {
     }),
     part("AppleBag", {
       status: "Deprecated",
+      purpose: "Holds an apple.",
       deprecated: "AppleCrate absorbs it.",
     }),
     part("PearBowl", { purpose: "Shows pears.", clusters: ["fruit"] }),
@@ -85,6 +94,22 @@ const SAMPLE = {
   ],
 };
 
+const TABLES = join(__dirname, "../../packages/svelte/choose");
+/** The real tables, beside made-up components no table leads to. */
+const REAL = {
+  ...SAMPLE,
+  components: [
+    part("DateField", { useWhen: ["A date a person types or picks"] }),
+    part("LampShade", {
+      purpose: "Dims the light a file is read by.",
+      useWhen: ["A file on a desk"],
+    }),
+  ],
+  clusters: readdirSync(TABLES)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(join(TABLES, f), "utf8"))),
+};
+
 let root = "";
 let out: string[] = [];
 let err: string[] = [];
@@ -94,12 +119,17 @@ const run = (...argv: string[]) => {
   return catalog.main(argv, root, join(root, "a", "b", "c"));
 };
 const printed = () => out.join("\n");
+const catalogFile = () =>
+  join(root, "node_modules", "@aurora", "svelte", "catalog.json");
+const install = (data: unknown) =>
+  writeFileSync(catalogFile(), JSON.stringify(data));
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "aurora-catalog-"));
-  const dir = join(root, "node_modules", "@aurora", "svelte");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "catalog.json"), JSON.stringify(SAMPLE));
+  mkdirSync(join(root, "node_modules", "@aurora", "svelte"), {
+    recursive: true,
+  });
+  install(SAMPLE);
   vi.spyOn(console, "log").mockImplementation((s) => void out.push(String(s)));
   vi.spyOn(console, "error").mockImplementation(
     (s) => void err.push(String(s)),
@@ -172,16 +202,87 @@ describe("choose", () => {
     );
   });
 
-  it("without a match prints the tables with the nearest words, else all of them by title", () => {
-    expect(run("choose", "harvester")).toBe(0);
-    expect(printed()).toMatch(/^No component matched "harvester"\./);
-    expect(printed()).toContain("## Picking fruit");
-    expect(printed()).not.toContain("Lighting a room");
+  it.each([
+    ["nothing", "zzz"],
+    ["the job", "someone reads at night"],
+    ["a question", "bright"],
+    ["one word of a title", "a room"],
+  ])(
+    "prints no table on a hit in %s, and lists the titles",
+    (_where, asked) => {
+      expect(run("choose", asked)).toBe(0);
+      expect(printed().split("\n").slice(0, 3)).toEqual([
+        `No component and no decision table matches "${asked}". Ask again in the words of a table's title, if one is meant:`,
+        "  - Picking fruit",
+        "  - Lighting a room",
+      ]);
+      expect(printed()).not.toContain("## ");
+    },
+  );
 
-    expect(run("choose", "zzz")).toBe(0);
-    expect(printed()).toMatch(/^No component matched "zzz"\./);
-    expect(printed()).toContain("  - Lighting a room: Someone reads at night.");
-    expect(printed()).not.toContain("## ");
+  it.each([
+    ["one of its words", "a lantern"],
+    ["its title", "lighting a room"],
+    ["a component a row uses", "lamp shade"],
+  ])("prints a table when the query names %s", (_what, asked) => {
+    expect(run("choose", asked)).toBe(0);
+    expect(printed()).toContain("## Lighting a room");
+    expect(printed()).not.toContain("## Picking fruit");
+  });
+
+  it("puts components that match better first, and the table after them as related", () => {
+    expect(run("choose", "apple crate from the harvest")).toBe(0);
+    const at = [
+      "## Components",
+      "AppleCrate (Stable)",
+      "Related, not the answer",
+      "## Picking fruit",
+    ].map((line) => printed().indexOf(line));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
+  describe("over the real tables", () => {
+    beforeEach(() => install(REAL));
+    const ask = (words: string) => {
+      expect(run("choose", words, "--json")).toBe(0);
+      const found = JSON.parse(printed());
+      return {
+        lead: found.lead,
+        tables: found.clusters.map((t: { id: string }) => t.id).sort(),
+        components: found.components.map((c: { name: string }) => c.name),
+      };
+    };
+
+    it.each([
+      ["confirm delete", ["overlays"]],
+      ["ask before deleting an invoice", ["overlays"]],
+      ["show a success message", ["messages"]],
+      ["saving failed", ["messages"]],
+      ["tabs", ["one-of-several"]],
+      ["choose a country", ["one-of-several"]],
+      ["filter a list", ["collections", "one-of-several"]],
+      ["edit a record", ["collections", "overlays"]],
+    ])("%s → %j", (words, tables) => {
+      expect(ask(words)).toEqual({ lead: "clusters", tables, components: [] });
+    });
+
+    it("pick a date → the component, before any table", () => {
+      expect(ask("pick a date")).toMatchObject({
+        lead: "components",
+        components: ["DateField"],
+      });
+      expect(run("choose", "pick a date")).toBe(0);
+      expect(printed()).toMatch(/^## Components\nDateField /);
+    });
+
+    it("upload a file → no table, and no component on one common word", () => {
+      expect(ask("upload a file")).toEqual({
+        lead: null,
+        tables: [],
+        components: [],
+      });
+    });
   });
 });
 
@@ -213,6 +314,26 @@ describe("component", () => {
       /no component AppleCrat; the nearest are AppleCrate, AppleBag, \w+$/,
     );
   });
+});
+
+it.each([
+  ["{", "cannot read"],
+  ["{}", 'it has no "components" list'],
+  ['{"components":[]}', 'it has no "clusters" list'],
+  ['{"components":[{}],"clusters":[]}', 'components[0] has no "name"'],
+])("says in one line what is wrong with the catalogue %s", (text, says) => {
+  writeFileSync(catalogFile(), text);
+  for (const argv of [
+    ["choose", "apple"],
+    ["component", "AppleBag"],
+  ]) {
+    expect(run(...argv)).toBe(2);
+    expect(out).toEqual([]);
+    expect(err).toHaveLength(1);
+    expect(err[0]).toContain(catalogFile());
+    expect(err[0]).toContain(says);
+    expect(err[0]).not.toContain("\n");
+  }
 });
 
 it("exits 1 without a catalogue, and 2 on a usage error", () => {

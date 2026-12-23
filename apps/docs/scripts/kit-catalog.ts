@@ -120,9 +120,31 @@ function caseText(c: Case, domains: Map<string, (string | number)[]>): string {
   return parts.length ? parts.join(", ") : "every case";
 }
 
+/**
+ * Whether a count's condition is one: `min`, `max` or both, whole numbers in
+ * order. Any other key would be ignored, and the row would fit every count.
+ */
+function soundRange(range: CountRange | null): boolean {
+  const entries = Object.entries(range ?? {});
+  return (
+    entries.length > 0 &&
+    entries.every(
+      ([key, n]) => (key === "min" || key === "max") && Number.isInteger(n),
+    ) &&
+    (range?.min ?? -Infinity) <= (range?.max ?? Infinity)
+  );
+}
+
+/** The ids that come more than once, each named once. */
+const repeated = (ids: string[]) => [
+  ...new Set(ids.filter((id, i) => ids.indexOf(id) !== i)),
+];
+
 /** The rows and answers that name something the table does not define. */
 function referenceProblems(table: DecisionTable): string[] {
-  const out: string[] = [];
+  const out = repeated(table.questions.map((q) => q.id)).map(
+    (id) => `${table.id}: the question "${id}" is defined more than once`,
+  );
   const questions = new Map(table.questions.map((q) => [q.id, q]));
   const used = new Set<string>();
   table.rows.forEach((row, i) => {
@@ -137,6 +159,10 @@ function referenceProblems(table: DecisionTable): string[] {
       if (q.kind === "count") {
         if (!isRange(want))
           out.push(`${at}: "${id}" is a count and takes { min, max }`);
+        else if (!soundRange(want))
+          out.push(
+            `${at}: "${id}" takes min, max or both, whole numbers with min <= max, not ${JSON.stringify(want)}`,
+          );
         continue;
       }
       const keys = isRange(want)
@@ -204,6 +230,38 @@ function coverageProblems(table: DecisionTable): string[] {
   return out;
 }
 
+/**
+ * Why a prop, or the value it is given, is not for new code; undefined when it
+ * is. A prop's `@deprecated` tag reaches the facts as the opening of its
+ * description (`deprecatedNote` in kit-index.ts).
+ */
+function deprecation(
+  prop: ComponentFacts["props"][number],
+  value?: string,
+): string | undefined {
+  if (/^Deprecated[.:]/.test(prop.description ?? ""))
+    return `the prop "${prop.name}" is deprecated`;
+  const instead =
+    value === undefined ? undefined : prop.deprecatedValues?.[value];
+  return instead === undefined
+    ? undefined
+    : `${prop.name}="${value}" is deprecated, use "${instead}"`;
+}
+
+/**
+ * The deprecated props and values a row's note names in code (`name` or
+ * `name="value"`). Code that is no prop of the component is left alone.
+ */
+function noteProblems(row: TableRow, at: string, c: ComponentFacts): string[] {
+  return [...(row.note ?? "").matchAll(/`([\w-]+)(?:="([^"`]*)")?`/g)].flatMap(
+    ([, name, value]) => {
+      const prop = c.props.find((p) => p.name === name);
+      const old = prop && deprecation(prop, value);
+      return old ? [`${at}: in the note, ${old}`] : [];
+    },
+  );
+}
+
 /** What is wrong with the component and props a row names. */
 function useProblems(
   row: TableRow,
@@ -214,23 +272,32 @@ function useProblems(
   if (!c) return [`${at}: ${row.use} is not in the index`];
   if (c.deprecated || c.status === "deprecated")
     return [`${at}: ${row.use} is deprecated`];
-  return Object.entries(row.props ?? {}).flatMap(([name, value]) => {
+  const props = Object.entries(row.props ?? {}).flatMap(([name, value]) => {
     const prop = c.props.find((p) => p.name === name);
     if (!prop) return [`${at}: ${row.use} has no prop "${name}"`];
-    const instead = prop.deprecatedValues?.[String(value)];
-    if (instead !== undefined)
-      return [`${at}: ${name}="${value}" is deprecated, use "${instead}"`];
+    const old = deprecation(prop, String(value));
+    if (old) return [`${at}: ${old}`];
     if (prop.values?.length && !prop.values.includes(String(value)))
       return [
         `${at}: ${name}="${value}" is not one of ${prop.values.join(", ")}`,
       ];
     return [];
   });
+  return [...props, ...noteProblems(row, at, c)];
 }
+
+/** The specifier app code imports a component from; a pattern page has none. */
+export const entryOf = (c: { importLine?: string }): string | undefined =>
+  /from\s+["']([^"']+)["']/.exec(c.importLine ?? "")?.[1];
+
+/** What the catalogue lists: public and importable. A row leads nowhere else. */
+export const inCatalogue = (c: ComponentFacts): boolean =>
+  isPublicComponent(c) && !!entryOf(c);
 
 /**
  * Everything wrong with the tables, one line per problem. `components` is the
- * index a consumer gets: a row must not lead to a component it cannot import.
+ * index a consumer gets (`inCatalogue`): a row must not lead to a component it
+ * cannot import.
  */
 export function tableProblems(
   tables: DecisionTable[],
@@ -238,7 +305,10 @@ export function tableProblems(
 ): string[] {
   const byName = new Map(components.map((c) => [c.name, c]));
   const claimed = new Map<string, string>();
-  return tables.flatMap((table) => {
+  const twice = repeated(tables.map((t) => t.id)).map(
+    (id) => `${id}: more than one table has this id`,
+  );
+  const perTable = tables.flatMap((table) => {
     const out: string[] = [];
     for (const word of table.words) {
       const key = word.toLowerCase();
@@ -266,6 +336,7 @@ export function tableProblems(
         : coverageProblems(table)),
     ];
   });
+  return [...twice, ...perTable];
 }
 
 /**
@@ -322,7 +393,8 @@ const unlinked = (s: string) =>
 
 /**
  * The catalogue. It is a consumer's file in every build, so it always lists
- * what the public `kit.json` lists, in the same words (`publicFacts`).
+ * what the public `kit.json` lists, in the same words (`publicFacts`), but for
+ * what has no entry: a pattern is a page to read, not a part to import.
  */
 export function catalogIndex(
   components: ComponentFacts[],
@@ -337,11 +409,13 @@ export function catalogIndex(
   return {
     schemaVersion: 1,
     package: { name, version },
-    components: components.filter(isPublicComponent).map((raw) => {
+    components: components.filter(isPublicComponent).flatMap((raw) => {
       const c = publicFacts(raw, emit);
+      const entry = entryOf(c);
+      if (!entry) return [];
       return {
         name: c.name,
-        entry: /from\s+["']([^"']+)["']/.exec(c.importLine ?? "")?.[1] ?? "",
+        entry,
         group: c.group,
         status: c.status,
         purpose: unlinked(c.purpose ?? ""),
