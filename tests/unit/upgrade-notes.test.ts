@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  ENTRIES,
   KNOWN_CHANGES,
   NOTES_DIR,
   readFragments,
@@ -23,6 +24,12 @@ describe("the upgrade notes", () => {
     expect(regionIsEmpty(readFileSync(join(PKG, KNOWN_CHANGES), "utf8"))).toBe(
       true,
     );
+  });
+
+  it("leave the tracked entries.json empty", () => {
+    expect(JSON.parse(readFileSync(join(PKG, ENTRIES), "utf8"))).toEqual({
+      entries: [],
+    });
   });
 
   it("each parse", () => {

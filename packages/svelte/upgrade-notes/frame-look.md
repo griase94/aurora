@@ -1,6 +1,6 @@
 # The app frame has a named look, and its bars stand on the page's ground
 
-- The top and bottom bars take the page's ground instead of the raised surface. Do: `--au-app-shell-bar-surface: var(--au-surface-raised)` brings the raised bars back. Set `--au-app-shell-bar-surface` also when `--au-app-shell-ground` is a gradient or an image, because the fade under a bar needs a flat colour. Find: `grep -rn "app-shell-ground" src`.
+- The top and bottom bars take the page's ground instead of the raised surface. Do: `--au-app-shell-bar-surface: var(--au-surface-raised)` brings the raised bars back. Set `--au-app-shell-bar-surface` also when `--au-app-shell-ground` is a gradient or an image, because the fade under a bar needs a flat colour. A list's stuck head and, on a phone, an action bar or a selection dock follow the bars. Find: `grep -rn "app-shell-ground" src`.
 - The title of the page's `PageHeader` stands in the top bar once its heading has gone under it, on a phone in the place of the brand. Do: `titleInBar="never"` keeps the bar as it was. An app that shows a title in the bar itself removes one of the two.
 - The bottom bar's centre action is a 56 px circle in the primary button's fill, 20 px above the bar, and wears the quiet tint while the page has a primary button or pins an action of its own. Do: `actionLook="tint"` is the nearest to the former quiet one. Utility classes on that button no longer change its fill, corners or shadow: use the `--au-bottom-nav-action-*` hooks. Find: `grep -rnE "bottom-nav-action|action=\{" src`.
 - The bottom bar marks the current cell with a pill behind the icon instead of the sliding line. Do: `navMark="bar"` has a line, in the sidebar, the rail and the top links too.
@@ -20,14 +20,21 @@
 {
   "changes": [
     {
-      "components": ["app-shell"],
+      "components": [
+        "app-shell",
+        "list-toolbar",
+        "sticky-action-bar",
+        "selection-bar"
+      ],
       "look": "changed",
-      "was": "The top and bottom bars had the raised surface, and a page started 1.5rem under the top bar, 2rem from 48rem.",
-      "now": "The bars have the page's ground, and the page starts 0.75rem under them, 1rem from 48rem.",
+      "was": "The top and bottom bars had the raised surface, and so had a list's stuck head and, on a phone, an action bar or a selection dock. A page started 1.5rem under the top bar, 2rem from 48rem.",
+      "now": "All of them have the page's ground, and the page starts 0.75rem under the top bar, 1rem from 48rem.",
       "keep": {
         "css": [
-          "[data-slot=\"app-shell\"] { --au-app-shell-bar-surface: var(--au-surface-raised); }",
-          "[data-slot=\"app-shell\"][data-slot=\"app-shell\"][data-slot=\"app-shell\"] [data-slot=\"app-shell-main\"] { --_page-top: 1.5rem; --_page-top-wide: 2rem; }"
+          "[data-slot=\"app-shell\"] { --au-app-shell-bar-surface: var(--au-app-shell-nav-surface, var(--au-surface-raised)); }",
+          "[data-slot=\"app-shell\"][data-slot][data-slot][data-slot] [data-slot=\"app-shell-main\"] { --_page-top: 1.5rem; --_page-top-wide: 2rem; }",
+          "[data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] :is([data-slot=\"list-head-bar\"], [data-slot=\"sticky-action-bar\"]) { --au-pinned-fill: initial; }",
+          "@container app-shell (width < 40rem) { [data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] [data-slot=\"selection-dock\"] { --au-pinned-fill: var(--selection-bar-bg, var(--au-surface-raised)); } }"
         ]
       },
       "design": ["layout", "navigation", "elevation"]
@@ -59,10 +66,14 @@
     {
       "components": ["app-shell"],
       "look": "changed",
-      "was": "The current link of the top navigation had the corners of a control.",
-      "now": "It is a full pill.",
+      "was": "The current link of the top navigation had the corners of a control and the weight of the others.",
+      "now": "It is a full pill in semibold, and every link keeps the room of its semibold word.",
       "keep": {
-        "css": "[data-slot=\"app-shell-top-nav\"] { --au-app-shell-nav-radius: var(--au-radius-control); }"
+        "css": [
+          "[data-slot=\"app-shell-top-nav\"] { --au-app-shell-nav-radius: var(--au-radius-control); }",
+          "[data-slot=\"app-shell-top-list\"][data-slot][data-slot] a[data-current] { font-weight: 500; }",
+          "[data-slot=\"app-shell-top-list\"][data-slot] [data-slot=\"app-shell-top-label\"]::after { content: none; }"
+        ]
       },
       "design": ["navigation", "layout"]
     },
@@ -72,15 +83,15 @@
       "was": "The current item wore the tint and the ink of `--au-current-fill` and `--au-current-ink`.",
       "now": "It wears those of a selection, `--au-selected-tint` and `--au-selected-text`.",
       "keep": {
-        "css": "[data-slot=\"app-shell\"] { --au-app-shell-nav-active-fill: var(--au-current-fill); --au-app-shell-nav-active-ink: var(--au-current-ink); }"
+        "css": ":is([data-slot=\"app-shell\"], [data-slot=\"side-nav\"]) { --au-app-shell-nav-active-fill: var(--au-current-fill); --au-app-shell-nav-active-ink: var(--au-current-ink); }"
       },
       "design": ["navigation", "colour"]
     },
     {
       "components": ["side-nav"],
       "look": "changed",
-      "was": "Icons in the sidebar and the drawer were 18 px, and the current item of a rail without labels was a 44 px circle.",
-      "now": "The icons are 20 px, so labels start 2 px later, and the rail's current item is a pill of 56 by 32 px.",
+      "was": "Icons in the sidebar and the drawer were 18 px. In a rail without labels the current item was a 44 px circle, with labels its word was semibold. The parent of the current item was semibold.",
+      "now": "The icons are 20 px, so labels start 2 px later. The rail's current item is a pill of 56 by 32 px and its word has the active ink; the parent of the current item has the strong ink and a heavier icon.",
       "keep": {
         "manual": "In the app's own stylesheet, outside any layer, set `inline-size: 1.125rem; block-size: 1.125rem` on the `svg` in `[data-slot=\"side-nav-icon\"]`. For the circle set `inline-size: var(--au-hit-min); block-size: var(--au-hit-min); border-radius: 9999px` on `[data-layout=\"rail\"] [data-rail] > * > [data-slot=\"side-nav-icon\"]`."
       },
@@ -102,7 +113,7 @@
       "was": "The cells at rest in the bottom bar were in `--au-ink-2`.",
       "now": "They are in `--au-ink-3`.",
       "keep": {
-        "css": "[data-slot=\"bottom-nav\"] { --au-app-shell-nav-ink-muted: var(--au-ink-2); }"
+        "css": "[data-slot=\"bottom-nav\"] { --au-app-shell-nav-ink-muted: var(--au-app-shell-nav-ink, var(--au-ink-2)); }"
       },
       "design": ["navigation", "colour"]
     },
@@ -119,10 +130,10 @@
     {
       "components": ["bottom-nav"],
       "look": "changed",
-      "was": "The centre action of the bottom bar was a quiet button inside the bar.",
+      "was": "The centre action of the bottom bar was a 58 px circle in the primary tint, 19 px above the bar.",
       "now": "It is a 56 px circle in the primary button's fill, 20 px above the bar.",
       "keep": {
-        "manual": "`actionLook=\"tint\"` on the AppShell is the nearest to the former button; the `--au-bottom-nav-action-*` hooks set the rest."
+        "manual": "On `[data-slot=\"bottom-nav\"]` set `--au-bottom-nav-action-size: 3.625rem`, `--au-bottom-nav-action-lift: calc((56px - 3.625rem) / 2 + 3.625rem / 3)`, `--au-bottom-nav-action-fill: var(--au-primary-tint)` and `--au-bottom-nav-action-ink: var(--au-primary-on-tint)`. Only its icon stays at 24 px instead of 20."
       },
       "design": ["navigation", "buttons"]
     },
@@ -137,9 +148,9 @@
       "design": ["layout"]
     },
     {
-      "components": ["_shared", "list-toolbar", "nav"],
+      "components": ["_shared", "nav"],
       "look": "same",
-      "why": "The page column and the list head read the room above the page and the bar's colour from the frame, and the navigation got a type for its mark."
+      "why": "The page column reads the room above the page from the frame, and the navigation got a type for its mark."
     }
   ]
 }
