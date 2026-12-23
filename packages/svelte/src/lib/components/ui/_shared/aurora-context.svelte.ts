@@ -29,6 +29,7 @@ import {
 import { historyRouter, type AuroraRouter } from "./aurora-router.js";
 import type { EmptyIllustration } from "./illustration.js";
 import type { SwitchThumbGlyph } from "../switch/thumb-glyph.js";
+import type { TabsStripVariant } from "../tabs/variant.js";
 import type { DateQuickAt } from "../date-field/quick-picks.js";
 import type { FormRhythm } from "../field-group/form-rhythm.js";
 import type { ToastFace } from "../toast/face.js";
@@ -115,6 +116,11 @@ export interface AuroraContext {
    * `marks`. Unset, a Switch draws its default (`check`).
    */
   readonly switchThumbGlyph: SwitchThumbGlyph | undefined;
+  /**
+   * The look of every Tabs strip that names none: `underline` or `soft`.
+   * Unset, Tabs draws its default (`underline`).
+   */
+  readonly tabsVariant: TabsStripVariant | undefined;
   /**
    * Where the quick picks of every DateField that names no `quickAt` stand:
    * `line`, `inside`, `label` or `calendar`. Unset, a DateField uses its
@@ -203,6 +209,11 @@ export interface AuroraContextInput {
    * track). Default: unset, so each Switch draws `check`.
    */
   switchThumbGlyph?: SwitchThumbGlyph;
+  /**
+   * The look of every Tabs strip below that names no `variant`: `underline`
+   * or `soft`. Default: unset, so each strip draws `underline`.
+   */
+  tabsVariant?: TabsStripVariant;
   /**
    * Where the quick picks of every DateField below that names no `quickAt`
    * stand: `line` (the row under the frame), `inside` (in the frame while it
@@ -367,6 +378,7 @@ function resolve(
     hourCycle,
     durationStyle,
     switchThumbGlyph: input.switchThumbGlyph ?? base?.switchThumbGlyph,
+    tabsVariant: input.tabsVariant ?? base?.tabsVariant,
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     formRhythm: input.formRhythm ?? base?.formRhythm,
     toastFace: input.toastFace ?? base?.toastFace,
@@ -448,6 +460,9 @@ class AuroraContextState implements AuroraContext {
   }
   get switchThumbGlyph() {
     return this.#r.switchThumbGlyph;
+  }
+  get tabsVariant() {
+    return this.#r.tabsVariant;
   }
   get dateQuickAt() {
     return this.#r.dateQuickAt;
