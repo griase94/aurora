@@ -43,7 +43,7 @@
 			{ size: "pair", classes: "smart-field.css [data-size=pair]: 56px, the field anatomy beside a Betrag", guard: "packages/svelte/src/lib/components/ui/smart-field/smart-field-tokens.test.ts" },
 			{ size: "hero (figure)", classes: "the Betrag's twin: calendar glyph leading in its 24px box, the date as a figure", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
 		],
-		tokens: ["--field-edge", "--ink-500", "--secondary", "--sev-critical-accent", "--amount-surface"],
+		tokens: ["--field-edge", "--ink-500", "--secondary", "--sev-critical-accent", "--au-surface-raised", "--au-surface-hero"],
 		related: ["Components/Fields/SmartField", "Components/Fields/DateField", "Components/Fields/FieldGroup"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts",

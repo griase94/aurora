@@ -38,7 +38,7 @@
 			{ keys: "Escape, Arrow left (right in RTL)", effect: "Closes the flyout and returns focus to its rail item.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "expanded", classes: "rows --au-row-h (40 px, 44 coarse), children --au-app-shell-nav-subitem-height (--au-option-h: 36 px, 44 coarse)", guard: "side-nav.test.ts" },
+			{ size: "expanded", classes: "rows --au-row-h (40 px, 44 coarse), children subitemHeight: compact 32 px, regular --au-option-h (36 px), row --au-row-h, all 44 coarse", guard: "side-nav.test.ts" },
 			{ size: "rail", classes: "4rem wide, 6rem with labels; items --au-hit-min (44 px)", guard: "side-nav.spec.ts" },
 		],
 		tokens: [
@@ -74,11 +74,14 @@
 			layout: { control: "inline-radio", options: ["expanded", "rail", "drawer"] },
 			railLabels: { control: "inline-radio", options: ["always", "touch", "never"] },
 			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
+			// Named as a string: read from the prop, the type is a list, and a length from the URL would be dropped.
+			subitemHeight: { control: "text", type: "string" },
 		},
-		args: { items: FIELD_NAV, layout: "expanded", railLabels: "always", navMark: "tint" },
+		args: { items: FIELD_NAV, layout: "expanded", railLabels: "always", navMark: "tint", subitemHeight: "compact" },
 	});
 
 	const NAV_MARKS = ["tint", "ink", "bar"] as const;
+	const SUBITEM_HEIGHTS = ["compact", "regular", "row", "1.75rem"] as const;
 	/** Where the mark is shown: on a top-level row and on a child. */
 	const MARKED = [["top", "/invoices"], ["child", "/jobs/open"]] as const;
 
@@ -324,6 +327,21 @@
 						</div>
 					</div>
 					<figcaption class="text-meta text-ink-500"><code>navMark="{mark}"</code></figcaption>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Sub-item height" exportName="SubitemHeight" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{#each SUBITEM_HEIGHTS as height (height)}
+				<figure class="m-0 flex w-64 max-w-full flex-col gap-1.5">
+					<div class="rounded-xl bg-(--au-surface-raised) p-3">
+						<SideNav items={FIELD_NAV} subitemHeight={height} aria-label={labelOf(`sub-items-${height}`)} url={pageOf(`sub-${height}`, "/jobs/open")} onclick={follow(`sub-${height}`)} />
+					</div>
+					<figcaption class="text-meta text-ink-500"><code>subitemHeight="{height}"</code></figcaption>
 				</figure>
 			{/each}
 		</div>
