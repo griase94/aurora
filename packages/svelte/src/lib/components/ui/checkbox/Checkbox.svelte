@@ -50,9 +50,15 @@
 		 * on `class` they would lay out the box and the body instead.
 		 */
 		labelProps?: Omit<HTMLAttributes<HTMLSpanElement>, 'children'>;
-		/** The old name of `class`. @deprecated Use `class`. */
+		/**
+		 * The old name of `class`.
+		 * @deprecated Use `class`.
+		 */
 		labelClass?: string;
-		/** The old name of `labelProps={{ class }}`. @deprecated Use `labelProps={{ class }}`. */
+		/**
+		 * The old name of the class on `labelProps`.
+		 * @deprecated Use `labelProps={{ class }}`.
+		 */
 		contentClass?: string;
 	};
 
