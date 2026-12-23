@@ -167,15 +167,39 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [52, 25],
   }),
   (m) => ({
-    // The hero field's own ground, where the „TT.MM.JJJJ" / „0,00" ghost
+    // The hero field's well on a card, where the „TT.MM.JJJJ" / „0,00" ghost
     // lives. A placeholder is text (1.4.3), so it wears --placeholder (>= 4.5)
     // since round 1; before, ink-300 measured 2.99 (Tag) and 3.33
     // (Nacht) here, pinned as a known gap.
-    name: "placeholder on amount-surface (hero placeholder)",
+    name: "placeholder on surface-hero (hero placeholder on a card)",
     fg: px("--placeholder", m),
-    bg: px("--amount-surface", m),
+    bg: px("--au-surface-hero", m),
     role: "body",
     lcPin: [73, 46],
+  }),
+  (m) => ({
+    // The ground of every field, and of a hero field that stands on no card.
+    name: "placeholder on card (field placeholder, hero off a card)",
+    fg: px("--placeholder", m),
+    bg: px("--card", m),
+    role: "body",
+    lcPin: [77, 47],
+  }),
+  (m) => ({
+    // The hero figure in its role's colour on that ground; the income figure
+    // is "einnahme-ink-aa on card" below.
+    name: "type-ausgabe on card (hero figure)",
+    fg: px("--type-ausgabe", m),
+    bg: px("--card", m),
+    role: "nonbody",
+    lcPin: [76, 50],
+  }),
+  (m) => ({
+    name: "type-spende on card (hero figure)",
+    fg: px("--type-spende", m),
+    bg: px("--card", m),
+    role: "nonbody",
+    lcPin: [77, 48],
   }),
   (m) => {
     // The rung's REAL floor, and the table missed it until a review found it.

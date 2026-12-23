@@ -30,6 +30,12 @@
  *   --row-hover         the hairline strip's linked-figure tint (shared
  *                       with rows-selection; fallback --muted)
  *
+ *   --au-field-hero-ground
+ *                       the ground of the hero-size fields (AmountField, the
+ *                       hero MoneyField and DateField; fallback
+ *                       --au-surface-raised, every field's ground). Set below
+ *                       by the surfaces that are a card.
+ *
  * Nothing here names a product concept.
  */
 
@@ -51,6 +57,41 @@
     :root {
       --card-pad: 1.5rem;
     }
+  }
+}
+
+/* ── Who stands on a card ────────────────────────────────────────────────
+ * A hero-size field wears the ground of every other field, except on a card,
+ * where it is the brand's shallow well (--au-surface-hero, made for a white
+ * card; on a tinted page it sits a hair from the wash and reads as disabled).
+ * The one list of surfaces that are a card: everything on the elevation ladder
+ * by class, and the overlays, whose stylesheets draw their elevation
+ * themselves. The value inherits, so the nearest surface decides. Another box
+ * says it is a card with
+ *   --au-field-hero-ground: var(--au-surface-hero);
+ * and a tinted part of a card gives it back with `initial`, as the quiet fills
+ * do here: the well on a well would vanish. A brand scope starts over too, or
+ * a Light card would hand its Light well to a Dark island inside it. Order
+ * decides on one element: a scope that is itself a card is a card.
+ * --amount-surface, the app's own colour, beats all of it and is declared
+ * nowhere, so a field can tell that an app set it. */
+@layer aurora.tokens {
+  :where([data-aurora-brand], [data-theme]) {
+    --au-field-hero-ground: initial;
+  }
+  :where(
+    .shadow-elev-1,
+    .shadow-elev-2,
+    .shadow-elev-3,
+    .shadow-elev-4,
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"]
+  ) {
+    --au-field-hero-ground: var(--au-surface-hero);
+  }
+  :where(.bg-muted, .bg-secondary, .bg-wash) {
+    --au-field-hero-ground: initial;
   }
 }
 

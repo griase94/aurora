@@ -3,7 +3,6 @@
     "properties": {
       "--accent": "color: rgb(245, 242, 247)",
       "--accent-foreground": "color: rgb(56, 52, 66)",
-      "--amount-surface": "color: rgb(250, 247, 251)",
       "--animate-pulse": "text: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite",
       "--animate-spin": "text: spin 1s linear infinite",
       "--ausgabe-text": "color: oklch(0.480127 0.13991 351.313)",
@@ -515,7 +514,6 @@
     "properties": {
       "--accent": "color: oklch(0.245 0.035 295)",
       "--accent-foreground": "color: oklch(0.84 0.03 300)",
-      "--amount-surface": "color: oklch(0.245 0.035 295)",
       "--animate-pulse": "text: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite",
       "--animate-spin": "text: spin 1s linear infinite",
       "--ausgabe-text": "color: rgb(232, 123, 186)",

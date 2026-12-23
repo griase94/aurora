@@ -35,6 +35,15 @@ Components/DateField.
   24px), so a Betrag in a half-width cell at 390 steps down before it clips.
 - **Value**: right-aligned tabular 700 in the booking type's accent, with the
   optional sign glyph before it and the € after it.
+- **Ground**: the ground of every other field (`--au-surface-raised`), so a Betrag
+  on a tinted page is as white as the fields around it. On a card it is the brand's
+  shallow well (`--au-surface-hero`). A kit card, a dialog, a sheet and a popover say
+  so by themselves, and so does any box with a class from `shadow-elev-1` to
+  `shadow-elev-4`. A flat box of your own is a card with one line,
+  `--au-field-hero-ground: var(--au-surface-hero)`. A tinted part
+  of a card goes back with `--au-field-hero-ground: initial`; `bg-muted`,
+  `bg-secondary` and `bg-wash` do it by themselves. `--amount-surface`,
+  on the root or on a part of the page, is your own colour there, on a card or not.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -72,6 +81,11 @@ never the edge: a pink edge on an empty field read as a state before anything
 was typed.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+The ground follows the surface: the other fields' own on a page, the shallow well on a
+card, and the other fields' own again in a tinted part of that card.
+
+<Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
 
 ## 05 States
 

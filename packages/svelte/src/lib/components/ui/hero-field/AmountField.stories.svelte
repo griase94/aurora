@@ -3,6 +3,8 @@
 	import { AmountField, HeroPair } from "./index.js";
 	import { DateField } from "../date-field/index.js";
 	import { FieldGroup } from "../field-group/index.js";
+	import { Input } from "../input/index.js";
+	import { CARD_PAD, CARD_SURFACE, WELL_SURFACE } from "../card-class.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -37,7 +39,7 @@
 		canon: [
 			{ size: "only", classes: "HERO_WRAP min-h-14 @container; value clamp(18px, 8cqi, 24px), tabular 700", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
 		],
-		tokens: ["--field-edge", "--field-edge-hover", "--amount-surface", "--type-ausgabe", "--einnahme-ink-aa", "--type-spende", "--sev-critical-accent", "--ring"],
+		tokens: ["--field-edge", "--field-edge-hover", "--au-surface-raised", "--au-surface-hero", "--type-ausgabe", "--einnahme-ink-aa", "--type-spende", "--sev-critical-accent", "--ring"],
 		related: ["Components/Fields/DateField", "Components/Fields/FieldGroup", "Components/Fields/Input"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts",
@@ -158,6 +160,40 @@
 				</div>
 			{/snippet}
 		</VariantMatrix>
+	{/snippet}
+</Story>
+
+{#snippet entry()}
+	{@const id = nextId()}
+	<HeroPair class="w-full">
+		<FieldGroup label="Betrag" for={id}>
+			{#snippet children({ describedBy })}
+				<AmountField {id} name="betrag" sign="minus" aria-describedby={describedBy} />
+			{/snippet}
+		</FieldGroup>
+		<FieldGroup label="Datum" for={`${id}-datum`}>
+			{#snippet children({ describedBy })}
+				<DateField id={`${id}-datum`} size="hero" name="datum" value={BELEG} aria-describedby={describedBy} />
+			{/snippet}
+		</FieldGroup>
+	</HeroPair>
+	<FieldGroup label="Bezeichnung" for={`${id}-text`}>
+		{#snippet children({ describedBy })}
+			<Input id={`${id}-text`} name="bezeichnung" aria-describedby={describedBy} />
+		{/snippet}
+	</FieldGroup>
+{/snippet}
+
+<Story name="Grounds" exportName="Grounds" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A tinted page, a card on it, and a tinted part of that card. -->
+		<div class="flex max-w-xl flex-col gap-6 bg-wash p-4">
+			<div data-ground="page" class="flex flex-col gap-4">{@render entry()}</div>
+			<div class="{CARD_SURFACE} {CARD_PAD} flex flex-col gap-6">
+				<div data-ground="card" class="flex flex-col gap-4">{@render entry()}</div>
+				<div data-ground="tinted" class="{WELL_SURFACE} flex flex-col gap-4 p-4">{@render entry()}</div>
+			</div>
+		</div>
 	{/snippet}
 </Story>
 

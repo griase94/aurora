@@ -15,6 +15,13 @@
  * edge on an empty Betrag read as a state before anything was typed, and it
  * was the one field whose boundary changed colour with the booking type. The
  * accent stays where it carries meaning: the figure, the sign and the €.
+ *
+ * THE GROUND is the one every other field wears (`--au-surface-raised`, the
+ * token behind `bg-card`), so a hero on a tinted page is as white as the
+ * fields beside it. On a card it is the brand's shallow well
+ * (`--au-surface-hero`): the card sets `--au-field-hero-ground`
+ * (styles/surfaces-chrome.css). `--amount-surface` is the app's own colour and
+ * beats both. MoneyField and SmartDateField write the same chain on their shell.
  */
 
 /** The field shell. Set `--hero-accent` on the element for border and glyph.
@@ -40,7 +47,7 @@ export const HERO_WRAP =
   // at 320. A column narrower than the floor now gets a
   // narrower shell, and the figure steps down inside it.
   "@container flex items-center min-w-0 [contain-intrinsic-inline-size:9.5rem] sm:[contain-intrinsic-inline-size:11rem] min-h-14 rounded-control overflow-hidden border " +
-  "bg-[var(--amount-surface)] transition-[border-color] duration-(--dur-fast) " +
+  "bg-[var(--amount-surface,var(--au-field-hero-ground,var(--au-surface-raised)))] transition-[border-color] duration-(--dur-fast) " +
   // The hover step skips a disabled, read-only or invalid field (invalid
   // beats hover, as in FIELD_CLASS).
   "border-field-edge hover:not-has-[input:is(:disabled,[readonly],[aria-invalid=true])]:border-field-edge-hover " +

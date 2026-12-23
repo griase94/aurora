@@ -45,6 +45,32 @@ describe("Hero-Field-Familie", () => {
     expect(HERO_WRAP_ERROR).toContain("hover:not-has-[input:disabled]:border-severity-critical-accent");
   });
 
+  it("the ground: the app's colour, else the card's well, else the ground of every field, in all three shells", () => {
+    const chain = "var(--amount-surface,var(--au-field-hero-ground,var(--au-surface-raised)))";
+    expect(HERO_WRAP).toContain(`bg-[${chain}]`);
+    const source = (path: string) =>
+      readFileSync(join(process.cwd(), "packages/svelte/src/lib", path), "utf8").replace(/\s+/g, "");
+    for (const file of ["money-field/MoneyField.svelte", "date-field/SmartDateField.svelte"])
+      expect(source(`components/ui/${file}`), file).toContain(`:${chain};`);
+  });
+
+  it("a card sets the well, a scope and a quiet fill take it back, in that order", () => {
+    const css = readFileSync(
+      join(process.cwd(), "packages/svelte/src/lib/styles/surfaces-chrome.css"),
+      "utf8",
+    ).replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...css.matchAll(/:where\(([^{}]*)\)\s*\{\s*--au-field-hero-ground:\s*([^;]+);/g)].map(
+      (m) => [m[1]!.replace(/\s+/g, " ").trim(), m[2]!] as const,
+    );
+    expect(rules.map(([, value]) => value)).toEqual(["initial", "var(--au-surface-hero)", "initial"]);
+    expect(rules[0]![0]).toBe("[data-aurora-brand], [data-theme]");
+    for (const card of [".shadow-elev-1", "dialog-content", "sheet-content", "popover-content"])
+      expect(rules[1]![0]).toContain(card);
+    expect(rules[2]![0]).toContain(".bg-muted");
+    // Declared nowhere, or a field could not tell that an app set it.
+    expect(css).not.toMatch(/--amount-surface\s*:/);
+  });
+
   it("The figure is sized from its field (container query), 18 to 24px", () => {
     expect(HERO_WRAP).toMatch(/(^| )@container( |$)/);
     expect(HERO_INPUT).toContain("text-[clamp(1.125rem,8cqi,1.5rem)]");
