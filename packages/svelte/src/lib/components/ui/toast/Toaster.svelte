@@ -481,10 +481,12 @@ on-screen keyboard on a coarse pointer.
 		min-width: 0;
 		gap: 2px;
 	}
-	/* Text keeps 13rem beside an action; with less room the action drops under it. */
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-content]) {
-		flex-basis: 13rem;
 		overflow-wrap: anywhere;
+	}
+	/* Beside a panel the text keeps 13rem; with less room the action drops under it. */
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]:has(> [data-icon]) [data-content]) {
+		flex-basis: 13rem;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title]) {
 		font-size: var(--text-body);
