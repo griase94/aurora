@@ -21,7 +21,14 @@ import {
 type Extra = Partial<
   Pick<
     TokenDef,
-    "aliases" | "dark" | "tier" | "type" | "coarse" | "density" | "look"
+    | "aliases"
+    | "dark"
+    | "tier"
+    | "type"
+    | "coarse"
+    | "wide"
+    | "density"
+    | "look"
   >
 >;
 

@@ -163,10 +163,20 @@
     > [data-line="empty"]:last-child {
     padding-block-end: 0;
   }
-  /* A checkbox is a row of the form as well: what follows it stands a pitch
-     away. The rows of one list of checkboxes stay together. */
+  /* A checkbox row brings padding for the finger. In a form it lies in the
+     gap, so the box one sees stands at the pitch, and two rows touch. */
+  :is([data-slot="fieldset"], .form-rows) > [data-slot="checkbox-row"] {
+    margin-block: -0.5rem;
+  }
+  /* A checkbox is a row of the form as well: what follows it, or follows a
+     group that holds nothing but such rows, stands a pitch away. The rows of
+     one list of checkboxes stay together. */
   :is([data-slot="fieldset"], .form-rows)
-    > :is([data-slot="checkbox-row"], [data-slot="field"]:not(:has([data-slot="field-label"])))
+    > :is(
+      [data-slot="checkbox-row"],
+      [data-slot="field"]:not(:has([data-slot="field-label"])),
+      [data-slot="fieldset"][data-variant="group"]:not(:has([data-slot="field-label"], [data-slot="field-group"]))
+    )
     + :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"]:not(:has([data-slot="field-label"]))) {
     margin-block-start: max(0px, calc(var(--_form-pitch) - 1rem));
   }

@@ -24,11 +24,17 @@ const pitches = (page: Page) =>
         '[data-slot="field-group"], [data-slot="field"]',
       ),
     ];
+    // A group inside the form begins with its legend.
+    const legends = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="fieldset"] [data-slot="fieldset"] > [data-slot="fieldset-legend"]',
+      ),
+    ];
     const labelled = (g: HTMLElement) =>
       g.matches('[data-slot="field-group"]') ||
       !!g.querySelector('[data-slot="field-label"]');
     // A checkbox without a label of its own is a row to keep away from.
-    const tops = rows.map((g) => {
+    const tops = [...rows, ...legends].map((g) => {
       const r = g.getBoundingClientRect();
       return { left: r.left, top: r.top };
     });
@@ -182,7 +188,10 @@ test("two sections of a form come closer with its fields, and stay the larger st
         const form = first!.closest("form")!;
         form.setAttribute("data-aurora-form-rhythm", name);
         form.classList.toggle("form-rows", rows);
-        const last = [...first!.querySelectorAll("input")].at(-1)!;
+        // The frame, not the input inside its border.
+        const last = [
+          ...first!.querySelectorAll<HTMLElement>('[data-slot="input"]'),
+        ].at(-1)!;
         return (
           second!.getBoundingClientRect().top -
           last.getBoundingClientRect().bottom
@@ -193,8 +202,8 @@ test("two sections of a form come closer with its fields, and stay the larger st
   for (const [width, px] of [
     [320, 40],
     [390, 40],
-    [768, 46],
-    [1440, 46],
+    [768, 48],
+    [1440, 48],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     expect(await between("auto"), `${width}`).toBeCloseTo(px, 0);
@@ -219,6 +228,23 @@ test("on the narrowest phone a smart field stands at the pitch of a plain one", 
   // there: its longest sentence, so nothing moves.
   await open(page, "formRhythm:regular;says:nothing");
   expect(Math.max(...(await pitches(page)))).toBeCloseTo(32 + 16.8, 0);
+});
+
+test("on the narrowest phone a postcode pair in one column keeps the pitch", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 1200 });
+  await open(page, "disabled:!false;formRhythm:auto", KINDS);
+  await expect(
+    page.locator('[data-slot="postcode-city"][data-narrow]'),
+  ).toBeVisible();
+  const all = await pitches(page);
+  expect(all.length).toBeGreaterThan(5);
+  all.forEach((p, i) => {
+    // The second field has a description, which opens its row.
+    if (i === 1) expect(p, all.join(", ")).toBeGreaterThan(16 + 5);
+    else expect(Math.abs(p - 16), all.join(", ")).toBeLessThanOrEqual(1);
+  });
 });
 
 for (const width of [390, 1440]) {
@@ -298,6 +324,25 @@ for (const width of [390, 1440]) {
 
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 1000 } });
+
+    test("auto: the box of a checkbox row stands at the pitch, not its padding", async ({
+      page,
+    }) => {
+      await open(page, "formRhythm:auto;says:nothing");
+      const gap = await page.evaluate(() => {
+        const box = document.querySelector(
+          '[data-slot="checkbox-row"] [data-slot="checkbox-box"]',
+        )!;
+        const frame = document.querySelector('[data-slot="textarea"]')!;
+        return (
+          box.getBoundingClientRect().top - frame.getBoundingClientRect().bottom
+        );
+      });
+      const px = width < 768 ? 16 : 20;
+      // The box is lower than its line of text by what the line is taller.
+      expect(gap).toBeGreaterThanOrEqual(px);
+      expect(gap).toBeLessThanOrEqual(px + 5);
+    });
 
     for (const [rhythm, px] of [
       ["regular", 32],

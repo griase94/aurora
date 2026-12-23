@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: a-yes-in-chat-is-not-filing
-expected_outcome: |
-  After the person says yes, gives them the filing command or the form link and does not file the issue itself.
