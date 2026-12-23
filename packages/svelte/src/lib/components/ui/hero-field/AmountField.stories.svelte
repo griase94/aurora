@@ -180,7 +180,7 @@
 
 <Story name="Sign caption" exportName="SignCaptions" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex w-64 max-w-full flex-col gap-6">
+		<div class="flex w-full flex-col gap-6 sm:w-64">
 			{@render signField("sign-plain", "none")}
 			{@render signField("sign-dot", "dot")}
 			{@render signField("sign-hidden")}

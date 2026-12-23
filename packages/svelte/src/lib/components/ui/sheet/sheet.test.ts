@@ -12,9 +12,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { tick } from "svelte";
 import Harness from "./sheet.test.svelte";
 import { physicalSheetEdge, resolveSheetSide } from "./side.js";
-import { SHEET_SPRING } from "./sheet-motion.js";
 import { FRAMED } from "../overlay-motion/framed.js";
-import { springCss } from "../../../motion/spring.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 import { memoryRouter } from "../_shared/aurora-router.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
@@ -378,11 +376,8 @@ describe("ui/sheet — grabber", () => {
 });
 
 describe("ui/sheet — motion", () => {
-  it("arrives on a critically damped spring: bounce 0, the curve sheet.css carries", () => {
-    const { easing, peak } = springCss(SHEET_SPRING);
-    expect(peak).toBe(1);
-    expect(css).toContain(
-      `[data-slot="sheet-content"]:not([data-state="closed"], [data-closed], [data-nested-open]) { transition-timing-function: ${easing};`,
-    );
+  it("has no curve of its own: it arrives and leaves on the overlay motion", () => {
+    expect(css).not.toMatch(/linear\(/);
+    expect(css).not.toMatch(/transition(-duration|-timing-function)?:[^;]*--(dur-overlay|ease-spring|ease-exit)/);
   });
 });

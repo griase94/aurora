@@ -96,6 +96,52 @@ test("a sticky FormFooter with a secondary is one row on a phone, the submit lar
   expect(Math.abs(m.endGap)).toBeLessThan(0.5);
 });
 
+test("a sticky FormFooter with two long labels gives each its own line on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-page-frames-formfooter--sticky"), {
+    waitUntil: "load",
+  });
+  const m = await page
+    .locator(
+      '[data-testid="sticky-frame-long"] [data-testid="form-footer-actions"]',
+    )
+    .evaluate((el) => {
+      const row = el.getBoundingClientRect();
+      return {
+        row: row.width,
+        buttons: [...el.querySelectorAll("button")].map((b) => {
+          const r = b.getBoundingClientRect();
+          return { top: r.top, width: r.width };
+        }),
+      };
+    });
+  expect(m.buttons[1]!.top).toBeGreaterThan(m.buttons[0]!.top + 40);
+  for (const b of m.buttons) expect(b.width).toBeCloseTo(m.row, 0);
+});
+
+test("a sticky FormFooter ends at the same height with and without a secondary", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-page-frames-formfooter--sticky"), {
+    waitUntil: "load",
+  });
+  const inset = (frame: string) =>
+    page.getByTestId(frame).evaluate((el) => {
+      const submit = el.querySelector('button[type="submit"]')!;
+      return (
+        el.getBoundingClientRect().bottom -
+        submit.getBoundingClientRect().bottom
+      );
+    });
+  expect(await inset("sticky-frame")).toBeCloseTo(
+    await inset("sticky-frame-secondary"),
+    0,
+  );
+});
+
 test("a sticky FormFooter with a long label and a gap stays inside 320px", async ({
   page,
 }) => {

@@ -70,6 +70,10 @@
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
 	import { framedOverlays, useOverlayPortal } from "../overlay/index.js";
 	import { toggletipMessages } from "./messages.js";
+	// Here and not in index.ts: a build drops what a module only imports for
+	// its effect when it takes nothing but re-exports from that module.
+	import "../overlay/overlay.css";
+	import "./toggletip.css";
 
 	let {
 		ref = $bindable(null),

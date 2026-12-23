@@ -5,7 +5,8 @@
   now grows into the rest of the line, also where `layout="inline"` was already set. `SignCaption`
   is now a plain sentence: no coloured dot, no bold word. An empty `ErrorSummary` no longer takes a
   row gap in a `gap` form, so the first field moves up there, and your `class` on it applies only
-  while the summary shows.
+  while the summary shows. A `FormFooter` without a `secondary` and with nothing missing ends 6 px
+  lower on a phone, where one with a `secondary` ends.
 - Find: `grep -rn "<FormFooter\|<SignCaption\|<ErrorSummary" src`.
 - Decide: to keep stacked buttons on a sticky footer, set `layout="stack"`. To keep the dot and the
   bold word, set `<SignCaption indicator="dot" …>`. Remove any spacing you added to make up for the
