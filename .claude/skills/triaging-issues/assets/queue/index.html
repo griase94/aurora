@@ -422,6 +422,18 @@
         background: var(--ink);
         color: var(--bg);
       }
+      /* the group clips at its radius, so the ring is drawn inside the button */
+      .sizes button:focus-visible {
+        outline-offset: -2px;
+      }
+      .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       .acts {
         display: flex;
         flex-wrap: wrap;
@@ -590,7 +602,7 @@
         border-radius: var(--r);
         overflow: hidden;
       }
-      .rows li {
+      .rows > li {
         display: grid;
         grid-template-columns: 64px minmax(0, 1.2fr) minmax(0, 2fr);
         gap: 12px;
@@ -599,8 +611,17 @@
         font-size: 14px;
         align-items: baseline;
       }
-      .rows li:first-child {
+      .rows > li:first-child {
         border-top: 0;
+      }
+      .rows > li[data-pick="leave"] {
+        box-shadow: inset 3px 0 0 var(--hold);
+      }
+      .rows > li[data-pick="leave"] > .t {
+        color: var(--muted);
+      }
+      .rows details {
+        grid-column: 1 / -1;
       }
       .rows .t {
         font-weight: 500;
@@ -610,7 +631,7 @@
         color: var(--muted);
       }
       @media (max-width: 640px) {
-        .rows li {
+        .rows > li {
           grid-template-columns: 56px 1fr;
         }
         .rows .d {
@@ -800,6 +821,11 @@
             copy: "Copy the order",
             copied: "Copied",
             sApply: "Apply the triage.",
+            sThenApply: "Then apply the triage.",
+            leave: "Leave as it is",
+            sLeave: (l) => `Leave ${l} as it is.`,
+            missing: "missing",
+            openLine: "open",
             sStart: "Start",
             sDefer: (l) => `Defer ${l}.`,
             sDecline: "Decline",
@@ -867,6 +893,11 @@
             copy: "Auftrag kopieren",
             copied: "Kopiert",
             sApply: "Wende die Triage an.",
+            sThenApply: "Wende danach die Triage an.",
+            leave: "So lassen",
+            sLeave: (l) => `${l} so lassen.`,
+            missing: "fehlt",
+            openLine: "offen",
             sStart: "Starte",
             sDefer: (l) => `${l} später.`,
             sDecline: "Ablehnen:",
@@ -916,11 +947,13 @@
                 `<a class="pr" href="${esc(p.url)}" title="${esc(p.title)}">${esc(t.pr(p.number, p.draft))}</a>`,
             )
             .join("");
+        const recommended = (d) =>
+          list(d.options).find((o) => o.recommended)?.key || "";
         const tick = (ok) =>
           `<svg class="tick${ok ? "" : " no"}" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ok ? '<path d="M3 7.5l2.6 2.6L11 4.2"/>' : '<path d="M4 7h6"/>'}</svg>`;
 
         /* ── what the maintainer changed; kept in this browser only ── */
-        const KEY = `aurora-queue:${Q.repo}:${Q.generatedAt}`;
+        const KEY = `aurora-queue:${Q.repo}:${Q.readAt || Q.generatedAt}`;
         let S = { apply: false, items: {} };
         try {
           S = JSON.parse(localStorage.getItem(KEY)) || S;
@@ -955,9 +988,9 @@
         );
         const total = issues.length || 1;
         /* the moment the backlog was read, in the reader's own time zone */
-        const readDate = new Date(Q.generatedAt);
+        const readDate = new Date(Q.readAt || Q.generatedAt);
         const readAt = Number.isNaN(readDate.getTime())
-          ? String(Q.generatedAt || "")
+          ? String(Q.readAt || Q.generatedAt || "")
           : readDate.toLocaleString(T[Q.lang] ? Q.lang : "en", {
               dateStyle: "medium",
               timeStyle: "short",
@@ -993,10 +1026,10 @@
           const sections = list(i.ready?.sections);
           const okCount = sections.filter(fine).length;
           const decisions = list(i.decisions);
+          /* what the maintainer pressed here, else what an earlier brief
+             stored, else the reporter's recommendation */
           const chosen = (d, n) =>
-            st.decisions?.[n + 1] ||
-            list(d.options).find((o) => o.recommended)?.key ||
-            "";
+            st.decisions?.[n + 1] || i.decided?.[n + 1] || recommended(d);
           return `<li class="card" id="i${i.number}" data-n="${i.number}" data-pick="${esc(st.pick || "")}">
       <div class="top">${kindChip(i.kind)}<a class="num" href="${esc(i.url)}">#${i.number}</a>${i.priority ? `<span class="prio ${esc(i.priority)}">${esc(i.priority.toUpperCase())}</span>` : ""}${prs(i)}${list(i.dependsOn).length ? `<span class="mono" style="color:var(--muted)">${esc(t.dependsOn)} ${i.dependsOn.map((n) => `#${n}`).join(", ")}</span>` : ""}</div>
       <h3>${esc(i.title)}</h3>
@@ -1021,7 +1054,7 @@
         <button type="button" class="btn quiet" data-pick="decline" aria-pressed="${st.pick === "decline"}">${esc(t.decline)}</button>
       </div>
       <details><summary>${esc(t.details)}</summary><div class="more">
-        ${sections.length ? `<div><h4>${esc(t.sections)}</h4><ul class="check">${sections.map((s) => `<li class="${mark(s)}">${tick(s.ok)}<span>${esc(s.section)}${s.waived ? ` · ${esc(t.waived(s.waived))}` : ""}</span></li>`).join("")}</ul>${list(i.ready?.judgement).length ? `<h4 style="margin-top:12px">${esc(t.judgement)}</h4><ul class="check">${i.ready.judgement.map((j) => `<li class="${j.ok ? "" : "no"}">${tick(j.ok)}<span>${esc(j.text)}</span></li>`).join("")}</ul>` : ""}</div>` : ""}
+        ${sections.length ? `<div><h4>${esc(t.sections)}</h4><ul class="check">${sections.map((s) => `<li class="${mark(s)}">${tick(s.ok)}<span>${fine(s) ? "" : `<span class="vh">${esc(t.missing)}: </span>`}${esc(s.section)}${s.waived ? ` · ${esc(t.waived(s.waived))}` : ""}</span></li>`).join("")}</ul>${list(i.ready?.judgement).length ? `<h4 style="margin-top:12px">${esc(t.judgement)}</h4><ul class="check">${i.ready.judgement.map((j) => `<li class="${j.ok ? "" : "no"}">${tick(j.ok)}<span>${j.ok ? "" : `<span class="vh">${esc(t.openLine)}: </span>`}${esc(j.text)}</span></li>`).join("")}</ul>` : ""}</div>` : ""}
         ${
           decisions.length
             ? `<div><h4>${esc(t.decisions)}</h4>${decisions
@@ -1068,10 +1101,44 @@
             .join(" ");
         const lane = (title, why, members, id) =>
           `<section class="lane"><header><div><h2>${esc(title)}</h2>${why ? `<p class="why">${esc(why)}</p>` : ""}</div><div class="meta"><span>${esc(t.issues(members.length))}${sizeSum(members) ? ` · ${esc(sizeSum(members))}` : ""}</span>${id ? `<button type="button" class="btn" data-lane="${esc(id)}">${esc(t.startAll)}</button>` : ""}</div></header><ul class="cards">${members.map(card).join("")}</ul></section>`;
-        const rows = (title, members, detail) =>
-          members.length
-            ? `<section class="lane"><header><h2>${esc(title)}</h2><div class="meta">${esc(t.issues(members.length))}</div></header><ul class="rows">${members.map((i) => `<li><a class="num" href="${esc(i.url)}">#${i.number}</a><span class="t">${esc(i.title)}</span><span class="d">${detail(i)}${prs(i) ? ` ${prs(i)}` : ""}</span></li>`).join("")}</ul></section>`
+        /* a proposal other than "ready": the maintainer sees what would be
+           written and can leave the issue as it is */
+        const DETAIL = {
+          "needs-info": (i) =>
+            `${esc(t.asks)}: ${esc(list(i.missing).join("; "))}`,
+          duplicate: (i) => esc(t.folds(i.duplicateOf)),
+          shipped: (i) => esc(i.note || ""),
+          "out-of-scope": (i) => esc(i.note || ""),
+          defer: (i) => esc(i.note || ""),
+          started: (i) => esc(i.benefit || ""),
+          open: (i) =>
+            `${esc(t.kinds[i.kind] || i.kind)}${i.priority ? ` · ${esc(i.priority.toUpperCase())}` : ""}`,
+        };
+        const PROPOSED = [
+          "needs-info",
+          "duplicate",
+          "shipped",
+          "out-of-scope",
+          "defer",
+        ];
+        function row(i) {
+          const b = bucket(i);
+          const st = S.items[i.number] || {};
+          const head = `<a class="num" href="${esc(i.url)}">#${i.number}</a><span class="t">${esc(i.title)}</span><span class="d">${DETAIL[b](i)}${prs(i) ? ` ${prs(i)}` : ""}</span>`;
+          if (!PROPOSED.includes(b)) return `<li>${head}</li>`;
+          const noteShown = ["shipped", "out-of-scope", "defer"].includes(b);
+          return `<li id="i${i.number}" data-n="${i.number}" data-pick="${esc(st.pick || "")}">${head}<details><summary>${esc(t.details)}</summary><div class="more">
+        ${i.note && !noteShown ? `<div><h4>${esc(t.triageNote)}</h4><p class="tnote">${esc(i.note)}</p></div>` : ""}
+        ${list(i.changes).length ? `<div><h4>${esc(t.changes)}</h4><ul class="changes">${i.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
+        <div><div class="acts"><button type="button" class="btn" data-pick="leave" aria-pressed="${st.pick === "leave"}">${esc(t.leave)}</button></div><h4 style="margin-top:12px">${esc(t.note)}</h4><textarea id="note-${i.number}" data-note aria-label="${esc(t.note)} #${i.number}">${esc(st.note || "")}</textarea></div>
+      </div></details></li>`;
+        }
+        const rows = (title, key) => {
+          const members = issues.filter((i) => bucket(i) === key);
+          return members.length
+            ? `<section class="lane"><header><h2>${esc(title)}</h2><div class="meta">${esc(t.issues(members.length))}</div></header><ul class="rows">${members.map(row).join("")}</ul></section>`
             : "";
+        };
 
         const app = document.getElementById("app");
         app.innerHTML =
@@ -1084,42 +1151,16 @@
             .join("") +
           (loose.length ? lane(t.noTranche, "", loose, "") : "") +
           `</div><div class="lists">` +
-          rows(
-            t.needsInfo,
-            issues.filter((i) => bucket(i) === "needs-info"),
-            (i) => `${esc(t.asks)}: ${esc(list(i.missing).join("; "))}`,
-          ) +
-          rows(
-            t.duplicates,
-            issues.filter((i) => bucket(i) === "duplicate"),
-            (i) => esc(t.folds(i.duplicateOf)),
-          ) +
-          rows(
-            t.shipped,
-            issues.filter((i) => bucket(i) === "shipped"),
-            (i) => esc(i.note || ""),
-          ) +
-          rows(
-            t.outOfScope,
-            issues.filter((i) => bucket(i) === "out-of-scope"),
-            (i) => esc(i.note || ""),
-          ) +
+          rows(t.needsInfo, "needs-info") +
+          rows(t.duplicates, "duplicate") +
+          rows(t.shipped, "shipped") +
+          rows(t.outOfScope, "out-of-scope") +
           rows(
             t.states.defer.replace(/^./, (c) => c.toUpperCase()),
-            issues.filter((i) => bucket(i) === "defer"),
-            (i) => esc(i.note || ""),
+            "defer",
           ) +
-          rows(
-            t.started,
-            issues.filter((i) => bucket(i) === "started"),
-            (i) => esc(i.benefit || ""),
-          ) +
-          rows(
-            t.unjudged,
-            issues.filter((i) => bucket(i) === "open"),
-            (i) =>
-              `${esc(t.kinds[i.kind] || i.kind)}${i.priority ? ` · ${esc(i.priority.toUpperCase())}` : ""}`,
-          ) +
+          rows(t.started, "started") +
+          rows(t.unjudged, "open") +
           `</div>`;
 
         /* ── the order ── */
@@ -1129,10 +1170,9 @@
         );
         const bar = document.getElementById("order");
         bar.hidden = false;
-        bar.innerHTML = `<div class="order-in"><div class="sentence rest" id="sentence" tabindex="0"></div>${changeCount ? `<label class="apply"><input type="checkbox" id="apply-triage"${S.apply ? " checked" : ""}>${esc(t.applyTriage(changeCount))}</label>` : ""}<button type="button" class="copy" id="copy" disabled>${esc(t.copy)}</button></div>`;
+        bar.innerHTML = `<div class="order-in"><div class="sentence rest" id="sentence" tabindex="0" aria-live="polite"></div>${changeCount ? `<label class="apply"><input type="checkbox" id="apply-triage"${S.apply ? " checked" : ""}>${esc(t.applyTriage(changeCount))}</label>` : ""}<button type="button" class="copy" id="copy" disabled>${esc(t.copy)}</button></div>`;
         function sentence() {
           const parts = [];
-          if (S.apply) parts.push(t.sApply);
           const extra = (i, st) => {
             const bits = [];
             if (
@@ -1140,11 +1180,14 @@
               st.size.toUpperCase() !== (i.size || "").toUpperCase()
             )
               bits.push(t.sSize(st.size.toUpperCase()));
+            /* a start carries every decision, the recommended ones too: the
+               pressed option is the answer the builder gets */
             list(i.decisions).forEach((d, n) => {
-              const rec = list(d.options).find((o) => o.recommended)?.key;
-              const k = st.decisions?.[n + 1];
-              if (k && (st.pick === "start" || k !== rec))
-                bits.push(t.sDec(n + 1, k));
+              const rec = i.decided?.[n + 1] || recommended(d);
+              const own = st.decisions?.[n + 1];
+              const k =
+                st.pick === "start" ? own || rec : own !== rec ? own : "";
+              if (k) bits.push(t.sDec(n + 1, k));
             });
             if (st.note?.trim()) bits.push(t.sNoteIn(st.note.trim()));
             return bits.length ? ` (${bits.join("; ")})` : "";
@@ -1169,11 +1212,22 @@
             parts.push(
               `${t.sDecline} #${i.number}${extra(i, S.items[i.number])}.`,
             );
+          const leaves = picked("leave");
+          if (leaves.length)
+            parts.push(
+              t.sLeave(
+                leaves
+                  .map((i) => `#${i.number}${extra(i, S.items[i.number])}`)
+                  .join(", "),
+              ),
+            );
           for (const i of issues) {
             const st = S.items[i.number];
             if (st && !st.pick && extra(i, st))
               parts.push(`${t.sNote} #${i.number}${extra(i, st)}.`);
           }
+          /* last: the agent changes the entries the order names, then applies */
+          if (S.apply) parts.push(parts.length ? t.sThenApply : t.sApply);
           return parts.join(" ");
         }
         function refresh() {
@@ -1184,44 +1238,53 @@
           document.getElementById("copy").disabled = !text;
           save();
         }
-        const repaint = (n) => {
+        const repaint = (n, focus = "") => {
           const old = document.getElementById(`i${n}`);
           if (!old) return;
           const open = old.querySelector("details")?.open;
-          old.outerHTML = card(byNum.get(n));
-          if (open)
-            document.getElementById(`i${n}`).querySelector("details").open =
-              true;
+          const i = byNum.get(n);
+          old.outerHTML = old.classList.contains("card") ? card(i) : row(i);
+          const fresh = document.getElementById(`i${n}`);
+          if (open) fresh.querySelector("details").open = true;
+          if (focus) fresh.querySelector(focus)?.focus();
         };
         app.addEventListener("click", (e) => {
           const b = e.target.closest("button");
           if (!b) return;
           if (b.dataset.lane) {
             const tr = tranches.find((x) => x.id === b.dataset.lane);
-            const all = tr.members.every(
-              (i) => S.items[i.number]?.pick === "start",
+            /* a card already set to Later or Decline keeps its answer */
+            const free = tr.members.filter((i) =>
+              [null, undefined, "", "start"].includes(S.items[i.number]?.pick),
             );
-            for (const i of tr.members) {
+            const all = free.every((i) => S.items[i.number]?.pick === "start");
+            for (const i of free) {
               item(i.number).pick = all ? null : "start";
               repaint(i.number);
             }
             return refresh();
           }
-          const el = b.closest(".card");
+          const el = b.closest("[data-n]");
           if (!el) return;
           const n = Number(el.dataset.n);
           const st = item(n);
-          if (b.dataset.pick)
+          let again = "";
+          if (b.dataset.pick) {
             st.pick = st.pick === b.dataset.pick ? null : b.dataset.pick;
-          else if (b.dataset.size) st.size = b.dataset.size;
-          else if (b.dataset.dec) st.decisions[b.dataset.dec] = b.dataset.key;
-          else return;
-          repaint(n);
+            again = `button[data-pick="${b.dataset.pick}"]`;
+          } else if (b.dataset.size) {
+            st.size = b.dataset.size;
+            again = `button[data-size="${b.dataset.size}"]`;
+          } else if (b.dataset.dec) {
+            st.decisions[b.dataset.dec] = b.dataset.key;
+            again = `button[data-dec="${b.dataset.dec}"][data-key="${CSS.escape(b.dataset.key)}"]`;
+          } else return;
+          repaint(n, again);
           refresh();
         });
         app.addEventListener("input", (e) => {
           if (!e.target.matches("[data-note]")) return;
-          item(Number(e.target.closest(".card").dataset.n)).note =
+          item(Number(e.target.closest("[data-n]").dataset.n)).note =
             e.target.value;
           refresh();
         });

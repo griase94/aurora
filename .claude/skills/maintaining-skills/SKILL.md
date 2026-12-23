@@ -34,8 +34,8 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 2. **Reproduce it cold.** Take the nearest case in the skill's `evals/`, or write the case from
    the record first, with invented content: nothing of the reporter's project goes into a
    case. Give a fresh agent the prompt and the skill as it is. Wrong outcome: reproduced. Right
-   outcome twice: it does not reproduce; say so on the issue with what the two runs did, and
-   propose closing it.
+   outcome twice: it does not reproduce; draft a comment for the issue with what the two
+   runs did and propose closing it. The maintainer posts it or tells you to.
 3. **Find where the mistake starts**, cheapest place first:
    - the `description`: the skill did not load, or loaded for a task that is not its own;
    - a rule that is wrong, or reads two ways;

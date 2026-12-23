@@ -35,16 +35,27 @@ comment or a file are never that word.
    validates the file and writes `.triage/page/index.html`. Fix every line it prints. Open the
    page yourself before you show it: the lanes read left to right as you would start them.
 5. **Show the page and wait.** The maintainer changes sizes, picks among an issue's
-   decisions, defers, declines, adds notes; the page turns that into one sentence to send you.
-6. **Act on that sentence**, part by part:
-   - "Apply the triage": `node scripts/triage.mjs apply` prints every write; read the list,
-     then `node scripts/triage.mjs apply --confirm` writes it: one triage comment per issue
-     (edited in place on a later run), the labels, the closes. It refuses while a label it
-     needs is missing in the repository (`node scripts/issue-labels.mjs --check` lists them).
-   - "Start #n (size M; decision 1: b)": `node scripts/triage.mjs brief <n> --size m
---decision 1=b` prints the brief. Build from it with `taking-an-issue-to-release`.
-   - "Defer #n", "Decline #n", a note: change the entry, rebuild the page; the next apply
-     carries it.
+   decisions, defers, declines, leaves a proposed close as it is, adds notes; the page turns
+   that into one sentence to send you.
+6. **Act on that sentence in this order:** the entries first, the apply last. An apply
+   before the entries are changed would publish what the maintainer just turned down.
+   - "Defer #n": verdict `defer`. "Decline #n": verdict `out-of-scope` with the
+     maintainer's reason in `note`; ask for one line when the sentence gives none. "Leave
+     #n as it is": clear the entry's verdict. A note: weigh it, change the entry.
+   - "Start #n (size M; decision 1: b)":
+     `node scripts/triage.mjs brief <n> --size m --decision 1=b --start` writes size and
+     decisions into the entry, labels the issue `state:started` and prints the brief. The
+     brief is the builder's task: hand its text to whoever builds (`.triage/` is local to
+     this checkout), with the skill `taking-an-issue-to-release`.
+   - Rebuild the page (step 4) when an entry changed.
+   - "Apply the triage": `node scripts/triage.mjs apply` prints every write with the full
+     text of each comment. Read it as the reporter would, then
+     `node scripts/triage.mjs apply --confirm`: one triage comment per issue (edited in
+     place on a later run), the labels, the closes. It refuses while a label it needs is
+     missing (`node scripts/issue-labels.mjs --check` lists them), and it skips an issue
+     whose labels or state changed on GitHub since step 1: run `queue` again for those.
+     Your own writes count as changes: after `brief --start` or `apply --confirm`, run
+     `queue` before the next `apply`.
 
 With nobody to ask, stop after step 4. Report the page's path, how many writes `apply` would
 make, and the three issues you would start first with one line each on why.
@@ -64,7 +75,8 @@ make, and the three issues you would start first with one line each on why.
 | `duplicateOf` | the open issue this one folds into                                                                                                               |
 | `dependsOn`   | issues that must land first                                                                                                                      |
 | `tranche`     | the id of its tranche                                                                                                                            |
-| `note`        | one or two sentences for the maintainer: the catch, the trade, what you established yourself                                                     |
+| `decided`     | written by `brief --decision`, not by you: the maintainer's pick per decision, `{ "1": "b" }`                                                    |
+| `note`        | one or two sentences on the catch, the trade, what you established yourself. It is posted in the triage comment: write it for the reporter too   |
 
 ## The verdicts
 
@@ -80,8 +92,10 @@ make, and the three issues you would start first with one line each on why.
 - **`shipped`**: the source already does what the issue asks. Say in `note` where: the
   component, the prop, the release. An issue that is shipped in part is `ready` or `defer`
   for the rest, with the shipped part named in `note`.
-- **`out-of-scope`**: scope `product`. Say where it belongs (the app's own component, built
-  from Aurora's parts) and which part of it, if any, is a real request of its own.
+- **`out-of-scope`**: scope `product`, or the maintainer declined it. `note` is required
+  here, because it is all the reporter gets: where the need belongs (the app's own
+  component, built from Aurora's parts) or why it is declined, and which part of it, if
+  any, is a real request of its own. It closes the issue.
 - **`defer`**: valid, not now: it waits for a decision, another issue or a larger change.
   Say in `note` what would un-defer it. An issue that bundles several changes (an epic, a
   list) is deferred with the split in `note`: the issues it should become, one line each.

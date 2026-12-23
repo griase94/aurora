@@ -168,8 +168,35 @@ describe("reading an issue", () => {
       "<style>@import 'x';</style>",
       "<img src=x>",
       "x".repeat(21 * 1024),
+      '<video poster="https:/host/x"></video>',
+      '<video poster="HTTP:host/x"></video>',
+      "<p style=\"background: image-set('https:/host/x' 1x)\">",
     ])
       expect(isSafeDemo(demo), demo.slice(0, 20)).toBe(false);
+  });
+
+  it("gives a heading without text the text of the deeper headings below it", () => {
+    const body = [
+      "## Anatomy\n\n### Parts\n\nA root and a panel.\n\n### States\n\nOpen.",
+      "## Request\n\n### Use case\n\nLong pages.\n\n### Extra\n\nMore.",
+      "## Responsive\n\n## Reach",
+    ].join("\n\n");
+    const [built] = buildIssues(
+      [raw(7, "Nested", ["kind:request"], body)],
+      standard,
+      NOW,
+    );
+    expect(built?.sections).toEqual({
+      Anatomy: "### Parts\n\nA root and a panel.\n\n### States\n\nOpen.",
+      States: "Open.",
+      Request: "### Extra\n\nMore.",
+      "Use case": "Long pages.",
+    });
+    expect(built?.ready.filter((r) => r.ok).map((r) => r.section)).toEqual([
+      "Use case",
+      "Anatomy",
+      "States",
+    ]);
   });
 
   it("finds similar issues by component and by title words", () => {
@@ -231,6 +258,44 @@ describe("validate", () => {
       "tranche t2: why is longer than 160 characters",
       "tranche t2: no issue uses it",
     ]);
+  });
+
+  it("refuses a duplicate of a duplicate, and out of scope without a reason", () => {
+    const pair = (first: object, third: object) =>
+      validate(
+        some,
+        { tranches: [], issues: { 1: first, 3: third } },
+        standard,
+      );
+    const folds = (duplicateOf: number) => ({
+      verdict: "duplicate",
+      duplicateOf,
+    });
+    expect(pair(folds(3), folds(1))).toEqual([
+      "#1: duplicateOf #3 is itself judged a duplicate",
+      "#3: duplicateOf #1 is itself judged a duplicate",
+    ]);
+    expect(pair(ready, folds(1))).toEqual([]);
+    expect(check({ verdict: "out-of-scope" })).toEqual([
+      "#1: out-of-scope needs a note saying why",
+    ]);
+    expect(check({ verdict: "out-of-scope", note: "One app's." })).toEqual([]);
+  });
+
+  it("holds the decided options against the issue, and comments on them", () => {
+    expect(check({ decided: { 1: "b", 2: "a" } })).toEqual([]);
+    expect(check({ decided: { 1: "c", 3: "a" } as never })).toEqual([
+      "#1: decided names no such option: 1 → c",
+      "#1: decided names no such option: 3 → a",
+    ]);
+    expect(check({ decided: ["a"] })).toHaveLength(1);
+    expect(
+      triageComment(
+        issue(1),
+        { ...ready, decided: { 1: "b", 2: "a" } },
+        standard,
+      ),
+    ).toContain("Decided: 1 → b, 2 → a");
   });
 
   it("lets a missing section pass only when waived with a reason", () => {
@@ -357,6 +422,22 @@ describe("verdicts, kinds and order", () => {
     ]);
   });
 
+  it("cuts a cycle only at a member, after what the cycle waits for", () => {
+    const order = (after: Record<number, number[]>, best = 0) =>
+      startOrder(
+        Object.keys(after).map((n) => ({
+          number: Number(n),
+          priority: Number(n) === best ? "p1" : "",
+        })),
+        (i) => after[i.number] ?? [],
+      ).map((i) => i.number);
+    expect(order({ 5: [6], 6: [7], 7: [6] })).toEqual([6, 5, 7]);
+    expect(order({ 5: [6], 6: [7], 7: [6] }, 7)).toEqual([7, 6, 5]);
+    // a cycle that waits for another cycle
+    expect(order({ 1: [2, 3], 2: [1], 3: [4], 4: [3] })).toEqual([3, 1, 2, 4]);
+    expect(order({ 1: [1], 2: [1] })).toEqual([1, 2]);
+  });
+
   it("reads old decisions only where the shape is plain", () => {
     expect(
       parseOldDecisions(
@@ -472,17 +553,23 @@ describe("the commands", () => {
   let errors: string[];
   let comments: object[];
   let labels: string[];
+  // the open issues as GitHub has them now
+  let live: ReturnType<typeof raw>[];
+  let clock: Date;
 
   const run = (...args: string[]) =>
     main([...args, "--out", dir, "--repo", REPOSITORY], {
       root: dir,
-      now: () => NOW,
+      now: () => clock,
       log: (l) => out.push(l),
       error: (l) => errors.push(l),
       gh: (a) => {
         calls.push(a);
         if (a[0] === "label")
           return JSON.stringify(labels.map((name) => ({ name })));
+        if (a[0] === "issue" && a[1] === "list") return JSON.stringify(live);
+        if (a[0] === "issue" && a[1] === "view")
+          return JSON.stringify(live.find((i) => String(i.number) === a[2]));
         return a[0] === "api" && a[1]?.endsWith("/comments")
           ? JSON.stringify([a[1].includes("/issues/1/") ? comments : []])
           : "";
@@ -494,8 +581,32 @@ describe("the commands", () => {
     Object.assign(triage.issues, entries);
     writeFileSync(join(dir, "triage.json"), JSON.stringify(triage));
   };
+  /** The calls that change something on GitHub. */
+  const written = () =>
+    calls.filter(
+      (c) =>
+        c.includes("PATCH") ||
+        (c[0] === "issue" && !["list", "view"].includes(c[1] ?? "")),
+    );
+  const relabel = (n: number, ...names: string[]) => {
+    live = live.map((i) =>
+      i.number === n ? { ...i, labels: names.map((name) => ({ name })) } : i,
+    );
+  };
+  const queueFrom = (list: object[]) => {
+    writeFileSync(join(dir, "from.json"), JSON.stringify(list));
+    return run("queue", "--from", join(dir, "from.json"));
+  };
+  const pageData = () =>
+    JSON.parse(
+      read("page/queue-data.js")
+        .replace("window.AURORA_QUEUE = ", "")
+        .replace(/;\n$/, ""),
+    );
 
   beforeEach(() => {
+    live = RAW;
+    clock = NOW;
     dir = mkdtempSync(join(tmpdir(), "triage-"));
     calls = [];
     out = [];
@@ -510,8 +621,7 @@ describe("the commands", () => {
       ).map((l: { name: string }) => l.name),
       "state:deferred",
     ];
-    writeFileSync(join(dir, "from.json"), JSON.stringify(RAW));
-    expect(run("queue", "--from", join(dir, "from.json"))).toBe(0);
+    expect(queueFrom(RAW)).toBe(0);
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -551,7 +661,7 @@ describe("the commands", () => {
       "pr list",
       `api repos/${REPOSITORY}/issues/1/comments`,
     ]);
-    const [first, second] = JSON.parse(read("issues.json"));
+    const [first, second] = JSON.parse(read("issues.json")).issues;
     expect(first.pullRequests).toEqual([
       { number: 20, title: "Disclosure", draft: true, url: "u" },
     ]);
@@ -566,8 +676,7 @@ describe("the commands", () => {
         pullRequests: [{ number: 20, title: "Wip", draft: true, url: "u" }],
       },
     ];
-    writeFileSync(join(dir, "from.json"), JSON.stringify(from));
-    run("queue", "--from", join(dir, "from.json"));
+    queueFrom(from);
     judge({ 1: { ...ready, note: "Mind the focus." } });
     out = [];
     expect(run("brief", "1")).toBe(0);
@@ -577,7 +686,7 @@ describe("the commands", () => {
     );
     expect(brief).toContain("## Open pull requests\n\n- #20 Wip (draft): u");
     const page = queueData(
-      JSON.parse(read("issues.json")),
+      JSON.parse(read("issues.json")).issues,
       JSON.parse(read("triage.json")),
       standard,
       { lang: "en", repo: REPOSITORY, now: NOW },
@@ -594,9 +703,7 @@ describe("the commands", () => {
       "create them first: node scripts/issue-labels.mjs --apply",
     );
     expect(errors.join("\n")).toContain("state:ready, size:m");
-    expect(
-      calls.filter((c) => c[0] !== "label" && !c[1]?.endsWith("/comments")),
-    ).toEqual([]);
+    expect(written()).toEqual([]);
   });
 
   it("builds the page with safe demos only, and refuses a bad entry", () => {
@@ -604,11 +711,7 @@ describe("the commands", () => {
     expect(read("page/index.html")).toContain("queue-data.js");
     expect(existsSync(join(dir, "page/demos/4.html"))).toBe(true);
     expect(existsSync(join(dir, "page/demos/3.html"))).toBe(false);
-    const data = JSON.parse(
-      read("page/queue-data.js")
-        .replace("window.AURORA_QUEUE = ", "")
-        .replace(/;\n$/, ""),
-    );
+    const data = pageData();
     expect(data.lang).toBe("de");
     expect(data.issues[3].demo).toBe("demos/4.html");
     judge({ 1: { verdict: "ready" } });
@@ -623,12 +726,159 @@ describe("the commands", () => {
   };
 
   it("apply prints the plan and writes nothing without --confirm", () => {
-    judge(verdicts);
+    judge({ ...verdicts, 1: { ...ready, note: "Mind the focus." } });
+    out = [];
     expect(run("apply")).toBe(0);
-    expect(calls).toEqual([]);
-    expect(out.join("\n")).toContain("#1: create the triage comment");
-    expect(out.join("\n")).toContain(
-      "#3: close as not planned, folded into #1",
+    expect(written()).toEqual([]);
+    const text = out.join("\n");
+    expect(text).toContain(
+      `#1: create the triage comment\n    ${MARKER}\n    **Triage** · request · size M · ready to build\n\n    Long pages`,
+    );
+    expect(text).toContain("\n    Mind the focus.\n#1: add state:ready");
+    expect(text).toContain("#3: close as not planned, folded into #1");
+    out = [];
+    run("--help");
+    expect(out.join("\n")).toContain("note is part of its public comment");
+  });
+
+  it("apply skips an issue that changed on GitHub since the queue was read", () => {
+    judge({ ...verdicts, 2: { verdict: "defer" } });
+    relabel(1, "kind:request", "state:started", "size:l", "area:forms");
+    live = live.filter((i) => i.number !== 3);
+    const one =
+      "#1: skipped (state:needs-triage → state:started, no size:* → size:l): changed on GitHub since the queue was read; run queue again";
+    const three =
+      "#3: skipped (closed): changed on GitHub since the queue was read; run queue again";
+    out = [];
+    expect(run("apply")).toBe(0);
+    expect(out.slice(0, 2)).toEqual([one, three]);
+    expect(out[2]).toBe("#2: create the triage comment");
+    expect(written()).toEqual([]);
+    out = [];
+    expect(run("apply", "--confirm")).toBe(1);
+    expect(out).toContain(one);
+    expect(out).toContain(three);
+    expect(new Set(written().map((c) => c[2]))).toEqual(new Set(["2"]));
+  });
+
+  it("apply prints the queue's plan when GitHub cannot be read", () => {
+    judge({ 1: ready });
+    out = [];
+    const code = main(["apply", "--out", dir, "--repo", REPOSITORY], {
+      log: (l) => out.push(l),
+      error: (l) => errors.push(l),
+      gh: () => {
+        throw new Error("offline");
+      },
+    });
+    expect(code).toBe(0);
+    expect(errors.join("\n")).toContain("could not be read");
+    expect(out[0]).toBe("#1: create the triage comment");
+  });
+
+  it("judges a reopened issue again instead of closing it a second time", () => {
+    const entry = { verdict: "duplicate", duplicateOf: 1, note: "Same need." };
+    judge({ 3: entry });
+    comments = [];
+    const said = {
+      id: 9,
+      body: triageComment(issue(3), entry, standard),
+    };
+    // closed and reopened after the queue was read
+    const gh = (a: string[]) => {
+      calls.push(a);
+      if (a[1]?.endsWith("/comments")) return JSON.stringify([[said]]);
+      if (a[1] === "list") return JSON.stringify(live);
+      return "";
+    };
+    out = [];
+    expect(
+      main(["apply", "--confirm", "--out", dir, "--repo", REPOSITORY], {
+        log: (l) => out.push(l),
+        error: (l) => errors.push(l),
+        gh,
+      }),
+    ).toBe(1);
+    expect(out[0]).toContain("#3: skipped (reopened after triage closed it)");
+    expect(written()).toEqual([]);
+
+    out = [];
+    const reopened = RAW.map((r) =>
+      r.number === 3 ? { ...r, comments: [said] } : r,
+    );
+    queueFrom(reopened);
+    expect(out[0]).toContain("#3: reopened after triage closed it (duplicate)");
+    const cleared = JSON.parse(read("triage.json")).issues[3];
+    expect(cleared).toMatchObject({ verdict: "", note: "" });
+    // a verdict given since then stays
+    judge({ 3: { verdict: "defer", note: "Later." } });
+    queueFrom(reopened);
+    expect(JSON.parse(read("triage.json")).issues[3].verdict).toBe("defer");
+  });
+
+  it("warns when a list call returns its limit", () => {
+    judge({ 1: ready });
+    labels = [
+      ...labels,
+      ...Array.from({ length: 500 - labels.length }, (_, i) => `x${i}`),
+    ];
+    const warned = () => errors.filter((l) => l.includes("warning")).join("\n");
+    run("brief", "1", "--start");
+    expect(warned()).toBe(
+      "triage: warning: `gh label list` returned its limit of 500; the rest was not read",
+    );
+    errors = [];
+    const many = (length: number) =>
+      Array.from({ length }, (_, i) => raw(i + 1, `Made up ${i}`, []));
+    const queue = (issueCount: number, pulls: number) =>
+      main(["queue", "--out", dir, "--repo", REPOSITORY], {
+        log: () => {},
+        error: (l) => errors.push(l),
+        gh: (a) => JSON.stringify(many(a[0] === "pr" ? pulls : issueCount)),
+      });
+    queue(499, 199);
+    expect(errors).toEqual([]);
+    queue(500, 200);
+    expect(errors).toHaveLength(2);
+    expect(warned()).toMatch(/issue list.* 500;[^]*pr list.* 200;/);
+  });
+
+  it("gives the page the moment GitHub was read", () => {
+    clock = new Date("2000-01-12T00:00:00Z");
+    expect(run("page")).toBe(0);
+    expect(pageData()).toMatchObject({
+      readAt: NOW.toISOString(),
+      generatedAt: clock.toISOString(),
+    });
+    // a file from before the moment was kept
+    const { issues: list } = JSON.parse(read("issues.json"));
+    writeFileSync(join(dir, "issues.json"), JSON.stringify(list));
+    expect(run("page")).toBe(0);
+    expect(pageData().readAt).toBe(clock.toISOString());
+  });
+
+  it("gives every demo the same policy, a full document included", () => {
+    const demo = (html: string) =>
+      form({ Demo: `\`\`\`html\n${html}\n\`\`\`` });
+    queueFrom([
+      raw(1, "Fragment", [], demo("<p>made up</p>")),
+      raw(
+        2,
+        "Document",
+        [],
+        demo(
+          '<!DOCTYPE html>\n<!-- <head> --><html lang="de"><head><title>T</title></head><body>x</body></html>',
+        ),
+      ),
+      raw(3, "No doctype", [], demo("<html><body>x</body></html>")),
+    ]);
+    expect(run("page")).toBe(0);
+    const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`;
+    for (const n of [1, 2, 3])
+      expect(read(`page/demos/${n}.html`)).toContain(policy);
+    // before anything the document brings, so no comment can swallow it
+    expect(read("page/demos/2.html")).toBe(
+      `<!doctype html>\n${policy}\n<!-- <head> --><html lang="de"><head><title>T</title></head><body>x</body></html>\n`,
     );
   });
 
@@ -636,7 +886,7 @@ describe("the commands", () => {
     comments = [{ id: 77, body: `${MARKER}\nold` }];
     judge(verdicts);
     expect(run("apply", "--confirm")).toBe(0);
-    const writes = calls.filter((c) => !c[1]?.endsWith("/comments"));
+    const writes = written();
     const of = (n: string) =>
       writes.filter((c) => c[0] === "issue" && c[2] === n);
     expect(writes.some((c) => c[3]?.endsWith("/issues/comments/77"))).toBe(
@@ -666,17 +916,67 @@ describe("the commands", () => {
     );
     expect(brief).toContain("b) no");
     expect(brief).toContain("(recommended, not yet decided)");
-    expect(brief).toContain("- Undecided: 1.");
+    expect(brief).toContain(
+      "- Undecided: 1. Where does the chevron sit?\n  - a) before the title (recommended: reads first)\n  - b) after the title",
+    );
     expect(brief).not.toContain("- Undecided: 2.");
+  });
+
+  it("keeps the size and the decisions of a brief in triage.json", () => {
+    judge({ 1: ready });
+    run("brief", "1", "--decision", "2=b", "--size", "l");
+    run("brief", "1", "--decision", "1=b");
+    expect(JSON.parse(read("triage.json")).issues[1]).toEqual({
+      ...ready,
+      size: "l",
+      decided: { 1: "b", 2: "b" },
+    });
+    out = [];
+    run("brief", "1");
+    expect(out.join("\n")).not.toContain("Undecided");
+    out = [];
+    expect(run("apply")).toBe(0);
+    expect(out.join("\n")).toContain("Decided: 1 → b, 2 → b");
+    expect(out.join("\n")).toContain("#1: add state:ready, size:l");
+    run("page");
+    expect(pageData().issues[0].decided).toEqual({ 1: "b", 2: "b" });
+  });
+
+  it("briefs the intro and the headings the form does not know", () => {
+    const brief = (body: string) => {
+      queueFrom([raw(1, "Disclosure", ["kind:request"], body)]);
+      judge({ 1: ready });
+      out = [];
+      expect(run("brief", "1")).toBe(0);
+      return out.join("\n");
+    };
+    const full = brief(
+      `Seen twice.\n\n${form({ ...complete, "Prior art": "Others do it." })}\n\n## Anatomy\n\n### Parts\n\nA root.`,
+    );
+    expect(full).toContain("## Goal\n\nAbout Use case.");
+    expect(full).toContain("## From the issue\n\nSeen twice.");
+    expect(full).toContain(
+      "## Also in the issue\n\n### Prior art\n\nOthers do it.",
+    );
+    expect(full).toContain(
+      "## Anatomy\n\nAbout Anatomy.\n\n### Parts\n\nA root.",
+    );
+    expect(full.match(/### Parts/g)).toHaveLength(1);
+    const bare = brief("Long pages need it.");
+    expect(bare).toContain("## Goal\n\nLong pages need it.");
+    expect(bare).not.toContain("From the issue");
   });
 
   it("marks the issue started only with --start", () => {
     judge({ 1: ready });
     expect(run("brief", "1")).toBe(0);
     expect(calls).toEqual([]);
+    // the labels GitHub has now, not those of the queue
+    relabel(1, "kind:request", "state:needs-info", "state:deferred");
     expect(run("brief", "1", "--start")).toBe(0);
     expect(calls).toEqual([
       ["label", "list", "-R", REPOSITORY, "--limit", "500", "--json", "name"],
+      ["issue", "view", "1", "-R", REPOSITORY, "--json", "labels"],
       [
         "issue",
         "edit",
@@ -686,10 +986,13 @@ describe("the commands", () => {
         "--add-label",
         "state:started",
         "--remove-label",
-        "state:ready,state:needs-triage",
+        "state:needs-info,state:deferred",
       ],
     ]);
-    expect(out.at(-1)).toContain("add state:started");
+    expect(out.at(-1)).toContain("add state:started; remove state:needs-info");
+    relabel(1, "state:started");
+    expect(run("brief", "1", "--start")).toBe(0);
+    expect(calls.at(-1)).not.toContain("--remove-label");
   });
 
   it("refuses to brief an issue that is not ready, and a wrong call", () => {

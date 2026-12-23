@@ -29,9 +29,12 @@ This skill is the route. The depth of each station lives in the skill it names.
 ## 1. The brief
 
 Start only from an issue the maintainer picked: label `state:started`, or their word in this
-conversation. `node scripts/triage.mjs brief <number>` prints the brief: goal, what exists and
-falls short, the sections of the issue, what was decided, the acceptance checks, what is still
-open. An issue without a triage verdict goes to `triaging-issues` first.
+conversation. The brief is what triage printed for it (`node scripts/triage.mjs brief <number>`
+in the checkout that holds the queue): goal, what exists and falls short, the sections of the
+issue, what was decided, the acceptance checks, what is still open. You were handed no brief
+and this checkout has no `.triage/`: read the issue with its triage comment
+(`gh issue view <number> --comments`) and write those parts out yourself before station 2. An
+issue without a triage verdict goes to `triaging-issues` first.
 
 **Proof:** the brief, with every line under "Still open" either answered by the maintainer or
 carried as a decision into station 4. A brief with a missing section you cannot fill from the
