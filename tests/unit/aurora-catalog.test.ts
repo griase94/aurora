@@ -231,11 +231,14 @@ describe("choose", () => {
   });
 
   it("puts components that match better first, and the table after them as related", () => {
-    expect(run("choose", "apple crate from the harvest")).toBe(0);
+    // Two of the crate's other names against the table's title alone.
+    expect(run("choose", "picking fruit into a punnet or a wooden box")).toBe(
+      0,
+    );
     const at = [
       "## Components",
       "AppleCrate (Stable)",
-      "Related, not the answer",
+      "Related tables",
       "## Picking fruit",
     ].map((line) => printed().indexOf(line));
     expect(at).not.toContain(-1);

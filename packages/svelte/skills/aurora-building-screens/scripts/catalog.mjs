@@ -324,7 +324,7 @@ function chooseLines(found, text) {
           ...components,
           ...(tables.length
             ? [
-                "Related, not the answer: the components above match the words better.",
+                "Related tables: the components above match the words better. Where one of them has a row, the table says when it is the right one.",
                 "",
                 ...tables,
               ]
