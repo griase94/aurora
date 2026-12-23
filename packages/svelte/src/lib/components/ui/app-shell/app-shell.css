@@ -15,6 +15,7 @@
      --au-app-shell-topbar-height (3.5rem)  --au-app-shell-sidebar-width (15rem)
      --au-app-shell-rail-width (4rem; 6rem with labels)
      --au-bottom-nav-height (3.5rem)        --au-app-shell-nav-surface
+     --au-app-shell-bar-min (the list width, 75rem): the narrowest column the top bar follows
      --au-app-shell-nav-edge                --au-app-shell-ground
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
        layer ladder (ui/overlay/overlay.css): the bars and the docked panel
@@ -153,6 +154,7 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
+    container: app-shell-page page-frame / inline-size;
   }
 
   /* ── Skip links ── */
@@ -208,10 +210,30 @@
     padding-inline: max(var(--_gutter), var(--au-app-shell-safe-start, 0px)) max(var(--_gutter), var(--au-app-shell-safe-end, 0px));
   }
 
-  [data-slot="app-shell"][data-topbar-align="column"] [data-slot="app-shell-topbar-row"] {
+  /* The bars on the page column's edges, by the rules of its margin and its
+     gutter (_shared/page-column.css). An app's own page frame may still name
+     them --page-max and --page-pad; without either the bar keeps the shell's
+     gutter. --_bar-sb is main's scrollbar, which narrows the page but not the
+     bar above it. */
+  [data-slot="app-shell"][data-topbar-align="column"] :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-notice"]) {
+    --_bar-sb: 0px;
+    --_bar-max: var(--au-page-max, var(--page-max, 100%));
+    --_bar-pad: var(--au-page-pad, var(--page-pad, var(--_gutter)));
+    --_bar-start: min(var(--_page-start-max, 100%), max(0px, (100% - var(--_bar-sb) - var(--_bar-max)) / 2));
     padding-inline:
-      max(var(--page-pad, var(--_gutter)), calc((100% - var(--page-max, 100%)) / 2 + var(--page-pad, var(--_gutter))), var(--au-app-shell-safe-start, 0px))
-      max(var(--page-pad, var(--_gutter)), calc((100% - var(--page-max, 100%)) / 2 + var(--page-pad, var(--_gutter))), var(--au-app-shell-safe-end, 0px));
+      calc(var(--_bar-start) + max(var(--_bar-pad), var(--au-app-shell-safe-start, 0px)))
+      calc(max(0px, 100% - var(--_bar-sb) - var(--_bar-start) - var(--_bar-max)) + var(--_bar-sb) + max(var(--_bar-pad), var(--au-app-shell-safe-end, 0px)));
+  }
+
+  /* The top bar outlives the page: on a page narrower than the floor it keeps
+     the floor's edges, so its controls do not jump between a list and a form.
+     The notice belongs to the page and stays on the page's own column. */
+  [data-slot="app-shell"][data-topbar-align="column"] [data-slot="app-shell-topbar-row"] {
+    --_bar-max: max(var(--au-page-max, var(--page-max, 100%)), var(--au-app-shell-bar-min, var(--au-page-width-list, 75rem)));
+  }
+
+  [data-slot="app-shell"][data-topbar-align="column"][data-scroll="main"] [data-slot="app-shell-topbar-row"] {
+    --_bar-sb: var(--_main-sb, 0px);
   }
 
   :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]) {
@@ -345,7 +367,7 @@
   }
 
   [data-slot="app-shell-notice"] {
-    padding-inline: var(--page-pad, var(--_gutter));
+    padding-inline: var(--au-page-pad, var(--page-pad, var(--_gutter)));
     padding-block-start: 1rem;
   }
 
@@ -685,17 +707,23 @@
 
   [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-column"] {
     min-block-size: 0;
+    /* What the page sees of main: the screen under the bars. */
+    --_page-view: 100dvh - var(--au-app-shell-inset-top, 0px);
   }
 
   /* The scroller is the containing block of its positioned descendants
      (sr-only text, `absolute inset-0` row links): without it they escape to
      the initial containing block and make the document scroll. The raised
      centre action stands above the bar, which sits below main in this mode:
-     main's end clears it. */
+     main's end clears it. Nothing covers main's top, so sticky content in it
+     starts at 0; html keeps the real inset for chrome outside. The gutter
+     keeps the page still when it starts to scroll. */
   [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-main"] {
+    --au-app-shell-inset-top: 0px;
     position: relative;
     min-block-size: 0;
     overflow: auto;
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
     padding-block-end: var(--_fab-overhang, 0px);
     scroll-padding-block-end: var(--_fab-overhang, 0px);

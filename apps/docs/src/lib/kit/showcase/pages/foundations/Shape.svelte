@@ -128,7 +128,7 @@
           <span class="flex justify-between text-body"><span class="font-medium text-ink-900">{t("shape.nesting.pad")}</span><span class="sc-num sc-mono text-ink-500">{pad}&nbsp;px</span></span>
           <input type="range" min="0" max="32" bind:value={pad} class="h-6 w-full accent-ink-900" />
         </label>
-        <code class="sc-num sc-mono block rounded-lg bg-(--sc-chrome-sunk) px-3 py-2 text-body text-ink-900" data-nest-sum>max(4, {outer} − {pad}) = {num(innerPx, 0)} px</code>
+        <code class="sc-num sc-mono block rounded-lg bg-(--sc-chrome-sunk) px-3 py-2 text-body text-ink-900" data-nest-sum>{pad > outer ? "--au-radius-control" : `max(4, ${outer} − ${pad})`} = {num(innerPx, 0)} px</code>
         <!-- Each separator leads its token, so a wrap never leaves a dot at a line's end. -->
         <p class="text-meta text-ink-500"><code class="sc-mono whitespace-nowrap">rounded-nested</code> <span class="whitespace-nowrap">· <code class="sc-mono">--nest-outer</code></span> <span class="whitespace-nowrap">· <code class="sc-mono">--nest-pad</code></span></p>
       </div>

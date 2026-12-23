@@ -15,7 +15,8 @@
  *    surface reads this string, so a radius or elevation change is one edit.
  * 2. **Concentric wells.** The card publishes `--nest-outer` (its radius) and
  *    `--nest-pad` (its inset); WELL_SURFACE's `rounded-nested` derives its
- *    corner from them, so an inner surface always runs parallel to the edge.
+ *    corner from them: parallel to the card's edge while the inset is smaller
+ *    than the card's radius, the control radius further in.
  * 3. **Dark behaviour lives in the base, never at the callsite.** `--card` and
  *    `--elev-1` have Nacht values; a local `dark:` override is a second
  *    opinion about the same token.
@@ -30,9 +31,10 @@ export const CARD_SURFACE_LIFT = "shadow-elev-2";
 
 /**
  * The inner surface of a card: a Well, not a second card. Its corner is
- * concentric with the card's: `rounded-nested` is the card's radius minus
- * the card's inset, read from the `--nest-outer` / `--nest-pad` that
- * CARD_SURFACE publishes, floored at 4px. A Well that stands on the wash
+ * `rounded-nested`, from the `--nest-outer` / `--nest-pad` that CARD_SURFACE
+ * publishes: the card's radius minus its inset (floor 4px) while the inset is
+ * smaller than that radius. A well further in, which every padded card has, is
+ * not concentric with the corner and takes the control radius. A Well on the wash
  * outside any card falls back to the token defaults.
  */
 export const WELL_SURFACE = "rounded-nested bg-muted";

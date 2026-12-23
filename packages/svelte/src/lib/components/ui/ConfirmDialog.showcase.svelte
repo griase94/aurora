@@ -33,6 +33,8 @@
     },
   };
 
+  const REFUSED = "Das Jahr 2026 ist inzwischen festgeschrieben. Lad die Seite neu.";
+
   export const entry: ShowcaseEntry = {
     id: "confirm-dialog",
     title: "ConfirmDialog",
@@ -49,7 +51,8 @@
     controls: {
       outcome: { type: "select", options: ["critical", "warn", "success"], default: "critical", label: { en: "the tone of the confirm button", de: "der Ton des Bestätigen-Knopfs" } },
       requireTyped: { type: "boolean", default: false, label: { en: "typed phrase", de: "getippter Satz" } },
-      loading: { type: "boolean", default: false },
+      pending: { type: "boolean", default: false },
+      failed: { type: "boolean", default: false, label: { en: "the server refused", de: "der Server hat abgelehnt" } },
     },
     playground,
     tile,
@@ -58,7 +61,7 @@
       const c = CASES[out]!;
       const sev = out === "critical" ? "" : `\n  severity="warn"`;
       const variant = out === "success" ? `\n  confirmVariant="success"` : "";
-      return `<ConfirmDialog\n  bind:open\n  title="${c.title}"\n  consequence="${c.consequence}"${sev}${variant}\n  confirmLabel="${c.label}"${a["requireTyped"] ? `\n  requireTyped="${c.typed ?? "ABMELDEN"}"` : ""}${a["loading"] ? "\n  loading" : ""}\n  onConfirm={() => {}}\n/>`;
+      return `<ConfirmDialog\n  bind:open\n  title="${c.title}"\n  consequence="${c.consequence}"${sev}${variant}\n  confirmLabel="${c.label}"${a["requireTyped"] ? `\n  requireTyped="${c.typed ?? "ABMELDEN"}"` : ""}${a["pending"] ? "\n  pending" : ""}${a["failed"] ? `\n  error="${REFUSED}"` : ""}\n  onConfirm={() => {}}\n/>`;
     },
     codeScript: () => `let open = $state(true);`,
     rules: [
@@ -100,7 +103,8 @@
           confirmVariant={out === "success" ? "success" : undefined}
           confirmLabel={c.label}
           requireTyped={a.requireTyped ? (c.typed ?? "ABMELDEN") : undefined}
-          loading={Boolean(a.loading)}
+          pending={Boolean(a.pending)}
+          error={a.failed ? REFUSED : undefined}
           closeOnConfirm={false}
           onConfirm={() => {}}
         />

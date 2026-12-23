@@ -309,19 +309,6 @@ describe("row-click forwarding", () => {
     expect(onAction).toHaveBeenCalledOnce();
   });
 
-  it("forwards a modified click to the link with its modifier keys", async () => {
-    const { getByTestId } = render(Host, { props: { href: "/staff/a" } });
-    const link = getByTestId("row-a").querySelector("a")!;
-    const seen = vi.fn((e: MouseEvent) => {
-      e.preventDefault();
-      return e.ctrlKey;
-    });
-    link.addEventListener("click", seen);
-    await fireEvent.click(getByTestId("hours-a"), { ctrlKey: true });
-    expect(seen).toHaveBeenCalledOnce();
-    expect(seen.mock.results[0]!.value).toBe(true);
-  });
-
   it("leaves a click on an inner control alone", async () => {
     const onAction = vi.fn();
     const { getByTestId } = render(Host, { props: { onAction } });
@@ -352,6 +339,123 @@ describe("row-click forwarding", () => {
     expect(row.querySelector('[data-slot="table-row-action"]')).toBeNull();
     await fireEvent.click(getByTestId("hours-a"));
     expect(onAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("a linked row", () => {
+  const cover = (cell: HTMLElement) =>
+    cell.querySelector<HTMLAnchorElement>('[data-slot="table-cell-link"]');
+
+  it("makes every cell the row's link, and one of them a stop", () => {
+    const { getByTestId, getAllByRole } = render(Host, {
+      props: { href: "/staff/a", rows: [{ id: "a", name: "Ada", hours: "1:00" }] },
+    });
+    const links = [...getByTestId("row-a").querySelectorAll("a")];
+    expect(links).toHaveLength(3);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(
+      Array(3).fill("/staff/a"),
+    );
+    // To a screen reader and the Tab key there is one: the name.
+    expect(getAllByRole("link").map((a) => a.textContent)).toEqual(["Ada"]);
+    expect(links.filter((a) => a.tabIndex === 0)).toHaveLength(1);
+  });
+
+  it("follows a cell's link once: the row does not forward it as well", async () => {
+    const { getByTestId } = render(Host, { props: { href: "/staff/a" } });
+    const forwarded = vi.fn();
+    getByTestId("row-a")
+      .querySelector('[data-slot="table-row-action"]')!
+      .addEventListener("click", forwarded);
+    // Last of all, so the row's own handler sees the click as it came.
+    window.addEventListener("click", (e) => e.preventDefault(), { once: true });
+    await fireEvent.click(cover(getByTestId("hours-a"))!);
+    expect(forwarded).not.toHaveBeenCalled();
+  });
+
+  it("leaves a cell out with opensRow={false}: no link, and no click passed on", async () => {
+    const linked = render(Host, {
+      props: { href: "/staff/a", opensRow: false },
+    });
+    const cell = linked.getByTestId("actions-a");
+    expect(cover(cell)).toBeNull();
+    expect(cover(linked.getByTestId("hours-a"))).not.toBeNull();
+    const followed = vi.fn((e: Event) => e.preventDefault());
+    linked
+      .getByTestId("row-a")
+      .querySelector('[data-slot="table-row-action"]')!
+      .addEventListener("click", followed);
+    await fireEvent.click(cell);
+    expect(followed).not.toHaveBeenCalled();
+    cleanup();
+    const onAction = vi.fn();
+    const action = render(Host, { props: { onAction, opensRow: false } });
+    await fireEvent.click(action.getByTestId("actions-a"));
+    expect(onAction).not.toHaveBeenCalled();
+    await fireEvent.click(action.getByTestId("hours-a"));
+    expect(onAction).toHaveBeenCalledOnce();
+  });
+
+  it("forwards a click on content above the link, with its modifier keys", async () => {
+    const { getByTestId } = render(Host, { props: { href: "/staff/a" } });
+    const link = getByTestId("row-a").querySelector("a")!;
+    const seen = vi.fn((e: MouseEvent) => {
+      e.preventDefault();
+      return e.ctrlKey;
+    });
+    link.addEventListener("click", seen);
+    await fireEvent.click(getByTestId("hours-a"), { ctrlKey: true });
+    expect(seen).toHaveBeenCalledOnce();
+    expect(seen.mock.results[0]!.value).toBe(true);
+  });
+
+  it("hands the focus a press gives a cell's link to the name", () => {
+    const { getByTestId } = render(Host, { props: { href: "/staff/a" } });
+    cover(getByTestId("hours-a"))!.focus();
+    expect(document.activeElement).toBe(
+      getByTestId("row-a").querySelector('[data-slot="table-row-action"]'),
+    );
+  });
+
+  it("gives the cells' links the navigation attributes and handlers, not the identity", async () => {
+    const onclick = vi.fn((e: Event) => e.preventDefault());
+    const { getByTestId } = render(Host, {
+      props: {
+        href: "/staff/a",
+        rows: [{ id: "a", name: "Ada", hours: "1:00" }],
+        linkProps: {
+          target: "_blank",
+          rel: "noopener",
+          "data-sveltekit-preload-data": "tap",
+          id: "only",
+          title: "Open Ada",
+          "aria-label": "Ada Brook",
+          class: "own",
+          onclick,
+        },
+      },
+    });
+    const link = cover(getByTestId("hours-a"))!;
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener");
+    expect(link.getAttribute("data-sveltekit-preload-data")).toBe("tap");
+    for (const own of ["id", "title", "aria-label", "class"])
+      expect(link.hasAttribute(own), own).toBe(false);
+    await fireEvent.click(link);
+    expect(onclick).toHaveBeenCalledOnce();
+  });
+
+  it("has no cell links without an href, or on a disabled row", async () => {
+    const action = render(Host, { props: { onAction: () => {} } });
+    expect(cover(action.getByTestId("hours-a"))).toBeNull();
+    cleanup();
+    const { getByTestId, rerender } = render(Host, {
+      props: { href: "/staff/a", disabled: true },
+    });
+    expect(getByTestId("row-a").querySelector("a")).toBeNull();
+    await rerender({ disabled: false });
+    expect(cover(getByTestId("hours-a"))).not.toBeNull();
+    await rerender({ href: undefined });
+    expect(cover(getByTestId("hours-a"))).toBeNull();
   });
 });
 

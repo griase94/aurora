@@ -1,0 +1,324 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { HeadingLevel, WithElementRef } from "../../../utils.js";
+	import type { BreadcrumbItem } from "../../../nav/index.js";
+	import type { PageHeaderMessages } from "./messages.js";
+
+	/** Where the actions go in a narrow header: under the title and its facts, or one icon button on the title line. */
+	export type PageHeaderActionsLayout = "row" | "icon";
+
+	export type PageHeaderProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "title" | "children">> & {
+		/** The page's name in the heading; omit it when a hero further down owns the heading. */
+		title?: string;
+		/** The level of the title's heading: 1 for a page, 2 for a pane's header inside a split layout. Default 1. */
+		headingLevel?: HeadingLevel;
+		/** One or two sentences under the title: what the page is for. */
+		description?: string;
+		/** The way back: `href` of the parent page and `label`, its name ("Jobs"), spoken as "Back to Jobs". An empty label reads "Back". */
+		back?: { href: string; label: string };
+		/** The trail from the root to this page; shown from a 40rem header, below it as a back link to the parent. Wins over `back`. */
+		breadcrumbs?: BreadcrumbItem[];
+		/** Before the title: an avatar or an icon tile. */
+		leading?: Snippet;
+		/** After the title, a status pill; it moves under a title too long to share the line. */
+		trailing?: Snippet;
+		/** One line of facts under the title and its description; it wraps and is never cut. */
+		meta?: Snippet;
+		/** The page's buttons: one primary, then secondary. Moving extra ones into a menu is the caller's. */
+		actions?: Snippet;
+		/** Below a 30rem header: `row` (default) stacks the actions full width under the title and its facts; `icon` keeps them on the title line, for one 44px icon button. */
+		actionsLayout?: PageHeaderActionsLayout;
+		/** Local tabs under the header, such as tabs made of links. */
+		tabs?: Snippet;
+		/** Overrides the header's own words. */
+		messages?: Partial<PageHeaderMessages>;
+	};
+
+	/** A back label this long (in characters) may be cut: it carries its full text as a title. */
+	const LONG_LABEL = 28;
+</script>
+
+<script lang="ts">
+	/**
+	 * @component
+	 * PageHeader: the top of a page. A back link or a breadcrumb trail, the
+	 * title as the page's heading with optional leading and trailing content,
+	 * a description and a line of facts, the page's actions and local tabs.
+	 * What is said about the page stays together: the actions stand beside it
+	 * and move below all of it rather than squeeze it under 14rem.
+	 */
+	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+	import { cn } from "../../../utils.js";
+	import { useMessages } from "../_shared/aurora-context.js";
+	import Breadcrumbs from "../breadcrumbs/Breadcrumbs.svelte";
+	import { pageHeaderMessages } from "./messages.js";
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		title,
+		headingLevel = 1,
+		description,
+		back,
+		breadcrumbs,
+		leading,
+		trailing,
+		meta,
+		actions,
+		actionsLayout = "row",
+		tabs,
+		messages,
+		...rest
+	}: PageHeaderProps = $props();
+
+	const t = useMessages(pageHeaderMessages, () => messages);
+	const hasCrumbs = $derived((breadcrumbs?.length ?? 0) > 0);
+	const hasTitleLine = $derived(title !== undefined || !!leading || !!trailing);
+	const hasText = $derived(hasTitleLine || !!description || !!meta);
+</script>
+
+<header
+	bind:this={ref}
+	data-slot="page-header"
+	data-actions-layout={actionsLayout}
+	class={cn("page-header", className)}
+	{...rest}
+>
+	{#if hasCrumbs}
+		<Breadcrumbs items={breadcrumbs!} class="page-header-trail" />
+	{:else if back}
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
+		<a
+			data-slot="page-header-back"
+			class="back"
+			href={back.href}
+			aria-label={back.label ? t.backTo({ label: back.label }) : undefined}
+			title={back.label.length >= LONG_LABEL ? back.label : undefined}
+		>
+			<ChevronLeft aria-hidden="true" class="back-chevron" />
+			<span class="back-label">{back.label || t.back}</span>
+		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+	{/if}
+	{#if hasText || actions}
+		<div data-slot="page-header-title-row" class="title-row">
+			{#if hasText}
+				<div data-slot="page-header-text" class="text">
+					{#if hasTitleLine}
+						<div class="title-line">
+							{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
+							<div class="title-group">
+								{#if title !== undefined}
+									<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
+								{/if}
+								{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
+							</div>
+						</div>
+					{/if}
+					{#if description}
+						<p data-slot="page-header-description" class="description">{description}</p>
+					{/if}
+					{#if meta}
+						<div data-slot="page-header-meta" class="meta">{@render meta()}</div>
+					{/if}
+				</div>
+			{/if}
+			{#if actions}
+				<div data-slot="page-header-actions" class="actions">{@render actions()}</div>
+			{/if}
+		</div>
+	{/if}
+	{#if tabs}
+		<div data-slot="page-header-tabs" class="tabs">{@render tabs()}</div>
+	{/if}
+</header>
+
+<style>
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		.page-header {
+			display: flex;
+			flex-direction: column;
+			/* A size container has no width of its own: in a flex row it would collapse. */
+			inline-size: 100%;
+			min-inline-size: 0;
+			margin-block-end: 1.5rem;
+			container: page-header / inline-size;
+		}
+
+		.back {
+			display: inline-flex;
+			align-items: center;
+			align-self: flex-start;
+			gap: 0.25rem;
+			/* As tall as a trail, so the title stands at one height under either. */
+			min-block-size: 2rem;
+			max-inline-size: 100%;
+			border-radius: var(--au-radius-inner);
+			font-size: 0.8125rem;
+			font-weight: 500;
+			line-height: 1.25rem;
+			color: var(--au-ink-3);
+			text-decoration: none;
+		}
+
+		.back:hover {
+			color: var(--au-ink-1);
+		}
+
+		.back:focus-visible {
+			outline: 2px solid var(--au-focus-ring);
+			outline-offset: 2px;
+		}
+
+		.back :global(.back-chevron) {
+			flex: none;
+			inline-size: 1rem;
+			block-size: 1rem;
+			/* The icon's box is empty at its side: the drawn line stands on the title's edge. */
+			margin-inline-start: -0.3125rem;
+		}
+
+		/* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
+		:global([dir="rtl"]) .back :global(.back-chevron) {
+			transform: scaleX(-1);
+		}
+
+		.back-label {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.page-header > :global(.page-header-trail) {
+			margin-block-end: 0.25rem;
+		}
+
+		.back + .title-row {
+			margin-block-start: 0.25rem;
+		}
+
+		.title-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-start;
+			gap: 0.75rem 1rem;
+		}
+
+		.text {
+			flex: 1 1 14rem;
+			min-inline-size: min(14rem, 100%);
+		}
+
+		.title-line {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+		}
+
+		/* One band as tall as a button: the title and the actions beside it share its centre line. */
+		.title-row:has(> .actions) .title-line,
+		.actions {
+			min-block-size: var(--au-control-h-md, 2.75rem);
+		}
+
+		/* Wraps, so a pill moves under a long title instead of squeezing it. */
+		.title-group {
+			display: flex;
+			flex: 1 1 0;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.25rem 0.75rem;
+			min-inline-size: 0;
+		}
+
+		.leading,
+		.trailing {
+			display: flex;
+			flex: none;
+			align-items: center;
+		}
+
+		/* Longer than its line, a pill gives way instead of running under the actions. */
+		.trailing {
+			flex: 0 1 auto;
+			min-inline-size: 0;
+		}
+
+		.title {
+			min-inline-size: 0;
+			margin: 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			line-height: 1.25;
+			letter-spacing: -0.015em;
+			color: var(--au-ink-1);
+			text-wrap: balance;
+			overflow-wrap: break-word;
+			hyphens: auto;
+			hyphenate-limit-chars: 10 4 4;
+		}
+
+		.actions {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.description {
+			max-inline-size: 65ch;
+			margin: 0.25rem 0 0;
+			font-size: 0.9375rem;
+			line-height: 1.5;
+			color: var(--au-ink-2);
+			text-wrap: pretty;
+			overflow-wrap: break-word;
+		}
+
+		.meta {
+			margin-block-start: 0.25rem;
+			font-size: 0.875rem;
+			line-height: 1.25rem;
+			color: var(--au-ink-3);
+		}
+
+		.tabs {
+			margin-block-start: 1rem;
+		}
+
+		@media (pointer: coarse) {
+			/* The target grows into the space around it, not the space itself. */
+			.back {
+				min-block-size: var(--au-hit-min);
+				margin-block: calc((2rem - var(--au-hit-min)) / 2);
+			}
+		}
+
+		@container page-header (width < 30rem) {
+			[data-actions-layout="row"] .actions {
+				flex: 1 1 100%;
+			}
+
+			/* No button beside it, so no band. */
+			[data-actions-layout="row"] .title-row:has(> .actions) .title-line {
+				min-block-size: 0;
+			}
+
+			[data-actions-layout="row"] .actions > :global(*) {
+				flex: 1 1 auto;
+			}
+
+			[data-actions-layout="icon"] .title-row {
+				flex-wrap: nowrap;
+			}
+
+			[data-actions-layout="icon"] .text {
+				flex-basis: 0;
+				min-inline-size: 0;
+			}
+		}
+	}
+</style>

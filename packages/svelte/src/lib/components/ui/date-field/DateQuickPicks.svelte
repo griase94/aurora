@@ -85,8 +85,8 @@
 		   button is the target (44 px under a finger), the cap the visible chip;
 		   the row's negative margin keeps the line its own height. */
 		.date-quick {
-			/* The line's own row: 28 px, 24 in a compact form. */
-			--date-quick-row: var(--smart-line-min, 1.75rem);
+			/* One chip row, 28 px. */
+			--date-quick-row: 1.75rem;
 			--date-quick-target: var(--date-quick-row);
 			/* A scroller cuts what stands outside it: this room, given back by the
 			   margins, is the focus ring's. */

@@ -1,0 +1,4 @@
+line 25: --au-field-edge is set outside a brand rule and pins the edge there: use data-aurora-edges on that element, or keep it on purpose
+line 30: --au-field-edge-hover is set outside a brand rule and pins the edge there: use data-aurora-edges on that element, or keep it on purpose
+line 33: --au-field-edge-readonly is set outside a brand rule and pins the edge there: use data-aurora-edges on that element, or keep it on purpose
+line 36: --au-field-edge pins the role beside --au-field-edge-strong: drop it, or keep it on purpose
