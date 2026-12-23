@@ -51,3 +51,5 @@ apps/docs/src/lib/kit/generated/
 
 # The triage queue scripts/triage.mjs writes.
 /.triage/
+# A design tool's local cache.
+.impeccable/
