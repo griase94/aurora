@@ -18,7 +18,7 @@
 
 	/** What a click on a row leaves alone: its own controls and links, and a cell with `opensRow={false}`. */
 	const INTERACTIVE =
-		'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="radio"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="menuitem"], [role="tab"], [contenteditable="true"], [data-keeps-click]';
+		'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="menuitem"], [role="tab"], [contenteditable="true"], [data-keeps-click]';
 </script>
 
 <script lang="ts">

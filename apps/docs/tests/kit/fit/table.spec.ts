@@ -179,7 +179,9 @@ test.describe("table linked rows", () => {
     context,
   }) => {
     await page.goto(storyUrl(`${TITLE}--linked-rows`), { waitUntil: "load" });
-    const row = page.locator("tbody tr").nth(1);
+    // Scoped to the table: Storybook's frame page holds a hidden one of its own.
+    const rows = page.locator('[data-slot="table"] tbody tr');
+    const row = rows.nth(1);
     const cell = row.locator('[data-slot="table-cell"]').nth(1);
     await cell.waitFor();
 
@@ -210,8 +212,8 @@ test.describe("table linked rows", () => {
     }
     await edit.click();
     // Nor does a near miss in a controls' cell with `opensRow={false}`.
-    const apart = page.locator("tbody tr").first();
-    await apart
+    await rows
+      .first()
       .locator('[data-slot="table-cell"]')
       .last()
       .click({ position: { x: 2, y: 2 } });
