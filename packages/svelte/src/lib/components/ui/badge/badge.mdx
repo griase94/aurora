@@ -23,9 +23,6 @@ that carries the focus ring.
 
 ## 03 When to use
 
-**New code uses `StatusPill` with an intent directly.** Badge stays for the
-callers it has until the next major version removes it.
-
 **Yes**
 
 - A property that does not change while you look at it: „Ehrenmitglied“,
@@ -33,6 +30,8 @@ callers it has until the next major version removes it.
 
 **No**
 
+- In new code: use `StatusPill` with an intent directly. Badge stays for the
+  callers it has until the next major version removes it.
 - For a state with a history: that is a `StatusPill` status.
 - For an identifier such as `B-2026-014`: that is the `IdChip`, plain text.
 - For a warning: a red chip is a status (`StatusPill` `critical`, with its

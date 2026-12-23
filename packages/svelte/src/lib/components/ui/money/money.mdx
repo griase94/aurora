@@ -67,7 +67,7 @@ and breaks the column that `tabular-nums` exists for.
 **Instead**
 
 - An amount in a row → `<Money kind>`, or `formatMoney` plus the row's type tone.
-- A total with a breakdown → `ui/MoneyStrip`.
+- A total with a breakdown → the app's own money strip (a pattern, not an Aurora component).
 - Entering an amount → `ui/hero-field/AmountField`, which hands back cents.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
