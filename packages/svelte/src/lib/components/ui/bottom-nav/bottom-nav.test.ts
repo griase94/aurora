@@ -88,6 +88,14 @@ describe("BottomNav on the server", () => {
     for (const rule of source.matchAll(/\[data-slot="bottom-nav-action"\]\s*> :global\(/g)) expect(rule.index).toBeGreaterThan(states);
   });
 
+  it("shows a short label and keeps the full one as the cell's name", () => {
+    const items = ITEMS.map((it) => (it.id === "schedule" ? { ...it, label: "Work schedule", shortLabel: "Schedule" } : it));
+    const out = html({ url: at("/"), items });
+    expect(out).toMatch(/data-slot="bottom-nav-label"[^>]*aria-hidden="true"[^>]*>Schedule<\/span>\s*<span class="sr-only[^"]*">Work schedule<\/span>/);
+    // Without one the label is said once, by itself.
+    expect(out).toMatch(/data-slot="bottom-nav-label"(?![^>]*aria-hidden)[^>]*>Home<\/span>/);
+  });
+
   it("shares the width equally without an action", () => {
     const out = html({ url: at("/"), bottomItems: ["home", "jobs", "schedule", "invoices", "reports"], items: ITEMS.slice(0, 5) });
     expect(out).not.toContain('data-cell="more"');

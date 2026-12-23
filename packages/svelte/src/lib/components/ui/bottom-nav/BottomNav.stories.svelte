@@ -67,6 +67,13 @@
 	/** With a centre action the row holds four cells: three items and More. */
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
 	const NAV_MARKS = ["tint", "ink", "bar"] as const;
+	/** Labels too long for a cell of a 320 px phone, and the same with a short word for the bar. */
+	const LONG: Record<string, { label: string; shortLabel: string }> = {
+		jobs: { label: "Repair jobs and visits", shortLabel: "Jobs" },
+		schedule: { label: "Technician schedule", shortLabel: "Schedule" },
+	};
+	const LONG_NAV = FIELD_NAV.map((it) => (LONG[it.id] ? { ...it, label: LONG[it.id]!.label } : it));
+	const SHORT_NAV = FIELD_NAV.map((it) => ({ ...it, ...LONG[it.id] }));
 	const ACTION_LOOKS = ["raised", "seated", "tint"] as const;
 	/** A form of your own: the hooks win over every look. */
 	const CUSTOM_ACTION =
@@ -240,6 +247,15 @@
 			{#each NAV_MARKS as mark (mark)}
 				{@render figure(`navMark="${mark}"`, `mark-${mark}`, "/jobs/open", 390, { navMark: mark })}
 			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Short labels" exportName="ShortLabels" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{@render figure("320 px, the labels alone: two are cut", "labels-long", "/jobs", 320, { items: LONG_NAV })}
+			{@render figure("The same with shortLabel", "labels-short", "/jobs", 320, { items: SHORT_NAV })}
 		</div>
 	{/snippet}
 </Story>

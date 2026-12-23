@@ -33,9 +33,10 @@
 		canon: [
 			{ size: "title", classes: "24px / 600, -0.015em, balanced; the title line keeps 14rem before the actions wrap", guard: "page-frame.spec.ts" },
 			{ size: "back", classes: "13px / 500 --au-ink-3, 40px tall", guard: "page-frame.spec.ts" },
-			{ size: "description", classes: "15px / 1.5 --au-ink-2, at most 65ch", guard: "page-frame.spec.ts" },
+			{ size: "gap", classes: "--au-page-header-gap: 1.5rem under the header, 2rem on a page from 48rem", guard: "page-header.test.ts" },
+			{ size: "description",classes: "15px / 1.5 --au-ink-2, at most 65ch", guard: "page-frame.spec.ts" },
 		],
-		tokens: ["--au-ink-1", "--au-ink-2", "--au-ink-3", "--au-focus-ring", "--au-radius-inner", "--au-hit-min"],
+		tokens: ["--au-ink-1", "--au-ink-2", "--au-ink-3", "--au-focus-ring", "--au-radius-inner", "--au-hit-min", "--au-page-header-gap"],
 		related: ["Components/Page frames/PageShell", "Components/Page frames/Breadcrumbs"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/page-header/page-header.test.ts",

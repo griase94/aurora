@@ -157,8 +157,15 @@
 			/* A size container has no width of its own: in a flex row it would collapse. */
 			inline-size: 100%;
 			min-inline-size: 0;
-			margin-block-end: 1.5rem;
+			margin-block-end: var(--au-page-header-gap, 1.5rem);
 			container: page-header / inline-size;
+		}
+
+		/* The page's rhythm: a wider page (PageShell, or the app shell's column) leaves more air under its header. */
+		@container page-frame (min-width: 48rem) {
+			.page-header {
+				margin-block-end: var(--au-page-header-gap, 2rem);
+			}
 		}
 
 		.back {

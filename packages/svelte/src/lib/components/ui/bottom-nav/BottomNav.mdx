@@ -183,6 +183,13 @@ focus ring stays visible. Under reduced motion the line of `bar` jumps.
 
 - Labels are short nouns in sentence case: "Jobs", "Invoices". Long labels
   are cut with an ellipsis; the full label stays the cell's name.
+- A cell has room for about ten letters on a 320 px phone. Give an item with a
+  longer label a `shortLabel` for the bar; the sidebar, the rail and the drawer
+  keep the full one, and so does the cell's name. Take a word of the label, so
+  what people see is what voice control hears.
+
+<Canvas of={Stories.ShortLabels} sourceState="none" withToolbar={false} />
+
 - The words the bar adds (its name, More, the badge notes) come from the
   message family `bottomNav`.
 

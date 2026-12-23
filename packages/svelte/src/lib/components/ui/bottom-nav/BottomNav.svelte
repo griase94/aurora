@@ -204,7 +204,9 @@
 			onclick={(e) => onCellClick(it, e)}
 		>
 			{@render icon(it.icon, badge, false)}
-			<span data-slot="bottom-nav-label">{it.label}</span>
+			<!-- The full label is the cell's name; the short one is for the eye alone. -->
+			<span data-slot="bottom-nav-label" aria-hidden={it.shortLabel ? "true" : undefined}>{it.shortLabel || it.label}</span>
+			{#if it.shortLabel}<span class="sr-only">{it.label}</span>{/if}
 			{#if badge}<span class="sr-only"> {t.badge({ count: badge.count, meaning: badge.label })}</span>{/if}
 		</a>
 	{:else}

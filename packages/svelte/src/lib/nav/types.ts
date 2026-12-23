@@ -17,6 +17,8 @@ export interface NavItem {
   id: string;
   /** The visible text. */
   label: string;
+  /** A shorter word for the bottom bar, where a cell has room for about ten letters; best one taken from the label, which stays the accessible name. */
+  shortLabel?: string;
   /** Where the item goes. A parent without an href only toggles its children. */
   href?: string;
   /** The icon, shown in the rail and the bottom bar. */
