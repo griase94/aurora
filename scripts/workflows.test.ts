@@ -1,13 +1,22 @@
 /**
- * Workflow guard: no job enables a package-manager cache (setup-node or
+ * Workflow guards. No job enables a package-manager cache (setup-node or
  * pnpm/action-setup) while its install step can be skipped. The failure it prevents: a push to main
  * that plans no release skipped the install, the pnpm store never existed, and
- * setup-node's post step failed the run.
+ * setup-node's post step failed the run. And a release run of a push releases
+ * main's tip itself.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import { REPO } from "./lib/packages.mjs";
 import {
   checkWorkflowText,
@@ -36,6 +45,126 @@ describe("the repository's workflows", () => {
 
   it("never cache a package manager behind a skippable install", () => {
     expect(checkWorkflows(REPO)).toEqual([]);
+  });
+});
+
+// The release of a batch of merges: a push's run releases main's tip as it is
+// after the wait, so no commit depends on the run of a later push.
+describe("the commit a release run releases", () => {
+  type Step = {
+    id?: string;
+    name?: string;
+    run?: string;
+    env?: Record<string, string>;
+  };
+  const load = (file: string) =>
+    parseYaml(readFileSync(join(REPO, ".github/workflows", file), "utf8"));
+  const build = load("release-build.yml");
+  const steps = build.jobs.build.steps as Step[];
+  const head = steps.find((s) => s.id === "head")!;
+
+  /** A clone of a repository whose main has moved on since, and the step run in it. */
+  const inClone = (mainTip: string, moved: boolean) => {
+    const dir = mkdtempSync(join(tmpdir(), "release-head-"));
+    const git = (cwd: string, ...args: string[]) => {
+      const r = spawnSync(
+        "git",
+        ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args],
+        { cwd, encoding: "utf8" },
+      );
+      expect(r.status, r.stderr).toBe(0);
+      return r.stdout.trim();
+    };
+    try {
+      const origin = join(dir, "origin");
+      const clone = join(dir, "clone");
+      const output = join(dir, "output");
+      mkdirSync(origin);
+      git(origin, "init", "--quiet", "--initial-branch=main");
+      git(origin, "commit", "--quiet", "--allow-empty", "-m", "first");
+      const first = git(origin, "rev-parse", "HEAD");
+      git(dir, "clone", "--quiet", origin, clone);
+      git(clone, "checkout", "--quiet", "--detach", first);
+      if (moved)
+        git(origin, "commit", "--quiet", "--allow-empty", "-m", "second");
+      const tip = git(origin, "rev-parse", "HEAD");
+      writeFileSync(output, "");
+      const r = spawnSync("bash", ["-e", "-c", head.run!], {
+        cwd: clone,
+        env: {
+          ...process.env,
+          HEAD_SHA: first,
+          MAIN_TIP: mainTip,
+          WAIT_SECONDS: "0",
+          GITHUB_OUTPUT: output,
+        },
+        encoding: "utf8",
+      });
+      expect(r.status, r.stderr).toBe(0);
+      return {
+        first,
+        tip,
+        output: readFileSync(output, "utf8"),
+        checkedOut: git(clone, "rev-parse", "HEAD"),
+      };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it("is main's tip after the wait when main moved on, and that tree is checked out", () => {
+    const r = inClone("true", true);
+    expect(r.tip).not.toBe(r.first);
+    expect(r.output).toBe(`sha=${r.tip}\n`);
+    expect(r.checkedOut).toBe(r.tip);
+  });
+
+  it("is the push's own commit when main stands still", () => {
+    const r = inClone("true", false);
+    expect(r.output).toBe(`sha=${r.first}\n`);
+    expect(r.checkedOut).toBe(r.first);
+  });
+
+  it("is the run's own commit for a dry run or a run by hand", () => {
+    const r = inClone("false", true);
+    expect(r.output).toBe(`sha=${r.first}\n`);
+    expect(r.checkedOut).toBe(r.first);
+    expect(head.env?.["MAIN_TIP"]).toBe(
+      "${{ !inputs.dry_run && github.event_name == 'push' }}",
+    );
+  });
+
+  it("is the one the plan, the pull request list and the tag use", () => {
+    const at = steps.indexOf(head);
+    const later = steps
+      .slice(at + 1)
+      .filter((s) => s.env && "HEAD_SHA" in s.env);
+    expect(later.map((s) => s.name)).toEqual([
+      "Merged pull requests since the last release",
+      "Plan",
+    ]);
+    for (const s of later)
+      expect(s.env!["HEAD_SHA"], s.name).toBe("${{ steps.head.outputs.sha }}");
+    expect(build.jobs.build.outputs.sha).toBe("${{ steps.head.outputs.sha }}");
+    expect(build.on.workflow_call.outputs.sha.value).toBe(
+      "${{ jobs.build.outputs.sha }}",
+    );
+    const publish = load("release.yml").jobs.publish.steps as Step[];
+    const create = publish.find((s) => s.run?.includes("gh release create"))!;
+    expect(create.env?.["HEAD_SHA"]).toBe("${{ needs.build.outputs.sha }}");
+    expect(create.run).toContain('--target "$HEAD_SHA"');
+  });
+
+  it("waits before it reads main's tip", () => {
+    expect(Number(head.env?.["WAIT_SECONDS"])).toBeGreaterThanOrEqual(60);
+  });
+
+  it("keeps a run that releases nothing out of the release runs' group, where it would replace a pending one", () => {
+    expect(load("release.yml").concurrency).toEqual({
+      group:
+        "${{ inputs.npm_tag && 'release-npm' || github.ref != 'refs/heads/main' && 'release-refused' || 'release' }}",
+      "cancel-in-progress": false,
+    });
   });
 });
 

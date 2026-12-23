@@ -170,6 +170,8 @@ export default [
       "packages/svelte/skills/*/evals/",
       "*.local.mjs",
       "*.local.mts",
+      // A design tool's local cache.
+      "**/.impeccable/",
     ],
   },
   js.configs.recommended,
