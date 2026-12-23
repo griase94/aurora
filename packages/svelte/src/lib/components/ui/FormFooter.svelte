@@ -127,7 +127,9 @@
 {/snippet}
 
 {#snippet reason(cls?: string)}
-	<div class={cn('min-w-0', cls)} aria-live="polite" aria-atomic="true">
+	<!-- An empty (still mounted) live region leaves the flex flow: no blank line, no
+	     row gap beside the buttons (a negative margin cannot cancel a wrapped line's gap). -->
+	<div class={cn('min-w-0 empty:absolute', cls)} aria-live="polite" aria-atomic="true">
 		{#if missing.length > 0}
 			<GateReason id={missingId} live={false} data-testid="form-footer-missing">
 				{t.missing} {missing.join(', ')}
@@ -200,9 +202,7 @@
 				)}
 				{@render reason(
 					cn(
-						// An empty (still mounted) live region leaves the flex flow: no blank line, no
-						// row gap above the buttons (a negative margin cannot cancel a wrapped line's gap).
-						'empty:absolute @md:order-first @md:flex-1 @md:basis-48',
+						'@md:order-first @md:flex-1 @md:basis-48',
 						layout === 'inline' && 'order-first basis-full',
 						layout === 'stack' && 'order-2'
 					)

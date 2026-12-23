@@ -98,6 +98,7 @@
 </script>
 
 {#snippet cancel()}<Button type="button" variant="outline" size="cta">Abbrechen</Button>{/snippet}
+{#snippet discard()}<Button type="button" variant="outline" size="cta">Entwurf verwerfen</Button>{/snippet}
 {#snippet form(missing: string[] = [], err?: { severity: "warn" | "critical"; message: string }, layout?: Layout, fill = false, flags: { submitting?: boolean; sticky?: boolean } = {})}
 	{@const id = nextId()}
 	<form class={["flex flex-col gap-3", !fill && "max-w-md"]} onsubmit={(e) => e.preventDefault()}>
@@ -107,7 +108,7 @@
 			{#snippet children({ describedBy })}
 				<Input
 					{id}
-					class="w-[min(100%,10rem)] tabular-nums"
+					class="w-full tabular-nums sm:w-40"
 					inputmode="decimal"
 					value={missing.includes("Betrag") ? "" : "12,50 €"}
 					aria-describedby={describedBy}
@@ -121,7 +122,7 @@
 			{#snippet children({ describedBy })}
 				<!-- The width goes on a wrapper: Select's class reaches the inner
 				     <select>, while its chevron sits in Select's own full-width box. -->
-				<div class="w-[min(100%,16rem)]">
+				<div class="w-full sm:w-64">
 					<Select
 						id="{id}-kategorie"
 						value={missing.includes("Kategorie") ? "" : "buero"}
@@ -147,12 +148,12 @@
      block of its bar (position: fixed), so the bar docks to that frame and
      not to the page. The bar frame pads its scroller by the bar (56px) plus
      24px of room, as an app shell pads its main on phones. -->
-{#snippet stickyFrame(bar: boolean, second = false)}
+{#snippet stickyFrame(bar: boolean, second?: "short" | "long")}
 	{@const id = nextId()}
 	<div
 		class="relative h-80 overflow-hidden rounded-md border border-hairline"
 		style="transform: translateZ(0)"
-		data-testid={second ? "sticky-frame-secondary" : bar ? "sticky-frame-bar" : "sticky-frame"}
+		data-testid={second === "long" ? "sticky-frame-long" : second ? "sticky-frame-secondary" : bar ? "sticky-frame-bar" : "sticky-frame"}
 	>
 		<div class={["h-full overflow-y-auto px-4 pt-4", bar ? "pb-20" : "pb-6"]} data-testid="sticky-scroller">
 			<form class="flex flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
@@ -163,7 +164,9 @@
 						{/snippet}
 					</FieldGroup>
 				{/each}
-				{#if second}
+				{#if second === "long"}
+					<FormFooter sticky submitLabel="Ausgabe speichern und schließen" secondary={discard} />
+				{:else if second}
 					<FormFooter sticky submitLabel="Speichern" secondary={cancel} />
 				{:else}
 					<FormFooter sticky submitLabel="Speichern" />
@@ -239,7 +242,8 @@
 		<div class="grid max-w-3xl gap-8 md:grid-cols-2">
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">No bar: flush on the scroller's edge</figcaption>{@render stickyFrame(false)}</figure>
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">A fixed bar: down onto the bar</figcaption>{@render stickyFrame(true)}</figure>
-			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">With a secondary: side by side</figcaption>{@render stickyFrame(false, true)}</figure>
+			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">With a secondary: side by side</figcaption>{@render stickyFrame(false, "short")}</figure>
+			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">Labels too long for one line: each fills its own</figcaption>{@render stickyFrame(false, "long")}</figure>
 		</div>
 	{/snippet}
 </Story>
