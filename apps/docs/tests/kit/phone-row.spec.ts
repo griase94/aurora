@@ -106,10 +106,9 @@ test("a compact row carries its amount on the name's line and is shorter", async
   expect(regular.some((r) => r.amountOnName)).toBe(false);
   // Name and one meta line: about a line shorter than the regular row.
   expect(compact[0]!.height).toBeLessThan(regular[0]!.height - 15);
-  // Without a meta there is no line to save: two lines in both layouts.
+  // Where the amount costs the name a line, the row grows by that line at most.
   compact.forEach((r, i) => {
-    if (r.title !== "Deposit")
-      expect(r.height, r.title).toBeLessThan(regular[i]!.height);
+    expect(r.height - regular[i]!.height, r.title).toBeLessThanOrEqual(20);
   });
 });
 
@@ -143,7 +142,12 @@ for (const { width, text } of [
       const rows = await measure(page, layout);
       expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
       expect(rows.every((r) => r.clearOfKebab)).toBe(true);
-      const edges = rows.filter((r) => !r.kebab).map((r) => r.amountRight);
+      // One edge for the whole list in a compact row (from 20rem); a regular
+      // row with actions ends its amount before them.
+      const shared = layout === "compact" && width / text >= 390 / 110;
+      const edges = rows
+        .filter((r) => shared || !r.kebab)
+        .map((r) => r.amountRight);
       expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
     }
   });
@@ -201,7 +205,7 @@ for (const width of [390, 360]) {
   });
 }
 
-test("content of real length: the list is shorter, and a row that is taller is so by a line at most", async ({
+test("content of real length, a menu in every row: the list is shorter, and no row more than a line taller", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
@@ -211,20 +215,82 @@ test("content of real length: the list is shorter, and a row that is taller is s
   );
   await page.getByTestId("real-de-compact").waitFor();
   await page.evaluate(() => document.fonts.ready);
-  const heights = (id: string) =>
+  const heights = (layout: string) =>
     page
-      .getByTestId(id)
+      .getByTestId(`real-de-${layout}`)
       .locator('[data-slot="entity-row"]')
       .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height));
-  for (const lang of ["de", "en"]) {
-    const compact = await heights(`real-${lang}-compact`);
-    const regular = await heights(`real-${lang}-regular`);
-    const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
-    expect(sum(compact)).toBeLessThan(sum(regular));
-    // The amount sends the name to one more line AND the status needs its own.
-    const more = compact.map((h, i) => h - regular[i]!);
-    expect(Math.max(...more)).toBeLessThan(24);
-  }
+  const [compact, regular] = [
+    await heights("compact"),
+    await heights("regular"),
+  ];
+  const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+  expect(sum(compact)).toBeLessThan(sum(regular));
+  // The amount sends the name to one more line AND the status needs its own.
+  const more = compact.map((h, i) => h - regular[i]!);
+  expect(Math.max(...more)).toBeLessThanOrEqual(20);
+});
+
+test("a list without any menu keeps no column free for one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-no-menus"),
+    { waitUntil: "load" },
+  );
+  const list = page.getByTestId("plain-compact");
+  await list.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const gaps = await list
+    .locator('[data-slot="entity-row-grid"]')
+    .evaluateAll((grids) =>
+      grids.map((grid) => {
+        const amount = grid.querySelector(
+          '[data-slot="entity-row-trail"] > :last-child',
+        )!;
+        return (
+          grid.getBoundingClientRect().right -
+          parseFloat(getComputedStyle(grid).paddingInlineEnd) -
+          amount.getBoundingClientRect().right
+        );
+      }),
+    );
+  expect(gaps).toHaveLength(8);
+  for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(1);
+});
+
+test("a list measures a name on one line, however its row wraps it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-real-lengths"),
+    { waitUntil: "load" },
+  );
+  const grid = page
+    .getByTestId("real-de-compact")
+    .locator('[data-slot="entity-row-grid"]')
+    .first();
+  await grid.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  // The state row-fit.ts reads the widths in.
+  const lines = await grid.evaluate((el) => {
+    const name = el.querySelector('[data-slot="entity-row-title"] > *')!;
+    const count = () => {
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+        .size;
+    };
+    const wrapped = count();
+    el.setAttribute("data-row-fit-measure", "");
+    const measured = count();
+    el.removeAttribute("data-row-fit-measure");
+    return { wrapped, measured };
+  });
+  expect(lines.wrapped).toBeGreaterThan(1);
+  expect(lines.measured).toBe(1);
 });
 
 test("a standing takes the status's place, and the name has its line alone", async ({

@@ -1093,22 +1093,22 @@
    * columns from never depend on the row's current width or its resize
    * history. Set and removed in the same task, so it is never painted. */
   [data-row-fit-measure]
-    > :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"]) {
+    :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"]) {
     --meta-sep: 0px;
     flex-wrap: nowrap !important;
   }
   [data-row-fit-measure]
-    > :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
+    :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
     > * {
     flex: none !important;
     width: max-content !important;
     max-width: none !important;
   }
   [data-row-fit-measure]
-    > :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
+    :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
     *,
   [data-row-fit-measure]
-    > :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
+    :is([data-slot="entity-row-title"], [data-slot="entity-row-meta"])
     > *::before {
     white-space: nowrap !important;
   }

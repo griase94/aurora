@@ -296,7 +296,7 @@
      figures, a status of three words, no facts, a kebab in every row (German)
      or in some (English). Short names hide what a phone row has to survive. `lang` is
      the page's: it decides whether the browser may hyphenate. -->
-{#snippet realRows(lang: "de" | "en")}
+{#snippet realRows(lang: "de" | "en", menus = true)}
 	{@const rows: RealRow[] = lang === "de"
 		? [
 				{ title: "Kulturzentrum Alte Spinnerei gGmbH", facts: ["K-0142", "Augsburg"], status: "Überfällig", tone: "critical", cents: 1_248_000, menu: true },
@@ -340,7 +340,7 @@
 			leading={tile}
 			meta={row.facts.length ? rowMeta : undefined}
 			trailing={rowTrail}
-			actions={row.menu ? rowMenu : undefined}
+			actions={menus && row.menu ? rowMenu : undefined}
 		/>
 	{/each}
 {/snippet}
@@ -356,6 +356,21 @@
 					</EntityList>
 				</div>
 			{/each}
+		{/each}
+	</div>
+</Story>
+
+<!-- The German rows in a list without any menu: no column is kept free, the
+     amounts end at the row's own edge. -->
+<Story name="Phone, no menus" exportName="PhoneNoMenus" asChild>
+	<div class="flex flex-wrap items-start gap-8">
+		{#each ["compact", "regular"] as const as layout (layout)}
+			<div class="w-[358px] max-w-full" lang="de">
+				<p class="mb-2 text-meta font-medium text-ink-500" lang="en">phoneLayout="{layout}"</p>
+				<EntityList label="Customers without actions, {layout}" phoneLayout={layout} data-testid="plain-{layout}">
+					{@render realRows("de", false)}
+				</EntityList>
+			</div>
 		{/each}
 	</div>
 </Story>
