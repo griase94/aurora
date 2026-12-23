@@ -601,11 +601,18 @@ describe("Button press", () => {
 });
 
 describe("Button corners", () => {
-  it("lg and xl take the surface radius, md and sm the control radius, none a literal", () => {
+  it("lg and xl take the surface radius, sm and md the control radius", () => {
     for (const variant of BUTTON_VARIANTS)
       for (const size of BUTTON_SIZES) {
-        const radii = buttonVariants({ variant, size }).split(/\s+/).filter((c) => c.startsWith("rounded-"));
+        const el = root(render(Button, { props: { variant, size } }).container);
+        const radii = [...el.classList].filter((c) => c.startsWith("rounded-"));
         expect(radii, `${variant}/${size}`).toEqual([size === "lg" || size === "xl" ? "rounded-surface" : "rounded-control"]);
+        cleanup();
       }
+  });
+
+  it("no size writes a radius of its own", () => {
+    for (const size of BUTTON_SIZES)
+      expect(buttonVariants({ size }), size).not.toMatch(/rounded-\[/);
   });
 });
