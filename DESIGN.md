@@ -149,7 +149,7 @@ Ink on paper, one brand colour for the act, and tones that are kept for judgemen
 ### Tertiary
 
 - **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot. The app's tones setting picks between two checked sets of them, `classic` (the default) and the livelier `pop`; what a tone means is the same in both.
-- **Figures and charts** (`--au-figure-*`, `--au-chart-*`): a balance below zero is a rose, and it keeps that colour in every set. It is data, so it follows neither the tones setting nor the brand.
+- **Figures and charts** (`--au-figure-*`, `--au-chart-*`): a balance below zero is a rose, and it keeps that colour in every set. It is data, so it follows neither the tones setting nor, by default, the brand: a brand may set the figure roles.
 
 ### Neutral
 
@@ -165,7 +165,7 @@ Dark is chosen, not inverted: every value that differs has a Dark half in the to
 
 **The Never Colour Alone Rule.** A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.
 
-**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint.
+**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint. The status tones are the exception: in Light the tints, edges and tiles of critical, warn and success have shares of their own on the tones axis (`--au-tones-<tone>-tint`, `-edge`, `-tile`).
 
 Contrast pairs and swatches: [Foundations/Color](apps/docs/src/lib/kit/foundations/Color.mdx). Charts: [dataviz.md](docs/design/kit/dataviz.md).
 
