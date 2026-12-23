@@ -2,8 +2,8 @@
 
 Per version: what changes on screen or in behaviour, how to find the app's sites, and what
 to decide. The release notes are the full list; this file holds the ones that bit real
-upgrades. Newest last. Each new release that changes behaviour adds its entry here in the
-same pull request.
+upgrades. Newest last. After 0.30.1, the sections are added when the package is packed: one
+`## <version>` per release, with one `###` entry per change.
 
 ## Deprecated names, in every version
 
@@ -188,31 +188,8 @@ cleanup release forces it.
 - Text typed before hydration calls `onValueChange` once, on mount. A form reset does not call
   it: a caller that passes `value` without `bind:` clears its own state on a reset.
 
-## 0.31: quieter field edges, set with `data-aurora-edges` (codemod `field-edge-slots`)
-
-- Every field, the secondary Button, the toolbar buttons and the filter and toggle pills rest
-  on a quieter outline, and a row of them draws one line strength: the new default,
-  `regular`, is under 3:1 against the card. `data-aurora-edges="strong"` on the root (`<html>`
-  or `<body>`, so that overlays get it too) keeps the previous edge of fields and of the
-  secondary Button; toolbar buttons and pills had a lighter edge of their own and take the
-  full edge under `strong` too. An app that must meet WCAG 1.4.11 by the outline alone sets
-  `strong`. `quiet` is a hairline, and any part of a page can carry its own value.
-- An app with a brand of its own runs
-  `pnpm exec aurora-codemods --rule field-edge-slots --write src` and reads the manual notes.
-  `--au-field-edge`, `--au-field-edge-hover` and `--au-field-edge-readonly` are no brand slots
-  any more: the slots are the same names with `-strong`. Find:
-  `grep -rnE "au-field-edge(-hover|-readonly)?[\"']?\s*[]:]" src`.
-- A brand that still sets an old name pins that field edge and ignores `data-aurora-edges`
-  on its scope. One that sets only the rest edge gets a hover edge that can be lighter than
-  it, and no pinned name reaches the secondary Button, the toolbar buttons or the pills: they
-  read `--au-button-edge`, a share of `--au-field-edge-strong`. Run the codemod, so that the
-  brand fills the `-strong` slots.
-- `createBrand(…).values` has the `-strong` keys only: `brand.values["au-field-edge"]` is
-  undefined now. `brand.roles` and `brand.mail` still hold the roles, at the default preset.
-- `rounded-nested` (a well inside a padded card) takes the control radius when the padding
-  exceeds the outer radius; it was a 4 px corner there. Find: `grep -rn "rounded-nested" src`.
-- Check by eye: a long form, a toolbar with a search field and buttons, a card with a well,
-  each in Light and Dark.
+<!-- upgrade-notes:start -->
+<!-- upgrade-notes:end -->
 
 ## SvelteKit 3
 
