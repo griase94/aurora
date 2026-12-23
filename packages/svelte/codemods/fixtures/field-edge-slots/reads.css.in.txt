@@ -1,0 +1,4 @@
+[data-aurora-brand="kranich"] {
+  --au-field-edge: #777;
+  --au-field-edge-hover: color-mix(in srgb, var(--au-field-edge) 70%, #000);
+}

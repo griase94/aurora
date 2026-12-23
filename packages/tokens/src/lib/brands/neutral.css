@@ -40,8 +40,11 @@
       rgb(24 24 24 / 0.06),
       rgb(255 255 255 / 0.07)
     );
-    --au-field-edge: light-dark(rgb(24 24 24 / 0.48), rgb(255 255 255 / 0.34));
-    --au-field-edge-hover: light-dark(
+    --au-field-edge-strong: light-dark(
+      rgb(24 24 24 / 0.48),
+      rgb(255 255 255 / 0.34)
+    );
+    --au-field-edge-hover-strong: light-dark(
       rgb(24 24 24 / 0.72),
       rgb(255 255 255 / 0.55)
     );
@@ -49,7 +52,7 @@
       var(--au-surface-sunken),
       var(--au-surface)
     );
-    --au-field-edge-readonly: light-dark(
+    --au-field-edge-readonly-strong: light-dark(
       rgb(24 24 24 / 0.2),
       rgb(255 255 255 / 0.17)
     );

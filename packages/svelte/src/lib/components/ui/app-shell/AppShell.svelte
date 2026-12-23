@@ -49,7 +49,7 @@
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
 		scroll?: "document" | "main";
-		/** Where the page column stands on a very wide main area; provided to the page inside. Default `centred`. */
+		/** Where the page column stands on a very wide main area: `centred` (default), `anchored` near the navigation, or `rail` (anchored, and lists dock their key figures). The top bar follows. */
 		pageAnchor?: PageAnchor;
 		/** `column` (default) aligns the top bar's controls with the page column's edges; `window` with the shell's. */
 		topbarAlign?: "column" | "window";
@@ -113,6 +113,7 @@
 	import { focusTrap } from "../../../actions/focus-trap.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { providePageAnchor } from "../_shared/page-anchor.js";
+	import { providePageColumn } from "../_shared/page-column.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
 	import { SideNav } from "../side-nav/index.js";
 	import { BottomNav } from "../bottom-nav/index.js";
@@ -120,6 +121,7 @@
 	import { appShellMessages } from "./messages.js";
 	import { claimInsets, editable, keyboardHeld, type InsetClaim } from "./shell-state.js";
 	import { KEYBOARD_SETTLE_MS } from "./timing.js";
+	import "../_shared/page-column.css";
 	import "./app-shell.css";
 
 	let {
@@ -159,6 +161,9 @@
 	const t = useMessages(appShellMessages, () => messages);
 	const aurora = useAurora();
 	providePageAnchor(() => pageAnchor);
+	/** The page's custom width, for the bars that line up with it. */
+	let pageWidth = $state<string | undefined>();
+	providePageColumn((width) => (pageWidth = width));
 
 	const page = $derived(url ?? aurora.router.url);
 	const match = $derived(matchNav(items, page));
@@ -176,6 +181,7 @@
 	let tabbarH = $state(0);
 	let liftH = $state(0);
 	let panelW = $state(0);
+	let mainSb = $state(0);
 	let kbHidden = $state(false);
 
 	const mode = $derived(
@@ -311,6 +317,8 @@
 	$effect(() => {
 		const root = ref;
 		if (!root || typeof ResizeObserver === "undefined") return;
+		// Main's own scrollbar, when main scrolls.
+		const scroller = scroll === "main" ? mainEl : null;
 		const measure = () => {
 			rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 			width = root.getBoundingClientRect().width;
@@ -327,13 +335,14 @@
 			tabbarH = bar ? Math.max(0, bar.height - safe) : 0;
 			barH = bar ? bar.height + liftH : 0;
 			panelW = panel?.getBoundingClientRect().width ?? 0;
+			mainSb = scroller ? scroller.offsetWidth - scroller.clientWidth : 0;
 			// Untracked: a focus change must not tear down and rebuild the observer.
 			untrack(syncKeyboard);
 		};
 		// The centre action comes and goes with its snippet: measure again then.
 		void action;
 		const ro = new ResizeObserver(measure);
-		for (const el of [root, bannerEl, topEl, barEl, panel]) if (el) ro.observe(el);
+		for (const el of [root, bannerEl, topEl, barEl, panel, scroller]) if (el) ro.observe(el);
 		measure();
 		return () => ro.disconnect();
 	});
@@ -396,6 +405,7 @@
 		data-slot="app-shell-frame"
 		style:--_banner-h={width !== null ? `${bannerH}px` : undefined}
 		style:--_fab-overhang={width !== null ? `${fabOverhang}px` : undefined}
+		style:--_main-sb={mainSb ? `${mainSb}px` : undefined}
 	>
 		<a data-slot="app-shell-skip-link" href="#{mainId}" inert={drawerOpen} onclick={(e) => skipTo(e, mainEl)}>{t.skipToContent}</a>
 		{#if navigation !== "top"}
@@ -460,7 +470,7 @@
 			</div>
 		{/if}
 
-		<div data-slot="app-shell-column" inert={drawerOpen}>
+		<div data-slot="app-shell-column" inert={drawerOpen} style:--au-page-width-custom={pageWidth}>
 			<header data-slot="app-shell-topbar" bind:this={topEl}>
 				<div data-slot="app-shell-topbar-row">
 					{#if navigation !== "top"}

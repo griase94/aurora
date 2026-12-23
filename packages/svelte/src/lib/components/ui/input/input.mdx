@@ -63,6 +63,17 @@ phone too), and a narrower field is the caller's choice, through Input's
 - Multi-line → `ui/textarea`.
 - Long list to search through → `ui/combobox`.
 
+**Ask first**
+
+- How much text is expected? Then `width`: a postcode's field is not as wide as a street's.
+- Does the value have a unit or a fixed start? Then `trailing` or `leading`.
+- Is it a search? Then `clearable` and `clearOnEscape`.
+- Is the value checked while someone waits? Then `pending`; `invalid` once the answer is in.
+
+**Also called**
+
+- text field, text input, textbox, search field, password field, number input
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -116,7 +127,7 @@ check what belongs here.
 16 px on the phone so iOS does not zoom into the page on focus
 (`field-class/index.ts:109`).
 
-Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FIELD_CLASS`. The edge at rest is `--field-edge` (at least 3:1 against the card); an invalid field is a red border, an icon and its message, so a focused invalid field shows both: the red border inside, the pink outline outside.
+Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FIELD_CLASS`. The edge at rest is `--au-field-edge`; how firm it is follows `data-aurora-edges`, and only `strong` reaches 3:1 against the card (the default rests below it: the label, the value or placeholder, hover and focus tell the field too); an invalid field is a red border, an icon and its message, so a focused invalid field shows both: the red border inside, the pink outline outside.
 
 <KitKnownGaps />
 

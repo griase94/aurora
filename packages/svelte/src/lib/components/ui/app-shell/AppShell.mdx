@@ -57,9 +57,14 @@ paint. The thresholds are the navigation model's (`NAV_WIDTHS`).
 `data-navigation` on the root names the mode after measuring
 (`bottom | drawer | rail | sidebar | top`). On a very wide screen the
 navigation stays pinned to the inline-start edge; the page column centres in
-the content area beside it (`pageAnchor="centred"`, provided to the page), and
-with `topbarAlign="column"` the top bar's controls follow the column's edges
-(`--page-max`, `--page-pad`).
+the content area beside it (`pageAnchor="centred"`). `"anchored"` and `"rail"`
+stop the free room before the column at `--au-page-gutter-max` (8rem). With
+`topbarAlign="column"` the top bar's controls follow the edges of the
+PageShell inside, with its side columns and the anchor. The bar never follows a
+column narrower than `--au-app-shell-bar-min` (the `list` width, 75rem), so its
+controls stay where they are between a list and a form; the notice stands on
+the page's own column. An app's own page frame joins in by setting `--page-max`
+and `--page-pad` on `:root`, or by carrying `data-page-shell` and `data-width`.
 
 <Canvas of={Stories.Phone} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Tablet} sourceState="none" withToolbar={false} />
@@ -112,7 +117,10 @@ With `scroll="main"` main is the scroll container and the bottom bar is a row
 in flow under it, so a sticky form footer inside main rests on the bar. Main
 is also the containing block of its positioned content, so screen-reader-only
 text or a row link stretched over its row stays inside the scroller instead of
-making the whole page scroll. Its end clears the raised centre action.
+making the whole page scroll. Its end clears the raised centre action. Nothing
+covers main's top in this mode, so `--au-app-shell-inset-top` is 0 inside main
+and keeps the real value on `html`. Main keeps a gutter for a classic scrollbar,
+and the top bar steps in by the same width.
 
 <Canvas of={Stories.ScrollMain} sourceState="none" withToolbar={false} />
 

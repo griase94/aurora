@@ -58,6 +58,12 @@ Majors:
     (the rule in `packages/svelte/skills/aurora-building-screens/references/pinned-regions.md`).
 12. **Direction.** Logical properties only; no `:dir(` (the guard
     `tests/unit/kit-no-dir-pseudo.test.ts`).
+13. **Someone can choose it.** A new or changed component has its "When to use" blocks
+    (`writing-handbook-pages`), in words a stranger to the library understands.
+14. **Skill notes.** A `Skill notes:` line in the body becomes an issue: draft it with the
+    "Skill feedback" form's sections and the labels `kind:skill` and `area:skills`, and put the draft in your
+    review for the maintainer to file. The line is evidence that a skill misled someone;
+    dropped, the next agent is misled the same way.
 
 Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
 

@@ -15,6 +15,7 @@
   import { INDEX, INDEX_BY_ID, statusFor } from "../meta";
   import MarkIcon from "./MarkIcon.svelte";
   import { CHAPTERS, PATTERNS } from "../pages";
+  import { TEMPLATES } from "../templates/registry";
   import StatusBadge from "./StatusBadge.svelte";
   import { INTERNAL } from "../public";
   import { ws, wsIsToday } from "../ws";
@@ -169,6 +170,16 @@
     {#each PATTERNS as p (p.id)}
       <a href="#/p/{p.id}" class="{row} {current('/p/' + p.id) ? rowOn : rowIdle}" aria-current={current("/p/" + p.id) ? "page" : undefined} onclick={onnavigate}
         >{t(p.title)}</a
+      >
+    {/each}
+  </div>
+
+  <div role="group" aria-labelledby="nav-tpl" class="flex flex-col gap-0.5" data-nav-templates>
+    <h2 id="nav-tpl" class={head}>{t("nav.templates")}</h2>
+    <a href="#/t" class="{row} {current('/t') ? rowOn : rowIdle}" aria-current={current("/t") ? "page" : undefined} onclick={onnavigate}>{t("nav.templates.all")}</a>
+    {#each TEMPLATES as m (m.id)}
+      <a href="#/t/{m.id}" class="{row} {current('/t/' + m.id) ? rowOn : rowIdle}" aria-current={current("/t/" + m.id) ? "page" : undefined} lang="en" onclick={onnavigate}
+        >{m.title}</a
       >
     {/each}
   </div>

@@ -91,6 +91,11 @@
 			{@render row("cap", "cap")}
 			{@render row("plain", "plain")}
 			{@render row("inverse", "inverse")}
+			<!-- `inverse` follows the text around it, so it holds on a pale surface too. -->
+			<span class="flex items-center gap-3 rounded-lg bg-[oklch(0.92_0.06_95)] p-3 text-body text-[oklch(0.25_0.03_95)]">
+				inverse, on a pale surface
+				<Kbd keys={["mod", "K"]} variant="inverse" />
+			</span>
 		</div>
 	{/snippet}
 </Story>
@@ -125,7 +130,7 @@
 
 <Story name="Platform" exportName="Platform" tags={["!dev"]}>
 	{#snippet template()}
-		<!-- The same keys on each keyboard family: a symbol and an undrawn joiner on Apple, words and a drawn plus elsewhere. -->
+		<!-- The same keys on each keyboard family: symbols without a plus on Apple, words and a drawn plus elsewhere. -->
 		<div class="grid gap-4 sm:grid-cols-2">
 			{#each ["apple", "other"] as const as platform (platform)}
 				<figure class="m-0 flex flex-col gap-2">

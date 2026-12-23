@@ -1,0 +1,190 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./PageShell.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A page's column. It caps the content at a named or a custom width, centres it
+in the space it gets and owns the content gutter: 1rem, 1.5rem from a 40rem
+container and 2rem from a 64rem container. It answers to its own width, not
+the window's, so it pads the same inside a shell with a sidebar, a rail or
+none. A local navigation and a side pane become columns beside the content
+when there is room and stack with it when there is not.
+
+| You want to …                                   | Use                                        |
+| ----------------------------------------------- | ------------------------------------------ |
+| hold a table or a list                          | `<PageShell>` (`width="list"`)             |
+| hold one column of fields                       | `width="form"`                             |
+| hold two panes or a workspace                   | `width="wide"`                             |
+| hold a dashboard with its own grid              | `width="full"`                             |
+| cap the content at another width                | a CSS length: `width="60rem"`              |
+| give a settings page a section navigation       | the `nav` snippet with a SideNav           |
+| show help or a summary beside the content       | the `aside` snippet                        |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- One PageShell per page, inside the AppShell's main. The shell's main has no
+  inline padding: the gutter is PageShell's alone.
+- A full-bleed page (a map, a board) leaves PageShell out.
+- Do not pad around it: the column would no longer line up with the top bar.
+
+## 02 Anatomy
+
+A root that is the size container, the column inside it with the gutter, then
+the local navigation, the content and the side pane. The column publishes its
+cap as `--au-page-max` and its gutter as `--au-page-pad` to everything in it.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For every page inside an app shell that reads as a column: lists, records, forms, settings, dashboards.
+- For a page without an app shell that needs the same column and gutter, such as a public form.
+- When a page needs a local navigation or a secondary pane beside its content.
+
+**No**
+
+- For a full-bleed page such as a map or a board: the cap and the gutter would fight it.
+- Inside a dialog or a sheet: they have their own padding.
+- Twice on one page: the app shell's bar follows one column.
+
+**Instead**
+
+- A map or a board → render it straight into `ui/app-shell`.
+- Content in an overlay → `ui/dialog` or `ui/sheet`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Widths
+
+- **`form`** (40rem): one column of fields.
+- **`list`** (75rem, the default): tables and lists.
+- **`wide`** (105rem): two panes or a workspace.
+- **`full`** (150rem): a dashboard that composes its own grid.
+
+The cap is the content's, gutter included. A local navigation or a side pane
+that stands as a column adds its own width to it, so a form is as wide beside a
+navigation as without one. A `list` page whose ListHead docks its rail takes
+the `wide` cap from a 2240px window, where ListHead docks it.
+
+An app changes a width once, on `:root`, with `--au-page-width-form`,
+`--au-page-width-list`, `--au-page-width-wide` or `--au-page-width-full`.
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+### A custom width
+
+`width` also takes any CSS length, such as `"60rem"`; use `rem` or `px`, which
+mean the same for the page and for the shell's bars. The notice of an
+AppShell, and its top bar on a page wider than `list`, follow it once the page
+has hydrated; in the server's markup they still stand on the `list` cap, so prefer a named width, or a changed
+`--au-page-width-*`, for a page that many people open first.
+
+<Canvas of={Stories.InShellCustom} sourceState="none" withToolbar={false} />
+
+### Inside an app shell
+
+The shell's notice lines up with the column at every width, and so does the top
+bar for `list` and wider. On a narrower page the bar keeps the edges of a `list`
+page, so its controls do not move between pages.
+
+<Canvas of={Stories.InShell} sourceState="none" withToolbar={false} />
+
+With `scroll="main"` the bar also steps in by main's own scrollbar.
+
+<Canvas of={Stories.InShellScrollMain} sourceState="none" withToolbar={false} />
+
+On a very wide screen AppShell's `pageAnchor` decides where the column stands.
+`centred` is the default. With `anchored` or `rail` the free room before the
+column stops at `--au-page-gutter-max` (8rem) and the rest gathers at the end.
+
+<Canvas of={Stories.InShellAnchored} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+Below a 56rem container the local navigation folds into one 44 px
+disclosure button above the content, labelled with `navLabel` (the current
+section). Opening it shows the same navigation in place; following a link in
+it, or any other page change, closes it again. From 56rem the navigation is a
+14rem start column that stays in view and scrolls by itself when it is taller
+than the window. The side pane stands under the content, in the content's
+column, and becomes a 20rem end column from 72rem. `--au-page-nav-width` and
+`--au-page-aside-width` change the two columns for an app.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Inline padding 1 / 1.5 / 2rem at 0 / 40 / 64rem of its own width, never less
+than the safe area inside an AppShell; block padding 1.5rem top and bottom, 2rem
+and 3rem from 48rem. Every size and threshold is in rem, so a larger root font
+size moves the thresholds with the text.
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets**: the disclosure button's `aria-expanded` and `aria-controls`; the
+navigation and the side pane in reading order (navigation, content, pane).
+
+**Expects**: a named navigation inside `nav` (a SideNav with `aria-label`);
+an `aside` element with a name inside `aside` when the pane is a landmark.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+Under reduced motion the disclosure's chevron turns without movement.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- `navLabel` names where the reader is: "Settings: Billing".
+- The disclosure's fallback text comes from the message family `pageShell`.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

@@ -28,22 +28,7 @@ export const ALLOWED: AllowedGerman[] = [
     why: QUICK_KEY,
   },
   {
-    file: "components/ui/date-field/DateCalendar.svelte",
-    text: "heute",
-    why: QUICK_KEY,
-  },
-  {
     file: "components/ui/date-field/DateField.svelte",
-    text: "heute",
-    why: QUICK_KEY,
-  },
-  {
-    file: "components/ui/date-field/DateFieldCore.svelte",
-    text: "heute",
-    why: QUICK_KEY,
-  },
-  {
-    file: "components/ui/date-field/SmartDateField.svelte",
     text: "heute",
     why: QUICK_KEY,
   },

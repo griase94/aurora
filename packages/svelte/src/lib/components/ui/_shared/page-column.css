@@ -1,0 +1,180 @@
+/* ── The page column: one source for PageShell and AppShell's bars ─────────
+   PageShell draws the column; AppShell's top bar and notice line up with it.
+   A bar is not inside the page, so it cannot inherit the page's values. Every
+   number of the column stands here once, and each rule names both readers:
+   the column of a PageShell, and the parts of an AppShell that holds one (an
+   app's own frame may carry data-page-shell too; it keeps its own names).
+   Both sit in a size container named `page-frame` (the PageShell root and the
+   shell's column), so one query answers for both.
+
+   Hooks, set on :root by an app:
+     --au-page-width-form (40rem)   --au-page-width-list (75rem)
+     --au-page-width-wide (105rem)  --au-page-width-full (150rem)
+     --au-page-nav-width (14rem)    --au-page-aside-width (20rem)
+     --au-page-gutter-max (8rem): the most free room before an anchored column
+   Published on the column and on the shell's parts:
+     --au-page-pad: the content gutter
+     --au-page-max: the column's cap, gutter included: the width's cap plus the
+       side tracks that are columns at this container width
+   A custom width arrives inline as --au-page-width-custom. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > *) {
+    --_page-cap: var(--au-page-width-list, 75rem);
+    --_page-nav: 0rem;
+    --_page-aside: 0rem;
+    --au-page-pad: 1rem;
+    --au-page-max: calc(var(--_page-cap) + var(--_page-nav) + var(--_page-aside));
+  }
+
+  :is([data-page-shell][data-width="form"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="form"]) > *) {
+    --_page-cap: var(--au-page-width-form, 40rem);
+  }
+
+  :is([data-page-shell][data-width="wide"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="wide"]) > *) {
+    --_page-cap: var(--au-page-width-wide, 105rem);
+  }
+
+  :is([data-page-shell][data-width="full"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="full"]) > *) {
+    --_page-cap: var(--au-page-width-full, 150rem);
+  }
+
+  /* The shell's parts learn a custom width after hydration; until then they
+     follow the list cap. */
+  :is([data-page-shell][data-width="custom"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="custom"]) > *) {
+    --_page-cap: var(--au-page-width-custom, var(--au-page-width-list, 75rem));
+  }
+
+  @container page-frame (min-width: 40rem) {
+    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > *) {
+      --au-page-pad: 1.5rem;
+    }
+  }
+
+  @container page-frame (min-width: 56rem) {
+    :is([data-page-shell][data-nav] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-nav]) > *) {
+      --_page-nav: calc(var(--au-page-nav-width, 14rem) + 2rem);
+    }
+  }
+
+  @container page-frame (min-width: 64rem) {
+    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > *) {
+      --au-page-pad: 2rem;
+    }
+  }
+
+  @container page-frame (min-width: 72rem) {
+    :is([data-page-shell][data-aside] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-aside]) > *) {
+      --_page-aside: calc(var(--au-page-aside-width, 20rem) + 2rem);
+    }
+  }
+
+  /* A list that docks its rail (ListHead) needs the wide cap. ListHead docks by
+     the window's width (its `rail:` breakpoint), so this asks the window too. */
+  @media (min-width: 140rem) {
+    :is([data-page-shell][data-width="list"]:has([data-list-rail]) > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="list"] [data-list-rail]) > *) {
+      --_page-cap: var(--au-page-width-wide, 105rem);
+    }
+  }
+
+  /* Where the column stands: centred, or with the free room before it capped,
+     so the rest gathers at the end. The page and the bars inherit the cap. */
+  [data-slot="app-shell"]:is([data-page-anchor="anchored"], [data-page-anchor="rail"]) {
+    --_page-start-max: var(--au-page-gutter-max, 8rem);
+  }
+
+  /* ── PageShell's column ── */
+  [data-page-shell] > [data-slot="page-shell-column"] {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem 2rem;
+    inline-size: 100%;
+    max-inline-size: var(--au-page-max);
+    margin-inline: min(var(--_page-start-max, 100%), max(0px, (100% - var(--au-page-max)) / 2)) auto;
+    padding-inline: max(var(--au-page-pad), var(--au-app-shell-safe-start, 0px)) max(var(--au-page-pad), var(--au-app-shell-safe-end, 0px));
+    padding-block: 1.5rem;
+  }
+
+  [data-slot="page-shell-column"] > * {
+    min-inline-size: 0;
+  }
+
+  /* Below 56rem the local navigation is a disclosure above the content. */
+  [data-slot="page-shell-nav-area"] > [data-slot="page-shell-nav"] {
+    display: none;
+    margin-block-start: 0.5rem;
+  }
+
+  /* Open, it is a group of its own: more air under it than between the page's parts. */
+  [data-page-shell][data-nav-open] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] > [data-slot="page-shell-nav"] {
+    display: block;
+    margin-block-end: 1rem;
+  }
+
+  @container page-frame (min-width: 48rem) {
+    [data-page-shell] > [data-slot="page-shell-column"] {
+      padding-block: 2rem 3rem;
+    }
+  }
+
+  @container page-frame (min-width: 56rem) {
+    [data-page-shell][data-nav] > [data-slot="page-shell-column"] {
+      grid-template-columns: var(--au-page-nav-width, 14rem) minmax(0, 1fr);
+    }
+
+    /* The side pane stands under the content, in the content's column; the
+       second row takes what a tall navigation has over the content. */
+    [data-page-shell][data-nav][data-aside] > [data-slot="page-shell-column"] {
+      grid-template-rows: auto 1fr;
+    }
+
+    [data-page-shell][data-nav][data-aside] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] {
+      grid-row: 1 / span 2;
+    }
+
+    [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-aside"] {
+      grid-column: 2;
+    }
+
+    [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] > [data-slot="page-shell-nav-toggle"] {
+      display: none;
+    }
+
+    [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] > [data-slot="page-shell-nav"] {
+      display: block;
+      margin-block: 0;
+    }
+
+    /* A navigation taller than the space under the top bar scrolls by itself. */
+    [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] {
+      position: sticky;
+      inset-block-start: calc(var(--au-app-shell-inset-top, 0px) + 1rem);
+      max-block-size: calc(
+        var(--_page-view, 100dvh - var(--au-app-shell-inset-top, 0px) - var(--au-app-shell-inset-bottom, 0px)) - 2rem
+      );
+      overflow-y: auto;
+    }
+  }
+
+  @container page-frame (min-width: 72rem) {
+    [data-page-shell][data-aside] > [data-slot="page-shell-column"] {
+      grid-template-columns: minmax(0, 1fr) var(--au-page-aside-width, 20rem);
+    }
+
+    [data-page-shell][data-nav][data-aside] > [data-slot="page-shell-column"] {
+      grid-template-columns: var(--au-page-nav-width, 14rem) minmax(0, 1fr) var(--au-page-aside-width, 20rem);
+      grid-template-rows: none;
+    }
+
+    [data-page-shell][data-nav][data-aside] > [data-slot="page-shell-column"] > [data-slot="page-shell-nav-area"] {
+      grid-row: auto;
+    }
+
+    [data-page-shell][data-nav] > [data-slot="page-shell-column"] > [data-slot="page-shell-aside"] {
+      grid-column: 3;
+    }
+  }
+}

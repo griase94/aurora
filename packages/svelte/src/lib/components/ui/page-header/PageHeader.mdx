@@ -1,0 +1,140 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./PageHeader.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The top of a page: the way back or the trail, the title as the page's
+heading, a description, a line of facts, the page's actions and local tabs.
+Title, description and facts stay together. The actions stand beside them and
+move below all three rather than squeeze them under 14rem, and a status pill
+moves under a title too long to share its line.
+
+| You want to …                                   | Use                                           |
+| ----------------------------------------------- | --------------------------------------------- |
+| name the page                                   | `title` (an h1; `headingLevel` for a pane)    |
+| lead back to the parent page                    | `back={{ href, label }}`                      |
+| show where the page sits                        | `breadcrumbs`, a `BreadcrumbItem[]`           |
+| give the page its buttons                       | the `actions` snippet                         |
+| keep one icon button on the title line on phones| `actionsLayout="icon"`                        |
+| say what the page is for                        | `description`, under the title                |
+| add local tabs                                  | the `tabs` snippet with Tabs that have `href` |
+| add facts or a status                           | the `meta` and `trailing` snippets            |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- One primary action; put the rest into a menu.
+- Use `breadcrumbs` for deep pages and `back` for a page one level down. A
+  trail becomes a back link to its parent below a 40rem header.
+- The `back` label names the parent ("Jobs"), not the action.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For the top of every page inside a PageShell: the title, the way back, the page's actions.
+- For the header of a pane in a split layout, with `headingLevel={2}`.
+
+**No**
+
+- For the head of a list with search and filters: that head also owns the query row.
+- For the title of a card, a dialog or a form section.
+
+**Instead**
+
+- A list with search, filters and sorting → `ui/list-toolbar` (ListHead).
+- The title of a dialog → `ui/dialog`.
+- A group of fields with a heading → `ui/fieldset`.
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Actions on a phone
+
+Below a 30rem header `actionsLayout="row"` stacks the actions full width under
+the title and its facts; `"icon"` keeps one icon button on the title line. Both
+are shown under States. A wider header keeps the actions at its end, at their own
+width.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+Back line 13 px / 500 in `--au-ink-3`, 32 px tall like a trail, so the title
+stands at one height under either (a coarse pointer gets a 44 px target in the
+same space). Its chevron stands on the title's edge and is mirrored right to
+left. Title 24 px / 600, balanced,
+long compounds hyphenated. Description 15 px in `--au-ink-2`, at most 65
+characters wide, then the meta line, each 4 px under the line before. Tabs 16 px
+under them, 24 px under the whole header.
+
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Zoom} sourceState="none" withToolbar={false} />
+
+## 07 Accessibility
+
+**Sets**: a `header` with the title as `h1` (or `h{headingLevel}`); the back
+link shows the parent's name and is announced as "Back to Jobs"; a back label
+that may be cut carries its full text as a `title`; a trail is a navigation
+landmark.
+
+**Expects**: one `h1` per page; `aria-label` on an icon-only action.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The title is the page's name in sentence case: "Open jobs", "Job 1042".
+- The description is one or two sentences on what the page is for; facts such as
+  a due date belong in `meta`.
+- The back link's words come from the message family `pageHeader`
+  (`back` when the label is empty, `backTo` for its accessible name).
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

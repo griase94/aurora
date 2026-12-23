@@ -150,7 +150,7 @@ describe("FieldGroup", () => {
 
   it("stacks on the anatomy's rhythm", () => {
     const { container } = render(Harness, { props: {} });
-    expect(container.querySelector('[data-slot="field-group"]')!.className).toContain("gap-1.5");
+    expect(container.querySelector('[data-slot="field-group"]')!.className).toContain("gap-[var(--space-label");
   });
 });
 
