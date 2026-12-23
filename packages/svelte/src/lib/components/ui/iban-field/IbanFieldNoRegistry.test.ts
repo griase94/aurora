@@ -32,8 +32,8 @@ const field = () => screen.getByRole("textbox") as HTMLInputElement;
 const posted = () =>
   normalizeIban(screen.getByTestId("posted").textContent ?? "");
 
-async function send(initial: string) {
-  const { container } = render(Harness, { props: { initial } });
+async function send(initial: string, countries?: readonly string[]) {
+  const { container } = render(Harness, { props: { initial, countries } });
   await settle();
   const status = container.querySelector("[data-slot=smart-status]");
   const atRest = status?.getAttribute("data-s");
@@ -64,5 +64,13 @@ describe("IbanField without its registry", () => {
     await send(initial);
     expect(posted()).toBe("");
     expect(document.activeElement).toBe(field());
+  });
+
+  it("holds an IBAN of a country the form does not take, and sends one it takes", async () => {
+    await send(DEMO_IBANS.austria, ["DE"]);
+    expect(posted()).toBe("");
+    cleanup();
+    await send(DEMO_IBANS.austria, ["DE", "AT"]);
+    expect(posted()).toBe(DEMO_IBANS.austria);
   });
 });

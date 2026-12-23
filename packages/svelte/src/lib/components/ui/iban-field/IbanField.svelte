@@ -441,13 +441,17 @@
 	const checksumHolds = (r: string) => /^[A-Z]{2}\d{2}[A-Z\d]{11,30}$/.test(r) && mod97(r) === 1;
 
 	function validate(r: string): Validation<IbanParsed> {
-		// Without the registry the checksum alone decides whether the value can be
-		// sent, so a stored IBAN never holds a form while the chunk is on its way,
-		// nor a typed one where it never arrives. The field shows and says nothing
-		// about it (`check` is off, `announce` is silence).
+		// Without the registry the checksum and `countries` decide whether the
+		// value can be sent, so a stored IBAN never holds a form while the chunk
+		// is on its way, nor a typed one where it never arrives. The field shows
+		// and says nothing about it (`check` is off, `announce` is silence).
 		if (!registryReady)
 			return {
-				verdict: !r ? 'empty' : checksumHolds(r) ? 'valid' : 'partial',
+				verdict: !r
+					? 'empty'
+					: checksumHolds(r) && (!countries || countries.includes(r.slice(0, 2)))
+						? 'valid'
+						: 'partial',
 				progress: Number.NaN,
 				announce: ''
 			};
