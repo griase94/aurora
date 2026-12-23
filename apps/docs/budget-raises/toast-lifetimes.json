@@ -1,14 +1,9 @@
 {
   "why": "The Aurora context carries the app's toast lifetimes, and every entry that brings the context grows by a few bytes.",
   "entries": {
-    "aurora-root": 279,
-    "bottom-sheet": 1154,
-    "context": 279,
-    "gate-line": 626,
-    "inline-confirm": 432,
-    "multiselect-chip": 314,
-    "overlay": 359,
-    "sheet": 1252,
-    "toggle-pill": 287
+    "brand-mark": 369,
+    "checklist": 310,
+    "field-group": 631,
+    "field-messages": 302
   }
 }
