@@ -21,6 +21,21 @@ const CRUMB_STATES = "components-page-frames-breadcrumbs--states";
 const CRUMB_LONG = "components-page-frames-breadcrumbs--long-content";
 const CRUMB_RTL = "components-page-frames-breadcrumbs--rtl";
 
+/** Opens a story whose play function works the same control, and waits until it is through. */
+async function openAfterPlay(page: Page, id: string) {
+  await page.goto(storyUrl(id), { waitUntil: "load" });
+  await page.waitForFunction(() => {
+    const phase = (
+      window as unknown as {
+        __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } };
+      }
+    ).__STORYBOOK_PREVIEW__?.currentRender?.phase;
+    return ["played", "completing", "completed", "finished"].includes(
+      phase ?? "",
+    );
+  });
+}
+
 /** Both sides do the same arithmetic: only rounding may part them. */
 const TOLERANCE = 0.5;
 
@@ -725,7 +740,7 @@ test("in a toolbar row the trail keeps its width; a level without a link is mute
 test("the overflow menu closes when the container gets too narrow for its button", async ({
   page,
 }) => {
-  await page.goto(storyUrl(CRUMB_KEYBOARD), { waitUntil: "load" });
+  await openAfterPlay(page, CRUMB_KEYBOARD);
   const trigger = page.locator('[data-slot="breadcrumbs-overflow-trigger"]');
   await trigger.focus();
   await page.keyboard.press("Enter");
@@ -742,7 +757,7 @@ test("the overflow menu closes when the container gets too narrow for its button
 test("the breadcrumb overflow menu works by keyboard and reports overflowOpen", async ({
   page,
 }) => {
-  await page.goto(storyUrl(CRUMB_KEYBOARD), { waitUntil: "load" });
+  await openAfterPlay(page, CRUMB_KEYBOARD);
   const trigger = page.locator('[data-slot="breadcrumbs-overflow-trigger"]');
   await expect(trigger).toHaveAccessibleName("Show 2 more levels");
   await trigger.focus();
