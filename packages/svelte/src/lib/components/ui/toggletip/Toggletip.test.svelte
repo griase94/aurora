@@ -1,5 +1,6 @@
 <script lang="ts">
-	/** Test host: a Toggletip beside a field, with an optional link in the bubble. */
+	/** Test host: a Toggletip beside a field, with an optional link in the bubble, or in an app of a given direction. */
+	import { AuroraRoot } from '../aurora-root/index.js';
 	import Toggletip from './Toggletip.svelte';
 	import type { ToggletipProps } from './Toggletip.svelte';
 
@@ -12,7 +13,8 @@
 		messages,
 		size,
 		touchTarget,
-		variant
+		variant,
+		dir
 	}: {
 		open?: boolean;
 		link?: boolean;
@@ -23,13 +25,17 @@
 		size?: ToggletipProps['size'];
 		touchTarget?: ToggletipProps['touchTarget'];
 		variant?: ToggletipProps['variant'];
+		dir?: 'ltr' | 'rtl';
 	} = $props();
 </script>
 
 <button type="button" data-testid="before">Before</button>
-<Toggletip bind:open {onOpenChange} aria-label={label} {messages} {size} {touchTarget} {variant} data-testid="root">
-	The hourly rate excludes tax.
-	{#if link}<a href="#rates">Read how rates work</a>{/if}
-	{#if extra}<button type="button">Extra</button>{/if}
-</Toggletip>
+{#snippet tip()}
+	<Toggletip bind:open {onOpenChange} aria-label={label} {messages} {size} {touchTarget} {variant} data-testid="root">
+		The hourly rate excludes tax.
+		{#if link}<a href="#rates">Read how rates work</a>{/if}
+		{#if extra}<button type="button">Extra</button>{/if}
+	</Toggletip>
+{/snippet}
+{#if dir}<AuroraRoot {dir}>{@render tip()}</AuroraRoot>{:else}{@render tip()}{/if}
 <button type="button" data-testid="after">After</button>

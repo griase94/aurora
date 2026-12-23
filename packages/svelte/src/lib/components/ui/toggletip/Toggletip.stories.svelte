@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
-	import { Toggletip } from "@aurora/svelte/toggletip";
+	import { Toggletip, type ToggletipProps } from "@aurora/svelte/toggletip";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { Input } from "@aurora/svelte/input";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -78,8 +78,8 @@
 </script>
 
 <!-- A bubble pinned open: a function binding that always reads true and refuses every change. -->
-{#snippet pinned(variant: "outline" | "solid" = "outline")}
-	<Toggletip {variant} aria-label="About the hourly rate" bind:open={() => true, () => {}}>
+{#snippet pinned()}
+	<Toggletip aria-label="About the hourly rate" bind:open={() => true, () => {}}>
 		The rate excludes tax and travel.
 	</Toggletip>
 {/snippet}
@@ -163,31 +163,55 @@
 
 <!-- The looks of the mark in a form, where it has to be found at a glance:
      closed, open, and inside a field. -->
+<!-- One form in one look: at rest, on a toned ground, and with its bubble open.
+     One mark per field. -->
+{#snippet lookForm(variant: "outline" | "solid", id: string, contentProps?: ToggletipProps["contentProps"])}
+	<div class="grid gap-4">
+		{@render hours(`${id}-hours`)}
+		<div class="grid gap-1.5">
+			<div class="flex items-center gap-1.5">
+				<label class="font-medium" for="{id}-rate">Hourly rate</label>
+				<Toggletip {variant} aria-label="About the hourly rate">The rate excludes tax and travel.</Toggletip>
+			</div>
+			<Input id="{id}-rate" value="85.00" />
+		</div>
+		<div class="grid gap-1.5">
+			<label class="font-medium" for="{id}-allowance">Tax-free allowance</label>
+			<Input id="{id}-allowance" value="3,300.00">
+				{#snippet trailing()}
+					<Toggletip {variant} aria-label="About the allowance">Counts once per calendar year.</Toggletip>
+				{/snippet}
+			</Input>
+		</div>
+	</div>
+	<div class="flex items-center justify-between gap-4 rounded-surface bg-severity-success-tint px-4 py-3">
+		<span class="flex items-center gap-1.5 font-medium">
+			Paid out so far
+			<Toggletip {variant} aria-label="About the sum paid out">Without the claims still being checked.</Toggletip>
+		</span>
+		<span class="tabular-nums">1,240.00</span>
+	</div>
+	<div class="grid gap-4">
+		{@render hours(`${id}-hours-open`)}
+		<div class="grid gap-1.5">
+			<div class="flex items-center gap-1.5">
+				<label class="font-medium" for="{id}-rate-open">Hourly rate</label>
+				<Toggletip {variant} aria-label="About the hourly rate" bind:open={() => true, () => {}} {contentProps}>
+					The rate excludes tax and travel.
+				</Toggletip>
+			</div>
+			<Input id="{id}-rate-open" value="85.00" />
+		</div>
+	</div>
+{/snippet}
+
 <Story name="Looks" exportName="Looks" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex flex-wrap items-start gap-8 text-body text-ink-900">
+		<div class="flex flex-wrap items-start gap-x-16 gap-y-12 text-body text-ink-900">
 			{#each VARIANTS as variant (variant)}
-				<section class="grid w-[20rem] max-w-full gap-4">
+				<section class="grid w-[20rem] max-w-full gap-8">
 					<h3 class="m-0 text-meta font-medium text-ink-500"><code>variant="{variant}"</code></h3>
-					{@render hours(`hours-look-${variant}`)}
-					<div class="grid gap-1.5">
-						<div class="flex items-center gap-1.5">
-							<label class="font-medium" for="rate-look-{variant}">Hourly rate</label>
-							{@render pinned(variant)}
-						</div>
-						<Input id="rate-look-{variant}" value="85.00" />
-					</div>
-					<div class="grid gap-1.5">
-						<div class="flex items-center gap-1.5">
-							<label class="font-medium" for="allowance-{variant}">Tax-free allowance</label>
-							<Toggletip {variant} aria-label="About the allowance">Counts once per calendar year.</Toggletip>
-						</div>
-						<Input id="allowance-{variant}" value="3,300.00">
-							{#snippet trailing()}
-								<Toggletip {variant} aria-label="About this amount">Taken over from last year.</Toggletip>
-							{/snippet}
-						</Input>
-					</div>
+					{@render lookForm(variant, `look-${variant}`)}
 				</section>
 			{/each}
 		</div>
@@ -199,26 +223,12 @@
 <Story name="Own colours" exportName="OwnColours" tags={["!dev"]}>
 	{#snippet template()}
 		<div
-			class="grid max-w-[20rem] gap-4 text-body text-ink-900"
+			class="grid max-w-[20rem] gap-8 text-body text-ink-900"
 			style="--au-toggletip-mark: var(--au-primary-tint); --au-toggletip-mark-ink: var(--au-primary-on-tint); --au-toggletip-mark-edge: var(--au-primary-edge); --au-toggletip-mark-open: var(--au-primary-fill); --au-toggletip-mark-ink-open: var(--au-primary-on)"
 		>
-			{@render hours("hours-own")}
-			<div class="flex items-center gap-1.5">
-				Hourly rate
-				<Toggletip
-					aria-label="About the hourly rate"
-					bind:open={() => true, () => {}}
-					contentProps={{
-						style: "--au-toggletip-surface: var(--au-ink-1); --au-toggletip-ink: var(--au-surface-raised)",
-					}}
-				>
-					The rate excludes tax and travel.
-				</Toggletip>
-			</div>
-			<div class="flex items-center gap-1.5">
-				Tax-free allowance
-				<Toggletip aria-label="About the allowance">Counts once per calendar year.</Toggletip>
-			</div>
+			{@render lookForm("outline", "look-own", {
+				style: "--au-toggletip-surface: var(--au-ink-1); --au-toggletip-ink: var(--au-surface-raised)",
+			})}
 		</div>
 	{/snippet}
 </Story>
@@ -275,6 +285,25 @@
 	</div>
 {/snippet}
 
+<!-- The first field of a page has no room above, so the bubble opens below. The
+     story asks for it: a docs page has room above every specimen. -->
+<Story name="Below" exportName="Below" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="grid max-w-[20rem] gap-4 text-body text-ink-900">
+			<div class="grid gap-1.5">
+				<div class="flex items-center gap-1.5">
+					<label class="font-medium" for="rate-below">Hourly rate</label>
+					<Toggletip side="bottom" aria-label="About the hourly rate" bind:open={() => true, () => {}}>
+						The rate excludes tax and travel.
+					</Toggletip>
+				</div>
+				<Input id="rate-below" value="85.00" />
+			</div>
+			{@render hours("hours-below")}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="With a link" exportName="WithLink" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- Text and at most one link; Tab from the button goes into the link. -->
@@ -322,7 +351,7 @@
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- `start` and `end` follow the writing direction. -->
-		<AuroraRoot dir="rtl" locale="ar" class="flex min-h-28 items-start gap-2 text-body text-ink-900">
+		<AuroraRoot dir="rtl" locale="ar" class="flex min-h-28 items-center gap-2 text-body text-ink-900">
 			السعر بالساعة
 			<Toggletip aria-label="حول السعر" side="end" bind:open={() => true, () => {}}>يشمل السعر الضريبة.</Toggletip>
 		</AuroraRoot>

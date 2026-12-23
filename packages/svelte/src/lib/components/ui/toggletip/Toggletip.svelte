@@ -263,6 +263,7 @@
 							{...props}
 							{...contentRest}
 							bind:this={contentEl}
+							dir={aurora.dir === "rtl" ? "rtl" : undefined}
 							aria-hidden={hasLink ? undefined : "true"}
 							data-slot="toggletip-content"
 							data-state={shown ? "open" : "closed"}

@@ -39,6 +39,18 @@ describe("Toggletip", () => {
     expect(trigger().getAttribute("aria-label")).toBe("About the hourly rate");
   });
 
+  it("reads right to left with the app, although the bubble stands outside of it", async () => {
+    render(Host, { props: { dir: "rtl" } });
+    await open();
+    expect(bubble()!.closest('[data-slot="aurora-root"]')).toBeNull();
+    expect(bubble()!.getAttribute("dir")).toBe("rtl");
+    cleanup();
+    // Left to right it says nothing, so a page that is right to left by itself wins.
+    render(Host);
+    await open();
+    expect(bubble()!.hasAttribute("dir")).toBe(false);
+  });
+
   it("speaks the message through the status region one frame after opening, and empties it on close", async () => {
     render(Host);
     await open();
