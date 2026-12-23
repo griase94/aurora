@@ -11,8 +11,9 @@
  *  1. svelte-package builds `src/lib` into `dist` (types included);
  *  2. the svelte package gets the agent index beside its AGENTS.md (and
  *     its API charter, CHARTER.md, which is tracked in the package):
- *     kit.json and llms.txt from kit:gen, always generated fresh in the public
- *     mode (KIT_PUBLIC=1) into a scratch folder;
+ *     kit.json, llms.txt and catalog.json (what `aurora-skills choose` reads)
+ *     from kit:gen, always generated fresh in the public mode (KIT_PUBLIC=1)
+ *     into a scratch folder;
  *  3. `pnpm pack` writes the tarball: pnpm swaps in `publishConfig.exports`,
  *     so the tarball's `exports` name `dist` while the repo's name `src`
  *     (scripts/aurora-package.mjs);
@@ -38,7 +39,7 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const AGENT_INDEX = ["kit.json", "llms.txt"];
+const AGENT_INDEX = ["kit.json", "llms.txt", "catalog.json"];
 
 /** Files a consumer never needs: they stay in the repo. */
 const NOT_SHIPPED =
@@ -333,8 +334,8 @@ function attw(tgz, stylesheets) {
 }
 
 /**
- * The agent index a tarball carries (kit.json, llms.txt). Always generated
- * fresh in the public mode (KIT_PUBLIC=1: no maintainer rows, no private
+ * The agent index a tarball carries (kit.json, llms.txt, catalog.json). Always
+ * generated fresh in the public mode (KIT_PUBLIC=1: no maintainer rows, no private
  * prose) into a scratch folder, never read from a development run's output,
  * so a tarball cut before the split carries nothing the public build drops.
  * @param {string} scratch
