@@ -23,14 +23,12 @@ export const listQuery: FamilyStories = {
       "story root overflows: N > N",
     ],
     "matrix:coarse:components-data-display-list-query-queryrow--playground": [
-      'a "All" is NxNpx, under N',
       'button "All" is NxNpx, under N',
       'button "N" is NxNpx, under N',
       'entity-list "Anna Ångström  anna.a.ngstroem" clips Npx sideways',
       'search-input "" is NxNpx, under N',
     ],
     "matrix:coarse:components-data-display-list-query-queryrow--long-values": [
-      'a "All" is NxNpx, under N',
       'search-input "" is NxNpx, under N',
     ],
     "matrix:coarse:components-data-display-list-query-listcontinuation--forms":
@@ -43,7 +41,6 @@ export const listQuery: FamilyStories = {
       'search-input "" is NxNpx, under N',
     ],
     "matrix:coarse:components-data-display-list-query-viewtabs--placements": [
-      'a "All" is NxNpx, under N',
       'button "All" is NxNpx, under N',
       "page scrolls sideways: N > N",
       "story root overflows: N > N",
@@ -57,13 +54,11 @@ export const listQuery: FamilyStories = {
       "story root overflows: N > N",
     ],
     "rtl:coarse:components-data-display-list-query-queryrow--playground": [
-      'a "All" is NxNpx, under N',
       'button "All" is NxNpx, under N',
       'button "N" is NxNpx, under N',
       'search-input "" is NxNpx, under N',
     ],
     "rtl:coarse:components-data-display-list-query-queryrow--long-values": [
-      'a "All" is NxNpx, under N',
       'search-input "" is NxNpx, under N',
     ],
     "rtl:coarse:components-data-display-list-query-listcontinuation--forms": [
@@ -73,7 +68,6 @@ export const listQuery: FamilyStories = {
       'search-input "" is NxNpx, under N',
     ],
     "rtl:coarse:components-data-display-list-query-viewtabs--placements": [
-      'a "All" is NxNpx, under N',
       'button "All" is NxNpx, under N',
     ],
     "rtl:coarse:components-data-display-list-query-resultline--states": [

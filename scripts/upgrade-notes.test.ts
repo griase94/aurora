@@ -40,7 +40,21 @@ describe("parseFragment", () => {
         slug: "toast-close",
         title: "Toasts close sooner",
         body: "- What changed.\n- Find: `grep`.",
+        entry: null,
       },
+      problems: [],
+    });
+  });
+
+  it("takes the machine-readable part out of the body", () => {
+    const entry = {
+      changes: [
+        { components: ["toast"], look: "same", why: "Only its clock." },
+      ],
+    };
+    const block = `\`\`\`json aurora-entry\n${JSON.stringify(entry)}\n\`\`\``;
+    expect(parseFragment(note("T", `- x.\n\n${block}`), "t.md")).toEqual({
+      fragment: { slug: "t", title: "T", body: "- x.", entry },
       problems: [],
     });
   });
@@ -231,6 +245,41 @@ describe("the git reader", () => {
     expect(text.text).toMatch(
       /^## 0\.1\.0\n\n### Note a[\s\S]*## 0\.2\.0\n\n### Note b[\s\S]*## 0\.3\.0\n\n### Note c/,
     );
+    const { entries } = JSON.parse(text.entries);
+    expect(
+      entries.map((e: { slug: string; version: string }) => [
+        e.slug,
+        e.version,
+      ]),
+    ).toEqual([
+      ["a", "0.1.0"],
+      ["b", "0.2.0"],
+      ["c", "0.3.0"],
+    ]);
+  });
+
+  it("leaves a silent note out of the text and keeps it in the entries", () => {
+    const root = mkdtempSync(join(TMP, "silent-"));
+    mkdirSync(join(root, DIR), { recursive: true });
+    const entry = {
+      changes: [{ components: ["table"], look: "same", why: "Moved." }],
+      silent: true,
+    };
+    writeFileSync(
+      join(root, DIR, "quiet.md"),
+      note(
+        "Quiet",
+        `- x.\n\n\`\`\`json aurora-entry\n${JSON.stringify(entry)}\n\`\`\``,
+      ),
+    );
+    writeFileSync(join(root, DIR, "loud.md"), note("Loud"));
+    git(root, "init", "-q");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "notes");
+    const r = upgradeNotesText({ repo: root, dir: DIR, env: {} });
+    expect(r.text).toMatch(/### Loud/);
+    expect(r.text).not.toMatch(/Quiet/);
+    expect(JSON.parse(r.entries).entries).toHaveLength(2);
   });
 
   it("a renamed note, and a new one that resembles a deleted one, belong to the release that brought them", () => {

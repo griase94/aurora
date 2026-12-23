@@ -20,7 +20,11 @@
  *    fall. Making a colour worse means writing the number down by hand and
  *    justifying it in the diff.
  */
-import { mixOklab, overSurface, wcag } from "./color";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { AVATAR_HUES } from "../../../packages/svelte/src/lib/components/ui/avatar/identity.js";
+import { hexToOklch, mixOklab, oklchToHex, overSurface, wcag } from "./color";
 import { px, washStops, type Tokens } from "./aurora-tokens";
 import { SPHERE_IDS, SPHERE_LC } from "./sphere-gates";
 
@@ -104,6 +108,13 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [98, 73],
   }),
   (m) => ({
+    name: "ink-700 on secondary",
+    fg: px("--ink-700", m),
+    bg: px("--secondary", m),
+    role: "body",
+    lcPin: [91, 72],
+  }),
+  (m) => ({
     name: "ink-500 on card",
     fg: px("--ink-500", m),
     bg: px("--card", m),
@@ -167,15 +178,60 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [52, 25],
   }),
   (m) => ({
-    // The hero field's own ground, where the „TT.MM.JJJJ" / „0,00" ghost
+    // The hero field's well on a card, where the „TT.MM.JJJJ" / „0,00" ghost
     // lives. A placeholder is text (1.4.3), so it wears --placeholder (>= 4.5)
     // since round 1; before, ink-300 measured 2.99 (Tag) and 3.33
     // (Nacht) here, pinned as a known gap.
-    name: "placeholder on amount-surface (hero placeholder)",
+    name: "placeholder on surface-hero (hero placeholder on a card)",
     fg: px("--placeholder", m),
-    bg: px("--amount-surface", m),
+    bg: px("--au-surface-hero", m),
     role: "body",
     lcPin: [73, 46],
+  }),
+  (m) => ({
+    name: "type-ausgabe on surface-hero (hero figure on a card)",
+    fg: px("--type-ausgabe", m),
+    bg: px("--au-surface-hero", m),
+    role: "nonbody",
+    lcPin: [72, 49],
+  }),
+  (m) => ({
+    name: "type-spende on surface-hero (hero figure on a card)",
+    fg: px("--type-spende", m),
+    bg: px("--au-surface-hero", m),
+    role: "nonbody",
+    lcPin: [73, 47],
+  }),
+  (m) => ({
+    name: "einnahme-ink-aa on surface-hero (hero figure on a card)",
+    fg: px("--einnahme-ink-aa", m),
+    bg: px("--au-surface-hero", m),
+    role: "nonbody",
+    lcPin: [73, 65],
+  }),
+  (m) => ({
+    // The ground of every field, and of a hero field that stands on no card.
+    name: "placeholder on card (field placeholder, hero off a card)",
+    fg: px("--placeholder", m),
+    bg: px("--card", m),
+    role: "body",
+    lcPin: [77, 47],
+  }),
+  (m) => ({
+    // The hero figure in its role's colour on that ground; the income figure
+    // is "einnahme-ink-aa on card" below.
+    name: "type-ausgabe on card (hero figure)",
+    fg: px("--type-ausgabe", m),
+    bg: px("--card", m),
+    role: "nonbody",
+    lcPin: [76, 50],
+  }),
+  (m) => ({
+    name: "type-spende on card (hero figure)",
+    fg: px("--type-spende", m),
+    bg: px("--card", m),
+    role: "nonbody",
+    lcPin: [77, 48],
   }),
   (m) => {
     // The rung's REAL floor, and the table missed it until a review found it.
@@ -701,6 +757,13 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [61, 49],
   }),
   (m) => ({
+    name: "current indicator on sunken (the icon of navMark=ink)",
+    fg: px("--au-current-indicator", m),
+    bg: px("--au-surface-sunken", m),
+    role: "ui",
+    lcPin: [65, 50],
+  }),
+  (m) => ({
     name: "current ink on current fill",
     fg: px("--au-current-ink", m),
     bg: px("--au-current-fill", m),
@@ -726,14 +789,21 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "body",
     lcPin: [105, 97],
   }),
-  // The toggletip trigger's glyph is its graphical object (WCAG 1.4.11): on
-  // its sunken disc at rest, the card surface on the ink-1 fill when open.
+  // The toggletip mark's glyph is its graphical object (WCAG 1.4.11): on the
+  // card inside its ring, on the solid disc, the card surface on ink-1 when open.
   (m) => ({
-    name: "toggletip glyph on its disc (rest)",
-    fg: px("--au-ink-2", m),
-    bg: px("--au-surface-sunken", m),
+    name: "toggletip glyph in its ring (rest)",
+    fg: px("--au-ink-1", m),
+    bg: px("--au-surface-raised", m),
     role: "ui",
-    lcPin: [91, 72],
+    lcPin: [105, 98],
+  }),
+  (m) => ({
+    name: "toggletip glyph on the solid disc (rest)",
+    fg: px("--au-surface-raised", m),
+    bg: px("--au-ink-3", m),
+    role: "ui",
+    lcPin: [82, 48],
   }),
   (m) => ({
     name: "toggletip glyph on its fill (open)",
@@ -801,7 +871,59 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     role: "ui",
     lcPin: [64, 49],
   }),
+  ...avatarPairs(),
 ];
+
+/**
+ * The letters of an Avatar on its fill, once per hue a name can get. The hue
+ * is the only thing that changes: lightness and chroma are one formula per
+ * mode, read here from the component's own style block, so the table cannot
+ * drift from what is drawn. The neutral Avatar wears the neutral tone's tint
+ * and its text, which the tone guard holds.
+ */
+function avatarPairs(): Array<(m: Tokens) => Pair> {
+  const css = readFileSync(
+    resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../../packages/svelte/src/lib/components/ui/avatar/Avatar.svelte",
+    ),
+    "utf8",
+  );
+  const formula = (part: "fill" | "ink") => {
+    const n = String.raw`oklch\(([\d.]+) ([\d.]+) var\(--_hue\)\)`;
+    const m = new RegExp(`--_${part}: light-dark\\(${n}, ${n}\\);`).exec(css);
+    if (!m) throw new Error(`Avatar.svelte: no --_${part} formula`);
+    return (hue: number, dark: boolean) =>
+      oklchToHex({ L: +m[dark ? 3 : 1]!, C: +m[dark ? 4 : 2]!, H: hue });
+  };
+  const fill = formula("fill");
+  const ink = formula("ink");
+  /** Measured, [Light, Dark], in the order of AVATAR_HUES. */
+  const LC: Array<[number, number]> = [
+    [78, 80],
+    [78, 81],
+    [79, 82],
+    [79, 82],
+    [79, 82],
+    [78, 83],
+    [78, 82],
+    [78, 82],
+    [79, 82],
+    [79, 81],
+    [79, 81],
+    [79, 81],
+  ];
+  return AVATAR_HUES.map((hue, i) => (m: Tokens) => {
+    const dark = hexToOklch(px("--card", m)).L < 0.5;
+    return {
+      name: `avatar letters on their fill (hue ${hue})`,
+      fg: ink(hue, dark),
+      bg: fill(hue, dark),
+      role: "body",
+      lcPin: LC[i]!,
+    };
+  });
+}
 
 /** Every pair, resolved against one palette. */
 export const build = (m: Tokens) => PAIRS.map((f) => f(m));

@@ -6,10 +6,15 @@
 <Popover.Root>
   <Popover.Trigger>
     {#snippet child({ props })}
-      <Button {...props} variant="secondary">Hilfe</Button>
+      <Button {...props} variant="secondary">Where is my IBAN?</Button>
     {/snippet}
   </Popover.Trigger>
   <Popover.Content>
-    <p>Die IBAN steht auf deiner Bankkarte und im Online-Banking.</p>
+    <Popover.Header>
+      <Popover.Title>Your IBAN</Popover.Title>
+      <Popover.Description>
+        It is on your bank card and in your online banking.
+      </Popover.Description>
+    </Popover.Header>
   </Popover.Content>
 </Popover.Root>

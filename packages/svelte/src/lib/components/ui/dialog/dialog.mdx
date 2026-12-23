@@ -96,12 +96,12 @@ renders.
 
 **Instead**
 
-- List of actions → `ui/dropdown-menu`.
-- One-line check-back → `ui/inline-confirm`, two gestures without a surface.
-- "What happens next?" → `ui/ConfirmDialog`, which brings the consequence
+- List of actions → `DropdownMenu`.
+- One-line check-back → `InlineConfirm`, two gestures without a surface.
+- "What happens next?" → `ConfirmDialog`, which brings the consequence
   sentence, the lock and the separation of severity and button with it
   (see the Confirm pattern).
-- On the phone, spatial → `ui/bottom-sheet`.
+- A short menu of choices on a phone → `BottomSheet`.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -204,9 +204,9 @@ To keep a dialog open (unsaved changes), call `preventDefault()` in
 ## 05 States
 
 Open or closed, and the motion in between. A dialog arrives on the one spring
-(`--ease-spring` over `--dur-overlay`, 380 ms): in a wide box it zooms in place
-from 96 %, docked it rises from the bottom edge. It closes in 150 ms on
-`--ease-exit`; leaving is always faster than arriving. Reduced motion fades
+(`--ease-spring` over `--dur-overlay`, 380 ms): in a wide box it fades in,
+grows from 98 % and rises 8px into place, docked it comes up from the bottom
+edge. It closes in 150 ms on `--ease-exit`; leaving is always faster than arriving. Reduced motion fades
 only. The whole grammar is on [Overlay motion](?path=/docs/foundations-overlay-motion--docs).
 
 - **`pending`**: a request is in flight. Esc, the scrim, Back and the X refuse:

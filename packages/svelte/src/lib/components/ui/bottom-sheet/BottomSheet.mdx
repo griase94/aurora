@@ -40,7 +40,7 @@ The surface, the grabber and the named X. Framed here, so the page stays usable.
 
 **Yes**
 
-- A short menu of choices on a phone: „Neu anlegen“, „Mehr“.
+- A short menu of choices on a phone: "New", "More".
 
 **No**
 
@@ -48,14 +48,15 @@ The surface, the grabber and the named X. Framed here, so the page stays usable.
 
 **Instead**
 
-- Filters beside a list → Sheet.
-- One question → ConfirmDialog.
+- Filters beside a list → `Sheet`.
+- One question → `ConfirmDialog`.
+- A form → `Dialog`: it docks on a phone and rides on the keyboard.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour
 
-It arrives on the spring and leaves on `--ease-exit`; a released drag settles back on the same spring from where the finger let go. A grab mid-open takes the sheet from where the curve has it. 24 px of its own ground extend below its edge, so the spring's 1 % past rest never uncovers the screen. Padding clears the home indicator.
+It arrives on the spring and leaves on `--ease-exit`; a released drag settles back on the same spring from where the finger let go. A grab mid-open takes the sheet from where the curve has it. 24 px of its own ground extend below its edge, so a released drag never uncovers the screen while it settles. Padding clears the home indicator.
 
 The content area has no padding of its own: only the header has inline padding (`ps-5` at the start, `pe-14` at the end, clear of the close button; the description has `px-5`) and the sheet has the bottom safe-area padding. Wrap the content in a padded container, `px-5`, so it aligns with the title's start.
 

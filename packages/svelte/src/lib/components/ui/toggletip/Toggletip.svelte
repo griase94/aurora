@@ -12,6 +12,8 @@
 	export type ToggletipAlign = OverlayAlign;
 	/** How the button reaches the hit minimum (44px) under a coarse pointer. */
 	export type ToggletipTouchTarget = "overlay" | "box";
+	/** How the mark looks at rest: a ring or a filled disc. */
+	export type ToggletipVariant = "outline" | "solid";
 
 	export type ToggletipProps = WithElementRef<
 		Omit<HTMLAttributes<HTMLSpanElement>, "children" | "aria-label">
@@ -21,7 +23,7 @@
 		 * Popover, not a Toggletip.
 		 */
 		children: Snippet;
-		/** The side of the trigger; default `bottom`. */
+		/** The side of the mark the bubble opens to; default `top`, so the field under a label stays in sight. */
 		side?: ToggletipSide;
 		/** Where the bubble lines up along that side; default `start`. */
 		align?: ToggletipAlign;
@@ -29,8 +31,15 @@
 		open?: boolean;
 		/** Called after the bubble opened or closed. */
 		onOpenChange?: (open: boolean) => void;
-		/** The trigger's size: `sm` 16, `md` 20 (default), `lg` 24, `xl` 32 px; the tap target is 44 under a coarse pointer. */
+		/** The trigger's size: `sm` 16, `md` 20 (default), `lg` 24, `xl` 32 px. The tap target around it: `touchTarget`. */
 		size?: ControlSize;
+		/**
+		 * The mark's look. `outline` (default): a ring and an ink glyph, calm
+		 * where a form has several. `solid`: a filled grey disc, for a page with
+		 * one or two marks or a toned ground. A look of your own: the
+		 * `--au-toggletip-mark*` hooks. No effect on a `child` trigger.
+		 */
+		variant?: ToggletipVariant;
 		/**
 		 * How the button gets room for a finger. `overlay`: the circle and the
 		 * row keep their size, and a 44 px target lies invisibly around the
@@ -70,17 +79,22 @@
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
 	import { framedOverlays, useOverlayPortal } from "../overlay/index.js";
 	import { toggletipMessages } from "./messages.js";
+	// Here and not in index.ts: a build drops what a module only imports for
+	// its effect when it takes nothing but re-exports from that module.
+	import "../overlay/overlay.css";
+	import "./toggletip.css";
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		children,
-		side = "bottom",
+		side = "top",
 		align = "start",
 		open = $bindable(false),
 		onOpenChange,
 		size,
 		touchTarget,
+		variant = "outline",
 		child: renderTrigger,
 		"aria-label": ariaLabel,
 		contentProps,
@@ -102,8 +116,8 @@
 	/** A docs specimen is a picture: it neither closes nor takes focus back. */
 	const framed = framedOverlays();
 	const scale = $derived(resolveControlSize(size));
-	/** The glyph by trigger size: 12 px in the 20 px circle. */
-	const GLYPH = { sm: 10, md: 12, lg: 14, xl: 18 } as const;
+	/** The glyph by trigger size, even like the circle, so it centres on whole pixels. */
+	const GLYPH = { sm: 12, md: 14, lg: 16, xl: 22 } as const;
 
 	const PHYSICAL = {
 		top: { ltr: "top", rtl: "top" },
@@ -121,16 +135,23 @@
 
 	let triggerEl = $state<HTMLElement | null>(null);
 	let contentEl = $state<HTMLElement | null>(null);
-	const GAP = 6;
+	/** The tip's height, and the room between it and the mark. */
+	const POINTER = 10;
+	const GAP = POINTER + 2;
+	/** Room between the bubble's corner and the tip, whose foot is 22px; floating-ui counts 10 of them beside the mark. */
+	const cornerRoom = $derived(side === "start" || side === "end" ? 20 : 14);
 	/**
-	 * How far the bubble stands from the mark: 6px, or as far as the target
-	 * around the mark reaches, so the open bubble never covers a part of the
-	 * button that closes it.
+	 * How far the bubble stands from the button's box: the tip and 2px from the
+	 * drawn circle, or as far as the target around it reaches, so the open bubble
+	 * never covers a part of the button that closes it. The tip lets a tap
+	 * through, so it may stand on the circle inside a box that grew.
 	 */
 	const gap = $derived.by(() => {
 		if (!open || !triggerEl || !globalThis.matchMedia?.("(any-pointer: coarse)")?.matches) return GAP;
-		const target = parseFloat(getComputedStyle(triggerEl, "::after").height);
-		return Math.max(GAP, (target - triggerEl.offsetHeight) / 2 || 0);
+		const box = triggerEl.offsetHeight;
+		const target = parseFloat(getComputedStyle(triggerEl, "::after").height) || 0;
+		const circle = (!renderTrigger && parseFloat(getComputedStyle(triggerEl, "::before").height)) || box;
+		return Math.max(GAP - (box - circle) / 2, (target - box) / 2, 0);
 	});
 	/** What the status region says: the message, one frame after opening; empty while closed. */
 	let status = $state("");
@@ -213,11 +234,12 @@
 						type="button"
 						data-slot="toggletip-trigger"
 						data-size={scale}
+						data-variant={variant}
 						data-touch-target={touchTarget}
 						class="hit-area [--hit-min:var(--au-hit-min,44px)] focus-visible:focus-ring"
 					>
 						<!-- Inline, so a field's rule for the icons in its slots leaves it. -->
-						<InfoMark size={GLYPH[scale]} style="width: {GLYPH[scale]}px; height: {GLYPH[scale]}px" />
+						<InfoMark size={GLYPH[scale]} strokeWidth={3.25} style="width: {GLYPH[scale]}px; height: {GLYPH[scale]}px" />
 					</button>
 				{/if}
 			{/snippet}
@@ -226,7 +248,8 @@
 			<Primitive.Content
 				side={physicalSide}
 				{align}
-				sideOffset={gap}
+				sideOffset={gap - POINTER}
+				arrowPadding={cornerRoom}
 				collisionPadding={8}
 				trapFocus={false}
 				interactOutsideBehavior={framed ? "ignore" : "close"}
@@ -240,6 +263,7 @@
 							{...props}
 							{...contentRest}
 							bind:this={contentEl}
+							dir={aurora.dir === "rtl" ? "rtl" : undefined}
 							aria-hidden={hasLink ? undefined : "true"}
 							data-slot="toggletip-content"
 							data-state={shown ? "open" : "closed"}
@@ -249,6 +273,16 @@
 							onkeydown={onContentKeydown}
 						>
 							{@render children()}
+							<Primitive.Arrow>
+								{#snippet child({ props: pointer })}
+									<span {...pointer} data-slot="toggletip-pointer">
+										<svg viewBox="0 0 22 10" width="22" height="10" aria-hidden="true">
+											<path d="M0-.5C5.5-.5 7.7 2.2 9.95 7.5C10.5 8.7 11.5 8.7 12.05 7.5C14.3 2.2 16.5-.5 22-.5" />
+											<path d="M4-.5C7.6-.5 8.4 3 9.95 7.5C10.5 8.7 11.5 8.7 12.05 7.5C13.6 3 14.4-.5 18-.5" />
+										</svg>
+									</span>
+								{/snippet}
+							</Primitive.Arrow>
 						</div>
 					</div>
 				{/snippet}

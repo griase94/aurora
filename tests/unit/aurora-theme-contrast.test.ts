@@ -1500,8 +1500,8 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
       );
     });
 
-    it("the text placeholder reads on the card and on the amount surface", () => {
-      for (const bg of ["--card", "--amount-surface"]) {
+    it("the text placeholder reads on the card and in the hero well", () => {
+      for (const bg of ["--card", "--au-surface-hero"]) {
         expect(
           Number(wcag(px("--placeholder", tokens), px(bg, tokens)).toFixed(2)),
           `${mode}: --placeholder on ${bg}`,
@@ -1588,7 +1588,7 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
       "--secondary",
       "--muted",
       "--popover",
-      "--amount-surface",
+      "--au-surface-hero",
       "--background",
     ])("shows on %s without reading as a control", (ground) => {
       const mix = Number(tokens["--skeleton-mix"]!.trim().replace("%", ""));

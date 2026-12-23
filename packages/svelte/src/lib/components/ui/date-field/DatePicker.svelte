@@ -371,6 +371,7 @@
 			{/snippet}
 		</Popover.Trigger>
 		<Popover.Content
+			presentation="anchored"
 			bind:ref={contentEl}
 			onOpenAutoFocus={focusDay}
 			side="bottom"
