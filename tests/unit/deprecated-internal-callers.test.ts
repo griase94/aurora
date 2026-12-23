@@ -17,18 +17,6 @@ const LIB = join(REPO, "packages/svelte/src/lib");
 
 /** File (relative to src/lib) → owning family and the deprecated names it uses. */
 const KNOWN: Record<string, { owner: string; uses: string[] }> = {
-  "components/ui/ConfirmDialog.svelte": {
-    owner: "overlays",
-    uses: ['size="cta"'],
-  },
-  "components/ui/dialog/dialog-footer.svelte": {
-    owner: "overlays",
-    uses: ['size="cta"'],
-  },
-  "components/ui/sheet/sheet-footer.svelte": {
-    owner: "overlays",
-    uses: ['size="cta"'],
-  },
   "components/ui/FormFooter.svelte": {
     owner: "fields (form layout)",
     uses: ["loading", 'size="cta"'],
