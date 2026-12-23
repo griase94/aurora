@@ -49,9 +49,9 @@
 		],
 		canon: [
 			{ size: "default", classes: "FIELD_SHELL_CLASS: h-11 min-h-11 (flat 44, the field canon)", guard: "packages/svelte/src/lib/components/ui/field-class/field-class.test.ts" },
-			{ size: "hero", classes: "AmountField's anatomy: 56px on --amount-surface, figure clamp(1.125rem, 8cqi, 1.5rem) 700, € text-title-s 700", guard: "packages/svelte/src/lib/components/ui/money-field/MoneyField.test.ts" },
+			{ size: "hero", classes: "AmountField's anatomy: 56px on the fields' ground, the well on a card, figure clamp(1.125rem, 8cqi, 1.5rem) 700, € text-title-s 700", guard: "packages/svelte/src/lib/components/ui/money-field/MoneyField.test.ts" },
 		],
-		tokens: ["--field-edge", "--field-edge-hover", "--ring", "--primary-text", "--ink-500", "--placeholder", "--sev-success-text", "--sev-success-tint", "--sev-critical-accent", "--sev-critical-text", "--sev-warn-text", "--amount-surface", "--ink-700", "--secondary", "--type-ausgabe"],
+		tokens: ["--field-edge", "--field-edge-hover", "--ring", "--primary-text", "--ink-500", "--placeholder", "--sev-success-text", "--sev-success-tint", "--sev-critical-accent", "--sev-critical-text", "--sev-warn-text", "--au-surface-raised", "--au-surface-hero", "--ink-700", "--secondary", "--type-ausgabe"],
 		related: ["Components/Fields/SmartField", "Components/Fields/FieldGroup", "Components/Data display/Money"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/money-field/money-expr.test.ts",
@@ -438,7 +438,7 @@
 				{ n: 1, label: "Sign box (24 px, the role's glyph)", selector: '[data-slot="money-sign"]' },
 				{ n: 2, label: "Figure (weight 700, steps down with the field)", selector: ".smart-overlay > .smart-sizer" },
 				{ n: 3, label: "€ on the figure's baseline", selector: '[data-slot="money-currency-edge"]' },
-				{ n: 4, label: "Hero surface (--amount-surface)", selector: '[data-slot="smart-shell"]' },
+				{ n: 4, label: "Hero ground (--au-surface-raised; on a card --au-surface-hero)", selector: '[data-slot="smart-shell"]' },
 			]}
 		>
 			{#snippet specimen()}
@@ -510,7 +510,7 @@
 	{#snippet template()}
 		<StatesRow captionFirst
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="The hero speaks AmountField's surface grammar: the amount surface at rest, the focus-ring outline over it while focused, the critical edge for the server's word (sign, figure and € in ink while it stands), the well and grey ink when disabled, a quiet well when read-only. Empty, it shows the 0,00 € placeholder."
+			rule="The hero speaks AmountField's surface grammar: the fields' ground at rest, the focus-ring outline over it while focused, the critical edge for the server's word (sign, figure and € in ink while it stands), the well and grey ink when disabled, the same ground with the quiet read-only edge when read-only. Empty, it shows the 0,00 € placeholder."
 			ruleSource="ui/hero-field/hero-field-class.ts"
 		>
 			{#snippet specimen(state)}

@@ -6,13 +6,7 @@
 	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
 	import type { Verdict } from "../smart-field/timing.js";
 	import type { NumberMessages } from "./messages.js";
-
-	/**
-	 * Where the step buttons stand. `auto`: a pair at the end for a mouse, one on each side for a
-	 * finger. `trailing`: the pair at the end. `split`: one on each side. `stacked`: two small
-	 * arrows for a mouse, one on each side for a finger. `none`: the keys alone.
-	 */
-	export type NumberFieldSteppers = "auto" | "trailing" | "split" | "stacked" | "none";
+	import type { NumberFieldSteppers } from "./steppers.js";
 
 	/** What `onStateChange` tells, in the words of the smart fields' `SmartFieldState`. */
 	export interface NumberFieldState {
@@ -75,7 +69,7 @@
 		format?: NumberFormat;
 		/** A unit after the number (`h`, `kg`): shown and read out, never part of the value. */
 		unit?: string;
-		/** Where the step buttons stand; default `auto`. */
+		/** Where the step buttons stand. Default: the app's `numberSteppers`, else `auto`. */
 		steppers?: NumberFieldSteppers;
 		/** A number the field does not take: `clamp` (default) sets the nearest allowed one and says so, `validate` keeps it and marks the field invalid. */
 		commitBehavior?: "clamp" | "validate";
@@ -194,7 +188,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		largeStep,
 		format,
 		unit,
-		steppers = "auto",
+		steppers: steppersProp,
 		commitBehavior = "clamp",
 		wheel = false,
 		align,
@@ -672,6 +666,7 @@ plain number (`1234.5`). Joins the nearest Field.
 
 	// ── Look ────────────────────────────────────────────────────────────────
 	const sz = $derived(resolveControlSize(size));
+	const steppers = $derived(steppersProp ?? aurora.numberSteppers ?? "auto");
 	const looks = $derived(steppers === "none" ? null : LOOKS[steppers]);
 	/** Which pointer sees a look; both are in the page, so nothing changes at hydration. */
 	const only = (look: Look) =>

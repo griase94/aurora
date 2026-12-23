@@ -83,6 +83,7 @@
 	 * names the group.
 	 */
 	import { resolveControlSize } from "../_shared/control-size.js";
+	import { onFormReset } from "../_shared/form-reset.js";
 	import { useWords } from "../_shared/words.js";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { joinField } from "../field/join.js";
@@ -189,21 +190,16 @@
 	$effect(() => {
 		const owner = inputs()[0]?.form;
 		if (!owner) return;
-		// The reset event fires before the browser resets each radio to its
-		// default, which Svelte never sets: write the radios after it. Heard
-		// in the document's capture phase, before any listener of the caller:
-		// a caller that writes `value` in its own reset listener keeps it.
-		const doc = owner.ownerDocument;
-		const reset = (e: Event) => {
-			if (e.target !== owner) return;
-			const before = value;
-			queueMicrotask(() => {
+		// The browser has cleared every radio by then, and a caller that wrote
+		// `value` in its own reset listener keeps it.
+		return onFormReset(
+			owner,
+			() => value,
+			(before) => {
 				if (value === before) value = initial;
 				for (const r of inputs()) r.checked = r.value === value;
-			});
-		};
-		doc.addEventListener("reset", reset, true);
-		return () => doc.removeEventListener("reset", reset, true);
+			},
+		);
 	});
 </script>
 

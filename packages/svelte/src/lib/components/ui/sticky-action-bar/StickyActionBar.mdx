@@ -24,6 +24,7 @@ Its offsets come from the shell tokens the tab bar and sidebar also use, so it c
 
 - Put one commit in it, plus at most a count or a short status.
 - Pick `desktop`: `hidden` when the header has the actions, `inset` for a bar, `static` for an inline row.
+- With `static`, set `staticFrom` to the width at which the page has a place for the row, so the bar never stands at the end of the page in between.
 - Never hand-build a fixed bottom bar.
 - Lay the count and the commit out in a wrapping row, so they stack at 320 and at 200 % text instead of clipping the commit (a fixed bar cannot scroll); on a phone the commit grows to the bar's width:
 
@@ -72,6 +73,35 @@ One bar. The tab bar's centre button pokes `--fab-overhang` above the tab bar; t
 
 On a phone it sits above the tab bar. With the software keyboard open (iOS does not resize the layout viewport), it sits on the keyboard instead and drops the tab bar offset, which the keyboard covers. At the end of the content nothing is beneath it and the fade is gone; while content continues under it, the content fades into the bar. From `md` it hides, insets beside the sidebar, or turns into an inline row.
 
+### From the foot to beside the content
+
+A page with a side column wants its actions in that column, and only once the column exists. `desktop="static"` leaves the foot at the viewport's `md`; `staticFrom` moves that switch to where the page's layout changes. One bar, three situations:
+
+- **On a phone** it is the foot above the tab bar.
+- **In between**, from `md` up to the switch, it stays pinned at the bottom and clears the sidebar, as `inset` does.
+- **Beside the content**, from the switch on, it is a plain row where it stands in the markup: no offset, no padding, no fill. `reserve` ends with it.
+
+<Canvas of={Stories.BesideContent} sourceState="none" withToolbar={false} />
+
+`md` (default) reads the window. `@45rem`, `@60rem` and `@64rem` read the page's own width, which is what a side column answers to when a sidebar takes part of the window. They need a query container around the bar: the nearest ancestor with `@container` (`container-type: inline-size`), the one the column's own classes read. Without one the bar stays pinned. A container value answers to the container alone, never to `md` as well: `@45rem` is 720px, so in a window just under `md` whose container is that wide the row is already in the flow.
+
+```svelte
+<div class="@container">
+  <div class="grid gap-4 @[64rem]:grid-cols-[minmax(0,1fr)_18rem]">
+    <main>…</main>
+    <aside>
+      <StickyActionBar desktop="static" staticFrom="@64rem" reserve>
+        <Button variant="success">Als bezahlt markieren</Button>
+      </StickyActionBar>
+    </aside>
+  </div>
+</div>
+```
+
+A page that measures its own layout says it with `inFlow`: `true` puts the bar in the flow at every width, a phone's included, and `false` keeps it pinned at every width. It wins over `staticFrom`.
+
+Older browsers treat a query container differently: before Chrome 129, Firefox 133 and Safari 18.4 it holds a fixed bar inside its own box, so the pinned bar sits at the container's end instead of the window's foot. That is true for any bar in a query container, whatever its `desktop`, and the page areas of AppShell and PageShell are query containers. An ancestor with a `transform`, a `filter` or `contain: layout` holds the bar in every browser.
+
 ## 05 States
 
 Raised over content (the list scrolls in its own scroller under the bar), and as the toolbar row at the top from `md`.
@@ -96,7 +126,7 @@ It is in the reading order after the page content, so Tab reaches it last. Nothi
 
 ## 10 API
 
-`desktop` (`hidden` default, `inset`, `static`), `reserve` (default `false`), `class`, `data-testid`. The two actions it uses, `aboveKeyboard` and `scrollEdge`, are exported for any other bottom-pinned bar.
+`desktop` (`hidden` default, `inset`, `static`), `staticFrom` (`md` default, `@45rem`, `@60rem`, `@64rem`) and `inFlow` (both for `desktop="static"` only), `reserve` (default `false`), `class`, `data-testid`. The two actions it uses, `aboveKeyboard` and `scrollEdge`, are exported for any other bottom-pinned bar.
 
 <KitProps of={Stories.Playground} />
 

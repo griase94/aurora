@@ -19,6 +19,7 @@
 		feedBack = false,
 		loaded,
 		onSubmitted,
+		appSteppers,
 		...props
 	}: {
 		locale?: string;
@@ -41,9 +42,11 @@
 		loaded?: number;
 		/** The form's own submit handler, with the number its check would read. */
 		onSubmitted?: (value: number | null) => void;
+		/** What the app names for every number field. */
+		appSteppers?: NumberFieldProps["steppers"];
 	} & Omit<NumberFieldProps, "value"> = $props();
 
-	provideAurora(() => ({ locale }));
+	provideAurora(() => ({ locale, numberSteppers: appSteppers }));
 	let value = $state(untrack(() => start));
 	let other = $state<number | null>(5);
 	$effect.pre(() => {

@@ -54,6 +54,21 @@
 	{/snippet}
 </Story>
 
+<!-- States: under a pointer the edge deepens and the fill stays, so the text
+     keeps its contrast. The accessibility check reads the hovered pill here. -->
+<Story name="States" exportName="States">
+	{#snippet template()}
+		<div class="flex flex-wrap gap-x-6 gap-y-4">
+			{#each [["Rest", undefined], ["Hover", "hover"], ["Focus", "focus-visible"]] as const as [label, force] (label)}
+				<figure class="m-0 flex flex-col items-start gap-1.5">
+					<div data-force-state={force}><ConnectionStatus online={false} /></div>
+					<figcaption class="text-meta text-ink-500">{label}</figcaption>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!-- Reconnect: toggle the simulated network. Going offline settles for 1s
      (flaps never show); coming back shows „Wieder online“ for 2s, then nothing. -->
 <Story name="Reconnect" exportName="Reconnect">
