@@ -5,7 +5,8 @@
   `formRhythm="auto"`. A sentence under a field now moves what follows by up to a line.
   Two sections (`Fieldset.Root variant="section"`) in a form with the class `form-rows` follow:
   40 px apart on a phone, 46 px from 768 px on, 64 px as before at `regular`. In a stack of your
-  own they come 6 to 8 px closer.
+  own they come 6 to 8 px closer, and a section that ends with a plain empty field no longer
+  stands closer to the next one than a section that ends with any other field.
   - Keep the older pitch, where nothing moves: `formRhythm="regular"` on `AuroraRoot`, or
     `rhythm="regular"` on one group. An app that calls `provideAurora` itself names it there, for
     dialogs and sheets, and as `data-aurora-form-rhythm="regular"` on `<html>`, for its pages.
@@ -18,8 +19,9 @@
 - The quick picks of a `DateField` stand in the frame from 768 px on, where they fit, and in the
   row under it on a phone. The value is `quickAt="auto"`.
   - Keep them under the frame everywhere: `dateQuickAt="line"` on `AuroraRoot`.
-  - In the frame they go with the first character. A test that presses a second pick after a
-    first one on a wide screen clears the field in between.
+  - In the frame they go with the first character, and a field that holds a date shows none. A
+    test that presses a pick there, or a second one after the first, names `quickAt="line"` or
+    clears the field first. Unit tests in happy-dom count as a wide screen (1024 px).
 - The groups of an IBAN have a plain word space between them, in `IbanField` and `IbanText`.
   - Keep the tighter one: `tightGroups` on both.
 - New: `numberSteppers` on `AuroraRoot` names where the step buttons of every `NumberField` stand.

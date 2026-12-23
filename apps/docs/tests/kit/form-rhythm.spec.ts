@@ -173,18 +173,23 @@ test("two sections of a form come closer with its fields, and stay the larger st
   });
   const sections = page.locator('[data-slot="fieldset"]');
   await sections.nth(1).waitFor();
-  const between = (rhythm: string) =>
-    page.evaluate((name) => {
-      const [first, second] = [
-        ...document.querySelectorAll<HTMLElement>('[data-slot="fieldset"]'),
-      ];
-      first!.closest("form")!.setAttribute("data-aurora-form-rhythm", name);
-      const last = [...first!.querySelectorAll("input")].at(-1)!;
-      return (
-        second!.getBoundingClientRect().top -
-        last.getBoundingClientRect().bottom
-      );
-    }, rhythm);
+  const between = (rhythm: string, rows = true) =>
+    page.evaluate(
+      ([name, rows]) => {
+        const [first, second] = [
+          ...document.querySelectorAll<HTMLElement>('[data-slot="fieldset"]'),
+        ];
+        const form = first!.closest("form")!;
+        form.setAttribute("data-aurora-form-rhythm", name);
+        form.classList.toggle("form-rows", rows);
+        const last = [...first!.querySelectorAll("input")].at(-1)!;
+        return (
+          second!.getBoundingClientRect().top -
+          last.getBoundingClientRect().bottom
+        );
+      },
+      [rhythm, rows] as const,
+    );
   for (const [width, px] of [
     [320, 40],
     [390, 40],
@@ -194,6 +199,10 @@ test("two sections of a form come closer with its fields, and stay the larger st
     await page.setViewportSize({ width, height: 900 });
     expect(await between("auto"), `${width}`).toBeCloseTo(px, 0);
     expect(await between("regular"), `${width}`).toBeCloseTo(64, 0);
+    // A column without the class has no gap here; the room under the first
+    // section's last field stays, for that field is not the end of the form.
+    expect(await between("auto", false), `${width}`).toBeCloseTo(px - 16, 0);
+    expect(await between("regular", false), `${width}`).toBeCloseTo(48, 0);
   }
 });
 
