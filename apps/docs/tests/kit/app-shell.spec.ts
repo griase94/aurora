@@ -1261,7 +1261,8 @@ test("a selection dock keeps its buttons above the bottom bar and its ground bes
   const panel = (await slot(page, "app-shell-nav-panel").boundingBox())!;
   await expect
     .poll(async () => (await dock.boundingBox())!.x)
-    .toBeCloseTo(panel.x + panel.width, 0);
+    // Inside the sheet's 1px edge.
+    .toBeCloseTo(panel.x + panel.width + 1, 0);
 });
 
 test("the top bar's fade stands down while an app's own head is stuck under it, not for a table in its own box", async ({
