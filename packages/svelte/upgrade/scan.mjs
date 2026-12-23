@@ -34,9 +34,10 @@
  * two sides. Shoot `before` ahead of the upgrade, or name the old version
  * with --from.
  *
- * Exit codes: 0 every difference is announced (they are listed with their
- * notes, to be read), 1 one is not or only possibly, or a page is missing,
- * 2 a usage error.
+ * Exit codes: 0 every difference it found is announced (they are listed with
+ * their notes, to be read; places it could not compare are listed too and are
+ * for a person to look at), 1 one is not or only possibly, or a page is
+ * missing, 2 a usage error.
  */
 import {
   existsSync,
@@ -309,11 +310,14 @@ export function measure(facts) {
       el.getAttribute("aria-label") ||
       el.getAttribute("name") ||
       oneLine(el.textContent);
-    const sign = !!text || REPLACED.test(tag);
+    const point =
+      String(c.display).includes("list-item") && c.listStyleType !== "none";
+    const sign = !!text || point || REPLACED.test(tag);
     let draws = sign || paints(c);
     const style = [
       ...(sign ? read(c, facts.text) : []),
       ...read(c, facts.box),
+      ...(point ? [["listStyleType", String(c.listStyleType)]] : []),
       ...(tag === "svg"
         ? [...read(c, facts.svg), ["drawing", drawing(el)]]
         : []),
@@ -348,6 +352,29 @@ export function measure(facts) {
           : "";
       if (v && v !== nothing) style.push([`css ${p}`, v]);
     }
+    const stacks =
+      c.isolation === "isolate" ||
+      Number(c.opacity) < 1 ||
+      !["normal", "", undefined].includes(c.mixBlendMode) ||
+      [
+        c.transform,
+        c.translate,
+        c.rotate,
+        c.scale,
+        c.filter,
+        c.backdropFilter,
+        c.perspective,
+        c.clipPath,
+      ].some((v) => v && v !== "none") ||
+      /transform|opacity|filter/.test(c.willChange ?? "") ||
+      /paint|layout|strict|content/.test(c.contain ?? "");
+    const top = [":modal", ":popover-open"].some((s) => {
+      try {
+        return el.matches(s);
+      } catch {
+        return false;
+      }
+    });
     index.set(el, out.length);
     out.push({
       key: `${tag}${slot ? `[${slot}]` : ""} ${words.slice(0, 40)}`.trim(),
@@ -363,14 +390,16 @@ export function measure(facts) {
       style: Object.fromEntries(style),
       draws,
       placed,
+      ...(stacks ? { stacks } : {}),
+      ...(top ? { top } : {}),
     });
   }
   return out;
 }
 
-/** Runs in the page: the scroll height the page's own scroller hides. */
+/** Runs in the page: what a scroller inside the page hides, in px. */
 function hiddenHeight() {
-  let most = document.documentElement.scrollHeight - innerHeight;
+  let most = 0;
   for (const el of document.querySelectorAll("main, main *, body > *")) {
     const o = getComputedStyle(el).overflowY;
     if ((o === "auto" || o === "scroll") && el.clientWidth > innerWidth / 2)
@@ -387,10 +416,20 @@ function hiddenHeight() {
  */
 export function pageProblem(expected, final, status) {
   if (status !== undefined && status >= 400) return `answered ${status}`;
-  const path = (/** @type {string} */ url) =>
-    decodeURI(new URL(url).pathname).replace(/(.)\/+$/, "$1");
-  if (path(expected) !== path(final))
-    return `ended at ${path(final)}, not ${path(expected)}: sign the role in, or name finalPath in the config`;
+  const want = new URL(expected);
+  const is = new URL(final);
+  /** The path, with a hash that is one (`#/list`). */
+  const path = (/** @type {URL} */ url) =>
+    decodeURI(url.pathname).replace(/(.)\/+$/, "$1") +
+    (/^#!?\//.test(url.hash) ? url.hash : "");
+  const help = "sign the role in, or name finalPath in the config";
+  if (want.origin !== is.origin)
+    return `ended at ${is.origin}, not ${want.origin}: ${help}`;
+  if (path(want) !== path(is))
+    return `ended at ${path(is)}, not ${path(want)}: ${help}`;
+  for (const [name, value] of want.searchParams)
+    if (!is.searchParams.getAll(name).includes(value))
+      return `ended without ${name}=${value}: ${help}`;
   return null;
 }
 
@@ -516,6 +555,16 @@ async function shoot(values, setting) {
     );
   if (!work.length)
     throw new Wrong(`no picked surface is shown at --widths ${values.widths}`);
+  const names = config.surfaces.map((/** @type {any} */ s) => String(s.name));
+  const bad =
+    names.find((/** @type {string} */ n) => /[\\/:,]/.test(n)) ??
+    names.find((/** @type {string} */ n, /** @type {number} */ i) =>
+      names.includes(n, i + 1),
+    );
+  if (bad !== undefined)
+    throw new Wrong(
+      `${file}: "${bad}" is used twice or has one of / \\ : , in it; a surface's name is its file's name.`,
+    );
   if (work.some((w) => w.s.role) && typeof config.state !== "function")
     throw new Wrong(`${file} names a role and exports no state(): add it.`);
 
@@ -572,8 +621,16 @@ async function shoot(values, setting) {
       rmSync(join(to, `${id}.png`), { force: true });
       writeFileSync(join(to, `${id}.json`), JSON.stringify({ failed: why }));
     };
-    // No page keeps an older run's files, also when this one breaks off.
-    for (const w of work) fail(idOf(w), "the run stopped before this page");
+    // No page keeps an older run's files, also when this one breaks off. A
+    // second round belongs to the first it was taken after.
+    for (const w of work) {
+      fail(idOf(w), "the run stopped before this page");
+      if (side === "before" && !values.again)
+        for (const end of ["png", "json"])
+          rmSync(join(values.out, "noise", `${idOf(w)}.${end}`), {
+            force: true,
+          });
+    }
 
     const one = async () => {
       for (let w = work.shift(); w; w = work.shift()) {
@@ -602,29 +659,45 @@ async function shoot(values, setting) {
           const status = response?.status();
           if (status >= 400) throw new Error(`${s.path} answered ${status}`);
           await config.settle?.(page);
-          const problem = pageProblem(
-            s.finalPath ? config.sides[side] + s.finalPath : url,
-            page.url(),
-            status,
-          );
-          if (problem) throw new Error(`${s.path} ${problem}`);
+          const rightPage = () => {
+            const problem = pageProblem(
+              s.finalPath ? config.sides[side] + s.finalPath : url,
+              page.url(),
+              status,
+            );
+            if (problem) throw new Error(`${s.path} ${problem}`);
+          };
+          rightPage();
           await page.evaluate(() => document.fonts.ready);
           await s.prepare?.(page);
           let view = height;
           let cut = false;
+          let tall = height;
           if (!s.viewport) {
-            const more = await page.evaluate(hiddenHeight);
-            if (more > 2) {
-              view = Math.min(height + more, TALLEST);
-              cut = height + more > TALLEST;
+            // Room made for a scroller inside can make its content taller.
+            let more = await page.evaluate(hiddenHeight);
+            for (let i = 0; i < 4 && more > 2 && view < TALLEST; i++) {
+              view = Math.min(view + more, TALLEST);
               await page.setViewportSize({ width, height: view });
+              more = await page.evaluate(hiddenHeight);
             }
+            tall = await page.evaluate(() => {
+              scrollTo(0, 0);
+              return document.documentElement.scrollHeight;
+            });
+            cut = more > 2 || tall > TALLEST;
           }
           await page.waitForTimeout(250);
+          // A page may send a visitor away only once its script runs.
+          if (!s.prepare) rightPage();
           const elements = await page.evaluate(measure, FACTS);
-          const scroll = await page.evaluate(() => scrollY);
+          const scroll = s.viewport ? await page.evaluate(() => scrollY) : 0;
           await page.screenshot({
             path: join(to, `${id}.png`),
+            fullPage: !s.viewport,
+            ...(tall > TALLEST
+              ? { clip: { x: 0, y: 0, width, height: TALLEST } }
+              : {}),
             animations: "disabled",
             caret: "hide",
           });
@@ -774,7 +847,16 @@ function compare(values, setting) {
       : null;
     if (n && "failed" in n)
       notes.push(`${page}: no second round to tell noise by: ${n.failed}`);
-    const second = n && !("failed" in n) ? n : null;
+    const sameApp =
+      n &&
+      !("failed" in n) &&
+      n.aurora.version === a.aurora.version &&
+      JSON.stringify(n.aurora.looks) === JSON.stringify(a.aurora.looks);
+    if (n && !("failed" in n) && !sameApp)
+      notes.push(
+        `${page}: the second round of before is of another version and was not used: ${again("noise", page)}`,
+      );
+    const second = n && !("failed" in n) && sameApp ? n : null;
     const secondPairs = second && match(a.elements, second.elements);
     const noise =
       second && secondPairs
@@ -829,7 +911,9 @@ function compare(values, setting) {
         );
     }
     if (a.cut || b.cut)
-      notes.push(`${page}: no picture below ${TALLEST} px, only measures`);
+      notes.push(
+        `${page}: the picture does not reach the end of the page, only the measures do`,
+      );
     for (const finding of classify(left, announced, shared))
       all.push({ page, finding });
     for (const finding of classify(dropped, [])) noisy.push({ page, finding });
@@ -896,9 +980,11 @@ function compare(values, setting) {
   if (!open.length && !maybe.length && !lost.length)
     log(
       known.length
-        ? "Every difference is announced."
+        ? `Every difference ${notes.length ? "that could be compared" : "it found"} is announced.`
         : "No difference to explain.",
     );
+  if (notes.length)
+    log('Look at the places under "Not fully checked" yourself.');
   if (sameVersion && (open.length || maybe.length))
     log(
       `Both sides were taken with Aurora ${sameVersion}, so no note lies between them. If the old build has an older one: ${RUN} compare --from <old version>`,

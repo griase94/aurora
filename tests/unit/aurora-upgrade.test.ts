@@ -416,6 +416,11 @@ describe("what a command cannot reach", () => {
     run("apply", "--from", "0.31.0");
     expect(said()).not.toContain("src/A.svelte");
     expect(said()).toContain("src/open.ts uses Toggletip in a script");
+    for (const use of ['A["Toggletip"]', "[...A.Toggletip]"]) {
+      put("src/open.ts", `import * as A from "@aurora/svelte";\nf(${use});\n`);
+      run("apply", "--from", "0.31.0");
+      expect(said()).toContain("src/open.ts uses Toggletip in a script");
+    }
   });
 
   it("is quiet about script files that use something else", () => {

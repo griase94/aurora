@@ -16,10 +16,11 @@ import { compareVersions, parseVersion } from "./looks.mjs";
 /**
  * `parent` is an index into the same list, -1 for none. `text` is the
  * element's own text. `draws: false` marks a box that paints nothing itself;
- * `placed` one that a script positions (a popover).
- * @typedef {{ key: string, tag: string, slot: string, text: string, parent: number, slots: string[], x: number, y: number, w: number, h: number, style: Record<string, string>, draws?: boolean, placed?: boolean }} Drawn
+ * `placed` one that a script positions (a popover); `stacks` one that layers
+ * what is inside it by itself, `top` one the browser shows over the page.
+ * @typedef {{ key: string, tag: string, slot: string, text: string, parent: number, slots: string[], x: number, y: number, w: number, h: number, style: Record<string, string>, draws?: boolean, placed?: boolean, stacks?: boolean, top?: boolean }} Drawn
  * @typedef {{ prop: string, text: string }} Difference
- * @typedef {{ key: string, id: string, a: number, b: number, slots: string[], component: string | null, changes: Difference[], what: string[], from?: { key: string, component: string | null }, at?: string }} Cause
+ * @typedef {{ key: string, id: string, a: number, b: number, slots: string[], component: string | null, inherited?: boolean, changes: Difference[], what: string[], from?: { key: string, component: string | null }, at?: string }} Cause
  * @typedef {{ id: string, components: string[] }} Announced
  * @typedef {Cause & { by: string[], possibly: string[] }} Finding
  * @typedef {{ version: string, looks: Record<string, { state: string }> }} Shot
@@ -301,13 +302,18 @@ export function causes(
     /** @type {number | null} */ cause = null,
   ) => {
     const d = i < 0 ? at(after, -1 - i) : at(before, i);
+    const component = componentAt(i);
+    const marks = [d.slot, i < 0 ? "" : (after[at(to, i)]?.slot ?? "")];
     out.push({
       key: d.key,
       id: i < 0 ? `new ${d.key}` : String(i),
       a: i < 0 ? -1 : i,
       b: i < 0 ? -1 - i : at(to, i),
       slots: d.slots,
-      component: componentAt(i),
+      component,
+      ...(component && componentOfSlots(marks, components) !== component
+        ? { inherited: true }
+        : {}),
       changes,
       what: changes.map((c) => c.text),
       ...(cause === null
@@ -574,7 +580,9 @@ export function withoutNoise(found, noise) {
 /**
  * Each cause with the looks that announce a change of its component (`by`),
  * or else those that may show there (`possibly`): a change of a shared part,
- * or one of the element the difference may come from. Neither: unannounced.
+ * one of the element the difference may come from, or one of the component
+ * around an element that has no mark of its own: that may be the app's own
+ * content in a shell or a card. None: unannounced.
  * @param {Cause[]} found
  * @param {Announced[]} looks the looks that differ between the two sides
  * @param {(component: string) => boolean} [shared]
@@ -594,11 +602,12 @@ export const classify = (
             )
             .map((l) => l.id)
         : [];
-    const by = of(c.component);
+    const by = c.inherited ? [] : of(c.component);
     const possibly = by.length
       ? []
       : [
           ...new Set([
+            ...of(c.component),
             ...of(c.from?.component),
             ...looks.filter((l) => l.components.some(shared)).map((l) => l.id),
           ]),
@@ -712,6 +721,9 @@ function reach(/** @type {Drawn} */ d) {
     (parseFloat(d.style["outlineWidth"] ?? "") || 0) +
     (parseFloat(d.style["outlineOffset"] ?? "") || 0);
   most(line, line, line, line);
+  // The sign of a list item stands before its box.
+  if (d.style["listStyleType"])
+    most(3 * (parseFloat(d.style["fontSize"] ?? "") || 16), 0, 0, 0);
   return out;
 }
 
@@ -727,31 +739,138 @@ function regionOf(/** @type {Drawn} */ d, /** @type {number} */ scroll) {
 }
 
 /**
- * Which element each pixel shows: the last one drawn there, what sticks to
- * the window over the rest; -1 is the page itself.
+ * The elements in the order a browser paints them: by stacking context and
+ * z-index, then as they stand in the document.
+ * @param {Drawn[]} list
+ */
+function paintOrder(list) {
+  /** @type {number[][]} where each element is painted, compared part by part */
+  const own = [];
+  /** @type {number[][]} what the z-index of an element inside counts from */
+  const context = [];
+  /** @type {number[][]} what an element without a position is painted with */
+  const flow = [];
+  list.forEach((d, i) => {
+    const p = d.parent;
+    const around = p < 0 ? [] : at(context, p);
+    const position = d.style["position"] ?? "static";
+    const z = parseInt(d.style["zIndex"] ?? "", 10);
+    const layered =
+      !Number.isNaN(z) &&
+      (position !== "static" ||
+        (p >= 0 && /flex|grid/.test(at(list, p).style["display"] ?? "")));
+    // The ground of `html`, and of `body` where `html` has none, lies under all.
+    const ground =
+      p < 0 ||
+      (d.tag === "body" &&
+        !at(list, p).style["backgroundColor"] &&
+        !at(list, p).style["backgroundImage"]);
+    if (ground) {
+      own.push([-Infinity, i]);
+      context.push([]);
+      flow.push([]);
+    } else if (d.top) {
+      own.push([Infinity, i]);
+      context.push(at(own, i));
+      flow.push(at(own, i));
+    } else if (
+      layered ||
+      d.stacks ||
+      position === "fixed" ||
+      position === "sticky"
+    ) {
+      const level = !layered || z === 0 ? 0.5 : z;
+      own.push([...around, level, i]);
+      context.push(at(own, i));
+      flow.push(at(own, i));
+    } else if (position !== "static") {
+      own.push([...around, 0.5, i]);
+      context.push(around);
+      flow.push(at(own, i));
+    } else {
+      own.push([...at(flow, p), 0, i]);
+      context.push(around);
+      flow.push(at(flow, p));
+    }
+  });
+  return list
+    .map((_, i) => i)
+    .sort((i, j) => {
+      const a = at(own, i);
+      const b = at(own, j);
+      for (let k = 0; k < Math.min(a.length, b.length); k++)
+        if (at(a, k) !== at(b, k)) return at(a, k) - at(b, k);
+      return a.length - b.length;
+    });
+}
+
+/**
+ * The part of the picture each element can show in: what a box around it
+ * cuts off (`overflow`) is not there.
+ * @param {Drawn[]} list
+ * @param {number} scroll
+ * @returns {Region[]}
+ */
+function windowsOf(list, scroll) {
+  const all = { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
+  /** @type {Region[]} */
+  const own = [];
+  /** @type {Region[]} what an element leaves to those inside */
+  const inside = [];
+  for (const d of list) {
+    const position = d.style["position"] ?? "static";
+    let p = d.parent;
+    if (position === "absolute")
+      while (
+        p >= 0 &&
+        !at(list, p).stacks &&
+        (at(list, p).style["position"] ?? "static") === "static"
+      )
+        p = at(list, p).parent;
+    const mine =
+      p < 0 || d.top || position === "fixed" ? { ...all } : at(inside, p);
+    own.push(mine);
+    const cuts = (/** @type {string} */ o) =>
+      !["html", "body"].includes(d.tag) &&
+      (d.style[o] ?? "visible") !== "visible";
+    inside.push({
+      x0: cuts("overflowX") ? Math.max(mine.x0, Math.round(d.x)) : mine.x0,
+      x1: cuts("overflowX")
+        ? Math.min(mine.x1, Math.round(d.x + d.w))
+        : mine.x1,
+      y0: cuts("overflowY")
+        ? Math.max(mine.y0, Math.round(d.y - scroll))
+        : mine.y0,
+      y1: cuts("overflowY")
+        ? Math.min(mine.y1, Math.round(d.y + d.h - scroll))
+        : mine.y1,
+    });
+  }
+  return own;
+}
+
+/**
+ * Which element each pixel shows: the last one painted there; -1 is the page
+ * itself.
  * @param {Drawn[]} list
  * @param {Region[]} regions
  * @param {Picture} pic
+ * @param {number} scroll
  */
-function ownersOf(list, regions, { width, height }) {
+function ownersOf(list, regions, { width, height }, scroll) {
   const owner = new Int32Array(width * height).fill(-1);
-  /** @type {boolean[]} */
-  const sticks = [];
-  for (const d of list)
-    sticks.push(
-      d.style["position"] === "fixed" ||
-        d.style["position"] === "sticky" ||
-        (d.parent >= 0 && at(sticks, d.parent)),
-    );
-  for (const layer of [false, true])
-    list.forEach((d, i) => {
-      if (d.draws === false || at(sticks, i) !== layer) return;
-      const r = at(regions, i);
-      const from = Math.min(width, Math.max(0, r.x0));
-      const end = Math.min(width, Math.max(0, r.x1));
-      for (let y = Math.max(0, r.y0); y < Math.min(height, r.y1); y++)
-        owner.fill(i, y * width + from, y * width + end);
-    });
+  const windows = windowsOf(list, scroll);
+  for (const i of paintOrder(list)) {
+    if (at(list, i).draws === false) continue;
+    const r = at(regions, i);
+    const w = at(windows, i);
+    const from = Math.min(width, Math.max(0, r.x0, w.x0));
+    const end = Math.min(width, Math.max(0, Math.min(r.x1, w.x1)));
+    if (end <= from) continue;
+    const last = Math.min(height, r.y1, w.y1);
+    for (let y = Math.max(0, r.y0, w.y0); y < last; y++)
+      owner.fill(i, y * width + from, y * width + end);
+  }
   return owner;
 }
 
@@ -771,8 +890,8 @@ export function pictureDiff(before, after, to, skip = () => false) {
   const b = after.picture;
   const boxA = before.list.map((d) => regionOf(d, before.scroll ?? 0));
   const boxB = after.list.map((d) => regionOf(d, after.scroll ?? 0));
-  const ownA = ownersOf(before.list, boxA, a);
-  const ownB = ownersOf(after.list, boxB, b);
+  const ownA = ownersOf(before.list, boxA, a, before.scroll ?? 0);
+  const ownB = ownersOf(after.list, boxB, b, after.scroll ?? 0);
   const page = (/** @type {Picture} */ p) => ({
     x0: 0,
     y0: 0,
