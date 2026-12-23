@@ -20,7 +20,7 @@ import {
   realpathSync,
   statSync,
 } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SKIP = new Set([
@@ -114,21 +114,45 @@ function cssBlocks(/** @type {string} */ css, offsetLine = 0) {
   return out;
 }
 
+/** The list of old token names the installed tokens package ships. */
+const OLD_NAMES = "node_modules/@aurora/tokens/dist/deprecated.json";
+
+/**
+ * Old token names and what replaces each, from the tokens package installed
+ * at `from` or above it; null when there is none.
+ * @param {string} from
+ * @returns {Record<string, string> | null}
+ */
+export function oldTokenNames(from) {
+  for (let dir = resolve(from); ; dir = dirname(dir)) {
+    const file = join(dir, OLD_NAMES);
+    if (existsSync(file)) {
+      const { names } = JSON.parse(readFileSync(file, "utf8"));
+      return Object.fromEntries(
+        Object.entries(names).map(([name, n]) => [name, n.replacedBy]),
+      );
+    }
+    if (dirname(dir) === dir) return null;
+  }
+}
+
 /**
  * Every finding in one file's text.
  * @param {string} text
  * @param {string} path
+ * @param {Record<string, string> | null} [oldNames] see oldTokenNames
  * @returns {Finding[]}
  */
-export function checkText(text, path = "file.svelte") {
+export function checkText(text, path = "file.svelte", oldNames = null) {
   /** @type {Finding[]} */
   const found = [];
   const lines = text.split("\n");
   const lineOf = (/** @type {number} */ index) =>
     text.slice(0, index).split("\n").length;
+  const waived = (/** @type {number} */ line, /** @type {string} */ id) =>
+    new RegExp(`aurora-check-ignore\\s+${id}\\b`).test(lines[line - 2] ?? "");
   const add = (/** @type {Finding} */ f) => {
-    const before = lines[f.line - 2] ?? "";
-    if (new RegExp(`aurora-check-ignore\\s+${f.id}\\b`).test(before)) return;
+    if (waived(f.line, f.id)) return;
     if (!found.some((g) => g.line === f.line && g.id === f.id)) found.push(f);
   };
   const isCss = path.endsWith(".css");
@@ -174,6 +198,8 @@ export function checkText(text, path = "file.svelte") {
         });
     }
 
+  /** @type {Map<string, number[]>} old token names and the lines that read them */
+  const old = new Map();
   lines.forEach((raw, i) => {
     const line = i + 1;
     const trimmed = raw.trim();
@@ -206,7 +232,29 @@ export function checkText(text, path = "file.svelte") {
         message:
           ':dir() is compiled into a language match and fails; use a [dir="rtl"] ancestor selector',
       });
+    // An old token name, read as var(--x) or as Tailwind's text-(--x). One this
+    // file sets itself is the app's own.
+    if (oldNames && !waived(line, "old-token"))
+      for (const [, name = ""] of l.matchAll(/(?:\bvar\(\s*|-\()(--[\w-]+)/g)) {
+        if (!Object.hasOwn(oldNames, name)) continue;
+        if (new RegExp(`(?<![\\w-])${name}["']?\\s*:`).test(text)) continue;
+        const at = old.get(name) ?? [];
+        if (!at.includes(line)) old.set(name, [...at, line]);
+      }
   });
+  // One finding for the file: an app that moved over has them by the hundred.
+  if (oldNames && old.size)
+    add({
+      line: Math.min(...[...old.values()].flat()),
+      level: "review",
+      id: "old-token",
+      message: `old token names a later release removes: ${[...old]
+        .map(
+          ([name, at]) =>
+            `${name} is ${oldNames[name]} now (line ${at.slice(0, 5).join(", ")}${at.length > 5 ? " and more" : ""})`,
+        )
+        .join("; ")}`,
+    });
 
   // CSS: rule blocks in .css files and <style> elements.
   /** @type {{ line: number, body: string }[]} */
@@ -319,6 +367,7 @@ export function main(argv, cwd = process.cwd()) {
   let errors = 0;
   let reviews = 0;
   let scanned = 0;
+  const oldNames = oldTokenNames(cwd);
   for (const arg of argv) {
     const p = resolve(cwd, arg);
     if (!existsSync(p)) {
@@ -327,7 +376,7 @@ export function main(argv, cwd = process.cwd()) {
     }
     for (const file of walk(p)) {
       scanned++;
-      for (const f of checkText(readFileSync(file, "utf8"), file)) {
+      for (const f of checkText(readFileSync(file, "utf8"), file, oldNames)) {
         console.log(
           `${relative(cwd, file)}:${f.line}: ${f.level} ${f.id}: ${f.message}`,
         );
@@ -339,6 +388,8 @@ export function main(argv, cwd = process.cwd()) {
   console.log(
     `check-screen: ${errors} error(s), ${reviews} to review, ${scanned} file(s) scanned`,
   );
+  if (!oldNames)
+    console.log(`check-screen: old token names not checked, no ${OLD_NAMES}`);
   return errors ? 1 : 0;
 }
 

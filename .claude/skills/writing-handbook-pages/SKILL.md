@@ -117,7 +117,7 @@ The shape in a few lines, a story and the chapter that embeds it, is in
 ## Check your work
 
 ```sh
-# No legacy Svelte CSF left (exits 1 and prints the lines when some is):
+# `git add` a new file first: these read only what git knows. No legacy CSF left (exits 1 and prints it):
 ! git grep -nE '<Meta[ >]|export const meta|<Template|legacyTemplate|let:args|let:context|<Story[^>]* (id|autodocs|source)[ =>]' -- '*.stories.svelte'
 pnpm test:fast tests/unit/kit-doc-blocks.test.ts tests/unit/kit-parameters-staleness.test.ts tests/unit/kit-catalog.test.ts \
   tests/unit/kit-story-coverage.test.ts tests/unit/kit-public-voice.test.ts tests/unit/kit-story-roots.test.ts

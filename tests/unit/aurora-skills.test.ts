@@ -248,6 +248,65 @@ describe("the aurora-skills bin", () => {
 });
 
 describe("check-screen", () => {
+  it("names the token that replaced an old one, and leaves a property the file sets alone", () => {
+    const names = { "--muted-foreground": "--au-ink-3", "--ring": "--au-ring" };
+    const found = (text: string, path = "a.svelte") =>
+      screen.checkText(text, path, names) as { id: string; message: string }[];
+    for (const text of [
+      "<style>\n  p {\n    color: var(--muted-foreground);\n  }\n</style>",
+      '<p class="text-(--muted-foreground)">x</p>',
+      '<p class="text-[var( --muted-foreground, red )]">x</p>',
+    ]) {
+      const [one, ...more] = found(text);
+      expect(more).toEqual([]);
+      expect(one?.id).toBe("old-token");
+      expect(one?.message).toContain("--muted-foreground is --au-ink-3 now");
+    }
+    for (const text of [
+      "<style>\n  p {\n    color: var(--au-ink-3);\n  }\n</style>",
+      "<style>\n  p {\n    color: var(--muted-foreground-strong);\n  }\n</style>",
+      "<style>\n  p {\n    --ring: red;\n    color: var(--ring);\n  }\n</style>",
+    ])
+      expect(found(text)).toEqual([]);
+  });
+
+  it("gives a file one finding for all its old names, with the lines, less a waived one", () => {
+    const names = { "--card": "--au-surface-raised", "--ring": "--au-ring" };
+    const text = [
+      ".a { color: var(--ring); }",
+      ".b { background: var(--card); }",
+      "/* aurora-check-ignore old-token: set by the shell */",
+      ".c { color: var(--ring); }",
+      ".d { color: var(--ring); }",
+    ].join("\n");
+    expect(screen.checkText(text, "a.css", names)).toEqual([
+      {
+        line: 1,
+        level: "review",
+        id: "old-token",
+        message:
+          "old token names a later release removes: --ring is --au-ring now (line 1, 5); --card is --au-surface-raised now (line 2)",
+      },
+    ]);
+  });
+
+  it("reads the old names of the tokens package the app has installed", () => {
+    const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
+    const dist = join(root, "node_modules/@aurora/tokens/dist");
+    mkdirSync(dist, { recursive: true });
+    mkdirSync(join(root, "src/routes"), { recursive: true });
+    writeFileSync(
+      join(dist, "deprecated.json"),
+      readFileSync("packages/tokens/src/lib/deprecated.json", "utf8"),
+    );
+    expect(screen.oldTokenNames(join(root, "src/routes"))).toMatchObject({
+      "--muted-foreground": "--au-ink-3",
+    });
+    rmSync(join(root, "node_modules"), { recursive: true });
+    expect(screen.oldTokenNames(root)).toBeNull();
+    rmSync(root, { recursive: true });
+  });
+
   it("fails a translucent or blurred sticky or fixed element, in markup and in CSS", () => {
     expect(
       ids('<div class="sticky top-0 bg-background/80 backdrop-blur">'),
