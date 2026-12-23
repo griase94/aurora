@@ -39,9 +39,12 @@
   [data-slot="field"][data-disabled] > [data-slot="field-label"] {
     color: var(--ink-500);
   }
-  /* An empty line gives the row gap in front of it back. */
-  [data-slot="field-line"][data-empty] {
-    margin-block-start: -0.375rem;
+  /* An empty line, and the empty live region under a description, take no row
+     and no gap: out of the flow. A negative margin cannot give a grid's gap
+     back, a row is never shorter than nothing. */
+  [data-slot="field-line"][data-empty],
+  [data-slot="field-line"] > [data-slot="field-error-live"]:empty {
+    position: absolute;
   }
   [data-slot="field-line"] {
     display: flex;
