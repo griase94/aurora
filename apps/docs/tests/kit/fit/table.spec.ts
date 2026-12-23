@@ -367,7 +367,7 @@ test.describe("table rows with a control, scope", () => {
     await page.goto(`${storyUrl(`${TITLE}--playground`)}&args=density:kiosk`, {
       waitUntil: "load",
     });
-    const rows = page.locator("tbody tr");
+    const rows = page.locator('[data-slot="table"] tbody tr');
     await rows.first().waitFor();
     for (const height of await rows.evaluateAll(heights))
       expect(height).toBeCloseTo(64, 0);
