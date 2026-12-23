@@ -49,9 +49,10 @@
 #        KIT_STATIC_DIR     — the directory to serve (default storybook-static).
 #        KIT_NO_FREE_PORT=1 — skip step 1 (for debugging a squatting process).
 #        KIT_SAMPLE         — the share a global change runs locally (default 1/10).
-#        KIT_MECHANICS=1    — the cheaper kit mechanics (one preview document
-#                             per stories file and theme, one docs-page spec,
-#                             settle on need); off by default, see
+#        KIT_MECHANICS=0    — the older mechanics: a fresh page load per story
+#                             and check, instead of one preview document per
+#                             stories file and theme, one docs-page spec and
+#                             settle on need (the default), see
 #                             apps/docs/tests/kit/_helpers/mechanics.ts.
 #        KIT_AB_LEDGER=dir  — write every finding to dir, to compare two runs
 #                             finding by finding

@@ -33,7 +33,8 @@ understood (see Two engines, after 04 Variants).
   and a sheet on a phone. It sits inside the trailing edge of the field, at
   every size.
 - **Beside a Betrag** (`size="hero"`): the Betrag's twin: the hero shell at 56px, the calendar glyph leading and the
-  date as a bold right-aligned figure (`ui/hero-field/hero-field-class.ts`).
+  date as a bold right-aligned figure (`ui/hero-field/hero-field-class.ts`), on the
+  Betrag's ground: the other fields' own, and on a card the shallow well.
   In a `HeroPair` the figure takes the Betrag's size, so the two never differ,
   and the pair stacks wherever a whole date would not fit beside the Betrag.
   `heroAnatomy="field"` is the other answer: the field grammar at the
@@ -126,11 +127,12 @@ the field's day is marked, so the other one stays a tap away.
 `quickAt` says where they stand; set it app-wide with the context's
 `dateQuickAt` (`provideAurora`, `AuroraRoot`), and a field's own prop wins:
 
-- `line` (the default): in the row the field keeps under its frame for its
-  messages. They cost the form no height, they sit right under the field they
-  fill, and the field's own sentence takes the row while it speaks. Beside a
-  hint, and after a problem, they stand in a row of their own right below it.
-  A long list wraps under a mouse and scrolls sideways under a finger.
+- `auto` (the default): `inside` on a screen from 768 px, `line` on a smaller
+  one, where a finger has the row to itself and the frame is short.
+- `line`: in the row under the frame, right under the field they fill. The
+  field's own sentence takes the row while it speaks. Beside a hint, and after
+  a problem, they stand in a row of their own right below it. A long list wraps
+  under a mouse and scrolls sideways under a finger.
 - `inside`: in the frame while the field is empty; the first character clears
   them. For a wide field in a form whose rows must all look alike.
 - `label`: words at the end of the label's row. For a dense dialog in which
