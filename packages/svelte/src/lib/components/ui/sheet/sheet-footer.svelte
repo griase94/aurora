@@ -74,7 +74,7 @@ The sheet's actions in reading order: Cancel first, the act last.
 	{#if showCloseButton}
 		<SheetClose>
 			{#snippet child({ props })}
-				<Button variant="secondary" size="cta" {...props}>{closeWord}</Button>
+				<Button variant="secondary" class="px-5" {...props}>{closeWord}</Button>
 			{/snippet}
 		</SheetClose>
 	{/if}

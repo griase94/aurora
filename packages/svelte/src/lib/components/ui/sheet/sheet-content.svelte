@@ -59,7 +59,7 @@
 			initialFocus?: OverlayInitialFocus;
 			/** Where focus returns on close when the trigger is gone, disabled or hidden; default the trigger. */
 			returnFocus?: () => HTMLElement | null;
-			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle. */
+			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle (again after a controlled `open` refused the close). */
 			onDismiss?: (details: OverlayDismissDetails) => void;
 			/** Esc was pressed; `preventDefault()` keeps the sheet open. */
 			onEscapeKeydown?: (event: KeyboardEvent) => void;
@@ -140,17 +140,16 @@ and returns focus to the trigger.
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
-	import { useOverlayPortal } from "../overlay/portal.js";
+	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
 	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
-	import { createOverlayBack } from "../overlay/back.svelte.js";
+	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
-	import type { OverlayDismissReason } from "../overlay/types.js";
-	import { getDialogContext, getDialogPortalInPlace, warnOnce } from "../dialog/context.js";
+	import { getDialogContext, warnOnce } from "../dialog/context.js";
 	import SheetOverlay from "./sheet-overlay.svelte";
 	import { getSheetPreset } from "./preset.js";
 	import { resolveSheetSide } from "./side.js";
@@ -200,9 +199,8 @@ and returns focus to the trigger.
 	const pres = overlayPresentation(() => ref);
 	const policy = useOverlayPolicy();
 	const preset = getSheetPreset();
-	const resolvePortal = useOverlayPortal();
-	/** A deprecated Sheet.Portal above with `disabled`. */
-	const portalInPlace = getDialogPortalInPlace();
+	/** The overlay portal in effect, or what a deprecated Sheet.Portal above asks for. */
+	const portalAbove = claimSurfacePortal();
 	const framedByContext = framedOverlays();
 	/** Inside an OverlayScope: covers, locks and measures the scope only. */
 	const scoped = getScopeBox() !== undefined;
@@ -257,12 +255,12 @@ and returns focus to the trigger.
 	const presentation = $derived(pres.compact ? "docked" : "sheet");
 
 	const portalDisabled = $derived(
-		portal === null || (portal === undefined && (portalProps?.disabled === true || portalInPlace())),
+		portal === null || (portal === undefined && (portalProps?.disabled === true || portalAbove.inPlace())),
 	);
 	const portalTo = $derived.by(() => {
 		if (portal) return portal;
 		if (portalProps?.to) return portalProps.to;
-		return resolvePortal() ?? undefined;
+		return portalAbove.target() ?? undefined;
 	});
 
 	const isOpen = $derived(ctx ? ctx.open : !!ref);
@@ -278,84 +276,20 @@ and returns focus to the trigger.
 			(policy.grabber === "all" || (policy.grabber === "bottom-sheet" && preset === "bottom-sheet")),
 	);
 
-	// ── one open cycle: the first dismissal reason wins ────────────────────
-	let cycleReason: OverlayDismissReason | null = null;
-	let announced = false;
-	let refused = $state(false);
-	let refuseTimer: ReturnType<typeof setTimeout> | undefined;
 	let trigger: HTMLElement | null = null;
 	let restoreHide: (() => void) | null = null;
 
-	function refuse(): void {
-		refused = false;
-		clearTimeout(refuseTimer);
-		requestAnimationFrame(() => {
-			refused = true;
-			refuseTimer = setTimeout(() => (refused = false), 400);
-		});
-		if (!announced) {
-			announced = true;
-			announce(t.pendingRefuse, { from: ref });
-		}
-	}
-
-	/** The gate every gesture goes through: false when the sheet refuses. */
-	function gate(reason: OverlayDismissReason): boolean {
-		if (!dismissible) return false;
-		if (pending) {
-			refuse();
-			return false;
-		}
-		if (cycleReason) return true;
-		cycleReason = reason;
-		onDismiss?.({ reason });
-		return true;
-	}
-
-	// Read once: Back is armed per surface, not per render.
-	const back = createOverlayBack({
+	const dismissal = createDismissal({
+		root: ctx,
+		open: () => isOpen,
+		dismissible: () => dismissible,
+		pending: () => pending,
+		onDismiss: (details) => onDismiss?.(details),
+		announce: () => announce(t.pendingRefuse, { from: ref }),
 		router,
+		// Read once: Back is armed per surface, not per render.
 		closeOnBack: scoped || framedByContext ? false : untrack(() => closeOnBack),
 		historyEntry: scoped || framedByContext ? undefined : untrack(() => historyEntry),
-		onDismiss: ({ reason }) => {
-			const ok = gate(reason);
-			if (ok && reason === "back") ctx?.setOpen(false);
-			return ok;
-		},
-		onRestore: () => ctx?.setOpen(true),
-	});
-
-	/** Ask to dismiss for `reason`; false when refused (the gesture is then cancelled). */
-	function attempt(reason: OverlayDismissReason): boolean {
-		if (cycleReason) return true;
-		if (back.open) {
-			back.dismiss(reason);
-			return cycleReason !== null;
-		}
-		return gate(reason);
-	}
-	if (ctx) ctx.attempt = attempt;
-
-	$effect(() => {
-		if (!isOpen) return;
-		untrack(() => {
-			cycleReason = null;
-			announced = false;
-			back.start();
-		});
-		return () => back.end();
-	});
-	$effect(() => () => {
-		back.destroy();
-		clearTimeout(refuseTimer);
-	});
-	// The history entry came back on mount (a reload): reopen. Read once, on
-	// mount only: after a close the entry is still current until the
-	// controller's own `history.back()` lands, and must not reopen it.
-	$effect(() => {
-		untrack(() => {
-			if (!isOpen && back.restored()) ctx?.setOpen(true);
-		});
 	});
 
 	// ── the background: hidden from assistive technology while open ────────
@@ -415,19 +349,8 @@ and returns focus to the trigger.
 		handle: '[data-slot="sheet-grabber"]',
 		enabled: () => hasGrabber && !framed,
 		pending: () => pending,
-		refuse,
-		dismiss: () => {
-			if (!attempt("drag")) return false;
-			ctx?.setOpen(false);
-			// A controlled `open` (a function binding that keeps the sheet
-			// for unsaved input) refused: settle back, as for `pending`.
-			if (ctx?.open) {
-				cycleReason = null;
-				refuse();
-				return false;
-			}
-			return true;
-		},
+		refuse: dismissal.refuse,
+		dismiss: () => dismissal.attempt("drag"),
 	});
 </script>
 
@@ -461,10 +384,10 @@ and returns focus to the trigger.
 		}}
 		onEscapeKeydown={(e) => {
 			onEscapeKeydown?.(e);
-			if (e.defaultPrevented) return back.rearm();
+			if (e.defaultPrevented) return dismissal.rearm();
 			if (framed || escapeKeydownBehavior === "ignore") return e.preventDefault();
 			if (scoped && !ref?.contains(document.activeElement)) return e.preventDefault();
-			if (!attempt("escape")) e.preventDefault();
+			if (!dismissal.attempt("escape")) e.preventDefault();
 		}}
 		onInteractOutside={(e) => {
 			if (ignoreToasterPress(e)) return;
@@ -475,7 +398,7 @@ and returns focus to the trigger.
 				const scope = ref?.closest("[data-overlay-scope]");
 				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
 			}
-			if (!attempt("outside")) e.preventDefault();
+			if (!dismissal.attempt("outside")) e.preventDefault();
 		}}
 		data-slot="sheet-content"
 		class={cn(
@@ -505,7 +428,7 @@ and returns focus to the trigger.
 				data-presentation={presentation}
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}
-				data-refused={refused ? "" : undefined}
+				data-refused={dismissal.refused ? "" : undefined}
 				data-has-grabber={hasGrabber ? "" : undefined}
 			>
 				{#if hasGrabber}
@@ -525,10 +448,10 @@ and returns focus to the trigger.
 					>
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {
-								if (!attempt("close-button")) e.preventDefault();
+								if (!dismissal.attempt("close-button")) e.preventDefault();
 							}}
 							onkeydown={(e: KeyboardEvent) => {
-								if ((e.key === "Enter" || e.key === " ") && !attempt("close-button")) e.preventDefault();
+								if ((e.key === "Enter" || e.key === " ") && !dismissal.attempt("close-button")) e.preventDefault();
 							}}
 						>
 							{#snippet child({ props: closeProps })}
