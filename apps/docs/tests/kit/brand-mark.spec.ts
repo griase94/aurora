@@ -35,6 +35,29 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+// The page's scope is `<html data-theme>`. The story's root names a brand
+// without an id, so it repaints no surface and the page picks the logo.
+for (const theme of ["Light", "Dark"] as const) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`a root without a brand id keeps the logo of a ${theme} page on a ${colorScheme} device`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(
+        storyUrl("components-status-identity-brandmark--playground", theme),
+        { waitUntil: "load" },
+      );
+      await page.locator('[data-slot="brand-mark"]').waitFor();
+      await expect(page.locator("html.dark")).toHaveCount(
+        theme === "Dark" ? 1 : 0,
+      );
+      expect(await shown(page, '[data-slot="brand-mark"]')).toEqual([
+        theme.toLowerCase(),
+      ]);
+    });
+  }
+}
+
 test("a rail always shows the brand, and no name runs out of it", async ({
   page,
 }) => {

@@ -33,7 +33,7 @@
 	 * square mark, or a monogram tile with the name when it has no logo. A
 	 * Light and a Dark image are both in the page and the nearest mode scope
 	 * shows one, in CSS, so the server's page is right before any script runs.
-	 * A `[data-nav-ground="dark"]` element is such a scope and always dark.
+	 * A `[data-nav-ground="dark"]` element is dark until a nested mode scope.
 	 */
 	import { DEV } from "esm-env";
 	import { cn } from "../../../utils.js";
@@ -145,18 +145,23 @@
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
-		/* Which image shows is inherited, so the nearest scope wins: a Light part of a Dark page shows the Light logo. */
-		:global(:is([data-aurora-mode="light"], [data-aurora-mode="system"])) {
+		/* Which image shows is inherited, so the nearest scope wins. A scope is
+		   what the tokens take for one: the mode attribute alone repaints no
+		   surface, so it does not change the logo either. `:where` gives every
+		   rule the same weight and the order decides, as in the tokens. */
+		:global(:where([data-aurora-brand], [data-theme])) {
 			--_logo-light: block;
 			--_logo-dark: none;
 		}
 		@media (prefers-color-scheme: dark) {
-			:global([data-aurora-mode="system"]) {
+			:global(:where([data-aurora-brand], [data-theme]):where([data-aurora-mode="system"])) {
 				--_logo-light: none;
 				--_logo-dark: block;
 			}
 		}
-		:global(:is(.dark, [data-aurora-mode="dark"], [data-nav-ground="dark"])) {
+		/* `.dark` counts without a scope attribute too: an app may set only the class. */
+		:global(:where(.dark, [data-nav-ground="dark"])),
+		:global(:where([data-aurora-brand], [data-theme]):where([data-aurora-mode="dark"])) {
 			--_logo-light: none;
 			--_logo-dark: block;
 		}

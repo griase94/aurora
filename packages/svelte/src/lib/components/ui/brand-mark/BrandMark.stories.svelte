@@ -8,6 +8,8 @@
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import { FIELD_BRAND, FIELD_BRAND_PLAIN } from "../side-nav/demo-field-service-nav.js";
 
+	/** With an `id` the root is a token scope, so its `mode` repaints. */
+	const FIELD_BRAND_SCOPED = { ...FIELD_BRAND, id: "fieldwork" };
 	const FIELD_BRAND_NO_MARK = { ...FIELD_BRAND, logo: { ...FIELD_BRAND.logo!, mark: undefined } };
 
 	const SIZES = ["sm", "md", "lg", "xl"] as const;
@@ -127,9 +129,9 @@
 		<!-- The nearest mode decides, whichever way the page around it goes. -->
 		<div class="flex flex-wrap gap-6">
 			{#each [["dark", "light"], ["light", "dark"]] as const as [outer, inner] (outer)}
-				<AuroraRoot brand={FIELD_BRAND} mode={outer} class="flex flex-col gap-4 rounded-xl p-4 {outer === 'dark' ? 'bg-[oklch(0.22_0.02_285)]' : 'bg-white'}">
+				<AuroraRoot brand={FIELD_BRAND_SCOPED} mode={outer} class="flex flex-col gap-4 rounded-xl p-4 {outer === 'dark' ? 'bg-[oklch(0.22_0.02_285)]' : 'bg-white'}">
 					<div data-scope={outer}><BrandMark variant="full" /></div>
-					<AuroraRoot mode={inner} class="rounded-lg p-4 {inner === 'dark' ? 'bg-[oklch(0.22_0.02_285)]' : 'bg-white'}">
+					<AuroraRoot brand={FIELD_BRAND_SCOPED} mode={inner} class="rounded-lg p-4 {inner === 'dark' ? 'bg-[oklch(0.22_0.02_285)]' : 'bg-white'}">
 						<div data-scope="{outer}-{inner}"><BrandMark variant="full" /></div>
 					</AuroraRoot>
 				</AuroraRoot>

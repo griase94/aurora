@@ -90,13 +90,16 @@ size, about a quarter of the height.
 ### Dark ground
 
 Inside an element with `data-nav-ground="dark"` the Dark logo shows in any
-mode.
+mode, until a nested mode scope.
 
 <Canvas of={Stories.DarkGround} sourceState="none" withToolbar={false} />
 
 ### Nested modes
 
-The nearest mode decides: a Light part of a Dark page shows the Light logo.
+The nearest mode scope decides: a Light part of a Dark page shows the Light
+logo. A scope is an element the tokens repaint: it carries `data-theme` or a
+brand's `id`. An `AuroraRoot` whose brand has no `id` keeps the surfaces around
+it, and the logo that fits them.
 
 <Canvas of={Stories.NestedModes} sourceState="none" withToolbar={false} />
 
