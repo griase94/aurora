@@ -23,10 +23,13 @@ never on one site served alone at its own root: base-path bugs exist only in the
   docgen; it is for test builds only, never for the deployed Handbook.
 - **Every byte that regressed once has a budget**: `check-handbook-budgets.mjs` (manager CSS
   and no `data:font`, preview CSS, preview entry, largest page chunk, one chunk per dataset,
-  Tailwind sentinels) and `check-atlas-budgets.mjs`. Re-anchor a Handbook budget only with the
-  measured value, the date and the reason in the script's header comment, plus about 5 %
-  headroom; raise an Atlas budget with a file of its own, `apps/docs/budget-raises/<slug>.json`.
-  Never raise one to go green: find what grew first.
+  Tailwind sentinels) and `check-atlas-budgets.mjs`. The budgets that grow with every page
+  (the Handbook's preview entry and largest page chunk, Atlas's single file and CSS share) are
+  a baseline in `apps/docs/site-budgets.json` plus 10 % room; every line prints the room left.
+  The change that uses the room up records the value its failing line in CI prints as the new
+  baseline, with the reason in the pull request. The fixed budgets keep their numbers; one that
+  comes within the room moves to a baseline the same way. Before you record a baseline, find
+  what grew: a growth past the room is a regression until the pull request can say why.
 - **Numbers come from the same method before and after**, written into the pull request.
 - **Upgrade the Storybook major in its own pull request, from a stable release, never a
   beta.** The checklist is in [references/storybook-major.md](references/storybook-major.md).

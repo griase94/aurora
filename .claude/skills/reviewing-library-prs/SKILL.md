@@ -46,9 +46,12 @@ Majors:
 7. **Skills follow conventions.** A changed convention updates the skill that states it, in
    `.claude/skills/` for Aurora work and in `packages/svelte/skills/` for apps (a screen rule;
    an upgrade trap as `packages/svelte/upgrade-notes/<slug>.md`, never a version heading).
-8. **Budgets.** A raise is this pull request's own file `apps/docs/budget-raises/<slug>.json`
-   with its `why`, not an edit of a base budget; the body lists old bytes, new bytes and the
-   reason, and the growth is this pull request's own.
+8. **Budgets.** An entry budget (what an app loads) is raised by this pull request's own file
+   `apps/docs/budget-raises/<slug>.json` with its `why`, not an edit of a base budget; the body
+   lists old bytes, new bytes and the reason, and the growth is this pull request's own. A docs
+   site budget (Atlas, Handbook) needs nothing while it is within its room; the pull request
+   that uses the room up edits `apps/docs/site-budgets.json` to CI's measure and says what grew
+   and why. A new `atlas` part in a raise file is a finding: it is no longer counted.
 9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
    (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
    that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
