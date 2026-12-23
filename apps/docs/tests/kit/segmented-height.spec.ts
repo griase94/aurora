@@ -39,11 +39,9 @@ const inRow = (page: Page) =>
 const scoped = (page: Page) =>
   page.getByRole("radiogroup", { name: "Ansicht, in einer Zeile" });
 const scopedTabs = (page: Page) =>
-  page
-    .locator('[data-slot="tabs-track"]')
-    .filter({
-      has: page.getByRole("tablist", { name: "Reiter, in einer Zeile" }),
-    });
+  page.locator('[data-slot="tabs-track"]').filter({
+    has: page.getByRole("tablist", { name: "Reiter, in einer Zeile" }),
+  });
 
 test.describe("with a mouse at 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });

@@ -1,7 +1,7 @@
 # A segmented control that stands alone is as tall as a button, inside a taller track
 
 - Before, per pointer: the track was 40 px with a mouse (44 px in a window narrower than 768 px) and 44 px under a finger, its segments 30 px (34 px). Track corner 10 px, segment corner 6 px, 12 px beside the label, label 13 px.
-- Now, at the default size `md`: the segments are 40 px with a mouse and 44 px under a finger, the track round them 50 and 54 px. Track corner 14 px, segment corner 10 px, 16 px beside the label where the track hugs (12 px at least when stretched), label 14 px.
+- Now, at the default size `md`: the segments are 40 px with a mouse and 44 px under a finger, the track round them 50 and 54 px. Track corner 14 px, segment corner 10 px, 16 px beside the label where the track hugs (12 px at least when stretched, and for `lens` under a finger), label 14 px.
 - Segmented Tabs move the same way. Before, the track was 44 px on either pointer (in a row scope 40 px with a mouse). The room beside a label stays 8 px stretched and 16 px hugging.
 - Keep the previous look of a single switch in a line: `size="row"` on the control, or the row scope (`CONTROL_ROW_SCOPE`, `data-control-scope="row"`) on the bar around it. Tabs have no size: use the row scope. Inside a row scope the track now follows the density of the page, like the buttons there (32 px in `compact`, 44 px in `touch`); before, it stayed at 40 or 44 px.
 - Keep the previous look in a whole app: set the hooks as the block below does (`--segment-h`, `--segment-track-h`, `--segment-track-radius`, `--segment-radius`, `--segment-px`, `--segment-text`).

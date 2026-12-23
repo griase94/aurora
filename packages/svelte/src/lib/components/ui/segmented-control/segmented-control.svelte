@@ -71,7 +71,7 @@
 		 * (40 with a mouse, 44 under a finger), the track grows round it
 		 * (50 / 54), and inside a row scope (`data-control-scope="row"`) it
 		 * draws as `row`. `row`: on one line with buttons, a search or chips,
-		 * the TRACK is 44, and 40 from md with a mouse. `sm`: a 36px track for
+		 * the track is 44, and 40 from md with a mouse. `sm`: a 36px track for
 		 * dense inline use. `field`: one line with an input, a flat 44. All
 		 * answer a 44px touch.
 		 */
@@ -254,9 +254,9 @@
 				stretch && size === "md" && "px-3",
 				// `lens` (deprecated) spread its segments evenly inside a track
 				// the caller widens (`w-full sm:w-auto`), as it did on main.
-				// On a phone that track is full, so the room beside a label is a
-				// minimum there too: three words stay on one line.
-				isTabs && !stretch && "flex-1 max-sm:px-3",
+				// Under a finger that track is full, so the room beside a label is
+				// a minimum there too: three words stay on one line.
+				isTabs && !stretch && "flex-1 pointer-coarse:px-3",
 				iconOnly && SEGMENT_ICON[size],
 				selected ? SEGMENT_ON : SEGMENT_OFF
 			)}
