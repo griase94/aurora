@@ -10,7 +10,8 @@
  * of the base (default `origin/main`), installs there and runs that tree's
  * own `scripts/kit-entry-size.mjs --check`; `--atlas` also builds Atlas and
  * checks its budgets. A ref that conflicts is reported and left out. The
- * caller's checkout is not touched. Nothing is fetched without `--fetch`.
+ * caller's checkout is not touched. Nothing is fetched without `--fetch`, and
+ * `--fetch` fetches only the remote of the base.
  * `--keep` leaves the worktree and prints its path.
  *
  * Exit code: 0 all refs merged and within budget, 1 a budget check failed,
@@ -158,18 +159,35 @@ export function summary(r) {
 // ---------------------------------------------------------------------------
 // git and pnpm
 
-const IDENTITY = /^GIT_(AUTHOR|COMMITTER)_(NAME|EMAIL|DATE)$/;
+// What `git rev-parse --local-env-vars` prints: the variables that are about
+// one repository. The rest (GIT_SSH_COMMAND, GIT_ASKPASS, identity, ...) stay.
+const LOCAL_GIT_ENV = [
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_CONFIG",
+  "GIT_CONFIG_PARAMETERS",
+  "GIT_CONFIG_COUNT",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_IMPLICIT_WORK_TREE",
+  "GIT_GRAFT_FILE",
+  "GIT_INDEX_FILE",
+  "GIT_NO_REPLACE_OBJECTS",
+  "GIT_REPLACE_REF_BASE",
+  "GIT_PREFIX",
+  "GIT_SHALLOW_FILE",
+  "GIT_COMMON_DIR",
+];
 
 /**
  * NODE_ENV unset: the measuring steps must not depend on the caller's. No
- * `GIT_*` but the identity: an inherited GIT_DIR or GIT_WORK_TREE (from a
+ * repository-local git variable: an inherited GIT_DIR or GIT_WORK_TREE (from a
  * hook, say) would aim git at the caller's checkout.
  */
-function childEnv() {
+export function childEnv() {
   const env = { ...process.env };
   delete env.NODE_ENV;
-  for (const key of Object.keys(env))
-    if (key.startsWith("GIT_") && !IDENTITY.test(key)) delete env[key];
+  for (const key of LOCAL_GIT_ENV) delete env[key];
   return env;
 }
 
@@ -219,6 +237,15 @@ export function run(cwd, cmd, args, { show = false } = {}) {
   };
 }
 
+/**
+ * git for the temporary tree: no hook of the caller's clone runs.
+ * @param {string} cwd
+ * @param {string[]} args
+ */
+function git(cwd, args) {
+  return run(cwd, "git", ["-c", "core.hooksPath=/dev/null", ...args]);
+}
+
 /** `run` that must succeed. */
 function must(
   /** @type {string} */ cwd,
@@ -260,15 +287,12 @@ export function merge(
   /** @type {string} */ ref,
   /** @type {string} */ sha,
 ) {
-  const r = run(tree, "git", [
-    // The merge commit is thrown away: it needs no real identity, and no
-    // hook of the caller's clone is to run for it.
+  const r = git(tree, [
+    // The merge commit is thrown away: it needs no real identity.
     "-c",
     "user.name=train-budgets",
     "-c",
     "user.email=train-budgets@invalid",
-    "-c",
-    "core.hooksPath=/dev/null",
     "-c",
     "rerere.enabled=false",
     "merge",
@@ -282,7 +306,7 @@ export function merge(
   const files = must(tree, "git", ["diff", "--name-only", "--diff-filter=U"])
     .split("\n")
     .filter(Boolean);
-  run(tree, "git", ["merge", "--abort"]);
+  git(tree, ["merge", "--abort"]);
   const detail = (r.stderr || r.stdout).trim();
   if (!files.length)
     throw new Error(`merging ${ref} failed (exit ${r.status})\n${detail}`);
@@ -308,6 +332,32 @@ async function measureAtlas(/** @type {string} */ tree) {
   };
 }
 
+/**
+ * Drops the clone's entries of worktrees that are gone, only those `own`
+ * claims: `git worktree prune` would take everyone's, an unmounted one too.
+ * @param {string} repo
+ * @param {(path: string) => boolean} own
+ */
+export function removeStale(repo, own) {
+  const list = must(repo, "git", ["worktree", "list", "--porcelain"]);
+  for (const entry of list.split("\n\n")) {
+    const path = /^worktree (.*)$/m.exec(entry)?.[1];
+    if (path && /^prunable/m.test(entry) && own(path))
+      git(repo, ["worktree", "remove", "--force", path]);
+  }
+}
+
+/** The temporary worktree, detached at the base. */
+export function addTree(
+  /** @type {string} */ repo,
+  /** @type {string} */ tree,
+  /** @type {string} */ base,
+) {
+  const r = git(repo, ["worktree", "add", "--quiet", "--detach", tree, base]);
+  if (r.status !== 0)
+    throw new Error(`git worktree add: exit ${r.status}\n${r.stderr.trim()}`);
+}
+
 /** Removes the worktree this run made, build output and all. */
 export function remove(
   /** @type {string} */ dir,
@@ -318,15 +368,15 @@ export function remove(
   if (!added) {
     // `worktree add` may have stopped half way: files and an entry.
     rmSync(dir, { recursive: true, force: true });
-    run(repo, "git", ["worktree", "prune"]);
+    removeStale(repo, (path) => path === tree);
     return;
   }
   const args = ["worktree", "remove", tree];
-  if (run(repo, "git", args).status !== 0) {
+  if (git(repo, args).status !== 0) {
     // A build may rewrite tracked files; they are this run's own.
-    run(tree, "git", ["checkout", "--quiet", "--", "."]);
-    run(tree, "git", ["clean", "--quiet", "-fd"]);
-    const r = run(repo, "git", args);
+    git(tree, ["checkout", "--quiet", "--", "."]);
+    git(tree, ["clean", "--quiet", "-fd"]);
+    const r = git(repo, args);
     if (r.status !== 0) {
       console.error(`train-budgets: ${tree} stays: ${r.stderr.trim()}`);
       return;
@@ -349,7 +399,8 @@ function fetchRemote(/** @type {string} */ base) {
  */
 async function measure(o) {
   // Entries of a run that was killed before it could clean up.
-  run(REPO, "git", ["worktree", "prune"]);
+  const own = join(realpathSync(tmpdir()), "train-budgets-");
+  removeStale(REPO, (path) => path.startsWith(own));
   if (o.fetch) must(REPO, "git", ["fetch", "--quiet", fetchRemote(o.base)]);
   const base = commit(o.base, o.fetch);
   const heads = o.refs.map((ref) => ({ ref, sha: commit(ref, o.fetch) }));
@@ -357,7 +408,7 @@ async function measure(o) {
   const tree = join(dir, "tree");
   let added = false;
   try {
-    must(REPO, "git", ["worktree", "add", "--quiet", "--detach", tree, base]);
+    addTree(REPO, tree, base);
     added = true;
     await checkpoint();
     /** @type {string[]} */

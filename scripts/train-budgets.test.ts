@@ -12,12 +12,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  addTree,
+  childEnv,
   exitCode,
   merge,
   parseArgs,
   parseRows,
   pickRows,
   remove,
+  removeStale,
   run,
   summary,
 } from "./train-budgets.mjs";
@@ -223,7 +226,7 @@ describe("git steps", () => {
     const sha = git(repo, "rev-parse", "HEAD");
     git(repo, "checkout", "-q", "main");
     addWorktree();
-    expect(() => merge(tree, "unrelated", sha)).toThrow(/unrelated/);
+    expect(() => merge(tree, "unrelated", sha)).toThrow(/failed/);
   });
 
   it("merges in its own tree whatever GIT_DIR it inherits", () => {
@@ -232,6 +235,8 @@ describe("git steps", () => {
     const head = git(repo, "rev-parse", "HEAD");
     process.env.GIT_DIR = join(repo, ".git");
     process.env.GIT_WORK_TREE = repo;
+    process.env.GIT_SSH_COMMAND = "ssh -v";
+    expect(childEnv().GIT_SSH_COMMAND).toBe("ssh -v");
     expect(merge(tree, "x", sha)).toBeNull();
     delete process.env.GIT_DIR;
     delete process.env.GIT_WORK_TREE;
@@ -246,6 +251,30 @@ describe("git steps", () => {
     remove(dir, tree, true, repo);
     expect(existsSync(dir)).toBe(false);
     expect(worktrees()).toBe(1);
+  });
+
+  it("runs no hook of the clone for the temporary tree", () => {
+    const ran = join(root, "hook-ran");
+    for (const hook of ["post-checkout", "reference-transaction"])
+      writeFileSync(
+        join(repo, ".git", "hooks", hook),
+        `#!/bin/sh\ntouch '${ran}'\n`,
+        { mode: 0o755 },
+      );
+    addTree(repo, tree, "main");
+    writeFileSync(join(tree, "out.txt"), "built\n");
+    remove(dir, tree, true, repo);
+    expect(existsSync(ran)).toBe(false);
+  });
+
+  it("drops only its own entries of worktrees that are gone", () => {
+    const other = join(root, "other");
+    git(repo, "worktree", "add", "-q", "--detach", other, "main");
+    addWorktree();
+    rmSync(other, { recursive: true });
+    rmSync(dir, { recursive: true });
+    removeStale(repo, (path) => path === tree);
+    expect(worktrees()).toBe(2);
   });
 
   it("removes what a half-done worktree add left", () => {
