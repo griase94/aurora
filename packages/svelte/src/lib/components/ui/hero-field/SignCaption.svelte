@@ -53,10 +53,10 @@
 	const parts = $derived(t.caption({ type, sign: signOf(type) }));
 </script>
 
-<!-- The dot hangs in the margin left of the label edge (6 px dot, 6 px gap),
-     so the sentence starts flush with „Betrag" like every other field's line,
-     and a sum or refusal that takes its place starts at the same x (the reserved dot slot indented the line by 12 px). -->
-<span class="relative block text-meta text-ink-500" data-slot="sign-caption" data-type={type}>
-	<span class="absolute top-[5px] -left-3 size-1.5 rounded-full {DOT[type]} forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" aria-hidden="true"></span>
-	<span class="text-balance">{parts[0]}<b class="font-semibold text-ink-700">{parts[1]}</b>{parts[2]}</span>
+<!-- The dot stands inside the sentence, before the words it colours. The
+     sentence starts flush with „Betrag" like every other field's line, and a sum
+     or refusal that takes its place starts at the same x. Hung in the margin
+     it read as a stray pixel in a dialog, and in RTL it stood on the wrong side. -->
+<span class="block text-meta text-balance text-ink-500" data-slot="sign-caption" data-type={type}>
+	{parts[0]}<b class="font-semibold text-ink-700"><span class="me-1 inline-block size-1.5 rounded-full align-middle {DOT[type]} forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" aria-hidden="true"></span>{parts[1]}</b>{parts[2]}
 </span>
