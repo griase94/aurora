@@ -50,6 +50,7 @@
 			"--au-table-sticky-bottom",
 			"--au-table-max-height",
 			"--au-table-max-width",
+			"--au-table-control-gap",
 			"--au-table-inset",
 		],
 		related: ["Components/Data display/EntityList", "Components/Data display/FactsTable"],
@@ -82,6 +83,7 @@
 		error?: string | true;
 		stickyHead?: boolean;
 		actions?: boolean;
+		actionSize?: "sm";
 		pin?: boolean;
 		current?: string;
 		disabled?: string;
@@ -139,7 +141,7 @@
 					<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
 					{#if o.actions}
 						<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
-							<Button variant="secondary">Edit</Button>
+							<Button variant="secondary" size={o.actionSize}>Edit</Button>
 						</Table.Cell>
 					{/if}
 				</Table.Row>
@@ -222,6 +224,31 @@
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
 		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, pending: args.pending, actions: true })}
+	{/snippet}
+</Story>
+
+<!-- The room a row gives its control, as three looks. `small` also takes the
+     dense button: the default size keeps its padding and stays taller than 32 px.
+     Its row height follows the small control, so a coarse pointer keeps 44 px. -->
+<Story
+	name="Row controls"
+	exportName="RowControls"
+	argTypes={{ controls: { control: "inline-radio", options: ["clear", "small", "flush"], description: "`clear` (default): 40 px controls in 48 px rows. `small`: 32 px controls in 40 px rows. `flush`: 40 px controls in 40 px rows." } } as never}
+	args={{ controls: "clear" } as never}
+>
+	{#snippet template(args)}
+		{@const look = (args as unknown as { controls?: string }).controls}
+		<div class="w-full max-w-3xl">
+			{@render staff({
+				variant: args.variant,
+				density: args.density,
+				stickyHead: args.stickyHead,
+				pending: args.pending,
+				actions: true,
+				actionSize: look === "small" ? "sm" : undefined,
+				style: look === "small" ? "--au-control-h-row: var(--au-control-h-sm)" : look === "flush" ? "--au-table-control-gap: 0rem" : undefined,
+			})}
+		</div>
 	{/snippet}
 </Story>
 

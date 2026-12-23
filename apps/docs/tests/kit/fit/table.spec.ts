@@ -304,3 +304,35 @@ for (const [pointer, use] of [
     });
   });
 }
+
+// The other looks of the "Row controls" story: the row stays 40 px.
+for (const [look, height, gap] of [
+  ["small", 32, 4],
+  ["flush", 40, 0],
+] as const) {
+  test(`row controls ${look}: ${height} px controls in 40 px rows`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(
+      `${storyUrl(`${TITLE}--row-controls`)}&args=controls:${look}`,
+      { waitUntil: "load" },
+    );
+    const buttons = page.locator('tbody [data-control-scope="row"] button');
+    await buttons.first().waitFor();
+    const boxes = await buttons.evaluateAll((all) =>
+      all.map((button) => {
+        const r = button.closest("tr")!.getBoundingClientRect();
+        const b = button.getBoundingClientRect();
+        return [r.height, b.height, b.top - r.top, r.bottom - b.bottom];
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(2);
+    for (const [row, control, above, below] of boxes) {
+      expect(row).toBeCloseTo(40, 0);
+      expect(control).toBeCloseTo(height, 0);
+      expect(above).toBeCloseTo(gap, 0);
+      expect(below).toBeCloseTo(gap, 0);
+    }
+  });
+}

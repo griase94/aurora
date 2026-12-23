@@ -116,6 +116,12 @@ in a compact table. Under a coarse pointer rows grow to 44 px, with a control
 to 52.
 
 <Canvas of={Stories.Densities} sourceState="none" withToolbar={false} />
+
+`--au-table-control-gap` (default `0.25rem`) is the air above and below a
+row's control; write zero as `0rem`. The looks below are set with it and with
+`--au-control-h-row`; the small one also takes the `sm` button.
+
+<Canvas of={Stories.RowControls} sourceState="none" />
 <KitCanon />
 
 ### Sticky head

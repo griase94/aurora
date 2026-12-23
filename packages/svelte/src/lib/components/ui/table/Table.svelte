@@ -369,6 +369,8 @@
 			/*   --au-table-sticky-top / --au-table-sticky-bottom: what the page docks above and below */
 			/*   --au-table-max-height: a height of its own (`none`: never the screen's) */
 			/*   --au-table-max-width: a cap, the table centred in the room left */
+			/*   --au-table-control-gap: the air above and below a row's control
+			     (0.25rem); a length, so zero is `0rem` */
 			/*   --au-table-inset: the edge to the first and last column's content; read from
 			     any ancestor, so an app or a card sets it once (`var(--inset-card)`) */
 			--au-table-edge: var(--au-table-inset, 1rem);
@@ -397,7 +399,7 @@
 		/* A row stands clear of the control in it: at one height the buttons of
 		   neighbouring rows touched each other and the hairline between them. */
 		.au-table:has(:global(tbody [data-control-scope="row"])) {
-			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-control-h-row) + 0.5rem)), 1px);
+			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-control-h-row) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
 		}
 		.au-table[data-kiosk] {
 			--au-table-row-height: 4rem;
