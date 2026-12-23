@@ -204,10 +204,10 @@ window.AURORA_GAP = {
   private: {
     screen: "Einstellungen, Abschnitt Benachrichtigungen",
     asked: "Die selten gebrauchten Optionen sollen eingeklappt starten.",
-    files: ["src/lib/standins/Fold.svelte"],
+    files: ["apps/web/src/lib/standins/Fold.svelte"],
     workaround: {
       what: "Eigene Klappzeile auf dem nativen details-Element",
-      where: "src/lib/standins/Fold.svelte:1",
+      where: "apps/web/src/lib/standins/Fold.svelte:1",
     },
     shots: [],
   },

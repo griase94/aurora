@@ -120,6 +120,24 @@ const PACKAGE_CODE = walk("packages")
   .filter((f) => !f.split("/").includes("dist"))
   .filter((f) => /\.(ts|js|mjs|cjs|svelte)$/.test(f));
 
+/**
+ * Tools the package ships to run inside a consuming app read that app's own
+ * layout (its routes, its page template). Such a path leads into whichever app
+ * runs the tool and never into this repository, so it is no way out of the
+ * kit. Each tool is listed with the paths it may name: a further one is a
+ * decision, not something a scan lets through.
+ */
+const READS_THE_APP_IT_RUNS_IN: Record<string, string[]> = {
+  "packages/svelte/skills/aurora-reporting-gaps/scripts/gap.mjs": [
+    "src/routes (assembled)",
+    "src/app.html (assembled)",
+  ],
+};
+
+/** The line `offendersOf` writes for a path a file names. */
+const named = (file: string) => (path: string) =>
+  `${file} names an application path: ${path}`;
+
 describe("packages/**: tests, harnesses and scripts import nothing from the app", () => {
   it("the scan reads the files it claims to read", () => {
     for (const must of [
@@ -254,12 +272,24 @@ describe("packages/**: tests, harnesses and scripts import nothing from the app"
   });
 
   it("no file under packages/** reaches the application", () => {
-    const offenders = PACKAGE_CODE.flatMap((file) =>
-      offendersOf(file, readFileSync(join(REPO, file), "utf8")),
-    );
+    const offenders = PACKAGE_CODE.flatMap((file) => {
+      const allowed = (READS_THE_APP_IT_RUNS_IN[file] ?? []).map(named(file));
+      return offendersOf(file, readFileSync(join(REPO, file), "utf8")).filter(
+        (line) => !allowed.includes(line),
+      );
+    });
     expect(
       offenders,
       "copy the helper into the package's test-support, or move the application half to a root *.app.test.ts",
     ).toEqual([]);
+  });
+
+  it("a listed tool still names every path its entry allows", () => {
+    // An entry that outlives its code would allow the path to whoever writes it next.
+    for (const [file, paths] of Object.entries(READS_THE_APP_IT_RUNS_IN)) {
+      const found = offendersOf(file, readFileSync(join(REPO, file), "utf8"));
+      for (const line of paths.map(named(file)))
+        expect(found, line).toContain(line);
+    }
   });
 });
