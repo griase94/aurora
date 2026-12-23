@@ -372,39 +372,69 @@
 	let mainEl = $state<HTMLElement | null>(null);
 	/** The keyboard was seen open since the field took focus. */
 	let kbSeen = false;
+	/**
+	 * A pointer is down. The bar in or out of its row moves a footer pinned
+	 * above it, so it waits: what is pressed stays under the pointer until its
+	 * click has come.
+	 */
+	let pressed = false;
+	function settleKeyboard() {
+		clearTimeout(settle);
+		settle = setTimeout(() => {
+			settle = undefined;
+			syncViewport();
+			syncKeyboard();
+		}, KEYBOARD_SETTLE_MS);
+	}
 	function onMainFocusIn(e: FocusEvent) {
 		if (!editable(e.target) || !matchMedia("(pointer: coarse)").matches) return;
 		clearTimeout(settle);
+		settle = undefined;
 		kbHidden = true;
 	}
 	function onMainFocusOut() {
-		if (!kbHidden) return;
-		clearTimeout(settle);
-		settle = setTimeout(syncKeyboard, KEYBOARD_SETTLE_MS);
+		if (kbHidden) settleKeyboard();
 	}
 	/** Clear the hidden state when no field in main holds focus any more (a removed field fires no focusout). */
 	function syncKeyboard() {
-		if (kbHidden && !keyboardHeld(document.activeElement, mainEl)) kbHidden = false;
+		if (!pressed && kbHidden && !keyboardHeld(document.activeElement, mainEl)) kbHidden = false;
+	}
+	/** The keyboard can close while the field keeps focus: the bar returns, and leaves again with the keyboard. */
+	function syncViewport() {
+		const open = keyboardOpen();
+		if (pressed || open === null || open === kbSeen) return;
+		kbSeen = open;
+		kbHidden = open && keyboardHeld(document.activeElement, mainEl);
 	}
 	$effect(() => {
 		const onVisibility = () => {
 			if (document.visibilityState === "visible") syncKeyboard();
 		};
-		document.addEventListener("focusin", syncKeyboard);
-		document.addEventListener("visibilitychange", onVisibility);
-		// The keyboard can close while the field keeps focus: the bar returns, and leaves again with the keyboard.
-		const onViewport = () => {
-			const open = keyboardOpen();
-			if (open === null || open === kbSeen) return;
-			kbSeen = open;
-			kbHidden = open && keyboardHeld(document.activeElement, mainEl);
+		// A field that lost its focus is waited for already.
+		const onFocusIn = () => {
+			if (!settle) syncKeyboard();
+		};
+		const onPress = () => {
+			pressed = true;
+		};
+		const onRelease = () => {
+			pressed = false;
+			if (kbHidden) settleKeyboard();
 		};
 		const vv = window.visualViewport;
-		vv?.addEventListener("resize", onViewport);
+		vv?.addEventListener("resize", syncViewport);
+		document.addEventListener("focusin", onFocusIn);
+		document.addEventListener("visibilitychange", onVisibility);
+		document.addEventListener("pointerdown", onPress, true);
+		document.addEventListener("pointerup", onRelease, true);
+		document.addEventListener("pointercancel", onRelease, true);
 		return () => {
-			vv?.removeEventListener("resize", onViewport);
-			document.removeEventListener("focusin", syncKeyboard);
+			vv?.removeEventListener("resize", syncViewport);
+			document.removeEventListener("focusin", onFocusIn);
 			document.removeEventListener("visibilitychange", onVisibility);
+			document.removeEventListener("pointerdown", onPress, true);
+			document.removeEventListener("pointerup", onRelease, true);
+			document.removeEventListener("pointercancel", onRelease, true);
 		};
 	});
 	$effect(() => () => clearTimeout(settle));

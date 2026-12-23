@@ -245,7 +245,8 @@ Two shells on one page: the one mounted last writes the properties, and when
 it unmounts the previous one takes over again. On a touch screen the bottom bar
 steps aside while a text field in main has focus. It returns as soon as the
 on-screen keyboard closes, or `KEYBOARD_SETTLE_MS` (100 ms) after the field loses
-focus. Safe areas pad the bars and the panel through `--au-app-shell-safe-top`,
+focus. While a finger or a mouse button is down it waits for the press to end, so
+a button in a footer above it does not move away under the pointer. Safe areas pad the bars and the panel through `--au-app-shell-safe-top`,
 `--au-app-shell-safe-start` and `--au-app-shell-safe-end`; a docked panel covers
 the start, so the page beside it does not pad for it again.
 

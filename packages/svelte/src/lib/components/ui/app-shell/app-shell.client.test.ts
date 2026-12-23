@@ -208,6 +208,34 @@ describe("AppShell in the browser", () => {
     vi.useRealTimers();
   });
 
+  it("the hidden bar waits for a press to end, however long it is held", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("coarse"), media: q, addEventListener() {}, removeEventListener() {} }));
+    render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
+    await vi.runOnlyPendingTimersAsync();
+    const hidden = () => {
+      flushSync();
+      return document.querySelector('[data-slot="app-shell-bottom-bar"]')!.hasAttribute("data-hidden");
+    };
+    const pointer = (type: string) => document.dispatchEvent(new Event(type, { bubbles: true }));
+    const button = document.createElement("button");
+    document.querySelector('[data-slot="app-shell-main"]')!.append(button);
+    for (const end of ["pointerup", "pointercancel"]) {
+      document.querySelector<HTMLInputElement>('[data-testid="field"]')!.focus();
+      expect(hidden()).toBe(true);
+      // The press takes the focus out of the field, and is held for a while.
+      pointer("pointerdown");
+      button.focus();
+      vi.advanceTimersByTime(600);
+      expect(hidden()).toBe(true);
+      pointer(end);
+      expect(hidden()).toBe(true);
+      vi.advanceTimersByTime(100);
+      expect(hidden()).toBe(false);
+    }
+    vi.useRealTimers();
+  });
+
   it("navigation=sidebar with bottomItems on a phone renders no bottom bar and no More", async () => {
     render(Host, { props: { items: ITEMS, url: at("/"), navigation: "sidebar", bottomItems: ["home", "jobs", "schedule"] } });
     await tick();
