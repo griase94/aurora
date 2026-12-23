@@ -17,6 +17,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { compareVersions, parseVersion } from "./release.mjs";
 import { REPO } from "./lib/packages.mjs";
+import { isSilent, parseEntry, withoutEntry } from "./upgrade-entries.mjs";
 
 /** The fragment directory, relative to the repository root. */
 export const NOTES_DIR = "packages/svelte/upgrade-notes";
@@ -24,6 +25,23 @@ export const NOTES_DIR = "packages/svelte/upgrade-notes";
 /** The packed file the notes are written into, relative to its package. */
 export const KNOWN_CHANGES =
   "skills/aurora-upgrading/references/known-changes.md";
+
+/** The packed file `aurora-upgrade` reads, relative to its package. */
+export const ENTRIES = "upgrade/entries.json";
+
+/**
+ * Notes written after the release that carried their change, by slug: the
+ * commit that added the file says too late a version. Closed: a new change
+ * brings its note with it (scripts/ci/look-check.mjs).
+ * @type {Record<string, string>}
+ */
+export const WRITTEN_LATER = {
+  "brand-kbd-separator": "0.32.0",
+  "inline-confirm-double": "0.30.3",
+  "page-header-figure": "0.39.0",
+  "table-linked-rows": "0.31.0",
+  "table-nested-head": "0.41.0",
+};
 
 export const START = "<!-- upgrade-notes:start -->";
 export const END = "<!-- upgrade-notes:end -->";
@@ -39,7 +57,8 @@ const SLUG = /^[a-z0-9-]+$/;
 const VERSION_TEXT = /\bv?\d+\.\d+\.\d+\b/;
 const FENCE = /^\s*(```|~~~)/;
 
-/** @typedef {{ slug: string, title: string, body: string }} Fragment */
+/** @typedef {import("./upgrade-entries.mjs").Entry} Entry */
+/** @typedef {{ slug: string, title: string, body: string, entry?: Entry | null }} Fragment */
 /** @typedef {Fragment & { version: string, order: number }} PlacedFragment */
 
 /**
@@ -64,7 +83,9 @@ export function parseFragment(text, file) {
     fail("the title starts with a version number; the tag decides the version");
   if ((lines[1] ?? "").trim() !== "")
     fail("the title is not followed by a blank line");
-  const body = lines.slice(1).join("\n").trim();
+  const body = withoutEntry(lines.slice(1).join("\n"));
+  const { entry, problems: odd } = parseEntry(text);
+  odd.forEach(fail);
   if (!body) fail("the body is empty");
   let fenced = false;
   lines.forEach((line, i) => {
@@ -80,7 +101,7 @@ export function parseFragment(text, file) {
   if (text.includes(START) || text.includes(END))
     fail("the text contains a marker of the packed file");
   return {
-    fragment: problems.length ? null : { slug, title, body },
+    fragment: problems.length ? null : { slug, title, body, entry },
     problems,
   };
 }
@@ -263,9 +284,11 @@ export function gitVersions({
 
 /**
  * The assembled notes of the repository's fragment directory. Throws on a
- * malformed fragment.
+ * malformed fragment. `entries` is the content of `upgrade/entries.json`:
+ * every note with its version and its machine-readable part. A silent note is
+ * only there, not in the text.
  * @param {{ repo?: string, dir?: string, env?: Record<string, string | undefined> }} [opts]
- * @returns {{ text: string, fragments: number, versions: number, note: string | null }}
+ * @returns {{ text: string, entries: string, fragments: number, versions: number, note: string | null }}
  */
 export function upgradeNotesText({
   repo = REPO,
@@ -278,11 +301,25 @@ export function upgradeNotesText({
   const { placed, fallback, note } = gitVersions({ repo, dir, env });
   const all = fragments.map((f) => ({
     ...f,
-    version: placed.get(f.slug)?.version ?? fallback,
+    version: WRITTEN_LATER[f.slug] ?? placed.get(f.slug)?.version ?? fallback,
     order: placed.get(f.slug)?.order ?? Number.MAX_SAFE_INTEGER,
   }));
   return {
-    text: assemble(all),
+    text: assemble(all.filter((f) => !isSilent(f.entry))),
+    entries:
+      JSON.stringify(
+        {
+          entries: all.map(({ slug, title, version, body, entry }) => ({
+            slug,
+            title,
+            version,
+            body,
+            ...entry,
+          })),
+        },
+        null,
+        2,
+      ) + "\n",
     fragments: all.length,
     versions: new Set(all.map((f) => f.version)).size,
     note,

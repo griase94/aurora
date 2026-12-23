@@ -4,3 +4,32 @@
 - Find: `grep -rn "<Tabs" src`; in tests `grep -rn "aria-controls" tests`.
 - Do: move work that relied on a second press of the active tab (a refresh, a scroll to the top) to a control of its own. Remove hidden placeholder panels that only served `aria-controls`. Update a test that reads `aria-controls` on another tab, or raw digits of a count.
 - Check: a strip that overflows on a phone, left to right and right to left.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["tabs", "segmented-control", "FilterChips"],
+      "look": "changed",
+      "was": "In a right-to-left page the edge fade and the scroll position of a strip were worked out for left to right.",
+      "now": "They follow the writing direction.",
+      "keep": {
+        "none": "defect",
+        "why": "The fade stood on the wrong side. In a left-to-right page nothing moved."
+      },
+      "design": ["navigation"]
+    },
+    {
+      "components": ["tabs"],
+      "look": "changed",
+      "was": "A count was written without the app's number format, and a label longer than its segmented strip ran under the fade.",
+      "now": "The count is formatted, and a label that is too long ends in an ellipsis.",
+      "keep": {
+        "none": "defect",
+        "why": "The count ignored the app's locale, and the label was cut without a sign."
+      },
+      "design": ["navigation"]
+    }
+  ]
+}
+```
