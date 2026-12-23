@@ -42,13 +42,23 @@ for (const drawn of [false, true]) {
       await expect(mark).toHaveAttribute("aria-expanded", "false");
     }
 
-    // Open, the bubble starts below the target and covers no part of it.
+    // Open, the bubble ends above the target and covers no part of it; its tip
+    // reaches down to the circle and lets a tap through.
     await page.touchscreen.tap(x, y);
     const bubble = page.locator('[data-slot="toggletip-content"]');
     await expect(bubble).toHaveCount(1);
+    await expect(bubble).toHaveAttribute("data-side", "top");
     await expect
-      .poll(async () => (await bubble.boundingBox())!.y - y)
+      .poll(async () => {
+        const b = (await bubble.boundingBox())!;
+        return y - (b.y + b.height);
+      })
       .toBeGreaterThanOrEqual(21.5);
+    const tip = (await page
+      .locator('[data-slot="toggletip-pointer"]')
+      .boundingBox())!;
+    expect(Math.abs(tip.x + tip.width / 2 - x)).toBeLessThan(1);
+    expect(box.y - (tip.y + tip.height)).toBeLessThan(6);
     await page.touchscreen.tap(x, y);
     await expect(bubble).toHaveCount(0);
 
@@ -75,4 +85,64 @@ test("box: the button itself is 44px, and the row grows with it", async ({
   expect(box.width).toBeCloseTo(44, 0);
   expect(box.height).toBeCloseTo(44, 0);
   expect((await row.boundingBox())!.height).toBeCloseTo(44, 0);
+  // Open, only the circle fills: a corner of the 44px box stays the ground.
+  await row.getByRole("button").tap();
+  const painted = await row
+    .getByRole("button")
+    .evaluate((el) => [
+      getComputedStyle(el).backgroundColor,
+      getComputedStyle(el, "::before").inlineSize,
+    ]);
+  expect(painted).toEqual(["rgba(0, 0, 0, 0)", "20px"]);
+
+  // The bubble covers no part of the box, and its tip still reaches the circle.
+  const circleTop = box.y + (box.height - 20) / 2;
+  const tip = page.locator('[data-slot="toggletip-pointer"]');
+  await expect(tip).toBeVisible();
+  await expect
+    .poll(async () => {
+      const t = (await tip.boundingBox())!;
+      return circleTop - (t.y + t.height);
+    })
+    .toBeLessThan(6);
+  const bubble = (await page
+    .locator('[data-slot="toggletip-content"]')
+    .boundingBox())!;
+  expect(bubble.y + bubble.height).toBeLessThanOrEqual(box.y + 0.5);
+});
+
+test("in a field's trailing slot the mark lines up with the text's inset", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(STORY), { waitUntil: "load" });
+  const mark = (await page
+    .locator('[data-slot="toggletip-trigger"]')
+    .last()
+    .boundingBox())!;
+  const field = (await page
+    .locator('[data-slot="input"]')
+    .last()
+    .boundingBox())!;
+  const inset = field.x + field.width - (mark.x + mark.width);
+  expect(inset).toBeGreaterThanOrEqual(10);
+  expect(inset).toBeLessThanOrEqual(16);
+});
+
+test("at the window's edge the tip still stands on the mark", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(STORY), { waitUntil: "load" });
+  // The mark at the end of a field: the bubble stops at the window's gutter
+  // and can no longer centre its tip.
+  const mark = page.locator('[data-slot="toggletip-trigger"]').last();
+  await mark.tap();
+  const tip = page.locator('[data-slot="toggletip-pointer"]');
+  await expect(tip).toBeVisible();
+  const box = (await mark.boundingBox())!;
+  await expect
+    .poll(async () => {
+      const t = (await tip.boundingBox())!;
+      return Math.abs(t.x + t.width / 2 - (box.x + box.width / 2));
+    })
+    .toBeLessThan(box.width / 2);
 });

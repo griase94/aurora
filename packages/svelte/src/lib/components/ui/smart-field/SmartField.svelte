@@ -123,6 +123,13 @@
 		 * (Button `chargeQuiet={state.quiet}`).
 		 */
 		quiet: boolean;
+		/**
+		 * The field was handed this value, nobody has edited it since, and
+		 * `seededCheck` is off: the field neither confirms it nor asks about it.
+		 * `verdict` and `suggestion` still say what it thinks of the value; a
+		 * charge counts a value that can be sent as done.
+		 */
+		stored?: boolean;
 	}
 
 	/**
@@ -154,9 +161,10 @@
 		 * since the old text may mean something else now), nothing said, no
 		 * take. `value` follows the new text, with no `onValueChange`. For a
 		 * host whose format changed under the field (a locale) or whose value
-		 * was set from outside.
+		 * was set from outside. `keep`: the same value in another spelling, so
+		 * it stays whose it was, with its check.
 		 */
-		reseed(text: string): void;
+		reseed(text: string, options?: { keep?: boolean }): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
 	}
@@ -273,8 +281,10 @@
 		statusAt?: 'edge' | 'inside' | 'badge';
 		/**
 		 * A value the field was handed (a prefill, a stored value) wears the
-		 * quiet check at rest. Off: the check waits for the person's own edit
-		 * (`seededCheck` off). An autofill is the person's and keeps it.
+		 * quiet check at rest. Off: the field says nothing about it, neither
+		 * the check nor a question on an unusual value, until the person edits
+		 * it. A value that cannot be sent is still a problem. An autofill is
+		 * the person's; text the browser puts back (Back) counts as handed.
 		 */
 		seededCheck?: boolean;
 		/** Completion drawn right after the text; `→` / End accept it (fine pointers). */
@@ -644,6 +654,12 @@
 	let softStopped = $state(false);
 	/** The form's submit guard, once mounted in a form. */
 	let guardApi: SmartGuard | null = null;
+	/** A held submit was about the value it held: a new value ends the hold and the form's relabel („Trotzdem speichern"). */
+	function endHold() {
+		forceSuggest = false;
+		if (softStopped && input) guardApi?.lapse(input);
+		softStopped = false;
+	}
 	/** The person did something here, even if the value did not change (a refused paste that asks). */
 	let acted = $state(false);
 	/** A replace() from a suggestion is running: its own sentence speaks for it. */
@@ -782,14 +798,10 @@
 			transient = null;
 			transientSticky = false;
 		}
-		forceSuggest = false;
+		endHold();
 		// A restored or prefilled value (bfcache, back/forward, autofill) settles
 		// like a left one: a restored "12,5" shows 12,50 and its charge.
 		if (meta.source === 'prefill' && !focused && mask.settle) queueMicrotask(settleNow);
-		// The held submit was about the old value: the form's relabel („Trotzdem
-		// speichern") lapses with the field's own flag.
-		if (softStopped && input) guardApi?.lapse(input);
-		softStopped = false;
 		errorCleared = error;
 		host?.dismissError();
 		emit(next, r.raw);
@@ -879,7 +891,10 @@
 		tstate = reduceTiming(tstate, {
 			type: 'edit',
 			snap: snapOf(s, next),
-			source: tstate.dirty ? 'type' : 'prefill',
+			// Settling is no edit: the value stays whose it was (an autofill the
+			// person's, one the page put back after an edit the page's).
+			source:
+				tstate.dirty && tstate.lastSource !== 'prefill' ? 'type' : (tstate.lastSource ?? 'prefill'),
 			now: now(),
 			settle: true
 		});
@@ -1086,12 +1101,21 @@
 		}, 150);
 		return () => clearTimeout(t);
 	});
+	/**
+	 * A value the field was handed and nobody has edited since: with
+	 * `seededCheck` off it is neither confirmed nor, where it is only unusual
+	 * (an ending the field does not know, a likely typo), asked about.
+	 */
+	const stored = $derived(!seededCheck && tstate.lastSource === 'prefill');
+	const storedUnasked = $derived(stored && result.verdict === 'unusual');
 	// A shown problem with no sentence of its own but a suggestion (`max@gma`
 	// -> „max@gmail.com") is explained by its chip: the chip shows (rank 3).
 	const chipVisible = $derived(
 		!readonly &&
 			!!suggestion &&
-			(suggestionWhen === 'now' || view.suggest || forceSuggest || (!!view.problem && !ownProblem))
+			(forceSuggest ||
+				(!storedUnasked &&
+					(suggestionWhen === 'now' || view.suggest || (!!view.problem && !ownProblem))))
 	);
 	// A problem explained only by its chip („max@gma" → „max@gmail.com?") only
 	// ASKS until a submit is blocked by it: the quiet „?", no amber edge and no
@@ -1165,13 +1189,13 @@
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
 			confirmation:
-				disabled || resolving
+				disabled || resolving || storedUnasked
 					? null
 					: view.status === 'check' || (result.verdict === 'unusual' && view.suggest)
 						? result.confirmation
 						: null,
 			// While an answer is out, the line says so (the spinner's words).
-			progress: spinner ? m.checking : focused ? result.progressText : null,
+			progress: spinner ? m.checking : focused && !storedUnasked ? result.progressText : null,
 			hint: host ? null : hint
 		})
 	);
@@ -1187,18 +1211,18 @@
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
 			confirmation:
-				disabled || resolving
+				disabled || resolving || storedUnasked
 					? null
 					: view.status === 'check' || (result.verdict === 'unusual' && view.suggest)
 						? result.confirmation
 						: null,
 			// While an answer is out, the line says so (the spinner's words).
-			progress: spinner ? m.checking : focused ? result.progressText : null,
+			progress: spinner ? m.checking : focused && !storedUnasked ? result.progressText : null,
 			hint: host ? null : hint
 		})
 	);
 	/** A stored value nobody has edited, shown without the check (`seededCheck` off). */
-	const seededQuiet = $derived(!seededCheck && tstate.checkQuiet && tstate.lastSource === 'prefill');
+	const seededQuiet = $derived(stored && tstate.checkQuiet);
 	const lineContent = $derived<FieldLineContent | null>(
 		choice.voice === null
 			? null
@@ -1444,6 +1468,7 @@
 			binding?.write(r.raw);
 			const next = validate(r.raw);
 			progress = next.progress ?? NaN;
+			endHold();
 			tstate = reduceTiming(tstate, {
 				type: 'edit',
 				snap: snapOf(r.raw, next),
@@ -1482,8 +1507,8 @@
 						  // No ring over an empty field: it starts with the first character.
 						  (view.status === 'ring' && raw === '' && !persistentRing)
 					? 'none'
-					: view.status === 'check' && seededQuiet
-						? // A stored value: nothing to confirm until the person edits it.
+					: storedUnasked || (view.status === 'check' && seededQuiet)
+						? // A stored value: nothing to confirm or ask until the person edits it.
 							'none'
 					: view.status === 'check' && (serverShown || invalid)
 						? // The server (or the group) said no: never a green check beside a
@@ -1575,6 +1600,7 @@
 			refusing: transient !== null && transientRefusal,
 			asked: view.problem === 'leave' || view.problem === 'submit' ? view.problem : null,
 			quiet: tstate.lastSource === 'prefill' || tstate.lastSource === 'autofill',
+			stored,
 			suggestion: result.suggestion ?? null
 	});
 	$effect(() => {
@@ -1707,7 +1733,9 @@
 					focus: () => el.focus(),
 					speak: (t) => announce(t, { from: el }),
 					softStop: () =>
-						softStop && suggestion && result.suggestion?.confident ? `${raw}` : null,
+						softStop && !storedUnasked && suggestion && result.suggestion?.confident
+							? `${raw}`
+							: null,
 					// The soft stop shows the chip and keeps the person IN the field
 					// (as in EmailField): a second Enter sends what they typed, Tab reaches
 					// the chip. Spoken once, since focus that does not move reads nothing.
@@ -1813,7 +1841,7 @@
 		return raw;
 	}
 	/** Rewrite the text as a prefill, with no undo step (see SmartFieldApi.reseed). */
-	export function reseed(text: string) {
+	export function reseed(text: string, { keep = false }: { keep?: boolean } = {}) {
 		const r = applyWhole(mask, '', text);
 		raw = r.raw;
 		binding?.write(r.raw);
@@ -1829,12 +1857,14 @@
 		lastSeed = undefined;
 		value = out;
 		progress = next.progress ?? NaN;
-		tstate = reduceTiming(tstate, {
-			type: 'edit',
-			snap: snapOf(r.raw, next),
-			source: 'prefill',
-			now: now()
-		});
+		endHold();
+		const snap = snapOf(r.raw, next);
+		tstate = reduceTiming(
+			tstate,
+			keep
+				? { type: 'revalidate', snap, now: now() }
+				: { type: 'edit', snap, source: 'prefill', now: now() }
+		);
 	}
 	/** Speak through the field's throttled polite channel (lowest priority: never over a refusal or a blocking problem). */
 	export function say(text: string, current?: () => boolean) {
@@ -2051,7 +2081,7 @@
 		roomBelow={!!atRest && restRow.open}
 	/>
 	{#if afterLine}<div data-slot="field-after">{@render afterLine()}</div>{/if}
-	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row class="min-h-7">
+	{#if atRest && restRow.open}<div data-slot="field-after" data-rest-row>
 			{#if restAt === 'after'}{@render atRest()}{/if}
 		</div>{/if}
 {/if}

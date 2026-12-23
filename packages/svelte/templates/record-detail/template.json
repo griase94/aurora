@@ -1,0 +1,288 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "record-detail",
+  "title": "Record detail",
+  "purpose": "One record on its own page: what it is, how it stands, the evidence and its history, and the decision a reviewer takes on it.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "A row of a list opens a page of its own: a claim, an invoice, an order, a request, a member.",
+    "Someone reads the record's facts and its attachment and then takes one decision on it, or none because it is settled."
+  ],
+  "keywords": [
+    "record",
+    "detail page",
+    "review",
+    "approve",
+    "return",
+    "facts",
+    "history",
+    "timeline",
+    "attachment",
+    "status",
+    "decision"
+  ],
+  "adapt": [
+    {
+      "place": "ClaimRecord, ClaimStatus and ClaimEvent in the module script",
+      "change": "The app's own record, its states and the kinds of event its history has. Keep the history oldest first."
+    },
+    {
+      "place": "STATUS and EVENT in RecordDetail.svelte",
+      "change": "One word and one tone per state, one phrase per event. Use the same words and tones as the list the record comes from."
+    },
+    {
+      "place": "The head: the h1 and the Money beside it",
+      "change": "The record's name and its one figure. A record without a figure keeps the title alone."
+    },
+    {
+      "place": "The head as a whole, and the page's gutter and width",
+      "change": "The screen composes its own head from DrillLink, IdChip, StatusPill and Money and leaves gutter and width to the app's page container: it was built before the page frame shipped and has not been tried on it. In an app that uses `PageShell` and `PageHeader`, hand them the way back, the title and the line of facts, and keep a handle on the heading: the screen moves the focus to it after a decision."
+    },
+    {
+      "place": "The fact rows (`expense`, `payee`) and the three sections",
+      "change": "The app's sections and rows. A value that is long free text gets `block: true`; an IBAN goes through `formatIban`."
+    },
+    {
+      "place": "The decision row inside StickyActionBar, the return dialog and `formActions`",
+      "change": "The app's own decision: one primary, at most one secondary, each a plain post to a form action. A record nobody decides on drops the row and the dialog."
+    },
+    {
+      "place": "The notices under the head",
+      "change": "What each settled state says in one sentence, and the one way back it offers (here: take back an approval)."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "The record is edited in place, field by field.",
+      "instead": "form-sectioned"
+    },
+    {
+      "case": "Many records are decided in one go.",
+      "instead": "index-list"
+    },
+    {
+      "case": "The decision is a checklist of several checks with a result each.",
+      "instead": "A review with a result per check; no template for it yet."
+    }
+  ],
+  "files": [
+    {
+      "path": "RecordDetail.svelte",
+      "role": "screen"
+    },
+    {
+      "path": "fixtures.ts",
+      "role": "fixtures"
+    }
+  ],
+  "entries": [
+    "@aurora/svelte/button",
+    "@aurora/svelte/callout",
+    "@aurora/svelte/classes",
+    "@aurora/svelte/context",
+    "@aurora/svelte/date",
+    "@aurora/svelte/dialog",
+    "@aurora/svelte/drill-link",
+    "@aurora/svelte/empty-state",
+    "@aurora/svelte/entity-row",
+    "@aurora/svelte/facts-table",
+    "@aurora/svelte/field",
+    "@aurora/svelte/iban-field",
+    "@aurora/svelte/id-chip",
+    "@aurora/svelte/money-display",
+    "@aurora/svelte/skeleton",
+    "@aurora/svelte/status-pill",
+    "@aurora/svelte/sticky-action-bar",
+    "@aurora/svelte/textarea",
+    "@aurora/svelte/timeline"
+  ],
+  "data": [
+    {
+      "prop": "claim",
+      "type": "ClaimRecord | null",
+      "meaning": "The record. null while it loads, and when there is none: without `loading` and `problem`, null shows \"not found\"."
+    },
+    {
+      "prop": "loading",
+      "type": "boolean",
+      "meaning": "The record is on its way; the page shows its outline."
+    },
+    {
+      "prop": "problem",
+      "type": "{ title: string; description: string } | null",
+      "meaning": "The load failed; the screen says so in words and offers to try again. The failure the page arrives with is not spoken to a screen reader, one that follows the reader's own retry is. For that, hand in a new object for each failed load (a `load`'s answer is one) or show `loading` in between: the same object again, with nothing in between, is the same failure to the screen."
+    },
+    {
+      "prop": "form",
+      "type": "DecisionRefusal | null",
+      "meaning": "A decision the server refused, with its reason in words, and the note typed so far for a refused return. `stale: true` says the record changed since the page loaded it: the decision is no longer offered and the notice offers to load the record again. A stale refusal is shown until another `claim` object arrives, also where the app keeps `form` after its load ran again."
+    },
+    {
+      "prop": "pending",
+      "type": "\"approve\" | \"return\" | \"reopen\" | null",
+      "meaning": "The decision on its way; its button shows it and takes no second press, and no return starts while another decision is on its way."
+    },
+    {
+      "prop": "returning",
+      "type": "boolean",
+      "meaning": "The refusal in `form` is a return's: the page opens with the return dialog showing, and the refusal is said inside it, not behind it. A refusal that carries `reason` is taken as a return's also without this, on a page that arrives with it as on one that stays mounted, so an app needs only `form`. A refusal marked `stale` never opens the dialog."
+    },
+    {
+      "prop": "listHref",
+      "type": "string",
+      "meaning": "The list this record belongs to: the back link and the way out of \"not found\"."
+    },
+    {
+      "prop": "formActions",
+      "type": "{ approve: string; return: string; reopen: string }",
+      "meaning": "Where each decision posts. Approving and taking an approval back are plain forms that post with or without JavaScript. Returning asks for its reason in a dialog, which is not in the server's HTML and needs JavaScript. `onapprove`, `onreturn` and `onreopen` are where an app that enhances the posts hooks in. After a decision that changed the page in place the screen moves the focus to its heading; a router that resets the focus itself after an enhanced post (SvelteKit's `use:enhance` does, as after a navigation) then has the last word, and the reader starts at the top of the page."
+    },
+    {
+      "prop": "onretry",
+      "type": "() => void",
+      "meaning": "Loads the record again, after a failed load and after a refusal marked `stale`: the app's own re-run of its load (in SvelteKit, `invalidateAll`). Without it the page fetches its own address afresh (its query kept, a form action's mark dropped), which needs JavaScript."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "Waiting for a decision",
+      "note": "A claim that waits for its decision: the two actions stay pinned at the foot of a phone and stand beside the record from 56rem."
+    },
+    {
+      "id": "returning",
+      "title": "Return dialog",
+      "note": "Docked on a phone, centred from 40rem."
+    },
+    {
+      "id": "return-refused",
+      "title": "Return refused",
+      "note": "The return did not go through: the dialog is open again with the note as typed, and says why above it."
+    },
+    {
+      "id": "no-receipt",
+      "title": "No receipt",
+      "note": "A claim without its evidence: the flag of the list stands beside the status, and the section says that nothing came."
+    },
+    {
+      "id": "refused",
+      "title": "Decided elsewhere",
+      "note": "The server refused the decision because someone else was faster: the notice says the claim has changed and offers to load it again, and the decision is no longer offered."
+    },
+    {
+      "id": "approved",
+      "title": "Approved",
+      "note": "No decision row; the notice says when the money goes out and offers the way back until then."
+    },
+    {
+      "id": "returned",
+      "title": "Returned",
+      "note": "Sent back with a reason: a notice says who the claim now waits for, the reason is the newest line of the history, and there is no decision to take."
+    },
+    {
+      "id": "paid",
+      "title": "Paid",
+      "note": "Settled and locked."
+    },
+    {
+      "id": "loading",
+      "title": "Loading",
+      "note": "The record has not arrived: the head and the sections hold their room in outline."
+    },
+    {
+      "id": "missing",
+      "title": "Not found",
+      "note": "No claim with this reference: the page says so in words, without the drawing of a first use, and leads back to the list."
+    },
+    {
+      "id": "error",
+      "title": "Load failed",
+      "note": "The claim did not load: the reason in words, and one way to try again."
+    },
+    {
+      "id": "long",
+      "title": "Long content",
+      "note": "A purpose that runs to five lines on a phone, a long note, a large amount, and a claim that went back and came again: the head keeps the amount whole, the text wraps inside its section, and what was asked and answered stands under the head."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision-place",
+      "question": "Where does the decision stand?",
+      "default": "Pinned to the foot of a phone screen; above the history beside the record from 56rem of page width; a closing row at the end of the page in between. It is rendered once.",
+      "options": [
+        "Pinned foot on phones, beside the record on wide pages",
+        "Always at the end of the page",
+        "Pinned at every width"
+      ]
+    },
+    {
+      "id": "head-figure",
+      "question": "Does the record have one figure that belongs on the title line?",
+      "default": "Yes: the amount, at the title's size, on the title's baseline, as in the list row. A long title keeps its width and the figure goes under it."
+    },
+    {
+      "id": "second-decision",
+      "question": "Does the second decision need words from the reviewer?",
+      "default": "Yes: returning a claim asks what needs to change, in a dialog, and the note goes to the claimant. The dialog needs JavaScript; the other decisions are plain forms.",
+      "options": [
+        "A dialog with a required note",
+        "A confirm without a note",
+        "No second decision"
+      ]
+    },
+    {
+      "id": "history-place",
+      "question": "Is the history a column beside the record or a section under it?",
+      "default": "A column of 20rem beside the record from 56rem, the last section below that.",
+      "options": [
+        "Beside the record on wide pages",
+        "Always the last section",
+        "A tab of its own"
+      ]
+    },
+    {
+      "id": "undo",
+      "question": "Can a decision be taken back, and until when?",
+      "default": "An approval can be taken back until the money is paid; a paid record is locked and says so."
+    },
+    {
+      "id": "refusal",
+      "question": "What does a refused decision leave on the page?",
+      "default": "A refusal that leaves the decision open keeps the buttons and says why under the head; a refused return says it in its dialog. A refusal that says the record has changed takes the decision away and offers to load the record again."
+    },
+    {
+      "id": "second-round",
+      "question": "Can a record come back for a second decision?",
+      "default": "Yes: a claim that was returned and sent again says so under the head, with what was asked and what was answered, before it is decided again. A returned claim says what it was returned with."
+    }
+  ],
+  "gaps": [
+    {
+      "what": "Attachment preview: the library has no part that shows a file large enough to read, opens it in a viewer and offers a download.",
+      "standIn": "The receipt is an EntityRow that links to the file, with its name and size.",
+      "issue": "https://github.com/griase94/aurora/issues/85"
+    },
+    {
+      "what": "StickyActionBar's reserve stands right after the bar, so a bar that moves beside the head on wide pages has to be last in the page.",
+      "standIn": "The bar is the last node of the page and is placed beside the record by the page's grid."
+    },
+    {
+      "what": "StickyActionBar goes from pinned to in the flow at the viewport's `md`. A page with a side column needs that switch where its own column appears, at a container width.",
+      "standIn": "Between a phone and the two-column page the decision is a closing row at the end of the page, which a tablet does not show on its first screen."
+    },
+    {
+      "what": "EmptyState has no quiet variant for a dead end: a load that failed, a record that is not there.",
+      "standIn": "Both are said in words, without a picture."
+    },
+    {
+      "what": "Skeleton has no outline of a card of facts.",
+      "standIn": "The page waits as lines and one row."
+    },
+    {
+      "what": "A date or a moment has no display part that reads locale, time zone and hour cycle from the context, as Money does for amounts.",
+      "standIn": "Two small formatters in the screen call formatInstant with the context's values."
+    }
+  ]
+}

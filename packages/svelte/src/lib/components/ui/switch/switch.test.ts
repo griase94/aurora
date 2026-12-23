@@ -16,6 +16,13 @@ afterEach(() => cleanup());
 const input = () => screen.getByRole("switch") as HTMLInputElement;
 const thumb = (c: HTMLElement) => c.querySelector('[data-slot="switch-thumb"]')!;
 
+/** The control writes in a timer, after the browser's own reset. */
+async function reset(form: HTMLFormElement) {
+  form.reset();
+  await new Promise((r) => setTimeout(r));
+  flushSync();
+}
+
 describe("Switch", () => {
   it("is a native checkbox with role switch, named by its label", () => {
     render(Switch, { props: { "aria-label": "Weekly digest" } });
@@ -31,6 +38,14 @@ describe("Switch", () => {
     expect(input().checked).toBe(true);
     expect(onCheckedChange).toHaveBeenCalledTimes(1);
     expect(onCheckedChange).toHaveBeenCalledWith(true);
+  });
+
+  it("read-only and off does not stop the form, though it is required", () => {
+    render(Switch, { props: { "aria-label": "x", required: true, readonly: true } });
+    expect(input().checkValidity()).toBe(true);
+    cleanup();
+    render(Switch, { props: { "aria-label": "x", required: true } });
+    expect(input().checkValidity()).toBe(false);
   });
 
   it("a function binding that refuses sees no callback and the input stays off", async () => {
@@ -111,25 +126,19 @@ describe("Switch", () => {
   it("form reset brings the input back to the initial state, even when it is already there", async () => {
     const form = document.body.appendChild(document.createElement("form"));
     const { container } = render(Switch, { props: { "aria-label": "x", checked: true }, target: form });
-    form.reset();
-    await Promise.resolve();
-    flushSync();
+    await reset(form);
     expect(input().checked).toBe(true);
     expect(container.querySelector('[data-slot="switch"]')!.getAttribute("data-state")).toBe("checked");
     await fireEvent.click(input());
     expect(input().checked).toBe(false);
-    form.reset();
-    await Promise.resolve();
-    flushSync();
+    await reset(form);
     expect(input().checked).toBe(true);
     form.remove();
   });
 
   it("a caller that writes in its own reset listener keeps its value, and the input shows it", async () => {
     const { container } = render(ResetHarness);
-    container.querySelector("form")!.reset();
-    await Promise.resolve();
-    flushSync();
+    await reset(container.querySelector("form")!);
     expect(input().checked).toBe(false);
     expect(container.querySelector('[data-slot="switch"]')!.getAttribute("data-state")).toBe("unchecked");
   });

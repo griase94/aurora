@@ -31,6 +31,10 @@
       "change": "The shape the app's form action reads and answers with. Keep the refusal carrying the values back, so nothing is typed twice."
     },
     {
+      "place": "The form action",
+      "change": "With JavaScript the amount arrives as integer cents, the date as an ISO date and the IBAN in its compact form, without spaces. Without it all three arrive as they were typed. Read the amount with `parseMoneyText` from `@aurora/svelte/money-field` (it takes the money settings the field has) and the date with `parseDateText` from `@aurora/svelte/date` (it takes `today`). Check the IBAN with `validateIban` from `@aurora/svelte/parse/iban` after `loadIbanRegistry()`, and store what `normalizeIban` from the same entry makes of it, so that both kinds of post store the same text. The value alone does not say which of the two an amount is; see the gaps. A confirmation that is not ticked posts nothing: absent means not given."
+    },
+    {
       "place": "The heading, the lede, the three steps of \"What happens next\" and the confirmation's sentences",
       "change": "The app's own words and promises. A promise on this page (a number of days) has to be one the organisation keeps."
     },
@@ -46,7 +50,7 @@
   "notFor": [
     {
       "case": "A signed-in person creates or edits a record with many fields.",
-      "instead": "A sectioned form inside the app shell; no template for it yet."
+      "instead": "form-sectioned"
     },
     {
       "case": "The task needs several screens with a review at the end.",
@@ -102,7 +106,7 @@
     {
       "prop": "form",
       "type": "ClaimResult | null",
-      "meaning": "The form action's answer: a refusal with field errors and the values to refill, or the receipt of the claim with its reference. null before the first post."
+      "meaning": "The form action's answer: a refusal with field errors and the values to refill, or the receipt of the claim with its reference. null before the first post. An action that checks the IBAN with `validateIban` from `@aurora/svelte/parse/iban` awaits `loadIbanRegistry()` first: outside the field the check answers false until the registry is loaded."
     },
     {
       "prop": "values",
@@ -112,7 +116,7 @@
     {
       "prop": "proof",
       "type": "ChosenFile | null",
-      "meaning": "A file the form already holds; an enhanced form keeps it across a refusal. The type is exported by ProofField.svelte."
+      "meaning": "A file the form already holds; an enhanced form keeps it across a refusal. The type is exported by ProofField.svelte. The server has to accept a request as large as the field allows (10 MB unless `maxBytes` says otherwise): a host's own limit is often far lower (SvelteKit's node adapter stops at 512K until `BODY_SIZE_LIMIT` is raised), and a refused upload then never reaches the action."
     },
     {
       "prop": "submitting",
@@ -258,7 +262,8 @@
   "gaps": [
     {
       "what": "File upload: the library has no part for choosing, previewing, replacing and removing a file, nor for a camera on a phone or upload progress.",
-      "standIn": "ProofField.svelte, a part of this template built from Button, IconButton and the field group around a native file input."
+      "standIn": "ProofField.svelte, a part of this template built from Button, IconButton and the field group around a native file input.",
+      "issue": "https://github.com/griase94/aurora/issues/48"
     },
     {
       "what": "Public page frame: there is no frame for a page outside the app shell (brand header, width, footer links).",
@@ -279,6 +284,10 @@
     {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",
       "standIn": "A plain check icon in the success colour above the heading."
+    },
+    {
+      "what": "An amount posted by `MoneyField` is integer cents with JavaScript and the typed text without, under the same name: a server cannot tell `250` the cents from `250` the typed euros.",
+      "standIn": "None in the screen. A form that must be right without JavaScript marks a post that carried cents, for example with a hidden input a script fills, and reads every other one as text."
     }
   ]
 }

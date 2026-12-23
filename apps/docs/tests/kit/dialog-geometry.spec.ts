@@ -17,7 +17,9 @@
  *   Dialog and on every side of the Sheet;
  * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes
  *   the dialog with reason drag, a slow 40 px pull settles it back, and the
- *   grabber policy `none` takes the grabber away.
+ *   grabber policy `none` takes the grabber away;
+ * - closing early: a centred dialog closed while it still rises leaves on the
+ *   exit's timing, every property of it.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -382,6 +384,38 @@ test.describe("Dialog with the software keyboard up", () => {
     expect(footer.y).toBeGreaterThanOrEqual(0);
     expect(footer.y + footer.height).toBeLessThanOrEqual(844 - KEYBOARD + 0.5);
   });
+});
+
+test("a dialog closed while it rises leaves on the exit's timing", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page, storyUrl(PLAYGROUND), 1440, 900);
+  const trigger = page.getByRole("button", { name: "Create customer" });
+  await trigger.waitFor();
+  const durations = await trigger.evaluate(async (button, selector) => {
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame);
+    };
+    const running = () =>
+      (document.querySelector(selector)?.getAnimations() ?? []).map((a) => ({
+        property: (a as CSSTransition).transitionProperty,
+        ms: Number(a.effect?.getTiming().duration),
+      }));
+    (button as HTMLElement).click();
+    for (let i = 0; i < 60 && running().length === 0; i++) await frames(1);
+    await frames(2);
+    const arriving = running();
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await frames(2);
+    return { arriving, leaving: running() };
+  }, SURFACE);
+  expect(durations.arriving.map((a) => a.property)).toContain("translate");
+  expect(durations.leaving.length).toBeGreaterThan(0);
+  for (const { property, ms } of durations.leaving)
+    expect(ms, property).toBeLessThanOrEqual(150);
 });
 
 test.describe("Dialog drag to dismiss", () => {

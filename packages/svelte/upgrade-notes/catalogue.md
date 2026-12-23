@@ -9,3 +9,15 @@
   the app's copy of the skill matches the package. Nothing else to do.
 - Check: `pnpm exec aurora-skills --check` exits 0, and `pnpm exec aurora-skills component Button`
   prints a card.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["combobox", "radio-group", "switch"],
+      "look": "same",
+      "why": "Only their documentation and the catalogue changed."
+    }
+  ]
+}
+```

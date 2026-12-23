@@ -3,7 +3,7 @@
    frame inside it is the grid that changes by mode (a container query cannot
    restyle its own container). The container queries below decide the first
    paint; the component mirrors the same thresholds (nav/modes.ts: 40rem,
-   75rem) into data-navigation for behaviour and measures the insets.
+   56rem, 64rem, 75rem) into data-navigation for behaviour and measures the insets.
 
    Columns: the navigation (0 on a phone and in `top`) and the page. Rows: the
    banner, the body, the bottom bar (in flow with scroll="main" only). The
@@ -17,12 +17,21 @@
      --au-bottom-nav-height (3.5rem)        --au-app-shell-nav-surface
      --au-app-shell-bar-min (the list width, 75rem): the narrowest column the top bar follows
      --au-app-shell-nav-edge                --au-app-shell-ground
+     --au-app-shell-bar-surface             --au-app-shell-main-surface
+       (frame sets the defaults of the surfaces above; a fade needs a flat colour)
+     --au-app-shell-nav-active-fill  -nav-active-ink  -nav-indicator  -nav-radius:
+       the mark of the current item, in every form (navMark sets their defaults)
+     --au-app-shell-brand-width (8.25rem): the home link in the top bar and the panel
+     --au-app-shell-command-width (24rem): the search at the end of the top bar
+     --au-pinned-fade (24px): how far content dissolves under a pinned bar
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
        layer ladder (ui/overlay/overlay.css): the bars and the docked panel
        on --au-sticky-layer (40), the drawer, its scrim and the skip link on
        --au-overlay-layer (50)
    Published (written to html by the component, defaults here):
      --au-app-shell-inset-top | -bottom | -start
+     --au-app-shell-safe-top: the screen's top safe area, for the first band to
+       add to its own padding while a banner shows (the shell's bars then do not)
    Shell tokens (written to html by the component; theme defaults in tokens):
      --tabbar-h, --fab-overhang (0px while the bottom bar is not shown)
    No viewport media query: widths are container queries (C-RESP-1). */
@@ -35,7 +44,9 @@
      no start or bottom value (consumers fall back to 0) until measured. */
   html:has([data-slot="app-shell"]) {
     --au-app-shell-inset-top: var(--au-app-shell-topbar-height, 3.5rem);
-    scroll-padding-block: var(--au-app-shell-inset-top) var(--au-app-shell-inset-bottom, 0px);
+    /* Clear of the bars and of the fade beside them. */
+    scroll-padding-block: calc(var(--au-app-shell-inset-top) + var(--au-pinned-fade, 24px))
+      calc(var(--au-app-shell-inset-bottom, 0px) + var(--au-pinned-fade, 24px));
   }
 
   html:has([data-slot="app-shell"][data-model="top"]) {
@@ -78,12 +89,18 @@
     --_top-h: var(--au-app-shell-topbar-height, 3.5rem);
     --_rail-w: var(--au-app-shell-rail-width, 4rem);
     --_side-w: var(--au-app-shell-sidebar-width, 15rem);
+    /* The panel's fill, and the fill of the two bars (frame): by default the bars are the page's own ground. */
     --_surface: var(--au-app-shell-nav-surface, var(--au-surface-raised));
-    --_edge: var(--au-app-shell-nav-edge, var(--au-edge-hairline));
+    --_ground: var(--au-app-shell-ground, var(--au-surface));
+    --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
+    /* A line parts the panel from the page only where both have one tone: in Dark the panel is lighter. */
+    --_edge: var(--au-app-shell-nav-edge, light-dark(var(--au-edge-hairline), transparent));
     --_ink: var(--au-app-shell-nav-ink, var(--au-ink-2));
     --_hover: var(--au-app-shell-nav-hover-fill, var(--au-state-hover));
-    --_active: var(--au-app-shell-nav-active-fill, var(--au-current-fill));
-    --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-current-ink));
+    --_press: var(--au-app-shell-nav-press-fill, var(--au-state-press));
+    --_brand-w: var(--au-app-shell-brand-width, 8.25rem);
+    --_active: var(--au-app-shell-nav-active-fill, var(--au-selected-tint));
+    --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-selected-text));
     --_ring: var(--au-app-shell-nav-focus-ring, var(--au-focus-ring));
     /* The kit's one ladder: sticky bars, then overlays, then toasts. */
     --_z-sticky: var(--au-app-shell-z-sticky, var(--au-sticky-layer, 40));
@@ -93,8 +110,33 @@
     --_gutter: 1rem;
     container: app-shell / inline-size;
     min-block-size: 100dvh;
-    background: var(--au-app-shell-ground, var(--au-surface));
+    background: var(--_ground);
     color: var(--au-ink-1);
+  }
+
+  /* frame="tone": the bars and the panel are one frame around a page a step off them.
+     In Dark a step towards the sunken surface would meet the raised bars: the page's own ground lies under them. */
+  [data-slot="app-shell"][data-frame="tone"] {
+    --_ground: var(--au-app-shell-ground, light-dark(color-mix(in oklab, var(--au-surface-sunken) 50%, var(--au-surface)), var(--au-surface)));
+    --_bar: var(--au-app-shell-bar-surface, var(--_surface));
+    --_edge: var(--au-app-shell-nav-edge, transparent);
+  }
+
+  /* The bars share the page's ground (`blend`), so the empty top bar already is room above the page. */
+  [data-slot="app-shell"]:not([data-frame="tone"], [data-frame="sheet"][data-scroll="main"]) [data-slot="app-shell-main"] {
+    --_page-top: 0.75rem;
+    --_page-top-wide: 1rem;
+  }
+
+  /* The top links wear the mark the side and bottom navigation wear (navMark). */
+  [data-slot="app-shell"][data-nav-mark="ink"] {
+    --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
+    --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-app-shell-nav-ink, var(--au-ink-1)));
+  }
+
+  [data-slot="app-shell"][data-nav-mark="bar"] {
+    --_active: var(--au-app-shell-nav-active-fill, transparent);
+    --_active-ink: var(--au-app-shell-nav-active-ink, var(--au-app-shell-nav-ink, var(--au-ink-1)));
   }
 
   /* Safe areas are physical geometry; logical names carry them (§ safe areas). */
@@ -102,12 +144,22 @@
   [data-slot="app-shell"] {
     --au-app-shell-safe-start: env(safe-area-inset-left, 0px);
     --au-app-shell-safe-end: env(safe-area-inset-right, 0px);
+    --au-app-shell-safe-top: env(safe-area-inset-top, 0px);
+    --_safe-top: var(--au-app-shell-safe-top);
+    /* The writing direction as a sign, for the drawer's travel. */
+    --_inline: 1;
+  }
+
+  /* A banner that shows is the first band: it takes the safe area over. */
+  [data-slot="app-shell"][data-banner] {
+    --_safe-top: 0px;
   }
 
   :where([dir="rtl"]) [data-slot="app-shell"],
   [data-slot="app-shell"][dir="rtl"] {
     --au-app-shell-safe-start: env(safe-area-inset-right, 0px);
     --au-app-shell-safe-end: env(safe-area-inset-left, 0px);
+    --_inline: -1;
   }
 
   [data-slot="app-shell"][data-rail-labels="always"] {
@@ -160,11 +212,11 @@
   /* ── Skip links ── */
   [data-slot="app-shell-skip-link"] {
     position: fixed;
-    inset-block-start: calc(0.5rem + env(safe-area-inset-top, 0px));
+    inset-block-start: calc(0.5rem + var(--au-app-shell-safe-top, 0px));
     inset-inline-start: calc(0.5rem + var(--au-app-shell-safe-start, 0px));
     z-index: var(--_z-skip);
     padding: 0.75rem 1rem;
-    border-radius: 9999px;
+    border-radius: var(--au-radius-control);
     background: var(--au-surface-raised);
     box-shadow: var(--au-elev-3);
     color: var(--au-ink-1);
@@ -188,17 +240,30 @@
   }
 
   /* ── The top bar: sticky, always there; opaque and without an edge of its
-     own (pinned chrome, the pinned-regions rule) ── */
+     own (pinned chrome, the pinned-regions rule); what runs under it dissolves
+     (pinned-fade-below, while data-scrolled) ── */
   [data-slot="app-shell-topbar"] {
     position: sticky;
     inset-block-start: var(--_banner-h, 0px);
     z-index: var(--_z-sticky);
-    background: var(--_surface);
-    padding-block-start: env(safe-area-inset-top, 0px);
+    background: var(--_bar);
+    padding-block-start: var(--_safe-top);
   }
 
-  [data-slot="app-shell-banner"] ~ [data-slot="app-shell-column"] [data-slot="app-shell-topbar"] {
-    padding-block-start: 0;
+  /* The shell's fades dissolve into their host's own fill; bars of the page keep theirs. */
+  :is([data-slot="app-shell-topbar"], [data-slot="app-shell-bottom-bar"]) {
+    --au-pinned-fill: var(--_bar);
+  }
+
+  :is([data-slot="app-shell-nav-head"], [data-slot="app-shell-workspace"], [data-slot="app-shell-nav-foot"]) {
+    --au-pinned-fill: var(--_surface);
+  }
+
+  /* A head stuck right under the bar is opaque and brings its own fade: the
+     bar's would wash over it. An app marks a sticky head of its own with
+     data-pinned-under. A table in its own box has its head there, not here. */
+  [data-slot="app-shell"]:has(:is([data-slot="list-head-bar"], [data-slot="entity-list-header"], [data-pinned-under], [data-takes-bar])[data-stuck], [data-head-stuck]:not([data-scroll="own"])) [data-slot="app-shell-topbar"] {
+    --au-pinned-fade-shown: 0;
   }
 
   [data-slot="app-shell-topbar-row"] {
@@ -215,7 +280,7 @@
      them --page-max and --page-pad; without either the bar keeps the shell's
      gutter. --_bar-sb is main's scrollbar, which narrows the page but not the
      bar above it. */
-  [data-slot="app-shell"][data-topbar-align="column"] :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-notice"]) {
+  [data-slot="app-shell"][data-topbar-align="column"] :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-top-nav"][data-form="strip"], [data-slot="app-shell-notice"]) {
     --_bar-sb: 0px;
     --_bar-max: var(--au-page-max, var(--page-max, 100%));
     --_bar-pad: var(--au-page-pad, var(--page-pad, var(--_gutter)));
@@ -228,11 +293,11 @@
   /* The top bar outlives the page: on a page narrower than the floor it keeps
      the floor's edges, so its controls do not jump between a list and a form.
      The notice belongs to the page and stays on the page's own column. */
-  [data-slot="app-shell"][data-topbar-align="column"] [data-slot="app-shell-topbar-row"] {
+  [data-slot="app-shell"][data-topbar-align="column"] :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-top-nav"][data-form="strip"]) {
     --_bar-max: max(var(--au-page-max, var(--page-max, 100%)), var(--au-app-shell-bar-min, var(--au-page-width-list, 75rem)));
   }
 
-  [data-slot="app-shell"][data-topbar-align="column"][data-scroll="main"] [data-slot="app-shell-topbar-row"] {
+  [data-slot="app-shell"][data-topbar-align="column"][data-scroll="main"] :is([data-slot="app-shell-topbar-row"], [data-slot="app-shell-top-nav"][data-form="strip"]) {
     --_bar-sb: var(--_main-sb, 0px);
   }
 
@@ -240,15 +305,32 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-    border-radius: var(--au-radius-control, 0.5rem);
+    inline-size: var(--au-hit-min);
+    block-size: var(--au-hit-min);
+    border-radius: var(--au-radius-control);
     color: var(--_ink);
     cursor: pointer;
+    /* An icon alone presses deeper than a label (press-scale reads it). */
+    --press-scale: 0.96;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      scale var(--dur-fast) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
   }
 
-  :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]):hover {
-    background: var(--_hover);
+  @media (hover: hover) {
+    :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]):hover {
+      background: var(--_hover);
+    }
+  }
+
+  :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]):active {
+    background: var(--_press);
+  }
+
+  :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]):focus-visible {
+    outline: 2px solid var(--_ring);
+    outline-offset: 2px;
   }
 
   :is([data-slot="app-shell-menu-button"], [data-slot="app-shell-close-button"], [data-slot="app-shell-collapse-toggle"]) :is(svg) {
@@ -260,41 +342,126 @@
     scale: -1 1;
   }
 
+  /* The glyph, not the 44 px box, stands on the text edge: (44 - 20) / 2. */
   [data-slot="app-shell-menu-button"] {
     display: none;
+    margin-inline-start: -0.75rem;
   }
 
-  [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]):not([data-bottom]) [data-slot="app-shell-menu-button"],
-  [data-slot="app-shell"][data-model="drawer"] [data-slot="app-shell-menu-button"] {
+  /* With a bottom bar More opens the drawer; from 40rem, without the bar, the drawer model has its button again. */
+  [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]):not([data-bottom]) [data-slot="app-shell-menu-button"] {
     display: inline-grid;
   }
 
   [data-slot="app-shell-home"] {
     display: flex;
     align-items: center;
-    flex: 1 1 auto;
-    min-inline-size: 6rem;
-    min-block-size: 2.75rem;
-    border-radius: var(--au-radius-control, 0.5rem);
+    /* As wide as the brand, not as the bar: the free room beside it is no link. */
+    flex: 0 1 var(--_brand-w);
+    min-inline-size: min(6rem, var(--_brand-w));
+    min-block-size: var(--au-hit-min);
+    border-radius: var(--au-radius-control);
     color: inherit;
     text-decoration: none;
   }
 
-  [data-slot="app-shell-command"] {
-    display: flex;
-    justify-content: center;
-    flex: 0 1 36rem;
-    min-inline-size: 0;
-    margin-inline: auto;
+  [data-slot="app-shell-home"]:focus-visible {
+    outline: 2px solid var(--_ring);
+    outline-offset: 2px;
   }
 
-  /* The trailing group (an icon-only command, the actions, the account) sits
-     at the end; the home link takes the free room where it shows, so these
-     auto margins only act where it is hidden (rail, sidebar). */
+  /* The bar's start: the brand and the page's title (titleInBar) in one cell, so
+     the one gives way to the other and nothing beside them moves. It takes the
+     free room of the bar; the home link in it stays as wide as the brand. */
+  [data-slot="app-shell-lead"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    flex: 1 1 var(--_brand-w);
+    min-inline-size: min(6rem, var(--_brand-w));
+  }
+
+  [data-slot="app-shell-lead"] > * {
+    grid-area: 1 / 1;
+  }
+
+  [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
+    inline-size: min(100%, var(--_brand-w));
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"] {
+    opacity: 0;
+    transition-duration: var(--dur-instant);
+  }
+
+  /* Who stands on the home link by keyboard sees it: the title steps back meanwhile. */
+  [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"]:focus-visible {
+    opacity: 1;
+  }
+
+  [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:focus-visible ~ [data-slot="app-shell-title"][data-shown] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  [data-slot="app-shell-title"] {
+    justify-self: start;
+    box-sizing: border-box;
+    max-inline-size: min(100%, 60cqi);
+    overflow: hidden;
+    color: var(--au-ink-1);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    translate: 0 0.25rem;
+    transition:
+      opacity var(--dur-instant) var(--ease-out),
+      translate 0s var(--dur-instant);
+  }
+
+  [data-slot="app-shell-title"]::before {
+    content: attr(data-title);
+  }
+
+  [data-slot="app-shell-title"][data-shown] {
+    opacity: 1;
+    pointer-events: auto;
+    translate: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="app-shell-title"] {
+      translate: none;
+    }
+  }
+
+  /* Beside links the brand keeps its width; the links give way. */
+  [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-home"] {
+    flex-shrink: 0;
+  }
+
+  /* The trailing group (the command, the actions, the account) stands at the
+     end; the first of it takes the free room before it. */
+  [data-slot="app-shell-command"] {
+    display: flex;
+    justify-content: flex-end;
+    flex: 0 1 var(--au-app-shell-command-width, 24rem);
+    min-inline-size: 0;
+    margin-inline: auto 0;
+  }
+
   [data-slot="app-shell-command"][data-icon-only] {
     flex: none;
-    margin-inline: auto 0;
-    min-inline-size: 2.75rem;
+    min-inline-size: var(--au-hit-min);
   }
 
   [data-slot="app-shell-actions"] {
@@ -317,6 +484,11 @@
     margin-inline-start: 0.25rem;
   }
 
+  /* A 32 px picture in the icon button ends on the text edge, at every control height. */
+  [data-slot="app-shell-account"] {
+    margin-inline-end: calc((2rem - var(--au-control-h-row)) / 2);
+  }
+
   /* ── The pending line ── */
   [data-slot="app-shell-progress"] {
     position: absolute;
@@ -330,23 +502,24 @@
   [data-slot="app-shell-progress"] > [role="progressbar"] {
     position: absolute;
     inset-block: 0;
+    inset-inline-start: 0;
     inline-size: 33%;
     background: var(--au-primary-fill);
-    animation: au-app-shell-pending calc(var(--dur-slow, 400ms) * 3) linear infinite;
+    animation: au-app-shell-pending var(--au-dur-loop) linear infinite;
   }
 
+  /* From just before the bar's start to just after its end, in its own widths. */
   @keyframes au-app-shell-pending {
     from {
-      inset-inline-start: -33%;
+      translate: calc(-100% * var(--_inline)) 0;
     }
     to {
-      inset-inline-start: 100%;
+      translate: calc(304% * var(--_inline)) 0;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     [data-slot="app-shell-progress"] > [role="progressbar"] {
-      inset-inline-start: 0;
       inline-size: 100%;
       opacity: 0.5;
       animation: none;
@@ -362,6 +535,12 @@
     background: var(--au-app-shell-main-surface, transparent);
   }
 
+  /* As the scroller main is a tab stop, so it shows where focus is. */
+  [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-main"]:focus-visible {
+    outline: 2px solid var(--_ring);
+    outline-offset: -2px;
+  }
+
   [data-slot="app-shell"][data-scroll="document"] [data-slot="app-shell-main"] {
     padding-block-end: var(--au-app-shell-inset-bottom, 0px);
   }
@@ -371,78 +550,137 @@
     padding-block-start: 1rem;
   }
 
-  /* ── The navigation panel: a drawer first (phone) ── */
+  /* ── The navigation panel: a drawer first (phone) ──
+     Its head, workspace and foot stand still; the navigation between them is
+     the scroller, and the two fade while rows run beneath. The drawer comes
+     from the side of the button that opens it: More stands at the inline end. */
   [data-slot="app-shell-nav-panel"] {
+    --_panel-pad: 0.75rem;
+    --_drawer-dir: calc(-1 * var(--_inline));
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
     z-index: var(--_z-drawer);
     display: none;
     flex-direction: column;
-    gap: 0.75rem;
     inline-size: min(20rem, 100% - 3.5rem);
-    padding: 0 0.75rem 0.75rem max(0.75rem, var(--au-app-shell-safe-start, 0px));
-    padding-block-end: max(0.75rem, env(safe-area-inset-bottom, 0px));
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    padding-inline-start: var(--au-app-shell-safe-start, 0px);
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    overflow: hidden;
     background: var(--_surface);
-    box-shadow: var(--au-elev-4);
-    border-start-end-radius: var(--au-radius-surface, 14px);
-    border-end-end-radius: var(--au-radius-surface, 14px);
+    /* The bleed behind the entering edge covers the arrival's overshoot. */
+    box-shadow: var(--au-elev-4), calc(1.5rem * var(--_drawer-dir)) 0 0 var(--_surface);
+    border-start-end-radius: var(--au-radius-surface);
+    border-end-end-radius: var(--au-radius-surface);
     outline: none;
+    translate: calc(100% * var(--_drawer-dir)) 0;
+  }
+
+  /* The exit plays after a real close only: a docked panel that gives way to a
+     phone's width was no drawer and just goes. */
+  [data-slot="app-shell"][data-drawer-leaving] [data-slot="app-shell-nav-panel"] {
+    transition:
+      translate var(--dur-fast) var(--ease-exit),
+      display var(--dur-fast) allow-discrete;
+  }
+
+  [data-slot="app-shell"][data-drawer-side="end"] [data-slot="app-shell-nav-panel"] {
+    --_drawer-dir: var(--_inline);
+    inset-inline: auto 0;
+    padding-inline: 0 var(--au-app-shell-safe-end, 0px);
+    border-radius: 0;
+    border-start-start-radius: var(--au-radius-surface);
+    border-end-start-radius: var(--au-radius-surface);
   }
 
   [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
     display: flex;
-    transition: translate var(--dur-overlay, 300ms) var(--ease-spring, ease-out);
+    translate: 0 0;
+    transition:
+      translate var(--dur-overlay) var(--ease-spring),
+      display var(--dur-overlay) allow-discrete;
   }
 
   @starting-style {
     [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
-      translate: -100% 0;
-    }
-
-    :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
-    [data-slot="app-shell"][dir="rtl"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
-      translate: 100% 0;
+      translate: calc(100% * var(--_drawer-dir)) 0;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
-      transition: opacity var(--dur-fast, 150ms) ease-out;
+    [data-slot="app-shell-nav-panel"] {
+      translate: 0 0;
+    }
+
+    [data-slot="app-shell"]:is([data-drawer="open"], [data-drawer-leaving]) [data-slot="app-shell-nav-panel"] {
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        display var(--dur-fast) allow-discrete;
+    }
+
+    [data-slot="app-shell"][data-drawer="closed"] [data-slot="app-shell-nav-panel"][inert] {
+      opacity: 0;
     }
 
     @starting-style {
-      [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
-      :where([dir="rtl"]) [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"],
-      [data-slot="app-shell"][dir="rtl"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
-        translate: none;
+      [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-nav-panel"] {
+        translate: 0 0;
         opacity: 0;
       }
     }
   }
 
+  :is([data-slot="app-shell-nav-head"], [data-slot="app-shell-workspace"], [data-slot="app-shell-nav-foot"]) {
+    position: relative;
+    z-index: 1;
+    flex: none;
+  }
+
+  /* Brand, workspace, section labels and icons share one start edge: the
+     panel's padding and a row's own inset. */
   [data-slot="app-shell-nav-head"] {
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    min-block-size: var(--_top-h);
-    flex: none;
+    min-block-size: calc(var(--_top-h) + var(--_safe-top));
+    padding-block-start: var(--_safe-top);
+    padding-inline: calc(var(--_panel-pad) + 0.75rem) var(--_panel-pad);
   }
 
-  [data-slot="app-shell-nav-panel"] > [data-slot="side-nav"] {
-    flex: 1 0 auto;
+  [data-slot="app-shell-close-button"] {
+    margin-inline-start: auto;
+  }
+
+  [data-slot="app-shell-workspace"] {
+    padding-block: 0.75rem 0;
+    padding-inline: calc(var(--_panel-pad) + 0.75rem) var(--_panel-pad);
+  }
+
+  /* Five attributes: more than any rule of SideNav's own sizes. */
+  [data-slot="app-shell"] [data-slot="app-shell-nav-panel"] > [data-slot="side-nav"][data-layout][aria-label] {
+    flex: 1 1 0;
+    min-block-size: 0;
+    inline-size: 100%;
+    block-size: auto;
+    padding-block: 0.75rem;
+    padding-inline: var(--_panel-pad);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scroll-padding-block: var(--au-pinned-fade, 24px);
   }
 
   [data-slot="app-shell-nav-foot"] {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    flex: none;
+    padding-block-end: 0.75rem;
+    padding-inline: var(--_panel-pad);
   }
 
-  [data-slot="app-shell-nav-foot"]:empty {
+  /* The foot holds the toggle alone: it is there where the toggle is. */
+  [data-slot="app-shell-nav-foot"][data-toggle-only] {
     display: none;
   }
 
@@ -451,18 +689,37 @@
   }
 
   /* The scrim comes before the panel in the markup: on the same layer the
-     panel paints above it. */
+     panel paints above it. It is the kit's one scrim (ui/overlay/overlay.css). */
   [data-slot="app-shell-scrim"] {
     position: fixed;
     inset: 0;
     z-index: var(--_z-drawer);
     display: none;
-    background: var(--au-scrim);
-    backdrop-filter: blur(var(--au-scrim-blur, 4px));
+    background: var(--au-overlay-scrim);
+    backdrop-filter: var(--au-overlay-scrim-filter);
+    opacity: 0;
+  }
+
+  [data-slot="app-shell"]:is([data-drawer="open"], [data-drawer-leaving]) [data-slot="app-shell-scrim"] {
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      display var(--dur-fast) allow-discrete;
   }
 
   [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-scrim"] {
     display: block;
+    opacity: 1;
+  }
+
+  /* A kiosk shares one screen: the scrim dims but never blurs. */
+  [data-aurora-density="kiosk"] [data-slot="app-shell-scrim"] {
+    backdrop-filter: none;
+  }
+
+  @starting-style {
+    [data-slot="app-shell"][data-drawer="open"] [data-slot="app-shell-scrim"] {
+      opacity: 0;
+    }
   }
 
   /* ── The bottom bar ── */
@@ -471,15 +728,50 @@
     inset-inline: 0;
     inset-block-end: 0;
     z-index: var(--_z-bar);
-    transition: translate var(--dur-fast, 150ms) ease-out;
+    /* BottomNav's own fill (it reads this first). */
+    --_shell-bar: var(--_bar);
+    transition: translate var(--dur-fast) var(--ease-out);
   }
 
   [data-slot="app-shell-bottom-bar"][data-hidden] {
     translate: 0 100%;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="app-shell-bottom-bar"] {
+      transition: opacity var(--dur-fast) var(--ease-out);
+    }
+
+    [data-slot="app-shell-bottom-bar"][data-hidden] {
+      translate: none;
+      opacity: 0;
+    }
+  }
+
+  /* An action bar, a form footer or a selection dock resting on the bar is
+     opaque: the bar's fade would wash over its buttons. */
+  [data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open])) [data-slot="app-shell-bottom-bar"] {
+    --au-pinned-fade-shown: 0;
+  }
+
+  /* What rests on the bottom bar wears its fill: no step between the two. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell"][data-bottom] [data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer]) {
+      --au-pinned-fill: var(--_bar);
+    }
+
+    [data-slot="app-shell"] [data-slot="app-shell-main"] [data-slot="selection-dock"] {
+      --au-pinned-fill: var(--selection-bar-bg, var(--_bar));
+    }
+  }
+
+  /* A list's head stuck under the top bar goes on from it, or from the sheet it lies on. */
+  [data-slot="app-shell-main"] :is([data-slot="list-head-bar"], [data-takes-bar]) {
+    --au-pinned-fill: var(--_sheet, var(--_bar));
+  }
+
   [data-slot="app-shell"][data-scroll="main"] [data-slot="app-shell-bottom-bar"] {
-    position: static;
+    position: relative;
     grid-column: 1 / -1;
     grid-row: bar;
   }
@@ -489,60 +781,147 @@
     display: none;
   }
 
-  /* `top` with a bottom bar on a phone: the bar replaces the link strip
-     (from 40rem the strip returns, below). */
+  /* `top` with a bottom bar on a phone: the bar replaces the links
+     (from 40rem the links return, below). */
   [data-slot="app-shell"][data-model="top"][data-bottom] [data-slot="app-shell-top-nav"] {
     display: none;
   }
 
-  /* ── Top links (navigation="top"): a second row on a phone ── */
+  /* ── Top links (navigation="top"): a strip under the top bar's row, in the
+     row from 56rem. Before the shell has measured itself the links stand in
+     the row's markup and wrap to a line of their own. ── */
   [data-slot="app-shell-top-nav"] {
+    --_fade-left: 0px;
+    --_fade-right: 0px;
+    min-inline-size: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: 1.5rem;
+    /* More links wait where the row fades. */
+    mask-image: linear-gradient(to right, transparent, #000 var(--_fade-left), #000 calc(100% - var(--_fade-right)), transparent);
+  }
+
+  [data-slot="app-shell-top-nav"]:is([data-overflow="left"], [data-overflow="both"]) {
+    --_fade-left: 1rem;
+  }
+
+  [data-slot="app-shell-top-nav"]:is([data-overflow="right"], [data-overflow="both"]) {
+    --_fade-right: 1rem;
+  }
+
+  [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-top-nav"] {
     order: 99;
     flex: 1 0 100%;
-    min-inline-size: 0;
-    margin-inline: calc(-1 * var(--_gutter));
-    padding-inline: var(--_gutter);
-    border-block-start: 1px solid var(--_edge);
-    overflow-x: auto;
-    scrollbar-width: none;
+  }
+
+  [data-slot="app-shell-top-nav"][data-form="strip"] {
+    padding-inline: max(var(--_gutter), var(--au-app-shell-safe-start, 0px)) max(var(--_gutter), var(--au-app-shell-safe-end, 0px));
   }
 
   [data-slot="app-shell-top-list"] {
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    min-block-size: 2.75rem;
+    min-block-size: var(--au-hit-min);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  /* The footer links stand apart by the free room, or by a gap where there is none. */
   [data-slot="app-shell-top-list"] > li[data-first] {
-    margin-inline-start: 0.5rem;
-    padding-inline-start: 0.5rem;
-    border-inline-start: 1px solid var(--_edge);
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+  }
+
+  /* The current weight's room is always there, so no link moves with the page. */
+  [data-slot="app-shell-top-label"] {
+    display: grid;
+  }
+
+  [data-slot="app-shell-top-label"] > span,
+  [data-slot="app-shell-top-label"]::after {
+    grid-area: 1 / 1;
+  }
+
+  [data-slot="app-shell-top-label"]::after {
+    content: attr(data-label);
+    font-weight: 600;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   [data-slot="app-shell-top-list"] a {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    min-block-size: 2.25rem;
+    gap: 0.375rem;
+    min-block-size: var(--au-control-h-row);
     padding-inline: 0.75rem;
-    border-radius: var(--au-radius-control, 0.5rem);
+    border-radius: var(--au-app-shell-nav-radius, 9999px);
     color: var(--_ink);
     font-size: 0.875rem;
     font-weight: 500;
     white-space: nowrap;
     text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
   }
 
-  [data-slot="app-shell-top-list"] a:hover {
-    background: var(--_hover);
+  [data-slot="app-shell-top-list"] a > svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    color: var(--au-app-shell-nav-ink-muted, var(--au-ink-3));
   }
 
-  [data-slot="app-shell-top-list"] a[aria-current="page"] {
+  :where([dir="rtl"]) [data-slot="app-shell-top-list"] a > svg {
+    scale: -1 1;
+  }
+
+  [data-slot="app-shell-top-badge"] {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 1.25rem;
+    block-size: 1.25rem;
+    padding-inline: 0.375rem;
+    border-radius: 9999px;
+    background: var(--_badge-tint);
+    color: var(--_badge-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  @media (hover: hover) {
+    [data-slot="app-shell-top-list"] a:hover {
+      background: var(--_hover);
+    }
+  }
+
+  [data-slot="app-shell-top-list"] a:active {
+    background: var(--_press);
+  }
+
+  [data-slot="app-shell-top-list"] a[data-current] {
     background: var(--_active);
     color: var(--_active-ink);
+    font-weight: 600;
+  }
+
+  [data-slot="app-shell"][data-nav-mark="bar"] [data-slot="app-shell-top-list"] a[data-current]::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0.75rem;
+    inset-block-end: 0;
+    block-size: 3px;
+    border-radius: 9999px;
+    background: var(--au-app-shell-nav-indicator, var(--au-current-indicator));
+  }
+
+  [data-slot="app-shell-top-list"] a[data-current]:active {
+    background: linear-gradient(var(--_press), var(--_press)), var(--_active);
   }
 
   [data-slot="app-shell-top-list"] a:focus-visible {
@@ -550,15 +929,14 @@
     outline-offset: -2px;
   }
 
-  @media (pointer: coarse) {
-    [data-slot="app-shell-top-list"] a {
-      min-block-size: 2.75rem;
-    }
-  }
-
   /* ── Docked navigation: rail or sidebar. `sidebar` docks at every width ── */
   [data-slot="app-shell"][data-model="sidebar"] > [data-slot="app-shell-frame"] {
-    --_nav-w: var(--_rail-w);
+    --_nav-w: calc(var(--_rail-w) + var(--au-app-shell-safe-start));
+  }
+
+  /* The docked panel covers the start safe area, so the page beside it does not. */
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-column"] {
+    --au-app-shell-safe-start: 0px;
   }
 
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-nav-panel"] {
@@ -568,10 +946,14 @@
     grid-row: body;
     align-self: start;
     display: flex;
+    --_panel-pad: 0.5rem;
     inline-size: auto;
     block-size: calc(100dvh - var(--_banner-h, 0px));
     z-index: var(--_z-sticky);
-    padding-inline: 0.5rem;
+    /* No translate at rest: it would hold the rail's fixed flyouts inside the panel. */
+    translate: none;
+    transition: none;
+    opacity: 1;
     box-shadow: none;
     border-radius: 0;
     border-inline-end: 1px solid var(--_edge);
@@ -583,14 +965,15 @@
     z-index: var(--_z-drawer);
   }
 
-  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-home"] {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-  }
-
-  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-home"],
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"],
   [data-slot="app-shell"][data-model="sidebar"] :is([data-slot="app-shell-close-button"], [data-slot="app-shell-scrim"]) {
     display: none;
+  }
+
+  /* The brand stands in the panel: the title has the bar's free start to itself. */
+  [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-lead"] {
+    flex-basis: 0;
+    min-inline-size: 0;
   }
 
   [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-skip-link"][data-target="nav"] {
@@ -607,20 +990,6 @@
     [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-top-nav"],
     [data-slot="app-shell"][data-model="top"][data-bottom] [data-slot="app-shell-top-nav"] {
       display: block;
-      order: 0;
-      flex: 1 1 auto;
-      margin-inline: 1rem 0;
-      padding-inline: 0;
-      border-block-start: 0;
-    }
-
-    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] {
-      flex-wrap: nowrap;
-    }
-
-    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-home"] {
-      flex: none;
-      min-inline-size: 0;
     }
 
     [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]) [data-slot="app-shell-menu-button"] {
@@ -638,16 +1007,37 @@
     }
 
     [data-slot="app-shell"][data-model="sidebar"]:not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
-      --_nav-w: var(--_side-w);
+      --_nav-w: calc(var(--_side-w) + var(--au-app-shell-safe-start));
     }
 
     [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-collapse-toggle"] {
       display: inline-grid;
     }
 
+    [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-nav-foot"][data-toggle-only] {
+      display: flex;
+    }
+
+    /* A custom `sidebarFrom`: a query cannot read it, so the measured mode decides. */
+    [data-slot="app-shell"][data-model="auto"][data-sidebar-from="custom"][data-measured][data-sidebar-fits] [data-slot="app-shell-collapse-toggle"] {
+      display: inline-grid;
+    }
+
+    [data-slot="app-shell"][data-model="auto"][data-sidebar-from="custom"][data-measured][data-sidebar-fits] [data-slot="app-shell-nav-foot"][data-toggle-only] {
+      display: flex;
+    }
+
+    [data-slot="app-shell"][data-model="auto"][data-sidebar-from="custom"][data-measured][data-sidebar-fits]:not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
+      --_nav-w: calc(var(--_side-w) + var(--au-app-shell-safe-start));
+    }
+
     /* `auto` docks as a rail from 40rem (the same rules as `sidebar` above). */
     [data-slot="app-shell"][data-model="auto"] > [data-slot="app-shell-frame"] {
-      --_nav-w: var(--_rail-w);
+      --_nav-w: calc(var(--_rail-w) + var(--au-app-shell-safe-start));
+    }
+
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-column"] {
+      --au-app-shell-safe-start: 0px;
     }
 
     [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-nav-panel"] {
@@ -657,27 +1047,103 @@
       grid-row: body;
       align-self: start;
       display: flex;
+      --_panel-pad: 0.5rem;
       inline-size: auto;
       block-size: calc(100dvh - var(--_banner-h, 0px));
       z-index: var(--_z-sticky);
-      padding-inline: 0.5rem;
+      /* No translate at rest: it would hold the rail's fixed flyouts inside the panel. */
+      translate: none;
+      transition: none;
+      opacity: 1;
       box-shadow: none;
       border-radius: 0;
       border-inline-end: 1px solid var(--_edge);
     }
 
-    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-home"] {
-      flex: 1 1 auto;
-      min-inline-size: 0;
-    }
-
-    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-home"],
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"],
     [data-slot="app-shell"][data-model="auto"] :is([data-slot="app-shell-close-button"], [data-slot="app-shell-scrim"]) {
       display: none;
     }
 
+    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-lead"] {
+      flex-basis: 0;
+      min-inline-size: 0;
+    }
+
     [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-skip-link"][data-target="nav"] {
       display: block;
+    }
+  }
+
+  /* frame="tone": the panel's edge starts under the bar, so nothing parts the two. */
+  [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
+    border-inline-end-color: transparent;
+  }
+
+  [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"]::after {
+    content: "";
+    position: absolute;
+    inset-block: calc(var(--_top-h) + var(--_safe-top)) 0;
+    inset-inline-end: 0;
+    inline-size: 1px;
+    background: var(--_edge);
+    pointer-events: none;
+  }
+
+  /* The rail: everything on one centre line, the items' width from the panel. */
+  [data-slot="app-shell"][data-navigation="rail"] [data-slot="app-shell-nav-panel"] {
+    --_panel-pad: 0.25rem;
+  }
+
+  [data-slot="app-shell"][data-navigation="rail"] [data-slot="app-shell-nav-panel"] :is([data-slot="app-shell-nav-head"], [data-slot="app-shell-workspace"], [data-slot="app-shell-nav-foot"]) {
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--_panel-pad);
+  }
+
+  [data-slot="app-shell"][data-navigation="rail"] [data-slot="app-shell-nav-panel"] [data-slot="app-shell-home"] {
+    flex: 0 1 auto;
+    justify-content: center;
+    min-inline-size: min(var(--au-hit-min), 100%);
+  }
+
+  /* On a phone the rail of `sidebar` is slim and without labels: the page keeps the room. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell"][data-model="sidebar"] > [data-slot="app-shell-frame"] {
+      --_rail-w: min(var(--au-app-shell-rail-width, 4rem), 4rem);
+    }
+  }
+
+  /* The links of `top` in the bar's row, beside the brand. */
+  @container app-shell (min-width: 56rem) {
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] {
+      flex-wrap: nowrap;
+    }
+
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-topbar-row"] > [data-slot="app-shell-top-nav"] {
+      order: 0;
+      flex: 1 1 auto;
+      margin-inline: 1rem 0.5rem;
+    }
+
+    /* The links keep their room before the search does. */
+    [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-command"]:not([data-icon-only]) {
+      flex-shrink: 100;
+      min-inline-size: 10rem;
+    }
+  }
+
+  @container app-shell (min-width: 64rem) {
+    [data-slot="app-shell"][data-model="auto"][data-sidebar-from="lg"]:not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
+      --_nav-w: calc(var(--_side-w) + var(--au-app-shell-safe-start));
+    }
+
+    [data-slot="app-shell"][data-model="auto"][data-sidebar-from="lg"] [data-slot="app-shell-collapse-toggle"] {
+      display: inline-grid;
+    }
+
+    [data-slot="app-shell"][data-model="auto"][data-sidebar-from="lg"] [data-slot="app-shell-nav-foot"][data-toggle-only] {
+      display: flex;
     }
   }
 
@@ -686,13 +1152,132 @@
       --_gutter: 2rem;
     }
 
-    [data-slot="app-shell"][data-model="auto"]:not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
-      --_nav-w: var(--_side-w);
+    [data-slot="app-shell"][data-model="auto"]:is([data-sidebar-from="xl"], [data-sidebar-from="custom"]:not([data-measured])):not([data-sidebar="collapsed"]) > [data-slot="app-shell-frame"] {
+      --_nav-w: calc(var(--_side-w) + var(--au-app-shell-safe-start));
     }
 
-    [data-slot="app-shell"][data-model="auto"] [data-slot="app-shell-collapse-toggle"] {
+    [data-slot="app-shell"][data-model="auto"]:is([data-sidebar-from="xl"], [data-sidebar-from="custom"]:not([data-measured])) [data-slot="app-shell-collapse-toggle"] {
       display: inline-grid;
     }
+
+    [data-slot="app-shell"][data-model="auto"]:is([data-sidebar-from="xl"], [data-sidebar-from="custom"]:not([data-measured])) [data-slot="app-shell-nav-foot"][data-toggle-only] {
+      display: flex;
+    }
+  }
+
+  /* ── The first paint ──
+     The server draws the desktop form. Until the shell has measured itself a
+     narrower one makes do with it: in the rail's column the full list takes the
+     rail's shape, and the search field is no wider than its button. */
+  /* `sidebar` on a phone: a slim rail without labels, which stay readable to assistive technology. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-panel"] {
+      --_panel-pad: 0.25rem;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-head"] {
+      padding-inline: var(--_panel-pad);
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-head"] > [data-slot="app-shell-home"] {
+      min-inline-size: 0;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-panel"], [data-slot="side-nav-section-label"], [data-slot="side-nav-chevron"], [data-slot="side-nav-badge"], [data-slot="side-nav-external"], [data-slot="side-nav-toggle"]:not([data-row])) {
+      display: none;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"][data-row], [data-slot="side-nav-group-label"]) {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    [data-slot="app-shell"][data-model="sidebar"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] [data-slot="side-nav-label"] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @container app-shell (40rem <= width < 64rem) {
+    [data-slot="app-shell"][data-model="auto"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="app-shell-nav-panel"] {
+      --_panel-pad: 0.25rem;
+    }
+
+    [data-slot="app-shell"][data-model="auto"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-panel"], [data-slot="side-nav-section-label"], [data-slot="side-nav-chevron"], [data-slot="side-nav-badge"], [data-slot="side-nav-external"], [data-slot="side-nav-toggle"]:not([data-row])) {
+      display: none;
+    }
+
+    [data-slot="app-shell"][data-model="auto"]:not([data-measured], [data-sidebar="collapsed"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"][data-row], [data-slot="side-nav-group-label"]) {
+      flex-direction: column;
+      gap: 2px;
+      padding: 0.375rem 0;
+      font-size: 0.6875rem;
+      line-height: 0.875rem;
+      text-align: center;
+    }
+  }
+
+  @container app-shell (64rem <= width < 75rem) {
+    [data-slot="app-shell"][data-model="auto"]:not([data-measured], [data-sidebar="collapsed"]):not([data-sidebar-from="lg"]) [data-slot="app-shell-nav-panel"] {
+      --_panel-pad: 0.25rem;
+    }
+
+    [data-slot="app-shell"][data-model="auto"]:not([data-measured], [data-sidebar="collapsed"]):not([data-sidebar-from="lg"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-panel"], [data-slot="side-nav-section-label"], [data-slot="side-nav-chevron"], [data-slot="side-nav-badge"], [data-slot="side-nav-external"], [data-slot="side-nav-toggle"]:not([data-row])) {
+      display: none;
+    }
+
+    [data-slot="app-shell"][data-model="auto"]:not([data-measured], [data-sidebar="collapsed"]):not([data-sidebar-from="lg"]) [data-slot="side-nav"][data-layout] :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"][data-row], [data-slot="side-nav-group-label"]) {
+      flex-direction: column;
+      gap: 2px;
+      padding: 0.375rem 0;
+      font-size: 0.6875rem;
+      line-height: 0.875rem;
+      text-align: center;
+    }
+  }
+
+  @container app-shell (width < 52rem) {
+    [data-slot="app-shell"]:not([data-measured]) [data-slot="app-shell-command"] {
+      flex: none;
+      inline-size: var(--au-hit-min);
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+  }
+
+  /* ── A window too low for its bars (data-short) ──
+     The top bar scrolls away with the page and the bottom bar shrinks to its
+     icons, so the page keeps most of the window. */
+  [data-slot="app-shell"][data-short] [data-slot="app-shell-topbar"] {
+    --au-pinned-fade-shown: 0;
+    position: relative;
+    inset-block-start: 0;
+  }
+
+  [data-slot="app-shell"][data-short] [data-slot="app-shell-bottom-bar"] {
+    --au-bottom-nav-action-size: var(--au-hit-min);
+    --au-bottom-nav-action-lift: 0px;
+  }
+
+  [data-slot="app-shell"][data-short] [data-slot="app-shell-bottom-bar"] :is([data-slot="bottom-nav-row"], [data-slot="bottom-nav-action"], [data-slot="bottom-nav-cell"]) {
+    block-size: var(--au-hit-min);
+    min-block-size: 0;
+  }
+
+  [data-slot="app-shell"][data-short] [data-slot="app-shell-bottom-bar"] [data-slot="bottom-nav-label"] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* ── scroll="main": the frame is the screen, main scrolls ── */
@@ -726,7 +1311,77 @@
     scrollbar-gutter: stable;
     overscroll-behavior: contain;
     padding-block-end: var(--_fab-overhang, 0px);
-    scroll-padding-block-end: var(--_fab-overhang, 0px);
+    scroll-padding-block: var(--au-pinned-fade, 24px) calc(var(--_fab-overhang, 0px) + var(--au-pinned-fade, 24px));
+  }
+
+  /* ── A line of the page in the bar's place (data-takes-bar) ──
+     On a phone one line stays at the top, not two: a list's title with its
+     tools slides over the top bar with the scroll and pins where the bar was.
+     The bar keeps its place below it, and in the tab order: keyboard focus in
+     it, or a menu open from it, lifts it back over the line. The page reads the
+     edge it pins at from the inset, as it does everywhere. */
+  @media screen {
+    @container app-shell (width < 40rem) {
+      [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-topbar"]:not(:has(:focus-visible, [aria-expanded="true"])) {
+        /* Under the line's layer (30, chrome of the page that sticks), over the rows. */
+        z-index: 29;
+      }
+
+      [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-main"] {
+        --au-app-shell-inset-top: calc(var(--_banner-h, 0px) + var(--_safe-top));
+      }
+
+      /* The bar's own height: html's inset is the bar and the banner over it. */
+      [data-slot="app-shell"]:has([data-takes-bar]) [data-slot="app-shell-column"] {
+        --_under: calc(var(--au-app-shell-inset-top, 3.5rem) - var(--_banner-h, 0px));
+      }
+
+      /* Main starts under the bar in this mode. For the line to reach the bar's
+         row main runs beneath it, and starts with as much empty room. */
+      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-main"] {
+        --au-app-shell-inset-top: var(--_safe-top);
+        margin-block-start: calc(-1 * var(--_under));
+        scroll-padding-block-start: calc(var(--_under) + var(--au-pinned-fade, 24px));
+      }
+
+      [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-main"]::before {
+        content: "";
+        display: block;
+        block-size: var(--_under);
+      }
+
+      /* Opaque from the start: it passes over the bar's controls before it is
+         stuck. And as tall as the bar, whatever height the page gives it: large
+         text or a strip of links would show below it. */
+      [data-slot="app-shell-main"] [data-takes-bar] {
+        min-block-size: calc(var(--_under) - var(--_safe-top)) !important;
+        background-color: var(--au-pinned-fill);
+      }
+
+      /* On its way over the bar its upper edge dissolves: a hard one would cut
+         the bar's words in half. Not at rest, where the bar's loading line and a
+         pressed button end right above it. */
+      [data-slot="app-shell"]:has([data-slot="app-shell-topbar"][data-scrolled]) [data-takes-bar]:not([data-stuck])::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 100%;
+        block-size: 0.75rem;
+        background: inherit;
+        mask: linear-gradient(to top, #000, rgb(0 0 0 / 0.55) 46%, transparent);
+        pointer-events: none;
+      }
+
+      /* The safe area above the line, where the bar has its own. */
+      [data-slot="app-shell-main"] [data-takes-bar][data-stuck]::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 100%;
+        block-size: var(--_safe-top);
+        background: inherit;
+      }
+    }
   }
 
   [data-slot="app-shell"][data-scroll="main"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
@@ -734,9 +1389,78 @@
     align-self: stretch;
   }
 
+  /* ── frame="sheet": the page is a sheet of paper on the app's ground ──
+     It needs main as the scroller: the sheet stands still and its content moves
+     inside it. With a scrolling document, and on a phone, the frame is `blend`.
+     The shell cannot match its own query, so the frame carries the values. */
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] > [data-slot="app-shell-frame"] {
+      /* In Dark the quiet fill is lighter than the sheet: the ground is the deepest plane there.
+         An app's own navigation surface goes on around the sheet. */
+      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), var(--au-surface))));
+      --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
+      /* In Dark half a step up, so a card on the sheet still stands out. */
+      --_sheet: var(--au-app-shell-main-surface, light-dark(var(--au-surface-raised), color-mix(in oklab, var(--au-surface), var(--au-surface-raised))));
+      --_sheet-gap: 0.5rem;
+      --_sheet-lead: 0px;
+      background: var(--_ground);
+    }
+
+    /* Without a panel beside it the sheet keeps clear of the start as well. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"]:is([data-model="top"], [data-model="drawer"]) > [data-slot="app-shell-frame"] {
+      --_sheet-lead: var(--_sheet-gap);
+    }
+
+    /* A docked panel lies on the ground; an open drawer keeps a surface of its own. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
+      --_surface: var(--_bar);
+      --_shell-panel: var(--_bar);
+      --_neutral-mark: light-dark(var(--au-surface-raised), var(--au-surface-sunken));
+      border-inline-end-color: var(--au-app-shell-nav-edge, transparent);
+    }
+
+    /* The top links lie on the ground too: their neutral mark takes the panel's. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"][data-nav-mark="ink"] [data-slot="app-shell-top-nav"] {
+      --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-raised), var(--au-surface-sunken)));
+    }
+
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-column"] {
+      --_page-view: 100dvh - var(--au-app-shell-inset-top, 0px) - var(--_sheet-gap);
+    }
+
+    /* The bar is as wide as the sheet, so its controls keep the page's edges. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"] {
+      --au-pinned-fill: var(--_sheet);
+      padding-inline: var(--_sheet-lead) var(--_sheet-gap);
+    }
+
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-main"] {
+      margin-inline: var(--_sheet-lead) var(--_sheet-gap);
+      margin-block-end: var(--_sheet-gap);
+      border-radius: var(--au-radius-stage);
+      background: var(--_sheet);
+      box-shadow: var(--au-elev-0);
+    }
+  }
+
   @media (forced-colors: active) {
-    [data-slot="app-shell-nav-panel"] {
-      border-color: CanvasText;
+    [data-slot="app-shell"] [data-slot="app-shell-nav-panel"] {
+      border-inline: 0 solid CanvasText;
+      border-inline-end-width: 1px;
+    }
+
+    [data-slot="app-shell"][data-drawer-side="end"] [data-slot="app-shell-nav-panel"] {
+      border-inline-width: 1px 0;
+    }
+
+    /* A fade has no place on system colours: the bars have their edge. */
+    :is([data-slot="app-shell-topbar"], [data-slot="app-shell-bottom-bar"], [data-slot="app-shell-nav-head"], [data-slot="app-shell-workspace"], [data-slot="app-shell-nav-foot"]) {
+      --au-pinned-fade-shown: 0;
+    }
+
+    [data-slot="app-shell-progress"] > [role="progressbar"] {
+      forced-color-adjust: none;
+      background: Highlight;
     }
 
     /* Forced colours drop the fills that part the bars from the page: an edge. */
@@ -744,13 +1468,79 @@
       border-block-end: 1px solid CanvasText;
     }
 
-    [data-slot="app-shell-top-list"] a[aria-current="page"] {
+    /* The sheet has an edge all round instead; the panel's own line would double it. */
+    @container app-shell (min-width: 40rem) {
+      [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-main"] {
+        border: 1px solid CanvasText;
+      }
+
+      [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"] {
+        border-block-end: 0;
+      }
+
+      [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-nav-panel"] {
+        border-inline-end-width: 0;
+      }
+    }
+
+    [data-slot="app-shell-top-list"] a[data-current] {
+      forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
     }
 
+    [data-slot="app-shell-top-badge"] {
+      border: 1px solid CanvasText;
+    }
+
     [data-slot="app-shell-scrim"] {
       background: color-mix(in srgb, Canvas 60%, transparent);
+    }
+  }
+
+  /* ── Print: the page alone, whole ── */
+  @media print {
+    :is(
+        [data-slot="app-shell-topbar"],
+        [data-slot="app-shell-nav-panel"],
+        [data-slot="app-shell-scrim"],
+        [data-slot="app-shell-bottom-bar"],
+        [data-slot="app-shell-skip-link"]
+      ) {
+      display: none !important;
+    }
+
+    [data-slot="app-shell"][data-scroll] {
+      block-size: auto;
+      min-block-size: 0;
+    }
+
+    [data-slot="app-shell"][data-scroll] > [data-slot="app-shell-frame"],
+    [data-slot="app-shell"][data-scroll] [data-slot="app-shell-column"] {
+      display: block;
+      block-size: auto;
+      margin: 0;
+    }
+
+    [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"] {
+      block-size: auto;
+      margin: 0 !important;
+      padding: 0;
+      overflow: visible;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+  }
+}
+
+/* The fade lies on the sheet alone and follows its corners. It is a utility (pinned-fade-below), which
+   sets its own width: hence the `!important`. */
+@layer aurora.components {
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"]::after {
+      inset-inline: var(--_sheet-lead) var(--_sheet-gap) !important;
+      border-start-start-radius: var(--au-radius-stage);
+      border-start-end-radius: var(--au-radius-stage);
     }
   }
 }

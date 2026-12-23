@@ -64,7 +64,8 @@ const LEASED: ReadonlySet<SlotSource> = new Set(["leased", "now", "inherited"]);
  * Vitest starts (derivedEnv in scripts/slot.mjs), and this caps a run that
  * took its lease here instead, such as `VITEST_MAX_WORKERS=9 pnpm exec
  * vitest run`. Without a lease (budget off, watch mode, a failed acquire)
- * the explicit value stands. CI keeps it as given, or Vitest's own default.
+ * the explicit value stands. CI keeps it as given, or undefined: the caller
+ * picks CI's number (vitest.config.ts: every core of the runner but one).
  * A value that is not a positive integer is ignored, as in derivedEnv.
  */
 export function vitestMaxWorkers(
