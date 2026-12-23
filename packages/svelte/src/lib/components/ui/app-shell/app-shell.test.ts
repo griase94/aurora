@@ -70,6 +70,11 @@ describe("AppShell on the server", () => {
     expect(out).toContain("(opens in a new tab)");
   });
 
+  it("hands the height of the sub-items to its navigation", () => {
+    expect(html()).toMatch(/<nav[^>]*data-slot="side-nav"[^>]*data-subitem-height="compact"/);
+    expect(html({ subitemHeight: "row" })).toMatch(/<nav[^>]*data-slot="side-nav"[^>]*data-subitem-height="row"/);
+  });
+
   it("hands its mark to every form of the navigation", () => {
     const out = html({ bottomItems: ["home", "jobs", "schedule"], navMark: "ink" });
     expect(attr(out, "data-nav-mark")).toBe("ink");
