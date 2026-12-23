@@ -15,16 +15,12 @@
 {
   "changes": [
     {
-      "components": [
-        "smart-field"
-      ],
+      "components": ["smart-field"],
       "look": "same",
       "why": "The sentence about characters that a paste lost moved to a file of its own, word for word."
     },
     {
-      "components": [
-        "engines"
-      ],
+      "components": ["engines"],
       "look": "same",
       "why": "The number engine is new; what was there draws nothing."
     }

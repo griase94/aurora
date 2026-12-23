@@ -9,19 +9,14 @@
 {
   "changes": [
     {
-      "components": [
-        "aurora-root"
-      ],
+      "components": ["aurora-root"],
       "look": "changed",
       "was": "A root that named neither density nor mode set comfortable and system for its content, whatever the page said on `<html>`.",
       "now": "The page's own density and mode reach the content, and a root without a brand or a theme no longer turns dark with the device by itself.",
       "keep": {
         "manual": "Where no `AuroraRoot` or provider names them, put `density=\"comfortable\"` and `mode=\"system\"` on the outermost `AuroraRoot`. A root inside another one stays as it is."
       },
-      "design": [
-        "colour",
-        "layout"
-      ]
+      "design": ["colour", "layout"]
     }
   ]
 }

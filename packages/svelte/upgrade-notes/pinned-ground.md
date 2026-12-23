@@ -23,10 +23,7 @@
 {
   "changes": [
     {
-      "components": [
-        "FormFooter",
-        "styles"
-      ],
+      "components": ["FormFooter", "styles"],
       "look": "changed",
       "was": "A pinned bar inside a dialog, sheet or popover had the page's colour, on Dark clearly darker than the surface around it.",
       "now": "It has the colour of the surface it stands in; on a page nothing changes.",
@@ -34,11 +31,7 @@
         "none": "defect",
         "why": "The bar looked like a hole in the dialog. One bar can still name a colour of its own with `--au-pinned-fill`."
       },
-      "design": [
-        "overlays",
-        "forms",
-        "colour"
-      ]
+      "design": ["overlays", "forms", "colour"]
     }
   ]
 }

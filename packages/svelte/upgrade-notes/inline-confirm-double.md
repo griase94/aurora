@@ -11,9 +11,7 @@
 {
   "changes": [
     {
-      "components": [
-        "inline-confirm"
-      ],
+      "components": ["inline-confirm"],
       "look": "changed",
       "was": "In a right-to-left page the time bar of the armed button emptied towards the left edge.",
       "now": "It empties towards the right edge, where a right-to-left line starts.",
@@ -21,10 +19,7 @@
         "none": "defect",
         "why": "The bar ran against the reading direction. In a left-to-right page nothing looks different."
       },
-      "design": [
-        "buttons",
-        "motion"
-      ]
+      "design": ["buttons", "motion"]
     }
   ]
 }

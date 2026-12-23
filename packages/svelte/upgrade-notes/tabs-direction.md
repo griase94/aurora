@@ -9,11 +9,7 @@
 {
   "changes": [
     {
-      "components": [
-        "tabs",
-        "segmented-control",
-        "FilterChips"
-      ],
+      "components": ["tabs", "segmented-control", "FilterChips"],
       "look": "changed",
       "was": "In a right-to-left page the edge fade and the scroll position of a strip were worked out for left to right.",
       "now": "They follow the writing direction.",
@@ -21,14 +17,10 @@
         "none": "defect",
         "why": "The fade stood on the wrong side. In a left-to-right page nothing moved."
       },
-      "design": [
-        "navigation"
-      ]
+      "design": ["navigation"]
     },
     {
-      "components": [
-        "tabs"
-      ],
+      "components": ["tabs"],
       "look": "changed",
       "was": "A count was written without the app's number format, and a label longer than its segmented strip ran under the fade.",
       "now": "The count is formatted, and a label that is too long ends in an ellipsis.",
@@ -36,9 +28,7 @@
         "none": "defect",
         "why": "The count ignored the app's locale, and the label was cut without a sign."
       },
-      "design": [
-        "navigation"
-      ]
+      "design": ["navigation"]
     }
   ]
 }

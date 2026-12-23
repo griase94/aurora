@@ -20,9 +20,7 @@
 {
   "changes": [
     {
-      "components": [
-        "ConfirmDialog"
-      ],
+      "components": ["ConfirmDialog"],
       "look": "changed",
       "was": "The X stood 20px from the top, from 40rem screen width on 24px.",
       "now": "It stands as far from the top as the dialog's own padding.",
@@ -32,28 +30,19 @@
           "@media (min-width: 40rem) { [data-slot=\"dialog-content\"][data-confirm-variant] [data-overlay-close] { --dialog-pad: 1.5rem; } }"
         ]
       },
-      "design": [
-        "overlays"
-      ]
+      "design": ["overlays"]
     },
     {
-      "components": [
-        "ConfirmDialog"
-      ],
+      "components": ["ConfirmDialog"],
       "look": "changed",
       "was": "The dialog closed at once, also when its act returned a promise.",
       "now": "It stays open with a spinner until the promise settles, and shows the reason when it fails.",
       "keep": {
         "manual": "Where the dialog should close at once, do not return the promise: onConfirm={() => void run()}."
       },
-      "design": [
-        "overlays",
-        "status"
-      ]
+      "design": ["overlays", "status"]
     }
   ],
-  "regenerate": [
-    "message-pack"
-  ]
+  "regenerate": ["message-pack"]
 }
 ```

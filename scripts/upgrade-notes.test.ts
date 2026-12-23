@@ -48,7 +48,9 @@ describe("parseFragment", () => {
 
   it("takes the machine-readable part out of the body", () => {
     const entry = {
-      changes: [{ components: ["toast"], look: "same", why: "Only its clock." }],
+      changes: [
+        { components: ["toast"], look: "same", why: "Only its clock." },
+      ],
     };
     const block = `\`\`\`json aurora-entry\n${JSON.stringify(entry)}\n\`\`\``;
     expect(parseFragment(note("T", `- x.\n\n${block}`), "t.md")).toEqual({
@@ -245,7 +247,10 @@ describe("the git reader", () => {
     );
     const { entries } = JSON.parse(text.entries);
     expect(
-      entries.map((e: { slug: string; version: string }) => [e.slug, e.version]),
+      entries.map((e: { slug: string; version: string }) => [
+        e.slug,
+        e.version,
+      ]),
     ).toEqual([
       ["a", "0.1.0"],
       ["b", "0.2.0"],
@@ -262,10 +267,15 @@ describe("the git reader", () => {
     };
     writeFileSync(
       join(root, DIR, "quiet.md"),
-      note("Quiet", `- x.\n\n\`\`\`json aurora-entry\n${JSON.stringify(entry)}\n\`\`\``),
+      note(
+        "Quiet",
+        `- x.\n\n\`\`\`json aurora-entry\n${JSON.stringify(entry)}\n\`\`\``,
+      ),
     );
     writeFileSync(join(root, DIR, "loud.md"), note("Loud"));
     git(root, "init", "-q");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "notes");
     const r = upgradeNotesText({ repo: root, dir: DIR, env: {} });
     expect(r.text).toMatch(/### Loud/);
     expect(r.text).not.toMatch(/Quiet/);

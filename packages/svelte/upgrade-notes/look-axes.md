@@ -31,10 +31,7 @@
 {
   "changes": [
     {
-      "components": [
-        "tokens",
-        "button"
-      ],
+      "components": ["tokens", "button"],
       "look": "changed",
       "was": "Fields and the secondary Button rested on the brand's full edge, pills on a line of 22% ink.",
       "now": "All of them rest on 44% of the brand's full field edge.",
@@ -44,31 +41,20 @@
           "[data-field-style] { --au-button-edge: var(--au-field-edge); }"
         ]
       },
-      "design": [
-        "edges",
-        "fields",
-        "buttons"
-      ]
+      "design": ["edges", "fields", "buttons"]
     },
     {
-      "components": [
-        "list-toolbar"
-      ],
+      "components": ["list-toolbar"],
       "look": "changed",
       "was": "Toolbar buttons rested on half the field edge.",
       "now": "They wear the edge of the secondary Button.",
       "keep": {
         "css": ".border-button-edge[class~=\"md:min-h-10\"]:not([data-button-size]) { --au-button-edge: color-mix(in oklab, var(--au-field-edge) 50%, transparent); }"
       },
-      "design": [
-        "edges",
-        "buttons"
-      ]
+      "design": ["edges", "buttons"]
     },
     {
-      "components": [
-        "tokens"
-      ],
+      "components": ["tokens"],
       "look": "changed",
       "was": "A well with rounded-nested in a card or popover whose padding exceeds its radius had a 4px corner.",
       "now": "That well takes the control radius.",
@@ -78,23 +64,15 @@
           "[data-slot=\"popover-content\"] .rounded-nested { --nest-pad: min(calc(1rem + 1px), var(--nest-outer)); }"
         ]
       },
-      "design": [
-        "edges"
-      ]
+      "design": ["edges"]
     },
     {
-      "components": [
-        "styles"
-      ],
+      "components": ["styles"],
       "look": "same",
       "why": "Two new spacing names; no existing distance changed."
     }
   ],
-  "codemods": [
-    "field-edge-slots"
-  ],
-  "regenerate": [
-    "brand-css"
-  ]
+  "codemods": ["field-edge-slots"],
+  "regenerate": ["brand-css"]
 }
 ```

@@ -11,24 +11,17 @@
 {
   "changes": [
     {
-      "components": [
-        "toggletip"
-      ],
+      "components": ["toggletip"],
       "look": "changed",
       "was": "On a touch screen the box of the info mark was 44px and made its row taller.",
       "now": "The mark keeps its size, and an invisible target of 44px lies around it.",
       "keep": {
         "css": "@media (pointer: coarse) { [data-slot=\"toggletip-trigger\"] { --au-toggletip-touch-box: var(--au-hit-min, 44px); } }"
       },
-      "design": [
-        "overlays",
-        "fields"
-      ]
+      "design": ["overlays", "fields"]
     },
     {
-      "components": [
-        "toggletip"
-      ],
+      "components": ["toggletip"],
       "look": "changed",
       "was": "In the slot of a field the glyph took the slot's icon size.",
       "now": "The glyph keeps the size that belongs to the mark.",
@@ -36,14 +29,10 @@
         "none": "defect",
         "why": "The glyph did not fit its circle there."
       },
-      "design": [
-        "fields"
-      ]
+      "design": ["fields"]
     },
     {
-      "components": [
-        "styles"
-      ],
+      "components": ["styles"],
       "look": "same",
       "why": "Only the debug drawing of hit areas changed, in whether it takes a press."
     }

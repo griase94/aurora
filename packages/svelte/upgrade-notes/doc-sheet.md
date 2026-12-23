@@ -14,9 +14,7 @@
 {
   "changes": [
     {
-      "components": [
-        "doc-sheet"
-      ],
+      "components": ["doc-sheet"],
       "look": "changed",
       "was": "The sheet had a grey border, 34px of padding at the sides, and a small eyebrow in bold capitals.",
       "now": "It has a fine ring, less padding on a phone, and an eyebrow and a subtitle of 12px as written.",
@@ -28,10 +26,7 @@
           ".doc-sheet[data-slot=\"doc-sheet\"] > .doc-subtitle { font-size: 0.71875rem; }"
         ]
       },
-      "design": [
-        "elevation",
-        "type"
-      ]
+      "design": ["elevation", "type"]
     }
   ]
 }

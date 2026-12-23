@@ -47,7 +47,11 @@ names.
       "keep": { "css": ":root { --au-toggletip-touch-box: 44px; }" },
       "design": ["overlays"]
     },
-    { "components": ["styles"], "look": "same", "why": "A comment became a constant." }
+    {
+      "components": ["styles"],
+      "look": "same",
+      "why": "A comment became a constant."
+    }
   ],
   "codemods": ["<rule id>"],
   "regenerate": ["brand-css"]

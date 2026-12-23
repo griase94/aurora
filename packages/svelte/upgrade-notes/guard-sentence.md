@@ -13,11 +13,7 @@
 {
   "changes": [
     {
-      "components": [
-        "field",
-        "checkbox",
-        "radio-group"
-      ],
+      "components": ["field", "checkbox", "radio-group"],
       "look": "changed",
       "was": "A form with a smart field stopped at a plain input, a checkbox or a radio group and showed no reason there.",
       "now": "The reason stands under the control, in the colour of a problem.",
@@ -25,15 +21,10 @@
         "none": "accessibility",
         "why": "Without the sentence nobody could see or hear why the form did not go."
       },
-      "design": [
-        "fields",
-        "forms"
-      ]
+      "design": ["fields", "forms"]
     },
     {
-      "components": [
-        "field-messages"
-      ],
+      "components": ["field-messages"],
       "look": "changed",
       "was": "An empty ErrorSummary took one gap of a form that spaces its children with `gap`.",
       "now": "It takes no room until it lists something.",
@@ -41,29 +32,20 @@
         "none": "defect",
         "why": "The gap stood for nothing a person could see."
       },
-      "design": [
-        "forms"
-      ]
+      "design": ["forms"]
     },
     {
-      "components": [
-        "smart-field"
-      ],
+      "components": ["smart-field"],
       "look": "changed",
       "was": "The English sentence for an empty required field was \"Fill this in.\".",
       "now": "It is \"We still need this.\".",
       "keep": {
         "manual": "In an app with English messages set the message `required` of the smart fields to \"Fill this in.\"."
       },
-      "design": [
-        "forms"
-      ]
+      "design": ["forms"]
     },
     {
-      "components": [
-        "field-group",
-        "_shared"
-      ],
+      "components": ["field-group", "_shared"],
       "look": "same",
       "why": "The group shows its sentence as before and leaves it to a control inside that shows its own; the shared part only listens."
     }

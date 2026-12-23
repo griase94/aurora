@@ -10,11 +10,7 @@
 {
   "changes": [
     {
-      "components": [
-        "toggletip",
-        "tooltip",
-        "overlay"
-      ],
+      "components": ["toggletip", "tooltip", "overlay"],
       "look": "changed",
       "was": "In a build that left their stylesheets out, the info mark, its bubble and the tooltip had no surface.",
       "now": "They bring their stylesheets and always have one.",
@@ -22,9 +18,7 @@
         "none": "defect",
         "why": "A bubble without a surface cannot be read on top of a page."
       },
-      "design": [
-        "overlays"
-      ]
+      "design": ["overlays"]
     }
   ]
 }

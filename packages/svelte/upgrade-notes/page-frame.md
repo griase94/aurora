@@ -9,9 +9,7 @@
 {
   "changes": [
     {
-      "components": [
-        "app-shell"
-      ],
+      "components": ["app-shell"],
       "look": "changed",
       "was": "The top bar followed every page's width, centred, and the notice stood on the main area's edges.",
       "now": "The bar is never narrower than a 75rem page, starts where an anchored page starts, and the notice stands on the page's column.",
@@ -23,15 +21,10 @@
           "[data-slot=\"app-shell\"][data-slot][data-slot][data-scroll=\"main\"] [data-slot=\"app-shell-main\"] { scrollbar-gutter: auto; }"
         ]
       },
-      "design": [
-        "layout",
-        "navigation"
-      ]
+      "design": ["layout", "navigation"]
     },
     {
-      "components": [
-        "app-shell"
-      ],
+      "components": ["app-shell"],
       "look": "changed",
       "was": "With scroll=\"main\", content that sticks below --au-app-shell-inset-top stopped a bar's height under the bar.",
       "now": "It sticks right under the bar.",
@@ -39,14 +32,10 @@
         "none": "defect",
         "why": "Nothing covers the main area's top there, so the content stuck below an empty strip."
       },
-      "design": [
-        "layout"
-      ]
+      "design": ["layout"]
     },
     {
-      "components": [
-        "_shared"
-      ],
+      "components": ["_shared"],
       "look": "same",
       "why": "The new column styles match only a PageShell, which no app has yet."
     }

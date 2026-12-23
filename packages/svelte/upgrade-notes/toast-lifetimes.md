@@ -15,9 +15,7 @@
 {
   "changes": [
     {
-      "components": [
-        "toast"
-      ],
+      "components": ["toast"],
       "look": "same",
       "why": "The lifetimes got names and one setting for the app; each tone keeps the time it had, and markup, classes and styles are untouched."
     }

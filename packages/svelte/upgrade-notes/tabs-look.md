@@ -11,10 +11,7 @@
 {
   "changes": [
     {
-      "components": [
-        "tabs",
-        "list-query"
-      ],
+      "components": ["tabs", "list-query"],
       "look": "changed",
       "was": "The tabs of an `underline` strip were 40 px high from `md` with a mouse, an inactive one showed no line under the pointer, the rule moved in 150 ms, and the hairline was a lighter one.",
       "now": "A tab is as tall as a control, shows a hairline under the pointer, the rule takes 240 ms, and the hairline is the kit's.",
@@ -27,30 +24,20 @@
           "[data-slot=\"tabs-underline\"] [data-slot=\"tab-indicator\"] { --dur-base: var(--dur-fast); --ease-out-expo: var(--ease-out); }"
         ]
       },
-      "design": [
-        "navigation"
-      ]
+      "design": ["navigation"]
     },
     {
-      "components": [
-        "tabs",
-        "list-query"
-      ],
+      "components": ["tabs", "list-query"],
       "look": "changed",
       "was": "The first label of an `underline` strip stood 12 px inside its column, a tab had 12 px of padding and no least width on touch, the rule stood on the hairline and was 4 px wider than its label on each side, and a press filled nothing.",
       "now": "The first label stands on the column's edge, the padding is 8 px, a tab is at least 44 px wide on touch, the rule covers the hairline and is as wide as its label, and a press fills the tab.",
       "keep": {
         "manual": "Give each underline Tabs `class=\"[&>div]:ms-0 [&>div]:mb-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`; around ViewTabs put an element with `class=\"[&_[data-slot=tabs-underline]>div]:ms-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`."
       },
-      "design": [
-        "navigation",
-        "layout"
-      ]
+      "design": ["navigation", "layout"]
     },
     {
-      "components": [
-        "tabs"
-      ],
+      "components": ["tabs"],
       "look": "changed",
       "was": "A `segmented` track was 40 px high with a mouse, its tabs did not move on a press, and its chip moved in 150 ms.",
       "now": "The track is as tall as a control, a tab presses, and the chip takes 240 ms.",
@@ -62,23 +49,17 @@
           "[data-slot=\"tabs-track\"] [data-slot=\"segment-indicator\"] { --dur-base: var(--dur-fast); --ease-out-expo: var(--ease-out); }"
         ]
       },
-      "design": [
-        "navigation"
-      ]
+      "design": ["navigation"]
     },
     {
-      "components": [
-        "tabs"
-      ],
+      "components": ["tabs"],
       "look": "changed",
       "was": "The tabs of a `segmented` track had 16 px of padding from `sm`.",
       "now": "They have 8 px.",
       "keep": {
         "manual": "Give each segmented Tabs `class=\"sm:[&_[role=tab]]:px-4\"`."
       },
-      "design": [
-        "navigation"
-      ]
+      "design": ["navigation"]
     }
   ]
 }

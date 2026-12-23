@@ -7,9 +7,7 @@
   "silent": true,
   "changes": [
     {
-      "components": [
-        "page-header"
-      ],
+      "components": ["page-header"],
       "look": "same",
       "why": "The number is a new optional part; a header without it renders the same markup with the same styles."
     }

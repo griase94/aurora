@@ -16,23 +16,17 @@
 {
   "changes": [
     {
-      "components": [
-        "table"
-      ],
+      "components": ["table"],
       "look": "changed",
       "was": "The column head of a plain table that does not stick had the card's ground.",
       "now": "That head is transparent and shows what the table stands on.",
       "keep": {
         "css": ".au-table.au-table.au-table[data-slot=\"table\"][data-variant=\"plain\"]:not([data-sticky-head], [data-scroll=\"own\"]) thead th:not([data-pin]) { background: var(--au-table-ground); }"
       },
-      "design": [
-        "lists"
-      ]
+      "design": ["lists"]
     },
     {
-      "components": [
-        "table"
-      ],
+      "components": ["table"],
       "look": "changed",
       "was": "The row lines and the line above a total broke off one pixel before the edge of a pinned column, and cells scrolled over the pinned total.",
       "now": "The lines run through, and the pinned total stays on top.",
@@ -40,14 +34,10 @@
         "none": "defect",
         "why": "The gap in the line and the covered total were drawing errors."
       },
-      "design": [
-        "lists"
-      ]
+      "design": ["lists"]
     },
     {
-      "components": [
-        "list-toolbar"
-      ],
+      "components": ["list-toolbar"],
       "look": "same",
       "why": "A toolbar action can carry a download attribute; its classes are unchanged."
     }

@@ -14,9 +14,7 @@
 {
   "changes": [
     {
-      "components": [
-        "popover"
-      ],
+      "components": ["popover"],
       "look": "changed",
       "was": "A Popover was anchored to its trigger on every screen.",
       "now": "Under a finger on a small screen it opens as a bottom sheet.",
@@ -27,9 +25,7 @@
           "value": "anchored"
         }
       },
-      "design": [
-        "overlays"
-      ]
+      "design": ["overlays"]
     },
     {
       "components": [
@@ -46,13 +42,9 @@
         "none": "defect",
         "why": "The surface stood beside nothing."
       },
-      "design": [
-        "overlays"
-      ]
+      "design": ["overlays"]
     }
   ],
-  "codemods": [
-    "popover-overlay-foundation"
-  ]
+  "codemods": ["popover-overlay-foundation"]
 }
 ```

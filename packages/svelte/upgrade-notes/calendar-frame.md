@@ -11,9 +11,7 @@
 {
   "changes": [
     {
-      "components": [
-        "date-field"
-      ],
+      "components": ["date-field"],
       "look": "changed",
       "was": "With `size=\"row\"` the field was 44 px below `md` and 40 px from there with a mouse, also in a compact scope.",
       "now": "It takes the row height of its scope.",
@@ -24,14 +22,10 @@
           "@media (pointer: coarse) { :is([data-slot=\"smart-shell\"], [data-component=\"date-field\"])[class*=\"--au-control-h-md:var(--au-control-h-row)\"] { --au-control-h-row: 2.75rem; } }"
         ]
       },
-      "design": [
-        "fields"
-      ]
+      "design": ["fields"]
     },
     {
-      "components": [
-        "date-field"
-      ],
+      "components": ["date-field"],
       "look": "changed",
       "was": "The calendar's month buttons, its month and year selects and Clear had a hairline, and the tip of a blocked day had the control corner and a lower shadow.",
       "now": "They wear the edge of a button or a field, the selects answer to hover, and the tip has the inner corner and a menu's shadow.",
@@ -42,29 +36,20 @@
           "[data-testid=\"date-calendar\"] [role=\"tooltip\"] { --au-radius-inner: var(--au-radius-control); --au-elev-3: var(--au-elev-2); }"
         ]
       },
-      "design": [
-        "fields",
-        "edges"
-      ]
+      "design": ["fields", "edges"]
     },
     {
-      "components": [
-        "date-field"
-      ],
+      "components": ["date-field"],
       "look": "changed",
       "was": "The calendar's month buttons did not move on a press.",
       "now": "They shrink to .96 while pressed.",
       "keep": {
         "manual": "The calendar opens outside the page's markup: in the app's own stylesheet set `--press-scale: 1` on `[data-calendar-prev-button]` and `[data-calendar-next-button]`, outside any layer."
       },
-      "design": [
-        "motion"
-      ]
+      "design": ["motion"]
     },
     {
-      "components": [
-        "date-field"
-      ],
+      "components": ["date-field"],
       "look": "changed",
       "was": "In right-to-left text the calendar's arrows, chevrons and tips kept their left-to-right side, and a field narrowed by `--au-field-width` left its calendar button outside.",
       "now": "They mirror, and the button stays inside the field.",
@@ -72,9 +57,7 @@
         "none": "defect",
         "why": "Arrows pointed the wrong way and the button left its field."
       },
-      "design": [
-        "fields"
-      ]
+      "design": ["fields"]
     }
   ]
 }

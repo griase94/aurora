@@ -20,11 +20,7 @@
 {
   "changes": [
     {
-      "components": [
-        "date-field",
-        "field-group",
-        "smart-field"
-      ],
+      "components": ["date-field", "field-group", "smart-field"],
       "look": "changed",
       "was": "The quick picks were outlined chips in a row of their own, under the line that a date field keeps for its sentence.",
       "now": "They are filled chips inside that line, the chosen day is marked, and they give way while the field says something.",
@@ -45,30 +41,20 @@
           "@media (max-width: 359.98px) { [data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] { margin-block: 3.675rem -0.55rem; } .smart-line[data-smart-line][data-slot][data-reserve][data-room-below] { min-height: calc(1.75rem + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem); } }"
         ]
       },
-      "design": [
-        "fields",
-        "forms"
-      ]
+      "design": ["fields", "forms"]
     },
     {
-      "components": [
-        "date-field"
-      ],
+      "components": ["date-field"],
       "look": "changed",
       "was": "The quick picks at the foot of the calendar were outlined.",
       "now": "They are filled, and the chosen day is marked.",
       "keep": {
         "manual": "No setting brings the outline back; where it matters, style [data-slot=\"date-calendar-foot\"] > button[aria-pressed] in the app's own stylesheet, or pass quickAt=\"calendar\" to show the picks at the calendar's head only."
       },
-      "design": [
-        "fields"
-      ]
+      "design": ["fields"]
     },
     {
-      "components": [
-        "field-group",
-        "postcode-city"
-      ],
+      "components": ["field-group", "postcode-city"],
       "look": "changed",
       "was": "The server sent a smart field without its reserved line, so the form grew by one row when the page woke up.",
       "now": "The server draws the line at the height it will have.",
@@ -76,20 +62,14 @@
         "none": "defect",
         "why": "The form jumped while the page loaded."
       },
-      "design": [
-        "forms"
-      ]
+      "design": ["forms"]
     },
     {
-      "components": [
-        "aurora-root"
-      ],
+      "components": ["aurora-root"],
       "look": "same",
       "why": "It takes one more setting and draws nothing for it."
     }
   ],
-  "regenerate": [
-    "message-pack"
-  ]
+  "regenerate": ["message-pack"]
 }
 ```

@@ -17,9 +17,7 @@
 {
   "changes": [
     {
-      "components": [
-        "dialog"
-      ],
+      "components": ["dialog"],
       "look": "changed",
       "was": "The body of a dialog ended 16px above the footer, the line under the header stood right under its text, and the X kept its corner on a short screen and in a fullscreen dialog.",
       "now": "The body scrolls right up to both lines, the header line spans the dialog, and the X and a fullscreen title share one line.",
@@ -34,15 +32,10 @@
           "[data-slot=\"dialog-content\"][data-slot][data-slot][data-slot][data-presentation=\"fullscreen\"] [data-slot=\"dialog-close-anchor\"] { translate: 0 calc(var(--_dialog-top) - 0.75rem); }"
         ]
       },
-      "design": [
-        "overlays"
-      ]
+      "design": ["overlays"]
     },
     {
-      "components": [
-        "sheet",
-        "bottom-sheet"
-      ],
+      "components": ["sheet", "bottom-sheet"],
       "look": "changed",
       "was": "The X of a sheet stood 4px higher and 4px nearer to the side edge, in a sheet from the top 20px higher.",
       "now": "The X stands on the title's line and on the content's edge.",
@@ -53,15 +46,10 @@
           "[data-slot=\"sheet-content\"] > .h-13[aria-hidden=\"true\"] { margin-block-end: -0.25rem; }"
         ]
       },
-      "design": [
-        "overlays"
-      ]
+      "design": ["overlays"]
     },
     {
-      "components": [
-        "dialog",
-        "sheet"
-      ],
+      "components": ["dialog", "sheet"],
       "look": "changed",
       "was": "Where the phone's status bar lies over the page, it covered the X of a fullscreen dialog and the title and X of a sheet from the side.",
       "now": "They keep clear of the status bar.",
@@ -69,9 +57,7 @@
         "none": "defect",
         "why": "The status bar covered the title and the way out."
       },
-      "design": [
-        "overlays"
-      ]
+      "design": ["overlays"]
     }
   ]
 }

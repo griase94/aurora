@@ -17,12 +17,7 @@
 {
   "changes": [
     {
-      "components": [
-        "fieldset",
-        "field-group",
-        "smart-field",
-        "postcode-city"
-      ],
+      "components": ["fieldset", "field-group", "smart-field", "postcode-city"],
       "look": "changed",
       "was": "In a fieldset a plain field ended at its frame or its sentence, 16px before the next label, and a smart field kept a row of 28px under itself.",
       "now": "Every field of a fieldset stands 32px before the next label, with its sentence inside that room.",
@@ -34,15 +29,10 @@
           "[data-density=\"compact\"] .smart-line[data-smart-line]:not([data-room-below]) { --smart-line-min: 1.5rem; }"
         ]
       },
-      "design": [
-        "forms",
-        "fields"
-      ]
+      "design": ["forms", "fields"]
     },
     {
-      "components": [
-        "field"
-      ],
+      "components": ["field"],
       "look": "changed",
       "was": "A Field without a sentence kept a gap of 6px under its control, one with a description 4px under it.",
       "now": "The empty line takes no room.",
@@ -52,18 +42,10 @@
           "[data-slot=\"field-line\"][data-slot][data-empty] { margin-block-start: -0.375rem; }"
         ]
       },
-      "design": [
-        "forms",
-        "fields"
-      ]
+      "design": ["forms", "fields"]
     },
     {
-      "components": [
-        "aurora-root",
-        "dialog",
-        "sheet",
-        "date-field"
-      ],
+      "components": ["aurora-root", "dialog", "sheet", "date-field"],
       "look": "same",
       "why": "The root and the overlays only pass on a rhythm that the app names, and the row of quick picks keeps its 28px."
     }

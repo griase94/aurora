@@ -14,11 +14,7 @@
 {
   "changes": [
     {
-      "components": [
-        "combobox",
-        "radio-group",
-        "switch"
-      ],
+      "components": ["combobox", "radio-group", "switch"],
       "look": "same",
       "why": "Only their documentation and the catalogue changed."
     }

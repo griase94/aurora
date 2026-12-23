@@ -16,9 +16,7 @@
 {
   "changes": [
     {
-      "components": [
-        "overlay"
-      ],
+      "components": ["overlay"],
       "look": "changed",
       "was": "On Dark the page behind a dialog or a sheet lay under a light grey veil.",
       "now": "The page is dimmed with 55% of the brand's scrim colour, on Light and on Dark.",
@@ -31,10 +29,7 @@
           "@media (forced-colors: active) { :root, .dark, [data-aurora-mode] { --au-overlay-scrim-filter: none; } }"
         ]
       },
-      "design": [
-        "overlays",
-        "colour"
-      ]
+      "design": ["overlays", "colour"]
     }
   ]
 }

@@ -15,10 +15,7 @@
 {
   "changes": [
     {
-      "components": [
-        "styles",
-        "sheet"
-      ],
+      "components": ["styles", "sheet"],
       "look": "changed",
       "was": "The spring went about 1 % past its rest; a sheet arrived on a curve of its own without that.",
       "now": "One spring without a bounce moves both.",
@@ -28,30 +25,20 @@
           "[data-slot=\"sheet-content\"]:not([data-state=\"closed\"], [data-closed], [data-nested-open]) { transition-timing-function: linear(0, 0.0192, 0.067, 0.1319, 0.2057, 0.2826, 0.359, 0.4321, 0.5005, 0.5634, 0.6204, 0.6715, 0.7168, 0.7568, 0.7917, 0.8222, 0.8486, 0.8713, 0.8909, 0.9077, 0.922, 0.9343, 0.9446, 0.9534, 0.9609, 0.9672, 0.9725, 0.977, 0.9808, 0.9839, 0.9866, 0.9888, 0.9907, 0.9922, 0.9935, 0.9946, 0.9955, 0.9963, 0.9969, 0.9975, 1); }"
         ]
       },
-      "design": [
-        "motion",
-        "overlays"
-      ]
+      "design": ["motion", "overlays"]
     },
     {
-      "components": [
-        "motion"
-      ],
+      "components": ["motion"],
       "look": "changed",
       "was": "`SPRING_SHEET` was a spring of stiffness 450 and damping 35 that passed its rest a little.",
       "now": "It is a little stiffer and stops without passing its rest.",
       "keep": {
         "manual": "Where the app passes `SPRING_SHEET` to a motion of its own, pass `{ stiffness: 450, damping: 35 }` instead."
       },
-      "design": [
-        "motion"
-      ]
+      "design": ["motion"]
     },
     {
-      "components": [
-        "overlay-motion",
-        "overlay"
-      ],
+      "components": ["overlay-motion", "overlay"],
       "look": "changed",
       "was": "A centred dialog grew from .96 in place and left to .96, its scrim came in 150 ms, and the overlay behind a new one stepped back in 150 ms.",
       "now": "It rises 8 px and grows from .98, leaves to .99, and the scrim and the step back take 240 ms.",
@@ -61,15 +48,10 @@
           ".overlay-scrim-motion, [data-overlay-surface][data-nested-open] { transition-duration: var(--dur-fast); }"
         ]
       },
-      "design": [
-        "motion",
-        "overlays"
-      ]
+      "design": ["motion", "overlays"]
     },
     {
-      "components": [
-        "tooltip"
-      ],
+      "components": ["tooltip"],
       "look": "changed",
       "was": "A tooltip had an 8 px corner and grew from .97.",
       "now": "It has the inner corner, 6 px, and grows from .96.",
@@ -78,15 +60,10 @@
           "[data-slot=\"tooltip-content\"] { --overlay-anchored-from: inherit; border-radius: 0.5rem; }"
         ]
       },
-      "design": [
-        "overlays",
-        "motion"
-      ]
+      "design": ["overlays", "motion"]
     },
     {
-      "components": [
-        "bottom-sheet"
-      ],
+      "components": ["bottom-sheet"],
       "look": "changed",
       "was": "The icon of a SheetTile stood on a 14 px corner, and a pressed tile shrank to .96.",
       "now": "The corner is the control's, 10 px, and the tile shrinks to .98.",
@@ -96,10 +73,7 @@
           "[data-slot=\"sheet-tile\"] > span:first-child { --au-radius-control: var(--au-radius-surface); }"
         ]
       },
-      "design": [
-        "overlays",
-        "motion"
-      ]
+      "design": ["overlays", "motion"]
     }
   ]
 }
