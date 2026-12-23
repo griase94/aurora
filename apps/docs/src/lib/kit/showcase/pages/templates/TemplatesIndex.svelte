@@ -7,7 +7,9 @@
   import { t } from "../../i18n/strings";
 </script>
 
-<div class="flex flex-col gap-10" data-page="templates">
+<!-- A screen tall even with few doors: the page's frame is a screen tall while a page loads and lets go
+     once it has one, so under a short page the footer would jump up into view (a layout shift on load). -->
+<div class="flex min-h-[calc(100dvh-3.5rem)] flex-col gap-10" data-page="templates">
   <header class="flex max-w-3xl flex-col gap-3">
     <h1 class="sc-display text-[clamp(2rem,4.2vw,3rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-ink-900">{t("nav.templates")}</h1>
     <p class="text-lead leading-7 text-pretty text-ink-700">{t("tpl.lede")}</p>

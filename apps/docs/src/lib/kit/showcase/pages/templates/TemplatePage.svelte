@@ -54,10 +54,12 @@
     return hits.find((x) => entry.endsWith(`/${x.id}`)) ?? hits[0];
   }
 
+  // What a person who likes the screen came for stands first. Each line runs as pasted:
+  // without a folder, `add` copies under the app's lib folder and says where.
   const commands = $derived([
-    { label: t("tpl.take.list"), value: "pnpm exec aurora-templates list" },
+    { label: t("tpl.take.add"), value: `pnpm exec aurora-templates add ${m.id}` },
     { label: t("tpl.take.show"), value: `pnpm exec aurora-templates show ${m.id}` },
-    { label: t("tpl.take.add"), value: `pnpm exec aurora-templates add ${m.id} --to src/lib/screens/${m.id}` },
+    { label: t("tpl.take.list"), value: "pnpm exec aurora-templates list" },
   ]);
 
   const h2 = "text-title leading-7 font-semibold tracking-[-0.018em] text-ink-900";
@@ -76,11 +78,13 @@
      for a longer list, so no option is ever cut off or scrolled away. -->
 {#snippet choice(name: string, label: string, value: string, options: { value: string; label: string }[], pick: (v: string) => void)}
   {@const few = options.length <= 4}
-  <div class="flex min-w-0 flex-col gap-2 max-sm:w-full" data-control={name}>
+  <!-- On a phone the long list takes the row; two short ones share the next, so the stage starts sooner. -->
+  <div class="flex min-w-0 flex-col gap-2 {few ? 'max-sm:min-w-[40%] max-sm:flex-1' : 'max-sm:w-full'}" data-control={name}>
     <span class="text-meta font-semibold text-ink-500">{label}</span>
     <div class={few ? "sm:hidden" : "sm:w-72"}>{@render select(`tpl-${name}`, label, value, options, pick)}</div>
     {#if few}
-      <div class="max-sm:hidden">
+      <!-- As tall as the Select beside it, so the labels above the two stand on one line. -->
+      <div class="items-center max-sm:hidden sm:flex sm:min-h-11">
         <SegmentedControl aria-label={label} {value} onValueChange={pick} {options} />
       </div>
     {/if}
@@ -118,6 +122,9 @@
         >
       </div>
 
+      <!-- What the chosen state shows and what to try in it, where the state is chosen. -->
+      {#if shownState.note}<p class="max-w-3xl text-body leading-6 text-pretty text-ink-700" lang="en" data-template-note>{shownState.note}</p>{/if}
+
       <!-- On a phone the card bleeds to the screen's edges, so the frame shows
            at 100 % there, as on Compose. -->
       <div class="sc-ground-wash min-w-0 rounded-(--radius-stage) border border-(--sc-chrome-edge) p-4 max-[30rem]:-mx-4 max-[30rem]:rounded-none max-[30rem]:border-x-0 max-[30rem]:px-0 sm:p-8" data-specimen="template" data-template-stage={both ? "both" : asked}>
@@ -132,6 +139,16 @@
       </div>
     </div>
   </div>
+
+  <section aria-labelledby="tpl-take" class={sectionCls} data-section="take">
+    <div class="flex flex-col gap-2">
+      <h2 id="tpl-take" class={h2}>{t("tpl.take")}</h2>
+      <p class="text-body leading-6 text-ink-700">{t("tpl.take.note")}</p>
+    </div>
+    <ul class="flex min-w-0 flex-col items-start gap-2">
+      {#each commands as c (c.value)}<li class="max-w-full min-w-0"><CopyChip label={c.label} value={c.value} /></li>{/each}
+    </ul>
+  </section>
 
   <section aria-labelledby="tpl-use" class={sectionCls} data-section="use">
     <h2 id="tpl-use" class={h2}>{t("tpl.use")}</h2>
@@ -156,16 +173,30 @@
     </section>
   {/if}
 
-  <section aria-labelledby="tpl-parts" class={sectionCls} data-section="parts">
-    <h2 id="tpl-parts" class={h2}>{t("tpl.parts")}</h2>
-    <ul class="flex flex-wrap content-start gap-2">
-      {#each m.entries as e (e)}
-        {@const page = pageOf(e)}
-        <li class="max-w-full">
-          {#if page}
-            <a href="#/c/{page.id}" class="inline-flex min-h-9 items-center rounded-full border border-(--sc-chrome-edge) px-3.5 text-body font-medium text-ink-900 hover:border-ink-300 [@media(pointer:coarse)]:min-h-11" title={e}>{page.title}</a>
-          {:else}
-            <code class="sc-mono inline-flex min-h-9 max-w-full items-center rounded-full bg-(--sc-chrome-sunk) px-3.5 text-meta text-ink-700 [@media(pointer:coarse)]:min-h-11"><span class="min-w-0"><CodeText text={e} /></span></code>
+  <section aria-labelledby="tpl-adapt" class={sectionCls} data-section="adapt">
+    <h2 id="tpl-adapt" class={h2}>{t("tpl.adapt")}</h2>
+    <ol class={list} lang="en">
+      {#each m.adapt as a (a.place)}
+        <li class="flex flex-col gap-1 text-body leading-6">
+          <span class="font-semibold text-ink-900">{a.place}</span>
+          <span class="text-ink-700">{a.change}</span>
+        </li>
+      {/each}
+    </ol>
+  </section>
+
+  <section aria-labelledby="tpl-decide" class={sectionCls} data-section="decisions">
+    <h2 id="tpl-decide" class={h2}>{t("tpl.decide")}</h2>
+    <ul class={list}>
+      {#each m.decisions as d (d.id)}
+        <li class="flex flex-col gap-1 text-body leading-6">
+          <span class="font-semibold text-ink-900" lang="en">{d.question}</span>
+          <span class="text-ink-700"><span class="text-ink-500">{t("tpl.decide.default")}</span>{" "}<span lang="en">{d.default}</span></span>
+          {#if d.options?.length}
+            <div class="text-ink-700">
+              <span class="text-ink-500">{t("tpl.decide.options")}</span>
+              <ul class="list-disc pl-5" lang="en">{#each d.options as o (o)}<li>{o}</li>{/each}</ul>
+            </div>
           {/if}
         </li>
       {/each}
@@ -190,18 +221,6 @@
     </section>
   {/if}
 
-  <section aria-labelledby="tpl-adapt" class={sectionCls} data-section="adapt">
-    <h2 id="tpl-adapt" class={h2}>{t("tpl.adapt")}</h2>
-    <ol class={list} lang="en">
-      {#each m.adapt as a (a.place)}
-        <li class="flex flex-col gap-1 text-body leading-6">
-          <span class="font-semibold text-ink-900">{a.place}</span>
-          <span class="text-ink-700">{a.change}</span>
-        </li>
-      {/each}
-    </ol>
-  </section>
-
   <section aria-labelledby="tpl-states" class={sectionCls} data-section="states">
     <h2 id="tpl-states" class={h2}>{t("tpl.states")}</h2>
     <ul class={list} lang="en">
@@ -214,18 +233,16 @@
     </ul>
   </section>
 
-  <section aria-labelledby="tpl-decide" class={sectionCls} data-section="decisions">
-    <h2 id="tpl-decide" class={h2}>{t("tpl.decide")}</h2>
-    <ul class={list}>
-      {#each m.decisions as d (d.id)}
-        <li class="flex flex-col gap-1 text-body leading-6">
-          <span class="font-semibold text-ink-900" lang="en">{d.question}</span>
-          <span class="text-ink-700"><span class="text-ink-500">{t("tpl.decide.default")}</span>{" "}<span lang="en">{d.default}</span></span>
-          {#if d.options?.length}
-            <div class="text-ink-700">
-              <span class="text-ink-500">{t("tpl.decide.options")}</span>
-              <ul class="list-disc pl-5" lang="en">{#each d.options as o (o)}<li>{o}</li>{/each}</ul>
-            </div>
+  <section aria-labelledby="tpl-parts" class={sectionCls} data-section="parts">
+    <h2 id="tpl-parts" class={h2}>{t("tpl.parts")}</h2>
+    <ul class="flex flex-wrap content-start gap-2">
+      {#each m.entries as e (e)}
+        {@const page = pageOf(e)}
+        <li class="max-w-full">
+          {#if page}
+            <a href="#/c/{page.id}" class="inline-flex min-h-9 items-center rounded-full border border-(--sc-chrome-edge) px-3.5 text-body font-medium text-ink-900 hover:border-ink-300 [@media(pointer:coarse)]:min-h-11" title={e}>{page.title}</a>
+          {:else}
+            <code class="sc-mono inline-flex min-h-9 max-w-full items-center rounded-full bg-(--sc-chrome-sunk) px-3.5 text-meta text-ink-700 [@media(pointer:coarse)]:min-h-11"><span class="min-w-0"><CodeText text={e} /></span></code>
           {/if}
         </li>
       {/each}
@@ -250,14 +267,4 @@
       </ul>
     </section>
   {/if}
-
-  <section aria-labelledby="tpl-take" class={sectionCls} data-section="take">
-    <div class="flex flex-col gap-2">
-      <h2 id="tpl-take" class={h2}>{t("tpl.take")}</h2>
-      <p class="text-body leading-6 text-ink-700">{t("tpl.take.note")}</p>
-    </div>
-    <ul class="flex min-w-0 flex-col items-start gap-2">
-      {#each commands as c (c.value)}<li class="max-w-full min-w-0"><CopyChip label={c.label} value={c.value} /></li>{/each}
-    </ul>
-  </section>
 </article>
