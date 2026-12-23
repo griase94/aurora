@@ -274,3 +274,19 @@ test("pressing the current row draws the press over its fill", async ({
   await expect(current).toHaveCSS("background-image", /linear-gradient/);
   await page.mouse.up();
 });
+
+test("a rail's flyout draws its rows as the full list does", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(RAIL_STORY), { waitUntil: "load" });
+  const { trigger, flyout } = await railTrigger(page);
+  await trigger.click();
+  const row = flyout
+    .locator('[data-slot="side-nav-children"] [data-slot="side-nav-link"]')
+    .first();
+  const label = row.locator('[data-slot="side-nav-label"]');
+  await expect(label).toHaveCSS("font-size", "14px");
+  await expect(label).toHaveCSS("text-align", "start");
+  await row.evaluate((el) => el.setAttribute("data-current", ""));
+  await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});

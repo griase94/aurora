@@ -113,6 +113,15 @@ describe("SideNav on the server", () => {
     expect(out.match(/aria-current=/g)).toHaveLength(2);
   });
 
+  it("marks the rail's own entries, so a flyout's rows keep the full list's look", () => {
+    const out = html({ url: at("/"), layout: "rail" });
+    expect(tagWith(out, "href", "/invoices")).toContain('data-slot="side-nav-link"');
+    expect(out).toMatch(/<li data-slot="side-nav-item" data-rail=""[^>]*><a[^>]*href="\/invoices"/);
+    const flyout = out.slice(out.indexOf('data-slot="side-nav-flyout"'));
+    expect(flyout.slice(0, flyout.indexOf("</ul>"))).not.toContain("data-rail");
+    expect(html({ url: at("/") })).not.toContain("data-rail=");
+  });
+
   it("keeps the rail badge dot when the item snippet draws the content", () => {
     const item = createRawSnippet((it: () => NavItem) => ({ render: () => `<b>${it().label}</b>` }));
     const out = html({ url: at("/"), layout: "rail", item });

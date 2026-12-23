@@ -545,14 +545,14 @@
 {#snippet list(entries: NavItem[], depth: number)}
 	{#each entries as it, index (it.id)}
 		{#if it.kind === "section"}
-			<li data-slot="side-nav-section">
+			<li data-slot="side-nav-section" data-rail={rail && depth === 0 ? "" : undefined}>
 				<span data-slot="side-nav-section-label" id={sectionId(it)}>{it.label}</span>
 				<ul data-slot="side-nav-section-list" aria-labelledby={sectionId(it)}>
 					{@render list(it.children ?? [], depth)}
 				</ul>
 			</li>
 		{:else}
-			<li data-slot="side-nav-item">
+			<li data-slot="side-nav-item" data-rail={rail && depth === 0 ? "" : undefined}>
 				{#if rail && depth === 0}
 					{@render railItem(it, index)}
 				{:else}
@@ -902,15 +902,14 @@
 				--_rail-size: var(--au-app-shell-rail-width, 6rem);
 			}
 		}
-		[data-layout="rail"] [data-slot="side-nav-section"] + [data-slot="side-nav-section"],
-		[data-layout="rail"] [data-slot="side-nav-item"] + [data-slot="side-nav-section"],
-		[data-layout="rail"] [data-slot="side-nav-section"] + [data-slot="side-nav-item"] {
+		/* data-rail marks the rail's own entries: a flyout inside keeps the full list's rows. */
+		[data-layout="rail"] [data-rail] + [data-slot="side-nav-section"][data-rail],
+		[data-layout="rail"] [data-slot="side-nav-section"][data-rail] + [data-rail] {
 			margin-block-start: 0.5rem;
 			padding-block-start: 0.5rem;
 		}
-		[data-layout="rail"] [data-slot="side-nav-section"] + [data-slot="side-nav-section"]::before,
-		[data-layout="rail"] [data-slot="side-nav-item"] + [data-slot="side-nav-section"]::before,
-		[data-layout="rail"] [data-slot="side-nav-section"] + [data-slot="side-nav-item"]::before {
+		[data-layout="rail"] [data-rail] + [data-slot="side-nav-section"][data-rail]::before,
+		[data-layout="rail"] [data-slot="side-nav-section"][data-rail] + [data-rail]::before {
 			content: "";
 			position: absolute;
 			inset-block-start: 0;
@@ -921,13 +920,13 @@
 			background: var(--au-edge-hairline);
 		}
 		/* A rail names its sections to assistive technology only. */
-		[data-layout="rail"] [data-slot="side-nav-section-label"],
-		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-list"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-foot"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-section-list"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-list"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-foot"] > li > * > [data-slot="side-nav-label"],
-		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-section-list"] > li > * > [data-slot="side-nav-label"] {
+		[data-layout="rail"] [data-rail] > [data-slot="side-nav-section-label"],
+		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="never"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-label"],
+		[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-label"] {
 			position: absolute;
 			inline-size: 1px;
 			block-size: 1px;
@@ -938,9 +937,9 @@
 			white-space: nowrap;
 		}
 		@media (pointer: coarse) {
-			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-list"] > li > * > [data-slot="side-nav-label"],
-			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-foot"] > li > * > [data-slot="side-nav-label"],
-			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-section-list"] > li > * > [data-slot="side-nav-label"] {
+			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-label"],
+			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-label"],
+			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-label"] {
 				position: static;
 				inline-size: auto;
 				block-size: auto;
@@ -952,9 +951,9 @@
 		}
 
 		/* A rail item: the icon in a well that wears the hover and current pill, the label under it. */
-		[data-layout="rail"] [data-slot="side-nav-list"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
-		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
-		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+		[data-layout="rail"] [data-slot="side-nav-list"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
+		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]),
+		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
 			position: relative;
 			inset: auto;
 			display: flex;
@@ -971,47 +970,49 @@
 			color: inherit;
 			font-weight: 500;
 		}
-		[data-layout="rail"] [data-slot="side-nav-list"] > [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"],
-		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"],
-		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] {
+		[data-layout="rail"] [data-slot="side-nav-list"] > [data-rail] > * > [data-slot="side-nav-icon"],
+		[data-layout="rail"] [data-slot="side-nav-foot"] > [data-rail] > * > [data-slot="side-nav-icon"],
+		[data-layout="rail"] [data-slot="side-nav-section-list"] > [data-rail] > * > [data-slot="side-nav-icon"] {
 			inline-size: var(--au-hit-min);
 			block-size: var(--au-hit-min);
 			border-radius: 9999px;
 			transition: background-color var(--dur-fast) var(--ease-out);
 		}
-		[data-layout="rail"][data-rail-labels="always"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] {
+		[data-layout="rail"][data-rail-labels="always"] [data-rail] > * > [data-slot="side-nav-icon"] {
 			block-size: 2rem;
 		}
 		@media (pointer: coarse) {
-			[data-layout="rail"][data-rail-labels="touch"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] {
+			[data-layout="rail"][data-rail-labels="touch"] [data-rail] > * > [data-slot="side-nav-icon"] {
 				block-size: 2rem;
 			}
 		}
 		/* A label stands nearer to its own icon than to the next item's. */
-		[data-layout="rail"][data-rail-labels="always"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) {
+		[data-layout="rail"][data-rail-labels="always"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"]),
+		[data-layout="rail"][data-rail-labels="always"] [data-rail] > [data-slot="side-nav-section-list"] {
 			gap: 0.75rem;
 		}
-		[data-layout="rail"][data-rail-labels="always"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+		[data-layout="rail"][data-rail-labels="always"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
 			gap: 2px;
 		}
 		@media (pointer: coarse) {
-			[data-layout="rail"][data-rail-labels="touch"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) {
+			[data-layout="rail"][data-rail-labels="touch"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"]),
+			[data-layout="rail"][data-rail-labels="touch"] [data-rail] > [data-slot="side-nav-section-list"] {
 				gap: 0.75rem;
 			}
-			[data-layout="rail"][data-rail-labels="touch"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) > [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+			[data-layout="rail"][data-rail-labels="touch"] :is([data-slot="side-nav-list"], [data-slot="side-nav-foot"], [data-slot="side-nav-section-list"]) > [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
 				gap: 2px;
 			}
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] :global(svg) {
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-icon"] :global(svg) {
 			inline-size: 1.25rem;
 			block-size: 1.25rem;
 		}
 		/* The dot sits on the icon's top end corner. */
-		[data-layout="rail"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-icon"] > [data-variant="dot"] {
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-icon"] > [data-variant="dot"] {
 			inset-block-start: calc(50% - 0.625rem - 0.25rem);
 			inset-inline-end: calc(50% - 0.625rem - 0.25rem);
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > * > [data-slot="side-nav-label"] {
+		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"] {
 			flex: none;
 			display: -webkit-box;
 			max-inline-size: 100%;
@@ -1027,37 +1028,37 @@
 			line-clamp: 2;
 		}
 		@media (hover: hover) {
-			[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover {
+			[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover {
 				background: transparent;
 			}
-			[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover > [data-slot="side-nav-icon"] {
+			[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):hover > [data-slot="side-nav-icon"] {
 				background: var(--_hover);
 			}
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active {
 			background: transparent;
 			translate: none;
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active > [data-slot="side-nav-icon"] {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active > [data-slot="side-nav-icon"] {
 			background: var(--_press);
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) {
 			background: transparent;
 			color: inherit;
 			font-weight: 600;
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
 			background: var(--_active);
 			color: var(--_active-ink);
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]):active > [data-slot="side-nav-icon"] {
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]):active > [data-slot="side-nav-icon"] {
 			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
 		}
-		[data-layout="rail"] [data-slot="side-nav-item"] > [data-slot="side-nav-toggle"][data-in-trail] [data-slot="side-nav-icon"] :global(svg) {
+		[data-layout="rail"] [data-rail] > [data-slot="side-nav-toggle"][data-in-trail] [data-slot="side-nav-icon"] :global(svg) {
 			stroke-width: 2;
 		}
 		/* Without labels a rail item is the 44 px circle itself. */
-		[data-layout="rail"]:not([data-rail-labels="always"]) [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
+		[data-layout="rail"]:not([data-rail-labels="always"]) [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"], [data-slot="side-nav-group-label"]) {
 			inline-size: var(--au-hit-min);
 			margin-inline: auto;
 			border-radius: 9999px;
@@ -1157,7 +1158,7 @@
 		@media (forced-colors: active) {
 			[data-slot="side-nav-link"][data-current],
 			a[data-slot="side-nav-flyout-title"][data-current],
-			[data-layout="rail"] [data-slot="side-nav-item"] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
+			[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"][data-current], [data-slot="side-nav-toggle"][data-in-trail]) > [data-slot="side-nav-icon"] {
 				forced-color-adjust: none;
 				background: Highlight;
 				color: HighlightText;

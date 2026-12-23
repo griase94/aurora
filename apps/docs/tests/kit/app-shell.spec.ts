@@ -1072,3 +1072,14 @@ test("first paint: the server's desktop markup fits a tablet's rail column", asy
   expect(wide.sideways).toBe(0);
   expect(wide.search).toBeCloseTo(44, 0);
 });
+
+test("with top links the home link has room for the wordmark", async ({
+  page,
+}) => {
+  await open(page, TOP, 800);
+  const mark = page.locator(
+    '[data-slot="app-shell-topbar"] [data-slot="brand-mark"]',
+  );
+  // BrandMark falls back to the square mark below 8rem.
+  expect((await mark.boundingBox())!.width).toBeGreaterThanOrEqual(128);
+});
