@@ -48,3 +48,5 @@ apps/docs/src/lib/kit/generated/
 /examples/*/dist/
 /examples/*/build/
 /examples/*/.svelte-kit/
+# A design tool's local cache.
+.impeccable/

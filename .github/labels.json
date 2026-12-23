@@ -1,0 +1,72 @@
+[
+  {
+    "name": "kind:request",
+    "color": "1d76db",
+    "description": "A component, part or capability Aurora does not have yet"
+  },
+  {
+    "name": "kind:change",
+    "color": "5b8def",
+    "description": "An existing component should do more or do something differently"
+  },
+  {
+    "name": "kind:defect",
+    "color": "d73a4a",
+    "description": "Something does not work as its page or the charter says"
+  },
+  {
+    "name": "kind:refinement",
+    "color": "b25fd6",
+    "description": "A component works but looks or feels off"
+  },
+  {
+    "name": "kind:skill",
+    "color": "0e8a16",
+    "description": "An agent skill misled an agent or lacked something"
+  },
+  {
+    "name": "state:needs-triage",
+    "color": "ededed",
+    "description": "New; not yet read by triage"
+  },
+  {
+    "name": "state:needs-info",
+    "color": "fbca04",
+    "description": "Triage asked for something; waiting for the reporter"
+  },
+  {
+    "name": "state:ready",
+    "color": "0b7a57",
+    "description": "Complete enough to build from without asking"
+  },
+  {
+    "name": "state:started",
+    "color": "4750c4",
+    "description": "Picked by the maintainer; a brief exists and work is under way"
+  },
+  {
+    "name": "state:deferred",
+    "color": "bfbfbf",
+    "description": "Valid, but waits for a decision, another issue or a larger change"
+  },
+  {
+    "name": "size:s",
+    "color": "c5def5",
+    "description": "A prop, a part or a fix: one small pull request"
+  },
+  {
+    "name": "size:m",
+    "color": "9cc3ee",
+    "description": "A component or a reworked one: one pull request with stories and specimen"
+  },
+  {
+    "name": "size:l",
+    "color": "6ba4e3",
+    "description": "A family or a cross-cutting change: several pull requests"
+  },
+  {
+    "name": "area:skills",
+    "color": "c2e0c6",
+    "description": "The agent skills in packages/svelte/skills and .claude/skills"
+  }
+]

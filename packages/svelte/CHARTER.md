@@ -523,12 +523,19 @@ Don't:
 ### C-ROOT-4: ref and rest share the root; class wraps it
 
 `ref` and rest land on the same element. `class` lands on that element too,
-or on the frame around it. The one case for a frame is a form control whose
-native control sits inside a visual frame: `ref`, `id`, `name`, `aria-*`
-and `data-testid` reach the native control (a label points at it, a test
-types into it), `class` styles the frame. The frame carries
-`data-slot="<name>"`, the native control `data-slot="<name>-input"`
-(C-SLOT-1).
+or on the frame around it. There are two cases for a frame, and in both the
+frame carries `data-slot="<name>"` and `class` styles it:
+
+- a form control whose native control sits inside a visual frame: `ref`,
+  `id`, `name`, `aria-*` and `data-testid` reach the native control (a label
+  points at it, a test types into it), which carries
+  `data-slot="<name>-input"` (C-SLOT-1);
+- a composite widget whose role element is itself the scroller (`tablist`,
+  `radiogroup`, `toolbar`): that element takes `ref`, `id`, `aria-*` and
+  `data-testid` and carries `data-slot="<name>-list"` (C-SLOT-1). The frame
+  holds what must not scroll with it: the line, the track, the edge fades
+  and the scroll buttons. A plain scroll container around a table or a list
+  is not this case: there `ref` and rest stay on the root.
 
 Do:
 
@@ -541,6 +548,18 @@ Do:
 		{...rest}
 	/>
 </label>
+```
+
+```svelte
+<div data-slot="tab-strip" class={cn("relative flex min-w-0", className)}>
+	<div
+		bind:this={ref}
+		data-slot="tab-strip-list"
+		role="tablist"
+		class="flex min-w-0 overflow-x-auto"
+		{...rest}
+	></div>
+</div>
 ```
 
 Don't:
@@ -583,10 +602,27 @@ self-contained component, a `<part>Props` object per part (`inputProps`,
 `class` is merged like the root's. Never a `<part>Class` string: it cannot
 carry an id, an aria attribute or a test id.
 
+A part that repeats once per item of a collection takes a function of the
+item instead of an object: `itemProps={(item) => ({ … })}`, typed with the
+part's element attributes. One object for all items could not give each its
+own test id. The caller's `class` is merged, its handlers run before the
+component's (R-HANDLER-1), and its `id` wins, so the component points its own
+`aria-*` references at that `id` (C-ID-1). The role, the state attributes
+(`aria-selected`, `data-state`) and `tabindex` are the component's.
+
 Do:
 
 ```svelte
 <Checkbox labelProps={{ class: "font-medium" }}>Remember me</Checkbox>
+```
+
+```svelte
+<TabStrip
+	{items}
+	{getKey}
+	{getLabel}
+	itemProps={(item) => ({ "data-testid": `tab-${item.id}` })}
+/>
 ```
 
 Don't:
@@ -724,7 +760,9 @@ exports it under counts). A form control's frame (the element `class` lands
 on, C-ROOT-4) carries `<name>` and its native control a suffix that says
 what it is: `<name>-input` for the editable input, `<name>-trigger` for the
 button that opens a picker, `<name>-stand-in` for the hidden native control
-that submits the value (C-FORM-1). Content set before and after the main
+that submits the value (C-FORM-1). Where the frame surrounds a scrolling
+composite widget (C-ROOT-4), the element with the role is `<name>-list`.
+Content set before and after the main
 content is `<name>-leading` and `<name>-trailing`, after the snippets
 (C-SNIPPET-1). A wrapper that renders another Aurora component sets its own slot on it, so
 `[data-slot="close-button"]` finds the wrapper, not every button. A bits-ui
@@ -1757,7 +1795,9 @@ its own, a custom property in Aurora's `--au-` namespace:
   `--au-app-shell-sidebar-width`, `--au-qr-code-size`), read with a token or
   a value as the fallback and listed on its Handbook page;
 - a hook a whole family reads is `--au-<family>-<property>`, for the
-  families `list`, `field`, `overlay` and `chart` (`--au-field-edge`);
+  families `list`, `field`, `overlay`, `chart` and `page` (`--au-field-edge`;
+  `--au-page-pad` is the gutter a page's column and the app shell's bars
+  share);
 - a value the component only passes between its own rules is private:
   `--_<name>`, never read from outside.
 
@@ -2192,7 +2232,8 @@ same or lower counts pass, a higher one fails. Delete the `renamed` entry in
 a later change, once the base carries the new key.
 
 What the checker cannot see, and review must: user-facing text written
-straight into markup (C-MSG-1 reads prop defaults only); whether a value
+straight into markup (C-MSG-1 reads prop defaults only); the slot name of a
+scroller inside its frame (`<name>-list`, C-SLOT-1); whether a value
 control is data entry beyond the tab-list exemption (C-FORM-1); ids built
 from caller data without the `$props.id()` prefix (C-ID-1); durations computed
 at run time (C-MOTION-1); keyboard models, motion under reduced motion, and
