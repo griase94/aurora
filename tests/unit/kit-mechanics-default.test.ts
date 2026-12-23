@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * CI, the nightly and a local run make the same kit tests only while they share
  * one default: a test that is red in CI has to run locally by its name.
