@@ -208,7 +208,7 @@
 				</figure>
 			{/each}
 			<figure class="m-0 flex flex-col items-start gap-1.5">
-				<span class="flex items-end gap-3">
+				<span class="flex flex-wrap items-end gap-3">
 					<Avatar name="Pavel Novak" style="--au-avatar-size: 5rem" />
 					<Avatar name="Harbour Bakery" shape="rounded" style="--au-avatar-size: 5rem" />
 				</span>
