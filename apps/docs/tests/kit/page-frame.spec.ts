@@ -691,6 +691,7 @@ test("a figure ends the title line on the title's baseline; the actions move dow
       return {
         title: pick(box("title"))!,
         figure: pick(box("figure"))!,
+        leading: pick(box("leading")),
         actions: pick(box("actions")),
         row: pick(box("title-row"))!,
         baselines: [baseline("title"), baseline("figure")] as const,
@@ -702,6 +703,12 @@ test("a figure ends the title line on the title's baseline; the actions move dow
     TOLERANCE,
   );
   expect(Math.abs(wide.figure.right - wide.row.right)).toBeLessThanOrEqual(1);
+
+  const twoLines = await read("figure-two-lines");
+  expect(twoLines.title.bottom - twoLines.title.top).toBeGreaterThan(50);
+  expect(
+    Math.abs(twoLines.baselines[0] - twoLines.baselines[1]),
+  ).toBeLessThanOrEqual(TOLERANCE);
 
   const beside = await read("figure-beside");
   expect(beside.actions!.top).toBeLessThan(beside.title.bottom);
@@ -718,6 +725,46 @@ test("a figure ends the title line on the title's baseline; the actions move dow
   expect(Math.abs(narrow.figure.left - narrow.title.left)).toBeLessThanOrEqual(
     1,
   );
+});
+
+test("beside a figure the leading part and an icon button stay on the title line", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
+  const read = (testid: string) =>
+    page.getByTestId(testid).evaluate((el) => {
+      const box = (name: string) => {
+        const b = el
+          .querySelector(`[data-slot="page-header-${name}"]`)!
+          .getBoundingClientRect();
+        return {
+          left: b.left,
+          right: b.right,
+          top: b.top,
+          bottom: b.bottom,
+          middle: (b.top + b.bottom) / 2,
+        };
+      };
+      return {
+        leading: box("leading"),
+        title: box("title"),
+        figure: box("figure"),
+        actions: box("actions"),
+      };
+    });
+
+  const wide = await read("figure-icon");
+  expect(wide.leading.right).toBeLessThan(wide.title.left);
+  expect(wide.title.right).toBeLessThan(wide.figure.left);
+  expect(wide.figure.right).toBeLessThan(wide.actions.left);
+  for (const part of [wide.leading, wide.figure, wide.actions])
+    expect(Math.abs(part.middle - wide.title.middle)).toBeLessThanOrEqual(1);
+
+  const narrow = await read("figure-icon-narrow");
+  expect(narrow.leading.right).toBeLessThan(narrow.title.left);
+  expect(narrow.figure.top).toBeGreaterThanOrEqual(narrow.title.bottom - 1);
+  expect(narrow.actions.top).toBeLessThan(narrow.title.bottom);
+  expect(narrow.actions.left).toBeGreaterThan(narrow.title.right);
 });
 
 test("with a 200% root font the header's trail is a back link and its actions stack", async ({

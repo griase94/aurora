@@ -85,12 +85,20 @@ width.
 `figure` puts the record's one number (an amount, a balance) at the end of the
 title line, in the title's size and on its baseline. It is for a number people
 open the page to read; everything else is a fact and belongs in `meta`. When the
-line gets too short the actions move down first, then the figure moves under the
-title. Say what the number is for people who cannot see the page:
+line gets too short a row of actions moves down first, then the pill goes under
+the title, then the figure. Say what the number is for people who cannot see the
+page. Money brings a weight of its own, so give it the title's:
 
 ```svelte
+<script lang="ts">
+  import { Money } from "@aurora/svelte/money-display";
+  import { PageHeader } from "@aurora/svelte/page-header";
+</script>
+
 <PageHeader title="Invoice 2031">
-  {#snippet figure()}<span class="sr-only">Amount due: </span><Money valueInCents={due} />{/snippet}
+  {#snippet figure()}
+    <span class="sr-only">Amount due: </span><Money valueInCents={due} class="font-semibold" />
+  {/snippet}
 </PageHeader>
 ```
 

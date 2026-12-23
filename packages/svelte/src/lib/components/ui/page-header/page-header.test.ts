@@ -66,7 +66,9 @@ describe("PageHeader on the server", () => {
     const out = html({ title: "Invoice 2031", trailing: snip("<b>T</b>"), figure: snip("<i>12</i>") });
     expect(out).toMatch(/<b>T<\/b><\/div>\s*<\/div>\s*<div data-slot="page-header-figure"[^>]*><i>12<\/i>/);
     expect(html({ title: "Invoice 2031" })).not.toContain("page-header-figure");
-    expect(html({ figure: snip("<i>12</i>") })).toContain("page-header-title-row");
+    const alone = html({ figure: snip("<i>12</i>") });
+    expect(alone).toContain("page-header-title-row");
+    expect(alone).not.toContain("title-group");
   });
 
   it("prefers a breadcrumb trail over the back link", () => {

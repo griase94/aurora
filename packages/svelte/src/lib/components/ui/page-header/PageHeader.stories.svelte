@@ -5,6 +5,7 @@
 	import Flame from "@lucide/svelte/icons/flame";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { Button } from "@aurora/svelte/button";
+	import { Money } from "@aurora/svelte/money-display";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { Tabs } from "@aurora/svelte/tabs";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -25,9 +26,10 @@
 			{ n: 3, label: "Title row", selector: '[data-slot="page-header-title-row"]' },
 			{ n: 4, label: "Title", selector: '[data-slot="page-header-title"]' },
 			{ n: 5, label: "Trailing", selector: '[data-slot="page-header-trailing"]' },
-			{ n: 6, label: "Actions", selector: '[data-slot="page-header-actions"]' },
-			{ n: 7, label: "Description", selector: '[data-slot="page-header-description"]' },
-			{ n: 8, label: "Meta", selector: '[data-slot="page-header-meta"]' },
+			{ n: 6, label: "Figure", selector: '[data-slot="page-header-figure"]' },
+			{ n: 7, label: "Actions", selector: '[data-slot="page-header-actions"]' },
+			{ n: 8, label: "Description", selector: '[data-slot="page-header-description"]' },
+			{ n: 9, label: "Meta", selector: '[data-slot="page-header-meta"]' },
 		],
 		keymap: [],
 		canon: [
@@ -116,8 +118,8 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<div class="w-[44rem] max-w-full rounded-xl bg-(--au-surface) p-4">
-					<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} description={ABOUT} meta={facts} actions={rowActions} />
+				<div class="w-[50rem] max-w-full rounded-xl bg-(--au-surface) p-4">
+					<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} figure={amount} description={ABOUT} meta={facts} actions={rowActions} />
 				</div>
 			{/snippet}
 		</Anatomy>
@@ -155,6 +157,7 @@
 			{#snippet withFigure()}<PageHeader title="Invoice 2031" headingLevel={2} back={{ href: "/invoices", label: "Invoices" }} trailing={pill} figure={amount} meta={facts} />{/snippet}
 			{#snippet figureActions()}<PageHeader title="Invoice 2031" headingLevel={2} figure={amount} actions={rowActions} />{/snippet}
 			{#snippet figureLong()}<PageHeader title="Annual inspection of the boiler room at the north depot" headingLevel={2} figure={amount} />{/snippet}
+			{#snippet figureIcon()}<PageHeader title="Invoice 2031" headingLevel={2} leading={tile} figure={amount} actionsLayout="icon" actions={iconAction} />{/snippet}
 			{#snippet withTabs()}<PageHeader title="Job 1042" headingLevel={2} meta={facts} tabs={tabRow} />{/snippet}
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, plain)}<figcaption class="text-xs text-(--au-ink-3)">Title and meta</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, described, "described")}<figcaption class="text-xs text-(--au-ink-3)">A description, then the meta line</figcaption></figure>
@@ -166,6 +169,9 @@
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(880, figureActions, "figure-beside")}<figcaption class="text-xs text-(--au-ink-3)">A figure and actions: more room between them than between two buttons</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(600, figureActions, "figure-actions")}<figcaption class="text-xs text-(--au-ink-3)">Too little room for all three: the actions move down first</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(320, figureLong, "figure-narrow")}<figcaption class="text-xs text-(--au-ink-3)">On a phone the figure stands under a long title</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(600, figureLong, "figure-two-lines")}<figcaption class="text-xs text-(--au-ink-3)">Beside a title of two lines the figure stands on the first one</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(530, figureIcon, "figure-icon")}<figcaption class="text-xs text-(--au-ink-3)">With a leading part and one icon button, all on the title line</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, figureIcon, "figure-icon-narrow")}<figcaption class="text-xs text-(--au-ink-3)">The same on a phone: the leading part and the button stay, the figure moves under the title</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, withTabs)}<figcaption class="text-xs text-(--au-ink-3)">Local tabs under the header</figcaption></figure>
 		</div>
 	{/snippet}
@@ -173,7 +179,7 @@
 
 {#snippet tile()}<span class="grid size-10 place-items-center rounded-lg bg-(--au-primary-tint) text-(--au-primary-on-tint)"><Flame class="size-5" aria-hidden="true" /></span>{/snippet}
 
-{#snippet amount()}<span class="sr-only">Amount due: </span>€1,284.50{/snippet}
+{#snippet amount()}<span class="sr-only">Amount due: </span><Money valueInCents={128_450} class="font-semibold" />{/snippet}
 
 {#snippet tabRow()}
 	<Tabs aria-label="Job sections" tabs={JOB_TABS} value="job-details" />
@@ -182,7 +188,8 @@
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
 	{#snippet template()}
 		{#snippet body()}<PageHeader title="Job 1042" headingLevel={2} back={{ href: "/jobs", label: "Jobs" }} trailing={pill} actions={rowActions} meta={facts} />{/snippet}
-		<div dir="rtl">{@render box(720, body)}</div>
+		{#snippet withFigure()}<PageHeader title="Invoice 2031" headingLevel={2} leading={tile} figure={amount} actions={rowActions} />{/snippet}
+		<div dir="rtl" class="flex flex-col gap-6">{@render box(720, body)}{@render box(880, withFigure, "figure-rtl")}</div>
 	{/snippet}
 </Story>
 

@@ -82,6 +82,15 @@
 	const hasText = $derived(hasTitleLine || !!description || !!meta);
 </script>
 
+{#snippet titleGroup()}
+	<div class="title-group">
+		{#if title !== undefined}
+			<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
+		{/if}
+		{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
+	</div>
+{/snippet}
+
 <header
 	bind:this={ref}
 	data-slot="page-header"
@@ -112,13 +121,14 @@
 					{#if hasTitleLine}
 						<div class="title-line">
 							{#if leading}<div data-slot="page-header-leading" class="leading">{@render leading()}</div>{/if}
-							<div class="title-group">
-								{#if title !== undefined}
-									<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
-								{/if}
-								{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
-							</div>
-							{#if figure}<div data-slot="page-header-figure" class="figure">{@render figure()}</div>{/if}
+							{#if figure}
+								<div class="figure-line">
+									{#if title !== undefined || trailing}{@render titleGroup()}{/if}
+									<div data-slot="page-header-figure" class="figure">{@render figure()}</div>
+								</div>
+							{:else}
+								{@render titleGroup()}
+							{/if}
 						</div>
 					{/if}
 					{#if description}
@@ -239,11 +249,10 @@
 			min-inline-size: 0;
 		}
 
-		/* A figure shares the title's baseline. The block asks for room for a
-		   title, a pill and the figure, so the actions move down before the title
-		   is squeezed; the title keeps 14rem, and below that the figure stands
-		   under it, at the start. */
-		.text.with-figure {
+		/* With a figure the block asks for room for a title, a pill and the
+		   number, so a row of actions moves down before the title is squeezed.
+		   One icon button stays on the title line. */
+		[data-actions-layout="row"] .text.with-figure {
 			flex-basis: 28rem;
 		}
 
@@ -252,19 +261,20 @@
 			column-gap: 1.5rem;
 		}
 
-		.with-figure > .title-line {
+		/* Title and figure share a baseline in a line of their own, so the leading
+		   part stays beside both. The title keeps 14rem; below that the figure
+		   stands under it, at the start. */
+		.figure-line {
+			display: flex;
+			flex: 1 1 0;
 			flex-wrap: wrap;
 			align-items: baseline;
-			align-content: center;
-			row-gap: 0.25rem;
+			gap: 0.25rem 0.75rem;
+			min-inline-size: 0;
 		}
 
-		.with-figure .title-group {
+		.figure-line > .title-group {
 			flex-basis: min(14rem, 100%);
-		}
-
-		.with-figure .leading {
-			align-self: center;
 		}
 
 		.leading,
