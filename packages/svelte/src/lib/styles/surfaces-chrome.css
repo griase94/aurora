@@ -165,7 +165,10 @@
  * `--au-pinned-lift` is the step a raised surface lays over its ground in
  * Dark. It is a finished shadow, no colour, so the bar and its fade paint it
  * the same way, and an opaque fill the bar names covers it. The fade is a mask:
- * ground and step thin out together. */
+ * ground and step thin out together. It starts 1px inside the bar, over its
+ * ground and under its content (z-index -1 in the host's own stacking context),
+ * so a bar that ends on part of a pixel shows no gap; the ramp's stops count
+ * from the bar's edge. */
 @utility chrome-pinned {
   background-color: var(
     --au-pinned-fill,
@@ -178,12 +181,14 @@
     var(--au-pinned-lift, 0 0 transparent);
 }
 @utility pinned-fade-above {
+  isolation: isolate;
   &::before {
     content: "";
     position: absolute;
     inset-inline: 0;
-    bottom: 100%;
-    height: var(--au-pinned-fade, 24px);
+    bottom: calc(100% - 1px);
+    z-index: -1;
+    height: calc(var(--au-pinned-fade, 24px) + 1px);
     pointer-events: none;
     opacity: 0;
     background-color: var(
@@ -195,10 +200,10 @@
       var(--au-pinned-lift, 0 0 transparent);
     mask-image: linear-gradient(
       to top,
-      #000 0%,
-      rgb(0 0 0 / 0.82) 22%,
-      rgb(0 0 0 / 0.55) 46%,
-      rgb(0 0 0 / 0.24) 72%,
+      #000 1px,
+      rgb(0 0 0 / 0.82) calc(22% + 0.78px),
+      rgb(0 0 0 / 0.55) calc(46% + 0.54px),
+      rgb(0 0 0 / 0.24) calc(72% + 0.28px),
       transparent 100%
     );
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
@@ -208,12 +213,14 @@
   }
 }
 @utility pinned-fade-below {
+  isolation: isolate;
   &::after {
     content: "";
     position: absolute;
     inset-inline: 0;
-    top: 100%;
-    height: var(--au-pinned-fade, 24px);
+    top: calc(100% - 1px);
+    z-index: -1;
+    height: calc(var(--au-pinned-fade, 24px) + 1px);
     pointer-events: none;
     opacity: 0;
     background-color: var(
@@ -225,10 +232,10 @@
       var(--au-pinned-lift, 0 0 transparent);
     mask-image: linear-gradient(
       to bottom,
-      #000 0%,
-      rgb(0 0 0 / 0.82) 22%,
-      rgb(0 0 0 / 0.55) 46%,
-      rgb(0 0 0 / 0.24) 72%,
+      #000 1px,
+      rgb(0 0 0 / 0.82) calc(22% + 0.78px),
+      rgb(0 0 0 / 0.55) calc(46% + 0.54px),
+      rgb(0 0 0 / 0.24) calc(72% + 0.28px),
       transparent 100%
     );
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
