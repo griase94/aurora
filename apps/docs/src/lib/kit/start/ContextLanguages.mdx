@@ -244,6 +244,9 @@ browser only.
   twice: in the provider, for the forms in dialogs and sheets, and on its root
   element, for the forms on its pages (`formRhythmAttrs`, or `data-aurora-form-rhythm="regular"` on `<html>`).
   A Fieldset names its own with `rhythm`.
+- **Toast face.** `toastFace` is `panel`, `tint` or `quiet` and says how a toast
+  shows its tone; unset, the Toaster draws `panel`. A nested provider inherits it,
+  the Toaster reads the provider it stands in, and its own `face` wins.
 - **Toast lifetimes.** `toastLifetimes` is `{ short, long, tone }`: what the
   two names mean in milliseconds (8000 and 12000 unless set), and a lifetime
   (`off`, `short`, `long` or milliseconds) for each tone. A nested provider
