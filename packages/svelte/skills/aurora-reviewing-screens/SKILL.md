@@ -76,10 +76,10 @@ the person did not see is a blocker.
 
 ## 4. Rendered
 
-Open the screen in a browser at 320, 390, 768, 1024 and 1440 px, Light and Dark, and go
-through the list under "Check your work" in `aurora-building-screens` (sideways scroll, pinned
-bars to the end and back, keyboard only, every state once). A review adds what a checklist
-cannot:
+Open the screen in a browser at 320, 390, 768, 1024 and 1440 px and in a very wide window
+(3440 px), Light and Dark, and go through the list under "Check your work" in
+`aurora-building-screens` (sideways scroll, pinned bars to the end and back, keyboard only,
+every state once). A review adds what a checklist cannot:
 
 - **One main action.** What the eye lands on first is what the person came to do; a second
   loud element competes with it.
@@ -87,6 +87,9 @@ cannot:
   floating in an empty field.
 - **The phone is its own layout**, not the desktop squeezed: the main action in reach, nothing
   that works by hover only.
+- **The very wide window is decided**, not the desktop stretched: the extra room is a
+  content width, columns or a pane. Text that runs across the window or content stranded in
+  a corner is a finding like a break on the phone.
 - **One voice.** One language, the app's wording, no placeholder text left.
 
 Without a browser the review covers the code only. Say so in the report's second line, and

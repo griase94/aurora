@@ -115,11 +115,14 @@ the app has no type check, say so in your hand-back: the screen's types are then
 person's judgement: answer each one in the code (fix it, or leave a one-line comment that
 says why it is right). Read [checks.md](references/checks.md) for what each finding means.
 
-Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px**, Light and
-Dark. Without a browser in reach, the screen is not done: hand back the list below as "not
-verified", never as passed.
+Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px** and once in a
+very wide window (3440 px), Light and Dark. Without a browser in reach, the screen is not
+done: hand back the list below as "not verified", never as passed.
 
 - no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
+- in the very wide window the extra room does what the screen decided (a content width,
+  columns, a pane beside the content): no line of text across the window, nothing stranded
+  in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
   beneath or beside it, no jump at the end, the focused field never hidden under it;
 - every control reachable and operable with the keyboard alone, focus visible, Esc closes
