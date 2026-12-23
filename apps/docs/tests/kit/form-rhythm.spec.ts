@@ -110,7 +110,8 @@ test("the nearest scope names the pitch: a rhythm, a density, a length of the fo
         .getPropertyValue("--_form-rows")
         .trim();
       host.remove();
-      return pitch;
+      // A minified sheet writes ".625rem".
+      return pitch.replace(/^\./, "0.");
     }, html);
   const app =
     'data-aurora-density="comfortable" data-aurora-form-rhythm="snug"';
