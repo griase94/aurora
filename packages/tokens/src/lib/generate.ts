@@ -562,7 +562,7 @@ function aliasLines(tokens: readonly TokenDef[]): string[] {
   const out: string[] = [];
   for (const t of tokens)
     for (const alias of t.aliases ?? [])
-      out.push(`--${alias}: var(--${t.name});`);
+      out.push(`--${alias}: var(--${t.name}); /* old name */`);
   return out;
 }
 
