@@ -119,7 +119,7 @@ states, an optional leading icon or prefix, a status mark (pending, invalid, rea
 button and a trailing unit or action. Joins the nearest Field.
 -->
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 	import Lock from "@lucide/svelte/icons/lock";
@@ -173,16 +173,18 @@ button and a trailing unit or action. Joins the nearest Field.
 	// person typed (or autofill put in) before hydration and follows a form reset.
 	// For a number it hands over a number, or null for an empty field, and never rewrites a
 	// half-typed "0.0".
+	// The text the field starts with; anything else in it on mount was put there by a person.
+	const started = untrack(() => String(value ?? restProps.defaultValue ?? ""));
+	let mounted = false;
 	let wroteEarly = false;
 	function write(next: typeof value) {
 		value = next;
-		if (!ref) wroteEarly = true;
+		// Not `!ref`: a caller may bind a `ref` that already holds an element.
+		if (!mounted) wroteEarly = true;
 	}
 	onMount(() => {
-		if (!wroteEarly || !ref) return;
-		// Before mount only hydration writes, or a `defaultValue`, which nobody typed.
-		const given = restProps.defaultValue;
-		if (given == null || ref.value !== String(given)) onValueChange?.(ref.value);
+		mounted = true;
+		if (wroteEarly && ref && ref.value !== started) onValueChange?.(ref.value);
 	});
 
 	function handleInput(e: Event & { currentTarget: EventTarget & HTMLInputElement }) {

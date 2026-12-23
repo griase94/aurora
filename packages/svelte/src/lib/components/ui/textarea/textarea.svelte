@@ -70,7 +70,7 @@ The multi-line field: a frame (`data-slot="textarea"`, `class`, `style`, `hidden
 with a sentence, without blocking typing. Joins the nearest Field.
 -->
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import CircleAlert from "@lucide/svelte/icons/circle-alert";
 	import Lock from "@lucide/svelte/icons/lock";
 	import { cn } from "../../../utils.js";
@@ -146,16 +146,18 @@ with a sentence, without blocking typing. Joins the nearest Field.
 
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
 	// person typed (or autofill put in) before hydration and follows a form reset.
+	// The text the field starts with; anything else in it on mount was put there by a person.
+	const started = untrack(() => String(value ?? restProps.defaultValue ?? ""));
+	let mounted = false;
 	let wroteEarly = false;
 	function write(next: typeof value) {
 		value = next;
-		if (!ref) wroteEarly = true;
+		// Not `!ref`: a caller may bind a `ref` that already holds an element.
+		if (!mounted) wroteEarly = true;
 	}
 	onMount(() => {
-		if (!wroteEarly || !ref) return;
-		// Before mount only hydration writes, or a `defaultValue`, which nobody typed.
-		const given = restProps.defaultValue;
-		if (given == null || ref.value !== String(given).replace(/\r\n?/g, "\n")) onValueChange?.(ref.value);
+		mounted = true;
+		if (wroteEarly && ref && ref.value !== started.replace(/\r\n?/g, "\n")) onValueChange?.(ref.value);
 	});
 
 	function handleInput(e: Event & { currentTarget: EventTarget & HTMLTextAreaElement }) {

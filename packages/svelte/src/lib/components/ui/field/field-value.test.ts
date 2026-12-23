@@ -74,6 +74,12 @@ describe.each(KINDS)("%s: text typed before hydration", (kind) => {
     expect(bound()).toBe("");
   });
 
+  it("is reported also when the caller's `ref` already holds an element", async () => {
+    const onValueChange = vi.fn();
+    await hydrated({ kind, initial: "", onValueChange, ref: document.createElement(kind) }, "Anna");
+    expect(onValueChange.mock.calls).toEqual([["Anna"]]);
+  });
+
   it("reaches a caller that only listens with onValueChange, once", async () => {
     const onValueChange = vi.fn();
     await hydrated({ kind, initial: "", oneway: true, onValueChange }, "Anna");
@@ -131,6 +137,14 @@ describe.each(KINDS)("%s: a form reset", (kind) => {
     expect(bound()).toBe("");
     // As Switch and RadioGroup: the callback is for what the person changes.
     expect(onValueChange.mock.calls).toEqual([["Anna"]]);
+  });
+
+  it.each([[""], [null]])("an empty defaultValue (%j) is no change on mount", async (defaultValue) => {
+    const onValueChange = vi.fn();
+    app = mount(Harness, { target, props: { kind, defaultValue, onValueChange } });
+    await settle();
+    expect(field().value).toBe("");
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
   it("goes back to defaultValue, which does not count as a change on mount", async () => {
