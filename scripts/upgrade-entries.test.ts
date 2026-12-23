@@ -122,6 +122,15 @@ describe("cssProblem", () => {
     ["@media print { color: red; }", /without a selector/],
     ["@import 'x.css';", /outside/],
     ["@theme { .a { --x: 1; } }", /only @media/],
+    ["@media { .a { --x: 1; } }", /with a condition/],
+    [".a { color: red margin: 0; }", /semicolon/],
+    [".a { color: red\n margin-top: 0; }", /semicolon/],
+    [".a { color: red; /* x }", /comment/],
+    [".a { gap: 1px; }; .b { gap: 2px; }", /semicolon/],
+    [".a, { gap: 1px; }", /no selector/],
+    [".a::: { gap: 1px; }", /no selector/],
+    ["0a { gap: 1px; }", /no selector/],
+    [".a { width: calc(1px]; }", /bracket/],
   ])("refuses %s", (css, why) => {
     expect(cssProblem(css)).toMatch(why);
   });
@@ -132,6 +141,13 @@ describe("cssProblem", () => {
         '@media (width < 40rem) { .a:is(.b, [data-x="}"]) { --x: "{"; gap: 1px } }',
       ),
     ).toBeNull();
+    for (const css of [
+      ".a { background: url(data:image/png;base64,AA==); }",
+      '.a { content: "\\""; }',
+      ":root:not([data-x], .b) > * + .c::before, html { --a: linear(0, 1); }",
+      ".a { transition: opacity var(--dur, 1ms) ease; }",
+    ])
+      expect(cssProblem(css), css).toBeNull();
   });
 });
 
@@ -216,17 +232,16 @@ describe("the look rule", () => {
     ).toEqual([]);
   });
 
-  it("does not count what an edited note said before", () => {
+  it("does not count what an edited or renamed note said before", () => {
     const text = note({ changes: [changed] });
-    const file = "x.md";
-    expect(lookProblems([change], [{ file, text, before: text }])).toHaveLength(
+    const notes = [{ file: "x.md", text }];
+    const reworded = note({ changes: [{ ...changed, was: "A darker edge." }] });
+    expect(lookProblems([change], notes, { before: [text] })).toHaveLength(1);
+    expect(lookProblems([change], notes, { before: [reworded] })).toHaveLength(
       1,
     );
     expect(
-      lookProblems(
-        [change],
-        [{ file, text, before: note({ changes: [same] }) }],
-      ),
+      lookProblems([change], notes, { before: [note({ changes: [same] })] }),
     ).toEqual([]);
   });
 

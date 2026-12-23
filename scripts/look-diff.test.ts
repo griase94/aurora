@@ -10,6 +10,7 @@ import {
 
 const UI = "packages/svelte/src/lib/components/ui";
 const all = () => true;
+const script = (code: string) => `<script lang="ts">${code}</script>`;
 const changed = (path: string, before: string | null, after: string | null) =>
   lookChanges([{ path, before, after }], all).map((c) => c.component);
 
@@ -115,7 +116,6 @@ describe("lookChanges sees", () => {
     ).toEqual(["tokens"]);
   });
 
-  const script = (code: string) => `<script lang="ts">${code}</script>`;
   const cases: [string, string, string][] = [
     [
       "an arbitrary value with a function in it",
@@ -162,6 +162,51 @@ describe("lookChanges sees", () => {
       '{@const pad = wide ? "a" : "c"}<i class={pad}></i>',
     ],
     [
+      "a default of a variant table",
+      script('export const v = tv({ defaultVariants: { size: "md" } });'),
+      script('export const v = tv({ defaultVariants: { size: "sm" } });'),
+    ],
+    [
+      "a fallback and a number in a lower-case map",
+      script('const s = size ?? "md"; const px = { a: 16 };'),
+      script('const s = size ?? "md"; const px = { a: 18 };'),
+    ],
+    [
+      "a condition that picks a class",
+      '<i class={cn(sticky && "p-2")}></i>',
+      '<i class={cn(!sticky && "p-2")}></i>',
+    ],
+    [
+      "two classes that change places in a condition",
+      '<i class={a ? "p-2" : "p-4"}></i>',
+      '<i class={a ? "p-4" : "p-2"}></i>',
+    ],
+    [
+      "a class in a script with generics",
+      '<script lang="ts" generics="T extends Record<string, unknown>">const c = "p-2";</script>',
+      '<script lang="ts" generics="T extends Record<string, unknown>">const c = "p-3";</script>',
+    ],
+    [
+      "a class after a handler with a quote in a pattern",
+      '<i oninput={(e) => e.v.replace(/"/g, "")}></i><i class="m-2"></i>',
+      '<i oninput={(e) => e.v.replace(/"/g, "")}></i><i class="m-3"></i>',
+    ],
+    [
+      "a class after a closed block",
+      '{#if a}<b></b>{/if}<i title="it\'s" class="m-2"></i>',
+      '{#if a}<b></b>{/if}<i title="it\'s" class="m-3"></i>',
+    ],
+    [
+      "a name handed to a component",
+      '<Icon name="check" />',
+      '<Icon name="cross" />',
+    ],
+    [
+      "a glyph under the same name",
+      script('import Glyph from "./A.svelte";'),
+      script('import Glyph from "./B.svelte";'),
+    ],
+    [
       "a stylesheet a component starts to import",
       script("run();"),
       script('import "./card.css"; run();'),
@@ -200,6 +245,20 @@ describe("lookChanges stays quiet about", () => {
     ).toEqual([]);
   });
 
+  it("types, and imports that draw nothing", () => {
+    expect(
+      changed(
+        svelte,
+        script(
+          'import { a } from "./a.js";\ntype Size = "md" | "sm";\ninterface P { x: "a" }\nrun(1);',
+        ),
+        script(
+          'import { a, b } from "./b.js";\ntype Size =\n  | "md"\n  | "xl"\ninterface P { x: "b" }\nrun(1);',
+        ),
+      ),
+    ).toEqual([]);
+  });
+
   it("comments, handlers, ARIA, logic and formatting", () => {
     expect(
       changed(
@@ -212,7 +271,7 @@ describe("lookChanges stays quiet about", () => {
       changed(
         svelte,
         "<script>const a = 1; // flex p-2\nrun(a);</script>",
-        '<script>const a = 1;\nif (a) say("not a class: block");</script>',
+        "<script>const a = 1;\nif (a) go(a);\nrun(a);</script>",
       ),
     ).toEqual([]);
   });

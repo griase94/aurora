@@ -15,8 +15,8 @@
  * In GitHub Actions the problems and the block go into the job summary too.
  */
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readdirSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { appendFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { componentsAt, lookChangesBetween } from "../look-diff.mjs";
@@ -24,6 +24,7 @@ import { FENCE_INFO, parseEntry } from "../upgrade-entries.mjs";
 import { NOTES_DIR } from "../upgrade-notes.mjs";
 
 /** @typedef {import("../look-diff.mjs").LookChange} LookChange */
+/** @typedef {import("../upgrade-entries.mjs").Change} Change */
 
 /** @param {string[]} facts @param {string} sign */
 const sample = (facts, sign) => {
@@ -32,29 +33,40 @@ const sample = (facts, sign) => {
   return lines;
 };
 
+/** What a change is about, whatever its sentences say. @param {Change} c */
+const subject = ({ components, look, keep = {} }) =>
+  JSON.stringify([
+    [...components].sort(),
+    look,
+    keep.none ?? [keep.css, keep.root, keep.prop, Boolean(keep.manual)],
+  ]);
+
 /**
  * What is missing, one text per component; empty when the rule holds.
  * @param {LookChange[]} changes
- * @param {{ file: string, text: string, before?: string }[]} notes the notes
- *   this pull request adds or edits; `before` is an edited one's text at the
- *   base: what it said already is about an earlier change
- * @param {Parameters<typeof parseEntry>[1]} [known]
+ * @param {{ file: string, text: string }[]} notes the notes this pull request
+ *   adds or edits
+ * @param {{ known?: Parameters<typeof parseEntry>[1], before?: string[] }} [opts]
+ *   `before`: the texts at the base of the notes it edits, renames or
+ *   removes; what they said is about an earlier change, reworded or not
  * @returns {string[]}
  */
-export function lookProblems(changes, notes, known) {
+export function lookProblems(changes, notes, { known, before = [] } = {}) {
   /** @type {string[]} */
   const problems = [];
   /** @type {Set<string>} */
   const named = new Set();
-  for (const { file, text, before } of notes) {
+  const old = before.flatMap(
+    (text) => parseEntry(text).entry?.changes.map(subject) ?? [],
+  );
+  for (const { file, text } of notes) {
     const r = parseEntry(text, known);
-    const old = new Set(
-      parseEntry(before ?? "").entry?.changes.map((c) => JSON.stringify(c)),
-    );
     problems.push(...r.problems.map((p) => `${basename(file)}: ${p}`));
-    for (const c of r.entry?.changes ?? [])
-      if (!old.has(JSON.stringify(c)))
-        for (const p of c.components) named.add(p);
+    for (const c of r.entry?.changes ?? []) {
+      const at = old.indexOf(subject(c));
+      if (at >= 0) old.splice(at, 1);
+      else for (const p of c.components) named.add(p);
+    }
   }
   for (const { component, files } of changes) {
     if (named.has(component)) continue;
@@ -109,11 +121,10 @@ function main() {
     process.exit(2);
   }
   const changes = lookChangesBetween({ repo, base, head: values.head });
-  const notes = git(
+  const touched = git(
     "diff",
     "--name-status",
     "--no-renames",
-    "--diff-filter=AM",
     base,
     values.head,
     "--",
@@ -122,26 +133,32 @@ function main() {
     .split("\n")
     .map((l) => l.split("\t"))
     .filter(([, f]) => f?.endsWith(".md") && basename(f) !== "README.md")
-    .map(([status, f]) => {
-      const file = /** @type {string} */ (f);
-      return {
-        file,
-        text: git("show", `${values.head}:${file}`),
-        ...(status === "M" ? { before: git("show", `${base}:${file}`) } : {}),
-      };
-    });
-  const problems = lookProblems(changes, notes, {
+    .map(([status, f]) => ({ status, file: String(f) }));
+  const notes = touched
+    .filter((t) => t.status !== "D")
+    .map(({ file }) => ({ file, text: git("show", `${values.head}:${file}`) }));
+  const before = touched
+    .filter((t) => t.status !== "A")
+    .map(({ file }) => git("show", `${base}:${file}`));
+  const known = {
     // A part this pull request removes is named too.
     components: new Set([
       ...componentsAt(repo, base),
       ...componentsAt(repo, values.head),
     ]),
     codemods: new Set(
-      readdirSync(join(repo, "packages/svelte/codemods/rules"))
+      git(
+        "ls-tree",
+        "--name-only",
+        values.head,
+        ":/packages/svelte/codemods/rules/",
+      )
+        .split("\n")
         .filter((f) => f.endsWith(".mjs") && !f.includes(".test."))
-        .map((f) => f.slice(0, -".mjs".length)),
+        .map((f) => basename(f, ".mjs")),
     ),
-  });
+  };
+  const problems = lookProblems(changes, notes, { known, before });
   if (!problems.length) {
     console.log(
       changes.length

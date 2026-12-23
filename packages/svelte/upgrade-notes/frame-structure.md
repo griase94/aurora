@@ -281,6 +281,13 @@
       ],
       "look": "same",
       "why": "The table of widths got one more entry, for a sidebar that starts at 64rem when `sidebarFrom` asks for it; the default stays 75rem."
+    },
+    {
+      "components": [
+        "actions"
+      ],
+      "look": "same",
+      "why": "The focus trap is a file of its own now; it moves the focus and draws nothing."
     }
   ],
   "regenerate": [

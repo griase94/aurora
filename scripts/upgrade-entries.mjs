@@ -92,6 +92,18 @@ const isList = (v, of) =>
 const unknownKeys = (o, allowed) =>
   Object.keys(o).filter((k) => !allowed.includes(k));
 
+/** A selector without what stands in its brackets. @param {string} s */
+const withoutArguments = (s) => {
+  let depth = 0;
+  return [...s]
+    .filter((c) => {
+      if ("([".includes(c)) depth++;
+      if (")]".includes(c)) return --depth === 0;
+      return depth === 0 || (depth === 1 && "([".includes(c));
+    })
+    .join("");
+};
+
 /**
  * Why a text is not a list of style rules that can stand among others: a
  * quote or a bracket left open would swallow the recipes after it.
@@ -99,12 +111,19 @@ const unknownKeys = (o, allowed) =>
  * @returns {string | null}
  */
 export function cssProblem(css) {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, " ");
+  const text = css
+    // A string or an address may hold what looks like a comment or a bracket.
+    .replace(
+      /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|url\([^"')]*\)|\/\*[\s\S]*?\*\//g,
+      (all, text) => (text ? '""' : all.startsWith("/*") ? " " : "url()"),
+    );
+  if (/["']/.test(text.replace(/""/g, ""))) return "a string is not closed";
+  if (text.includes("/*")) return "a comment is not closed";
   /** @type {{ at: boolean, has: number }[]} */
   const open = [];
   let part = "";
-  let quote = "";
-  let round = 0;
+  /** @type {string[]} */
+  const round = [];
   let rules = 0;
   const declaration = () => {
     const d = part.trim();
@@ -113,26 +132,21 @@ export function cssProblem(css) {
     const inside = open.at(-1);
     if (!inside) return `"${d}" stands outside a rule`;
     if (inside.at) return `"${d}" stands in an at-rule without a selector`;
-    if (!/^(--[\w-]+|-?[a-z][a-z-]*)\s*:\s*\S/.test(d))
-      return `"${d}" is no declaration`;
+    const m = /^(--[\w-]+|-?[a-z][a-z-]*)\s*:\s*(\S[\s\S]*)$/.exec(d);
+    if (!m) return `"${d}" is no declaration`;
+    if (/(^|\s)[a-z-]+\s*:/.test(String(m[2]).replace(/\([\s\S]*\)/g, "")))
+      return `"${d}" misses a semicolon`;
     inside.has++;
     return null;
   };
   for (const c of text) {
-    if (quote) {
-      if (c === "\n") return "a string is not closed";
-      if (c === quote) quote = "";
-      part += c;
-    } else if (c === '"' || c === "'") {
-      quote = c;
-      part += c;
-    } else if (c === "(" || c === "[") {
-      round++;
+    if (c === "(" || c === "[") {
+      round.push(c === "(" ? ")" : "]");
       part += c;
     } else if (c === ")" || c === "]") {
-      if (--round < 0) return "a bracket closes that was not opened";
+      if (round.pop() !== c) return "a bracket closes that was not opened";
       part += c;
-    } else if (round) {
+    } else if (round.length) {
       if ("{};".includes(c)) return "a bracket is not closed";
       part += c;
     } else if (c === "{") {
@@ -140,8 +154,15 @@ export function cssProblem(css) {
       part = "";
       if (!head) return "a rule has no selector";
       const at = head.startsWith("@");
-      if (at && !/^@(media|supports|container)\b/.test(head))
-        return `"${head}": only @media, @supports and @container stand around rules`;
+      if (at && !/^@(media|supports|container)\s*\S/.test(head))
+        return `"${head}": only @media, @supports and @container with a condition stand around rules`;
+      if (
+        !at &&
+        !withoutArguments(head)
+          .split(",")
+          .every((x) => /^[.#[:*&>~+a-z]/i.test(x.trim()) && !/:::|[.#:>~+]$/.test(x.trim()))
+      )
+        return `"${head}" is no selector`;
       open.push({ at, has: 0 });
     } else if (c === "}") {
       const why = declaration();
@@ -153,12 +174,12 @@ export function cssProblem(css) {
       if (around) around.has++;
       rules++;
     } else if (c === ";") {
+      if (!open.length && !part.trim()) return "a semicolon stands after a rule";
       const why = declaration();
       if (why) return why;
     } else part += c;
   }
-  if (quote) return "a string is not closed";
-  if (round) return "a bracket is not closed";
+  if (round.length) return "a bracket is not closed";
   if (open.length) return "a brace is not closed";
   if (part.trim()) return `"${part.trim()}" stands outside a rule`;
   return rules ? null : "it has no rule";

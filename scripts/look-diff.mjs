@@ -6,15 +6,15 @@
  *  - CSS: every declaration with the selectors and at-rules around it;
  *  - Svelte: the markup (elements with their attributes, blocks, text), the
  *    style blocks, and of the script what TypeScript files give;
- *  - TypeScript: class names and style text in string literals, constants in
- *    capitals with their whole value, the defaults of `$props()`, icons and
- *    stylesheets that are imported; in the tokens package every literal.
+ *  - TypeScript: every string and number outside types, the calls that join
+ *    class names, constants in capitals and the defaults of `$props()` with
+ *    their whole value, imported components, icons and stylesheets.
  *
  * It reports too much on purpose: a class that paints the same pixel counts,
- * and so does a renamed expression in an attribute. The author then says so in
- * the upgrade note (scripts/upgrade-entries.mjs). What it cannot see: a look
- * that a script computes (a number inside a function, a condition that picks
- * another branch), one that comes from a dependency, and a changed handler.
+ * and so does a new message. The author then says so in the upgrade note
+ * (scripts/upgrade-entries.mjs). What it cannot see: logic in a script that
+ * changes without a string, a number or a class call (a condition that picks
+ * another branch), a look that comes from a dependency, and a changed handler.
  */
 import { execFileSync } from "node:child_process";
 
@@ -33,11 +33,11 @@ const BARE = new Set(
 );
 const UTILITY = /^!?-?[a-z@[*][\w:@[\]()/.,%*&>~=+'#$-]*-[\w[(]/;
 const NOT_A_CLASS = /^(aria-[\w-]+$|data-testid|\.{0,2}\/|@aurora|https?:)/;
-const STYLE_TEXT = /--[a-z][\w-]*|\d(px|r?em|ms|vh|vw|dvh|%)(?![\w-])/;
 
-/** Wiring: its value paints nothing, and changes for many other reasons. */
-const QUIET_ATTRIBUTE =
-  /^(on\w+|on:.+|bind:.+|use:.+|\{@attach.*|id|for|name|key|title|tabindex|data-testid|autocomplete|inputmode|enterkeyhint|form|href|rel|target|value|min|max|maxlength)$/;
+/** Wiring of an element: it paints nothing, and changes for other reasons. */
+const QUIET_ON_ELEMENT =
+  /^(id|for|name|title|tabindex|autocomplete|inputmode|enterkeyhint|form|href|rel|target|value|min|max|maxlength|aria-(label|labelledby|describedby|controls|live|atomic|owns|details|errormessage|roledescription|valuetext|valuenow|valuemin|valuemax|activedescendant))$/;
+const QUIET = /^(on\w+|on:.+|bind:.+|use:.+|\{@attach.*|key|data-testid)$/;
 
 /** @param {string} path */
 export const isLookSource = (path) =>
@@ -65,6 +65,18 @@ const words = (/** @type {string} */ s) => s.split(/\s+/).filter(Boolean);
 
 /** A `/` after one of these starts a regular expression, not a division. */
 const BEFORE_REGEX = /(^|[=(,:[!&|?{};\n]|\breturn|=>)\s*$/;
+
+/** The index after the regular expression that starts at `i`. @param {string} code @param {number} i */
+function patternEnd(code, i) {
+  let set = false;
+  for (i++; i < code.length && code[i] !== "\n"; i++) {
+    if (code[i] === "\\") i++;
+    else if (code[i] === "[") set = true;
+    else if (code[i] === "]") set = false;
+    else if (code[i] === "/" && !set) return i + 1;
+  }
+  return i;
+}
 
 /**
  * Reads a script: its text without comments, and every string literal. A
@@ -113,16 +125,8 @@ export function read(code) {
         continue;
       }
       if (c === "/" && BEFORE_REGEX.test(out.slice(-12))) {
-        const from = i++;
-        let set = false;
-        while (i < code.length && code[i] !== "\n") {
-          if (code[i] === "\\") i++;
-          else if (code[i] === "[") set = true;
-          else if (code[i] === "]") set = false;
-          else if (code[i] === "/" && !set) break;
-          i++;
-        }
-        i++;
+        const from = i;
+        i = patternEnd(code, i);
         out += code.slice(from, i);
         continue;
       }
@@ -153,11 +157,20 @@ export function read(code) {
 function valueEnd(code, from, stops) {
   let depth = 0;
   let quote = "";
+  // Between the attributes of a tag a slash ends the tag, it opens no pattern.
+  const inTag = stops.includes(">");
   for (let i = from; i < code.length; i++) {
     const c = /** @type {string} */ (code[i]);
     if (quote) {
       if (c === "\\") i++;
       else if (c === quote) quote = "";
+    } else if (
+      c === "/" &&
+      !/[/*]/.test(code[i + 1] ?? "") &&
+      (depth > 0 || !inTag) &&
+      BEFORE_REGEX.test(code.slice(Math.max(from, i - 12), i))
+    ) {
+      i = patternEnd(code, i) - 1;
     } else if (c === "/" && /^\/[/*]/.test(code.slice(i, i + 2))) {
       const block = code[i + 1] === "*";
       const end = code.indexOf(block ? "*/" : "\n", i + 2);
@@ -211,37 +224,83 @@ function propDefaults(code) {
   return out;
 }
 
+const LITERAL = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
+
+/** Code with the words of its strings sorted: their order paints nothing. */
+const sorted = (/** @type {string} */ code) =>
+  squeeze(
+    code.replace(LITERAL, (l) => `"${words(l.slice(1, -1)).sort().join(" ")}"`),
+  );
+
+/** A script without its types and imports, which paint nothing. @param {string} code */
+function withoutTypes(code) {
+  let out = "";
+  let from = 0;
+  for (const m of code.matchAll(
+    /(?<=^|[;}\n])\s*(?:export\s+)?(?:(?:declare\s+)?(type)\s+\w+[^=;{]*=|(interface)\s+[^{]*\{|(import)\b(?!\s*[.(]))/g,
+  )) {
+    if (m.index < from) continue;
+    out += code.slice(from, m.index);
+    const at = m.index + m[0].length;
+    if (m[2]) from = valueEnd(code, at, "") + 1;
+    else if (m[3]) {
+      const source = /["'][^"']*["']/g;
+      source.lastIndex = at;
+      source.exec(code);
+      from = source.lastIndex || at;
+    } else {
+      // A union goes on over lines; without a semicolon the next statement ends it.
+      const end = valueEnd(code, at, ";");
+      const next =
+        /\n\s*(?:export|const|let|var|function|type|interface|import|class|if|for|\$effect|async)\b/.exec(
+          code.slice(at, end),
+        );
+      from = next ? at + next.index : end;
+    }
+  }
+  return out + code.slice(from);
+}
+
 /** @param {string} source */
 export function scriptFacts(source) {
-  const { code, literals } = read(source);
+  const all = read(source).code;
+  const plain = withoutTypes(all);
+  const { code, literals } = read(plain);
   const out = literals.flatMap((l) => {
     const classes = literalClasses(l);
-    return classes.length
-      ? classes.sort()
-      : STYLE_TEXT.test(l) && !NOT_A_CLASS.test(l)
-        ? [squeeze(l)]
-        : [];
+    return classes.length ? classes.sort() : l.trim() ? [`"${squeeze(l)}"`] : [];
   });
+  out.push(
+    ...(code
+      .replace(LITERAL, " ")
+      .replace(/`[^`]*`/g, " ")
+      .match(/(?<![\w$.])\d[\d._]*/g) ?? []),
+  );
+  for (const m of code.matchAll(/\b(?:cn|tv|cva|clsx|twMerge)\(/g)) {
+    const at = m.index + m[0].length;
+    out.push(`${m[0]}${sorted(code.slice(at, valueEnd(code, at, "")))})`);
+  }
   for (const m of code.matchAll(/\bconst\s+([A-Z][A-Z0-9_]+)\b/g)) {
     const at = valueEnd(code, m.index + m[0].length, "=;");
     if (code[at] !== "=") continue;
-    const value = squeeze(code.slice(at + 1, valueEnd(code, at + 1, ";")));
+    const value = sorted(code.slice(at + 1, valueEnd(code, at + 1, ";")));
     if (value.startsWith("/")) continue; // a pattern paints nothing
-    // The class names in it are facts already; what is left are numbers and names.
-    if (!literals.some((l) => value === `"${l}"` && literalClasses(l).length))
-      out.push(`${m[1]} = ${value}`);
+    out.push(`${m[1]} = ${value}`);
   }
-  for (const m of code.matchAll(
-    /\bimport\s+([^;"']+?)\s+from\s*["']([^"']*icons?[^"']*)["']/g,
+  for (const m of all.matchAll(
+    /\bimport\s+(?!type\b)(?:([^;"']+?)\s+from\s*)?["']([^"']+)["']/g,
   ))
-    out.push(`icon ${squeeze(String(m[1]))} from ${m[2]}`);
-  for (const m of code.matchAll(/\bimport\s*["']([^"']+\.css)["']/g))
-    out.push(`stylesheet ${m[1]}`);
+    if (/\.(svelte|css|svg)$|icon/i.test(String(m[2])))
+      out.push(`import ${squeeze(m[1] ?? "")} ${m[2]}`);
   return [...out, ...propDefaults(code)];
 }
 
+/** Comments out, but not what looks like one inside a string. */
 const stripCss = (/** @type {string} */ s) =>
-  s.replace(/\/\*[\s\S]*?\*\//g, " ");
+  s.replace(
+    /("(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*')|\/\*[\s\S]*?\*\//g,
+    (_, text) => text ?? " ",
+  );
 
 /**
  * Every declaration as `<at-rules and selectors> { <declaration>`.
@@ -286,8 +345,8 @@ export function cssFacts(css) {
 
 /**
  * The value of a class attribute: its fixed words, the words of the literals
- * in its expressions, and the constants it names. Sorted: the order of class
- * names changes nothing.
+ * in its expressions, and each expression, which says when they apply.
+ * Sorted: the order of class names changes nothing.
  * @param {string} value
  */
 function classFacts(value) {
@@ -301,27 +360,25 @@ function classFacts(value) {
     }
     const end = valueEnd(value, i + 1, "");
     const { code, literals } = read(value.slice(i + 1, end));
-    out.push(...literals.flatMap(words));
-    out.push(
-      ...(code
-        .replace(/"[^"]*"|'[^']*'/g, " ")
-        .match(/\b[A-Z][A-Z0-9_]{2,}\b/g) ?? []),
-    );
+    out.push(...literals.flatMap(words), `{${sorted(code)}}`);
     fixed += " ";
     i = end + 1;
   }
   return [...words(fixed.replace(/^["']|["']$/g, "")), ...out].sort();
 }
 
-/** One attribute's facts. @param {string} attribute */
-function attributeFacts(attribute) {
+/**
+ * One attribute's facts.
+ * @param {string} attribute
+ * @param {boolean} element an HTML element, not a component: what `name` or
+ *   `value` does to a component only the component knows
+ */
+function attributeFacts(attribute, element) {
   const at = attribute.indexOf("=");
   const named = at > 0 && !attribute.startsWith("{");
   const name = named ? attribute.slice(0, at) : attribute;
-  if (QUIET_ATTRIBUTE.test(name)) return [];
+  if (QUIET.test(name) || (element && QUIET_ON_ELEMENT.test(name))) return [];
   const value = named ? attribute.slice(at + 1) : "";
-  // CSS selects on states: that one is there counts, how it is computed not.
-  if (/^aria-/.test(name)) return [name];
   if (/class$/i.test(name) && named)
     return [`${name}:`, ...classFacts(value)];
   return [squeeze(read(attribute).code)];
@@ -338,10 +395,15 @@ export function markupFacts(markup) {
   let i = 0;
   while (i < markup.length) {
     const c = markup[i];
+    if (c === "{" && markup[i + 1] === "/" && !/[/*]/.test(markup[i + 2] ?? "")) {
+      const end = markup.indexOf("}", i);
+      i = end < 0 ? markup.length : end + 1;
+      continue;
+    }
     if (c === "{") {
       const end = valueEnd(markup, i + 1, "");
       const inner = squeeze(read(markup.slice(i + 1, end)).code);
-      if (!/^\/|^:else$/.test(inner)) out.push(`{${inner}}`);
+      if (inner !== ":else") out.push(`{${inner}}`);
       i = end + 1;
       continue;
     }
@@ -378,7 +440,7 @@ export function markupFacts(markup) {
       `<${tag[1]}>`,
       ...attributes
         .sort()
-        .flatMap(attributeFacts),
+        .flatMap((a) => attributeFacts(a, /^[a-z]/.test(String(tag[1])))),
     );
   }
   return out;
@@ -400,11 +462,11 @@ export function lookFacts(path, text) {
   const out = [];
   const markup = text
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<script[^>]*>([\s\S]*?)<\/script>/g, (_, code) => {
+    .replace(/<script(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/script>/g, (_, code) => {
       out.push(...scriptFacts(code));
       return " ";
     })
-    .replace(/<style[^>]*>([\s\S]*?)<\/style>/g, (_, css) => {
+    .replace(/<style(?:"[^"]*"|'[^']*'|[^>"'])*>([\s\S]*?)<\/style>/g, (_, css) => {
       out.push(...cssFacts(css));
       return " ";
     });
