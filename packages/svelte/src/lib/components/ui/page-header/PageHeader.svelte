@@ -51,9 +51,11 @@
 	 * What is said about the page stays together: the actions stand beside it
 	 * and move below all of it rather than squeeze it under 14rem.
 	 */
+	import { untrack } from "svelte";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { handPageTitle, type PageTitleClaim } from "../_shared/page-title.js";
 	import Breadcrumbs from "../breadcrumbs/Breadcrumbs.svelte";
 	import { pageHeaderMessages } from "./messages.js";
 
@@ -80,12 +82,29 @@
 	const hasCrumbs = $derived((breadcrumbs?.length ?? 0) > 0);
 	const hasTitleLine = $derived(title !== undefined || !!leading || !!trailing || !!figure);
 	const hasText = $derived(hasTitleLine || !!description || !!meta);
+
+	/* The page's own title, not a pane's, goes to the bar of the app shell around it. */
+	const handTitle = handPageTitle();
+	let heading = $state<HTMLElement | null>(null);
+	let claim: PageTitleClaim | undefined;
+	$effect(() => {
+		if (!handTitle || !heading || headingLevel !== 1) return;
+		claim = handTitle(heading, untrack(() => title ?? ""));
+		return () => {
+			claim?.leave();
+			claim = undefined;
+		};
+	});
+	$effect(() => {
+		const words = title ?? "";
+		claim?.rename(words);
+	});
 </script>
 
 {#snippet titleGroup()}
 	<div class="title-group">
 		{#if title !== undefined}
-			<svelte:element this={`h${headingLevel}`} data-slot="page-header-title" class="title">{title}</svelte:element>
+			<svelte:element this={`h${headingLevel}`} bind:this={heading} data-slot="page-header-title" class="title">{title}</svelte:element>
 		{/if}
 		{#if trailing}<div data-slot="page-header-trailing" class="trailing">{@render trailing()}</div>{/if}
 	</div>
@@ -95,6 +114,7 @@
 	bind:this={ref}
 	data-slot="page-header"
 	data-actions-layout={actionsLayout}
+	data-heading-level={headingLevel}
 	class={cn("page-header", className)}
 	{...rest}
 >
@@ -159,8 +179,15 @@
 			/* A size container has no width of its own: in a flex row it would collapse. */
 			inline-size: 100%;
 			min-inline-size: 0;
-			margin-block-end: 1.5rem;
+			margin-block-end: var(--au-page-header-gap, 1.5rem);
 			container: page-header / inline-size;
+		}
+
+		/* The page's rhythm: a wider page (PageShell, or the app shell's column) leaves more air under its header. A pane's header keeps the smaller gap. */
+		@container page-frame (min-width: 48rem) {
+			.page-header[data-heading-level="1"] {
+				margin-block-end: var(--au-page-header-gap, 2rem);
+			}
 		}
 
 		.back {
