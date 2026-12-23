@@ -27,7 +27,7 @@
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/ConfirmDialog.svelte:8-10": "cfd3f11f28d746e1",
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/date-field/pick-container.ts:41": "d9009d3d7ca7e87b",
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/inline-confirm/InlineConfirm.svelte:19": "a22ecf09c6520386",
-  "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:545-550": "2b23ec0fb15c77e8",
+  "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:583-588": "2b23ec0fb15c77e8",
   "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:134": "e5f8a4d737e8f41b",
   "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:137": "bdf326617c22d46e",
   "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:162": "06f2bed01ae9f680",
