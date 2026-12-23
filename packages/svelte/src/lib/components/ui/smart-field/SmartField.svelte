@@ -2046,6 +2046,7 @@
 		id={lineId}
 		forId={id}
 		content={lineContent ?? (restAt === 'line' && atRest ? restContent(atRest) : null)}
+		hinted={!!hint}
 		hold={focused}
 		reserve={!disabled && !readonly && lineRows}
 		roomBelow={!!atRest && restRow.open}

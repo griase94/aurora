@@ -378,6 +378,7 @@
 	bind:this={groupEl}
 	data-slot="field-group"
 	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
+	data-hint={hint ? '' : undefined}
 	class={[
 		'group/field flex flex-col gap-[var(--space-label,0.375rem)]',
 		// What the control inside says about the field, handed down as custom
@@ -442,7 +443,7 @@
 	<!-- The error line sits inside a live region that is always there, so the
 	     sentence is announced (politely) the moment it APPEARS; a region that
 	     is mounted together with its text is often not read. Empty, it takes
-	     no room: `empty:-mt-1.5` gives back the stack gap in front of it. One
+	     no room: a negative margin gives back the stack gap in front of it. One
 	     copy of the text only, so a test or a locator finds it once.
 	     Invalid is a red border, an icon and the sentence; never colour
 	     alone, and never a halo that a focus outline would fight. The icon
@@ -453,7 +454,7 @@
 	     refused), that sentence is the current one: this line hides, as the
 	     hint does, and the field already points only at its own (round 2
 	     stacked a server „Ende vor Start" over a client „gibt's nicht"). -->
-	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:-mt-1.5">{#if error}<p
+	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if error}<p
 				id={errorId}
 				data-slot="field-error"
 				class="[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text"

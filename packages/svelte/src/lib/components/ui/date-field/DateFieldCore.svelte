@@ -597,9 +597,9 @@
 		this line: the field draws it (FIELD_CLASS inside the compact field,
 		HERO_INVALID_ICON at the hero's ruler), and one error shows one icon.
 		The live region is always there, so the sentence is announced when a
-		blur check makes it appear; empty, `empty:-mt-1.5` gives back the gap.
+		blur check makes it appear; empty, a negative margin gives back the gap.
 	-->
-	<div aria-live="polite" data-slot="date-field-error-live" class="empty:-mt-1.5">{#if errorMessage !== null}<span
+	<div aria-live="polite" data-slot="date-field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if errorMessage !== null}<span
 				id={errorId}
 				class="block text-meta font-medium text-balance text-severity-critical-text"
 				data-slot="date-field-error"

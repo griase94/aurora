@@ -238,6 +238,7 @@ the server HTML is already wired.
 	bind:this={ref}
 	data-slot="field"
 	data-line={descriptionShown || errorShown ? "text" : "empty"}
+	data-hint={description ? "" : undefined}
 	data-orientation={resolvedOrientation}
 	data-width={width ?? "full"}
 	data-invalid={invalid ? "" : undefined}
