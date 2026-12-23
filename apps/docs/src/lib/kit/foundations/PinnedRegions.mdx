@@ -43,9 +43,15 @@ A bar has the colour of what it stands on, so at rest it cannot be seen.
 | `--au-pinned-fill`   | the bar, or the page for its bars | a colour or a gradient; it wins                                   |
 | `--au-pinned-ground` | a surface, for the bars in it     | its colour; Dialog, Sheet and Popover set it                      |
 | `--au-pinned-lift`   | a surface, beside its ground      | the light its level adds in Dark, such as `var(--elev-4-surface)` |
+| `--au-pinned-offset` | a bar next to another bar         | how far from the window's edge it pins; read for a gradient only  |
 
 Without any of them a bar is `--au-surface-raised`. Whatever you name has to be
 opaque.
+
+A fill named on the page reaches your own bars, `StickyActionBar` and
+`FormFooter`. It does not reach the column head of `EntityList`, which lies on
+the list's card, nor `SelectionBar` and the bars inside the app frame: those
+have a fill of their own, so name yours on the bar.
 
 ### On a page with a gradient
 
@@ -57,6 +63,14 @@ the bar starts.
 
 ```svelte
 <main class="[--au-pinned-fill:var(--au-shell-ground)]">…</main>
+```
+
+On a phone, and on an iPad, a bar takes the gradient from the window's edge it
+pins to. One that pins further in says how far, such as a head under a bar of
+3.5rem:
+
+```svelte
+<div use:stuck data-pinned-under class="sticky top-14 [--au-pinned-offset:3.5rem] chrome-pinned pinned-fade-below">…</div>
 ```
 
 This holds for a gradient that fills the window and stands still. Where the page

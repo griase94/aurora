@@ -1,8 +1,9 @@
 /**
- * Pinned bars and what they stand on (styles/surfaces-chrome.css): a bar on a page with a gradient
- * is that gradient, at every width and wherever the bar starts, so it cannot
- * be seen at rest and its fade is no stripe; what runs beneath it stays
- * covered up to its edge; and of two bars that touch only the lower one fades.
+ * Pinned bars and what they stand on (styles/surfaces-chrome.css): a bar on a
+ * page with a gradient is that gradient, at every width and wherever the bar
+ * starts, so it cannot be seen at rest and its fade is no stripe; what runs
+ * beneath it stays covered up to its edge; and of two bars that touch only the
+ * lower one fades.
  * What every pinned surface owes (opaque, no blur) is in pinned-regions.spec.ts.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -48,7 +49,9 @@ for (const [width, height] of [
       const head = (await bar(page, "head").boundingBox())!;
       const foot = (await bar(page, "foot").boundingBox())!;
       // Clear of the title at the start and of the button at the end.
-      const across = [0.45, 0.6, 0.7].map((part) => head.x + head.width * part);
+      const across = [0.35, 0.45, 0.55].map(
+        (part) => head.x + head.width * part,
+      );
       const look = async () => {
         const seen = [];
         for (const x of across) {
@@ -66,6 +69,35 @@ for (const [width, height] of [
     });
   }
 }
+
+test("on a phone a bar further in says how far, and is the page's gradient there", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openGradient(page, "Light");
+  await hide(page, "[data-rows]");
+  await bar(page, "head").evaluate((el) => {
+    el.style.top = "200px";
+    el.style.setProperty("--au-pinned-offset", "200px");
+  });
+  await bar(page, "foot").evaluate((el) => {
+    el.style.bottom = "200px";
+    el.style.setProperty("--au-pinned-offset", "200px");
+  });
+  const head = (await bar(page, "head").boundingBox())!;
+  const foot = (await bar(page, "foot").boundingBox())!;
+  expect(head.y).toBe(200);
+  const x = head.x + head.width * 0.5;
+  const look = async () => [
+    await column(page, x, head.y, head.height + 28),
+    await column(page, x, foot.y - 28, foot.height + 28),
+  ];
+  const withBars = await look();
+  await hide(page, "[data-bar]");
+  const bare = await look();
+  for (const [i, seen] of withBars.entries())
+    expect(apart(seen, bare[i]!)).toBeLessThanOrEqual(1);
+});
 
 test("nothing that runs under a bar shows, up to its very edge", async ({
   page,
