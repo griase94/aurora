@@ -16,5 +16,6 @@
   locked Select fails now: it proved the defect.
 - On every Select: the chevron and its room no longer grow when someone enlarges the text, and a
   choice that is still too long ends in "…" instead of a cut letter. At the usual text size only a
-  choice that did not fit looks different.
+  choice that did not fit looks different. There is no value that keeps the old look: it cut the
+  choice.
 - Check: a form with a locked Select: tab to it, press the down arrow, submit.

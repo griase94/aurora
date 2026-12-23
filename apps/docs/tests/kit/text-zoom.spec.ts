@@ -419,3 +419,38 @@ for (const width of [390, 320]) {
     });
   }
 }
+
+test("a select keeps its chevron's size at 200 % text and ends a long choice in an ellipsis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(storyUrl("components-fields-select--states"), {
+    waitUntil: "load",
+  });
+  await page.waitForSelector("select[data-slot]");
+  await page.addStyleTag({
+    content: "html { font-size: 200% !important; }",
+  });
+  await page.evaluate(() => document.fonts.ready);
+  const selects = await page
+    .locator("select[data-slot]:not([data-readonly])")
+    .evaluateAll((all) =>
+      all.map((select) => {
+        const chevron = select.parentElement!.querySelector(":scope > svg")!;
+        const style = getComputedStyle(select);
+        return {
+          invalid: select.getAttribute("aria-invalid") === "true",
+          chevron: chevron.getBoundingClientRect().width,
+          // The room kept behind the choice, the alert icon's not counted.
+          room: parseFloat(style.paddingInlineEnd),
+          cut: style.textOverflow,
+        };
+      }),
+    );
+  expect(selects.length).toBeGreaterThan(1);
+  for (const s of selects) {
+    expect(s.chevron, JSON.stringify(s)).toBeCloseTo(16, 0);
+    expect(s.cut).toBe("ellipsis");
+    if (!s.invalid) expect(s.room).toBeCloseTo(36, 0);
+  }
+});
