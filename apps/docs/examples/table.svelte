@@ -36,7 +36,7 @@
         <Table.RowHeader column="name" href="/staff/{row.id}">{row.name}</Table.RowHeader>
         <Table.Cell column="area">{row.area}</Table.Cell>
         <Table.Cell column="hours">{clock(row.minutes)}</Table.Cell>
-        <Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
+        <Table.Cell opensRow={false} class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
           <Button variant="secondary" aria-label="Edit {row.name}">Edit</Button>
         </Table.Cell>
       </Table.Row>
