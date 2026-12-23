@@ -34,6 +34,16 @@ const alone = (page: Page) =>
   page.getByRole("radiogroup", { name: "Ansicht, md" });
 const inRow = (page: Page) =>
   page.getByRole("radiogroup", { name: "Ansicht, row" });
+// At the default size, with nothing but the scope round them: whether the
+// scoped height beats the one for standing alone is the cascade's to say.
+const scoped = (page: Page) =>
+  page.getByRole("radiogroup", { name: "Ansicht, in einer Zeile" });
+const scopedTabs = (page: Page) =>
+  page
+    .locator('[data-slot="tabs-track"]')
+    .filter({
+      has: page.getByRole("tablist", { name: "Reiter, in einer Zeile" }),
+    });
 
 test.describe("with a mouse at 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -47,11 +57,26 @@ test.describe("with a mouse at 1440", () => {
     expect(await height(inRow(page))).toBe(40);
   });
 
+  test("a row scope makes the track 40, also in a narrow window", async ({
+    page,
+  }) => {
+    for (const width of [1440, 700]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, SIZES);
+      expect(await heights(scoped(page)), `at ${width}`).toEqual({
+        track: 40,
+        segment: 30,
+      });
+      expect(await height(inRow(page)), `row at ${width}`).toBe(40);
+      expect(await height(scopedTabs(page)), `Tabs at ${width}`).toBe(40);
+    }
+  });
+
   test("a view switch above a list: 40 in 50, as wide as its words", async ({
     page,
   }) => {
     await open(page, VIEW_SWITCH);
-    const track = page.getByRole("tablist");
+    const track = page.getByRole("tablist", { name: "Ansicht über der Liste" });
     expect(await heights(track)).toEqual({ track: 50, segment: 40 });
     const column = await page.locator("[data-view-switch]").boundingBox();
     const box = await track.boundingBox();
@@ -73,6 +98,8 @@ test.describe("under a finger at 390", () => {
     expect(await coarse(page)).toBe(true);
     expect(await heights(alone(page))).toEqual({ track: 54, segment: 44 });
     expect(await height(inRow(page))).toBe(44);
+    expect(await height(scoped(page))).toBe(44);
+    expect(await height(scopedTabs(page))).toBe(44);
   });
 
   test("row: each segment itself is hit across a 44px strip", async ({
@@ -100,10 +127,13 @@ test.describe("under a finger at 390", () => {
     page,
   }) => {
     await open(page, VIEW_SWITCH);
-    const track = page.getByRole("tablist");
+    const track = page.getByRole("tablist", { name: "Ansicht über der Liste" });
     expect(await heights(track)).toEqual({ track: 54, segment: 44 });
     const column = await page.locator("[data-view-switch]").boundingBox();
     const box = await track.boundingBox();
     expect(Math.abs(box!.width - column!.width)).toBeLessThan(1);
+    // Three words keep to one line.
+    const three = page.getByRole("tablist", { name: "Drei Ansichten" });
+    expect(await height(three)).toBe(54);
   });
 });

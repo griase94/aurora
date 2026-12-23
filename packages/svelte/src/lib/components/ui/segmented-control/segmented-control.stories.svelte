@@ -202,6 +202,12 @@ Stacked, the stretch track takes the card. -->
 				<Button variant="outline">Exportieren</Button>
 				<Input class="w-48" type="search" aria-label="Suchen" placeholder="Suchen" />
 			</div>
+			<!-- With nothing said, the row scope does it. -->
+			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
+				<SegmentedControl aria-label="Ansicht, in einer Zeile" options={ANSICHT} value="offen" />
+				<Tabs variant="segmented" layout="hug" aria-label="Reiter, in einer Zeile" tabs={REITER.map((t) => ({ ...t, id: `${t.id}-zeile` }))} value="offen-zeile" />
+				<Button variant="outline">Exportieren</Button>
+			</div>
 			<SegmentedControl size="sm" aria-label="Ansicht, sm" options={ANSICHT} value="offen" />
 			<div class="flex w-full flex-wrap items-center gap-2">
 				<SegmentedControl size="field" aria-label="Ansicht, field" options={ANSICHT} value="offen" />
@@ -230,11 +236,22 @@ Stacked, the stretch track takes the card. -->
 </Story>
 
 <!-- The deprecated spelling an app writes for a view switch above a list:
-     full width on a phone, hugging from sm. -->
+     full width on a phone, hugging from sm. Three words stay on one line. -->
 <Story name="View switch" exportName="ViewSwitch" tags={["!dev"]}>
 	{#snippet template()}
-		<div data-view-switch class="w-full max-w-(--au-page-width-list)">
+		<div data-view-switch class="grid w-full max-w-(--au-page-width-list) justify-items-start gap-4">
 			<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht über der Liste" options={ANSICHT} value="offen" />
+			<SegmentedControl
+				variant="lens"
+				class="w-full sm:w-auto"
+				aria-label="Drei Ansichten"
+				options={[
+					{ value: "offen", label: "Noch zu prüfen" },
+					{ value: "fertig", label: "Überwiesen" },
+					{ value: "nein", label: "Abgelehnt" },
+				]}
+				value="offen"
+			/>
 		</div>
 	{/snippet}
 </Story>
@@ -258,6 +275,13 @@ Stacked, the stretch track takes the card. -->
 				<Tabs variant="segmented" aria-label="Ansicht, Reiter" tabs={REITER} value="offen" />
 			</div>
 			<Tabs variant="segmented" layout="hug" aria-label="Ansicht, schmale Reiter" tabs={REITER.map((t) => ({ ...t, id: `${t.id}-hug` }))} value="offen-hug" />
+			<div class="w-full">
+				<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht, über der Liste" options={ANSICHT} value="offen" />
+			</div>
+			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
+				<SegmentedControl aria-label="Ansicht, in einer Zeile" options={ANSICHT} value="offen" />
+				<Button variant="outline">Exportieren</Button>
+			</div>
 		</div>
 	{/snippet}
 </Story>
@@ -387,5 +411,13 @@ Stacked, the stretch track takes the card. -->
 	}
 	:global(.look-before [data-slot="tabs"]) {
 		--segment-px: 1rem;
+	}
+	:global(.look-before [data-control-scope="row"] [data-slot="segmented-control"]) {
+		--au-control-h-row: 2.75rem;
+	}
+	@media (min-width: 48rem) and (not (pointer: coarse)) {
+		:global(.look-before [data-control-scope="row"] [data-slot="segmented-control"]) {
+			--au-control-h-row: 2.5rem;
+		}
 	}
 </style>

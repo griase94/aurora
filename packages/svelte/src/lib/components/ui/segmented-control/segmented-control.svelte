@@ -254,7 +254,9 @@
 				stretch && size === "md" && "px-3",
 				// `lens` (deprecated) spread its segments evenly inside a track
 				// the caller widens (`w-full sm:w-auto`), as it did on main.
-				isTabs && !stretch && "flex-1",
+				// On a phone that track is full, so the room beside a label is a
+				// minimum there too: three words stay on one line.
+				isTabs && !stretch && "flex-1 max-sm:px-3",
 				iconOnly && SEGMENT_ICON[size],
 				selected ? SEGMENT_ON : SEGMENT_OFF
 			)}

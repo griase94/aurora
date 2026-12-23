@@ -50,7 +50,8 @@
  */
 
 /**
- * The chip's 1px edge, `--segment-chip-edge`. The fallback keeps an unset role
+ * The chip's 1px edge, `--segment-chip-edge`, for an app whose chip needs a
+ * boundary of its own (`var(--field-edge)`). The fallback keeps an unset role
  * from ever painting `currentColor`.
  */
 export const SEGMENT_CHIP_EDGE =

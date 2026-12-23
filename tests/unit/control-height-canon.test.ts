@@ -25,7 +25,7 @@
  * min-height beats height, and renders 44 at desktop beside 40px controls.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import {
   CONTROL_ROW_SCOPE,
   CONTROL_SIZES,
@@ -275,9 +275,13 @@ describe("the segmented control", () => {
       `${ui}/segmented-control/segment-class.ts`,
       `${ui}/segmented-control/segmented-control.svelte`,
       `${ui}/tabs/Tabs.svelte`,
+      ...readdirSync("packages/svelte/src/lib/styles")
+        .filter((name) => name.endsWith(".css"))
+        .map((name) => `packages/svelte/src/lib/styles/${name}`),
     ])
       expect(readFileSync(file, "utf8"), file).not.toMatch(
-        /\[--segment-[a-z-]+:|--segment-[a-z-]+\s*:\s|style:--segment-/,
+        // The well's colour roles (--segment-track, -track-edge) are no hooks.
+        /--segment-(h|track-h|track-radius|radius|px|text|on-ink|on-weight|chip-edge)\s*:|style:--segment-/,
       );
   });
 

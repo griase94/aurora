@@ -176,15 +176,4 @@
       --segment-track-edge: rgb(255 255 255 / 0.12);
     }
   }
-
-  /*
- * --segment-chip-edge — the 1px edge of the selected chip
- * (ui/segmented-control/segment-class.ts). `transparent` is the shadow-only
- * look. An app sets a colour where the chip needs a boundary of its own, for
- * example var(--field-edge).
- */
-  :root,
-  [data-theme] {
-    --segment-chip-edge: transparent;
-  }
 }
