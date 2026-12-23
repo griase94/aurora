@@ -1454,6 +1454,10 @@ for (const scroll of ["document", "main"] as const) {
   }) => {
     await openLine(page, 390);
     const line = page.locator("[data-takes-bar]");
+    // As in a PageShell: a size container must not hold the line's layer back.
+    await line.evaluate(
+      (el) => (el.parentElement!.style.containerType = "inline-size"),
+    );
     const bar = slot(page, "app-shell-topbar");
     const top = async () => (await line.boundingBox())!.y;
     const barBox = (await bar.boundingBox())!;
@@ -1493,6 +1497,26 @@ for (const scroll of ["document", "main"] as const) {
     await expect.poll(() => hitsBar(page)).toBe(false);
   });
 
+  test(`scroll=${scroll}: a bar grown by large text is still covered whole`, async ({
+    page,
+  }) => {
+    await openLine(page, 390);
+    await shell(page).evaluate((el) =>
+      el.style.setProperty("--au-app-shell-topbar-height", "92px"),
+    );
+    const bar = slot(page, "app-shell-topbar");
+    const line = page.locator("[data-takes-bar]");
+    await expect
+      .poll(async () => (await bar.boundingBox())!.height)
+      .toBeGreaterThanOrEqual(92);
+    await scrollTo(page, 600);
+    await expect.poll(async () => (await line.boundingBox())!.y).toBe(0);
+    const { height } = (await bar.boundingBox())!;
+    await expect
+      .poll(async () => (await line.boundingBox())!.height)
+      .toBeGreaterThanOrEqual(height);
+  });
+
   test(`scroll=${scroll}: from a 40rem shell the line pins under the bar`, async ({
     page,
   }) => {
@@ -1505,5 +1529,11 @@ for (const scroll of ["document", "main"] as const) {
       )
       .toBeCloseTo(bar.y + bar.height, 0);
     expect(await hitsBar(page)).toBe(true);
+    // Two bars that touch have one colour.
+    const colour = (name: string) =>
+      page.locator(name).evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await colour("[data-takes-bar]")).toBe(
+      await colour('[data-slot="app-shell-topbar"]'),
+    );
   });
 }
