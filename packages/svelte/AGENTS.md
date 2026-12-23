@@ -28,7 +28,7 @@ the package:
   components, for server code and plain Node.
 - `@aurora/svelte/utils`, `/a11y`, `/motion`, `/actions`: `cn`, the
   announcer, the motion helpers and the Svelte actions.
-- `@aurora/svelte/locales/<lang>`: a message pack (`de`).
+- `@aurora/svelte/locales/<lang>`: a message pack (`en`, `de`).
 - `@aurora/svelte/sveltekit`: the router adapter for SvelteKit apps. It is
   the only entry that needs the optional peer `@sveltejs/kit`: 2.21 or
   later (the adapter needs `$app/state`, from 2.12; `bits-ui`'s `runed`

@@ -60,12 +60,16 @@ export function summarise(body) {
     body.trim();
   /** @type {string[]} */
   const act = [];
+  // A release can carry several entries; each heading ends with its pull
+  // request, and a line that says "not stated" is answered there.
+  let entry = "";
   for (const line of changes.split("\n")) {
     const l = line.trim();
+    if (/^###\s/.test(l)) entry = /\(#(\d+)\)$/.exec(l)?.[1] ?? "";
     /** @type {string | null} */
     let note = null;
     if (/not stated/i.test(l))
-      note = `${l} -> read that pull request's Changelog yourself`;
+      note = `${l} -> read ${entry ? `pull request #${entry}'s` : "that pull request's"} Changelog yourself`;
     else if (/^Codemods:/.test(l) && !/^Codemods:\s*none\b/i.test(l)) note = l;
     else if (/^Visible in apps:\s*(fix|improvement)/i.test(l)) note = l;
     else if (/\bbreak(s|ing)?\b/i.test(l)) note = l;
