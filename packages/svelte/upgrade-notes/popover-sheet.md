@@ -8,3 +8,4 @@
   switch between a Popover and a Sheet becomes one Popover.
 - Every Content has `role="dialog"`: give each a `Popover.Title` or an `aria-label`; without
   one it warns in development.
+- bits-ui's `defaultPortalTo` is not read any more: set `portal` on the Aurora context.

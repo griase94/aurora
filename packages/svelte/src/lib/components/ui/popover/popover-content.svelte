@@ -146,8 +146,11 @@ closes it and moves on.
 			: presentation,
 	);
 	let sheetFailed = $state(false);
+	// Loaded ahead of the first tap; after a failure asked for again at each opening.
 	$effect(() => {
-		if (wanted === "sheet") void loadPopoverSheet().then((ok) => (sheetFailed = !ok));
+		if (wanted !== "sheet") return;
+		if (!ctx.open && untrack(() => sheetFailed)) return;
+		void loadPopoverSheet().then((ok) => (sheetFailed = !ok));
 	});
 	const Sheet = $derived(wanted === "sheet" ? popoverSheet.current : null);
 	/** The anchored surface is the one on screen: it stays until the Sheet can replace it. */
@@ -169,6 +172,16 @@ closes it and moves on.
 	let anchoredEl = $state<HTMLElement | null>(null);
 	let sheetEl = $state<HTMLElement | null>(null);
 	const surfaceEl = $derived(engine === "sheet" ? sheetEl : anchoredEl);
+	/** Unmounted: a tick that was still waiting has nothing left to do. */
+	let gone = false;
+	$effect(() => () => {
+		gone = true;
+	});
+	/** Focus has been in the anchored surface since it opened. */
+	let held = false;
+	const hold = () => {
+		held = true;
+	};
 	/**
 	 * A surface mounted (its element) or left (null): what `ref` is now. In a
 	 * flip the outgoing surface may go last; it clears only its own element.
@@ -177,7 +190,10 @@ closes it and moves on.
 		untrack(() => {
 			const own = kind === "sheet" ? sheetEl : anchoredEl;
 			if (kind === "sheet") sheetEl = el;
-			else anchoredEl = el;
+			else {
+				anchoredEl = el;
+				el?.addEventListener("focusin", hold);
+			}
 			return el || ref === own ? el : ref;
 		});
 	const stops = (el: HTMLElement) =>
@@ -197,7 +213,8 @@ closes it and moves on.
 			swapIndex = old && active instanceof HTMLElement ? stops(old).indexOf(active) : -1;
 			swapping = true;
 			void tick().then(() => {
-				const now = surfaceEl;
+				if (gone) return;
+				const now = shownEngine === "sheet" ? sheetEl : anchoredEl;
 				if (now && !now.contains(document.activeElement)) focusSwapped(now);
 				requestAnimationFrame(() => requestAnimationFrame(() => (swapping = false)));
 			});
@@ -243,7 +260,7 @@ closes it and moves on.
 
 	// ── dismissal: the first reason wins, once per open cycle ───────────────
 	let reported: OverlayDismissReason | null = null;
-	/** Focus went on by itself (Tab, or a control outside took it): do not pull it back. */
+	/** A Tab went on from the trigger: do not pull focus back. */
 	let focusMoved = false;
 	/** What had focus when it opened: where focus returns without a trigger or an anchor. */
 	let openedFrom: HTMLElement | null = null;
@@ -252,6 +269,7 @@ closes it and moves on.
 		untrack(() => {
 			reported = null;
 			focusMoved = false;
+			held = false;
 			const active = document.activeElement;
 			openedFrom = active instanceof HTMLElement && active !== document.body ? active : null;
 		});
@@ -262,7 +280,7 @@ closes it and moves on.
 		onDismiss?.({ reason });
 		// A controlled `open` that refused keeps the cycle: the next try reports again.
 		void tick().then(() => {
-			if (ctx.open) reported = null;
+			if (!gone && ctx.open) reported = null;
 		});
 	}
 
@@ -307,13 +325,23 @@ closes it and moves on.
 		return !!layer && !(origin && layer.contains(origin));
 	}
 
+	/** The last press; `asked` once the focus it moved has asked for it. */
+	let press = { asked: false };
+	$effect(() => {
+		if (!ctx.open || engine !== "anchored") return;
+		press = { asked: false };
+		const pressed = () => {
+			press = { asked: false };
+		};
+		document.addEventListener("pointerdown", pressed, true);
+		return () => document.removeEventListener("pointerdown", pressed, true);
+	});
 	function pressOutside(e: PointerEvent): void {
 		if (ignoreToasterPress(e)) return;
+		// The press gave another control focus, and that move got its answer.
+		if (press.asked) return e.preventDefault();
 		onInteractOutside?.(e);
 		if (e.defaultPrevented || inOrigin(e.target)) return;
-		// A press on another control has given it focus already.
-		const active = document.activeElement;
-		focusMoved = active instanceof HTMLElement && active !== document.body && !anchoredEl?.contains(active) && !inOrigin(active);
 		report("outside");
 	}
 	function focusOutside(e: FocusEvent): void {
@@ -322,6 +350,7 @@ closes it and moves on.
 		if (interactOutsideBehavior === "ignore" || interactOutsideBehavior === "defer-otherwise-ignore") return;
 		const target = e.target;
 		if (!(target instanceof Element) || inOrigin(target) || inLayerAbove(target) || ignoreToasterPress(e)) return;
+		press.asked = true;
 		if (onInteractOutside) {
 			// A native focusin cannot be cancelled; the caller gets one that can.
 			const ask = new FocusEvent("focusin", { cancelable: true, relatedTarget: e.relatedTarget });
@@ -329,7 +358,6 @@ closes it and moves on.
 			onInteractOutside(ask);
 			if (ask.defaultPrevented) return;
 		}
-		focusMoved = true;
 		report("outside");
 		ctx.setOpen(false);
 	}
@@ -380,7 +408,10 @@ closes it and moves on.
 		onCloseAutoFocus?.(e);
 		if (e.defaultPrevented) return;
 		e.preventDefault();
-		if (framed || focusMoved) return;
+		// Focus that was never in here, or has gone elsewhere since, stays there.
+		if (framed || focusMoved || !held) return;
+		const active = document.activeElement;
+		if (active && active !== document.body && !anchoredEl?.contains(active) && !inOrigin(active)) return;
 		const home = focusHome();
 		if (home) returnFocusTo(home);
 	}

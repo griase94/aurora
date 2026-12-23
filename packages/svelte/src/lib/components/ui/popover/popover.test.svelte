@@ -14,6 +14,7 @@
 		refuse = false,
 		cell = false,
 		noTrigger = false,
+		hover = false,
 		portalWrapper,
 		onOpenChange,
 		onOpenChangeComplete,
@@ -34,6 +35,8 @@
 		/** Anchor to the table cell. */
 		cell?: boolean;
 		noTrigger?: boolean;
+		/** The trigger opens on hover, at once. */
+		hover?: boolean;
 		/** Wrap the Content in the deprecated Popover.Portal. */
 		portalWrapper?: { to?: string; disabled?: boolean };
 		onOpenChange?: (open: boolean) => void;
@@ -64,7 +67,7 @@
 		{onOpenChange}
 		{onOpenChangeComplete}
 	>
-		{#if !noTrigger}<Popover.Trigger>open</Popover.Trigger>{/if}
+		{#if !noTrigger}<Popover.Trigger openOnHover={hover} openDelay={0}>open</Popover.Trigger>{/if}
 		{#snippet surface()}
 			<Popover.Content bind:ref={contentRef} anchor={cell ? cellEl : undefined} {...content}>
 				{#if body}
@@ -97,4 +100,6 @@
 	<button data-testid="after">after</button>
 	<div data-slot="toaster"><button data-testid="undo">Undo</button></div>
 	<div data-testid="target"></div>
+	<!-- The app closes it by itself: a click here moves no focus. -->
+	<button data-testid="shut" onclick={() => (open = false)}>shut</button>
 </div>

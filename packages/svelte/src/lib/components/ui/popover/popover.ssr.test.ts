@@ -10,4 +10,9 @@ describe("Popover on the server", () => {
     expect(out).toContain('aria-expanded="false"');
     expect(out).not.toContain("data-popover-content");
   });
+  it.each([{}, { content: { presentation: "sheet" as const } }])("open from the start: the trigger says so, the surface waits for the browser %o", (props) => {
+    const out = render(Host, { props: { ...props, open: true } }).body;
+    expect(out).toContain('aria-expanded="true"');
+    expect(out).not.toContain("data-popover-content");
+  });
 });
