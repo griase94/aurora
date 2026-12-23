@@ -8,8 +8,8 @@ import { storyUrl } from "./_helpers/story-url";
 
 const STORY = "components-actions-button--states-by-emphasis";
 
-async function open(page: Page) {
-  await page.goto(storyUrl(STORY), { waitUntil: "load" });
+async function open(page: Page, story = STORY) {
+  await page.goto(storyUrl(story), { waitUntil: "load" });
   await page.locator('[data-slot="button"]').first().waitFor();
 }
 
@@ -58,6 +58,13 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     expect(critical.ground).toMatch(/^oklch\(0 0 /);
     expect(critical.scale).toBe(scale);
 
+    const success = await held(page, look(page, "success"));
+    expect(success.ground).toMatch(/^oklch\(0 0 /);
+
+    // A link has no ground to tint: its press is its underline.
+    const link = await held(page, look(page, "link-critical"));
+    expect(link.content).toBe("none");
+
     // A popup trigger tints and stays where it is.
     const popup = look(page, "ghost");
     await popup.evaluate((el) => el.setAttribute("aria-haspopup", "menu"));
@@ -67,3 +74,32 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     expect(trigger.scale).toBe("none");
   });
 }
+
+test("a Callout keeps its own press and the arrow of its link action", async ({
+  page,
+}) => {
+  await open(page, "components-feedback-callout--action-styles");
+  const action = (style: string) =>
+    page
+      .locator(`[data-slot="callout-actions"][data-action-style="${style}"]`)
+      .first()
+      .locator('[data-slot="button"]')
+      .first();
+
+  // One wash, the Callout's: the Button's layer over it adds nothing.
+  const tinted = await held(page, action("tinted"));
+  expect(tinted.ground).toMatch(/\/ 0\)$|^rgba\(0, 0, 0, 0\)$/);
+
+  // The arrow is a ::before too: it stays in the row, so the button keeps its width.
+  const link = action("link");
+  const width = () => link.evaluate((el) => (el as HTMLElement).offsetWidth);
+  const rest = await width();
+  await link.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  expect(await width()).toBe(rest);
+  expect(
+    await link.evaluate((el) => getComputedStyle(el, "::before").position),
+  ).toBe("static");
+  await page.mouse.up();
+});

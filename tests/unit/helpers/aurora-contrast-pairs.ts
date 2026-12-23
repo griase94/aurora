@@ -91,7 +91,8 @@ export type Pair = {
 // button.css lays one step of an ink over the ground of a held button, under
 // its label: the label's own colour, black on critical and success. A look
 // whose label that step would push under 4.5:1 takes a smaller one, listed
-// here and held equal to button.css by the contrast test. A pointer presses
+// here and held equal to button.css by the contrast test (0: no layer, the
+// press is the hover look). A pointer presses
 // over the hover ground, a finger over the resting one: both are measured.
 export const PRESS_MIX: Record<string, number> = {
   "critical-subtle": 6,

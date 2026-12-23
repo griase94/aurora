@@ -1,12 +1,13 @@
 # Buttons answer every press and say when they start working
 
 - Before, only `ghost` + `critical` changed colour while held, and the shrink was all a
-  touch screen showed. Now every look but the primary tints while held, a popup trigger
+  touch screen showed. Now every look but the primary answers while held, a popup trigger
   too. A press never costs contrast: `critical` and `success` step darker, two critical
-  looks take a weaker step, and `warn` and `link` press as they hover.
+  looks take a weaker step, and `warn` and `link` show their hover look under a finger too.
   `--button-press-mix` sets another step.
 - Small IconButtons and CloseButtons shrink a little more. A DrillLink or QuietAction
-  darkens its label one step and nudges its chevron.
+  takes one ink step on its label and nudges its chevron, and so does the arrow of a
+  `link` action in a Callout.
 - The tint belongs to `Button`. An element of your own in `buttonVariants` does not get it;
   render a link as `<Button href>`.
 - A screen reader hears "Working…" when `pending` starts on a Button or IconButton that
@@ -32,17 +33,27 @@
       "components": ["button", "icon-button", "close-button"],
       "look": "changed",
       "was": "A held button only shrank, ghost critical also filled, and a popup trigger showed nothing.",
-      "now": "Every look but the primary tints while held, and a small icon alone shrinks a little more.",
+      "now": "A held button tints its ground, critical and success darker, and a small icon alone shrinks a little more.",
       "keep": {
-        "css": ":root { --button-press-mix: 0%; --press-scale-icon: 0.98; } [data-button-size][data-look=\"ghost-critical\"] { --button-press-mix: var(--au-state-press-mix); }"
+        "css": ":root { --button-press-mix: 0%; --press-scale-icon: 0.98; } [data-button-size][data-look=\"ghost-critical\"]:active { --button-press-mix: var(--au-state-press-mix); --au-state-hover-mix: 0%; }"
       },
       "design": ["buttons", "motion"]
+    },
+    {
+      "components": ["button", "callout"],
+      "look": "changed",
+      "was": "A finger on a warn or link button, or on a link action in a Callout, changed no colour or line.",
+      "now": "They show their hover look while held: the ring, the underline, the arrow.",
+      "keep": {
+        "none": "defect",
+        "why": "A tap never hovers, so these buttons gave no answer but a small shrink on a touch screen."
+      }
     },
     {
       "components": ["drill-link", "chevron-slide"],
       "look": "changed",
       "was": "A tap on a DrillLink or QuietAction showed nothing of its own.",
-      "now": "A held link darkens its label one step and nudges its chevron.",
+      "now": "A held link takes one ink step on its label and nudges its chevron.",
       "keep": {
         "none": "defect",
         "why": "A tap never hovers, so the link gave no answer on a touch screen."

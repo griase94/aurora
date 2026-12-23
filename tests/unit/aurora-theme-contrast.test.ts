@@ -118,12 +118,27 @@ it("the pressed pairs measure the steps button.css paints", () => {
     join(REPO, "packages/svelte/src/lib/components/ui/button/button.css"),
   );
   const painted: Record<string, number> = {};
+  const looks = (selector: string) =>
+    [...selector.matchAll(/data-look="([\w-]+)"/g)].map(([, look]) => look!);
   for (const [, selector, mix] of css.matchAll(
     /([^{}]+)\{\s*--_press-mix:\s*(\d+)%;\s*\}/g,
   ))
-    for (const [, look] of selector!.matchAll(/data-look="([\w-]+)"/g))
-      painted[look!] = Number(mix);
+    for (const look of looks(selector!)) painted[look] = Number(mix);
+  // The looks the layer leaves out press as they hover; the primary has a press of its own.
+  const layer =
+    /\[data-button-size\]:not\(([^)]*)\):is\(:active, \[data-pressed\]\)/.exec(
+      css,
+    );
+  const out = looks(layer![1]!);
+  expect(out).toContain("primary");
+  for (const look of out) if (look !== "primary") painted[look] = 0;
   expect(painted).toEqual(PRESS_MIX);
+
+  const inked = [...css.matchAll(/([^{}]+)\{\s*--_press-ink:\s*black;\s*\}/g)];
+  expect(inked.flatMap(([, selector]) => looks(selector!)).sort()).toEqual([
+    "critical",
+    "success",
+  ]);
 });
 
 describe("Flächen-Leiter", () => {

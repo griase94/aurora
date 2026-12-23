@@ -176,7 +176,9 @@ step of its label's colour over its ground (`--au-state-press-mix`), which stays
 under reduced motion. A press never costs contrast: `critical` and `success` step
 darker, `secondary` + `critical` and `ghost` + `critical` take a weaker step, and
 `warn`, where no step would keep the label readable, and `link`, which has no
-ground, press as they hover. `--button-press-mix` sets another step. A small IconButton (`sm`,
+ground, press as they hover. `--button-press-mix` sets another step. The label of `ghost` + `critical` is
+measured on a card, a muted ground and a popover; on a tinted ground take
+`secondary` + `critical`. A small IconButton (`sm`,
 `md`) and CloseButton shrink to `--press-scale-icon` (0.96). A popup trigger
 tints and does not move, so what it opens stays in place. A gated, disabled or
 busy button does neither. The tint belongs to `Button`: an element of your own in

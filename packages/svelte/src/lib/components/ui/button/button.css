@@ -135,16 +135,16 @@
 }
 
 /* ── Press ──────────────────────────────────────────────────────────────
-   Every look but the primary (which has a press of its own) lays one step of
-   its label's colour over its ground while held, at every pointer: a hover
-   never reaches a touch screen. A pseudo-element under the label, so the
+   A held button lays one step of its label's colour over its ground, at every
+   pointer: a hover never reaches a touch screen. The primary has a press of
+   its own. Warn and the links press as they hover: any step costs warn its
+   contrast, and a link has no ground to tint. A pseudo-element under the label, so the
    ground, a face, a gradient and a shadow of a caller's stay as they are.
    A press never costs contrast: critical and success step towards black, and
    a look whose label is its tone takes the step its label still reads on at
-   4.5:1, from rest and from hover (none where that step would not show; its
-   press is its hover look). A link has no ground to tint: its press is its
-   underline. aurora-contrast-pairs.ts holds the numbers.
-   An app sets `--button-press-mix` for another step.
+   4.5:1, from rest and from hover; aurora-contrast-pairs.ts holds the numbers.
+   An app sets `--button-press-mix` for another step. A host that restyles its
+   buttons and brings a press of its own sets it to 0% (Callout).
    A popup trigger tints too: it must not move, and colour moves nothing.
    What is inactive never tints, nor does a running done or charge moment,
    which owns the ::before. `data-pressed` forces it for stills.
@@ -162,10 +162,12 @@
   [data-button-size][data-look="ghost-critical"] {
     --_press-mix: 8%;
   }
-  [data-button-size]:is([data-look="warn-subtle"], [data-look="link"], [data-look="link-critical"]) {
-    --_press-mix: 0%;
-  }
-  [data-button-size]:not([data-look="primary"]):is(:active, [data-pressed]):not(
+  [data-button-size]:not(
+      [data-look="primary"],
+      [data-look="warn-subtle"],
+      [data-look="link"],
+      [data-look="link-critical"]
+    ):is(:active, [data-pressed]):not(
       :disabled,
       [aria-disabled="true"],
       [data-gate],

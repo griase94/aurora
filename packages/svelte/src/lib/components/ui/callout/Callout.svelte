@@ -449,13 +449,16 @@
 					[data-gate]
 				):active
 		) {
+			/* The one press here: the Button's own layer over this wash would cost the label its contrast. */
+			--button-press-mix: 0%;
 			background-image: linear-gradient(color-mix(in oklab, currentColor 14%, transparent) 0 0);
 		}
 		/* link: no box at all; the label in the on-tint ink with a trailing
 		   arrow (Lucide's arrow-right, drawn through a mask in currentColor).
 		   The arrow is the button's ::before, put last by `order`: ::after is
-		   the coarse-pointer hit area, and ::before is only taken by a done
-		   moment, which this rule leaves alone. */
+		   the coarse-pointer hit area. A done moment takes ::before too, and
+		   this rule leaves it alone; the Button's press layer is a ::before as
+		   well, so its place, layer and corner are set back here. */
 		:global(
 			[data-slot='callout-actions'][data-action-style='link']
 				[data-slot='button']:is([data-variant='secondary'], [data-variant='ghost']):not(
@@ -476,7 +479,7 @@
 					:disabled,
 					[aria-disabled='true'],
 					[data-gate]
-				):hover
+				):is(:hover, :active)
 		) {
 			text-decoration-line: underline;
 		}
@@ -491,6 +494,9 @@
 				)::before
 		) {
 			content: '';
+			position: static;
+			z-index: auto;
+			border-radius: 0;
 			order: 1;
 			flex: none;
 			width: 1rem;
@@ -508,7 +514,7 @@
 					[data-gate],
 					[data-done],
 					[data-charge-pop]
-				):hover::before
+				):is(:hover, :active)::before
 		) {
 			translate: 0.125rem 0;
 		}
@@ -524,7 +530,7 @@
 						[data-gate],
 						[data-done],
 						[data-charge-pop]
-					):hover::before
+					):is(:hover, :active)::before
 			) {
 				translate: none;
 			}

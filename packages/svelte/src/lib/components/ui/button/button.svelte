@@ -549,8 +549,9 @@
 			return;
 		}
 		if (gated) e.preventDefault();
-		else pressedAt = Date.now();
 		(onclick as ((e: MouseEvent) => void) | null | undefined)?.(e);
+		// After the handler: a native confirm() in it holds the page for as long as a person reads.
+		if (!gated) pressedAt = Date.now();
 	}
 
 	// A link without href (gated or busy) fires no click on Enter, so the
