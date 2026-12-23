@@ -431,11 +431,12 @@
 			class="flex min-w-0 items-end gap-x-3 border-b border-border/60 max-md:gap-x-1"
 			onclickcapture={onClickCapture}
 		>
-			<!-- The row height: 40px under a mouse, 44px under a finger. -->
+			<!-- 40px under a mouse and 44px under a finger, in every density: the
+			     height of the actions beside the tabs. -->
 			<!-- The strip's own box is the container its labels measure against
 			     (`@container`), so a long view name truncates only where the
 			     strip, not the bar, runs out of room. -->
-			<Tabs tabs={tabs} value={activeId} aria-label={t.viewsLabel} indicator="selection" line={false} class="@container min-w-0 flex-1 [--au-control-h-md:var(--au-control-h-row)]" />
+			<Tabs tabs={tabs} value={activeId} aria-label={t.viewsLabel} indicator="selection" line={false} class="@container min-w-0 flex-1 [--au-control-h-md:2.5rem] pointer-coarse:[--au-control-h-md:2.75rem]" />
 			{#if dirty}
 				{@render dirtyBar()}
 			{:else}

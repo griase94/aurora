@@ -25,7 +25,7 @@ function draw(props: Partial<TabsProps> = {}, input?: AuroraContextInput) {
   const strip = container.querySelector<HTMLElement>('[role="tablist"]')!;
   return {
     strip,
-    frame: strip.parentElement!,
+    frame: strip.closest<HTMLElement>('[data-slot^="tabs-"]')!,
     look: strip.dataset["variant"],
     on: screen.getByRole("tab", { selected: true }),
     all: screen.getAllByRole("tab"),
@@ -89,21 +89,34 @@ describe("every look", () => {
 
 describe("line", () => {
   it.each(["underline", "soft"] as const)("%s draws the hairline unless it is turned off", (variant) => {
-    const hairline = "before:border-(--au-edge-hairline)";
-    expect(words(draw({ variant }).frame)).toContain(hairline);
+    expect(words(draw({ variant }).frame)).toContain("border-b");
     cleanup();
-    expect(words(draw({ variant, line: false }).frame)).not.toContain(hairline);
+    expect(words(draw({ variant, line: false }).frame)).not.toContain("border-b");
+    cleanup();
+    // Switched off by class, as before the prop existed.
+    expect(words(draw({ variant, class: "border-b-0" }).frame)).not.toContain("border-b");
+  });
+});
+
+describe("the reach outside the column", () => {
+  it.each(["underline", "soft"] as const)("%s: is the strip's, so a caller's margin and width hold on the frame", (variant) => {
+    const { frame, strip } = draw({ variant, class: "-mx-4 px-4 w-full" });
+    expect(words(frame)).toEqual(expect.arrayContaining(["-mx-4", "px-4", "w-full"]));
+    expect(words(frame).filter((c) => c.startsWith("-ms-"))).toEqual([]);
+    expect(words(strip.parentElement!).filter((c) => c.startsWith("-ms-"))).toHaveLength(1);
   });
 });
 
 describe("layout", () => {
   it("segmented shares the container's width by default, and hugs its labels on request", () => {
     const stretch = draw({ variant: "segmented" });
-    expect(words(stretch.on)).toContain("flex-1");
+    // 8px beside a stretched label, so three short ones still fit a phone's card.
+    expect(words(stretch.on)).toEqual(expect.arrayContaining(["flex-1", "px-2"]));
     expect(words(stretch.frame)).not.toContain("w-fit");
     cleanup();
     const hug = draw({ variant: "segmented", layout: "hug" });
     expect(words(hug.on)).not.toContain("flex-1");
+    expect(words(hug.on)).toContain("px-4");
     expect(words(hug.frame)).toEqual(expect.arrayContaining(["w-fit", "max-w-full"]));
   });
 });

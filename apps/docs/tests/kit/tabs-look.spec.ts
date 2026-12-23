@@ -91,7 +91,8 @@ test.describe("at 1440", () => {
       await expect
         .poll(() => markInset(page), { message: look })
         .toEqual(expected);
-      await page.setViewportSize({ width: 700, height: 900 });
+      // So narrow that the strip overflows and rests on its active tab again.
+      await page.setViewportSize({ width: 360, height: 900 });
       await expect
         .poll(() => markInset(page), { message: `${look}, resized` })
         .toEqual(expected);
@@ -139,21 +140,75 @@ for (const width of [390, 1440])
       }
   });
 
+test.describe("under a finger", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a short first label keeps the title's edge, a caller's bleed reaches the screen's edge", async ({
+    page,
+  }) => {
+    for (const look of ["underline", "soft"] as const) {
+      await open(page, LTR, look);
+      // The first tab active: the strip rests at its start.
+      await page.locator(PAGE).getByRole("tab").first().click();
+      await expect
+        .poll(() =>
+          page
+            .locator(`${PAGE} [role="tablist"]`)
+            .evaluate((strip) => strip.scrollLeft),
+        )
+        .toBe(0);
+      const seen = await page.locator(PAGE).evaluate((scene) => {
+        const first = scene.querySelector<HTMLElement>('[role="tab"]')!;
+        const label = first.querySelector<HTMLElement>("span:first-child")!;
+        const edge = () => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          return range.getBoundingClientRect().left;
+        };
+        const before = edge();
+        const word = document.createTextNode("I");
+        const text = document
+          .createTreeWalker(label, NodeFilter.SHOW_TEXT)
+          .nextNode()!;
+        text.parentNode!.replaceChild(word, text);
+        if (label.dataset["label"]) label.dataset["label"] = "I";
+        const short = edge();
+        const frame = first.closest<HTMLElement>('[data-slot^="tabs-"]')!;
+        const column = frame.getBoundingClientRect();
+        frame.classList.add("-mx-4", "px-4");
+        const bled = frame.getBoundingClientRect();
+        return {
+          width: first.getBoundingClientRect().width,
+          moved: Math.abs(short - before),
+          reach: [column.left - bled.left, bled.right - column.right],
+          kept: Math.abs(edge() - short),
+        };
+      });
+      expect(seen.width, look).toBeGreaterThanOrEqual(44);
+      expect(seen.moved, `${look}, a short label`).toBeLessThanOrEqual(1);
+      expect(seen.reach, `${look}, -mx-4 px-4`).toEqual([16, 16]);
+      expect(seen.kept, `${look}, -mx-4 px-4`).toBeLessThanOrEqual(0.5);
+    }
+  });
+});
+
 test("in a pinned head the strip draws no line", async ({ page }) => {
   for (const look of ["underline", "soft"] as const) {
     await open(page, LTR, look);
     const lines = await page.evaluate(() =>
       ["page", "pinned"].map((scene) => {
-        const frame = document.querySelector(
-          `[data-scene="${scene}"] [role="tablist"]`,
-        )!.parentElement!;
-        return parseFloat(
-          getComputedStyle(frame, "::before").borderBottomWidth,
-        );
+        const frame = document
+          .querySelector(`[data-scene="${scene}"] [role="tablist"]`)!
+          .closest('[data-slot^="tabs-"]')!;
+        return parseFloat(getComputedStyle(frame).borderBottomWidth);
       }),
     );
     expect(lines[0], `${look} on a page`).toBe(1);
-    expect(lines[1] || 0, `${look} in a pinned head`).toBe(0);
+    expect(lines[1], `${look} in a pinned head`).toBe(0);
   }
 });
 

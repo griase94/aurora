@@ -15,12 +15,13 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 ## 02 Anatomy
 
 A `tablist` with tabs. In `underline` and `soft` a frame sits around it and
-carries the continuous hairline. The frame starts outside its column by one
-tab's padding, so the **first label** stands on the edge of the title above it,
-and the hairline starts there too. Give the strip a parent with at least that
-much padding, or one that does not clip.
+carries the continuous hairline, as wide as the column. The tabs start outside
+the frame by one tab's padding (8 px, 14 px in `soft`), so the **first label**
+stands on the edge of the title above it. Give the strip a parent with at least
+that much padding, or one that does not clip.
 
-The active tab's mark is a rule as wide as its label (`underline`), a shape
+The active tab's mark is a rule as wide as its label (`underline`; at least
+28 px under a finger, where a short label has a wider target), a shape
 4 px inside the tab (`soft`) or the raised chip (`segmented`). Once the strip is
 measured, a single mark travels between the tabs instead. In forced colours all
 three would vanish, so the active tab keeps its own, in the system `Highlight`
@@ -140,7 +141,7 @@ is a frame of that height around a scrolling strip of `hit-area` chips.
 
 Leave 8 px between a title and its strip, and 24 px between the strip and its
 panel, 16 px inside a card. The strip adds no margin of its own at the end or
-below. The strip works from 280 px of width.
+below. The strip works from 18rem of width.
 
 <KitCanon />
 

@@ -404,14 +404,14 @@
 		};
 	});
 
-	/** The active tab changed (or the strip mounted): rest it, gliding after the first time. */
-	let placed = false;
+	/** The active tab changed (or the strip mounted): rest it, gliding from the second time in the same strip (another look mounts a new one). */
+	let placedIn: HTMLElement | null = null;
 	$effect(() => {
 		void active;
 		const strip = listEl;
 		if (!strip) return;
-		untrack(() => place(strip, placed));
-		placed = true;
+		untrack(() => place(strip, placedIn === strip));
+		placedIn = strip;
 	});
 
 	/**
@@ -463,18 +463,14 @@
 		'font-medium transition-[color,background-color,scale] duration-(--dur-fast) focus-visible:focus-ring-inset pointer-coarse:min-w-11';
 
 	/**
-	 * The page-section frame starts outside its column by one tab's padding, so
-	 * the first LABEL stands on the edge of the title above it. Only the start:
-	 * at the end a bleed would widen a page without a gutter.
+	 * The strip reaches outside its frame by one tab's padding, so the first LABEL
+	 * stands on the edge of the title above it. Only at the start: at the end it
+	 * would widen a page without a gutter. The frame keeps its column, so a
+	 * caller's margin, padding and width mean what they say.
 	 */
-	const FRAME = 'relative flex min-w-0';
-	/**
-	 * The strip's hairline, from the first label's edge to the column's end. It
-	 * is painted before the strip, so the active rule covers it instead of
-	 * standing on it, and as a border, so forced colours keep it.
-	 */
-	const BASE_LINE =
-		'before:pointer-events-none before:absolute before:bottom-0 before:end-0 before:border-b before:border-(--au-edge-hairline)';
+	const BLEED = { underline: '-ms-2', soft: '-ms-3.5' };
+	/** The frame's hairline. The strip lies over it (`-mb-px`), so the active rule covers it instead of standing on it. */
+	const LINE = 'border-b border-(--au-edge-hairline)';
 
 	/** A press answers on the tab itself: on touch there is no hover before it. */
 	const UNDERLINE_PRESS =
@@ -607,6 +603,8 @@
 				onkeydown={(e: KeyboardEvent) => handleKeydown(e, i)}
 				class={cn(
 					ITEM_BASE,
+					// A short first label keeps the title's edge in its 44px target.
+					i === 0 && 'pointer-coarse:justify-start',
 					soft
 						? ['rounded-control px-3.5', isActive ? SOFT_ON : SOFT_OFF]
 						: ['rounded-inner px-2', UNDERLINE_PRESS, isActive ? 'text-foreground' : UNDERLINE_OFF]
@@ -713,7 +711,7 @@
 						// past that the TRACK scrolls (scroll-x-quiet + the edge fade),
 						// never the page. `shrink-0` keeps a label whole.
 						'shrink-0 transition-[color,background-color,box-shadow,scale]',
-						layout === 'stretch' && 'flex-1',
+						layout === 'stretch' ? 'flex-1 px-2' : 'px-4',
 						isActive ? SEGMENT_ON : cn(SEGMENT_OFF, 'press-scale')
 					)}
 				>
@@ -725,12 +723,14 @@
 			{/each}
 		</div>
 	</div>
-{:else if variant === 'soft'}
-	<div class={cn(FRAME, '-ms-3.5', line && [BASE_LINE, 'before:start-3.5'], className)} data-slot="tabs-soft">
-		{@render strip('soft')}
-	</div>
 {:else}
-	<div class={cn(FRAME, '-ms-2', line && [BASE_LINE, 'before:start-2'], className)} data-slot="tabs-underline">
-		{@render strip('underline')}
-	</div>
+	{@const look = variant === 'soft' ? 'soft' : 'underline'}
+	<!-- Another look is a new strip: its tabs have other widths, and the mark measures on mount. -->
+	{#key look}
+		<div class={cn('flex min-w-0', line && LINE, className)} data-slot="tabs-{look}">
+			<div class={cn('relative flex min-w-0 flex-1', BLEED[look], line && '-mb-px')}>
+				{@render strip(look)}
+			</div>
+		</div>
+	{/key}
 {/if}
