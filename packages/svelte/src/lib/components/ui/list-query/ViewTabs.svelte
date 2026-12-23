@@ -101,7 +101,7 @@
 	import { overlayMessages } from '../close-button/messages.js';
 	import { listMessages } from './messages.js';
 	import { handOffFocus } from '../_shared/hand-off-focus.js';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 
 	let {
 		views,
@@ -149,14 +149,24 @@
 
 	/**
 	 * Save, discard and delete go with what they act on: focus goes to the
-	 * active tab, or in the forms without tabs to the control beside them.
+	 * active tab, or to what stands for it in the forms without tabs.
 	 */
 	let rootEl = $state<HTMLElement | null>(null);
 	let changedEl = $state<HTMLButtonElement | null>(null);
-	const activeTab = () => rootEl?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [data-testid="list-query-view-menu"]');
+	let addEl = $state<HTMLButtonElement | null>(null);
+	const activeTab = () =>
+		rootEl?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [data-testid="list-query-view-menu"], [role="radio"][aria-checked="true"]');
 	const toActiveTab = handOffFocus(activeTab);
 	/** A popover that only closes gives focus back to its own button. */
 	const fromMenu = handOffFocus(() => (changedEl?.isConnected ? false : activeTab()));
+	/**
+	 * A saved form too, unless the save took the button with it. The button is
+	 * read as the form opens: at rest another „+“ stands in for it at once.
+	 */
+	const fromForm = (form: HTMLElement) => {
+		const opener = untrack(() => (menuPane === 'save' ? changedEl : addEl));
+		return handOffFocus(() => (opener?.isConnected ? false : activeTab()))(form);
+	};
 
 	// ── save ───────────────────────────────────────────────────────────────
 	let saveOpen = $state(false);
@@ -234,6 +244,7 @@
 
 {#snippet saveForm()}
 	<form
+		{@attach fromForm}
 		class="flex flex-col gap-3"
 		onsubmit={(e) => {
 			e.preventDefault();
@@ -298,6 +309,7 @@
 				{#snippet child({ props })}
 					<button
 						{...props}
+						bind:this={addEl}
 						type="button"
 						class={cn(
 							'hit-area inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-control px-2 text-body font-medium text-ink-700 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring pointer-fine:min-h-10 pointer-fine:min-w-10',
@@ -518,7 +530,7 @@
 	     scroll in the room left of it; from md they take what they need,
 	     and when they wrap it stays on their FIRST line (hull to hull, 44
 	     and 40px alike), never centred between two. -->
-	<div class="@container/vt flex min-w-0 items-start gap-x-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-[1_1_0%] md:[&>:first-child]:flex-[0_1_auto]" data-slot="view-tabs" data-placement="C">
+	<div class="@container/vt flex min-w-0 items-start gap-x-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-[1_1_0%] md:[&>:first-child]:flex-[0_1_auto]" data-slot="view-tabs" data-placement="C" bind:this={rootEl}>
 		<FilterChips
 			options={all.map((v) => ({ value: v.id === ALL ? '' : v.id, label: v.label }))}
 			active={active ?? ''}

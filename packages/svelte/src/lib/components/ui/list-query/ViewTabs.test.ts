@@ -137,6 +137,37 @@ describe("ViewTabs — B, overflow", () => {
     expect(document.activeElement).toBe(activeTab());
   });
 
+  it.each(["wide", "narrow"])("hands focus to the new view's tab when the %s form saves and its button goes", async (form) => {
+    const props = { views, custom, active: "sommerfest", hrefFor, onSelect: () => {}, dirty: true, placement: "B" as const };
+    let saved: (view: (typeof custom)[number]) => void = () => {};
+    const { container, rerender } = render(ViewTabs, {
+      props: { ...props, onSave: (view: (typeof custom)[number]) => saved(view) },
+    });
+    saved = (view) => void rerender({ custom: [...custom, view], active: view.id, dirty: false });
+    const press = async (id: string) => {
+      const button = await screen.findByTestId(id);
+      button.focus();
+      await fireEvent.click(button);
+    };
+    if (form === "wide") await press("list-query-view-add");
+    else {
+      await press("list-query-view-dirty-menu");
+      await press("list-query-view-add-menu");
+    }
+    const name = await screen.findByTestId<HTMLInputElement>("list-query-view-name");
+    // The narrow menu's pressed entry goes: focus moves to the name field.
+    if (form === "narrow") await vi.waitFor(() => expect(document.activeElement).toBe(name));
+    else {
+      await vi.waitFor(() => expect(name.closest('[role="dialog"]')!.contains(document.activeElement)).toBe(true));
+      name.focus();
+    }
+    await fireEvent.input(name, { target: { value: "Herbstfest" } });
+    await fireEvent.submit(name.closest("form")!);
+    const tab = () => container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    await vi.waitFor(() => expect(document.activeElement).toBe(tab()));
+    expect(tab()?.textContent).toContain("Herbstfest");
+  });
+
   it("keeps „+ Ansicht“ and the bin outside the scrolling tablist", () => {
     const { container } = render(ViewTabs, {
       props: { views, custom, active: "sommerfest", hrefFor, onSelect: () => {}, onDelete: () => {}, onSave: () => {}, placement: "B" as const },

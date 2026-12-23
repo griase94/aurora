@@ -1,17 +1,20 @@
 /** Focus moves on when the control that holds it goes away. */
 import { cleanup, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Host from "./hand-off-focus.test.svelte";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  history.replaceState(null, "", "/");
+});
 
 const settle = async () => {
   await tick();
   await tick();
 };
 const named = (name: string) =>
-  screen.getByRole(name === "Search" ? "textbox" : name.endsWith("row") ? "link" : "button", { name });
+  screen.getByRole(name.endsWith("row") ? "link" : "button", { name });
 
 describe("handOffFocus", () => {
   it("goes to the first control that now stands at the place", async () => {
@@ -22,12 +25,12 @@ describe("handOffFocus", () => {
     expect(document.activeElement).toBe(named("First row"));
   });
 
-  it("goes to the last control before the place when nothing took it", async () => {
+  it("goes to the last control before the place when nothing took it, never to a text field", async () => {
     const { rerender } = render(Host);
     named("Try again").focus();
     await rerender({ here: false, rows: false });
     await settle();
-    expect(document.activeElement).toBe(named("Search"));
+    expect(document.activeElement).toBe(named("Filters"));
   });
 
   it("takes the caller's target first, and does nothing on false", async () => {
@@ -74,5 +77,97 @@ describe("handOffFocus", () => {
     await settle();
     expect(document.activeElement).toBe(document.body);
     chrome.remove();
+  });
+
+  it("leaves a change of page to the router, and hands on after a change of the query", async () => {
+    // One root in a wrapper that stays, and a page whose heading stays.
+    for (const wrapped of [true, false]) {
+      for (const [url, target] of [
+        ["/other", null],
+        ["?status=open", "First row"],
+      ] as const) {
+        history.replaceState(null, "", "/");
+        const { rerender, unmount } = render(Host, { props: { wrapped } });
+        named("Try again").focus();
+        history.pushState(null, "", url);
+        await rerender({ here: false });
+        await settle();
+        expect(document.activeElement, `${url}, wrapped: ${wrapped}`).toBe(
+          target ? named(target) : document.body,
+        );
+        unmount();
+      }
+    }
+  });
+
+  it("passes over what cannot take focus", async () => {
+    const { rerender } = render(Host, { props: { off: true } });
+    named("Try again").focus();
+    // The rows are there when the call returns, focus moves a tick later.
+    const done = rerender({ here: false });
+    named("Refuses").focus = () => {};
+    await done;
+    await settle();
+    expect(document.activeElement).toBe(named("First row"));
+  });
+
+  it("brings the target into view only while the place is on screen", async () => {
+    for (const [bottom, shown] of [
+      [100, 1],
+      [-500, 0],
+    ] as const) {
+      const { rerender, unmount } = render(Host);
+      screen.getByRole("heading").getBoundingClientRect = () => ({ bottom }) as DOMRect;
+      named("Try again").focus();
+      const done = rerender({ here: false });
+      const row = named("First row");
+      const focus = vi.spyOn(row, "focus");
+      const show = vi.fn();
+      row.scrollIntoView = show;
+      await done;
+      await settle();
+      expect(document.activeElement).toBe(row);
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(show).toHaveBeenCalledTimes(shown);
+      if (shown) expect(show).toHaveBeenCalledWith({ block: "nearest" });
+      unmount();
+    }
+  });
+
+  describe("a control that turns inert before it is removed", () => {
+    const fade = async () => {
+      const host = render(Host);
+      const button = named("Try again");
+      button.focus();
+      screen.getByTestId("box").setAttribute("inert", "");
+      button.blur();
+      await settle();
+      return host;
+    };
+
+    it("still hands its focus on", async () => {
+      const { rerender } = await fade();
+      await rerender({ here: false });
+      await settle();
+      expect(document.activeElement).toBe(named("First row"));
+    });
+
+    it("does not when the person has moved on meanwhile", async () => {
+      const moves = [
+        () => {
+          named("After").focus();
+          named("After").blur();
+        },
+        () => document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })),
+      ];
+      for (const move of moves) {
+        const { rerender, unmount } = await fade();
+        move();
+        await rerender({ here: false });
+        await settle();
+        expect(document.activeElement).toBe(document.body);
+        unmount();
+      }
+    });
   });
 });
