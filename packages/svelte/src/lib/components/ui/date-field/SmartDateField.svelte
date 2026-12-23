@@ -292,11 +292,13 @@
 			const raw = field?.getRaw() ?? '';
 			// A date still being typed is dropped for the committed value: its
 			// groups mean something else in the new order.
-			const rewritten = convertDateText(raw, prev, next) ?? isoToDisplay(lastIso, next);
-			// A prefill, never an edit: no undo step back to the old order's text.
+			const same = convertDateText(raw, prev, next);
+			const rewritten = same ?? isoToDisplay(lastIso, next);
+			// Never an edit: no undo step back to the old order's text. The same
+			// day in the new order stays whose it was, a typed one with its check.
 			if (rewritten === raw) return;
 			if (ownText !== null) ownText = rewritten;
-			field?.reseed(rewritten);
+			field?.reseed(rewritten, { keep: same !== null });
 		});
 	});
 	/** A quick pick that says what the line's word chip already offers („Gestern" / „gestern"). */

@@ -229,6 +229,8 @@
 	let cityEdited = $state(false);
 	/** `seededCheck` off and nobody has edited the PLZ: nothing is asked about it. */
 	const plzStored = $derived(!seededCheck && (plzState?.stored ?? true));
+	/** The PLZ standing there is the person's: only then is an answer about it news. */
+	const plzTyped = $derived(!!plzState?.dirty && !plzState.quiet);
 	const view = $derived.by(() => {
 		const v = derivationView(deriv, derivation);
 		if (!plzStored) return v;
@@ -294,7 +296,7 @@
 			pickCode = null;
 		}
 		else if (r.state.city !== before) undoTo = before;
-		if (r.effect?.kind === 'filled' && (opts.loud ?? !!plzState?.dirty)) {
+		if (r.effect?.kind === 'filled' && (opts.loud ?? plzTyped)) {
 			arrive++;
 			if (opts.announce ?? true) {
 				// Dropped when the Ort changed before it was spoken (a queued fill).
@@ -325,7 +327,7 @@
 	});
 
 	function sayOk() {
-		if (plzState?.dirty) field?.say(sm.ok);
+		if (plzTyped) field?.say(sm.ok);
 	}
 
 	// ── the line's width, for sentences that must stay one row ─────────────
@@ -378,7 +380,7 @@
 		const pasted = sayPasted(v.city.line?.kind !== 'mismatch' && v.city.line?.kind !== 'offer');
 		// „Die PLZ kennen wir (noch) nicht" shows the moment the data says so (the
 		// person just completed the code), and is heard at the same moment.
-		if (v.postcode.line && plzState?.dirty) field?.say(unknownText(r.state));
+		if (v.postcode.line && plzTyped) field?.say(unknownText(r.state));
 		// Somebody else speaks: the fill, the pasted town, the Ort's line, the
 		// unknown PLZ. Otherwise the PLZ confirms itself.
 		const speaks =

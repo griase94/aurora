@@ -6,6 +6,9 @@
 - `IbanField` with `seededCheck` off now confirms an autofilled IBAN in its line too, as its check
   already did: an autofill is the person's.
 - With `seededCheck` on, the check stays as it was; a value the page puts back is no longer read out as
-  confirmed. There is no value that keeps the old behaviour: it contradicted the prop.
+  confirmed, nor is a town that a postcode put back brings along. There is no value that keeps the old
+  behaviour: it contradicted the prop.
+- A date someone typed keeps its check, or its question, when the page changes its language.
+- Find: `grep -rnE "seededCheck|<DateField" src`, the ones whose value the page sets again.
 - Do: nothing.
 - Check: an edit form with a stored date, after "Discard changes".

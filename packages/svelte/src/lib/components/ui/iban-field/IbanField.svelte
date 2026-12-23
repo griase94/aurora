@@ -162,9 +162,10 @@
 		/**
 		 * A stored IBAN nobody has edited wears the check and „Passt."
 		 * (default). Off: no check and no verdict until the person edits it,
-		 * and none again once the page puts the stored one back; the hint (why the field is there) stays under it, as it
-		 * does for a read-only IBAN. An edit dialog or a settings page. What the
-		 * bank answers about the holder (`verifyPayee`) is news and still shows.
+		 * and none again once the page puts the stored one back; the hint (why
+		 * the field is there) stays under it, as it does for a read-only IBAN.
+		 * An edit dialog or a settings page. What the bank answers about the
+		 * holder (`verifyPayee`) is news and still shows.
 		 */
 		seededCheck?: boolean;
 		/** Bindable: the input element. */
