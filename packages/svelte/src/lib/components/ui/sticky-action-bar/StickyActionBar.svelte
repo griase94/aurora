@@ -39,7 +39,8 @@
 		 * viewport's breakpoint, or `@45rem`, `@60rem` or `@64rem`, that width of
 		 * the nearest query container, for a page whose side column appears at a
 		 * width of its own. Below it the bar stays pinned, and from the viewport's
-		 * `md` up it clears the sidebar the way `inset` does.
+		 * `md` up it clears the sidebar the way `inset` does. A container value
+		 * needs a query container around the bar; without one the bar stays pinned.
 		 */
 		staticFrom?: StickyActionBarStaticFrom;
 		/**

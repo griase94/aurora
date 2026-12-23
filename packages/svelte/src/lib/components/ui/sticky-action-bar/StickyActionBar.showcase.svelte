@@ -37,8 +37,10 @@
   };
 </script>
 
-{#snippet bar(desktop: string, staticFrom: string = "md")}
-  <StickyActionBar desktop={desktop as never} staticFrom={staticFrom as never}>
+<!-- staticFrom is passed only where it acts: the control keeps its value while
+     another `desktop` is chosen, and the bar warns about a prop it ignores. -->
+{#snippet bar(desktop: string, staticFrom?: string)}
+  <StickyActionBar desktop={desktop as never} staticFrom={(desktop === "static" ? staticFrom : undefined) as never}>
     <Button variant="success" size="cta" class="w-full"><Check />Als bezahlt markieren</Button>
   </StickyActionBar>
 {/snippet}
@@ -57,7 +59,7 @@
         ]}
       />
     </div>
-    {@render bar(String(a.desktop ?? "hidden"), String(a.staticFrom ?? "md"))}
+    {@render bar(String(a.desktop ?? "hidden"), a.staticFrom === undefined ? undefined : String(a.staticFrom))}
   </div>
 {/snippet}
 <!-- The tile shows the bar docked at the foot of a short page, the way a

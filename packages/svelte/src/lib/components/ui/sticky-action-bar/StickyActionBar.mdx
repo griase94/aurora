@@ -83,7 +83,7 @@ A page with a side column wants its actions in that column, and only once the co
 
 <Canvas of={Stories.BesideContent} sourceState="none" withToolbar={false} />
 
-`md` (default) reads the window. `@45rem`, `@60rem` and `@64rem` read the page's own width, which is what a side column answers to when a sidebar takes part of the window. They need a query container around the bar: the nearest ancestor with `@container` (`container-type: inline-size`), the one the column's own classes read. Without one the bar stays pinned.
+`md` (default) reads the window. `@45rem`, `@60rem` and `@64rem` read the page's own width, which is what a side column answers to when a sidebar takes part of the window. They need a query container around the bar: the nearest ancestor with `@container` (`container-type: inline-size`), the one the column's own classes read. Without one the bar stays pinned. A container value answers to the container alone, never to `md` as well: `@45rem` is 720px, so in a window just under `md` whose container is that wide the row is already in the flow.
 
 ```svelte
 <div class="@container">
