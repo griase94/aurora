@@ -81,8 +81,8 @@
 
 	<div class="mt-6">
 		<Tabs {tabs} active={chosen} variant="pill" ariaLabel={T.tabs} onSelect={choose} class="mb-2 w-fit max-w-full" />
-		<!-- Every panel exists, the inactive ones hidden, so each tab's
-		     aria-controls names an element that is there. -->
+		<!-- Every panel is rendered, the inactive ones hidden; only the active
+		     tab's aria-controls names its panel. -->
 		{#each SKELETONS as d (d.id)}
 			<div role="tabpanel" id={tabPanelId(d.id)} aria-labelledby={tabId(d.id)} hidden={d.id !== chosen}>
 				<CodeBlock code={d.code} label={T.skeleton(d.title)} caption={T.skeleton(d.title)} maxHeight="34rem" />

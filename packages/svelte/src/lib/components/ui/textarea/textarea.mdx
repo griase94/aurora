@@ -52,6 +52,15 @@ so a caller may rename it; every rendered textarea carries _a_ `data-slot`.
 - One line → `ui/input`.
 - A choice from presets → `ui/select` or `ui/option-grid`.
 
+**Ask first**
+
+- Is there a longest text? Then `limit`: it counts, and never cuts what was typed.
+- Is the answer short, such as a reason? Then `width` keeps the field from asking for more.
+
+**Also called**
+
+- multi-line text, text area, message box, comment field, notes
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

@@ -18,6 +18,7 @@
  * label-style or as an ISO code only.
  */
 import { provideAurora, useAurora } from "../_shared/aurora-context.js";
+import { refusedMoreEn } from "./refused-more.js";
 import {
   assignDefined,
   defineFamily,
@@ -152,32 +153,11 @@ export interface SmartFieldMessages {
   foldRefusals: (a: string, b: string) => string | null;
 }
 
-/**
- * How a paste that lost characters says the count after its reason (row
- * refusedMore): `dash` chains it with a dash
- * („… passt nicht – 3 Zeichen weggelassen."), which doubles up after a reason
- * that has its own dash; `sentence` (recommended) makes it a second sentence;
- * `brackets` puts it in brackets. The one place the pick lands.
- */
-export type RefusedMoreForm = "dash" | "sentence" | "brackets";
-export const REFUSED_MORE_FORM: RefusedMoreForm = "sentence";
-
-/**
- * The refusedMore sentence in one form, for every pack and every specimen row.
- * `leftOut` is the pack's count phrase ("3 characters left out").
- */
-export function refusedMoreIn(
-  form: RefusedMoreForm,
-  leftOut: (n: number) => string,
-): (reason: string, count: number) => string {
-  return (reason, n) => {
-    const bare = reason.replace(/[.!]$/, "");
-    const left = leftOut(n);
-    if (form === "dash") return `${bare} – ${left}.`;
-    if (form === "brackets") return `${bare} (${left}).`;
-    return `${bare}. ${left[0]!.toUpperCase()}${left.slice(1)}.`;
-  };
-}
+export {
+  REFUSED_MORE_FORM,
+  refusedMoreIn,
+  type RefusedMoreForm,
+} from "./refused-more.js";
 
 /**
  * How one language quotes a refused character and lists several: what
@@ -280,7 +260,7 @@ export const smartFieldMessagesEn: SmartFieldMessages = {
   notYet: "This doesn't work yet.",
   taken: (v) => `Applied: ${v}.`,
   takenUndo: (v) => `Applied: ${v} – undo below the field.`,
-  refusedMore: refusedMoreIn(REFUSED_MORE_FORM, (n) => `${n} characters left out`),
+  refusedMore: refusedMoreEn,
   sendAgain: "Send again to send what you typed.",
   foldRefusals: (a, b) => foldRefusalsIn(refusalGrammarEn, a, b),
 };

@@ -1,0 +1,8 @@
+{
+  "why": "Tabs reads the app's number format from the shared context, which an app loads once; the strip, the segmented control and what embeds it carry the right-to-left handling.",
+  "entries": {
+    "gate-line": 595,
+    "segmented-control": 266,
+    "tabs": 3516
+  }
+}

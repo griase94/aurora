@@ -119,7 +119,7 @@
 	 *    draws none (a checkbox, an option grid) keeps it on the message
 	 *  - disabled control ⇒ the label in `ink-500` (from the group, so it holds
 	 *    with the label above the control, where `peer-disabled` cannot reach)
-	 *  - stack `gap-1.5`
+	 *  - stack `label` (6 px)
 	 *
 	 * The error REPLACES the hint rather than stacking under it: two lines of
 	 * small print under a red-bordered field is where people stop reading.
@@ -142,6 +142,7 @@
 		type FieldLineContent
 	} from './field-line.js';
 	import { createRestRow } from './rest-row.svelte.js';
+	import './form-rhythm.css';
 	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
 
 	let {
@@ -376,8 +377,9 @@
 <div
 	bind:this={groupEl}
 	data-slot="field-group"
+	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
 	class={[
-		'group/field flex flex-col gap-1.5',
+		'group/field flex flex-col gap-[var(--space-label,0.375rem)]',
 		// What the control inside says about the field, handed down as custom
 		// properties: each `has-` is on the group itself (a subject :has()).
 		// A `group-has-*` on the descendants was `:has() *` and made every DOM
@@ -518,7 +520,7 @@
 
 	<!-- After the line, whatever voice it has: quick chips follow it in tab order. -->
 	{#if after}<div data-slot="field-after">{@render after()}</div>{/if}
-	{#if smartRest && restRow.open}<div data-slot="field-after" class="-mt-1.5 min-h-7">
+	{#if smartRest && restRow.open}<div data-slot="field-after" data-rest-row class="min-h-7">
 			{#if restAt === 'after'}{@render smartRest()}{/if}
 		</div>{/if}
 </div>

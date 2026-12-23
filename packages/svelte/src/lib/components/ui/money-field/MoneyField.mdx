@@ -59,6 +59,19 @@ The hero is the same field on the AmountField anatomy:
   meant and offers a spinner nobody wants for money.
 - Showing an amount: that is `formatMoney` text (`12,50 €`), not a field.
 
+**Ask first**
+
+- Do people add up receipts while they type? Then keep `calculate`; turn it off for a unit
+  price.
+- Can the amount be a refund? Then `allowNegative`.
+- Is it the one amount of the step? Then `size="hero"`, with `accent` and `sign` for its
+  direction.
+- Is there a limit? Then `min` and `max`, both in cents.
+
+**Also called**
+
+- currency input, price field, amount input, calculator field, cents
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants

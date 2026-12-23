@@ -1,0 +1,135 @@
+/* ── Form rhythm: one pitch for every field of a form ──────────────────
+   The pitch is the way from a field's frame to the next label. The fields'
+   container gives `stack` (1rem) of it, the field keeps the rest under its
+   frame, and the one line it can say stands in there. A sentence is `label`
+   (0.375rem) of gap and one text row (1.05rem): at the regular pitch that is
+   0.425rem more than the field keeps, so it reaches into the container's gap
+   by that much and stops 9 px before the next label.
+
+     --au-form-row-gap  the pitch of a scope (a token: 1rem or more; from
+                        2rem on a one-line sentence moves nothing)
+     --_form-rows       the pitch in effect, set inside a form only: read on
+                        the form and on a part that names a rhythm, nowhere else
+
+   A form is a Fieldset, or any stack of fields with the class `form-rows`.
+   Outside one nothing here applies: a plain field keeps no room, a smart
+   field keeps one chip row under itself, as FieldLine says. */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* Registered, so a script reads the resolved length. */
+@property --smart-line-min {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 28px;
+}
+
+/* What a density starts from: with the tokens, so a brand can name another. */
+@layer aurora.tokens {
+  :where([data-aurora-density]) {
+    --au-form-row-gap: 2rem;
+  }
+  :where([data-aurora-density="compact"]) {
+    --au-form-row-gap: 1rem;
+  }
+}
+
+@layer aurora.components {
+  /* A named rhythm sets the same token, so the nearest scope wins. The second
+     selector is the app's rhythm as a Fieldset knows it from the context, for
+     one that does not inherit it: in a popover it stands outside the element
+     that carries the app's attribute, and a density of its own starts afresh.
+     Dialog and Sheet carry the attribute themselves, beside their density. */
+  [data-aurora-form-rhythm="tight"],
+  [data-app-form-rhythm="tight"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 1rem;
+  }
+  [data-aurora-form-rhythm="snug"],
+  [data-app-form-rhythm="snug"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 1.25rem;
+  }
+  [data-aurora-form-rhythm="regular"],
+  [data-app-form-rhythm="regular"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 2rem;
+  }
+  [data-aurora-form-rhythm="roomy"],
+  [data-app-form-rhythm="roomy"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
+    --au-form-row-gap: 2.5rem;
+  }
+
+  /* The form, and a part of it that names a rhythm of its own. */
+  :is([data-slot="fieldset"], .form-rows),
+  :is([data-slot="fieldset"], .form-rows) [data-aurora-form-rhythm] {
+    --_form-rows: var(--au-form-row-gap, 2rem);
+    --_line-min: clamp(0rem, var(--_form-rows) - 0.95rem, 1.05rem);
+    --_line-below: 1.05rem;
+    --_rest-lift: -0.1875rem;
+    --_chip-h: clamp(1.5rem, var(--_form-rows) - 0.625rem, 1.625rem);
+  }
+  .form-rows {
+    gap: var(--space-stack, 1rem);
+  }
+  /* The form's own, which a row with a rhythm of its own does not change (a
+     Fieldset inside is a form again, and brings its own). */
+  :is([data-slot="fieldset"], .form-rows) {
+    --_form-pitch: var(--au-form-row-gap, 2rem);
+  }
+  /* The halves of a pair that shares one line: the line keeps the room. */
+  [data-slot="postcode-city"] > [data-slot="field-group"] {
+    --_form-rows: 1rem;
+  }
+
+  /* A plain field with nothing to say keeps the room empty. Asked of the
+     page, not of the component: the server writes a field's tag before it
+     knows that a smart field inside brings a line of its own. A field without
+     a label (a checkbox in a list) is no row of the form by itself. */
+  :is([data-slot="field-group"], [data-slot="field"]:has([data-slot="field-label"]))[data-line="empty"]:not(
+      :has([data-smart-line], [data-slot="date-field-error"])
+    ) {
+    padding-block-end: max(0px, calc(var(--_form-rows, 1rem) - 1rem));
+  }
+  /* With a sentence, the sentence stands in it. */
+  :is([data-slot="field-group"], [data-slot="field"]:has([data-slot="field-label"])):is(
+      [data-line="text"],
+      :has([data-slot="date-field-error"])
+    ):not(:has([data-smart-line])) {
+    margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.05rem - var(--space-label, 0.375rem));
+  }
+  /* A smart field's line keeps its room by itself and reaches as far. Not with
+     a resting row (quick picks): chips are things to press, and they keep the
+     whole gap to the next label. */
+  [data-smart-line]:not([data-roomy], :has(~ [data-slot="field-after"])) {
+    margin-block-end: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.05rem - var(--space-label, 0.375rem));
+  }
+  /* Disabled or read-only it reserves nothing, but its row of the form stays. */
+  [data-smart-line]:not([data-reserve]) {
+    min-height: var(--_line-min, 0px);
+  }
+  /* A chip row is taller than a sentence. It stands close under its own field
+     and draws over the free room, so a question that comes while someone
+     types moves nothing and is never nearer to the next label. */
+  :is([data-slot="fieldset"], .form-rows) [data-chips]:has(.smart-chip) {
+    margin-block: -0.3125rem calc(1.2375rem - var(--_chip-h));
+  }
+  :is([data-slot="fieldset"], .form-rows) [data-chips]:not(:has(.smart-chip)) {
+    margin-block-end: -0.625rem;
+  }
+  /* The resting row under a sentence: close to it. */
+  [data-rest-row] {
+    margin-block-start: var(--_rest-lift, -0.375rem);
+  }
+
+  /* The last field of the form has no next label. */
+  :is([data-slot="fieldset"], .form-rows):not(:is([data-slot="fieldset"], .form-rows) *) > [data-line="empty"]:last-child,
+  :is([data-slot="fieldset"], .form-rows):not(:is([data-slot="fieldset"], .form-rows) *)
+    > [data-slot="fieldset"]:last-child
+    > [data-line="empty"]:last-child {
+    padding-block-end: 0;
+  }
+  /* A checkbox is a row of the form as well: what follows it stands a pitch
+     away. The rows of one list of checkboxes stay together. */
+  :is([data-slot="fieldset"], .form-rows)
+    > :is([data-slot="checkbox-row"], [data-slot="field"]:not(:has([data-slot="field-label"])))
+    + :not([data-slot="checkbox-row"], [data-slot="fieldset-line"], [data-slot="field"]:not(:has([data-slot="field-label"]))) {
+    margin-block-start: max(0px, calc(var(--_form-pitch) - 1rem));
+  }
+}

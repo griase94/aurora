@@ -1,0 +1,151 @@
+{
+  "id": "messages",
+  "title": "Telling the person something",
+  "job": "The interface says something: an action worked, something is missing, nothing is here, content is on its way.",
+  "words": [
+    "message",
+    "notification",
+    "alert",
+    "banner",
+    "error",
+    "warning",
+    "empty",
+    "loading",
+    "spinner",
+    "snackbar",
+    "notice",
+    "validation",
+    "success",
+    "failed",
+    "feedback",
+    "confirmation",
+    "toast"
+  ],
+  "questions": [
+    {
+      "id": "about",
+      "ask": "What is the message about?",
+      "answers": {
+        "done": "an action that just ran and worked",
+        "notice": "something about this page or surface that stays true for a while",
+        "missing": "something is missing and holds the person up",
+        "form": "a form that cannot be sent, or was refused",
+        "empty": "a list with nothing to show",
+        "loading": "content that is on its way",
+        "failed": "an action that failed, or content that could not be loaded",
+        "offline": "the connection is gone"
+      }
+    },
+    {
+      "id": "result",
+      "ask": "What does the result look like?",
+      "answers": {
+        "line": "one line",
+        "numbers": "several lines with counts: so many done, so many skipped"
+      }
+    },
+    {
+      "id": "gaps",
+      "ask": "How many things are missing?",
+      "answers": {
+        "one": "one",
+        "several": "several, each with a place to fix it"
+      }
+    },
+    {
+      "id": "moment",
+      "ask": "At which moment?",
+      "answers": {
+        "typing": "while one field is filled in",
+        "before": "before sending: what is still needed",
+        "refused": "after a send that was refused"
+      }
+    },
+    {
+      "id": "why",
+      "ask": "Why is the list empty?",
+      "answers": {
+        "nothing": "nothing exists yet",
+        "hidden": "a filter or a search hides everything"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "when": { "about": "done", "result": "numbers" },
+      "use": "ResultBalance",
+      "why": "A result with counts needs to be read line by line and stays until dismissed."
+    },
+    {
+      "when": { "about": "done" },
+      "use": "Toaster",
+      "note": "`undoToast` when the act closed its surface and can be taken back.",
+      "why": "A short confirmation that leaves by itself; never for something the person has to fix."
+    },
+    {
+      "when": { "about": "notice" },
+      "use": "Callout",
+      "note": "`actions` for the way forward; `tone=\"critical\"` and `tone=\"warn\"` stay loud.",
+      "why": "It belongs to the surface it stands on and stays until it stops being true."
+    },
+    {
+      "when": { "about": "missing", "gaps": "one" },
+      "use": "ProblemFlag",
+      "note": "`href` to the place where the gap is closed.",
+      "why": "One named gap with a jump target, in a tone that reads as a block."
+    },
+    {
+      "when": { "about": "missing" },
+      "use": "Checklist",
+      "why": "Each gap gets its own row and its own link; the list is read, not ticked."
+    },
+    {
+      "when": { "about": "form", "moment": "typing" },
+      "use": "FieldGroup",
+      "note": "The field's own `error`, under the field.",
+      "why": "Why a value is wrong belongs where the value is."
+    },
+    {
+      "when": { "about": "form", "moment": "before" },
+      "use": "FormGateLine",
+      "why": "The last line before the button answers \"am I done?\" and names what is missing."
+    },
+    {
+      "when": { "about": "form" },
+      "use": "ErrorSummary",
+      "note": "First in the form; move focus to the first gap.",
+      "why": "One announcement for the refusal; the fields stay quiet."
+    },
+    {
+      "when": { "about": "empty", "why": "hidden" },
+      "use": "EmptyState",
+      "props": { "variant": "no-results" },
+      "note": "`onReset` draws the way back.",
+      "why": "Things exist; the person needs the way out of the filter, not a welcome."
+    },
+    {
+      "when": { "about": "empty" },
+      "use": "EmptyState",
+      "props": { "variant": "empty" },
+      "note": "`size=\"inline\"` in a tab or sub-list, `size=\"page\"` when it owns the screen.",
+      "why": "Every list can be empty; say what goes here and offer the first step."
+    },
+    {
+      "when": { "about": "loading" },
+      "use": "Skeleton",
+      "why": "The shape that will arrive, so nothing jumps when it lands."
+    },
+    {
+      "when": { "about": "failed" },
+      "use": "Callout",
+      "props": { "tone": "critical" },
+      "note": "In place of the part that failed, or on the surface whose action failed; the way out (a retry, the field to fix) in `actions`.",
+      "why": "A failure the person has to deal with stays where they are until it is dealt with; a toast would leave before they have read it."
+    },
+    {
+      "when": { "about": "offline" },
+      "use": "ConnectionStatus",
+      "why": "Said once, without alarm, in the header."
+    }
+  ]
+}

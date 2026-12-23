@@ -9,9 +9,12 @@
   import FrameBackdrop from "../stage/FrameBackdrop.svelte";
   import Shown from "../frame/Shown.svelte";
   import { sendToParent } from "../frame/channel";
+  import { templateView } from "../templates/frame";
 
   const segs = $derived(ui.path.split("/").filter(Boolean));
   const entryId = $derived(segs[0] === "c" && META_BY_ID.has(segs[1] ?? "") ? segs[1]! : undefined);
+  /** A template's frame. A string of its own: a new state or density must not load the template again. */
+  const templateId = $derived(segs[0] === "t" ? segs[1] : undefined);
   /** An overlay's frame: its layers are drawn above the portalled overlay. */
   const overlayFrame = $derived(!!entryId && META_BY_ID.get(entryId)?.group === "overlays");
   let root: HTMLElement | undefined = $state();
@@ -24,7 +27,7 @@
   // page shell does). No h1 is added: the specimen is not a page, and the page
   // around the frame has one.
   let ownMain = $state(true);
-  const label = $derived(entryId ? (META_BY_ID.get(entryId)?.title ?? "") : segs[0] === "p" ? "Compose" : "");
+  const label = $derived(entryId ? (META_BY_ID.get(entryId)?.title ?? "") : segs[0] === "p" ? "Compose" : templateId ? "Template" : "");
 
   // What this frame reports about itself, driven by the DOM and never by a
   // clock: the specimen's own height, so the page sizes the frame to it
@@ -65,7 +68,8 @@
     }
     function measure() {
       measureHit();
-      ownMain = !!root?.querySelector("main, [role=main]:not([data-frame-root])");
+      // A template still loading has no <main> yet: decided once it is there, so its screen is not mounted twice.
+      if (!templateId || root?.querySelector("[data-template]")) ownMain = !!root?.querySelector("main, [role=main]:not([data-frame-root])");
       const box = find();
       if (box !== observed) {
         ro.disconnect();
@@ -154,6 +158,15 @@
     <!-- Its parts (rows, stat card, filters, callout) load for this page only. -->
     {#await import("./patterns/ComposeScreen.svelte") then { default: ComposeScreen }}
       <ComposeScreen parts={(ui.query["parts"] ?? "header,stats,callout,filters,rows,bar").split(",")} exploded={ui.query["xray"] === "1"} />
+      <Shown />
+    {/await}
+  {:else if templateId}
+    <!-- A screen template: a page, so its frame keeps the device's height (no entry, so nothing above posts sc:size). -->
+    {#await templateView(templateId) then { Frame: TemplateFrame, template }}
+      <TemplateFrame {template} state={ui.query["state"]} density={ui.query["density"]} edges={ui.query["edges"]} depth={ui.query["depth"]} />
+      <Shown />
+    {:catch}
+      <!-- An id no template has (the Atlas shows its "not found" page for it; only a typed frame address gets here): an empty frame that still reports itself shown. -->
       <Shown />
     {/await}
   {/if}

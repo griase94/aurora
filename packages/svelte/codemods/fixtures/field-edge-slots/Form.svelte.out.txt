@@ -1,0 +1,17 @@
+<script lang="ts">
+	const values = { "au-field-edge-readonly-strong": { light: "#999999" } };
+</script>
+
+<form style="--au-field-edge: #777777" class="border-field-edge">
+	<div style:--au-field-edge-hover={edge}></div>
+</form>
+
+<style>
+	:global([data-theme="aurora"]) {
+		--au-field-edge-strong: #777777;
+	}
+	form {
+		--au-field-edge: #888888;
+		border-color: var(--au-field-edge);
+	}
+</style>

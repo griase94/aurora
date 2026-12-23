@@ -38,8 +38,8 @@ single and multiple share one shape) with `onValueChange`, and `open` with
 
 **Yes**
 
-- More options than a phone shows at once (roughly eight and up), or a list
-  people search by name rather than scan.
+- More options than a short list holds (past about a dozen), or a list people
+  search by name rather than scan.
 - Inside a `Field.Root`: the trigger joins on its own and takes the id, `name`,
   `required`, `disabled`, `readonly`, the description and the error.
 - Inside a `FieldGroup`: pass `id`, `aria-describedby` and `aria-invalid`, and
@@ -53,6 +53,17 @@ single and multiple share one shape) with `onValueChange`, and `open` with
 - Two to five options: SegmentedControl (one of a few) or OptionGrid (a form
   choice that needs a word per option) show them without a tap.
 - Several filters on a list: FilterChips.
+
+**Ask first**
+
+- May someone choose more than one? Then `multiple`; the list stays open between picks.
+- Must something be chosen before the form can be sent? Then `required`, with a `name` for the value.
+- Can the search find nothing? Then `emptyText` says what to try, in the words of the list.
+
+**Also called**
+
+- autocomplete, typeahead, searchable select, search field with suggestions, multi-select,
+  picker
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

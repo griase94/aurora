@@ -1,17 +1,13 @@
 /**
- * A tab strip that bleeds to the screen edge never widens the page
- * (29.10.2026).
+ * A tab strip that bleeds to the screen edge never widens the page.
  *
- * Every hidden edge of a strip has a scroll chevron, whose 44px touch hull
- * (`hit-area`) is wider than the glyph's gap to the strip's edge. The
- * Jahresabschluss workspace tabs bleed to the screen edge on a phone
- * (`-mx-4 px-4`): the hull stuck 8px out past 390, the document became 398px
- * wide and the phone zoomed the whole page out (the visual suite's
- * jahresabschluss-2025 shot never settled). Tabs clips both wrappers on x.
+ * Every hidden edge of a strip has a scroll chevron. A touch hull wider than
+ * its gap to the strip's edge would stick out past the screen, and the phone
+ * would zoom the whole page out. The chevron has no hull: its own box is the
+ * target, and it lies inside the strip.
  *
  * The specimen is the Overflow story's strips, each moved to touch both
  * edges of the frame, which is the caller's bleed without a second story.
- * Measured on a coarse-pointer phone, where the hull exists.
  */
 import { expect, test } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -70,9 +66,14 @@ test("a tab strip bled to both screen edges keeps the page 390 wide", async ({
         const r = w.getBoundingClientRect();
         return [Math.round(r.left), Math.round(r.right)];
       }),
-      // The hull is there to clip: a coarse pointer gives the chevron a
-      // ::after wider than its 24px box.
-      hull: shown.map((b) => getComputedStyle(b, "::after").width),
+      chevrons: shown.map((b) => {
+        const r = b.getBoundingClientRect();
+        return {
+          left: r.left,
+          right: r.right,
+          hull: getComputedStyle(b, "::after").content,
+        };
+      }),
     };
   });
 
@@ -81,7 +82,11 @@ test("a tab strip bled to both screen edges keeps the page 390 wide", async ({
     expect(left).toBe(0);
     expect(right).toBe(measured.vw);
   }
-  expect(measured.hull.length).toBeGreaterThan(0);
-  expect(measured.hull).toContain("44px");
+  expect(measured.chevrons.length).toBeGreaterThan(0);
+  for (const c of measured.chevrons) {
+    expect(c.hull).toBe("none");
+    expect(c.left).toBeGreaterThanOrEqual(0);
+    expect(c.right).toBeLessThanOrEqual(measured.vw);
+  }
   expect(measured.sw).toBeLessThanOrEqual(measured.vw);
 });

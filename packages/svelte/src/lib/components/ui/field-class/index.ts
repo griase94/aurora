@@ -17,9 +17,10 @@
  * TOOLBAR_CONTROL in `ui/list-toolbar/toolbar-class.ts`.
  *
  * Other tokens: `rounded-control` (the 10px control radius role), the field edge
- * (`border-field-edge`, one step darker under a pointer: a card-on-card field
- * has no fill step, so its edge is its only boundary and must reach 3:1;
- * `data-field-style` presets in styles/form-fields.css retune it per subtree),
+ * (`border-field-edge`, one step darker under a pointer; `data-aurora-edges`
+ * sets how firm it is, for an app or a subtree, and only `strong` reaches 3:1
+ * at rest: the label, the value or placeholder, hover and focus tell a field
+ * too),
  * and the `focus-ring` on keyboard focus: a 2px --ring OUTLINE 2px outside the
  * border. Not a box-shadow ring: the invalid state used to paint its own red
  * ring, which replaced the focus ring's colour, so a focused invalid field

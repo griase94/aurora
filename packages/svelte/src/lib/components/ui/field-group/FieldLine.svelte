@@ -8,8 +8,10 @@
 	 * an updated problem) replaces the text in place, so typing never flickers.
 	 *
 	 * No layout shift while the person is in the field (doctrine 12): the line
-	 * reserves `reserve` rows (one chip row, `--smart-line-min`, 28 px; 24 px
-	 * under `[data-aurora-density="compact"]`; each further row one text line). While
+	 * reserves `reserve` rows (one chip row, 28 px, then one text row each). In
+	 * a form it reserves what the pitch leaves (form-rhythm.css: one text row at
+	 * the regular pitch, none at the tight one), and a chip row draws over the
+	 * free room under it instead of opening a taller one. While
 	 * `hold` is on (focused) the line keeps the height it had when focus came,
 	 * and a sentence that needs more rows is clamped to them with an ellipsis
 	 * (the whole sentence stays in the DOM, so the description reads it all).
@@ -21,6 +23,7 @@
 	 * SmartField standing alone. Tokens only.
 	 */
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import './form-rhythm.css';
 	import { flushSync, untrack, type Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import {
@@ -205,6 +208,8 @@
 	// The ruling is that sentences fit one line in the narrowest field they
 	// ship in (lineRows for two).
 	let clamped = $state(false);
+	/** How far a chip row may draw below the line's own rows, px: in a form, the room before the next label. */
+	const CHIP_ROOM = 9;
 	$effect(() => {
 		void shown;
 		void shownText;
@@ -235,8 +240,9 @@
 				}
 				return bottom;
 			};
+			const room = getComputedStyle(node).getPropertyValue('--_form-rows') ? CHIP_ROOM : 0;
 			const over = shown?.snippet
-				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + 1
+				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + room + 1
 				: !!span && span.scrollHeight > span.clientHeight + 1;
 			if (over && !shown?.snippet && shown?.short && !useShort) {
 				useShort = true;
@@ -298,6 +304,16 @@
 	let restH = $state(0);
 	/** A voice speaks: neither the hint nor the field's resting row. */
 	const speaking = $derived(!!content && content.key !== REST_KEY);
+	/**
+	 * The line holds the field's resting row, or a voice that took its place:
+	 * chips keep the whole gap to the next label, and that does not change
+	 * while the voice speaks or the line is held.
+	 */
+	let restIsRow = $state(false);
+	const roomy = $derived(content?.key === REST_KEY || restIsRow);
+	$effect(() => {
+		if (!speaking && !held) restIsRow = content?.key === REST_KEY;
+	});
 	$effect(() => {
 		if (speaking || !el) return;
 		const node = el;
@@ -315,11 +331,12 @@
 		if (!rows) return 0;
 		const cs = getComputedStyle(node);
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-		const raw = cs.getPropertyValue('--smart-line-min').trim() || '1.75rem';
-		const min = parseFloat(raw) * (raw.endsWith('rem') ? rem : 1);
+		const raw = cs.getPropertyValue('--smart-line-min').trim();
+		const min = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) * (raw.endsWith('rem') ? rem : 1) : 1.75 * rem;
 		const narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 359.98px)').matches;
 		const n = narrow && !roomBelow ? Math.max(rows, 2) : rows;
-		return min + (n - 1) * 1.05 * rem;
+		// The resting row (quick picks) is at least its own height, as in the CSS.
+		return Math.max(node.hasAttribute('data-rest') ? 1.75 * rem : 0, min + (n - 1) * 1.05 * rem);
 	}
 
 	/**
@@ -393,6 +410,11 @@
 		// focus during the min-height transition (or before it ran) must never
 		// pin the half-grown box.
 		const reserved = () => reservedHeight(node);
+		// A tight form keeps no room: there is no height to hold, the line opens.
+		if (reserved() < parseFloat(getComputedStyle(node).lineHeight) - 1) {
+			held = 0;
+			return;
+		}
 		// The box is read once, when focus comes (a two-row hint on screen then
 		// keeps its rows); after that only the reservation and `grow` move it.
 		// A re-measure (a resize, a still driven again) never ratchets a
@@ -436,6 +458,8 @@
 	lang={shown?.lang}
 	data-tone={shown?.tone ?? 'idle'}
 	data-reserve={rows || undefined}
+	data-rest={shown?.key === REST_KEY ? '' : undefined}
+	data-roomy={roomy ? '' : undefined}
 	data-room-below={roomBelow ? (shown?.snippet ? 'chips' : 'text') : undefined}
 	data-hold={held && !grow ? '' : undefined}
 	class="smart-line"
@@ -447,6 +471,7 @@
 	{#key shown?.key ?? ''}
 		<div
 			class="smart-line-cell"
+			data-chips={shown?.snippet && shown.key !== REST_KEY && shown.snippet !== hintSnippet ? '' : undefined}
 			in:fade={{ duration: dur(IN_MS), delay: problemNow ? 0 : dur(OUT_MS) }}
 			out:exit={{ duration: problemNow ? 0 : dur(OUT_MS) }}
 			onintrostart={(e) => {
@@ -490,11 +515,20 @@
 			line-height: var(--text-meta--line-height);
 			transition: min-height var(--dur-fast) var(--ease-out);
 		}
+		/* One chip row; in a form what its pitch leaves (form-rhythm.css). */
+		.smart-line {
+			--smart-line-min: var(--_line-min, 1.75rem);
+			--smart-chip-h: var(--_chip-h, 1.625rem);
+		}
 		.smart-line[data-reserve] {
-			/* one chip row, then one text row per further reserved row */
-			min-height: calc(
-				var(--smart-line-min, 1.75rem) + (var(--smart-line-rows, 1) - 1) * 1.05rem
+			min-height: max(
+				var(--_rest-min, 0rem),
+				calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem)
 			);
+		}
+		/* The field's resting row (quick picks) is content: it has its own height. */
+		.smart-line[data-rest] {
+			--_rest-min: 1.75rem;
 		}
 		/* BELOW 360 px the longest field sentences need two rows: the 320 rule is
 		   "max two rows, never a cut", so a reserving line holds
@@ -502,15 +536,16 @@
 		   constant per breakpoint, so focus never moves it. */
 		@media (max-width: 359.98px) {
 			.smart-line[data-reserve] {
-				min-height: calc(
-					var(--smart-line-min, 1.75rem) + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem
+				min-height: max(
+					var(--_rest-min, 0rem),
+					calc(var(--smart-line-min) + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem)
 				);
 			}
 		}
 		/* The field's resting row follows: a sentence keeps one text row, a chip
 		   row draws over into the room below. Nothing under the field moves. */
 		.smart-line[data-reserve][data-room-below] {
-			--smart-line-min: 1.25rem;
+			--smart-line-min: var(--_line-below, 1.25rem);
 			min-height: calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem);
 		}
 		.smart-line[data-reserve][data-room-below='chips'] {
@@ -524,9 +559,6 @@
 			-webkit-line-clamp: var(--smart-line-fit, 1);
 			line-clamp: var(--smart-line-fit, 1);
 			overflow: hidden;
-		}
-		:global([data-aurora-density='compact']) .smart-line {
-			--smart-line-min: 1.5rem;
 		}
 		.smart-line-cell {
 			grid-area: 1 / 1;
