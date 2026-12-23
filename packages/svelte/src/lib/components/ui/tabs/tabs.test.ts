@@ -164,11 +164,11 @@ describe("Tabs", () => {
     expect(document.activeElement).toBe(tabs[1]);
   });
 
-  it("is a 44px touch target that releases the min-height at md (trap)", () => {
+  it("is as tall as a control, and a short label is a full touch target", () => {
     render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
-    const cls = screen.getAllByRole("tab")[0]!.className;
-    expect(cls).toContain("min-h-11");
-    expect(cls).toContain("md:min-h-10");
+    const cls = screen.getAllByRole("tab")[0]!.className.split(/\s+/);
+    expect(cls).toContain("min-h-control-md");
+    expect(cls).toContain("pointer-coarse:min-w-11");
   });
 
   it("segmented variant wears the one segmented track; pill is its alias", () => {
