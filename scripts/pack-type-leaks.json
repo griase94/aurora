@@ -27,10 +27,6 @@
     "components/ui/dropdown-menu/dropdown-menu.svelte.d.ts": ["bits-ui"],
     "components/ui/gate-line/FormGateLine.svelte.d.ts": [
       "@lucide/svelte/icons/hourglass"
-    ],
-    "components/ui/popover/popover-content.svelte.d.ts": ["bits-ui"],
-    "components/ui/popover/popover-portal.svelte.d.ts": ["bits-ui"],
-    "components/ui/popover/popover-trigger.svelte.d.ts": ["bits-ui"],
-    "components/ui/popover/popover.svelte.d.ts": ["bits-ui"]
+    ]
   }
 }

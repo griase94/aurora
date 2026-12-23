@@ -390,7 +390,9 @@
 		{#each needed ? value.slice(1) : value as v, i (i)}<input type="hidden" {name} value={v} {disabled} />{/each}
 	{/if}
 	<Popover.Content
+		presentation="anchored"
 		data-slot="combobox-content"
+		aria-label={ariaLabel ?? placeholder}
 		class="w-(--bits-popover-anchor-width) min-w-72 rounded-surface p-0 shadow-elev-3 forced-colors:border forced-colors:border-[CanvasText]"
 		onOpenAutoFocus={(e) => {
 			// Keep focus on our search input instead of the first option.
