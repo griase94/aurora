@@ -256,6 +256,11 @@ describe("check-screen", () => {
       "<style>\n  p {\n    color: var(--muted-foreground);\n  }\n</style>",
       '<p class="text-(--muted-foreground)">x</p>',
       '<p class="text-[var( --muted-foreground, red )]">x</p>',
+      '<p class="text-(color:--muted-foreground)">x</p>',
+      "<style>\n  p {\n    color: var(\n      --muted-foreground\n    );\n  }\n</style>",
+      '<a href="https://a.test" class="text-(--muted-foreground)">x</a>',
+      '<script>\n  styles.getPropertyValue("--muted-foreground");\n</script>',
+      "<style>\n  /* --muted-foreground: red */\n  p {\n    color: var(--muted-foreground);\n  }\n</style>",
     ]) {
       const [one, ...more] = found(text);
       expect(more).toEqual([]);
@@ -266,8 +271,27 @@ describe("check-screen", () => {
       "<style>\n  p {\n    color: var(--au-ink-3);\n  }\n</style>",
       "<style>\n  p {\n    color: var(--muted-foreground-strong);\n  }\n</style>",
       "<style>\n  p {\n    --ring: red;\n    color: var(--ring);\n  }\n</style>",
+      // Set by the file in another way than a declaration.
+      '<p style:--ring={tone} class="text-(--ring)">x</p>',
+      '<p style:--ring class="text-(--ring)">x</p>',
+      '<Box --ring="red" /><p class="text-(--ring)">x</p>',
+      '<script>\n  node.style.setProperty("--ring", tone);\n</script>\n<p class="text-(--ring)">x</p>',
+      "<style>\n  @property --ring {\n    inherits: true;\n  }\n  p {\n    color: var(--ring);\n  }\n</style>",
+      // Named in a comment only.
+      "<style>\n  p {\n    color: red; /* was var(--ring) */\n  }\n</style>",
+      "<style>\n  /* once\n     var(--ring)\n  */\n</style>",
+      '<!-- once\n  <p class="text-(--ring)">x</p>\n-->',
+      "<script>\n  const a = 1; // was var(--ring)\n</script>",
     ])
-      expect(found(text)).toEqual([]);
+      expect(found(text), text).toEqual([]);
+    expect(found("a { color: red; /* var(--ring) */ }", "a.css")).toEqual([]);
+  });
+
+  it("says when an old name went without a successor", () => {
+    const [one] = screen.checkText(".a { color: var(--gone); }", "a.css", {
+      "--gone": null,
+    }) as { message: string }[];
+    expect(one?.message).toContain("--gone has no successor (line 1)");
   });
 
   it("gives a file one finding for all its old names, with the lines, less a waived one", () => {
@@ -285,7 +309,7 @@ describe("check-screen", () => {
         level: "review",
         id: "old-token",
         message:
-          "old token names a later release removes: --ring is --au-ring now (line 1, 5); --card is --au-surface-raised now (line 2)",
+          "old token names a later release removes (leave one the app sets itself): --ring is --au-ring now (line 1, 5); --card is --au-surface-raised now (line 2)",
       },
     ]);
   });
@@ -304,6 +328,38 @@ describe("check-screen", () => {
     });
     rmSync(join(root, "node_modules"), { recursive: true });
     expect(screen.oldTokenNames(root)).toBeNull();
+    rmSync(root, { recursive: true });
+  });
+
+  it("finds that list from the checked file, and goes on without a readable one", () => {
+    const said: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((l) => void said.push(l));
+    const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
+    const dist = join(root, "apps/web/node_modules/@aurora/tokens/dist");
+    const page = join(root, "apps/web/src/Page.svelte");
+    mkdirSync(dist, { recursive: true });
+    mkdirSync(join(root, "apps/web/src"), { recursive: true });
+    writeFileSync(
+      page,
+      '<p class="text-(--ring)">x</p>\n<EmptyState title="None" />',
+    );
+    const list = join(dist, "deprecated.json");
+    writeFileSync(
+      list,
+      JSON.stringify({ names: { "--ring": { replacedBy: "--au-ring" } } }),
+    );
+    // Run from the root of a monorepo, which has no tokens package itself.
+    expect(screen.main(["apps/web/src"], root)).toBe(1);
+    expect(said.join("\n")).toContain("--ring is --au-ring now");
+    expect(said.join("\n")).not.toContain("not checked");
+
+    for (const broken of ["{", "{}"]) {
+      said.length = 0;
+      writeFileSync(list, broken);
+      expect(screen.main(["apps/web/src"], root)).toBe(1);
+      expect(said.join("\n")).toContain("empty-heading");
+      expect(said.at(-1)).toContain("old token names not checked");
+    }
     rmSync(root, { recursive: true });
   });
 

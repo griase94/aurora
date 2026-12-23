@@ -14,7 +14,7 @@ a prop.
 ## Before you write markup
 
 A new screen, or one somebody rejected, starts with a few lines of words: whose question it answers,
-in which order, the one act, its states. A rework starts with a critique of what is there
+in which order, the one act, its states. A rework of a whole screen starts with a critique of what is there
 (`aurora-reviewing-screens`); its findings are the list. Arrange the phone first, as a layout of its own.
 
 1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`

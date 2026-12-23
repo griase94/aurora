@@ -485,13 +485,8 @@ function propLines(title, of) {
 /** A type given by its name alone, its values not listed: `HeadingLevel`. */
 const TYPE_NAME = /^[A-Z][A-Za-z]+$/;
 /** Types of Svelte and the platform: nothing of Aurora's to look up. */
-const KNOWN_TYPES = new Set([
-  "Snippet",
-  "Component",
-  "Date",
-  "File",
-  "Element",
-]);
+const KNOWN_TYPES =
+  /^(?:Snippet|Component|Date|File|URL|Element|(?:HTML|SVG)\w*Element)$/;
 
 /**
  * Where to look the named types up, once per card that has some.
@@ -502,7 +497,7 @@ function typeLines(of) {
     .flatMap((part) => part.props ?? [])
     .filter((p) => !p.values?.length && !isOld(p))
     .map((p) => p.type ?? "")
-    .filter((t) => TYPE_NAME.test(t) && !KNOWN_TYPES.has(t));
+    .filter((t) => TYPE_NAME.test(t) && !KNOWN_TYPES.test(t));
   return types.length
     ? [
         `Types given by name alone: ${[...new Set(types)].join(", ")}. They are declared in ${TYPES}; look a value up there, do not guess it.`,

@@ -8,8 +8,8 @@ description: >-
 
 The contract is `packages/svelte/CHARTER.md`. Read the rules your change touches there; this
 skill does not restate them. It says where a component's files go, how the checker reports,
-and when a component pull request is done. A new component or look is designed first, step by step:
-`.claude/skills/taking-an-issue-to-release/references/designing-a-part.md`. Its code starts from the
+and when a component pull request is done. Is the look new or mostly new? Then design comes first, step by step:
+`.claude/skills/taking-an-issue-to-release/references/designing-a-part.md`. A new component's code starts from the
 charter's **Reference component** section: a whole component that keeps every `C-` rule, under test.
 
 ## The charter's vocabulary

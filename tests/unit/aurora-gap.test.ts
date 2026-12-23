@@ -801,10 +801,14 @@ describe("gap present", () => {
     );
     const reader = /const cells = (\(row\) =>[\s\S]*?);\n/.exec(source)?.[1];
     expect(reader).toBeDefined();
-    expect([...runInNewContext(`(${reader})(row)`, { row })]).toEqual([
-      "open",
-      "the panel | the chevron",
-    ]);
+    const cells = (text: string) => [
+      ...runInNewContext(`(${reader})(row)`, { row: text }),
+    ];
+    expect(cells(row)).toEqual(["open", "the panel | the chevron"]);
+    // An empty cell keeps its place, and an escaped pipe may end the last one.
+    expect(cells("|  | b |")).toEqual(["", "b"]);
+    expect(cells("| a |  |  ")).toEqual(["a", ""]);
+    expect(cells("| `x \\| y` | z \\| |")).toEqual(["`x | y`", "z |"]);
   });
 
   it("carries every field the page's example has", async () => {
