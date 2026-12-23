@@ -14,3 +14,21 @@
 - Do: in a form that edits a stored record, set `seededCheck={false}` on `EmailField`,
   `IbanField` and `PostcodeCity`.
 - Check: an edit form with an address whose ending the field does not know.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "date-field",
+        "email-field",
+        "iban-field",
+        "postcode-city",
+        "smart-field"
+      ],
+      "look": "same",
+      "why": "Which stored values are asked about changed, and with it when a button counts as full. How a question, a check or a button is drawn did not."
+    }
+  ]
+}
+```

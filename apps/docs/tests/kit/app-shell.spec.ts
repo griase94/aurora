@@ -1986,3 +1986,4 @@ for (const scroll of ["document", "main"] as const) {
       .toBe(await colour('[data-slot="app-shell-topbar"]'));
   });
 }
+||||||| merged common ancestors
