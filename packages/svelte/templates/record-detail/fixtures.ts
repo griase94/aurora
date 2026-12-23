@@ -1,0 +1,163 @@
+import type { ComponentProps } from "svelte";
+import type RecordDetail from "./RecordDetail.svelte";
+import type { ClaimRecord } from "./RecordDetail.svelte";
+
+type Props = ComponentProps<typeof RecordDetail>;
+
+const claim: ClaimRecord = {
+  reference: "CL-2026-0412",
+  status: "new",
+  what: "Paint and brushes for the open day",
+  amountCents: 4_860,
+  date: "2026-09-12",
+  category: "Events",
+  note: "Two tins of wall paint and a set of brushes for the hall. The old ones did not survive last year.",
+  claimant: {
+    name: "Noor Castellan",
+    email: "noor.castellan@example.org",
+    iban: "DE89370400440532013000",
+  },
+  receipt: {
+    name: "receipt-hardware-store.jpg",
+    bytes: 1_840_000,
+    href: "#receipt",
+  },
+  history: [
+    { at: "2026-09-14T08:32:00Z", kind: "submitted", by: "Noor Castellan" },
+  ],
+};
+
+const returned: ClaimRecord = {
+  ...claim,
+  status: "returned",
+  history: [
+    ...claim.history,
+    {
+      at: "2026-09-14T09:05:00Z",
+      kind: "returned",
+      by: "Ilse Brandt",
+      note: "The photo cuts off the total. Could you take it again with the whole receipt in the frame?",
+    },
+  ],
+};
+
+const approved: ClaimRecord = {
+  ...claim,
+  status: "approved",
+  payoutOn: "2026-09-18",
+  history: [
+    ...returned.history,
+    {
+      at: "2026-09-14T09:48:00Z",
+      kind: "resubmitted",
+      by: "Noor Castellan",
+      note: "New photo attached.",
+    },
+    { at: "2026-09-14T11:20:00Z", kind: "approved", by: "Ilse Brandt" },
+  ],
+};
+
+// An older claim: today is 14 September in every fixture, and a paid claim lies behind it.
+const paid: ClaimRecord = {
+  reference: "CL-2026-0397",
+  status: "paid",
+  what: "Lantern paper and wire",
+  amountCents: 3_140,
+  date: "2026-08-29",
+  category: "Workshops",
+  claimant: {
+    name: "Tobiah Fenwright",
+    email: "tobiah.fenwright@example.org",
+    iban: "NL91ABNA0417164300",
+  },
+  receipt: { name: "craft-shop-receipt.pdf", bytes: 212_000, href: "#receipt" },
+  payoutOn: "2026-09-08",
+  history: [
+    { at: "2026-09-01T17:20:00Z", kind: "submitted", by: "Tobiah Fenwright" },
+    { at: "2026-09-02T08:05:00Z", kind: "approved", by: "Ilse Brandt" },
+    { at: "2026-09-08T05:00:00Z", kind: "paid", by: "Bank run" },
+  ],
+};
+
+const long: ClaimRecord = {
+  ...returned,
+  status: "checking",
+  reference: "CL-2026-0398",
+  what: "Replacement projector lamp, two extension leads and a ten-metre HDMI cable for the members' evening in the old workshop",
+  amountCents: 1_234_567,
+  category: "Equipment and repairs",
+  note: "The lamp failed during the rehearsal on Thursday. I ordered the same model again because the mount only fits this one, and added the leads and the cable while I was at it, since the old ones were taped together in three places and nobody trusted them any more.",
+  claimant: {
+    name: "Maximiliane Oluwaseun-Fitzgerald",
+    email: "maximiliane.oluwaseun-fitzgerald@members.mossandlantern.example",
+    iban: "GB33BUKB20201555555555",
+  },
+  receipt: {
+    name: "2026-09-10_invoice_audio-visual-supplies_order-77120394_projector-lamp.pdf",
+    bytes: 412_000,
+    href: "#receipt",
+  },
+  history: [
+    {
+      at: "2026-09-10T18:20:00Z",
+      kind: "submitted",
+      by: "Maximiliane Oluwaseun-Fitzgerald",
+    },
+    {
+      at: "2026-09-11T09:05:00Z",
+      kind: "returned",
+      by: "Ilse Brandt",
+      note: "The invoice is made out to you privately. Please ask the shop for one in the organisation's name, or add a line saying why that was not possible.",
+    },
+    {
+      at: "2026-09-12T11:31:00Z",
+      kind: "resubmitted",
+      by: "Maximiliane Oluwaseun-Fitzgerald",
+      note: "The shop only issues invoices to the card holder. I have added their written confirmation as a second page.",
+    },
+  ],
+};
+
+/**
+ * Props for every state the manifest lists. `demo.go` shows another state in
+ * place, the way a form action's answer would: the Atlas has no server.
+ */
+export function states(demo: {
+  go: (state: string) => void;
+}): Record<string, Props> {
+  const go = (state: string) => (event: SubmitEvent) => {
+    event.preventDefault();
+    demo.go(state);
+  };
+  const base: Props = {
+    onapprove: go("approved"),
+    onreturn: go("returned"),
+    onreopen: go("default"),
+  };
+  return {
+    default: { ...base, claim },
+    returning: { ...base, claim, returning: true },
+    refused: {
+      ...base,
+      claim,
+      form: {
+        ok: false,
+        message:
+          "Someone else approved this claim a moment ago. Reload the page to see how it stands.",
+      },
+    },
+    approved: { ...base, claim: approved },
+    returned: { ...base, claim: returned },
+    paid: { ...base, claim: paid },
+    loading: { ...base, loading: true },
+    missing: { ...base },
+    error: {
+      ...base,
+      problem: {
+        title: "The claim did not load",
+        description: "The connection dropped on the way. Nothing was changed.",
+      },
+    },
+    long: { ...base, claim: long },
+  };
+}

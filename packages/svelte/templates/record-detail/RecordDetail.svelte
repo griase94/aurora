@@ -1,0 +1,321 @@
+<!--
+	A record's own page: one claim with what it is, how it stands, the evidence,
+	its history, and the decision a reviewer takes on it.
+
+	The screen fetches nothing. `claim` is the record (`null` while it loads,
+	or when there is none), `problem` a load that failed, `form` the answer of
+	a refused decision. The decisions are plain posts to `formActions`.
+-->
+<script lang="ts" module>
+	export type ClaimStatus = "new" | "checking" | "approved" | "returned" | "paid";
+
+	export type ClaimEvent = {
+		/** ISO instant. */
+		at: string;
+		kind: "submitted" | "returned" | "resubmitted" | "approved" | "paid";
+		/** Who did it, as shown. */
+		by: string;
+		/** What they wrote with it. */
+		note?: string;
+	};
+
+	export type ClaimRecord = {
+		reference: string;
+		status: ClaimStatus;
+		what: string;
+		/** Integer minor units (cents). */
+		amountCents: number;
+		/** ISO date the expense was paid, `YYYY-MM-DD`. */
+		date: string;
+		category?: string;
+		/** What the claimant wrote with the claim. */
+		note?: string;
+		claimant: { name: string; email: string; iban: string };
+		receipt: { name: string; bytes: number; href: string; previewUrl?: string } | null;
+		/** ISO date the money goes out, or went out. */
+		payoutOn?: string;
+		/** Oldest first; the first entry is the claim arriving. */
+		history: ClaimEvent[];
+	};
+
+	/** A decision the server refused. */
+	export type DecisionRefusal = { ok: false; message: string; reason?: string };
+</script>
+
+<script lang="ts">
+	import { untrack } from "svelte";
+	import { Button } from "@aurora/svelte/button";
+	import { Callout } from "@aurora/svelte/callout";
+	import { useAurora } from "@aurora/svelte/context";
+	import { formatInstant } from "@aurora/svelte/date";
+	import * as Dialog from "@aurora/svelte/dialog";
+	import { DrillLink } from "@aurora/svelte/drill-link";
+	import { EmptyState } from "@aurora/svelte/empty-state";
+	import { EntityRow } from "@aurora/svelte/entity-row";
+	import { FactsTable, type FactRow } from "@aurora/svelte/facts-table";
+	import * as Field from "@aurora/svelte/field";
+	import { formatIban } from "@aurora/svelte/iban-field";
+	import { IdChip } from "@aurora/svelte/id-chip";
+	import { Money } from "@aurora/svelte/money-display";
+	import { Skeleton } from "@aurora/svelte/skeleton";
+	import { StatusPill } from "@aurora/svelte/status-pill";
+	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
+	import { Textarea } from "@aurora/svelte/textarea";
+	import { Timeline, TimelineItem } from "@aurora/svelte/timeline";
+	import FileText from "@lucide/svelte/icons/file-text";
+	import Lock from "@lucide/svelte/icons/lock";
+
+	let {
+		claim = null,
+		loading = false,
+		problem = null,
+		form = null,
+		pending = null,
+		returning = false,
+		listHref = "/claims",
+		formActions = { approve: "?/approve", return: "?/return", reopen: "?/reopen" },
+		onapprove,
+		onreturn,
+		onreopen,
+	}: {
+		/** The record; `null` while it loads, and when there is none. */
+		claim?: ClaimRecord | null;
+		loading?: boolean;
+		/** The record could not be loaded. */
+		problem?: { title: string; description: string } | null;
+		/** A decision the server refused; `null` otherwise. */
+		form?: DecisionRefusal | null;
+		/** The decision on its way. */
+		pending?: "approve" | "return" | "reopen" | null;
+		/** Open with the return dialog showing (a refused return comes back with it). */
+		returning?: boolean;
+		/** The list this record belongs to. */
+		listHref?: string;
+		/** Where each decision posts. */
+		formActions?: { approve: string; return: string; reopen: string };
+		onapprove?: (event: SubmitEvent) => void;
+		onreturn?: (event: SubmitEvent) => void;
+		onreopen?: (event: SubmitEvent) => void;
+	} = $props();
+
+	const aurora = useAurora();
+
+	const STATUS = {
+		new: { label: "New", tone: "info" },
+		checking: { label: "Checking", tone: "open" },
+		approved: { label: "Approved", tone: "success" },
+		returned: { label: "Returned", tone: "warn" },
+		paid: { label: "Paid", tone: "neutral" },
+	} as const;
+
+	const EVENT = {
+		submitted: "Claim sent",
+		returned: "Returned",
+		resubmitted: "Sent again",
+		approved: "Approved",
+		paid: "Paid",
+	} as const;
+
+	const day = (value: string) => formatInstant(value, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long" });
+	const moment = (value: string) =>
+		formatInstant(value, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "medium", timeStyle: "short" });
+	const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`);
+
+	const sent = $derived(claim?.history[0]);
+	const last = $derived(claim?.history.at(-1));
+	const firstName = $derived(claim?.claimant.name.split(" ")[0] ?? "");
+
+	const expense = $derived<FactRow[]>(
+		claim
+			? [
+					{ label: "Date paid", value: day(claim.date), variant: "date" },
+					...(claim.category ? [{ label: "Category", value: claim.category }] : []),
+					...(claim.note ? [{ label: "Note", value: claim.note, block: true }] : []),
+				]
+			: [],
+	);
+	const payee = $derived<FactRow[]>(
+		claim
+			? [
+					{ label: "Name", value: claim.claimant.name },
+					{ label: "Email", value: claim.claimant.email, variant: "email" },
+					{ label: "IBAN", value: formatIban(claim.claimant.iban), variant: "iban" },
+				]
+			: [],
+	);
+
+	let returnOpen = $state(untrack(() => returning));
+	let reason = $state(untrack(() => form?.reason ?? ""));
+	let reasonMissing = $state(false);
+
+	function sendBack(event: SubmitEvent) {
+		if (!reason.trim()) {
+			event.preventDefault();
+			reasonMissing = true;
+			document.getElementById("claim-return-reason")?.focus();
+			return;
+		}
+		onreturn?.(event);
+	}
+</script>
+
+{#snippet back()}
+	<DrillLink back tone="ink" href={listHref}>Claims</DrillLink>
+{/snippet}
+
+<div class="@container">
+	{#if loading}
+		<div class="flex max-w-2xl flex-col gap-section">
+			<div class="flex flex-col gap-stack">
+				{@render back()}
+				<Skeleton shape="block" class="h-8 w-3/4" label="Loading the claim" />
+				<Skeleton lineRole="meta" class="w-1/2" label={null} />
+			</div>
+			<Skeleton lines={3} label={null} />
+			<Skeleton shape="row" leading label={null} />
+			<Skeleton lines={3} label={null} />
+		</div>
+	{:else if problem}
+		<div class="flex max-w-2xl flex-col gap-stack-loose">
+			{@render back()}
+			<Callout tone="critical" title={problem.title} subtitle={problem.description}>
+				{#snippet actions()}<Button size="sm" variant="secondary" href="">Try again</Button>{/snippet}
+			</Callout>
+		</div>
+	{:else if !claim}
+		<div class="flex flex-col gap-stack-loose">
+			{@render back()}
+			<EmptyState headingLevel={1} title="There is no claim here" description="It may have been withdrawn, or the link is incomplete.">
+				{#snippet action()}<Button variant="secondary" href={listHref}>Back to all claims</Button>{/snippet}
+			</EmptyState>
+		</div>
+	{:else}
+		{@const status = STATUS[claim.status]}
+		{@const decides = claim.status === "new" || claim.status === "checking"}
+		<div class="flex flex-col gap-stack">
+		{@render back()}
+		<!-- From 56rem the history stands beside the record and the decision above it; below that everything is one column and the decision closes the page. -->
+		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,40rem)_minmax(0,20rem)] @4xl:justify-between {decides ? '@4xl:grid-rows-[auto_1fr]' : ''}">
+			<div class="flex min-w-0 flex-col gap-section {decides ? '@4xl:row-span-2' : ''}">
+				<div class="flex flex-col gap-stack-loose">
+					<header class="flex flex-col gap-stack-tight">
+						<!-- One line, as in the list the reader came from: what it is, and how much. A long name on a narrow page keeps its width and the amount goes under it. -->
+						<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+							<h1 class="min-w-0 flex-1 basis-56 text-display font-semibold text-balance wrap-anywhere text-ink-900">{claim.what}</h1>
+							<Money valueInCents={claim.amountCents} class="shrink-0 text-display font-semibold" />
+						</div>
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+							<IdChip value={claim.reference} />
+							<StatusPill size="md" tone={status.tone}>{status.label}</StatusPill>
+							{#if sent}
+								<p class="text-meta text-ink-500">{claim.claimant.name} · sent {day(sent.at.slice(0, 10))}</p>
+							{/if}
+						</div>
+					</header>
+
+					{#if form}
+						<Callout tone="critical" title="That did not go through" subtitle={form.message} />
+					{/if}
+					{#if claim.status === "returned" && last}
+						<Callout tone="warn" role="status" title="Waiting for {firstName}" subtitle="Returned on {day(last.at.slice(0, 10))}. The claim comes back here when {firstName} sends it again." />
+					{:else if claim.status === "approved"}
+						<Callout tone="success" title="Approved" subtitle={claim.payoutOn ? `We pay ${firstName} on ${day(claim.payoutOn)}.` : undefined}>
+							{#snippet actions()}
+								<form method="POST" action={formActions.reopen} onsubmit={onreopen}>
+									<Button type="submit" size="sm" variant="secondary" pending={pending === "reopen"}>Take back approval</Button>
+								</form>
+							{/snippet}
+						</Callout>
+					{:else if claim.status === "paid"}
+						<Callout tone="neutral" title={claim.payoutOn ? `Paid on ${day(claim.payoutOn)}` : "Paid"} subtitle="A paid claim can no longer be changed.">
+							{#snippet icon()}<Lock />{/snippet}
+						</Callout>
+					{/if}
+				</div>
+
+				<section class="flex flex-col gap-stack" aria-labelledby="claim-expense">
+					<h2 id="claim-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>
+					<FactsTable rows={expense} />
+				</section>
+
+				<section class="flex flex-col gap-stack" aria-labelledby="claim-receipt">
+					<h2 id="claim-receipt" class="text-title-s font-semibold text-ink-900">Receipt</h2>
+					{#if claim.receipt}
+						{@const receipt = claim.receipt}
+						<EntityRow title={receipt.name} truncate href={receipt.href} ariaLabel="Open {receipt.name}">
+							{#snippet leading()}
+								{#if receipt.previewUrl}
+									<img src={receipt.previewUrl} alt="" class="size-9 rounded-inner object-cover" />
+								{:else}
+									<FileText class="size-5 text-ink-500" aria-hidden="true" />
+								{/if}
+							{/snippet}
+							{#snippet meta()}<span>{size(receipt.bytes)}</span>{/snippet}
+						</EntityRow>
+					{:else}
+						<p class="text-body text-ink-700">No receipt came with this claim.</p>
+					{/if}
+				</section>
+
+				<section class="flex flex-col gap-stack" aria-labelledby="claim-payee">
+					<h2 id="claim-payee" class="text-title-s font-semibold text-ink-900">Pay to</h2>
+					<FactsTable rows={payee} />
+				</section>
+			</div>
+
+			<aside class="flex flex-col gap-stack @4xl:col-start-2 {decides ? '@4xl:row-start-2' : '@4xl:pt-1'}" aria-labelledby="claim-history">
+				<h2 id="claim-history" class="text-title-s font-semibold text-ink-900">History</h2>
+				<Timeline>
+					{#each claim.history as event (event.at)}
+						<TimelineItem size="sm" tone={event.kind === "returned" ? "warn" : "success"}>
+							<p class="text-body font-medium text-ink-900">{EVENT[event.kind]}</p>
+							<p class="text-meta text-ink-500">{moment(event.at)} · {event.by}</p>
+							{#if event.note}
+								<p class="mt-1 text-body text-pretty wrap-anywhere text-ink-700">{event.note}</p>
+							{/if}
+						</TimelineItem>
+					{/each}
+				</Timeline>
+			</aside>
+
+			{#if decides}
+				<!-- The page's foot, last in the document: pinned on a phone, a row from `md` up. -->
+				<div class="@4xl:col-start-2 @4xl:row-start-1">
+					<StickyActionBar desktop="static" reserve>
+						<!-- Two halves of the bar on a phone and beside the record; a closing row at their own width in between. -->
+						<div class="flex gap-3 md:justify-end">
+							<Button variant="secondary" class="flex-1 md:flex-none @4xl:flex-1" onclick={() => (returnOpen = true)}>Return to {firstName}</Button>
+							<form method="POST" action={formActions.approve} onsubmit={onapprove} class="flex flex-1 md:flex-none @4xl:flex-1">
+								<Button type="submit" class="flex-1" pending={pending === "approve"}>Approve</Button>
+							</form>
+						</div>
+					</StickyActionBar>
+				</div>
+			{/if}
+		</div>
+		</div>
+
+		<Dialog.Root bind:open={returnOpen}>
+			<Dialog.Content size="sm" pending={pending === "return"}>
+				<Dialog.Header>
+					<Dialog.Title>Return this claim?</Dialog.Title>
+					<Dialog.Description>{firstName} gets your note by email and can send the claim again.</Dialog.Description>
+				</Dialog.Header>
+				<Dialog.Body>
+					<form id="claim-return" method="POST" action={formActions.return} novalidate onsubmit={sendBack}>
+						<Field.Root for="claim-return-reason" name="reason" required error={reasonMissing && !reason.trim() ? "Say what needs to change." : undefined}>
+							<Field.Label>What needs to change?</Field.Label>
+							<Textarea bind:value={reason} rows={3} />
+						</Field.Root>
+					</form>
+				</Dialog.Body>
+				<Dialog.Footer>
+					<Dialog.Close data-dialog-cancel>
+						{#snippet child({ props })}<Button {...props} variant="ghost">Cancel</Button>{/snippet}
+					</Dialog.Close>
+					<Button type="submit" form="claim-return" pending={pending === "return"}>Return claim</Button>
+				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
+	{/if}
+</div>
