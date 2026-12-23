@@ -65,18 +65,15 @@
   "files": [
     {
       "path": "IndexList.svelte",
-      "role": "screen",
-      "to": "src/lib/screens/IndexList.svelte"
+      "role": "screen"
     },
     {
       "path": "ApproveBar.svelte",
-      "role": "part",
-      "to": "src/lib/screens/ApproveBar.svelte"
+      "role": "part"
     },
     {
       "path": "claims-list.ts",
-      "role": "module",
-      "to": "src/lib/claims-list.ts"
+      "role": "module"
     },
     {
       "path": "fixtures.ts",
@@ -161,7 +158,8 @@
   "states": [
     {
       "id": "default",
-      "title": "All claims"
+      "title": "All claims",
+      "note": "The whole list, newest first; the line under the title says how many claims there are and what is waiting."
     },
     {
       "id": "selecting",
@@ -170,7 +168,8 @@
     },
     {
       "id": "filtered",
-      "title": "Searched and filtered"
+      "title": "Searched and filtered",
+      "note": "A search inside one status: the matches are marked in the rows, each status says how many it holds, and the count line offers the way back."
     },
     {
       "id": "none",
@@ -184,7 +183,8 @@
     },
     {
       "id": "loading",
-      "title": "First load"
+      "title": "First load",
+      "note": "Nothing has arrived yet: the head is in place and rows in outline hold the list's room."
     },
     {
       "id": "error",
@@ -198,7 +198,8 @@
     },
     {
       "id": "long",
-      "title": "Long names and amounts"
+      "title": "Long names and amounts",
+      "note": "A purpose of two lines, long names and a seven-figure amount: a row grows, and its amount stays whole on one line."
     }
   ],
   "decisions": [
