@@ -1,0 +1,7 @@
+line 5: a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand
+line 6: a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand
+line 7: a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand
+line 8: Checkbox has a new class and labelClass, and both style the whole control: merge them by hand
+line 9: Checkbox has contentClass and labelProps: merge the class into labelProps by hand
+line 10: a class on Checkbox is no plain text or expression: move class to boxProps, labelClass to class and contentClass to labelProps by hand
+line 11: a class on Checkbox is no plain text or expression: move class to boxProps, labelClass to class and contentClass to labelProps by hand

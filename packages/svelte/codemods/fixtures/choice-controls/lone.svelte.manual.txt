@@ -1,0 +1,1 @@
+line 9: Checkbox class moved to boxProps, the drawn box it styled before; if it was written for the whole control, move it back
