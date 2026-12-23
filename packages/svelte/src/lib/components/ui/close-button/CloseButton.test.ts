@@ -154,3 +154,20 @@ describe("ui/close-button — the square", () => {
     expect(classes.filter((c) => /^(h-|px-|size-control)/.test(c))).toEqual([]);
   });
 });
+
+describe("ui/close-button — corner and off ink", () => {
+  it("takes the inner radius at sm and md, the control radius at lg", () => {
+    for (const [size, inner] of [["sm", true], ["md", true], ["lg", false], ["xl", false]] as const) {
+      const { container } = render(CloseButton, { props: { size } });
+      const classes = renderedClasses(container).split(/\s+/);
+      expect(classes.filter((c) => /^rounded-/.test(c)), size).toEqual([inner ? "rounded-inner" : "rounded-control"]);
+      cleanup();
+    }
+  });
+
+  it("is ink-500 while off, like every other button", () => {
+    const { container } = render(CloseButton, { props: { "aria-disabled": true } });
+    expect(renderedClasses(container)).toContain("aria-disabled:text-ink-500");
+    expect(renderedClasses(container)).not.toContain("ink-300");
+  });
+});

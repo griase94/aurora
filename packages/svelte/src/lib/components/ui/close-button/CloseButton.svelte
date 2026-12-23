@@ -141,10 +141,12 @@ overlay refuses to close it carries `aria-disabled="true"` and stays focusable.
 		// The square is this component's: the Button's `sm` height and padding give way.
 		drawn.box,
 		"min-h-0 p-0 [--press-scale:var(--press-scale-icon)]",
+		// A small square takes the corner of a thing inside a surface.
+		size !== "lg" && size !== "xl" && "rounded-inner",
 		// The touch target follows the shared floor token (44px by default).
 		"[--hit-min:var(--au-hit-min,44px)]",
-		// aria-disabled (its overlay is refusing): quiet glyph, no hover disc.
-		"aria-disabled:cursor-not-allowed aria-disabled:text-ink-300 aria-disabled:hover:bg-transparent",
+		// aria-disabled (its overlay is refusing): the ink of a control that is off, no hover disc.
+		"aria-disabled:cursor-not-allowed aria-disabled:text-ink-500 aria-disabled:hover:bg-transparent",
 		className
 	)}
 	{...restProps}
