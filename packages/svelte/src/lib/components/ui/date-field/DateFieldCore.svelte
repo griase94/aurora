@@ -526,7 +526,13 @@
 		     it is declared (the 138px a full date needs at 16px), as HERO_WRAP
 		     does: in a shrink-to-fit parent the field must not collapse. -->
 		<div
-			class={['relative', size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]']}
+			class={[
+				'relative',
+				size === 'pair'
+					? '@container [contain-intrinsic-inline-size:8.625rem]'
+					: // The width a Field names: the calendar button stays inside the narrowed field.
+						'w-[min(100%,var(--au-field-width,100%))]'
+			]}
 			data-slot="date-field"
 			data-testid={wrapperTestId}
 		>
