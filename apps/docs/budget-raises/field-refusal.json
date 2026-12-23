@@ -1,0 +1,9 @@
+{
+  "why": "Field shows the reason a control gives for a refused key or a changed number.",
+  "entries": {
+    "field": 340
+  },
+  "atlas": {
+    "singleShare": 1200
+  }
+}

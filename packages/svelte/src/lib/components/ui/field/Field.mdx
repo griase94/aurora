@@ -90,6 +90,13 @@ the label; `required` draws nothing.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+A control that refuses a key (`{@attach refusal(rule)}` on an Input) or changes a number
+(`NumberField`) says why in the description's place, until the next edit or for three seconds.
+The field stays valid, and an error goes first. A field without a description grows by that
+line where no form keeps the room for it, so give it one there.
+
+<Canvas of={Stories.RefusedKeys} sourceState="none" withToolbar={false} />
+
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
@@ -100,10 +107,11 @@ the label; `required` draws nothing.
 
 **Sets** `for` on the label (or `aria-labelledby` on a control a label cannot
 name, whose label then focuses it on press), `aria-describedby` with the visible
-description and error, `aria-invalid="true"` while invalid, and `required` (or
+description, error or reason, `aria-invalid="true"` while invalid, and `required` (or
 `aria-required` on a non-native control). The error region is polite and
 announces a message that appears after the page has loaded; inside a form with an
-ErrorSummary it stays quiet, and the summary speaks once for every field.
+ErrorSummary it stays quiet, and the summary speaks once for every field. The reason
+for a refused key stands outside that region, because the control speaks it itself.
 
 **Expects** one control. A second one gets no ids and logs a warning in
 development; when the first one is destroyed (an outro swap), the next one takes
