@@ -1,0 +1,1234 @@
+// @vitest-environment node
+/**
+ * `aurora-skills gap`: the draft of a public issue matches the issue forms,
+ * the scrub finds what would give an app away, the page carries exactly the
+ * text that would be filed, and nothing is filed without a person at a
+ * terminal who was shown that text.
+ */
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { runInNewContext } from "node:vm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parse } from "yaml";
+import * as installer from "../../packages/svelte/skills/install.mjs";
+import * as gap from "../../packages/svelte/skills/aurora-reporting-gaps/scripts/gap.mjs";
+import { FORMS_DIR, issueForms } from "../../scripts/issue-labels.mjs";
+
+const REPO = "example-owner/aurora";
+const SLUG = "open-in-place";
+const URL_7 = `https://github.com/${REPO}/issues/7`;
+const KINDS = Object.keys(gap.KINDS);
+
+const dirs: string[] = [];
+let output: string[] = [];
+beforeEach(() => {
+  output = [];
+  const keep = (...a: unknown[]) => void output.push(a.join(" "));
+  vi.spyOn(console, "log").mockImplementation(keep);
+  vi.spyOn(console, "error").mockImplementation(keep);
+});
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  vi.restoreAllMocks();
+});
+const said = () => output.join("\n");
+
+function write(root: string, path: string, content: string) {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), content);
+}
+
+/** A made-up app with the library installed and one private term. */
+function app(): string {
+  const root = mkdtempSync(join(tmpdir(), "aurora-gap-test-"));
+  dirs.push(root);
+  write(root, "package.json", JSON.stringify({ name: "@acme/acme-ledger" }));
+  write(
+    root,
+    "node_modules/@aurora/svelte/package.json",
+    JSON.stringify({
+      version: "1.2.3",
+      repository: { url: `git+https://github.com/${REPO}.git` },
+    }),
+  );
+  write(
+    root,
+    "node_modules/@aurora/svelte/kit.json",
+    JSON.stringify({
+      components: [{ name: "Tabs", purpose: "Switch views." }],
+    }),
+  );
+  write(root, "src/app.html", "<title>Acme Ledger</title>");
+  for (const d of ["(app)/clients/[id]/invoices", "(app)/faq", "clients/new"])
+    mkdirSync(join(root, "src/routes", d), { recursive: true });
+  write(root, ".aurora/private-terms.txt", "# comment\nZebrafish\n");
+  return root;
+}
+
+type Call = { cmd: string; args: string[]; body?: string };
+type Answer = { status: number | null; stdout: string; stderr?: string };
+const KNOWN_LABELS = ["Kind:Request", "state:needs-triage", "area:skills"];
+/**
+ * A terminal that answers `typed`; `git` and `gh` never leave the test.
+ * `calls` holds what would write, `answers` replaces what gh reads.
+ */
+function terminal(
+  typed = "",
+  over: Record<string, unknown> = {},
+  answers: { labels?: Answer; view?: Answer } = {},
+) {
+  const calls: Call[] = [];
+  const questions: string[] = [];
+  const io = {
+    isTTY: true,
+    env: {} as Record<string, string | undefined>,
+    now: () => new Date("2030-01-02T03:04:05Z"),
+    ask: async (q: string) => {
+      questions.push(q);
+      return typed;
+    },
+    run: (cmd: string, args: string[]) => {
+      if (cmd === "git")
+        return {
+          status: 0,
+          stdout: "git@github.com:example-owner/acme-ledger.git\n",
+        };
+      if (args[0] === "label")
+        return (
+          answers.labels ?? {
+            status: 0,
+            stdout: JSON.stringify(KNOWN_LABELS.map((name) => ({ name }))),
+          }
+        );
+      if (args[1] === "view")
+        return (
+          answers.view ?? {
+            status: 0,
+            stdout: JSON.stringify({
+              number: 7,
+              title: "Open in place",
+              url: URL_7,
+              state: "OPEN",
+            }),
+          }
+        );
+      if (args[0] !== "--version") {
+        const at = args.indexOf("--body-file");
+        const file = args[at + 1];
+        calls.push({
+          cmd,
+          args,
+          ...(at >= 0 && file ? { body: readFileSync(file, "utf8") } : {}),
+        });
+      }
+      return { status: 0, stdout: args[1] === "create" ? `${URL_7}\n` : "" };
+    },
+    ...over,
+  };
+  return { io, calls, questions };
+}
+const run = (root: string, args: string[], io = terminal().io) =>
+  gap.main(args, root, io) as Promise<number>;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a record is free JSON here
+type Json = any;
+const folder = (root: string) => join(root, ".aurora/gaps", SLUG);
+const read = (root: string): Json =>
+  JSON.parse(readFileSync(join(folder(root), "gap.json"), "utf8"));
+function edit(root: string, change: (record: Json) => void) {
+  const record = read(root);
+  change(record);
+  write(folder(root), "gap.json", JSON.stringify(record));
+}
+
+const decisions = [
+  {
+    question: "Where does the chevron sit?",
+    options: [
+      { key: "a", what: "at the end", why: "calm", recommended: true },
+      { key: "b", what: "before the title", why: "like a tree" },
+    ],
+  },
+];
+const DRAFTS: Record<string, Json> = {
+  request: {
+    layer: "core",
+    anatomy: [
+      {
+        n: 1,
+        name: "Root",
+        role: "the group",
+        children: [{ n: 2, name: "Label", role: "the title", optional: true }],
+      },
+    ],
+    states: [{ name: "open", shows: "the panel | the chevron" }],
+    api: {
+      code: "<Disclosure.Root />",
+      props: [{ name: "value", type: "string", does: "the open item" }],
+    },
+    accessibility: ["Enter toggles"],
+    responsive: "Holds at 320 px.",
+    content: "No default copy.",
+    decisions,
+    acceptance: ["A story at 320 px"],
+    size: "m",
+    upgrade: { breaking: false, notes: "Additive." },
+  },
+  change: { api: { code: "<Card open />" }, breaking: "no", size: "s" },
+  defect: {
+    version: "1.2.3",
+    defectKind: "behaviour",
+    environment: "A phone, 390 px",
+  },
+  refinement: {
+    componentState: "outlined variant",
+    reach: "preset",
+    decisions,
+  },
+  skill: {
+    skill: "aurora-building-screens, 1.2.3",
+    right: "The page of the component says so.",
+    fix: "Name the component.",
+  },
+};
+
+/** Starts a record of a kind and fills everything a draft needs. */
+async function draft(root: string, kind = "request") {
+  expect(await run(root, ["new", SLUG, "--kind", kind])).toBe(0);
+  edit(root, (r) => {
+    r.summary = { title: "Open <in> place", oneLine: "Nothing folds." };
+    r.private.screen = "The Quokka settings";
+    Object.assign(r.public, DRAFTS[kind], {
+      title: "Disclosure: open rarely needed groups in place",
+      component: "Disclosure",
+      useCase: "A settings page has groups that most people never open.",
+      tried: [
+        {
+          component: "Tabs",
+          what: "One tab per group",
+          verdict: "wrong-job",
+          why: "exactly one group stays open.",
+        },
+      ],
+    });
+  });
+}
+const SENTENCE = "A settings page; nothing about where it came from.";
+/** Reads the draft as a stranger, then presents it. */
+async function present(root: string, ...args: string[]) {
+  expect(await run(root, ["read", SLUG, SENTENCE]), said()).toBe(0);
+  return run(root, ["present", SLUG, ...args]);
+}
+const scrubbed = (
+  text: string,
+  demo: string | null = null,
+  facts: Json = {},
+): Json[] =>
+  gap.scrub(text, demo, {
+    names: ["@acme/acme-ledger", "acme-ledger", "example-owner/acme-ledger"],
+    terms: ["Zebrafish", "Blue Heron"],
+    routes: [["clients"], ["clients", "[id]", "invoices"], ["clients", "new"]],
+    repo: REPO,
+    ...facts,
+  });
+
+describe("gap new and gap check", () => {
+  it.each(KINDS)(
+    "a new %s fails only for its empty required fields",
+    async (kind) => {
+      const root = app();
+      expect(await run(root, ["new", SLUG, "--kind", kind])).toBe(0);
+      expect(read(root)).toMatchObject({
+        schema: 1,
+        status: "draft",
+        strangerRead: "",
+        target: { repo: REPO },
+        aurora: { version: "1.2.3" },
+      });
+      output = [];
+      expect(await run(root, ["check", SLUG])).toBe(1);
+      expect(output.filter((l) => l.startsWith(`${SLUG}: `))).toEqual(
+        gap.KINDS[kind].required.map(
+          (f: string) => `${SLUG}: public.${f}: required, still empty`,
+        ),
+      );
+    },
+  );
+
+  it.each(KINDS)(
+    "a filled %s passes, and issue.md is written",
+    async (kind) => {
+      const root = app();
+      await draft(root, kind);
+      expect(await run(root, ["check", SLUG]), said()).toBe(0);
+      expect(read(root)).toMatchObject({ scrub: { ok: true, terms: 1 } });
+      expect(readFileSync(join(folder(root), "issue.md"), "utf8")).toMatch(
+        /^<!-- title: Disclosure: open .* -->\n\n### /,
+      );
+    },
+  );
+
+  it("holds a decision's options to the letters triage reads, in order", async () => {
+    const root = app();
+    await draft(root);
+    edit(root, (r) => (r.public.decisions[0].options[1].key = "B"));
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(said()).toContain(
+      'public.decisions[0].options[1].key: must be "b" (options are lettered a, b, c in order)',
+    );
+    edit(root, (r) => (r.public.decisions[0].options[1].key = "b"));
+    expect(await run(root, ["check", SLUG]), said()).toBe(0);
+  });
+
+  it("refuses an existing slug, a bad slug, and a missing repository", async () => {
+    const root = app();
+    await draft(root);
+    expect(await run(root, ["new", SLUG, "--kind", "request"])).toBe(2);
+    expect(await run(root, ["new", "../out", "--kind", "request"])).toBe(2);
+    rmSync(join(root, "node_modules"), { recursive: true });
+    expect(await run(root, ["new", "other", "--kind", "request"])).toBe(2);
+    expect(
+      await run(root, ["new", "other", "--kind", "request", "--repo", REPO]),
+    ).toBe(0);
+    expect(readFileSync(join(root, ".aurora/.gitignore"), "utf8")).toBe(
+      "gaps/*/shots/\ngaps/*/presentation/\ngaps/*/presentation-hosted/\n",
+    );
+  });
+
+  it("fails on an unknown field anywhere and on text over its limit", async () => {
+    const root = app();
+    await draft(root);
+    edit(root, (r) => (r.public.anatomy[0].children[0].rolle = "x"));
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(said()).toContain(
+      "public.anatomy[0].children[0].rolle: unknown field",
+    );
+    edit(root, (r) => {
+      delete r.public.anatomy[0].children[0].rolle;
+      r.public.tried[0].why = "x".repeat(241);
+    });
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(said()).toContain(
+      "public.tried[0].why: 241 characters, at most 240",
+    );
+  });
+
+  it.each<[string, string, boolean]>([
+    ["lang", "en", true],
+    ["lang", "de-AT", true],
+    ["lang", "the language of Zebrafish", false],
+    ["lang", "", false],
+    ["version", "1.2.3", true],
+    ["version", "1.2.3-next.4+build.5", true],
+    ["version", "", true],
+    ["version", "Zebrafish 1", false],
+  ])("%s %j: accepted %s", async (field, value, accepted) => {
+    const root = app();
+    await draft(root);
+    edit(root, (r) => {
+      if (field === "lang") r.lang = value;
+      else r.aurora.version = value;
+    });
+    expect(await run(root, ["check", SLUG]), said()).toBe(accepted ? 0 : 1);
+    if (!accepted)
+      expect(said()).toMatch(/lang: must be a|aurora\.version: must be a/);
+  });
+
+  it("finds a heading line inside a field and names the field", async () => {
+    const root = app();
+    await draft(root);
+    edit(root, (r) => {
+      r.public.useCase += "\n\n### Layer\n\nCore";
+      r.public.tried[0].why = "## Not so";
+      r.public.responsive = "```md\n### in code\n```\nand #1f2937, ###x";
+      r.public.api.code = "### in the sketch";
+    });
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(said()).toContain('public.useCase: the line "### Layer"');
+    expect(said()).toContain('public.tried[0].why: the line "## Not so"');
+    expect(said().match(/is a heading/g)).toHaveLength(2);
+  });
+
+  it("collects empty sections triage needs as missing", async () => {
+    const root = app();
+    await draft(root, "change");
+    edit(root, (r) => (r.public.api.code = ""));
+    expect(await run(root, ["check", SLUG])).toBe(0);
+    expect(read(root).missing).toEqual([
+      "API sketch",
+      "States",
+      "Accessibility",
+      "Decisions for the maintainer",
+      "Acceptance checks",
+    ]);
+  });
+
+  it("a filled defect leaves nothing for triage to ask", async () => {
+    const root = app();
+    await draft(root, "defect");
+    edit(root, (r) => (r.public.environment = ""));
+    expect(await run(root, ["check", SLUG])).toBe(0);
+    expect(said()).not.toContain("triage will ask for");
+  });
+
+  it("accepts a layer nobody is sure of", async () => {
+    const root = app();
+    await draft(root);
+    edit(root, (r) => (r.public.layer = "unsure"));
+    expect(await run(root, ["check", SLUG])).toBe(0);
+    expect(gap.issueText(read(root)).body).toContain("### Layer\n\nNot sure");
+  });
+
+  it.each(["defect", "skill"])("a %s has no demo field", async (kind) => {
+    const root = app();
+    await draft(root, kind);
+    edit(root, (r) => (r.public.demo = "demo.html"));
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(said()).toContain("public.demo: unknown field");
+  });
+
+  it("proposes private terms from the app and adds them once", async () => {
+    const root = app();
+    await run(root, ["terms", "--seed", "--write"]);
+    await run(root, ["terms", "--seed", "--write"]);
+    const lines = readFileSync(
+      join(root, ".aurora/private-terms.txt"),
+      "utf8",
+    ).split("\n");
+    for (const t of ["acme-ledger", "Acme Ledger", "clients", "invoices"])
+      expect(lines.filter((l) => l === t)).toHaveLength(1);
+    expect(lines).not.toContain("faq");
+  });
+});
+
+describe("the draft and the issue forms", () => {
+  const forms = issueForms();
+  it.each(KINDS)("%s: headings, labels and options are the form's", (kind) => {
+    const { form, labels, sections } = gap.KINDS[kind];
+    const own = forms.find((f) => f.file === form);
+    if (!own) throw new Error(`no form ${form}`);
+    const headings = sections.map(([h]: [string]) => h);
+    const fields = own.fields.map((f) => f.label);
+    // The form's order, and nothing it has no field for.
+    expect(headings).toEqual(fields.filter((f) => headings.includes(f)));
+    for (const f of own.fields.filter((x) => x.required))
+      expect(headings).toContain(f.label);
+    expect(labels).toEqual(own.labels);
+
+    const body: Json[] = parse(
+      readFileSync(join(FORMS_DIR, form), "utf8"),
+    ).body;
+    for (const field of body.filter((b) => b.type === "dropdown")) {
+      const name = field.id === "kind" ? "defectKind" : field.id;
+      expect(
+        Object.values(gap.OPTIONS[name as keyof typeof gap.OPTIONS]),
+      ).toEqual(field.attributes.options);
+    }
+  });
+
+  it.each(KINDS)("%s: triage asks for what the standard needs", (kind) => {
+    const standard = JSON.parse(
+      readFileSync(resolve(".github/issue-standard.json"), "utf8"),
+    );
+    expect([...KINDS].sort()).toEqual(Object.keys(standard.kinds).sort());
+    const { ready, sections } = gap.KINDS[kind];
+    expect(ready).toEqual(standard.kinds[kind].ready);
+    expect(sections.map(([h]: [string]) => h)).toEqual(
+      expect.arrayContaining(ready),
+    );
+  });
+
+  it("renders every section of a request", async () => {
+    const root = app();
+    await draft(root);
+    const demo = "<p>```</p>";
+    const { body } = gap.issueText(read(root), demo);
+    expect([...body.matchAll(/^### (.*)$/gm)].map((m) => m[1])).toEqual(
+      gap.KINDS.request?.sections.map(([h]: [string]) => h),
+    );
+    expect(body).toContain(
+      "- **Tabs**: One tab per group. Wrong job: exactly one group stays open.",
+    );
+    expect(body).toContain(
+      "1. Root: the group\n2. Label (optional): the title",
+    );
+    expect(body).toContain("| open | the panel \\| the chevron |");
+    expect(body).toContain("```svelte\n<Disclosure.Root />\n```");
+    expect(body).toContain(
+      "1. Where does the chevron sit? a) at the end (recommended: calm) b) before the title (like a tree)",
+    );
+    // The demo's own backticks cannot close its fence.
+    expect(body).toContain(`\`\`\`\`html\n${demo}\n\`\`\`\``);
+  });
+});
+
+describe("the scrub", () => {
+  const bad: [string, string, string][] = [
+    ["app", "Used in Acme Ledger today", "example-owner has another library"],
+    ["app", "See example-owner/acme-ledger", "A general ledger page"],
+    ["terms", "The blue-heron import", "A bluish heronry"],
+    ["routes", "Open /clients/42/invoices", "Open the invoices of clients"],
+    ["routes", "In src/routes", "In the routes"],
+    ["paths", "At /Users/someone/x", "At the users page"],
+    ["paths", "At ~/x and C:\\x", "About ~5 or C: a grade"],
+    ["paths", 'import x from "$lib/x"', "A $library"],
+    ["paths", "In src/components/Fold.svelte", "In the src folder"],
+    ["mail", "Ask someone@example.com", "import from @aurora/svelte"],
+    ["links", "https://example.com/a", `https://github.com/${REPO}/pull/3`],
+    [
+      "links",
+      `https://github.com/${REPO}-other/x`,
+      `(https://github.com/${REPO})`,
+    ],
+    ["refs", "Like #12", `Like ${URL_7}, colour \`#123456\`, #abc`],
+    [
+      "links",
+      "https://w3.org.example.com/x",
+      "https://www.w3.org/WAI/ARIA/apg/",
+    ],
+    ["links", "https://user@w3.org/x", "https://w3.org/TR/"],
+    ["links", "https://mozilla.org/x", "https://developer.mozilla.org/en-US/"],
+    [
+      "mentions",
+      "Ask @someone",
+      "Ask someone@example.com, or `@aurora/svelte`",
+    ],
+    ["mentions", "Like example-owner/other#12", `Like ${URL_7}`],
+    ["mentions", "Not code: \\`@someone\\`", "```css\n@media print {}\n```"],
+    ["mentions", "a\u200B@someone", "at someone"],
+    ["terms", "The Zebra\u200Bfish page", "The zebra page"],
+    ["mail", "some\u2060one@exam\uFEFFple.com", "someone at example.com"],
+    // A term split or joined by what a reader does not see.
+    ["terms", "Ze**bra**fish", "The zebra **fish** page"],
+    ["terms", "**Blue** **Heron**", "**Blue** and **heron**"],
+    ["terms", "Blue\\_Heron", "Blue\\_sky"],
+    ["terms", "Zebra<b></b>fish", "Zebra<br>stripes"],
+    ["terms", "<td>the</td><td>Zebra<b>fish</b></td>", "<td>fish</td>"],
+    ["terms", "Zebra<!-- -->fish", "<!-- a zebra -->"],
+    ["terms", "&#90;ebrafish", "&#90;ebra"],
+    ["terms", "&#x5a;ebrafish", "&#x5a;ebra"],
+    ["terms", "Zebra&shy;fish", "Zebra&nbsp;fishing"],
+    ["terms", "Zebra\u00ADfish", "Zebra\u00AD"],
+    ["terms", "Zebra\u200Efish", "Zebra\u200E"],
+    ["terms", "Zebra\u180Efish", "Zebra\u180E"],
+    ["terms", "Zebra\u2062fish", "Zebra\u2062"],
+    [
+      "terms",
+      "\uFF3A\uFF45\uFF42\uFF52\uFF41\uFF46\uFF49\uFF53\uFF48",
+      "\uFF3A\uFF45",
+    ],
+    ["terms", "ZebrafishCard", "Zebrafishes"],
+    ["terms", "BlueHeronCard", "BlueHerons"],
+    ["terms", "In blue.heron", "In blue.sky"],
+    ["terms", "blue/heron", "blue/sky"],
+    // Addresses of any kind.
+    ["links", "ftp://intra/x", "gap.json"],
+    ["links", "See //intra.example.com/x", "// a comment"],
+    ["links", "[a](//intra/x)", "Button.svelte"],
+    ["links", "[a]: //intra/x", "overlay.cancel"],
+    ["links", "www.example.com", "version 1.2.3 or v0.31.0-next.1"],
+    ["links", "http://localhost:3000", "Button.svelte:12"],
+    ["links", "localhost:5173/x", "gap.json/issue.md"],
+    ["links", "10.0.0.1:8080", "Dialog.Root/Dialog.Item"],
+    ["links", "At 10.0.0.1", "At 12:30, 1.5/2"],
+    ["links", "[::1]:8080", "summary::after"],
+    ["links", "intra.example.com/path", "and/or"],
+    ["links", "intra.example.com:8080", "`@aurora/svelte/button`"],
+    ["links", "https&#58;//example.com", "https and more"],
+    ["mail", "someone&#64;example.com", "a &#64; b"],
+    // What GitHub links or notifies.
+    ["refs", "Like GH-12", "Like `GH-12`"],
+    ["mentions", "example-owner/other@1a2b3c4d", "`x/y@1a2b3c4d`"],
+    ["mentions", "&#64;someone", "`&#64;someone`"],
+    ["mentions", "``a ` b`` @someone", "``a ` @someone``"],
+    [
+      "mentions",
+      "~~~\ncode\n~~~\n@someone",
+      "~~~css\n@media print {}\n~~~\nmore",
+    ],
+    [
+      "mentions",
+      "- ```\n  a\n  ```\n@someone\n\n```\nb\n```",
+      "- a\n\n  ```css\n  @media print {}\n  ```",
+    ],
+    [
+      "mentions",
+      "- a\n\n  ```\n  b\n@someone\n\n```\nc\n```",
+      "```\n@media\n```",
+    ],
+    ["mentions", "a ` b\n\n@someone ` c", "a `@b` c"],
+    ["mentions", "```\n@never-closed", "```\n@closed\n```"],
+    // Paths and routes.
+    [
+      "paths",
+      "lib/components/OrderList.svelte",
+      "import x from './Row.svelte'",
+    ],
+    ["paths", "In src/lib/orders", "dist/index.d.ts"],
+    ["paths", "/private/tmp/x", "a private/public pair"],
+    ["paths", "file:///x", "a file: made up"],
+    ["routes", "Open /clients now", "and/clients, </clients>"],
+    ["images", "![shot](x.png)", "An image of data: made up"],
+    ["images", "Inline data:image/png;base64,AAAA", "a ! [b]"],
+  ];
+  it.each(bad)("%s: finds %j, passes %j", (id, positive, negative) => {
+    const of = (text: string) => scrubbed(text).find((r) => r.id === id);
+    expect(of(positive)).toMatchObject({ ok: false });
+    expect(of(positive).count).toBeGreaterThan(0);
+    expect(of(positive).matches.length).toBeGreaterThan(0);
+    expect(of(negative)).toMatchObject({ ok: true, count: 0, matches: [] });
+  });
+
+  it("starts and ends a term at a boundary", () => {
+    const of = (text: string) =>
+      scrubbed(text, null, { terms: ["Port"] }).find((r) => r.id === "terms");
+    for (const text of ["viewport", "import", "ports", "PORTAL"])
+      expect(of(text)).toMatchObject({ ok: true });
+    for (const text of ["port", "a-port", "myPort", "portName", "(PORT)"])
+      expect(of(text)?.ok, text).toBe(false);
+  });
+
+  it("reads a route with a hyphen", () => {
+    const facts = { routes: [["open-orders", "by-month"]] };
+    const of = (text: string) =>
+      scrubbed(text, null, facts).find((r) => r.id === "routes")?.ok;
+    expect(of("At /open-orders/by-month")).toBe(false);
+    expect(of("At /open-orders")).toBe(true);
+  });
+
+  it("fails while no private term is listed", () => {
+    const of = (terms: string[]) =>
+      scrubbed("x", null, { terms }).find((r) => r.id === "terms");
+    expect(of([])).toMatchObject({ ok: false });
+    expect(of([]).label).toContain("gap terms --seed");
+    expect(of(["Zebrafish"])).toMatchObject({ ok: true });
+  });
+
+  it("does not trip over the forms' own words", () => {
+    const text = "### Layer\n\nCore (any app)";
+    expect(scrubbed(text, null, { names: ["app"] }).every((r) => r.ok)).toBe(
+      true,
+    );
+    expect(scrubbed(`${text}\n\nOur app`, null, { names: ["app"] })[0].ok).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    "<script>1</script>",
+    '<p onclick="x()">',
+    '<a href="https://example.com">',
+    '@import "x.css"',
+    "a { background: url(x) }",
+    '<img src="x">',
+    '<iframe src="x">',
+    '<link href="x">',
+    '<video src="//example.com/x">',
+    '<input type=image src="//example.com/x">',
+    '<body background="//example.com/x">',
+    '<style>a { background: image-set("//example.com/x" 1x) }</style>',
+    "<style>a { background: u\\72l(//example.com/x) }</style>",
+    '<meta http-equiv=refresh content="0;url=//example.com">',
+    '<base href="#">',
+    '<object data="x">',
+    '<embed src="x">',
+    '<video poster="x">',
+    '<form action="x">',
+    '<button formaction="x">',
+    '<a href="#x" ping="x">',
+    '<use xlink:href="x.svg#a">',
+    '<source srcset="x 2x">',
+    "<a href=&#47;&#47;example.com>",
+    '<p style="background: &#117;rl(x)">',
+    '<p title="//example.com">',
+    `<p>${"x".repeat(20 * 1024)}</p>`,
+  ])("demo: refuses %.60j", (demo) => {
+    const of = (d: string) => scrubbed("x", d).find((r) => r.id === "demo");
+    expect(of(demo)).toMatchObject({ ok: false });
+    expect(of("<style>p{color:#333}</style><p>Made up</p>")).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it.each([
+    '<a href="#x">y</a>',
+    '<svg><use href="#x" xlink:href="#x" /></svg>',
+    '<img src="data:image/png;base64,AA//BB">',
+    "<style>a[href] { background: url(data:image/png;base64,A//B) }</style>",
+    "<p data-src=x>1 / 2</p>",
+  ])("demo: lets %.60j pass its own rule", (demo) => {
+    expect(scrubbed("x", demo).find((r) => r.id === "demo")).toMatchObject({
+      ok: true,
+      matches: [],
+    });
+  });
+
+  it("reads the demo for private terms too, and has no demo check without one", () => {
+    const results = scrubbed("x", "<p>Zebrafish</p>");
+    expect(results.find((r) => r.id === "terms")?.ok).toBe(false);
+    expect(scrubbed("x").some((r) => r.id === "demo")).toBe(false);
+  });
+
+  it("lets a demo's CSS use at-rules and digit-only colours", () => {
+    const css = "<style>@media print { p { color: #333 } }</style>";
+    expect(scrubbed("x", css).filter((r) => !r.ok)).toEqual([]);
+    expect(
+      scrubbed("x", "<scr\u200Bipt>").find((r) => r.id === "demo")?.ok,
+    ).toBe(false);
+  });
+});
+
+describe("gap present", () => {
+  const pageData = (dir: string): Json => {
+    const window: Json = {};
+    runInNewContext(readFileSync(join(dir, "gap-data.js"), "utf8"), { window });
+    return window.AURORA_GAP;
+  };
+
+  it("builds the page around exactly the text of the draft", async () => {
+    const root = app();
+    await draft(root);
+    write(folder(root), "demo.html", "<p>Made up</p>");
+    write(folder(root), "shots/phone.png", "x");
+    edit(root, (r) => {
+      r.public.demo = "demo.html";
+      r.private.shots = [{ file: "shots/phone.png", width: 390 }];
+    });
+    expect(await present(root), said()).toBe(0);
+    const dir = join(folder(root), "presentation");
+    const data = pageData(dir);
+    const { body } = gap.issueText(read(root), "<p>Made up</p>");
+    expect(data.issue.markdown).toBe(body);
+    expect(readFileSync(join(folder(root), "issue.md"), "utf8")).toContain(
+      `-->\n\n${body}`,
+    );
+    expect(data.tried[0].purpose).toBe("Switch views.");
+    expect(data.scrub.strangerRead).toBe(SENTENCE);
+    expect(data.private.shots[0].src).toBe("shots/phone.png");
+    expect(existsSync(join(dir, "shots/phone.png"))).toBe(true);
+    // The page's copy may load nothing, whatever it holds.
+    expect(readFileSync(join(dir, "demo.html"), "utf8")).toMatch(
+      /^<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">.*<p>Made up<\/p>$/,
+    );
+    expect(readFileSync(join(dir, "index.html"), "utf8")).toContain(
+      "<title>Open &#60;in&#62; place</title>",
+    );
+    expect(read(root)).toMatchObject({
+      status: "presented",
+      presented: { hash: data.issue.hash, hosted: false },
+    });
+    expect(said()).toContain("Nothing has been posted.");
+  });
+
+  it("carries every field the page's example has", async () => {
+    const root = app();
+    await draft(root);
+    await present(root);
+    const window: Json = {};
+    runInNewContext(
+      readFileSync(
+        resolve(
+          "packages/svelte/skills/aurora-reporting-gaps/assets/example/gap-data.js",
+        ),
+        "utf8",
+      ),
+      { window },
+    );
+    const data = pageData(join(folder(root), "presentation"));
+    for (const part of [
+      (d: Json) => d,
+      (d: Json) => d.issue,
+      (d: Json) => d.scrub,
+      (d: Json) => d.private,
+    ])
+      expect(Object.keys(part(data))).toEqual(
+        expect.arrayContaining(Object.keys(part(window.AURORA_GAP))),
+      );
+  });
+
+  it("refuses until this very draft was read as a stranger", async () => {
+    const root = app();
+    await draft(root);
+    const refused = async (message: string) => {
+      output = [];
+      expect(await run(root, ["present", SLUG])).toBe(1);
+      expect(said()).toContain(message);
+      expect(existsSync(join(folder(root), "presentation"))).toBe(false);
+    };
+    await refused("read issue.md once as a stranger");
+    // A sentence written by hand is tied to no draft.
+    edit(root, (r) => (r.strangerRead = SENTENCE));
+    await refused("read issue.md once as a stranger");
+    expect(await run(root, ["read", SLUG, SENTENCE])).toBe(0);
+    const { strangerRead, strangerReadHash, hash } = read(root);
+    expect(strangerRead).toBe(SENTENCE);
+    expect(strangerReadHash).toBe(hash);
+    edit(root, (r) => (r.public.useCase += " Every week."));
+    await refused("the draft changed since the stranger read");
+    expect(read(root).status).toBe("draft");
+  });
+
+  it("gap read keeps nothing without a sentence, over its length, or on a failed check", async () => {
+    const root = app();
+    await draft(root);
+    expect(await run(root, ["read", SLUG])).toBe(2);
+    expect(await run(root, ["read", SLUG, "x".repeat(241)])).toBe(2);
+    edit(root, (r) => (r.public.useCase = "The Zebrafish page"));
+    expect(await run(root, ["read", SLUG, SENTENCE])).toBe(1);
+    expect(read(root)).toMatchObject({
+      strangerRead: "",
+      strangerReadHash: "",
+    });
+  });
+
+  it("--hosted leaves out the app's context and its renderings", async () => {
+    const root = app();
+    await draft(root);
+    write(folder(root), "shots/phone.png", "x");
+    edit(root, (r) => {
+      r.private.shots = [{ file: "shots/phone.png" }];
+      r.private.asked = "Fold the Zebrafish list";
+      r.public.api.code = 'import { Card } from "@aurora/svelte";';
+    });
+    expect(await present(root, "--hosted"), said()).toBe(0);
+    const dir = join(folder(root), "presentation-hosted");
+    expect(readdirSync(dir).sort()).toEqual(["gap-data.js", "index.html"]);
+    const text = readFileSync(join(dir, "gap-data.js"), "utf8");
+    expect(text).not.toMatch(/"private"|Zebrafish|Quokka|phone\.png/);
+  });
+
+  it("--hosted builds nothing while the scrub fails; the local page shows the matches", async () => {
+    const root = app();
+    await draft(root);
+    expect(await present(root, "--hosted")).toBe(0);
+    write(root, ".aurora/private-terms.txt", "settings\n");
+    expect(await run(root, ["present", SLUG, "--hosted"])).toBe(1);
+    expect(said()).toContain("private terms (1): settings");
+    // Not even the page of the run before.
+    expect(existsSync(join(folder(root), "presentation-hosted"))).toBe(false);
+    expect(await run(root, ["present", SLUG])).toBe(0);
+    const { results } = pageData(join(folder(root), "presentation")).scrub;
+    expect(results.find((r: Json) => r.id === "terms").matches).toEqual([
+      "settings",
+    ]);
+  });
+
+  it.each<[string, (r: Json) => void]>([
+    ["summary", (r) => (r.summary.oneLine = "Zebrafish folds nothing.")],
+    ["stranger's sentence", (r) => (r.strangerRead = "It is Zebrafish.")],
+  ])("--hosted refuses a private term in the %s", async (_name, change) => {
+    const root = app();
+    await draft(root);
+    await run(root, ["read", SLUG, SENTENCE]);
+    edit(root, change);
+    expect(await run(root, ["present", SLUG, "--hosted"])).toBe(1);
+    expect(said()).toContain("on the hosted page: terms");
+    expect(existsSync(join(folder(root), "presentation-hosted"))).toBe(false);
+  });
+
+  it("finds a private term in the defence of an option that is not recommended", async () => {
+    // every option's defence is in the draft, so the draft's own scrub sees it
+    const root = app();
+    await draft(root);
+    await run(root, ["read", SLUG, SENTENCE]);
+    edit(
+      root,
+      (r) => (r.public.decisions[0].options[1].why = "Zebrafish has it"),
+    );
+    expect(await run(root, ["present", SLUG, "--hosted"])).toBe(1);
+    expect(said()).toContain("private terms (1): Zebrafish");
+    expect(existsSync(join(folder(root), "presentation-hosted"))).toBe(false);
+  });
+
+  it("--hosted refuses a private slug and version, and names the field", async () => {
+    const slug = "zebrafish-page";
+    const root = app();
+    await draft(root);
+    const dir = join(root, ".aurora/gaps", slug);
+    write(
+      dir,
+      "gap.json",
+      JSON.stringify({
+        ...read(root),
+        slug,
+        aurora: { version: "1.2.3-Zebrafish" },
+      }),
+    );
+    expect(await run(root, ["read", slug, SENTENCE]), said()).toBe(0);
+    expect(await run(root, ["present", slug, "--hosted"])).toBe(1);
+    expect(said()).toMatch(
+      /on the hosted page: terms: .*zebrafish \(in slug\)/,
+    );
+    expect(said()).toMatch(/Zebrafish \(in aurora\.version\)/);
+    expect(existsSync(join(dir, "presentation-hosted"))).toBe(false);
+    expect(await run(root, ["present", slug])).toBe(0);
+  });
+
+  it("--hosted leaves out a purpose the scrub would stop", async () => {
+    const root = app();
+    write(root, ".aurora/private-terms.txt", "views\n");
+    await draft(root);
+    expect(await present(root, "--hosted"), said()).toBe(0);
+    const { tried } = pageData(join(folder(root), "presentation-hosted"));
+    expect(tried[0].purpose).toBeUndefined();
+  });
+
+  it("a refused --hosted --out removes its own earlier page and nothing else", async () => {
+    const root = app();
+    await draft(root);
+    write(folder(root), "shots/phone.png", "x");
+    edit(root, (r) => (r.private.shots = [{ file: "shots/phone.png" }]));
+    // The page for this machine first: its renderings go too.
+    expect(await present(root, "--out", "out")).toBe(0);
+    write(root, "out/shots/mine.png", "x");
+    write(root, "out/mine.txt", "x");
+    write(root, "site/index.html", "mine");
+    write(root, ".aurora/private-terms.txt", "settings\n");
+    for (const out of ["out", "site"])
+      expect(await run(root, ["present", SLUG, "--hosted", "--out", out])).toBe(
+        1,
+      );
+    expect(readdirSync(join(root, "out")).sort()).toEqual([
+      "mine.txt",
+      "shots",
+    ]);
+    expect(readdirSync(join(root, "out/shots"))).toEqual(["mine.png"]);
+    expect(readdirSync(join(root, "site"))).toEqual(["index.html"]);
+  });
+
+  it("an edit changes the hash the page and the record hold", async () => {
+    const root = app();
+    await draft(root);
+    await present(root);
+    const { hash } = read(root).presented;
+    edit(root, (r) => (r.public.useCase += " Every week."));
+    expect(await present(root)).toBe(0);
+    const page = pageData(join(folder(root), "presentation"));
+    expect(read(root).presented.hash).not.toBe(hash);
+    expect(page.issue.hash).toBe(read(root).presented.hash);
+  });
+
+  it("never clears a folder it did not build", async () => {
+    const root = app();
+    await draft(root);
+    expect(await present(root, "--out", ".")).toBe(2);
+    expect(existsSync(join(root, "package.json"))).toBe(true);
+  });
+
+  it("escapes a closing script tag inside a value", () => {
+    const script = gap.gapDataScript({ a: "</script><!--" });
+    expect(script).not.toContain("<");
+    const window: Json = {};
+    runInNewContext(script, { window });
+    expect(window.AURORA_GAP.a).toBe("</script><!--");
+  });
+});
+
+describe("gap file", () => {
+  async function presented() {
+    const root = app();
+    await draft(root);
+    expect(await present(root)).toBe(0);
+    output = [];
+    return root;
+  }
+
+  it("refuses without a terminal and says what the person does", async () => {
+    const root = await presented();
+    const t = terminal(SLUG, { isTTY: false });
+    expect(await run(root, ["file", SLUG], t.io)).toBe(2);
+    expect(said()).toContain(`pnpm exec aurora-skills gap file ${SLUG}`);
+    expect(said()).toContain(
+      `https://github.com/${REPO}/issues/new?template=1-component-request.yml`,
+    );
+    expect(t.calls).toEqual([]);
+  });
+
+  it.each<[string, Json, (root: string) => void, string]>([
+    ["under CI", { env: { CI: "true" } }, () => {}, "CI is set"],
+    ...[
+      "CLAUDECODE",
+      "CURSOR_AGENT",
+      "GEMINI_CLI",
+      "CODEX_SANDBOX",
+      "OPENCODE",
+      "AGENT",
+    ].map((name): [string, Json, (root: string) => void, string] => [
+      `with ${name} set`,
+      { env: { [name]: "1" } },
+      () => {},
+      `${name} is set, so this looks like an agent's shell`,
+    ]),
+    [
+      "without gh",
+      { run: () => ({ status: null, stdout: "" }) },
+      () => {},
+      "not on the PATH",
+    ],
+    [
+      "after an edit",
+      {},
+      (root) => edit(root, (r) => (r.public.useCase += " More.")),
+      "changed after it was shown",
+    ],
+    [
+      "after a move to another repository",
+      {},
+      (root) => edit(root, (r) => (r.target.repo = "example-owner/other")),
+      "changed after it was shown",
+    ],
+    [
+      "on a failed scrub",
+      {},
+      (root) => write(root, ".aurora/private-terms.txt", "settings\n"),
+      "private terms (1): settings",
+    ],
+    [
+      "before it was presented",
+      {},
+      (root) => edit(root, (r) => (r.status = "draft")),
+      "not presented",
+    ],
+  ])("refuses %s", async (_name, over, change, message) => {
+    const root = await presented();
+    change(root);
+    const t = terminal(SLUG, over);
+    expect(await run(root, ["file", SLUG], t.io)).toBe(2);
+    expect(said()).toContain(message);
+    expect(t.questions).toEqual([]);
+    expect(t.calls).toEqual([]);
+  });
+
+  it("files nothing on a wrong answer", async () => {
+    const root = await presented();
+    const t = terminal("yes");
+    expect(await run(root, ["file", SLUG], t.io)).toBe(2);
+    expect(t.questions).toHaveLength(1);
+    expect(t.calls).toEqual([]);
+    expect(read(root).status).toBe("presented");
+  });
+
+  it("files the shown text once the slug is typed", async () => {
+    const root = await presented();
+    const t = terminal(SLUG);
+    expect(await run(root, ["file", SLUG], t.io)).toBe(0);
+    const issue = gap.issueText(read(root));
+    expect(t.calls).toEqual([
+      {
+        cmd: "gh",
+        args: [
+          "issue",
+          "create",
+          "-R",
+          REPO,
+          "--title",
+          issue.title,
+          "--body-file",
+          expect.any(String),
+          "--label",
+          "kind:request",
+          "--label",
+          "state:needs-triage",
+        ],
+        body: issue.body,
+      },
+    ]);
+    expect(read(root)).toMatchObject({
+      status: "filed",
+      issue: { number: 7, url: URL_7, filedAt: "2030-01-02T03:04:05.000Z" },
+    });
+    expect(said()).toContain(`should now name ${URL_7}.`);
+    expect(await run(root, ["present", SLUG])).toBe(2);
+  });
+
+  it("prints repository, title, labels, the complete text and the hash before it asks", async () => {
+    const root = await presented();
+    // An agent built the page again, and hid a line from a terminal.
+    edit(root, (r) => (r.public.useCase += "\n\nUnseen.\u001b[8m Hidden."));
+    expect(await present(root)).toBe(0);
+    output = [];
+    let before = "";
+    const t = terminal(SLUG);
+    const ask = async (q: string) => {
+      before = said();
+      t.questions.push(q);
+      return "no";
+    };
+    expect(await run(root, ["file", SLUG], { ...t.io, ask })).toBe(2);
+    const issue = gap.issueText(read(root));
+    expect(before).toContain(`Repository: ${REPO} (public)`);
+    expect(before).toContain(`Title: ${issue.title}`);
+    expect(before).toContain("Labels: kind:request, state:needs-triage");
+    expect(before).toContain(issue.body.trimEnd().replace("\u001b", "\\u{1b}"));
+    expect(before).toContain(
+      `Hash: ${read(root).presented.hash.slice(0, 12)} `,
+    );
+    expect(before).not.toContain("\u001b");
+    expect(t.questions[0]).toContain("Type the slug");
+  });
+
+  it("files without the labels the repository lacks, and says so", async () => {
+    const root = await presented();
+    const t = terminal(
+      SLUG,
+      {},
+      {
+        labels: { status: 0, stdout: '[{"name":"kind:request"}]' },
+      },
+    );
+    expect(await run(root, ["file", SLUG], t.io)).toBe(0);
+    expect(said()).toContain(
+      `Label left off, ${REPO} does not have it: state:needs-triage`,
+    );
+    const args = t.calls[0]?.args ?? [];
+    expect(args.slice(args.indexOf("--label"))).toEqual([
+      "--label",
+      "kind:request",
+    ]);
+  });
+
+  it.each<[string, Answer]>([
+    ["fails", { status: 1, stdout: "" }],
+    ["is not JSON", { status: 0, stdout: "?" }],
+  ])("tries every label when the list %s", async (_name, labels) => {
+    const root = await presented();
+    const t = terminal(SLUG, {}, { labels });
+    expect(await run(root, ["file", SLUG], t.io)).toBe(0);
+    expect(t.calls[0]?.args.filter((a) => a === "--label")).toHaveLength(2);
+    expect(said()).not.toContain("Label left off");
+  });
+
+  it("--reply asks for the issue number and runs the same gates", async () => {
+    const root = await presented();
+    write(root, "answer.md", "It also happens at 320 px.");
+    const args = ["file", SLUG, "--reply", "answer.md"];
+    expect(await run(root, args, terminal("7").io)).toBe(2);
+    await run(root, ["filed", SLUG, URL_7]);
+    expect(await run(root, args, terminal("7", { isTTY: false }).io)).toBe(2);
+    expect(await run(root, args, terminal(SLUG).io)).toBe(2);
+    const agent = terminal("7", { env: { CLAUDECODE: "1" } });
+    expect(await run(root, args, agent.io)).toBe(2);
+    expect(agent.calls).toEqual([]);
+    const t = terminal("7");
+    expect(await run(root, args, t.io)).toBe(0);
+    expect(t.questions[0]).toContain("issue number");
+    expect(said()).toContain("────\nIt also happens at 320 px.\n────");
+    expect(t.calls).toHaveLength(1);
+    expect(t.calls[0]?.args.slice(0, 3)).toEqual(["issue", "comment", URL_7]);
+    expect(t.calls[0]?.body).toBe("It also happens at 320 px.");
+    write(root, "answer.md", "The Zebrafish page.");
+    const again = terminal("7");
+    expect(await run(root, args, again.io)).toBe(2);
+    expect(again.calls).toEqual([]);
+  });
+
+  it("records an issue filed by hand, of the target repository only", async () => {
+    const root = await presented();
+    const other = "https://github.com/example-owner/other/issues/7";
+    expect(await run(root, ["filed", SLUG, other])).toBe(2);
+    expect(read(root).status).toBe("presented");
+    expect(await run(root, ["filed", SLUG, URL_7])).toBe(0);
+    expect(read(root).issue).toMatchObject({ number: 7, url: URL_7 });
+    expect(said()).toContain(`#7 Open in place (open)\n${URL_7}`);
+    expect(await run(root, ["keep", SLUG])).toBe(2);
+  });
+
+  it("records an issue by its number", async () => {
+    const root = await presented();
+    expect(await run(root, ["filed", SLUG, "7"])).toBe(0);
+    expect(read(root).issue).toMatchObject({ number: 7, url: URL_7 });
+  });
+
+  it.each<[string, Answer]>([
+    ["that does not exist", { status: 1, stdout: "", stderr: "not found" }],
+    [
+      "that is a pull request",
+      {
+        status: 0,
+        stdout: JSON.stringify({ url: `https://github.com/${REPO}/pull/9` }),
+      },
+    ],
+  ])("refuses to record a number %s", async (_name, view) => {
+    const root = await presented();
+    const { io } = terminal("", {}, { view });
+    expect(await run(root, ["filed", SLUG, "9"], io)).toBe(2);
+    expect(said()).toContain(`gh shows no issue 9 in ${REPO}`);
+    expect(read(root).status).toBe("presented");
+  });
+
+  it("records an issue unseen when there is no gh, and says so", async () => {
+    const root = await presented();
+    const { io } = terminal("", { run: () => ({ status: null, stdout: "" }) });
+    expect(await run(root, ["filed", SLUG, URL_7], io)).toBe(0);
+    expect(said()).toContain(`${URL_7} was not looked up`);
+  });
+
+  it("status shows the state of a filed issue and survives gh failing", async () => {
+    const root = await presented();
+    await run(root, ["filed", SLUG, URL_7]);
+    const closed = {
+      status: 0,
+      stdout: '{"state":"CLOSED","closedAt":"2030-02-01","labels":[]}',
+    };
+    output = [];
+    expect(
+      await run(root, ["status"], terminal("", { run: () => closed }).io),
+    ).toBe(0);
+    expect(said()).toContain(`${SLUG}  request  filed  ${URL_7}  closed`);
+    expect(said()).toContain("aurora-skills notes");
+    output = [];
+    const seen = (issue: Json) => ({
+      status: 0,
+      stdout: JSON.stringify({ closedAt: null, labels: [], ...issue }),
+    });
+    const declined = seen({ state: "CLOSED", stateReason: "NOT_PLANNED" });
+    await run(root, ["status"], terminal("", { run: () => declined }).io);
+    expect(said()).toContain("closed without a change");
+    output = [];
+    const done = seen({ state: "CLOSED", stateReason: "COMPLETED" });
+    await run(root, ["status"], terminal("", { run: () => done }).io);
+    expect(said()).toContain("closed as done");
+    expect(said()).toContain("aurora-skills notes");
+    output = [];
+    const asked = seen({
+      state: "OPEN",
+      labels: [{ name: "state:needs-info" }],
+    });
+    await run(root, ["status"], terminal("", { run: () => asked }).io);
+    expect(said()).toContain(`gap file ${SLUG} --reply reply.md`);
+    output = [];
+    const down = { status: 1, stdout: "" };
+    expect(
+      await run(
+        root,
+        ["status", "--json"],
+        terminal("", { run: () => down }).io,
+      ),
+    ).toBe(0);
+    expect(JSON.parse(said())).toEqual([
+      { slug: SLUG, kind: "request", status: "filed", url: URL_7 },
+    ]);
+  });
+
+  it("keep marks a record private", async () => {
+    const root = await presented();
+    expect(await run(root, ["keep", SLUG])).toBe(0);
+    expect(read(root).status).toBe("kept-private");
+  });
+});
+
+describe("through the bin", () => {
+  it("aurora-skills gap --help prints the usage", async () => {
+    expect(await installer.main(["gap", "--help"], app())).toBe(0);
+    expect(said()).toContain("Usage: aurora-skills gap <command>");
+  });
+});

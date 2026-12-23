@@ -27,19 +27,15 @@
 -->
 <script lang="ts">
 	import { DEV } from "esm-env";
-	import { setOverlayPortal, useOverlayPortal } from "../overlay/portal.js";
-	import { setDialogPortalInPlace, warnOnce } from "../dialog/context.js";
+	import { offerSurfacePortal } from "../overlay/portal.js";
+	import { warnOnce } from "../dialog/context.js";
 
 	let { to, disabled = false, children }: SheetPortalProps = $props();
 
-	// `to` becomes the overlay portal below; without it the one above holds.
-	const outer = useOverlayPortal();
-	setOverlayPortal(() => {
-		if (typeof document === "undefined") return null;
-		const target = typeof to === "string" ? document.querySelector<HTMLElement>(to) : to;
-		return target ?? outer();
-	});
-	setDialogPortalInPlace(() => disabled);
+	offerSurfacePortal(
+		() => to,
+		() => disabled,
+	);
 
 	if (DEV)
 		warnOnce(
