@@ -701,6 +701,37 @@ test("a pill moves under a long title; the leading part stays beside both", asyn
   expect(leading.x + leading.width).toBeLessThan(title.x);
 });
 
+test("the description and the facts start under the title, beside the leading part", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
+  const edges = (id: string) =>
+    page.getByTestId(id).evaluate((el) => {
+      const box = (part: string) =>
+        el
+          .querySelector(`[data-slot="page-header-${part}"]`)!
+          .getBoundingClientRect();
+      return {
+        leading: box("leading"),
+        title: box("title"),
+        description: box("description"),
+        meta: box("meta"),
+      };
+    });
+  for (const id of ["leading-described", "leading-described-narrow"]) {
+    const at = await edges(id);
+    expect(at.title.left).toBeGreaterThanOrEqual(at.leading.right);
+    expect(Math.abs(at.description.left - at.title.left)).toBeLessThan(1);
+    expect(Math.abs(at.meta.left - at.title.left)).toBeLessThan(1);
+    expect(at.description.top).toBeGreaterThanOrEqual(at.title.bottom);
+  }
+  // With very large text the words keep the whole width.
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  const large = await edges("leading-described-narrow");
+  expect(Math.abs(large.description.left - large.leading.left)).toBeLessThan(1);
+});
+
 test("a figure ends the title line on the title's baseline; the actions move down before it does", async ({
   page,
 }) => {
