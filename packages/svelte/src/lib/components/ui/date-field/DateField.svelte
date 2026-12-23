@@ -2,7 +2,7 @@
 	DateField — the ONE date field. Two sizes of one control:
 
 	- `size="field"` (default) and `size="row"`: the compact 44px form control
-	  (row steps down to 40px from md in a toolbar). Everyday dates in member
+	  (`row` takes the row height of its scope, 40px in a toolbar). Everyday dates in member
 	  forms, settings, dialogs and rows. Pinned testid `datefield-input`.
 	- `size="hero"`: the date that shares a row with a Betrag in an entry
 	  form. Pinned testids `date-field` and `date-field-input`. How it looks
@@ -98,7 +98,7 @@
 		DateFieldCoreProps,
 		'variant' | 'inputTestId' | 'wrapperTestId' | 'size'
 	> & {
-		/** `field` (default, 44px), `row` (44 → 40 from md) or `hero` (the date beside a Betrag). */
+		/** `field` (default, 44px), `row` (the row height of its scope: 40px, 44 under a finger) or `hero` (the date beside a Betrag). */
 		size?: 'field' | 'row' | 'hero';
 		/**
 		 * `size="hero"` only: `figure` (the Betrag's twin) or `field` (the

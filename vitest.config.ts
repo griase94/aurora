@@ -13,7 +13,13 @@ import {
 
 const grant = ensureSlot("vitest-fast");
 const half = Math.max(1, Math.floor((availableParallelism() - 1) / 2));
-const maxWorkers = Math.min(vitestMaxWorkers(grant) ?? half, half);
+// On a shared machine at most half the cores. A GitHub Actions runner is the
+// job's own: every core but one, or VITEST_MAX_WORKERS. A plain `CI=1` on a
+// shared machine keeps the cap.
+const maxWorkers =
+  process.env["GITHUB_ACTIONS"] === "true"
+    ? (vitestMaxWorkers(grant) ?? Math.max(1, availableParallelism() - 1))
+    : Math.min(vitestMaxWorkers(grant) ?? half, half);
 
 export default defineConfig({
   plugins: [

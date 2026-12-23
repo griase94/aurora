@@ -24,6 +24,7 @@
 		indeterminate = false,
 		onCheckedChange,
 		disabled: disabledProp,
+		readonly: readonlyProp,
 		size = 'md',
 		label,
 		labelClass = '',
@@ -46,6 +47,8 @@
 		/** The kit's one value API: fires with the new state after a toggle. */
 		onCheckedChange?: (checked: boolean) => void;
 		disabled?: boolean;
+		/** Shows the state, cannot be changed, stays focusable and is submitted (`aria-readonly`). */
+		readonly?: boolean;
 		/** `md` (default) is the regular box; `sm` is the smaller box for dense lists. */
 		size?: 'sm' | 'md';
 		/** Accessible name applied to the wrapping label when there's no visible children label. */
@@ -72,10 +75,14 @@
 		/** Extra classes on the surrogate box. */
 		class?: string;
 		children?: Snippet;
-	} & Omit<HTMLInputAttributes, 'checked' | 'disabled' | 'size' | 'class' | 'type'> = $props();
+	} & Omit<HTMLInputAttributes, 'checked' | 'disabled' | 'readonly' | 'size' | 'class' | 'type'> = $props();
 
 	const boxSize = $derived(size === 'sm' ? 'size-4' : 'size-5');
 	const iconSize = $derived(size === 'sm' ? 'size-3' : 'size-3.5');
+	/** Centres the box on the label's first line, where the line is taller than the box. */
+	const firstLine = $derived(
+		size === 'sm' ? 'mt-[max(0px,calc((1lh-1rem)/2))]' : 'mt-[max(0px,calc((1lh-1.25rem)/2))]'
+	);
 
 	/**
 	 * The UNCHECKED box is drawn with `--control-border`, not `--input`.
@@ -97,10 +104,11 @@
 	/** Checked and mixed share the filled box; only the glyph differs. */
 	const filled = $derived(checked || mixed);
 
-	// Inside a Field: id, name, required, disabled and the describedby and
+	// Inside a Field: id, name, required, disabled, readonly and the describedby and
 	// invalid wiring come from the field; a prop set here wins, false too.
-	const field = joinField(() => ({ ...rest, disabled: disabledProp }));
+	const field = joinField(() => ({ ...rest, disabled: disabledProp, readonly: readonlyProp }));
 	const disabled = $derived(field ? field.disabled : !!disabledProp);
+	const locked = $derived(field ? field.readonly : !!readonlyProp);
 	const invalid = $derived(field ? field.invalid : rest['aria-invalid'] === true || rest['aria-invalid'] === 'true');
 
 	function handleChange(e: Event & { currentTarget: HTMLInputElement }) {
@@ -110,8 +118,10 @@
 
 <!--
 	The box is 20px (md) on a 44px hit area under a coarse pointer
-	(`hit-area`), its edge `--control-border` (>= 3:1), and checked is the pink
-	fill with a white tick (`--primary` is #d6116f, >= 4.5:1 under white).
+	(`hit-area`), its edge `--control-border` (>= 3:1) at `--au-edges-mark-width`
+	(1.5px, the radio's too: at 2px an optional checkbox was the darkest mark
+	of its form), and checked is the pink fill with a white tick (`--primary`
+	is #d6116f, >= 4.5:1 under white). Read-only dashes the edge, as on the radio.
 	Focus is the same `focus-ring` outline every field wears, drawn on the box
 	while the hidden input has keyboard focus. Disabled keeps the label legible
 	(`ink-500`, no opacity) and quiets the box to the hairline on the well.
@@ -125,26 +135,41 @@
      and the box has one only while it holds a tick, so a label in a line box
      (a row's lead slot) dropped 2px on checking. Middle is
      the same for every state. -->
+<!-- The box stands on the label's FIRST line at any length: centred, it slid
+     between the lines of a label that wraps. `1lh` is the label's own line, so
+     a caller that sets the type on `labelClass` moves the box with it. A grid,
+     so a label given a height (a row's `min-h-11`) keeps both in its middle. -->
 <label
 	class={cn(
-		'inline-flex items-center gap-2 align-middle',
-		disabled ? 'cursor-not-allowed text-ink-500' : 'cursor-pointer',
+		'group/checkbox inline-grid content-center items-start gap-2 align-middle',
+		children && 'grid-cols-[auto_minmax(0,1fr)]',
+		disabled ? 'cursor-not-allowed text-ink-500' : locked ? 'cursor-default' : 'cursor-pointer',
 		labelClass
 	)}
 	aria-label={children ? undefined : label}
 	data-slot="checkbox"
+	data-disabled={disabled ? '' : undefined}
+	data-readonly={locked ? '' : undefined}
 >
-	<span class="relative grid {boxSize} shrink-0 place-items-center">
+	<span class="relative grid {boxSize} {children ? firstLine : ''} shrink-0 place-items-center">
 		<input
 			type="checkbox"
 			bind:this={ref}
 			bind:checked
 			{disabled}
-			class="peer absolute inset-0 z-10 m-0 size-full appearance-none opacity-0 {disabled
-				? 'cursor-not-allowed'
-				: 'cursor-pointer'}"
+			class="peer absolute inset-0 z-10 m-0 size-full cursor-[inherit] appearance-none opacity-0"
+			aria-readonly={locked ? 'true' : undefined}
 			{...rest}
 			{...field?.attrs}
+			readonly={undefined}
+			required={locked ? undefined : field ? field.required || undefined : rest.required}
+			onclickcapture={(e) => {
+				rest.onclickcapture?.(e);
+				// The browser ignores `readonly` on a checkbox: refuse the toggle,
+				// before any listener on the way can stop the event. It also asks
+				// for a required tick nobody can set, so `required` rests above.
+				if (locked) e.preventDefault();
+			}}
 			onchange={(e) => {
 				rest.onchange?.(e);
 				handleChange(e);
@@ -157,18 +182,20 @@
 		     has focus, so it names a system colour too. Invalid (aria-invalid on
 		     the input): the field family's critical edge on the
 		     unchecked box; a checked box has answered the question. Forced
-		     colours take the red away, so invalid keeps a shape there: a dashed
-		     edge (an input keeps its in-field icon). -->
+		     colours take the red away, so invalid keeps a shape there: a double
+		     edge (dashed is read-only; an input keeps its in-field icon). -->
 		<span
-			class="hit-area grid size-full place-items-center rounded-inner border-2 transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] {disabled
+			class="hit-area grid size-full place-items-center rounded-inner border-[length:var(--au-edges-mark-width,1.5px)] transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] {disabled
 				? filled
 					? 'border-transparent bg-ink-300 forced-colors:border-[GrayText] forced-colors:bg-[GrayText]'
 					: 'border-hairline bg-secondary forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'
 				: filled
 					? 'border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]'
 					: invalid
-						? 'border-severity-critical-accent bg-card forced-colors:border-dashed forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
-						: 'border-(--control-border) bg-card forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'} {className}"
+						? 'border-severity-critical-accent bg-card forced-colors:border-[3px] forced-colors:border-double forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
+						: locked
+							? 'border-dashed border-control-border bg-card forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
+							: 'border-control-border bg-card group-hover/checkbox:border-ink-500 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:group-hover/checkbox:border-[CanvasText]'} {className}"
 			aria-hidden="true"
 			data-slot="checkbox-box"
 			data-state={checked ? 'checked' : mixed ? 'indeterminate' : 'unchecked'}

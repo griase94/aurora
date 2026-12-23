@@ -2,6 +2,6 @@
   "page": "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.stories.svelte",
   "pins": {
     "packages/svelte/src/lib/components/ui/option-grid/option-class.ts:14": "be76763c81691fa3",
-    "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte:99": "18f17b09d0e16912"
+    "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte:101": "18f17b09d0e16912"
   }
 }
