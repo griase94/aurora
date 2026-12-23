@@ -224,6 +224,68 @@ describe("Button disabled surface", () => {
   );
 });
 
+describe("Button depth", () => {
+  const LOOKS = [
+    ["secondary", { variant: "secondary" }],
+    ["critical", { variant: "primary", tone: "critical" }],
+    ["success", { variant: "primary", tone: "success" }],
+  ] as const;
+  const classesOf = (o: Parameters<typeof buttonVariants>[0]) => buttonVariants(o).split(/\s+/);
+  const depthOf = (classes: string[]) => classes.filter((c) => /--au-button-[a-z]+-(elev|press|face)/.test(c)).sort();
+
+  it("each look wears its own roles, and the primary, the tints, ghost and link none", () => {
+    expect(depthOf(classesOf({ variant: "secondary" }))).toEqual([
+      "[background-image:var(--au-button-secondary-face)]",
+      "active:shadow-(--au-button-secondary-press)",
+      "shadow-(--au-button-secondary-elev)",
+    ]);
+    for (const tone of ["critical", "success"] as const)
+      expect(depthOf(classesOf({ variant: "primary", tone })), tone).toEqual([
+        `active:shadow-(--au-button-${tone}-press)`,
+        `hover:shadow-(--au-button-${tone}-elev-hover)`,
+        `shadow-(--au-button-${tone}-elev)`,
+      ]);
+    for (const o of [
+      { variant: "primary" },
+      { variant: "secondary", tone: "critical" },
+      { variant: "secondary", tone: "warn" },
+      { variant: "ghost" },
+      { variant: "ghost", tone: "critical" },
+      { variant: "link" },
+      { variant: "link", tone: "critical" },
+    ] as const)
+      expect(depthOf(classesOf(o)), JSON.stringify(o)).toEqual([]);
+  });
+
+  it.each(LOOKS)("%s loses its shadow while focused and when disabled, and its face when disabled", (_, o) => {
+    const classes = classesOf(o);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "focus-visible:shadow-none",
+        "disabled:not-aria-busy:shadow-none",
+        "disabled:not-aria-busy:bg-none",
+      ]),
+    );
+  });
+
+  it.each(LOOKS)("%s has no shadow and no face while gated: the state rule beats its utilities", (look, o) => {
+    const el = root(render(Button, { props: { ...o, gated: true } }).container);
+    expect(el.getAttribute("data-look")).toBe(look);
+    const css = readFileSync(join(__dirname, "button.css"), "utf8");
+    const gate = "[data-button-size]:is([data-gate], .btn-gated)";
+    expect(el.matches(gate)).toBe(true);
+    const at = css.indexOf(`${gate} {`);
+    expect(css.lastIndexOf("@layer aurora-states {", at)).toBeGreaterThan(css.lastIndexOf("@layer aurora.components {", at));
+    const body = css.slice(at, css.indexOf("}", at));
+    expect(body).toMatch(/background-image: none;/);
+    expect(body).toMatch(/box-shadow: none;/);
+  });
+
+  it("the face of a neutral button is off in forced colours", () => {
+    expect(classesOf({ variant: "secondary" })).toContain("forced-colors:bg-none");
+  });
+});
+
 describe("Button warn-subtle hover", () => {
   // Any step on the warn tint takes the Light label under 4.5:1 (a 6 % ink
   // step measured 3.99:1): the ground stays, the edge speaks.

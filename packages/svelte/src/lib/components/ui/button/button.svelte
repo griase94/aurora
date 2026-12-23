@@ -33,18 +33,27 @@
 	const TONED_LAYER =
 		"hover:bg-[color-mix(in_oklch,currentColor_var(--au-state-hover-mix,8%),transparent)] " +
 		"active:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)] ";
+	// The depth of the secondary, critical and success looks comes from their own roles, as strong
+	// as `data-aurora-depth` says; the primary is not on that axis. Every state that takes the
+	// primary's glow away takes these away too: OFF, the focus ring (one light per edge), and in
+	// button.css the gate and the empty charge.
 	const LOOK = {
 		primary: PRIMARY,
 		secondary:
 			"bg-card text-ink-900 border-button-edge hover:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
 			"aria-expanded:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
+			"[background-image:var(--au-button-secondary-face)] forced-colors:bg-none shadow-(--au-button-secondary-elev) " +
+			"active:shadow-(--au-button-secondary-press) focus-visible:shadow-none " +
 			OFF,
 		ghost:
 			"text-ink-700 hover:bg-muted hover:text-ink-900 aria-expanded:bg-muted aria-expanded:text-ink-900 " +
 			"disabled:not-aria-busy:text-ink-500",
 		link: "text-primary-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
 		critical:
-			"bg-severity-critical text-severity-critical-foreground hover:bg-severity-critical-hover " + OFF,
+			"bg-severity-critical text-severity-critical-foreground hover:bg-severity-critical-hover " +
+			"shadow-(--au-button-critical-elev) hover:shadow-(--au-button-critical-elev-hover) " +
+			"active:shadow-(--au-button-critical-press) focus-visible:shadow-none " +
+			OFF,
 		"critical-subtle":
 			"bg-severity-critical-tint text-severity-critical-on-tint border-severity-critical-edge " +
 			"hover:bg-destructive-tint-hover " +
@@ -53,7 +62,11 @@
 			"bg-severity-warn-tint text-severity-warn-on-tint border-severity-warn-edge " +
 			"hover:border-severity-warn-accent hover:ring-1 hover:ring-inset hover:ring-severity-warn-accent " +
 			OFF,
-		success: "bg-cta-success text-(--positive-foreground) hover:bg-cta-success-hover " + OFF,
+		success:
+			"bg-cta-success text-(--positive-foreground) hover:bg-cta-success-hover " +
+			"shadow-(--au-button-success-elev) hover:shadow-(--au-button-success-elev-hover) " +
+			"active:shadow-(--au-button-success-press) focus-visible:shadow-none " +
+			OFF,
 		"ghost-critical": "text-severity-critical-text " + TONED_LAYER + "disabled:not-aria-busy:text-ink-500",
 		"link-critical":
 			"text-severity-critical-text underline-offset-4 hover:underline disabled:not-aria-busy:text-ink-500",
