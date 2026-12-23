@@ -90,33 +90,47 @@ While `missing` is not empty the submit is gated: it stays focusable, its descri
 
 A gap is `{ label, target }`. The target is the id of the control, whatever kind it is: a smart field
 (`id="amount"` on `MoneyField`), an `Input`, a `CheckboxRow`. For a group of controls it may be the
-group: focus goes to its first control. A gap that is only a label leads to the first field in the
-form marked `data-missing="true"`.
+group: focus goes to its first control. A target in a closed `<details>` opens it. A gap that is only
+a label leads to the first field in the form marked `data-missing="true"`.
 
 In a form with a smart field a press on the gated submit also shows every gap's sentence under its
-field, as a refused submit does, for native controls too. The form's guard has the same gaps as a
-list, in document order and with their sentences, so an `ErrorSummary` at the top needs no list of
-its own:
+field, as a refused submit does, for native controls too. The form's guard has the gaps as a list,
+in document order and with their sentences, half an IBAN included, so an `ErrorSummary` at the top
+needs no list of its own:
 
 ```svelte
 <script>
   import { smartSubmitGuard } from "@aurora/svelte/smart-field";
 
   let form = $state();
-  let refused = $state.raw([]);
+  let refused = $state.raw([]); // what the last press left open
+  let open = $state.raw([]); // of that, what is open now
   $effect(() => {
     const guard = smartSubmitGuard(form);
-    // After every refused press: { key, label, message, target } for each gap.
-    return guard.subscribe(() => (refused = guard.gaps()));
+    return guard.subscribe((outcome) => {
+      // "lapsed" is an edit, not a press.
+      if (outcome !== "lapsed") refused = guard.gaps();
+    });
+  });
+  $effect(() => {
+    // The smart fields are read by the guard; name the values of the other controls.
+    void [purpose, agreed];
+    const asked = new Set(refused.map((gap) => gap.key));
+    open = smartSubmitGuard(form)
+      .gaps()
+      .filter((gap) => asked.has(gap.key));
   });
 </script>
 
 <form bind:this={form}>
-  <ErrorSummary items={refused} announceKey={refused} />
+  <ErrorSummary items={open} announceKey={refused} />
   …
   <FormFooter {missing} submitLabel="Send" />
 </form>
 ```
+
+`missing` may be that same list (`missing={open}`): the submit is then gated from the first refused
+press until every gap is closed.
 
 <Canvas of={Stories.GapsOfEveryKind} sourceState="none" />
 
@@ -165,7 +179,7 @@ The gap line is `aria-live="polite"` and the gated submit's description; an erro
 
 ## 10 API
 
-`missing` (labels or `{ label, target }`), `nonFieldError` (`severity`, `message`), `submitLabel` (default: the `form` family's `submit`, "Save" in English), `submitting`, `sticky`, `secondary` (a snippet before the submit), `layout` (`stack` | `stack-reverse` | `inline`; default `inline` when `sticky`, else `stack`; only with `secondary`). `STICKY_FOOTER` is the class for a footer of your own, always together with `use:stickyFooter` (same module): the class pins it, the action lifts it onto the iOS keyboard, lets the form dissolve into it only while the form continues under it (it lies flat while it rests in the flow), keeps a field reached with Tab out from under it (WCAG 2.4.11), and sits it on the phone's tab bar where the shell pads its scroller by more than the bar (`--sticky-overhang`). Inside a fixed shell of your own, mark the scroll region `data-scroll-region`.
+`missing` (labels or `{ label, target }`), `nonFieldError` (`severity`, `message`), `submitLabel` (default: the `form` family's `submit`, "Save" in English), `submitting`, `sticky`, `secondary` (a snippet before the submit), `layout` (`stack` | `stack-reverse` | `inline`; default `inline` when `sticky`, else `stack`; only with `secondary`). `ref`, `class` and every other attribute reach the footer's element. In the flow it stands 24 px under what comes before it, on top of the parent's own gap: `class="mt-0"` leaves the distance to the parent. `STICKY_FOOTER` is the class for a footer of your own, always together with `use:stickyFooter` (same module): the class pins it, the action lifts it onto the iOS keyboard, lets the form dissolve into it only while the form continues under it (it lies flat while it rests in the flow), keeps a field reached with Tab out from under it (WCAG 2.4.11), and sits it on the phone's tab bar where the shell pads its scroller by more than the bar (`--sticky-overhang`). Inside a fixed shell of your own, mark the scroll region `data-scroll-region`.
 
 `stickyFooter` expects the footer inside its scroller, and decides where the stuck footer sits by what covers the scroller's bottom edge. With a fixed bottom bar there (a tab bar), the scroller's bottom padding is room for that bar: the footer comes down onto the bar's top edge and its background closes the gap above the bar, so no content shows between the two (`--sticky-overhang`, the padding the bar does not cover, which the footer adds to its own bottom padding). Without a bar, the padding is your own spacing: the stuck footer sits flush on the scroller's bottom edge at its own height (`--sticky-bottom`), with no empty band under its buttons and no content scrolling below it; at the end of the form it rests in the flow, above that spacing. A footer that is a flex sibling after the scroller needs neither. The bar is found by hit-testing the scroller's bottom edge, again when the scroller resizes and at the first scroll: a bar with `pointer-events: none`, or one taller than half the scroller, is not found, and the footer then sits behind it. `sticky-footer-adoption.test.ts` fails a footer that takes the class alone.
 

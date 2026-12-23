@@ -38,7 +38,9 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { flushSync, type Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '../../utils.js';
 	import type { FormMessages } from './form-messages.js';
 	import { formMessages } from './form-messages.js';
 	import { useMessages } from './_shared/aurora-context.js';
@@ -62,6 +64,9 @@
 	 * inline reading order; the stacked phone layouts reorder with CSS `order`
 	 * only. The footer never disables the secondary: `submitting` and the gate
 	 * act on the submit alone, so Cancel stays usable while a request runs.
+	 *
+	 * In the flow it stands 24 px under what comes before it, on top of the
+	 * parent's own gap; `class="mt-0"` leaves the distance to the parent.
 	 */
 	import { Button, BUTTON_FIT_CONTAINER } from './button/index.js';
 	import { GateReason, GATED_ACTION_ROW } from './gate-line/index.js';
@@ -79,11 +84,14 @@
 		messages: ownMessages,
 		secondary,
 		layout: layoutProp,
-	}: {
+		ref = $bindable(null),
+		class: className,
+		...rest
+	}: WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, 'children'>, HTMLDivElement> & {
 		/**
 		 * The required fields still empty, in the form's order; the footer names them instead of
 		 * a disabled submit. A press focuses the first one's `target` (an id or a CSS selector),
-		 * whatever kind of field it is. `smartSubmitGuard(form).gaps()` is such a list. For a
+		 * whatever kind of field it is. `smartSubmitGuard(form).gaps()` gives such a list. For a
 		 * plain label it focuses the first field marked `data-missing="true"`.
 		 */
 		missing?: readonly (string | FormGap)[];
@@ -118,9 +126,15 @@
 	function onSubmitClick(e: MouseEvent): void {
 		if (missing.length === 0) return;
 		e.preventDefault();
-		const form = (e.currentTarget as HTMLElement).closest('form');
+		const submit = e.currentTarget as HTMLButtonElement;
+		const form = submit.closest('form');
 		form?.dispatchEvent(new CustomEvent('formrefuse'));
+		// What the refusal changes is on the page before focus moves: a summary above
+		// the field would push it away afterwards. A list the page last read at a press
+		// may be out of date; read again and empty, this press sends.
+		flushSync();
 		const first = missing[0];
+		if (first === undefined) return form?.requestSubmit(submit);
 		if (typeof first === 'object' && jumpTo(first.target)) return;
 		form?.querySelector<HTMLElement>('[data-missing="true"]')?.focus();
 	}
@@ -239,14 +253,23 @@
 
 {#if sticky}
 	<div
-		class={cn('flex flex-col gap-3 pt-4', STICKY_FOOTER)}
+		bind:this={ref}
+		data-slot="form-footer"
 		data-testid="form-footer"
+		class={cn('flex flex-col gap-3 pt-4', STICKY_FOOTER, className)}
 		use:stickyFooter
+		{...rest}
 	>
 		{@render body()}
 	</div>
 {:else}
-	<div class="mt-6 flex flex-col gap-3" data-testid="form-footer">
+	<div
+		bind:this={ref}
+		data-slot="form-footer"
+		data-testid="form-footer"
+		class={cn('mt-6 flex flex-col gap-3', className)}
+		{...rest}
+	>
 		{@render body()}
 	</div>
 {/if}

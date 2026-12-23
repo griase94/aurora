@@ -86,7 +86,7 @@ line but drops its own live region (FieldGroup, BelegUpload), so a refusal is
 announced once, here.
 
 **Jumps without a flight.** A row focuses its target and scrolls it to the
-centre, smoothly unless the person asked for reduced motion. `onjump`
+centre, smoothly unless the person asked for reduced motion. `onJump`
 replaces the default for a target that has to be revealed first (a
 collapsed block).
 
@@ -137,8 +137,10 @@ A message set with `setCustomValidity` is said as it is. Two ways out:
   or native, in document order, each with its `key`, `label`, `message` and
   `target`: the summary's `items` as they are. `subscribe(cb)` fires after every
   guarded submit attempt, after a press on a gated `FormFooter` and when a held
-  suggestion lapses, so the summary can be fed from the guard instead of a
-  handler. Read the guard while a smart field is mounted in the form.
+  suggestion lapses, and hands `cb` which it was (`"blocked"`, `"soft-stopped"`,
+  `"passed"`, `"lapsed"`), so the summary can be fed from the guard instead of a
+  handler. Read the guard while a smart field is mounted in the form. The page of
+  FormFooter has the whole example, with rows that go once their field is filled.
 
 <KitProps of={Stories} />
 

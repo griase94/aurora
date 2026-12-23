@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi, beforeAll, afterAll } from "vitest";
 
-vi.mock("../../../a11y/announce", () => ({ announce: () => {} }));
+const announce = vi.hoisted(() => vi.fn());
+vi.mock("../../../a11y/announce", () => ({ announce }));
 import { smartSubmitGuard, type GuardField } from "./submit-guard.js";
 import { attachFormData } from "./form-data.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
@@ -71,6 +72,7 @@ function submit(form: HTMLFormElement, submitterId = "send") {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  announce.mockClear();
 });
 
 describe("native validation of the controls that are not smart fields", () => {
@@ -270,8 +272,66 @@ describe("smartSubmitGuard", () => {
     form.dispatchEvent(new CustomEvent("formrefuse"));
     expect(smart.calls).toEqual(["settle", "problem"]);
     expect(told).toEqual(["Needed.", "Needed.", "Not yet."]);
-    expect(cb).toHaveBeenCalledOnce();
+    expect(cb.mock.calls).toEqual([["blocked"]]);
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it("says the sentence of the first gap when the refused press came from it, unless a summary does", async () => {
+    const { form } = mixed();
+    const first = document.getElementById("first")!;
+    const refuse = async () => {
+      announce.mockClear();
+      form.dispatchEvent(new CustomEvent("formrefuse"));
+      await Promise.resolve();
+      return announce.mock.calls.map(([text]) => text);
+    };
+    first.focus();
+    expect(await refuse()).toEqual(["Needed."]);
+    // From a later gap the focus moves to the first one, and is read there.
+    document.getElementById("a")!.focus();
+    expect(await refuse()).toEqual([]);
+    first.focus();
+    form.insertAdjacentHTML("afterbegin", '<div data-slot="error-summary"></div>');
+    expect(await refuse()).toEqual([]);
+  });
+
+  it("calls a control without a label of its own as the field around it", () => {
+    document.body.innerHTML = `
+      <form>
+        <input id="a" />
+        <div data-slot="field">
+          <span data-slot="field-label">Country</span>
+          <button type="button">Choose</button>
+          <input required aria-hidden="true" tabindex="-1" />
+        </div>
+        <label aria-label="Accept"><input type="checkbox" required /></label>
+      </form>`;
+    const guard = smartSubmitGuard(document.querySelector("form")!);
+    guard.register(field(document.getElementById("a") as HTMLInputElement));
+    expect(guard.gaps().map((gap) => gap.label)).toEqual(["Country", "Accept"]);
+  });
+
+  it("a blocked submit still fires the browser's `invalid` on the native controls", () => {
+    const { form } = mixed();
+    const invalid = vi.fn();
+    document.getElementById("first")!.addEventListener("invalid", invalid);
+    submit(form);
+    expect(invalid).toHaveBeenCalledOnce();
+  });
+
+  it("tells a subscriber what the press came to, and an edit that lifts a hold apart from it", () => {
+    const { form, a } = setup();
+    const g = smartSubmitGuard(form);
+    const cb = vi.fn();
+    g.subscribe(cb);
+    let block = true;
+    g.register(field(a, { blocking: () => block, softStop: () => "guess" }));
+    submit(form);
+    block = false;
+    submit(form);
+    g.lapse(a);
+    submit(form);
+    expect(cb.mock.calls.flat()).toEqual(["blocked", "soft-stopped", "lapsed", "passed"]);
   });
 
   it("gaps name the open fields and complete() reads a section", () => {

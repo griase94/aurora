@@ -40,6 +40,7 @@ export {
   smartSubmitGuard,
   type GuardField,
   type SmartGuard,
+  type SmartGuardOutcome,
   type SmartGuardGap,
 } from "./submit-guard.js";
 // The `problemLook` comparison knob (PROBLEM_LOOK, problemTone) is

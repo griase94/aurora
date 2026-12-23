@@ -33,17 +33,26 @@
 	);
 
 	let form = $state<HTMLFormElement>();
+	/** What the last press left open, and what of it is open now: a row goes once its field is filled. */
 	let refused = $state.raw<SmartGuardGap[]>([]);
-	const listed = $derived(refused.filter((gap) => missing.some(({ target }) => target === gap.target)));
+	let open = $state.raw<SmartGuardGap[]>([]);
 	$effect(() => {
 		if (!form) return;
 		const guard = smartSubmitGuard(form);
-		return guard.subscribe(() => (refused = guard.gaps()));
+		return guard.subscribe((outcome) => {
+			if (outcome !== 'lapsed') refused = guard.gaps();
+		});
+	});
+	$effect(() => {
+		// The guard reads the smart fields by itself; these are the native controls' values.
+		void [purpose, agreed];
+		const asked = new Set(refused.map((gap) => gap.key));
+		open = form && asked.size > 0 ? smartSubmitGuard(form).gaps().filter((gap) => asked.has(gap.key)) : [];
 	});
 </script>
 
 <form bind:this={form} class="form-rows flex max-w-md flex-col" onsubmit={(e) => e.preventDefault()}>
-	<ErrorSummary items={listed} announceKey={refused} />
+	<ErrorSummary items={open} announceKey={refused} />
 	<FieldGroup label="Amount" for={id('amount')}>
 		{#snippet children({ describedBy, invalid })}
 			<MoneyField id={id('amount')} name="amount" required bind:cents {describedBy} {invalid} />
@@ -55,7 +64,7 @@
 	</Field.Root>
 	<FieldGroup label="Paid on" for={id('date')}>
 		{#snippet children({ describedBy, invalid })}
-			<DateField id={id('date')} name="date" required bind:value={date} {describedBy} {invalid} />
+			<DateField id={id('date')} name="date" required bind:value={date} aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}
 	</FieldGroup>
 	<FieldGroup label="IBAN" for={id('iban')}>

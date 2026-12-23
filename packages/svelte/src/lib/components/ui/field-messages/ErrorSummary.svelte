@@ -38,6 +38,8 @@
 		 * Replaces the default jump (focus the target, scroll it to the centre)
 		 * for a target that has to be revealed first, e.g. a collapsed block.
 		 */
+		onJump?: (item: ErrorSummaryItem) => void | Promise<void>;
+		/** @deprecated Use `onJump`. */
 		onjump?: (item: ErrorSummaryItem) => void | Promise<void>;
 		/**
 		 * Announce the heading again when this changes, e.g. a submit counter.
@@ -83,11 +85,13 @@
 		items,
 		title,
 		focusOnMount = false,
+		onJump: onJumpProp,
 		onjump,
 		announceKey,
 		class: className
 	}: ErrorSummaryProps = $props();
 
+	const onJump = $derived(onJumpProp ?? onjump);
 	const messages = getFieldMessages();
 	const heading = $derived(title ?? messages.summaryTitle(items.length));
 	const headingId = $props.id();
@@ -151,8 +155,8 @@
 
 	async function jump(event: MouseEvent, item: ErrorSummaryItem) {
 		event.preventDefault();
-		if (onjump) {
-			await onjump(item);
+		if (onJump) {
+			await onJump(item);
 			return;
 		}
 		await tick();

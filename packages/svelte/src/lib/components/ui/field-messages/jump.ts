@@ -16,23 +16,40 @@ export function isElementId(target: string): boolean {
   return /^[A-Za-z][\w:.-]*$/.test(target);
 }
 
+/** An id may look like a selector (`items[0].amount`), so the id is asked first, always. */
+function find(target: string): HTMLElement | null {
+  const byId = document.getElementById(target);
+  if (byId || isElementId(target)) return byId;
+  try {
+    return document.querySelector<HTMLElement>(target);
+  } catch {
+    return null;
+  }
+}
+
+/** What takes the focus of a group: its first control. */
+const CONTROL =
+  "input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), [tabindex]";
+
 /**
  * Focus on `target` and the target in the middle of the screen. An element that
- * takes no focus itself (a group of radios) passes it to its first control.
- * False where the page has no such element.
+ * takes no focus itself (a group of radios) passes it to its first control; a
+ * closed `<details>` around it opens. False where nothing took the focus: no
+ * such element, or one that is switched off.
  */
 export function jumpTo(target: string): boolean {
-  const el = isElementId(target)
-    ? document.getElementById(target)
-    : document.querySelector<HTMLElement>(target);
+  const el = find(target);
   if (!el) return false;
-  el.focus({ preventScroll: true });
-  if (document.activeElement !== el)
-    el.querySelector<HTMLElement>(
-      "input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), [tabindex]",
-    )?.focus({ preventScroll: true });
+  for (let box = el.closest("details"); box; box = box.parentElement?.closest("details") ?? null)
+    box.open = true;
+  const before = document.activeElement;
+  (el.matches(CONTROL) ? el : (el.querySelector<HTMLElement>(CONTROL) ?? el)).focus({
+    preventScroll: true,
+  });
   el.scrollIntoView({ block: "center", behavior: jumpScrollBehavior() });
-  return true;
+  // A stand-in hands its focus on to the control it stands for, which lies outside it.
+  const now = document.activeElement;
+  return now !== before || el.contains(now);
 }
 
 /**

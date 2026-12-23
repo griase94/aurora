@@ -29,6 +29,8 @@
  *
  * A gated submit never sends, so no `submit` event reaches the guard. FormFooter
  * says `formrefuse` on the form instead, and the guard answers with `reveal()`.
+ * The footer moves focus to the first gap; pressed with Enter from that gap,
+ * focus has nowhere to go, so its sentence is spoken, as after a blocked submit.
  */
 import { announce } from "../../../a11y/announce.js";
 import { accessibleLabelText } from "./label-text.js";
@@ -73,6 +75,13 @@ export interface SmartGuardGap {
   jump: () => void;
 }
 
+/**
+ * What a guarded press came to: `blocked` by its gaps (a press on a gated
+ * FormFooter too), held once for a suggestion, or `passed`. `lapsed` is no
+ * press: an edit lifted the hold.
+ */
+export type SmartGuardOutcome = "blocked" | "soft-stopped" | "passed" | "lapsed";
+
 export interface SmartGuard {
   register(field: GuardField): () => void;
   /** The last submit was soft-stopped; the next one goes through. */
@@ -94,22 +103,38 @@ export interface SmartGuard {
    */
   reveal(): void;
   complete(inputs: HTMLInputElement[]): boolean;
-  /** Called after every guarded submit attempt (blocked, soft-stopped or passed) and every press on a gated FormFooter. */
-  subscribe(cb: () => void): () => void;
+  /** Called after every guarded submit attempt, after every press on a gated FormFooter and when a hold lapses. */
+  subscribe(cb: (outcome: SmartGuardOutcome) => void): () => void;
 }
 
 const guards = new WeakMap<HTMLFormElement, SmartGuard>();
 let ids = 0;
 
-/** What a native control is called on screen; an answer of a group is called as its question. */
+/**
+ * What a native control is called on screen; an answer of a group is called as
+ * its question, and a stand-in (a Combobox's) as the field around it.
+ */
 function nativeLabel(el: HTMLInputElement): string {
   const named =
     (el.type === "radio" && el.closest<HTMLElement>('fieldset, [role="radiogroup"]')) || el;
-  const label =
-    named.ownerDocument.getElementById(named.getAttribute("aria-labelledby")?.split(" ")[0] ?? "") ??
-    named.querySelector("legend") ??
-    (named === el ? el.labels?.[0] : null);
-  return label ? accessibleLabelText(label) : (named.getAttribute("aria-label") ?? el.name);
+  const text = (label?: Element | null) =>
+    label ? accessibleLabelText(label) || label.getAttribute("aria-label") : "";
+  return (
+    text(
+      named.ownerDocument.getElementById(
+        named.getAttribute("aria-labelledby")?.split(" ")[0] ?? "",
+      ),
+    ) ||
+    text(named.querySelector("legend")) ||
+    (named === el && text(el.labels?.[0])) ||
+    named.getAttribute("aria-label") ||
+    text(
+      named
+        .closest('[data-slot="field"], [data-slot="field-group"]')
+        ?.querySelector('[data-slot="field-label"], label'),
+    ) ||
+    el.name
+  );
 }
 
 /** The guard of a form, installing it on first use. */
@@ -127,7 +152,7 @@ export function smartSubmitGuard(
   if (existing) return existing;
 
   const fields = new Set<GuardField>();
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(outcome: SmartGuardOutcome) => void>();
   const soft = createSoftStop();
   let softStopped = false;
   /** The field the last soft stop held. */
@@ -143,7 +168,7 @@ export function smartSubmitGuard(
           : 1,
     );
   const inDomOrder = () => inOrder([...fields], (f) => f.input);
-  const notify = () => listeners.forEach((cb) => cb());
+  const notify = (outcome: SmartGuardOutcome) => listeners.forEach((cb) => cb(outcome));
 
   /**
    * The guard set `noValidate` for the whole form; every control that is not a
@@ -198,12 +223,16 @@ export function smartSubmitGuard(
       // marked only the first plain control, so an empty Straße stood
       // unflagged beside a flagged PLZ/Ort pair. Focus and the spoken
       // sentence still go to the first one only.
-      for (const el of natives) if (!(nativeFirst && el === native)) markNative(el);
+      for (const el of natives) {
+        // The browser's own `invalid` event, for a handler of the page.
+        el.checkValidity();
+        if (!(nativeFirst && el === native)) markNative(el);
+      }
       if (nativeFirst) sayNative(native!);
       else if (form.ownerDocument.activeElement === first!.input)
         first!.speak(first!.problemText());
       else first!.focus();
-      notify();
+      notify("blocked");
       return;
     }
     for (const f of list) {
@@ -214,12 +243,12 @@ export function smartSubmitGuard(
         softStopped = true;
         held = f.input;
         f.focusSuggestion?.();
-        notify();
+        notify("soft-stopped");
         return;
       }
     }
     softStopped = false;
-    notify();
+    notify("passed");
   }
 
   // A native control that blocks gets the same voice as a smart field: focus,
@@ -270,9 +299,38 @@ export function smartSubmitGuard(
     natives.forEach((el) => markNative(el));
   }
 
+  /** Every control that stops the form now, in document order. */
+  function openGaps() {
+    const gap = (el: HTMLInputElement, label: string, message: string, jump: () => void) => {
+      // A control without an id gets one: a list leads to it by its id.
+      el.id ||= `gap-${++ids}`;
+      return { el, gap: { key: el.id, label, message, target: el.id, jump } };
+    };
+    return inOrder(
+      [
+        ...[...fields]
+          .filter((f) => !f.input.disabled && f.blocking())
+          .map((f) => gap(f.input, f.label(), f.problemText(), () => f.focus())),
+        ...nativeBlockers().map((el) =>
+          gap(el, nativeLabel(el), nativeMessage(el), () => el.focus()),
+        ),
+      ],
+      (g) => g.el,
+    );
+  }
+
   const onRefuse = () => {
     reveal();
-    notify();
+    const first = openGaps()[0];
+    const stays = first?.el === form.ownerDocument.activeElement;
+    notify("blocked");
+    // Enter pressed in the first gap: focus stays, so nothing would be read. Asked
+    // once the page has answered: a summary it shows says the refusal itself.
+    if (stays)
+      queueMicrotask(() => {
+        if (!form.querySelector('[data-slot="error-summary"]'))
+          announce(first!.gap.message, { from: first!.el });
+      });
   };
 
   // The guard IS the validator: the browser's own bubble must never appear
@@ -307,26 +365,9 @@ export function smartSubmitGuard(
       if (!softStopped || held !== input) return;
       softStopped = false;
       held = null;
-      notify();
+      notify("lapsed");
     },
-    gaps() {
-      const gap = (el: HTMLInputElement, label: string, message: string, jump: () => void) => {
-        // A control without an id gets one: a list leads to it by its id.
-        el.id ||= `gap-${++ids}`;
-        return { el, gap: { key: el.id, label, message, target: el.id, jump } };
-      };
-      return inOrder(
-        [
-          ...[...fields]
-            .filter((f) => !f.input.disabled && f.blocking())
-            .map((f) => gap(f.input, f.label(), f.problemText(), () => f.focus())),
-          ...nativeBlockers().map((el) =>
-            gap(el, nativeLabel(el), nativeMessage(el), () => el.focus()),
-          ),
-        ],
-        (g) => g.el,
-      ).map((g) => g.gap);
-    },
+    gaps: () => openGaps().map((g) => g.gap),
     reveal,
     complete(inputs) {
       const set = new Set(inputs);

@@ -9,5 +9,10 @@
   `message` and `target` beside `label` and `jump`. A control without an id is given one.
   Find: `grep -rn "gaps()" src`. Do: where the app adds its native gaps by hand, drop them, or they
   stand in the list twice.
-- An `ErrorSummary` row that leads to a group of controls puts focus on its first one.
+- `subscribe(cb)` hands `cb` what the press came to: `"blocked"`, `"soft-stopped"`, `"passed"`, or
+  `"lapsed"` for an edit that lifted a hold. A list fed by it skips `"lapsed"`.
+- An `ErrorSummary` row that leads to a group of controls puts focus on its first one, and opens a
+  closed `<details>` around its field. `onJump` is the name of `onjump`; the old one still works.
+- `FormFooter` takes `ref`, `class` and every other attribute. `class="mt-0"` drops its own distance
+  of 24 px in a form that spaces its rows with `gap`.
 - Check: the form with the most kinds of fields, sent empty.
