@@ -25,9 +25,9 @@ const stories = (title: string, imports: string[], count = 1) =>
 const TREE: Record<string, string> = {
   "packages/svelte/package.json": JSON.stringify({
     exports: {
-      "./leaf": { svelte: `./src/lib/components/ui/leaf/index.ts` },
+      "./leaf": { svelte: `./src/lib/components/ui/leaf/index.ts` }, // aurora-workspace: keep
       "./locales/*": { svelte: "./src/lib/locales/*/index.ts" },
-      "./css": "./src/lib/styles/all.css",
+      "./css": "./src/lib/styles/all.css", // aurora-workspace: keep
     },
   }),
   [`${UI}/leaf/Leaf.svelte`]: `<script>\n\timport { words } from "./messages.js";\n\timport "./leaf.css";\n</script>`,
