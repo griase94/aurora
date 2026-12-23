@@ -6,7 +6,7 @@
  * (`../generate.ts`, `pnpm tokens:gen`).
  */
 import { ALIAS_NOTES } from "./alias-notes.js";
-import { BRAND_SLOTS, RENAMED_SLOTS } from "./brand-slots.js";
+import { BRAND_SLOTS, RENAMED_SLOTS, withRenamedSlots } from "./brand-slots.js";
 import { CORE_TOKENS } from "./core.js";
 import { PRODUCT_TOKENS } from "./product.js";
 import type { BrandValues, TokenDef } from "./types.js";
@@ -27,7 +27,14 @@ export type {
   LookValues,
 } from "./types.js";
 export { DENSITIES, LOOK_AXES } from "./types.js";
-export { ALIAS_NOTES, BRAND_SLOTS, CORE_TOKENS, PRODUCT_TOKENS, RENAMED_SLOTS };
+export {
+  ALIAS_NOTES,
+  BRAND_SLOTS,
+  CORE_TOKENS,
+  PRODUCT_TOKENS,
+  RENAMED_SLOTS,
+  withRenamedSlots,
+};
 
 /** Every token: core, the brand contract with the default brand's values, product. */
 export const TOKENS: readonly TokenDef[] = [

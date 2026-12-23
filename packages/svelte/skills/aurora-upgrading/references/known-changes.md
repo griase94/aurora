@@ -188,6 +188,28 @@ cleanup release forces it.
 - Text typed before hydration calls `onValueChange` once, on mount. A form reset does not call
   it: a caller that passes `value` without `bind:` clears its own state on a reset.
 
+## 0.31: quieter field edges, set with `data-aurora-edges` (codemod `field-edge-slots`)
+
+- Every field, the secondary Button and the toolbar buttons rest on a quieter outline: the
+  new default, `regular`, is under 3:1 against the card. `data-aurora-edges="strong"` on the
+  root (`<html>` or `<body>`, so that overlays get it too) keeps the previous edge; an app
+  that must meet WCAG 1.4.11 by the outline alone sets it. `quiet` is a hairline, and any
+  part of a page can carry its own value.
+- An app with a brand of its own runs
+  `pnpm exec aurora-codemods --rule field-edge-slots --write src` and reads the manual notes.
+  `--au-field-edge`, `--au-field-edge-hover` and `--au-field-edge-readonly` are no brand slots
+  any more: the slots are the same names with `-strong`. Find:
+  `grep -rnE "au-field-edge(-hover|-readonly)?[\"']?\s*[]:]" src`.
+- A brand that still sets an old name pins that edge and ignores `data-aurora-edges` on its
+  scope. One that sets only the rest edge gets a hover edge that can be lighter than it:
+  run the codemod, or set all three.
+- `createBrand(…).values` has the `-strong` keys only: `brand.values["au-field-edge"]` is
+  undefined now. `brand.roles` and `brand.mail` still hold the roles, at the default preset.
+- `rounded-nested` (a well inside a padded card) takes the control radius when the padding
+  exceeds the outer radius; it was a 4 px corner there. Find: `grep -rn "rounded-nested" src`.
+- Check by eye: a long form, a toolbar with a search field and buttons, a card with a well,
+  each in Light and Dark.
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the

@@ -236,18 +236,28 @@ declares it.
 
 | `data-aurora-edges` | What it is for |
 | --- | --- |
-| `quiet` | a dense screen where labels and layout already say what is a field |
-| `regular` | the default: a field is easy to find and does not outshout its content |
-| `strong` | the brand's full edge, 3:1 on the card and the page grounds: public forms, bright surroundings |
+| `quiet` | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen |
+| `regular` | the default: a frame one can find at a glance that does not outweigh the content |
+| `strong` | the brand's full edge, 3:1 on the card and the page grounds |
 | `custom` | nothing is set: the element sets the knobs itself |
+
+Only `strong` reaches 3:1 for a field's outline at rest. `regular` and `quiet`
+rest below it on purpose: a field is also told by its fill, its label, its
+value or placeholder, and its hover and focus states. An app that must meet
+WCAG 1.4.11 by the outline alone sets `data-aurora-edges="strong"` on its
+root, and `prefers-contrast: more` sets it for the person who asks.
 
 | Knob | quiet | regular | strong | What it is |
 | --- | --- | --- | --- | --- |
-| `--au-edges-rest` | 24% | 44% | 100% | the share of `--au-field-edge-strong` a field rests on |
+| `--au-edges-rest` | 14% | 44% | 100% | the share of `--au-field-edge-strong` a field rests on |
 | `--au-edges-hover` | 34% | 52% | 100% | the share of `--au-field-edge-hover-strong` under a pointer |
-| `--au-edges-readonly` | 30% | 55% | 100% | the share of `--au-field-edge-readonly-strong` |
-| `--au-edges-action` | 13% | 25% | 100% | the share of `--au-field-edge-strong` a neutral outline button rests on (`--au-button-edge`): an action is quieter than the field beside it |
+| `--au-edges-readonly` | 25% | 55% | 100% | the share of `--au-field-edge-readonly-strong` |
+| `--au-edges-action` | 14% | 44% | 100% | the share of `--au-field-edge-strong` a neutral outline button rests on (`--au-button-edge`): as firm as the field beside it |
 | `--au-edges-mark-width` | 1.5px | 1.5px | 2px | the edge width of a checkbox or radio mark |
+
+Fields read `--au-field-edge` and its hover and read-only steps; the secondary
+Button and the toolbar buttons read `--au-button-edge`. No component reads
+`--au-edges-mark-width` yet, nor `--au-edge-rule` and `--au-form-row-gap`.
 
 **Per app**, on the root; **per use**, on any part of it:
 
@@ -260,7 +270,8 @@ declares it.
 
 **Custom.** The element sets the knobs, inline or in its own CSS, and
 everything below inherits them. A knob it leaves out keeps the value of the
-scope around it. Write a plain number, never a `var()`.
+scope around it, or the default preset's where there is none. Write a plain
+number, never a `var()`.
 
 ```css
 .booking-form {
@@ -283,19 +294,21 @@ a mark is a knob.
 
 **A brand that sets the role pins it.** `--au-field-edge`, `-hover` and
 `-readonly` were brand slots before they became roles. A brand that still sets
-one, in a hand-written file, in the values for `renderBrandCss` or in a cached
-stylesheet, keeps that exact edge on its scope: `data-aurora-edges` on the
-brand element does nothing, and neither does `prefers-contrast: more`. An
-element below that carries `data-aurora-edges` itself is a scope of its own
-again and takes its share of `--au-field-edge-strong`, which is the default
-brand's as long as this brand does not fill it. The old names are deprecated:
-rename them with
-`pnpm exec aurora-codemods --rule field-edge-slots --write src`, and the brand
-follows the axis.
+one keeps that exact edge on its own scope: `data-aurora-edges` on the brand
+element does not move it, and neither does `prefers-contrast: more`. An
+element below that carries `data-aurora-edges` is a scope of its own again and
+takes its share of the strong slot. `renderBrandCss` fills that slot from the
+old name when the values give only the old one; in a hand-written or cached
+stylesheet it stays the default brand's.
+
+The old names are deprecated. A hand-written brand that sets one of them runs
+`pnpm exec aurora-codemods --rule field-edge-slots --write src`, or sets all
+three: with the rest edge alone pinned, the hover edge is still a share of the
+default brand's and can come out lighter than the pinned one.
 
 **The older field presets.** `data-field-style="crisp"` and `"flat"` set the
 roles on a subtree and still work. They are deprecated in favour of the axis:
-`crisp` is close to `strong`, `flat` is quieter than `quiet` (use `custom`).
+`crisp` is close to `strong`, `flat` to `quiet`.
 
 ## 5 · The rule
 

@@ -37,6 +37,7 @@ import {
   DEPRECATED_ALIASES,
   RENAMED_SLOTS,
   token as findToken,
+  withRenamedSlots,
 } from "./tokens/index.js";
 import {
   TAILWIND_COLORS,
@@ -205,6 +206,7 @@ interface PointerLines {
 /** The lines of one attribute whose nearest scope decides: see `Nearest`. */
 interface NearestLines {
   outsideNote: string;
+  open: boolean;
   /** Declared on the brand scope only outside every scope (outsideScopes). */
   outside: PointerLines;
   /** Per value of the attribute, in the attribute's order. */
@@ -226,6 +228,12 @@ interface PointerValue {
  */
 interface Nearest {
   attribute: string;
+  /**
+   * Whether the attribute takes a value no rule restates (`custom`). Its
+   * outermost scope then starts from the values outside every scope, so a
+   * token the element does not set itself is still defined below it.
+   */
+  open: boolean;
   outsideNote: string;
   outside: PointerValue;
   scopes: Array<PointerValue & { name: string; note: string }>;
@@ -239,6 +247,7 @@ function nearestOf(t: TokenDef): Nearest | undefined {
     const own: PointerValue = { value: t.light, coarse: t.coarse };
     return {
       attribute: DENSITY_ATTRIBUTE,
+      open: false,
       outsideNote: [
         "/* The sizes a density restates, outside every density scope: the",
         "   comfortable values. Inside one, the nearest scope's values inherit. */",
@@ -257,9 +266,11 @@ function nearestOf(t: TokenDef): Nearest | undefined {
     const values: Readonly<Record<string, string>> = presets;
     return {
       attribute: axis.attribute,
+      open: true,
       outsideNote: [
-        `/* Look axis ${name}, outside every scope of it: the ${axis.default} preset.`,
-        "   Inside one, the nearest scope's values inherit. */",
+        `/* Look axis ${name}, outside every scope of it and on the outermost one: the`,
+        `   ${axis.default} preset. A custom scope sets what it wants on top; further in,`,
+        "   the nearest scope's values inherit. */",
       ].join("\n"),
       outside: { value: t.light },
       scopes: axis.presets.map((preset) => ({
@@ -282,6 +293,7 @@ function nearestLines(lines: Lines, n: Nearest): NearestLines {
   if (!out) {
     out = {
       outsideNote: n.outsideNote,
+      open: n.open,
       outside: { base: [], coarse: [] },
       scopes: new Map(
         n.scopes.map((s) => [s.name, { note: s.note, base: [], coarse: [] }]),
@@ -413,8 +425,10 @@ function nearestRules(scope: string, lines: Lines): string[] {
     coarse(scope, lines.coarse);
   }
   for (const [attribute, n] of lines.nearest ?? []) {
-    const outside = `${scope}${outsideScopes(attribute)}`;
     const any = attributeScope(attribute);
+    const outside = [scope, ...(n.open ? [any] : [])]
+      .map((s) => `${s}${outsideScopes(attribute)}`)
+      .join(", ");
     out.push(
       "",
       n.outsideNote,
@@ -435,7 +449,7 @@ function nearestRules(scope: string, lines: Lines): string[] {
         "   for it, a `custom` one too, whose own values are often inline (hence",
         "   !important). */",
         `${MORE_CONTRAST} {`,
-        `  ${outside},`,
+        `  ${scope}${outsideScopes(attribute)},`,
         `  ${any} {`,
         indent(n.moreContrast, "    "),
         "  }",
@@ -713,9 +727,10 @@ export interface BrandCssOptions {
   /** The brand's id: the value of `data-aurora-brand`. */
   id: string;
   /**
-   * A value per slot it refills. Unknown slot names throw; the earlier name
-   * of a slot (`RENAMED_SLOTS`, deprecated) is written as it is and pins that
-   * role, which then ignores its look axis.
+   * A value per slot it refills. Unknown slot names throw. The earlier name
+   * of a slot (`RENAMED_SLOTS`, deprecated) is written as it is, which pins
+   * that role on the brand's own scope, and fills the new slot too when that
+   * is missing: an axis scope below takes its share of this brand's edge.
    */
   values: BrandValues;
   /** Extra colour primitives the brand declares (`au-ref-primary-9` …). */
@@ -762,7 +777,9 @@ export function renderBrandCss(options: BrandCssOptions): string {
   };
   for (const [name, value] of Object.entries(options.refs ?? {}))
     write(name, "color", value);
-  for (const [name, value] of Object.entries(options.values)) {
+  for (const [name, value] of Object.entries(
+    withRenamedSlots(options.values),
+  )) {
     const slot = findToken(name);
     const renamed = slot && RENAMED_SLOTS[slot.name];
     if (!slot || (slot.owner !== "brand" && !renamed))
@@ -771,7 +788,7 @@ export function renderBrandCss(options: BrandCssOptions): string {
       );
     if (renamed)
       lines.base.push(
-        `/* Deprecated slot name: it pins the role, so a look axis does not move it. Fill --${renamed}. */`,
+        `/* Deprecated slot name: it pins the role on this scope. Fill --${renamed} alone. */`,
       );
     write(name, slot.type, value);
     if (value.p3) {

@@ -12,7 +12,7 @@
  * data.
  */
 import { tierOf } from "./core.js";
-import type { TokenDef, TokenType } from "./types.js";
+import type { BrandValues, TokenDef, TokenType } from "./types.js";
 
 type Extra = Partial<
   Pick<TokenDef, "aliases" | "dark" | "tier" | "type" | "p3">
@@ -531,8 +531,9 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
 /**
  * Slot names of an earlier brand contract, to the slot that took over. Each
  * old name is a role of the core now, a share of that slot which follows a
- * look axis. `renderBrandCss` still accepts one: the brand then pins the role
- * to its value, and the axis does not move it.
+ * look axis. `renderBrandCss` still accepts one: the role is then pinned to its
+ * value on the brand's own scope, where the axis does not move it. An element
+ * below that carries the axis itself takes its share of the new slot again.
  *
  * @deprecated Fill the new slot, so the brand follows `data-aurora-edges`.
  */
@@ -541,3 +542,16 @@ export const RENAMED_SLOTS: Readonly<Record<string, string>> = {
   "au-field-edge-hover": "au-field-edge-hover-strong",
   "au-field-edge-readonly": "au-field-edge-readonly-strong",
 };
+
+/**
+ * A brand's values, with the new slot filled from an earlier name where the
+ * brand gives only that one. The stylesheet, the preview and the contrast
+ * contract read a brand through this, so all three agree on its edge.
+ */
+export function withRenamedSlots(values: BrandValues): BrandValues {
+  const filled = Object.entries(RENAMED_SLOTS).flatMap(([old, slot]) => {
+    const value = values[old];
+    return value ? [[slot, value] as const] : [];
+  });
+  return { ...Object.fromEntries(filled), ...values };
+}

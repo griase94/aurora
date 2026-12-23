@@ -847,7 +847,12 @@ describe("look axes", () => {
     it.each(AXES)(
       "%s: a brand scope inside an axis scope does not redeclare a knob",
       (name, axis) => {
-        const outside = `${BRAND_SCOPE}${outsideScopes(axis.attribute)}`;
+        // The axis attribute itself is in the first rule: a custom or a
+        // misspelled scope around the brand element would otherwise leave the
+        // knobs it does not set undefined, and an edge would turn full ink.
+        const outside = [BRAND_SCOPE, attributeScope(axis.attribute)]
+          .map((s) => `${s}${outsideScopes(axis.attribute)}`)
+          .join(", ");
         const scopes = axis.presets.map((p) =>
           attributeScope(axis.attribute, p),
         );
@@ -1011,17 +1016,13 @@ describe("look axes", () => {
     );
 
     it.each(["light", "dark"] as const)(
-      "a neutral button is quieter than a field in every preset but the strongest (%s)",
+      "a neutral button and a field in one row rest on one edge (%s)",
       (mode) => {
         const { presets } = LOOK_AXES.edges;
-        const steps = presets.map((p) => alpha(p, "au-button-edge", mode));
-        expect(steps).toEqual([...steps].sort((a, b) => a - b));
-        for (const [i, preset] of presets.entries()) {
-          const field = alpha(preset, "au-field-edge", mode);
-          if (i < presets.length - 1)
-            expect(steps[i], preset).toBeLessThan(field);
-          else expect(steps[i], preset).toBe(field);
-        }
+        for (const preset of presets)
+          expect(at(preset, "au-button-edge", mode), preset).toEqual(
+            at(preset, "au-field-edge", mode),
+          );
       },
     );
 
@@ -1057,14 +1058,27 @@ describe("slots with an earlier name", () => {
     }
   });
 
-  it("renderBrandCss writes an old name as it is, with a note, and pins the role", () => {
+  it("renderBrandCss pins the role with an old name and fills the new slot from it", () => {
     const css = renderBrandCss({
       id: "demo",
       values: { "au-field-edge": { light: "#777777", dark: "#888888" } },
     });
     expect(css).toContain("--au-field-edge: light-dark(#777777, #888888);");
-    expect(css).toContain("Fill --au-field-edge-strong.");
-    expect(css).not.toMatch(/--au-field-edge-strong:/);
+    expect(css).toContain("Fill --au-field-edge-strong alone.");
+    // An axis scope inside the brand takes its share of the brand's own ink.
+    expect(css).toContain(
+      "--au-field-edge-strong: light-dark(#777777, #888888);",
+    );
+    // The new slot wins where a brand gives both.
+    expect(
+      renderBrandCss({
+        id: "demo",
+        values: {
+          "au-field-edge": { light: "#777777" },
+          "au-field-edge-strong": { light: "#666666" },
+        },
+      }).match(/--au-field-edge-strong: [^;]+;/g),
+    ).toEqual(["--au-field-edge-strong: #666666;"]);
   });
 
   it("the token maps read an old name as the role and as the strong edge", () => {

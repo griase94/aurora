@@ -299,7 +299,7 @@
       }
     },
     "au-field-edge": {
-      "$description": "field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 at strong)",
+      "$description": "field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 only at strong)",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -400,12 +400,12 @@
     "au-edges-action": {
       "$description": "edges: the share of the strong field edge a neutral outline button rests on",
       "$type": "number",
-      "$value": 0.25,
+      "$value": 0.44,
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "25%"
+            "light": "44%"
           }
         }
       }
@@ -2553,12 +2553,12 @@
       }
     },
     "au-button-edge": {
-      "$description": "edge of a neutral outline button: an action is no field, so it is quieter than the field beside it (the same at strong)",
+      "$description": "edge of a neutral outline button (the secondary Button, a toolbar button): as firm as the field beside it, with a knob of its own",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
         "components": [1, 1, 1],
-        "alpha": 0.085,
+        "alpha": 0.1496,
         "hex": "#ffffff"
       },
       "$extensions": {

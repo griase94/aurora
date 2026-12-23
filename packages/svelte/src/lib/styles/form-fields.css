@@ -25,8 +25,8 @@
  * set the roles themselves on a subtree, whatever that share is.
  *
  * @deprecated data-field-style: use data-aurora-edges. `crisp` is close to
- * `strong`; `flat` is quieter than `quiet` (use `custom`). Both keep working
- * until a cleanup release removes them.
+ * `strong`, `flat` to `quiet`. Both keep working until a cleanup release
+ * removes them.
  */
 
 /*
@@ -182,8 +182,8 @@
  * segment-edge). The chip against its well measures about
  * 1.1:1 in both modes, and the selected ink differs from the unselected one by
  * about 1.2:1, so under achromatopsia the selection read through the shadow
- * alone. The field edge (>= 3:1 on the card) gives the
- * chip a boundary of its own. `transparent` is the shadow-only look.
+ * alone. The field edge gives the
+ * chip a boundary of its own (3:1 on the card only at data-aurora-edges="strong"). `transparent` is the shadow-only look.
  */
   :root,
   [data-theme] {

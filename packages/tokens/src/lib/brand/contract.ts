@@ -10,7 +10,7 @@
  * is the richer list; tests/unit/aurora-contract-drift.test.ts fails when it
  * measures a pair of two Aurora roles this contract does not hold.
  */
-import { AURORA_TOKENS, RENAMED_SLOTS } from "../tokens/index.js";
+import { AURORA_TOKENS, withRenamedSlots } from "../tokens/index.js";
 import { cssValue, splitLightDark } from "../generate.js";
 import type { BrandValues, TokenDef } from "../tokens/types.js";
 import { apca, contrast } from "./color.js";
@@ -163,9 +163,9 @@ export interface PairResult extends ContrastPair {
 
 /**
  * The token maps of both modes, a brand's values laid over the list. A look
- * axis stands at its default preset. A value under a slot's earlier name
- * (RENAMED_SLOTS) pins the role, and stands for the new slot as well when the
- * brand does not fill it: that is the edge the contract has to measure.
+ * axis stands at its default preset. A value under a slot's earlier name fills
+ * the new slot too when the brand leaves that out, as in its stylesheet
+ * (withRenamedSlots), so the contract measures what the browser reads.
  */
 export function brandTokenMaps(
   values: BrandValues = {},
@@ -173,13 +173,9 @@ export function brandTokenMaps(
 ): Record<Mode, TokenMap> {
   const light: Record<string, string> = {};
   const dark: Record<string, string> = {};
-  const pinned = Object.fromEntries(
-    Object.entries(RENAMED_SLOTS).flatMap(([old, slot]) =>
-      values[old] ? [[slot, values[old]]] : [],
-    ),
-  );
+  const own = withRenamedSlots(values);
   for (const t of tokens) {
-    const v = values[t.name] ?? pinned[t.name] ?? t;
+    const v = own[t.name] ?? t;
     const css = cssValue(t.type, v.light, v.dark);
     const split = splitLightDark(css.base);
     light[`--${t.name}`] = split.light;

@@ -96,10 +96,16 @@ const knob = <A extends LookAxisName>(
   presets: Readonly<Record<LookPreset<A>, string>>,
   description: string,
 ) =>
-  core("Look axes", name, presets[LOOK_AXES[axis].default], description, {
-    type,
-    look: { axis, presets } as LookValues,
-  });
+  core(
+    "Look axes",
+    name,
+    presets[LOOK_AXES[axis].default as LookPreset<A>],
+    description,
+    {
+      type,
+      look: { axis, presets } as LookValues,
+    },
+  );
 
 /** The brand's strong edge at the share an edges knob holds. */
 const share = (strong: string, of: string) =>
@@ -169,7 +175,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Fields",
     "au-field-edge",
     share("au-field-edge-strong", "au-edges-rest"),
-    "field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 at strong)",
+    "field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 only at strong)",
     { aliases: ["field-edge"] },
   ),
   core(
@@ -192,7 +198,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "edges",
     "au-edges-rest",
     "percentage",
-    { quiet: "24%", regular: "44%", strong: "100%" },
+    { quiet: "14%", regular: "44%", strong: "100%" },
     "edges: the share of the strong field edge a field rests on",
   ),
   knob(
@@ -206,14 +212,14 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "edges",
     "au-edges-readonly",
     "percentage",
-    { quiet: "30%", regular: "55%", strong: "100%" },
+    { quiet: "25%", regular: "55%", strong: "100%" },
     "edges: the share of the strong read-only edge",
   ),
   knob(
     "edges",
     "au-edges-action",
     "percentage",
-    { quiet: "13%", regular: "25%", strong: "100%" },
+    { quiet: "14%", regular: "44%", strong: "100%" },
     "edges: the share of the strong field edge a neutral outline button rests on",
   ),
   knob(
@@ -532,7 +538,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Button",
     "au-button-edge",
     share("au-field-edge-strong", "au-edges-action"),
-    "edge of a neutral outline button: an action is no field, so it is quieter than the field beside it (the same at strong)",
+    "edge of a neutral outline button (the secondary Button, a toolbar button): as firm as the field beside it, with a knob of its own",
     { tier: "comp" },
   ),
   core(

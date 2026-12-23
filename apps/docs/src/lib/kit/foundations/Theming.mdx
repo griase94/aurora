@@ -113,12 +113,18 @@ own colours.
 outline. The brand fills the strong edge (`--au-field-edge-strong` and its
 hover and read-only steps); the preset picks the share of it that shows.
 
-| Value     | What it is for                                                            |
-| --------- | ------------------------------------------------------------------------- |
-| `quiet`   | a dense screen where labels and layout already say what is a field        |
-| `regular` | the default: a field is easy to find and does not outshout its content    |
-| `strong`  | the brand's full edge, 3:1 on the card: public forms, bright surroundings |
-| `custom`  | nothing is set: the element sets the knobs itself                         |
+| Value     | What it is for                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------- |
+| `quiet`   | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen |
+| `regular` | the default: a frame one can find at a glance that does not outweigh the content                              |
+| `strong`  | the brand's full edge, 3:1 on the card and the page grounds                                                   |
+| `custom`  | nothing is set: the element sets the knobs itself                                                             |
+
+Only `strong` reaches 3:1 for a field's outline at rest. `regular` and `quiet`
+rest below it on purpose: a field is also told by its fill, its label, its
+value or placeholder, and its hover and focus states. An app that must meet
+WCAG 1.4.11 by the outline alone sets `data-aurora-edges="strong"` on its
+root, and `prefers-contrast: more` sets it for the person who asks.
 
 <Canvas of={Stories.Edges} sourceState="none" withToolbar={false} />
 <KitControls of={Stories.Edges} />
@@ -136,7 +142,7 @@ part:
 ```
 
 A custom scope sets the knobs, plain numbers without `var()`. One it leaves
-out keeps the value of the scope around it:
+out keeps the value of the scope around it, or the default's:
 
 ```html
 <form
@@ -151,10 +157,12 @@ out keeps the value of the scope around it:
   `strong`, a custom one too.
 - **Checkbox, radio and switch are not on the axis.** Their outline is the
   control, so `--au-control-edge` keeps 3:1 in every preset.
-- **A brand that sets the role pins it.** `--au-field-edge` was a brand slot
-  before it became a role. A brand that still sets it keeps that exact edge,
-  and `data-aurora-edges` on the brand element does nothing. Rename the three
-  slots with `pnpm exec aurora-codemods --rule field-edge-slots --write src`.
+- **A brand that sets the role pins it.** `--au-field-edge`, `-hover` and
+  `-readonly` were brand slots before they became roles. A brand that still
+  sets one keeps that exact edge on its own scope, whatever
+  `data-aurora-edges` says there. Rename the slots with
+  `pnpm exec aurora-codemods --rule field-edge-slots --write src`, or set all
+  three: a brand that pins the rest edge alone can get a lighter hover edge.
 
 ## Make a brand
 

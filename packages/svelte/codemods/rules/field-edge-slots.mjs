@@ -1,8 +1,8 @@
 /**
  * Renames the three field-edge slots of a brand: `au-field-edge`, `-hover` and `-readonly` are
  * `au-field-edge-strong`, `au-field-edge-hover-strong` and `au-field-edge-readonly-strong`. The
- * old names are roles now, a share of the brand's strong edge that `data-aurora-edges` picks; a
- * brand that still sets one pins it, and the attribute does nothing there.
+ * old names are roles now, a share of the brand's strong edge that `data-aurora-edges` picks. A
+ * brand that still sets one pins it on its own scope, where the attribute does not move it.
  *
  * Renamed, where the brand element itself is what is styled:
  *   in CSS and in a `<style>`, `--au-field-edge:` in a rule for `[data-aurora-brand="…"]` or
@@ -11,8 +11,9 @@
  *
  * Reported, because the choice is the caller's: a rule for anything else (a form, `:root`), an
  * inline style, `setProperty`, a key whose value is no `{ light }` object, and a brand that
- * already fills the new slot beside the old name. Reading a role (`var(--au-field-edge)`) is
- * right as it is and is not reported.
+ * already fills the new slot beside the old name. A renamed slot whose value reads one of the
+ * three roles is reported too: the share would apply twice. Any other read of a role
+ * (`border-color: var(--au-field-edge)`) is right as it is.
  */
 
 /** The 1-based line of `index` in `text`. */
@@ -60,6 +61,11 @@ function stylesBrand(/** @type {string} */ selectors) {
   );
 }
 
+/** A read of one of the three roles. */
+const READS_ROLE = /var\(\s*(--au-field-edge(?:-hover|-readonly)?)\s*[,)]/;
+const twice = (/** @type {string} */ slot, /** @type {string} */ role) =>
+  `${slot} reads var(${role}), so the share applies twice: read ${role}-strong`;
+
 const DECLARATION =
   /(?<![\w-])--au-field-edge(-hover|-readonly)?(-strong)?(?=\s*:)/g;
 
@@ -101,7 +107,12 @@ function css(
           from + at,
           `${name} pins the role beside ${name}-strong: drop it, or keep it on purpose`,
         );
-      else edits.push({ at: from + at, len, repl: `${name}-strong` });
+      else {
+        edits.push({ at: from + at, len, repl: `${name}-strong` });
+        const value = /^[^;}]*/.exec(masked.slice(at + len))?.[0] ?? "";
+        const role = READS_ROLE.exec(value)?.[1];
+        if (role) note(from + at, twice(`${name}-strong`, role));
+      }
     }
   };
   for (let i = 0; i < masked.length; i++) {
@@ -171,8 +182,11 @@ function script(
         m.index,
         `"${name}" pins the role beside "${name}-strong": drop it, or keep it on purpose`,
       );
-    else
+    else {
       edits.push({ at: m.index + 1, len: name.length, repl: `${name}-strong` });
+      const role = READS_ROLE.exec(braces(text, value))?.[1];
+      if (role) note(m.index, twice(`"${name}-strong"`, role));
+    }
   }
   for (const m of text.matchAll(
     /\[\s*(["'])(au-field-edge(?:-hover|-readonly)?)\1\s*\]\s*=(?!=)/g,
