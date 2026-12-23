@@ -11,13 +11,13 @@ welcome now; see [Issues](#issues).
 
 An issue is written so that someone can build from it without asking. Pick the form that fits:
 
-| Form              | For                                                               | Label             |
-| ----------------- | ----------------------------------------------------------------- | ----------------- |
-| Component request | a component, part or capability Aurora does not have              | `kind:request`    |
-| Component change  | an existing component should do more, or do something differently | `kind:change`     |
-| Defect            | something does not work as its page or the API charter says       | `kind:defect`     |
-| Design refinement | a component works but looks or feels off                          | `kind:refinement` |
-| Skill feedback    | one of the agent skills misled an agent or lacked something       | `kind:skill`      |
+| Form              | For                                                                                    | Label             |
+| ----------------- | -------------------------------------------------------------------------------------- | ----------------- |
+| Component request | a component, part or capability Aurora does not have                                   | `kind:request`    |
+| Change            | an existing component, token, page or tool should do more, or do something differently | `kind:change`     |
+| Defect            | something does not work as its page or the API charter says                            | `kind:defect`     |
+| Design refinement | a component works but looks or feels off                                               | `kind:refinement` |
+| Skill feedback    | one of the agent skills misled an agent or lacked something                            | `kind:skill`      |
 
 Every form starts with **Use case** and **What was tried**; the rest depends on the kind. Open questions
 of taste go under **Decisions for the maintainer**, each with its options and the one you recommend:

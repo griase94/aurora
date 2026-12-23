@@ -19,7 +19,7 @@ body:
     id: tried
     attributes:
       label: What was tried
-      description: Each existing component or composition you considered, what you tried with it, and why it does not cover the case. `pnpm exec aurora-skills choose <words>` lists the candidates.
+      description: Each existing component or composition you considered, what you tried with it, and why it does not cover the case. The "Choose a component" table in the package's `llms.txt` and each component's Handbook page ("When to use") help find them.
       placeholder: |
         - DateField: has no place for shortcuts inside its frame; chips above it read as a separate control.
         - FilterChips: a filter, not a value; no form name, no error wiring.
@@ -34,6 +34,7 @@ body:
         - Core (any app)
         - Brand (a theme decides it)
         - Product (one app's composition)
+        - Not sure
     validations:
       required: true
   - type: textarea
@@ -56,7 +57,7 @@ body:
     id: api
     attributes:
       label: API sketch
-      description: Props, events and snippets in the words of the API charter (`value` and `onValueChange`, `size`, `tone`, `variant`), with one usage example.
+      description: "Props, events and snippets in the words of the API charter (`value` and `onValueChange`, `size`, `tone`, `variant`), with one usage example. Put markup in a ```svelte fence and code in a ```ts fence, or GitHub swallows the tags."
   - type: textarea
     id: a11y
     attributes:
@@ -97,7 +98,7 @@ body:
     attributes:
       label: Demo
       description: Optional. A self-contained sketch in HTML and CSS with made-up data, so the idea can be seen. No script, no images, no external links.
-      value: |
+      placeholder: |
         <details>
         <summary>Demo (HTML and CSS, made-up data)</summary>
 

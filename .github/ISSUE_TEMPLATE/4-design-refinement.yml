@@ -34,9 +34,7 @@ body:
     id: decisions
     attributes:
       label: Decisions for the maintainer
-      description: The alternatives, each one a good designer could defend, and the one you recommend with the reason. Each becomes a live variant to compare.
-    validations:
-      required: true
+      description: If you see alternatives, name them and the one you would pick; triage adds the rest
   - type: dropdown
     id: reach
     attributes:
@@ -64,7 +62,7 @@ body:
     attributes:
       label: Demo
       description: Optional. A self-contained sketch in HTML and CSS that shows the alternatives side by side. No script, no images, no external links.
-      value: |
+      placeholder: |
         <details>
         <summary>Demo (HTML and CSS, made-up data)</summary>
 

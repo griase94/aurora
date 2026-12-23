@@ -1,12 +1,12 @@
-name: Component change
-description: An existing component should do more, or do something differently.
-title: "<Component>: <what should change>"
+name: Change
+description: "A change to something that exists: a component, a token, the docs or the tooling."
+title: "<Component, token, page or tool>: <what should change>"
 labels: ["kind:change", "state:needs-triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        For a component that exists and stops short of a case. A component that does not work as documented is a defect; one that works but looks off is a design refinement. Everything here is public: general words, made-up data, no names of apps, people or organisations.
+        For a component, a token, the docs or the tooling that exists and stops short of a case. Something that does not work as documented is a defect; a component that works but looks off is a design refinement. Everything here is public: general words, made-up data, no names of apps, people or organisations.
   - type: textarea
     id: use-case
     attributes:
@@ -18,16 +18,14 @@ body:
     id: tried
     attributes:
       label: What was tried
-      description: The component as it is today, what you tried with its props and parts, and where it stops. Name a workaround if you built one.
+      description: What exists today, what you tried with it (for a component, its props and parts), and where it stops. Name a workaround if you built one.
     validations:
       required: true
   - type: textarea
     id: api
     attributes:
       label: API sketch
-      description: The changed surface in the words of the API charter, with one usage example. Say what stays as it is.
-    validations:
-      required: true
+      description: "For a change to a component's API; leave empty for tokens, docs or tooling. The changed surface in the words of the API charter, with one usage example. Say what stays as it is. Put markup in a ```svelte fence and code in a ```ts fence, or GitHub swallows the tags."
   - type: dropdown
     id: breaking
     attributes:
@@ -85,7 +83,7 @@ body:
     attributes:
       label: Demo
       description: Optional. A self-contained sketch in HTML and CSS with made-up data. No script, no images, no external links.
-      value: |
+      placeholder: |
         <details>
         <summary>Demo (HTML and CSS, made-up data)</summary>
 

@@ -48,10 +48,31 @@ describe("the labels file", () => {
 });
 
 describe("the issue forms", () => {
-  it("each have a name, unique field ids and headings, and start in triage", () => {
+  // GitHub drops a form it cannot parse without saying so
+  it("are built from elements GitHub accepts", () => {
+    const types = ["markdown", "textarea", "input", "dropdown", "checkboxes"];
+    for (const f of forms) {
+      expect(f.name.trim(), f.file).not.toBe("");
+      expect(f.description.trim(), f.file).not.toBe("");
+      for (const field of f.fields) {
+        const at = `${f.file}: ${field.id}`;
+        expect(types, at).toContain(field.type);
+        if (field.render !== undefined) expect(field.type, at).toBe("textarea");
+        if (field.type !== "dropdown") continue;
+        const options = field.options as unknown[];
+        expect(Array.isArray(options) && options.length > 0, at).toBe(true);
+        expect(new Set(options).size, at).toBe(options.length);
+        for (const option of options)
+          expect(typeof option === "string" && option.trim() !== "", at).toBe(
+            true,
+          );
+      }
+    }
+  });
+
+  it("each have unique field ids and headings, and start in triage", () => {
     expect(forms.length).toBeGreaterThan(0);
     for (const f of forms) {
-      expect(f.name, f.file).not.toBe("");
       const ids = f.fields.map((x) => x.id);
       const heads = f.fields.map((x) => x.label);
       expect(new Set(ids).size, f.file).toBe(ids.length);

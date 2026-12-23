@@ -26,13 +26,23 @@ body:
     attributes:
       label: Use case
       description: What happens, and what you expected instead. One case per issue.
+      placeholder: |
+        What happens: …
+        What I expected: …
     validations:
       required: true
   - type: textarea
     id: tried
     attributes:
       label: What was tried
-      description: Steps to reproduce, with a minimal snippet. Name a workaround if you found one.
+      description: "The steps to reproduce it, and the smallest snippet that shows it. Put markup in a ```svelte fence, or GitHub swallows the tags. Name a workaround if you found one."
+      placeholder: |
+        1. …
+        2. …
+
+        ```svelte
+
+        ```
     validations:
       required: true
   - type: dropdown
@@ -59,17 +69,3 @@ body:
     attributes:
       label: Acceptance checks
       description: Optional. What would show it is fixed.
-  - type: textarea
-    id: demo
-    attributes:
-      label: Demo
-      description: Optional. A self-contained reproduction in HTML and CSS with made-up data, where the defect shows without script.
-      value: |
-        <details>
-        <summary>Demo (HTML and CSS, made-up data)</summary>
-
-        ```html
-
-        ```
-
-        </details>
