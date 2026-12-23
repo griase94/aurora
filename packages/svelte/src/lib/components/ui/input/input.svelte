@@ -169,6 +169,14 @@ button and a trailing unit or action. Joins the nearest Field.
 	const showClear = $derived(clearable && value != null && value !== "" && !dis && !ro);
 	const status = $derived(pending ? "pending" : inv ? "invalid" : ro ? "readonly" : "");
 
+	// A null default would arrive as the word "null". The key goes with it: while hydrating, Svelte
+	// clears the server's text for a later form reset only where no `defaultValue` is named at all.
+	const nativeProps = $derived.by(() => {
+		if (restProps.defaultValue !== null) return restProps;
+		const { defaultValue: _null, ...others } = restProps;
+		return others;
+	});
+
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
 	// person typed (or autofill put in) before hydration and follows a form reset.
 	// For a number it hands over a number, or null for an empty field, and never rewrites a
@@ -253,8 +261,7 @@ button and a trailing unit or action. Joins the nearest Field.
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
 		onkeydown={handleKeydown}
-		{...restProps}
-		defaultValue={restProps.defaultValue ?? undefined}
+		{...nativeProps}
 		{...field?.attrs}
 	/>
 	{#if showClear}

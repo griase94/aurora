@@ -144,6 +144,14 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		return () => clearTimeout(t);
 	});
 
+	// A null default would arrive as the word "null". The key goes with it: while hydrating, Svelte
+	// clears the server's text for a later form reset only where no `defaultValue` is named at all.
+	const nativeProps = $derived.by(() => {
+		if (restProps.defaultValue !== null) return restProps;
+		const { defaultValue: _null, ...others } = restProps;
+		return others;
+	});
+
 	// A real binding on the native field, not a one-way value: Svelte's binding reads the text a
 	// person typed (or autofill put in) before hydration and follows a form reset.
 	// The text the field starts with; anything else in it on mount was put there by a person.
@@ -196,8 +204,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		bind:value={() => value, write}
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
-		{...restProps}
-		defaultValue={restProps.defaultValue ?? undefined}
+		{...nativeProps}
 		{...field?.attrs}
 	></textarea>
 	{#if inv || ro}
