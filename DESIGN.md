@@ -233,6 +233,8 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 **The One Lit Action Rule.** A view has one primary button, and its depth is the system's signature, the same in every depth an app can choose. What stands beside it has the app's depth (`data-aurora-depth`), by default a contact shadow under the neutral button and nothing under critical and success. A dialog is a view of its own.
 
+**The One Step Up Rule.** In Dark a page, a card and a dialog are three steps of one hue. A neutral button is a light layer one step above whichever it stands on (`--au-button-secondary-ground`), never the colour of one of them. In Light it is white and its edge carries it.
+
 **The Ring Inside The Shadow Rule.** A surface on the page is edged by the ring in its elevation, never by a border. The edge costs no box pixel, so a lift moves nothing.
 
 **The No Frame In A Frame Rule.** A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.

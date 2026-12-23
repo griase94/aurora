@@ -2609,6 +2609,44 @@
         }
       }
     },
+    "au-button-secondary-ground": {
+      "$description": "ground of a neutral button (the secondary Button, a toolbar button): the card's white in Light, in Dark a layer one step above any surface",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 0.045,
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-surface-raised)",
+            "dark": "color-mix(in srgb, var(--au-ref-white) 4.5%, transparent)"
+          }
+        }
+      }
+    },
+    "au-button-secondary-ground-hover": {
+      "$description": "the same button under a pointer, or with its menu open",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 0.075,
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%)",
+            "dark": "color-mix(in srgb, var(--au-ref-white) 7.5%, transparent)"
+          }
+        }
+      }
+    },
     "au-pill-edge": {
       "$description": "pill border at rest: the edge of a neutral button, so one toolbar row draws one outline",
       "$type": "color",

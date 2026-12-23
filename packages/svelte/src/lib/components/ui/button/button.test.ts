@@ -248,7 +248,7 @@ describe("Button depth", () => {
       "active:[--button-depth:var(--au-button-secondary-press)]",
     ]);
     expect(classesOf({ variant: "secondary" })).toEqual(
-      expect.arrayContaining(["bg-card", "bg-(image:--button-face)", "shadow-(--button-depth)"]),
+      expect.arrayContaining(["bg-(--au-button-secondary-ground)", "bg-(image:--button-face)", "shadow-(--button-depth)"]),
     );
     for (const tone of ["critical", "success"] as const)
       expect(depthOf(classesOf({ variant: "primary", tone })), tone).toEqual([
@@ -297,7 +297,7 @@ describe("Button depth", () => {
     const rendered = root(render(Button, { props: o }).container);
     for (const classes of [classesOf(o), [...rendered.classList]]) {
       expect(classes).toContain("bg-linear-to-r");
-      expect(classes).toContain("bg-card");
+      expect(classes).toContain("bg-(--au-button-secondary-ground)");
       expect(classes).not.toContain("bg-(image:--button-face)");
       expect(classes.filter((c) => c.endsWith("bg-none"))).toEqual(["disabled:not-aria-busy:bg-none"]);
     }
@@ -307,7 +307,7 @@ describe("Button depth", () => {
     const own = "[background-image:linear-gradient(red,blue)]";
     const rendered = root(render(Button, { props: { variant: "secondary", class: own } }).container);
     expect([...rendered.classList]).toContain(own);
-    expect([...rendered.classList]).toContain("bg-card");
+    expect([...rendered.classList]).toContain("bg-(--au-button-secondary-ground)");
     expect([...rendered.classList]).not.toContain("bg-(image:--button-face)");
   });
 

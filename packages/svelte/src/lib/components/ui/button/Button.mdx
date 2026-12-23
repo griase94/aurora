@@ -79,9 +79,10 @@ can count the sizes on a screen whatever names the call site used.
 Every canonical variant times every word size, read from `buttonVariants`.
 `primary` is the pink duo with its lip and glow at every size: the
 gradient carries white, and every stop under the label clears 4.5:1, guarded in
-the token contrast test. `secondary` is the card ground behind the button edge
+the token contrast test. `secondary` is the card's white behind the button edge
 (`--au-button-edge`, as firm as a field's: `data-aurora-edges` sets both),
-with an opaque 6 % ink hover. `ghost` has no ground until hovered; `link` is
+with an opaque 6 % ink hover. In Dark it is a light layer instead, one step above
+whatever it stands on (see below). `ghost` has no ground until hovered; `link` is
 Rose Ink text.
 
 The intents carry meaning, never decoration. `critical` is the solid red of the
@@ -131,6 +132,25 @@ ancestor's `--au-button-fill` never reaches a plain primary; an ancestor's
 `--button-fill` reaches only the buttons migrated from `variant="fill"`.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+### On a page, a card, a dialog
+
+In Light all three are white and the edge carries the neutral button. In Dark they are three
+steps, so the button is not a colour but a layer: `--au-button-secondary-ground` lies one step
+above whichever it stands on, and `--au-button-secondary-ground-hover` one more. A toolbar's
+buttons and the month arrows of a calendar wear the same two.
+
+<Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
+<Controls of={Stories.Grounds} />
+
+An app sets its own on the brand's scope:
+
+```css
+[data-aurora-brand],
+[data-theme] {
+  --au-button-secondary-ground: var(--au-surface-raised); /* the card's colour everywhere */
+}
+```
 
 ## 05 States
 

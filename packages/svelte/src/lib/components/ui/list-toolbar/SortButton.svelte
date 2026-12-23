@@ -169,7 +169,7 @@
 			<DropdownMenu.Trigger
 				class={[
 					buttonVariants({ variant: 'ghost', size: 'icon-toolbar' }),
-					'border-hairline bg-card'
+					'border-hairline bg-(--au-button-secondary-ground) hover:bg-(--au-button-secondary-ground-hover)'
 				]}
 				data-testid={testId}
 				aria-label={ariaLabel}

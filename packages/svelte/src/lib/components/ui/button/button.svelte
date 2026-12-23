@@ -44,8 +44,8 @@
 	const LOOK = {
 		primary: PRIMARY,
 		secondary:
-			"bg-card text-ink-900 border-button-edge hover:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
-			"aria-expanded:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
+			"bg-(--au-button-secondary-ground) text-ink-900 border-button-edge hover:bg-(--au-button-secondary-ground-hover) " +
+			"aria-expanded:bg-(--au-button-secondary-ground-hover) " +
 			"bg-(image:--button-face) [--button-face:var(--au-button-secondary-face)] " +
 			"aria-disabled:not-aria-busy:[--button-face:none] forced-colors:[--button-face:none] " +
 			"shadow-(--button-depth) [--button-depth:var(--au-button-secondary-elev)] " +

@@ -49,6 +49,12 @@
     "--au-button-secondary-face": {
       "source": "core.css"
     },
+    "--au-button-secondary-ground": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-ground-hover": {
+      "source": "core.css"
+    },
     "--au-button-secondary-press": {
       "source": "core.css"
     },
