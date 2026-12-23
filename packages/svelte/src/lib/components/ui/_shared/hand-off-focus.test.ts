@@ -50,6 +50,30 @@ describe("handOffFocus", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it("a held Enter does not press the control that got focus, the next press does", async () => {
+    const { rerender } = render(Host);
+    named("Try again").focus();
+    await rerender({ here: false });
+    await settle();
+    const enter = (repeat: boolean) => {
+      const e = new KeyboardEvent("keydown", {
+        key: "Enter",
+        repeat,
+        bubbles: true,
+        cancelable: true,
+      });
+      named("First row").dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(enter(true)).toBe(true);
+    expect(enter(true)).toBe(true);
+    named("First row").dispatchEvent(
+      new KeyboardEvent("keyup", { key: "Enter", bubbles: true }),
+    );
+    expect(enter(false)).toBe(false);
+    expect(enter(true)).toBe(false);
+  });
+
   it("leaves focus alone when the person is elsewhere, or nowhere", async () => {
     const { rerender } = render(Host);
     named("Try again").focus();

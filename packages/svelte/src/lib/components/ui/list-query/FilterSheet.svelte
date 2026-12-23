@@ -90,7 +90,7 @@
 	import { cn } from '../../../utils.js';
 	import FacetBody from './FacetBody.svelte';
 	import { facetValueLabel, formatCount } from './labels.js';
-	import { tick } from 'svelte';
+	import { tick } from 'svelte'; import { ignoreHeldEnter } from '../_shared/hand-off-focus.js';
 	import { useListFormat } from './use-list-format.js';
 
 	let {
@@ -243,7 +243,7 @@
 		paneMin = rootEl ? Math.round(rootEl.getBoundingClientRect().height) : null;
 		drilled = key;
 		await tick();
-		backEl?.focus({ preventScroll: true });
+		backEl?.focus({ preventScroll: true }); ignoreHeldEnter();
 	}
 	$effect(() => {
 		if (!drilled) paneMin = null;

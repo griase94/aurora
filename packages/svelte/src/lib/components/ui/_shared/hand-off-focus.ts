@@ -97,6 +97,22 @@ function onScreen(parent: Element, before?: Element): boolean {
   return y >= 0 && y <= window.innerHeight;
 }
 
+/**
+ * Enter repeats its click while it is held: the control that has just been
+ * handed focus would be pressed at once. Swallows the repeats until the key
+ * is up.
+ */
+export function ignoreHeldEnter(): void {
+  const over = new AbortController();
+  const on = { capture: true, signal: over.signal };
+  const keydown = (e: KeyboardEvent) => {
+    if (!e.repeat) over.abort();
+    else if (e.key === "Enter") e.preventDefault();
+  };
+  document.addEventListener("keydown", keydown, on);
+  document.addEventListener("keyup", () => over.abort(), on);
+}
+
 export function handOffFocus(
   prefer?: () => HTMLElement | null | undefined | false,
 ): Attachment<HTMLElement> {
@@ -149,6 +165,7 @@ export function handOffFocus(
           if (!canFocus(el)) return false;
           el.focus({ preventScroll: true });
           if (document.activeElement === now) return false;
+          ignoreHeldEnter();
           if (reveal) el.scrollIntoView({ block: "nearest" });
           return true;
         };

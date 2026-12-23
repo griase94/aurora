@@ -46,7 +46,7 @@
 	import { preloadFacetBody } from './facet-body.js';
 	import { facetValueLabel } from './labels.js';
 	import { tabLeaves } from './focus-exit.js';
-	import { tick } from 'svelte';
+	import { tick } from 'svelte'; import { ignoreHeldEnter } from '../_shared/hand-off-focus.js';
 	import { useListFormat } from './use-list-format.js';
 
 	let {
@@ -97,7 +97,7 @@
 	async function drill(key: string) {
 		drilled = key;
 		await tick();
-		backEl?.focus({ preventScroll: true });
+		backEl?.focus({ preventScroll: true }); ignoreHeldEnter();
 	}
 
 	function back() {

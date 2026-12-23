@@ -100,7 +100,7 @@
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { overlayMessages } from '../close-button/messages.js';
 	import { listMessages } from './messages.js';
-	import { handOffFocus } from '../_shared/hand-off-focus.js';
+	import { handOffFocus, ignoreHeldEnter } from '../_shared/hand-off-focus.js';
 	import { tick, untrack } from 'svelte';
 
 	let {
@@ -432,7 +432,7 @@
 									onclick={async () => {
 										menuPane = 'save';
 										await tick();
-										document.getElementById(`${uid}-name`)?.focus();
+										document.getElementById(`${uid}-name`)?.focus(); ignoreHeldEnter();
 									}}
 									data-testid="list-query-view-add-menu">{t.viewSaveAsNewMenu}</button
 								>
