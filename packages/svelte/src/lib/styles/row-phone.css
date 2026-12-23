@@ -39,6 +39,9 @@
         align-items: baseline;
         align-content: flex-start;
         column-gap: 0.75rem;
+        /* Stands in for the meta, whose width the facts ask (a short name
+         * for a long one): it gives up being a size container below. */
+        container: row-meta / inline-size;
       }
       /* The line break between the name and the facts. */
       > [data-slot="entity-row-body"]::before {
@@ -51,11 +54,16 @@
         align-self: baseline;
         flex: 1 1 min-content;
       }
-      /* Only a word that is longer than the row may be hyphenated: a shorter
-       * one would pass for narrow and keep the amount beside its half.
-       * `!important`: the limits are utilities. */
+      /* A word that fits the row is not hyphenated: it would pass for narrow
+       * and keep the amount beside its half. EntityRow marks a name with a
+       * word that may be longer than the row (22 letters), which would break
+       * bare otherwise. Safari knows no limit by length, so the mark decides
+       * and the limit only refines it. `!important`: these are utilities. */
       [data-slot="entity-row-title"] > :first-child {
         hyphenate-limit-chars: 22 8 6 !important;
+      }
+      &:not([data-long-word]) [data-slot="entity-row-title"] > :first-child {
+        hyphens: manual !important;
       }
       /* A name on one line gives way to the amount, not the other way round. */
       [data-slot="entity-row-title"]:has(> .truncate) {
@@ -65,6 +73,8 @@
         order: 4;
         flex: 1 1 auto;
         min-width: 0;
+        /* A size container has no width of its own to give the line. */
+        container: none;
       }
       [data-slot="entity-row-trail"] {
         display: contents;

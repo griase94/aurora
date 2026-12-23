@@ -174,6 +174,9 @@
 	let grid = $state<HTMLElement>();
 	$effect(() => (grid ? registerRowFit(grid) : undefined));
 	const phone = useEntityRowPhoneLayout(() => phoneLayout);
+	// A word this long may not fit a phone row at all: only then may it be
+	// hyphenated there (row-phone.css).
+	const longWord = $derived(/\S{22,}/.test(title));
 	$effect(() => {
 		if (DEV && chevron === true && actions) {
 			console.warn(
@@ -220,6 +223,7 @@
 	<div
 		data-slot="entity-row-grid"
 		data-phone-layout={phone()}
+		data-long-word={longWord ? '' : undefined}
 		data-trailing-kind={trailingKind === 'standing' ? 'standing' : undefined}
 		bind:this={grid}
 		class="pointer-events-none relative z-[1]"
