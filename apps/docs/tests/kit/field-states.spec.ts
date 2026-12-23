@@ -145,5 +145,8 @@ test("a pinned form footer has no line and no shadow; the form fades into it", a
     return { line: cs.borderTopWidth, shadow: cs.boxShadow };
   });
   expect(look.line).toBe("0px");
-  expect(look.shadow).toBe("none");
+  // The layers for a colour of its own and for an overlay's step are there;
+  // on a page every one of them is transparent.
+  for (const layer of look.shadow.split(/,(?![^(]*\))/))
+    expect(layer.trim()).toMatch(/^(none|rgba\(0, 0, 0, 0\) .*)$/);
 });
