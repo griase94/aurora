@@ -28,13 +28,6 @@
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/date-field/pick-container.ts:41": "d9009d3d7ca7e87b",
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/inline-confirm/InlineConfirm.svelte:19": "a22ecf09c6520386",
   "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:545-550": "2b23ec0fb15c77e8",
-  "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:134": "e5f8a4d737e8f41b",
-  "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:137": "bdf326617c22d46e",
-  "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:162": "06f2bed01ae9f680",
-  "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:194": "2f7bff609325067d",
-  "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:76-77": "20cd2bfbca66e596",
-  "packages/svelte/src/lib/components/ui/checkbox/Checkbox.mdx → packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:842": "dfbe8ba18f96bfe2",
-  "packages/svelte/src/lib/components/ui/checkbox/Checkbox.stories.svelte → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:162-171": "e82f39b3ec549ac1",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:113": "45ade63228e1be9b",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:148-186": "5878c869d1062f16",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:16-18": "2eb918d2a8f012fe",
@@ -181,11 +174,7 @@
   "packages/svelte/src/lib/components/ui/multiselect-chip/multiselect-chip.mdx → packages/svelte/src/lib/components/ui/multiselect-chip/FilterChipRemovable.svelte:52-55": "df9ce4bce480dff7",
   "packages/svelte/src/lib/components/ui/multiselect-chip/multiselect-chip.stories.svelte → packages/svelte/src/lib/components/ui/multiselect-chip/FilterChipRemovable.svelte:32": "9803051fd1de0a7a",
   "packages/svelte/src/lib/components/ui/multiselect-chip/multiselect-chip.stories.svelte → packages/svelte/src/lib/components/ui/multiselect-chip/FilterChipRemovable.svelte:86": "514fccea99694ccc",
-  "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.mdx → packages/svelte/src/lib/components/ui/checkbox/Checkbox.svelte:79-89": "63886d150c2c5cac",
-  "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.mdx → packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte:113": "6b4df83f5f3a34a0",
-  "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.mdx → packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte:23-26": "b18bb06f366db7ab",
   "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.stories.svelte → packages/svelte/src/lib/components/ui/option-grid/option-class.ts:14": "be76763c81691fa3",
-  "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.stories.svelte → packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte:99": "18f17b09d0e16912",
   "packages/svelte/src/lib/components/ui/pagination/pagination.mdx → packages/svelte/src/lib/components/ui/pagination/pagination.svelte:18-19": "a352a47b14792171",
   "packages/svelte/src/lib/components/ui/pagination/pagination.mdx → packages/svelte/src/lib/components/ui/pagination/pagination.svelte:60": "9a375348b73081eb",
   "packages/svelte/src/lib/components/ui/pagination/pagination.mdx → packages/svelte/src/lib/components/ui/pagination/pagination.svelte:8-12": "937a963158440976",
@@ -239,5 +228,6 @@
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:80": "aca90db3377e3ca5",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:81-84": "a5acc590faa88d43",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:9-14": "e5203398544e8741",
-  "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.stories.svelte → packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:9-14": "e5203398544e8741"
+  "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.stories.svelte → packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:9-14": "e5203398544e8741",
+  "packages/svelte/src/lib/components/ui/option-grid/OptionGrid.stories.svelte → packages/svelte/src/lib/components/ui/option-grid/OptionGrid.svelte:101": "18f17b09d0e16912"
 }

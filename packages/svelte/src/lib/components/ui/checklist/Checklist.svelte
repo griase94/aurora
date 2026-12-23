@@ -49,6 +49,7 @@
     "data-testid": testId = "checklist",
     messages,
   }: ChecklistProps = $props();
+  const uid = $props.id();
   const t = useMessages(checklistMessages, () => messages);
 </script>
 
@@ -61,11 +62,13 @@
      query at all: `@container`'s inline-size containment collapsed the list
      to zero width wherever it is sized by its content (a table cell, an auto
      flex item), and a viewport query missed narrow cards on wide screens. -->
-<div class={cn("checklist flex flex-col", className)} data-testid={testId} data-slot="checklist">
-  {#each items as row (row.label)}
-    <div
+<!-- `role="list"`: Safari drops the list semantics of a `<ul>` without
+     markers. Keyed by place: two rows may carry one label. -->
+<ul role="list" class={cn("checklist flex flex-col", className)} data-testid={testId} data-slot="checklist">
+  {#each items as row, i (i)}
+    <li
       class={cn(
-        "ck-item grid grid-cols-[22px_minmax(0,1fr)] items-start gap-x-3 px-0.5 py-2.5 not-first:shadow-[inset_0_1px_0_var(--hairline)]",
+        "ck-item grid grid-cols-[1.375rem_minmax(0,1fr)] items-start gap-x-3 px-0.5 py-2.5 not-first:shadow-[inset_0_1px_0_var(--hairline)]",
         row.ok ? "ok" : "miss",
       )}
       style={toneStyle(row.ok ? "success" : "critical")}
@@ -88,6 +91,7 @@
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div class="ck-body min-w-0 flex-[1_1_14rem]">
           <span
+            id="{uid}-{i}"
             class={cn(
               "ck-label block text-body text-pretty hyphens-auto",
               // On the card, not on a tint: the tone's text ink.
@@ -101,11 +105,12 @@
           <a
             class="ck-fix hit-area inline-flex min-h-6 shrink-0 items-center gap-0.5 rounded-inner text-meta font-semibold whitespace-nowrap text-primary-text underline-offset-2 hover:underline focus-visible:focus-ring"
             href={row.fixHref}
-            >{row.fixLabel ?? t.fix}<ChevronRight class="size-3.5" aria-hidden="true" /></a
+            aria-describedby="{uid}-{i}"
+            >{row.fixLabel ?? t.fix}<ChevronRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" /></a
           >
           <!-- eslint-enable svelte/no-navigation-without-resolve -->
         {/if}
       </div>
-    </div>
+    </li>
   {/each}
-</div>
+</ul>
