@@ -209,10 +209,15 @@ for (const [name, id, viewport, attributes] of [
     await rightToLeft(page);
     await setPage(page, attributes);
     await expectAligned(page);
-    const panel = (await page
-      .locator('[data-slot="app-shell-nav-panel"]')
-      .boundingBox())!;
-    expect(panel.x + panel.width).toBeCloseTo(viewport, 0);
+    // Against the shell, not the window: the story's canvas has a padding.
+    const rightEdge = async (slot: string) => {
+      const box = (await page.locator(`[data-slot="${slot}"]`).boundingBox())!;
+      return box.x + box.width;
+    };
+    expect(await rightEdge("app-shell-nav-panel")).toBeCloseTo(
+      await rightEdge("app-shell"),
+      0,
+    );
   });
 }
 
