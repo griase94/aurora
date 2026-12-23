@@ -245,6 +245,7 @@ describe("the git reader", () => {
     expect(text.text).toMatch(
       /^## 0\.1\.0\n\n### Note a[\s\S]*## 0\.2\.0\n\n### Note b[\s\S]*## 0\.3\.0\n\n### Note c/,
     );
+    expect(text.text).toContain("This list is complete up to 0.3.0.");
     const { entries } = JSON.parse(text.entries);
     expect(
       entries.map((e: { slug: string; version: string }) => [

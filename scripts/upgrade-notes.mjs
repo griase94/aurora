@@ -304,8 +304,12 @@ export function upgradeNotesText({
     version: WRITTEN_LATER[f.slug] ?? placed.get(f.slug)?.version ?? fallback,
     order: placed.get(f.slug)?.order ?? Number.MAX_SAFE_INTEGER,
   }));
+  const text = assemble(all.filter((f) => !isSilent(f.entry)));
+  // Without it, a reader cannot tell a quiet release from a missing note.
+  const upTo = env[RELEASE_ENV] || "the commit this package was built from";
+  const end = `This list is complete up to ${upTo}. A version without a section has no note here.`;
   return {
-    text: assemble(all.filter((f) => !isSilent(f.entry))),
+    text: text && !note ? `${text}\n\n## No section, no note\n\n${end}` : text,
     entries:
       JSON.stringify(
         {
