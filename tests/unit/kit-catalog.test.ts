@@ -44,10 +44,6 @@ const paragraph = (block: string, start: string) =>
 const KNOWN: Record<string, string> = {
   "Checkbox: CheckboxRow":
     "ships from the checkbox entry, but has no index entry of its own",
-  [`${UI}/app-shell/AppShell.mdx: ${outside("Use one AppShell around every signed-in screen of an app. A page inside it owns ")}`]:
-    OLD_PROSE,
-  [`${UI}/bottom-nav/BottomNav.mdx: ${outside("Use the bar on a phone for three to five destinations people switch between all ")}`]:
-    OLD_PROSE,
   [`${UI}/entity-row/EntityList.mdx: ${paragraph("Yes", "**Ledger first.** A list of things of one kind (members, invoices, projects, boo")}`]:
     OLD_PROSE,
   [`${UI}/entity-row/EntityList.mdx: ${paragraph("Yes", "**Cards are the exception**, for fewer than five heterogeneous items: a dashboar")}`]:
@@ -83,8 +79,6 @@ const known = (kind: "chapter" | "instead") =>
 
 /** Component pages without a single block to choose the component by, → why. */
 const NO_BLOCKS: Record<string, string> = {
-  [`${UI}/app-shell/AppShell.mdx`]: "its chapter is prose without a lead",
-  [`${UI}/bottom-nav/BottomNav.mdx`]: "its chapter is prose without a lead",
   [`${UI}/list-query/ListQuery.mdx`]: "describes a layer, has no such chapter",
   [`${UI}/overlay-motion/OverlayMotion.mdx`]:
     "describes shared motion, has no such chapter",

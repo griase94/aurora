@@ -123,7 +123,7 @@ describe("the preview CSS scans every file the Handbook renders (HP-6)", () => {
       "apps/docs/src/lib/kit/patterns/DetailPage.stories.svelte",
     );
     expect(closure(SHIPPED_BY_HANDBOOK)).toContain(
-      "apps/docs/src/lib/kit/stand-ins/PageShell.svelte",
+      "apps/docs/src/lib/kit/stand-ins/PageHeader.svelte",
     );
   });
 
