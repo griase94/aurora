@@ -66,10 +66,17 @@
       var(--au-field-edge-hover-strong) var(--au-edges-hover),
       transparent
     );
-    /* read-only field edge: quieter than the field at rest in every preset */
+    /* read-only field edge: quieter than the field at rest in every edges preset, none without the box */
     --au-field-edge-readonly: color-mix(
       in srgb,
-      var(--au-field-edge-readonly-strong) var(--au-edges-readonly),
+      var(--au-field-edge-readonly-strong)
+        calc(var(--au-edges-readonly) * var(--au-readonly-box)),
+      transparent
+    );
+    /* read-only field ground: the card of an editable field, none without the box */
+    --au-field-readonly-ground: color-mix(
+      in srgb,
+      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
       transparent
     );
 
@@ -1215,6 +1222,31 @@
     }
   }
 
+  /* Look axis readonly, outside every scope of it and on the outermost one: the
+     boxed preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(
+    :not([data-aurora-readonly] *)
+  ),
+  :where([data-aurora-readonly]):where(:not([data-aurora-readonly] *)) {
+    /* readonly: 1 keeps the field's box (edge, ground, insets, control height), 0 leaves the line of text */
+    --au-readonly-box: 1;
+    /* readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out */
+    --au-readonly-lock: 1;
+  }
+
+  /* Look axis readonly, plain: the values this scope restates. */
+  :where([data-aurora-readonly="plain"]) {
+    --au-readonly-box: 0;
+    --au-readonly-lock: 0;
+  }
+
+  /* Look axis readonly, boxed: the values this scope restates. */
+  :where([data-aurora-readonly="boxed"]) {
+    --au-readonly-box: 1;
+    --au-readonly-lock: 1;
+  }
+
   /* The sizes a density restates, outside every density scope: the
      comfortable values. Inside one, the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(
@@ -1375,7 +1407,8 @@
     );
     --au-field-edge-readonly: color-mix(
       in srgb,
-      var(--au-field-edge-readonly-strong) var(--au-edges-readonly),
+      var(--au-field-edge-readonly-strong)
+        calc(var(--au-edges-readonly) * var(--au-readonly-box)),
       transparent
     );
     --au-button-edge: color-mix(
@@ -1387,6 +1420,22 @@
     --au-pill-edge-ring: inset 0 0 0 1px var(--au-pill-edge);
   }
 
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-readonly]) {
+    --au-field-edge-readonly: color-mix(
+      in srgb,
+      var(--au-field-edge-readonly-strong)
+        calc(var(--au-edges-readonly) * var(--au-readonly-box)),
+      transparent
+    );
+    --au-field-readonly-ground: color-mix(
+      in srgb,
+      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      transparent
+    );
+  }
+
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-edges]) {
     --field-edge: var(--au-field-edge); /* old */
@@ -1394,6 +1443,11 @@
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
     --pill-edge: var(--au-pill-edge); /* old */
     --pill-edge-ring: var(--au-pill-edge-ring); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-readonly]) {
+    --field-edge-readonly: var(--au-field-edge-readonly);
   }
 
   /* The row scope: toolbars, list heads, bulk bars, pagers and row actions

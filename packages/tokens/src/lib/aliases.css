@@ -186,4 +186,9 @@
     --pill-edge: var(--au-pill-edge); /* old */
     --pill-edge-ring: var(--au-pill-edge-ring); /* old */
   }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-readonly]) {
+    --field-edge-readonly: var(--au-field-edge-readonly);
+  }
 }
