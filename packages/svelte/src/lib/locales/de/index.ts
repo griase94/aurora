@@ -37,6 +37,9 @@ import { selectionBarMessagesDe } from "./selection-bar.js";
 import { appShellMessagesDe } from "./app-shell.js";
 import { bottomNavMessagesDe } from "./bottom-nav.js";
 import { sideNavMessagesDe } from "./side-nav.js";
+import { breadcrumbsMessagesDe } from "./breadcrumbs.js";
+import { pageHeaderMessagesDe } from "./page-header.js";
+import { pageShellMessagesDe } from "./page-shell.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
 import { radioGroupMessagesDe } from "./radio-group.js";
 import { switchMessagesDe } from "./switch.js";
@@ -67,6 +70,9 @@ export { appShellMessagesDe } from "./app-shell.js";
 export { bottomNavMessagesDe } from "./bottom-nav.js";
 export { radioGroupMessagesDe } from "./radio-group.js";
 export { sideNavMessagesDe } from "./side-nav.js";
+export { breadcrumbsMessagesDe } from "./breadcrumbs.js";
+export { pageHeaderMessagesDe } from "./page-header.js";
+export { pageShellMessagesDe } from "./page-shell.js";
 export { switchMessagesDe } from "./switch.js";
 export { tableMessagesDe } from "./table.js";
 export { textareaMessagesDe } from "./textarea.js";
@@ -82,6 +88,7 @@ export { toggletipMessagesDe } from "./toggletip.js";
 export const de: CompletePack = {
   appShell: appShellMessagesDe,
   bottomNav: bottomNavMessagesDe,
+  breadcrumbs: breadcrumbsMessagesDe,
   checklist: checklistMessagesDe,
   common: commonMessagesDe,
   confirm: confirmMessagesDe,
@@ -97,6 +104,8 @@ export const de: CompletePack = {
   list: listMessagesDe,
   money: moneyMessagesDe,
   overlay: overlayMessagesDe,
+  pageHeader: pageHeaderMessagesDe,
+  pageShell: pageShellMessagesDe,
   pagination: paginationMessagesDe,
   picker: pickerMessagesDe,
   postcode: postcodeMessagesDe,
