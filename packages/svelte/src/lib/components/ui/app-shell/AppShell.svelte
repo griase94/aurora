@@ -2,7 +2,7 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem, NavMark, NavMode, ShellSlotLayout } from "../../../nav/index.js";
+	import type { NavItem, NavMark, NavMode, NavSubitemHeight, ShellSlotLayout } from "../../../nav/index.js";
 	import type { BottomNavActionVariant } from "../bottom-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
@@ -65,6 +65,8 @@
 		railLabels?: "always" | "touch" | "never";
 		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
 		navMark?: NavMark;
+		/** How tall the items under a parent are with a mouse, in the sidebar, the drawer and a rail's flyout: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
+		subitemHeight?: NavSubitemHeight | (string & {});
 		/** How the bars meet the page: `blend` (default) they are the page's own edge, `tone` a frame around a slightly tinted page, `sheet` the page is a raised sheet on the app's ground. `sheet` needs `scroll="main"` and a 40rem shell, else it is `blend`. */
 		frame?: AppShellFrame;
 		/** How the bottom bar's centre action sits: `raised` (default) the primary button's own light, lifted out of the bar, `seated` the same light inside the bar, `tint` a quiet brand tint above it. While the page has a primary button or pins an action of its own, every look wears the tint. */
@@ -167,6 +169,7 @@
 		topbarAlign = "column",
 		railLabels = "always",
 		navMark = "tint",
+		subitemHeight = "compact",
 		frame = "blend",
 		actionLook = "raised",
 		titleInBar = "scrolled",
@@ -762,7 +765,7 @@
 				{#if workspace}
 					<div data-slot="app-shell-workspace" class="pinned-fade-below" data-scrolled={navEdges.before ? "" : undefined}>{@render workspace(navState)}</div>
 				{/if}
-				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {navMark} aria-label={t.nav} />
+				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {navMark} {subitemHeight} aria-label={t.nav} />
 				{#if navFoot || collapsible}
 				<div
 					data-slot="app-shell-nav-foot"

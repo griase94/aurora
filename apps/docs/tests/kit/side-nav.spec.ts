@@ -17,6 +17,7 @@ const LOCAL_NAV = "components-page-frames-sidenav--local-nav";
 const EXPANDED = '[data-slot="side-nav"][data-layout="expanded"]';
 const RAIL = '[data-slot="side-nav"][data-layout="rail"]';
 const TOGGLE = '[data-slot="side-nav-toggle"]';
+const CHILD = '[data-slot="side-nav-children"] [data-slot="side-nav-link"]';
 
 /** The first rail trigger and the flyout it controls. */
 async function railTrigger(page: Page, scope = RAIL) {
@@ -275,15 +276,42 @@ test("pressing the current row draws the press over its fill", async ({
   await page.mouse.up();
 });
 
-test("the height of a sub-item is a hook, its default is today's", async ({
+for (const [value, px] of [
+  ["compact", 32],
+  ["regular", 36],
+  ["row", 40],
+  ["28px", 28],
+] as const)
+  test(`subitemHeight=${value}: ${px} px with a mouse, 44 under a finger`, async ({
+    page,
+    browser,
+  }) => {
+    const url = `${storyUrl(PLAYGROUND)}&args=subitemHeight:${value}`;
+    const child = `${EXPANDED} ${CHILD}`;
+    await page.goto(url, { waitUntil: "load" });
+    await expect
+      .poll(
+        async () => (await page.locator(child).first().boundingBox())?.height,
+      )
+      .toBe(px);
+    const phone = await browser.newContext({ hasTouch: true, isMobile: true });
+    const touch = await phone.newPage();
+    await touch.goto(url, { waitUntil: "load" });
+    await expect
+      .poll(
+        async () => (await touch.locator(child).first().boundingBox())?.height,
+      )
+      .toBe(44);
+    await phone.close();
+  });
+
+test("the stylesheet's height of a sub-item wins over the prop", async ({
   page,
 }) => {
   await page.goto(storyUrl(PLAYGROUND), { waitUntil: "load" });
   const nav = page.locator(EXPANDED).first();
-  const child = nav
-    .locator('[data-slot="side-nav-children"] [data-slot="side-nav-link"]')
-    .first();
-  await expect(child).toHaveCSS("min-height", "36px");
+  const child = nav.locator(CHILD).first();
+  await expect(child).toHaveCSS("min-height", "32px");
   await expect(child).toHaveCSS("padding-top", "6px");
   await nav.evaluate((el) =>
     el.style.setProperty("--au-app-shell-nav-subitem-height", "1.75rem"),
