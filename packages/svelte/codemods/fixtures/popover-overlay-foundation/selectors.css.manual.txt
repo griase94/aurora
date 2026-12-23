@@ -1,0 +1,1 @@
+line 1: data-side="left" matches a popover only while its side prop is the deprecated physical one; with a logical side it carries data-side="start" (it follows dir)
