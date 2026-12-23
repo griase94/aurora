@@ -11,6 +11,7 @@
     // A sidebar is a column: a 1×1 cell scaled its links under the wall's text floor.
     tileShape: "tall",
     source: "packages/svelte/src/lib/components/ui/side-nav/SideNav.svelte",
+    parts: ["rail-tips"],
     importFrom: "@aurora/svelte/side-nav",
     importName: "SideNav",
     line: { en: "An app's main navigation: links, groups and sections, one current page" },

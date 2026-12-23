@@ -4,5 +4,6 @@
     "app-shell": 9693,
     "nav": 177,
     "side-nav": 6539
-  }
+  },
+  "atlas": { "singleShare": 30720 }
 }
