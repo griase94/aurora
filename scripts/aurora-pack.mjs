@@ -216,8 +216,13 @@ export function contentProblems(files, manifest, extra) {
       problems.push(`ships ${f}, which is not for consumers`);
   // svelte-package skips a component's types without a word when it cannot
   // name its props (an inline type over a script-local alias).
+  // templates/ is source an app copies, not a built component
   for (const f of inside)
-    if (f.endsWith(".svelte") && !inside.has(`${f}.d.ts`))
+    if (
+      f.endsWith(".svelte") &&
+      !f.startsWith("templates/") &&
+      !inside.has(`${f}.d.ts`)
+    )
       problems.push(`ships ${f} without types`);
   for (const want of extra)
     if (!inside.has(want)) problems.push(`misses ${want}`);

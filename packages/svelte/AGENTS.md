@@ -98,6 +98,13 @@ and `aurora-upgrading` (moving the app to a new version). `pnpm exec aurora-skil
 them into the app's `.claude/skills/`; run it after every version bump and commit the folder.
 Building or changing a screen: load `aurora-building-screens` first.
 
+## Screen templates
+
+This package ships whole screens as source in `templates/`. Before building a screen, run
+`pnpm exec aurora-templates list` and start from the template whose "use when" fits:
+`aurora-templates show <id>` explains it, `aurora-templates add <id> --to <dir>` copies it into the
+app. The copy is the app's own from then on.
+
 ## The agent index
 
 - `kit.json`: every component with its entry, props, variants, sizes, status

@@ -12,7 +12,8 @@
   },
   "bin": {
     "aurora-codemods": "./codemods/run.mjs",
-    "aurora-skills": "./skills/install.mjs"
+    "aurora-skills": "./skills/install.mjs",
+    "aurora-templates": "./templates/cli.mjs"
   },
   "sideEffects": [
     "**/*.css"
@@ -35,6 +36,9 @@
     "skills",
     "!skills/*/evals",
     "!skills/**/*.test.*",
+    "templates",
+    "!templates/**/*.test.*",
+    "!templates/tsconfig.json",
     "AGENTS.md",
     "CHARTER.md",
     "llms.txt",
@@ -42,7 +46,7 @@
   ],
   "scripts": {
     "build": "svelte-package --input src/lib --output dist",
-    "check": "svelte-check --tsconfig ./tsconfig.json --threshold error"
+    "check": "svelte-check --tsconfig ./tsconfig.json --threshold error && svelte-check --workspace templates --tsconfig ./tsconfig.json --threshold error"
   },
   "exports": {
     "./a11y": {
