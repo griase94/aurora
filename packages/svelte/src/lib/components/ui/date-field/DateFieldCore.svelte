@@ -382,8 +382,8 @@
 		'h-14 min-h-14',
 		// insets and the trigger's room: 12/44 → 10/36 below 11rem → 8/32 below 9rem
 		'@min-[9rem]:@max-[11rem]:ps-2.5 @min-[9rem]:@max-[11rem]:pe-9 @max-[9rem]:ps-2 @max-[9rem]:pe-8',
-		'@min-[9rem]:@max-[11rem]:aria-invalid:pe-[3.625rem] @min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[right_2.375rem_center]',
-		'@max-[9rem]:aria-invalid:pe-[3.25rem] @max-[9rem]:aria-invalid:bg-position-[right_2.125rem_center]',
+		'@min-[9rem]:@max-[11rem]:aria-invalid:pe-[3.625rem] @min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[right_2.375rem_center] rtl:@min-[9rem]:@max-[11rem]:aria-invalid:bg-position-[left_2.375rem_center]',
+		'@max-[9rem]:aria-invalid:pe-[3.25rem] @max-[9rem]:aria-invalid:bg-position-[right_2.125rem_center] rtl:@max-[9rem]:aria-invalid:bg-position-[left_2.125rem_center]',
 		// the value: 16 → 15 below 8.75rem → 13 below 8.25rem; refused one step earlier
 		'@min-[8.25rem]:@max-[8.75rem]:text-lead @max-[8.25rem]:text-body',
 		'@min-[9.75rem]:@max-[10rem]:aria-invalid:text-lead @max-[9.75rem]:aria-invalid:text-body',
