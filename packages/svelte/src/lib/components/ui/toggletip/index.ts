@@ -1,5 +1,3 @@
-import "./toggletip.css";
-
 export {
   default as Toggletip,
   type ToggletipAlign,

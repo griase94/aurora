@@ -48,12 +48,12 @@ takes. A settings screen that offers the choice builds its options from it.
 
 `data-aurora-edges`
 
-| Preset    | What it is for                                                                                    | What it promises                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `quiet`   | calm screens, where a field is found by its fill, its label, hover and focus                      | a hairline at rest, below 3:1 on purpose; hover firms it; focus and invalid are unchanged                |
-| `regular` | the default: an outline found at a glance that does not outshout the content                      | below 3:1 at rest; a field and a button in one row wear one edge strength                                |
-| `strong`  | public forms, bright surroundings, and apps that must meet non-text contrast by the outline alone | 3:1 against the card and the page grounds on every outline of a row; what `prefers-contrast: more` takes |
-| `custom`  | a look no preset reaches                                                                          | nothing: the element sets the knobs itself, and the app checks what it set                               |
+| Preset    | What it is for                                                                                    | What it promises                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quiet`   | calm screens, where a field is found by its fill, its label, hover and focus                      | a hairline at rest, below 3:1 on purpose; hover firms it; focus and invalid are unchanged                                                                         |
+| `regular` | the default: an outline found at a glance that does not outshout the content                      | below 3:1 at rest; a field and a button in one row wear one edge strength                                                                                         |
+| `strong`  | public forms, bright surroundings, and apps that must meet non-text contrast by the outline alone | 3:1 against the card and the page grounds on every outline of a row, except on the default brand's Dark page ground (2.98:1); what `prefers-contrast: more` takes |
+| `custom`  | a look no preset reaches                                                                          | nothing: the element sets the knobs itself, and the app checks what it set                                                                                        |
 
 **Read the promise before you pick.** Only `strong` reaches 3:1 for an outline at rest.
 `regular` and `quiet` rest below it on purpose: a field is also found by its fill, its label,
@@ -105,9 +105,13 @@ by the outline alone sets `strong` on its root.
 | `--au-depth-key`     | the share of the key (top light, face, underside) a secondary button wears |
 
 - **The primary button is not on the axis.** It keeps its depth in every preset, because it
-  is the one action a screen is built around. A brand can flatten it with `FLAT_PRIMARY` from
-  `@aurora/tokens/tokens`; do that only when the app was asked for a flat look as a whole.
-- The tinted, ghost and link looks, toolbar buttons, fields and surfaces have no depth in any
-  preset.
+  is the one action a screen is built around; only a primary that is given a fill of its own
+  has none. A brand can flatten it with `FLAT_PRIMARY` from `@aurora/tokens/tokens`; do that
+  only when the app was asked for a flat look as a whole, and set `data-aurora-depth="flat"`
+  with it: under the default a secondary button would have a shadow and the primary none.
+- `raised` looks like `soft` until a critical or success button is on the screen. `plastic`
+  suits forms and panels, not a list toolbar, whose own buttons stay outlines.
+- The tinted, ghost and link looks have no depth in any preset. Toolbar buttons, fields and
+  surfaces are not on the axis: a card keeps its own shadow, under `flat` too.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.

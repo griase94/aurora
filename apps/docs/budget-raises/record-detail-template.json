@@ -1,0 +1,4 @@
+{
+  "why": "The record detail template adds its screen, its sample data and its manifest to the Atlas: about 33 KB of the single file (3743.6 KB measured with it and the index list template in) and under 100 bytes of the CSS share (23.75 KB measured the same way).",
+  "atlas": { "cssShare": 100, "singleShare": 33500 }
+}

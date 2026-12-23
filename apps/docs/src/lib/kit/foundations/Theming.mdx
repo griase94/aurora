@@ -233,6 +233,10 @@ out keeps the value of the scope around it, or the default's:
   and `-press`.
 - **What `flat` is.** Secondary, critical and success buttons look as they did
   before the axis.
+- **Which value.** `raised` looks like `soft` until a critical or success button
+  is on the screen; beside one, the primary leads by its fill, no longer by its
+  depth. `plastic` suits forms and panels. In a list toolbar a secondary Button
+  would be a key among toolbar buttons that stay outlines.
 - **What has no depth.** The tinted, ghost and link looks; a primary with a fill of its own
   (`--au-button-fill`), which has no glow either; toolbar buttons, which wear the
   secondary's edge, and the sort button beside them, in every value. A
@@ -243,7 +247,8 @@ out keeps the value of the scope around it, or the default's:
 #### A flat primary
 
 A brand takes the lift off its primary button with
-`FLAT_PRIMARY`; together with `data-aurora-depth="flat"` no button is raised.
+`FLAT_PRIMARY`. Set `data-aurora-depth="flat"` with it, then no button is raised:
+under the default a secondary button would have a shadow and the primary none.
 It has a cost: the one action a screen is built around no longer stands out by
 depth, only by its colour. Two glows are separate. A selected pill keeps its own,
 the slot `--au-glow-brand`. The completion moment of the primary keeps its check

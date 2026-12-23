@@ -23,6 +23,9 @@ preview, a docs frame that should stay usable, a phone mock.
 	import { cn } from "../../../utils.js";
 	import { setOverlayPortal } from "./portal.js";
 	import { ScopeBox, setScopeBox } from "./scope.svelte.js";
+	// Here and not in index.ts: a build drops what a module only imports for
+	// its effect when it takes nothing but re-exports from that module.
+	import "./overlay.css";
 
 	let { ref = $bindable(null), class: className, children, ...rest }: OverlayScopeProps = $props();
 

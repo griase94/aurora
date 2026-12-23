@@ -70,8 +70,10 @@ formats `.svelte` files: keep their indentation (tabs) as it is.
 - A component change updates its Handbook page and its Atlas specimen in the same pull request.
 - No pull request writes a version. A change an app must act on adds an upgrade note,
   `packages/svelte/upgrade-notes/<slug>.md`; the release it lands in is read from the tags.
-  A size budget is raised with a file of its own, `apps/docs/budget-raises/<slug>.json`, never
-  by editing a base budget. Both folders' READMEs give the format.
+  An entry's size budget is raised with a file of its own, `apps/docs/budget-raises/<slug>.json`,
+  never by editing a base budget. Both folders' READMEs give the format. The docs site's growing
+  budgets have room over a baseline (`apps/docs/site-budgets.json`): a pull request within the
+  room changes nothing, and the one that uses it up records CI's measure there with its reason.
 
 ## Language and public safety
 
