@@ -37,7 +37,7 @@
  * segment answers a 44px touch.
  *
  * HOOKS: `md` standing alone reads `--segment-h`, `--segment-track-h`,
- * `--segment-track-radius`, `--segment-radius`, `--segment-px` (hugging only)
+ * `--segment-track-radius`, `--segment-radius`, `--segment-px`
  * and `--segment-text`, each with its own value as the fallback. Nothing
  * declares them, so an app sets them on the root or on one control.
  *

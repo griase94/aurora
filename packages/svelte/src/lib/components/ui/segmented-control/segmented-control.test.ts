@@ -184,7 +184,7 @@ describe("SegmentedControl", () => {
     expect(track.dataset.size).toBe("md");
     expect(track.className.split(/\s+/)).not.toContain("min-h-11");
     expect(screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["min-h-(--segment-h,var(--au-control-h-row))", "flex-1", "px-3"]),
+      expect.arrayContaining(["min-h-(--segment-h,var(--au-control-h-row))", "flex-1", "px-(--segment-px,0.5rem)"]),
     );
     // `flex`, never `flex w-full`: a block flex fills its container and
     // still honours a caller's margin (GateLine's mx-4 overflowed by it).

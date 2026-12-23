@@ -9,6 +9,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 const SIZES = "components-choice-segmentedcontrol--sizes";
 const VIEW_SWITCH = "components-choice-segmentedcontrol--view-switch";
+const GATE = "components-fields-gateline--all-variants";
 
 async function open(page: Page, story: string) {
   await page.goto(storyUrl(story), { waitUntil: "load" });
@@ -133,5 +134,17 @@ test.describe("under a finger at 390", () => {
     // Three words keep to one line.
     const three = page.getByRole("tablist", { name: "Drei Ansichten" });
     expect(await height(three)).toBe(54);
+  });
+
+  test("a stretched pair in a card keeps two words on one line", async ({
+    page,
+  }) => {
+    await open(page, GATE);
+    const label = page
+      .getByRole("radio", { name: "Verzicht begründen" })
+      .first()
+      .locator('[data-slot="segment-label"]');
+    // One line of 14px text is 20px high, two are 40.
+    expect(await height(label)).toBeLessThan(24);
   });
 });

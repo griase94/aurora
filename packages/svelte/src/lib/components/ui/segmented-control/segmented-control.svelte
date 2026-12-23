@@ -250,13 +250,14 @@
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
 				stretch && SEGMENT_STRETCH,
-				// Stretched, the room beside the label is only a minimum.
-				stretch && size === "md" && "px-3",
+				// Stretched, the room beside the label is only a minimum: small, so
+				// two words stay on one line in a card on a phone.
+				stretch && size === "md" && "px-(--segment-px,0.5rem)",
 				// `lens` (deprecated) spread its segments evenly inside a track
 				// the caller widens (`w-full sm:w-auto`), as it did on main.
 				// Under a finger that track is full, so the room beside a label is
 				// a minimum there too: three words stay on one line.
-				isTabs && !stretch && "flex-1 pointer-coarse:px-3",
+				isTabs && !stretch && "flex-1 pointer-coarse:px-(--segment-px,0.75rem)",
 				iconOnly && SEGMENT_ICON[size],
 				selected ? SEGMENT_ON : SEGMENT_OFF
 			)}
