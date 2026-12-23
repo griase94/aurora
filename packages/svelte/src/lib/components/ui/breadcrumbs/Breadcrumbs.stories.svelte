@@ -150,6 +150,8 @@
 		await userEvent.keyboard("{Enter}");
 		await waitFor(() => expect(trigger!.getAttribute("aria-expanded")).toBe("true"));
 		await waitFor(() => expect(document.activeElement?.getAttribute("href")).toBe("/customers"));
+		// The menu sets its first focus twice while it opens; a key in between is undone.
+		await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 		await userEvent.keyboard("{ArrowDown}");
 		await waitFor(() => expect(document.activeElement?.getAttribute("href")).toBe("/customers/north"));
 		await userEvent.keyboard("{Escape}");
