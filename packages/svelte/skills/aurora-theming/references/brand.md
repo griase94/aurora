@@ -18,7 +18,8 @@ node -p 'Object.entries(require("./node_modules/@aurora/tokens/dist/custom-prope
   and read-only steps), the focus ring, the shadows.
 - **Its shape and type:** the radii (`--au-radius` and its steps) and `--au-font-sans`.
 - **Not the status tones.** Critical, warning, info and success mean the same in every
-  brand; a brand cannot repaint them.
+  brand; a brand cannot repaint them. Which set they come from is the app's choice on the
+  `tones` axis ([look-axes.md](look-axes.md)).
 - **Not a role.** A name the command does not print is a role or a knob. A brand that sets
   a role (`--au-field-edge` instead of `--au-field-edge-strong`) pins it: the look axes and
   `prefers-contrast: more` stop reaching it on that element.
@@ -99,7 +100,8 @@ A brand is done when it passes the contract in Light and Dark.
   `isPaletteGap` names the pairs the default palette itself misses today. A brand that
   leaves those slots alone inherits them, and they are the library's to close, so the test
   holds the brand against everything else. Each failing entry names its two slots, the
-  mode and the measured ratio.
+  mode and the measured ratio. The status pairs are walked under every named preset of the
+  `tones` axis; `tones` on an entry says which one, where it is not the default.
 
 - A colour slot set by hand is restated in that object and held by the same test.
 - The contract measures the field edge at full strength (the `-strong` slots). How much of

@@ -1,0 +1,21 @@
+# `data-aurora-tones` sets how lively the status tones are; a negative chart line turns rose
+
+- `data-aurora-tones="pop"` on the root (`<html>` or `<body>`, so that toasts and dialogs get
+  it too) takes a livelier red, amber and green. Without it critical, warn and success look as
+  before. Any part of a page can carry its own value.
+- One colour moves without the attribute: `--dataviz-deficit` (`bg-dataviz-deficit`, a negative
+  chart line) was the critical fill and is the new `--au-chart-negative`, a rose. Find:
+  `grep -rn "dataviz-deficit" src`. A chart that means an error, not a loss, takes
+  `--au-critical-fill`.
+- An app that sets a status step or role itself. Find:
+  `grep -rnE "au-(ref-)?(critical|warn|success)-[a-z0-9-]+[\"']?\s*:" src`. Do: set the knobs
+  (`--au-tones-critical-9`, …) on an element with `data-aurora-tones="custom"`. The tint, edge
+  and tile of critical and success are drawn from a step of their own now (`critical-8`,
+  `success-8`), and the critical mark has one too (`critical-mark`): changing the fill alone no
+  longer moves them.
+- New roles for a balance that stands as a figure: `--au-figure-negative` and
+  `--au-figure-positive` for its text, with `-mark` for its curve or dot and `-tint` for its
+  chip (`text-figure-negative`, …). They are data and the same in every set. Decide: a balance
+  below zero that wears the critical text today reads as an error; give it the figure role.
+- Check by eye, in Light and Dark: a chart with a loss; with `pop`, a callout of each tone, a
+  field with an error and a destructive confirm dialog.

@@ -9,12 +9,13 @@ axis works in every brand, in Light and Dark.
 
 - **The nearest one wins.** The attribute goes on any element; everything below follows it
   until an element further in carries the attribute again.
-- **A preset is a set of knobs**, plain numbers (`--au-<axis>-…`). Components read roles
+- **A preset is a set of knobs** (`--au-<axis>-…`): plain numbers, and in `tones` literal
+  colours and one keyword. Components read roles
   (`--au-field-edge`), and a role is a formula over the knobs and the brand's slots. Set the
   preset or the knobs; never the role.
 - **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
   everything below inherits them. A knob it leaves out keeps the value of the scope around
-  it, or the default preset's where there is none. Write a plain number, never a `var()`.
+  it, or the default preset's where there is none. Write a plain value, never a `var()`.
 - **More contrast overrides.** Where an axis names a preset for `prefers-contrast: more`
   (`edges` does), every scope of it takes that preset then, a custom scope too, and over
   inline knobs. The person asked their system for it; an app does not undo it.
@@ -36,7 +37,7 @@ grep -o -h -E 'data-aurora-[a-z-]+="[a-z0-9-]+"' node_modules/@aurora/tokens/dis
 The knobs of one axis and their value in one preset (here `edges` and `quiet`):
 
 ```sh
-grep -o -h -E -- '--au-edges-[a-z-]+' node_modules/@aurora/tokens/dist/aurora.css | sort -u
+grep -o -h -E -- '--au-edges-[a-z0-9-]+' node_modules/@aurora/tokens/dist/aurora.css | sort -u
 grep -A7 'data-aurora-edges="quiet"' node_modules/@aurora/tokens/dist/aurora.css
 ```
 
@@ -111,3 +112,59 @@ by the outline alone sets `strong` on its root.
   preset.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
+
+## `tones`: which red, amber and green the status tones wear
+
+`data-aurora-tones`
+
+| Preset    | What it is for                                                                           | What it promises                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `classic` | the default: a sober red, amber and green that sit back behind the brand                 | every status role passes the contrast contract in Light and Dark on the default brand, except warn text on its Light page ground (4.42:1) |
+| `pop`     | a livelier traffic light: a rose red in text and marks, a sunnier amber, a fresher green | every status role passes the contrast contract in Light and Dark on the default brand                                                     |
+| `custom`  | a set of tones no preset reaches                                                         | nothing: the element sets the knobs itself, and the app checks the contrast of what it set                                                |
+
+| Knob                             | What it is                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `--au-tones-critical-8`          | the tone the critical tint, edge and tile are drawn from                                    |
+| `--au-tones-critical-9`          | the critical fill, behind white                                                             |
+| `--au-tones-critical-10`         | the critical fill under a pointer                                                           |
+| `--au-tones-critical-11`         | critical text                                                                               |
+| `--au-tones-critical-mark`       | the critical mark: a dot, an icon                                                           |
+| `--au-tones-warn-9`              | the warn fill, and the tone its tint, edge and tile are drawn from                          |
+| `--au-tones-warn-10`             | the warn mark in Light; Dark takes the fill                                                 |
+| `--au-tones-warn-11`             | warn text                                                                                   |
+| `--au-tones-warn-12`             | the dark ink on the warn fill                                                               |
+| `--au-tones-success-8`           | the tone the success tint, edge and tile are drawn from                                     |
+| `--au-tones-success-9`           | the success fill, behind white, and the mark in Light                                       |
+| `--au-tones-success-11`          | success text, and the mark in Dark                                                          |
+| `--au-tones-critical-tint`       | the share of the tone in the critical tint, in Light                                        |
+| `--au-tones-critical-tint-hover` | the same under a pointer                                                                    |
+| `--au-tones-critical-edge`       | the share in the edge of a critical surface, in Light                                       |
+| `--au-tones-critical-tile`       | the share in a critical icon tile, in Light                                                 |
+| `--au-tones-warn-tint`           | the share in the warn tint, in Light                                                        |
+| `--au-tones-warn-edge`           | the share in the edge of a warn surface, in Light                                           |
+| `--au-tones-warn-tile`           | the share in a warn icon tile, in Light                                                     |
+| `--au-tones-success-tint`        | the share in the success tint, in Light                                                     |
+| `--au-tones-success-edge`        | the share in the edge of a success surface, in Light                                        |
+| `--au-tones-success-tile`        | the share in a success icon tile, in Light                                                  |
+| `--au-tones-mix`                 | the colour space of those mixes: `srgb` keeps the hue of the tone, `oklab` is the default's |
+
+- A colour knob is a literal colour, or `light-dark(a, b)` where Light and Dark differ.
+- Info, the neutrals and the brand's colours are not on the axis. Neither is data: the chart
+  roles and `--au-figure-negative`, `--au-figure-positive` and their `-mark` and `-tint`, which
+  colour a balance that stands as a figure, have one value in every preset.
+- Leave `pop` out where the app has to stay sober, and under a brand whose primary is itself a
+  rose, a crimson or a leaf green: `createBrand` warns with `status-collision` per preset.
+- A custom scope with a part in another mode inside it sets its colour pairs on that part too.
+- `prefers-contrast: more` changes nothing here. A status keeps its icon, word or sign in every
+  preset; colour is never the only one.
+- On the root it goes on `<html>` or `<body>`, so that toasts and dialogs get it too.
+
+```css
+.control-room {
+  /* <section class="control-room" data-aurora-tones="custom"> */
+  --au-tones-warn-9: #ffb000;
+  --au-tones-warn-11: light-dark(#8f4a00, #ffc94d);
+  --au-tones-warn-tint: 18%;
+}
+```
