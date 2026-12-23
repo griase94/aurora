@@ -1,0 +1,234 @@
+/**
+ * EntityRow's phone layouts, measured (styles/row-phone.css): `compact` stands
+ * status and amount at the end of the name's line, `regular` gives them a line
+ * of their own. Whatever the width or the text size, nothing in a row overlaps
+ * and every amount ends on one edge.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+interface Row {
+  title: string;
+  height: number;
+  /** The amount is centred on the name's first line. */
+  amountOnName: boolean;
+  amountRight: number;
+  amountLeft: number;
+  /** A row with actions ends its amounts before them. */
+  kebab: boolean;
+  clearOfKebab: boolean;
+  overlaps: string[];
+}
+
+async function measure(page: Page, layout: string): Promise<Row[]> {
+  return page.getByTestId(`phone-${layout}`).evaluate((list) =>
+    [...list.querySelectorAll<HTMLElement>('[data-slot="entity-row"]')].map(
+      (row) => {
+        const slot = (s: string) =>
+          row.querySelector<HTMLElement>(`[data-slot="entity-row-${s}"]`);
+        const name = slot("title")!.firstElementChild!;
+        const parts = [...slot("trail")!.children];
+        const texts: [string, DOMRect[]][] = [
+          ["name", [...name.getClientRects()]],
+          ...[...(slot("meta")?.children ?? [])].map(
+            (el, i): [string, DOMRect[]] => {
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              return [`fact ${i}`, [...range.getClientRects()]];
+            },
+          ),
+          ...parts.map((el, i): [string, DOMRect[]] => [
+            `part ${i}`,
+            [el.getBoundingClientRect()],
+          ]),
+        ];
+        const overlaps: string[] = [];
+        texts.forEach(([a, as], i) => {
+          for (const [b, bs] of texts.slice(i + 1)) {
+            const hit = as.some((r) =>
+              bs.some(
+                (q) =>
+                  Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 &&
+                  // A pill is taller than its text line: 3px is its edge.
+                  Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 3,
+              ),
+            );
+            if (hit) overlaps.push(`${a} / ${b}`);
+          }
+        });
+        // The amount's text, not its box: a squeezed box would hide a cut.
+        const text = document.createRange();
+        text.selectNodeContents(parts.at(-1)!);
+        const amount = text.getBoundingClientRect();
+        // The name's own lines: its box is one block, however often it wraps.
+        const lines = document.createRange();
+        lines.selectNodeContents(name);
+        const line = lines.getClientRects()[0]!;
+        return {
+          title: name.textContent!.trim(),
+          height: row.getBoundingClientRect().height,
+          amountOnName:
+            Math.abs(
+              (amount.top + amount.bottom) / 2 - (line.top + line.bottom) / 2,
+            ) < 3,
+          amountRight: amount.right,
+          amountLeft: amount.left,
+          kebab: !!row.querySelector('[data-slot="entity-row-act"] button'),
+          clearOfKebab:
+            amount.right <=
+            (row
+              .querySelector('[data-slot="entity-row-act"] button')
+              ?.getBoundingClientRect().left ?? Infinity),
+          overlaps,
+        };
+      },
+    ),
+  );
+}
+
+async function open(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(storyUrl("components-data-display-entityrow--phone-layout"), {
+    waitUntil: "load",
+  });
+  await page.getByTestId("phone-compact").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+test("a compact row carries its amount on the name's line and is shorter", async ({
+  page,
+}) => {
+  await open(page, 390);
+  const compact = await measure(page, "compact");
+  const regular = await measure(page, "regular");
+  // All but the row without a meta, whose amount and status stand centred.
+  expect(compact.filter((r) => !r.amountOnName).map((r) => r.title)).toEqual([
+    "Deposit",
+  ]);
+  expect(regular.some((r) => r.amountOnName)).toBe(false);
+  // Name and one meta line: about a line shorter than the regular row.
+  expect(compact[0]!.height).toBeLessThan(regular[0]!.height - 15);
+  // Without a meta there is no line to save beside a status that wraps.
+  compact.forEach((r, i) => {
+    if (r.title !== "Deposit")
+      expect(r.height, r.title).toBeLessThan(regular[i]!.height);
+  });
+});
+
+test("a row under 20rem keeps the regular layout", async ({ page }) => {
+  await open(page, 320);
+  const heights = async (layout: string) =>
+    (await measure(page, layout)).map((r) => r.height);
+  const [compact, regular] = [
+    await heights("compact"),
+    await heights("regular"),
+  ];
+  // Less than a pixel apart: the row without a meta is centred in both.
+  compact.forEach((h, i) => expect(Math.abs(h - regular[i]!)).toBeLessThan(1));
+});
+
+for (const { width, text } of [
+  { width: 320, text: 100 },
+  { width: 360, text: 100 },
+  { width: 390, text: 100 },
+  { width: 390, text: 110 },
+  { width: 390, text: 200 },
+]) {
+  test(`nothing overlaps and the amounts share an edge at ${width}, text ${text} %`, async ({
+    page,
+  }) => {
+    await open(page, width);
+    await page.evaluate((t) => {
+      document.documentElement.style.fontSize = `${t}%`;
+    }, text);
+    for (const layout of ["compact", "regular"]) {
+      const rows = await measure(page, layout);
+      expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
+      expect(rows.every((r) => r.clearOfKebab)).toBe(true);
+      const edges = rows.filter((r) => !r.kebab).map((r) => r.amountRight);
+      expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
+    }
+  });
+}
+
+test("the columns a list lines up from 30rem cost a phone row no line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entitylist--all-variants"),
+    {
+      waitUntil: "load",
+    },
+  );
+  // Its pills and amounts carry a `min-w-*`; name and facts are one line each.
+  const row = page
+    .locator('[data-variant="ledger"] [data-slot="entity-row"]')
+    .first();
+  await row.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  expect((await row.boundingBox())!.height).toBeLessThan(80);
+});
+
+test("right to left the amounts share the left edge and the list measures the same room", async ({
+  page,
+}) => {
+  await open(page, 390);
+  const list = page.getByTestId("phone-compact");
+  await expect(list).toHaveAttribute("data-title-extra", "below");
+  // A list whose pill fits beside its name: nothing to move, in either
+  // direction. The tightest row goes, the name with the pill gets short.
+  await list.evaluate((el) => {
+    const rows = el.querySelectorAll('[data-slot="entity-row"]');
+    rows[rows.length - 1]!.remove();
+    rows[rows.length - 2]!.querySelector(
+      '[data-slot="entity-row-title"] > span',
+    )!.textContent = "Tent";
+  });
+  await expect(list).not.toHaveAttribute("data-title-extra");
+  const runs = () =>
+    page.evaluate(() => performance.getEntriesByName("row-fit").length);
+  const before = await runs();
+  await list.evaluate((el) => {
+    document.documentElement.dir = "rtl";
+    // Another width, so that the list measures again.
+    el.style.width = "356px";
+  });
+  await expect.poll(runs).toBeGreaterThan(before);
+  await expect(list).not.toHaveAttribute("data-title-extra");
+  const rows = await measure(page, "compact");
+  expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
+  const edges = rows.map((r) => r.amountLeft);
+  expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
+});
+
+test("a list decides again when its layout changes", async ({ page }) => {
+  await open(page, 390);
+  const runs = () =>
+    page.evaluate(() => performance.getEntriesByName("row-fit").length);
+  await page.waitForTimeout(400);
+  const before = await runs();
+  await page
+    .getByTestId("phone-compact")
+    .locator('[data-slot="entity-row-grid"]')
+    .first()
+    .evaluate((el) => el.setAttribute("data-phone-layout", "regular"));
+  await expect.poll(runs).toBeGreaterThan(before);
+});
+
+test("a placeholder row stands in the layout of its rows", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-data-display-entitylist--states"), {
+    waitUntil: "load",
+  });
+  const row = page.locator('[data-loading] [data-slot="skeleton-row"]').first();
+  await row.waitFor();
+  const beside = await row.evaluate((el) => {
+    const top = (slot: string) =>
+      el
+        .querySelector(`[data-slot="entity-row-${slot}"]`)!
+        .getBoundingClientRect().top;
+    return Math.abs(top("trail") - top("title"));
+  });
+  expect(beside).toBeLessThan(2);
+});

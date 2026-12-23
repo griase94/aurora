@@ -16,12 +16,13 @@ export const STEPS: ReviewStep[] = [
 export const review = $state({ step: "in_pruefung" as ReviewStep });
 
 /**
- * What the review card is made of, as register ids. The avatar and the
- * medallion are docs-local stand-ins (stand-ins/) with no page of their own,
- * so they are named, not linked; a unit test holds every other id to the
+ * What the review card is made of, as register ids. The
+ * medallion is a docs-local stand-in (stand-ins/) with no page of its own, so
+ * it is named, not linked; a unit test holds every other id to the
  * register.
  */
 export const MADE = [
+  "avatar",
   "status-pill",
   "id-chip",
   "facts-table",
@@ -30,10 +31,6 @@ export const MADE = [
   "button",
 ] as const;
 export const MADE_UNLISTED = [
-  {
-    name: "Avatar",
-    source: "apps/docs/src/lib/kit/stand-ins/Avatar.svelte",
-  },
   {
     name: "Medallion",
     source: "apps/docs/src/lib/kit/stand-ins/Medallion.svelte",

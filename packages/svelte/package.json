@@ -70,6 +70,11 @@
       "svelte": "./src/lib/components/ui/aurora-root/index.ts",
       "default": "./src/lib/components/ui/aurora-root/index.ts"
     },
+    "./avatar": {
+      "types": "./src/lib/components/ui/avatar/index.ts",
+      "svelte": "./src/lib/components/ui/avatar/index.ts",
+      "default": "./src/lib/components/ui/avatar/index.ts"
+    },
     "./badge": {
       "types": "./src/lib/components/ui/badge/index.ts",
       "svelte": "./src/lib/components/ui/badge/index.ts",
@@ -576,6 +581,7 @@
     "./fieldset/fieldset.css": "./src/lib/components/ui/fieldset/fieldset.css",
     "./overlay/overlay.css": "./src/lib/components/ui/overlay/overlay.css",
     "./overlay-motion/overlay-motion.css": "./src/lib/components/ui/overlay-motion/overlay-motion.css",
+    "./popover/popover.css": "./src/lib/components/ui/popover/popover.css",
     "./radio-group/radio-group.css": "./src/lib/components/ui/radio-group/radio-group.css",
     "./sheet/sheet.css": "./src/lib/components/ui/sheet/sheet.css",
     "./smart-field/refusable.css": "./src/lib/components/ui/smart-field/refusable.css",
@@ -606,6 +612,11 @@
         "types": "./dist/components/ui/aurora-root/index.d.ts",
         "svelte": "./dist/components/ui/aurora-root/index.js",
         "default": "./dist/components/ui/aurora-root/index.js"
+      },
+      "./avatar": {
+        "types": "./dist/components/ui/avatar/index.d.ts",
+        "svelte": "./dist/components/ui/avatar/index.js",
+        "default": "./dist/components/ui/avatar/index.js"
       },
       "./badge": {
         "types": "./dist/components/ui/badge/index.d.ts",
@@ -1113,6 +1124,7 @@
       "./fieldset/fieldset.css": "./dist/components/ui/fieldset/fieldset.css",
       "./overlay/overlay.css": "./dist/components/ui/overlay/overlay.css",
       "./overlay-motion/overlay-motion.css": "./dist/components/ui/overlay-motion/overlay-motion.css",
+      "./popover/popover.css": "./dist/components/ui/popover/popover.css",
       "./radio-group/radio-group.css": "./dist/components/ui/radio-group/radio-group.css",
       "./sheet/sheet.css": "./dist/components/ui/sheet/sheet.css",
       "./smart-field/refusable.css": "./dist/components/ui/smart-field/refusable.css",
