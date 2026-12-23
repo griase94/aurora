@@ -1,8 +1,9 @@
 /**
  * EntityRow's phone layouts, measured (styles/row-phone.css): `compact` stands
- * status and amount at the end of the name's line, `regular` gives them a line
- * of their own. Whatever the width or the text size, nothing in a row overlaps
- * and every amount ends on one edge.
+ * the amount at the end of the name's line and the status on the facts' line,
+ * `regular` gives them a line of their own. Whatever the width or the text
+ * size, nothing in a row overlaps, every amount ends on one edge, a status
+ * never wraps in its pill and a name never breaks inside a word that fits.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -101,17 +102,13 @@ test("a compact row carries its amount on the name's line and is shorter", async
   await open(page, 390);
   const compact = await measure(page, "compact");
   const regular = await measure(page, "regular");
-  // All but the row without a meta, whose amount and status stand centred.
-  expect(compact.filter((r) => !r.amountOnName).map((r) => r.title)).toEqual([
-    "Deposit",
-  ]);
+  expect(compact.filter((r) => !r.amountOnName)).toEqual([]);
   expect(regular.some((r) => r.amountOnName)).toBe(false);
   // Name and one meta line: about a line shorter than the regular row.
   expect(compact[0]!.height).toBeLessThan(regular[0]!.height - 15);
-  // Without a meta there is no line to save beside a status that wraps.
+  // Where the amount costs the name a line, the row grows by that line at most.
   compact.forEach((r, i) => {
-    if (r.title !== "Deposit")
-      expect(r.height, r.title).toBeLessThan(regular[i]!.height);
+    expect(r.height - regular[i]!.height, r.title).toBeLessThanOrEqual(20);
   });
 });
 
@@ -145,11 +142,258 @@ for (const { width, text } of [
       const rows = await measure(page, layout);
       expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
       expect(rows.every((r) => r.clearOfKebab)).toBe(true);
-      const edges = rows.filter((r) => !r.kebab).map((r) => r.amountRight);
+      // One edge for the whole list in a compact row (from 20rem); a regular
+      // row with actions ends its amount before them.
+      const shared = layout === "compact" && width / text >= 390 / 110;
+      const edges = rows
+        .filter((r) => shared || !r.kebab)
+        .map((r) => r.amountRight);
       expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
     }
   });
 }
+
+for (const width of [390, 360]) {
+  test(`content of real length at ${width}: whole words, a status on one line, no overlap`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-real-lengths"),
+      { waitUntil: "load" },
+    );
+    await page.getByTestId("real-de-compact").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    for (const lang of ["de", "en"]) {
+      const list = page.getByTestId(`real-${lang}-compact`);
+      const pills = await list
+        .locator('[data-slot="entity-row-trail"] [data-slot="status-pill"]')
+        .evaluateAll((all) => all.map((p) => p.getBoundingClientRect().height));
+      expect(pills).toHaveLength(7);
+      for (const height of pills) expect(height).toBeLessThan(28);
+      // A word on two lines: only one that is longer than the row (22 letters).
+      const broken = await list
+        .locator('[data-slot="entity-row-title"] > span:first-child')
+        .evaluateAll((names) =>
+          names.flatMap((name) => {
+            const text = document
+              .createTreeWalker(name, NodeFilter.SHOW_TEXT)
+              .nextNode()!;
+            const range = document.createRange();
+            return [...text.textContent!.matchAll(/\S+/g)].flatMap((word) => {
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              const tops = new Set(
+                [...range.getClientRects()].map((r) => Math.round(r.top)),
+              );
+              return tops.size > 1 && word[0].length < 22 ? [word[0]] : [];
+            });
+          }),
+        );
+      expect(broken).toEqual([]);
+      // Rows with and without a kebab end their amounts and statuses on one edge.
+      const edges = await list
+        .locator('[data-slot="entity-row-trail"] > *')
+        .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().right));
+      expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+}
+
+test("content of real length, a menu in every row: the list is shorter, and no row more than a line taller", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-real-lengths"),
+    { waitUntil: "load" },
+  );
+  await page.getByTestId("real-de-compact").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const heights = (layout: string) =>
+    page
+      .getByTestId(`real-de-${layout}`)
+      .locator('[data-slot="entity-row"]')
+      .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height));
+  const [compact, regular] = [
+    await heights("compact"),
+    await heights("regular"),
+  ];
+  const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+  expect(sum(compact)).toBeLessThan(sum(regular));
+  // The amount sends the name to one more line AND the status needs its own.
+  const more = compact.map((h, i) => h - regular[i]!);
+  expect(Math.max(...more)).toBeLessThanOrEqual(20);
+});
+
+test("a list without any menu keeps no column free for one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-no-menus"),
+    { waitUntil: "load" },
+  );
+  const list = page.getByTestId("plain-compact");
+  await list.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const gaps = await list
+    .locator('[data-slot="entity-row-grid"]')
+    .evaluateAll((grids) =>
+      grids.map((grid) => {
+        const amount = grid.querySelector(
+          '[data-slot="entity-row-trail"] > :last-child',
+        )!;
+        return (
+          grid.getBoundingClientRect().right -
+          parseFloat(getComputedStyle(grid).paddingInlineEnd) -
+          amount.getBoundingClientRect().right
+        );
+      }),
+    );
+  expect(gaps).toHaveLength(8);
+  for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(1);
+});
+
+test("a list measures a name on one line, however its row wraps it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-real-lengths"),
+    { waitUntil: "load" },
+  );
+  const grid = page
+    .getByTestId("real-de-compact")
+    .locator('[data-slot="entity-row-grid"]')
+    .first();
+  await grid.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  // The state row-fit.ts reads the widths in.
+  const lines = await grid.evaluate((el) => {
+    const name = el.querySelector('[data-slot="entity-row-title"] > *')!;
+    const count = () => {
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+        .size;
+    };
+    const wrapped = count();
+    el.setAttribute("data-row-fit-measure", "");
+    const measured = count();
+    el.removeAttribute("data-row-fit-measure");
+    return { wrapped, measured };
+  });
+  expect(lines.wrapped).toBeGreaterThan(1);
+  expect(lines.measured).toBe(1);
+});
+
+test("other trails: pills stay together, a lone status is no sum, a head is no action, the hairline keeps its edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-other-trails"),
+    { waitUntil: "load" },
+  );
+  await page.getByTestId("trails-headed").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const rows = await page
+    .getByTestId("trails-headed")
+    .locator('[data-slot="entity-row-grid"]:not([data-row-head])')
+    .evaluateAll((grids) =>
+      grids.map((grid) => {
+        const box = (el: Element) => {
+          const { top, bottom, left, right } = el.getBoundingClientRect();
+          return { top, bottom, left, right };
+        };
+        const body = grid.querySelector('[data-slot="entity-row-body"]')!;
+        return {
+          edge:
+            grid.getBoundingClientRect().right -
+            parseFloat(getComputedStyle(grid).paddingInlineEnd),
+          title: box(grid.querySelector('[data-slot="entity-row-title"]')!),
+          parts: [
+            ...grid.querySelector('[data-slot="entity-row-trail"]')!.children,
+          ].map(box),
+          contained: getComputedStyle(body).containerType,
+        };
+      }),
+    );
+  expect(rows).toHaveLength(4);
+  // `max-md:hidden` on the trail still hides it.
+  const hidden = rows.pop()!;
+  expect(hidden.parts[0]!.right - hidden.parts[0]!.left).toBe(0);
+  for (const { edge, title, parts, contained } of rows) {
+    expect(Math.abs(parts.at(-1)!.right - edge)).toBeLessThan(1);
+    expect(contained).toBe("normal");
+    // Two pills: under the name, side by side, the second at the edge.
+    if (parts.length === 3) {
+      expect(parts[2]!.top).toBeLessThan(title.bottom);
+      expect(parts[2]!.left).toBeGreaterThan(title.left);
+      expect(parts[0]!.top).toBeGreaterThanOrEqual(title.bottom - 1);
+      expect(Math.abs(parts[1]!.right - edge)).toBeLessThan(1);
+      expect(parts[1]!.left - parts[0]!.right).toBeLessThan(13);
+      expect(Math.abs(parts[1]!.top - parts[0]!.top)).toBeLessThan(1);
+    } else {
+      expect(parts[0]!.top).toBeGreaterThanOrEqual(title.bottom - 1);
+    }
+  }
+  // The hairline hangs on the title: one row padding above it is the row's top.
+  const drop = await page
+    .getByTestId("trails-bare")
+    .locator('[data-slot="entity-row-grid"]')
+    .last()
+    .evaluate((grid) => {
+      const title = grid.querySelector('[data-slot="entity-row-title"]')!;
+      return (
+        title.getBoundingClientRect().top -
+        grid.getBoundingClientRect().top -
+        parseFloat(getComputedStyle(grid).paddingTop)
+      );
+    });
+  expect(Math.abs(drop)).toBeLessThan(1);
+});
+
+test("a standing takes the status's place, and the name has its line alone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-standing"),
+    { waitUntil: "load" },
+  );
+  const list = page.getByTestId("phone-standing");
+  await list.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const rows = await list
+    .locator('[data-slot="entity-row"]')
+    .evaluateAll((all) =>
+      all.map((row) => {
+        const box = (s: string) =>
+          row.querySelector(s)!.getBoundingClientRect();
+        const title = box('[data-slot="entity-row-title"]');
+        const body = box('[data-slot="entity-row-grid"]');
+        const standing = box('[data-slot="entity-row-trail"] > *');
+        return {
+          under: standing.top >= title.bottom - 1,
+          nameWidth: title.width / body.width,
+          right: standing.right,
+        };
+      }),
+    );
+  expect(rows).toHaveLength(5);
+  for (const row of rows) {
+    expect(row.under).toBe(true);
+    expect(row.nameWidth).toBeGreaterThan(0.85);
+    expect(row.right).toBeCloseTo(rows[0]!.right, 0);
+  }
+});
 
 test("the columns a list lines up from 30rem cost a phone row no line", async ({
   page,
@@ -228,7 +472,9 @@ test("a placeholder row stands in the layout of its rows", async ({ page }) => {
       el
         .querySelector(`[data-slot="entity-row-${slot}"]`)!
         .getBoundingClientRect().top;
-    return Math.abs(top("trail") - top("title"));
+    // The trail has no box in a compact row; its part has.
+    const part = el.querySelector('[data-slot="entity-row-trail"] > *')!;
+    return Math.abs(part.getBoundingClientRect().top - top("title"));
   });
   expect(beside).toBeLessThan(2);
 });
