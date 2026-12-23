@@ -324,7 +324,7 @@
 					<EmailField id="st-lead" atLead {describedBy} {invalid} />
 				{/snippet}
 			</FieldGroup>
-			<div data-density="compact" class="flex flex-col gap-1.5">
+			<div data-aurora-density="compact" class="flex flex-col gap-1.5">
 				<label for="st-compact" class="text-meta font-medium text-ink-500">Ohne FieldGroup, dicht (compact)</label>
 				<EmailField id="st-compact" label="E-Mail" hint="Die Zeile gehört hier dem Feld selbst." />
 			</div>

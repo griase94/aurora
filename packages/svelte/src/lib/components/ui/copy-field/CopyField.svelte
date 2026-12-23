@@ -114,7 +114,7 @@
 	aria-label={disabled ? t.nothingToCopy(label) : t.copy(label)}
 	class={cn(
 		// A member of the field family („CopyField at field height"), so it wears the family's anatomy rather than a pill's:
-		// the flat 44px of the Height Canon at every width, the control
+		// the md control height (it grows with a value that wraps), the control
 		// radius, the field edge with its one hover step (the hairline edge was about 1.1:1 in Light and hover only recoloured the text),
 		// the well for disabled, and the 2px focus outline at a 2px gap.
 		display === 'icon'
@@ -122,12 +122,12 @@
 				// just the glyph: no ground until hovered, like a ghost icon Button,
 				// on the md control token: 44px, 40px inside a row scope.
 				'inline-flex size-control-md items-center justify-center rounded-control transition-[color,background-color] duration-(--dur-fast) ease-(--ease-out)'
-			: 'inline-flex h-11 items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 text-body font-medium transition-[color,border-color] duration-(--dur-fast) ease-(--ease-out)',
+			: 'inline-flex min-h-control-md max-w-full items-center gap-1.5 rounded-control border border-field-edge bg-card px-3 py-1.5 text-body font-medium transition-[color,border-color] duration-(--dur-fast) ease-(--ease-out)',
 		'focus-visible:focus-ring',
 		disabled
 			? display === 'icon'
 				? 'cursor-not-allowed text-ink-500'
-				: 'cursor-not-allowed border-hairline bg-secondary text-ink-500'
+				: 'cursor-not-allowed border-hairline bg-(--au-field-disabled-ground) text-ink-500'
 			: display === 'icon'
 				? 'text-ink-700 hover:bg-muted hover:text-ink-900'
 				: 'text-ink-700 hover:border-field-edge-hover hover:text-ink-900',
@@ -169,7 +169,7 @@
 	     in the middle of a long IBAN's width. Tabular
 	     figures: an IBAN or an amount label matches the tabular IBAN fields
 	     it is copied into. -->
-	{#if display === 'chip'}<span class="grid justify-items-start text-start tabular-nums" aria-hidden="true">
+	{#if display === 'chip'}<span class="grid min-w-0 justify-items-start text-start tabular-nums [overflow-wrap:anywhere]" aria-hidden="true">
 		<span
 			class={cn(
 				'col-start-1 row-start-1 transition-opacity duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none',
