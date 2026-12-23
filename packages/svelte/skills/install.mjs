@@ -14,6 +14,8 @@
  *                aurora-building-screens (its scripts/check-screen.mjs)
  *   pnpm exec aurora-skills notes <from> <to>       the release notes between two
  *                versions (aurora-upgrading's scripts/release-notes.mjs)
+ *   pnpm exec aurora-skills gap <command>           record what the library lacks and
+ *                draft the issue for it (aurora-reporting-gaps' scripts/gap.mjs)
  *   pnpm exec aurora-skills choose <words…>         which component fits: the decision
  *                table and the nearest components (aurora-building-screens'
  *                scripts/catalog.mjs)
@@ -64,6 +66,7 @@ const SAFE_NAME = /^aurora-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const USAGE = `Usage: aurora-skills [--dir <skills folder>] [--check] [--list]
        aurora-skills check-screen <paths…>
        aurora-skills notes <from> <to> [--repo <owner>/aurora]
+       aurora-skills gap <command>   (gap --help lists the commands)
        aurora-skills choose <words…> [--json]
        aurora-skills component <Name> [--json]
 
@@ -261,6 +264,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
   const scripts = {
     "check-screen": ["aurora-building-screens", "scripts", "check-screen.mjs"],
     notes: ["aurora-upgrading", "scripts", "release-notes.mjs"],
+    gap: ["aurora-reporting-gaps", "scripts", "gap.mjs"],
     choose: ["aurora-building-screens", "scripts", "catalog.mjs"],
     component: ["aurora-building-screens", "scripts", "catalog.mjs"],
   };

@@ -39,22 +39,25 @@
 			{ n: 3, label: "Option: clamps to two lines, full text in its name and title", selector: '[data-slot="combobox-item"]' },
 		],
 		keymap: [
-			{ keys: "Enter / Space on the trigger", effect: "Opens the list with focus in the search.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space on the trigger", effect: "Opens the list at the first chosen option, with focus in the search.", provenBy: "Keyboard" },
 			{ keys: "Type", effect: "Filters the list as you type.", provenBy: "Keyboard" },
 			{ keys: "↑ / ↓ · Home / End", effect: "Moves the active option (aria-activedescendant); the list scrolls with it.", provenBy: "Keyboard" },
-			{ keys: "Enter", effect: "Picks the active option; single choice closes the list, multiple keeps it open.", provenBy: "Keyboard" },
+			{ keys: "Enter", effect: "Picks the active option; single choice closes the list, multiple keeps it open. On the chosen option, before the cursor has moved, it closes the list and changes nothing.", provenBy: "Keyboard" },
 			{ keys: "Escape", effect: "Closes the list without closing the sheet or dialog beneath it.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "only", classes: "FIELD_CLASS + h-auto py-2: 44px, grows to two lines below sm; list max-h-64", guard: "packages/svelte/src/lib/components/ui/combobox/combobox.test.ts" },
+			{ size: "only", classes: "FIELD_CLASS + h-auto, at least h-control-md (44px), grows to two lines below sm; search h-control-md, option min-h-option, list max-h-64", guard: "packages/svelte/src/lib/components/ui/combobox/combobox.test.ts" },
 		],
 		tokens: ["--field-edge", "--card", "--ring", "--elev-3", "--sev-critical-accent", "--primary-text", "--placeholder"],
 		related: ["Components/Fields/Select", "Components/Fields/FieldGroup", "Components/Choice/FilterChips"],
-		guards: ["packages/svelte/src/lib/components/ui/combobox/combobox.test.ts"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/combobox/combobox.test.ts",
+			"packages/svelte/src/lib/components/ui/combobox/combobox-field.test.ts",
+		],
 		knownIssues: [
 			{
 				date: "2026-10-26",
-				what: "No read-only state: a combobox whose value cannot change is a plain value line, so a caller shows the text instead.",
+				what: "Read-only is drawn, not announced: the trigger is a button, and aria-readonly is not valid on that role.",
 				where: "packages/svelte/src/lib/components/ui/combobox/combobox.svelte",
 				kind: "note",
 			},
@@ -179,10 +182,10 @@
 		<!--
 			The trigger's states, with a picked value except at rest. Invalid puts
 			the alert icon just inside the chevron and the sentence under the
-			field. No read-only (Known gaps).
+			field. Read-only drops the edge and the ground, a lock at the end.
 		-->
 		<StatesRow
-			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt"]}
+			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
 			rule="The trigger wears `FIELD_CLASS`; invalid moves the alert icon to `right 2.25rem`, beside the chevron."
 			ruleSource="combobox.svelte"
 		>
@@ -203,6 +206,7 @@
 								value={state === "ruhe" || state === "hover" || invalid ? [] : ["k-0"]}
 								placeholder="Kategorie wählen"
 								disabled={state === "gesperrt"}
+								readonly={state === "lesen"}
 								aria-invalid={inv}
 								aria-describedby={describedBy}
 								aria-label="Kategorie"

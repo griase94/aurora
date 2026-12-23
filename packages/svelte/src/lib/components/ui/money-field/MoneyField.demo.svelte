@@ -78,7 +78,7 @@
 <div
 	class={['money-demo flex flex-col gap-4', show === 'states' || show === 'moments' ? 'max-w-5xl' : 'max-w-md']}
 	lang={show === 'english' ? 'en' : 'de'}
-	data-density={density}
+	data-aurora-density={density}
 >
 	{#if show === 'auslage'}
 		<form
