@@ -5,9 +5,9 @@
  * deprecated aliases.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Harness from "./popover.test.svelte";
+import InDialog from "./popover-in-dialog.test.svelte";
 import { ScopeBox } from "../overlay/scope.svelte.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
@@ -62,7 +62,8 @@ afterEach(() => {
 });
 
 const surface = () => document.querySelector<HTMLElement>("[data-popover-content]");
-const trigger = () => screen.getByRole("button", { name: "open", hidden: true });
+/** By slot: behind the sheet it is hidden from assistive technology, name and all. */
+const trigger = () => document.querySelector<HTMLElement>('[data-slot="popover-trigger"]')!;
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 async function open(props: Record<string, unknown> = {}) {
@@ -78,6 +79,30 @@ async function open(props: Record<string, unknown> = {}) {
 const shown = () => (surface()!.dataset.slot === "sheet-content" ? "sheet" : "anchored");
 const pressOutside = (el: Element) =>
   fireEvent.pointerDown(el, { clientX: 600, clientY: 600, button: 0, pointerType: "mouse" });
+
+/**
+ * The keydown of a Tab; true when the browser may move on from the element
+ * that has focus then. A test DOM makes no such move: real Tab order across
+ * a portal is a browser's to show.
+ */
+const tab = (back = false) =>
+  fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey: back });
+
+// First in the file: the warning is said once per page.
+describe("ui/popover: a content without a name", () => {
+  it("warns, once", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const said = () => warn.mock.calls.filter(([m]) => String(m).includes("has no name")).length;
+    await open({ content: { "aria-label": "About the rate" } });
+    expect(said()).toBe(0);
+    cleanup();
+    await open();
+    expect(said()).toBe(1);
+    cleanup();
+    await open();
+    expect(said()).toBe(1);
+  });
+});
 
 describe("ui/popover: which surface", () => {
   it("stays anchored for a mouse in a narrow window", async () => {
@@ -149,12 +174,10 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
     expect(document.getElementById(described)?.textContent).toBe("Applies to this row.");
   });
 
-  it("borrows the trigger's name without a Title, and warns", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("borrows the trigger's name without a Title", async () => {
     await open();
+    expect(trigger().id).toBeTruthy();
     expect(surface()!.getAttribute("aria-labelledby")).toBe(trigger().id);
-    // One warning per page: whichever presentation runs first gets it.
-    if (warn.mock.calls.length) expect(warn).toHaveBeenCalledWith(expect.stringContaining("has no name"));
   });
 
   it("Esc closes it, reports once and returns focus to the trigger", async () => {
@@ -220,14 +243,21 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
     expect(surface()?.dataset.state).toBe("open");
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settle();
+    expect(surface()?.dataset.state).toBe("open");
+    expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
-  it("completes each opening and closing once", async () => {
+  // bits-ui completes an opening only when the content was mounted before it
+  // opened, so a first opening reports nothing.
+  it("completes a closing once", async () => {
     const onOpenChangeComplete = vi.fn();
     await open({ onOpenChangeComplete });
-    await waitFor(() => expect(onOpenChangeComplete.mock.calls).toEqual([[true]]));
     await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    await waitFor(() => expect(onOpenChangeComplete.mock.calls).toEqual([[true], [false]]));
+    await waitFor(() => expect(onOpenChangeComplete).toHaveBeenLastCalledWith(false));
+    await settle();
+    expect(onOpenChangeComplete.mock.calls.filter(([o]) => o === false)).toHaveLength(1);
   });
 
   it("onOpenAutoFocus and initialFocus place focus", async () => {
@@ -248,37 +278,36 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
 });
 
 describe("ui/popover: Tab leaves the anchored surface", () => {
-  it("forward past the last control: closes, and focus goes on after the trigger", async () => {
+  it("forward past the last control: closes, and the browser goes on from the trigger", async () => {
     const onDismiss = vi.fn();
-    const user = userEvent.setup();
     await open({ link: true, content: { onDismiss } });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("link")));
-    await user.tab();
+    expect(await tab()).toBe(true);
+    expect(document.activeElement).toBe(trigger());
+    screen.getByTestId("after").focus();
     await waitFor(() => expect(surface()).toBeNull());
     expect(document.activeElement).toBe(screen.getByTestId("after"));
     expect(onDismiss.mock.calls).toEqual([[{ reason: "outside" }]]);
   });
   it("backward from the first control: closes onto the trigger", async () => {
-    const user = userEvent.setup();
     await open({ link: true });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("link")));
-    await user.tab({ shift: true });
+    expect(await tab(true)).toBe(false);
     await waitFor(() => expect(surface()).toBeNull());
     expect(document.activeElement).toBe(trigger());
   });
-  it("moves between its own controls first", async () => {
-    const user = userEvent.setup();
+  it("between its own controls the browser moves", async () => {
     await open({ parts: true });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("first")));
-    await user.tab();
-    expect(document.activeElement).toBe(screen.getByTestId("second"));
+    expect(await tab()).toBe(true);
+    await settle();
+    expect(document.activeElement).toBe(screen.getByTestId("first"));
     expect(surface()?.dataset.state).toBe("open");
   });
   it("a refusing open keeps focus inside", async () => {
-    const user = userEvent.setup();
     await open({ link: true, refuse: true });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("link")));
-    await user.tab();
+    expect(await tab()).toBe(false);
     await settle();
     expect(surface()?.dataset.state).toBe("open");
     expect(document.activeElement).toBe(screen.getByTestId("link"));
@@ -311,6 +340,96 @@ describe("ui/popover: Tab leaves the anchored surface", () => {
     expect(surface()?.dataset.state).toBe("open");
     layer.remove();
   });
+  it("one press on another control asks onInteractOutside once", async () => {
+    const onInteractOutside = vi.fn((e: Event) => e.preventDefault());
+    await open({ content: { onInteractOutside } });
+    // As in a browser, the press moves focus before anything else runs.
+    const pressed = pressOutside(screen.getByTestId("after"));
+    screen.getByTestId("after").focus();
+    await pressed;
+    await settle();
+    expect(onInteractOutside).toHaveBeenCalledTimes(1);
+    expect(surface()?.dataset.state).toBe("open");
+    // The next press is a question of its own.
+    await pressOutside(screen.getByTestId("target"));
+    await settle();
+    expect(onInteractOutside).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ui/popover: a close leaves focus where the person is", () => {
+  const shut = async () => {
+    await fireEvent.click(screen.getByTestId("shut"));
+    await waitFor(() => expect(surface()).toBeNull());
+    await settle();
+  };
+  it("opened on hover while they type elsewhere", async () => {
+    render(Harness, { props: { hover: true } });
+    screen.getByTestId("after").focus();
+    await fireEvent.pointerEnter(trigger(), { pointerType: "mouse" });
+    await waitFor(() => expect(surface()).toBeTruthy());
+    await settle();
+    expect(document.activeElement).toBe(screen.getByTestId("after"));
+    await shut();
+    expect(document.activeElement).toBe(screen.getByTestId("after"));
+  });
+  it('initialFocus="none": focus never went in', async () => {
+    render(Harness, { props: { open: true, content: { initialFocus: "none" } } });
+    await waitFor(() => expect(surface()).toBeTruthy());
+    // A toast is not outside, so the popover stays open.
+    screen.getByTestId("undo").focus();
+    await settle();
+    await shut();
+    expect(document.activeElement).toBe(screen.getByTestId("undo"));
+  });
+  it("focus left while an outside close was prevented", async () => {
+    await open({ content: { onInteractOutside: (e: Event) => e.preventDefault() } });
+    screen.getByTestId("after").focus();
+    await settle();
+    expect(surface()?.dataset.state).toBe("open");
+    await shut();
+    expect(document.activeElement).toBe(screen.getByTestId("after"));
+  });
+  it("still inside: back to the trigger", async () => {
+    await open();
+    await shut();
+    expect(document.activeElement).toBe(trigger());
+  });
+});
+
+describe("ui/popover: inside a Dialog", () => {
+  const dialog = () => document.querySelector<HTMLElement>('[data-slot="dialog-content"]');
+  async function openIn(onDialogDismiss: () => void) {
+    render(InDialog, { props: { onDialogDismiss } });
+    await waitFor(() => expect(dialog()).toBeTruthy());
+    await settle();
+    trigger().focus();
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("inside")));
+    await settle();
+  }
+  it("Esc closes the popover, the next one the dialog", async () => {
+    const dismissed = vi.fn();
+    await openIn(dismissed);
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(surface()).toBeNull());
+    await settle();
+    expect(dialog()?.dataset.state).toBe("open");
+    expect(dismissed).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger());
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(dismissed).toHaveBeenCalledTimes(1);
+  });
+  it("a press inside the popover dismisses neither", async () => {
+    const dismissed = vi.fn();
+    await openIn(dismissed);
+    await pressOutside(screen.getByTestId("inside"));
+    await settle();
+    expect(surface()?.dataset.state).toBe("open");
+    expect(dialog()?.dataset.state).toBe("open");
+    expect(dismissed).not.toHaveBeenCalled();
+  });
 });
 
 describe("ui/popover: the sheet", () => {
@@ -326,9 +445,11 @@ describe("ui/popover: the sheet", () => {
   });
   it("renders the Sheet's own parts", async () => {
     await open({ parts: true });
-    for (const part of ["header", "title", "description", "body", "footer"])
+    for (const part of ["header", "title", "body", "footer"])
       expect(surface()!.querySelector(`[data-slot="sheet-${part}"]`), part).toBeTruthy();
-    expect(surface()!.querySelector('[data-slot^="popover-"]')).toBeNull();
+    // The Sheet's layout does not read these two names, so they stay the Popover's.
+    for (const part of ["description", "close"])
+      expect(surface()!.querySelector(`[data-slot="popover-${part}"]`), part).toBeTruthy();
   });
 });
 
@@ -343,10 +464,12 @@ describe("ui/popover: a flip while open", () => {
     const onDismiss = vi.fn();
     const onOpenChange = vi.fn();
     const onOpenChangeComplete = vi.fn();
-    await open({ scope, parts: true, onOpenChange, onOpenChangeComplete, content: { onDismiss } });
+    const refs: (HTMLElement | null)[] = [];
+    await open({ scope, parts: true, onRef: (el: HTMLElement | null) => refs.push(el), onOpenChange, onOpenChangeComplete, content: { onDismiss } });
     expect(shown()).toBe(from);
     await settle();
     screen.getByTestId("second").focus();
+    const completed = onOpenChangeComplete.mock.calls.length;
     scope.measure(w1, 600);
     await waitFor(() => expect(shown()).toBe(to));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("second")));
@@ -354,10 +477,11 @@ describe("ui/popover: a flip while open", () => {
     expect(document.querySelectorAll("[data-popover-content]")).toHaveLength(1);
     expect(document.activeElement).toBe(screen.getByTestId("second"));
     expect(surface()!.hasAttribute("data-swap")).toBe(false);
+    expect(refs.at(-1)).toBe(surface());
     expect(trigger().getAttribute("aria-controls")).toBe(surface()!.id);
     expect(onDismiss).not.toHaveBeenCalled();
     expect(onOpenChange.mock.calls).toEqual([[true]]);
-    expect(onOpenChangeComplete.mock.calls).toEqual([[true]]);
+    expect(onOpenChangeComplete).toHaveBeenCalledTimes(completed);
     // The new surface is live: it still closes and returns focus.
     await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(surface()).toBeNull());

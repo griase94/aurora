@@ -30,7 +30,7 @@ Cancel with `data-dialog-cancel`: it reports `cancel`.
 </script>
 
 {#if Sheet}
-	<Sheet.Close bind:ref {type} {onclick} {onkeydown} {...restProps} />
+	<Sheet.Close bind:ref data-slot="popover-close" {type} {onclick} {onkeydown} {...restProps} />
 {:else}
 	<PopoverPrimitive.Close
 		bind:ref

@@ -80,7 +80,6 @@ closes it and moves on.
 		strategy,
 		preventScroll,
 		preventOverflowTextSelection,
-		onPlaced,
 		forceMount,
 		trapFocus = false,
 		// deprecated
@@ -88,6 +87,9 @@ closes it and moves on.
 		portalProps,
 		...restProps
 	}: PopoverContentProps = $props();
+
+	/** What is left after the props set below: plain attributes. */
+	type AnchoredRest = Omit<PopoverPrimitive.ContentProps, keyof PopoverContentProps>;
 
 	const uid = $props.id();
 	const ctx = getPopoverContext();
@@ -144,8 +146,11 @@ closes it and moves on.
 			: presentation,
 	);
 	let sheetFailed = $state(false);
+	// Loaded ahead of the first tap; after a failure asked for again at each opening.
 	$effect(() => {
-		if (wanted === "sheet") void loadPopoverSheet().then((ok) => (sheetFailed = !ok));
+		if (wanted !== "sheet") return;
+		if (!ctx.open && untrack(() => sheetFailed)) return;
+		void loadPopoverSheet().then((ok) => (sheetFailed = !ok));
 	});
 	const Sheet = $derived(wanted === "sheet" ? popoverSheet.current : null);
 	/** The anchored surface is the one on screen: it stays until the Sheet can replace it. */
@@ -167,9 +172,30 @@ closes it and moves on.
 	let anchoredEl = $state<HTMLElement | null>(null);
 	let sheetEl = $state<HTMLElement | null>(null);
 	const surfaceEl = $derived(engine === "sheet" ? sheetEl : anchoredEl);
-	$effect(() => {
-		ref = surfaceEl;
+	/** Unmounted: a tick that was still waiting has nothing left to do. */
+	let gone = false;
+	$effect(() => () => {
+		gone = true;
 	});
+	/** Focus has been in the anchored surface since it opened. */
+	let held = false;
+	const hold = () => {
+		held = true;
+	};
+	/**
+	 * A surface mounted (its element) or left (null): what `ref` is now. In a
+	 * flip the outgoing surface may go last; it clears only its own element.
+	 */
+	const refAfter = (kind: "anchored" | "sheet", el: HTMLElement | null) =>
+		untrack(() => {
+			const own = kind === "sheet" ? sheetEl : anchoredEl;
+			if (kind === "sheet") sheetEl = el;
+			else {
+				anchoredEl = el;
+				el?.addEventListener("focusin", hold);
+			}
+			return el || ref === own ? el : ref;
+		});
 	const stops = (el: HTMLElement) =>
 		tabbables(el).filter((t) => !t.closest('[data-slot="sheet-close-anchor"]'));
 	let swapping = $state(false);
@@ -187,7 +213,8 @@ closes it and moves on.
 			swapIndex = old && active instanceof HTMLElement ? stops(old).indexOf(active) : -1;
 			swapping = true;
 			void tick().then(() => {
-				const now = surfaceEl;
+				if (gone) return;
+				const now = shownEngine === "sheet" ? sheetEl : anchoredEl;
 				if (now && !now.contains(document.activeElement)) focusSwapped(now);
 				requestAnimationFrame(() => requestAnimationFrame(() => (swapping = false)));
 			});
@@ -201,7 +228,7 @@ closes it and moves on.
 	let named = $state<{ title?: string; description?: string }>({});
 	let above = $state(false);
 	let below = $state(false);
-	const surface = setPopoverSurface({
+	setPopoverSurface({
 		titleId: `${uid}-title`,
 		descriptionId: `${uid}-description`,
 		register(part, partId) {
@@ -233,7 +260,7 @@ closes it and moves on.
 
 	// ── dismissal: the first reason wins, once per open cycle ───────────────
 	let reported: OverlayDismissReason | null = null;
-	/** Focus went on by itself (Tab, or a control outside took it): do not pull it back. */
+	/** A Tab went on from the trigger: do not pull focus back. */
 	let focusMoved = false;
 	/** What had focus when it opened: where focus returns without a trigger or an anchor. */
 	let openedFrom: HTMLElement | null = null;
@@ -242,6 +269,7 @@ closes it and moves on.
 		untrack(() => {
 			reported = null;
 			focusMoved = false;
+			held = false;
 			const active = document.activeElement;
 			openedFrom = active instanceof HTMLElement && active !== document.body ? active : null;
 		});
@@ -252,7 +280,7 @@ closes it and moves on.
 		onDismiss?.({ reason });
 		// A controlled `open` that refused keeps the cycle: the next try reports again.
 		void tick().then(() => {
-			if (ctx.open) reported = null;
+			if (!gone && ctx.open) reported = null;
 		});
 	}
 
@@ -297,13 +325,23 @@ closes it and moves on.
 		return !!layer && !(origin && layer.contains(origin));
 	}
 
+	/** The last press; `asked` once the focus it moved has asked for it. */
+	let press = { asked: false };
+	$effect(() => {
+		if (!ctx.open || engine !== "anchored") return;
+		press = { asked: false };
+		const pressed = () => {
+			press = { asked: false };
+		};
+		document.addEventListener("pointerdown", pressed, true);
+		return () => document.removeEventListener("pointerdown", pressed, true);
+	});
 	function pressOutside(e: PointerEvent): void {
 		if (ignoreToasterPress(e)) return;
+		// The press gave another control focus, and that move got its answer.
+		if (press.asked) return e.preventDefault();
 		onInteractOutside?.(e);
 		if (e.defaultPrevented || inOrigin(e.target)) return;
-		// A press on another control has given it focus already.
-		const active = document.activeElement;
-		focusMoved = active instanceof HTMLElement && active !== document.body && !anchoredEl?.contains(active) && !inOrigin(active);
 		report("outside");
 	}
 	function focusOutside(e: FocusEvent): void {
@@ -312,6 +350,7 @@ closes it and moves on.
 		if (interactOutsideBehavior === "ignore" || interactOutsideBehavior === "defer-otherwise-ignore") return;
 		const target = e.target;
 		if (!(target instanceof Element) || inOrigin(target) || inLayerAbove(target) || ignoreToasterPress(e)) return;
+		press.asked = true;
 		if (onInteractOutside) {
 			// A native focusin cannot be cancelled; the caller gets one that can.
 			const ask = new FocusEvent("focusin", { cancelable: true, relatedTarget: e.relatedTarget });
@@ -319,7 +358,6 @@ closes it and moves on.
 			onInteractOutside(ask);
 			if (ask.defaultPrevented) return;
 		}
-		focusMoved = true;
 		report("outside");
 		ctx.setOpen(false);
 	}
@@ -370,7 +408,10 @@ closes it and moves on.
 		onCloseAutoFocus?.(e);
 		if (e.defaultPrevented) return;
 		e.preventDefault();
-		if (framed || focusMoved) return;
+		// Focus that was never in here, or has gone elsewhere since, stays there.
+		if (framed || focusMoved || !held) return;
+		const active = document.activeElement;
+		if (active && active !== document.body && !anchoredEl?.contains(active) && !inOrigin(active)) return;
 		const home = focusHome();
 		if (home) returnFocusTo(home);
 	}
@@ -405,9 +446,92 @@ closes it and moves on.
 	}
 </script>
 
-{#if engine === "sheet" && Sheet}
+<!-- Docked, the surface and its parts keep the Sheet's `data-slot` names: the
+     Sheet's layout is keyed on them. `data-popover-content` marks both. -->
+{#if engine === "anchored"}
+	<PopoverPrimitive.Portal to={portalTo} disabled={portalDisabled}>
+		<PopoverPrimitive.Content
+			bind:ref={() => anchoredEl, (el) => (ref = refAfter("anchored", el))}
+			data-slot="popover-content"
+			id={contentId}
+			{role}
+			side={physicalSide}
+			{align}
+			sideOffset={sideOffset ?? (parts.title > 0 ? 8 : 4)}
+			{alignOffset}
+			{arrowPadding}
+			{avoidCollisions}
+			collisionBoundary={boundary}
+			{collisionPadding}
+			{sticky}
+			hideWhenDetached={hideWhenDetached && hasBox}
+			{updatePositionStrategy}
+			{strategy}
+			dir={direction}
+			{preventScroll}
+			{preventOverflowTextSelection}
+			{forceMount}
+			{trapFocus}
+			customAnchor={anchorTo}
+			interactOutsideBehavior={framedByContext ? "ignore" : interactOutsideBehavior}
+			escapeKeydownBehavior={framedByContext ? "ignore" : escapeKeydownBehavior}
+			onOpenAutoFocus={openAnchored}
+			onCloseAutoFocus={closeAnchored}
+			onEscapeKeydown={(e) => {
+				onEscapeKeydown?.(e);
+				if (!e.defaultPrevented) report("escape");
+			}}
+			onInteractOutside={pressOutside}
+			onFocusOutside={focusOutside}
+			onkeydown={onSurfaceKeydown}
+			aria-label={ariaLabel}
+			aria-labelledby={labelledby}
+			aria-describedby={describedby}
+			class={cn(
+				// Fades and scales out of its trigger (--elev-3, the menu level); the
+				// nested radius role reads this surface's corner and padding.
+				// The transparent border is the edge forced colours paints (the
+				// shadow is dropped there); the nested inset counts it. Width,
+				// padding and the pinned parts live in popover.css.
+				OVERLAY_ANCHORED,
+				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface border border-transparent shadow-elev-3 focus-visible:outline-hidden [--nest-outer:var(--radius-surface)] [--nest-pad:calc(var(--popover-pad)+1px)]",
+				className
+			)}
+			{...restProps as AnchoredRest}
+		>
+			{#snippet child({ props, wrapperProps, open: shown })}
+				{@const stamped = {
+					...props,
+					id: contentId,
+					...densityAttrs(density),
+					"data-overlay-surface": "",
+					"data-presentation": "anchored",
+					"data-size": size,
+					"data-side": stampedSide(props["data-side"]),
+					"data-match-trigger": matchTriggerWidth ? "" : undefined,
+					"data-has-parts": hasParts ? "" : undefined,
+					"data-has-body": parts.body > 0 ? "" : undefined,
+					"data-has-footer": parts.footer > 0 ? "" : undefined,
+					"data-body-above": above ? "" : undefined,
+					"data-body-below": below ? "" : undefined,
+					"data-swap": swapping ? "" : undefined,
+				}}
+				{#if renderSurface}
+					{@render renderSurface({ props: stamped, wrapperProps, open: shown })}
+				{:else}
+					<div {...wrapperProps}>
+						<!-- Inert while it leaves, so the Tab that closed it never lands back in it. -->
+						<div {...stamped} inert={!shown}>
+							{@render children?.()}
+						</div>
+					</div>
+				{/if}
+			{/snippet}
+		</PopoverPrimitive.Content>
+	</PopoverPrimitive.Portal>
+{:else if engine === "sheet" && Sheet}
 	<Sheet
-		bind:ref={sheetEl}
+		bind:ref={() => sheetEl, (el) => (ref = refAfter("sheet", el))}
 		swapped={swapping}
 		id={contentId}
 		{role}
@@ -445,85 +569,4 @@ closes it and moves on.
 			{@render children?.()}
 		{/if}
 	</Sheet>
-{:else if engine === "anchored"}
-	<PopoverPrimitive.Portal to={portalTo} disabled={portalDisabled}>
-		<PopoverPrimitive.Content
-			bind:ref={anchoredEl}
-			data-slot="popover-content"
-			id={contentId}
-			{role}
-			side={physicalSide}
-			{align}
-			sideOffset={sideOffset ?? (parts.title > 0 ? 8 : 4)}
-			{alignOffset}
-			{arrowPadding}
-			{avoidCollisions}
-			collisionBoundary={boundary}
-			{collisionPadding}
-			{sticky}
-			hideWhenDetached={hideWhenDetached && hasBox}
-			{updatePositionStrategy}
-			{strategy}
-			dir={direction}
-			{preventScroll}
-			{preventOverflowTextSelection}
-			{onPlaced}
-			{forceMount}
-			{trapFocus}
-			customAnchor={anchorTo}
-			interactOutsideBehavior={framedByContext ? "ignore" : interactOutsideBehavior}
-			escapeKeydownBehavior={framedByContext ? "ignore" : escapeKeydownBehavior}
-			onOpenAutoFocus={openAnchored}
-			onCloseAutoFocus={closeAnchored}
-			onEscapeKeydown={(e) => {
-				onEscapeKeydown?.(e);
-				if (!e.defaultPrevented) report("escape");
-			}}
-			onInteractOutside={pressOutside}
-			onFocusOutside={focusOutside}
-			onkeydown={onSurfaceKeydown}
-			aria-label={ariaLabel}
-			aria-labelledby={labelledby}
-			aria-describedby={describedby}
-			class={cn(
-				// Fades and scales out of its trigger (--elev-3, the menu level); the
-				// nested radius role reads this surface's corner and padding.
-				// The transparent border is the edge forced colours paints (the
-				// shadow is dropped there); the nested inset counts it. Width,
-				// padding and the pinned parts live in popover.css.
-				OVERLAY_ANCHORED,
-				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface border border-transparent shadow-elev-3 focus-visible:outline-hidden [--nest-outer:var(--radius-surface)] [--nest-pad:calc(var(--popover-pad)+1px)]",
-				className
-			)}
-			{...restProps}
-		>
-			{#snippet child({ props, wrapperProps, open: shown })}
-				{@const stamped = {
-					...props,
-					...densityAttrs(density),
-					"data-overlay-surface": "",
-					"data-presentation": "anchored",
-					"data-size": size,
-					"data-side": stampedSide(props["data-side"]),
-					"data-match-trigger": matchTriggerWidth ? "" : undefined,
-					"data-has-parts": hasParts ? "" : undefined,
-					"data-has-body": parts.body > 0 ? "" : undefined,
-					"data-has-footer": parts.footer > 0 ? "" : undefined,
-					"data-body-above": above ? "" : undefined,
-					"data-body-below": below ? "" : undefined,
-					"data-swap": swapping ? "" : undefined,
-				}}
-				{#if renderSurface}
-					{@render renderSurface({ props: stamped, wrapperProps, open: shown })}
-				{:else}
-					<div {...wrapperProps}>
-						<!-- Inert while it leaves, so the Tab that closed it never lands back in it. -->
-						<div {...stamped} inert={!shown}>
-							{@render children?.()}
-						</div>
-					</div>
-				{/if}
-			{/snippet}
-		</PopoverPrimitive.Content>
-	</PopoverPrimitive.Portal>
 {/if}

@@ -140,18 +140,17 @@ through `onDismiss`), and returns focus to the trigger.
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
-	import { useOverlayPortal } from "../overlay/portal.js";
+	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
 	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
-	import { createOverlayBack } from "../overlay/back.svelte.js";
+	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
-	import type { OverlayDismissReason } from "../overlay/types.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
-	import { getDialogContext, getDialogPortalInPlace, warnOnce } from "./context.js";
+	import { getDialogContext, warnOnce } from "./context.js";
 	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
 	// first, so a page that only imports the dialog entry gets it too.
 	import "../overlay/overlay.css";
@@ -194,9 +193,8 @@ through `onDismiss`), and returns focus to the trigger.
 	const dens = useDensity(() => density);
 	const pres = overlayPresentation(() => ref);
 	const policy = useOverlayPolicy();
-	const resolvePortal = useOverlayPortal();
-	/** A deprecated Dialog.Portal above with `disabled`. */
-	const portalInPlace = getDialogPortalInPlace();
+	/** The overlay portal in effect, or what a deprecated Dialog.Portal above asks for. */
+	const portalAbove = claimSurfacePortal();
 	const framedByContext = framedOverlays();
 	/** Inside an OverlayScope: covers, locks and measures the scope only. */
 	const scoped = getScopeBox() !== undefined;
@@ -253,12 +251,12 @@ through `onDismiss`), and returns focus to the trigger.
 	});
 
 	const portalDisabled = $derived(
-		portal === null || (portal === undefined && (portalProps?.disabled === true || portalInPlace())),
+		portal === null || (portal === undefined && (portalProps?.disabled === true || portalAbove.inPlace())),
 	);
 	const portalTo = $derived.by(() => {
 		if (portal) return portal;
 		if (portalProps?.to) return portalProps.to;
-		return resolvePortal() ?? undefined;
+		return portalAbove.target() ?? undefined;
 	});
 
 	const isOpen = $derived(ctx ? ctx.open : !!ref);
@@ -276,103 +274,20 @@ through `onDismiss`), and returns focus to the trigger.
 			policy.grabber === "all",
 	);
 
-	// ── one open cycle: the first dismissal reason wins ────────────────────
-	let cycleReason: OverlayDismissReason | null = null;
-	let announced = false;
-	let refused = $state(false);
-	let refuseTimer: ReturnType<typeof setTimeout> | undefined;
 	let trigger: HTMLElement | null = null;
 	let restoreHide: (() => void) | null = null;
 
-	/**
-	 * The refuse motion; `say` (the default) also announces the pending
-	 * refusal once. A controlled `open` that keeps the dialog plays the
-	 * motion only: nothing is in flight.
-	 */
-	function refuse(say = true): void {
-		refused = false;
-		clearTimeout(refuseTimer);
-		requestAnimationFrame(() => {
-			refused = true;
-			refuseTimer = setTimeout(() => (refused = false), 400);
-		});
-		if (say && !announced) {
-			announced = true;
-			announce(t.pendingRefuse, { from: ref });
-		}
-	}
-
-	/** The gate every gesture goes through: false when the dialog refuses. */
-	function gate(reason: OverlayDismissReason): boolean {
-		if (!dismissible) return false;
-		if (pending) {
-			refuse();
-			return false;
-		}
-		if (cycleReason) return true;
-		cycleReason = reason;
-		onDismiss?.({ reason });
-		return true;
-	}
-
-	/**
-	 * The close guard for every reason: the gate, then the close itself. A
-	 * controlled `open` that stays true refuses here, before Back pops: the
-	 * surface plays the refuse motion (no announcement), the cycle stays
-	 * open, and the next attempt reports `onDismiss` again. Closing here
-	 * also means bits-ui finds the dialog closed and fires no second
-	 * `onOpenChange(false)`.
-	 */
-	function guard(reason: OverlayDismissReason): boolean {
-		if (!gate(reason)) return false;
-		if (!ctx) return true;
-		ctx.setOpen(false);
-		if (!ctx.open) return true;
-		cycleReason = null;
-		refuse(false);
-		return false;
-	}
-
-	// Read once: Back is armed per surface, not per render.
-	const back = createOverlayBack({
+	const dismissal = createDismissal({
+		root: ctx,
+		open: () => isOpen,
+		dismissible: () => dismissible,
+		pending: () => pending,
+		onDismiss: (details) => onDismiss?.(details),
+		announce: () => announce(t.pendingRefuse, { from: ref }),
 		router,
+		// Read once: Back is armed per surface, not per render.
 		closeOnBack: scoped || framedByContext ? false : untrack(() => closeOnBack),
 		historyEntry: scoped || framedByContext ? undefined : untrack(() => historyEntry),
-		onDismiss: ({ reason }) => guard(reason),
-		onRestore: () => ctx?.setOpen(true),
-	});
-
-	/** Ask to dismiss for `reason`; false when refused (the gesture is then cancelled). */
-	function attempt(reason: OverlayDismissReason): boolean {
-		if (cycleReason) return true;
-		if (back.open) {
-			back.dismiss(reason);
-			return cycleReason !== null;
-		}
-		return guard(reason);
-	}
-	if (ctx) ctx.attempt = attempt;
-
-	$effect(() => {
-		if (!isOpen) return;
-		untrack(() => {
-			cycleReason = null;
-			announced = false;
-			back.start();
-		});
-		return () => back.end();
-	});
-	$effect(() => () => {
-		back.destroy();
-		clearTimeout(refuseTimer);
-	});
-	// The history entry came back on mount (a reload): reopen. Read once, on
-	// mount only: after a close the entry is still current until the
-	// controller's own `history.back()` lands, and must not reopen it.
-	$effect(() => {
-		untrack(() => {
-			if (!isOpen && back.restored()) ctx?.setOpen(true);
-		});
 	});
 
 	// ── the background: hidden from assistive technology while open ────────
@@ -437,10 +352,8 @@ through `onDismiss`), and returns focus to the trigger.
 		handle: '[data-slot="dialog-grabber"]',
 		enabled: () => hasGrabber && !framed,
 		pending: () => pending,
-		refuse: () => refuse(),
-		// A controlled `open` that keeps the dialog refuses in the guard: the
-		// surface settles back with the refuse motion.
-		dismiss: () => attempt("drag"),
+		refuse: dismissal.refuse,
+		dismiss: () => dismissal.attempt("drag"),
 	});
 </script>
 
@@ -476,10 +389,10 @@ through `onDismiss`), and returns focus to the trigger.
 		}}
 		onEscapeKeydown={(e) => {
 			onEscapeKeydown?.(e);
-			if (e.defaultPrevented) return back.rearm();
+			if (e.defaultPrevented) return dismissal.rearm();
 			if (framed || escapeKeydownBehavior === "ignore") return e.preventDefault();
 			if (scoped && !ref?.contains(document.activeElement)) return e.preventDefault();
-			if (!attempt("escape")) e.preventDefault();
+			if (!dismissal.attempt("escape")) e.preventDefault();
 		}}
 		onInteractOutside={(e) => {
 			if (ignoreToasterPress(e)) return;
@@ -490,7 +403,7 @@ through `onDismiss`), and returns focus to the trigger.
 				const scope = ref?.closest("[data-overlay-scope]");
 				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
 			}
-			if (!attempt("outside")) e.preventDefault();
+			if (!dismissal.attempt("outside")) e.preventDefault();
 		}}
 		data-slot="dialog-content"
 		class={cn(
@@ -534,7 +447,7 @@ through `onDismiss`), and returns focus to the trigger.
 				data-placement={placement}
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}
-				data-refused={refused ? "" : undefined}
+				data-refused={dismissal.refused ? "" : undefined}
 				data-has-grabber={hasGrabber ? "" : undefined}
 			>
 				{#if hasGrabber}
@@ -557,10 +470,10 @@ through `onDismiss`), and returns focus to the trigger.
 					>
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {
-								if (!attempt("close-button")) e.preventDefault();
+								if (!dismissal.attempt("close-button")) e.preventDefault();
 							}}
 							onkeydown={(e: KeyboardEvent) => {
-								if ((e.key === "Enter" || e.key === " ") && !attempt("close-button")) e.preventDefault();
+								if ((e.key === "Enter" || e.key === " ") && !dismissal.attempt("close-button")) e.preventDefault();
 							}}
 						>
 							{#snippet child({ props: closeProps })}

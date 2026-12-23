@@ -105,14 +105,12 @@
 {/snippet}
 {#snippet tile()}
   <OverlayFrame height="19rem">
-    {#snippet children()}
-      <div class="p-4">
-        <Popover.Root open>
-          <Popover.Trigger>{#snippet child({ props })}{@render trigger(props)}{/snippet}</Popover.Trigger>
-          <Popover.Content presentation="anchored" collisionPadding={12}>{@render body("popover-tile-rate")}</Popover.Content>
-        </Popover.Root>
-      </div>
-    {/snippet}
+    <div class="p-4">
+      <Popover.Root open>
+        <Popover.Trigger>{#snippet child({ props })}{@render trigger(props)}{/snippet}</Popover.Trigger>
+        <Popover.Content presentation="anchored" collisionPadding={12}>{@render body("popover-tile-rate")}</Popover.Content>
+      </Popover.Root>
+    </div>
   </OverlayFrame>
 {/snippet}
 {#snippet goodDetail()}{@render trigger({})}{/snippet}

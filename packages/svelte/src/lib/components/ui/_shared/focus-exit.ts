@@ -4,46 +4,79 @@
  * A popover's content is portalled to the end of <body>, so the browser's
  * own Tab from its last control walks on from there: to the top of the
  * page, or out of the document, with the popover still open (WCAG 2.4.3).
- * The host asks {@link tabLeaves} on every Tab inside the content; when it says the Tab leaves, the host closes the popover and puts
- * focus on its trigger first. Forward, it lets the browser's Tab run on from
- * the trigger (to the next control in the row); backward it stops on the
- * trigger itself, which stands right before the content in reading order.
+ * The host asks {@link tabLeaves} on every Tab inside the content; when it
+ * says the Tab leaves, the host closes the popover and puts focus on its
+ * trigger first. Forward, it lets the browser's Tab run on from the trigger
+ * (to the next control in the row); backward it stops on the trigger
+ * itself, which stands right before the content in reading order.
  */
 
 const TABBABLE =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [contenteditable="true"], [tabindex]';
+  'a[href], button, input:not([type="hidden"]), select, textarea, summary, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"], [tabindex]';
+
+/** Whether two elements are radios of one native group. */
+function sameRadioGroup(a: Element, b: Element): boolean {
+  return (
+    a instanceof HTMLInputElement &&
+    b instanceof HTMLInputElement &&
+    a.type === "radio" &&
+    b.type === "radio" &&
+    a.name !== "" &&
+    a.name === b.name &&
+    a.form === b.form
+  );
+}
 
 /** Tab stops once per native radio group: on the checked one, else on the first. */
 function radioStop(root: HTMLElement, el: HTMLElement): boolean {
-  if (!(el instanceof HTMLInputElement) || el.type !== "radio" || !el.name) return true;
+  if (!sameRadioGroup(el, el)) return true;
   const group = [...root.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter(
-    (r) => r.name === el.name && r.form === el.form && !r.disabled,
+    (r) => sameRadioGroup(r, el) && !r.matches(":disabled"),
   );
   return el === (group.find((r) => r.checked) ?? group[0]);
 }
 
+/** Whether `el` is rendered: `display` counts on every ancestor, `visibility` inherits. */
+function rendered(el: HTMLElement): boolean {
+  if (/^(hidden|collapse)$/.test(getComputedStyle(el).visibility)) return false;
+  if (typeof el.checkVisibility === "function") return el.checkVisibility();
+  for (let n: Element | null = el; n; n = n.parentElement)
+    if (getComputedStyle(n).display === "none") return false;
+  return true;
+}
+
 /** The elements a Tab can reach inside `root`, in DOM order. */
 export function tabbables(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(TABBABLE)].filter((el) => {
-    if (el.tabIndex < 0 || el.closest("[inert], [hidden]")) return false;
-    const cs = getComputedStyle(el);
-    return cs.display !== "none" && cs.visibility !== "hidden" && radioStop(root, el);
-  });
+  return [...root.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      // Also true inside a disabled fieldset.
+      !el.matches(":disabled") &&
+      !el.closest("[inert], [hidden]") &&
+      rendered(el) &&
+      radioStop(root, el),
+  );
 }
 
 /**
- * Does this Tab (Shift+Tab with `back`) leave `root` from `active`? Forward
- * from the last tabbable, backward from the first or from the content box
- * itself (where focus lands on open), and either way when nothing inside
- * can take focus.
+ * Does this Tab (Shift+Tab with `back`) leave `root` from `active`? It does
+ * when no stop follows `active` in the document (none precedes it, with
+ * `back`). `active` need not be a stop itself: a title focused by script and
+ * the content box count by where they stand, and the other radios of a
+ * focused one's group are no stops of their own.
  */
 export function tabLeaves(
   root: HTMLElement,
   active: Element | null,
   back: boolean,
 ): boolean {
-  const t = tabbables(root);
-  if (t.length === 0) return true;
-  if (back) return active === root || active === t[0];
-  return active === t[t.length - 1];
+  const stops = tabbables(root);
+  if (!active) return stops.length === 0;
+  const wanted = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+  return !stops.some(
+    (stop) =>
+      stop !== active &&
+      !sameRadioGroup(stop, active) &&
+      (active.compareDocumentPosition(stop) & wanted) !== 0,
+  );
 }

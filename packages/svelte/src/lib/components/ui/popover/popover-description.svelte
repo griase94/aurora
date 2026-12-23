@@ -29,7 +29,7 @@ What the popover is about: the content's `aria-describedby` points at it.
 </script>
 
 {#if Sheet}
-	<Sheet.Description bind:ref {id} class={className} {...restProps}>{@render children?.()}</Sheet.Description>
+	<Sheet.Description bind:ref data-slot="popover-description" {id} class={className} {...restProps}>{@render children?.()}</Sheet.Description>
 {:else}
 	<p
 		bind:this={ref}

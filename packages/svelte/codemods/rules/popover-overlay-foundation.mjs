@@ -14,29 +14,60 @@
  *     `portalProps={{ disabled: true }}` becomes `portal={null}`.
  *
  * Reported and left as written: a `side` expression that may be `left` or
- * `right`, a selector string as `customAnchor` or `to`, a richer
- * `portalProps`, and `Popover.Portal`. In .svelte, .ts, .js and .css files
- * also a `data-side="left"` or `"right"` selector beside a popover: with a
- * logical side the surface carries `start` or `end`.
+ * `right` or is a variable, a selector string as `customAnchor` or `to`, a
+ * `portalProps` that is a variable or holds more than `to`, a spread, and
+ * `Popover.Portal`. In .svelte, .ts, .js and .css files also a
+ * `data-side="left"` or `data-[side=left]` selector (or `right`) beside a
+ * popover: with a logical side the surface carries `start` or `end`.
  *
  * Every manual note counts lines in the file as it was before the rewrite.
  */
 
-/** Index after the `}` that closes the `{` at `i`, skipping strings. */
+/** Index of the last character of the string or comment at `i`; `i` for any other. */
+function skip(/** @type {string} */ s, /** @type {number} */ i) {
+  const c = s[i];
+  if (c === '"' || c === "'" || c === "`") {
+    let k = i + 1;
+    while (k < s.length && s[k] !== c) {
+      if (s[k] === "\\") k++;
+      k++;
+    }
+    return k;
+  }
+  if (c !== "/" || s[i - 1] === "\\" || !/[/*]/.test(s[i + 1] ?? "")) return i;
+  const line = s[i + 1] === "/";
+  const end = s.indexOf(line ? "\n" : "*/", i + 2);
+  return end < 0 ? s.length : line ? end : end + 1;
+}
+
+/** Index after the `}` that closes the `{` at `i`, skipping strings and comments. */
 function closeBrace(/** @type {string} */ s, /** @type {number} */ i) {
   let depth = 0;
   for (let k = i; k < s.length; k++) {
-    const c = s[k];
-    if (c === '"' || c === "'" || c === "`") {
-      k++;
-      while (k < s.length && s[k] !== c) {
-        if (s[k] === "\\") k++;
-        k++;
-      }
-    } else if (c === "{") depth++;
-    else if (c === "}" && --depth === 0) return k + 1;
+    const end = skip(s, k);
+    if (end !== k) k = end;
+    else if (s[k] === "{") depth++;
+    else if (s[k] === "}" && --depth === 0) return k + 1;
   }
   return s.length;
+}
+
+/**
+ * Whether `x`, what follows `to:` in an object, is one expression: no comma
+ * outside brackets, and no line comment that would swallow a brace after it.
+ */
+function single(/** @type {string} */ x) {
+  let depth = 0;
+  for (let k = 0; k < x.length; k++) {
+    const end = skip(x, k);
+    if (end !== k) {
+      if (x.startsWith("//", k)) return false;
+      k = end;
+    } else if ("([{".includes(x[k])) depth++;
+    else if (")]}".includes(x[k])) depth--;
+    else if (x[k] === "," && depth === 0) return false;
+  }
+  return true;
 }
 
 /**
@@ -108,6 +139,9 @@ function importsFrom(/** @type {string} */ text, /** @type {RegExp} */ source) {
   );
 }
 
+const SIDE =
+  "side is a variable; if it can be `left` or `right`, use the logical `start` or `end` by hand";
+
 /** @type {import("../run.mjs").Rule} */
 const rule = {
   id: "popover-overlay-foundation",
@@ -122,6 +156,8 @@ const rule = {
       notes.push({ line: text.slice(0, i).split("\n").length, note });
     /** @type {{ start: number, end: number, to: string }[]} */
     const edits = [];
+    /** @type {{ start: number, end: number }[]} */
+    const tags = [];
     const swap = (
       /** @type {{start:number,end:number}} */ a,
       /** @type {string} */ to,
@@ -130,7 +166,8 @@ const rule = {
     for (const m of aurora
       ? text.matchAll(/<(Popover\.Content|PopoverContent)(?=[\s/>])/g)
       : []) {
-      const { attrs } = scanTag(text, m.index, m[0].length);
+      const { end, attrs } = scanTag(text, m.index, m[0].length);
+      tags.push({ start: m.index, end });
       for (const a of attrs) {
         if (a.name === "side") {
           const v = literal(a.value);
@@ -141,7 +178,20 @@ const rule = {
               a.start,
               "side may be `left` or `right`; use the logical `start` or `end` by hand",
             );
-        } else if (a.name === "customAnchor") {
+          else if (v === null && !/["'`]/.test(a.value ?? ""))
+            flag(a.start, SIDE);
+        } else if (a.name === null && a.value === "{side}") flag(a.start, SIDE);
+        else if (a.name === null && a.value === "{portalProps}")
+          flag(
+            a.start,
+            "portalProps is a variable; pass its element as portal={element}, or portal={null} to render in place, by hand",
+          );
+        else if (a.name === null && /^\{\s*\.\.\./.test(a.value ?? ""))
+          flag(
+            a.start,
+            "a spread may carry side, customAnchor or portalProps; check what it holds by hand",
+          );
+        else if (a.name === "customAnchor") {
           if (literal(a.value) !== null)
             flag(
               a.start,
@@ -163,8 +213,7 @@ const rule = {
               a.start,
               "portalProps `to` is a selector string and portal takes an element; look it up and pass portal={element} by hand",
             );
-          else if (t && !/,\s*[\w$]+\s*:/.test(t[1] ?? ""))
-            swap(a, `portal={${to}}`);
+          else if (t && single(t[1] ?? "")) swap(a, `portal={${to}}`);
           else
             flag(
               a.start,
@@ -182,16 +231,27 @@ const rule = {
         "Popover.Portal is deprecated: Popover.Content portals itself; drop the wrapper and set portal on Popover.Content by hand",
       );
 
-    // Selectors the new markup may no longer match: report them in any file.
-    for (const line of text.matchAll(/^.*$/gm))
-      if (/popover/i.test(line[0]))
-        for (const d of line[0].matchAll(
-          /data-side\s*=\s*\\?["']?(left|right)\b/g,
-        ))
-          flag(
-            (line.index ?? 0) + (d.index ?? 0),
-            `data-side="${d[1]}" matches a popover only while its side prop is the deprecated physical one; with a logical side it carries data-side="${d[1] === "left" ? "start" : "end"}" (it follows dir)`,
-          );
+    // Selectors the new markup may no longer match: report them in any file
+    // on a line that names a popover, and anywhere in a Content's own tag.
+    for (const d of text.matchAll(
+      /data-side\s*=\s*\\?["']?(left|right)\b|data-\[side=(left|right)\]/g,
+    )) {
+      const at = d.index ?? 0;
+      const from = text.lastIndexOf("\n", at) + 1;
+      const to = text.indexOf("\n", at);
+      const line = text.slice(from, to < 0 ? undefined : to);
+      const inTag = tags.some((t) => at > t.start && at < t.end);
+      if (!inTag && !/popover/i.test(line)) continue;
+      const old = d[1] ?? d[2];
+      const now = old === "left" ? "start" : "end";
+      const [was, is] = d[2]
+        ? [`data-[side=${old}]`, `data-[side=${now}]`]
+        : [`data-side="${old}"`, `data-side="${now}"`];
+      flag(
+        at,
+        `${was} matches a popover only while its side prop is the deprecated physical one; with a logical side it carries ${is} (it follows dir)`,
+      );
+    }
 
     let out = text;
     for (const e of edits.sort((p, q) => q.start - p.start))

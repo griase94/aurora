@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Popover, PopoverContent, PopoverPortal } from "@acme/aurora-svelte/popover";
+  import { Popover, PopoverContent, PopoverPortal } from "@griase94/aurora-svelte/popover";
 
   let { flipped, target } = $props();
 </script>

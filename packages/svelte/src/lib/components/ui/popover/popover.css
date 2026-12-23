@@ -110,7 +110,7 @@
   }
   /* A header or footer around loose content: the content takes the inset. */
   [data-popover-content][data-slot="sheet-content"][data-has-parts]:not([data-has-body])
-    > :not([data-slot^="sheet-"], .contents) {
+    > :not([data-slot^="sheet-"]:not([data-slot="sheet-title"]), .contents) {
     margin-inline: var(--sheet-pad);
   }
   /* A small button of the anchored footer is a full target under a thumb. */

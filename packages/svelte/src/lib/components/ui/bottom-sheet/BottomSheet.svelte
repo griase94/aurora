@@ -48,7 +48,7 @@
 			open?: boolean;
 			/** Called when the sheet opens or closes. */
 			onOpenChange?: (open: boolean) => void;
-			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle. */
+			/** The person dismissed it, and how; fires before `onOpenChange(false)`, once per open cycle (again after a controlled `open` refused the close). */
 			onDismiss?: (details: OverlayDismissDetails) => void;
 			/** Heading and accessible name. (Omits the native `title` attribute.) */
 			title: string;
@@ -155,7 +155,6 @@ use `Sheet side="bottom"`.
 		...restProps
 	}: BottomSheetProps = $props();
 
-	setSheetPreset('bottom-sheet');
 	const passedPortalProps = takePortalProps();
 	const { router } = useAurora();
 
@@ -174,6 +173,7 @@ use `Sheet side="bottom"`.
 
 	/** The old getter contract: the caller owns the open state and its history entry. */
 	const legacy = isOpen !== undefined;
+	setSheetPreset('bottom-sheet');
 	const shown = $derived(isOpen ? isOpen() : open);
 	const closeMode = $derived<BottomSheetCloseButton>(
 		closeButton ?? (legacyDismissMode === 'focus' ? 'focus' : 'always'),

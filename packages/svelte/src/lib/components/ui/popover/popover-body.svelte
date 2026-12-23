@@ -52,9 +52,9 @@ nothing focusable, it takes focus itself, so a keyboard can scroll it.
 	});
 </script>
 
-{#if Sheet}
-	<Sheet.Body bind:ref class={className} {...restProps}>{@render children?.()}</Sheet.Body>
-{:else}
+<!-- Docked it is the Sheet's own part, `data-slot="sheet-body"` included: the
+     Sheet's layout is keyed on that name. -->
+{#if !Sheet}
 	<!-- axe scrollable-region-focusable: a region that overflows with nothing
 	     focusable takes focus itself. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -73,4 +73,6 @@ nothing focusable, it takes focus itself, so a keyboard can scroll it.
 	>
 		{@render children?.()}
 	</div>
+{:else}
+	<Sheet.Body bind:ref class={className} {...restProps}>{@render children?.()}</Sheet.Body>
 {/if}
