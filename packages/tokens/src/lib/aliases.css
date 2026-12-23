@@ -12,180 +12,178 @@
 
 @layer aurora.tokens {
   :where([data-aurora-brand], [data-theme]) {
-    --placeholder: var(--au-field-placeholder); /* old name */
-    --field-edge: var(--au-field-edge); /* old name */
-    --field-edge-hover: var(--au-field-edge-hover); /* old name */
-    --field-edge-readonly: var(--au-field-edge-readonly); /* old name */
-    --blur-glass: var(--au-blur-glass); /* old name */
-    --brand-tint: var(--au-primary-tint); /* old name */
-    --brand-on-tint: var(--au-primary-on-tint); /* old name */
-    --brand-tint-hover: var(--au-primary-tint-hover); /* old name */
-    --brand-edge: var(--au-primary-edge); /* old name */
-    --highlight: var(--au-highlight); /* old name */
-    --c-duo: var(--au-button-primary-fill); /* old name */
-    --c-duo-shift: var(--au-button-primary-shift); /* old name */
-    --c-off: var(--au-disabled-fill); /* old name */
-    --c-off-edge: var(--au-disabled-edge); /* old name */
-    --c-off-ring: var(--au-disabled-ring); /* old name */
-    --pill-edge: var(--au-pill-edge); /* old name */
-    --pill-edge-ring: var(--au-pill-edge-ring); /* old name */
-    --pill-fill-hover: var(--au-pill-fill-hover); /* old name */
-    --pill-fill-press: var(--au-pill-fill-press); /* old name */
-    --pill-count: var(--au-pill-count); /* old name */
-    --pill-count-on: var(--au-pill-count-on); /* old name */
-    --pill-count-on-ink: var(--au-pill-count-on-ink); /* old name */
-    --tint-mix: var(--au-tint-mix); /* old name */
-    --sev-critical: var(--au-critical-fill); /* old name */
-    --destructive: var(--au-critical-fill); /* old name */
-    --dataviz-deficit: var(--au-critical-fill); /* old name */
-    --color-severity-critical: var(--au-critical-fill); /* old name */
-    --sev-critical-accent: var(--au-critical-mark); /* old name */
-    --sev-critical-text: var(--au-critical-text); /* old name */
-    --destructive-text: var(--au-critical-text); /* old name */
-    --crit-text: var(--au-critical-text); /* old name */
-    --color-severity-critical-text: var(--au-critical-text); /* old name */
-    --sev-critical-hover: var(--au-critical-fill-hover); /* old name */
-    --sev-critical-foreground: var(--au-critical-on-fill); /* old name */
-    --destructive-foreground: var(--au-critical-on-fill); /* old name */
-    --color-severity-critical-foreground: var(
-      --au-critical-on-fill
-    ); /* old name */
-    --sev-critical-tint: var(--au-critical-tint); /* old name */
-    --destructive-tint: var(--au-critical-tint); /* old name */
-    --dataviz-deficit-tint: var(--au-critical-tint); /* old name */
-    --sev-critical-on-tint: var(--au-critical-on-tint); /* old name */
-    --sev-critical-edge: var(--au-critical-edge); /* old name */
-    --destructive-tint-hover: var(--au-critical-tint-hover); /* old name */
-    --sev-critical-tile: var(--au-critical-tile); /* old name */
-    --sev-warn: var(--au-warn-fill); /* old name */
-    --color-severity-warn: var(--au-warn-fill); /* old name */
-    --sev-warn-text: var(--au-warn-text); /* old name */
-    --warn-text: var(--au-warn-text); /* old name */
-    --color-severity-warn-text: var(--au-warn-text); /* old name */
-    --sev-warn-accent: var(--au-warn-mark); /* old name */
-    --color-severity-warn-accent: var(--au-warn-mark); /* old name */
-    --sev-warn-tint: var(--au-warn-tint); /* old name */
-    --sev-warn-on-tint: var(--au-warn-on-tint); /* old name */
-    --sev-warn-edge: var(--au-warn-edge); /* old name */
-    --sev-warn-tile: var(--au-warn-tile); /* old name */
-    --sev-info: var(--au-info-mark); /* old name */
-    --color-severity-info: var(--au-info-mark); /* old name */
-    --sev-info-text: var(--au-info-text); /* old name */
-    --sev-info-tint-source: var(--au-info-tint-source); /* old name */
-    --sev-info-tint: var(--au-info-tint); /* old name */
-    --sev-info-on-tint: var(--au-info-on-tint); /* old name */
-    --sev-info-edge: var(--au-info-edge); /* old name */
-    --sev-info-tile: var(--au-info-tile); /* old name */
-    --positive: var(--au-success-fill); /* old name */
-    --cta-success: var(--au-success-fill); /* old name */
-    --cta-einnahme: var(--au-success-fill); /* old name */
-    --positive-foreground: var(--au-success-on-fill); /* old name */
-    --cta-success-hover: var(--au-success-fill-hover); /* old name */
-    --positive-text: var(--au-success-text); /* old name */
-    --sev-success-text: var(--au-success-text); /* old name */
-    --einnahme-ink-aa: var(--au-success-text); /* old name */
-    --einnahme-strong: var(--au-success-text); /* old name */
-    --sev-success: var(--au-success-mark); /* old name */
-    --positive-tint: var(--au-success-tint); /* old name */
-    --sev-success-tint: var(--au-success-tint); /* old name */
-    --sev-success-on-tint: var(--au-success-on-tint); /* old name */
-    --sev-success-edge: var(--au-success-edge); /* old name */
-    --sev-success-tile: var(--au-success-tile); /* old name */
-    --neutral-tile: var(--au-neutral-tile); /* old name */
-    --neutral-tint: var(--au-neutral-tint); /* old name */
-    --neutral-on-tint: var(--au-neutral-on-tint); /* old name */
-    --neutral-edge: var(--au-neutral-edge); /* old name */
-    --open-tint: var(--au-open-tint); /* old name */
-    --open-on-tint: var(--au-open-on-tint); /* old name */
-    --dataviz-halo: var(--au-chart-halo); /* old name */
-    --dataviz-deficit-strong: var(--au-chart-negative-strong); /* old name */
-    --skeleton: var(--au-skeleton); /* old name */
-    --skeleton-mix: var(--au-skeleton-mix); /* old name */
-    --elev-0: var(--au-elev-0); /* old name */
-    --elev-1: var(--au-elev-1); /* old name */
-    --shadow-card-edge: var(--au-elev-1); /* old name */
-    --elev-2: var(--au-elev-2); /* old name */
-    --shadow-card-edge-lift: var(--au-elev-2); /* old name */
-    --elev-3: var(--au-elev-3); /* old name */
-    --elev-4: var(--au-elev-4); /* old name */
-    --radius: var(--au-radius); /* old name */
-    --radius-inner: var(--au-radius-inner); /* old name */
-    --radius-control: var(--au-radius-control); /* old name */
-    --radius-surface: var(--au-radius-surface); /* old name */
-    --radius-stage: var(--au-radius-stage); /* old name */
-    --background: var(--au-surface); /* old name */
-    --card: var(--au-surface-raised); /* old name */
-    --popover: var(--au-surface-overlay); /* old name */
-    --secondary: var(--au-surface-sunken); /* old name */
-    --muted: var(--au-surface-hover); /* old name */
-    --accent: var(--au-surface-hover); /* old name */
-    --amount-surface: var(--au-surface-hero); /* old name */
-    --surface-glass: var(--au-surface-glass); /* old name */
-    --glass-bar: var(--au-surface-glass-bar); /* old name */
-    --overlay-scrim: var(--au-scrim); /* old name */
-    --bg-wash: var(--au-shell-ground); /* old name */
-    --ink-900: var(--au-ink-1); /* old name */
-    --foreground: var(--au-ink-1); /* old name */
-    --card-foreground: var(--au-ink-1); /* old name */
-    --popover-foreground: var(--au-ink-1); /* old name */
-    --ink-700: var(--au-ink-2); /* old name */
-    --secondary-foreground: var(--au-ink-2); /* old name */
-    --accent-foreground: var(--au-ink-2); /* old name */
-    --ink-500: var(--au-ink-3); /* old name */
-    --muted-foreground: var(--au-ink-3); /* old name */
-    --open-ink: var(--au-ink-3); /* old name */
-    --ink-300: var(--au-ink-4); /* old name */
-    --border: var(--au-edge); /* old name */
-    --input: var(--au-edge-input); /* old name */
-    --hairline: var(--au-edge-hairline); /* old name */
-    --control-border: var(--au-control-edge); /* old name */
-    --brand-vivid: var(--au-identity); /* old name */
-    --primary-strong: var(--au-primary-fill); /* old name */
-    --primary: var(--au-primary-fill); /* old name */
-    --primary-foreground: var(--au-primary-on); /* old name */
-    --primary-text: var(--au-primary-text); /* old name */
-    --c-plum: var(--au-primary-partner); /* old name */
-    --brand-tint-source: var(--au-primary-tint-source); /* old name */
-    --ring: var(--au-focus-ring); /* old name */
-    --selection: var(--au-selection); /* old name */
-    --control: var(--au-selection); /* old name */
-    --gradient-brand: var(--au-gradient-brand); /* old name */
-    --gradient-brand-strong: var(--au-gradient-brand-strong); /* old name */
-    --gradient-brand-soft: var(--au-gradient-brand-soft); /* old name */
-    --glow-brand: var(--au-glow-brand); /* old name */
-    --c-lip: var(--au-button-primary-lip); /* old name */
-    --c-elev: var(--au-button-primary-elev); /* old name */
-    --c-elev-hi: var(--au-button-primary-elev-hover); /* old name */
-    --c-press: var(--au-button-primary-press); /* old name */
-    --pill-fill-on: var(--au-pill-fill-on); /* old name */
-    --tint-ground: var(--au-tint-ground); /* old name */
-    --neutral-open: var(--au-open-mark); /* old name */
-    --dataviz-track: var(--au-chart-track); /* old name */
-    --color-dataviz-track: var(--au-chart-track); /* old name */
-    --dataviz-baseline: var(--au-chart-baseline); /* old name */
-    --dataviz-crosshair: var(--au-chart-crosshair); /* old name */
-    --elev-1-lip: var(--au-elev-1-lip); /* old name */
-    --elev-2-lip: var(--au-elev-2-lip); /* old name */
-    --elev-3-lip: var(--au-elev-3-lip); /* old name */
-    --elev-4-lip: var(--au-elev-4-lip); /* old name */
-    --elev-1-surface: var(--au-elev-1-surface); /* old name */
-    --elev-2-surface: var(--au-elev-2-surface); /* old name */
-    --elev-3-surface: var(--au-elev-3-surface); /* old name */
-    --elev-4-surface: var(--au-elev-4-surface); /* old name */
-    --elev-1-drop: var(--au-elev-1-drop); /* old name */
-    --shadow-card: var(--au-elev-1-drop); /* old name */
-    --elev-2-drop: var(--au-elev-2-drop); /* old name */
-    --shadow-lift: var(--au-elev-2-drop); /* old name */
-    --elev-3-drop: var(--au-elev-3-drop); /* old name */
-    --elev-4-drop: var(--au-elev-4-drop); /* old name */
+    --placeholder: var(--au-field-placeholder); /* old */
+    --field-edge: var(--au-field-edge); /* old */
+    --field-edge-hover: var(--au-field-edge-hover); /* old */
+    --field-edge-readonly: var(--au-field-edge-readonly); /* old */
+    --blur-glass: var(--au-blur-glass); /* old */
+    --brand-tint: var(--au-primary-tint); /* old */
+    --brand-on-tint: var(--au-primary-on-tint); /* old */
+    --brand-tint-hover: var(--au-primary-tint-hover); /* old */
+    --brand-edge: var(--au-primary-edge); /* old */
+    --highlight: var(--au-highlight); /* old */
+    --c-duo: var(--au-button-primary-fill); /* old */
+    --c-duo-shift: var(--au-button-primary-shift); /* old */
+    --c-off: var(--au-disabled-fill); /* old */
+    --c-off-edge: var(--au-disabled-edge); /* old */
+    --c-off-ring: var(--au-disabled-ring); /* old */
+    --pill-edge: var(--au-pill-edge); /* old */
+    --pill-edge-ring: var(--au-pill-edge-ring); /* old */
+    --pill-fill-hover: var(--au-pill-fill-hover); /* old */
+    --pill-fill-press: var(--au-pill-fill-press); /* old */
+    --pill-count: var(--au-pill-count); /* old */
+    --pill-count-on: var(--au-pill-count-on); /* old */
+    --pill-count-on-ink: var(--au-pill-count-on-ink); /* old */
+    --tint-mix: var(--au-tint-mix); /* old */
+    --sev-critical: var(--au-critical-fill); /* old */
+    --destructive: var(--au-critical-fill); /* old */
+    --dataviz-deficit: var(--au-critical-fill); /* old */
+    --color-severity-critical: var(--au-critical-fill); /* old */
+    --sev-critical-accent: var(--au-critical-mark); /* old */
+    --sev-critical-text: var(--au-critical-text); /* old */
+    --destructive-text: var(--au-critical-text); /* old */
+    --crit-text: var(--au-critical-text); /* old */
+    --color-severity-critical-text: var(--au-critical-text); /* old */
+    --sev-critical-hover: var(--au-critical-fill-hover); /* old */
+    --sev-critical-foreground: var(--au-critical-on-fill); /* old */
+    --destructive-foreground: var(--au-critical-on-fill); /* old */
+    --color-severity-critical-foreground: var(--au-critical-on-fill); /* old */
+    --sev-critical-tint: var(--au-critical-tint); /* old */
+    --destructive-tint: var(--au-critical-tint); /* old */
+    --dataviz-deficit-tint: var(--au-critical-tint); /* old */
+    --sev-critical-on-tint: var(--au-critical-on-tint); /* old */
+    --sev-critical-edge: var(--au-critical-edge); /* old */
+    --destructive-tint-hover: var(--au-critical-tint-hover); /* old */
+    --sev-critical-tile: var(--au-critical-tile); /* old */
+    --sev-warn: var(--au-warn-fill); /* old */
+    --color-severity-warn: var(--au-warn-fill); /* old */
+    --sev-warn-text: var(--au-warn-text); /* old */
+    --warn-text: var(--au-warn-text); /* old */
+    --color-severity-warn-text: var(--au-warn-text); /* old */
+    --sev-warn-accent: var(--au-warn-mark); /* old */
+    --color-severity-warn-accent: var(--au-warn-mark); /* old */
+    --sev-warn-tint: var(--au-warn-tint); /* old */
+    --sev-warn-on-tint: var(--au-warn-on-tint); /* old */
+    --sev-warn-edge: var(--au-warn-edge); /* old */
+    --sev-warn-tile: var(--au-warn-tile); /* old */
+    --sev-info: var(--au-info-mark); /* old */
+    --color-severity-info: var(--au-info-mark); /* old */
+    --sev-info-text: var(--au-info-text); /* old */
+    --sev-info-tint-source: var(--au-info-tint-source); /* old */
+    --sev-info-tint: var(--au-info-tint); /* old */
+    --sev-info-on-tint: var(--au-info-on-tint); /* old */
+    --sev-info-edge: var(--au-info-edge); /* old */
+    --sev-info-tile: var(--au-info-tile); /* old */
+    --positive: var(--au-success-fill); /* old */
+    --cta-success: var(--au-success-fill); /* old */
+    --cta-einnahme: var(--au-success-fill); /* old */
+    --positive-foreground: var(--au-success-on-fill); /* old */
+    --cta-success-hover: var(--au-success-fill-hover); /* old */
+    --positive-text: var(--au-success-text); /* old */
+    --sev-success-text: var(--au-success-text); /* old */
+    --einnahme-ink-aa: var(--au-success-text); /* old */
+    --einnahme-strong: var(--au-success-text); /* old */
+    --sev-success: var(--au-success-mark); /* old */
+    --positive-tint: var(--au-success-tint); /* old */
+    --sev-success-tint: var(--au-success-tint); /* old */
+    --sev-success-on-tint: var(--au-success-on-tint); /* old */
+    --sev-success-edge: var(--au-success-edge); /* old */
+    --sev-success-tile: var(--au-success-tile); /* old */
+    --neutral-tile: var(--au-neutral-tile); /* old */
+    --neutral-tint: var(--au-neutral-tint); /* old */
+    --neutral-on-tint: var(--au-neutral-on-tint); /* old */
+    --neutral-edge: var(--au-neutral-edge); /* old */
+    --open-tint: var(--au-open-tint); /* old */
+    --open-on-tint: var(--au-open-on-tint); /* old */
+    --dataviz-halo: var(--au-chart-halo); /* old */
+    --dataviz-deficit-strong: var(--au-chart-negative-strong); /* old */
+    --skeleton: var(--au-skeleton); /* old */
+    --skeleton-mix: var(--au-skeleton-mix); /* old */
+    --elev-0: var(--au-elev-0); /* old */
+    --elev-1: var(--au-elev-1); /* old */
+    --shadow-card-edge: var(--au-elev-1); /* old */
+    --elev-2: var(--au-elev-2); /* old */
+    --shadow-card-edge-lift: var(--au-elev-2); /* old */
+    --elev-3: var(--au-elev-3); /* old */
+    --elev-4: var(--au-elev-4); /* old */
+    --radius: var(--au-radius); /* old */
+    --radius-inner: var(--au-radius-inner); /* old */
+    --radius-control: var(--au-radius-control); /* old */
+    --radius-surface: var(--au-radius-surface); /* old */
+    --radius-stage: var(--au-radius-stage); /* old */
+    --background: var(--au-surface); /* old */
+    --card: var(--au-surface-raised); /* old */
+    --popover: var(--au-surface-overlay); /* old */
+    --secondary: var(--au-surface-sunken); /* old */
+    --muted: var(--au-surface-hover); /* old */
+    --accent: var(--au-surface-hover); /* old */
+    --amount-surface: var(--au-surface-hero); /* old */
+    --surface-glass: var(--au-surface-glass); /* old */
+    --glass-bar: var(--au-surface-glass-bar); /* old */
+    --overlay-scrim: var(--au-scrim); /* old */
+    --bg-wash: var(--au-shell-ground); /* old */
+    --ink-900: var(--au-ink-1); /* old */
+    --foreground: var(--au-ink-1); /* old */
+    --card-foreground: var(--au-ink-1); /* old */
+    --popover-foreground: var(--au-ink-1); /* old */
+    --ink-700: var(--au-ink-2); /* old */
+    --secondary-foreground: var(--au-ink-2); /* old */
+    --accent-foreground: var(--au-ink-2); /* old */
+    --ink-500: var(--au-ink-3); /* old */
+    --muted-foreground: var(--au-ink-3); /* old */
+    --open-ink: var(--au-ink-3); /* old */
+    --ink-300: var(--au-ink-4); /* old */
+    --border: var(--au-edge); /* old */
+    --input: var(--au-edge-input); /* old */
+    --hairline: var(--au-edge-hairline); /* old */
+    --control-border: var(--au-control-edge); /* old */
+    --brand-vivid: var(--au-identity); /* old */
+    --primary-strong: var(--au-primary-fill); /* old */
+    --primary: var(--au-primary-fill); /* old */
+    --primary-foreground: var(--au-primary-on); /* old */
+    --primary-text: var(--au-primary-text); /* old */
+    --c-plum: var(--au-primary-partner); /* old */
+    --brand-tint-source: var(--au-primary-tint-source); /* old */
+    --ring: var(--au-focus-ring); /* old */
+    --selection: var(--au-selection); /* old */
+    --control: var(--au-selection); /* old */
+    --gradient-brand: var(--au-gradient-brand); /* old */
+    --gradient-brand-strong: var(--au-gradient-brand-strong); /* old */
+    --gradient-brand-soft: var(--au-gradient-brand-soft); /* old */
+    --glow-brand: var(--au-glow-brand); /* old */
+    --c-lip: var(--au-button-primary-lip); /* old */
+    --c-elev: var(--au-button-primary-elev); /* old */
+    --c-elev-hi: var(--au-button-primary-elev-hover); /* old */
+    --c-press: var(--au-button-primary-press); /* old */
+    --pill-fill-on: var(--au-pill-fill-on); /* old */
+    --tint-ground: var(--au-tint-ground); /* old */
+    --neutral-open: var(--au-open-mark); /* old */
+    --dataviz-track: var(--au-chart-track); /* old */
+    --color-dataviz-track: var(--au-chart-track); /* old */
+    --dataviz-baseline: var(--au-chart-baseline); /* old */
+    --dataviz-crosshair: var(--au-chart-crosshair); /* old */
+    --elev-1-lip: var(--au-elev-1-lip); /* old */
+    --elev-2-lip: var(--au-elev-2-lip); /* old */
+    --elev-3-lip: var(--au-elev-3-lip); /* old */
+    --elev-4-lip: var(--au-elev-4-lip); /* old */
+    --elev-1-surface: var(--au-elev-1-surface); /* old */
+    --elev-2-surface: var(--au-elev-2-surface); /* old */
+    --elev-3-surface: var(--au-elev-3-surface); /* old */
+    --elev-4-surface: var(--au-elev-4-surface); /* old */
+    --elev-1-drop: var(--au-elev-1-drop); /* old */
+    --shadow-card: var(--au-elev-1-drop); /* old */
+    --elev-2-drop: var(--au-elev-2-drop); /* old */
+    --shadow-lift: var(--au-elev-2-drop); /* old */
+    --elev-3-drop: var(--au-elev-3-drop); /* old */
+    --elev-4-drop: var(--au-elev-4-drop); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */
   :where([data-aurora-edges]) {
-    --field-edge: var(--au-field-edge); /* old name */
-    --field-edge-hover: var(--au-field-edge-hover); /* old name */
-    --field-edge-readonly: var(--au-field-edge-readonly); /* old name */
-    --pill-edge: var(--au-pill-edge); /* old name */
-    --pill-edge-ring: var(--au-pill-edge-ring); /* old name */
+    --field-edge: var(--au-field-edge); /* old */
+    --field-edge-hover: var(--au-field-edge-hover); /* old */
+    --field-edge-readonly: var(--au-field-edge-readonly); /* old */
+    --pill-edge: var(--au-pill-edge); /* old */
+    --pill-edge-ring: var(--au-pill-edge-ring); /* old */
   }
 }

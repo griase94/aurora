@@ -310,7 +310,7 @@ describe("deprecated names", () => {
 
   it("aliases.css declares each as a var() of its token, and nothing else", () => {
     const css = read("aliases.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    const lines = [...css.matchAll(/--([\w-]+):\s*var\(\s*--([\w-]+)\s*\);/g)];
+    const lines = [...css.matchAll(/--([\w-]+): var\(--([\w-]+)\);/g)];
     expect(Object.fromEntries(lines.map((m) => [m[1], m[2]]))).toEqual(
       DEPRECATED_ALIASES,
     );

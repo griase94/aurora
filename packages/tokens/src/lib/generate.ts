@@ -585,7 +585,8 @@ function aliasLines(tokens: readonly TokenDef[]): string[] {
   const out: string[] = [];
   for (const t of tokens)
     for (const alias of t.aliases ?? [])
-      out.push(`--${alias}: var(--${t.name}); /* old name */`);
+      // short: with a longer comment the formatter breaks the longest line in two
+      out.push(`--${alias}: var(--${t.name}); /* old */`);
   return out;
 }
 
