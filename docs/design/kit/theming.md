@@ -534,8 +534,13 @@ under `pop` a status green and a data green differ in hue: one is a judgement,
 the other a quantity.
 
 **When not to take `pop`.** Where a sober register asks for restraint, or under
-a brand whose primary is itself a rose, a crimson or a leaf green. Colour is
-never the only sign: a status keeps its icon, its word or its sign.
+a brand whose primary is itself a rose, a crimson or a leaf green. The default
+brand's magenta is close to that: there a critical tint and a brand tint part by
+lightness, icon and word, hardly by hue. And not where a loss and an error stand
+on one page: in Light the critical text of `pop` and `--au-figure-negative` look
+the same, so only the sign, the word and the place tell them apart. Such an app
+stays on `classic`. Colour is never the only sign: a status keeps its icon, its
+word or its sign.
 
 ## 5 · The rule
 

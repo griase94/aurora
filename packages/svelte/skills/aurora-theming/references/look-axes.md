@@ -158,7 +158,9 @@ by the outline alone sets `strong` on its root.
   roles and `--au-figure-negative`, `--au-figure-positive` and their `-mark` and `-tint`, which
   colour a balance that stands as a figure, have one value in every preset.
 - Leave `pop` out where the app has to stay sober, and under a brand whose primary is itself a
-  rose, a crimson or a leaf green: `createBrand` warns with `status-collision` per preset.
+  rose, a crimson or a leaf green: `createBrand` warns with `status-collision` per preset. The
+  default brand's magenta is close to that. Leave it out too where a loss and an error stand on
+  one page: in Light the critical text of `pop` and `--au-figure-negative` look the same.
 - A mode island of the other mode inside a custom scope (a Dark panel on a Light page): a
   production build lowers `light-dark()` on the element that declares a colour, so the island
   inherits the outer half of every colour pair of the axis, not only of those the app changed.

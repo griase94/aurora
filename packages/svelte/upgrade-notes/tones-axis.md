@@ -2,7 +2,8 @@
 
 - `data-aurora-tones="pop"` on the root (`<html>` or `<body>`, so that toasts and dialogs get
   it too) takes a livelier red, amber and green. Without it critical, warn and success look as
-  before. Any part of a page can carry its own value.
+  before. Any part of a page can carry its own value. An app that shows a loss and an error on
+  one page stays on `classic`: under `pop` the two look alike in Light.
 - One colour moves without the attribute: `--dataviz-deficit` (`bg-dataviz-deficit`, a negative
   chart line) was the critical fill and is the new `--au-chart-negative`, a rose. Find:
   `grep -rn "dataviz-deficit" src`. A chart that means an error, not a loss, takes

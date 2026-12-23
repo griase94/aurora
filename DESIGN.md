@@ -161,7 +161,7 @@ Dark is chosen, not inverted: every value that differs has a Dark half in the to
 
 ### Named Rules
 
-**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`).
+**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`). Under the `pop` tones a loss and an error look alike in Light, so an app that shows both on one page stays on `classic`.
 
 **The Never Colour Alone Rule.** A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.
 
