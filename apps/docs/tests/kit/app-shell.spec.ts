@@ -1773,7 +1773,9 @@ test("scroll=main: a form footer pinned on the sheet leaves its edge whole", asy
   const footer = (await page.locator("[data-sticky-footer]").boundingBox())!;
   expect(footer.y + footer.height).toBeCloseTo(628, 0);
   const edge = async (x: number) => (await column(page, x, 627, 1))[0]!;
-  const beside = await edge(footer.x - 60);
+  // In the page's gutter, where no card runs over the edge.
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const beside = await edge(main.x + 28);
   expect(
     apart([await edge(footer.x + footer.width / 2)], [beside]),
   ).toBeLessThanOrEqual(3);
