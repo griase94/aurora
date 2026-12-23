@@ -108,8 +108,8 @@ export const FIELD_JOBS: FieldJob[] = [
     "Drain camera survey",
     "Orchard Road 5",
     "Monday, 10:00",
-    "Priya Shah",
-    PLANNED,
+    null,
+    UNASSIGNED,
     27_800,
   ),
   row(

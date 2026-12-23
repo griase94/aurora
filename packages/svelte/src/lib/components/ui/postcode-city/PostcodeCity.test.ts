@@ -446,6 +446,22 @@ describe("PostcodeCity", () => {
       expect(chips()).toEqual(["München"]);
     });
 
+    it("put back by the page after an edit is not read out as the person's", async () => {
+      stored("80331", "München");
+      await settle();
+      retypePlz("23730");
+      await settle();
+      plz().blur();
+      spoken.length = 0;
+      screen.getByTestId("restore").click();
+      await settle();
+      await settle();
+      expect(plz().value).toBe("80331");
+      expect(ort().value).toBe("München");
+      expect(liveLine()).toBe("");
+      expect(spoken).toEqual([]);
+    });
+
     it("without an Ort still gets its town", async () => {
       stored("80331", "");
       await settle();

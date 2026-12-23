@@ -446,8 +446,11 @@ function px(value: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-const TITLE = ':scope > [data-slot="entity-row-title"]';
-const META = ':scope > [data-slot="entity-row-meta"]';
+/** A cell of the row's grid; EntityRow holds name, meta and trail in a body. */
+const cell = (slot: string) =>
+  `:scope > [data-slot="${slot}"], :scope > [data-slot="entity-row-body"] > [data-slot="${slot}"]`;
+const TITLE = cell("entity-row-title");
+const META = cell("entity-row-meta");
 /**
  * A word, up to a space. A compound („Vereinsheim-Renovierung") counts as
  * one: a name column narrower than it would break the name at its hyphen.
@@ -812,33 +815,40 @@ function available(grid: HTMLElement): number | null {
   const rtl = getComputedStyle(grid).direction === "rtl";
   const start = rtl ? -box.right : box.left;
   for (const slot of ["entity-row-trail", "entity-row-act"]) {
-    const el = grid.querySelector<HTMLElement>(
-      `:scope > [data-slot="${slot}"]`,
-    );
+    let el = grid.querySelector<HTMLElement>(cell(slot));
     if (!el) continue;
-    const cs = getComputedStyle(el);
+    let cs = getComputedStyle(el);
+    let gap = 0;
+    // A compact phone row's trail has no box: its last part, the amount,
+    // stands beside the name.
+    if (cs.display === "contents" && el.lastElementChild) {
+      gap = px(getComputedStyle(el.parentElement!).columnGap);
+      el = el.lastElementChild as HTMLElement;
+      cs = getComputedStyle(el);
+    }
     if (cs.display === "none" || cs.display === "contents") continue;
     const b = el.getBoundingClientRect();
     // A regular phone row's trail is a line of its own under the meta: it
     // takes nothing from the name's width. A compact one stands beside it.
     if (b.top >= box.bottom - 1) continue;
-    return (rtl ? -b.right : b.left) - px(cs.marginInlineStart) - start;
+    return (rtl ? -b.right : b.left) - px(cs.marginInlineStart) - gap - start;
   }
   const cs = getComputedStyle(grid);
   const g = grid.getBoundingClientRect();
   return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - start;
 }
 
-/** A compact phone row's status and amount stand beside its name (row-phone.css). */
+/** A compact phone row's amount stands beside its name (row-phone.css). */
 function trailBeside(grid: HTMLElement): boolean {
   if (grid.dataset.phoneLayout !== "compact") return false;
   const title = grid.querySelector<HTMLElement>(TITLE);
-  const trail = grid.querySelector<HTMLElement>(
-    ':scope > [data-slot="entity-row-trail"]',
-  );
-  if (!title || !trail || !shown(trail)) return false;
+  const trail = grid.querySelector<HTMLElement>(cell("entity-row-trail"));
+  if (!title || !trail) return false;
+  const boxless = getComputedStyle(trail).display === "contents";
+  const end = boxless ? (trail.lastElementChild as HTMLElement | null) : trail;
+  if (!end || !shown(end)) return false;
   return (
-    trail.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1
+    end.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1
   );
 }
 
