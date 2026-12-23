@@ -32,41 +32,53 @@ const SOON_MS = 1_000;
  * to note when each one is due. A string, as in preview.ts.
  */
 const WATCH_INIT_SCRIPT = `(() => {
-  if (window.__kitWatch) return;
+  // A frame's first page can take over the window of its empty start page:
+  // the timers are wrapped already, the document is a new one.
+  if (window.__kitWatch) return window.__kitWatch.observe(document);
   const now = performance.now.bind(performance);
   const timers = new Map();
+  const observer = new MutationObserver((records) => { watch.changes += records.length; });
   const watch = {
     changes: 0,
+    document: null,
+    observe(doc) {
+      if (watch.document === doc) return;
+      watch.document = doc;
+      observer.observe(doc, { subtree: true, childList: true, attributes: true, characterData: true });
+    },
     // Milliseconds until the last of the timers due within "ms" has fired, or null.
     dueWithin(ms) {
       let last = null;
-      for (const { at, every } of timers.values()) {
-        const left = every === null ? Math.max(0, at - now()) : every;
+      for (const at of timers.values()) {
+        const left = Math.max(0, at - now());
         if (left <= ms) last = Math.max(last ?? 0, left);
       }
       return last;
     },
   };
   window.__kitWatch = watch;
+  watch.observe(document);
   const { setTimeout, setInterval, clearTimeout, clearInterval } = window;
   window.setTimeout = (handler, ms, ...args) => {
     const id = setTimeout.call(window, typeof handler !== "function" ? handler : (...given) => {
       timers.delete(id);
       return handler.apply(window, given);
     }, ms, ...args);
-    timers.set(id, { at: now() + (Number(ms) || 0), every: null });
+    timers.set(id, now() + (Number(ms) || 0));
     return id;
   };
   window.setInterval = (handler, ms, ...args) => {
-    const id = setInterval.call(window, handler, ms, ...args);
-    timers.set(id, { at: 0, every: Number(ms) || 0 });
+    const next = () => timers.set(id, now() + (Number(ms) || 0));
+    const id = setInterval.call(window, typeof handler !== "function" ? handler : (...given) => {
+      next();
+      return handler.apply(window, given);
+    }, ms, ...args);
+    next();
     return id;
   };
   // Either function clears either kind.
   window.clearTimeout = (id) => { timers.delete(id); clearTimeout.call(window, id); };
   window.clearInterval = (id) => { timers.delete(id); clearInterval.call(window, id); };
-  new MutationObserver((records) => { watch.changes += records.length; })
-    .observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
 })()`;
 
 /** The requests a watched page has not finished yet. */
@@ -83,10 +95,6 @@ export async function watchSettle(page: Page): Promise<void> {
   page.on("request", (request) => open.add(request));
   page.on("requestfinished", (request) => open.delete(request));
   page.on("requestfailed", (request) => open.delete(request));
-  // What the previous document asked for no longer matters.
-  page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) open.clear();
-  });
   await page.addInitScript({ content: WATCH_INIT_SCRIPT });
 }
 
@@ -107,6 +115,7 @@ export async function watchSettle(page: Page): Promise<void> {
 export async function finishWebAnimations(
   page: Page,
   onNeed: boolean,
+  probing = onNeed || RECORDING,
 ): Promise<Settle> {
   // A play function types with pauses longer than the quiet window, so wait
   // for it to END first (Storybook's render phase), whatever the quiet check
@@ -124,13 +133,16 @@ export async function finishWebAnimations(
   // Settle on need (KIT_MECHANICS): the quiet window below costs ~0.8 s per
   // scan and finds nothing to wait for on most stories. It still runs whenever
   // something can move (`whatMoves`), and a timer that is due soon has fired
-  // before it starts. The ledger records, in the KIT_MECHANICS=0 arm, whether
+  // and an open request was answered (or had SOON_MS for it) before it starts. The ledger records, in the KIT_MECHANICS=0 arm, whether
   // the full loop saw anything move or change on a story the probe called
   // still: that is the inversion this shortcut must never fail.
-  const probe = onNeed || RECORDING ? await whatMoves(page) : null;
+  const probe = probing ? await whatMoves(page) : null;
   if (onNeed && probe) {
     if (probe.why === null) return { needed: false, late: false, why: null };
     if (probe.timerMs !== null) await page.waitForTimeout(probe.timerMs);
+    const until = Date.now() + SOON_MS;
+    while (requestsOpen(page) && Date.now() < until)
+      await page.waitForTimeout(30);
   }
   const QUIET_PASSES = 6;
   const PASS_MS = 60;
@@ -199,7 +211,7 @@ const LOOK = `(() => {
     }
     if (doc.querySelector(".smart-line-text")) say("smart line");
     const watch = doc.defaultView && doc.defaultView.__kitWatch;
-    if (!watch) { say("unwatched document"); continue; }
+    if (!watch || watch.document !== doc) { say("unwatched document"); continue; }
     out.changes += watch.changes;
     const due = watch.dueWithin(${SOON_MS});
     if (due !== null) {
@@ -210,8 +222,12 @@ const LOOK = `(() => {
   return out;
 })()`;
 
+const requestsOpen = (page: Page): boolean =>
+  (inFlight.get(page)?.size ?? 0) > 0;
+
 async function look(page: Page): Promise<Look> {
-  return (await page.evaluate(LOOK)) as Look;
+  const seen = (await page.evaluate(LOOK)) as Look;
+  return requestsOpen(page) ? { ...seen, why: seen.why ?? "request" } : seen;
 }
 
 /**
@@ -225,7 +241,6 @@ async function look(page: Page): Promise<Look> {
 async function whatMoves(page: Page): Promise<Look> {
   const first = await look(page);
   if (first.why !== null) return first;
-  if ((inFlight.get(page)?.size ?? 0) > 0) return { ...first, why: "request" };
   await page.waitForTimeout(60);
   const second = await look(page);
   if (second.why !== null) return second;
