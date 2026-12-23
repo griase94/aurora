@@ -221,9 +221,9 @@
 				>
 					<span
 						class={cn(
-							// The Checkbox's own mark (20px, a 2px edge), so Mitglied and
+							// The Checkbox's own mark (20px, the same edge), so Mitglied and
 							// Kategorie read as one instrument in the rail.
-							'grid size-5 shrink-0 place-items-center border-2 forced-colors:forced-color-adjust-none',
+							'grid size-5 shrink-0 place-items-center border-[length:var(--au-mark-weight,1.5px)] forced-colors:forced-color-adjust-none',
 							multiple ? 'rounded-inner' : 'rounded-full',
 							on
 								? 'border-primary bg-primary text-primary-foreground forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]'

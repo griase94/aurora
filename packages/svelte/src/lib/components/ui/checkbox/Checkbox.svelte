@@ -137,10 +137,12 @@
      the same for every state. -->
 <!-- The box stands on the label's FIRST line at any length: centred, it slid
      between the lines of a label that wraps. `1lh` is the label's own line, so
-     a caller that sets the type on `labelClass` moves the box with it. -->
+     a caller that sets the type on `labelClass` moves the box with it. A grid,
+     so a label given a height (a row's `min-h-11`) keeps both in its middle. -->
 <label
 	class={cn(
-		'group/checkbox inline-flex items-start gap-2 align-middle',
+		'group/checkbox inline-grid content-center items-start gap-2 align-middle',
+		children && 'grid-cols-[auto_minmax(0,1fr)]',
 		disabled ? 'cursor-not-allowed text-ink-500' : locked ? 'cursor-default' : 'cursor-pointer',
 		labelClass
 	)}
@@ -160,9 +162,12 @@
 			{...rest}
 			{...field?.attrs}
 			readonly={undefined}
-			onclick={(e) => {
-				rest.onclick?.(e);
-				// The browser ignores `readonly` on a checkbox: refuse the toggle.
+			required={locked ? undefined : field ? field.required || undefined : rest.required}
+			onclickcapture={(e) => {
+				rest.onclickcapture?.(e);
+				// The browser ignores `readonly` on a checkbox: refuse the toggle,
+				// before any listener on the way can stop the event. It also asks
+				// for a required tick nobody can set, so `required` rests above.
 				if (locked) e.preventDefault();
 			}}
 			onchange={(e) => {
@@ -177,8 +182,8 @@
 		     has focus, so it names a system colour too. Invalid (aria-invalid on
 		     the input): the field family's critical edge on the
 		     unchecked box; a checked box has answered the question. Forced
-		     colours take the red away, so invalid keeps a shape there: a dashed
-		     edge (an input keeps its in-field icon). -->
+		     colours take the red away, so invalid keeps a shape there: a double
+		     edge (dashed is read-only; an input keeps its in-field icon). -->
 		<span
 			class="hit-area grid size-full place-items-center rounded-inner border-[length:var(--au-mark-weight,1.5px)] transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] {disabled
 				? filled
@@ -187,7 +192,7 @@
 				: filled
 					? 'border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]'
 					: invalid
-						? 'border-severity-critical-accent bg-card forced-colors:border-dashed forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
+						? 'border-severity-critical-accent bg-card forced-colors:border-[3px] forced-colors:border-double forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
 						: locked
 							? 'border-dashed border-control-border bg-card forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]'
 							: 'border-control-border bg-card group-hover/checkbox:border-ink-500 forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:group-hover/checkbox:border-[CanvasText]'} {className}"

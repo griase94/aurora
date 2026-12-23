@@ -134,6 +134,23 @@ describe("RadioGroup", () => {
     expect(custom("B")).toBe(false);
   });
 
+  it("a form with an ErrorSummary hears the error from the summary alone", () => {
+    const form = document.body.appendChild(document.createElement("form"));
+    form.innerHTML = '<div data-slot="error-summary-live"></div>';
+    const target = form.appendChild(document.createElement("div"));
+    render(Harness, { target, props: { error: "Pick one" } });
+    const live = form.querySelector('[data-slot="radio-group-error-live"]')!;
+    expect(live.textContent).toContain("Pick one");
+    expect(live.getAttribute("aria-live")).toBe("off");
+    form.remove();
+  });
+
+  it("read-only and unanswered does not stop the form", () => {
+    render(Harness, { props: { required: true, readonly: true } });
+    for (const r of screen.getAllByRole("radio") as HTMLInputElement[]) expect(r.checkValidity()).toBe(true);
+    expect(screen.getByRole("radiogroup").getAttribute("aria-required")).toBe("true");
+  });
+
   it("an error that comes later lands in a live region that was already there", async () => {
     const items = [{ value: "a", label: "A" }];
     const { container, rerender } = render(RadioGroup, { props: { label: "L", items } });
