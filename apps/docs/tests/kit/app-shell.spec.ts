@@ -1186,3 +1186,153 @@ test("with top links the home link has room for the wordmark", async ({
   // BrandMark falls back to the square mark below 8rem.
   expect((await mark.boundingBox())!.width).toBeGreaterThanOrEqual(128);
 });
+
+// ── How the frame looks (navMark, frame, actionLook, titleInBar) ──
+
+const FRAME = "components-page-frames-appshell--frame";
+const CENTRE_ACTION = "components-page-frames-appshell--centre-action";
+const BAR_TITLE = "components-page-frames-appshell--bar-title";
+
+async function openLook(
+  page: Page,
+  id: string,
+  args: string,
+  theme?: "Light" | "Dark",
+) {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`${storyUrl(id, theme)}&args=${args}`, { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+}
+
+/** The lit fill is a gradient, the tint a flat colour. */
+const LIT = /gradient/;
+const centreAction = (page: Page) =>
+  page.locator('[data-slot="bottom-nav-action"] > button');
+
+test("the centre action gives way to an open selection dock and is lit again when it closes", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 390);
+  await expect(centreAction(page)).toHaveCSS("background-image", "none");
+  await slot(page, "selection-exit").click();
+  // The closed dock stays in the page, waiting for the next selection.
+  await expect(slot(page, "selection-dock")).toBeAttached();
+  await expect(centreAction(page)).toHaveCSS("background-image", LIT);
+});
+
+test("the centre action gives way to a sticky action bar in main", async ({
+  page,
+}) => {
+  await openLook(page, CENTRE_ACTION, "page:record;pinned:!false");
+  await expect(centreAction(page)).toHaveCSS("background-image", LIT);
+  await openLook(page, CENTRE_ACTION, "page:record;pinned:!true");
+  await expect(slot(page, "sticky-action-bar")).toBeVisible();
+  await expect(centreAction(page)).toHaveCSS("background-image", "none");
+});
+
+const painted = (page: Page, name: string) =>
+  slot(page, name).evaluate((el) => getComputedStyle(el).backgroundColor);
+
+test("frame=blend in Dark: a stuck list head and the phone's dock continue the bars", async ({
+  page,
+}) => {
+  await openLook(page, FRAME, "frame:blend", "Dark");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  // A list head as ListHead paints it while it is stuck.
+  await slot(page, "app-shell-main").evaluate((main) => {
+    const head = document.createElement("div");
+    head.className = "chrome-pinned";
+    head.setAttribute("data-slot", "list-head-bar");
+    head.setAttribute("data-stuck", "true");
+    main.prepend(head);
+  });
+  expect(await painted(page, "list-head-bar")).toBe(
+    await painted(page, "app-shell-topbar"),
+  );
+
+  await page.goto(storyUrl(SELECTION_DOCK, "Dark"), { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(slot(page, "selection-dock")).toBeVisible();
+  expect(await painted(page, "selection-dock")).toBe(
+    await painted(page, "bottom-nav"),
+  );
+});
+
+test("frame=tone sets the bars off from the page in Light and in Dark", async ({
+  page,
+}) => {
+  for (const theme of ["Light", "Dark"] as const) {
+    await openLook(page, FRAME, "frame:tone", theme);
+    if (theme === "Dark")
+      await expect(page.locator("html")).toHaveClass(/dark/);
+    expect(await painted(page, "app-shell-topbar"), theme).not.toBe(
+      await painted(page, "app-shell"),
+    );
+  }
+});
+
+for (const [scroll, id, args] of [
+  ["document", BAR_TITLE, "titleInBar:scrolled;scrolled:!false"],
+  ["main", FRAME, "page:record;scrolled:!false"],
+] as const) {
+  test(`scroll=${scroll}: the title stands in the bar once the heading is under it, and nothing beside it moves`, async ({
+    page,
+  }) => {
+    await openLook(page, id, args);
+    await expect(shell(page)).toHaveAttribute("data-scroll", scroll);
+    const title = slot(page, "app-shell-title");
+    const beside = async () => [
+      await slot(page, "app-shell-command").boundingBox(),
+      await slot(page, "app-shell-actions").boundingBox(),
+    ];
+    await expect(slot(page, "page-header-title")).toBeInViewport();
+    await expect(title).toHaveCSS("opacity", "0");
+    const atRest = await beside();
+    const scrollTo = (top: number) =>
+      page.evaluate(
+        ([where, to]) =>
+          (where === "main"
+            ? document.querySelector("main")!
+            : document.scrollingElement!
+          ).scrollTo({ top: to as number }),
+        [scroll, top] as const,
+      );
+    await scrollTo(400);
+    await expect(title).toHaveCSS("opacity", "1");
+    expect(await beside()).toEqual(atRest);
+    await scrollTo(0);
+    await expect(title).toHaveCSS("opacity", "0");
+  });
+}
+
+test("from seated to raised the page's end stays clear of the centre action", async ({
+  page,
+}) => {
+  await openLook(page, CENTRE_ACTION, "actionLook:seated");
+  const bar = slot(page, "bottom-nav");
+  await expect(bar).toHaveAttribute("data-action-look", "seated");
+  await page.evaluate((storyId) => {
+    const channel = (
+      globalThis as unknown as {
+        __STORYBOOK_ADDONS_CHANNEL__: {
+          emit: (event: string, payload: unknown) => void;
+        };
+      }
+    ).__STORYBOOK_ADDONS_CHANNEL__;
+    channel.emit("updateStoryArgs", {
+      storyId,
+      updatedArgs: { actionLook: "raised" },
+    });
+  }, CENTRE_ACTION);
+  await expect(bar).toHaveAttribute("data-action-look", "raised");
+  await expect
+    .poll(async () => {
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+      const end = (await slot(page, "page-shell").boundingBox())!;
+      const button = (await centreAction(page).boundingBox())!;
+      return end.y + end.height - button.y;
+    })
+    .toBeLessThanOrEqual(0.5);
+});
