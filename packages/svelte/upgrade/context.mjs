@@ -35,8 +35,13 @@
  *   { "token": "--x", "width": 640 }   the value on a screen this wide, in px
  * or it stands in the block's `byHand`, a list of paths in which `*` is any
  * part of one level (`typography.*.fontWeight`, `spacing.gutter-*`); such a
- * key is left alone. A key with neither, a `byHand` path without a key and a
- * token that is not there are errors.
+ * key is left alone. A key with neither, a `byHand` path or a source without a
+ * key, a line of a block that does not parse and a token that is not there are
+ * errors, and so is whatever the map has that this file does not know.
+ *
+ * A brand is one the styles have a `[data-aurora-brand="<id>"]` selector for,
+ * or the tokens package's `DEFAULT_BRAND`, whose values stand on the plain
+ * `[data-aurora-brand]`. Each block is computed with its own brand.
  *
  * Without a `width` a value is read at 390 px, a phone: the styles are
  * written for it and add to it upwards. It then has to be the same at every
@@ -49,7 +54,9 @@
  * an attribute it reads has another value, or when a later version changed
  * the look of a component it reads and the app has not kept the old one
  * (`.aurora/looks.json`). After an edit of the text, run `read` in the same
- * commit. Files are only checked to exist.
+ * commit. Files are only checked to exist. Looks are only known by version, so
+ * a section that reads a component needs `describes`, except in the library's
+ * unreleased sources (version 0.0.0).
  *
  * Exit codes: 0 done, 1 something is not current or could not be computed,
  * 2 a usage error.
@@ -157,8 +164,10 @@ function importedFile(specifier, from) {
 function stylesheet(file, open = []) {
   if (open.includes(file)) return "";
   return stripComments(readFileSync(file, "utf8")).replace(
-    /@import\s+(?:url\(\s*)?(["'])(.*?)\1\s*\)?([^;]*);/g,
-    (_, _quote, /** @type {string} */ specifier, /** @type {string} */ how) => {
+    /@import\s+(?:url\(\s*(?:(["'])(.*?)\1|([^\s"')]+))\s*\)|(["'])(.*?)\4)([^;]*);/g,
+    (...match) => {
+      const specifier = String(match[2] ?? match[3] ?? match[5]);
+      const how = String(match[6]);
       if (/^(https?:)?\/\//.test(specifier)) return "";
       const found = importedFile(specifier, dirname(file));
       if (!found) throw new Error(`${file} imports ${specifier}: not found`);
@@ -239,6 +248,58 @@ const quote = (value) =>
 
 /** What a group says about itself; everything else in it is a key. */
 const ABOUT = ["from", "own", "family", "edges"];
+const AREAS = /** @type {const} */ ([
+  "colors",
+  "typography",
+  "rounded",
+  "spacing",
+]);
+/** What the map and one of its blocks may say. */
+const MAP_KEYS = [
+  "$comment",
+  "$schema",
+  "describes",
+  "blocks",
+  "sections",
+  "reviewed",
+];
+const BLOCK_KEYS = [
+  "$comment",
+  "file",
+  "form",
+  "brand",
+  "mode",
+  "byHand",
+  ...AREAS,
+];
+
+/** A mistake in the map is an error, not a setting left at its default. @param {DesignMap} map */
+function checkMap(map) {
+  const only = (
+    /** @type {object} */ object,
+    /** @type {string[]} */ known,
+    /** @type {string} */ where,
+  ) => {
+    const other = Object.keys(object).find((key) => !known.includes(key));
+    if (other !== undefined)
+      throw new Error(`${where} has an unknown key "${other}"`);
+  };
+  only(map, MAP_KEYS, "the map");
+  for (const [name, block] of Object.entries(map.blocks ?? {})) {
+    only(block, BLOCK_KEYS, `the map's block ${name}`);
+    if (![undefined, "light", "dark"].includes(block.mode))
+      throw new Error(
+        `the map's block ${name}: mode is "light" or "dark", not "${block.mode}"`,
+      );
+    for (const area of AREAS)
+      for (const group of [block[area] ?? {}, block[area]?.own ?? {}])
+        if (typeof group !== "object" || Array.isArray(group))
+          throw new Error(`the map's block ${name}: ${area} is no group`);
+  }
+  for (const [heading, reads] of Object.entries(map.sections ?? {}))
+    if (!Array.isArray(reads) || reads.some((r) => typeof r !== "string"))
+      throw new Error(`the map's section "${heading}" is not a list of names`);
+}
 
 /**
  * Where the map says a key of a group comes from.
@@ -250,6 +311,8 @@ function sourceOf(group, key) {
   const named =
     group.own?.[key] ?? (ABOUT.includes(key) ? undefined : group[key]);
   if (typeof named === "string") {
+    if (/^-[A-Za-z]/.test(named))
+      return { wrong: `the map's "${named}" is a token with one dash short` };
     if (/^--[\w-]+$/.test(named)) return { token: named };
     return named.includes("--")
       ? { wrong: `the map's "${named}" is neither a token nor a value` }
@@ -309,29 +372,39 @@ const TYPE = {
  */
 function frontmatter(text, block, values) {
   const lines = text.split("\n");
-  /** @type {{ line: number, indent: string, key: string, raw: string, path: string[] }[]} */
+  /** @type {string[]} */
+  const problems = [];
+  /** @type {{ line: number, indent: string, key: string, raw: string, note: string, path: string[] }[]} */
   const entries = [];
   /** @type {string[]} */
   const path = [];
   lines.forEach((line, at) => {
+    if (/^\s*(#|$)/.test(line)) return;
     const m = /^( *)("[^"]*"|'[^']*'|[\w.-]+):(?: +(.*?))? *$/.exec(line);
-    if (!m) return;
-    const indent = String(m[1]);
+    const indent = String(m?.[1]);
+    if (!m || indent.length % 2 || indent.length / 2 > path.length) {
+      problems.push(`line "${line.trim()}" is not understood`);
+      return;
+    }
+    // A value, and the comment somebody wrote behind it.
+    const rest = m[3] ?? "";
+    const cell = /^#(\s|$)/.test(rest)
+      ? ["", "", ` ${rest}`]
+      : /^("(?:\\.|[^"\\])*"|'(?:''|[^'])*'|.*?)(\s+#.*)?$/.exec(rest);
     path.length = indent.length / 2;
     path.push(unquote(String(m[2])));
     entries.push({
       line: at,
       indent,
       key: String(m[2]),
-      raw: m[3] ?? "",
+      raw: cell?.[1] ?? "",
+      note: cell?.[2] ?? "",
       path: [...path],
     });
   });
 
   /** @type {Difference[]} */
   const differences = [];
-  /** @type {string[]} */
-  const problems = [];
   /** @type {Set<string>} */
   const handGroups = new Set();
   /** @type {Set<number>} */
@@ -363,9 +436,15 @@ function frontmatter(text, block, values) {
     if ("wrong" in source) return { why: source.wrong };
     if ("literal" in source) return { now: source.literal };
     const { token, stop, step, width } = source;
-    /** @param {Resolver} of @returns {{ now: string } | { why: string }} */
+    /** @param {Resolver} of @returns {{ now: string } | { why: string, unjudged?: boolean }} */
     const read = (of) => {
       let value = of(token);
+      const condition = of.why(token);
+      if (condition !== null)
+        return {
+          why: `${token} depends on "${condition}", which is not judged here`,
+          unjudged: true,
+        };
       if (value === null)
         return {
           why: `${token} is not set on the root, or cannot be computed`,
@@ -394,12 +473,14 @@ function frontmatter(text, block, values) {
       "now" in r ? r.now : "not set";
     for (const w of values.widths) {
       const other = read(values.at(dark, w));
+      if ("unjudged" in other) return other;
       if (told(other) !== told(own))
         return {
           why: `${token} is ${told(own)} at ${PHONE}px and ${told(other)} at ${Math.round(w)}px: name a width in the map, or the key in byHand`,
         };
     }
     const touch = read(values.at(dark, undefined, true));
+    if ("unjudged" in touch) return touch;
     if (told(touch) !== told(own))
       return {
         why: `${token} is ${told(own)} under a mouse and ${told(touch)} under a finger: name a width in the map (its value is the mouse's), or the key in byHand`,
@@ -418,7 +499,9 @@ function frontmatter(text, block, values) {
     const name = `${entry.path.join(".")}${token && ` (${token})`}`;
     differences.push({ name, was, now });
     if (now === null) removed.add(entry.line);
-    else lines[entry.line] = `${entry.indent}${entry.key}: ${quote(now)}`;
+    else
+      lines[entry.line] =
+        `${entry.indent}${entry.key}: ${quote(now)}${entry.note}`;
   };
   /**
    * @param {typeof entries[number]} after
@@ -465,7 +548,10 @@ function frontmatter(text, block, values) {
     if (group && area !== "typography" && e.path.length === 2)
       source = sourceOf(group, light);
     else if (group && e.path.length === 3 && field === "fontFamily") {
-      if (group.family) source = { token: group.family };
+      if (group.family)
+        source = /^--[\w-]+$/.test(group.family)
+          ? { token: group.family }
+          : { wrong: `the map's family "${group.family}" is no token` };
       // Without quotes in it the document names the first and the last.
       if (!/["']/.test(unquote(e.raw)))
         form = (stack) => {
@@ -528,12 +614,28 @@ function frontmatter(text, block, values) {
         const token = source.token + suffix;
         const where = [area, role, field];
         if (!suffix || has(where) || isHand(where)) continue;
-        if (values.at(base)(token) === null) continue;
+        const of = values.at(base);
+        if (of(token) === null && of.why(token) === null) continue;
         const got = compute({ token }, base, lengths);
         if ("now" in got) add(end, where, token, got.now);
         else problems.push(`${where.join(".")}: ${got.why}`);
       }
     }
+
+  for (const area of AREAS) {
+    const group = block[area] ?? {};
+    for (const key of Object.keys({ ...group, ...group.own })) {
+      if (ABOUT.includes(key) || key.startsWith("$")) continue;
+      if (area === "colors" && pairs && key.startsWith("dark-"))
+        problems.push(
+          `${area}.${key}: the map names a source, and a Dark value has its Light key's`,
+        );
+      else if (!entries.some((e) => e.path[0] === area && e.path[1] === key))
+        problems.push(
+          `${area}.${key}: the map names a source, and the block has no such key`,
+        );
+    }
+  }
 
   for (const pattern of byHand)
     if (!entries.some((e) => e.raw !== "" && names(pattern, e.path)))
@@ -661,44 +763,87 @@ export function main(
     const mapText = readFileSync(at(mapName), "utf8");
     /** @type {DesignMap} */
     const map = JSON.parse(mapText);
+    checkMap(map);
     const { blocks = {}, sections = {}, reviewed = {} } = map;
 
     // The sources: the root's attributes and the styles.
-    const brand =
-      options.brand ?? Object.values(blocks).find((b) => b.brand)?.brand;
+    const brands = options.brand
+      ? [options.brand]
+      : [
+          ...new Set(
+            Object.values(blocks).flatMap((b) => (b.brand ? [b.brand] : [])),
+          ),
+        ];
     const html = options.html ?? "src/app.html";
     /** @type {Root} */
-    const root =
-      brand && !options.html && !existsSync(at(html))
+    const shell =
+      brands.length && !options.html && !existsSync(at(html))
         ? { attributes: {}, classes: [] }
         : rootOf(readFileSync(at(html), "utf8"));
-    if (brand) root.attributes["data-aurora-brand"] = brand;
+    /** @param {string | undefined} brand @returns {Root} */
+    const rootWith = (brand) =>
+      brand
+        ? {
+            ...shell,
+            attributes: { ...shell.attributes, "data-aurora-brand": brand },
+          }
+        : shell;
     const css = (options.css ?? ["src/app.css"]).map((f) =>
       stylesheet(realpathSync(at(f))),
     );
-    /** @type {Map<string, Resolver>} */
-    const screens = new Map();
-    /** @type {Values} */
-    const values = {
-      at: (dark, width = PHONE, coarse = false) => {
-        const key = `${dark} ${width} ${coarse}`;
-        const known = screens.get(key);
-        if (known) return known;
-        const made = resolver({
-          css,
-          root: inMode(root, dark),
-          dark,
-          width,
-          coarse,
-        });
-        screens.set(key, made);
-        return made;
-      },
-      widths: breakpoints(css).flatMap((w) => [w - 0.5, w, w + 0.5]),
+    const pkg = packageDir("@aurora/svelte", cwd) ?? resolve(HERE, "..");
+    const sheets = css.join("\n");
+    for (const brand of brands) {
+      const own = new RegExp(
+        String.raw`\[\s*data-aurora-brand\s*=\s*(["']?)${escape(brand)}\1\s*(?:[is]\s*)?\]`,
+      );
+      if (own.test(sheets)) continue;
+      const tokens =
+        packageDir("@aurora/tokens", cwd) ?? resolve(pkg, "../tokens");
+      const index = ["dist/index.js", "src/lib/index.ts"]
+        .map((f) => join(tokens, f))
+        .find((f) => existsSync(f));
+      const usual =
+        index &&
+        /\bDEFAULT_BRAND\s*=\s*["']([^"']+)["']/.exec(
+          readFileSync(index, "utf8"),
+        )?.[1];
+      if (brand !== usual || !/\[\s*data-aurora-brand\s*\]/.test(sheets))
+        throw new Error(
+          `the styles have no brand "${brand}": no [data-aurora-brand="${brand}"], and it is not the default brand on [data-aurora-brand]`,
+        );
+    }
+    const widths = breakpoints(css).flatMap((w) => [w - 0.5, w, w + 0.5]);
+    /** @param {string | undefined} brand @returns {Values} */
+    const valuesOf = (brand) => {
+      const root = rootWith(brand);
+      /** @type {Map<string, Resolver>} */
+      const screens = new Map();
+      return {
+        at: (dark, width = PHONE, coarse = false) => {
+          const key = `${dark} ${width} ${coarse}`;
+          const known = screens.get(key);
+          if (known) return known;
+          const made = resolver({
+            css,
+            root: inMode(root, dark),
+            dark,
+            width,
+            coarse,
+          });
+          screens.set(key, made);
+          return made;
+        },
+        widths,
+      };
     };
+    // What the sections read is computed for every brand the map names.
+    const looked = brands.length ? brands : [undefined];
+    const roots = looked.map(rootWith);
+    const all = new Map(looked.map((brand) => [brand, valuesOf(brand)]));
+    const values = /** @type {Values} */ (all.get(looked[0]));
     const light = values.at(false);
     const dark = values.at(true);
-    const pkg = packageDir("@aurora/svelte", cwd) ?? resolve(HERE, "..");
     const versionOf = (/** @type {string} */ name) => {
       const dir = packageDir(name, cwd);
       if (!dir) throw new Error(`${name} is not installed here`);
@@ -714,8 +859,10 @@ export function main(
     const hashed = (/** @type {string} */ item) => /^(--|data-)/.test(item);
     const every = [
       ...new Set(
-        [false, true].flatMap((d) =>
-          [PHONE, ...values.widths].flatMap((w) => values.at(d, w).names),
+        [...all.values()].flatMap((of) =>
+          [false, true].flatMap((d) =>
+            [PHONE, ...widths].flatMap((w) => of.at(d, w).names),
+          ),
         ),
       ),
     ].sort();
@@ -724,16 +871,20 @@ export function main(
       return every.filter((n) => is.test(n));
     };
     // A token's value, and where another width or a finger changes it.
-    const course = (/** @type {string} */ n, /** @type {boolean} */ d) => {
-      const base = values.at(d).partial(n);
+    const course = (
+      /** @type {Values} */ of,
+      /** @type {string} */ n,
+      /** @type {boolean} */ d,
+    ) => {
+      const base = of.at(d).partial(n);
       const out = [`${base}`];
-      let last = values.at(d, values.widths[0]).partial(n);
-      for (const w of values.widths) {
-        const v = values.at(d, w).partial(n);
+      let last = of.at(d, widths[0]).partial(n);
+      for (const w of widths) {
+        const v = of.at(d, w).partial(n);
         if (v !== last) out.push(`${w}:${v}`);
         last = v;
       }
-      const touch = values.at(d, PHONE, true).partial(n);
+      const touch = of.at(d, PHONE, true).partial(n);
       if (touch !== base) out.push(`touch:${touch}`);
       return out.join(" ");
     };
@@ -742,11 +893,21 @@ export function main(
       return short(
         item.startsWith("--")
           ? tokensOf(item)
-              .map((n) => `${n}:${course(n, false)}|${course(n, true)}`)
+              .flatMap((n) =>
+                [...all.values()].map(
+                  (of) => `${n}:${course(of, n, false)}|${course(of, n, true)}`,
+                ),
+              )
               .join("\n")
-          : Object.entries(root.attributes)
-              .filter(([n]) => is.test(n))
-              .map(([n, v]) => `${n}=${v}`)
+          : [
+              ...new Set(
+                roots.flatMap((root) =>
+                  Object.entries(root.attributes)
+                    .filter(([n]) => is.test(n))
+                    .map(([n, v]) => `${n}=${v}`),
+                ),
+              ),
+            ]
               .sort()
               .join("\n"),
       );
@@ -806,7 +967,16 @@ export function main(
         bad.push(`${where}: no markers generated:start and generated:end`);
         continue;
       }
-      const made = frontmatter(String(m[2]), block, values);
+      const brand = options.brand ?? block.brand;
+      if (brand === undefined && brands.length > 1) {
+        bad.push(`${where}: the map names several brands, and it none`);
+        continue;
+      }
+      const made = frontmatter(
+        String(m[2]),
+        block,
+        /** @type {Values} */ (all.get(brand ?? looked[0])),
+      );
       for (const d of made.differences)
         changed.push(
           `${block.file} ${d.name}: ${d.was ?? "not there"} in the document, ${d.now ?? "not listed"} now`,
@@ -823,12 +993,30 @@ export function main(
       );
     }
     const documents = [...files.keys()];
+    for (const f of new Set([
+      ...documents,
+      ...(existsSync(at("DESIGN.md")) ? ["DESIGN.md"] : []),
+    ]))
+      for (const m of read(f).matchAll(
+        /^(?:#|<!--)[ \t]*generated:start[ \t]+([\w.-]+)/gm,
+      )) {
+        const name = String(m[1]);
+        const block = Object.hasOwn(blocks, name) ? blocks[name] : undefined;
+        if (!block || at(block.file) !== at(f))
+          bad.push(`${f}: generated:start ${name} has no block in the map`);
+      }
     if (map.describes) {
       const line = `<!-- describes: ${map.describes.map((n) => `${n}@${versionOf(n)}`).join(" ")} -->`;
       for (const f of documents) {
         const text = read(f);
         const was = /^<!-- describes: .*-->[ \t]*$/m.exec(text)?.[0];
-        if (was === undefined || was === line) continue;
+        if (was === undefined) {
+          bad.push(
+            `${f}: the map has describes, and the document no "<!-- describes: … -->" line`,
+          );
+          continue;
+        }
+        if (was === line) continue;
         changed.push(`${f} describes: ${was} in the document, ${line} now`);
         files.set(
           f,
@@ -853,7 +1041,6 @@ export function main(
     // What the sections read: it has to exist, and somebody has to have read
     // the text against it.
     const components = componentNames(pkg);
-    const sheets = css.join("\n");
     const declared = new Set(
       [...sheets.matchAll(/(?<=[{;\s])(--[\w-]+)\s*:/g)].map((m) =>
         String(m[1]),
@@ -871,6 +1058,19 @@ export function main(
       if (/[/.]/.test(item)) return globSync(item, { cwd }).length > 0;
       return components.has(item);
     };
+    const component = (/** @type {string} */ item) =>
+      !/^(--|data-|@)|[/.]/.test(item);
+    const looking = Object.keys(sections).filter((heading) =>
+      sections[heading]?.some(component),
+    );
+    if (!map.describes && looking.length) {
+      const line = `${looking.join(", ")}: components are read, and the map has no describes: a changed look is never raised`;
+      const { version: library } = JSON.parse(
+        readFileSync(join(pkg, "package.json"), "utf8"),
+      );
+      // The library's own sources have no release to compare with.
+      (library === "0.0.0" ? notes : bad).push(line);
+    }
     /** @type {Record_ | null} */
     const looks = existsSync(at(LOOKS))
       ? JSON.parse(readFileSync(at(LOOKS), "utf8"))

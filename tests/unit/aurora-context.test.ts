@@ -107,7 +107,13 @@ describe("the cascade on the root", () => {
     ["screen and (width >= 40em)", 700, true],
     ["not all and (min-width: 40rem)", 390, true],
     ["(width >= 1rem) and (prefers-contrast: more)", 700, false],
-    ["not all and (prefers-contrast: more)", 700, false],
+    ["not all and (prefers-contrast: more)", 700, true],
+    ["not all and (orientation: portrait)", 700, false],
+    ["(prefers-reduced-motion: no-preference)", 390, true],
+    ["(prefers-reduced-motion)", 390, false],
+    ["(hover)", 390, true],
+    ["(width < 10rem) or (hover)", 390, true],
+    ["(width < 10rem) or (orientation: portrait)", 390, false],
     ["(width >= calc(1rem))", 700, false],
     ["(pointer: fine)", 390, true],
     ["(pointer: coarse)", 390, false],
@@ -139,6 +145,60 @@ describe("the cascade on the root", () => {
         '@source "../**/*.x"; /* it\'s { */ :root { --x: "a;}/*b" } @source "**/y";',
       ),
     ).toBe('"a;}/*b"');
+  });
+});
+
+describe("a rule that is not judged", () => {
+  const of = (css: string) =>
+    resolver({
+      css: [css],
+      root: { attributes: {}, classes: [] },
+      dark: false,
+    });
+
+  it.each([
+    ["@supports (color: red)", "@supports (color: red) { :root { --x: 2 } }"],
+    ["@variant dark", ":root { @variant dark { --x: 2 } }"],
+    [
+      "@media (orientation: portrait)",
+      "@media (orientation: portrait) { :root { --x: 2 } }",
+    ],
+    [
+      "@media (width > 1px) or (orientation: portrait) and (hover)",
+      "@media (width > 1px) or (orientation: portrait) and (hover) { :root { --x: 2 } }",
+    ],
+  ])("leaves a property it declares unknown: %s", (condition, rule) => {
+    const read = of(`:root { --x: 1; --y: var(--x, 3) } ${rule}`);
+    for (const name of ["--x", "--y"]) {
+      expect(read(name)).toBeNull();
+      expect(read.why(name)).toBe(condition);
+    }
+    expect(read.partial("--x")).toContain("2");
+  });
+
+  it("never applies a container query to the root", () => {
+    expect(
+      of(":root { --x: 1 } @container (width > 1px) { :root { --x: 2 } }")(
+        "--x",
+      ),
+    ).toBe("1");
+  });
+
+  it("gives a registered property its initial value, not the fallback", () => {
+    const rule =
+      '@property --x { syntax: "<color>"; inherits: false; initial-value: #000 }';
+    expect(of(`${rule} :root { --y: var(--x, #fff) }`)("--y")).toBe("#000");
+    expect(of(`${rule} :root { --x: var(--gone) }`)("--x")).toBe("#000");
+  });
+
+  it("takes theme tokens away with --*: initial", () => {
+    const read = of(`@theme { --color-a: red; --font-a: x; --font-weight-a: 1 }
+      @theme { --color-*: initial; --font-*: initial; --color-b: blue }`);
+    expect(read("--color-a")).toBeNull();
+    expect(read("--font-a")).toBeNull();
+    expect(read("--font-weight-a")).toBe("1");
+    expect(read("--color-b")).toBe("blue");
+    expect(of("@theme { --a: 1 } @theme { --*: initial }")("--a")).toBeNull();
   });
 });
 
@@ -581,6 +641,7 @@ spacing:
     delete map.reviewed;
     map.blocks.tokens.brand = "aurora";
     map.sections.Colors = ["--ink", "--field-*"];
+    map.sections.Components = [];
     put("design/design-context.json", JSON.stringify(map, null, 2));
     rmSync(join(cwd, "src/app.html"));
     put(
@@ -593,6 +654,142 @@ spacing:
     const { reviewed } = JSON.parse(get("design/design-context.json"));
     expect(Object.keys(reviewed.Colors)).toEqual(["hash"]);
     expect(run("check"), said()).toBe(0);
+  });
+
+  interface Mapped {
+    describes?: string[];
+    block?: object;
+    blocks: {
+      tokens: { mode?: string; colours?: object; colors: { own: unknown } };
+      [name: string]: object;
+    };
+    sections: Record<string, unknown>;
+  }
+  type Own = Record<string, unknown>;
+  const edit = (change: (map: Mapped) => void) => {
+    const map = JSON.parse(get("design/design-context.json"));
+    change(map);
+    put("design/design-context.json", JSON.stringify(map, null, 2));
+  };
+
+  it("computes each block with its own brand", () => {
+    put(
+      "src/brand.css",
+      '[data-aurora-brand="one"] { --mark: #111111 } [data-aurora-brand="two"] { --mark: #222222 }',
+    );
+    const part = (name: string) =>
+      `# generated:start ${name}\ncolors:\n  mark: "#000000"\n# generated:end ${name}\n`;
+    put("DESIGN.md", part("a") + part("b"));
+    edit((map) => {
+      delete map.describes;
+      map.sections = {};
+      const block = (brand: string) => ({
+        file: "DESIGN.md",
+        form: "frontmatter",
+        brand,
+        colors: { mark: "--mark" },
+      });
+      map.blocks = { a: block("one"), b: block("two") };
+    });
+    expect(run("write"), said()).toBe(0);
+    expect(get("DESIGN.md")).toBe(
+      (part("a") + part("b"))
+        .replace("#000000", "#111111")
+        .replace("#000000", "#222222"),
+    );
+  });
+
+  it("follows an @import of an unquoted url()", () => {
+    put(
+      "src/app.css",
+      '@import "@aurora/svelte/css";\n@import url(./brand.css);\n',
+    );
+    put("src/brand.css", ":root { --space-stack: 2rem; }");
+    expect(run("check")).toBe(1);
+    expect(said()).toContain("16px in the document, 32px now");
+  });
+
+  it("names the condition it does not judge", () => {
+    put(
+      "src/brand.css",
+      "@supports (gap: 1px) { :root { --space-stack: 2rem } }",
+    );
+    expect(run("check")).toBe(1);
+    expect(said()).toContain(
+      'spacing.stack: --space-stack depends on "@supports (gap: 1px)"',
+    );
+  });
+
+  it.each([
+    [(m: Mapped) => (m.blocks.tokens.mode = "Dark"), 'not "Dark"'],
+    [(m: Mapped) => (m.block = {}), 'unknown key "block"'],
+    [(m: Mapped) => (m.blocks.tokens.colours = {}), 'unknown key "colours"'],
+    [(m: Mapped) => (m.sections.Colors = { reads: [] }), "not a list"],
+    [
+      (m: Mapped) => ((m.blocks.tokens.colors.own as Own).moon = "--ink"),
+      "colors.moon: the map names a source, and the block has no such key",
+    ],
+    [
+      (m: Mapped) => ((m.blocks.tokens.colors.own as Own).sun = "-sunset"),
+      "one dash short",
+    ],
+    [(m: Mapped) => (m.blocks.tokens.colors.own = "--ink"), "is no group"],
+    [(m: Mapped) => (m.blocks = {}), "generated:start tokens has no block"],
+  ])("fails for a mistake in the map: %#", (change, message) => {
+    edit(change);
+    expect(run("check")).not.toBe(0);
+    expect(said()).toContain(message);
+  });
+
+  it("fails for a brand the styles do not have", () => {
+    expect(run("check", "--brand", "auroraa")).toBe(2);
+    expect(said()).toContain('no brand "auroraa"');
+    put(
+      "node_modules/@aurora/tokens/dist/index.js",
+      'export const DEFAULT_BRAND = "aurora";',
+    );
+    expect(run("check", "--brand", "aurora")).toBe(2);
+    put("src/brand.css", ":where([data-aurora-brand]) { --own: 1 }");
+    expect(run("check", "--brand", "aurora"), said()).toBe(0);
+    expect(run("check", "--brand", "auroraa")).toBe(2);
+  });
+
+  it("names the lines of a block it does not understand", () => {
+    const lines = ['  b c: "#123456"', '  - "#654321"', '  d:"#1"'];
+    swap("DESIGN.md", "  ink:", `\n  # fine\n${lines.join("\n")}\n  ink:`);
+    expect(run("check")).toBe(1);
+    for (const line of lines)
+      expect(said()).toContain(`line "${line.trim()}" is not understood`);
+    expect(said()).not.toContain('line "# fine"');
+  });
+
+  it("compares the value of a line with a comment, and keeps the comment", () => {
+    swap("DESIGN.md", '"#111111"', '"#111111" # by the pen');
+    expect(run("check"), said()).toBe(0);
+    swap("DESIGN.md", '"#111111"', '"#121212"');
+    expect(run("write")).toBe(0);
+    expect(get("DESIGN.md")).toContain('  ink: "#111111" # by the pen\n');
+  });
+
+  it("wants describes where components are read, outside the library's sources", () => {
+    edit((map) => delete map.describes);
+    expect(run("check")).toBe(1);
+    expect(said()).toContain("Components: components are read");
+    release("0.0.0");
+    run("check");
+    expect(said()).toContain("Components: components are read");
+    expect(said()).not.toContain("Components: read it again");
+    expect(run("check", "--warn"), said()).toBe(0);
+  });
+
+  it("fails when the document has no describes line", () => {
+    swap(
+      "DESIGN.md",
+      "<!-- describes: @aurora/svelte@1.0.0 @aurora/tokens@1.0.0 -->",
+      "",
+    );
+    expect(run("check")).toBe(1);
+    expect(said()).toContain("the map has describes, and the document no");
   });
 
   it("says what it cannot use", () => {

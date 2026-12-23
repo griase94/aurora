@@ -3,11 +3,15 @@
  * pure half of the command `aurora-context` (context.mjs reads the files).
  *
  * It runs the cascade for ONE element that has no ancestors: layers,
- * specificity, source order and `!important`, nested rules, and the media
- * queries a plain screen answers: colour scheme, width, pointer and hover.
- * Then it resolves `var()`, `light-dark()` and `color-mix()`. What it cannot
- * compute is null, never a guess. Rules in `@container` and `@supports` are
- * left out, like every other query (print, contrast, reduced motion, P3).
+ * specificity, source order and `!important`, nested rules, `@property`
+ * initial values, `@theme` (with `--x-*: initial`), and the media queries a
+ * plain screen answers: colour scheme, width, pointer and hover, and no
+ * print, no P3, no forced colours and no preference for contrast, motion or
+ * transparency. Then it resolves `var()`, `light-dark()` and `color-mix()`.
+ * What it cannot compute is null, never a guess: a property that is declared
+ * under a condition this file does not judge (`@supports`, `@variant`, another
+ * media feature) is null, and `why` names the condition. `@container` rules
+ * never apply: the root has no container above it.
  */
 
 /**
@@ -19,9 +23,11 @@
  * @typedef {[number, number, number]} Triple
  * @typedef {{ index: number, children: Map<string, Layer> }} Layer
  * @typedef {{ srgb?: Triple, oklab?: Triple, hue?: number, alpha: number }} Colour channels 0 to 1; `hue` when it was written
- * @typedef {((name: string) => string | null) & { names: string[], partial: (name: string) => string | null }} Resolver
+ * @typedef {((name: string) => string | null) & { names: string[], partial: (name: string) => string | null, why: (name: string) => string | null }} Resolver
  *   `names`: every custom property the root declares. `partial`: the value
  *   with what cannot be computed left as it is written, to compare, not to show.
+ *   `why`: the condition that is not judged and makes the value null, if one does.
+ * @typedef {{ condition: string, value: string }} Unjudged
  */
 
 const STRING = String.raw`"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'`;
@@ -82,7 +88,7 @@ function parse(css) {
   let from = 0;
   const statement = (/** @type {number} */ to) => {
     const text = css.slice(from, to).trim();
-    const m = /^(--[^\s:]+)\s*:([\s\S]*)$/.exec(text);
+    const m = /^(--[^\s:]+|initial-value)\s*:([\s\S]*)$/.exec(text);
     if (m)
       out.push({
         name: String(m[1]),
@@ -219,7 +225,7 @@ function test(selector, root) {
         }
       } else {
         // A state, a place in a tree or a child: not on a root at rest.
-        match &&= n === "root";
+        match &&= n === "root" || n === "scope";
         weight[1]++;
       }
     } else if (c === "*") i++;
@@ -243,6 +249,14 @@ const LENGTH = String.raw`(\d+\.?\d*|\.\d+)(px|r?em)`;
 /** A length of a media query in px. @param {string | undefined} n @param {string | undefined} unit */
 const px = (n, unit) => Number(n) * (unit === "px" ? 1 : 16);
 
+/** What a plain screen says to the preferences a person can set. */
+const PLAIN = new Map([
+  ["prefers-contrast", "no-preference"],
+  ["prefers-reduced-motion", "no-preference"],
+  ["prefers-reduced-transparency", "no-preference"],
+  ["forced-colors", "none"],
+]);
+
 /**
  * One feature of a media query, null when a plain screen has no answer.
  * @param {string} text what stands in the brackets
@@ -251,15 +265,20 @@ const px = (n, unit) => Number(n) * (unit === "px" ? 1 : 16);
  */
 function feature(text, { dark, width, coarse }) {
   const [name = "", value = ""] = text.split(/\s*:\s*/);
+  // Without a value: whether the feature is there at all.
+  const plainly = PLAIN.get(name);
+  if (plainly !== undefined) return value === plainly;
   switch (name) {
     case "prefers-color-scheme":
-      return value === (dark ? "dark" : "light");
+      return !value || value === (dark ? "dark" : "light");
     case "pointer":
     case "any-pointer":
-      return value === (coarse ? "coarse" : "fine");
+      return !value || value === (coarse ? "coarse" : "fine");
     case "hover":
     case "any-hover":
-      return value === (coarse ? "none" : "hover");
+      return value ? value === (coarse ? "none" : "hover") : !coarse;
+    case "color-gamut":
+      return !value || value === "srgb";
   }
   const plain = /^(min-|max-|)width$/.exec(name);
   const length = new RegExp(`^${LENGTH}$`).exec(value);
@@ -288,29 +307,40 @@ function feature(text, { dark, width, coarse }) {
   );
 }
 
+/** @param {(boolean | null)[]} list null: not judged */
+const all = (list) =>
+  list.includes(false) ? false : list.includes(null) ? null : true;
+/** @param {(boolean | null)[]} list */
+const any = (list) =>
+  list.includes(true) ? true : list.includes(null) ? null : false;
+
 /**
- * Whether a media query holds; one with an unknown part never does.
+ * Whether a media query holds, null when a part that decides it is unknown.
  * @param {string} query
  * @param {Screen} screen
  */
 const applies = (query, screen) =>
-  split(query.toLowerCase().replace(/\s+/g, " "), /,/).some((one) => {
-    const not = /^not /.test(one);
-    const parts = one
-      .replace(/^(?:not|only) /, "")
-      .split(" and ")
-      .map((part) =>
-        /^\([^()]*\)$/.test(part)
-          ? feature(part.slice(1, -1).trim(), screen)
-          : part === "all" || part === "screen"
-            ? true
-            : part === "print"
-              ? false
-              : null,
+  any(
+    split(query.toLowerCase().replace(/\s+/g, " "), /,/).map((one) => {
+      const not = /^not /.test(one);
+      const rest = one.replace(/^(?:not|only) /, "");
+      const either = rest.split(" or ");
+      const both = rest.split(" and ");
+      if (either.length > 1 && (both.length > 1 || not)) return null;
+      const holds = (either.length > 1 ? any : all)(
+        (either.length > 1 ? either : both).map((part) =>
+          /^\([^()]*\)$/.test(part)
+            ? feature(part.slice(1, -1).trim(), screen)
+            : part === "all" || part === "screen"
+              ? true
+              : part === "print"
+                ? false
+                : null,
+        ),
       );
-    if (parts.includes(null)) return false;
-    return parts.every(Boolean) !== not;
-  });
+      return holds === null ? null : holds !== not;
+    }),
+  );
 
 /** @type {WeakMap<string[], Item[][]>} */
 const parsed = new WeakMap();
@@ -343,8 +373,32 @@ export function breakpoints(css) {
   return [...out].sort((a, b) => a - b);
 }
 
+/** At-rules that define something and set nothing on the root at rest. */
+const DEFINES =
+  /^(?:(?:-\w+-)?keyframes|utility|custom-variant|font-face|font-feature-values|font-palette-values|page|counter-style|view-transition|position-try|function|starting-style|container)$/;
+
+/** The namespaces `--x-*: initial` leaves alone, as Tailwind 4 does. */
+const KEPT = new Map([
+  ["--font", ["--font-weight", "--font-size"]],
+  ["--inset", ["--inset-shadow", "--inset-ring"]],
+  [
+    "--text",
+    [
+      "--text-color",
+      "--text-decoration-color",
+      "--text-decoration-thickness",
+      "--text-indent",
+      "--text-shadow",
+      "--text-underline-offset",
+    ],
+  ],
+  ["--grid-column", ["--grid-column-start", "--grid-column-end"]],
+  ["--grid-row", ["--grid-row-start", "--grid-row-end"]],
+]);
+
 /**
- * What the root declares, the strongest last.
+ * What the root declares, the strongest last; what it declares under a
+ * condition that is not judged; and the registered initial values.
  * @param {string[]} css
  * @param {Root} root
  * @param {Screen} screen
@@ -352,6 +406,27 @@ export function breakpoints(css) {
 function cascade(css, root, screen) {
   /** @type {Declaration[]} */
   const found = [];
+  /** @type {Map<string, Unjudged[]>} */
+  const unjudged = new Map();
+  /** @type {Map<string, string>} */
+  const registered = new Map();
+  /** @param {string} name @param {string} condition @param {string} value */
+  const doubt = (name, condition, value) =>
+    unjudged.set(name, [...(unjudged.get(name) ?? []), { condition, value }]);
+  let order = 0;
+  /** `--color-*: initial` takes the theme's colours declared so far. @param {string} name */
+  const clear = (name) => {
+    const space = name === "--*" ? "--" : name.slice(0, -2);
+    for (let i = found.length - 1; i >= 0; i--) {
+      const d = /** @type {Declaration} */ (found[i]);
+      if (
+        d.theme &&
+        d.name.startsWith(space) &&
+        !KEPT.get(space)?.some((kept) => d.name.startsWith(kept))
+      )
+        found.splice(i, 1);
+    }
+  };
   /** @type {number[] | undefined} */
   let themeLayer;
   let anonymous = 0;
@@ -380,16 +455,31 @@ function cascade(css, root, screen) {
    * @param {string | null} selector
    * @param {{ match: boolean, weight: Weight }[]} hits
    * @param {boolean} theme
+   * @param {string | null} unless the condition that is not judged, if any
    */
-  const walk = (items, layer, selector, hits, theme) => {
+  const walk = (items, layer, selector, hits, theme, unless) => {
     for (const item of items) {
       if ("name" in item) {
+        if (!item.name.startsWith("--")) continue;
         const best = hits
           .filter((h) => h.match)
           .map((h) => h.weight)
           .sort(compare)
           .at(-1);
-        if (!best || item.name.includes("*")) continue;
+        if (!best) continue;
+        if (item.name.includes("*")) {
+          if (theme && item.name.endsWith("-*") && item.value === "initial")
+            clear(item.name);
+          else if (theme)
+            throw new Error(
+              `@theme ${item.name}: ${item.value} is not understood`,
+            );
+          continue;
+        }
+        if (unless !== null) {
+          doubt(item.name, unless, item.value);
+          continue;
+        }
         const important = /\s*!\s*important$/i;
         found.push({
           name: item.name,
@@ -398,7 +488,7 @@ function cascade(css, root, screen) {
           layer: layer.order,
           theme,
           weight: best,
-          order: found.length,
+          order: order++,
         });
         continue;
       }
@@ -418,7 +508,7 @@ function cascade(css, root, screen) {
                 )
                 .join(", ");
         const list = split(own, /,/).map((s) => test(s, root));
-        walk(body, layer, own, list, false);
+        walk(body, layer, own, list, false, unless);
         continue;
       }
       const rest = String(at[2]).trim();
@@ -432,12 +522,31 @@ function cascade(css, root, screen) {
               selector,
               hits,
               theme,
+              unless,
             );
           break;
-        case "media":
-          if (body && applies(rest, screen))
-            walk(body, layer, selector, hits, theme);
+        case "media": {
+          const holds = applies(rest, screen);
+          if (body && holds !== false)
+            walk(
+              body,
+              layer,
+              selector,
+              hits,
+              theme,
+              holds ? unless : (unless ?? prelude),
+            );
           break;
+        }
+        case "property": {
+          const initial = body?.find(
+            (i) => "name" in i && i.name === "initial-value",
+          );
+          if (!initial || !("value" in initial)) break;
+          if (unless === null) registered.set(rest, initial.value);
+          else doubt(rest, unless, initial.value);
+          break;
+        }
         case "theme": {
           // Tailwind writes every theme variable where the first `@theme`
           // stands; a `default` one yields to any other.
@@ -455,22 +564,28 @@ function cascade(css, root, screen) {
                 },
               ],
               true,
+              unless,
             );
+          break;
         }
+        default:
+          if (body && !DEFINES.test(String(at[1])))
+            walk(body, layer, selector, hits, theme, unless ?? prelude);
       }
     }
   };
   for (const items of sheets(css))
-    walk(items, { path: [], order: [] }, null, [], false);
+    walk(items, { path: [], order: [] }, null, [], false, null);
   const layerOf = (/** @type {Declaration} */ d) =>
     d.theme ? (themeLayer ?? []) : d.layer;
-  return found.sort(
+  found.sort(
     (a, b) =>
       Number(a.important) - Number(b.important) ||
       compare(layerOf(a), layerOf(b)) * (a.important ? -1 : 1) ||
       compare(a.weight, b.weight) ||
       a.order - b.order,
   );
+  return { found, unjudged, registered };
 }
 
 /** @param {number} n @param {number} digits */
@@ -677,7 +792,13 @@ function mix(inner) {
 /** A reference to nothing: the property counts as not set. */
 class Invalid extends Error {}
 /** A value only a browser can compute. */
-class Unknown extends Error {}
+class Unknown extends Error {
+  /** @param {string} message @param {string} [condition] */
+  constructor(message, condition) {
+    super(message);
+    this.condition = condition;
+  }
+}
 
 /**
  * @param {{ css: string[], root: Root, dark: boolean, width?: number, coarse?: boolean }} of
@@ -688,9 +809,12 @@ class Unknown extends Error {}
  * @returns {Resolver}
  */
 export function resolver({ css, root, dark, width = 390, coarse = false }) {
-  const declared = new Map(
-    cascade(css, root, { dark, width, coarse }).map((d) => [d.name, d.value]),
-  );
+  const { found, unjudged, registered } = cascade(css, root, {
+    dark,
+    width,
+    coarse,
+  });
+  const declared = new Map(found.map((d) => [d.name, d.value]));
 
   /** @param {boolean} lenient */
   const make = (lenient) => {
@@ -703,17 +827,35 @@ export function resolver({ css, root, dark, width = 390, coarse = false }) {
       const known = done.get(name);
       if (typeof known === "string") return known;
       if (known) throw known;
-      const value = declared.get(name);
+      const doubts = unjudged.get(name);
+      if (doubts) {
+        if (!lenient) throw new Unknown(name, doubts[0]?.condition);
+        return [
+          declared.get(name),
+          ...doubts.map((d) => `${d.condition} ${d.value}`),
+        ].join(" | ");
+      }
+      // A registered property is never unset: it has its initial value.
+      const initial = registered.get(name);
+      let value = declared.get(name);
       if (value === undefined || /^(initial|inherit|unset)$/i.test(value))
-        throw new Invalid(name);
+        value = initial;
+      if (value === undefined) throw new Invalid(name);
       if (/^revert(-layer)?$/i.test(value)) throw new Unknown(name);
-      if (open.has(name)) throw new Invalid(name);
+      if (open.has(name)) {
+        if (initial !== undefined) return initial;
+        throw new Invalid(name);
+      }
       open.add(name);
       try {
         const out = expand(value);
         done.set(name, out);
         return out;
       } catch (e) {
+        if (e instanceof Invalid && initial !== undefined) {
+          done.set(name, initial);
+          return initial;
+        }
         if (e instanceof Invalid || e instanceof Unknown) done.set(name, e);
         throw e;
       } finally {
@@ -780,18 +922,27 @@ export function resolver({ css, root, dark, width = 390, coarse = false }) {
       }
       return out.trim();
     };
-    return (/** @type {string} */ name) => {
+    /** @param {string} name @returns {{ value: string | null, condition?: string }} */
+    return (name) => {
       try {
-        return property(name);
+        return { value: property(name) };
       } catch (e) {
-        if (e instanceof Invalid || e instanceof Unknown) return null;
+        if (e instanceof Unknown)
+          return { value: null, condition: e.condition };
+        if (e instanceof Invalid) return { value: null };
         throw e;
       }
     };
   };
 
-  return Object.assign(make(false), {
-    names: [...declared.keys()].sort(),
-    partial: make(true),
+  const strict = make(false);
+  const lenient = make(true);
+  const names = new Set(
+    [declared, unjudged, registered].flatMap((m) => [...m.keys()]),
+  );
+  return Object.assign((/** @type {string} */ name) => strict(name).value, {
+    names: [...names].sort(),
+    partial: (/** @type {string} */ name) => lenient(name).value,
+    why: (/** @type {string} */ name) => strict(name).condition ?? null,
   });
 }
