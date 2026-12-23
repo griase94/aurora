@@ -233,7 +233,7 @@
 </Story>
 
 <!-- Every kind of field that keeps its place in its own way, in one Fieldset. -->
-<Story name="Form rhythm, every kind" exportName="FormRhythmKinds" args={{ disabled: false } as never} argTypes={{ disabled: { control: "boolean", description: "Every smart field is disabled, as while a form is being saved: nothing moves." } } as never}>
+<Story name="Form rhythm kinds" exportName="FormRhythmKinds" args={{ disabled: false } as never} argTypes={{ disabled: { control: "boolean", description: "Every smart field is disabled, as while a form is being saved: nothing moves." } } as never}>
 	{#snippet template(args)}
 		<FormRhythmKindsDemo disabled={Boolean((args as { disabled?: boolean }).disabled)} />
 	{/snippet}
