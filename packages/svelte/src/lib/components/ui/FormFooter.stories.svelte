@@ -58,8 +58,6 @@
 			"--sev-warn-tint",
 			"--sev-warn-on-tint",
 			"--sev-warn-edge",
-			"--hairline",
-			"--elev-3",
 			"--kb-inset"
 		],
 		"related": [
