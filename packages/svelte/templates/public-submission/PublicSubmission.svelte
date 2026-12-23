@@ -341,12 +341,12 @@
 									<Input id="claim-name" name="name" required bind:value={name} autocomplete="name" aria-describedby={describedBy} aria-invalid={invalid} />
 								{/snippet}
 							</FieldGroup>
-							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form} hint="We send the confirmation here.">
+							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
 									<EmailField id="claim-email" name="email" required bind:value={email} {describedBy} {invalid} />
 								{/snippet}
 							</FieldGroup>
-							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} errorKey={form} hint="The account we pay the money into.">
+							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
 									<IbanField id="claim-iban" name="iban" required bind:value={iban} {describedBy} {invalid} />
 								{/snippet}
