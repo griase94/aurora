@@ -226,6 +226,7 @@
 		ibanPendingMask,
 		ibanRegistryReady,
 		loadIbanRegistry,
+		mod97,
 		ibanSlots,
 		ibanSpec,
 		ibanVerdict,
@@ -436,8 +437,20 @@
 	/** The last countdown sentence, held while a complete value waits for its bank. */
 	let lastCount: string | null = null;
 
+	/** What holds without the registry (ISO 13616): the shape, 15 to 34 characters, and the checksum. */
+	const checksumHolds = (r: string) => /^[A-Z]{2}\d{2}[A-Z\d]{11,30}$/.test(r) && mod97(r) === 1;
+
 	function validate(r: string): Validation<IbanParsed> {
-		if (!registryReady) return { verdict: r ? 'partial' : 'empty', progress: Number.NaN };
+		// Without the registry the checksum alone decides whether the value can be
+		// sent, so a stored IBAN never holds a form while the chunk is on its way,
+		// nor a typed one where it never arrives. The field shows and says nothing
+		// about it (`check` is off, `announce` is silence).
+		if (!registryReady)
+			return {
+				verdict: !r ? 'empty' : checksumHolds(r) ? 'valid' : 'partial',
+				progress: Number.NaN,
+				announce: ''
+			};
 		const s0 = ibanVerdict(r, { countries, supplied: suppliedLen(r), bank });
 		// Digits the mask read from look-alike letters: unusual, not valid, until an edit.
 		const read = readValue === r && s0.verdict === 'valid';
@@ -1048,7 +1061,8 @@
 					const r = field?.getRaw() ?? '';
 					if (r && !quietNow) field?.replace(r, 0, r.length, { rest: false });
 				},
-				// Offline or a failed chunk: the stand-in stays, the server checks.
+				// Offline or a failed chunk: the stand-in stays, a value whose checksum
+				// holds can be sent, and the server checks the rest.
 				() => {}
 			);
 		const el = input;
@@ -1113,6 +1127,7 @@
 	ghostKind="struct"
 	{marks}
 	resolving={bank.status === 'pending'}
+	check={registryReady}
 	trail={keyShown ? keySwitch : undefined}
 	statusAt={keyShown ? 'inside' : 'edge'}
 	lead={leadIcon}
