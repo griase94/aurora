@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type {
 		FieldCharge,
 		RefusalMode,
@@ -87,6 +88,12 @@
 		 * the person edits it, as an edit dialog's other stored values.
 		 */
 		seededCheck?: boolean;
+		/**
+		 * Caps the width of the pair by its content type; default `full` (the
+		 * column's width). The postcode stays as wide as its digits, the town takes
+		 * what is left and at least 8rem; the lines under them keep the column.
+		 */
+		width?: FieldWidth;
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: PostcodeCityState) => void;
 		class?: string;
@@ -124,6 +131,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import { cn } from '../../../utils.js';
+	import { FIELD_WIDTHS } from '../_shared/control-size.js';
 	import { FieldGroup } from '../field-group/index.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
 	import { registerChargeSource } from '../button/index.js';
@@ -190,6 +198,7 @@
 		messages,
 		fieldMessages,
 		seededCheck = true,
+		width,
 		onstate,
 		class: className,
 		'data-testid': testId,
@@ -817,6 +826,7 @@
 <div
 	class={cn('pc', className)}
 	style:--pc-digits={postcodeLength(country)}
+	style:--au-field-width={width && width !== 'full' ? FIELD_WIDTHS[width] : undefined}
 	data-slot="postcode-city"
 	data-narrow={narrow || undefined}
 	data-country={country}
@@ -959,15 +969,30 @@
 			grid-template-columns: var(--pc-plz-w) minmax(0, 1fr);
 			column-gap: 0.75rem;
 			align-items: start;
+			/* `--au-field-width` caps the pair, so the town's frame gets what the
+			   postcode leaves. Without a knob this is invalid, and the frame fills
+			   its track. */
+			--_pc-town: max(8rem, calc(var(--au-field-width) - var(--pc-plz-w) - 0.75rem));
 		}
-		.pc :global(.pc-half) {
+		.pc > :global(.pc-half) {
 			min-width: 0;
+			--au-field-width: var(--_pc-town);
+		}
+		/* The postcode's track is its width already. */
+		.pc:not([data-narrow]) > :global(.pc-half:first-child) {
+			--au-field-width: initial;
+		}
+		/* The town's whole box follows its frame: the list and the flash too. */
+		.pc :global(.pc-town) {
+			width: min(100%, var(--au-field-width, 100%));
 		}
 		/* Enlarged text in a narrow column: one column, the Ort under the PLZ,
 		   the line under both (see `narrow`). */
 		.pc[data-narrow] {
 			grid-template-columns: minmax(0, 1fr);
 			row-gap: 0.75rem;
+			/* Stacked, each frame has the whole knob. */
+			--_pc-town: max(8rem, var(--au-field-width));
 		}
 		.pc[data-narrow] .pc-line-row {
 			margin-top: -0.375rem;

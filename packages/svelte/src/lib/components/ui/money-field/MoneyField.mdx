@@ -81,6 +81,9 @@ AmountField anatomy (56px on `--amount-surface`, the figure at weight 700 steppi
 the container, the € in `text-title-s`, the sign in its 24px box). There is one money anatomy:
 AmountField and MoneyField's hero draw the same figure.
 
+An amount needs little room: `width="sm"` (10rem) fits one in a wide column. Choose `md` where
+people add up sums in the field. The messages keep the column.
+
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
 The hero takes its role's colour and sign: Ausgabe „−“, Einnahme and Spende „+“.

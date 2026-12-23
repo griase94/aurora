@@ -2,6 +2,7 @@
 	import { BROWSER, DEV } from 'esm-env';
 	import type { Snippet } from 'svelte';
 	import type { FullAutoFill, HTMLInputAttributes } from 'svelte/elements';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { Mask, Note } from './edit-model.js';
 	import type { TimingOptions, Verdict, StatusMark, LineVoice } from './timing.js';
 	import type { SmartFieldMessages } from './messages.js';
@@ -213,6 +214,8 @@
 		 * a Betrag). `hero`: the hero figure (a right-aligned amount).
 		 */
 		size?: 'default' | 'pair' | 'hero';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		/**
 		 * `hero` only: the value shows whole. When it is wider than the field (a
 		 * phone, 200 % text) the hero's type steps down with its lead, never
@@ -420,6 +423,7 @@
 	import { announce } from '../../../a11y/announce.js';
 	import { refuse as refuseAction, createRefusalMemory } from '../../../motion/refuse.js';
 	import { FIELD_SHELL_CLASS } from '../field-class/index.js';
+	import { FIELD_WIDTHS } from '../_shared/control-size.js';
 	import { registerChargeSource } from '../button/charge-source.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
 	import { getFieldLineHost, restContent, restPlace, type FieldLineContent } from '../field-group/field-line.js';
@@ -466,6 +470,7 @@
 		error,
 		errorKey,
 		size = 'default',
+		width,
 		fit = true,
 		placeholder,
 		inputmode = 'text',
@@ -1943,6 +1948,7 @@
 	data-disabled={disabled || undefined}
 	data-fitted={fitPx === null ? undefined : ''}
 	style:font-size={fitPx === null ? undefined : `${fitPx}px`}
+	style:--au-field-width={width && width !== 'full' ? FIELD_WIDTHS[width] : undefined}
 	onpointerdown={handleShellPointer}
 >
 	{#if lead}

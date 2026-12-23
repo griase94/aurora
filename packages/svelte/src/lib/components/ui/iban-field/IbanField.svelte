@@ -19,6 +19,7 @@
 	 */
 	export const IBAN_HERO_REST_FIT = true;
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { Snippet } from 'svelte';
 	import type { FullAutoFill, HTMLInputAttributes } from 'svelte/elements';
 	import type {
@@ -52,6 +53,12 @@
 		error?: string;
 		/** `default` is a regular form field; `hero` makes it taller, in line with a hero Betrag beside it. */
 		size?: 'default' | 'hero';
+		/**
+		 * Caps the field's width by its content type; default `full` (the column's
+		 * width). Never narrower than a 22-character IBAN in its groups, unless the
+		 * column is.
+		 */
+		width?: FieldWidth;
 		/**
 		 * A long IBAN at rest: `fit` steps down to show whole, `fade` fades its tail, `wrap` steps down then takes two rows (default `IBAN_REST_FIT`).
 		 * @studio
@@ -242,6 +249,7 @@
 		readonly = false,
 		error,
 		size = 'default',
+		width,
 		restFit = IBAN_REST_FIT,
 		heroRestFit = IBAN_HERO_REST_FIT,
 		placeholder,
@@ -534,6 +542,8 @@
 			? ghostCountry
 			: ''
 	);
+	/** The shell's own width rule (FIELD_SHELL_CLASS) with a floor: `--iban-min`, below. */
+	const KNOB_WIDTH = 'w-[min(100%,max(var(--au-field-width,100%),var(--iban-min)))]';
 	const slotGlyphs = (t: string) => t.replace(/[NAX]/g, '\u00B7');
 	// The whole structure, always: where it does not fit (a phone with the ABC
 	// key at rest, 320 px) SmartField clips it under its edge fade
@@ -1097,6 +1107,7 @@
 	{readonly}
 	{error}
 	{size}
+	{width}
 	fit={false}
 	{placeholder}
 	{inputmode}
@@ -1123,7 +1134,7 @@
 	{timing}
 	messages={fieldMessages}
 	numeric
-	class={['iban-shell', tightGroups && 'iban-tight', dotsMode && 'iban-dots', className].filter(Boolean).join(' ')}
+	class={['iban-shell', KNOB_WIDTH, tightGroups && 'iban-tight', dotsMode && 'iban-dots', className].filter(Boolean).join(' ')}
 	data-testid={testId}
 	onfocus={handleFocus}
 	onnotes={handleNotes}
@@ -1156,6 +1167,23 @@
 		   16 px (a phone zooms into a smaller focused input). */
 		:global(.smart-shell.iban-shell) {
 			container-type: inline-size;
+			/* The least width `--au-field-width` can give the frame: a 22-character
+			   IBAN whole at the field's own type. 25.5ch is its 22 characters and the
+			   five spaces between the groups (a space is under half a figure, and
+			   the letters are a little wider than one). 3.75rem is what stands beside
+			   it: the padding (2 × 0.75rem), the edge, the status (1.125rem) and the
+			   two gaps before it (0.5rem each). */
+			--iban-min: calc(25.5ch + 3.75rem + var(--_iban-lead, 0rem));
+		}
+		/* An icon before the number, and the gap after it. */
+		:global(.smart-shell.iban-shell:has(> .smart-lead)) {
+			--_iban-lead: 1.75rem;
+		}
+		/* The hero steps its figure down to 1rem before anything is cut, so its
+		   floor is the same IBAN at 1rem (15.75rem) beside the hero's larger
+		   status and gap (4.25rem). */
+		:global(.smart-shell.iban-shell[data-size='hero']) {
+			--iban-min: calc(15.75rem + 4.25rem + var(--_iban-lead, 0rem));
 		}
 		:global(.smart-shell.iban-shell[data-size='hero'] .smart-slot) {
 			font-size: clamp(1rem, calc((100cqi - 4.25rem) / 15.2), var(--text-title));

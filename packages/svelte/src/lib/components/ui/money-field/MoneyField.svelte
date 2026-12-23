@@ -55,6 +55,7 @@
 	export type MoneyHeroTouchSize = 'role' | 'fit';
 	export const MONEY_HERO_TOUCH_SIZE: MoneyHeroTouchSize = 'role';
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type {
 		MoneyComposingLook,
 		MoneyHeroTap,
@@ -207,6 +208,8 @@
 		timing?: Partial<TimingOptions>;
 		/** `default` is a regular form field; `hero` is the large Betrag figure of an entry form. */
 		size?: 'default' | 'hero';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		required?: boolean;
 		disabled?: boolean;
 		readonly?: boolean;
@@ -305,6 +308,7 @@
 		ringAtRest = false,
 		timing,
 		size = 'default',
+		width,
 		required = false,
 		disabled = false,
 		readonly = false,
@@ -910,7 +914,10 @@
 				? null
 				: document.querySelector<HTMLElement>(`[data-smart-line][data-smart-for="${CSS.escape(id)}"]`);
 		if (!line) return;
-		if (place) line.setAttribute('data-money-sum-place', place);
+		// A frame narrower than its column (`width`, `--au-field-width`): the line
+		// keeps the column, so its end is not the figure's. The sum starts with the frame.
+		const narrowed = !!input && !!getComputedStyle(input).getPropertyValue('--au-field-width').trim();
+		if (place && !narrowed) line.setAttribute('data-money-sum-place', place);
 		else line.removeAttribute('data-money-sum-place');
 		return () => line.removeAttribute('data-money-sum-place');
 	});
@@ -1167,6 +1174,7 @@
 		{readonly}
 		{error}
 		{size}
+		{width}
 		fit={false}
 		{enterkeyhint}
 		{invalid}

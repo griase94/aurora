@@ -1,0 +1,179 @@
+/**
+ * `width` on the smart fields, measured: every frame of a form starts and ends
+ * on one line, whether the prop or `--au-field-width` on an ancestor names the
+ * width; the messages keep the column; an IBAN never loses a group.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+async function open(page: Page, story: string) {
+  await page.goto(storyUrl(story), { waitUntil: "load" });
+  await page.locator("#storybook-root > *").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const WIDTHS = "components-fields-field--smart-field-widths";
+
+for (const by of ["prop", "knob"])
+  test(`the frames start and end on one line, by the ${by}`, async ({
+    page,
+  }) => {
+    await open(page, WIDTHS);
+    const form = page.locator(`[data-widths="${by}"]`);
+    const read = () =>
+      form.evaluate((root) => {
+        const box = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return { start: r.left, end: r.right };
+        };
+        const pair = root.querySelector('[data-slot="postcode-city"]')!;
+        const town = pair.querySelector(
+          '[data-slot="postcode-city-town-input"]',
+        )!;
+        const singles = [
+          ...root.querySelectorAll(
+            '[data-slot="input"], [data-slot="smart-shell"], [data-testid="datefield-input"][class*="border"]',
+          ),
+        ].filter((el) => !pair.contains(el));
+        return {
+          singles: singles.map(box),
+          pair: {
+            start: box(pair.querySelector('[data-slot="smart-shell"]')!).start,
+            end: box(town).end,
+          },
+        };
+      });
+    // Input, two dates, an amount, an email and an IBAN.
+    expect((await read()).singles).toHaveLength(6);
+    await expect
+      .poll(async () => {
+        const { singles, pair } = await read();
+        const all = [...singles, pair];
+        const start = all[0]!.start;
+        return Math.max(
+          ...all.flatMap((b) => [
+            Math.abs(b.start - start),
+            Math.abs(b.end - (start + 320)),
+          ]),
+        );
+      })
+      .toBeLessThanOrEqual(1);
+  });
+
+for (const by of ["prop", "knob"])
+  test(`a message keeps the column under a narrowed frame, by the ${by}`, async ({
+    page,
+  }) => {
+    await open(page, WIDTHS);
+    const widths = await page
+      .locator(`[data-widths="${by}"] input[id$="-email"]`)
+      .evaluate((input) => {
+        const line = document.querySelector(
+          `[data-smart-line][data-smart-for="${input.id}"]`,
+        )!;
+        const width = (el: Element) => el.getBoundingClientRect().width;
+        return {
+          frame: width(input.closest('[data-slot="smart-shell"]')!),
+          line: width(line),
+          text: width(line.querySelector(".smart-line-text > span")!),
+          column: width(input.closest("[data-widths]")!),
+        };
+      });
+    expect(widths.line).toBeCloseTo(widths.column, 0);
+    expect(widths.text).toBeGreaterThan(widths.frame);
+  });
+
+for (const size of ["default", "hero"])
+  test(`an IBAN at xs shows its groups whole, ${size}`, async ({ page }) => {
+    await open(page, WIDTHS);
+    const input = page.locator(`input[id$="-least-${size}"]`);
+    const read = () =>
+      input.evaluate((el: HTMLInputElement) => {
+        const shell = el.closest('[data-slot="smart-shell"]')!;
+        return {
+          clipped: el.scrollWidth - el.clientWidth,
+          // What the step-down for a long IBAN would have taken.
+          type: parseFloat(getComputedStyle(el).fontSize),
+          own:
+            shell.getAttribute("data-size") === "hero"
+              ? 16
+              : parseFloat(getComputedStyle(shell).fontSize),
+          frame: shell.getBoundingClientRect().width,
+        };
+      });
+    await expect
+      .poll(async () => (await read()).clipped)
+      .toBeLessThanOrEqual(0);
+    const at = await read();
+    expect(at.type).toBeGreaterThanOrEqual(at.own);
+    expect(at.frame).toBeLessThanOrEqual(321);
+  });
+
+test("a column narrower than an IBAN's least width wins", async ({ page }) => {
+  await open(page, WIDTHS);
+  const over = await page.locator('[data-widths="least"]').evaluate((root) => {
+    (root as HTMLElement).style.width = "15rem";
+    const end = root.getBoundingClientRect().right;
+    return [...root.querySelectorAll('[data-slot="smart-shell"]')].map(
+      (el) => el.getBoundingClientRect().right - end,
+    );
+  });
+  expect(over).toHaveLength(2);
+  for (const o of over) expect(o).toBeLessThanOrEqual(0.5);
+});
+
+test("a suggestion under a narrowed email field shows the whole address", async ({
+  page,
+}) => {
+  await open(page, "components-fields-emailfield--playground");
+  await page.evaluate(() => {
+    const shell = document.querySelector<HTMLElement>(
+      '[data-slot="smart-shell"]',
+    )!;
+    shell.style.setProperty("--au-field-width", "8rem");
+    // Room for the question in the column, not in the frame.
+    shell.closest<HTMLElement>('[data-slot="field-group"]')!.style.width =
+      "26rem";
+  });
+  const input = page.locator("[data-slot='smart-input']").first();
+  await input.click();
+  await page.keyboard.type("julia.berger@gmial.com", { delay: 20 });
+  await page.keyboard.press("Tab");
+  const chip = page.locator(
+    "[data-smart-line] .smart-sugg[data-kind='correction'] .smart-chip:not(.smart-chip-x)",
+  );
+  await expect(chip).toContainText("julia.berger@");
+  await expect(chip).not.toContainText("…");
+});
+
+/* The line keeps the column, so its end is not the end of a narrowed figure. */
+for (const narrowed of [false, true])
+  test(`the live sum of ${narrowed ? "a narrowed hero starts with the frame" : "a hero ends under the figure"}`, async ({
+    page,
+  }) => {
+    await open(page, "components-fields-moneyfield--hero");
+    if (narrowed)
+      await page.evaluate(() =>
+        document
+          .querySelector<HTMLElement>("#storybook-root")!
+          .style.setProperty("--au-field-width", "14rem"),
+      );
+    const input = page.locator(".money-field[data-size=hero] input").first();
+    // The story types a sum of its own first.
+    await expect
+      .poll(async () => (await input.inputValue()).replace(/\s/g, ""))
+      .toBe("24,60+1");
+    await input.click();
+    await input.press("ControlOrMeta+a");
+    await input.press("Delete");
+    await input.pressSequentially("12+3", { delay: 20 });
+    const line = page.locator(
+      `[data-smart-line][data-smart-for="${await input.getAttribute("id")}"]`,
+    );
+    await expect(line).toContainText("15,00");
+    if (narrowed)
+      await expect(line).not.toHaveAttribute("data-money-sum-place");
+    else await expect(line).toHaveAttribute("data-money-sum-place");
+  });

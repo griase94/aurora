@@ -214,6 +214,7 @@
 		quickTestIdPrefix={props.quickTestIdPrefix ?? 'date-field-quick'}
 		quickTestIdKeys={QUICK_TESTID_KEYS}
 		size={smartSize}
+		width={props.width}
 		{variant}
 		{inputTestId}
 		{wrapperTestId}

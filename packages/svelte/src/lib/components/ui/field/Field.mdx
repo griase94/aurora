@@ -80,6 +80,19 @@ Fieldset that sets it gives every label in the section one edge.
 
 <Canvas of={Stories.WidthPresets} sourceState="none" withToolbar={false} />
 
+The smart fields take the same `width`, and read `--au-field-width` from an
+ancestor as Input does. The label, the hint and the messages keep the column.
+Which preset fits:
+
+- `sm`: a date, an amount.
+- `md`: an email address, an IBAN, a postcode with its town.
+- `lg`: an IBAN with an icon before the number, or with more than 22 characters.
+
+An IBAN never gets narrower than its groups need, unless the column is. For a
+postcode with its town the width is that of the pair.
+
+<Canvas of={Stories.SmartFieldWidths} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
 An error replaces the description (`keepDescription` keeps both) and marks the

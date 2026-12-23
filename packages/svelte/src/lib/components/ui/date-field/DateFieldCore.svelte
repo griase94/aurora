@@ -22,6 +22,7 @@
 	import { flushSync, untrack } from 'svelte';
 	import { cn } from '../../../utils.js';
 	import { FIELD_CLASS } from '../field-class/index.js';
+	import { FIELD_WIDTHS, type FieldWidth } from '../_shared/control-size.js';
 	import {
 		HERO_WRAP,
 		HERO_WRAP_ERROR,
@@ -102,6 +103,13 @@
 		 * with a Betrag (compact only).
 		 */
 		size?: 'field' | 'row' | 'pair';
+		/**
+		 * Caps the field's width by its content type; default `full` (the column's
+		 * width). The quick picks under the frame keep the column. With
+		 * `size="hero"` it caps the frame too, except the figure of the `mask`
+		 * engine, which fills its column.
+		 */
+		width?: FieldWidth;
 		'aria-invalid'?: boolean;
 		'aria-describedby'?: string;
 		/** For callers with no visible <label> (bulk bars, sheets). */
@@ -141,6 +149,7 @@
 		years,
 		label,
 		size = 'field',
+		width,
 		'aria-invalid': ariaInvalidProp,
 		'aria-describedby': ariaDescribedBy,
 		'aria-label': ariaLabel,
@@ -533,6 +542,7 @@
 				'relative max-w-[var(--au-field-width,none)]',
 				size === 'pair' && '@container [contain-intrinsic-inline-size:8.625rem]'
 			]}
+			style:--au-field-width={width && width !== 'full' ? FIELD_WIDTHS[width] : undefined}
 			data-slot="date-field"
 			data-testid={wrapperTestId}
 		>

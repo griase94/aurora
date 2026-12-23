@@ -57,8 +57,9 @@ export function controlHeightVar(size: ControlSize): string {
 /**
  * The width of a field that is not the column's full width: `xs` 6rem
  * (a postcode), `sm` 10rem (a date), `md` 20rem, `lg` 28rem, `full` 100 %
- * (the default). A content-sized field (money, time, IBAN) sets its own
- * `--au-field-width` instead.
+ * (the default). Any other width is the `--au-field-width` knob. IbanField
+ * never goes under the width of an IBAN in its groups, and in PostcodeCity the
+ * width is that of the pair.
  */
 export type FieldWidth = "xs" | "sm" | "md" | "lg" | "full";
 
