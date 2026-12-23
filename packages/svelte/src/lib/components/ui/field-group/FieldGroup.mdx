@@ -117,7 +117,7 @@ form renders is not announced; focus on the first invalid field reads it.
 **Draws no asterisk.** The requirement is announced through the control's own
 `required`; the one optional field is the news, so it carries the word
 „optional“ beside its label, inside the `<label>` so it is heard with the name
-(`FieldGroup.svelte:353`).
+(`FieldGroup.svelte:404`).
 
 **Expects** the child to actually apply `describedBy` and `invalid`. The group
 hands them over; the snippet has to wire them.
@@ -158,7 +158,7 @@ anywhere.
 misread on first sight; chapter 02 explains why it looks like this.
 
 `for` is called `for` in the interface and renamed to `forId` inside
-(`FieldGroup.svelte:143`), because `for` is a reserved word.
+(`FieldGroup.svelte:149`), because `for` is a reserved word.
 
 `lineRows` is for a plain control that stands in for a smart field loaded
 later, behind a lazy import: the group keeps the smart line and the rows it
