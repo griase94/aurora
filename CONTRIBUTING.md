@@ -41,7 +41,8 @@ formats `.svelte` files: keep their indentation (tabs) as it is.
   A change under `packages/` always releases, so `aurora:skip` is refused there.
 
 - **Merging**: a pull request merges when an independent reviewer has reviewed it fully with no
-  blocker and no major open, and the required check `ci-ok` is green on its final commit. The merge releases by itself
+  blocker and no major open, and the required check `ci-ok` is green on its final commit (a draft gets
+  `ci-draft` instead, from a shorter run without the browser suites). The merge releases by itself
   (see `.github/workflows/release.yml`); nothing is committed back to `main`.
 - A component change updates its Handbook page and its Atlas specimen in the same pull request.
 
