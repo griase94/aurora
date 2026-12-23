@@ -47,9 +47,12 @@ test("the only button fills a narrow form in a wide window, and keeps its own wi
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(storyUrl("components-page-frames-formfooter--gaps-of-every-kind"), {
-    waitUntil: "load",
-  });
+  await page.goto(
+    storyUrl("components-page-frames-formfooter--gaps-of-every-kind"),
+    {
+      waitUntil: "load",
+    },
+  );
   const footer = page.locator('[data-slot="form-footer"]');
   await footer.waitFor();
   const share = (width: string) =>
@@ -57,7 +60,10 @@ test("the only button fills a narrow form in a wide window, and keeps its own wi
       const form = el.closest("form")!;
       form.style.maxWidth = "none";
       form.style.width = width;
-      return el.querySelector("button")!.getBoundingClientRect().width / el.clientWidth;
+      return (
+        el.querySelector("button")!.getBoundingClientRect().width /
+        el.clientWidth
+      );
     }, width);
   expect(await share("20rem")).toBeCloseTo(1, 2);
   expect(await share("40rem")).toBeLessThan(0.6);
