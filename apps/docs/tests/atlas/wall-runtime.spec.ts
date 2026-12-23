@@ -370,14 +370,27 @@ test("Back to the wall mounts the loaded tiles over frames, not in the first one
     document.addEventListener("DOMContentLoaded", () => {
       new MutationObserver((records) => {
         if (!w.__watch) return;
-        const n = records.filter(
-          (r) => (r.target as HTMLElement).getAttribute("data-mounted") === "1",
-        ).length;
-        if (!n) return;
-        // One record batch is one task; count what mounted before the next frame paints.
-        w.__perFrame.push(n);
+        const mounted = new Set<Element>();
+        for (const r of records) {
+          const tile = r.target as HTMLElement;
+          if (r.type === "attributes") {
+            if (tile.getAttribute("data-mounted") === "1") mounted.add(tile);
+            continue;
+          }
+          if (tile.closest("[data-tile]")) continue;
+          // Tiles that arrive mounted: the wall rendered them in the same task.
+          const arrived = '[data-tile][data-mounted="1"]';
+          for (const node of r.addedNodes)
+            if (node instanceof Element) {
+              if (node.matches(arrived)) mounted.add(node);
+              for (const el of node.querySelectorAll(arrived)) mounted.add(el);
+            }
+        }
+        // One record batch is one task: what mounted before the next frame paints.
+        if (mounted.size) w.__perFrame.push(mounted.size);
       }).observe(document.body, {
         subtree: true,
+        childList: true,
         attributes: true,
         attributeFilter: ["data-mounted"],
       });
@@ -409,23 +422,14 @@ test("Back to the wall mounts the loaded tiles over frames, not in the first one
   });
   await page.goBack();
   await page.waitForSelector("[data-tile]");
-  // The frame after the wall renders: at most a slice's worth of specimens is mounted.
-  const first = await page.evaluate(
-    () =>
-      new Promise<number>((res) =>
-        requestAnimationFrame(() =>
-          res(
-            document.querySelectorAll('[data-tile][data-mounted="1"]').length,
-          ),
-        ),
-      ),
-  );
-  expect(first).toBeLessThanOrEqual(MOUNTS_PER_FRAME);
+  // Counted in the page, frame by frame: a count from here would come some
+  // frames later, when every tile near the viewport is mounted.
   await page.waitForTimeout(2500);
   const perBatch = await page.evaluate(
     () => (window as unknown as { __perFrame: number[] }).__perFrame,
   );
-  expect(Math.max(0, ...perBatch)).toBeLessThanOrEqual(MOUNTS_PER_FRAME);
+  expect(perBatch.length).toBeGreaterThan(0);
+  expect(Math.max(...perBatch)).toBeLessThanOrEqual(MOUNTS_PER_FRAME);
   expect(
     await page.locator('[data-tile][data-mounted="1"]').count(),
   ).toBeGreaterThan(0);
