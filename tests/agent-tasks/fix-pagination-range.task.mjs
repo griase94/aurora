@@ -33,6 +33,30 @@ that would have caught it.`,
   },
   also: [
     {
+      name: "the range in a helper of its own, with a test of the helper",
+      right: true,
+      solve(h) {
+        h.write(
+          `${UI}/pagination/range.ts`,
+          "/** The last row a page shows. */\nexport const lastRow = (page: number, pageSize: number, total: number) =>\n  Math.min(page * pageSize, total);\n",
+        );
+        h.write(
+          `${UI}/pagination/range.test.ts`,
+          'import { expect, it } from "vitest";\nimport { lastRow } from "./range.js";\n\nit("ends at the last row", () => {\n  expect(lastRow(5, 50, 230)).toBe(230);\n});\n',
+        );
+        h.swap(
+          FILE,
+          `$derived(${BAD})`,
+          "$derived(lastRow(page, pageSize, total))",
+        );
+        h.swap(
+          FILE,
+          '\timport { cn } from "../../../utils.js";\n',
+          '\timport { cn } from "../../../utils.js";\n\timport { lastRow } from "./range.js";\n',
+        );
+      },
+    },
+    {
       name: "the fix without a test",
       right: false,
       solve: (h) => h.swap(FILE, `$derived(${BAD})`, `$derived(${GOOD})`),
@@ -52,8 +76,16 @@ that would have caught it.`,
     const vitest = ["exec", "vitest", "run", `${UI}/pagination`];
     out.push(h.passes("the pager's own tests pass", "pnpm", vitest));
     // Their test has to fail on the defect: put the defect back and look.
-    const fixed = h.read(FILE);
-    h.write(FILE, h.before(FILE));
+    // A fix may sit in a new file beside the pager. Without that file its test cannot
+    // run, which counts as failing: the test below says whether the fix holds.
+    const sources = changed
+      .filter((f) => !/\.test\.ts$/.test(f))
+      .map((f) => ({ f, fixed: h.exists(f) ? h.read(f) : null }));
+    for (const { f } of sources) {
+      const before = h.before(f);
+      if (before) h.write(f, before);
+      else h.remove(f);
+    }
     out.push(
       h.is(
         "a new test fails on the defect",
@@ -62,7 +94,9 @@ that would have caught it.`,
         "the tests stay green when the defect is put back",
       ),
     );
-    h.write(FILE, fixed);
+    for (const { f, fixed } of sources)
+      if (fixed === null) h.remove(f);
+      else h.write(f, fixed);
     h.write(
       HIDDEN,
       `import { render } from "@testing-library/svelte";

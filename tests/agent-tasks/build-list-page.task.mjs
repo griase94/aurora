@@ -10,7 +10,7 @@ import {
 const PAGE = "src/routes/loans/+page.svelte";
 
 /** @type {import("../../scripts/agent-tasks.mjs").Task} */
-export default {
+const task = {
   id: "build-list-page",
   side: "app",
   title: "Build a list page",
@@ -32,6 +32,29 @@ the home page.`,
       '\t\t<Button variant="secondary" href="/loans">Loans</Button>\n\t\t<Button variant="secondary" href="/tools">',
     );
   },
+  also: [
+    {
+      name: "a list that sorts by borrower only",
+      right: false,
+      solve(h) {
+        task.solve(h);
+        const list = "src/lib/loans-list.ts";
+        h.write(
+          list,
+          h
+            .read(list)
+            .replace(
+              '{\n      key: "due",\n      label: "Due"',
+              '{\n      key: "borrower",\n      label: "Borrower"',
+            )
+            .replace(
+              'defaultSort: { key: "due"',
+              'defaultSort: { key: "borrower"',
+            ),
+        );
+      },
+    },
+  ],
   async check(h) {
     const files = changedSource(h);
     const svelte = files
@@ -96,10 +119,12 @@ the home page.`,
           let sorted = false;
           for (const key of keys) {
             filtered ||= (await names(`?${key}=overdue`)).length === 16;
-            sorted ||= apart(
-              await names(`?sort=${key}&dir=asc`),
-              await names(`?sort=${key}&dir=desc`),
-            );
+            // the loans with the first two and the last two due dates
+            sorted ||=
+              (await names(`?sort=${key}&dir=asc`)).slice(0, 2).join() ===
+                "Ada Amsel,Bela Birke" &&
+              (await names(`?sort=${key}&dir=desc`)).slice(0, 2).join() ===
+                "Hugo Grube,Greta Falke";
           }
           return [
             h.is(
@@ -133,9 +158,9 @@ the home page.`,
               `none of ${keys.join(", ")} filters to the 16 overdue loans`,
             ),
             h.is(
-              "a link with a sort is answered",
+              "a link with a sort by due date is answered",
               sorted,
-              `?sort= with none of ${keys.join(", ")} turns the list around`,
+              `?sort= with none of ${keys.join(", ")} puts the oldest, then the newest due date first`,
             ),
           ];
         })),
@@ -143,3 +168,5 @@ the home page.`,
     return out;
   },
 };
+
+export default task;

@@ -5,14 +5,23 @@
  * Whether a check tells a solved copy from an unsolved one is `prove`'s job:
  * it installs and builds, so it is not a unit test.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import {
   namesSource,
   privateConfig,
 } from "../apps/docs/scripts/private-names.mjs";
-import { loadTasks, rates } from "./agent-tasks.mjs";
+import { isCopy, loadTasks, rates, withoutTasks } from "./agent-tasks.mjs";
 import { REPO } from "./lib/packages.mjs";
 
 const TASKS = join(REPO, "tests/agent-tasks");
@@ -64,6 +73,65 @@ describe("agent tasks", () => {
       .map((e) => join(e.parentPath, e.name))
       .filter((p) => found.some((re) => re.test(readFileSync(p, "utf8"))));
     expect(hits).toEqual([]);
+  });
+});
+
+describe("a copy", () => {
+  it("does not say that it is measured", () => {
+    const notes = readFileSync(join(REPO, "AGENTS.md"), "utf8");
+    const left = withoutTasks(notes);
+    expect(notes).toContain("agent-tasks");
+    expect(left).not.toContain("agent-tasks");
+    // whole lines went, and only the ones about the tasks
+    const lines = (text: string) => text.split("\n").filter(Boolean);
+    const kept = lines(left);
+    const gone = lines(notes).filter((l) => !kept.includes(l));
+    expect(lines(notes).filter((l) => kept.includes(l))).toEqual(kept);
+    expect(gone.length).toBeLessThan(10);
+  });
+
+  it("is told from every other folder", () => {
+    expect(isCopy(REPO)).toBe(false);
+    expect(isCopy(join(REPO, "tests"))).toBe(false);
+  });
+});
+
+describe("a mistake in the call is no result of a run", () => {
+  const call = (...args: string[]) => {
+    const r = spawnSync(
+      process.execPath,
+      [join(REPO, "scripts/agent-tasks.mjs"), ...args],
+      { encoding: "utf8" },
+    );
+    return `${r.status} ${r.stderr}`;
+  };
+  const outside = mkdtempSync(join(tmpdir(), "agent-tasks-test-"));
+  afterAll(() => rmSync(outside, { recursive: true }));
+
+  it("refuses a commit for an app task, which measures a pack", () => {
+    expect(
+      call("prepare", "build-list-page", outside, "--ref", "HEAD"),
+    ).toMatch(/^2 .*measures the tarballs in --pack/);
+  });
+
+  it("refuses a folder in this repository", () => {
+    expect(
+      call("prepare", "triage-gap-reports", join(REPO, "tests/copy")),
+    ).toMatch(/^2 .*inside this repository/);
+  });
+
+  it("refuses to judge or to empty a folder it did not make", () => {
+    const file = join(outside, "mine.txt");
+    const json = join(outside, "verdict.json");
+    writeFileSync(file, "mine");
+    expect(
+      call("check", "triage-gap-reports", outside, "--json", json),
+    ).toMatch(/^2 .*not a copy/);
+    expect(call("prepare", "triage-gap-reports", outside, "--reuse")).toMatch(
+      /^2 .*not a copy/,
+    );
+    expect(existsSync(json)).toBe(false);
+    expect(readFileSync(file, "utf8")).toBe("mine");
   });
 });
 

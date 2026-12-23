@@ -10,9 +10,10 @@
  *   node scripts/agent-tasks.mjs prepare <task> <dir> [--pack <dir>] [--ref <ref>] [--reuse]
  *       a fresh copy to work in: one commit of history, nothing that gives
  *       the answer away. App tasks install the tarballs in --pack
- *       (`pnpm aurora:pack --out <dir>` writes them). --reuse fills a copy an
- *       earlier `prepare` made again, for this or another task of its side:
- *       all but its node_modules is removed first
+ *       (`pnpm aurora:pack --out <dir>` writes them), so --pack says what is
+ *       measured there; --ref does so for toolkit tasks. --reuse fills a copy
+ *       an earlier `prepare` made again, for this or another task of its side:
+ *       it is emptied first, but for the node_modules of a toolkit copy
  *   node scripts/agent-tasks.mjs prompt <task>
  *       the words to give the agent, and nothing else
  *   node scripts/agent-tasks.mjs check <task> <dir> [--json <file>]
@@ -40,7 +41,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { REPO } from "./lib/packages.mjs";
@@ -157,6 +158,21 @@ export async function loadTasks() {
 const tar = (...args) =>
   execFileSync("tar", args, { env: { ...process.env, COPYFILE_DISABLE: "1" } });
 
+/**
+ * AGENTS.md without what it says about the agent tasks: a copy has none, and
+ * an agent does its job differently once it knows it is measured.
+ * @param {string} text
+ */
+export const withoutTasks = (text) =>
+  text
+    // a command, with the comment lines below it
+    .replace(/^node scripts\/agent-tasks\.mjs.*\n(?: +#.*\n)*/gm, "")
+    // a paragraph
+    .replace(
+      /^(?:[^\n`#-][^\n]*\n)*[^\n]*agent-tasks[^\n]*\n(?:[^\n]+\n)*\n/gm,
+      "",
+    );
+
 /** @param {string} dir @param {string} ref */
 function copyToolkit(dir, ref) {
   const archive = join(mkdtempSync(join(tmpdir(), "agent-task-")), "repo.tar");
@@ -170,6 +186,8 @@ function copyToolkit(dir, ref) {
     "scripts/agent-tasks.test.ts",
   ])
     rmSync(join(dir, p), { recursive: true, force: true });
+  const notes = join(dir, "AGENTS.md");
+  writeFileSync(notes, withoutTasks(readFileSync(notes, "utf8")));
 }
 
 /** The version the next release would carry: what an app would install. */
@@ -185,6 +203,18 @@ function nextVersion() {
   return `${major}.${Number(minor) + 1}.0`;
 }
 
+/** @param {string} pack @param {string} name */
+function tarball(pack, name) {
+  const file =
+    existsSync(pack) &&
+    readdirSync(pack).find((f) => f.includes(`aurora-${name}-`));
+  if (!file)
+    throw new UsageError(
+      `no aurora-${name} tarball in ${pack}. Run: pnpm aurora:pack --out ${pack}`,
+    );
+  return file;
+}
+
 /**
  * The packed tarball as a release would name it: a version instead of 0.0.0,
  * its notes under that version, and the repository a task asks for.
@@ -192,11 +222,7 @@ function nextVersion() {
  * @param {string} [repository]
  */
 function stamp(pack, name, to, version, repository) {
-  const file = readdirSync(pack).find((f) => f.includes(`aurora-${name}-`));
-  if (!file)
-    throw new Error(
-      `no aurora-${name} tarball in ${pack}. Run: pnpm aurora:pack --out ${pack}`,
-    );
+  const file = tarball(pack, name);
   const work = mkdtempSync(join(tmpdir(), "agent-task-"));
   tar("-xzf", join(pack, file), "-C", work);
   const root = join(work, "package");
@@ -225,12 +251,8 @@ function stamp(pack, name, to, version, repository) {
   return { out, scoped: String(pkg.name) };
 }
 
-/** @param {string} dir @param {string | undefined} pack @param {string} [repository] */
+/** @param {string} dir @param {string} pack @param {string} [repository] */
 function copyApp(dir, pack, repository) {
-  if (!pack)
-    throw new UsageError(
-      "an app task needs --pack <dir>. Run: pnpm aurora:pack --out <dir>",
-    );
   cpSync(join(TASKS, "app"), dir, { recursive: true });
   const version = nextVersion();
   const vendor = join(dir, "vendor");
@@ -276,18 +298,28 @@ function copyApp(dir, pack, repository) {
   writeFileSync(join(dir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
 }
 
-/** Empties a copy `prepare` made, except its node_modules. @param {string} dir @param {Task["side"]} side */
-function empty(dir, side) {
+/** Whether `prepare` made this folder. @param {string} dir */
+export function isCopy(dir) {
   const git = (/** @type {string[]} */ ...args) => {
     const r = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
     return r.status === 0 ? r.stdout : "";
   };
-  // its own .git, not the one of a repository around it
-  const made =
+  return (
+    // its own .git, not the one of a repository around it
     existsSync(join(dir, ".git")) &&
     git("log", "--format=%s", "--max-parents=0").trim() === HANDED_OVER &&
-    git("remote", "get-url", "origin").trim() === NOWHERE;
-  if (!made)
+    git("remote", "get-url", "origin").trim() === NOWHERE
+  );
+}
+
+/**
+ * Empties a copy `prepare` made. A toolkit copy keeps its node_modules, where
+ * Aurora is only linked. An app's holds Aurora itself, and an install does not
+ * repair a file the last run changed there: it goes too.
+ * @param {string} dir @param {Task["side"]} side
+ */
+function empty(dir, side) {
+  if (!isCopy(dir))
     throw new UsageError(
       `${dir} is not a copy that prepare made, so it is not reused. Give a new, empty folder`,
     );
@@ -300,8 +332,8 @@ function empty(dir, side) {
     readdirSync(at, { withFileTypes: true })
       .map((e) => {
         const p = join(at, e.name);
-        if (e.name === "node_modules" || (e.isDirectory() && clear(p)))
-          return true;
+        if (side === "toolkit" && e.name === "node_modules") return true;
+        if (e.isDirectory() && clear(p)) return true;
         rmSync(p, { recursive: true, force: true });
         return false;
       })
@@ -309,9 +341,26 @@ function empty(dir, side) {
   clear(dir);
 }
 
-/** @param {Task} task @param {string} target @param {{ pack?: string, ref: string, reuse?: boolean }} options */
-function prepare(task, target, { pack, ref, reuse }) {
+/** @param {Task} task @param {string} target @param {{ pack?: string, ref?: string, reuse?: boolean }} options */
+function prepare(task, target, { pack, ref = "HEAD", reuse }) {
   const dir = resolve(target);
+  // every argument is judged before a copy is emptied
+  if (!relative(REPO, dir).startsWith(`..${sep}`))
+    throw new UsageError(
+      `${dir} is inside this repository, where the answers are. Give a folder outside it`,
+    );
+  if (task.side === "app") {
+    if (!pack)
+      throw new UsageError(
+        "an app task needs --pack <dir>. Run: pnpm aurora:pack --out <dir>",
+      );
+    for (const name of ["svelte", "tokens"]) tarball(resolve(pack), name);
+  } else if (
+    spawnSync("git", ["rev-parse", "-q", "--verify", `${ref}^{commit}`], {
+      cwd: REPO,
+    }).status
+  )
+    throw new UsageError(`no commit "${ref}" here`);
   if (existsSync(dir) && readdirSync(dir).length) {
     if (!reuse)
       throw new UsageError(
@@ -323,7 +372,7 @@ function prepare(task, target, { pack, ref, reuse }) {
   const sh = (/** @type {string} */ cmd, /** @type {string[]} */ ...args) =>
     execFileSync(cmd, args, { cwd: dir, stdio: ["ignore", "pipe", "pipe"] });
   if (task.side === "toolkit") copyToolkit(dir, ref);
-  else copyApp(dir, pack, task.repository);
+  else copyApp(dir, String(pack), task.repository);
   // The app installs first: a seed may read what the package ships.
   if (task.side === "app") {
     sh("pnpm", "install", "--ignore-workspace", "--prefer-offline");
@@ -411,7 +460,7 @@ async function main() {
     allowPositionals: true,
     options: {
       pack: { type: "string" },
-      ref: { type: "string", default: "HEAD" },
+      ref: { type: "string" },
       json: { type: "string" },
       reuse: { type: "boolean", default: false },
     },
@@ -450,12 +499,19 @@ async function main() {
     return 0;
   }
   if (!dir) throw new UsageError(`${command} ${id} <dir>`);
+  if (values.ref && task.side === "app")
+    throw new UsageError(
+      `${id} is an app task: it measures the tarballs in --pack, not --ref. Pack that commit and give its folder`,
+    );
   const options = { pack: values.pack, ref: values.ref, reuse: values.reuse };
   if (command === "prepare") {
     console.log(prepare(task, dir, options));
     return 0;
   }
   if (command === "check") {
+    // a wrong folder is a mistake of the caller, not a failed run
+    if (!isCopy(resolve(dir)))
+      throw new UsageError(`${dir} is not a copy that prepare made`);
     const verdict = await check(task, dir);
     print(verdict.results);
     if (values.json) {

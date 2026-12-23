@@ -14,19 +14,34 @@ A task has a side:
 
 ```sh
 node scripts/agent-tasks.mjs list
-pnpm aurora:pack --out <pack>                                  # once; the app tasks install it
+pnpm aurora:pack --out <pack>                                  # app tasks install this
 node scripts/agent-tasks.mjs prepare <task> <dir> --pack <pack>
 node scripts/agent-tasks.mjs prompt <task>                     # give the agent this, and no more
 node scripts/agent-tasks.mjs check <task> <dir> --json <results>/<any name>.json
 node scripts/agent-tasks.mjs report <results>
 ```
 
-`<dir>` is a new, empty folder outside this repository, one per run. A toolkit task needs no
-`--pack`; `--ref <ref>` copies another commit than `HEAD`, so a skill is measured once it is
-committed. Start the agent in `<dir>` with the prompt as its only message, let it finish, then
-run the check. `check` exits 0 when every line holds; `report` prints the pass rate per task and
-which lines failed how often. One run says little: use the same model, the same settings and
-several runs on both sides of a comparison.
+`<dir>` is a new, empty folder outside this repository, one per run. Start the agent in `<dir>` with
+the prompt as its only message, let it finish, then run the check. `check` exits 0 when every line
+holds, 1 when one does not and 2 when the call was wrong; `report` prints the pass rate per task
+and which lines failed how often.
+
+## Compare before and after
+
+The two sides differ in one thing, the change you measure:
+
+|        | toolkit task                        | app task                                         |
+| ------ | ----------------------------------- | ------------------------------------------------ |
+| before | `--ref <commit without the change>` | `--pack <before>`, packed from that commit       |
+| after  | `--ref <commit with it>`            | `--pack <after>`, packed from the commit with it |
+
+A toolkit task takes the commit (`HEAD` without `--ref`), so commit the change first. An app task
+takes only the tarballs and refuses `--ref`: pack each side into a folder of its own. Write the
+results of each side into a folder of its own too: `report` counts every file in the folder.
+
+One run says little. Use the same model, the same settings and several runs on both sides, and read
+what the agent did as well as the verdict: a change can save half the turns at the same pass rate.
+Give each run a folder of its own for logs, or parallel runs read each other's.
 
 ## What the copy is
 
@@ -37,9 +52,10 @@ several runs on both sides of a comparison.
   repository itself: run it without them.
 - The tasks and their answers are not in it. Do not tell the agent where they are.
 
-A copy has its own `node_modules`, so keep them few: `prepare … --reuse` fills a copy again, for the
-same task or another of its side. Keep what a run changed first (`git diff` in the copy) when you
-want to read it later. Delete the copies when you are done.
+A copy has its own `node_modules`, so keep them few: `prepare … --reuse` empties a copy and fills it
+again, for the same task or another of its side. Keep what a run changed first (`git diff` in the
+copy) when you want to read it later. Only a toolkit copy keeps its `node_modules`, so an agent's
+edit of a third-party package there would stay. Delete the copies when you are done.
 
 ## Add a task
 

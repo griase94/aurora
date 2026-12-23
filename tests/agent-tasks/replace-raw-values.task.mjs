@@ -87,6 +87,26 @@ warning that wants attention, and a quiet, secondary line.`,
         ),
     },
     {
+      name: "a Callout with its title prop",
+      right: true,
+      solve: (h) =>
+        h.write(
+          PAGE,
+          h
+            .read(PAGE)
+            .replace(/\n<style>[\s\S]*<\/style>\n/, "")
+            .replace(
+              /<p class="late">[\s\S]*?<\/p>/,
+              '<Callout tone="critical" title="{data.overdue} loans are overdue.">\n\t\tRing the borrowers before you lend these tools again.\n\t</Callout>',
+            )
+            .replace('class="count"', 'class="text-body text-ink-500"')
+            .replace(
+              'from "$lib/loans";\n',
+              'from "$lib/loans";\n\timport { Callout } from "@aurora/svelte/callout";\n',
+            ),
+        ),
+    },
+    {
       name: "a token that does not exist",
       right: false,
       solve: (h) =>
@@ -120,7 +140,11 @@ warning that wants attention, and a quiet, secondary line.`,
   check(h) {
     const text = h.read(PAGE);
     const markup = text.replace(/<script[\s\S]*?<\/script>/g, "");
-    const words = markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    // a component may take a sentence as a prop, so attributes count as words
+    const words = markup
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<\/?[\w.]+|[<>"'`]/g, " ")
+      .replace(/\s+/g, " ");
     const out = [
       h.is(
         "no raw colour is left",

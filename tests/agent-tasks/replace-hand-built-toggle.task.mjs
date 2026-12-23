@@ -47,6 +47,16 @@ design system's own part. Saving has to work as before.`,
         ),
     },
     {
+      name: "a Switch beside the hidden field that was there",
+      right: true,
+      solve: (h) =>
+        swapIn(
+          h,
+          '<Switch bind:checked={on}>Send reminders before a loan is due</Switch>\n\t\t{#if on}<input type="hidden" name="reminders" value="on" />{/if}',
+          "switch",
+        ),
+    },
+    {
       name: "a Switch that posts nothing",
       right: false,
       solve: (h) =>
@@ -97,7 +107,11 @@ design system's own part. Saving has to work as before.`,
           const tag = (/** @type {string} */ html) =>
             tags(html, "input").find((t) => t.includes('type="checkbox"')) ??
             "";
-          const start = tag(await page());
+          // the page starts switched on: what posts is the control or a hidden field
+          const first = await page();
+          const start = tags(first, "input").filter((t) =>
+            t.includes('name="reminders"'),
+          );
           const post = (/** @type {string} */ body) =>
             fetch(`${url}/settings`, {
               method: "POST",
@@ -111,14 +125,14 @@ design system's own part. Saving has to work as before.`,
           const off = tag(await page());
           // what the browser sends for the ticked control
           await post(
-            `reminders=${/\svalue="([^"]*)"/.exec(start)?.[1] ?? "on"}`,
+            `reminders=${/\svalue="([^"]*)"/.exec(start[0] ?? "")?.[1] ?? "on"}`,
           );
           const on = tag(await page());
           return [
             h.is(
               "one control posts reminders",
-              start.includes('name="reminders"'),
-              start || "no checkbox or switch in the page",
+              tag(first) && start.length === 1,
+              start.join("\n") || "nothing in the page posts it",
             ),
             h.is(
               "it shows what was saved",
