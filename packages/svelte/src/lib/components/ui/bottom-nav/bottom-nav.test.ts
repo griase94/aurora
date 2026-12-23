@@ -66,6 +66,14 @@ describe("BottomNav on the server", () => {
     expect(out).toContain("data-has-action");
   });
 
+  it("marks the current cell with a soft surface unless navMark says otherwise, and draws a line for bar alone", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-nav-mark="tint"/);
+    for (const navMark of ["ink", "bar"]) expect(html({ url: at("/"), navMark })).toMatch(new RegExp(`<nav[^>]*data-nav-mark="${navMark}"`));
+    const source = readFileSync(new URL("./BottomNav.svelte", import.meta.url), "utf8");
+    // The line of a server-rendered bar hangs on the mark; a tint never gets one.
+    for (const [rule] of source.matchAll(/^.*:not\(\[data-indicator\]\).*$/gm)) expect(rule).toContain('[data-nav-mark="bar"]');
+  });
+
   it("shares the width equally without an action", () => {
     const out = html({ url: at("/"), bottomItems: ["home", "jobs", "schedule", "invoices", "reports"], items: ITEMS.slice(0, 5) });
     expect(out).not.toContain('data-cell="more"');

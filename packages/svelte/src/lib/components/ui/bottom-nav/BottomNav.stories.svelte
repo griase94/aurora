@@ -4,6 +4,7 @@
 	import Plus from "@lucide/svelte/icons/plus";
 	import { BottomNav } from "@aurora/svelte/bottom-nav";
 	import { Button } from "@aurora/svelte/button";
+	import type { NavMark } from "@aurora/svelte/nav";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -23,7 +24,7 @@
 			{ n: 4, label: "Label", selector: '[data-slot="bottom-nav-label"]' },
 			{ n: 5, label: "Badge", selector: '[data-slot="bottom-nav-badge"]' },
 			{ n: 6, label: "Centre action", selector: '[data-slot="bottom-nav-action"]' },
-			{ n: 7, label: "Indicator", selector: '[data-slot="bottom-nav-indicator"]' },
+			{ n: 7, label: "Line (navMark bar)", selector: '[data-slot="bottom-nav-indicator"]' },
 		],
 		keymap: [
 			{ keys: "Tab", effect: "Moves through the cells from the start, the centre action in the middle, More last.", provenBy: "Keyboard" },
@@ -44,9 +45,14 @@
 			"--au-bottom-nav-action-lift",
 			"--au-app-shell-nav-surface",
 			"--au-app-shell-nav-ink",
+			"--au-app-shell-nav-ink-muted",
+			"--au-app-shell-nav-hover-fill",
 			"--au-app-shell-nav-press-fill",
 			"--au-app-shell-nav-focus-ring",
+			"--au-app-shell-nav-active-fill",
 			"--au-app-shell-nav-active-ink",
+			"--au-app-shell-nav-indicator",
+			"--au-app-shell-nav-radius",
 		],
 		related: ["Components/Page frames/SideNav"],
 		guards: [
@@ -60,6 +66,7 @@
 
 	/** With a centre action the row holds four cells: three items and More. */
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
+	const NAV_MARKS = ["tint", "ink", "bar"] as const;
 	/** The action's forms: raised (the default) and two sizes inside the bar (lift 0, no ring). */
 	const ACTION_SIZES = ["raised", "2.75rem in the bar", "3.25rem in the bar"] as const;
 	const ACTION_STYLE: Record<string, string> = {
@@ -75,8 +82,9 @@
 		parameters: { kit },
 		argTypes: {
 			actionSize: { control: "inline-radio", options: ACTION_SIZES },
+			navMark: { control: "inline-radio", options: NAV_MARKS },
 		} as never,
-		args: { items: FIELD_NAV, bottomItems: BOTTOM, actionSize: "raised" } as never,
+		args: { items: FIELD_NAV, bottomItems: BOTTOM, actionSize: "raised", navMark: "tint" } as never,
 	});
 </script>
 
@@ -100,7 +108,7 @@
 	<Button size="icon" variant="ghost" aria-label="New job"><Plus /></Button>
 {/snippet}
 
-{#snippet bar(key: string, start: string, width: number, opts: { items?: typeof FIELD_NAV; bottom?: string[]; withAction?: boolean; size?: string } = {})}
+{#snippet bar(key: string, start: string, width: number, opts: { items?: typeof FIELD_NAV; bottom?: string[]; withAction?: boolean; size?: string; navMark?: NavMark } = {})}
 	<div
 		data-bar-frame={key}
 		data-width={width}
@@ -114,12 +122,13 @@
 			bottomItems={opts.bottom ?? BOTTOM}
 			url={pageOf(key, start)}
 			onclick={follow(key)}
+			navMark={opts.navMark}
 			action={opts.withAction === false ? undefined : newJob}
 		/>
 	</div>
 {/snippet}
 
-{#snippet figure(caption: string, key: string, start: string, width: number, opts: { items?: typeof FIELD_NAV; bottom?: string[]; withAction?: boolean; size?: string } = {})}
+{#snippet figure(caption: string, key: string, start: string, width: number, opts: { items?: typeof FIELD_NAV; bottom?: string[]; withAction?: boolean; size?: string; navMark?: NavMark } = {})}
 	<figure class="m-0 flex min-w-0 max-w-full flex-col gap-1.5">
 		{@render bar(key, start, width, opts)}
 		<figcaption class="text-meta text-ink-500">{caption}</figcaption>
@@ -136,6 +145,7 @@
 				bottomItems={BOTTOM}
 				url={pageOf("playground", "/jobs/open")}
 				onclick={follow("playground")}
+				navMark={a.navMark as NavMark}
 				{moreOpen}
 				onMore={() => (moreOpen = !moreOpen)}
 				action={newJob}
@@ -216,6 +226,16 @@
 	{/snippet}
 </Story>
 
+<Story name="Nav marks" exportName="NavMarks" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{#each NAV_MARKS as mark (mark)}
+				{@render figure(`navMark="${mark}"`, `mark-${mark}`, "/jobs/open", 390, { navMark: mark })}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
@@ -264,10 +284,10 @@
 </Story>
 
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>
-	{#snippet template()}
-		<!-- Mirrored: the first cell at the right, badges on the icon's top left, the indicator under the current cell. -->
+	{#snippet template(args)}
+		<!-- Mirrored: the first cell at the right, badges on the icon's top left, the mark (a pill, or the line of navMark="bar") on the current cell. -->
 		<div dir="rtl">
-			{@render bar("rtl", "/invoices", 390)}
+			{@render bar("rtl", "/invoices", 390, { navMark: (args as Record<string, unknown>).navMark as NavMark })}
 		</div>
 	{/snippet}
 </Story>

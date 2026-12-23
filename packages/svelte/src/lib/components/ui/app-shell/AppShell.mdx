@@ -126,6 +126,22 @@ width; main has no inline padding.
 
 ## 04 Variants
 
+### The look of the frame
+
+Set the look once on the shell; it hands each value down. Every value also has a
+custom form through the hooks, which win over the named value.
+
+| Prop      | Value            | What you see                                                        | Hooks for a custom form |
+| --------- | ---------------- | ------------------------------------------------------------------- | ----------------------- |
+| `navMark` | `tint` (default) | a soft brand surface on the current item                            | `--au-app-shell-nav-active-fill`, `--au-app-shell-nav-active-ink`, `--au-app-shell-nav-indicator`, `--au-app-shell-nav-radius` |
+|           | `ink`            | a neutral surface, the brand's colour in the icon                   | the same                |
+|           | `bar`            | no surface, a short line at the edge                                | the same                |
+
+The mark is the same sign in the sidebar, the rail, the drawer, the bottom bar
+and the links of `navigation="top"`.
+
+<Canvas of={Stories.NavMarkCompared} sourceState="none" withToolbar={false} />
+
 ### The top bar
 
 The brand stands at the start, the search, the actions and the account at the

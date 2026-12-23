@@ -105,12 +105,23 @@ left over. The bar pads itself by the bottom safe area.
 
 ## 04 Variants
 
+### The mark of the current cell
+
+`navMark` is the choice SideNav and AppShell offer too, so a phone and a desktop
+show the same sign: `tint` (default) and `ink` stand on a 56 by 32 px pill
+behind the icon, `bar` is a 24 by 3 px line on the bar's top edge that slides
+between the cells. The values and the hooks for a mark of your own are listed on
+the SideNav page.
+
+<Canvas of={Stories.NavMarks} sourceState="none" withToolbar={false} />
+
 <Canvas of={Stories.NoAction} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
-The current cell shows a heavier icon, its label in the active ink and a
-short indicator on the bar's top edge that slides between cells. A page below
+The current cell shows the mark of `navMark`, a heavier icon and a semibold
+label. The grid sets the width of every cell, so nothing moves when the page
+changes. A press fills the pill behind the icon. A page below
 a cell's item marks that cell (`aria-current="true"`). When the page lies
 behind More, More looks current and says so in its name. A cell's badge adds
 up its children's; More shows a dot when an item behind it has a badge.
@@ -151,8 +162,8 @@ page has a second navigation named "Main".
 
 <Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
 
-In forced colours the current cell is drawn in Highlight and the focus ring
-stays visible. Under reduced motion the indicator jumps.
+In forced colours the mark of the current cell is drawn in Highlight and the
+focus ring stays visible. Under reduced motion the line of `bar` jumps.
 
 <KitKnownGaps />
 

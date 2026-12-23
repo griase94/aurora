@@ -70,6 +70,16 @@ describe("AppShell on the server", () => {
     expect(out).toContain("(opens in a new tab)");
   });
 
+  it("hands its mark to every form of the navigation", () => {
+    const out = html({ bottomItems: ["home", "jobs", "schedule"], navMark: "ink" });
+    expect(attr(out, "data-nav-mark")).toBe("ink");
+    expect(out).toMatch(/<nav[^>]*data-slot="side-nav"[^>]*data-nav-mark="ink"/);
+    expect(out).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-nav-mark="ink"/);
+    expect(attr(html(), "data-nav-mark")).toBe("tint");
+    // A top link keeps the room of its semibold form.
+    expect(html({ navigation: "top" })).toMatch(/data-slot="app-shell-top-label" data-label="Schedule"/);
+  });
+
   it("names the home link by the brand, so its visible word is in the name", () => {
     expect(appShellMessagesEn.home({ name: "Northside Repairs" })).toBe("Northside Repairs, home");
     expect(html()).toMatch(/data-slot="app-shell-home"[^>]*aria-label="Home"/);

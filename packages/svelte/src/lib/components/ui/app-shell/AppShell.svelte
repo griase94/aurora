@@ -2,7 +2,7 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem, NavMode, ShellSlotLayout } from "../../../nav/index.js";
+	import type { NavItem, NavMark, NavMode, ShellSlotLayout } from "../../../nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
 
@@ -57,6 +57,8 @@
 		topbarAlign?: "column" | "window";
 		/** When the rail shows labels under its icons: `always` (default), `touch` or `never`. */
 		railLabels?: "always" | "touch" | "never";
+		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
+		navMark?: NavMark;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
 		/** Bands that must stay visible, above the top bar and part of the sticky stack (offline, a stage bar). */
@@ -151,6 +153,7 @@
 		pageAnchor = "centred",
 		topbarAlign = "column",
 		railLabels = "always",
+		navMark = "tint",
 		messages,
 		banner,
 		notice,
@@ -562,7 +565,7 @@
 		target={it.external ? "_blank" : undefined}
 		rel={it.external ? "noopener noreferrer" : undefined}
 	>
-		{it.label}
+		<span data-slot="app-shell-top-label" data-label={it.label}><span>{it.label}</span></span>
 		{#if badge}
 			<span data-slot="app-shell-top-badge" data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{navBadgeText(badge.count)}</span>
 			<span class="sr-only"> {linkWords.badge({ count: badge.count, meaning: badge.label })}</span>
@@ -606,6 +609,7 @@
 	data-short={short ? "" : undefined}
 	data-measured={width !== null ? "" : undefined}
 	data-rail-labels={labels}
+	data-nav-mark={navMark}
 	data-topbar-align={topbarAlign}
 	data-page-anchor={pageAnchor}
 	{...rest}
@@ -665,7 +669,7 @@
 				{#if workspace}
 					<div data-slot="app-shell-workspace" class="pinned-fade-below" data-scrolled={navEdges.before ? "" : undefined}>{@render workspace(navState)}</div>
 				{/if}
-				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} aria-label={t.nav} />
+				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {navMark} aria-label={t.nav} />
 				{#if navFoot || collapsible}
 				<div
 					data-slot="app-shell-nav-foot"
@@ -762,6 +766,7 @@
 					{items}
 					{bottomItems}
 					url={page}
+					{navMark}
 					hasExtra={!!navFoot || !!workspace}
 					moreOpen={drawerOpen}
 					moreControls={navId}

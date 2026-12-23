@@ -9,6 +9,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 const CENTRING = "components-page-frames-bottomnav--centring";
 const PLAYGROUND = "components-page-frames-bottomnav--playground";
+const MARKS = "components-page-frames-bottomnav--nav-marks";
 const RTL = "components-page-frames-bottomnav--rtl";
 const STATES = "components-page-frames-bottomnav--states";
 
@@ -127,10 +128,35 @@ test("under 19rem every label is hidden together; at 320 px all show", async ({
   for (const w of wide) expect(w).toBeGreaterThan(1);
 });
 
+test("the current cell keeps its box with every mark, and only bar draws a line", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(MARKS), { waitUntil: "load" });
+  const boxes: number[][] = [];
+  for (const mark of ["tint", "ink", "bar"]) {
+    const nav = page.locator(
+      `[data-bar-frame="mark-${mark}"] [data-slot="bottom-nav"]`,
+    );
+    await expect(nav).toHaveAttribute("data-nav-mark", mark);
+    await expect(nav.locator('[data-slot="bottom-nav-indicator"]')).toHaveCount(
+      mark === "bar" ? 1 : 0,
+    );
+    boxes.push(
+      await nav
+        .locator('[data-slot="bottom-nav-cell"]')
+        .evaluateAll((cells) =>
+          cells.map((cell) => cell.getBoundingClientRect().width),
+        ),
+    );
+  }
+  expect(boxes[1]).toEqual(boxes[0]);
+  expect(boxes[2]).toEqual(boxes[0]);
+});
+
 test("under dir=rtl the indicator sits under the current cell", async ({
   page,
 }) => {
-  await page.goto(storyUrl(RTL), { waitUntil: "load" });
+  await page.goto(`${storyUrl(RTL)}&args=navMark:bar`, { waitUntil: "load" });
   const nav = page.locator('[data-bar-frame="rtl"] [data-slot="bottom-nav"]');
   const indicator = nav.locator('[data-slot="bottom-nav-indicator"]');
   await expect(indicator).toBeVisible();
@@ -150,7 +176,7 @@ test("under dir=rtl the indicator sits under the current cell", async ({
 test("with dir=rtl on the bar itself the indicator sits under the current cell", async ({
   page,
 }) => {
-  await page.goto(storyUrl(RTL), { waitUntil: "load" });
+  await page.goto(`${storyUrl(RTL)}&args=navMark:bar`, { waitUntil: "load" });
   const nav = page.locator('[data-bar-frame="rtl"] [data-slot="bottom-nav"]');
   const indicator = nav.locator('[data-slot="bottom-nav-indicator"]');
   await expect(indicator).toBeVisible();

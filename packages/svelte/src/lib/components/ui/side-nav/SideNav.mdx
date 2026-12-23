@@ -85,6 +85,25 @@ under a coarse pointer.
 
 ## 04 Variants
 
+### The mark of the current item
+
+`navMark` is one choice for every layout; BottomNav and AppShell take the same
+prop.
+
+| `navMark`          | Surface                 | Label              | Icon                | Line                              |
+| ------------------ | ----------------------- | ------------------ | ------------------- | --------------------------------- |
+| `tint` (default)   | `--au-selected-tint`    | `--au-selected-text` | as the label        | none                              |
+| `ink`              | `--au-surface-sunken`   | `--au-ink-1`       | `--au-current-indicator` | none                         |
+| `bar`              | none                    | `--au-ink-1`       | as the label        | 3 by 20 px at the start edge, `--au-current-indicator` |
+
+For a mark of your own set the hooks over any of the three:
+`--au-app-shell-nav-active-fill` (a colour or a gradient),
+`--au-app-shell-nav-active-ink`, `--au-app-shell-nav-indicator` (the line, and
+the icon of `ink`) and `--au-app-shell-nav-radius` (9999px). A brand with sharp
+corners sets the last to `var(--au-radius-control)`.
+
+<Canvas of={Stories.NavMarks} sourceState="none" withToolbar={false} />
+
 ### Rail
 
 The rail is 4rem wide, or 6rem with labels under the icons. `railLabels` is
@@ -118,8 +137,11 @@ inert; they take focus once it opens.
 
 ## 05 States
 
-The current link wears the current fill, a heavier icon stroke and
-`aria-current`. Its group opens with the page; the reader may still close
+The current link wears the mark of `navMark`, a semibold label, a heavier icon
+stroke and `aria-current`. The label keeps the room of its semibold form at all
+times, so nothing moves when the page changes. In the rail the label keeps its
+weight and the mark stands on the icon. The parent of the current item shows
+strong ink and the heavier stroke, no mark. Its group opens with the page; the reader may still close
 it. A closed group shows its children's badges added up, in the most severe
 of their tones. The list scrolls the current item into view on mount and when the
 page changes, in its own scroller only.

@@ -6,7 +6,7 @@
 	import Bell from "@lucide/svelte/icons/bell";
 	import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 	import { AppShell } from "@aurora/svelte/app-shell";
-	import type { AppShellSlotState } from "@aurora/svelte/app-shell";
+	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
@@ -14,6 +14,9 @@
 	import type { KitParameters } from "$kit/kit-parameters";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
+	import FrameDemo from "$kit/stand-ins/FrameDemo.svelte";
+	import LookCompare from "$kit/handbuch/LookCompare.svelte";
+	import type { KitTheme } from "$kit/handbuch/frame";
 	import { FIELD_BRAND, FIELD_NAV, fieldUrl } from "../side-nav/demo-field-service-nav.js";
 
 	const kit: KitParameters = {
@@ -57,6 +60,8 @@
 			"--au-app-shell-nav-press-fill",
 			"--au-app-shell-nav-active-fill",
 			"--au-app-shell-nav-active-ink",
+			"--au-app-shell-nav-indicator",
+			"--au-app-shell-nav-radius",
 			"--au-app-shell-nav-focus-ring",
 			"--au-app-shell-nav-subitem-height",
 			"--au-app-shell-ground",
@@ -98,6 +103,22 @@
 		{ id: "help", label: "Help", href: "/help", placement: "footer" },
 	];
 
+	/** The knobs of the stories that ask how the frame looks: the page it holds and a second brand. */
+	const PAGE_KNOBS = {
+		page: { control: "inline-radio", options: ["list", "record"] },
+		brand: { control: "inline-radio", options: ["aurora", "green"] },
+	};
+	const PAGE_ARGS = { page: "list", brand: "aurora" };
+
+	const NAV_MARKS = [
+		{ value: "tint", note: "A soft brand surface, the same object in every form." },
+		{ value: "ink", note: "A neutral surface; the colour is in the icon alone." },
+		{ value: "bar", note: "No surface: a short line at the edge." },
+	] as const;
+	const PHONE = { label: "Phone, 390 px", width: 390, height: 760 };
+	const TABLET = { label: "Tablet, 900 px, with the rail", width: 900, height: 620 };
+	const DESKTOP = { label: "Desktop, 1200 px", width: 1200, height: 620 };
+
 	const { Story } = defineMeta({
 		title: "Components/Page frames/AppShell",
 		component: AppShell,
@@ -108,8 +129,9 @@
 			scroll: { control: "inline-radio", options: ["document", "main"] },
 			sidebarFrom: { control: "text" },
 			pending: { control: "boolean" },
+			navMark: { control: "inline-radio", options: ["tint", "ink", "bar"] },
 		} as never,
-		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false } as never,
+		args: { items: FIELD_NAV, navigation: "auto", scroll: "document", sidebarFrom: "xl", pending: false, navMark: "tint" } as never,
 	});
 </script>
 
@@ -232,6 +254,7 @@
 				sidebarFrom={a.sidebarFrom as string}
 				scroll={a.scroll as never}
 				pending={a.pending as boolean}
+				navMark={a.navMark as never}
 				onclick={follow("playground")}
 				action={newJob}
 				command={search}
@@ -250,6 +273,40 @@
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render app("overview", "/jobs/open")}{/snippet}
 		{@render box(ctx.viewMode, 1280, body)}
+	{/snippet}
+</Story>
+
+<!-- ── How the frame looks: one story per question, and all its options side by side ── -->
+
+{#snippet demo(a: Record<string, unknown>, theme: unknown, look: Partial<AppShellProps>)}
+	<FrameDemo
+		items={FIELD_NAV}
+		logo={FIELD_BRAND}
+		page={a.page as "list" | "record"}
+		brand={a.brand as "aurora" | "green"}
+		theme={String(theme)}
+		{look}
+	/>
+{/snippet}
+
+<Story name="Nav mark" exportName="NavMark" argTypes={PAGE_KNOBS as never} args={PAGE_ARGS as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{@render demo(a, ctx.globals.theme, { navMark: a.navMark as never })}
+	{/snippet}
+</Story>
+
+<Story name="Nav mark compared" exportName="NavMarkCompared" tags={["!dev"]} argTypes={PAGE_KNOBS as never} args={PAGE_ARGS as never} parameters={{ layout: "padded" }}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="navMark"
+			options={NAV_MARKS}
+			screens={[PHONE, TABLET, DESKTOP]}
+			args={{ page: String(a.page), brand: String(a.brand) }}
+			theme={ctx.globals.theme as KitTheme}
+		/>
 	{/snippet}
 </Story>
 

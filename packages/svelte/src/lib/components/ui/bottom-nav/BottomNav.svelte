@@ -2,7 +2,7 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem } from "../../../nav/index.js";
+	import type { NavItem, NavMark } from "../../../nav/index.js";
 	import type { BottomNavMessages } from "./messages.js";
 
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
@@ -12,6 +12,8 @@
 		bottomItems: string[];
 		/** The page the bar marks as current. Default: the URL of the Aurora context's router. */
 		url?: URL;
+		/** How the current cell is marked: `tint` (default) a soft brand surface behind the icon, `ink` a neutral surface with a coloured icon, `bar` a short line on the bar's top edge. */
+		navMark?: NavMark;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
 		hasExtra?: boolean;
 		/** Called when the More button is pressed; inside an app shell it opens the drawer. */
@@ -69,6 +71,7 @@
 		items,
 		bottomItems,
 		url,
+		navMark = "tint",
 		hasExtra = false,
 		onMore,
 		moreOpen = false,
@@ -134,9 +137,9 @@
 		scrollTarget(ref)?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
 
-	// ── The sliding indicator ─────────────────────────────────────────────
+	// ── The sliding line of navMark="bar" ─────────────────────────────────
 
-	/** Where the indicator's centre sits, in px from the bar's inline start; null before it is measured. */
+	/** Where the line's centre sits, in px from the bar's inline start; null before it is measured, and for the marks without a line. */
 	let indicatorAt = $state<number | null>(null);
 	let barWidth = $state(0);
 
@@ -145,7 +148,7 @@
 		const key = currentKey;
 		void barWidth;
 		void columns;
-		if (!nav || key === null) {
+		if (!nav || key === null || navMark !== "bar") {
 			indicatorAt = null;
 			return;
 		}
@@ -221,6 +224,7 @@
 <nav
 	bind:this={ref}
 	data-slot="bottom-nav"
+	data-nav-mark={navMark}
 	data-has-action={action ? "" : undefined}
 	data-indicator={indicatorAt === null ? undefined : "live"}
 	aria-label={label}
@@ -249,10 +253,17 @@
 	@layer aurora.components {
 		.bottom-nav {
 			--_surface: var(--au-app-shell-nav-surface, var(--au-surface-raised));
-			--_ink: var(--au-app-shell-nav-ink, var(--au-ink-2));
+			/* At rest a cell is quieter than a row of the sidebar: every one of them stands beside the current one. */
+			--_ink: var(--au-app-shell-nav-ink-muted, var(--au-app-shell-nav-ink, var(--au-ink-3)));
+			--_ink-strong: var(--au-app-shell-nav-ink, var(--au-ink-1));
+			--_hover: var(--au-app-shell-nav-hover-fill, var(--au-state-hover));
 			--_press: var(--au-app-shell-nav-press-fill, var(--au-state-press));
 			--_ring: var(--au-app-shell-nav-focus-ring, var(--au-focus-ring));
-			--_active-ink: var(--au-app-shell-nav-active-ink, var(--au-current-ink));
+			--_radius: var(--au-app-shell-nav-radius, 9999px);
+			--_mark: var(--au-app-shell-nav-indicator, var(--au-current-indicator));
+			--_active: var(--au-app-shell-nav-active-fill, var(--au-selected-tint));
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--au-selected-text));
+			--_active-icon: var(--_active-ink);
 			--_height: var(--au-bottom-nav-height, 3.5rem);
 			position: relative;
 			display: block;
@@ -264,6 +275,15 @@
 			background: var(--_surface);
 			color: var(--_ink);
 			container: bottom-nav / inline-size;
+		}
+		.bottom-nav[data-nav-mark="ink"] {
+			--_active: var(--au-app-shell-nav-active-fill, var(--au-surface-sunken));
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
+			--_active-icon: var(--_mark);
+		}
+		.bottom-nav[data-nav-mark="bar"] {
+			--_active: var(--au-app-shell-nav-active-fill, transparent);
+			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
 		}
 
 		[data-slot="bottom-nav-row"] {
@@ -281,7 +301,6 @@
 			flex-direction: column;
 			align-items: center;
 			justify-content: center;
-			gap: 0.125rem;
 			box-sizing: border-box;
 			min-inline-size: 0;
 			min-block-size: 56px;
@@ -301,25 +320,36 @@
 			outline: 2px solid var(--_ring);
 			outline-offset: -2px;
 		}
-		[data-slot="bottom-nav-cell"]:active {
-			background: var(--_press);
-		}
-		[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
-			scale: 0.96;
-		}
 
+		/* The icon stands in a 56 by 32 px pill, the rail's own: it wears the hover, the press and the current fill. */
 		[data-slot="bottom-nav-icon"] {
 			position: relative;
 			display: inline-grid;
 			flex: none;
 			place-items: center;
-			inline-size: 1.375rem;
-			block-size: 1.375rem;
+			inline-size: min(3.5rem, 100%);
+			block-size: 2rem;
+			border-radius: var(--_radius);
+			transition: background-color var(--dur-fast) var(--ease-out);
 		}
 		[data-slot="bottom-nav-icon"] > :global(svg) {
-			inline-size: 100%;
-			block-size: 100%;
+			inline-size: 1.375rem;
+			block-size: 1.375rem;
 			stroke-width: 1.75;
+			transition: scale var(--dur-fast) var(--ease-out);
+		}
+		@media (hover: hover) {
+			[data-slot="bottom-nav-cell"]:hover > [data-slot="bottom-nav-icon"] {
+				background: var(--_hover);
+			}
+		}
+		[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
+			background: var(--_press);
+			transition-duration: var(--dur-instant);
+		}
+		[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] > :global(svg) {
+			scale: 0.96;
+			transition-duration: var(--dur-instant);
 		}
 
 		[data-slot="bottom-nav-label"] {
@@ -333,15 +363,27 @@
 			white-space: nowrap;
 		}
 
-		/* ── Current: heavier icon, active ink, the indicator on the top edge ── */
+		/* ── Current: the pill, a heavier icon and word. The cell's width is the
+		   grid's, so the heavier word moves nothing ── */
 		[data-slot="bottom-nav-cell"][data-current] {
 			color: var(--_active-ink);
 		}
-		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] > :global(svg) {
-			stroke-width: 2;
+		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-label"] {
+			font-weight: 600;
 		}
-		/* Before the bar is measured (server render, no script) the current cell draws its own indicator. */
-		.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before,
+		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
+			background: var(--_active);
+			color: var(--_active-icon);
+		}
+		[data-slot="bottom-nav-cell"][data-current]:active > [data-slot="bottom-nav-icon"] {
+			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
+		}
+		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] > :global(svg) {
+			stroke-width: 2.25;
+		}
+		/* navMark="bar": a line on the bar's top edge that slides between the cells.
+		   Before the bar is measured (server render, no script) the current cell draws its own. */
+		.bottom-nav[data-nav-mark="bar"]:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before,
 		[data-slot="bottom-nav-indicator"] {
 			content: "";
 			position: absolute;
@@ -350,9 +392,9 @@
 			block-size: 3px;
 			border-end-start-radius: 3px;
 			border-end-end-radius: 3px;
-			background: var(--_active-ink);
+			background: var(--_mark);
 		}
-		.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
+		.bottom-nav[data-nav-mark="bar"]:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
 			inset-inline-start: calc(50% - 0.75rem);
 		}
 		[data-slot="bottom-nav-indicator"] {
@@ -370,8 +412,9 @@
 		/* ── Badges: a count pill on the icon's top end corner, a dot on More ── */
 		[data-slot="bottom-nav-badge"] {
 			position: absolute;
-			inset-block-start: -0.3125rem;
-			inset-inline-start: calc(100% - 0.375rem);
+			/* From the icon's own edge (22 px wide, centred): 6 px over it, and its ring stays inside the pill. */
+			inset-block-start: 0.125rem;
+			inset-inline-start: calc(50% + 0.3125rem);
 			display: inline-grid;
 			place-items: center;
 			box-sizing: border-box;
@@ -388,8 +431,7 @@
 			line-height: 1;
 		}
 		[data-slot="bottom-nav-badge"][data-variant="dot"] {
-			inset-block-start: -0.125rem;
-			inset-inline-start: calc(100% - 0.375rem);
+			inset-block-start: 0.1875rem;
 			min-inline-size: 0;
 			inline-size: 0.5rem;
 			block-size: 0.5rem;
@@ -462,7 +504,10 @@
 			[data-slot="bottom-nav-indicator"] {
 				transition: none;
 			}
-			[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] {
+			[data-slot="bottom-nav-icon"] > :global(svg) {
+				transition: none;
+			}
+			[data-slot="bottom-nav-cell"]:active > [data-slot="bottom-nav-icon"] > :global(svg) {
 				scale: none;
 			}
 		}
@@ -472,21 +517,26 @@
 			.bottom-nav {
 				border-block-start: 1px solid CanvasText;
 			}
-			[data-slot="bottom-nav-cell"][data-current] {
+			/* The rail's own marks: the pill in Highlight, or the line with an underlined word. */
+			[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
 				forced-color-adjust: none;
 				background: Highlight;
 				color: HighlightText;
 			}
+			[data-nav-mark="bar"] [data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
+				background: Canvas;
+				color: CanvasText;
+			}
+			[data-nav-mark="bar"] [data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-label"] {
+				text-decoration: underline;
+			}
 			[data-slot="bottom-nav-cell"]:focus-visible {
 				outline-color: CanvasText;
 			}
-			[data-slot="bottom-nav-cell"][data-current]:focus-visible {
-				outline-color: HighlightText;
-			}
 			[data-slot="bottom-nav-indicator"],
-			.bottom-nav:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
+			.bottom-nav[data-nav-mark="bar"]:not([data-indicator]) [data-slot="bottom-nav-cell"][data-current]::before {
 				forced-color-adjust: none;
-				background: CanvasText;
+				background: Highlight;
 			}
 			[data-slot="bottom-nav-badge"] {
 				border: 1px solid CanvasText;
