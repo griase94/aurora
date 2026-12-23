@@ -104,9 +104,9 @@ fieldset's id, variant and number of invalid Fields.
 `--au-field-label-width` set on a fieldset aligns the label column of every
 horizontal Field inside; `--au-fieldset-scroll-margin` keeps a section clear of
 a sticky header. The fields inside keep one pitch, frame to next label:
-`rhythm` names it (`tight`, `snug`, `regular`, `roomy`), else the app's `formRhythm`,
-else the density's (`compact` is tight); `--au-form-row-gap` sets any other
-length from `1rem` up.
+`rhythm` names it (`tight`, `snug`, `regular`, `roomy`), else the nearest scope
+around it does: the app's `formRhythm`, a density (`compact` starts at tight), or
+`--au-form-row-gap`, which takes any length from `1rem` up.
 
 <KitTokens />
 

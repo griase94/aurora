@@ -111,8 +111,23 @@ test("the nearest scope names the pitch: a rhythm, a density, a length of the fo
       `<div ${app}><form style="--au-form-row-gap: 3rem"><div ${set}></div></form></div>`,
     ),
   ).toBe("3rem");
-  // In a dialog it stands outside that root, and still follows the app.
+  // In a popover it stands outside that root, and still follows the app.
   expect(await at(`<div ${set}></div>`)).toBe("1.25rem");
+  // A dialog carries both, in the root or outside; a length inside it wins.
+  expect(
+    await at(`<div ${app}><div ${app}><div ${set}></div></div></div>`),
+  ).toBe("1.25rem");
+  expect(
+    await at(
+      `<div ${app}><form style="--au-form-row-gap: 3rem"><div ${set}></div></form></div>`,
+    ),
+  ).toBe("3rem");
+  // A brand names a pitch where the density only starts one.
+  expect(
+    await at(
+      `<style>@layer aurora.tokens { [data-probe] { --au-form-row-gap: 1.75rem } }</style><div data-probe data-aurora-density="comfortable"><div data-form class="form-rows"></div></div>`,
+    ),
+  ).toBe("1.75rem");
   // A rhythm of its own, and the app's beside a density of its own.
   expect(
     await at(

@@ -1,14 +1,15 @@
 /* ── Form rhythm: one pitch for every field of a form ──────────────────
    The pitch is the way from a field's frame to the next label. The fields'
    container gives `stack` (1rem) of it, the field keeps the rest under its
-   frame, and the one line it can say stands in there. A sentence is
-   `label` (0.375rem) of gap and one text row (1.05rem): at the regular pitch that is
+   frame, and the one line it can say stands in there. A sentence is `label`
+   (0.375rem) of gap and one text row (1.05rem): at the regular pitch that is
    0.425rem more than the field keeps, so it reaches into the container's gap
    by that much and stops 9 px before the next label.
 
      --au-form-row-gap  the pitch of a scope (a token: 1rem or more; from
                         2rem on a one-line sentence moves nothing)
-     --_form-rows       the pitch in effect, set inside a form only
+     --_form-rows       the pitch in effect, set inside a form only: read on
+                        the form and on a part that names a rhythm, nowhere else
 
    A form is a Fieldset, or any stack of fields with the class `form-rows`.
    Outside one nothing here applies: a plain field keeps no room, a smart
@@ -22,18 +23,22 @@
   initial-value: 28px;
 }
 
-@layer aurora.components {
-  /* What a density starts from. */
-  [data-aurora-density] {
+/* What a density starts from: with the tokens, so a brand can name another. */
+@layer aurora.tokens {
+  :where([data-aurora-density]) {
     --au-form-row-gap: 2rem;
   }
-  [data-aurora-density="compact"] {
+  :where([data-aurora-density="compact"]) {
     --au-form-row-gap: 1rem;
   }
+}
+
+@layer aurora.components {
   /* A named rhythm sets the same token, so the nearest scope wins. The second
      selector is the app's rhythm as a Fieldset knows it from the context, for
-     one that does not inherit it: in a dialog it stands outside the element
-     that carries the app's attribute, and a density of its own starts afresh. */
+     one that does not inherit it: in a popover it stands outside the element
+     that carries the app's attribute, and a density of its own starts afresh.
+     Dialog and Sheet carry the attribute themselves, beside their density. */
   [data-aurora-form-rhythm="tight"],
   [data-app-form-rhythm="tight"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
     --au-form-row-gap: 1rem;
@@ -63,7 +68,8 @@
   .form-rows {
     gap: var(--space-stack, 1rem);
   }
-  /* The form's own, which a row with a rhythm of its own does not change. */
+  /* The form's own, which a row with a rhythm of its own does not change (a
+     Fieldset inside is a form again, and brings its own). */
   :is([data-slot="fieldset"], .form-rows) {
     --_form-pitch: var(--au-form-row-gap, 2rem);
   }

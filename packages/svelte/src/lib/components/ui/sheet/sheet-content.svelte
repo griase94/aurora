@@ -139,6 +139,7 @@ and returns focus to the trigger.
 	import { overlayMessages } from "../close-button/messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
+	import { formRhythmAttrs } from "../field-group/form-rhythm.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { useOverlayPortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
@@ -206,7 +207,8 @@ and returns focus to the trigger.
 	const framedByContext = framedOverlays();
 	/** Inside an OverlayScope: covers, locks and measures the scope only. */
 	const scoped = getScopeBox() !== undefined;
-	const { router } = useAurora();
+	const aurora = useAurora();
+	const { router } = aurora;
 
 	// ── deprecated props: map the value, warn once in development ──────────
 	// Only the full FRAMED spread makes a picture; one of these props alone
@@ -500,6 +502,7 @@ and returns focus to the trigger.
 				data-slot="sheet-content"
 				data-overlay-surface=""
 				{...densityAttrs(density ?? dens.current)}
+				{...formRhythmAttrs(aurora.formRhythm)}
 				data-side={resolvedSide}
 				data-size={size}
 				data-presentation={presentation}

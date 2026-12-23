@@ -31,8 +31,8 @@
 		density?: Density;
 		/**
 		 * The pitch of the fields inside, frame to next label: `tight`, `snug`,
-		 * `regular` or `roomy`. Default: the app's `formRhythm`, else the density's
-		 * (`compact` is tight, every other regular).
+		 * `regular` or `roomy`. Default: the nearest scope's, the app's `formRhythm`
+		 * or a density's (`compact` starts at tight, every other at regular).
 		 */
 		rhythm?: FormRhythm;
 		/** The `Fieldset.Legend` and the Fields. */
