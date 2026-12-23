@@ -630,6 +630,24 @@ test("the header's facts stay under the title at every width; the actions stretc
   expect(tablet.share).toBeLessThan(0.5);
 });
 
+test("the page's own header leaves 24 px, 32 px on a wide page, or the app's gap; a pane's stays at 24 px", async ({
+  page,
+}) => {
+  const header = page.locator('[data-slot="page-header"]');
+  const own = "components-page-frames-appshell--nav-mark";
+  await openInShell(page, own, 390);
+  await expect(header).toHaveCSS("margin-bottom", "24px");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(header).toHaveCSS("margin-bottom", "32px");
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty("--au-page-header-gap", "40px"),
+  );
+  await expect(header).toHaveCSS("margin-bottom", "40px");
+  // This story's header is a level 2 heading.
+  await openInShell(page, IN_SHELL, 1280);
+  await expect(header).toHaveCSS("margin-bottom", "24px");
+});
+
 test("the header's sizes: title, description, back link", async ({ page }) => {
   await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });
   const described = page.getByTestId("described");

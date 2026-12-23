@@ -199,10 +199,13 @@ test("StickyActionBar static at 1440 is a toolbar row: no lift, no glass", async
       scrolled: el.hasAttribute("data-scrolled"),
       shadow: cs.boxShadow,
       ground: cs.backgroundColor,
+      isolation: cs.isolation,
     };
   });
   expect(look.position).toBe("static");
   expect(look.scrolled).toBe(false);
+  // A menu opened inside it is not held under what follows.
+  expect(look.isolation).toBe("auto");
   // No painted layer: Tailwind composes its shadow stack from transparent
   // layers, so every layer must be fully transparent (or none at all).
   const layers =
