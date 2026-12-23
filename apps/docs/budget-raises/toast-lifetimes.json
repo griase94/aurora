@@ -1,0 +1,14 @@
+{
+  "why": "The Aurora context carries the app's toast lifetimes, and every entry that brings the context grows by a few bytes. Atlas inlines the new props and page text (3.5 KB measured).",
+  "entries": {
+    "brand-mark": 369,
+    "checklist": 310,
+    "confirm-dialog": 2067,
+    "copy-field": 344,
+    "field-group": 631,
+    "field-messages": 302
+  },
+  "atlas": {
+    "singleShare": 4500
+  }
+}

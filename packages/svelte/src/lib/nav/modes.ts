@@ -10,7 +10,9 @@
  *   start here.
  * - `topLinks`: the top navigation shows its links inline from here; below it
  *   they sit in a scrolling link strip.
- * - `sidebar`: the expanded sidebar starts here.
+ * - `sidebarLg`: the expanded sidebar starts here with `sidebarFrom: "lg"`.
+ * - `sidebar`: the expanded sidebar starts here (`sidebarFrom: "xl"`, the
+ *   default).
  */
 export const NAV_WIDTHS = {
   barLabels: "19rem",
@@ -18,6 +20,7 @@ export const NAV_WIDTHS = {
   rail: "40rem",
   railWide: "52rem",
   topLinks: "56rem",
+  sidebarLg: "64rem",
   sidebar: "75rem",
 } as const;
 
@@ -28,6 +31,7 @@ export const NAV_WIDTH_PX = {
   rail: 640,
   railWide: 832,
   topLinks: 896,
+  sidebarLg: 1024,
   sidebar: 1200,
 } as const;
 
@@ -42,6 +46,15 @@ export const NAV_THRESHOLD_PX = {
   rail: parseFloat(NAV_THRESHOLDS.rail) * 16,
   sidebar: parseFloat(NAV_THRESHOLDS.sidebar) * 16,
 } as const;
+
+/**
+ * A width in pixels from a length in rem or px ("70rem", "1100px"); null for
+ * anything else, because only these two resolve without a page.
+ */
+export function navWidthPx(length: string, rootFontPx = 16): number | null {
+  const m = /^(\d*\.?\d+)(rem|px)$/.exec(length.trim());
+  return m ? parseFloat(m[1]!) * (m[2] === "rem" ? rootFontPx : 1) : null;
+}
 
 /** How many trailing actions the top bar fits at a width: 1 below 26rem, else 2. */
 export function actionsMax(widthPx: number, rootFontPx = 16): 1 | 2 {
@@ -64,6 +77,11 @@ export interface NavModeOptions {
   bottomItems?: boolean;
   /** True when the user has collapsed the sidebar to a rail. */
   sidebarCollapsed?: boolean;
+  /**
+   * Where `"auto"` turns the rail into a sidebar: `"lg"` (64rem), `"xl"`
+   * (75rem, default) or a length in rem or px. Another value counts as `"xl"`.
+   */
+  sidebarFrom?: "lg" | "xl" | (string & {});
   /** The pixel size of 1rem; default 16. */
   rootFontPx?: number;
 }
@@ -72,8 +90,8 @@ export interface NavModeOptions {
  * Chooses the form of the navigation for a viewport width in pixels.
  *
  * With `"auto"`: below 40rem a bottom bar when `bottomItems` is set, else a
- * drawer; below 75rem a rail; from there a sidebar, or a rail when the
- * sidebar is collapsed. `"sidebar"` never uses a drawer or bottom bar: a
+ * drawer; below 75rem (or `sidebarFrom`) a rail; from there a sidebar, or a
+ * rail when the sidebar is collapsed. `"sidebar"` never uses a drawer or bottom bar: a
  * rail below 40rem, then the sidebar (or the rail when collapsed). `"drawer"`
  * is a drawer at every width, or the bottom bar below 40rem when
  * `bottomItems` is set. `"top"` is the top bar at every width.
@@ -83,10 +101,14 @@ export function navMode(widthPx: number, opts: NavModeOptions = {}): NavMode {
     navigation = "auto",
     bottomItems = false,
     sidebarCollapsed = false,
+    sidebarFrom = "xl",
   } = opts;
   const root = opts.rootFontPx ?? 16;
   const narrow = widthPx < parseFloat(NAV_THRESHOLDS.rail) * root;
-  const medium = widthPx < parseFloat(NAV_THRESHOLDS.sidebar) * root;
+  const from = sidebarFrom === "lg" ? NAV_WIDTHS.sidebarLg : sidebarFrom;
+  const medium =
+    widthPx <
+    (navWidthPx(from, root) ?? parseFloat(NAV_THRESHOLDS.sidebar) * root);
   switch (navigation) {
     case "top":
       return "top";

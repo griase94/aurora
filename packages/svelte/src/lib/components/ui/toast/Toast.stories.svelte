@@ -1,6 +1,9 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { expect } from "storybook/test";
 	import { Toaster, toast, toastFacts, undoToast } from "./index.js";
+	import type { ToastOptions, ToastTone } from "./index.js";
+	import ToastLifetimesDemo, { LIFETIME_CHOICES, type LifetimesDemoProps } from "./ToastLifetimes.demo.svelte";
 	import ToastSpecimen from "./ToastSpecimen.svelte";
 	import { Button } from "../button/index.js";
 	import * as Dialog from "../dialog/index.js";
@@ -31,6 +34,7 @@
 			"packages/svelte/src/lib/components/ui/toast/toast.test.ts",
 			"packages/svelte/src/lib/components/ui/toast/undo-toast.test.ts",
 			"packages/svelte/src/lib/components/ui/toast/toaster.test.ts",
+			"packages/svelte/src/lib/components/ui/_shared/aurora-context-fields.test.ts",
 		],
 		knownIssues: [],
 		history: [
@@ -48,6 +52,9 @@
 			},
 		],
 	};
+
+	const TONES: ToastTone[] = ["neutral", "info", "success", "warn", "critical"];
+	const toneChoice = { control: "select", options: LIFETIME_CHOICES, table: { category: "Lifetime per tone" } } as const;
 
 	const { Story } = defineMeta({
 		title: "Components/Feedback/Toast",
@@ -67,6 +74,23 @@
 	let downloads = $state(0);
 	let saved = $state(0);
 
+	/** The Playground's toast, as its controls set it. */
+	function raise(args: Record<string, unknown>) {
+		const { tone, lifetime, lifetimeMs, withAction } = args as {
+			tone: ToastTone;
+			lifetime: "default" | "off" | "short" | "long" | "custom";
+			lifetimeMs: number;
+			withAction: boolean;
+		};
+		const options: ToastOptions = {
+			description: "Raised with the lifetime set in the controls.",
+			...(lifetime === "default" ? {} : { duration: lifetime === "custom" ? lifetimeMs : lifetime }),
+			...(withAction ? { action: { label: "Open", onAction: () => {} } } : {}),
+		};
+		if (tone === "neutral") toast("Entry updated", options);
+		else toast[tone]("Entry updated", options);
+	}
+
 	// A background export finishes while the dialog is open: its toast must
 	// stay pressable over the modal, and pressing it leaves the dialog open.
 	function startExport() {
@@ -79,7 +103,17 @@
 	}
 </script>
 
-<Story name="Playground" exportName="Playground" args={{ iconSize: "28px", iconAlign: "center" }}>
+<Story
+	name="Playground"
+	exportName="Playground"
+	args={{ tone: "success", lifetime: "default", lifetimeMs: 3000, withAction: false, iconSize: "28px", iconAlign: "center" }}
+	argTypes={{
+		tone: { control: "select", options: TONES },
+		lifetime: { control: "inline-radio", options: ["default", "off", "short", "long", "custom"] },
+		lifetimeMs: { control: { type: "number", min: 500, step: 500 }, if: { arg: "lifetime", eq: "custom" } },
+		withAction: { control: "boolean" },
+	}}
+>
 	{#snippet template(args)}
 		<div
 			class="flex flex-wrap items-center gap-2"
@@ -87,7 +121,8 @@
 			style:--au-toast-icon-align={args.iconAlign as string}
 		>
 			<Toaster />
-			<Button size="sm" onclick={() => toast.success("Payment booked", { description: toastFacts("INV-0042", "69.00") })}>Success</Button>
+			<Button size="sm" onclick={() => raise(args)}>Show the toast</Button>
+			<Button size="sm" variant="secondary" onclick={() => toast.success("Payment booked", { description: toastFacts("INV-0042", "69.00") })}>Success</Button>
 			<Button size="sm" variant="secondary" onclick={() => toast.critical("The IBAN is missing", { description: "Add it to the member, then the payout works." })}>Critical</Button>
 			<Button
 				size="sm"
@@ -137,6 +172,47 @@
 		<div class="max-w-[25.25rem]">
 			<ToastSpecimen dir="rtl" iconSize={args.iconSize as string} iconAlign={args.iconAlign as "center" | "start"} />
 		</div>
+	{/snippet}
+</Story>
+
+<!-- The app's lifetimes, live: the preset pairs, critical off or long, and a
+     lifetime per tone, on a provider of the story's own. -->
+<Story
+	name="Lifetimes"
+	exportName="Lifetimes"
+	args={{ shortMs: 8000, longMs: 12000, neutral: "default", info: "default", success: "default", warn: "default", critical: "default", withAction: false }}
+	argTypes={{
+		shortMs: { control: { type: "range", min: 1000, max: 30000, step: 500 }, table: { category: "Named lifetimes" } },
+		longMs: { control: { type: "range", min: 1000, max: 60000, step: 500 }, table: { category: "Named lifetimes" } },
+		neutral: toneChoice,
+		info: toneChoice,
+		success: toneChoice,
+		warn: toneChoice,
+		critical: toneChoice,
+		withAction: { control: "boolean" },
+	}}
+	play={async ({ canvas, userEvent, step }) => {
+		const text = (tone: string) => canvas.getByRole("button", { name: `Show the ${tone} toast` }).closest("[data-lifetime-row]")?.querySelector("[data-resolved]")?.textContent;
+		await step("the library's lifetimes", async () => {
+			await expect(text("neutral")).toBe("8 s");
+			await expect(text("warn")).toBe("12 s");
+			await expect(text("critical")).toBe("Until closed");
+		});
+		await step("another pair, and critical long", async () => {
+			await userEvent.click(canvas.getByRole("radio", { name: "5 / 10 s" }));
+			await userEvent.click(canvas.getByRole("radio", { name: "Long" }));
+			await expect(text("neutral")).toBe("5 s");
+			await expect(text("critical")).toBe("10 s");
+		});
+		await step("back to the library's", async () => {
+			await userEvent.click(canvas.getByRole("radio", { name: "8 / 12 s" }));
+			await userEvent.click(canvas.getByRole("radio", { name: "Off (stay)" }));
+			await expect(text("critical")).toBe("Until closed");
+		});
+	}}
+>
+	{#snippet template(args, ctx)}
+		<ToastLifetimesDemo {...args as Omit<LifetimesDemoProps, "id">} id={ctx.id} />
 	{/snippet}
 </Story>
 

@@ -52,7 +52,10 @@ Dark keeps its own values; nothing is inverted. A value that is no colour
 writes; so does a colour pair with an `oklch()` literal, because a build's
 CSS minifier rewrites such a declaration whole for older browsers.
 `light-dark()` needs Chrome 123, Firefox 120 or Safari 17.5; a consumer's
-build lowers it for the browsers it targets. A brand made by `createBrand`
+build lowers it for the browsers it targets. The app frame sets Aurora's floor
+higher, at Chrome 129, Firefox 133 and Safari 18.4: in older versions a size
+container holds `position: fixed` content, so the bottom bar and the drawer
+would stand at the end of the page instead of the screen. A brand made by `createBrand`
 is served without a build, so it writes plain values and a Dark block.
 
 ### Nested scopes
