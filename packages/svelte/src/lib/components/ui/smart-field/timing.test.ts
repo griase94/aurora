@@ -119,11 +119,11 @@ describe("hold before bloom (doctrine 2)", () => {
   });
 
   it("a value the page puts back after an edit has a quiet check, not the one the person earned", () => {
-    const typed = typeSeq(initialTiming(), [[snap("valid", "closed"), 0]]);
+    const typed = typeSeq(initialTiming(), [[snap("valid", { closure: "closed" }), 0]]);
     expect(typed.check && !typed.checkQuiet).toBe(true);
     const back = run(typed, {
       type: "edit",
-      snap: snap("valid", "closed"),
+      snap: snap("valid", { closure: "closed" }),
       source: "prefill",
       now: 400,
     });
