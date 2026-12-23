@@ -1,6 +1,7 @@
 {
-  "why": "One snippet of the page header: the record's one number at the end of the title line.",
+  "why": "One snippet of the page header: the record's one number at the end of the title line, with its stories.",
   "entries": {
     "page-header": 853
-  }
+  },
+  "atlas": { "singleShare": 5120 }
 }
