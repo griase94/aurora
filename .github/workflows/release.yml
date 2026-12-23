@@ -5,6 +5,10 @@
 # The version, `private: false` and the repository field are set in the
 # runner only and never committed back to main.
 #
+# A push's run waits two minutes and then releases main's tip, so pull
+# requests merged right after one another share one release (release-build.yml,
+# "The commit to release").
+#
 # Two halves:
 #  - `build` (release-build.yml) plans, installs, builds, packs and runs the
 #    consumer smoke with a read-only token and no OIDC token;
@@ -12,8 +16,8 @@
 #    artifact against its SHA256SUMS, attests it and creates the GitHub release
 #    (and with it the tag). Only this job can write or sign.
 #
-# Re-running for a commit that already carries a v* tag, or for one that is
-# not after the latest release, is a no-op. By hand (Actions > Release > Run
+# A run whose commit (main's tip, for a push or its re-run) already carries a
+# v* tag, or is not after the latest release, is a no-op. By hand (Actions > Release > Run
 # workflow, from main only: every job refuses another ref): `level` releases
 # main's head when a label was missing; `npm_tag` publishes an existing
 # release to npm only.
@@ -37,8 +41,13 @@ on:
 permissions:
   contents: read
 
+# Release runs go one at a time; a newer pending run replaces an older one. For
+# a push nothing is lost (the next run releases main's tip); a pending run by
+# hand loses its `level` and must be started again. A run that only publishes
+# to npm, or one started from another ref (every job refuses it), has a group
+# of its own, so it can never replace a pending release run.
 concurrency:
-  group: release
+  group: ${{ inputs.npm_tag && 'release-npm' || github.ref != 'refs/heads/main' && 'release-refused' || 'release' }}
   cancel-in-progress: false
 
 jobs:
@@ -76,11 +85,11 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: release/assets/*.tgz
-      - name: GitHub release (creates the tag on this commit)
+      - name: GitHub release (creates the tag on the commit that was built)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ needs.build.outputs.sha }}
           TAG: ${{ needs.build.outputs.tag }}
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |

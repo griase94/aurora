@@ -1,0 +1,94 @@
+name: Change
+description: "A change to something that exists: a component, a token, the docs or the tooling."
+title: "<Component, token, page or tool>: <what should change>"
+labels: ["kind:change", "state:needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a component, a token, the docs or the tooling that exists and stops short of a case. Something that does not work as documented is a defect; a component that works but looks off is a design refinement. Everything here is public: general words, made-up data, no names of apps, people or organisations.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: Who needs to do what, on which kind of screen, how often. The task, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What was tried
+      description: What exists today, what you tried with it (for a component, its props and parts), and where it stops. Name a workaround if you built one.
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: API sketch
+      description: "For a change to a component's API; leave empty for tokens, docs or tooling. The changed surface in the words of the API charter, with one usage example. Say what stays as it is. Put markup in a ```svelte fence and code in a ```ts fence, or GitHub swallows the tags."
+  - type: dropdown
+    id: breaking
+    attributes:
+      label: Breaking for apps
+      description: Would an app that does nothing see or have to change something?
+      options:
+        - "No: additive, the default stays"
+        - "Yes: the default look or behaviour changes"
+        - "Yes: a name or type changes"
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: anatomy
+    attributes:
+      label: Anatomy
+      description: The parts that are added or change.
+  - type: textarea
+    id: states
+    attributes:
+      label: States
+      description: The states the change touches and what each shows.
+  - type: textarea
+    id: a11y
+    attributes:
+      label: Accessibility
+      description: What changes for the keyboard, for focus, for what is announced, for target sizes.
+  - type: textarea
+    id: responsive
+    attributes:
+      label: Responsive
+      description: How the change behaves from a 320 px container to a wide one, and at 200 % text size.
+  - type: textarea
+    id: content
+    attributes:
+      label: Content
+      description: New or changed default copy in English and its message keys.
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions for the maintainer
+      description: Each open question with its options and the one you recommend. Every option must be one a good designer could defend. For anything with a range (a lifetime, a delay, a density), name the presets and say that a custom value is accepted.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: Lines that can be checked, each one a test, a story or a rendering.
+  - type: textarea
+    id: size
+    attributes:
+      label: Size and upgrade notes
+      description: Your guess at the size (S, M or L), and what an app does on upgrade (nothing, a prop to set, a codemod).
+  - type: textarea
+    id: demo
+    attributes:
+      label: Demo
+      description: Optional. A self-contained sketch in HTML and CSS with made-up data. No script, no images, no external links.
+      placeholder: |
+        <details>
+        <summary>Demo (HTML and CSS, made-up data)</summary>
+
+        ```html
+
+        ```
+
+        </details>

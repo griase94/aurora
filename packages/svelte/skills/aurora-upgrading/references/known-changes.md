@@ -2,8 +2,8 @@
 
 Per version: what changes on screen or in behaviour, how to find the app's sites, and what
 to decide. The release notes are the full list; this file holds the ones that bit real
-upgrades. Newest last. Each new release that changes behaviour adds its entry here in the
-same pull request.
+upgrades. Newest last. After 0.30.1, the sections are added when the package is packed: one
+`## <version>` per release, with one `###` entry per change.
 
 ## Deprecated names, in every version
 
@@ -188,6 +188,9 @@ cleanup release forces it.
 - Text typed before hydration calls `onValueChange` once, on mount. A form reset does not call
   it: a caller that passes `value` without `bind:` clears its own state on a reset.
 
+<!-- upgrade-notes:start -->
+<!-- upgrade-notes:end -->
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the
@@ -200,17 +203,6 @@ cleanup release forces it.
   landed.
 
 ## Pending (not released when this file was written; check the target's notes)
-
-- Choice controls. The empty mark of Checkbox, RadioGroup and OptionGrid is 1.5 px instead of
-  2 px (`--au-mark-weight` on any ancestor sets it), and a checkbox stands on the first line of
-  its label instead of the middle.
-  - Find: `grep -rn "<Checkbox" src` and look at the ones whose children are taller than a line
-    (a card, a row of data). Where the middle is right: `labelClass="items-center"`.
-  - A Checkbox or CheckboxRow in a read-only Field can no longer be changed, and a CheckboxRow in
-    a disabled Field is disabled. One that must stay active passes `readonly={false}` or
-    `disabled={false}`.
-  - RadioGroup sets its own type: labels 15 px (`sm` 13, `xl` 18), the legend 13 px. Checklist is a
-    `<ul>` with `<li>` rows.
 
 - Named toast lifetimes (`"off" | "short" | "long" | <ms>`, app-wide per tone): replace the
   app's lifetime constant with the named value.

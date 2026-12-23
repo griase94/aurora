@@ -103,8 +103,9 @@ same scroll, unthrottled, and compare the frames over 50 ms. No script in this r
 these runs yet: the first pull request that makes a performance claim adds one under
 `apps/docs/scripts/`. This repository's lab targets: no long task over 100 ms on the wall (a
 long task starts at 50 ms) and CLS at most 0.1 (a Core Web Vitals threshold, which Google
-defines on field data at the 75th percentile). A budget is re-anchored only with the
-measured value, the date and the reason in the script's comment.
+defines on field data at the 75th percentile). A pull request that
+outgrows an Atlas budget adds `apps/docs/budget-raises/<slug>.json` with the reason (that
+folder's README has the format) and leaves the base number alone.
 
 ## Check your work
 
