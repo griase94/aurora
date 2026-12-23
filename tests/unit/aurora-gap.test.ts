@@ -1768,18 +1768,27 @@ describe("gap file", () => {
 
   it("status says when a gap not yet filed was found on another version", async () => {
     const root = await presented();
-    write(
-      root,
-      "node_modules/@aurora/svelte/package.json",
-      JSON.stringify({
-        version: "1.3.0",
-        repository: { url: `git+https://github.com/${REPO}.git` },
-      }),
-    );
+    const install = (version: string) =>
+      write(
+        root,
+        "node_modules/@aurora/svelte/package.json",
+        JSON.stringify({
+          version,
+          repository: { url: `git+https://github.com/${REPO}.git` },
+        }),
+      );
+    // A package read from a workspace has a placeholder for a version.
+    install("0.0.0");
+    expect(await run(root, ["status"])).toBe(0);
+    expect(said()).not.toContain("found on");
+    output = [];
+    install("1.3.0");
     expect(await run(root, ["status"])).toBe(0);
     expect(said()).toContain(
       `found on 1.2.3, and the app has 1.3.0 now: see that it still holds there`,
     );
+    // The page the person reads names the old version until it is built again.
+    expect(said()).toContain(`then gap present ${SLUG}, since its page names`);
     output = [];
     await run(root, ["status", "--json"]);
     expect(JSON.parse(said())[0]).toMatchObject({

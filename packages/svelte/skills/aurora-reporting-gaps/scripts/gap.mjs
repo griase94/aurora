@@ -1624,7 +1624,9 @@ function checkRecord(
     console.log(`warning: the private term "${s}" is too short and is skipped`);
   for (const f of failures(found.scrub.results)) console.log(`${slug}: ${f}`);
   // The same result for the same draft keeps its time, so a second look
-  // changes no file. A changed draft or list of terms is a new result.
+  // changes no file. A changed draft, finding or number of terms is a new
+  // result. A term swapped for another is not seen here: the record keeps no
+  // terms, and `present` and `file` scrub afresh whatever it says.
   const kept = found.record.scrub;
   if (
     kept?.at &&
@@ -2550,10 +2552,12 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       kind: record.kind,
       status: record.status,
       url: at?.url ?? "",
-      // a gap not yet filed, found on another version than the app has now
+      // a gap not yet filed, found on another version than the app has now;
+      // a package read from a workspace says 0.0.0, which names no version
       ...(["draft", "presented"].includes(record.status) &&
       foundAt &&
       installed &&
+      installed !== "0.0.0" &&
       foundAt !== installed
         ? { foundAt, installed }
         : {}),
@@ -2608,7 +2612,7 @@ function status(/** @type {Call} */ { cwd, io, options }) {
       );
     if ("foundAt" in r)
       console.log(
-        `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (a defect's version too) and run gap check ${r.slug}; if the newer version closed it, gap keep ${r.slug}`,
+        `  found on ${r.foundAt}, and the app has ${r.installed} now: see that it still holds there, then set aurora.version in its gap.json (and the version in the draft of a defect or a skill gap) and run gap check ${r.slug}${r.status === "presented" ? `, then gap present ${r.slug}, since its page names the old version` : ""}; if the newer version closed it, gap keep ${r.slug}`,
       );
     // what the issue's state asks of the app; aurora-upgrading step 9 acts on it
     if (issue?.state === "open" && issue.labels.includes("state:needs-info"))

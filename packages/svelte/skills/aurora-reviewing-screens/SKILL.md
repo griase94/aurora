@@ -116,6 +116,7 @@ Findings, most severe first:
   <severity>  <file>:<line>  <what is wrong, and for whom it fails>  [<rule or card line>]  app | library
 Found outside the change: <older findings in files the change did not touch>
 Gap candidates: <one line per cause>
+For the owner: <a look nobody has picked, as a question>
 Not looked at: <what the review could not cover>
 ```
 
@@ -128,8 +129,8 @@ A blocker means "not ready"; majors only, "ready after fixes". A finding you can
 rule, a card line or a concrete failure for a person is an opinion: leave it out or mark it
 as one. A finding keeps its severity when it needs a rare input or is older than the change
 in a file the change touches: write `rare` or `older` beside it, so whoever acts can order
-the work. A look nobody has picked yet is no finding but a question for the owner, under
-"Not looked at".
+the work. A look nobody has picked yet is no finding but a question for the owner, on its
+own line.
 
 ## If this skill misled you
 

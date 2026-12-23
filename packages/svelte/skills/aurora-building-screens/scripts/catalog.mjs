@@ -206,19 +206,28 @@ export function findComponent(catalog, name) {
   return inFolder.length === 1 ? inFolder[0] : undefined;
 }
 
+/** The words of a name: `SheetContent`, `Sheet.Content`, `sheet-content`. */
+const nameWords = (/** @type {string} */ s) =>
+  (s.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+/g) ?? []).map((w) =>
+    w.toLowerCase(),
+  );
+
 /**
- * The component a name reads like a part of: `SheetContent` and
- * `Sheet.Content` begin with `Sheet`. The catalogue lists components, not
- * their parts; the longest name that fits wins.
+ * The component a name may be a part of: `SheetContent` and `Sheet.Content`
+ * begin with the word `Sheet`, `Tablet` does not begin with the word `Table`.
+ * The catalogue lists components, not their parts; the longest name that fits
+ * wins.
  * @param {Catalog} catalog
  * @param {string} name
  */
 export function partOf(catalog, name) {
-  const key = plain(name.split("/").pop() ?? "");
+  const asked = nameWords(name.split("/").pop() ?? "");
   return catalog.components
     .filter((c) => {
-      const whole = plain(c.name);
-      return key.length > whole.length && key.startsWith(whole);
+      const whole = nameWords(c.name);
+      return (
+        asked.length > whole.length && whole.every((w, i) => w === asked[i])
+      );
     })
     .sort((a, b) => b.name.length - a.name.length)[0];
 }
@@ -522,7 +531,7 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
   if (!c) {
     const whole = partOf(catalog, text);
     const part = whole
-      ? `it reads like a part of ${whole.name}, and the catalogue lists components (aurora-skills component ${whole.name}); `
+      ? `the catalogue lists components, so if this is a part of ${whole.name}, read aurora-skills component ${whole.name}; `
       : "";
     console.error(
       `aurora-skills component: no component ${text}; ${part}the nearest are ${nearestNames(catalog, text).join(", ")}`,

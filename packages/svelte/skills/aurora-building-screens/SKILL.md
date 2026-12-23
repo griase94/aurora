@@ -41,24 +41,25 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
    locale or currency inside a screen is a bug. Density, mode and form rhythm are set
-   there too; a look axis (`data-aurora-edges`) is an attribute on the root element
-   instead (the skill `aurora-theming`). A screen sets none of them.
+   there too; a look axis (`data-aurora-edges`) is an attribute on `<html>` instead. A
+   screen sets none of them for the whole app; when one part of it may differ is in the
+   skill `aurora-theming`.
 
 ## The screen rules
 
 Each rule has a reference with the why, the parts and a worked example. Read the reference
 for every rule your screen touches.
 
-| Rule                   | In short                                                                                                                                                                              | Reference                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                   | [layout.md](references/layout.md)                 |
-| Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                               | [pinned-regions.md](references/pinned-regions.md) |
-| Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
-| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                        | [toasts.md](references/toasts.md)                 |
-| Dialogs                | a dialog that holds typed input switches its drag off (a confirmation never drags); `pending` while a request runs; `alert` for destructive confirms                                  | [dialogs.md](references/dialogs.md)               |
-| Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                     | [lists.md](references/lists.md)                   |
-| Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                          | [lists.md](references/lists.md)                   |
-| Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                  | [toasts.md](references/toasts.md)                 |
+| Rule                   | In short                                                                                                                                                                                                                          | Reference                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Layout                 | one main column; container queries, not viewport breakpoints; logical start and end                                                                                                                                               | [layout.md](references/layout.md)                 |
+| Pinned regions         | a sticky head or a pinned bar is opaque and flush with its scroller's edge; nothing readable under, over or beside it; it never moves at the scroll end                                                                           | [pinned-regions.md](references/pinned-regions.md) |
+| Forms                  | every control labelled and wired by `Field.Root` or `FieldGroup`; errors on the field; the room between fields is the form rhythm; `FormFooter` says what is missing instead of a disabled submit; native `name` on every control | [forms.md](references/forms.md)                   |
+| Toasts                 | the tone follows what happened; a toast the person must act on stays, feedback closes itself; input errors belong on the field, not in a toast                                                                                    | [toasts.md](references/toasts.md)                 |
+| Dialogs                | a dialog that holds typed input switches its drag off (`ConfirmDialog` and `alert` never drag); `pending` while a request runs; `alert` for destructive confirms                                                                  | [dialogs.md](references/dialogs.md)               |
+| Lists and tables       | search, filters, sort, page and view live in the URL through the list query; never write those parameters by hand                                                                                                                 | [lists.md](references/lists.md)                   |
+| Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
+| Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
 Three rules hold everywhere:
 

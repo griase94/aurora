@@ -61,8 +61,8 @@ Majors:
     window (3440 px) beside the phone and the desktop one, and it shows what the extra room
     does. A field-level component needs it only where width changes it.
     **A default works untouched.** "The app can set it" does not answer a default that looks
-    wrong at one of the three widths: the default changes, and the old value stays a named
-    one.
+    wrong at one of the three widths: that is a finding. The maintainer picks the new
+    default, and the old value stays a named one.
 12. **Direction.** Logical properties only; no `:dir(` (the guard
     `tests/unit/kit-no-dir-pseudo.test.ts`).
 13. **Someone can choose it.** A new or changed component has its "When to use" blocks

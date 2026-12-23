@@ -332,14 +332,21 @@ describe("component", () => {
   });
 
   it.each(["AppleCrateLid", "AppleCrate.Lid", "apple-crate-lid"])(
-    "says which component %s reads like a part of, and exits 1",
+    "says which component %s may be a part of, and exits 1",
     (asked) => {
       expect(run("component", asked)).toBe(1);
       expect(err.join("\n")).toContain(
-        `no component ${asked}; it reads like a part of AppleCrate, and the catalogue lists components (aurora-skills component AppleCrate); the nearest are AppleCrate, `,
+        `no component ${asked}; the catalogue lists components, so if this is a part of AppleCrate, read aurora-skills component AppleCrate; the nearest are AppleCrate, `,
       );
     },
   );
+
+  it("takes no longer word for a part: AppleCrates is not AppleCrate's", () => {
+    expect(run("component", "AppleCrates")).toBe(1);
+    expect(err.join("\n")).toContain(
+      "no component AppleCrates; the nearest are AppleCrate, ",
+    );
+  });
 });
 
 it.each([
