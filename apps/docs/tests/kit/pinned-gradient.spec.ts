@@ -58,9 +58,15 @@ for (const [width, height] of [
       const withBars = await look();
       await hide(page, "[data-bar]");
       const bare = await look();
-      for (const [i, seen] of withBars.entries())
+      for (const [i, seen] of withBars.entries()) {
+        const off = seen.map((row, y) => apart([row], [bare[i]![y]!]));
+        const worst = Math.max(...off);
         // 1 of 255 is the rounding of the fade's steps.
-        expect(apart(seen, bare[i]!)).toBeLessThanOrEqual(1);
+        expect(
+          worst,
+          `the ${i ? "foot" : "head"}, row ${off.indexOf(worst)} of ${off.length}, rows over 0.5: ${off.filter((d) => d > 0.5).length}`,
+        ).toBeLessThanOrEqual(1);
+      }
     });
   }
 }
