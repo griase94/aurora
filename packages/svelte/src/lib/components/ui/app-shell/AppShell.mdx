@@ -133,6 +133,68 @@ width; main has no inline padding.
 
 ## 04 Variants
 
+### The look of the frame
+
+Set the look once on the shell; it hands each value down. Every value also has a
+custom form through the hooks, which win over the named value.
+
+| Prop      | Value            | What you see                                                        | Hooks for a custom form |
+| --------- | ---------------- | ------------------------------------------------------------------- | ----------------------- |
+| `navMark` | `tint` (default) | a soft brand surface on the current item                            | `--au-app-shell-nav-active-fill`, `--au-app-shell-nav-active-ink`, `--au-app-shell-nav-indicator`, `--au-app-shell-nav-radius` |
+|           | `ink`            | a neutral surface, the brand's colour in the icon                   | the same                |
+|           | `bar`            | no surface, a short line at the edge                                | the same                |
+| `frame`   | `blend` (default) | the bars are the page's own edge, only the side panel is a surface | `--au-app-shell-ground`, `--au-app-shell-bar-surface`, `--au-app-shell-nav-surface`, `--au-app-shell-nav-edge` |
+|           | `tone`           | the bars and the panel are one frame, the page is a step off it     | the same                |
+|           | `sheet`          | the page is a raised sheet with round corners on the app's ground   | the same, and `--au-app-shell-main-surface` |
+| `actionLook` | `raised` (default) | the primary button's own light, 20 px above the bottom bar     | `--au-bottom-nav-action-size`, `-lift`, `-fill`, `-ink`, `-radius`, `-elevation` |
+|           | `seated`         | the same light, inside the bar                                      | the same                |
+|           | `tint`           | a quiet brand tint, 16 px above the bar                             | the same                |
+| `titleInBar` | `scrolled` (default) | the page's title in the top bar once its heading has gone under it | none: it wears the text tokens |
+|           | `never`          | the bar keeps the brand                                             |                         |
+|           | `always`         | the title in the bar at rest too                                    |                         |
+
+The mark is the same sign in the sidebar, the rail, the drawer, the bottom bar
+and the links of `navigation="top"`.
+
+<Canvas of={Stories.NavMarkCompared} sourceState="none" withToolbar={false} />
+
+No value draws a line or a shadow between a bar and the page: content dissolves
+under the bar. The panel has a hairline only where it has the page's own tone,
+in `blend` in Light; `--au-app-shell-nav-edge` draws one everywhere. The bar's surface is therefore a flat colour, not a gradient.
+`sheet` needs `scroll="main"`, because the sheet stands still while its content
+moves; with a scrolling document and below a 40rem shell it is `blend`.
+
+<Canvas of={Stories.FrameCompared} sourceState="none" withToolbar={false} />
+
+There is one lit button per view. While the page has a primary Button of its
+own, or pins an action (a `StickyActionBar`, a sticky form footer, a selection
+dock), the centre action wears the tint in every look and keeps its place. The
+full light is for pages that leave their one act to the bar.
+
+<Canvas of={Stories.CentreActionCompared} sourceState="none" withToolbar={false} />
+
+The title in the bar comes from the `PageHeader` in the page; there is nothing
+to pass. It is one line, cut with an ellipsis, at the start of the bar: beside a
+sidebar in the free room, on a phone in the place of the brand, which steps
+back meanwhile. Nothing else in the bar moves. The heading stays the heading:
+the copy is hidden from screen readers and is no tab stop; pressing it scrolls
+to the top. `navigation="top"` shows no title, its links stand there.
+
+<Canvas of={Stories.BarTitleCompared} sourceState="none" withToolbar={false} />
+
+### The page in a very wide window
+
+A page never grows with the window: past its cap there is free room, and
+`pageAnchor` says where it goes. `centred`, the default, shares it out on both
+sides. `anchored` keeps the page near the navigation, at most
+`--au-page-gutter-max` (8rem) away, and leaves the rest at the end. `rail`
+stands like `anchored`, and in a window from 140rem a list docks its key
+figures (the `kpi` of a `ListHead`) beside its rows, and a page of the `list`
+width takes the `wide` cap. On a laptop, where a list fills the room beside
+the navigation, the three are the same.
+
+<Canvas of={Stories.PageAnchorCompared} sourceState="none" withToolbar={false} />
+
 ### The top bar
 
 The brand stands at the start, the search, the actions and the account at the
