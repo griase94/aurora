@@ -39,7 +39,9 @@ export function trackPress(): void {
   // with the next key or the next move without a button.
   document.addEventListener("keydown", () => pressed && up(), opts);
   document.addEventListener("pointermove", (e) => pressed && e.buttons === 0 && up(), opts);
-  window.addEventListener("blur", up, opts);
+  // The page itself loses focus. Not in the capture phase: there the blur of
+  // the field that is being left arrives too, and that is the press's own.
+  window.addEventListener("blur", up, { passive: true });
 }
 
 /** Runs `change` now, or after the press in flight. Returns its cancel. */
