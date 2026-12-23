@@ -9,14 +9,14 @@
         "displayName": "Page",
         "canonical": "#ffffff",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "#181320",
+          "#2a2533",
+          "#383442",
+          "#6b6776",
+          "#8e8899",
+          "#cbc7d2",
+          "#f1eef4",
+          "#faf9fb"
         ]
       },
       "card": {
@@ -24,104 +24,104 @@
         "displayName": "Card",
         "canonical": "#ffffff",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "#181320",
+          "#2a2533",
+          "#383442",
+          "#6b6776",
+          "#8e8899",
+          "#cbc7d2",
+          "#f1eef4",
+          "#faf9fb"
         ]
       },
       "well": {
         "role": "neutral",
         "displayName": "Well",
-        "canonical": "#f4f4f4",
+        "canonical": "#f5f2f7",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "#181320",
+          "#2a2533",
+          "#383442",
+          "#6b6776",
+          "#8e8899",
+          "#cbc7d2",
+          "#f1eef4",
+          "#faf9fb"
         ]
       },
       "ink-strong": {
         "role": "neutral",
         "displayName": "Strong ink",
-        "canonical": "#181818",
+        "canonical": "#181320",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "#181320",
+          "#2a2533",
+          "#383442",
+          "#6b6776",
+          "#8e8899",
+          "#cbc7d2",
+          "#f1eef4",
+          "#faf9fb"
         ]
       },
       "ink-body": {
         "role": "neutral",
         "displayName": "Body ink",
-        "canonical": "#383838",
+        "canonical": "#383442",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "#181320",
+          "#2a2533",
+          "#383442",
+          "#6b6776",
+          "#8e8899",
+          "#cbc7d2",
+          "#f1eef4",
+          "#faf9fb"
         ]
       },
       "ink-quiet": {
         "role": "neutral",
         "displayName": "Quiet ink",
-        "canonical": "#696969",
+        "canonical": "#6b6776",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "#181320",
+          "#2a2533",
+          "#383442",
+          "#6b6776",
+          "#8e8899",
+          "#cbc7d2",
+          "#f1eef4",
+          "#faf9fb"
         ]
       },
       "ink-mark": {
         "role": "neutral",
         "displayName": "Mark ink",
-        "canonical": "#8b8b8b",
+        "canonical": "#8e8899",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "#181320",
+          "#2a2533",
+          "#383442",
+          "#6b6776",
+          "#8e8899",
+          "#cbc7d2",
+          "#f1eef4",
+          "#faf9fb"
         ]
       },
       "primary": {
         "role": "primary",
         "displayName": "Primary fill",
-        "canonical": "#737373",
+        "canonical": "#d6116f",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "oklch(15% 0.075 1)",
+          "oklch(27% 0.125 1)",
+          "oklch(39% 0.17 1)",
+          "oklch(51% 0.205 1)",
+          "oklch(63% 0.2 1)",
+          "oklch(75% 0.145 1)",
+          "oklch(86% 0.08 1)",
+          "oklch(95% 0.03 1)"
         ]
       },
       "primary-on": {
@@ -129,29 +129,44 @@
         "displayName": "On primary",
         "canonical": "#ffffff",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "#181320",
+          "#2a2533",
+          "#383442",
+          "#6b6776",
+          "#8e8899",
+          "#cbc7d2",
+          "#f1eef4",
+          "#faf9fb"
+        ]
+      },
+      "primary-partner": {
+        "role": "primary",
+        "displayName": "Primary partner",
+        "canonical": "#c411b5",
+        "tonalRamp": [
+          "oklch(15% 0.075 330)",
+          "oklch(27% 0.125 330)",
+          "oklch(39% 0.17 330)",
+          "oklch(51% 0.205 330)",
+          "oklch(63% 0.2 330)",
+          "oklch(75% 0.145 330)",
+          "oklch(86% 0.08 330)",
+          "oklch(95% 0.03 330)"
         ]
       },
       "primary-text": {
         "role": "primary",
         "displayName": "Primary text",
-        "canonical": "#6e6e6e",
+        "canonical": "#c71e6e",
         "tonalRamp": [
-          "#181818",
-          "#282828",
-          "#383838",
-          "#696969",
-          "#8b8b8b",
-          "#cacaca",
-          "#f0f0f0",
-          "#f9f9f9"
+          "oklch(15% 0.075 1)",
+          "oklch(27% 0.125 1)",
+          "oklch(39% 0.17 1)",
+          "oklch(51% 0.205 1)",
+          "oklch(63% 0.2 1)",
+          "oklch(75% 0.145 1)",
+          "oklch(86% 0.08 1)",
+          "oklch(95% 0.03 1)"
         ]
       },
       "critical": {
@@ -305,42 +320,42 @@
     "shadows": [
       {
         "name": "elev-0",
-        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06)",
+        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06)",
         "purpose": "The ring alone."
       },
       {
         "name": "elev-1",
-        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 1px 2px rgb(24 24 24 / 0.05), 0 10px 28px -10px rgb(24 24 24 / 0.12)",
+        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 1px 2px rgb(24 19 32 / 0.05), 0 10px 28px -10px rgb(24 19 32 / 0.12)",
         "purpose": "Cards, the switch thumb, the chosen segment."
       },
       {
         "name": "elev-2",
-        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 2px 4px rgb(24 24 24 / 0.07), 0 18px 40px -14px rgb(24 24 24 / 0.18)",
+        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 2px 4px rgb(24 19 32 / 0.07), 0 18px 40px -14px rgb(24 19 32 / 0.18)",
         "purpose": "A card that lifts under the pointer."
       },
       {
         "name": "elev-3",
-        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 2px 6px rgb(24 24 24 / 0.08), 0 22px 48px -14px rgb(24 24 24 / 0.24)",
+        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 2px 6px rgb(24 19 32 / 0.08), 0 22px 48px -14px rgb(24 19 32 / 0.24)",
         "purpose": "Menus, popovers, tooltips."
       },
       {
         "name": "elev-4",
-        "value": "inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 3px 8px rgb(24 24 24 / 0.09), 0 28px 64px -12px rgb(24 24 24 / 0.3)",
+        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 3px 8px rgb(24 19 32 / 0.09), 0 28px 64px -12px rgb(24 19 32 / 0.3)",
         "purpose": "Dialogs and sheets."
       },
       {
         "name": "button-primary-elev",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(115 115 115 / 0.28), 0 6px 16px -6px rgb(115 115 115 / 0.34)",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(214 17 111 / 0.28), 0 6px 16px -6px rgb(196 17 181 / 0.34)",
         "purpose": "The primary button at rest."
       },
       {
         "name": "button-primary-elev-hover",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(115 115 115 / 0.32), 0 12px 26px -8px rgb(115 115 115 / 0.46)",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(214 17 111 / 0.32), 0 12px 26px -8px rgb(196 17 181 / 0.46)",
         "purpose": "The primary button under the pointer."
       },
       {
         "name": "button-primary-press",
-        "value": "0 1px 1px rgb(115 115 115 / 0.34), inset 0 2px 5px -1px rgb(27 27 27 / 0.34)",
+        "value": "0 1px 1px rgb(214 17 111 / 0.34), inset 0 2px 5px -1px rgb(60 0 40 / 0.34)",
         "purpose": "The primary button while pressed."
       }
     ],
@@ -408,7 +423,7 @@
       "refersTo": "button-primary",
       "description": "The one lit action of a view.",
       "html": "<button type=\"button\" class=\"ds-btn-primary\">Save changes</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-button-primary-fill, #737373); background-size: 200% 100%; background-origin: border-box; color: var(--au-primary-on, #ffffff); box-shadow: var(--au-button-primary-elev, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(115 115 115 / 0.28), 0 6px 16px -6px rgb(115 115 115 / 0.34)); } .ds-btn-primary:hover { background-position: var(--au-button-primary-shift, 50%) 0; box-shadow: var(--au-button-primary-elev-hover, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(115 115 115 / 0.32), 0 12px 26px -8px rgb(115 115 115 / 0.46)); } .ds-btn-primary:active { box-shadow: var(--au-button-primary-press, 0 1px 1px rgb(115 115 115 / 0.34), inset 0 2px 5px -1px rgb(27 27 27 / 0.34)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-primary:active { scale: 0.98; } }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-button-primary-fill, linear-gradient(100deg, #c411b5 0%, #d6116f 50%, #c411b5 100%)); background-size: 200% 100%; background-origin: border-box; color: var(--au-primary-on, #ffffff); box-shadow: var(--au-button-primary-elev, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(214 17 111 / 0.28), 0 6px 16px -6px rgb(196 17 181 / 0.34)); } .ds-btn-primary:hover { background-position: var(--au-button-primary-shift, 50%) 0; box-shadow: var(--au-button-primary-elev-hover, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(214 17 111 / 0.32), 0 12px 26px -8px rgb(196 17 181 / 0.46)); } .ds-btn-primary:active { box-shadow: var(--au-button-primary-press, 0 1px 1px rgb(214 17 111 / 0.34), inset 0 2px 5px -1px rgb(60 0 40 / 0.34)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-primary:active { scale: 0.98; } }"
     },
     {
       "name": "Secondary Button",
@@ -416,7 +431,7 @@
       "refersTo": "button-secondary",
       "description": "A neutral act beside the primary; its edge is as firm as the field beside it.",
       "html": "<button type=\"button\" class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181818); border-color: var(--au-button-edge, rgb(24 24 24 / 0.21)); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181818) 6%); } .ds-btn-secondary:active { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181818) 9%); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); border-color: var(--au-button-edge, rgb(24 19 32 / 0.21)); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 6%); } .ds-btn-secondary:active { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 9%); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
     },
     {
       "name": "Critical Button",
@@ -424,7 +439,7 @@
       "refersTo": "button-critical",
       "description": "A destructive commit: flat, in the tone.",
       "html": "<button type=\"button\" class=\"ds-btn-critical\">Delete record</button>",
-      "css": ".ds-btn-critical { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-critical-fill, #dc2626); color: var(--au-critical-on-fill, #ffffff); } .ds-btn-critical:hover { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:active { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-critical:active { scale: 0.98; } }"
+      "css": ".ds-btn-critical { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-critical-fill, #dc2626); color: var(--au-critical-on-fill, #ffffff); } .ds-btn-critical:hover { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:active { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-critical:active { scale: 0.98; } }"
     },
     {
       "name": "Field",
@@ -432,7 +447,7 @@
       "refersTo": "field",
       "description": "A labelled text field with the default edge.",
       "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-field-name\">Name</label><input class=\"ds-field-input\" id=\"ds-field-name\" type=\"text\" placeholder=\"Sample name\"></div>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-field-label { font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--au-ink-2, #383838); } .ds-field-input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--au-field-edge, rgb(24 24 24 / 0.21)); border-radius: var(--au-radius-control, 10px); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181818); font: inherit; font-size: 16px; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-field-input::placeholder { color: var(--au-ink-3, #696969); opacity: 1; } .ds-field-input:hover, .ds-field-input:active { border-color: var(--au-field-edge-hover, rgb(24 24 24 / 0.37)); } .ds-field-input:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; }"
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-field-label { font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--au-ink-2, #383442); } .ds-field-input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--au-field-edge, rgb(24 19 32 / 0.21)); border-radius: var(--au-radius-control, 10px); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); font: inherit; font-size: 16px; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-field-input::placeholder { color: var(--au-ink-3, #6b6776); opacity: 1; } .ds-field-input:hover, .ds-field-input:active { border-color: var(--au-field-edge-hover, rgb(24 19 32 / 0.37)); } .ds-field-input:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; }"
     },
     {
       "name": "Card with a Well",
@@ -440,28 +455,28 @@
       "refersTo": "card",
       "description": "A ring inside the elevation, and a tone step inside it instead of a second frame.",
       "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Delivery</h3><p class=\"ds-card-text\">Arrives on Tuesday.</p><div class=\"ds-card-well\">Reference 0042</div></section>",
-      "css": ".ds-card { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: var(--au-radius-surface, 14px); background: var(--au-surface-raised, #ffffff); box-shadow: var(--au-elev-1, inset 0 0 0 1px rgb(24 24 24 / 0.06), 0 1px 2px rgb(24 24 24 / 0.05), 0 10px 28px -10px rgb(24 24 24 / 0.12)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-card-title { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 600; color: var(--au-ink-1, #181818); } .ds-card-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--au-ink-2, #383838); } .ds-card-well { margin-top: 8px; padding: 12px; border-radius: var(--au-radius-control, 10px); background: var(--au-surface-sunken, #f4f4f4); font-size: 13px; line-height: 1.45; color: var(--au-ink-2, #383838); }"
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: var(--au-radius-surface, 14px); background: var(--au-surface-raised, #ffffff); box-shadow: var(--au-elev-1, inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 1px 2px rgb(24 19 32 / 0.05), 0 10px 28px -10px rgb(24 19 32 / 0.12)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-card-title { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 600; color: var(--au-ink-1, #181320); } .ds-card-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--au-ink-2, #383442); } .ds-card-well { margin-top: 8px; padding: 12px; border-radius: var(--au-radius-control, 10px); background: var(--au-surface-sunken, #f5f2f7); font-size: 13px; line-height: 1.45; color: var(--au-ink-2, #383442); }"
     },
     {
       "name": "Filter Pill",
       "kind": "chip",
       "description": "A filter at rest, with its count.",
       "html": "<button type=\"button\" class=\"ds-pill\" aria-pressed=\"false\">Open <span class=\"ds-pill-count\">4</span></button>",
-      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 13px; border: 0; border-radius: 9999px; background: var(--au-surface-raised, #ffffff); color: var(--au-ink-2, #383838); box-shadow: inset 0 0 0 1px var(--au-pill-edge, rgb(24 24 24 / 0.21)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-pill:hover { background: var(--au-pill-fill-hover, #f6f6f6); color: var(--au-ink-1, #181818); } .ds-pill:active { background: var(--au-pill-fill-press, #ededed); } .ds-pill:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; } .ds-pill-count { display: inline-flex; align-items: center; justify-content: center; height: 19px; min-width: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 9999px; background: var(--au-pill-count, #efefef); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 13px; border: 0; border-radius: 9999px; background: var(--au-surface-raised, #ffffff); color: var(--au-ink-2, #383442); box-shadow: inset 0 0 0 1px var(--au-pill-edge, rgb(24 19 32 / 0.21)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-pill:hover { background: var(--au-pill-fill-hover, #f6f6f6); color: var(--au-ink-1, #181320); } .ds-pill:active { background: var(--au-pill-fill-press, #ededed); } .ds-pill:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } .ds-pill-count { display: inline-flex; align-items: center; justify-content: center; height: 19px; min-width: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 9999px; background: var(--au-pill-count, #efefef); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "Navigation Item",
       "kind": "nav",
       "description": "The current place: a tinted ground and its ink.",
       "html": "<nav aria-label=\"Sample\"><a class=\"ds-nav-item\" href=\"#\" aria-current=\"page\">Records</a><a class=\"ds-nav-item\" href=\"#\">Settings</a></nav>",
-      "css": ".ds-nav-item { display: flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: var(--au-radius-control, 10px); color: var(--au-ink-2, #383838); text-decoration: none; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 500; } .ds-nav-item:hover { background: var(--au-state-hover, rgb(24 24 24 / 0.05)); } .ds-nav-item:active { background: var(--au-state-press, rgb(24 24 24 / 0.09)); } .ds-nav-item[aria-current='page'] { background: var(--au-current-fill, #f4f4f4); color: var(--au-current-ink, #6e6e6e); font-weight: 600; } .ds-nav-item:focus-visible { outline: 2px solid var(--au-focus-ring, #6e6e6e); outline-offset: 2px; }"
+      "css": ".ds-nav-item { display: flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: var(--au-radius-control, 10px); color: var(--au-ink-2, #383442); text-decoration: none; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 500; } .ds-nav-item:hover { background: var(--au-state-hover, rgb(24 19 32 / 0.05)); } .ds-nav-item:active { background: var(--au-state-press, rgb(24 19 32 / 0.09)); } .ds-nav-item[aria-current='page'] { background: var(--au-current-fill, #f5f2f7); color: var(--au-current-ink, #c71e6e); font-weight: 600; } .ds-nav-item:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; }"
     },
     {
       "name": "Warn Callout",
       "kind": "custom",
       "description": "A tone in the page: flat, one full edge, a glyph and words.",
       "html": "<div class=\"ds-callout\" role=\"note\"><svg class=\"ds-callout-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.625\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg><span>One document is still missing.</span></div>",
-      "css": ".ds-callout { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 10px; padding: 10px 14px 10px 12px; border: 1px solid var(--au-warn-edge, #fad58f); border-radius: var(--au-radius-surface, 14px); background: var(--au-warn-tint, #fef3e2); color: var(--au-ink-2, #383838); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; line-height: 1.45; } .ds-callout-icon { margin-top: 1px; color: var(--au-warn-text, #b45309); }"
+      "css": ".ds-callout { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 10px; padding: 10px 14px 10px 12px; border: 1px solid var(--au-warn-edge, #fad58f); border-radius: var(--au-radius-surface, 14px); background: var(--au-warn-tint, #fef3e2); color: var(--au-ink-2, #383442); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; line-height: 1.45; } .ds-callout-icon { margin-top: 1px; color: var(--au-warn-text, #b45309); }"
     }
   ],
   "narrative": {
@@ -586,6 +601,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "e504d8464a1b1827d9fa3e1e58ee50fa111014cae556494044c01b0806219c94"
+    "digest": "5dac2e4b33d0efa97fc40af93e3b59296b258d224b7e202d60980f0fa273dc92"
   }
 }

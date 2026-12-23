@@ -1,17 +1,19 @@
 ---
 name: Aurora
 description: A calm design system for line-of-business screens, where the one primary action is the thing that looks lit.
+# generated:start tokens (from the token files; a script refreshes it)
 colors:
   page: "#ffffff"
   card: "#ffffff"
-  well: "#f4f4f4"
-  ink-strong: "#181818"
-  ink-body: "#383838"
-  ink-quiet: "#696969"
-  ink-mark: "#8b8b8b"
-  primary: "#737373"
+  well: "#f5f2f7"
+  ink-strong: "#181320"
+  ink-body: "#383442"
+  ink-quiet: "#6b6776"
+  ink-mark: "#8e8899"
+  primary: "#d6116f"
   primary-on: "#ffffff"
-  primary-text: "#6e6e6e"
+  primary-partner: "#c411b5"
+  primary-text: "#c71e6e"
   critical: "#dc2626"
   critical-text: "#b91c1c"
   warn: "#f59e0b"
@@ -70,6 +72,7 @@ spacing:
   stack: "1rem"
   stack-loose: "1.5rem"
   section: "3rem"
+# generated:end tokens
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -132,7 +135,7 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 - **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
-The frontmatter holds the Light values of the grey `neutral` brand, which shows the system in nobody's colour. The brand that applies when an app names none is called `aurora` and has values of its own. Judge a screen by the brand it wears. Values: [neutral.css](packages/tokens/src/lib/brands/neutral.css), [default.css](packages/tokens/src/lib/brands/default.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
+The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
 
 ## Colors
 

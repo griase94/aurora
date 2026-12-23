@@ -17,6 +17,15 @@
         ],
         "createdAt": "2026-12-23T10:34:56.941Z",
         "reason": "The test checks that this curve is refused"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "packages/tokens/src/lib/**"
+        ],
+        "createdAt": "2026-12-23T10:40:12.247Z",
+        "reason": "The token files are where colours are defined; the rule stays on for every component and page"
       }
     ]
   },
