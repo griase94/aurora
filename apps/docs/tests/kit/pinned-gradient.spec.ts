@@ -13,6 +13,15 @@ import { storyUrl } from "./_helpers/story-url";
 const GRADIENT = "foundations-pinned-regions--gradient";
 const STACK = "foundations-pinned-regions--stack";
 
+/**
+ * A fade draws the page's colour over itself, half transparent. On x86 the
+ * browser's raster rounds both halves up (Skia's `div255`: `(v + 255) / 256`;
+ * on ARM it is exact), so a dark row comes out one level lighter as a whole,
+ * a little more where the mask rounds as well. One level cannot be seen, two
+ * would be a stripe.
+ */
+const FADE_ROUNDING = 1.5;
+
 const bar = (page: Page, name: string) =>
   page.locator(`[data-bar="${name}"]`).first();
 
@@ -60,12 +69,20 @@ for (const [width, height] of [
       const bare = await look();
       for (const [i, seen] of withBars.entries()) {
         const off = seen.map((row, y) => apart([row], [bare[i]![y]!]));
-        const worst = Math.max(...off);
-        // 1 of 255 is the rounding of the fade's steps.
-        expect(
-          worst,
-          `the ${i ? "foot" : "head"}, row ${off.indexOf(worst)} of ${off.length}, rows over 0.5: ${off.filter((d) => d > 0.5).length}`,
-        ).toBeLessThanOrEqual(1);
+        const fades = (y: number) =>
+          i ? y < 28 : y >= Math.floor(head.height);
+        for (const [part, most] of [
+          ["bar", 1],
+          ["fade", FADE_ROUNDING],
+        ] as const) {
+          const worst = Math.max(
+            ...off.filter((_, y) => fades(y) === (part === "fade")),
+          );
+          expect(
+            worst,
+            `the ${i ? "foot" : "head"}'s ${part}, row ${off.indexOf(worst)} of ${off.length}`,
+          ).toBeLessThanOrEqual(most);
+        }
       }
     });
   }
