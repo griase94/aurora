@@ -25,7 +25,7 @@
     {
       "components": ["FormFooter", "styles"],
       "look": "changed",
-      "was": "A pinned bar inside a dialog, sheet or popover had the page's colour, on Dark clearly darker than the surface around it.",
+      "was": "A pinned form footer inside a dialog, sheet or popover had the page's colour and any other pinned bar the raised surface, on Dark not the colour of the surface around it.",
       "now": "It has the colour of the surface it stands in; on a page nothing changes.",
       "keep": {
         "none": "defect",

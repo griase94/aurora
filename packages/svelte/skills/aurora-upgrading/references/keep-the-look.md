@@ -43,6 +43,8 @@ do. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--
   nothing is missing. Otherwise write the prop on the tag.
 - **"as a value, not as a tag"**, **"in a script"** and **"may be Aurora's"**: find where the
   component is drawn and set the prop there.
+- **"sets --au-... itself"**: the app already gave that part a look of its own, so the command
+  left it alone. Does the file set it for every place the look shows? Then nothing is missing.
 - **"from an upgrade or from the app itself"** after `take`: the app had the same value of its
   own in that file, or the file moved. Take it off where the new look belongs.
 
@@ -73,7 +75,13 @@ pnpm exec aurora-upgrade-scan compare
   `aurora-reporting-gaps`).
 - **"Possibly announced"** and **"Announced"**: read the note's sentence beside the measured
   values, and look at the picture. A note about a colour does not explain a height.
-- **"Not fully checked"**: the pictures cannot be compared there. Look at both yourself.
+  "Possibly" also means content inside a card, a dialog or the shell that carries no mark of
+  its own: it can be the app's.
+- **"Not fully checked"**: the scan could not compare the pictures there, and its exit code
+  does not count it. Look at both pictures yourself.
+
+Take `before` again and the second round goes with it: run `--again` once more. A run whose
+looks are all kept should end with "No difference to explain".
 
 ## Later: take an improvement
 

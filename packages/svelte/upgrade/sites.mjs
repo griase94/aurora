@@ -313,10 +313,15 @@ export function createSites(files, parse, packages = new Set()) {
       const used = imports.some((i) =>
         [
           ...rest.matchAll(
-            new RegExp(`(?<![\\w$.])${i.local}\\b((?:\\.\\w+)*)`, "g"),
+            new RegExp(
+              `(?<![\\w$]|(?<!\\.\\.)\\.)${i.local}\\b((?:\\.\\w+|\\[["']\\w+["']\\])*)`,
+              "g",
+            ),
           ),
         ].some((m) => {
-          const path = `${i.local}${m[1]}`.split(".");
+          const path = `${i.local}${m[1]}`
+            .replace(/\[["'](\w+)["']\]/g, ".$1")
+            .split(".");
           return path.some(
             (_, n) =>
               isIt(path.slice(0, n + 1).join("."), imports, component, file) !==

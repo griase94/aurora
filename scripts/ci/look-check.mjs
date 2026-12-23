@@ -2,9 +2,11 @@
 /**
  * The look rule of a pull request (CI job `static`): a component whose
  * markup, classes, styles, defaults or tokens changed is named in the
- * `aurora-entry` block of an upgrade note this pull request adds or edits,
- * either as changed, with the way to keep the old look, or as the same, with
- * the reason. What counts as a change: scripts/look-diff.mjs.
+ * `aurora-entry` block of an upgrade note this pull request adds, either as
+ * changed, with the way to keep the old look, or as the same, with the reason.
+ * An older note does not do: it belongs to the release that added its file,
+ * and an app that comes from a later one never reads it. What counts as a
+ * change: scripts/look-diff.mjs.
  *
  *   node scripts/ci/look-check.mjs [--base <ref>] [--head <ref>] [--warn]
  *
@@ -46,8 +48,8 @@ const subject = ({ components, look, keep = {} }) =>
 /**
  * What is missing, one text per component; empty when the rule holds.
  * @param {LookChange[]} changes
- * @param {{ file: string, text: string }[]} notes the notes this pull request
- *   adds or edits
+ * @param {{ file: string, text: string, older?: boolean }[]} notes the notes
+ *   this pull request adds or edits; `older`: it was there before
  * @param {{ known?: Parameters<typeof parseEntry>[1], before?: string[] }} [opts]
  *   `before`: the texts at the base of the notes it edits, renames or
  *   removes; what they said is about an earlier change, reworded or not
@@ -58,16 +60,21 @@ export function lookProblems(changes, notes, { known, before = [] } = {}) {
   const problems = [];
   /** @type {Set<string>} */
   const named = new Set();
+  /** @type {Map<string, string>} named in a note that was there before */
+  const late = new Map();
   const old = before.flatMap(
     (text) => parseEntry(text).entry?.changes.map(subject) ?? [],
   );
-  for (const { file, text } of notes) {
+  for (const { file, text, older } of notes) {
     const r = parseEntry(text, known);
     problems.push(...r.problems.map((p) => `${basename(file)}: ${p}`));
     for (const c of r.entry?.changes ?? []) {
       const at = old.indexOf(subject(c));
       if (at >= 0) old.splice(at, 1);
-      else for (const p of c.components) named.add(p);
+      else
+        for (const p of c.components)
+          if (older) late.set(p, basename(file));
+          else named.add(p);
     }
   }
   for (const { component, files } of changes) {
@@ -75,6 +82,11 @@ export function lookProblems(changes, notes, { known, before = [] } = {}) {
     problems.push(
       [
         `${component} may look different, and no upgrade note of this pull request names it`,
+        ...(late.has(component)
+          ? [
+              `    ${late.get(component)} does, but it belongs to an earlier change: write a note of your own`,
+            ]
+          : []),
         ...files.flatMap((f) => [
           `    ${f.path}`,
           ...sample(f.removed, "-"),
@@ -138,7 +150,11 @@ function main() {
     .map(([status, f]) => ({ status, file: String(f) }));
   const notes = touched
     .filter((t) => t.status !== "D")
-    .map(({ file }) => ({ file, text: git("show", `${values.head}:${file}`) }));
+    .map(({ file, status }) => ({
+      file,
+      text: git("show", `${values.head}:${file}`),
+      older: status !== "A",
+    }));
   const before = touched
     .filter((t) => t.status !== "A")
     .map(({ file }) => git("show", `${base}:${file}`));

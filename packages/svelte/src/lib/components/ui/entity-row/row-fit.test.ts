@@ -218,6 +218,15 @@ describe("decideRowFit: a pill beside the name", () => {
     expect(decideRowFit(input(rows, 200, phone)).extra).toBeNull();
   });
 
+  it("puts every pill under its name where the trail stands beside it", () => {
+    const rows = [row(220, [80], undefined, 60), row(100, [80], undefined, 60)];
+    const compact = { ...phone, trailBeside: true };
+    expect(decideRowFit(input(rows, 200, phone)).extra).toBe("beside");
+    expect(decideRowFit(input(rows, 200, compact)).extra).toBe("below");
+    // Every name fits beside its pill: nothing to move.
+    expect(decideRowFit(input(rows, 320, compact)).extra).toBeNull();
+  });
+
   it("puts every pill beside its name when each name's longest word still fits", () => {
     const rows = [row(220, [80], undefined, 60), row(100, [80], undefined, 60)];
     expect(decideRowFit(input(rows, 200, phone)).extra).toBe("beside");

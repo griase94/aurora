@@ -30,10 +30,10 @@ import {
 } from "../../packages/svelte/upgrade/scan.mjs";
 
 const KIT = ["field", "date-field", "SegmentedControl", "button"];
-const drawn = (key: string, over: object = {}) => ({
+const drawn = (key: string, over: { slots?: string[] } & object = {}) => ({
   key,
   tag: "div",
-  slot: "",
+  slot: over.slots?.[0] ?? "",
   text: key,
   parent: -1,
   slots: ["field"],
@@ -106,10 +106,10 @@ describe("componentOfSlots", () => {
 
 describe("classify and grouped", () => {
   const list = causes(
-    [drawn("a"), drawn("n")] as never,
+    [drawn("a", { slot: "field" }), drawn("n", { slot: "field" })] as never,
     [
-      drawn("a", { style: { borderTopColor: "blue" } }),
-      drawn("n", { style: { borderTopColor: "green" } }),
+      drawn("a", { slot: "field", style: { borderTopColor: "blue" } }),
+      drawn("n", { slot: "field", style: { borderTopColor: "green" } }),
     ] as never,
     KIT,
   );
@@ -119,6 +119,18 @@ describe("classify and grouped", () => {
       classify(list, [{ id: "edges.1", components }]).map((f) => f.by);
     expect(by(["field"])).toEqual([["edges.1"], ["edges.1"]]);
     expect(by(["button"])).toEqual([[], []]);
+  });
+
+  it("only suspects a note about the component around unmarked content", () => {
+    const [text] = classify(
+      causes(
+        [drawn("p")] as never,
+        [drawn("p", { style: { color: "blue" } })] as never,
+        KIT,
+      ),
+      [{ id: "edges.1", components: ["field"] }],
+    );
+    expect([text?.by, text?.possibly]).toEqual([[], ["edges.1"]]);
   });
 
   it("shows the same difference once, with its pages", () => {
@@ -304,13 +316,14 @@ describe("measure", () => {
     const html = element("HTML", {});
     const body = element("BODY", { backgroundColor: "white" });
     const div = element("DIV", {}, { content: '""', backgroundColor: "red" });
+    const item = element("li", { display: "list-item", listStyleType: "disc" });
     const svg = element("svg", {}, {}, '<path id="a1" d="M0 0"></path>');
     body.parentElement = html;
-    div.parentElement = svg.parentElement = body;
+    div.parentElement = svg.parentElement = item.parentElement = body;
     const page = globalThis as Record<string, unknown>;
     page["document"] = {
       documentElement: html,
-      body: Object.assign(body, { querySelectorAll: () => [div, svg] }),
+      body: Object.assign(body, { querySelectorAll: () => [div, svg, item] }),
     };
     page["scrollY"] = 0;
     page["getComputedStyle"] = (e: typeof html, pseudo?: string): object =>
@@ -322,6 +335,7 @@ describe("measure", () => {
         ["body", 0, true],
         ["div", 1, true],
         ["svg", 1, true],
+        ["li", 1, true],
       ]);
       expect(got[1]?.style["backgroundColor"]).toBe("white");
       expect(got[2]?.style["::before backgroundColor"]).toBe("red");
@@ -563,6 +577,64 @@ describe("the pictures", () => {
     expect(loud.text).toContain('"b (5 x 5 px');
   });
 
+  it("know what lies under and over by z-index, not by position alone", async () => {
+    const ground = (color: string) =>
+      part("ground", 0, {
+        x: 0,
+        w: 100,
+        h: 100,
+        slots: ["field"],
+        style: { position: "fixed", zIndex: "-1", backgroundColor: color },
+      });
+    const { code, text } = await run(
+      both(
+        { elements: [root, ground("a"), part("photo", 40)] },
+        {
+          elements: [root, ground("b"), part("photo", 40)],
+          paint: [[12, 42, 9, 9, 0xff]],
+        },
+      ),
+    );
+    expect(code).toBe(1);
+    expect(text).toContain('"photo (9 x 9 px');
+  });
+
+  it("give what a scroller cuts off to what lies there", async () => {
+    const elements = [
+      root,
+      part("list", 0, { h: 30, style: { overflowY: "auto" }, draws: false }),
+      part("row", 20, { parent: 1, h: 40 }),
+      part("below", 35),
+    ];
+    const order = [elements[0]!, elements[3]!, elements[1]!, elements[2]!].map(
+      (d, i) => (i === 3 ? { ...d, parent: 2 } : d),
+    );
+    const { text } = await run(
+      both(
+        { elements: order },
+        { elements: order, paint: [[12, 40, 5, 5, 0xff]] },
+      ),
+    );
+    expect(text).toContain('"below (5 x 5 px');
+  });
+
+  it("use a second round only with the version it was taken for", async () => {
+    const it1 = (color: string) => ({ elements: [root, field(color)] });
+    const { code, text } = await run(both(it1("a"), it1("b"), it1("c")), {
+      entries: [],
+      spoil: (out) => {
+        const file = join(out, "noise", `${PAGE}.json`);
+        writeFileSync(
+          file,
+          readFileSync(file, "utf8").replace("1.0.0", "0.9.0"),
+        );
+      },
+    });
+    expect(code).toBe(1);
+    expect(text).toContain("field: color: a -> b");
+    expect(text).toContain("of another version");
+  });
+
   it("say where a changed background keeps them from telling", async () => {
     const card = (backgroundColor: string) =>
       part("card", 5, { slots: ["field"], h: 60, style: { backgroundColor } });
@@ -575,6 +647,7 @@ describe("the pictures", () => {
     );
     expect(code).toBe(0);
     expect(text).toContain('inside "card"');
+    expect(text).toContain("that could be compared is announced");
   });
 });
 
@@ -649,6 +722,10 @@ describe("shoot", () => {
     expect(pageProblem(at, `${at}/?q=1`, 200)).toBeNull();
     expect(pageProblem(at, at, 404)).toBe("answered 404");
     expect(pageProblem(at, "http://a.test/login", 200)).toContain("/login");
+    expect(pageProblem(at, "http://b.test/list", 200)).toContain("b.test");
+    expect(pageProblem(`${at}?q=a`, at, 200)).toContain("q=a");
+    expect(pageProblem(`${at}#/a`, `${at}#/login`, 200)).toContain("#/login");
+    expect(pageProblem(at, `${at}#top`, 200)).toBeNull();
   });
 
   /** An app folder and a browser that answers from a table. */
@@ -741,6 +818,79 @@ export const surfaces = [
     });
   });
 
+  /** A browser with one page that says how it was treated. */
+  const onePage = (page: object) => ({
+    chromium: {
+      launch: async () => ({
+        newContext: async () => ({
+          newPage: () => ({
+            setDefaultTimeout() {},
+            goto: async () => ({ status: () => 200 }),
+            url: () => "http://a.test/ok",
+            async waitForTimeout() {},
+            ...page,
+          }),
+          async close() {},
+        }),
+        async close() {},
+      }),
+    },
+  });
+  const ONE = `export const sides = { before: "http://a.test", after: "http://a.test" };
+export const surfaces = [{ name: "ok", path: "/ok" }];`;
+
+  it("makes room until a scroller inside hides nothing, or says it did not", async () => {
+    for (const [content, cut] of [
+      [(h: number) => Math.min(h + 1000, 2600), false],
+      [(h: number) => h + 1000, true],
+    ] as const) {
+      const { cwd, shoot } = app(ONE, {});
+      let window = 844;
+      let full: unknown;
+      const code = await shoot(
+        [],
+        onePage({
+          async setViewportSize({ height }: { height: number }) {
+            window = height;
+          },
+          evaluate: async (f: { name: string }, facts?: unknown) =>
+            facts
+              ? []
+              : f.name === "hiddenHeight"
+                ? content(window) - window
+                : window,
+          async screenshot(o: { path: string; fullPage: boolean }) {
+            full = o.fullPage;
+            writeFileSync(o.path, "png");
+          },
+        }),
+      );
+      const file = join(cwd, ".aurora/scan/after/ok.390.light.json");
+      expect([code, full]).toEqual([0, true]);
+      expect(JSON.parse(readFileSync(file, "utf8")).cut).toBe(cut);
+    }
+  });
+
+  it("notices a page that sends the visitor away after it loaded", async () => {
+    const { shoot, lines } = app(ONE, {});
+    let asked = 0;
+    const page = {
+      url: () => `http://a.test/${asked++ ? "login" : "ok"}`,
+      evaluate: async (_: unknown, facts?: unknown) => (facts ? [] : 0),
+    };
+    expect(await shoot([], onePage(page))).toBe(1);
+    expect(lines.join("\n")).toContain("ended at /login");
+  });
+
+  it("forgets the second round when before is taken again", async () => {
+    const { cwd, shoot } = app(ONE, { "/ok": [200, "/ok"] });
+    const old = join(cwd, ".aurora/scan/noise/ok.390.light.json");
+    mkdirSync(join(cwd, ".aurora/scan/noise"));
+    writeFileSync(old, "{}");
+    expect(await shoot(["--side", "before"])).toBe(0);
+    expect(existsSync(old)).toBe(false);
+  });
+
   it("stops with one sentence on a config or a browser that is not there", async () => {
     // Not the real lookup: pnpm's bin shims set NODE_PATH, and it finds this repository's own.
     const absent = {
@@ -753,6 +903,13 @@ export const surfaces = [
       ["export const = 1", [], undefined, "does not load"],
       ["export const surfaces = []", [], undefined, "sides.after"],
       [CONFIG, ["--only", "nope"], undefined, "matches no surface"],
+      [
+        ONE.replace("}]", '}, { name: "ok", path: "/b" }]'),
+        [],
+        undefined,
+        '"ok"',
+      ],
+      [ONE.replace('"ok"', '"a/b"'), [], undefined, '"a/b"'],
       [CONFIG, [], absent, "Playwright is not installed"],
     ];
     for (const [config, more, browser, says] of cases) {

@@ -244,6 +244,16 @@ describe("the look rule", () => {
     ).toEqual([]);
   });
 
+  it("does not count what an older note gains: its release is out", () => {
+    const text = note({ changes: [changed] });
+    const [says, ...more] = lookProblems(
+      [change],
+      [{ file: "old.md", text, older: true }],
+    );
+    expect(more).toEqual([]);
+    expect(says).toContain("old.md does, but it belongs to an earlier change");
+  });
+
   it("offers a block that only misses the two sentences", () => {
     const text = `# t\n\n${template(["button"])}\n`;
     expect(parseEntry(text).problems).toHaveLength(2);
