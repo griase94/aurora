@@ -320,27 +320,27 @@
     "shadows": [
       {
         "name": "elev-0",
-        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06)",
+        "value": "inset 0 0 0 1px rgb(36 24 48 / 0.06)",
         "purpose": "The ring alone."
       },
       {
         "name": "elev-1",
-        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 1px 2px rgb(24 19 32 / 0.05), 0 10px 28px -10px rgb(24 19 32 / 0.12)",
+        "value": "inset 0 0 0 1px rgb(36 24 48 / 0.06), 0 1px 2px rgb(36 24 48 / 0.05), 0 10px 28px -10px rgb(36 24 48 / 0.12)",
         "purpose": "Cards, the switch thumb, the chosen segment."
       },
       {
         "name": "elev-2",
-        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 2px 4px rgb(24 19 32 / 0.07), 0 18px 40px -14px rgb(24 19 32 / 0.18)",
+        "value": "inset 0 0 0 1px rgb(36 24 48 / 0.06), 0 2px 4px rgb(36 24 48 / 0.07), 0 18px 40px -14px rgb(36 24 48 / 0.18)",
         "purpose": "A card that lifts under the pointer."
       },
       {
         "name": "elev-3",
-        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 2px 6px rgb(24 19 32 / 0.08), 0 22px 48px -14px rgb(24 19 32 / 0.24)",
+        "value": "inset 0 0 0 1px rgb(36 24 48 / 0.06), 0 2px 6px rgb(36 24 48 / 0.08), 0 22px 48px -14px rgb(36 24 48 / 0.24)",
         "purpose": "Menus, popovers, tooltips."
       },
       {
         "name": "elev-4",
-        "value": "inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 3px 8px rgb(24 19 32 / 0.09), 0 28px 64px -12px rgb(24 19 32 / 0.3)",
+        "value": "inset 0 0 0 1px rgb(36 24 48 / 0.06), 0 3px 8px rgb(36 24 48 / 0.09), 0 28px 64px -12px rgb(36 24 48 / 0.3)",
         "purpose": "Dialogs and sheets."
       },
       {
@@ -355,7 +355,7 @@
       },
       {
         "name": "button-primary-press",
-        "value": "0 1px 1px rgb(214 17 111 / 0.34), inset 0 2px 5px -1px rgb(60 0 40 / 0.34)",
+        "value": "0 1px 1px rgb(214 17 111 / 0.34), inset 0 2px 5px -1px rgb(58 4 44 / 0.34)",
         "purpose": "The primary button while pressed."
       }
     ],
@@ -423,7 +423,7 @@
       "refersTo": "button-primary",
       "description": "The one lit action of a view.",
       "html": "<button type=\"button\" class=\"ds-btn-primary\">Save changes</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-button-primary-fill, linear-gradient(100deg, #c411b5 0%, #d6116f 50%, #c411b5 100%)); background-size: 200% 100%; background-origin: border-box; color: var(--au-primary-on, #ffffff); box-shadow: var(--au-button-primary-elev, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(214 17 111 / 0.28), 0 6px 16px -6px rgb(196 17 181 / 0.34)); } .ds-btn-primary:hover { background-position: var(--au-button-primary-shift, 50%) 0; box-shadow: var(--au-button-primary-elev-hover, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(214 17 111 / 0.32), 0 12px 26px -8px rgb(196 17 181 / 0.46)); } .ds-btn-primary:active { box-shadow: var(--au-button-primary-press, 0 1px 1px rgb(214 17 111 / 0.34), inset 0 2px 5px -1px rgb(60 0 40 / 0.34)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-primary:active { scale: 0.98; } }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-button-primary-fill, linear-gradient(100deg, #c411b5 0%, #d6116f 50%, #c411b5 100%)); background-size: 200% 100%; background-origin: border-box; color: var(--au-primary-on, #ffffff); box-shadow: var(--au-button-primary-elev, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 1px 2px rgb(214 17 111 / 0.28), 0 6px 16px -6px rgb(196 17 181 / 0.34)); } .ds-btn-primary:hover { background-position: var(--au-button-primary-shift, 50%) 0; box-shadow: var(--au-button-primary-elev-hover, inset 0 1px 0 rgb(255 255 255 / 0.26), 0 2px 4px rgb(214 17 111 / 0.32), 0 12px 26px -8px rgb(196 17 181 / 0.46)); } .ds-btn-primary:active { box-shadow: var(--au-button-primary-press, 0 1px 1px rgb(214 17 111 / 0.34), inset 0 2px 5px -1px rgb(58 4 44 / 0.34)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-primary:active { scale: 0.98; } }"
     },
     {
       "name": "Secondary Button",
@@ -431,7 +431,7 @@
       "refersTo": "button-secondary",
       "description": "A neutral act beside the primary; its edge is as firm as the field beside it.",
       "html": "<button type=\"button\" class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); border-color: var(--au-button-edge, rgb(24 19 32 / 0.21)); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 6%); } .ds-btn-secondary:active { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 9%); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); border-color: var(--au-button-edge, rgb(36 24 48 / 0.21)); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 6%); } .ds-btn-secondary:active { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 9%); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
     },
     {
       "name": "Critical Button",
@@ -447,7 +447,7 @@
       "refersTo": "field",
       "description": "A labelled text field with the default edge.",
       "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-field-name\">Name</label><input class=\"ds-field-input\" id=\"ds-field-name\" type=\"text\" placeholder=\"Sample name\"></div>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-field-label { font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--au-ink-2, #383442); } .ds-field-input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--au-field-edge, rgb(24 19 32 / 0.21)); border-radius: var(--au-radius-control, 10px); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); font: inherit; font-size: 16px; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-field-input::placeholder { color: var(--au-ink-3, #6b6776); opacity: 1; } .ds-field-input:hover, .ds-field-input:active { border-color: var(--au-field-edge-hover, rgb(24 19 32 / 0.37)); } .ds-field-input:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; }"
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-field-label { font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--au-ink-2, #383442); } .ds-field-input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--au-field-edge, rgb(36 24 48 / 0.21)); border-radius: var(--au-radius-control, 10px); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); font: inherit; font-size: 16px; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-field-input::placeholder { color: var(--au-ink-3, #6b6776); opacity: 1; } .ds-field-input:hover, .ds-field-input:active { border-color: var(--au-field-edge-hover, rgb(36 24 48 / 0.37)); } .ds-field-input:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; }"
     },
     {
       "name": "Card with a Well",
@@ -455,21 +455,21 @@
       "refersTo": "card",
       "description": "A ring inside the elevation, and a tone step inside it instead of a second frame.",
       "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Delivery</h3><p class=\"ds-card-text\">Arrives on Tuesday.</p><div class=\"ds-card-well\">Reference 0042</div></section>",
-      "css": ".ds-card { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: var(--au-radius-surface, 14px); background: var(--au-surface-raised, #ffffff); box-shadow: var(--au-elev-1, inset 0 0 0 1px rgb(24 19 32 / 0.06), 0 1px 2px rgb(24 19 32 / 0.05), 0 10px 28px -10px rgb(24 19 32 / 0.12)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-card-title { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 600; color: var(--au-ink-1, #181320); } .ds-card-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--au-ink-2, #383442); } .ds-card-well { margin-top: 8px; padding: 12px; border-radius: var(--au-radius-control, 10px); background: var(--au-surface-sunken, #f5f2f7); font-size: 13px; line-height: 1.45; color: var(--au-ink-2, #383442); }"
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: var(--au-radius-surface, 14px); background: var(--au-surface-raised, #ffffff); box-shadow: var(--au-elev-1, inset 0 0 0 1px rgb(36 24 48 / 0.06), 0 1px 2px rgb(36 24 48 / 0.05), 0 10px 28px -10px rgb(36 24 48 / 0.12)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); } .ds-card-title { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 600; color: var(--au-ink-1, #181320); } .ds-card-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--au-ink-2, #383442); } .ds-card-well { margin-top: 8px; padding: 12px; border-radius: var(--au-radius-control, 10px); background: var(--au-surface-sunken, #f5f2f7); font-size: 13px; line-height: 1.45; color: var(--au-ink-2, #383442); }"
     },
     {
       "name": "Filter Pill",
       "kind": "chip",
       "description": "A filter at rest, with its count.",
       "html": "<button type=\"button\" class=\"ds-pill\" aria-pressed=\"false\">Open <span class=\"ds-pill-count\">4</span></button>",
-      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 13px; border: 0; border-radius: 9999px; background: var(--au-surface-raised, #ffffff); color: var(--au-ink-2, #383442); box-shadow: inset 0 0 0 1px var(--au-pill-edge, rgb(24 19 32 / 0.21)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-pill:hover { background: var(--au-pill-fill-hover, #f6f6f6); color: var(--au-ink-1, #181320); } .ds-pill:active { background: var(--au-pill-fill-press, #ededed); } .ds-pill:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } .ds-pill-count { display: inline-flex; align-items: center; justify-content: center; height: 19px; min-width: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 9999px; background: var(--au-pill-count, #efefef); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 13px; border: 0; border-radius: 9999px; background: var(--au-surface-raised, #ffffff); color: var(--au-ink-2, #383442); box-shadow: inset 0 0 0 1px var(--au-pill-edge, rgb(36 24 48 / 0.21)); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-pill:hover { background: var(--au-pill-fill-hover, #f6f6f6); color: var(--au-ink-1, #181320); } .ds-pill:active { background: var(--au-pill-fill-press, #ededed); } .ds-pill:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } .ds-pill-count { display: inline-flex; align-items: center; justify-content: center; height: 19px; min-width: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 9999px; background: var(--au-pill-count, #efefef); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "Navigation Item",
       "kind": "nav",
       "description": "The current place: a tinted ground and its ink.",
       "html": "<nav aria-label=\"Sample\"><a class=\"ds-nav-item\" href=\"#\" aria-current=\"page\">Records</a><a class=\"ds-nav-item\" href=\"#\">Settings</a></nav>",
-      "css": ".ds-nav-item { display: flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: var(--au-radius-control, 10px); color: var(--au-ink-2, #383442); text-decoration: none; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 500; } .ds-nav-item:hover { background: var(--au-state-hover, rgb(24 19 32 / 0.05)); } .ds-nav-item:active { background: var(--au-state-press, rgb(24 19 32 / 0.09)); } .ds-nav-item[aria-current='page'] { background: var(--au-current-fill, #f5f2f7); color: var(--au-current-ink, #c71e6e); font-weight: 600; } .ds-nav-item:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; }"
+      "css": ".ds-nav-item { display: flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: var(--au-radius-control, 10px); color: var(--au-ink-2, #383442); text-decoration: none; font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 500; } .ds-nav-item:hover { background: var(--au-state-hover, rgb(36 24 48 / 0.05)); } .ds-nav-item:active { background: var(--au-state-press, rgb(36 24 48 / 0.09)); } .ds-nav-item[aria-current='page'] { background: var(--au-current-fill, #f5f2f7); color: var(--au-current-ink, #c71e6e); font-weight: 600; } .ds-nav-item:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; }"
     },
     {
       "name": "Warn Callout",
@@ -502,7 +502,7 @@
       },
       {
         "name": "The One Tint Rule",
-        "body": "Every tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`. Retune the mix or the ground, never a single tint.",
+        "body": "Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint.",
         "section": "colors"
       },
       {
@@ -527,7 +527,7 @@
       },
       {
         "name": "The Full Row Rule",
-        "body": "In a stacked form every control fills its column, the date field and the submit button too. Two short controls share a row on purpose, never because one ended early.",
+        "body": "In a stacked form every control fills its column, the date field and the submit button too. Two short controls share a row on purpose, never because one ended early. In a wider form footer two buttons may stand in a row at the end edge.",
         "section": "layout"
       },
       {
@@ -557,7 +557,7 @@
       },
       {
         "name": "The Opaque Chrome Rule",
-        "body": "Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath.",
+        "body": "Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.",
         "section": "elevation"
       },
       {
@@ -567,17 +567,17 @@
       },
       {
         "name": "The One Focus Rule",
-        "body": "Focus is a 2px outline in `--au-focus-ring` with a 2px gap (`focus-ring`), inset only where a scroller would clip it. Never a change of border colour alone, never a box-shadow ring.",
+        "body": "Focus is a 2px outline in `--au-focus-ring` with a 2px gap (`focus-ring`), inset on tabs, segments, menu items and rows, and where a scroller would clip it. Never a change of border colour alone, never a box-shadow ring.",
         "section": "components"
       },
       {
         "name": "The Press Grammar Rule",
-        "body": "A control with a label shrinks to 0.98 (`press-scale`). A row or card that is a link sinks 1px and takes the press tint (`press-sink`). Never both on one element.",
+        "body": "A labelled button shrinks to 0.98 (`press-scale`), an icon alone to 0.96. A filter pill and a navigation row sink 1px; `press-sink` is the utility for a pressable row or card. A control that opens a popup does not move. Never both on one element.",
         "section": "components"
       },
       {
         "name": "The Ladder Rule",
-        "body": "Durations are `--dur-instant` (90ms), `--dur-fast` (150ms), `--dur-base` (240ms), `--dur-slow` (320ms) and `--dur-overlay` (380ms); curves are `--ease-out`, `--ease-out-expo`, `--ease-exit` and one spring that settles without a bounce. Leaving is faster than arriving. Reduced motion keeps fades and state feedback and drops travel and scale.",
+        "body": "Durations are `--dur-instant` (90ms), `--dur-fast` (150ms), `--dur-base` (240ms), `--dur-slow` (320ms) and `--dur-overlay` (380ms); curves are `--ease-out`, `--ease-out-expo`, `--ease-exit` and one spring that settles without a bounce. Beside the ladder stand `--au-dur-loop` (1400ms, the one loop), `--au-dur-ambient` (4000ms) and the 420ms completion moment. Leaving is faster than arriving. Reduced motion keeps fades and state feedback and drops travel and scale.",
         "section": "components"
       }
     ],
@@ -601,6 +601,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "36018a9df6c0fc0593bb4099e37cac214cbda53ac588d668580e79c6915d01b7"
+    "digest": "461202d43ff991c0b26d455fd67b45e8d6d538a007935c18781b76be7750155d"
   }
 }

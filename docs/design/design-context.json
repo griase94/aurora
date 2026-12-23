@@ -1,5 +1,5 @@
 {
-  "$comment": "What in DESIGN.md is taken from the shipped code, and what a person has to read again when that code changes. A block is the text between `generated:start <name>` and `generated:end <name>`; nothing in it is written by hand.",
+  "$comment": "What in DESIGN.md is taken from the shipped code, and what a person has to read again when that code changes. A block is the text between `generated:start <name>` and `generated:end <name>`; its values are copied from the files named here, and are compared again when those change.",
   "blocks": {
     "tokens": {
       "file": "DESIGN.md",

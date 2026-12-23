@@ -75,6 +75,13 @@ apps/docs/src/lib/kit/generated/
 **/.impeccable/live/deferred-svelte-component-accepts.json
 **/.impeccable/live/*.png
 # impeccable-ignore-end
+# Working files of its build and live modes: pictures, local paths.
+**/.impeccable/mocks/
+**/.impeccable/build/
+**/.impeccable/bin/
+**/.impeccable/reference/
+**/.impeccable/live/roots.json
+**/.impeccable/live/inject-journal.json
 # Review reports stay local; the lists of deliberate choices are shared.
 **/.impeccable/critique/*
 !**/.impeccable/critique/ignore.md
