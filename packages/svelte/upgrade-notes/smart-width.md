@@ -16,10 +16,10 @@
   - Find: `grep -rn "au-field-width" src`.
   - Do: nothing for most forms. Where a town has to keep its width, raise the knob on that
     `PostcodeCity` by 8.125rem.
-- A named `width`, on `Input`, `Textarea`, `NumberField` and `Field.Root` too, now caps a field only
-  where its column is at least a quarter wider (for `md`, 20rem: from 25rem on). In a narrower
-  column, a phone's, the field fills it and ends with its neighbours; it used to end up to 80 px
-  short.
+- A named `width`, on `Input`, `Textarea`, `NumberField` and `Field.Root` too, is now for a wide
+  screen. Under 768 px every field fills its column, an `xs` one too. From there on the name caps
+  a field only where its column is at least a quarter wider (for `md`, 20rem: from 25rem on); in a
+  narrower one the field ends with its neighbours, where it used to end up to 80 px short.
   - Keep an exact width there: `style="--au-field-width: 20rem"` in place of `width="md"`. That is
     also right where the width around the field comes from its content: an `auto` grid track grows
     to the field's natural width, and in a wrapping flex row the field takes the whole row before

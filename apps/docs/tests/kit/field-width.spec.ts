@@ -89,6 +89,29 @@ test("a preset gives way to a column hardly wider than itself", async ({
       expect(Math.abs(s - (column - 320)), `${column}`).toBeLessThanOrEqual(1);
 });
 
+test("on a phone a named width gives way, a two-digit number's too", async ({
+  page,
+}) => {
+  const hours = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "components-fields-fieldset--section");
+    return page.locator('input[id$="-hours"]').evaluate((input) => {
+      const width = (el: Element) => el.getBoundingClientRect().width;
+      return {
+        frame: width(input.closest('[data-slot="input"]')!),
+        column: width(input.closest('[data-slot="field"]')!),
+      };
+    });
+  };
+  for (const width of [320, 390]) {
+    const { frame, column } = await hours(width);
+    expect(frame, `${width}`).toBeCloseTo(column, 0);
+  }
+  // The label stands beside the control by now, which fills what is left.
+  expect((await hours(767)).frame).toBeGreaterThan(300);
+  expect((await hours(768)).frame).toBeCloseTo(96, 0);
+});
+
 for (const by of ["prop", "knob"])
   test(`a message keeps the column under a narrowed frame, by the ${by}`, async ({
     page,

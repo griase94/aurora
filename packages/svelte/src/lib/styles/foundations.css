@@ -40,6 +40,14 @@
     --icon-stroke: 1.75;
   }
 
+  /* On a phone a named field width gives way (fieldWidthKnob): fields under
+     each other start and end on one line, a two-digit number too. */
+  @media (width < 48rem) {
+    :root {
+      --_field-fill: 100%;
+    }
+  }
+
   @media (min-width: 40rem) {
     :root {
       --inset-card: 1.5rem;

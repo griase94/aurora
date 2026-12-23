@@ -79,12 +79,13 @@ export const FIELD_WIDTHS: Readonly<Record<FieldWidth, string>> =
  * a 20rem field in a phone's 22rem column would end a few pixels short of its
  * neighbours, which reads as a mistake, so there it fills the column. The
  * second term is the switch: huge while the column is narrower than that,
- * below zero from there on.
+ * below zero from there on. On a phone every field fills its column, whatever
+ * its name: `--_field-fill` is 100 % under 48rem (styles/foundations.css).
  */
 export function fieldWidthKnob(width: FieldWidth | undefined): string | undefined {
   if (!width || width === "full") return undefined;
   const own = FIELD_WIDTHS[width];
-  return `max(${own}, (1.25 * ${own} - 100%) * 9999)`;
+  return `max(${own}, (1.25 * ${own} - 100%) * 9999, var(--_field-fill, 0px))`;
 }
 
 /**

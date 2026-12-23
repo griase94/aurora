@@ -77,9 +77,9 @@ Fieldset that sets it gives every label in the section one edge.
 
 `width` narrows only the control, by content type: `xs` 6rem, `sm` 10rem, `md`
 20rem, `lg` 28rem, `full` 100 %. Label and line keep the cell width. A preset
-caps the control only where the column is at least a quarter wider: on a phone a
-`md` field fills its column instead of ending a few pixels short of the fields
-around it. For an exact width at any column set `--au-field-width` yourself.
+is for a wide screen: under 768px every field fills its column, and from there on
+a preset caps the control only where the column is at least a quarter wider. For
+an exact width on every screen set `--au-field-width` yourself.
 
 <Canvas of={Stories.WidthPresets} sourceState="none" withToolbar={false} />
 
