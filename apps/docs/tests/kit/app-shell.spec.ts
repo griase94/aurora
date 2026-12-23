@@ -1466,16 +1466,16 @@ for (const scroll of ["document", "main"] as const) {
     expect(await hitsBar(page)).toBe(true);
     // Halfway it moves with the scroll: no jump, and nothing shows through it.
     const rest = await top();
-    // Its upper edge is soft, and at rest ends below what the bar holds.
-    const edge = await line.evaluate((el) =>
-      parseFloat(getComputedStyle(el, "::before").height),
-    );
-    expect(edge).toBe(12);
-    const picture = slot(page, "app-shell-account").locator("button > span");
-    const held = (await picture.boundingBox())!;
-    expect(held.y + held.height).toBeLessThanOrEqual(rest - edge);
+    // Its upper edge is soft on the way, and covers nothing of the bar at rest.
+    const edge = () =>
+      line.evaluate((el) => {
+        const { content, height } = getComputedStyle(el, "::before");
+        return content === "none" ? 0 : parseFloat(height);
+      });
+    expect(await edge()).toBe(0);
     await scrollTo(page, 30);
     await expect.poll(top).toBeCloseTo(rest - 30, 0);
+    await expect.poll(edge).toBe(12);
     await expect(line).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await scrollTo(page, 600);
     await expect.poll(top).toBe(0);

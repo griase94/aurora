@@ -1358,10 +1358,10 @@
         background-color: var(--au-pinned-fill);
       }
 
-      /* Until it is stuck its upper edge dissolves over the bar: a hard one
-         would cut the bar's words in half on the way. As long as the room a bar
-         leaves under its content, so at rest it dims nothing. */
-      [data-slot="app-shell-main"] [data-takes-bar]:not([data-stuck])::before {
+      /* On its way over the bar its upper edge dissolves: a hard one would cut
+         the bar's words in half. Not at rest, where the bar's loading line and a
+         pressed button end right above it. */
+      [data-slot="app-shell"]:has([data-slot="app-shell-topbar"][data-scrolled]) [data-takes-bar]:not([data-stuck])::before {
         content: "";
         position: absolute;
         inset-inline: 0;
