@@ -16,10 +16,11 @@ import Toaster, {
   TOAST_BOTTOM_OFFSET,
 } from "./Toaster.svelte";
 import { toast as sonnerToast } from "svelte-sonner";
+import type { ToastFace } from "./face.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
 import ToasterInRoot from "./ToasterInRoot.test.svelte";
-import type { AuroraContext } from "../_shared/aurora-context.js";
+import { AURORA_CONTEXT_KEY, type AuroraContext } from "../_shared/aurora-context.js";
 import { createAuroraContext } from "../_shared/aurora-context.svelte.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
