@@ -106,6 +106,22 @@ describe("ui/combobox", () => {
     expect(onValueChange).toHaveBeenLastCalledWith([]);
   });
 
+  it("an unmoved Enter keeps the choice in a multiple list too", async () => {
+    const onValueChange = vi.fn();
+    render(Combobox, { props: { options, value: ["b"], multiple: true, onValueChange } });
+    await fireEvent.click(screen.getByRole("button"));
+    await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("renders a value that is listed twice", () => {
+    const { container } = render(Combobox, {
+      props: { options, value: ["a", "a"], multiple: true, name: "kind" },
+    });
+    expect(container.querySelectorAll('input[type="hidden"]')).toHaveLength(2);
+  });
+
   it("submits each chosen value under `name`", () => {
     const { container } = render(Combobox, {
       props: { options, value: ["a", "c"], multiple: true, name: "kind" },

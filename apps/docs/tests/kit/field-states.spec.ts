@@ -19,12 +19,61 @@ test("an invalid Input in a Field shows one alert icon", async ({ page }) => {
       .filter((f) => f.querySelector('[data-slot="input"][data-invalid]'))
       .map((f) => {
         const line = f.querySelector('[data-slot="field-error-icon"]');
-        return line ? getComputedStyle(line).display : "none";
+        return line ? getComputedStyle(line).display : "missing";
       }),
   );
   expect(counts.length).toBeGreaterThan(0);
   expect(new Set(counts)).toEqual(new Set(["none"]));
 });
+
+/* The rule reads attributes only, so one invalid Input stands in for each
+   control, here inside one wrapper. */
+for (const slot of ["input", "textarea", "combobox-trigger"])
+  test(`an invalid ${slot} inside a wrapper hides the line's icon`, async ({
+    page,
+  }) => {
+    await open(page, "components-fields-field--states");
+    const display = await page.evaluate((name) => {
+      const frame = document.querySelector(
+        '[data-slot="field"] > [data-slot="input"][data-invalid]',
+      )!;
+      const field = frame.parentElement!;
+      const wrapper = document.createElement("div");
+      frame.replaceWith(wrapper);
+      wrapper.append(frame);
+      frame.setAttribute("data-slot", name);
+      if (name === "combobox-trigger") {
+        frame.removeAttribute("data-invalid");
+        frame.setAttribute("aria-invalid", "true");
+      }
+      const icon = field.querySelector('[data-slot="field-error-icon"]')!;
+      return getComputedStyle(icon).display;
+    }, slot);
+    expect(display).toBe("none");
+  });
+
+/* A pending Input shows its spinner where the alert icon was. */
+for (const wrapped of [false, true])
+  test(`an invalid and pending Input leaves the line its icon, ${wrapped ? "wrapped" : "direct"}`, async ({
+    page,
+  }) => {
+    await open(page, "components-fields-field--states");
+    const display = await page.evaluate((wrap) => {
+      const frame = document.querySelector(
+        '[data-slot="field"] > [data-slot="input"][data-invalid]',
+      )!;
+      const field = frame.parentElement!;
+      if (wrap) {
+        const wrapper = document.createElement("div");
+        frame.replaceWith(wrapper);
+        wrapper.append(frame);
+      }
+      frame.setAttribute("data-pending", "");
+      const icon = field.querySelector('[data-slot="field-error-icon"]')!;
+      return getComputedStyle(icon).display;
+    }, wrapped);
+    expect(display).not.toBe("none");
+  });
 
 /* "0." is no number yet: the browser reports an empty or an unchanged value
    for it, and writing that back would take the characters away. */
