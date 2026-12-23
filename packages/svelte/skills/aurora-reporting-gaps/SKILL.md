@@ -45,7 +45,9 @@ Decide before you write anything; most "gaps" are a component used against its p
 words>"` (`<owner>/aurora` is the `repository` of
    `node_modules/@aurora/svelte/package.json`). Found, you stop here: a note is this gap
    already (add what you learned to it); a release that carries it is a bump
-   (`aurora-upgrading`); an issue goes into the workaround comment by its URL.
+   (`aurora-upgrading`); an issue goes into the workaround comment by its URL. When that
+   issue lacks what you learned (the use case, a constraint), tell the person: whether to
+   add it there is theirs to decide, and this flow posts only its own drafts.
 3. **Ask whose it is.** Would a second, unrelated app need this? A composition only this
    app needs is the app's own component, built from Aurora's parts and tokens. No gap.
 4. **Name the kind.**
@@ -95,7 +97,8 @@ person's language>`. The slug is in general words (`row-count-badge`, not the sc
    `pnpm exec aurora-skills gap read <slug> "<the sentence>"`. An edit afterwards asks
    for the read again.
 7. **Present.** `pnpm exec aurora-skills gap present <slug>` builds the page and prints its
-   path. Show that page to the person. When they read it somewhere else and you have a
+   path. Show that page to the person; `index.html` holds everything but the renderings,
+   so it reads alone where only one file is shown. When they read it somewhere else and you have a
    private place to publish to, build `--hosted` and publish that folder. It leaves out the `private` half and the
    screenshots and keeps the rest: the draft, your summary, the stranger sentence, the
    slug. The build scrubs each of those and refuses on a hit, so keep the summary free of
