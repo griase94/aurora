@@ -209,9 +209,9 @@
 	{@render footer("Save rate")}
 {/snippet}
 
-{#snippet long()}
+{#snippet long(title = "Choose a rate")}
 	<Popover.Header>
-		<Popover.Title>Choose a rate</Popover.Title>
+		<Popover.Title>{title}</Popover.Title>
 		<Popover.Description>The list scrolls; this line and the actions stay.</Popover.Description>
 	</Popover.Header>
 	<Popover.Body>
@@ -226,17 +226,19 @@
 	{@render footer("Use Rate A")}
 {/snippet}
 
-{#snippet contents(kind: Contents, id: string)}
+{#snippet contents(kind: Contents, id: string, title?: string)}
 	{#if kind === "parts"}{@render parts(id)}
-	{:else if kind === "long"}{@render long()}
+	{:else if kind === "long"}{@render long(title)}
 	{:else}{@render text()}{/if}
 {/snippet}
 
-<!-- A still of an open popover: framed, so it neither takes focus nor closes. -->
+<!-- A still of an open popover: framed, so it neither takes focus nor closes.
+     Anchored it stays put: placed by the window it turned over its trigger
+     where the page's fold ran below it, and the frame cut it off. -->
 {#snippet still(
 	id: string,
 	kind: Contents,
-	o: { presentation?: PopoverPresentation; size?: PopoverSize; label?: string; height?: string } = {},
+	o: { presentation?: PopoverPresentation; size?: PopoverSize; label?: string; height?: string; title?: string } = {},
 )}
 	<OverlayFrame height={o.height ?? "20rem"} label={o.label}>
 		<div class="p-4">
@@ -247,9 +249,12 @@
 				<Popover.Content
 					presentation={o.presentation ?? "anchored"}
 					size={o.size}
+					avoidCollisions={false}
+					hideWhenDetached={false}
+					class={o.presentation === "sheet" ? undefined : kind === "long" ? "max-h-[17rem]" : "max-h-none"}
 					aria-label={kind === "text" ? "About the hourly rate" : undefined}
 				>
-					{@render contents(kind, id)}
+					{@render contents(kind, id, o.title)}
 				</Popover.Content>
 			</Popover.Root>
 		</div>
@@ -428,7 +433,13 @@
 		<div class="flex flex-wrap items-start gap-6">
 			{#each ["anchored", "sheet"] as const as presentation (presentation)}
 				<div class="w-[390px] max-w-full">
-					{@render still(`${ctx.id}-${presentation}`, "long", { presentation, height: "24rem", label: presentation })}
+					<!-- A name each: two scroll regions on one page must be told apart. -->
+					{@render still(`${ctx.id}-${presentation}`, "long", {
+						presentation,
+						height: "24rem",
+						label: presentation,
+						title: presentation === "sheet" ? "Choose a rate, docked" : "Choose a rate",
+					})}
 				</div>
 			{/each}
 		</div>
@@ -519,7 +530,10 @@
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
-			{#snippet specimen()}{@render still(`${ctx.id}-n`, "parts")}{/snippet}
+			{#snippet specimen()}
+				<!-- A width of its own: the surface is fixed and gives the frame none. -->
+				<div class="w-[26rem] max-w-full">{@render still(`${ctx.id}-n`, "parts")}</div>
+			{/snippet}
 		</Anatomy>
 	{/snippet}
 </Story>
