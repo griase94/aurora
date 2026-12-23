@@ -1,6 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
+	import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Search from "@lucide/svelte/icons/search";
 	import Bell from "@lucide/svelte/icons/bell";
@@ -599,8 +600,8 @@
 						class="sticky top-(--au-app-shell-inset-top) z-30 -mx-4 flex min-h-14 items-center gap-1 px-4 chrome-pinned pinned-fade-below"
 					>
 						<h1 class="m-0 min-w-0 flex-1 truncate text-title-s font-semibold text-ink-900">Invoices</h1>
-						<Button size="icon" variant="ghost" aria-label="Search invoices"><Search /></Button>
-						<Button size="icon" variant="ghost" aria-label="Filter invoices"><SlidersHorizontal /></Button>
+						<Button size="icon" variant="ghost" aria-label="Sort invoices"><ArrowUpDown /></Button>
+						<Button size="icon" variant="ghost" aria-label="Filter invoices" class="-me-2.5"><SlidersHorizontal /></Button>
 					</div>
 					<p class="m-0 mb-4 text-meta text-ink-500">30 invoices, 4 of them open</p>
 					<ul class="m-0 flex list-none flex-col gap-3 p-0">

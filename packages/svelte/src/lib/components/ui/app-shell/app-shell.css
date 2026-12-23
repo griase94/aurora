@@ -1358,6 +1358,20 @@
         background-color: var(--au-pinned-fill);
       }
 
+      /* Until it is stuck its upper edge dissolves over the bar: a hard one
+         would cut the bar's words in half on the way. As long as the room a bar
+         leaves under its content, so at rest it dims nothing. */
+      [data-slot="app-shell-main"] [data-takes-bar]:not([data-stuck])::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 100%;
+        block-size: 0.75rem;
+        background: inherit;
+        mask: linear-gradient(to top, #000, rgb(0 0 0 / 0.55) 46%, transparent);
+        pointer-events: none;
+      }
+
       /* The safe area above the line, where the bar has its own. */
       [data-slot="app-shell-main"] [data-takes-bar][data-stuck]::before {
         content: "";
