@@ -185,12 +185,6 @@ test.describe("table linked rows", () => {
     const cell = row.locator('[data-slot="table-cell"]').nth(1);
     await cell.waitFor();
 
-    const opened = context.waitForEvent("page");
-    await cell.click({ button: "middle" });
-    const tab = await opened;
-    await tab.waitForURL(/#s2$/);
-    await tab.close();
-
     // The Handbook's frame cancels link navigation, so the links that clicks
     // reach are recorded: a click passed on by the row counts as well.
     const followed = () =>
@@ -209,6 +203,15 @@ test.describe("table linked rows", () => {
         }
         return w.followed;
       });
+    // Records from here on: the first call is before the first click.
+    await followed();
+
+    const opened = context.waitForEvent("page");
+    await cell.click({ button: "middle" });
+    const tab = await opened;
+    await tab.waitForURL(/#s2$/);
+    await tab.close();
+    // The browser alone opened it: the row passed no click on.
     expect(await followed()).toEqual([]);
 
     // A control and a title in a linked cell, and a title in the name
@@ -268,4 +271,44 @@ test.describe("table linked rows", () => {
     expect(over.length).toBeGreaterThan(8);
     expect(over.every(Boolean)).toBe(true);
   });
+});
+
+// A plain table lies on its card (the "Inset" story): only a head that never
+// sticks and is not pinned is transparent, and only its own.
+test("a plain table's head is clear, a sticky, pinned or nested one is not", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(`${TITLE}--inset`), { waitUntil: "load" });
+  const root = page.locator('.au-table[data-variant="plain"]');
+  await root.waitFor();
+  const grounds = await root.evaluate((table: HTMLElement) => {
+    const ground = (t: Element) =>
+      getComputedStyle(t.querySelector("thead th")!).backgroundColor;
+    const head = table.querySelector("thead th")!;
+    // The same table with a head of each kind, one of them inside a cell.
+    const copy = (attribute: string, value: string) => {
+      const c = table.cloneNode(true) as HTMLElement;
+      c.setAttribute(attribute, value);
+      return c;
+    };
+    const sticky = copy("data-sticky-head", "");
+    const own = copy("data-scroll", "own");
+    const surface = copy("data-variant", "surface");
+    table.after(sticky);
+    table.querySelector("tbody td")!.append(own, surface);
+    const seen = {
+      plain: ground(table),
+      sticky: ground(sticky),
+      nestedOwnHeight: ground(own),
+      nestedSurface: ground(surface),
+      pinned: "",
+    };
+    head.setAttribute("data-pin", "start");
+    seen.pinned = ground(table);
+    return seen;
+  });
+  const { plain, ...opaque } = grounds;
+  expect(plain).toBe("rgba(0, 0, 0, 0)");
+  for (const [kind, colour] of Object.entries(opaque))
+    expect(colour, kind).not.toMatch(/, 0\)$|\/ 0\)$|transparent/);
 });
