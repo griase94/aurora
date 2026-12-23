@@ -197,6 +197,7 @@ with a sentence, without blocking typing. Joins the nearest Field.
 		aria-invalid={inv ? "true" : undefined}
 		oninput={handleInput}
 		{...restProps}
+		defaultValue={restProps.defaultValue ?? undefined}
 		{...field?.attrs}
 	></textarea>
 	{#if inv || ro}

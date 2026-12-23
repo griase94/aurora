@@ -254,6 +254,7 @@ button and a trailing unit or action. Joins the nearest Field.
 		oninput={handleInput}
 		onkeydown={handleKeydown}
 		{...restProps}
+		defaultValue={restProps.defaultValue ?? undefined}
 		{...field?.attrs}
 	/>
 	{#if showClear}

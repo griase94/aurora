@@ -205,11 +205,9 @@
       "C-COLL-1": 1,
       "C-COLL-2": 1,
       "C-DOC-1": 2,
-      "C-FORM-1": 1,
       "C-RESP-1": 2,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 3,
       "C-SLOT-1": 1
     },
     "connection-status/ConnectionStatus.svelte": {
@@ -419,8 +417,7 @@
       "C-DOC-1": 1,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
-      "C-ROOT-3": 1,
-      "C-RTL-1": 1
+      "C-ROOT-3": 1
     },
     "iban-field/IbanField.svelte": {
       "C-ARIA-1": 1,
@@ -716,7 +713,6 @@
       "C-VALUE-1": 1
     },
     "select/select.svelte": {
-      "C-RTL-1": 3,
       "C-SLOT-1": 1
     },
     "selection-bar/SelectionBar.svelte": {
