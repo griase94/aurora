@@ -235,7 +235,7 @@
       "C-VALUE-1": 1
     },
     "date-field/DatePicker.svelte": {
-      "C-DOC-1": 7,
+      "C-DOC-1": 6,
       "C-OPEN-1": 1,
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
@@ -244,11 +244,6 @@
       "C-SLOT-1": 1,
       "C-TESTID-1": 1,
       "C-VALUE-1": 1
-    },
-    "doc-sheet/DocSheet.svelte": {
-      "C-ROOT-1": 1,
-      "C-ROOT-3": 1,
-      "C-TESTID-1": 1
     },
     "drill-link/DrillLink.svelte": {
       "C-DOC-1": 2,

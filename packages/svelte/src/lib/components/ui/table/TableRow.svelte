@@ -16,21 +16,28 @@
 		children?: Snippet;
 	};
 
-	/** What a click on a row leaves alone: its own controls and links. */
+	/** What a click on a row leaves alone: its own controls and links, and a cell with `opensRow={false}`. */
 	const INTERACTIVE =
-		'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [contenteditable="true"]';
+		'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="menuitem"], [role="tab"], [contenteditable="true"], [data-keeps-click]';
 </script>
 
 <script lang="ts">
 	/**
-	 * Table.Row: one record. A click anywhere on a row whose header has a
-	 * link or an action is forwarded to it (with its modifier keys), unless
-	 * it landed on a control of its own, ended a text selection, or the row
-	 * is disabled.
+	 * Table.Row: one record. In a row whose header has a link every cell is
+	 * that link (Table.Cell lays it over its content), so a middle click and
+	 * the browser's link menu work on the whole row. A click that reaches the
+	 * row itself (a row with an action, or content that stands above the
+	 * link) is forwarded to the header's link or action with its modifier
+	 * keys, unless it landed on a control of its own, ended a text selection,
+	 * or the row is disabled.
 	 */
-	import { onDestroy } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 	import { cn } from "../../../utils.js";
-	import { setRowContext, useBody } from "./context.js";
+	import {
+		setRowContext,
+		useBody,
+		type TableRowLink,
+	} from "./context.js";
 
 	let {
 		ref = $bindable(null),
@@ -46,9 +53,25 @@
 	const body = useBody();
 	if (body) onDestroy(body.addRow());
 
+	let linkReads = $state.raw<(() => TableRowLink | undefined)[]>([]);
 	setRowContext({
 		get disabled() {
 			return disabled;
+		},
+		get link() {
+			if (disabled) return undefined;
+			// The first header that leads somewhere, as `forward` finds it.
+			for (const read of linkReads) {
+				const link = read();
+				if (link) return link;
+			}
+			return undefined;
+		},
+		registerLink(read) {
+			untrack(() => (linkReads = [...linkReads, read]));
+			return () => {
+				linkReads = linkReads.filter((r) => r !== read);
+			};
 		},
 	});
 

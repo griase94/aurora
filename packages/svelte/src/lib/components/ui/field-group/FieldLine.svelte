@@ -25,6 +25,7 @@
 	import { fade } from 'svelte/transition';
 	import {
 		LINE_OVERFLOW,
+		REST_KEY,
 		lineMetrics,
 		onTextMetricsChange,
 		type FieldLineContent,
@@ -40,6 +41,7 @@
 		hold = false,
 		reserve = true,
 		slot = 'field-hint',
+		roomBelow = false,
 		overflow = LINE_OVERFLOW
 	}: {
 		id: string;
@@ -54,6 +56,12 @@
 		/** Rows to reserve (true = 1, false/0 = none) so a voice appearing never moves the page. */
 		reserve?: boolean | number;
 		slot?: 'field-hint' | 'field-error';
+		/**
+		 * The field's resting row stands under this line: the line is as tall as
+		 * its sentence, so the row reads as part of the field, and a chip row in
+		 * the line draws into that row's room (the resting row steps aside).
+		 */
+		roomBelow?: boolean;
 		/** What a sentence that does not fit even in its short form does. */
 		overflow?: LineOverflow;
 	} = $props();
@@ -228,7 +236,7 @@
 				return bottom;
 			};
 			const over = shown?.snippet
-				? !!cell && drawnBottom() > node.getBoundingClientRect().bottom + 1
+				? !roomBelow && !!cell && drawnBottom() > node.getBoundingClientRect().bottom + 1
 				: !!span && span.scrollHeight > span.clientHeight + 1;
 			if (over && !shown?.snippet && shown?.short && !useShort) {
 				useShort = true;
@@ -288,8 +296,10 @@
 	 * below never moves up for it (the cap error lifted „Bezahlt am" by 5 px at 390). Read only while the hint shows and nothing is held.
 	 */
 	let restH = $state(0);
+	/** A voice speaks: neither the hint nor the field's resting row. */
+	const speaking = $derived(!!content && content.key !== REST_KEY);
 	$effect(() => {
-		if (content || !el) return;
+		if (speaking || !el) return;
 		const node = el;
 		const read = () => {
 			restH = node.getBoundingClientRect().height;
@@ -308,7 +318,7 @@
 		const raw = cs.getPropertyValue('--smart-line-min').trim() || '1.75rem';
 		const min = parseFloat(raw) * (raw.endsWith('rem') ? rem : 1);
 		const narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 359.98px)').matches;
-		const n = narrow ? Math.max(rows, 2) : rows;
+		const n = narrow && !roomBelow ? Math.max(rows, 2) : rows;
 		return min + (n - 1) * 1.05 * rem;
 	}
 
@@ -426,11 +436,12 @@
 	lang={shown?.lang}
 	data-tone={shown?.tone ?? 'idle'}
 	data-reserve={rows || undefined}
+	data-room-below={roomBelow ? (shown?.snippet ? 'chips' : 'text') : undefined}
 	data-hold={held && !grow ? '' : undefined}
 	class="smart-line"
 	style:--smart-line-rows={rows || undefined}
 	style:--smart-line-fit={fitRows}
-	style:min-height={held ? `${held}px` : content && restH ? `${restH}px` : undefined}
+	style:min-height={held ? `${held}px` : speaking && restH ? `${restH}px` : undefined}
 	style:height={held && !grow ? `${held}px` : undefined}
 >
 	{#key shown?.key ?? ''}
@@ -495,6 +506,15 @@
 					var(--smart-line-min, 1.75rem) + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem
 				);
 			}
+		}
+		/* The field's resting row follows: a sentence keeps one text row, a chip
+		   row draws over into the room below. Nothing under the field moves. */
+		.smart-line[data-reserve][data-room-below] {
+			--smart-line-min: 1.25rem;
+			min-height: calc(var(--smart-line-min) + (var(--smart-line-rows, 1) - 1) * 1.05rem);
+		}
+		.smart-line[data-reserve][data-room-below='chips'] {
+			height: var(--smart-line-min);
 		}
 		/* Focused: the line keeps its height; a longer sentence is clamped to the
 		   rows that fit (the full text stays in the DOM for the description). */

@@ -16,7 +16,7 @@
     // field; the hero DateField is this component at size="hero".
     // `engine="smart"` runs SmartDateField inside the same anatomy (words,
     // the year that arrives on its own, the one live line).
-    parts: ["date-field-core", "date-picker", "smart-date-field"],
+    parts: ["date-field-core", "date-picker", "date-quick-picks", "smart-date-field"],
     partSelectors: {
       "date-field-core": '[data-slot="date-field"]',
       "date-picker": '[data-testid="date-field-trigger"]',
@@ -36,13 +36,14 @@
       size: { type: "select", options: ["field", "row", "hero"], default: "field" },
       engine: { type: "select", options: ["mask", "smart"], default: "mask" },
       value: { type: "text", default: "2026-09-14" },
-      quick: { type: "boolean", default: false, label: { en: "Heute / Gestern chips", de: "Heute-/Gestern-Chips" } },
+      quick: { type: "boolean", default: false, label: { en: "Heute / Gestern picks", de: "Schnellauswahl Heute / Gestern" } },
+      quickAt: { type: "select", options: ["line", "inside", "label", "calendar"], default: "line", label: { en: "Where the picks stand", de: "Platz der Schnellauswahl" } },
       readonly: { type: "boolean", default: false },
       disabled: { type: "boolean", default: false },
     },
     playground,
     code: (a) =>
-      `<FieldGroup label="Bezahlt am" for="bezahlt">\n  {#snippet children({ describedBy })}\n    <DateField id="bezahlt" name="bezahlt" label="Bezahlt am" value="${a["value"] ?? "2026-09-14"}"${a["size"] ? ` size="${a["size"]}"` : ""}${a["engine"] === "smart" ? ' engine="smart"' : ""}${a["quick"] ? ` quick={["heute", "gestern"]}` : ""}${a["readonly"] ? " readonly" : ""}${a["disabled"] ? " disabled" : ""} aria-describedby={describedBy} onchange={(iso) => (bezahlt = iso)} />\n  {/snippet}\n</FieldGroup>`,
+      `<FieldGroup label="Bezahlt am" for="bezahlt">\n  {#snippet children({ describedBy })}\n    <DateField id="bezahlt" name="bezahlt" label="Bezahlt am" value="${a["value"] ?? "2026-09-14"}"${a["size"] ? ` size="${a["size"]}"` : ""}${a["engine"] === "smart" ? ' engine="smart"' : ""}${a["quick"] ? ` quick={["today", "yesterday"]}` : ""}${a["quick"] && a["quickAt"] && a["quickAt"] !== "line" ? ` quickAt="${a["quickAt"]}"` : ""}${a["readonly"] ? " readonly" : ""}${a["disabled"] ? " disabled" : ""} aria-describedby={describedBy} onchange={(iso) => (bezahlt = iso)} />\n  {/snippet}\n</FieldGroup>`,
     codeScript: (a) => `import { FieldGroup } from "@aurora/svelte/field-group";\nlet bezahlt = $state("${a["value"] ?? "2026-09-14"}");`,
     strip: false,
     demos: [
@@ -85,7 +86,7 @@
   <div class="w-full {CARD_SURFACE} p-4">
     <FieldGroup label="Bezahlt am" for="sc-df-{a.size}">
       {#snippet children({ describedBy })}
-        {#key `${a.value}-${a.size}-${a.quick}-${a.engine}`}
+        {#key `${a.value}-${a.size}-${a.quick}-${a.quickAt}-${a.engine}`}
           <DateField
             id="sc-df-{a.size}"
             name="bezahlt"
@@ -93,7 +94,8 @@
             value={String(a.value ?? "")}
             size={a.size as never}
             engine={a.engine as never}
-            quick={a.quick ? ["heute", "gestern"] : undefined}
+            quick={a.quick ? ["today", "yesterday"] : undefined}
+            quickAt={a.quickAt as never}
             readonly={Boolean(a.readonly)}
             disabled={Boolean(a.disabled)}
             aria-describedby={describedBy}

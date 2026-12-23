@@ -507,6 +507,25 @@ describe("DateCalendar — AuroraContext sets the week and today", () => {
     expect(focusedIso()).toBe("date-calendar-day-2026-10-17");
   });
 
+  it("the quick picks head the calendar where the form shows none", () => {
+    const { container, getByTestId } = render(DateCalendar, {
+      props: {
+        value: "2026-05-15",
+        quick: ["yesterday"],
+        quickPlace: "head",
+        onselect: vi.fn(),
+      },
+    });
+    const pick = getByTestId("date-calendar-quick-gestern");
+    const grid = container.querySelector(
+      "table, [role=grid], [role=application]",
+    )!;
+    expect(
+      pick.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(pick.getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("rings the context's today, and the quick picks count from it", async () => {
     const onselect = vi.fn();
     const { container, getByTestId } = render(DateCalendar, {

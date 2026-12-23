@@ -18,19 +18,38 @@
 		wrap?: TableWrap;
 		/** Keeps the name in view while the table scrolls sideways; inherited from the column. */
 		pin?: TablePin;
-		/** Where the row leads: the name becomes a link, and a click on the row follows it. */
+		/**
+		 * Where the row leads: the name becomes a link and every `Table.Cell`
+		 * of the row leads there too, as a link of its own to the pointer
+		 * (middle click, the browser's link menu). The name stays the one link
+		 * a keyboard and a screen reader meet.
+		 */
 		href?: string;
 		/** What the row does when there is no `href`: the name becomes a button, and a click on the row presses it. */
 		onAction?: () => void;
-		/** Attributes for the link (`rel`, `target`, `data-sveltekit-*`). */
+		/**
+		 * Attributes for the link (`rel`, `target`, `data-sveltekit-*`) and its
+		 * handlers. The cells' links take them too, less what names or styles
+		 * the one link (`id`, `class`, `style`, `title`, `aria-*`, a test id).
+		 */
 		linkProps?: Omit<HTMLAnchorAttributes, "href" | "children">;
 		/** The row's name. In a footer, without children it names the total. */
 		children?: Snippet;
 	};
+
+	/** What stays on the row header's own link: identity, name and look. */
+	const OWN = /^(aria-.*|data-test.*|data-slot|id|name|class|style|title|role|tabindex|accesskey|autofocus)$/;
+
+	function navigation(props: object | undefined): Record<string, unknown> {
+		return Object.fromEntries(
+			Object.entries(props ?? {}).filter(([key]) => !OWN.test(key)),
+		);
+	}
 </script>
 
 <script lang="ts">
 	/** Table.RowHeader: the cell that names its row, and its link or action. */
+	import { onDestroy } from "svelte";
 	import { cn } from "../../../utils.js";
 	import { useFooter, useRow, useTable } from "./context.js";
 
@@ -53,6 +72,19 @@
 	const footer = useFooter();
 	const facts = $derived(table.facts(column));
 	const how = $derived(wrap ?? facts?.wrap);
+
+	let anchor = $state<HTMLAnchorElement | null>(null);
+	onDestroy(
+		row.registerLink(() =>
+			href === undefined
+				? undefined
+				: {
+						href,
+						attrs: navigation(linkProps),
+						focus: () => anchor?.focus({ preventScroll: true }),
+					},
+		),
+	);
 </script>
 
 {#snippet name()}
@@ -79,7 +111,7 @@
 >
 	{#if href !== undefined && !row.disabled}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the part forwards a caller-supplied in-app href -->
-		<a {...linkProps} {href} data-slot="table-row-action">{@render name()}</a>
+		<a bind:this={anchor} {...linkProps} {href} data-slot="table-row-action">{@render name()}</a>
 	{:else if onAction && !row.disabled}
 		<button type="button" data-slot="table-row-action" onclick={onAction}
 			>{@render name()}</button
