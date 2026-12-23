@@ -153,7 +153,7 @@
 >
 	{#snippet template(args)}
 		{@const before = (args as unknown as { dots?: string }).dots === "before"}
-		<div class="max-w-[22.375rem]" style={before ? "--au-row-menu-glyph: 1rem; --au-row-menu-stroke: 1.75" : undefined}>
+		<div class="max-w-[22.375rem]" style={before ? "--au-row-menu-glyph: var(--icon-md); --au-row-menu-stroke: 1.75" : undefined}>
 			<EntityList label="Mitgliederliste">
 				{#each MEMBERS.slice(0, 3) as member (member.id)}
 					{#snippet rowActions()}
