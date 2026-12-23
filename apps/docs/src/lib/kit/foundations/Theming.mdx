@@ -318,6 +318,13 @@ leaves out keeps the value of the scope around it, or the default's:
 }
 ```
 
+A mode island of the other mode inside a custom scope (a Dark panel on a Light
+page) needs care. A production build lowers `light-dark()` on the element that
+declares a colour, so the island inherits the outer half of every colour pair of
+the axis, not only of those the app changed. Such an island carries a named
+preset, or the app restates all colour knobs of the axis on it;
+`data-aurora-tones="custom"` on the island alone does not help.
+
 - **The knobs.** `--au-tones-<tone>-<step>` is a colour: `9` is the fill, `10`
   the fill under a pointer (for warn, the Light mark), `11` the text, `12` the ink on the warn
   fill, `8` the tone the tint, edge and tile are drawn from, `critical-mark` the

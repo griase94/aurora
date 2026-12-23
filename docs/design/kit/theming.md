@@ -186,7 +186,8 @@ names only what it changes.
 **Generate one from data** (a build script, for an app's own brand):
 `renderBrandCss({ id, values })` from `@aurora/tokens/generate`, with the
 contract walked in a test (`checkContrast(values)` from
-`@aurora/tokens/brand`).
+`@aurora/tokens/brand`; an app that offers `pop` passes
+`{ tones: ["classic", "pop"] }` as well).
 
 **Generate one from two colours** (a tenant, at runtime):
 
@@ -455,9 +456,10 @@ The axis moves critical, warn and success in every role they have: fill, text,
 mark, tint, edge and tile, and what reads one of them, such as the lift of a
 raised critical button. Both sets hold the contrast contract in Light and Dark
 on the default brand; the one known gap is `classic`'s: its warn text measures
-4.42:1 on the Light page ground of that brand. `checkContrast` walks the status
-pairs under every set, and `createBrand` warns per set when a primary sits too
-close to a status fill.
+4.42:1 on the Light page ground of that brand. `createBrand` solves and measures
+both sets and warns per set when a primary sits too close to a status fill;
+`checkContrast` walks the sets its `tones` option names, `classic` alone by
+default.
 
 | Knob | classic, Light / Dark | pop, Light / Dark | What it is |
 | --- | --- | --- | --- |
@@ -518,10 +520,13 @@ for it.
 }
 ```
 
-A build that lowers `light-dark()` decides the half on the element that
-declares it. A preset restates its colours on a brand scope inside it, so a
-Dark island in a Light page is right; a custom scope with such an island sets
-its pairs on the island too.
+A production build lowers `light-dark()` on the element that declares a colour.
+A preset restates its colours on a brand scope inside it, so a Dark island in a
+Light page is right. A `custom` scope cannot: a mode island of the other mode
+inside it inherits the outer half of every colour pair of the axis, not only of
+those the app changed. Such an island carries a named preset, or the app
+restates all colour knobs of the axis on it; `data-aurora-tones="custom"` on the
+island alone does not help.
 
 **What is not on the axis.** Info, the neutrals and the brand's colours; and
 data: the chart roles and the figure roles have one value in every set. So

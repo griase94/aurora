@@ -38,7 +38,7 @@ The knobs of one axis and their value in one preset (here `edges` and `quiet`):
 
 ```sh
 grep -o -h -E -- '--au-edges-[a-z0-9-]+' node_modules/@aurora/tokens/dist/aurora.css | sort -u
-grep -A7 'data-aurora-edges="quiet"' node_modules/@aurora/tokens/dist/aurora.css
+sed -n '/data-aurora-edges="quiet"/,/}/p' node_modules/@aurora/tokens/dist/aurora.css
 ```
 
 In code, the table of axes is `LOOK_AXES` from `@aurora/tokens/tokens`: per axis its
@@ -159,7 +159,11 @@ by the outline alone sets `strong` on its root.
   colour a balance that stands as a figure, have one value in every preset.
 - Leave `pop` out where the app has to stay sober, and under a brand whose primary is itself a
   rose, a crimson or a leaf green: `createBrand` warns with `status-collision` per preset.
-- A custom scope with a part in another mode inside it sets its colour pairs on that part too.
+- A mode island of the other mode inside a custom scope (a Dark panel on a Light page): a
+  production build lowers `light-dark()` on the element that declares a colour, so the island
+  inherits the outer half of every colour pair of the axis, not only of those the app changed.
+  Give the island a named preset, or restate all colour knobs of the axis on it;
+  `data-aurora-tones="custom"` on the island alone does not help.
 - `prefers-contrast: more` changes nothing here. A status keeps its icon, word or sign in every
   preset; colour is never the only one.
 - On the root it goes on `<html>` or `<body>`, so that toasts and dialogs get it too.
