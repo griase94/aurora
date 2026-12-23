@@ -100,7 +100,7 @@
 		// (a static box ignores only the offsets). A transparent fill also
 		// empties the fade, which scrollEdge never raises in the flow anyway.
 		desktop === 'static' &&
-			'md:static md:z-auto md:isolation-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]',
+			'md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]',
 		className
 	)}
 >

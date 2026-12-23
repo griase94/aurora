@@ -166,7 +166,7 @@
  * Dark. It is a finished shadow, no colour, so the bar and its fade paint it
  * the same way, and an opaque fill the bar names covers it. The fade is a mask:
  * ground and step thin out together. It starts 1px inside the bar, over its
- * ground and under its content (z-index -1 in the host's own stacking context),
+ * ground and under its content (z-index -1; a host whose fade shows is isolated),
  * so a bar that ends on part of a pixel shows no gap; the ramp's stops count
  * from the bar's edge. */
 @utility chrome-pinned {
@@ -181,7 +181,9 @@
     var(--au-pinned-lift, 0 0 transparent);
 }
 @utility pinned-fade-above {
-  isolation: isolate;
+  &:is([data-scrolled], [data-stuck]) {
+    isolation: isolate;
+  }
   &::before {
     content: "";
     position: absolute;
@@ -213,7 +215,9 @@
   }
 }
 @utility pinned-fade-below {
-  isolation: isolate;
+  &:is([data-scrolled], [data-stuck]) {
+    isolation: isolate;
+  }
   &::after {
     content: "";
     position: absolute;
