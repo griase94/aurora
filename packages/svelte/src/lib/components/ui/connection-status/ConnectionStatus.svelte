@@ -4,14 +4,14 @@
 	/**
 	 * The pill. Tokens only: the `--conn-offline-*` hooks default to the warn
 	 * tone's parts (mark, tint, edge, on-tint), `--conn-online-*` to success.
-	 * A brand theme can retune the hooks; nothing here names a colour. Motion
-	 * reads the ladder (--dur-base on the expo ease-out in, --dur-fast fade
-	 * under reduced motion); focus is the kit's outline ring.
+	 * A brand theme can retune the hooks; nothing here names a colour. It
+	 * arrives like every small floating thing (fade and .96, --dur-base), turns
+	 * from offline to back in place (the pill cross-fades, the new glyph grows
+	 * in) and leaves with a fade; under reduced motion it only fades.
 	 */
 	export const connectionPill = tv({
 		base:
 			"relative inline-flex h-7 shrink-0 select-none items-center gap-1.5 rounded-full border px-2.5 text-body leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0 " +
-			"motion-safe:animate-[conn-pill-in_var(--dur-base)_var(--ease-out-expo)_both] motion-reduce:animate-[conn-pill-fade_var(--dur-fast)_linear_both] " +
 			"focus-visible:focus-ring " +
 			// hit-area: 44px each way on any coarse pointer; the drawn pill stays 28px.
 			"hit-area",
@@ -20,8 +20,12 @@
 				// The warn mark for the glyph, the warn tint and edge for the pill:
 				// offline is a warning, never the brand hue.
 				offline:
+					"motion-safe:animate-[conn-pill-in_var(--dur-base)_var(--ease-out-expo)_both] motion-reduce:animate-[conn-pill-fade_var(--dur-fast)_linear_both] " +
 					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color] duration-(--dur-fast) hover:bg-(--conn-offline-hover,color-mix(in_oklab,var(--sev-warn)_20%,var(--card))) [&_svg]:text-(--conn-offline-mark,var(--sev-warn-accent))",
-				back: "border-(--conn-online-edge,var(--sev-success-edge)) bg-(--conn-online-bg,var(--positive-tint)) text-(--conn-online-fg,var(--sev-success-on-tint))",
+				back:
+					"animate-[conn-pill-fade_var(--dur-fast)_linear_both] motion-safe:[&_svg]:animate-[conn-glyph-in_var(--dur-base)_var(--ease-out-expo)_both] " +
+					"transition-opacity duration-(--dur-fast) ease-(--ease-exit) data-leaving:opacity-0 " +
+					"border-(--conn-online-edge,var(--sev-success-edge)) bg-(--conn-online-bg,var(--positive-tint)) text-(--conn-online-fg,var(--sev-success-on-tint))",
 			},
 		},
 		defaultVariants: { state: "offline" },
@@ -31,6 +35,8 @@
 
 	/** How long „Wieder online" stays before the pill leaves (ms). */
 	export const RECONNECT_MS = 2000;
+	/** How long the pill takes to fade away: --dur-fast (ms). */
+	export const LEAVE_MS = 150;
 	/** How long the browser must stay offline before the pill shows (ms). */
 	export const OFFLINE_SETTLE_MS = 1000;
 </script>
@@ -127,10 +133,17 @@
 		if (current === "offline") shown = "back";
 	});
 
+	/** The all-clear is fading out. */
+	let leaving = $state(false);
 	$effect(() => {
 		if (shown !== "back") return;
-		const t = setTimeout(() => (shown = "none"), RECONNECT_MS);
-		return () => clearTimeout(t);
+		leaving = false;
+		const leave = setTimeout(() => (leaving = true), RECONNECT_MS);
+		const gone = setTimeout(() => (shown = "none"), RECONNECT_MS + LEAVE_MS);
+		return () => {
+			clearTimeout(leave);
+			clearTimeout(gone);
+		};
 	});
 
 	// Speak each state change once; leaving the all-clear is silent.
@@ -164,7 +177,7 @@
 			</Popover.Content>
 		</Popover.Root>
 	{:else if shown === "back"}
-		<span class={connectionPill({ state: "back" })} aria-hidden="true">
+		<span class={connectionPill({ state: "back" })} data-leaving={leaving ? "" : undefined} aria-hidden="true">
 			<Wifi />
 			{reconnectMessage}
 		</span>
@@ -178,8 +191,13 @@
 		@keyframes -global-conn-pill-in {
 			from {
 				opacity: 0;
-				scale: 0.94;
-				filter: blur(2px);
+				scale: 0.96;
+			}
+		}
+		@keyframes -global-conn-glyph-in {
+			from {
+				opacity: 0;
+				scale: 0.25;
 			}
 		}
 		@keyframes -global-conn-pill-fade {

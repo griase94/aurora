@@ -15,7 +15,7 @@ vi.mock("../../../a11y/announce", () => ({
   announce: (message: string) => spoken.push(message),
 }));
 
-import ConnectionStatus, { RECONNECT_MS, OFFLINE_SETTLE_MS } from "./ConnectionStatus.svelte";
+import ConnectionStatus, { RECONNECT_MS, OFFLINE_SETTLE_MS, LEAVE_MS } from "./ConnectionStatus.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 
@@ -97,10 +97,20 @@ describe("ConnectionStatus", () => {
     vi.advanceTimersByTime(RECONNECT_MS - 1);
     flushSync();
     expect(root().getAttribute("data-state")).toBe("back");
+    expect(root().querySelector("[data-leaving]")).toBeNull();
+    // It fades away first (--dur-fast), then it is gone.
     vi.advanceTimersByTime(1);
+    flushSync();
+    expect(root().querySelector("[data-leaving]")?.textContent).toMatch(/Wieder online/);
+    vi.advanceTimersByTime(LEAVE_MS);
     flushSync();
     expect(root().getAttribute("data-state")).toBe("none");
     expect(spoken).toHaveLength(2);
+  });
+
+  it("the fade away lasts as long as --dur-fast", () => {
+    const motion = readFileSync(resolve(__dirname, "../../../styles/motion.css"), "utf8");
+    expect(motion).toContain(`--dur-fast: ${LEAVE_MS}ms;`);
   });
 
   it("offline → back → offline inside RECONNECT_MS turns straight back, never passing 'none'", async () => {

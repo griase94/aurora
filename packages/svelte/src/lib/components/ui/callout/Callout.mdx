@@ -52,8 +52,8 @@ Those importers move onto `toneStyle()`, and the next major version removes both
 
 **Yes**
 
-- For a notice that belongs to the surface it stands on: „Buchungsjahr 2025 ist
-  festgeschrieben“, „Julia prüft gerade drei Auslagen“.
+- For a notice that belongs to the surface it stands on: "The books for 2025 are
+  closed", "Two receipts are still missing".
 - When the notice has a way forward: put it in `actions`, right beside it.
 - When the sentence has a link or a `<strong>` in the middle: use `children`
   instead of title + subtitle.
@@ -62,18 +62,18 @@ Those importers move onto `toneStyle()`, and the next major version removes both
 
 **No**
 
-- Brand pink for a warning. `warn` and `critical` never borrow the brand.
+- The brand colour for a warning. `warn` and `critical` never borrow the brand.
 - As a question before an action. A callout cannot confirm anything.
-- For „nothing here yet“. That is an `EmptyState`.
+- For "nothing here yet". That is an `EmptyState`.
 - `compact` for `warn` or `critical`: those have to stay loud. The component
   does not enforce this; the caller has to.
 
 **Instead**
 
-- A question → `ui/ConfirmDialog`.
-- An empty list → `ui/empty-state`.
-- A named gap with a place to jump to → `ui/ProblemFlag`.
-- Festschreibung → `ui/LockBanner`, the neutral preset of this callout.
+- A question → `ConfirmDialog`.
+- An empty list → `EmptyState`.
+- The result of one action → `Toaster` with `toast`.
+- One field's problem → the field's own error line.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

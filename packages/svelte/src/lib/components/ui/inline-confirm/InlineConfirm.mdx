@@ -36,7 +36,7 @@ line (`inline-confirm-consequence`); the button's `data-testid` is configurable.
 **Yes**
 
 - A destructive action that sits **inside a row** and whose context should stay
-  visible: Storno, lifting a Befreiung (a fee exemption).
+  visible: void an invoice, lift an exemption.
 - When the consequence is clear from the row itself and needs no sentence of
   its own.
 
@@ -44,15 +44,15 @@ line (`inline-confirm-consequence`); the button's `data-testid` is configurable.
 
 - For anything irreversible. An armed label has no room for a consequence
   sentence, and without one nobody knows what is about to disappear.
-- In a form footer next to „Abbrechen“.
+- In a form footer next to "Cancel".
 - On a phone surface where the row has no room for the armed label: there a
   `ConfirmDialog` reads better.
 
 **Instead**
 
-- Irreversible → `ui/ConfirmDialog` with `consequence` and, where it matters,
+- Irreversible → `ConfirmDialog` with `consequence` and, where it matters,
   `typedConfirm`.
-- An action that completes something good → `ui/button` with `variant="safe"`.
+- An action that completes something good → `Button` with `tone="success"`.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
