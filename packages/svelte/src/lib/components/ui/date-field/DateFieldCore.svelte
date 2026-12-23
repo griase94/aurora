@@ -454,7 +454,7 @@
      instead of the message landing below the chips. Outside a
      group it stays a column of its own. -->
 <div
-	class="flex flex-col gap-1.5 [[data-slot=field-group]>&]:contents"
+	class="flex flex-col gap-[var(--space-label,0.375rem)] [[data-slot=field-group]>&]:contents"
 	data-slot="date-field-root"
 >
 	{#if variant === 'hero'}

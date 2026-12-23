@@ -650,6 +650,8 @@
 			: undefined
 	);
 	const cityHint = $derived(hints?.city);
+	/** One line under both halves: a hint of either keeps its gap, also while the other half speaks. */
+	const hinted = $derived(!!(hints?.postcode || hints?.city));
 	const plzSpeaks = $derived(!!plzVoice || !!plzHint);
 	// Both speak: the row is the PLZ's. Both halves' sentences stand only
 	// when BOTH are problems (submit, leave, the server), each under its own
@@ -913,6 +915,7 @@
 				forId={plzId}
 				content={plzShown}
 				hint={plzHint}
+				{hinted}
 				hold={plzHold}
 				reserve={!!(plzReserve || cityReserve)}
 			/>
@@ -929,6 +932,7 @@
 				forId={cityId}
 				content={cityLine}
 				hint={cityHint}
+				{hinted}
 				hold={cityHold}
 				reserve={!!(plzReserve || cityReserve) && !stacked}
 			/>
@@ -967,7 +971,7 @@
 		   the line under both (see `narrow`). */
 		.pc[data-narrow] {
 			grid-template-columns: minmax(0, 1fr);
-			row-gap: 0.75rem;
+			row-gap: min(0.75rem, var(--_form-gap, 0.75rem));
 		}
 		.pc[data-narrow] .pc-line-row {
 			margin-top: -0.375rem;

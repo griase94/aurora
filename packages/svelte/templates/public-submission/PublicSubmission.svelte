@@ -319,7 +319,7 @@
 									<Input id="claim-what" name="what" required bind:value={what} placeholder="Paint for the open day" autocomplete="off" aria-describedby={describedBy} aria-invalid={invalid} />
 								{/snippet}
 							</FieldGroup>
-							<HeroPair class="gap-y-4">
+							<HeroPair>
 								<FieldGroup label={label("amountCents")} for="claim-amount" required error={errors.amountCents} errorKey={form} hint="The total on the receipt.">
 									{#snippet children({ describedBy, invalid })}
 										<MoneyField id="claim-amount" name="amountCents" size="hero" required bind:cents={amountCents} {describedBy} {invalid} />

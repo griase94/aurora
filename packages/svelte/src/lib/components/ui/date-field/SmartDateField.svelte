@@ -1250,7 +1250,7 @@
 {/snippet}
 
 <div
-	class="flex flex-col gap-1.5"
+	class="flex flex-col gap-[var(--space-label,0.375rem)]"
 	data-slot="date-field"
 	data-variant={variant}
 	data-pair={size === 'pair' && variant === 'compact' ? '' : undefined}
