@@ -1,6 +1,7 @@
 {
-  "why": "StickyActionBar carries the classes of staticFrom's three container widths and the inFlow branch.",
+  "why": "StickyActionBar carries the classes of staticFrom's three container widths and the inFlow branch; its page gains a story and a chapter, its Atlas specimen a control.",
   "entries": {
     "sticky-action-bar": 288
-  }
+  },
+  "atlas": { "cssShare": 100, "singleShare": 3500 }
 }
