@@ -241,7 +241,7 @@ export const smartFieldMessagesEn: SmartFieldMessages = {
   lang: "en",
   ok: "Looks good.",
   checking: "Checking…",
-  required: "Fill this in.",
+  required: "We still need this.",
   bidiRemoved: "Invisible control characters left out.",
   didYouMean: "Did you mean",
   didYouMeanAfter: "?",
