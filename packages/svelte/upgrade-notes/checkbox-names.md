@@ -22,3 +22,33 @@
   Checkbox's does, and its own sentence ends with a full stop ("Choose one option."), as does a
   `Textarea`'s over its limit ("15 characters too many."); a test that compares these texts needs
   the stop.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["radio-group"],
+      "look": "changed",
+      "was": "The error line of a RadioGroup was its sentence alone.",
+      "now": "It starts with the alert icon, as the line of every other field does.",
+      "keep": {
+        "css": "[data-slot=\"radio-group-error\"][data-slot] > svg { display: none; }"
+      },
+      "design": ["fields", "forms"]
+    },
+    {
+      "components": [
+        "checkbox",
+        "field",
+        "list-query",
+        "list-toolbar",
+        "selection-bar",
+        "textarea"
+      ],
+      "look": "same",
+      "why": "The parts of a Checkbox have new names for their classes, and what is built from it uses them. Two sentences end with a full stop."
+    }
+  ],
+  "codemods": ["choice-controls"]
+}
+```
