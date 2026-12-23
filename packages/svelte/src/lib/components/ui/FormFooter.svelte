@@ -12,6 +12,10 @@
 	 * the fill (`bg-background` vs `bg-card/95`), i.e. the same bar looked
 	 * different depending on which form you were in.
 	 *
+	 * Its colour is the ground it stands on: the page's, and in a Dialog, Sheet
+	 * or Popover that surface's (`--au-pinned-ground`, surfaces-chrome.css). On
+	 * a surface that does not say what it paints, name it: `--au-pinned-fill`.
+	 *
 	 * Horizontal padding stays with the callsite: it has to line up with whatever
 	 * gutter the surrounding shell uses. The classes only pin the footer: a
 	 * footer of your own takes them TOGETHER with `use:stickyFooter`, which
@@ -27,7 +31,7 @@
 	import { stickyFooter as pinnedFooter } from './sticky-action-bar/edges.js';
 	export const stickyFooter = pinnedFooter;
 	export const STICKY_FOOTER =
-		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:var(--background)] pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
+		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 chrome-pinned pinned-fade-above [--_pinned-page:var(--background)] pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
 </script>
 
