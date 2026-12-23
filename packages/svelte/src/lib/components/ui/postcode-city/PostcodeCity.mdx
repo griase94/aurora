@@ -54,9 +54,10 @@ The PLZ is a SmartField.
 
 - Does the form hold two addresses? Then `autocompleteSection` keeps the browser from filling
   both alike.
-- Can people live outside the default country? Then `country`, which sets the format and the
+- Can people live in Austria or Switzerland? Then `country`, which sets the format and the
   lookup.
-- Does the app have its own list of towns? Then `resolvePostcode`.
+- Should the postcode fill in the town? Then `resolvePostcode` with your app's own data;
+  Aurora ships none.
 
 **Also called**
 

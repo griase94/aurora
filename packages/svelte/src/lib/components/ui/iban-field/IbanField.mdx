@@ -68,8 +68,8 @@ Try it below: type `DE20 7015 0000`, and the bank comes before the rest of the n
 
 **Ask first**
 
-- Do nearly all accounts come from one country? Then `defaultCountry` shows it before anyone
-  types.
+- Does the value feed a SEPA file? Then `countries={SEPA_COUNTRIES}`; any other country is
+  answered with a sentence.
 - Does the app have a list of banks? Then `resolveBank` names the bank beside the number.
 - Can the app check the holder's name? Then `holderName` with `verifyPayee`; a mismatch asks,
   it never stops the form.
