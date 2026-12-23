@@ -109,10 +109,6 @@
 		root.style.setProperty('--au-selection-bar-dock-h', `${Math.max(0, ...dockHeights.values())}px`);
 	}
 
-	/** What can take focus back from a closing dock. */
-	const FOCUSABLE =
-		'a[href],button:not([disabled]),input:not([disabled],[type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-
 	export interface SelectAllModel {
 		checked: boolean;
 		indeterminate: boolean;
@@ -129,6 +125,7 @@
 	import { getSelectionBarMessages } from './messages.js';
 	import { untrack } from 'svelte';
 	import { scrollEdge } from '../sticky-action-bar/edges.js';
+	import { FOCUSABLE, handOffFocus } from '../_shared/hand-off-focus.js';
 
 	let {
 		count,
@@ -333,8 +330,10 @@
 	let focusOrigin: HTMLElement | null = null;
 	function onfocusin(e: FocusEvent) {
 		const from = e.relatedTarget;
-		if (from instanceof HTMLElement && !dockEl?.contains(from)) focusOrigin = from;
+		if (from instanceof HTMLElement && !root?.contains(from)) focusOrigin = from;
 	}
+	/** A bar that is removed, inline or docked, hands focus back the same way. */
+	const handOff = handOffFocus(() => focusOrigin);
 	function focusBefore(mark: HTMLElement | undefined): HTMLElement | null {
 		if (!mark) return null;
 		let found: HTMLElement | null = null;
@@ -361,6 +360,8 @@
 {#snippet barNode()}
 	<div
 		bind:this={root}
+		{onfocusin}
+		{@attach handOff}
 		role="group"
 		aria-label={msg.label}
 		aria-busy={submitting || undefined}
@@ -447,7 +448,6 @@
 		data-slot="selection-dock"
 		data-open={open ? '' : undefined}
 		inert={!open}
-		{onfocusin}
 		bind:offsetHeight={dockH}
 		use:scrollEdge
 		class="selection-dock chrome-pinned pinned-fade-above"

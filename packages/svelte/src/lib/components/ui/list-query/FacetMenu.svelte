@@ -46,6 +46,7 @@
 	import { preloadFacetBody } from './facet-body.js';
 	import { facetValueLabel } from './labels.js';
 	import { tabLeaves } from './focus-exit.js';
+	import { tick } from 'svelte';
 	import { useListFormat } from './use-list-format.js';
 
 	let {
@@ -86,6 +87,17 @@
 		triggerEl?.focus();
 		if (e.shiftKey) e.preventDefault();
 		open = false;
+	}
+
+	/**
+	 * The pressed row goes with the list: focus goes to „back“, the pane's
+	 * first control and there before its body has loaded.
+	 */
+	let backEl = $state<HTMLButtonElement | null>(null);
+	async function drill(key: string) {
+		drilled = key;
+		await tick();
+		backEl?.focus({ preventScroll: true });
 	}
 
 	function back() {
@@ -147,6 +159,7 @@
 		{#if current}
 			<div class="flex items-center gap-1 pb-2">
 				<button
+					bind:this={backEl}
 					type="button"
 					class="hit-area grid size-8 place-items-center rounded-control text-ink-700 hover:bg-muted focus-visible:focus-ring"
 					aria-label={t.backToFilters}
@@ -181,7 +194,7 @@
 							class="flex min-h-11 w-full items-center gap-3 rounded-inner px-3 text-start text-body text-ink-900 hover:bg-muted focus-visible:focus-ring-inset pointer-fine:min-h-10"
 							onpointerenter={() => preloadFacetBody(facet.kind)}
 							onfocus={() => preloadFacetBody(facet.kind)}
-							onclick={() => (drilled = facet.key)}
+							onclick={() => drill(facet.key)}
 						>
 							<span class="min-w-0 flex-1">
 								<span class="block font-medium">{facet.label}</span>

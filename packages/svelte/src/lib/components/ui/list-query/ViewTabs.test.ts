@@ -4,6 +4,7 @@
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
+import { tick } from "svelte";
 import ViewTabs from "./ViewTabs.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
@@ -117,6 +118,23 @@ describe("ViewTabs — B, overflow", () => {
     expect(bin.textContent).toContain("wirklich löschen?");
     await fireEvent.click(bin);
     expect(onDelete).toHaveBeenCalledWith("sommerfest");
+  });
+
+  it("hands focus to the active tab when the bin or „Verwerfen“ goes with its view", async () => {
+    const props = { views, custom, active: "sommerfest" as string | null, hrefFor, onSelect: () => {}, onDelete: () => {}, onDiscard: () => {}, dirty: false, placement: "B" as const };
+    const { container, rerender } = render(ViewTabs, { props });
+    const activeTab = () => container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    screen.getByTestId("list-query-view-delete").focus();
+    await rerender({ custom: [], active: "abgelehnt" });
+    await tick();
+    expect(document.activeElement).toBe(activeTab());
+    expect(activeTab()?.textContent).toContain("Abgelehnt");
+
+    await rerender({ dirty: true });
+    screen.getByTestId("list-query-view-discard").focus();
+    await rerender({ dirty: false });
+    await tick();
+    expect(document.activeElement).toBe(activeTab());
   });
 
   it("keeps „+ Ansicht“ and the bin outside the scrolling tablist", () => {

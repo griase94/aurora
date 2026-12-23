@@ -254,6 +254,23 @@ describe("error", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it("focus goes on from „Try again“ into the table once the rows are back", async () => {
+    const { container, rerender } = render(Host, {
+      props: { error: "Offline", onRetry: () => {} },
+    });
+    container
+      .querySelector<HTMLElement>('[data-slot="table-notice"] button')!
+      .focus();
+    await rerender({ error: undefined });
+    await tick();
+    await tick();
+    expect(
+      container
+        .querySelector('[data-slot="table-frame"]')!
+        .contains(document.activeElement),
+    ).toBe(true);
+  });
+
   it("a ready body without rows shows the error row, not the notice", async () => {
     const { container } = render(Host, {
       props: { error: "Offline", rows: [] },

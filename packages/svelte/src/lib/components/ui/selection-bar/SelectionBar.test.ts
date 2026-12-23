@@ -10,7 +10,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { SelectionBar } from "./index.js";
 import Harness from "./SelectionBar.test.svelte";
 import DockHarness from "./SelectionBarDock.test.svelte";
@@ -86,6 +86,19 @@ describe("SelectionBar", () => {
     await fireEvent.keyDown(inner, { key: "Escape" });
     expect(props.onexit).toHaveBeenCalledTimes(2);
     dialog.remove();
+  });
+
+  it("an inline bar that is removed gives focus back to where it came from", async () => {
+    const row = document.createElement("button");
+    document.body.prepend(row);
+    const { unmount } = render(SelectionBar, { props: { ...base(), placement: "inline" as const } });
+    row.focus();
+    document.querySelector<HTMLElement>('[data-slot="selection-exit"]')!.focus();
+    unmount();
+    await tick();
+    await tick();
+    expect(document.activeElement).toBe(row);
+    row.remove();
   });
 
   it("escape={false} leaves Escape to the page", async () => {

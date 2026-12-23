@@ -274,7 +274,7 @@
 	}
 	function firstRowControl(scope: HTMLElement): HTMLElement | null {
 		const candidates = scope.querySelectorAll<HTMLElement>(
-			'[role="listitem"] a[href], [role="listitem"] button:not([disabled]), [role="row"] [tabindex="0"], [role="row"] a[href]'
+			'[role="listitem"] a[href], [role="listitem"] button:not([disabled]), [role="row"] [tabindex="0"], [role="row"] a[href], tbody tr[tabindex="0"], tbody a[href], tbody button:not([disabled]), tbody input:not([disabled])'
 		);
 		for (const el of candidates) {
 			// Only rows above this bar: never a control of the bar itself.

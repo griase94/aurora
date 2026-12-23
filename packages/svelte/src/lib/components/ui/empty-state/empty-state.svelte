@@ -176,6 +176,7 @@
 	import { DEV } from "esm-env";
 	import { listMessages } from "../list-query/messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { handOffFocus } from "../_shared/hand-off-focus.js";
 	import { announce } from "../../../a11y/announce.js";
 	/**
 	 * EmptyState — what a list or a screen says when it has nothing to show.
@@ -333,6 +334,7 @@
 		<div
 			data-testid="empty-state-cta"
 			data-slot="empty-state-cta"
+			{@attach handOffFocus()}
 			class={cn("flex max-w-full flex-wrap items-center justify-center gap-2", size === "page" ? "mt-3" : "mt-2")}
 		>
 			{#if actionSnippet}

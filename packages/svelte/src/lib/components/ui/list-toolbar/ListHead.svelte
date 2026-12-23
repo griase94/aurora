@@ -319,7 +319,7 @@
 	import SearchMode from './SearchMode.svelte';
 	import { allOpenMixed } from './selection.js';
 	import { formatMoney } from '../money/index.js';
-	import { formatCount } from '../list-query/labels.js';
+	import { activeFilterItems, formatCount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
 	import ToolbarActions from './ToolbarActions.svelte';
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
@@ -328,7 +328,7 @@
 	import { pageAnchor } from '../_shared/page-anchor.js';
 	import { acceptSuggestion, deadFacets, offersChoice, rowFacets } from '../list-query/row-model.js';
 	import { atLeast } from '../list-query/tier.js';
-	import { activeFilterItems } from '../list-query/labels.js';
+	import { handOffFocus } from '../_shared/hand-off-focus.js';
 	import { FILTER_ROW } from '../list-query/knobs.js';
 	import { SUGGEST_MAX_PHONE } from '../list-query/suggest.js';
 	import type { ListQuerySnapshot } from '../list-query/controller.js';
@@ -814,7 +814,7 @@
 						size="icon-toolbar"
 						data-testid="selection-exit"
 						aria-label={t.endSelection}
-						onclick={selection.onExit}
+						onclick={selection.onExit} {@attach handOffFocus()}
 					>
 						<X class="size-5" aria-hidden="true" />
 					</Button>
