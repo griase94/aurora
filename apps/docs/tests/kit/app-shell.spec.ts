@@ -1729,6 +1729,9 @@ for (const [name, id, theme, scroll] of [
       [right - 2, bottom - 2],
       [left + 1, top + 1],
       [right - 2, top + 1],
+      // Just outside the upper arcs: the fade over them has the same round.
+      [left + 5, top + 5],
+      [right - 6, top + 5],
     ] as const)
       expect(
         apart([await pixel(page, x, y)], [ground]),
@@ -1762,7 +1765,7 @@ test("Dark: a scrolled sheet keeps its line under the bar, over what runs past i
   // Short here; a phone has no edge under its bar and keeps the kit's length.
   const length = () =>
     slot(page, "app-shell-topbar").evaluate((el) =>
-      parseFloat(getComputedStyle(el, "::after").height),
+      parseFloat(getComputedStyle(el, "::after").maskSize.split(" ")[1]!),
     );
   expect(await length()).toBeLessThanOrEqual(12);
   await page.setViewportSize({ width: 390, height: 800 });
@@ -1779,7 +1782,7 @@ test("tone: the page's round corner under the bar stays while the page runs past
   await expect(shell(page)).toHaveAttribute("data-measured", "");
   const main = slot(page, "app-shell-main");
   const box = (await main.boundingBox())!;
-  const outside = () => pixel(page, box.x + 2, box.y + 2);
+  const outside = () => pixel(page, box.x + 5, box.y + 5);
   const inside = () => pixel(page, box.x + 14, box.y + 14);
   const rest = [await outside(), await inside()];
   expect(apart([rest[0]!], [rest[1]!])).toBeGreaterThanOrEqual(3);

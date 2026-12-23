@@ -1721,16 +1721,22 @@
     }
 
     /* Where the page has an edge of its own under the bar, content dissolves short of it and into the page's
-       colour: a long fade in the bar's would take the edge and its round corners with it. */
+       colour: a long fade in the bar's would take the edge and its round corners with it. The fade starts at the
+       bar's edge, whole for its first row. Its box is as high as the corner, or the corner would come out smaller
+       than the page's; the mask at its top is what makes it short. */
     [data-slot="app-shell"]:is([data-frame="sheet"], [data-frame="tone"]) [data-slot="app-shell-topbar"] {
       --au-pinned-fade: 0.625rem;
     }
 
-    /* It starts at the bar's edge, whole for its first row, and draws the sheet's line itself: the line is
-       half transparent, so whatever ran past it showed through. */
+    [data-slot="app-shell"]:is([data-frame="sheet"], [data-frame="tone"]) [data-slot="app-shell-topbar"]::after {
+      inset-block: 100% auto !important;
+      block-size: max(var(--au-radius-stage), var(--au-pinned-fade) + 1px);
+      mask-position: 0 0 !important;
+    }
+
+    /* It draws the sheet's line itself: the line is half transparent, so whatever ran past it showed through. */
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-topbar"]::after {
       inset-inline: var(--_sheet-lead) var(--_sheet-gap) !important;
-      inset-block: 100% calc(-1 * var(--au-pinned-fade) - 1px) !important;
       border-start-start-radius: var(--au-radius-stage);
       border-start-end-radius: var(--au-radius-stage);
       box-shadow: var(--au-elev-0) !important;
@@ -1740,11 +1746,8 @@
       --au-pinned-fill: var(--_ground);
     }
 
-    [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"]::after {
-      inset-block-start: 100% !important;
-    }
-
     [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar"]::after {
+      block-size: max(var(--au-app-shell-tone-corner, var(--au-radius-stage)), var(--au-pinned-fade) + 1px);
       border-start-start-radius: var(--au-app-shell-tone-corner, var(--au-radius-stage));
     }
   }
