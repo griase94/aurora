@@ -7,10 +7,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FORM_RHYTHMS } from "../../packages/svelte/src/lib/components/ui/field-group/form-rhythm.js";
 
 const PACKAGE = resolve("packages/svelte");
-const UI = join(PACKAGE, "src/lib/components/ui");
+const UI = resolve("packages/svelte/src/lib/components/ui");
 const REFERENCES = join(PACKAGE, "skills/aurora-building-screens/references");
 const forms = readFileSync(join(REFERENCES, "forms.md"), "utf8");
 const pinned = readFileSync(join(REFERENCES, "pinned-regions.md"), "utf8");
@@ -72,7 +71,15 @@ describe("the forms reference", () => {
   });
 
   it("names every form rhythm, and puts its own example on one", () => {
-    for (const rhythm of FORM_RHYTHMS) expect(forms).toContain(`\`${rhythm}\``);
+    const source = read(join(UI, "field-group/form-rhythm.ts"));
+    const list = /FORM_RHYTHMS[^=]*=\s*Object\.freeze\(\[([^\]]*)\]/.exec(
+      source,
+    )?.[1];
+    const rhythms = [...(list ?? "").matchAll(/"([a-z]+)"/g)].map(
+      (m) => m[1] ?? "",
+    );
+    expect(rhythms).toContain("regular");
+    for (const rhythm of rhythms) expect(forms).toContain(`\`${rhythm}\``);
     const example = /```svelte\n([\s\S]*?)```/.exec(forms)?.[1] ?? "";
     const form = /<form[^>]*>/.exec(example)?.[0] ?? "";
     expect(form).toContain("form-rows");
@@ -109,7 +116,9 @@ describe("the dialogs reference", () => {
 
 describe("the pinned-regions reference", () => {
   it("builds its worked example with the utilities it tells readers to use", () => {
-    const css = read(join(PACKAGE, "src/lib/styles/surfaces-chrome.css"));
+    const css = read(
+      resolve("packages/svelte/src/lib/styles/surfaces-chrome.css"),
+    );
     const utilities = [
       ...pinned.matchAll(/`((?:chrome|pinned)-[a-z-]+)`/g),
     ].map((m) => m[1] ?? "");
