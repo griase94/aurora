@@ -62,6 +62,16 @@ describe("SortButton", () => {
     expect(trigger.textContent?.trim()).toBe("");
     expect(trigger.getAttribute("aria-label")).toBe("Auslagen sortieren");
   });
+
+  it("glyph: it draws the edge the row's other buttons draw", () => {
+    render(SortButton, {
+      props: { options, value: "betragCents", placement: "row", testId: "s", "aria-label": "Auslagen sortieren" },
+    });
+    const classes = [...screen.getByTestId("s").classList];
+    expect(classes).toContain("border");
+    expect(classes).toContain("border-button-edge");
+    expect(classes).not.toContain("border-transparent");
+  });
   it("pill: words that say the order wear the plain sort glyph, an arrow only stands without them", () => {
     const withEffect = [{ ...options[0]!, effect: { desc: "Neueste zuerst" } }, options[1]!];
     const { container, unmount } = render(SortButton, {

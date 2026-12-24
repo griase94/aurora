@@ -75,6 +75,10 @@
       background-color: var(--c-off);
       border-color: var(--c-off-edge);
     }
+    &[data-variant="secondary"]:not([data-charge]) {
+      background-color: var(--au-button-secondary-ground-off);
+      border-color: var(--au-button-secondary-edge-off);
+    }
     @media (forced-colors: active) {
       color: GrayText;
     }
@@ -127,7 +131,7 @@
   }
   /* ... and a bordered or ghost button keeps its ground, with ink-500. */
   [data-button-size][data-look="secondary"] {
-    --gate-ground: var(--card);
+    --gate-ground: var(--au-button-secondary-ground);
     --gate-edge: var(--au-button-edge);
   }
   [data-button-size][data-look="critical-subtle"] {

@@ -27,7 +27,6 @@ import { AVATAR_HUES } from "../../../packages/svelte/src/lib/components/ui/avat
 import {
   hexToOklch,
   mixOklab,
-  mixOklch,
   mixSrgb,
   oklchToHex,
   overSurface,
@@ -116,8 +115,10 @@ export const PRESS_MIX: Record<string, number> = {
 
 /** The measured APCA ratchet of each pressed pair, [light, Nacht]. */
 const PRESS_LC: Record<string, [number, number]> = {
-  "secondary, from rest": [92, 94],
-  "secondary, from hover": [84, 91],
+  "secondary, from rest on card": [92, 92],
+  "secondary, from hover on card": [84, 90],
+  "secondary, from rest on popover": [92, 89],
+  "secondary, from hover on popover": [84, 87],
   "critical, from rest": [82, 84],
   "critical, from hover": [89, 88],
   "success, from rest": [87, 88],
@@ -153,6 +154,15 @@ type Press = {
 };
 
 const token = (name: string) => (m: Tokens) => px(name, m);
+/** A ground that may be a see-through layer of one colour, on the surface under it. */
+const layered = (name: string, surface: string) => (m: Tokens) => {
+  const layer = m[name]!.match(
+    /^color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, transparent\)$/,
+  );
+  return layer
+    ? mixSrgb(px(layer[1]!, m), Number(layer[2]), px(surface, m))
+    : px(name, m);
+};
 /** A hover fill in the label's own colour (`--au-state-hover-mix`). */
 const toned = (label: string, surface: string) => (m: Tokens) =>
   mixSrgb(
@@ -176,18 +186,22 @@ const pressPair =
   });
 
 const PRESSED: Press[] = [
-  {
-    look: "secondary",
-    from: "from rest",
-    label: "--ink-900",
-    ground: token("--card"),
-  },
-  {
-    look: "secondary",
-    from: "from hover",
-    label: "--ink-900",
-    ground: (m) => mixOklch(px("--card", m), 94, px("--ink-900", m)),
-  },
+  // The neutral button is a layer in Dark, so its ground is measured on what it
+  // stands on; the popover is the lightest of them.
+  ...["--card", "--popover"].flatMap((surface) => [
+    {
+      look: "secondary",
+      from: `from rest on ${surface.slice(2)}`,
+      label: "--ink-900",
+      ground: layered("--au-button-secondary-ground", surface),
+    },
+    {
+      look: "secondary",
+      from: `from hover on ${surface.slice(2)}`,
+      label: "--ink-900",
+      ground: layered("--au-button-secondary-ground-hover", surface),
+    },
+  ]),
   ...(
     [
       [

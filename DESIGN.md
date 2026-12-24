@@ -195,7 +195,7 @@ Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.m
 
 ## Layout
 
-The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (32px by default, compact 16px, or the form rhythm the app names), and a hint or an error appears inside it.
+The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (by default 16px on a phone and 20px from 768px, compact 16px, or the form rhythm the app names), and a hint or an error stands inside it.
 
 A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
 
@@ -233,6 +233,8 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 **The One Lit Action Rule.** A view has one primary button, and its depth is the system's signature, the same in every depth an app can choose. What stands beside it has the app's depth (`data-aurora-depth`), by default a contact shadow under the neutral button and nothing under critical and success. A dialog is a view of its own.
 
+**The One Step Up Rule.** In Dark a page, a card and a dialog are three steps of one hue. A neutral button is a light layer one step above whichever it stands on (`--au-button-secondary-ground`), never the colour of one of them. In Light it is white and its edge carries it.
+
 **The Ring Inside The Shadow Rule.** A surface on the page is edged by the ring in its elevation, never by a border. The edge costs no box pixel, so a lift moves nothing.
 
 **The No Frame In A Frame Rule.** A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.
@@ -266,7 +268,7 @@ Pressable, and only one of them lit.
 - **Primary:** the brand's fill, two-coloured where the brand gives a second colour, with a top light and a drop in its own hue. On hover the fill shifts and the drop deepens.
 - **Secondary:** the card's ground with an edge as firm as the field beside it, and by default a contact shadow under it. **Ghost** and **link** have no ground.
 - **Critical, success:** a fill in the tone, flat unless the app chose `raised` or `plastic`. **Warn** and the quiet critical look are a tint with an edge.
-- **Unavailable, three ways:** _disabled_ locks to a neutral fill; _gated_ stays focusable and names the reason beside it (primary and critical keep their colour, faded, success takes the grey secondary fill, the rest keep their ground with quiet ink); _busy_ keeps colour and width and shows a spinner.
+- **Unavailable, three ways:** _disabled_ locks a filled act to a neutral fill and leaves a bordered one its hairline; _gated_ stays focusable and names the reason beside it (primary and critical keep their colour, faded, success takes the grey secondary fill, the rest keep their ground with quiet ink); _busy_ keeps colour and width and shows a spinner.
 - **Done:** a finished action draws its check and blooms once in its own hue.
 
 ### Chips and pills

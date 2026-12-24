@@ -80,9 +80,10 @@ can count the sizes on a screen whatever names the call site used.
 Every canonical variant times every word size, read from `buttonVariants`.
 `primary` is the pink duo with its lip and glow at every size: the
 gradient carries white, and every stop under the label clears 4.5:1, guarded in
-the token contrast test. `secondary` is the card ground behind the button edge
+the token contrast test. `secondary` is the card's white behind the button edge
 (`--au-button-edge`, as firm as a field's: `data-aurora-edges` sets both),
-with an opaque 6 % ink hover. `ghost` has no ground until hovered; `link` is
+with an opaque 6 % ink hover. In Dark it is a light layer instead, one step above
+whatever it stands on (see below). `ghost` has no ground until hovered; `link` is
 Rose Ink text.
 
 The intents carry meaning, never decoration. `critical` is the solid red of the
@@ -138,11 +139,33 @@ ancestor's `--au-button-fill` never reaches a plain primary; an ancestor's
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+### On a page, a card, a dialog
+
+In Light all three are white and the edge carries the neutral button. In Dark they are three
+steps, so the button is not a colour but a layer: `--au-button-secondary-ground` lies one step
+above whichever it stands on, and `--au-button-secondary-ground-hover` one more. A toolbar's
+buttons and a calendar's month arrows and clear button wear the same two.
+
+<Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
+<Controls of={Stories.Grounds} />
+
+An app sets its own on the brand's scope:
+
+```css
+[data-aurora-brand],
+[data-theme] {
+  /* the card's colour everywhere */
+  --au-button-secondary-ground: var(--au-surface-raised);
+  --au-button-secondary-ground-hover: color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%);
+}
+```
+
 ## 05 States
 
 Three ways of not acting, three surfaces, each with words:
 
-- **Disabled** (not possible): the neutral `--c-off` slab with `ink-500`, out of
+- **Disabled** (not possible): a filled act turns to the neutral `--c-off` slab, a
+  bordered one gives its ground back and keeps a hairline, both with `ink-500` and out of
   the tab order. Use it only when nothing the person can do will change it.
 - **Gated** (not yet): the act stays recognisable but quieter: the primary and a `fill` act fade their
   fill to 70 % behind the white label, success turns to the secondary fill

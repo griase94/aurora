@@ -218,7 +218,7 @@ describe("Button core variants", () => {
 describe("Button disabled surface", () => {
   // A faded fill fails its own label (a 50 % green measured 2.07:1); every
   // filled variant locks to the neutral --c-off surface instead.
-  it.each(["primary", "secondary", "critical", "critical-subtle", "warn-subtle", "success", "fill"] as const)(
+  it.each(["primary", "critical", "success", "fill"] as const)(
     "%s locks to --c-off with ink-500",
     (variant) => {
       const classes = buttonVariants({ variant }).split(/\s+/);
@@ -228,6 +228,22 @@ describe("Button disabled surface", () => {
       ]) {
         expect(classes, `${variant} ${cls}`).toContain(cls);
       }
+    },
+  );
+
+  // On the slab a secondary that is off wore the ground of one under a pointer.
+  it.each(["secondary", "critical-subtle", "warn-subtle"] as const)(
+    "%s gives its ground back and keeps a hairline, with ink-500",
+    (variant) => {
+      const off = buttonVariants({ variant })
+        .split(/\s+/)
+        .filter((c) => /^disabled:not-aria-busy:(bg|border|text)-/.test(c));
+      expect(off.sort()).toEqual([
+        "disabled:not-aria-busy:bg-(--au-button-secondary-ground-off)",
+        "disabled:not-aria-busy:bg-none",
+        "disabled:not-aria-busy:border-(--au-button-secondary-edge-off)",
+        "disabled:not-aria-busy:text-ink-500",
+      ]);
     },
   );
 });
@@ -248,7 +264,7 @@ describe("Button depth", () => {
       "active:[--button-depth:var(--au-button-secondary-press)]",
     ]);
     expect(classesOf({ variant: "secondary" })).toEqual(
-      expect.arrayContaining(["bg-card", "bg-(image:--button-face)", "shadow-(--button-depth)"]),
+      expect.arrayContaining(["bg-(--au-button-secondary-ground)", "bg-(image:--button-face)", "shadow-(--button-depth)"]),
     );
     for (const tone of ["critical", "success"] as const)
       expect(depthOf(classesOf({ variant: "primary", tone })), tone).toEqual([
@@ -297,7 +313,7 @@ describe("Button depth", () => {
     const rendered = root(render(Button, { props: o }).container);
     for (const classes of [classesOf(o), [...rendered.classList]]) {
       expect(classes).toContain("bg-linear-to-r");
-      expect(classes).toContain("bg-card");
+      expect(classes).toContain("bg-(--au-button-secondary-ground)");
       expect(classes).not.toContain("bg-(image:--button-face)");
       expect(classes.filter((c) => c.endsWith("bg-none"))).toEqual(["disabled:not-aria-busy:bg-none"]);
     }
@@ -307,7 +323,7 @@ describe("Button depth", () => {
     const own = "[background-image:linear-gradient(red,blue)]";
     const rendered = root(render(Button, { props: { variant: "secondary", class: own } }).container);
     expect([...rendered.classList]).toContain(own);
-    expect([...rendered.classList]).toContain("bg-card");
+    expect([...rendered.classList]).toContain("bg-(--au-button-secondary-ground)");
     expect([...rendered.classList]).not.toContain("bg-(image:--button-face)");
   });
 
@@ -485,6 +501,9 @@ describe("Button as a link", () => {
     const off = "a[data-button-size][data-disabled]:not([data-gate], .btn-gated)";
     const css = readFileSync(join(__dirname, "button.css"), "utf8").replace(/\s+/g, " ");
     expect(css).toContain(`${off} {`);
+    // A secondary that is off, a toned one too, takes its own pair, and as the later rule.
+    const own = css.indexOf('&[data-variant="secondary"]:not([data-charge]) { background-color: var(--au-button-secondary-ground-off); border-color: var(--au-button-secondary-edge-off); }');
+    expect(own).toBeGreaterThan(css.indexOf("border-color: var(--c-off-edge)"));
     const matches = (props: Record<string, unknown>) => {
       const el = root(render(Button, { props: { href: "/app", children: label, ...props } }).container);
       const hit = el.matches(off);
