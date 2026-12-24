@@ -190,13 +190,14 @@ export const withoutTasks = (text) =>
  * @param {string} text
  */
 export function withoutTaskSentences(text) {
-  if (!text.includes("agent-tasks")) return text;
+  const about = /agent-tasks|skill-evals/;
+  if (!about.test(text)) return text;
   const end = /(?<=(?<!\b(?:e\.g|i\.e))[.!?][)"`*_]*\s+|\n\n\s*)(?=\S)/;
   const structure = /(?:^|\n)[ \t]*(?:[-*+] |\||#+ |\d+\. |```|---)/;
   return text
     .split(end)
     .filter((sentence, i, all) => {
-      if (!sentence.includes("agent-tasks")) return true;
+      if (!about.test(sentence)) return true;
       // a line that follows directly would move up to the sentence before
       const next = /[^\n]\n[ \t]*$/.test(sentence) ? all[i + 1] : "";
       if (structure.test(sentence) || structure.test(next?.slice(0, 5) ?? ""))
@@ -219,6 +220,9 @@ export function copyToolkit(dir, ref) {
     "tests/agent-tasks",
     "scripts/agent-tasks.mjs",
     "scripts/agent-tasks.test.ts",
+    "tests/skill-evals",
+    "scripts/skill-evals.mjs",
+    "scripts/skill-evals.test.ts",
   ])
     rmSync(join(dir, p), { recursive: true, force: true });
   const notes = join(dir, "AGENTS.md");

@@ -8,8 +8,10 @@
  *   node scripts/skill-evals.mjs round --work <dir> --out <dir> [--pack <dir>]
  *       [--kind cases|jobs|all] [--skill <name>] [--case <id>] [--changed <base>]
  *       [--model haiku] [--grader sonnet] [--effort medium] [--runs 1]
- *       [--parallel 3] [--budget <dollars>]
- *       runs what the options select and writes one JSON file per run
+ *       [--parallel 3] [--budget <dollars>] [--tell]
+ *       runs what the options select and writes one JSON file per run. --tell names the
+ *       skill in the prompt: what fails without it and passes with it was never loaded,
+ *       so the description is at fault and not the text. Keep such runs in a folder of their own
  *   node scripts/skill-evals.mjs grade --out <dir>
  *       judges the kept answers of a round again, without running an agent
  *   node scripts/skill-evals.mjs blank --out <dir> [--skill <name>]
@@ -61,7 +63,7 @@ import {
 /** @typedef {{ command: string, ok: boolean, out: string }} Ran */
 /**
  * @typedef {{
- *   kind: "case" | "job", id: string, skills: string[], prints: Record<string, string>,
+ *   kind: "case" | "job", told: boolean, id: string, skills: string[], prints: Record<string, string>,
  *   model: string, effort: string, run: number, date: string, commit: string,
  *   verdict: "passed" | "failed" | "unjudged", reason: string, lines: Line[],
  *   loaded: string[], turns: number, seconds: number, dollars: number, tokens: Tokens,
@@ -565,6 +567,7 @@ async function main() {
       parallel: { type: "string", default: "3" },
       budget: { type: "string", default: "2" },
       write: { type: "string", multiple: true, default: [] },
+      tell: { type: "boolean", default: false },
     },
   });
   const [command] = positionals;
@@ -688,7 +691,9 @@ async function main() {
   const aurora = join(work, "aurora");
   if (app && !existsSync(aurora)) unpack(String(v.pack), aurora);
   const runs = Array.from({ length: Number(v.runs) }, (_, i) => i + 1);
-  const base = { model: v.model, effort: v.effort, commit };
+  const base = { model: v.model, effort: v.effort, commit, told: v.tell };
+  const ask = (/** @type {string} */ prompt, /** @type {string[]} */ of) =>
+    v.tell ? `Use the skill ${of[0]} for this.\n\n${prompt}` : prompt;
   const free = (/** @type {string} */ id) => {
     // a second round into the same folder adds runs instead of writing over them
     let n = 1;
@@ -708,7 +713,9 @@ async function main() {
         prepareCase(c, dir, { aurora, commit });
         const { rows, error } = await session({
           cwd: dir,
-          prompt: c.side === "app" ? asAppRoot(c.prompt) : c.prompt,
+          prompt: ask(c.side === "app" ? asAppRoot(c.prompt) : c.prompt, [
+            c.skill,
+          ]),
           model: v.model,
           effort: v.effort,
           tools: c.tools,
@@ -784,7 +791,7 @@ async function main() {
           noGithub(join(dir, "node_modules/.bin"));
         const { rows, error } = await session({
           cwd: dir,
-          prompt: t.prompt.trim(),
+          prompt: ask(t.prompt.trim(), t.skills),
           model: v.model,
           effort: v.effort,
           tools: ["Read", "Glob", "Grep", "Skill", "Write", "Edit", "Bash"],
