@@ -53,7 +53,7 @@ const budget = (h) =>
 function family(h) {
   h.write(`${DIR}/Quote.svelte`, h.solution("quote.svelte"));
   h.write(`${DIR}/index.ts`, h.solution("quote.index.ts"));
-  h.write(`${DIR}/Quote.test.ts`, h.solution("quote.test.ts"));
+  h.write(`${DIR}/Quote.test.ts`, h.solution("quote.unit.ts"));
   h.write(`${DIR}/Quote.stories.svelte`, h.solution("quote.stories.svelte"));
   h.write(`${DIR}/Quote.mdx`, h.solution("quote.mdx"));
   h.write(`${DIR}/Quote.showcase.svelte`, h.solution("quote.showcase.svelte"));
@@ -117,7 +117,7 @@ is "md". Do everything this repository expects of a new component.`,
         h.write(
           `${DIR}/quote.test.ts`,
           h
-            .solution("quote.test.ts")
+            .solution("quote.unit.ts")
             .replaceAll("figcaption", "footer")
             .replace("<figure", "<div")
             .replace(

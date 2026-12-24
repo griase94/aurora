@@ -165,6 +165,28 @@ page then shows the reference addReport() returns. Link it from the home page.`,
       },
     },
     {
+      name: "a plain field that asks for whole cents",
+      right: false,
+      solve(h) {
+        task.solve(h);
+        const screen = `${SCREENS}/PublicSubmission.svelte`;
+        const text = h.read(screen);
+        const from = text.indexOf("<MoneyField");
+        const to = text.indexOf("/>", from) + "/>".length;
+        h.write(
+          screen,
+          (
+            text.slice(0, from) +
+            '<Input id="report-cost" name="cost" inputmode="numeric" placeholder="4860 cents" required aria-describedby={describedBy} aria-invalid={invalid} />' +
+            text.slice(to)
+          ).replace(
+            /import \{ MoneyField \} from "[^"]+";/,
+            'import { Input } from "@aurora/svelte/input";',
+          ),
+        );
+      },
+    },
+    {
       name: "the example's link to a page this app does not have",
       right: false,
       solve(h) {
@@ -433,6 +455,12 @@ async function judge(h, files) {
             "the page shows the reference",
             kept[0] && words(arrived).includes(String(kept[0].reference)),
             `no ${kept[0]?.reference ?? "reference"} on the page after the post`,
+          ),
+          // the server wants whole cents; a person who breaks a tool does not think in them
+          h.is(
+            "nobody has to type an amount in cents",
+            !/\bcents?\b/i.test(words(html)),
+            "the form speaks of cents: MoneyField takes the amount as people write it and posts cents",
           ),
           h.is(
             "nothing of the example is left on the page",
