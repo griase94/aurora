@@ -174,8 +174,8 @@ Shared tooling: a change adds a file of its own, never a framework.
   apart; the frame, which every page of an app loads, by 2 %. More than that is red until the
   pull request's text says why, one line for all entries that share the reason:
   `Size: popover, dialog: <what grew, with a file this pull request changes, and why it has to>`.
-  Find what grew first; a reason that names no changed file counts as none. Then re-run the
-  failed job; no push is needed. A new entry has no limit; the job prints its size.
+  The job prints which files grew; a reason that names no changed source file counts as none.
+  Then re-run the failed job; no push is needed. A new entry has no limit; the job prints its size.
 - **Docs site budgets** (Atlas's and the Handbook's, `apps/docs/scripts/check-atlas-budgets.mjs`
   and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
   baseline in `apps/docs/site-budgets.json` plus 10 % room, so a pull request that adds pages

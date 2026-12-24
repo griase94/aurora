@@ -23,7 +23,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
@@ -48,7 +48,8 @@ export const FRAME = [
 ];
 
 /**
- * @typedef {{ now: number, later: number }} Size bytes loaded at once, and on opening
+ * @typedef {{ now: number, later: number, files?: Record<string, number> }} Size
+ *   bytes loaded at once, and on opening; what each source file brings (`fileShares`)
  * @typedef {{ name: string, base: Size | null, head: Size | null, room: number, over: ("now" | "later")[] }} Row
  */
 
@@ -125,9 +126,26 @@ async function bundleSize(root, file) {
   const outputs = Array.isArray(out)
     ? out.flatMap((o) => o.output)
     : out.output;
-  return splitSize(
-    outputs.filter((/** @type {any} */ o) => o.type === "chunk"),
-  );
+  const chunks = outputs.filter((/** @type {any} */ o) => o.type === "chunk");
+  return { ...splitSize(chunks), files: fileShares(chunks, root) };
+}
+
+/**
+ * What each source file brings to a bundle, before compression.
+ * @param {{ modules: Record<string, { renderedLength: number }> }[]} chunks
+ * @param {string} root the tree the files belong to
+ * @returns {Record<string, number>}
+ */
+export function fileShares(chunks, root) {
+  /** @type {Record<string, number>} */
+  const files = {};
+  for (const { modules } of chunks)
+    for (const [id, { renderedLength }] of Object.entries(modules)) {
+      const file = relative(root, String(id.split("?")[0]));
+      if (renderedLength && !file.startsWith(".."))
+        files[file] = (files[file] ?? 0) + renderedLength;
+    }
+  return files;
 }
 
 /**
@@ -283,6 +301,27 @@ export function rowText(/** @type {Row} */ r) {
   return `${r.name}: ${now}${later}`;
 }
 
+/**
+ * The files that make an entry larger, the largest growth first; empty where
+ * nothing grew or a side was not measured by file.
+ * @param {Row} r
+ * @param {number} [most] how many to name
+ */
+export function grewText(r, most = 5) {
+  const [was, is] = [r.base?.files, r.head?.files];
+  if (!was || !is) return "";
+  const grown = Object.entries(is)
+    .map(([file, bytes]) => ({ file, by: bytes - (was[file] ?? 0) }))
+    .filter(({ by }) => by > 0)
+    .sort((a, b) => b.by - a.by);
+  if (!grown.length) return "";
+  const named = grown
+    .slice(0, most)
+    .map(({ file, by }) => `${file} +${by}${file in was ? "" : " (new here)"}`);
+  const more = grown.length - named.length;
+  return `grew, in characters before compression: ${named.join(", ")}${more ? `, and ${more} more` : ""}`;
+}
+
 /** What is over its room, in words; empty for a row within it. */
 export const overText = (/** @type {Row} */ r) =>
   r.over
@@ -325,7 +364,11 @@ async function main() {
   }
   const shown = rows.filter((r) => values.all || only || changed(r));
   for (const r of shown)
-    console.log(`${rowText(r)}${r.over.length ? `\n  ${overText(r)}` : ""}`);
+    console.log(
+      [rowText(r), overText(r), r.over.length || only ? grewText(r) : ""]
+        .filter(Boolean)
+        .join("\n  "),
+    );
   const same = rows.length - rows.filter(changed).length;
   console.log(`${same} of ${rows.length} sizes are as at ${base.slice(0, 12)}`);
   const over = rows.filter((r) => r.over.length).map((r) => r.name);

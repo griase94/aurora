@@ -29,6 +29,12 @@ describe("sizeReasons", () => {
     });
   });
 
+  it("keeps every line for an entry", () => {
+    expect(
+      reasons("Size: popover: drag.ts\nSize: popover: also nicer"),
+    ).toEqual({ popover: "drag.ts; also nicer" });
+  });
+
   it("reads it as a list item, bold or with code marks", () => {
     expect(
       reasons("- **Size:** `dialog`: a drag handle: its own code"),
@@ -60,20 +66,37 @@ describe("the reason's text", () => {
 });
 
 describe("namesOne", () => {
-  const files = ["packages/svelte/src/lib/ui/popover/drag.ts", "README.md"];
+  const files = [
+    "packages/svelte/src/lib/ui/popover/drag.ts",
+    "packages/svelte/src/lib/ui/popover/index.ts",
+    "packages/svelte/src/lib/ui/_shared/lock.svelte.ts",
+    "packages/svelte/package.json",
+    "README.md",
+  ];
 
   it.each([
     "drag.ts: its own pointer handling",
     "its own pointer handling, in `popover/drag.ts`.",
+    "./popover/drag.ts",
+    "_drag.ts_ handles the pointer",
+    "drag.ts's pointer handling",
     "packages/svelte/src/lib/ui/popover/drag.ts",
+    "https://github.com/someone/aurora/blob/main/packages/svelte/src/lib/ui/popover/drag.ts",
+    "popover/index.ts",
+    "_shared/lock.svelte.ts",
     "all of ui/popover",
-  ])("finds the changed file in: %s", (why) => {
+    "all of popover/",
+  ])("finds the changed source in: %s", (why) => {
     expect(namesOne(why, files)).toBe(true);
   });
 
   it.each([
     "the popover got larger",
     "bumped to make CI green",
+    "it grew in packages/svelte",
+    "src/lib got bigger",
+    "it grew, see README.md and package.json",
+    "index.ts",
     "and/or",
     "dialog/drag.ts",
     "rag.ts",
@@ -128,7 +151,7 @@ describe("judge", () => {
     expect(verdict(rows, red.help.join("\n"), { files }).red).toBe(true);
     const lazy = verdict(rows, "Size: popover, dialog: it grew", { files });
     expect(lazy.red).toBe(true);
-    expect(lazy.help.join("\n")).toContain("names no file");
+    expect(lazy.help.join("\n")).toContain("One given here does not");
     const green = verdict(
       rows,
       "Size: popover, dialog: both open as popover-sheet.svelte",

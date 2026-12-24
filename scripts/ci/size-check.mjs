@@ -8,8 +8,8 @@
  *
  *   Size: popover, dialog: drag-handle.ts, it needs its own pointer handling
  *
- * The reason names a file or folder the pull request changes, so that writing one
- * means having looked at what grew. Whether it is true is for the review.
+ * The reason names a source file (or its folder) that the pull request changes; the
+ * job prints which ones grew. Whether the reason is true is for the review.
  *
  * Input through the environment, never through the shell:
  *   REPO, PR   where the text is read as it is now, so that "re-run failed
@@ -31,6 +31,7 @@ import { REPO as ROOT } from "../aurora-entries.mjs";
 import {
   changed,
   compareSizes,
+  grewText,
   measureCommit,
   measureTree,
   overText,
@@ -62,29 +63,40 @@ export function sizeReasons(text) {
   for (const m of plain.matchAll(/^[ \t>-]*Size:([^:\n]+):[ \t]*(\S.*)$/gim)) {
     const why = String(m[2]).trim();
     if (why === PLACEHOLDER) continue;
-    for (const name of String(m[1]).split(","))
-      if (name.trim()) out.set(name.trim(), why);
+    for (const part of String(m[1]).split(",")) {
+      const name = part.trim();
+      const before = out.get(name);
+      if (name) out.set(name, before ? `${before}; ${why}` : why);
+    }
   }
   return out;
 }
 
 /**
- * Whether a reason names one of `files`: by its path, the end of it (at least
- * the file's name) or a folder it is in.
+ * Whether a reason names a source file of the packages that is in `files`: by its
+ * path, the end of it or its name (an `index.ts` needs its folder, since there
+ * are many), or by the folder it stands in, written with a slash (`popover/`).
  * @param {string} why
  * @param {string[]} files
  */
-export const namesOne = (why, files) =>
-  (why.match(/[\w@.+-]+(?:\/[\w@.+-]+)*/g) ?? [])
-    .map((word) => word.replace(/\.+$/, ""))
-    .some((word) =>
-      files.some(
-        (file) =>
-          file === word ||
-          file.endsWith(`/${word}`) ||
-          (word.includes("/") && `/${file}`.includes(`/${word}/`)),
-      ),
-    );
+export function namesOne(why, files) {
+  const sources = files.filter((file) => /^packages\/[^/]+\/src\//.test(file));
+  const words = (why.match(/[\w@.+[\]-]+(?:\/+[\w@.+[\]-]+)*\/?/g) ?? [])
+    .flatMap((word) => [word, word.replace(/^_+|_+$/g, "")])
+    .map((word) => word.replace(/^[./]+/, "").replace(/\.+$/, ""))
+    .filter((word) => word && !/^index\.\w+$/.test(word));
+  return words.some((word) =>
+    sources.some((file) => {
+      const folder = `/${file.slice(0, file.lastIndexOf("/"))}`;
+      return (
+        `/${file}`.endsWith(`/${word}`) ||
+        // A link to the file on GitHub.
+        word.endsWith(`/${file}`) ||
+        (word.includes("/") && folder.endsWith(`/${word.replace(/\/$/, "")}`))
+      );
+    }),
+  );
+}
 
 /**
  * @param {Row[]} rows
@@ -160,11 +172,15 @@ export function verdict(rows, text, { files, combined = false }) {
         "",
         ...(missing.some((r) => reasons.has(r.name))
           ? [
-              "A reason that names no file this pull request changes is none.",
+              "A reason names a source file this pull request changes, by its name or path, or its folder with a slash (popover/). One given here does not.",
               "",
             ]
           : []),
-        `Where it comes from: node scripts/kit-entry-size.mjs --only "${missing[0]?.name}"`,
+        ...missing.flatMap((r) => {
+          const grew = grewText(r);
+          return grew ? [`${r.name} ${grew}`] : [];
+        }),
+        `The same on your machine: node scripts/kit-entry-size.mjs --only "${missing[0]?.name}"`,
       ]
     : [];
   return { report, annotations, help, red };

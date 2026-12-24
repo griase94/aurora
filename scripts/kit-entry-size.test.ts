@@ -17,6 +17,8 @@ import {
   changed,
   compareSizes,
   entryName,
+  fileShares,
+  grewText,
   limit,
   measureCommit,
   measureTree,
@@ -32,6 +34,49 @@ const compare = (
   base: Record<string, ReturnType<typeof size>>,
   head: Record<string, ReturnType<typeof size>>,
 ) => compareSizes(new Map(Object.entries(base)), new Map(Object.entries(head)));
+
+describe("what grew", () => {
+  const row = (
+    base: Record<string, number> | undefined,
+    head: Record<string, number>,
+  ) =>
+    compareSizes(
+      new Map([["popover", { ...size(1000), files: base }]]),
+      new Map([["popover", { ...size(2000), files: head }]]),
+    )[0]!;
+
+  it("adds up a file over the chunks, by its path in the tree", () => {
+    const module = (renderedLength: number) => ({ renderedLength });
+    expect(
+      fileShares(
+        [
+          { modules: { "/t/src/a.svelte": module(10), "/t/b.ts": module(0) } },
+          {
+            modules: {
+              "/t/src/a.svelte?svelte&type=style": module(5),
+              "/other/c.ts": module(9),
+            },
+          },
+        ],
+        "/t",
+      ),
+    ).toEqual({ "src/a.svelte": 15 });
+  });
+
+  it("names the files with the largest growth first", () => {
+    expect(
+      grewText(row({ a: 10, b: 10, c: 30 }, { a: 15, b: 10, c: 5, d: 90 })),
+    ).toBe("grew, in characters before compression: d +90 (new here), a +5");
+    expect(grewText(row({}, { a: 1, b: 2, c: 3 }), 2)).toMatch(
+      /c \+3 \(new here\), b \+2 \(new here\), and 1 more$/,
+    );
+  });
+
+  it("says nothing where nothing grew or a side has no files", () => {
+    expect(grewText(row({ a: 10 }, { a: 4 }))).toBe("");
+    expect(grewText(row(undefined, { a: 4 }))).toBe("");
+  });
+});
 
 describe("splitSize", () => {
   const chunk = (
