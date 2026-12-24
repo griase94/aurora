@@ -38,7 +38,7 @@ import {
   whenToUse,
 } from "../../apps/docs/scripts/kit-index";
 import { packagedIndex } from "../../scripts/aurora-pack.mjs";
-import { waitForKitGen } from "./helpers/ensure-kit-gen";
+import { ensureKitGen } from "./helpers/ensure-kit-gen";
 import { itApp } from "./helpers/scan-roots";
 
 const REPO = resolve(__dirname, "..", "..");
@@ -469,11 +469,9 @@ describe("kit index", () => {
   });
 
   it("the public files land where the site serves them", () => {
-    // Only meaningful after kit:gen; the build test checks the HTTP side.
-    // Another worker may be running kit:gen into the same folder: wait for it.
-    waitForKitGen(REPO);
+    // The build test checks the HTTP side.
+    ensureKitGen(REPO);
     const dir = join(REPO, "apps/docs/src/lib/kit/generated/public");
-    if (!existsSync(dir)) return;
     expect(readdirSync(dir).sort()).toEqual([
       "c",
       // The decision tables and components `aurora-skills choose` reads.
@@ -573,9 +571,8 @@ describe("per-component facts (kit-components.json, c/<slug>.md)", () => {
   });
 
   it("kit:gen writes one page per row, and no other", () => {
-    // Only meaningful after kit:gen.
+    ensureKitGen(REPO);
     const gen = join(REPO, "apps/docs/src/lib/kit/generated");
-    if (!existsSync(join(gen, "kit-components.json"))) return;
     const written = JSON.parse(
       readFileSync(join(gen, "kit-components.json"), "utf8"),
     ) as { slug: string; layer?: string; docsId?: string | null }[];

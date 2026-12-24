@@ -14,8 +14,8 @@
  * What fails, and what does not (delta review, replayed against recent
  * main): a CHANGED block, an unresolvable, unpinned, out-of-bounds or trivial
  * citation, an orphaned pin. A MOVED block fails the change that moved it: a
- * pull request sets KIT_CITATIONS_BASE, and a moved citation into a file its
- * diff touched is its to fix. Moved by an earlier merge, it only warns:
+ * moved citation into a file that differs from the base (a pull request's base
+ * in CI, origin/main in a checkout) is its to fix. Moved by an earlier merge, it only warns:
  * its content is intact, the site renders its current lines (kit-gen →
  * generated/kit-citations.json), and the Nightly sweeps the numbers with
  * `--fix` and reports them. Citations into app code (routes, e2e, server, configs)
@@ -32,6 +32,7 @@ import { dirname, join } from "node:path";
 import {
   blockHash,
   check,
+  citationsBase,
   citationsIn,
   failures,
   isKitSource,
@@ -41,6 +42,7 @@ import {
   planFix,
   readLock,
   repoFiles,
+  stoodAtBase,
   touchedFiles,
   type Finding,
 } from "../../apps/docs/scripts/kit-citations";
@@ -141,10 +143,37 @@ describe("Handbuch citations", () => {
     writeFileSync(join(dir, "a.svelte"), "zero\none\n");
     git("commit", "-qam", "change");
     expect([...(touchedFiles("HEAD~1", dir) ?? [])]).toEqual(["a.svelte"]);
+    // An edit that is not committed yet counts.
+    writeFileSync(join(dir, "b.svelte"), "zero\none\n");
+    expect([...(touchedFiles("HEAD~1", dir) ?? [])]).toEqual([
+      "a.svelte",
+      "b.svelte",
+    ]);
     expect(touchedFiles("", dir)).toBeNull();
     expect(() => touchedFiles("no-such-base", dir)).toThrow(
-      /KIT_CITATIONS_BASE=no-such-base/,
+      /the citations' base no-such-base/,
     );
+
+    // The base nobody names: the pull request's in CI, else origin/main where there is one.
+    expect(citationsBase(dir, { GITHUB_EVENT_NAME: "pull_request" })).toBe(
+      "HEAD^1",
+    );
+    expect(citationsBase(dir, {})).toBe("");
+    git("update-ref", "refs/remotes/origin/main", "HEAD~1");
+    expect(citationsBase(dir, {})).toBe("origin/main");
+    expect(citationsBase(dir, { KIT_CITATIONS_BASE: "" })).toBe("");
+
+    // a.svelte's "one" stood on line 1 at the base: this change moved it. A block that
+    // was not there at the base either was moved by an earlier merge.
+    const moved = (pinned: string) =>
+      ({
+        kind: "moved",
+        range: { start: 1, end: 1 },
+        pinned: blockHash([pinned], 1, 1),
+        citation: { file: "a.svelte" },
+      }) as unknown as Finding;
+    expect(stoodAtBase(moved("one"), "HEAD~1", dir)).toBe(true);
+    expect(stoodAtBase(moved("two"), "HEAD~1", dir)).toBe(false);
   });
 
   it("lists the files without git by walking the folder, skipping what git would not list", () => {

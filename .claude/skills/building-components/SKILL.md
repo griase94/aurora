@@ -28,7 +28,7 @@ with nothing to do gets its reason in the pull request.
 7. **A new family** has three files a command writes, and CI is red without them: the exports maps
    (`node scripts/aurora-package.mjs`), its size budget (`node scripts/kit-entry-size.mjs --seed`), and
    the golden text of its specimen, also when it has no words of its own
-   (`pnpm test:fast packages/svelte/src/lib/locales/golden-de.test.ts -u -t <entry id>`). Its
+   (`pnpm test:fast packages/svelte/src/lib/locales/golden-de.test.ts -u -t <entry id>`; read it). Its
    `kit.status` is `unverified`, and `kit-api.exceptions.json` never names it, `population` included.
 
 A family is the folder `packages/svelte/src/lib/components/ui/<family>/`; name new files as its others
@@ -123,8 +123,8 @@ A component pull request is done when every line holds, however small the task s
 ```sh
 pnpm -C apps/docs kit:api                     # exit 0: the summary line, no problem lines
 node scripts/aurora-package.mjs --check       # the exports maps match the entry table
-KIT_CITATIONS_BASE=origin/main pnpm test:fast packages/svelte/src/lib/components/ui/<family> \
-  packages/svelte/src/lib/locales tests/unit scripts/check-scope.test.ts   # every guard: a picked few miss some
+pnpm test:fast packages/svelte/src/lib/components/ui/<family>   # while you work
+pnpm test:fast                                # once at the end, whole as in CI: a picked few miss a guard
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
 pnpm -C apps/docs kit:build                   # kit:test serves this build: build first

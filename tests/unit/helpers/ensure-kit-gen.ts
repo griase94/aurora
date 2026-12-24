@@ -1,14 +1,18 @@
 /**
  * Atlas reads every fact about a component from kit:gen's output
- * (apps/docs/src/lib/kit/generated/, gitignored). A test that loads the showcase calls
- * this first, so the fast lane runs anywhere: on a fresh checkout and in CI's
- * unit-fast job, which does not run kit:gen, and after a public build in
- * the same checkout, which leaves the public shape behind, and after a commit or a merge,
- * whose components the data of the commit before does not know. Several test files may call it
- * at once in parallel workers: a directory lock lets exactly one run kit:gen
- * while the others wait for it (10 s or more on a cold runner), then everyone sees its output.
+ * (apps/docs/src/lib/kit/generated/, gitignored). A test that reads that folder, or loads the
+ * showcase, calls this first, so the fast lane gives the same answer everywhere:
+ *
+ * - on a fresh checkout and in CI's unit job, which do not run kit:gen;
+ * - after a merge, a checkout or an edit, whose components older data does not know;
+ * - after a public build in the same checkout, which leaves the public shape behind.
+ *
+ * Several test files may call it at once in parallel workers: a directory lock lets exactly one
+ * run kit:gen while the others wait for it (10 s or more on a cold runner), then everyone sees
+ * its output.
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -45,41 +49,35 @@ function isInternal(repo: string): boolean {
   }
 }
 
-const stampFile = (repo: string) =>
-  join(repo, "node_modules/.cache/kit-gen-test.stamp");
+/** The folders kit:gen reads; it takes a component's guards from the tests. */
+const INPUTS = ["packages", "apps", "scripts", "tests"];
 
 /**
- * What the data in generated/ was made from: the commit's tree, and the time the data was
- * written, so a kit:gen run by hand on another commit is not taken for this one's.
- * Outside a git checkout the tree is empty and only the data's shape decides.
+ * The files kit:gen reads, as they stand: path, time and size of each one git
+ * does not ignore. Outside a git repository it is empty, and any data counts.
  */
-function stampOf(repo: string): string {
-  let tree = "";
+function inputsOf(repo: string): string {
+  let list: string;
   try {
-    tree = execFileSync("git", ["rev-parse", "HEAD^{tree}"], {
-      cwd: repo,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
+    list = execFileSync(
+      "git",
+      ["ls-files", "-z", "-co", "--exclude-standard", "--", ...INPUTS],
+      {
+        cwd: repo,
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    );
   } catch {
-    // No repository, or none with a commit.
+    return "";
   }
-  const data = join(
-    repo,
-    "apps/docs/src/lib/kit/generated/kit-components.json",
-  );
-  return `${tree} ${statSync(data, { throwIfNoEntry: false })?.mtimeMs ?? 0}`;
-}
-
-/**
- * Whether the data belongs to the commit that is checked out. Without this a merge that
- * brings a component in fails here and passes in CI, which starts with no data. An edit
- * that is not committed does not count: run `pnpm kit:gen` for it.
- */
-function isCurrent(repo: string): boolean {
-  if (!isInternal(repo)) return false;
-  const stamp = stampFile(repo);
-  return existsSync(stamp) && readFileSync(stamp, "utf8") === stampOf(repo);
+  const hash = createHash("sha256");
+  for (const path of list.split("\0").filter(Boolean).sort()) {
+    const file = statSync(join(repo, path), { throwIfNoEntry: false });
+    hash.update(`${path}\0${file?.mtimeMs}\0${file?.size}\0`);
+  }
+  return hash.digest("hex");
 }
 
 export function ensureKitGen(
@@ -90,9 +88,15 @@ export function ensureKitGen(
       stdio: "ignore",
     }),
 ): void {
-  if (isCurrent(repo)) return;
-  const lock = join(repo, "node_modules/.cache/kit-gen-test.lock");
-  mkdirSync(join(repo, "node_modules/.cache"), { recursive: true });
+  const cache = join(repo, "node_modules/.cache");
+  const stamp = join(cache, "kit-gen-test.stamp");
+  const lock = join(cache, "kit-gen-test.lock");
+  const isCurrent = (inputs: string) =>
+    isInternal(repo) &&
+    existsSync(stamp) &&
+    readFileSync(stamp, "utf8") === inputs;
+  if (isCurrent(inputsOf(repo))) return;
+  mkdirSync(cache, { recursive: true });
   const until = Date.now() + 120_000;
   for (;;) {
     try {
@@ -110,22 +114,13 @@ export function ensureKitGen(
     }
   }
   try {
-    if (!isCurrent(repo)) {
+    // Read before the run: a file that changes during it makes the data old.
+    const inputs = inputsOf(repo);
+    if (!isCurrent(inputs)) {
       generate();
-      writeFileSync(stampFile(repo), stampOf(repo));
+      writeFileSync(stamp, inputs);
     }
   } finally {
     rmSync(lock, { recursive: true, force: true });
   }
-}
-
-/**
- * Wait until no worker is running kit:gen: a test that reads generated/ as a
- * whole (a folder listing) must not read it while another worker's run is
- * rewriting it file by file.
- */
-export function waitForKitGen(repo: string): void {
-  const lock = join(repo, "node_modules/.cache/kit-gen-test.lock");
-  const until = Date.now() + 120_000;
-  while (existsSync(lock) && Date.now() < until) sleep(200);
 }
