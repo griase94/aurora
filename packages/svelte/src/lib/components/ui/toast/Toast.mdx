@@ -24,7 +24,7 @@ an internal dependency, and no public type names it. Each toast has its tone's
 icon (a neutral one only an icon you pass), a title, an optional description, one optional
 action and a close X, inset at the inline end on the title line. The action
 stands before the X, or under the text where the text would get less than 11rem
-(13rem beside a panel).
+(beside a tone's panel: where the text does not fit on one line with it).
 
 The facade never reads context: `toast()` and `undoToast()` queue data only
 (the tone, the caller's strings, an optional action). The Toaster resolves its
@@ -153,11 +153,21 @@ overlay family's `overlayPresentation().compact`), bottom end otherwise
 mirrored in RTL). `stacking="responsive"` shows the deck when compact and a
 list otherwise; `limit` (default 3) caps the toasts shown at once.
 
+**On a very wide window** the corner is far from the work. An end corner
+therefore hangs on the page: once the corner is more than a toast's width away
+from the PageShell column, the stack stands right beside that column. Up to
+there it stays in the corner, so a usual desktop keeps one place for every
+page. `anchor="window"` keeps the
+window's corner at every width; `position="bottom-center"` takes the window's middle.
+
+<Canvas of={Stories.BesideThePage} sourceState="none" withToolbar={false} />
+
 **Inset.** The stack's bottom offset is the safe area (at least 1rem) plus
-`--au-toast-inset`, which defaults to `--au-app-shell-inset-bottom`, the
-bottom inset AppShell publishes. An app inside AppShell sets nothing; an app
-without it, or with a sticky action bar the toasts must clear, sets
-`--au-toast-inset` to that height. On a coarse pointer the on-screen keyboard's
+`--au-toast-inset`. It defaults to `--au-app-shell-inset-bottom`, the bottom
+inset AppShell publishes, or to the height of a docked SelectionBar while one
+is taller. An app inside AppShell sets nothing; an app without it, or with a
+bar of its own the toasts must clear, sets `--au-toast-inset` to that height. On a
+coarse pointer the on-screen keyboard's
 height is added, so a toast sits above the keyboard, not under it. The Inset
 story shows a stand-in shell bar and sticky bar.
 
