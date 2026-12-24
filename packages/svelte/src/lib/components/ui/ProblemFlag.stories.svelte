@@ -22,7 +22,7 @@
 		canon: [
 			{
 				size: "only",
-				classes: "h-7 rounded-full border px-2.5 text-meta font-medium; the link adds hit-area (44 on a coarse pointer); tone from toneStyle()",
+				classes: "StatusPill md with py-1 and a 14px corner: a pill at one line (28), a card's corner at two; the link adds a 14px chevron and hit-area (44 on a coarse pointer); tone from toneStyle()",
 				guard: "tests/unit/control-height-canon.test.ts",
 			},
 		],
@@ -34,7 +34,7 @@
 				kind: "note",
 				date: "2026-09-15",
 				what: "No data-slot of its own: the flag is a StatusPill md (data-slot status-pill), wrapped in a link when it has an href, so the anatomy is described in prose. The testid is a prop default, not a literal attribute, so nothing in the source can be pinned.",
-				where: "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:46, 64, 74",
+				where: "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:47, 74, 89",
 			},
 		],
 		history: [
@@ -79,8 +79,8 @@
 		<div class="flex flex-col gap-3 text-[13px] text-ink-700">
 			<ProblemFlag href="#mitglied-bearbeiten">Keine IBAN hinterlegt</ProblemFlag>
 			<p>
-				Warning triangle, text, and depending on <strong>href</strong> an <strong>a</strong> or a
-				<strong>span</strong>. No data-slot: the flag is a single node, and none is retrofitted for this
+				The tone's glyph, text, and depending on <strong>href</strong> an <strong>a</strong> with a
+				chevron at its end or a <strong>span</strong>. No data-slot: the flag is a single node, and none is retrofitted for this
 				page.
 			</p>
 		</div>
@@ -103,7 +103,7 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "hover", "fokus"]}
-			rule="With href an <a> with hover:underline and a focus ring; without href a <span> with neither."
+			rule="With href an <a> with a chevron, hover:underline and a focus ring; without href a <span> with none of them."
 			ruleSource="ProblemFlag.svelte, the href branch"
 		>
 			{#snippet specimen(state)}
@@ -132,5 +132,18 @@
 				</span>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<!-- Longer than its column, as a link and as a statement: the corner stays a
+     card's, and the chevron keeps its place at the end. -->
+<Story name="Long words" exportName="LongWords">
+	{#snippet template()}
+		<div class="flex w-56 max-w-full flex-col items-start gap-3">
+			<ProblemFlag href="#mitglied-bearbeiten" data-testid="link-one">Keine IBAN</ProblemFlag>
+			<ProblemFlag href="#mitglied-bearbeiten" data-testid="link-two">Keine Zuwendungsbestätigung hinterlegt</ProblemFlag>
+			<ProblemFlag tone="warn" data-testid="text-one">Beleg fehlt</ProblemFlag>
+			<ProblemFlag tone="warn" data-testid="text-two">Zuwendungsbestätigungsformular unleserlich</ProblemFlag>
+		</div>
 	{/snippet}
 </Story>

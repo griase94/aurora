@@ -36,6 +36,7 @@
 </script>
 
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { StatusPill } from './status-pill/index.js';
 
 	let {
@@ -52,7 +53,16 @@
 	// tall as the chips beside it and its label is their type step; the
 	// tone's own glyph (octagon blocks, triangle warns) comes from
 	// StatusPill's leading rule. A link wraps the pill and grows its TARGET
-	// to 44 on a coarse pointer (the hit-area recipe), never its drawing.
+	// to 44 on a coarse pointer (the hit-area recipe), never its drawing, and
+	// ends in the chevron a Checklist's fix link has: a finger sees no hover.
+
+	/**
+	 * Half the md pill's 28px: a pill at one line and a card's corner at two,
+	 * where a full round left a hole at its end. A length of its own, not
+	 * `rounded-surface`: a brand may change that one, and a chip stays a chip.
+	 */
+	const CORNER = 'rounded-[0.875rem]';
+	const PILL = `${CORNER} py-1`;
 </script>
 
 {#if href}
@@ -64,12 +74,17 @@
 		data-testid={testId}
 		data-tone={resolved}
 		class={cn(
-			'hit-area relative inline-flex rounded-full underline-offset-2 focus-visible:focus-ring hover:[&_[data-slot=status-pill-label]]:underline',
+			'hit-area relative inline-flex underline-offset-2 focus-visible:focus-ring hover:[&_[data-slot=status-pill-label]]:underline',
+			CORNER,
 			className
 		)}
 	>
-		<StatusPill tone={resolved} size="md">{@render children?.()}</StatusPill>
+		<StatusPill tone={resolved} size="md" class={cn(PILL, 'pe-2')}
+			><span class="flex items-center gap-0.5"
+				><span class="min-w-0">{@render children?.()}</span><ChevronRight class="shrink-0 rtl:-scale-x-100" aria-hidden="true" /></span
+			></StatusPill
+		>
 	</a>
 {:else}
-	<StatusPill tone={resolved} size="md" class={className} data-testid={testId}>{@render children?.()}</StatusPill>
+	<StatusPill tone={resolved} size="md" class={cn(PILL, className)} data-testid={testId}>{@render children?.()}</StatusPill>
 {/if}
