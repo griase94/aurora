@@ -5,7 +5,7 @@
 1. **Every control has a label, its errors and its ids wired by the library**, through one of
    two wrappers. Which one depends on the control:
    - `Field.Root` (`@aurora/svelte/field`) for the controls that join a Field: `Input`,
-     `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `Switch`. The control takes its id,
+     `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `Switch`, `FileField`. The control takes its id,
      `name`, `required` and the error wiring from the Field; set none of them on the control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
@@ -16,7 +16,8 @@
      (`@aurora/svelte/fieldset`, `headingLevel` set).
 2. **Specialised fields for specialised values:** `DateField` (ISO `YYYY-MM-DD` string, empty
    for none), `MoneyField` (integer minor units in `cents`), `IbanField`, `EmailField`,
-   `SmartField`. Never a plain input with a hand-written parser for these.
+   `SmartField`, `FileField` (one `File`; `stored` for one the server has). Never a plain input with
+   a hand-written parser for these.
 3. **Native forms.** Every control takes `name` and submits through a native input; the form
    works with SvelteKit form actions and without JavaScript where the app allows.
 4. **Errors stand on the field** (`error` on `Field.Root` or `FieldGroup`), in words that say

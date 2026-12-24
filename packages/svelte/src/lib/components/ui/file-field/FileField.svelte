@@ -1,0 +1,577 @@
+<script lang="ts" module>
+	import type { Snippet } from "svelte";
+	import type { HTMLInputAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { FileFieldFile } from "./file.js";
+	import type { FileFieldMessages } from "./messages.js";
+
+	type Native = Omit<
+		HTMLInputAttributes,
+		| "type"
+		| "value"
+		| "defaultValue"
+		| "checked"
+		| "defaultChecked"
+		| "files"
+		| "multiple"
+		| "accept"
+		| "capture"
+		| "size"
+		| "width"
+		| "height"
+		| "children"
+	>;
+
+	/** How an empty field looks; `auto` answers to the field's own width. */
+	export type FileFieldLayout = "auto" | "row" | "split" | "stage";
+
+	export type FileFieldProps = WithElementRef<Native, HTMLInputElement> & {
+		/** The chosen file; `null` while there is none. Bindable. */
+		value?: File | null;
+		/** Fires after a person chose, replaced or removed a file, never for a refused one. */
+		onValueChange?: (value: File | null) => void;
+		/** A file the server already has, shown while no new one is chosen. Bindable: removing it sets `null`. */
+		stored?: FileFieldFile | null;
+		/** Fires after a person removed the stored file: save that it is gone. */
+		onStoredChange?: (stored: FileFieldFile | null) => void;
+		/** The types the field takes, as the native attribute (`image/*,application/pdf`). A dropped file is held to it too. */
+		accept?: string;
+		/** The largest file the field takes, in bytes. With `prepare` it holds for the prepared file. */
+		maxBytes?: number;
+		/** Offers the camera beside the file picker under a finger: `true` or `environment` for the back camera, `user` for the front one. */
+		capture?: boolean | "user" | "environment";
+		/**
+		 * Works on a chosen file before the field takes it (compression, a scan). Report the share done
+		 * with `progress(0…1)`; `signal` aborts when the person cancels or chooses another file. A form
+		 * waits for it. Throw to refuse the file.
+		 */
+		prepare?: (file: File, o: { progress: (share: number) => void; signal: AbortSignal }) => Promise<File>;
+		/**
+		 * The look of the empty field. `auto` (default): `split` while the field is narrower than 24rem,
+		 * else `row`. `row` is one line, `split` whole parts to press, `stage` one tall target for a column of its own.
+		 */
+		layout?: FileFieldLayout;
+		/** Marks the field wrong: `aria-invalid`, the critical edge and mark. */
+		invalid?: boolean;
+		/** Replaces the picture or the type's glyph at the start of the row; it has 44 by 44 px. */
+		preview?: Snippet<[FileFieldFile]>;
+		/** A line of its own above the row, inside the frame. A file dropped on it counts too. */
+		head?: Snippet;
+		/** Overrides the component's own words. */
+		messages?: Partial<FileFieldMessages>;
+	};
+</script>
+
+<!--
+@component
+One field for one file. The frame (`data-slot="file-field"`, `class`, `style`, `hidden`) shows what
+the field holds; the native file input inside (`data-slot="file-field-input"`, `ref` and the native
+attributes) posts the file, lies over the empty field and is what its label, a summary's jump and the
+browser's validation reach. Joins the nearest Field.
+-->
+<script lang="ts">
+	import { onDestroy, tick, untrack } from "svelte";
+	import CameraIcon from "@lucide/svelte/icons/camera";
+	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
+	import FileIcon from "@lucide/svelte/icons/file-text";
+	import FileUpIcon from "@lucide/svelte/icons/file-up";
+	import ImageIcon from "@lucide/svelte/icons/image";
+	import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
+	import LockIcon from "@lucide/svelte/icons/lock";
+	import ReplaceIcon from "@lucide/svelte/icons/replace";
+	import XIcon from "@lucide/svelte/icons/x";
+	import { announce } from "../../../a11y/announce.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { onFormReset } from "../_shared/form-reset.js";
+	import { guardProblem } from "../_shared/guard-problem.svelte.js";
+	import { Button, buttonVariants } from "../button/index.js";
+	import { joinField } from "../field/join.js";
+	import { IconButton } from "../icon-button/index.js";
+	import { acceptedTypes, accepts, shortName, sizeText, splitName, typeName } from "./file.js";
+	import { fileFieldMessages } from "./messages.js";
+	import "./file-field.css";
+
+	let {
+		ref = $bindable(null),
+		value = $bindable(null),
+		onValueChange,
+		stored = $bindable(null),
+		onStoredChange,
+		accept,
+		maxBytes,
+		capture = false,
+		prepare,
+		layout = "auto",
+		invalid,
+		preview,
+		head,
+		messages,
+		class: className,
+		style,
+		hidden,
+		onchange,
+		onclick,
+		...restProps
+	}: FileFieldProps = $props();
+
+	const uid = $props.id();
+	const aurora = useAurora();
+	const t = useMessages(fileFieldMessages, () => messages);
+	const initial = value;
+	let root = $state<HTMLDivElement | null>(null);
+
+	/** The submit guard's word, or a refusal, where no field stands around; there the field shows it. */
+	const guard = guardProblem(() => root, { alone: true });
+
+	// ── What the field takes, in words ──────────────────────────────────────
+	const limit = $derived(maxBytes === undefined ? undefined : sizeText(maxBytes, aurora.locale));
+	const types = $derived(
+		new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(acceptedTypes(accept, (kind) => t.kind({ kind }))),
+	);
+	const allowed = $derived(types || limit ? t.allowed({ types: types || undefined, limit }) : "");
+
+	// ── State ───────────────────────────────────────────────────────────────
+	/** The file `prepare` works on. */
+	let job = $state.raw<{ file: File; stop: AbortController } | null>(null);
+	let share = $state<number>();
+	let refusal = $state("");
+	let over = $state(false);
+	/** The stored file a person removed: a reset brings it back. */
+	let gone: FileFieldFile | null = null;
+
+	const flag = (v: unknown) => v === true || v === "true" || v === "";
+	const about = `${uid}-about`;
+	const problemId = `${uid}-problem`;
+	const ownDescribedBy = $derived(
+		[restProps["aria-describedby"], about, guard.message !== null && problemId].filter(Boolean).join(" "),
+	);
+	const field = joinField(() => ({
+		...restProps,
+		"aria-invalid": invalid ?? restProps["aria-invalid"] ?? (guard.message !== null ? true : undefined),
+		"aria-describedby": ownDescribedBy,
+	}));
+	const bad = $derived(
+		field ? field.invalid : (invalid ?? flag(restProps["aria-invalid"])) || guard.message !== null,
+	);
+	const off = $derived(field ? field.disabled : flag(restProps.disabled));
+	const locked = $derived(field ? field.readonly : flag(restProps.readonly));
+	/** Read-only cannot be answered, and a stored file is an answer: neither stops a form. */
+	const asked = $derived((field ? field.required : flag(restProps.required)) && !locked && !stored);
+	/** Off, locked, or inside a native disabled fieldset, which no prop tells. */
+	const closed = () => off || locked || !!ref?.matches(":disabled");
+
+	let url = $state<string>();
+	/** A picture this browser cannot draw (a HEIC photo): the glyph stands in. */
+	let broken = $state<string>();
+	$effect(() => {
+		if (!value?.type.startsWith("image/")) return;
+		const made = (url = URL.createObjectURL(value));
+		return () => {
+			URL.revokeObjectURL(made);
+			url = undefined;
+		};
+	});
+
+	const held = $derived<FileFieldFile | null>(
+		value ? { name: value.name, size: value.size, type: value.type, previewUrl: url } : (stored ?? null),
+	);
+	const shown = $derived<FileFieldFile | null>(job ? { name: job.file.name } : held);
+	/** What the row shows: `empty` invites, `none` is an empty field nobody can fill. */
+	const view = $derived(job ? "busy" : held ? "file" : locked ? "none" : "empty");
+	const status = $derived(over ? "over" : job ? "busy" : refusal ? "refused" : held ? "filled" : "empty");
+	const facts = $derived(
+		held
+			? [held.size !== undefined && sizeText(held.size, aurora.locale), typeName(held)].filter(Boolean).join(" · ")
+			: "",
+	);
+	const percent = $derived(
+		share === undefined ? undefined : new Intl.NumberFormat(aurora.locale, { style: "percent" }).format(share),
+	);
+	// The browser says the name of a file its input holds, never that of a stored one.
+	const description = $derived(
+		[!value && held && [held.name, facts].filter(Boolean).join(", "), locked ? t.readonly : allowed]
+			.filter(Boolean)
+			.join(". "),
+	);
+
+	$effect(() => ref?.setCustomValidity(job ? t.wait : asked && !value ? t.required : ""));
+
+	// ── The input ───────────────────────────────────────────────────────────
+	/** Put the field's own file into the input, which is what posts. */
+	function put(file: File | null) {
+		if (!ref || (ref.files?.[0] ?? null) === file) return;
+		if (!file) {
+			ref.value = "";
+			return;
+		}
+		const list = new DataTransfer();
+		list.items.add(file);
+		ref.files = list.files;
+	}
+
+	/** An event of our own, for the form's listeners: nothing to read from it. */
+	let own = false;
+	function tell() {
+		own = true;
+		for (const type of ["input", "change"]) ref?.dispatchEvent(new Event(type, { bubbles: true }));
+		own = false;
+	}
+
+	let woken = false;
+	$effect(() => {
+		const file = value ?? null;
+		untrack(() => {
+			// A file chosen before the page woke up, or kept by the browser over a way back.
+			const early = woken ? [] : [...(ref?.files ?? [])];
+			woken = true;
+			if (early.length && !file) void take(early);
+			else put(file);
+		});
+	});
+
+	$effect(() => {
+		void restProps.form;
+		const owner = ref?.form;
+		if (!owner) return;
+		return onFormReset(
+			owner,
+			() => value,
+			(before) => {
+				halt();
+				settle();
+				if (value === before) value = initial;
+				if (gone && !stored) stored = gone;
+				gone = null;
+				put(value);
+			},
+		);
+	});
+
+	// ── Taking a file ───────────────────────────────────────────────────────
+	/** The sentence in the line of the field around, which clears it on the next change. */
+	function say(message: string | null) {
+		ref?.dispatchEvent(new CustomEvent("fieldproblem", { bubbles: true, cancelable: true, detail: { message } }));
+	}
+
+	/** The refusal is answered: its sentence goes. */
+	function settle() {
+		if (!refusal) return;
+		refusal = "";
+		say(null);
+	}
+
+	function halt() {
+		job?.stop.abort();
+		job = null;
+		share = undefined;
+	}
+	onDestroy(() => job?.stop.abort());
+
+	/** A button that goes with its state takes the focus along: the input, which every state has, gets it. */
+	async function keepFocus() {
+		const doc = root?.ownerDocument;
+		if (!doc || !root?.contains(doc.activeElement)) return;
+		await tick();
+		if (!root?.contains(doc.activeElement)) ref?.focus({ preventScroll: true });
+	}
+
+	/** The file held before stays, and the sentence says so. */
+	function refuse(sentence: string) {
+		refusal = held && !job ? `${sentence} ${t.kept({ name: shortName(held.name) })}` : sentence;
+		put(value);
+		say(refusal);
+		announce(refusal, { from: ref });
+	}
+
+	function commit(next: File | null): boolean {
+		const before = value;
+		settle();
+		value = next; // a function binding may refuse: read it back
+		put(value);
+		if (value === before) return false;
+		onValueChange?.(value);
+		return true;
+	}
+
+	/** Why a file does not fit, by what is known without opening it; "" when it does. */
+	function misfit(file: File, sized: boolean): string {
+		const name = shortName(file.name);
+		if (!file.size) return t.unreadable({ name });
+		if (!accepts(file, accept)) return t.wrongType({ name, types: types || (accept ?? "") });
+		if (sized && maxBytes !== undefined && file.size > maxBytes) return t.tooLarge({ name, limit: limit ?? "" });
+		return "";
+	}
+
+	/** Take one file; true once it is the field's value. */
+	async function take(files: File[], folder = false): Promise<boolean> {
+		const file = files[0];
+		if (!file) return false;
+		const name = shortName(file.name);
+		const why =
+			files.length > 1
+				? t.several({ count: files.length })
+				: folder
+					? t.unreadable({ name })
+					: misfit(file, !prepare);
+		if (why) {
+			refuse(why);
+			return false;
+		}
+		void keepFocus();
+		halt();
+		let ready = file;
+		if (prepare) {
+			const mine = { file, stop: new AbortController() };
+			settle();
+			job = mine;
+			put(value);
+			announce(t.preparing({}), { from: ref });
+			let failure = "";
+			try {
+				ready = await prepare(file, {
+					progress: (done) => {
+						if (job === mine) share = Math.min(1, Math.max(0, done));
+					},
+					signal: mine.stop.signal,
+				});
+				failure = misfit(ready, true);
+			} catch (error) {
+				failure = t.failed({ name, error });
+			}
+			if (job !== mine) return false; // cancelled, or another file came
+			void keepFocus();
+			halt();
+			if (failure) {
+				refuse(failure);
+				return false;
+			}
+		}
+		if (!commit(ready)) return false;
+		announce(t.chosen({ name: shortName(ready.name) }), { from: ref });
+		return true;
+	}
+
+	function handleChange(e: Event & { currentTarget: EventTarget & HTMLInputElement }) {
+		onchange?.(e);
+		if (own || e.defaultPrevented) return;
+		const files = [...(e.currentTarget.files ?? [])];
+		const before = value;
+		const taken = take(files);
+		if (value !== before) return;
+		// Nothing has changed yet, so the form hears of no change: the file was refused, or it is being
+		// prepared, or the picker was cancelled in a browser that then empties the input.
+		e.stopPropagation();
+		if (!files.length) put(value);
+		void taken.then((done) => done && tell());
+	}
+
+	function cancel() {
+		void keepFocus();
+		halt();
+		say(null); // a form that was asked to wait
+	}
+
+	async function remove() {
+		if (value) {
+			if (!commit(null)) return;
+		} else {
+			const before = stored;
+			settle();
+			stored = null;
+			if (stored === before) return;
+			gone = before ?? null;
+			onStoredChange?.(null);
+		}
+		tell();
+		await tick();
+		ref?.focus({ preventScroll: true });
+	}
+
+	/** The one input, pointed at the camera for this press. Android opens it only for pictures alone. */
+	function photo() {
+		if (!ref) return;
+		const input = ref;
+		input.accept = "image/*";
+		input.setAttribute("capture", capture === "user" ? "user" : "environment");
+		input.click();
+		setTimeout(() => {
+			input.removeAttribute("capture");
+			if (accept) input.accept = accept;
+			else input.removeAttribute("accept");
+		});
+	}
+
+	// ── Dropping one ────────────────────────────────────────────────────────
+	/** The drag carries files, and the field takes them. */
+	function wants(e: DragEvent): boolean {
+		if (![...(e.dataTransfer?.types ?? [])].includes("Files")) return false;
+		// Also for a closed field: the browser would leave the page for the file.
+		e.preventDefault();
+		const open = !closed();
+		if (e.dataTransfer) e.dataTransfer.dropEffect = open ? "copy" : "none";
+		return open;
+	}
+	function handleDrag(e: DragEvent) {
+		over = wants(e);
+	}
+	function handleLeave(e: DragEvent) {
+		if (!root?.contains(e.relatedTarget as Node | null)) over = false;
+	}
+	async function handleDrop(e: DragEvent) {
+		over = false;
+		if (!wants(e) || !e.dataTransfer) return;
+		const folder = [...(e.dataTransfer.items ?? [])].some((i) => i.webkitGetAsEntry?.()?.isDirectory);
+		if (await take([...e.dataTransfer.files], folder)) tell();
+	}
+</script>
+
+{#snippet fileName(name: string)}
+	{@const [start, end] = splitName(name)}
+	<!-- Cut in the middle: the start gives way, the ending always shows. -->
+	<span data-slot="file-field-name" title={name}
+		><span data-slot="file-field-name-start">{start}</span>{#if end}<span>{end}</span>{/if}</span
+	>
+{/snippet}
+
+<div
+	bind:this={root}
+	data-slot="file-field"
+	data-state={status}
+	data-view={view}
+	data-layout={layout}
+	data-invalid={bad ? "" : undefined}
+	data-disabled={off ? "" : undefined}
+	data-readonly={locked ? "" : undefined}
+	data-capture={capture ? "" : undefined}
+	data-allowed={allowed ? "" : undefined}
+	class={className}
+	{style}
+	{hidden}
+>
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div
+		data-slot="file-field-frame"
+		ondragenter={handleDrag}
+		ondragover={handleDrag}
+		ondragleave={handleLeave}
+		ondrop={handleDrop}
+	>
+		{#if head}<div data-slot="file-field-head">{@render head()}</div>{/if}
+		<div data-slot="file-field-body">
+			{#if view === "empty" && capture}
+				<button type="button" data-slot="file-field-photo" disabled={off} onclick={photo}>
+					<CameraIcon aria-hidden="true" />{t.photo}
+				</button>
+			{/if}
+			<div data-slot="file-field-main">
+				<span data-slot="file-field-place">
+					{#if view === "busy"}
+						<LoaderCircleIcon class="motion-safe:animate-spin" aria-hidden="true" />
+					{:else if held && preview}
+						{@render preview(held)}
+					{:else if held?.previewUrl && held.previewUrl !== broken}
+						<img src={held.previewUrl} alt="" onerror={() => (broken = held.previewUrl)} />
+					{:else if held?.type?.startsWith("image/") || held?.previewUrl}
+						<ImageIcon aria-hidden="true" />
+					{:else if held || view === "none"}
+						<FileIcon aria-hidden="true" />
+					{:else}
+						<FileUpIcon aria-hidden="true" />
+					{/if}
+					{#if bad}<span data-slot="file-field-mark"><CircleAlertIcon aria-hidden="true" /></span>{/if}
+				</span>
+				{#if view === "empty"}
+					<!-- For the eye only: the input that lies over it has the field's name and description. -->
+					<span data-slot="file-field-words" aria-hidden="true">
+						<span data-slot="file-field-prompt">
+							<span data-say="choose">{t.choose}</span><span data-say="drop">{t.dropHere}</span><span data-say="none"
+								>{t.none}</span
+							>
+						</span>
+						<span data-slot="file-field-or">{t.orDrop}</span>
+						{#if allowed}<span data-slot="file-field-allowed">{allowed}</span>{/if}
+					</span>
+				{:else}
+					<span data-slot="file-field-words">
+						{#if !shown}
+							<span data-slot="file-field-prompt">{t.none}</span>
+						{:else if shown.href}
+							<a
+								data-slot="file-field-link"
+								href={shown.href}
+								target="_blank"
+								rel="noopener"
+								aria-label={t.open({ name: shown.name })}>{@render fileName(shown.name)}</a
+							>
+						{:else}
+							{@render fileName(shown.name)}
+						{/if}
+						{#if job}
+							<span data-slot="file-field-facts">{t.preparing({ percent })}</span>
+						{:else if facts}
+							<span data-slot="file-field-facts">{facts}</span>
+						{/if}
+					</span>
+				{/if}
+			</div>
+			{#if view === "empty"}
+				{#if capture}
+					<span data-slot="file-field-photo-button">
+						<Button type="button" variant="secondary" size="sm" disabled={off} aria-label={t.photo} onclick={photo}
+							><CameraIcon aria-hidden="true" /><span>{t.photo}</span></Button
+						>
+					</span>
+				{/if}
+				<span data-slot="file-field-choose-button" aria-hidden="true">
+					<span class={buttonVariants({ variant: "secondary", size: "sm" })}>{t.choose}</span>
+				</span>
+			{/if}
+			<input
+				{...restProps}
+				{...field?.attrs}
+				bind:this={ref}
+				type="file"
+				data-slot="file-field-input"
+				title={restProps.title ?? ""}
+				tabindex={view === "empty" ? restProps.tabindex : -1}
+				{accept}
+				required={asked}
+				readonly={undefined}
+				aria-invalid={bad ? "true" : undefined}
+				aria-describedby={field?.attrs?.["aria-describedby"] ?? ownDescribedBy}
+				onclick={(e) => {
+					onclick?.(e);
+					if (locked) e.preventDefault();
+				}}
+				onchange={handleChange}
+			/>
+			{#if locked}
+				<span data-slot="file-field-lock"><LockIcon aria-hidden="true" /></span>
+			{:else if shown && !off}
+				<span data-slot="file-field-actions">
+					{#if job}
+						<IconButton icon={XIcon} aria-label={t.cancel({ name: shown.name })} onclick={cancel} />
+					{:else}
+						<IconButton icon={ReplaceIcon} aria-label={t.replace({ name: shown.name })} onclick={() => ref?.click()} />
+						<IconButton icon={XIcon} aria-label={t.remove({ name: shown.name })} onclick={remove} />
+					{/if}
+				</span>
+			{/if}
+		</div>
+		{#if job}
+			<div
+				data-slot="file-field-progress"
+				role="progressbar"
+				aria-label={t.preparing({})}
+				aria-valuemin={0}
+				aria-valuemax={100}
+				aria-valuenow={share === undefined ? undefined : Math.round(share * 100)}
+			>
+				<span style:inline-size={share === undefined ? undefined : `${share * 100}%`}></span>
+			</div>
+		{/if}
+		<span id={about} hidden>{description}</span>
+	</div>
+	<!-- No live region: the guard, or the refusal, has already spoken this sentence. -->
+	{#if guard.message !== null}<p id={problemId} data-slot="file-field-problem">{guard.message}</p>{/if}
+</div>

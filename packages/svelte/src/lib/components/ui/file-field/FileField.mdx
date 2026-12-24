@@ -1,0 +1,149 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import * as Stories from "./FileField.stories.svelte";
+import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+One field that holds one file. It asks for the file, works on it, shows what it
+holds and lets go of it, all in the same frame and at the same height. A native
+file input posts the file, so the form works like any other.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Put it in a `FieldGroup` or a `Field.Root`: they bring the label, the hint and the error.
+- Say what fits in the hint. `accept` and `maxBytes` hold it, for a dropped file too.
+- Check the file again on the server: `accept` and `maxBytes` help a person, they protect nothing.
+- Show a file the server already has as `stored`, and save its removal in `onStoredChange`.
+- Compress or scan in `prepare`; the field shows the progress and the form waits.
+
+## 02 Anatomy
+
+The place at the start, the words and the actions keep their positions in every
+state. The input is not drawn. Over an empty field it is the whole target, so a
+press and the keyboard are the browser's own; once the field holds a file it steps
+back, and the row's two buttons act.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+`preview` replaces the picture or the glyph at the start. `head` adds a line above
+the row, inside the frame; a file dropped on it counts too.
+
+<Canvas of={Stories.Parts} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- One document that belongs to a form: a receipt, a ticket, a signed page.
+- A photo taken on the spot: `capture` offers the camera under a finger.
+
+**No**
+
+- Several files in one field: it takes one. Give each document its own field.
+
+**Ask first**
+
+- Is the file worked on before it is sent? Then pass `prepare`, and `maxBytes` holds for the result.
+- Can the record already have a file? Then pass it as `stored`, so nobody uploads it twice.
+- Is the file the whole point of the page? Then `layout="stage"` gives it a tall target.
+
+**Also called**
+
+- file upload, attachment, drop zone, file picker, photo upload
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+`layout` says how the empty field looks. The default, `auto`, needs no setting: it
+answers to the field's own width, `split` under 24rem and `row` from there.
+
+- `row`: one line. From 30rem it shows a button, below that the line itself is the target.
+- `split`: whole parts to press, with no button inside. With `capture`, a finger gets two halves: the camera and the picker.
+- `stage`: the same, tall, for a column of its own.
+
+A file, once there, is the row in every layout, and the frame keeps the layout's height.
+
+<Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+`data-state` is `empty`, `over`, `busy`, `filled` or `refused`. A file that does not
+fit is turned away with its reason: the wrong type, too large, empty or not
+readable, more than one at once, or what `prepare` could not do. The file held
+before stays, and the sentence says so. The reason stands where the field's error stands.
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+While `prepare` runs, the form does not submit: the input says that the file is
+not ready. A form reset brings the first state back, a removed `stored` file too.
+
+<Canvas of={Stories.InAForm} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.InField} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+The field fills its column; a Field's `width` caps it. It works from 288 px, the
+column of a 320 px screen. The camera and the words about dropping follow the
+pointer, not the width.
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+
+<KitCanon />
+
+## 07 Accessibility
+
+**Sets** the native file input as the field's control: it takes the label, `required`,
+`aria-invalid` and a description of what fits. The buttons name the file they act
+on ("Remove receipt-march.pdf"). A new file and a refusal are spoken once. Removing a
+file, or a button that goes with its state, gives the focus back to the input.
+
+**Expects** a label, from the field around it or as `aria-label`.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label names the document ("Receipt"), never the act ("Upload").
+- The hint says what fits in a person's words; the field derives its own short line from `accept` and `maxBytes`.
+- A refusal names the file and what would fit. "Try it again" stands only where that can help.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+`value` is bindable and paired with `onValueChange`, which fires for a file the field
+took and for a removal, never for one it refused. Replacing a `stored` file sets
+`value` and leaves `stored` as it is: removing the new file shows the stored one again.
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+The frame wears the fields' own edge and ground: `--au-field-edge`, and `--au-field-ground`
+where it is set, else the card's own.
+
+<KitTokens />
+
+<KitMaintainer>
+
+The empty input lies over the frame at opacity 0 instead of being forwarded to by a
+button: the press then works before hydration, and a picker opened by the browser
+itself needs no user activation passed on by script.
+
+</KitMaintainer>

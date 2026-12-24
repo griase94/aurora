@@ -28,6 +28,7 @@ import { textareaMessagesDe } from "./textarea.js";
 import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 import { emailMessagesDe } from "./email.js";
 import { fieldMessagesDe } from "./field-messages.js";
+import { fileFieldMessagesDe } from "./file-field.js";
 import { ibanMessagesDe } from "./iban.js";
 import { kbdMessagesDe } from "./kbd.js";
 import { listMessagesDe } from "./list.js";
@@ -60,6 +61,7 @@ export { dateEngineMessagesDe } from "./date-engine.js";
 export { DATE_PHRASES_DE } from "./date-phrases.js";
 export { emailMessagesDe } from "./email.js";
 export { fieldMessagesDe } from "./field-messages.js";
+export { fileFieldMessagesDe } from "./file-field.js";
 export { GATE_WORDS_DE } from "./gate.js";
 export { ibanMessagesDe } from "./iban.js";
 export { kbdMessagesDe } from "./kbd.js";
@@ -100,6 +102,7 @@ export const de: CompletePack = {
   email: emailMessagesDe,
   entityRow: entityRowMessagesDe,
   field: fieldMessagesDe,
+  fileField: fileFieldMessagesDe,
   form: formMessagesDe,
   iban: ibanMessagesDe,
   kbd: kbdMessagesDe,

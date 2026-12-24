@@ -1,0 +1,279 @@
+/**
+ * FileField in a browser: what a unit test's DOM cannot tell.
+ *
+ *  - nothing runs over the page or wraps inside the frame, in English and
+ *    German, at 320, 390 and 1280, under a finger and a mouse;
+ *  - an empty, a busy and a filled field are equally high, per layout;
+ *  - the layout follows the field's width and the pointer picks the camera;
+ *  - every target under a finger has 44 px;
+ *  - a file from the picker and a dropped one are what the form posts.
+ */
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl, type KitThemeGlobal } from "./_helpers/story-url";
+
+const PAGE = "components-fields-filefield";
+const FINGER = { hasTouch: true, isMobile: true };
+const PDF = {
+  name: "receipt-march.pdf",
+  mimeType: "application/pdf",
+  buffer: Buffer.from("%PDF-1.7"),
+};
+
+async function open(page: Page, story: string, theme?: KitThemeGlobal) {
+  await page.goto(storyUrl(`${PAGE}--${story}`, theme), { waitUntil: "load" });
+  await page.locator('[data-slot="file-field"]').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** Parts that stand on two lines, or reach out of their frame, or lie on one another. */
+const broken = (page: Page) =>
+  page.locator('[data-slot="file-field-frame"]').evaluateAll((frames) =>
+    frames.flatMap((frame) => {
+      const out: string[] = [];
+      const box = frame.getBoundingClientRect();
+      const label =
+        frame.closest('[data-slot="field-group"]')?.querySelector("label")
+          ?.textContent ?? "";
+      const seen = [
+        ...frame.querySelectorAll<HTMLElement>(
+          "[data-say], [data-slot=file-field-or], [data-slot=file-field-name] > span, [data-slot=file-field-facts], button, button > span, [data-slot=file-field-choose-button] > span",
+        ),
+      ].filter((el) => el.getClientRects().length);
+      for (const el of seen) {
+        const r = el.getBoundingClientRect();
+        const name = `${label} at ${Math.round(box.width)}: "${el.textContent?.trim() || el.ariaLabel}"`;
+        if (r.left < box.left - 0.5 || r.right > box.right + 0.5)
+          out.push(`${name} reaches out`);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const tops = new Set(
+          [...range.getClientRects()]
+            .filter((c) => c.width > 1 && c.height > 10 && c.height < 30)
+            .map((c) => Math.round(c.top / 12)),
+        );
+        if (!el.querySelector("svg") && tops.size > 1)
+          out.push(`${name} wraps`);
+        const own = el.dataset;
+        if (own["say"] && el.scrollWidth > el.clientWidth + 1 && el.clientWidth)
+          out.push(`${name} is cut`);
+      }
+      const words = frame
+        .querySelector('[data-slot="file-field-main"]')!
+        .getBoundingClientRect();
+      for (const act of frame.querySelectorAll(
+        "[data-slot=file-field-actions], [data-slot=file-field-photo], [data-slot=file-field-photo-button], [data-slot=file-field-choose-button]",
+      )) {
+        const a = act.getBoundingClientRect();
+        if (
+          a.width &&
+          a.left < words.right - 0.5 &&
+          a.right > words.left + 0.5
+        )
+          out.push(`${label}: ${(act as HTMLElement).dataset["slot"]} on words`);
+      }
+      return out;
+    }),
+  );
+
+const pageOverflow = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+
+for (const [width, finger] of [
+  [320, true],
+  [390, true],
+  [390, false],
+  [1280, false],
+  [1280, true],
+] as const) {
+  const pointer = finger ? "finger" : "mouse";
+  test.describe(`FileField at ${width} under a ${pointer}`, () => {
+    test.use({
+      viewport: { width, height: 900 },
+      ...(finger ? FINGER : {}),
+    });
+
+    for (const story of ["widths", "states", "layouts", "in-a-form"])
+      test(`${story}: nothing runs out, wraps or is cut`, async ({ page }) => {
+        await open(page, story);
+        expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+        expect(await broken(page)).toEqual([]);
+      });
+
+    test("an empty, a busy and a filled field are equally high", async ({
+      page,
+    }) => {
+      await open(page, "layouts");
+      for (const [layout, height] of [
+        ["row", 64],
+        ["split", 96],
+        ["stage", 200],
+      ] as const) {
+        const heights = await page
+          .locator(
+            `[data-layout-frame="${layout}"] [data-slot="file-field-frame"]`,
+          )
+          .evaluateAll((els) =>
+            els.map((el) => el.getBoundingClientRect().height),
+          );
+        expect(heights, layout).toEqual([height, height, height, height]);
+      }
+    });
+
+    if (finger)
+      test("every target has 44 px", async ({ page }) => {
+        await open(page, "states");
+        const small = await page
+          .locator(
+            '[data-slot="file-field"] :is(button, a, [data-view="empty"] input)',
+          )
+          .evaluateAll((els) =>
+            els.flatMap((el) => {
+              if (!el.getClientRects().length) return [];
+              // A link's target is its row's start, drawn by its ::after.
+              const host = el.matches("a")
+                ? el.closest('[data-slot="file-field-main"]')!
+                : el;
+              const r = host.getBoundingClientRect();
+              return r.width < 44 || r.height < 44
+                ? [`${el.ariaLabel} ${r.width}×${r.height}`]
+                : [];
+            }),
+          );
+        expect(small).toEqual([]);
+      });
+  });
+}
+
+test.describe("the look answers to the field's width and the pointer", () => {
+  const parts = async (page: Page) => {
+    const field = page.locator('[data-slot="file-field"]').first();
+    const flow = await field
+      .locator('[data-slot="file-field-main"]')
+      .evaluate((el) => getComputedStyle(el).flexDirection);
+    return { flow, photo: field.getByRole("button", { name: "Take a photo" }) };
+  };
+
+  test.describe("a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, ...FINGER });
+    test("two equal halves: the camera and the picker", async ({ page }) => {
+      await open(page, "playground");
+      const { flow, photo } = await parts(page);
+      expect(flow).toBe("column");
+      const half = (await photo.boundingBox())!;
+      const other = (await page
+        .locator('[data-slot="file-field-main"]')
+        .boundingBox())!;
+      expect(Math.abs(half.width - other.width)).toBeLessThanOrEqual(1);
+      expect(half.height).toBeGreaterThanOrEqual(88);
+      await expect(page.getByText("or drop it here")).toBeHidden();
+    });
+
+    test("the halves open the camera and the picker", async ({ page }) => {
+      await open(page, "playground");
+      const input = page.locator('input[type="file"]');
+      await input.evaluate((el: HTMLInputElement) => {
+        const w = window as unknown as { asked: (string | null)[] };
+        w.asked = [];
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          w.asked.push(el.getAttribute("capture"));
+        });
+      });
+      await page.getByRole("button", { name: "Take a photo" }).tap();
+      const box = (await page
+        .locator('[data-slot="file-field-main"]')
+        .boundingBox())!;
+      await page.touchscreen.tap(
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+      );
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { asked: unknown[] }).asked,
+        ),
+      ).toEqual(["environment", null]);
+    });
+  });
+
+  test.describe("a wide column under a mouse", () => {
+    test.use({ viewport: { width: 1280, height: 900 } });
+    test("one line, no camera", async ({ page }) => {
+      await open(page, "playground");
+      const { flow, photo } = await parts(page);
+      expect(flow).toBe("row");
+      await expect(photo).toBeHidden();
+    });
+  });
+});
+
+test("a chosen file and a dropped one are what the form posts", async ({
+  page,
+}) => {
+  await open(page, "in-a-form");
+  const posted = () =>
+    page.locator("form").evaluate((form: HTMLFormElement) => {
+      const data = new FormData(form);
+      return ["receipt", "ticket"].map((k) => (data.get(k) as File).name);
+    });
+  const receipt = page.getByLabel("Receipt", { exact: true });
+  await receipt.setInputFiles(PDF);
+  await expect(
+    page.getByRole("button", { name: "Remove receipt-march.pdf" }),
+  ).toBeVisible();
+
+  const drag = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(
+      new File(["jpg"], "ferry-ticket.jpg", { type: "image/jpeg" }),
+    );
+    return data;
+  });
+  const field = page.locator('[data-slot="file-field"]').nth(1);
+  const frame = field.locator('[data-slot="file-field-frame"]');
+  await frame.dispatchEvent("dragenter", { dataTransfer: drag });
+  await expect(field).toHaveAttribute("data-state", "over");
+  await frame.dispatchEvent("drop", { dataTransfer: drag });
+  await expect(field).toHaveAttribute("data-state", "filled");
+  expect(await posted()).toEqual(["receipt-march.pdf", "ferry-ticket.jpg"]);
+
+  // Refused: the file that was there stays, and the group says why.
+  await receipt.setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("x"),
+  });
+  await expect(
+    page.getByText("notes.txt is of another type.", { exact: false }).first(),
+  ).toBeVisible();
+  expect((await posted())[0]).toBe("receipt-march.pdf");
+
+  await page.getByRole("button", { name: "Remove receipt-march.pdf" }).click();
+  await expect(receipt).toBeFocused();
+  expect((await posted())[0]).toBe("");
+});
+
+test("the browser's own validation focuses the field", async ({ page }) => {
+  await open(page, "in-a-form");
+  const valid = await page
+    .locator("form")
+    .evaluate((form: HTMLFormElement) => form.reportValidity());
+  expect(valid).toBe(false);
+  await expect(page.getByLabel("Receipt", { exact: true })).toBeFocused();
+});
+
+for (const theme of ["Light", "Dark"] as const)
+  for (const story of ["states", "layouts", "in-a-form"])
+    test(`${story} passes axe in ${theme}`, async ({ page }) => {
+      await open(page, story, theme);
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(
+        results.violations.map(
+          (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+        ),
+      ).toEqual([]);
+    });
