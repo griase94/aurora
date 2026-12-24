@@ -18,8 +18,12 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { SHIPPED } from "../../aurora-building-screens/scripts/screen-rules.mjs";
-import { next, readIssues, refreshIssues } from "./evidence.mjs";
+import { readScreen } from "../../aurora-building-screens/scripts/screen-file.mjs";
+import {
+  findings,
+  SHIPPED,
+} from "../../aurora-building-screens/scripts/screen-rules.mjs";
+import { next, readIssues, refreshIssues, similarTo } from "./evidence.mjs";
 import { leak } from "./leak.mjs";
 import {
   addSightings,
@@ -34,16 +38,20 @@ import {
   git,
   heavier,
   IMPACTS,
+  isOlder,
+  isSeenSince,
   isSentence,
   isVersionOrNone,
   KEBAB,
   keptOf,
   KINDS,
   LENGTH,
+  newestSeen,
   newRecord,
   newSince,
   oneLine,
   openApp,
+  placeOf,
   quoted,
   readLedger,
   recordOf,
@@ -66,7 +74,8 @@ import { scan } from "./scan.mjs";
 
 const USAGE = `Usage: aurora-skills learn <command> [--ledger <folder>]
 
-  add --part <name> --saw <text> --right <text> --app <id> [--at <file:line>]
+  add --part <name> --saw <text> --right <text> --app <id>
+      [--at <file:line[@commit]>]
       [--from ${SOURCES.join("|")}]
       [--impact look|blocks|loses-input] [--aurora <version>]
                              write one learning down, or a second sighting
@@ -92,6 +101,10 @@ The ledger is the folder with ledger.json: --ledger, or AURORA_LEDGER.`;
 /** @type {(call: Call) => string} the sentence a decision needs */
 function reasonOf({ options }) {
   const why = oneLine(options.why ?? "");
+  if (/<[^<>]+>/.test(why))
+    throw new Stop(
+      "--why holds a placeholder: write the sentence, and names without < and >",
+    );
   if (isSentence(why)) return why;
   throw new Stop(`--why is missing or longer than ${LENGTH} characters`);
 }
@@ -118,7 +131,8 @@ function add(call) {
   const app = appOf(ledger, options.app);
   const { part, at = "", from = "review", impact = "" } = options;
   const [saw, right] = [oneLine(options.saw), oneLine(options.right)];
-  const aurora = options.aurora ?? openApp(app).aurora;
+  const open = openApp(app);
+  const { path, commit } = placeOf(at);
   /** @type {[string, boolean, string][]} */
   const checks = [
     ["part", KEBAB.test(part), "lower case words with hyphens"],
@@ -126,11 +140,27 @@ function add(call) {
     ["right", isSentence(right), `at most ${LENGTH} characters`],
     ["impact", IMPACTS.includes(impact), IMPACTS.join(" ")],
     ["from", SOURCES.includes(from), SOURCES.join(" ")],
-    ["aurora", isVersionOrNone(aurora), "a version such as 1.2.3"],
-    ["at", !/^\/|^\w:\\/.test(at), "a path from the app's root"],
+    [
+      "aurora",
+      isVersionOrNone(options.aurora ?? ""),
+      "a version such as 1.2.3",
+    ],
+    [
+      "at",
+      !/^[\\/]|^\w:[\\/]|(?:^|[\\/])\.\.?(?:[\\/]|$)/.test(at),
+      "a path from the app's root",
+    ],
   ];
   for (const [field, ok, want] of checks)
     if (!ok) throw new Stop(`--${field} is not valid: ${want}`);
+  if (path && open.one(path, commit) === undefined)
+    throw new Stop(
+      `app ${app.id} has no file ${path} at ${commit ?? app.ref}. It stood there in another commit: name that one, --at <file>:<line>@<commit>`,
+    );
+  const aurora = options.aurora ?? open.auroraAt(commit);
+  console.log(
+    `Aurora ${aurora || "unknown"}, ${options.aurora ? "as given" : `read at ${commit ?? app.ref}`}. Another version: --aurora`,
+  );
   const seen = [{ app: app.id, at, aurora, from }];
   const print = fingerprint(part, saw);
   const same = withPrint(ledger, print);
@@ -139,12 +169,26 @@ function add(call) {
     const record = newRecord(ledger, found, now);
     save(ledger, record);
     console.log(`Added ${record.id}: ${part}: ${saw}`);
+    const alike = similarTo(
+      record,
+      ledger.records.filter((r) => r.state !== "dropped"),
+    );
+    if (alike.length) console.log("Tells one of these the same?");
+    for (const r of alike)
+      console.log(
+        `  ${r.id}  ${r.part}  ${r.state}: ${r.saw}\n    ${cmd(`judge ${record.id} same-as --of ${r.id} --why "<one sentence>"`)}`,
+      );
     return done(afterwards(call));
   }
   const { id, landed } = same;
   if (same.state === "dropped") {
+    const isKnown = same.seen.some((s) => s.app === app.id);
+    if (!isKnown) {
+      addSightings(same, seen, now);
+      save(ledger, same);
+    }
     console.log(`${id} says this already and was dropped: ${same.why}
-It stays dropped. Seen in a new light: ${cmd(`reopen ${id} --why "<one sentence>"`)}`);
+${isKnown ? "" : `Added the sighting: ${app.id} had not seen it. `}It stays dropped. Seen in a new light: ${cmd(`reopen ${id} --why "<one sentence>"`)}`);
     return done(afterwards(call));
   }
   const { added, reopened } = addSightings(same, seen, now);
@@ -166,10 +210,18 @@ It stays dropped. Seen in a new light: ${cmd(`reopen ${id} --why "<one sentence>
   return done(afterwards(call));
 }
 
+/** @type {(id: string) => import("../../aurora-building-screens/scripts/screen-rules.mjs").ScreenRule} */
+function ruleOf(id) {
+  const rule = SHIPPED.find((r) => r.id === id);
+  if (rule) return rule;
+  const ids = SHIPPED.map((r) => r.id).join(", ");
+  throw new Stop(`there is no rule ${id}; there are: ${ids}`);
+}
+
 /**
  * Every verdict brings its proof, and the proof must exist. Returns what the
  * verdict sets on the record.
- * @type {Record<string, (call: Call, record: Learning, of: string) => { state: string, to?: string, landed?: string }>}
+ * @type {Record<string, (call: Call, record: Learning, of: string, part: string) => { state: string, to?: string, landed?: string }>}
  */
 const PROOFS = {
   new({ options }) {
@@ -185,19 +237,43 @@ const PROOFS = {
       );
     return { state: "kept", to: `issue:${number}` };
   },
-  "already-rule"(_, __, of) {
-    const ids = SHIPPED.map((r) => r.id);
-    if (!ids.includes(of))
-      throw new Stop(`there is no rule ${of}; there are: ${ids.join(", ")}`);
+  "already-rule"({ ledger }, { seen }, of) {
+    const rule = ruleOf(of);
+    const isFound = seen.some(({ app: id, at }) => {
+      const { path, commit } = placeOf(at);
+      const app = ledger.apps.find((a) => a.id === id);
+      const text = app && path && openApp(app).one(path, commit);
+      return text && findings(readScreen(text, path), [rule]).length > 0;
+    });
+    if (!isFound)
+      throw new Stop(
+        `the rule does not find this fault: ${of} finds nothing in ${seen.map((s) => s.at || "a sighting without a place").join(", ")}`,
+      );
     return { state: "kept", to: `rule:${of}` };
   },
-  "fixed-in"({ ledger }, _, of) {
-    return { state: "landed", landed: releasedVersion(ledger, of) };
+  "fixed-in"({ ledger }, record, of) {
+    const landed = releasedVersion(ledger, of);
+    const newest = newestSeen(record);
+    if (newest && !isOlder(newest, landed))
+      throw new Stop(
+        `it was seen in ${newest}, so ${landed} did not fix it: name a later version`,
+      );
+    return { state: "landed", landed };
   },
-  "app-only": () => ({ state: "dropped" }),
+  "app-only"(_, { seen }, __, part) {
+    if (part.startsWith("aurora-") || seen.some((s) => s.from === "skill-note"))
+      throw new Stop(
+        "a fault in a skill meets every app that has the skill: it is not app-only",
+      );
+    return { state: "dropped" };
+  },
   "same-as"({ ledger, now }, record, of) {
     const other = recordOf(ledger, of);
     if (other === record) throw new Stop("that is the learning itself");
+    if ([other, record].every((r) => r.print.startsWith("repeat:")))
+      throw new Stop(
+        "both are repeated overrides, each of another class or component: they are not the same",
+      );
     if (other.state === "dropped")
       throw new Stop(`${of} is dropped itself: ${other.why}`);
     addSightings(other, record.seen, now);
@@ -226,7 +302,7 @@ function judge(call) {
     throw new Stop(`--kind is one of ${KINDS.join(", ")}`);
   if (!of && !["new", "app-only"].includes(verdict))
     throw new Stop(`${verdict} needs its proof: --of is missing`);
-  const { state, to, landed = "" } = prove(call, record, of);
+  const { state, to, landed = "" } = prove(call, record, of, part);
   if (to) record.to = [...new Set([...record.to, to])];
   Object.assign(record, { state, verdict, why, kind, part, landed });
   const did = `${verdict} ${landed || of}`.trim();
@@ -253,6 +329,16 @@ function reopen(call) {
   return done(afterwards(call));
 }
 
+/** What was turned down and then met another app, in `promoted` and `status`. */
+const SEEN_SINCE = "Turned down, and seen again since";
+const seenSince = (/** @type {Ledger} */ { records }) =>
+  records
+    .filter(isSeenSince)
+    .map(
+      (r) =>
+        `${r.id}  ${r.part}  in ${appsOf(r)} app(s): ${r.saw}\n    ${r.verdict}: ${r.why}`,
+    );
+
 /** @type {(call: Call) => number} */
 function promoted(call) {
   const { ledger, cmd } = call;
@@ -261,27 +347,29 @@ function promoted(call) {
     console.log(
       [`${title}:`, ...(items.length ? items : ["none"])].join("\n  "),
     );
-  const drafts = first.map(
-    ({
-      record: r,
-      reasons,
-    }) => `${r.id}  ${r.part}  ${r.kind || "(no kind)"}  because: ${reasons.join(", ")}
+  /** @type {(record: Learning, reasons?: string) => string} */
+  const whole = (r, reasons = "") =>
+    `${r.id}  ${r.part}  ${r.kind || "(no kind)"}${reasons}
     saw:   ${r.saw}
     right: ${r.right}
     why:   ${r.why}
-    to:    ${r.to.join(", ") || "nowhere yet"}`,
+    to:    ${r.to.join(", ") || "nowhere yet"}`;
+  list(
+    "Draft these first",
+    first.map((f) => whole(f.record, `  because: ${f.reasons.join(", ")}`)),
   );
-  list("Draft these first", drafts);
   list(
     "Also kept, waiting for a second sighting",
-    waiting.map((r) => `${r.id}  ${r.part}  ${r.saw}`),
+    waiting.map((r) => whole(r)),
   );
   list(
     "Kept and on their way",
     going.map((r) => `${r.id}  ${r.part}  ${r.to.join(", ")}`),
   );
+  list(SEEN_SINCE, seenSince(ledger));
   const top = first[0]?.record.id;
-  if (!top) return done(afterwards(call));
+  if (!top)
+    return done(afterwards(call) || (waiting.length ? cmd("scan --all") : ""));
   console.log("Draft each one, then record where it went.");
   return done(cmd(`land ${top} --to <rule|note|gap|issue|pr>:<name>`));
 }
@@ -296,11 +384,14 @@ function land(call) {
   const record = recordOf(ledger, args[0]);
   if (!["kept", "landed"].includes(record.state))
     throw new Stop(`${record.id} is ${record.state}: only a kept one lands`);
-  const wrong = targets.find((t) => !TARGET.test(t));
+  const wrong = targets.find(
+    (t) => !TARGET.test(t) || t.startsWith("learning:"),
+  );
   if (wrong)
     throw new Stop(
       `${wrong} is no target; write gap:<slug>, issue:<n>, rule:<id>, note:<slug>, pr:<n> or app:<id>`,
     );
+  for (const t of targets) if (t.startsWith("rule:")) ruleOf(t.slice(5));
   record.to = [...new Set([...record.to, ...targets])];
   if (!record.to.length) throw new Stop("--to is missing: say what landed");
   let did = `goes to ${targets.join(", ")}`;
@@ -322,23 +413,31 @@ function status(call) {
   const { options, ledger, cmd } = call;
   const by = STATES.map((state) => ({
     state,
-    ids: ledger.records.filter((r) => r.state === state).map((r) => r.id),
+    records: ledger.records.filter((r) => r.state === state),
   }));
-  const dropped = ledger.records.filter((r) => r.state === "dropped");
+  const dropped = by.find((b) => b.state === "dropped")?.records ?? [];
   if (options.json)
     return asJson({
-      ...Object.fromEntries(by.map(({ state, ids }) => [state, ids])),
+      ...Object.fromEntries(
+        by.map((b) => [b.state, b.records.map((r) => r.id)]),
+      ),
       why: Object.fromEntries(dropped.map((r) => [r.id, r.why])),
+      seenSince: dropped.filter(isSeenSince).map((r) => r.id),
       next: afterwards(call),
     });
-  for (const { state, ids } of by)
-    console.log(`${state}: ${ids.join(" ") || "none"}`);
+  for (const { state, records } of by) {
+    console.log(`${state}:${records.length ? "" : " none"}`);
+    for (const r of records)
+      console.log(
+        `  ${r.id}  ${r.part}  ${r.saw.slice(0, 80)}${state === "dropped" ? `\n    ${r.verdict}: ${r.why}` : ""}`,
+      );
+  }
   if (dropped.length)
     console.log(
-      `Turned down, and why (${cmd('reopen <id> --why "<one sentence>"')} brings one back):`,
+      `One comes back with ${cmd('reopen <id> --why "<one sentence>"')}`,
     );
-  for (const r of dropped)
-    console.log(`  ${r.id}  ${r.part}  ${r.verdict}: ${r.why}`);
+  const since = seenSince(ledger);
+  if (since.length) console.log([`${SEEN_SINCE}:`, ...since].join("\n  "));
   return done(afterwards(call));
 }
 
@@ -520,7 +619,9 @@ export async function main(argv, cwd = process.cwd(), io = {}) {
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
     console.error(`aurora-skills learn: ${e.message}`);
-    console.error(`Next: ${e.code === 2 ? `${SELF} --help` : "nothing"}`);
+    console.error(
+      `Next: ${e.code === 2 ? `${SELF} --help` : "correct the command, or what the message names, and run it again"}`,
+    );
     return e.code;
   }
 }

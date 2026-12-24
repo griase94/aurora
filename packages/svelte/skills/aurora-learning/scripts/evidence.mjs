@@ -13,9 +13,12 @@ import {
   byWeight,
   COMPONENTS,
   done,
+  git,
   kebab,
   KINDS,
   LIBRARY_REF,
+  lineAt,
+  newestSeen,
   NOT_JUDGED,
   openApp,
   openLibrary,
@@ -32,6 +35,15 @@ import { findTerm } from "./leak.mjs";
 /** @typedef {import("./ledger.mjs").Learning} Learning */
 
 const NOTES = "packages/svelte/upgrade-notes";
+const SKILLS = "packages/svelte/skills";
+const isSkill = (/** @type {string} */ part) => part.startsWith("aurora-");
+const folderOf = (/** @type {string} */ part) =>
+  `${isSkill(part) ? SKILLS : COMPONENTS}/${part}`;
+
+const MAX_CHANGES = 8;
+const MAX_PHRASES = 5;
+const escaped = (/** @type {string} */ s) =>
+  s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 
 const COMMON = new Set(
   "about also because been before cannot does every from gets have into more must only other over says should that their them then there they this those very were what when where which while with without would class file files".split(
@@ -62,6 +74,16 @@ function mostAlike(told, items, textOf) {
     .map((x) => x.item);
 }
 
+const textOf = (/** @type {Learning} */ r) =>
+  `${r.part} ${r.saw} ${r.right.replace(NOT_JUDGED, "")}`;
+/** @type {(record: Learning, records: Learning[]) => Learning[]} */
+export const similarTo = (record, records) =>
+  mostAlike(
+    textOf(record),
+    records.filter((r) => r !== record && r.verdict !== "same-as"),
+    textOf,
+  );
+
 /** @type {(ledger: Ledger, record: Learning) => { head: string, code: string[] }[]} */
 function placesOf(ledger, record) {
   // one place per file first: three lines of one file show one thing
@@ -70,12 +92,12 @@ function placesOf(ledger, record) {
     (_, i) => files.indexOf(files[i] ?? "") === i,
   );
   return [...new Set([...firsts, ...record.seen])].slice(0, 3).map((s) => {
-    const { path, line } = placeOf(s.at);
+    const { path, line, commit } = placeOf(s.at);
     const app = ledger.apps.find((a) => a.id === s.app);
     if (!path || !app)
       return { head: `${s.app} ${s.at}: no place to look at`, code: [] };
-    const lines = openApp(app).one(path)?.split("\n") ?? [];
-    const head = `${s.app} ${s.at} at ${app.ref}`;
+    const lines = openApp(app).one(path, commit)?.split("\n") ?? [];
+    const head = `${s.app} ${s.at}${commit ? "" : ` at ${app.ref}`}`;
     if (!lines.length || line > lines.length)
       return { head: `${head}: this place no longer exists`, code: [] };
     const from = Math.max(1, line - 7);
@@ -90,7 +112,7 @@ function placesOf(ledger, record) {
 /** @type {(ledger: Ledger, part: string) => string[]} its page, rules and upgrade notes */
 function libraryOn(ledger, part) {
   const library = openLibrary(ledger);
-  const own = library.files(`${COMPONENTS}/${part}`);
+  const own = library.files(folderOf(part));
   const page = own.find((f) => f.endsWith(".mdx")) ?? own[0];
   const rules = SHIPPED.filter(
     (r) => findTerm(JSON.stringify(r), part).length,
@@ -102,6 +124,55 @@ function libraryOn(ledger, part) {
     )
     .map(([path]) => `note  ${path}`);
   return [...(page ? [`page  ${page}`] : []), ...rules, ...notes];
+}
+
+/** @type {(ledger: Ledger, record: Learning) => string[]} what the library did to the part since the app's version */
+function changesOn({ library }, record) {
+  const since = newestSeen(record);
+  if (!since) return ["not looked: no sighting names a version"];
+  const folder = folderOf(record.part);
+  if (!git(library, ["cat-file", "-e", `${LIBRARY_REF}:${folder}`]).ok)
+    return [
+      `not looked: ${LIBRARY_REF} has no ${folder}; --part of judge corrects it`,
+    ];
+  const range = `refs/tags/v${since}..${LIBRARY_REF}`;
+  const log = git(library, ["log", "--format=%H %s", range, "--", folder]);
+  if (!log.ok)
+    return [
+      `not looked: the library's clone has no tag v${since}; fetch its tags`,
+    ];
+  const commits = log.out.toString().split("\n").filter(Boolean);
+  const shown = commits.slice(0, MAX_CHANGES).map((line) => {
+    const sha = line.split(" ")[0] ?? "";
+    const args = ["tag", "--contains", sha, "--sort=v:refname", "-l", "v*"];
+    const [tag] = git(library, args).out.toString().split("\n");
+    return `${tag || "not released yet"}  ${line.slice(sha.length + 1)}`;
+  });
+  const more = commits.length - shown.length;
+  return more ? [...shown, `and ${more} older one(s)`] : shown;
+}
+
+/** @type {(ledger: Ledger, record: Learning) => string[]} whether a skill still says what a note quotes */
+function quotesIn(ledger, record) {
+  const library = openLibrary(ledger);
+  // its evals are tests of the skill, not what an agent reads
+  const pages = library
+    .files(folderOf(record.part))
+    .filter((f) => !f.includes("/evals/"));
+  const files = library.read(pages);
+  const quotes = `${record.saw} ${record.right}`.matchAll(
+    /`([^`]{8,})`|"([^"]{8,})"|[“„]([^“”]{8,})[“”]/g,
+  );
+  const phrases = new Set([...quotes].map((m) => m[1] ?? m[2] ?? m[3] ?? ""));
+  return [...phrases].slice(0, MAX_PHRASES).map((phrase) => {
+    // a page breaks its lines where it likes
+    const words = phrase.trim().split(/\s+/).map(escaped).join("\\s+");
+    for (const [path, text] of files) {
+      const at = text.search(new RegExp(words));
+      if (at >= 0) return `${phrase}: ${path}:${lineAt(text, at)}`;
+    }
+    return `${phrase}: not there`;
+  });
 }
 
 /** @type {(ledger: Ledger) => { number: number, title: string, state: string, body?: string }[] | null} null when none are saved */
@@ -128,19 +199,14 @@ export function next(call) {
     console.log("Nothing waits to be judged.");
     return done(afterwards(call));
   }
-  const textOf = (/** @type {Learning} */ r) =>
-    `${r.part} ${r.saw} ${r.right.replace(NOT_JUDGED, "")}`;
-  const told = textOf(record);
   const places = placesOf(ledger, record);
-  const others = ledger.records.filter(
-    (r) => r !== record && r.verdict !== "same-as",
-  );
-  /** @type {Learning[]} */
-  const similar = mostAlike(told, others, textOf);
+  const similar = similarTo(record, ledger.records);
   const library = libraryOn(ledger, record.part);
+  const changed = changesOn(ledger, record);
+  const quotes = isSkill(record.part) ? quotesIn(ledger, record) : [];
   const saved = readIssues(ledger);
   const issues = mostAlike(
-    told,
+    textOf(record),
     saved ?? [],
     (i) => `${i.title} ${(i.body ?? "").slice(0, 600)}`,
   ).map((i) => `#${i.number}  ${i.state}  ${i.title}`);
@@ -158,11 +224,11 @@ export function next(call) {
     when,
     command: cmd(`judge ${record.id} ${verdict} --why "<one sentence>"`),
   }));
-  const then = verdicts.at(-1)?.command ?? "";
+  const then = "one of the judge commands above";
   const refresh = refreshIssues(ledger);
   if (options.json)
     return asJson({
-      ...{ record, places, similar, library, verdicts },
+      ...{ record, places, similar, library, changed, quotes, verdicts },
       ...{ issues: saved && issues, refresh, next: then },
     });
   const list = (/** @type {string} */ title, /** @type {string[]} */ items) =>
@@ -183,6 +249,12 @@ To:    ${record.to.join(", ") || "nowhere yet"}`);
     similar.map((r) => `${r.id}  ${r.part}  ${r.state}: ${r.saw}`),
   );
   list(`The library on ${record.part}, at ${LIBRARY_REF}`, library);
+  list(
+    `Changed on this part since ${newestSeen(record) || "it was seen"}`,
+    changed,
+  );
+  if (isSkill(record.part))
+    list(`What the note quotes, in the skill at ${LIBRARY_REF}`, quotes);
   list("Similar issues", saved ? issues : ["not looked, no list is saved"]);
   console.log(`  refresh: ${refresh}\n\nTake the first that holds:`);
   for (const v of verdicts) console.log(`  ${v.when}:\n    ${v.command}`);

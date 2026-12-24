@@ -31,6 +31,7 @@ import {
 /** @typedef {import("./ledger.mjs").Found} Found */
 /** @typedef {import("./ledger.mjs").Learning} Learning */
 /** @typedef {import("./ledger.mjs").OpenApp} OpenApp */
+/** @typedef {import("./ledger.mjs").Sighting} Sighting */
 /** @typedef {{ key: string, line: number, saw: string, after: string, to: string[] }} Marker `after`: the code behind its comment */
 
 const SKILL_NOTES = ".aurora/skill-notes.md";
@@ -95,7 +96,7 @@ export function findMarkers(text) {
     const issue = /\/issues\/(\d+)/.exec(url ?? "")?.[1];
     return [
       {
-        key: slug ?? url ?? (kebab(words.slice(0, 60)) || "no-words"),
+        key: slug ?? url ?? `words:${kebab(words.slice(0, 60)) || "no-words"}`,
         line,
         saw: cut(words || "a workaround that does not say for what"),
         after,
@@ -157,18 +158,24 @@ function repeatedClasses({ app, aurora, sources }) {
     .sort((a, b) => b.seen.length - a.seen.length);
 }
 
-/** @type {(app: OpenApp) => Found[]} the lines of an app's notes on skills */
+/** @type {(app: OpenApp) => { notes: Found[], unread: string[] }} the lines of an app's notes on skills */
 function skillNotes({ app, one }) {
   const text = one(SKILL_NOTES) ?? "";
-  return [...text.matchAll(/^[-*] .*(?:\n[ \t]+\S.*)*/gm)].flatMap((m) => {
+  /** @type {string[]} */
+  const unread = [];
+  const items = text.matchAll(/^(?:[-*+]|\d+[.)]) .*(?:\n[ \t]+\S.*)*/gm);
+  const notes = [...items].flatMap((m) => {
+    const at = `${SKILL_NOTES}:${lineAt(text, m.index)}`;
     const [, skill = "", aurora = "", body = ""] =
-      /^. ([a-z][a-z0-9-]*)[^:]*?, v?(\d+\.\d+\.\d+)[^:]*: (.+)$/.exec(
+      /^\S+ ([a-z][a-z0-9-]*)[^:]*?, v?(\d+\.\d+\.\d+)[^:]*: (.+)$/.exec(
         oneLine(m[0]),
       ) ?? [];
     // `Right:` and `Right, unattended:`
     const [saw = "", ...right] = body.split(/\s*\bRight(?:, [^:.]*)?:\s*/);
-    if (!saw) return [];
-    const at = `${SKILL_NOTES}:${lineAt(text, m.index)}`;
+    if (!saw) {
+      unread.push(`${at}  ${oneLine(m[0]).slice(0, 80)}`);
+      return [];
+    }
     return [
       {
         print: fingerprint(skill, saw),
@@ -180,6 +187,7 @@ function skillNotes({ app, one }) {
       },
     ];
   });
+  return { notes, unread };
 }
 
 /**
@@ -232,6 +240,7 @@ function markerSignals(open, parts) {
       at: `${p.path}:${p.marker.line}`,
       aurora: open.aurora,
       from: "marker",
+      print,
     }));
     return { print, part: part ?? "unknown", saw, right: NOT_JUDGED, to, seen };
   });
@@ -239,33 +248,50 @@ function markerSignals(open, parts) {
 
 /**
  * Holds a signal against its record: another file is a new sighting, a place
- * that moved in its file is only corrected. Says whether anything changed.
+ * that moved is only corrected. Says whether anything changed.
  * @type {(record: Learning, signal: Found, now: string) => boolean}
  */
 function refresh(record, signal, now) {
   const before = JSON.stringify(record);
-  const fileOf = (/** @type {{ app: string, at: string }} */ s) =>
+  const wasSolved = record.state === "solved";
+  const isMarker = signal.print.startsWith("marker:");
+  const from = signal.seen[0]?.from;
+  const isOwn = (/** @type {Sighting} */ s) =>
+    isMarker
+      ? s.print === signal.print
+      : record.print === signal.print && s.from === from;
+  const fileOf = (/** @type {Sighting} */ s) =>
     `${s.app}:${placeOf(s.at).path}`;
-  const known = new Map(record.seen.map((s) => [fileOf(s), s]));
+  const known = new Map(
+    record.seen
+      .filter((s) => !isMarker || isOwn(s))
+      .map((s) => [fileOf(s), s.aurora]),
+  );
+  const files = new Set(signal.seen.map(fileOf));
+  // a file the marker left stands for the next one it came to
+  const left = isMarker ? [...known.keys()].filter((f) => !files.has(f)) : [];
+  for (const file of [...files].filter((f) => !known.has(f))) {
+    const old = left.shift();
+    if (!old) break;
+    known.set(file, known.get(old) ?? "");
+    files.add(old);
+  }
   addSightings(
     record,
     signal.seen.filter((s) => !known.has(fileOf(s))),
     now,
   );
   // solved means the marker was gone everywhere, so this one is back
-  if (record.state === "solved" && signal.print.startsWith("marker:"))
+  if (wasSolved && isMarker && record.state !== "new")
     backToNew(record, `${AGAIN} in ${record.landed}`, now);
-  if (record.print === signal.print) {
-    const files = new Set(signal.seen.map(fileOf));
-    const from = signal.seen[0]?.from;
+  if (isMarker || record.print === signal.print)
     record.seen = [
-      ...record.seen.filter((s) => s.from !== from || !files.has(fileOf(s))),
+      ...record.seen.filter((s) => !isOwn(s) || !files.has(fileOf(s))),
       ...signal.seen.map((s) => ({
         ...s,
-        aurora: known.get(fileOf(s))?.aurora ?? s.aurora,
+        aurora: known.get(fileOf(s)) ?? s.aurora,
       })),
     ];
-  }
   return JSON.stringify(record) !== before;
 }
 
@@ -281,25 +307,29 @@ export function scan(call) {
   // every app is read before anything is written
   const read = apps.map((app) => {
     const open = openApp(app);
-    const [markers, notes, repeats] = [
-      markerSignals(open, [...new Set(parts)]),
-      skillNotes(open),
-      repeatedClasses(open),
-    ];
+    const markers = markerSignals(open, [...new Set(parts)]);
+    const { notes, unread } = skillNotes(open);
+    const repeats = repeatedClasses(open);
     const found = `${markers.length} marker(s), ${notes.length} skill note(s), ${repeats.length} repeated override(s)`;
-    return { app, found, signals: [...markers, ...notes, ...repeats] };
+    return { app, found, unread, signals: [...markers, ...notes, ...repeats] };
   });
   /** @type {Set<Learning>} */
   const changed = new Set();
-  for (const { app, found, signals } of read) {
+  for (const { app, found, unread, signals } of read) {
     /** @type {Learning[]} */
     const fresh = [];
+    /** @type {Learning[]} */
+    const seenSince = [];
     let [left, updated, dropped, repeats] = [0, 0, 0, 0];
     for (const signal of signals) {
       const record = withPrint(ledger, signal.print);
       const isRepeat = signal.print.startsWith("repeat:");
-      if (record?.state === "dropped") dropped++;
-      else if (record) {
+      if (record?.state === "dropped") {
+        dropped++;
+        if (record.seen.some((s) => s.app === app.id)) continue;
+        addSightings(record, signal.seen, now);
+        seenSince.push(record);
+      } else if (record) {
         if (!refresh(record, signal, now)) continue;
         changed.add(record);
         updated++;
@@ -313,12 +343,18 @@ export function scan(call) {
         if (isRepeat) repeats++;
       }
     }
-    for (const record of fresh) changed.add(record);
+    for (const record of [...fresh, ...seenSince]) changed.add(record);
     console.log(`${app.id} at ${app.ref}: ${found}
   ${fresh.length} new, ${updated} updated, ${dropped} dropped before, ${left} left for the next run`);
     for (const r of fresh)
       console.log(
         `  ${options.dry ? "would add" : r.id}  ${r.part}  ${r.seen[0]?.from}, ${r.seen.length} place(s): ${r.saw}`,
+      );
+    for (const r of seenSince)
+      console.log(`  ${r.id}  turned down before, now seen here too: ${r.saw}`);
+    if (unread.length)
+      console.log(
+        `  ${unread.length} note(s) it cannot read; it wants \`- <skill>, <version>: <what it said>. Right: <what is right>\`:\n    ${unread.join("\n    ")}`,
       );
     if (left)
       console.log(`  Take the next ones: ${cmd(`scan --app ${app.id}`)}`);

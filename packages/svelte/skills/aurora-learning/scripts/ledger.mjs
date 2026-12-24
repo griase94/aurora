@@ -17,7 +17,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-/** @typedef {{ app: string, at: string, aurora: string, from: string }} Sighting */
+/** @typedef {{ app: string, at: string, aurora: string, from: string, print?: string }} Sighting `print`: of the marker it came from */
 /** @typedef {{ id: string, part: string, saw: string, right: string, impact: string, seen: Sighting[], kind: string, state: string, verdict: string, to: string[], landed: string, why: string, print: string, log: { at: string, did: string }[] }} Learning */
 /** @typedef {{ print: string, part: string, saw: string, right: string, impact?: string, kind?: string, to?: string[], seen: Sighting[] }} Found what a report or a scan says */
 /** @typedef {{ id: string, path: string, ref: string, src: string, names: string[] }} App */
@@ -46,13 +46,12 @@ export const VERSION = /^\d+\.\d+\.\d+(?:-[\w.]+)?$/;
 export const TARGET =
   /^(?:(?:gap|note|rule|app):[a-z0-9][\w-]*|(?:issue|pr):\d+|learning:[0-9a-f]{4,})$/;
 
-/** Ends a command with a message; `next` is what to run instead. */
+/** Ends a command with a message. */
 export class Stop extends Error {
-  /** @param {string} message @param {1 | 2} code @param {string} next */
-  constructor(message, code = 1, next = "") {
+  /** @param {string} message @param {1 | 2} code */
+  constructor(message, code = 1) {
     super(message);
     this.code = code;
-    this.next = next;
   }
 }
 
@@ -73,10 +72,10 @@ export const quoted = (s) =>
   /^[\w./:@~-]+$/.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`;
 /** @type {(text: string, index: number) => number} */
 export const lineAt = (text, index) => text.slice(0, index).split("\n").length;
-/** `src/a.svelte:12` in two parts; line 0 when none is named. */
+/** `src/a.svelte:12@3f2a91c` in its parts; line 0 and no commit when none is named. */
 export function placeOf(/** @type {string} */ at) {
-  const m = /^(.*):(\d+)$/.exec(at);
-  return { path: m?.[1] ?? at, line: Number(m?.[2] ?? 0) };
+  const m = /^(.*):(\d+)(?:@([0-9a-f]{4,64}))?$/.exec(at);
+  return { path: m?.[1] ?? at, line: Number(m?.[2] ?? 0), commit: m?.[3] };
 }
 /** @type {(a: string, b: string) => boolean} */
 export function isOlder(a, b) {
@@ -84,6 +83,10 @@ export function isOlder(a, b) {
   const i = [0, 1, 2].find((n) => x?.[n] !== y?.[n]) ?? 0;
   return (x?.[i] ?? 0) < (y?.[i] ?? 0);
 }
+
+/** The newest version a learning was seen in, or "". */
+export const newestSeen = (/** @type {Learning} */ r) =>
+  r.seen.map((s) => s.aurora).reduce((a, b) => (isOlder(a, b) ? b : a), "");
 
 /** The last line of every command. */
 export function done(/** @type {string} */ next, code = 0) {
@@ -108,7 +111,7 @@ export function git(repo, args, input = "") {
   return { ok: r.status === 0, out: r.stdout ?? Buffer.alloc(0) };
 }
 
-/** @type {(path: string, ref: string) => { sha: string, files: (dir: string) => string[], read: (paths: string[]) => Map<string, string>, one: (path: string) => string | undefined }} */
+/** @type {(path: string, ref: string) => { sha: string, files: (dir: string) => string[], read: (paths: string[], commit?: string) => Map<string, string>, one: (path: string, commit?: string) => string | undefined }} */
 function openRepo(path, ref) {
   const at = git(path, ["rev-parse", "--verify", "-q", `${ref}^{commit}`]);
   if (!at.ok)
@@ -123,9 +126,9 @@ function openRepo(path, ref) {
       .split("\0")
       .filter(Boolean);
   /** One git call for all of them; a path that is not there is left out. */
-  /** @type {(paths: string[]) => Map<string, string>} */
-  const read = (paths) => {
-    const wanted = paths.map((p) => `${sha}:${p}\n`).join("");
+  /** @type {(paths: string[], commit?: string) => Map<string, string>} */
+  const read = (paths, commit = sha) => {
+    const wanted = paths.map((p) => `${commit}:${p}\n`).join("");
     const { out } = git(path, ["cat-file", "--batch"], wanted);
     /** @type {Map<string, string>} */
     const found = new Map();
@@ -140,7 +143,7 @@ function openRepo(path, ref) {
     }
     return found;
   };
-  return { sha, files, read, one: (p) => read([p]).get(p) };
+  return { sha, files, read, one: (p, commit) => read([p], commit).get(p) };
 }
 
 export const openLibrary = (/** @type {Ledger} */ ledger) =>
@@ -158,12 +161,16 @@ export function openApp(/** @type {App} */ app) {
   );
   if (!sources.size)
     throw new Stop(`app ${app.id} has nothing under ${app.src} at ${app.ref}`);
-  const pkg = JSON.parse(repo.one("package.json") ?? "{}");
-  const range =
-    pkg.dependencies?.["@aurora/svelte"] ??
-    pkg.devDependencies?.["@aurora/svelte"];
-  const aurora = /\d+\.\d+\.\d+/.exec(range ?? "")?.[0] ?? "";
-  return { app, ...repo, sources, name: String(pkg.name ?? ""), aurora };
+  const pkgAt = (/** @type {string | undefined} */ commit) =>
+    JSON.parse(repo.one("package.json", commit) ?? "{}");
+  const auroraAt = (/** @type {string | undefined} */ commit) => {
+    const { dependencies, devDependencies } = pkgAt(commit);
+    const range =
+      dependencies?.["@aurora/svelte"] ?? devDependencies?.["@aurora/svelte"];
+    return /\d+\.\d+\.\d+/.exec(range ?? "")?.[0] ?? "";
+  };
+  const name = String(pkgAt(undefined).name ?? "");
+  return { app, ...repo, sources, name, aurora: auroraAt(undefined), auroraAt };
 }
 /** @typedef {ReturnType<typeof openApp>} OpenApp */
 
@@ -199,6 +206,7 @@ const FIELDS = {
     at: isText,
     aurora: isVersionOrNone,
     from: oneOf(SOURCES),
+    print: (v) => v === undefined || isFilled(v),
   }),
   kind: oneOf(["", ...KINDS]),
   state: oneOf(STATES),
@@ -265,6 +273,10 @@ export function readLedger(dir) {
         (name === `${record.id}.json` ? "" : "id (not the file's name)");
       if (problem)
         throw new Stop(`${join(folder, name)}: ${problem} is not valid`);
+      // written before a sighting named its marker
+      if (record.print.startsWith("marker:"))
+        for (const s of record.seen)
+          if (s.from === "marker") s.print ??= record.print;
       return record;
     });
   const library = resolve(dir, config.library);
@@ -357,12 +369,13 @@ export function backToNew(record, did, now) {
 /**
  * Adds the sightings a record does not have. What landed goes back to `new`,
  * unless the app still runs a version from before the fix: there the fault is
- * expected, and counting it would accuse a fix that works.
+ * expected, and counting it would accuse a fix that works. What was solved is
+ * then landed again.
  * @type {(record: Learning, seen: Sighting[], now: string) => { added: boolean, reopened: boolean }}
  */
 export function addSightings(record, seen, now) {
   const keyOf = (/** @type {Sighting} */ s) =>
-    [s.app, s.at, s.aurora, s.from].join("\n");
+    [s.app, s.at, s.aurora, s.from, s.print].join("\n");
   const known = new Set(record.seen.map(keyOf));
   const fresh = seen.filter((s) => !known.has(keyOf(s)));
   if (!fresh.length) return { added: false, reopened: false };
@@ -373,7 +386,17 @@ export function addSightings(record, seen, now) {
     record.landed !== "" &&
     fresh.some((s) => !s.aurora || !isOlder(s.aurora, record.landed));
   if (reopened) backToNew(record, `${AGAIN} in ${record.landed}`, now);
+  else if (record.state === "solved") record.state = "landed";
   return { added: true, reopened };
+}
+
+/** Whether a learning was turned down and seen in another app after that. */
+export function isSeenSince(/** @type {Learning} */ { state, log }) {
+  const judged = log.findLastIndex((e) => e.did.startsWith("judged "));
+  return (
+    state === "dropped" &&
+    log.slice(judged).some((e) => e.did.startsWith("seen in "))
+  );
 }
 
 export const appsOf = (/** @type {Learning} */ r) =>

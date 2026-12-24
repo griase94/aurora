@@ -3,7 +3,7 @@
  * every registered app, before it goes into a public repository.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { done, lineAt, openApp, quoted, Stop } from "./ledger.mjs";
 
 /** @typedef {import("./ledger.mjs").Call} Call */
@@ -27,6 +27,7 @@ const isBoundary = (left = " ", right = " ") =>
  */
 export function findTerm(text, term) {
   const words = term
+    .normalize("NFKC")
     .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
@@ -40,18 +41,50 @@ export function findTerm(text, term) {
     .map((m) => m.index);
 }
 
-/** @type {(text: string) => { line: number, text: string }[]} of a diff what it adds, and the message before it */
+const ESC = String.fromCharCode(27);
+const ANSI = new RegExp(`${ESC}\\[[\\d;]*[A-Za-z]`, "g");
+/** A colour that starts inside the line, not with it. */
+const COLOUR_INSIDE = new RegExp(`^[^${ESC}]+${ESC}\\[\\d`);
+/** git writes a name with an umlaut as "\303\274", byte by byte. */
+const unquoted = (/** @type {string} */ s) =>
+  s.replace(/(?:\\[0-3][0-7]{2})+/g, (bytes) =>
+    Buffer.from(
+      bytes
+        .slice(1)
+        .split("\\")
+        .map((b) => parseInt(b, 8)),
+    ).toString(),
+  );
+
+/**
+ * What a text makes public: all of it, except the lines a diff's hunk removes
+ * or shows as context. How long a hunk is, its header says; a line behind it
+ * is read, whatever it starts with.
+ * @type {(text: string) => { line: number, text: string }[]}
+ */
 function publicLines(text) {
-  const lines = text.split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t }));
-  const diff = lines.findIndex((l) => /^(?:diff --git |@@ -\d)/.test(l.text));
-  if (diff < 0) return lines;
-  return [
-    ...lines.slice(0, diff),
-    ...lines
-      .slice(diff)
-      .filter((l) => /^(?:\+|rename to )/.test(l.text))
-      .map((l) => ({ ...l, text: l.text.replace(/^\+/, "") })),
-  ];
+  let [removed, added, isDiff] = [0, 0, false];
+  return text.split(/\r?\n/).flatMap((raw, i) => {
+    const bare = raw.replace(ANSI, "");
+    const mark = bare[0] ?? " ";
+    const isOld = removed > 0 && (mark === "-" || (mark === " " && added > 0));
+    const isNew = added > 0 && mark === "+";
+    if (isOld) removed--;
+    if (isNew || (isOld && mark === " ")) added--;
+    if (isNew) return [{ line: i + 1, text: bare.slice(1) }];
+    // --word-diff and --color-words mark what is new inside a line
+    if (isOld && !bare.includes("{+") && !COLOUR_INSIDE.test(raw)) return [];
+    if (!isOld && mark !== "\\") {
+      const [, from = "1", to = "1"] =
+        /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(bare) ?? [];
+      const isHunk = isDiff && bare.startsWith("@@ -");
+      removed = isHunk ? Number(from) : 0;
+      added = isHunk ? Number(to) : 0;
+      // a hunk stands behind the names of its file or behind another hunk
+      isDiff = isHunk || bare.startsWith("+++ ");
+    }
+    return [{ line: i + 1, text: unquoted(bare) }];
+  });
 }
 
 /** @type {(call: Call) => number} */
@@ -62,8 +95,9 @@ export function leak({ cwd, io, args, ledger, cmd }) {
     throw new Stop(`there is no file ${file}`, 2);
   const given =
     file === "-" ? io.stdin() : readFileSync(resolve(cwd, file), "utf8");
-  if (!given.trim()) throw new Stop(`${file} is empty: nothing was checked`, 2);
   const lines = publicLines(given);
+  const checked = lines.filter((l) => l.text.trim()).length;
+  if (!checked) throw new Stop(`${file} holds nothing to check: no pass`);
   // one text, so that a name broken over two lines is found too
   const text = lines
     .map((l) => l.text.normalize("NFKC").replace(/\p{Cf}/gu, ""))
@@ -73,19 +107,26 @@ export function leak({ cwd, io, args, ledger, cmd }) {
   const hit = (/** @type {number} */ index, /** @type {string} */ kind) =>
     hits.add(`line ${lines[lineAt(text, index) - 1]?.line}: ${kind}`);
   for (const m of text.matchAll(HOME)) hit(m.index, "a home path");
+  let missing = 0;
   for (const app of ledger.apps) {
     const { name, one } = openApp(app);
-    const listed = one(TERMS);
-    if (listed === undefined)
-      console.log(`${app.id} has no ${TERMS} at ${app.ref}: its names only`);
-    const bare = name.replace(/^@[^/]+\//, "");
+    const own = join(ledger.dir, "private-terms", `${app.id}.txt`);
+    const kept = existsSync(own) ? readFileSync(own, "utf8") : "";
+    const listed = `${one(TERMS) ?? ""}\n${kept}`
+      .split(/\r?\n/)
+      .filter((l) => l.trim() && l[0] !== "#");
+    if (!listed.length) {
+      missing++;
+      console.log(
+        `${app.id}: this app has no list of private terms, so a pass proves nothing. Write one, a term per line: ${own}, or ${TERMS} in the app at ${app.ref}`,
+      );
+    }
+    const names = name.replace(/^@/, "").split("/");
     /** @type {Record<string, string[]>} */
     const terms = {
       "a name": app.names,
-      "the package name": NO_NAME.test(bare) ? [name] : [bare],
-      "a private term": (listed ?? "")
-        .split(/\r?\n/)
-        .filter((l) => l[0] !== "#"),
+      "the package name": names.filter((n) => !NO_NAME.test(n)),
+      "a private term": listed,
     };
     for (const [kind, list] of Object.entries(terms))
       for (const term of list)
@@ -93,12 +134,16 @@ export function leak({ cwd, io, args, ledger, cmd }) {
           hit(index, `${kind} of app ${app.id}`);
   }
   for (const line of hits) console.log(line);
-  if (hits.size) {
+  if (hits.size)
     console.log(`${hits.size} hit(s). This text must not go out as it is.`);
-    return done(cmd(`leak ${quoted(file)}`), 1);
-  }
+  if (hits.size || missing)
+    return done(
+      `correct what is named above and run it again: ${cmd(`leak ${quoted(file)}`)}`,
+      1,
+    );
+  const all = given.split("\n").length;
   console.log(
-    `Clean: ${lines.length} line(s) held against ${ledger.apps.length} app(s). A telling description without a private word is not found.`,
+    `Clean: ${checked} line(s) held against ${ledger.apps.length} app(s)${all > lines.length ? `; ${all - lines.length} left out, which a diff removes or shows as context` : ""}. A telling description without a private word is not found.`,
   );
   return done("");
 }

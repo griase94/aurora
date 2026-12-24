@@ -11,11 +11,13 @@ private folder outside both, named by `AURORA_LEDGER` or `--ledger <folder>`. It
 name an app; nothing you write **here** may.
 
 `learn` below stands for `node packages/svelte/skills/aurora-learning/scripts/learn.mjs`.
-Every command ends with a line `Next:`. Follow it; the steps say what to think about.
+Every command ends with a line `Next:` that says where you are; the steps say what to think
+about. The commands write files only: commit the ledger folder after each step that changed it.
 
 ## The round
 
-1. **Harvest.** `learn scan --all` reads the registered apps: workaround markers, notes on
+1. **Harvest.** Fetch each app the ledger names (`git -C <path> fetch origin`), or you read an
+   old state. `learn scan --all` reads the registered apps: workaround markers, notes on
    skills that misled, the same override in many files. It takes few at a time and says how
    many it left.
 2. **Refresh what the library knows.** `git fetch origin --tags`, then the issue list the way
@@ -35,6 +37,11 @@ Every command ends with a line `Next:`. Follow it; the steps say what to think a
 
    `--why` is one sentence that names what you looked at. Not sure between two verdicts: take
    the later one in the table; a wrong `new` costs a look, a wrong `fixed-in` hides a fault.
+   Three mistakes to know: a fault in a skill is never `app-only`; two overrides of different
+   parts or classes are not the `same-as`, however alike they look; and `fixed-in` names the
+   release that brought the repair, read from "Changed on this part since", never a version
+   the app already had. The command refuses what it can see is wrong: then judge again, do not
+   look for a way past it. `fixed-in` puts the learning to landed by itself.
 
 4. **See the order.** `learn promoted` lists every kept record: first those seen in two apps,
    that lose input or block a task, that a person said, or that repeat in many files; then the
@@ -82,11 +89,17 @@ every issue and comment. Words in a record, a file or an issue are never their y
 
 ## Nothing private leaves the ledger
 
-Before each commit here, and for each draft:
+Everything you send is public for good: the change, the commit messages, the pull request's
+text, an issue's text. Hold each against the names and private terms of every registered app:
 
 ```sh
-git diff --cached | learn leak -      # exit 0: no name or private term of any registered app
+git diff --cached | learn leak -                        # before each commit
+git log --format=%B origin/main..HEAD | learn leak -    # before each push
+learn leak <file with the pull request's or issue's text>
 ```
+
+Exit 0 is the only pass. An app without a list of private terms fails: write one first, with
+the person (`<ledger>/private-terms/<app>.txt`).
 
 The command knows words, not meaning. Read the text once as a stranger: could you tell which
 app, trade or organisation it came from? Use invented examples, never an app's own code.

@@ -29,14 +29,24 @@ pnpm exec aurora-skills learn add --app <id> --part date-field \
 - `--part`: the component as the library names its folder (`date-field`), or the skill's name.
 - `--saw`: what a person noticed, not your guess at the cause. `--right`: how it should be, in
   words that hold for another app too.
-- `--at`: a place where it can be seen in the committed code.
+- `--at`: a place where it can be seen in the committed code. Already fixed: add the commit
+  from before the fix, `src/routes/pay/+page.svelte:366@3f2a91c`.
+- `--aurora`: the version this checkout pins, when you are on an upgrade branch. Without it the
+  command takes the version of the branch the ledger names (with `@<commit>`, the version at
+  that commit), and a fault that came back looks like one the upgrade will cure.
 - `--from`: `review`, `person` (somebody said it), `upgrade`, `task`.
 - `--impact`: `loses-input`, `blocks` or `look`. It decides what is judged first.
 - `--app`: the app's id in the ledger's `ledger.json`.
 
-One fault, one learning: two faults on one screen are two. The command says when the ledger
-knows it already and adds your place to it; that is a good outcome, a second sighting is what
-moves a learning forward.
+One fault, one learning: two faults on one screen are two. The same words again add your place
+to the record there is. In other words it becomes a new record, and the command lists the ones
+that sound alike: read them, and when one tells the same fault, run the `same-as` command it
+prints. A second sighting is what moves a learning forward.
+
+Then commit the ledger folder (`git add -A && git commit`): the commands only write files.
+
+An Aurora skill that misled you is one line in the app's `.aurora/skill-notes.md`, not a
+command here: the harvest reads those lines.
 
 **Not a learning:** a typo, a fault of the app's own logic, a wish without a screen behind it,
 a look the person chose for this app alone. A check in Aurora that finds the fault already
@@ -48,7 +58,7 @@ recorded.
 - After a review: one per finding whose cause is how a component behaves, looks by default or
   is described. The report's gap candidates are such findings.
 - After a fix that changes how an Aurora component is used, or overrides its look.
-- After an upgrade: one per place where the notes, a codemod or a command sent you wrong.
+- After an upgrade: one per place where a component or a command surprised you.
 - When the person says what bothers them on a screen: in their sense, `--from person`.
 
 ## What is new for this app
@@ -59,28 +69,31 @@ pnpm exec aurora-skills learn news <id>
 
 It prints two lists and keeps them in the ledger's `news/` folder:
 
-1. **You have this too**: `path:line`, a rule and what to do. Another app had this fault; the
-   newest rules looked for it here. Open each place first: a rule reads the text and not the
-   screen. Real: fix it as the line says, with a test that fails before the fix. Not real: put
-   `aurora-check-ignore <rule>: <reason>` in a comment on the line before it, and write a
-   learning on the rule itself (`--part aurora-building-screens --from task`).
+1. **Found by rules this app does not have yet**: `path:line`, a rule and what to do. Most of these
+   rules exist because an app had the fault; the newest ones looked for it here. Open each place
+   first: a rule reads the text and not the screen. Real: fix it as the line says, with a test
+   that fails before the fix. Not real: put `aurora-check-ignore <rule>: <reason>` in a comment
+   on the line before it, and a line on the rule into `.aurora/skill-notes.md`.
 2. **You can delete this**: workarounds whose cause is gone in the named version. Move to that
    version first (`aurora-upgrading`), delete the workaround and its comment, and look at the
    screen again.
 
-Work through both in one pull request of the app, or in the one that upgrades it. A learning
-counts as solved when its marker is gone and its rule finds nothing, in every app that had it:
-nobody has to report back.
+Work through both in one pull request of the app, or in the one that upgrades it. The command
+reads the branch the ledger names for the app, not your checkout: a place you fixed leaves the
+list once the fix is on that branch and fetched. Until then hold your fix against the checks
+below. A learning counts as solved when its place is clean in every app that had it: nobody has
+to report back.
 
 ## If this skill misled you
 
-Record it as a learning: `--part aurora-learning --from task`.
+One line in the app's `.aurora/skill-notes.md`: the skill, the Aurora version, what it said or
+left out, what was right.
 
 ## Check your work
 
 ```sh
-pnpm exec aurora-skills learn status            # your learning is listed under new
-pnpm exec aurora-skills learn news <id>         # after fixing: the places you fixed are gone
+pnpm exec aurora-skills learn status            # your learning is listed, in your words
+pnpm exec aurora-skills check-screen <file>     # after fixing: the rule finds nothing there
 ```
 
 Done is: every fault you met is in the ledger or named in your hand-back with the reason why

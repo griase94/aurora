@@ -1,8 +1,9 @@
 /**
  * `learn news`: the way back to an app. The faults that newer rules than its
- * own find in it, and the workarounds a release made needless. A learning
- * whose marker and rule find nothing any more, in any app, is solved; one with
- * neither is solved when every app that saw it runs the version that has it.
+ * own find in it, and the workarounds a release made needless. A learning is
+ * solved when every sighting is gone: its marker and the learning's rules find
+ * nothing in that app any more. Where there is neither, or a marker without a
+ * slug, ID or address, the app has to run the version that landed.
  */
 import { join, resolve } from "node:path";
 import { readScreen } from "../../aurora-building-screens/scripts/screen-file.mjs";
@@ -17,7 +18,6 @@ import {
   asJson,
   done,
   isOlder,
-  mergedInto,
   openApp,
   save,
   Stop,
@@ -26,7 +26,6 @@ import {
 import { markersOf } from "./scan.mjs";
 
 /** @typedef {import("./ledger.mjs").Call} Call */
-/** @typedef {import("./ledger.mjs").Ledger} Ledger */
 /** @typedef {import("./ledger.mjs").Learning} Learning */
 /** @typedef {import("./ledger.mjs").OpenApp} OpenApp */
 /** @typedef {import("../../aurora-building-screens/scripts/screen-rules.mjs").ScreenRule} ScreenRule */
@@ -40,13 +39,6 @@ const findingsIn = ({ sources }, rules) =>
     findings(readScreen(text, path), rules).map((f) => ({ path, ...f })),
   );
 
-/** @type {(ledger: Ledger, record: Learning) => string[]} its markers, those of merged records too */
-const markerPrints = (ledger, record) =>
-  ledger.records
-    .filter((r) => mergedInto(ledger, r) === record)
-    .map((r) => r.print)
-    .filter((p) => p.startsWith("marker:"));
-
 /** @type {(call: Call, rules: readonly ScreenRule[]) => Learning[]} */
 function solve({ ledger, now }, rules) {
   const landed = ledger.records.filter((r) => r.state === "landed");
@@ -54,19 +46,23 @@ function solve({ ledger, now }, rules) {
   const apps = ledger.apps.map(openApp);
   const markers = new Set(apps.flatMap((o) => [...markersOf(o).keys()]));
   return landed.filter((record) => {
-    const prints = markerPrints(ledger, record);
     const ids = record.to.flatMap((t) => /^rule:(.*)/.exec(t)?.[1] ?? []);
     const own = rules.filter((r) => ids.includes(r.id));
     if (own.length < ids.length) return false;
-    if (prints.some((p) => markers.has(p))) return false;
-    const sighted = apps.filter((o) =>
-      record.seen.some((s) => s.app === o.app.id),
+    const isClean = apps.every(
+      (o) =>
+        !ids.length ||
+        !record.seen.some((s) => s.app === o.app.id) ||
+        !findingsIn(o, own).length,
     );
-    if (sighted.some((o) => findingsIn(o, own).length)) return false;
-    // nothing a script could look for: the version has to answer
-    const arrived = (/** @type {OpenApp} */ { aurora }) =>
-      aurora !== "" && !isOlder(aurora, record.landed);
-    if (!prints.length && !ids.length && !sighted.every(arrived)) return false;
+    const isGone = record.seen.every(({ app, print }) => {
+      const aurora = apps.find((o) => o.app.id === app)?.aurora;
+      // an app the ledger no longer names cannot be asked
+      if (aurora === undefined || (print && markers.has(print))) return false;
+      const isTold = print ? !print.includes(":words:") : ids.length > 0;
+      return isTold || (aurora !== "" && !isOlder(aurora, record.landed));
+    });
+    if (!isClean || !isGone) return false;
     record.state = "solved";
     record.log.push({ at: now, did: "solved" });
     save(ledger, record);
@@ -94,7 +90,8 @@ export async function news(call) {
     .filter((r) => r.state === "landed")
     .flatMap((record) => {
       const { id, saw, landed } = record;
-      return markerPrints(ledger, record)
+      const prints = record.seen.flatMap((s) => s.print ?? []);
+      return [...new Set(prints)]
         .flatMap((print) => markers.get(print) ?? [])
         .map((m) => ({ path: m.path, line: m.marker.line, id, saw, landed }));
     });
@@ -105,8 +102,8 @@ export async function news(call) {
       : "";
   const text = [
     `# News for ${app.id}`,
-    `Read at ${app.ref} (${open.sha.slice(0, 8)}), Aurora ${aurora || "unknown"}. ${rules.length} rule(s), ${rules.filter((r) => !isKnown(r)).length} of them new to the app.`,
-    "## You have this too",
+    `Read at ${app.ref} (${open.sha.slice(0, 8)}), Aurora ${aurora || "unknown"}. ${rules.length} rule(s), ${rules.filter((r) => !isKnown(r)).length} of them new to the app. What the app repairs leaves these lists once it is on ${app.ref}.`,
+    "## Found by rules this app does not have yet",
     too.map((f) => `- ${f.path}:${f.line} ${f.id} ${f.message}`).join("\n") ||
       "Nothing found.",
     `The app's own check-screen shows ${all.length - too.length} more: \`node ${INSTALLED}/check-screen.mjs ${app.src}\`.`,
@@ -117,8 +114,6 @@ export async function news(call) {
           `- ${r.path}:${r.line} landed in ${r.landed}${upgrade(r.landed)}: ${r.saw} (${r.id})`,
       )
       .join("\n") || "Nothing yet.",
-    "## New for you",
-    "What a release offers and this app has not taken: `pnpm exec aurora-upgrade offers --json`, in the app.",
   ].join("\n\n");
   const file = join(ledger.dir, "news", `${app.id}.md`);
   writeAtomic(file, `${text}\n`);
@@ -133,6 +128,6 @@ export async function news(call) {
   for (const r of solved)
     console.log(`Solved, no app has it any more: ${r.id}  ${r.saw}`);
   console.log(`Written to ${file}. The lists are work in the app; once it is
-committed there, ${cmd(`news ${app.id}`)} looks again.`);
+on ${app.ref}, ${cmd(`news ${app.id}`)} looks again.`);
   return done(afterwards(call));
 }
