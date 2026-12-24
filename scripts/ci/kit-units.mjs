@@ -83,8 +83,8 @@ export const unreadByDocs = (/** @type {string} */ f) =>
 /**
  * Changed files no page and no kit spec of a pull request reads. Another job
  * holds each of them: `unit` the budgets, the guards and every page's citation
- * pins, `atlas` the Atlas specs and the screen templates, the nightly the
- * geometry lint's list of known findings.
+ * pins, `atlas` the Atlas specs and the screen templates. `geometry-lint.known/`
+ * is the list of a lint that will run in the nightly only.
  */
 const NOT_IN_HANDBOOK = [
   TEST,

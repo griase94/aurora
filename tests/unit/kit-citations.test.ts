@@ -27,6 +27,7 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -70,8 +71,18 @@ describe("Handbuch citations", () => {
     const { live } = check();
     expect(
       Object.keys(readLock()).filter((k) => !live.has(k)),
-      "orphaned lock entries — `pnpm kit:citations --pin` drops them",
+      "orphaned pins: any `pnpm kit:citations --pin <page:line>` drops them",
     ).toEqual([]);
+  });
+
+  it("the one file for every page does not come back", () => {
+    // A merge can keep it by mistake; nothing would read it, and its pins with it.
+    expect(
+      existsSync(
+        join(process.cwd(), "apps/docs/tests/kit/citations.lock.json"),
+      ),
+      "delete it: the pins are in apps/docs/tests/kit/citations/, one file per page",
+    ).toBe(false);
   });
 
   it("names a pin file after its page", () => {
