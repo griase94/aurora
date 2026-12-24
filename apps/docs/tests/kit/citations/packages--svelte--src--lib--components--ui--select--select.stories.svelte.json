@@ -1,0 +1,6 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/select/select.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/select/select.svelte:36": "08e2908c2a7e31f8"
+  }
+}
