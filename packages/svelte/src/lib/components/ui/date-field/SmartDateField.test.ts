@@ -1102,6 +1102,25 @@ describe("SmartDateField: where the quick picks stand", () => {
     expect(row(container)).toBeNull();
   });
 
+  it("a pick in the frame opens no row under it: the date and the marked pick say the day", async () => {
+    const { container } = render(Harness, {
+      props: { hint: "", field: { quick: ["today", "yesterday"], quickAt: "inside" } },
+    });
+    await settle();
+    const line = () => container.querySelector("[data-smart-line]")?.textContent?.trim();
+    screen.getByRole("button", { name: "Heute" }).click();
+    flushSync();
+    await settle();
+    expect(input().value).not.toBe("");
+    expect(line()).toBe("");
+    expect(row(container)?.dataset.look).toBe("inside");
+    input().select();
+    type("14.09.2026");
+    flushSync();
+    await settle();
+    expect(line()).toContain("Montag, 14. September 2026");
+  });
+
   it("takes a pick of the app's own", async () => {
     show({ quick: [{ key: "q", label: "Quartalsbeginn", date: "2026-07-01" }] });
     screen.getByRole("button", { name: "Quartalsbeginn" }).click();

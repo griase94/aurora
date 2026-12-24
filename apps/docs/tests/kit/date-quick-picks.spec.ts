@@ -241,8 +241,8 @@ test("auto: around the width that takes the picks, a pick moves neither them nor
   await page.setViewportSize({ width: 1440, height: 900 });
   const places = new Set<string | null>();
   for (const size of ["field", "hero"]) {
-    const from = size === "hero" ? 420 : 296;
-    for (let width = from; width <= from + 60; width += 10) {
+    const from = size === "hero" ? 340 : 256;
+    for (let width = from; width <= from + 130; width += 10) {
       await page.goto(
         `${storyUrl(FORM)}&args=quickAt:auto;size:${size};beside:!false;hint:!true`,
         { waitUntil: "load" },
@@ -275,25 +275,41 @@ test("auto: around the width that takes the picks, a pick moves neither them nor
   expect(places.size).toBe(4);
 });
 
-test("auto: typing a date in a narrow column moves nothing, and a finished one keeps the picks beside a hint", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  for (const hint of [false, true]) {
-    await page.goto(
-      `${storyUrl(FORM)}&args=quickAt:auto;size:field;beside:!true;hint:!${hint}`,
-      { waitUntil: "load" },
-    );
-    await expect(row(page)).toHaveAttribute("data-look", "line");
-    const before = (await box(next(page))).y;
-    await date(page).locator('[data-slot="smart-input"]').click();
-    await page.keyboard.type("12.10.2026", { delay: 20 });
-    expect((await box(next(page))).y).toBeCloseTo(before, 0);
-    await next(page).locator("input").focus();
-    if (hint) await expect(row(page)).toBeVisible();
-    expect((await box(next(page))).y).toBeCloseTo(before, 0);
-  }
-});
+for (const size of ["field", "hero"])
+  test(`auto: typing a date takes no row away, and a finished one keeps its picks (${size})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const hint of [false, true])
+      for (const [beside, place] of [
+        [true, "line"],
+        [false, "inside"],
+      ] as const) {
+        const at = `hint: ${hint}, ${place}`;
+        await page.goto(
+          `${storyUrl(FORM)}&args=quickAt:auto;size:${size};beside:!${beside};hint:!${hint}`,
+          { waitUntil: "load" },
+        );
+        await expect(row(page), at).toHaveAttribute("data-look", place);
+        const before = (await box(next(page))).y;
+        await date(page).locator('[data-slot="smart-input"]').click();
+        for (const key of "12.10.2026") {
+          await page.keyboard.type(key);
+          // Under a wide frame the typed day opens its row, as in every date field.
+          if (hint || place === "line")
+            expect((await box(next(page))).y, `${at}, ${key}`).toBeCloseTo(
+              before,
+              0,
+            );
+        }
+        await next(page).locator("input").focus();
+        // Without a hint the day's words may stand in the picks' line.
+        if (hint || place === "inside")
+          await expect(row(page), at).toBeVisible();
+        if (hint || place === "line")
+          expect((await box(next(page))).y, at).toBeCloseTo(before, 0);
+      }
+  });
 
 for (const size of ["field", "hero"])
   for (const beside of [false, true])

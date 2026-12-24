@@ -607,12 +607,17 @@
 		// ambiguous word is explained by its choices.
 		const offered = !!r.offer && offerDismissedFor !== raw;
 		const chosen = (r.verdict === 'partial' || r.verdict === 'malformed') && !!r.choices;
-		// Picks that stand in the line keep it for a date nobody typed (stored,
-		// picked): the field shows it whole, and its echo would push the picks
-		// out just when the person comes to change the day. Typed text is
-		// echoed; beside a hint the picks have a row of their own.
+		// A date nobody typed (stored, picked) stands whole beside its picks, and
+		// has no echo there: in the line it would push the picks out just when the
+		// person comes to change the day, under a frame that holds them it would
+		// open a row, and every pick would move the form. Typed text is echoed;
+		// beside a hint the picks have a row of their own.
 		const quiet =
-			quickOn && quickAt === 'line' && !(host ? host.hinted : hint) && raw !== '' && raw === ownText;
+			quickOn &&
+			(quickAt === 'line' || quickAt === 'inside') &&
+			!(host ? host.hinted : hint) &&
+			raw !== '' &&
+			raw === ownText;
 		// Echo B and C (and a quiet date) show no sentence: a screen reader hears
 		// the day instead of the bare „Passt." when the value becomes right.
 		const spoken =
@@ -960,11 +965,11 @@
 	}
 	/** Room between the picks and what stands beside them, px. */
 	const QUICK_GAP = 12;
-	/** The list `picksWidth` was measured for. */
+	/** The list `picksWidth` was measured for in the label's row. */
 	let measuredPicks: typeof picks | null = null;
 	$effect(() => {
 		void metricsTick;
-		// Cleared, or a day put in: the picks are drawn again, to be measured.
+		// Cleared, or a day put in: the picks are drawn again, and the text beside them is another.
 		void nobodyTypes;
 		const list = picks;
 		const at = askedQuickAt;
@@ -975,14 +980,17 @@
 		const box = at === 'inside' ? shell : labelEl?.parentElement;
 		if (!box) return;
 		const read = () => {
-			const row = (at === 'inside' ? shell : box).querySelector<HTMLElement>(
-				'[data-slot="date-field-quick"]'
+			// The chips are as wide under the frame as in it, so they are measured where
+			// they stand; in the label's row they are words, and only that row will do.
+			const row = (at === 'inside' ? document : box).querySelector<HTMLElement>(
+				`[data-slot="date-field-quick"][data-quick-for="${CSS.escape(fieldId)}"]`
 			);
-			if (row?.firstElementChild && row.lastElementChild) {
-				const a = row.firstElementChild.getBoundingClientRect();
-				const b = row.lastElementChild.getBoundingClientRect();
-				picksWidth = Math.max(a.right, b.right) - Math.min(a.left, b.left);
-			}
+			const chips = row ? [...row.children].map((el) => el.getBoundingClientRect().width) : [];
+			// One by one: under the frame a row may wrap. A row that is not laid out says nothing.
+			if (row && chips.every(Boolean))
+				picksWidth =
+					chips.reduce((sum, w) => sum + w, 0) +
+					(chips.length - 1) * (parseFloat(getComputedStyle(row).columnGap) || 0);
 			// Not laid out yet (hidden, or no layout at all): unknown, not narrow.
 			if (!picksWidth || !box.clientWidth) return;
 			let taken: number;
@@ -993,8 +1001,10 @@
 					parseFloat(getComputedStyle(shell).paddingInlineStart) +
 					QUICK_GAP +
 					// A half-typed text is not measured: the picks are away, and would only move the form.
+					// The format counts beside a date too, though the input drops it then: a pick
+					// must find the room it was offered in.
 					Math.max(
-						measureText(node, node.placeholder, '::placeholder'),
+						measureText(node, placeholder ?? datePlaceholder(m, order), '::placeholder'),
 						nobodyTypes ? measureText(node, node.value) : 0
 					);
 				// The keys that share the frame: the calendar's, and the letters' where it has one.
@@ -1011,17 +1021,17 @@
 			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
 		};
 		let live = true;
-		if (list !== measuredPicks && at === 'inside' && !nobodyTypes) {
-			// Another list while the person types: nothing stands in the frame to
-			// measure, so the answer stays until they leave.
-		} else if (list !== measuredPicks) {
+		if (list !== measuredPicks && at === 'label') {
 			// Another list (or language): its width is unknown until it stood in
 			// the place that was asked for.
 			measuredPicks = list;
 			picksWidth = 0;
 			quickFits = true;
 			void tick().then(() => live && read());
-		} else read();
+		} else {
+			if (at === 'inside') measuredPicks = null;
+			read();
+		}
 		const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
 		ro?.observe(box);
 		// The text's own box: it narrows when a status comes to stand beside it.
