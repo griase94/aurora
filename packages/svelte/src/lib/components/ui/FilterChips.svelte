@@ -649,7 +649,7 @@
 						opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
 					]}
 					>{opt.label}{#if opt.count !== undefined}<span
-							class={[PILL_COUNT, pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}
+							class={[PILL_COUNT, pillCountClass(isActive && opt.selectedLook !== 'rest', isZero, opt.selectedLook === 'quiet'), countHidden && 'max-md:hidden']}
 							>{opt.count.toLocaleString(aurora.locale)}</span
 						>{/if}</span
 				>
