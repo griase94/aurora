@@ -82,7 +82,7 @@
 		["wide", "two panes or a workspace."],
 		["full", "a dashboard that composes its own grid."],
 	] as const;
-	const SCREEN = 2560;
+	const SCREEN = 3440;
 
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
 	const JOBS = Array.from({ length: 12 }, (_, i) => ({ id: 1040 + i, site: `Unit ${i + 3}, North depot`, what: i % 3 === 0 ? "Boiler service" : i % 3 === 1 ? "Leak check" : "Annual inspection" }));
@@ -248,12 +248,12 @@
 	{/snippet}
 </Story>
 
-<!-- A 2560px screen drawn to fit: the page is laid out at its real width, then scaled as a picture. -->
+<!-- A 3440px screen drawn to fit: the page is laid out at its real width, then scaled as a picture. -->
 {#snippet widthsScreen(w: string)}
-	<div data-testid="screen-{w}" class="w-full overflow-hidden rounded-lg bg-(--au-surface) outline outline-1 outline-(--au-edge-hairline)" style="block-size: {240 * screenScale}px" aria-hidden="true">
+	<div data-testid="screen-{w}" class="w-full overflow-hidden rounded-lg bg-(--au-surface) outline outline-1 outline-(--au-edge-hairline)" style="block-size: {320 * screenScale}px" aria-hidden="true">
 		<div class="origin-top-left" style="inline-size: {SCREEN}px; transform: scale({screenScale})">
 			<PageShell width={w}>
-				<div data-testid="width-{w}" class="h-44 rounded-2xl bg-(--au-primary-tint)"></div>
+				<div data-testid="width-{w}" class="h-64 rounded-2xl bg-(--au-primary-tint)"></div>
 			</PageShell>
 		</div>
 	</div>
