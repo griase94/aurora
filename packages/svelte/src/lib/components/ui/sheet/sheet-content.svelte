@@ -402,7 +402,9 @@ and returns focus to the trigger.
 		}}
 		onInteractOutside={(e) => {
 			if (ignoreToasterPress(e)) return;
-			if (openingPress.goesOn()) return e.preventDefault();
+			// A press inside comes here when the click of an earlier one beside the
+			// surface never reached the document: bits-ui still waits for it.
+			if (openingPress.goesOn() || ref?.contains(e.target as Node)) return e.preventDefault();
 			onInteractOutside?.(e);
 			if (e.defaultPrevented) return;
 			if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();

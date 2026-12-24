@@ -133,13 +133,18 @@ test.describe("with a finger", () => {
       expect(box.y + box.height / 2).toBeLessThan(844);
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     };
+    // Past the first second, so that only its travel can refuse the tap.
+    await page.waitForTimeout(1100);
     await tapBack();
     await page.waitForTimeout(400);
     await expect(surface).toHaveAttribute("data-state", "open");
 
-    await surface.evaluate((el) =>
-      el.getAnimations().forEach((a) => a.finish()),
-    );
+    await surface.evaluate(async (el) => {
+      el.getAnimations().forEach((a) => a.finish());
+      // Its arrival is seen a frame later.
+      for (let i = 0; i < 2; i++)
+        await new Promise((next) => requestAnimationFrame(next));
+    });
     await tapBack();
     await expect(surface).toHaveAttribute("data-state", "closed");
   });

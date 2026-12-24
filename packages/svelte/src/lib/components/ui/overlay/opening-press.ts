@@ -99,19 +99,32 @@ export interface OpeningPress {
 export function createOpeningPress(): OpeningPress {
   track();
   let opened = -Infinity;
-  /** The press that came down while the surface travelled. */
+  /** The press that came down before the surface stood. */
   let early: typeof press | undefined;
-  const goesOn = () =>
-    press === early ||
-    // A mouse's single click tells nothing: test tools send one that way.
-    ((press.finger || press.since < press.at) &&
-      press.since <= opened &&
-      performance.now() - opened < GUARDED_MS);
+  /** The opening press is still on: held, or gone on from. */
+  const opening = () =>
+    press.since < press.at
+      ? press.since <= opened
+      : // A mouse's single click tells nothing: test tools send one that way.
+        press.finger && press.at < opened;
+  const goesOn = () => press === early || (opening() && performance.now() - opened < GUARDED_MS);
 
   return {
     goesOn,
     hold(node) {
       opened = performance.now();
+      // When the surface stood: seen frame by frame, so that a tap from before
+      // counts as one even where a busy page hears of it after the arrival.
+      let stood = -Infinity;
+      let frame = 0;
+      const watch = () => {
+        if (travels(node)) frame = requestAnimationFrame(watch);
+        else stood = performance.now();
+      };
+      if (travels(node)) {
+        stood = Infinity;
+        frame = requestAnimationFrame(watch);
+      }
       let released = false;
       const swallow = (e: Event) => {
         e.preventDefault();
@@ -129,13 +142,14 @@ export function createOpeningPress(): OpeningPress {
       // surface and lift on what has slid under it.
       const down = (e: PointerEvent) => {
         const grabbed = (e.target as Element | null)?.closest?.('[data-slot$="-grabber"]');
-        if (press.finger && !grabbed && travels(node)) early = press;
+        if (press.finger && !grabbed && (press.at < Math.max(opened, stood) || travels(node))) early = press;
       };
       document.addEventListener("pointerdown", down, true);
       const heard = ["pointerdown", "mousedown", "pointerup", "click"] as const;
       for (const type of heard) node.addEventListener(type, pointer, true);
       node.addEventListener("keydown", key, true);
       return () => {
+        cancelAnimationFrame(frame);
         document.removeEventListener("pointerdown", down, true);
         for (const type of heard) node.removeEventListener(type, pointer, true);
         node.removeEventListener("keydown", key, true);

@@ -201,9 +201,10 @@ above the overlays and takes presses while the page behind is locked.
 **The press that opens it ends there.** The second tap of a double tap, the
 second click of a double click and an Enter or Space still held belong to the
 opener: they neither press a button that now stands under them nor close the
-dialog. A finger's tap counts from the moment the dialog has risen into place:
-before that, what it came down on is no longer what is under it when it lifts.
-A mouse and the keyboard work at once. Sheet and BottomSheet do the same.
+dialog. A finger's tap counts once the dialog stands: before that, what it came
+down on is no longer what is under it when it lifts. Only the grabber takes hold
+of a dialog on its way. A new mouse click or key press works at once. Sheet and
+BottomSheet do the same.
 
 `onDismiss` fires once per open cycle, before `onOpenChange(false)`, with the
 first reason that arrived (once per attempt while a controlled `open` refuses

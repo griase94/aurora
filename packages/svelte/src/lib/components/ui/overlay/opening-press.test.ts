@@ -69,6 +69,7 @@ beforeEach(() => {
 afterEach(() => {
   release();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
@@ -106,6 +107,20 @@ describe("the press that opened a surface", () => {
     press(act, { ms: 1000, heard: 1010, y: 600 });
     expect(acted).not.toHaveBeenCalled();
     press(act, { ms: 1100, y: 300 });
+    expect(acted).toHaveBeenCalledOnce();
+  });
+
+  it("nor where the page hears of it after the first second", () => {
+    press(opener, { ms: 0 });
+    open(300);
+    press(act, { ms: 250, heard: 2000, y: 600 });
+    expect(acted).not.toHaveBeenCalled();
+  });
+
+  it("a clock that stands still, as in a test, tells two places apart", () => {
+    press(opener, { ms: 0 });
+    open(0);
+    press(act, { ms: 0, y: 600 });
     expect(acted).toHaveBeenCalledOnce();
   });
 
@@ -231,6 +246,23 @@ describe("a surface on its way in", () => {
     vi.spyOn(performance, "now").mockReturnValue(clock + 1500);
     at(act, "click", { ...spot, detail: 1 });
     expect(acted).not.toHaveBeenCalled();
+  });
+
+  it("knows a tap from the way in that a busy page hears after the arrival", () => {
+    release();
+    let frame = () => {};
+    vi.stubGlobal("requestAnimationFrame", (next: () => void) => ((frame = next), 1));
+    travelling("0px 120px");
+    open(20);
+    frame();
+    // The page is busy: its next frame sees the surface at rest.
+    arrived();
+    vi.spyOn(performance, "now").mockReturnValue(clock + 500);
+    frame();
+    press(act, { ms: 200, heard: 510, y: 500 });
+    expect(acted).not.toHaveBeenCalled();
+    press(act, { ms: 520, y: 300 });
+    expect(acted).toHaveBeenCalledOnce();
   });
 
   it("takes a tap over the last few pixels, and a mouse at any time", () => {

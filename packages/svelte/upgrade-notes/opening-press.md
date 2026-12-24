@@ -10,7 +10,7 @@
 - Do: nothing in the app. A guard of your own for this (a delay before the act works, a check of
   `event.detail`) can go. A browser test that taps the opener and then, within a second, a
   control at the same place waits in between, and one that taps by coordinates waits until the
-  surface stands (`locator.tap()` in Playwright does). A test in jsdom that taps with `TouchA` gives
+  surface stands (`locator.tap()` in Playwright does, but it does not wait out a double tap). A test in jsdom that taps with `TouchA` gives
   each tap its `coords` (without them every tap is at one place). Mouse clicks need no wait.
 - Check: open one confirm with a double tap on a phone; it stays open and unanswered.
 
