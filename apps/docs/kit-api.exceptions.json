@@ -745,14 +745,6 @@
     },
     "tabs/Tabs.svelte": {
       "C-ARIA-1": 1,
-      "C-COLL-1": 1,
-      "C-COLL-2": 1,
-      "C-DOC-1": 3,
-      "C-ROOT-1": 1,
-      "C-ROOT-3": 1,
-      "C-SLOT-1": 1,
-      "C-STATE-2": 1,
-      "C-TESTID-1": 1,
       "C-VALUE-1": 1,
       "C-VALUE-2": 1
     },

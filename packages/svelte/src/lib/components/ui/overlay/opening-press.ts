@@ -22,7 +22,10 @@
  * place is right and a press counts, for the control it came down on and for
  * no other: the surface may still move that control's edge from under the
  * finger, and another one there. A browser then sends the click to the other
- * control or (Safari on iOS) none, so the lift of the finger decides.
+ * control or (Safari on iOS) none, so the lift of the finger decides. A tap
+ * where the surface neither is nor comes to rest aims at none of its parts: on
+ * the page behind it closes the surface, on its way in as at rest. Not before
+ * the first frame that shows the surface: until then the tap means the page.
  *
  * A press elsewhere on a surface at rest, a click without a pointer (a key, a
  * screen reader, `element.click()`) and the first press after a pause always
@@ -34,7 +37,7 @@
  * second press of a double click.
  */
 
-import { motionDistance } from "./drag-dismiss.js";
+import { motionOffset } from "./drag-dismiss.js";
 
 /** Two touches closer than this, start to start, are one double tap (ms). */
 const DOUBLE_TAP_MS = 700;
@@ -112,13 +115,24 @@ function tap(control: HTMLElement, { clientX, clientY }: MouseEvent): void {
 /** When it happened, also when a busy page hears of it late. An event that a script made carries no such time. */
 const timeOf = (e: Event) => (e.isTrusted ? e.timeStamp : performance.now());
 
-/** How far (px) a running `translate` transition still has to bring the surface. */
-function wayLeft(node: HTMLElement): number {
+type Way = readonly [x: number, y: number];
+/** How far (px) from its place a running `translate` transition has the surface. */
+function wayLeft(node: HTMLElement): Way {
   // The transition first: an app's own `translate` on a surface is its rest.
   const moving = node.getAnimations?.().some((a) => (a as CSSTransition).transitionProperty === "translate");
-  return moving ? motionDistance(getComputedStyle(node), node) : 0;
+  return moving ? motionOffset(getComputedStyle(node), node) : [0, 0];
 }
-const travels = (node: HTMLElement): boolean => wayLeft(node) > ARRIVED_PX;
+const travels = (node: HTMLElement): boolean => Math.hypot(...wayLeft(node)) > ARRIVED_PX;
+/** Whether a press is clear of the surface where it is, where it comes to rest and on the way between. */
+function clearOf(node: HTMLElement, [x, y]: Way, { clientX, clientY }: MouseEvent): boolean {
+  const { left, right, top, bottom } = node.getBoundingClientRect();
+  return (
+    clientX < left - Math.max(x, 0) ||
+    clientX > right - Math.min(x, 0) ||
+    clientY < top - Math.max(y, 0) ||
+    clientY > bottom - Math.min(y, 0)
+  );
+}
 
 export interface OpeningPress {
   /** Guard the open surface `node`; returns the release. */
@@ -148,13 +162,16 @@ export function createOpeningPress(): OpeningPress {
       // When the surface stood: seen frame by frame, so that a tap from before
       // counts as one even where a busy page hears of it after the arrival.
       let stood = -Infinity;
+      // And when a frame showed it first.
+      let seen = opened;
       let frame = 0;
       const watch = () => {
+        seen = Math.min(seen, performance.now());
         if (travels(node)) frame = requestAnimationFrame(watch);
         else stood = performance.now();
       };
       if (travels(node)) {
-        stood = Infinity;
+        seen = stood = Infinity;
         frame = requestAnimationFrame(watch);
       }
       let released = false;
@@ -175,9 +192,11 @@ export function createOpeningPress(): OpeningPress {
         const on = e.target as Element | null;
         aimed = null;
         if (!press.finger || on?.closest?.('[data-slot$="-grabber"]')) return;
-        const left = wayLeft(node);
+        const way = wayLeft(node);
+        const left = Math.hypot(...way);
+        const travelled = press.at < stood || left > ARRIVED_PX;
         // Judged as it begins: it may end after the opening press is over.
-        if (goesOn() || press.at < Math.max(opened, stood) || left > ARRIVED_PX) early = press;
+        if (goesOn() || press.at < seen || (travelled && !clearOf(node, way, e))) early = press;
         else if (left > 0) aimed = { control: pressable(on) };
       };
       // Something else stands under the finger as it lifts: the control has its

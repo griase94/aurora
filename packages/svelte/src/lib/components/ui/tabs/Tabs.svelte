@@ -1,31 +1,9 @@
 <script lang="ts" module>
-	import { cn } from '../../../utils.js';
-	import {
-		SEGMENT_BASE,
-		SEGMENT_CORNER,
-		SEGMENT_INDICATOR,
-		SEGMENT_LABEL,
-		OVERFLOW_FADE,
-		SEGMENT_OFF,
-		SEGMENT_ON,
-		SEGMENT_SIZE,
-		SEGMENT_TRACK_GROUP,
-		SEGMENT_TRACK_SHAPE,
-		SEGMENT_TRACK_SURFACE
-	} from '../segmented-control/segment-class.js';
-	import {
-		isRtl,
-		overflowFade,
-		OVERFLOW_FADE_RTL,
-		scrollFromStart,
-		slidingIndicator
-	} from '../segmented-control/sliding-indicator.js';
-	import { edgeState, restingScroll, type EdgeState, type TabLabelBox } from './tab-scroll.js';
-	import { TABS_VARIANT } from './variant.js';
-	import { useAurora } from '../_shared/aurora-context.js';
-	import { untrack } from 'svelte';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import type { Component, Snippet } from 'svelte';
+	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
+	import type { Option, OptionKey } from '../../../engines/collection/index.js';
+	import type { WithElementRef } from '../../../utils.js';
+	import type { TabItem } from './tab-items.js';
 
 	/**
 	 * `underline`: a strip under a page title, one brand rule under the active
@@ -41,46 +19,76 @@
 	 */
 	export type TabsVariant = 'underline' | 'soft' | 'segmented' | 'pill';
 
-	export interface TabItem {
-		/** Names the tab: the strip's `value`, and the base of the tab's and the panel's element ids. */
-		id: string;
-		/** The visible text and accessible name. */
-		label: string;
-		/** Present ⇒ the tab is a real link (own URL, middle-click, back button). */
-		href?: string;
-		/** A number after the label, in the app's number format. Read as part of the tab's name. */
-		count?: number;
-		'data-testid'?: string;
-	}
-
 	/**
-	 * A tablist needs a name, and the type says so: the native `aria-label`, or
-	 * the deprecated alias.
+	 * A tablist needs a name, and the type says so: the native `aria-label` or
+	 * `aria-labelledby`, or the deprecated alias.
 	 */
 	export type TabsName =
 		| {
 				'aria-label': string;
-				/** @deprecated Use `aria-label`. */
+				/**
+				 * The tablist's accessible name.
+				 * @deprecated Use `aria-label`.
+				 */
+				ariaLabel?: string;
+		  }
+		| {
+				'aria-labelledby': string;
+				/**
+				 * The tablist's accessible name.
+				 * @deprecated Use `aria-label`.
+				 */
 				ariaLabel?: string;
 		  }
 		| {
 				'aria-label'?: undefined;
-				/** @deprecated Use `aria-label`. */
+				/**
+				 * The tablist's accessible name.
+				 * @deprecated Use `aria-label`.
+				 */
 				ariaLabel: string;
 		  };
 
-	export type TabsProps = TabsBaseProps & TabsName;
+	/** What `itemProps` may set on one tab; its role, its state and its place in the tab order are the strip's. */
+	export type TabAttributes = Omit<HTMLButtonAttributes, 'children' | 'disabled' | 'role' | 'tabindex' | 'type'>;
+	/** What `panelProps` may set on one panel; whether it shows is the strip's. */
+	export type TabPanelAttributes = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'hidden' | 'role'>;
 
-	export interface TabsBaseProps {
-		/** The tabs, in order, each with its value and label. */
-		tabs: TabItem[];
+	export interface TabsBaseProps<T, K extends string> {
+		/** The active tab's key; bindable. Without it the first tab that is not off is active. */
+		value?: NoInfer<K>;
+		/** Called with the new tab's key after a person changed it; not on a press of the active tab, and not when a controlled caller refused. */
+		onValueChange?: (value: K) => void;
+		/** The item's identity: what `value` holds, and the base of the tab's and the panel's ids. Default `item.value`. */
+		getKey?: (item: T) => K;
+		/** The tab's visible text and accessible name; default `item.label`. */
+		getLabel?: (item: T) => string;
+		/** A number after the label, in the app's number format; part of the tab's name. */
+		getCount?: (item: T) => number | undefined;
+		/** What the count means ("4 open"): a screen reader hears it instead of the bare figure. */
+		getCountLabel?: (item: T) => string | undefined;
+		/** An icon component before the label, drawn at 16 px and hidden from a screen reader; the label always stays. */
+		getIcon?: (item: T) => Component | undefined;
 		/**
-		 * The active tab's id; bindable (the kit's one value API). For link tabs
-		 * the route decides; pass it in.
+		 * Whether a tab is off. `true` takes it out of the arrow keys' way; a
+		 * string is the reason: the tab then still takes focus and shows why, but
+		 * never activates. Default `item.disabled`.
 		 */
-		value?: string;
-		/** @deprecated Use `value`. */
-		active?: string;
+		getDisabled?: (item: T) => boolean | string;
+		/** Attributes of one tab: a test id, a class, a handler, an `id` the panel then points at. */
+		itemProps?: (item: T) => TabAttributes;
+		/** The content of a tab, drawn in its panel right after the strip. For a panel elsewhere use `TabPanel`. */
+		panel?: Snippet<[T]>;
+		/** Attributes of one tab's panel, such as a class or `tabindex`. */
+		panelProps?: (item: T) => TabPanelAttributes;
+		/** With `panel`: every panel stays in the page, the others hidden, so they keep their state. Default: only the active one. */
+		keepMounted?: boolean;
+		/**
+		 * `automatic` (default): an arrow key activates the tab it reaches.
+		 * `manual`: it only moves focus, and Enter or Space activates; for
+		 * contents that load when they are shown.
+		 */
+		activation?: 'automatic' | 'manual';
 		/**
 		 * How the tabs look: `underline` or `soft` for page sections, `segmented`
 		 * for a few views inside a card. Default: the app's `tabsVariant`
@@ -107,32 +115,112 @@
 		 * among the tabs, `hug` keeps the track as wide as its labels.
 		 */
 		layout?: 'hug' | 'stretch';
-		/** Called with the new tab's id when a person changes it. Button tabs only: link tabs navigate. */
-		onValueChange?: (id: string) => void;
-		/** @deprecated Use `onValueChange`. */
-		onSelect?: (id: string) => void;
-		class?: string;
-		'data-testid'?: string;
+		/**
+		 * The active tab's id, held by the caller.
+		 * @deprecated Use `value`.
+		 */
+		active?: NoInfer<K>;
+		/**
+		 * Called with the tab a person picks.
+		 * @deprecated Use `onValueChange`.
+		 */
+		onSelect?: (id: K) => void;
 	}
 
-	/** The panel a tab controls. Callsites use these two on the panel element. */
-	export const tabId = (id: string) => `tab-${id}`;
-	export const tabPanelId = (id: string) => `tab-panel-${id}`;
+	/**
+	 * `getKey` and `getLabel` are needed unless an item already reads
+	 * `{ value, label }`. This stands in for the engine's `Accessors` (C-COLL-2),
+	 * which states their types as well: beside the documented props of
+	 * `TabsBaseProps`, and with `items` or `tabs` to choose from, a second
+	 * statement leaves the parameter of a caller's `(item) => …` without a type.
+	 * So this says only that the two are there and not `undefined`.
+	 */
+	type NeededAccessors<T> = [T] extends [Option<string>]
+		? unknown
+		: { getKey: NonNullable<unknown>; getLabel: NonNullable<unknown> };
+
+	/** `items`, or the deprecated `tabs`; never both. */
+	export type TabsItems<T> =
+		| ({
+				/** The tabs, in order. Anything but `{ value, label }` names `getKey` and `getLabel`. */
+				items: readonly T[];
+				/** Not beside `items`. */
+				tabs?: undefined;
+		  } & NeededAccessors<T>)
+		| {
+				/** Not beside `tabs`. */
+				items?: undefined;
+				/**
+				 * The tabs as `{ id, label, count }`.
+				 * @deprecated Use `items` with `getKey`, `getLabel` and `getCount`.
+				 */
+				tabs: TabItem[];
+		  };
+
+	export type TabsProps<T = TabItem, K extends string = OptionKey<T>> = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'>,
+		HTMLDivElement
+	> &
+		TabsBaseProps<T, K> &
+		TabsName &
+		TabsItems<T>;
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="T = TabItem, K extends string = OptionKey<T>">
 	/**
 	 * @component
-	 * A strip of tabs that switches between contents of one subject. The caller
-	 * renders the panel, with `tabPanelId` and `tabId`.
+	 * A strip of tabs that switches between contents of one subject, and the
+	 * panel of the active one (`panel`). `ref`, `id` and every other attribute
+	 * reach the tablist, `class` the frame around it.
 	 *
-	 * Keyboard follows WAI-ARIA, with one deliberate split: button tabs
-	 * activate on arrow (automatic activation, the pattern's default), link
-	 * tabs only move focus, because arrowing through a link strip must not
-	 * navigate on every step.
+	 * Keyboard follows WAI-ARIA: the arrow keys, Home and End move between the
+	 * tabs and activate on the way, unless `activation="manual"`. The
+	 * deprecated link tabs only take focus, because arrowing through them must
+	 * not open a page on every step.
 	 */
+	import { untrack } from 'svelte';
+	import { DEV } from 'esm-env';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Lock from '@lucide/svelte/icons/lock';
+	import { cn } from '../../../utils.js';
+	import { useAurora } from '../_shared/aurora-context.js';
+	import { SEGMENT_LABEL } from '../segmented-control/segment-class.js';
+	import { isRtl, overflowFade, scrollFromStart, slidingIndicator } from '../segmented-control/sliding-indicator.js';
+	import TabPanel from './TabPanel.svelte';
+	import {
+		entryTab,
+		firstActive,
+		nextStop,
+		tabId,
+		tabPanelId,
+		tabsFromItems,
+		tabsFromLegacy,
+		warnTabLinks,
+		type DrawnTab
+	} from './tab-items.js';
+	import { panelInPage } from './tab-panels.js';
+	import { edgeState, restingScroll, type EdgeState, type TabLabelBox } from './tab-scroll.js';
+	import { CHEVRON, frameClass, indicatorClass, LABEL_CAP, laneClass, markClass, REASON_ROW, reasonClass, stripClass, tabClass } from './tabs-class.js';
+	import { TABS_VARIANT } from './variant.js';
+
 	let {
-		tabs,
+		ref = $bindable(null),
+		class: className,
+		id,
+		items,
+		tabs: legacyTabs,
+		getKey = (item: T) => (item as Option<K>).value,
+		getLabel = (item: T) => (item as Option).label,
+		getCount,
+		getCountLabel,
+		getIcon,
+		getDisabled = (item: T) => (item as Option).disabled ?? false,
+		itemProps,
+		panel,
+		panelProps,
+		keepMounted = false,
+		activation = 'automatic',
 		value = $bindable(),
 		active: activeAlias,
 		variant: variantProp,
@@ -143,34 +231,52 @@
 		ariaLabel: ariaLabelAlias,
 		onValueChange,
 		onSelect,
-		class: className,
-		'data-testid': testId
-	}: TabsProps = $props();
+		...rest
+	}: TabsProps<T, K> = $props();
 
 	const aurora = useAurora();
+	const uid = $props.id();
 
-	const active = $derived(value ?? activeAlias ?? tabs[0]?.id ?? '');
-	/**
-	 * A strip whose value names no tab (a list whose question is no view)
-	 * keeps one Tab stop: the first tab, so the tablist stays reachable.
-	 */
-	const entryId = $derived(tabs.some((t) => t.id === active) ? active : tabs[0]?.id);
-	const ariaLabel = $derived(ariaLabelAttr ?? ariaLabelAlias);
-	const variant = $derived(
+	const tabs = $derived<DrawnTab<T, K>[]>(
+		items
+			? tabsFromItems(items, { getKey, getLabel, getCount, getCountLabel, getIcon, getDisabled })
+			: tabsFromLegacy<T, K>(legacyTabs ?? [])
+	);
+	const active = $derived<K | undefined>(value ?? activeAlias ?? firstActive(tabs));
+	const entry = $derived(entryTab(tabs, active));
+	const look = $derived(
 		variantProp === 'pill' ? 'segmented' : (variantProp ?? aurora.tabsVariant ?? TABS_VARIANT)
 	);
-	const line = $derived(lineProp ?? variant === 'underline');
+	const line = $derived(lineProp ?? look === 'underline');
+	const hug = $derived(layout === 'hug');
+	const rule = $derived(indicator === 'selection' ? 'bg-selection' : 'bg-primary');
 	/** Changes when a tab is added, removed or moved, not when the caller passes an equal list. */
-	const order = $derived(tabs.map((t) => t.id).join('\0'));
+	const order = $derived(tabs.map((t) => t.key).join('\0'));
 
-	let listEl = $state<HTMLElement | null>(null);
+	/** Every id starts with the strip's, so two strips with equal keys share none. */
+	const stripId = $derived(id ?? uid);
+	/** A caller that draws its own panels for the deprecated `tabs` finds them by the ids it always had. */
+	const byHand = $derived(items === undefined && !panel);
+	const tabIdOf = (tab: DrawnTab<T, K>) =>
+		itemProps?.(tab.item)?.id ?? tabId(tab.key, byHand ? undefined : stripId);
 
-	function select(id: string) {
+	/** What a tab controls: a panel that is in the page, else nothing. */
+	function controlled(tab: DrawnTab<T, K>): string | undefined {
+		const isActive = tab.key === active;
+		if (tab.href) return undefined;
+		if (byHand) return isActive ? tabPanelId(tab.key) : undefined;
+		if (!panel) return panelInPage(stripId, tab.key);
+		return isActive || keepMounted ? (panelProps?.(tab.item)?.id ?? tabPanelId(tab.key, stripId)) : undefined;
+	}
+
+	if (DEV) $effect(() => warnTabLinks(legacyTabs));
+
+	function select(key: K) {
 		if (activeAlias === undefined) {
 			const before = active;
-			value = id;
+			value = key;
 			// Read back: a controlled caller may have refused or changed the pick.
-			if (active === before) return;
+			if (active === before || active === undefined) return;
 			onValueChange?.(active);
 			onSelect?.(active);
 			return;
@@ -178,9 +284,72 @@
 		// A caller on the deprecated `active` owns the selection. Writing the
 		// local `value` here would shadow `active` for good, and the strip would
 		// stop following its caller.
-		onValueChange?.(id);
-		onSelect?.(id);
+		onValueChange?.(key);
+		onSelect?.(key);
 	}
+
+	function press(e: MouseEvent, tab: DrawnTab<T, K>, onclick: TabAttributes['onclick']) {
+		if (onclick) {
+			onclick(e as Parameters<typeof onclick>[0]);
+			if (e.defaultPrevented) return;
+		}
+		// Safari gives a pressed button no focus, and the reason shows with it.
+		if (tab.reason) {
+			(e.currentTarget as HTMLElement).focus({ preventScroll: true });
+			at = tab.key;
+		} else if (!tab.href) select(tab.key);
+	}
+
+	/**
+	 * The tab a person is at, by pointer or by focus. One that is off shows
+	 * its reason meanwhile, in a bubble under it. Not a Tooltip: that never
+	 * shows under a finger, and it would double the size of this entry.
+	 */
+	let at = $state<string | null>(null);
+	/** Where the bubble starts, from the strip's inline start. */
+	let reasonStart = $state(0);
+	const reasonAt = $derived(tabs.findIndex((t) => t.reason && t.key === at));
+
+	/** The pointer or focus came to `target`. Where that is no tab, the focused one counts. */
+	function goTo(target: EventTarget | null) {
+		const from = target instanceof Element ? target : null;
+		if (from?.closest('[data-slot="tab-reason"]')) return;
+		const focused = ref?.contains(document.activeElement) ? document.activeElement : null;
+		const tab = from?.closest('[role="tab"]') ?? focused?.closest('[role="tab"]');
+		at = (tab as HTMLElement | null | undefined)?.dataset['tabId'] ?? null;
+	}
+
+	// After the key press that got here has set the strip gliding: the bubble
+	// stands where the tab will be.
+	$effect(() => {
+		const strip = ref;
+		const tab = strip && tabElements(strip)[reasonAt];
+		if (!strip || !tab) return;
+		const start = isRtl(strip) ? strip.clientWidth - tab.offsetLeft - tab.offsetWidth : tab.offsetLeft;
+		reasonStart = Math.max(0, start - (gliding ? restLeft : scrollFromStart(strip)));
+	});
+
+	// On the document: a mouse can open the bubble while focus is elsewhere,
+	// and iOS leaves focus on the tab when a person taps beside it. Esc closes
+	// the bubble alone, not the dialog the strip may stand in.
+	$effect(() => {
+		if (reasonAt < 0) return;
+		const onkeydown = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape') return;
+			e.preventDefault();
+			e.stopPropagation();
+			at = null;
+		};
+		const onpointerdown = (e: PointerEvent) => {
+			if (!ref?.parentElement?.contains(e.target as Node)) at = null;
+		};
+		document.addEventListener('keydown', onkeydown, true);
+		document.addEventListener('pointerdown', onpointerdown, true);
+		return () => {
+			document.removeEventListener('keydown', onkeydown, true);
+			document.removeEventListener('pointerdown', onpointerdown, true);
+		};
+	});
 
 	/**
 	 * Bring the active tab into the strip's view by scrolling the STRIP, and
@@ -221,9 +390,11 @@
 		rem: number;
 	}
 
+	const tabElements = (strip: HTMLElement) => [...strip.querySelectorAll<HTMLElement>('[role="tab"]')];
+
 	function measure(strip: HTMLElement): Geometry | null {
-		const items = [...strip.querySelectorAll<HTMLElement>('[role="tab"]')];
-		const activeIndex = items.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+		const els = tabElements(strip);
+		const activeIndex = els.findIndex((t) => t.getAttribute('aria-selected') === 'true');
 		const max = strip.scrollWidth - strip.clientWidth;
 		// A strip with no selected tab still measures: its edges still fade
 		// and the arrow keys still bring a focused tab into view.
@@ -235,7 +406,7 @@
 			max,
 			activeIndex,
 			rem: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
-			labels: items.map((t) => {
+			labels: els.map((t) => {
 				const cs = getComputedStyle(t);
 				const start = rtl ? width - t.offsetLeft - t.offsetWidth : t.offsetLeft;
 				return {
@@ -284,6 +455,11 @@
 		strip.style.removeProperty('--tabs-w');
 		if (strip.scrollWidth - strip.clientWidth > 1)
 			strip.style.setProperty('--tabs-w', `${strip.clientWidth}px`);
+		// A cut label says its whole text on hover; one that fits needs no second one.
+		for (const label of strip.querySelectorAll<HTMLElement>('[role="tab"] .truncate')) {
+			if (label.scrollWidth > label.clientWidth) label.title = label.textContent ?? '';
+			else label.removeAttribute('title');
+		}
 	}
 
 	/**
@@ -309,7 +485,7 @@
 			return;
 		}
 		const fullFade = FADE_LEN * g.rem;
-		const rest = restingScroll({
+		const resting = restingScroll({
 			width: g.width,
 			max: g.max,
 			current,
@@ -319,17 +495,17 @@
 			fade: fullFade,
 			chevrons: true
 		});
-		fadeStart = rest.fadeStart;
-		fadeEnd = rest.fadeEnd;
-		clearStart = rest.clearStart;
-		restLeft = rest.left;
+		fadeStart = resting.fadeStart;
+		fadeEnd = resting.fadeEnd;
+		clearStart = resting.clearStart;
+		restLeft = resting.left;
 		// Judge the edges where the strip will be, so a chevron does not
 		// flicker on the way there.
-		settleEdges(strip, g, rest.left);
-		if (Math.abs(rest.left - current) > 1) {
+		settleEdges(strip, g, resting.left);
+		if (Math.abs(resting.left - current) > 1) {
 			const still = !glide || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			gliding = !still;
-			strip.scrollTo({ left: isRtl(strip) ? -rest.left : rest.left, behavior: still ? 'instant' : 'smooth' });
+			strip.scrollTo({ left: isRtl(strip) ? -resting.left : resting.left, behavior: still ? 'instant' : 'smooth' });
 		} else {
 			gliding = false;
 		}
@@ -337,10 +513,11 @@
 
 	/** A chevron: rest as if the next hidden tab in that direction were the one to show. */
 	function scrollByTab(dir: 1 | -1) {
-		const strip = listEl;
+		const strip = ref;
 		if (!strip) return;
 		const g = measure(strip);
 		if (!g) return;
+		at = null;
 		const left = scrollFromStart(strip);
 		const index =
 			dir > 0
@@ -362,14 +539,14 @@
 	 * glide began, and cancel it.
 	 */
 	$effect(() => {
-		const strip = listEl;
+		const strip = ref;
 		void order;
 		if (!strip) return;
 		let alive = true;
 		const replace = () => alive && place(strip, gliding);
 		const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(replace);
 		ro?.observe(strip);
-		for (const t of strip.querySelectorAll('[role="tab"]')) ro?.observe(t);
+		for (const t of tabElements(strip)) ro?.observe(t);
 		if (document.fonts && document.fonts.status !== 'loaded') {
 			void document.fonts.ready.then(() => alive && place(strip, false));
 		}
@@ -395,7 +572,11 @@
 			});
 		};
 		// A person taking hold of the strip ends a glide.
-		const takeOver = () => (gliding = false);
+		const takeOver = (e: Event) => {
+			gliding = false;
+			// The bubble would stay behind while its tab scrolls away.
+			if (e.type === 'wheel' || e.type === 'touchstart') at = null;
+		};
 		strip.addEventListener('scroll', onScroll, { passive: true });
 		for (const type of ['wheel', 'touchstart', 'pointerdown'] as const)
 			strip.addEventListener(type, takeOver, { passive: true });
@@ -413,7 +594,9 @@
 	let placedIn: HTMLElement | null = null;
 	$effect(() => {
 		void active;
-		const strip = listEl;
+		// A new style of the caller's replaces the one the measured values are in.
+		void rest.style;
+		const strip = ref;
 		if (!strip) return;
 		untrack(() => place(strip, placedIn === strip));
 		placedIn = strip;
@@ -425,119 +608,53 @@
 	 * browser's own focus scroll would stop it under an edge fade, its label
 	 * and its inset ring half covered.
 	 */
-	function focusTab(index: number) {
-		const items = listEl?.querySelectorAll<HTMLElement>('[role="tab"]');
-		if (!items || items.length === 0) return;
-		const wrapped = (index + items.length) % items.length;
-		items[wrapped]?.focus({ preventScroll: true });
-		if (listEl) place(listEl, true, wrapped);
-		// Automatic activation for button tabs; link tabs would navigate.
-		const target = tabs[wrapped];
-		if (target && !target.href) select(target.id);
+	function focusTab(strip: HTMLElement, index: number) {
+		const tab = tabs[index];
+		if (!tab) return;
+		tabElements(strip)[index]?.focus({ preventScroll: true });
+		place(strip, true, index);
+		if (activation === 'automatic' && !tab.href && !tab.reason) select(tab.key);
 	}
 
-	function handleKeydown(e: KeyboardEvent, index: number) {
+	function handleKeydown(e: KeyboardEvent) {
 		// With a modifier the key is the browser's (Alt+Left is Back).
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+		const strip = ref;
+		const from = strip ? tabElements(strip).findIndex((t) => t.contains(e.target as Node)) : -1;
+		if (!strip || from < 0) return;
 		// The arrow that points the way the tabs run goes to the next one.
-		const step = listEl && isRtl(listEl) ? -1 : 1;
+		const step = isRtl(strip) ? -1 : 1;
 		switch (e.key) {
 			case 'ArrowRight':
 				e.preventDefault();
-				focusTab(index + step);
+				focusTab(strip, nextStop(tabs, from, step));
 				break;
 			case 'ArrowLeft':
 				e.preventDefault();
-				focusTab(index - step);
+				focusTab(strip, nextStop(tabs, from, step === 1 ? -1 : 1));
 				break;
 			case 'Home':
 				e.preventDefault();
-				focusTab(0);
+				focusTab(strip, nextStop(tabs, -1, 1));
 				break;
 			case 'End':
 				e.preventDefault();
-				focusTab(tabs.length - 1);
+				focusTab(strip, nextStop(tabs, tabs.length, -1));
 				break;
+			case ' ': {
+				// A tab opens with Space as with Enter; on a link the browser would scroll the page instead.
+				const link = (e.target as Element).closest<HTMLElement>('a[role="tab"]');
+				if (!link) break;
+				e.preventDefault();
+				if (!e.repeat) link.click();
+				break;
+			}
 		}
 	}
-
-	// `text-body`, the same type role as the segmented variant: one strip,
-	// one size, whichever anatomy (never a raw 14px text-sm here).
-	const ITEM_BASE =
-		'relative inline-flex min-h-control-md shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-body ' +
-		'font-medium transition-[color,background-color,scale] duration-(--dur-fast) focus-visible:focus-ring-inset pointer-coarse:min-w-11';
-
-	/**
-	 * The strip reaches outside its frame by one tab's padding, so the first LABEL
-	 * stands on the edge of the title above it. Only at the start: at the end it
-	 * would widen a page without a gutter. The frame keeps its column, so a
-	 * caller's margin, padding and width mean what they say.
-	 */
-	const BLEED = { underline: '-ms-2', soft: '-ms-3.5' };
-	/** The frame's hairline. The strip lies over it (`-mb-px`), so the active rule covers it instead of standing on it. */
-	const LINE = 'border-b border-(--au-edge-hairline)';
-
-	/** A press answers on the tab itself: on touch there is no hover before it. */
-	const UNDERLINE_PRESS =
-		'active:bg-[color-mix(in_oklab,currentColor_8%,transparent)] active:duration-(--dur-instant)';
-	/** Under the pointer an inactive tab shows where its rule would be. */
-	const UNDERLINE_OFF =
-		'text-ink-500 hover:text-foreground ' +
-		'after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-(--au-edge-hairline) after:opacity-0 ' +
-		'after:transition-opacity after:duration-(--dur-fast) hover:after:opacity-100';
-
-	/**
-	 * What both page-section looks share of the travelling indicator: its place
-	 * from the inline start and its width, once the strip is measured. The
-	 * forced-colours form is important because the group variants outrank it;
-	 * there the active tab keeps its own mark.
-	 */
-	const INDICATOR =
-		'pointer-events-none absolute hidden translate-x-(--ind-start) ' +
-		'transition-[translate,width] duration-(--dur-base) ease-(--ease-out-expo) motion-reduce:transition-none ' +
-		'group-data-[indicator=placing]/track:block group-data-[indicator=placing]/track:transition-none ' +
-		'group-data-[indicator=ready]/track:block forced-colors:hidden!';
-
-	/**
-	 * `soft`: every tab is a 4px margin around its shape, so the shapes keep
-	 * 4px of air to the strip and 8px between each other, and the tab's
-	 * focus ring (control corner) runs parallel to the shape (inner corner).
-	 * Hover and press lay a neutral fill where the shape would be.
-	 */
-	const SOFT_OFF =
-		'press-scale text-ink-500 hover:text-foreground ' +
-		'before:absolute before:inset-1 before:-z-10 before:rounded-inner before:bg-secondary before:opacity-0 ' +
-		'before:transition-opacity before:duration-(--dur-fast) hover:before:opacity-100 active:before:opacity-100';
-	const SOFT_ON =
-		'font-semibold text-(--au-selected-text) forced-colors:forced-color-adjust-none forced-colors:text-[HighlightText]';
-
-	/**
-	 * A scrolling strip fades the edge content hides behind (overflowFade).
-	 * Forced colours drop the fade: text stays full strength, and the chevron
-	 * says that there is more.
-	 */
-	const FADE = `${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL} forced-colors:[mask-image:none]!`;
-
-	/**
-	 * A label longer than the strip can show between its two chevron runs ends
-	 * in an ellipsis instead of under a fade: the strip's width (the nearest
-	 * container's until it is measured) less both runs and their shortest
-	 * gradients (1.75rem + 0.5rem a side), so the active label always finds a
-	 * resting place clear of both.
-	 */
-	const LABEL_CAP = 'max-w-[calc(var(--tabs-w,100cqw)-4.5rem)]';
-
-	/**
-	 * The scroll chevron: a button over the fade's transparent run, and on it a
-	 * 24px round that lights up under the pointer. `pointerdown` is prevented
-	 * so a click does not move focus onto an aria-hidden control.
-	 */
-	const CHEVRON =
-		'group/chevron absolute inset-y-0 z-10 grid w-7 place-items-center text-ink-500 ' +
-		'press-scale [--press-scale:0.96] transition-[color,scale] duration-(--dur-fast) hover:text-ink-900 forced-colors:text-[ButtonText]';
 </script>
 
-{#snippet chevron(side: 'start' | 'end', show: boolean, at: string, hover: string)}
+<!-- `pointerdown` is prevented so a click does not move focus onto an aria-hidden control. -->
+{#snippet chevron(side: 'start' | 'end', show: boolean)}
 	<button
 		type="button"
 		tabindex="-1"
@@ -547,9 +664,14 @@
 		hidden={!show}
 		onpointerdown={(e) => e.preventDefault()}
 		onclick={() => scrollByTab(side === 'end' ? 1 : -1)}
-		class={cn(CHEVRON, at)}
+		class={cn(CHEVRON, side === 'end' ? 'end-0' : 'start-0')}
 	>
-		<span class={cn('grid size-6 place-items-center rounded-full transition-colors duration-(--dur-fast)', hover)}>
+		<span
+			class={cn(
+				'grid size-6 place-items-center rounded-full transition-colors duration-(--dur-fast)',
+				look === 'segmented' ? 'group-hover/chevron:bg-card' : 'group-hover/chevron:bg-secondary'
+			)}
+		>
 			{#if side === 'end'}
 				<ChevronRight class="size-4 rtl:-scale-x-100" />
 			{:else}
@@ -559,186 +681,132 @@
 	</button>
 {/snippet}
 
-<!-- The tablist of the two page-section looks: the same tabs, one mark each.
-     The mark travels: the active tab's own mark hands over to the indicator
-     once the strip is measured, and forced colours keep the tab's own. -->
-{#snippet strip(look: 'underline' | 'soft')}
-	{@const soft = look === 'soft'}
-	{@const rule = indicator === 'selection' ? 'bg-selection' : 'bg-primary'}
-	{@render chevron('start', chevronStart, 'start-0', 'group-hover/chevron:bg-secondary')}
-	{@render chevron('end', chevronEnd, 'end-0', 'group-hover/chevron:bg-secondary')}
+<!-- A tab's content. A label that turns 600 sits in a box that reserves that
+     width (SEGMENT_LABEL's hidden twin), so no tab changes its width as the
+     selection moves; in `soft` from the start edge: centred, a regular label
+     would stand a pixel off the title and move as it turns bold. -->
+{#snippet face(tab: DrawnTab<T, K>)}
+	{@const Icon = tab.icon}
+	{#if Icon}<Icon class="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{/if}
+	{#if look === 'underline'}
+		<span class={cn('min-w-0 truncate', LABEL_CAP)}>{tab.label}</span>
+	{:else}
+		<span
+			data-slot="segment-label"
+			data-label={tab.label}
+			class={cn(SEGMENT_LABEL, look === 'soft' ? 'items-start after:font-semibold' : 'items-center', LABEL_CAP, 'after:max-w-full')}
+			><span class="max-w-full truncate">{tab.label}</span></span
+		>
+	{/if}
+	{#if tab.count !== undefined}
+		<span
+			aria-hidden={tab.countLabel ? 'true' : undefined}
+			class={cn('text-micro font-semibold tabular-nums', look === 'underline' && !tab.locked && !tab.reason && 'text-ink-500')}
+			>{tab.count.toLocaleString(aurora.locale)}</span
+		>
+		{#if tab.countLabel}<span class="sr-only">{tab.countLabel}</span>{/if}
+	{/if}
+	<!-- A finger has no hover: at rest the lock says that this tab has something to say. -->
+	{#if tab.reason}<Lock data-slot="tab-lock" class="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />{/if}
+{/snippet}
+
+<!-- Another look is a new strip: its tabs have other widths, and the mark measures on mount. -->
+{#key look}
 	<div
-		bind:this={listEl}
-		use:slidingIndicator={{ selected: '[aria-selected="true"]', key: active }}
-		use:overflowFade
-		role="tablist"
-		aria-label={ariaLabel}
 		data-slot="tabs"
 		data-variant={look}
-		data-testid={testId}
-		class={cn('group/track scroll-x-quiet relative isolate flex min-w-0', soft ? 'gap-0' : 'gap-2', FADE)}
+		data-orientation="horizontal"
+		class={cn(frameClass(look, line, hug), className)}
 	>
-		<span
-			data-slot="tab-indicator"
-			aria-hidden="true"
-			class={cn(
-				INDICATOR,
-				soft
-					? 'inset-y-1 start-1 -z-10 w-[calc(var(--ind-w)-0.5rem)] rounded-inner bg-(--au-selected-tint)'
-					: ['start-2 bottom-0 h-0.5 w-[calc(var(--ind-w)-1rem)] rounded-full', rule]
-			)}
-		></span>
-		{#each tabs as tab, i (tab.id)}
-			{@const isActive = tab.id === active}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-			<svelte:element
-				this={tab.href ? 'a' : 'button'}
-				role="tab"
-				id={tabId(tab.id)}
-				href={tab.href}
-				type={tab.href ? undefined : 'button'}
-				aria-selected={isActive}
-				aria-controls={isActive && !tab.href ? tabPanelId(tab.id) : undefined}
-				aria-current={tab.href && isActive ? 'page' : undefined}
-				tabindex={tab.id === entryId ? 0 : -1}
-				data-testid={tab['data-testid']}
-				data-tab-id={tab.id}
-				data-active={isActive}
-				onclick={tab.href ? undefined : () => select(tab.id)}
-				onkeydown={(e: KeyboardEvent) => handleKeydown(e, i)}
-				class={cn(
-					ITEM_BASE,
-					// A short first label keeps the title's edge in its 44px target.
-					i === 0 && 'pointer-coarse:justify-start',
-					soft
-						? ['rounded-control px-3.5', isActive ? SOFT_ON : SOFT_OFF]
-						: ['rounded-inner px-2', UNDERLINE_PRESS, isActive ? 'text-foreground' : UNDERLINE_OFF]
-				)}
-			>
-				{#if soft}
-					<!-- From the start edge: centred, a regular label would stand a
-					     pixel off the title and move as it turns bold. -->
-					{@render boldLabel(tab.label, 'items-start after:font-semibold')}
-				{:else}
-					<span class={cn('min-w-0 truncate', LABEL_CAP)}>{tab.label}</span>
-				{/if}
-				{#if tab.count !== undefined}
-					<span class={cn('text-micro font-semibold tabular-nums', !soft && 'text-ink-500')}
-						>{tab.count.toLocaleString(aurora.locale)}</span
-					>
-				{/if}
-				{#if isActive}
-					<span
-						aria-hidden="true"
-						class={cn(
-							'absolute group-data-[indicator]/track:opacity-0 forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:group-data-[indicator]/track:opacity-100',
-							soft
-								? 'inset-1 -z-10 rounded-inner bg-(--au-selected-tint)'
-								: ['inset-x-2 bottom-0 h-0.5 rounded-full', rule]
-						)}
-					></span>
-				{/if}
-			</svelte:element>
-		{/each}
-	</div>
-{/snippet}
-
-<!-- A label box that reserves the chosen width (SEGMENT_LABEL's hidden
-     twin), so no tab changes its width as the selection moves. -->
-{#snippet boldLabel(label: string, align = 'items-center')}
-	<span data-slot="segment-label" data-label={label} class={cn(SEGMENT_LABEL, align, LABEL_CAP, 'after:max-w-full')}
-		><span class="max-w-full truncate">{label}</span></span
-	>
-{/snippet}
-
-{#if variant === 'segmented'}
-	<!-- Two boxes: the FRAME is the well (edge, fill, radius) and stays whole;
-	     the STRIP inside it scrolls and carries the edge fade, so a strip that
-	     overflows at 390 fades its segments and keeps its own right edge. The
-	     frame grows round the strip; in a row scope the frame is the row height
-	     border-box and the segments stretch into it.
-	     `overflow-y-hidden`: a segment's 44px touch region (hit-area) is taller
-	     than the strip, and an overflow-x scroller would otherwise scroll it
-	     vertically under touch. -->
-	<div
-		data-slot="tabs-track"
-		class={cn(SEGMENT_TRACK_SURFACE, SEGMENT_TRACK_SHAPE.md, 'relative flex min-w-0 px-1', layout === 'hug' && 'w-fit max-w-full', className)}
-	>
-		{@render chevron('start', chevronStart, 'start-1', 'group-hover/chevron:bg-card')}
-		{@render chevron('end', chevronEnd, 'end-1', 'group-hover/chevron:bg-card')}
 		<div
-			bind:this={listEl}
-			use:slidingIndicator={{ selected: '[aria-selected="true"]', key: active }}
-			use:overflowFade
-			role="tablist"
-			aria-label={ariaLabel}
-			data-slot="tabs"
-			data-variant="segmented"
-			data-testid={testId}
-			class={cn(
-				SEGMENT_TRACK_GROUP,
-				// -my-px lays the scroller over the frame's 1px border, so it is the
-				// frame's full height and clips no segment's touch region on a
-				// phone (the border would eat a pixel each side); py-[5px]
-				// keeps the segments exactly where py-1 inside the border had them.
-				'scroll-x-quiet -my-px flex min-w-0 flex-1 gap-1 overflow-y-hidden overscroll-x-contain py-[5px]',
-				FADE
-			)}
+			class={laneClass(look, line)}
+			onpointerover={(e) => e.pointerType === 'mouse' && goTo(e.target)}
+			onpointerleave={(e) => e.pointerType === 'mouse' && goTo(null)}
+			onfocusin={(e) => goTo(e.target)}
+			onfocusout={() => (at = null)}
 		>
-			<!-- A chip that travels the strip takes the ladder's longer step. -->
-			<span
-				data-slot="segment-indicator"
-				aria-hidden="true"
-				class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER.md, 'duration-(--dur-base) ease-(--ease-out-expo)')}
-			></span>
-			{#each tabs as tab, i (tab.id)}
-				{@const isActive = tab.id === active}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<svelte:element
-					this={tab.href ? 'a' : 'button'}
-					role="tab"
-					id={tabId(tab.id)}
-					href={tab.href}
-					type={tab.href ? undefined : 'button'}
-					aria-selected={isActive}
-					aria-controls={isActive && !tab.href ? tabPanelId(tab.id) : undefined}
-					aria-current={tab.href && isActive ? 'page' : undefined}
-					tabindex={tab.id === entryId ? 0 : -1}
-					data-testid={tab['data-testid']}
-					data-tab-id={tab.id}
-					data-active={isActive}
-					data-state={isActive ? 'on' : 'off'}
-					onclick={tab.href ? undefined : () => select(tab.id)}
-					onkeydown={(e: KeyboardEvent) => handleKeydown(e, i)}
-					class={cn(
-						SEGMENT_BASE,
-						SEGMENT_SIZE.md,
-						// `flex-1` spreads the track evenly AS LONG AS the labels fit;
-						// past that the TRACK scrolls (scroll-x-quiet + the edge fade),
-						// never the page. `shrink-0` keeps a label whole.
-						'shrink-0 transition-[color,background-color,box-shadow,scale]',
-						layout === 'stretch'
-							? 'flex-1 px-2 in-data-[control-scope=row]:px-2'
-							: 'in-data-[control-scope=row]:px-4',
-						isActive ? SEGMENT_ON : cn(SEGMENT_OFF, 'press-scale')
-					)}
-				>
-					{@render boldLabel(tab.label)}
-					{#if tab.count !== undefined}
-						<span class="text-micro font-semibold tabular-nums">{tab.count.toLocaleString(aurora.locale)}</span>
-					{/if}
-				</svelte:element>
+			{@render chevron('start', chevronStart)}
+			{@render chevron('end', chevronEnd)}
+			<div
+				bind:this={ref}
+				use:slidingIndicator={{ selected: '[aria-selected="true"]', key: rest.style ? `${active} ${rest.style}` : active }}
+				use:overflowFade
+				aria-label={ariaLabelAttr ?? ariaLabelAlias}
+				{...rest}
+				{id}
+				role="tablist"
+				data-slot="tabs-list"
+				data-variant={look}
+				data-orientation="horizontal"
+				class={stripClass(look)}
+				onkeydown={(e) => {
+					rest.onkeydown?.(e);
+					handleKeydown(e);
+				}}
+			>
+				<!-- The mark travels: the active tab's own mark hands over to it once
+				     the strip is measured, and forced colours keep the tab's own. -->
+				<span
+					data-slot={look === 'segmented' ? 'segment-indicator' : 'tab-indicator'}
+					aria-hidden="true"
+					class={indicatorClass(look, rule)}
+				></span>
+				{#each tabs as tab, i (tab.key)}
+					{@const own = itemProps?.(tab.item)}
+					{@const isActive = tab.key === active}
+					{@const disabled = tab.locked || !!tab.reason}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+					<svelte:element
+						this={tab.href ? 'a' : 'button'}
+						data-testid={tab.testId}
+						{...own}
+						role="tab"
+						id={tabIdOf(tab)}
+						href={tab.href}
+						type={tab.href ? undefined : 'button'}
+						disabled={tab.locked ? true : undefined}
+						aria-disabled={tab.reason ? 'true' : undefined}
+						aria-describedby={[own?.['aria-describedby'], tab.reason && `${tabIdOf(tab)}-reason`].filter(Boolean).join(' ') ||
+							undefined}
+						aria-selected={isActive}
+						aria-controls={controlled(tab)}
+						aria-current={tab.href && isActive ? 'page' : undefined}
+						tabindex={tab.key === entry ? 0 : -1}
+						data-tab-id={tab.key}
+						data-active={isActive}
+						data-state={isActive ? 'active' : 'inactive'}
+						data-disabled={disabled ? '' : undefined}
+						onclick={(e: MouseEvent) => press(e, tab, own?.onclick)}
+						class={cn(tabClass(look, { active: isActive, disabled, first: i === 0, hug }), own?.class)}
+					>
+						{@render face(tab)}
+						{#if isActive && look !== 'segmented'}
+							<span aria-hidden="true" class={markClass(look, rule)}></span>
+						{/if}
+					</svelte:element>
+				{/each}
+			</div>
+			<!-- Outside the tablist, which holds tabs only. The empty span pushes the
+			     bubble under its tab and gives way when the bubble needs the room. -->
+			{#each tabs as tab, i (tab.key)}
+				{#if tab.reason}
+					<div hidden={i !== reasonAt} class={REASON_ROW}>
+						<span class="min-w-0 shrink" style:width={i === reasonAt ? `${reasonStart}px` : undefined}></span>
+						<span id="{tabIdOf(tab)}-reason" data-slot="tab-reason" class={reasonClass(look)}>{tab.reason}</span>
+					</div>
+				{/if}
 			{/each}
 		</div>
 	</div>
-{:else}
-	{@const look = variant === 'soft' ? 'soft' : 'underline'}
-	<!-- Another look is a new strip: its tabs have other widths, and the mark measures on mount. -->
-	{#key look}
-		<div class={cn('flex min-w-0', line && LINE, className)} data-slot={look === 'soft' ? 'tabs-soft' : 'tabs-underline'}>
-			<div class={cn('relative flex min-w-0 flex-1', BLEED[look], line && '-mb-px')}>
-				{@render strip(look)}
-			</div>
-		</div>
-	{/key}
+{/key}
+
+{#if panel}
+	{#each tabs as tab (tab.key)}
+		{@const isActive = tab.key === active}
+		{#if isActive || keepMounted}
+			<TabPanel tabs={stripId} value={tab.key} aria-labelledby={tabIdOf(tab)} {...panelProps?.(tab.item)} hidden={!isActive}>
+				{@render panel(tab.item)}
+			</TabPanel>
+		{/if}
+	{/each}
 {/if}
