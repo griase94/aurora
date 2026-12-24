@@ -69,7 +69,7 @@
 	 *
 	 * - `B` tabs above the query row (default): „Alle · Zu prüfen · … ·
 	 *   + Ansicht“, a scrolling strip with an edge fade on a phone. The active
-	 *   rule is Control Indigo, never pink (pink is spent on the filters).
+	 *   rule has the brand colour of every tab; `indicator="selection"` draws it in the selection hue.
 	 * - `A` a menu „Ansichten ▾“ (FilterBar's shape).
 	 * - `C` the views as the first chip row.
 	 *

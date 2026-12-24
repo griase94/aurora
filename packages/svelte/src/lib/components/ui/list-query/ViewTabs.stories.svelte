@@ -21,7 +21,7 @@
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/list-query/ViewTabs.svelte",
 		anatomy: [
-			{ n: 1, label: "Tabs: real links (?ansicht=…), a Control Indigo rule, never pink", selector: '[data-slot="view-tabs"]' },
+			{ n: 1, label: "Tabs: real links (?ansicht=…), the brand rule of every tab", selector: '[data-slot="view-tabs"]' },
 			{ n: 2, label: "„+ Ansicht“: saves the current question under a name", selector: '[data-testid="list-query-view-add"]' },
 			{ n: 3, label: "„geändert“ with Speichern, Als neue Ansicht, Verwerfen", selector: '[data-testid="list-query-view-dirty"]' },
 		],
@@ -29,7 +29,7 @@
 			{ keys: "← →", effect: "Moves between the views (roving focus), the strip resting on each one whole; Enter opens one", provenBy: "Overflow" },
 			{ keys: "Enter (in the name field)", effect: "Saves the view", provenBy: "Save" },
 		],
-		tokens: ["--selection", "--ink-500", "--ink-700"],
+		tokens: ["--primary", "--selection", "--ink-500", "--ink-700"],
 		related: ["Components/Choice/Tabs", "Components/Data display/List query/QueryRow"],
 		guards: ["packages/svelte/src/lib/components/ui/list-query/ViewTabs.test.ts", "tests/unit/list-query/row-model.test.ts"],
 		knownIssues: [],
@@ -70,7 +70,7 @@
 	const longHref = (id: string) => (id ? `#ansicht=${id}` : "#");
 </script>
 
-{#snippet live(search: string, placement: "A" | "B" | "C" = "B", sharing: "a" | "b" | "c" = "b")}
+{#snippet live(search: string, placement: "A" | "B" | "C" = "B", sharing: "a" | "b" | "c" = "b", indicator: "brand" | "selection" = "brand")}
 	<QueryHarness def={KIT_INBOX_DEF} rows={v.verein.auslagen} get={auslageGet} {ctx} {search} customViews={SAVED}>
 		{#snippet children({ query, snap })}
 			<ViewTabs
@@ -87,13 +87,19 @@
 				currentParams={() => serialize(snap.def, { ...snap.state, view: undefined }).toString()}
 				{placement}
 				{sharing}
+				{indicator}
 			/>
 		{/snippet}
 	</QueryHarness>
 {/snippet}
 
-<Story name="Playground" exportName="Playground">
-	{#snippet template()}<div class="w-full max-w-284">{@render live("?ansicht=ohne-beleg")}</div>{/snippet}
+<Story
+	name="Playground"
+	exportName="Playground"
+	argTypes={{ indicator: { control: "inline-radio", options: ["brand", "selection"], description: "The line under the active view: `brand` (default) or `selection`." } }}
+	args={{ indicator: "brand" }}
+>
+	{#snippet template(args)}<div class="w-full max-w-284">{@render live("?ansicht=ohne-beleg", "B", "b", args.indicator)}</div>{/snippet}
 </Story>
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
 	{#snippet template(_args, c)}
