@@ -163,7 +163,7 @@
 			{#snippet withTabs()}<PageHeader title="Job 1042" headingLevel={2} meta={facts} tabs={tabRow} />{/snippet}
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, plain)}<figcaption class="text-xs text-(--au-ink-3)">Title and meta</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, described, "described")}<figcaption class="text-xs text-(--au-ink-3)">A description, then the meta line</figcaption></figure>
-			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, longTitle, "long-title")}<figcaption class="text-xs text-(--au-ink-3)">A long title: the pill moves under it, the icon stays beside both</figcaption></figure>
+			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, longTitle, "long-title")}<figcaption class="text-xs text-(--au-ink-3)">A long title: the pill moves under it, the icon stands on its first line</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, describedTile, "leading-described")}<figcaption class="text-xs text-(--au-ink-3)">An icon or an avatar stands beside the title, the description and the facts</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(360, describedTile, "leading-described-narrow")}<figcaption class="text-xs text-(--au-ink-3)">The same on a phone</figcaption></figure>
 			<figure class="m-0 flex flex-col gap-1.5">{@render box(720, crumbs, "crumbs-wide")}<figcaption class="text-xs text-(--au-ink-3)">A trail from a 40rem header</figcaption></figure>

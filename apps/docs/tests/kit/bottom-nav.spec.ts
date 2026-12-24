@@ -245,8 +245,37 @@ for (const width of [160, 195, 240, 280]) {
         const r = part.getBoundingClientRect();
         return { start: r.left / zoom, end: r.right / zoom };
       };
+      const button = el.querySelector('[data-slot="bottom-nav-action"] > *')!;
+      const pill = el.querySelector(
+        '[data-slot="bottom-nav-cell"][data-current] [data-slot="bottom-nav-icon"]',
+      )!;
+      const p = pill.getBoundingClientRect();
+      const dot = pill
+        .querySelector('[data-slot="bottom-nav-badge"]')!
+        .getBoundingClientRect();
+      const radius = Math.min(p.width, p.height) / 2;
       return {
         width: el.clientWidth,
+        // The ring that cuts the action out of the bar: the widest outer shadow without a blur.
+        ring: Math.max(
+          0,
+          ...[
+            ...getComputedStyle(button).boxShadow.matchAll(
+              /0px 0px 0px ([\d.]+)px(?! inset)/g,
+            ),
+          ].map((m) => Number(m[1])),
+        ),
+        pill: span(pill),
+        button: span(button),
+        // How far the dot reaches out of the pill's round end; below 0 it stands inside.
+        dotOut:
+          (Math.hypot(
+            dot.x + dot.width / 2 - (p.right - radius),
+            dot.y + dot.height / 2 - (p.y + radius),
+          ) +
+            dot.width / 2 -
+            radius) /
+          zoom,
         bar: span(el),
         action: el
           .querySelector('[data-slot="bottom-nav-action"] > *')!
@@ -274,6 +303,12 @@ for (const width of [160, 195, 240, 280]) {
     });
     expect(seen.width).toBeCloseTo(width, 0);
     expect(seen.action.width / 2).toBeGreaterThanOrEqual(43.5);
+    // The ring ends before the current pill, and the dot stands in it.
+    expect(seen.ring).toBeGreaterThan(0);
+    expect(seen.pill.end).toBeLessThanOrEqual(
+      seen.button.start - seen.ring + 0.05,
+    );
+    if (width < 240) expect(seen.dotOut).toBeLessThanOrEqual(0.05);
     expect(seen.parts).toHaveLength(5);
     const row = seen.parts.toSorted((a, b) => a.start - b.start);
     expect(row[0]!.start).toBeGreaterThanOrEqual(seen.bar.start);

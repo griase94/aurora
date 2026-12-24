@@ -571,7 +571,18 @@
 			[data-slot="bottom-nav-badge"] {
 				inset-inline-start: calc(50% + 0.1875rem);
 			}
+			/* The current pill is hardly wider than its icon: the dot stands inside it, and the ring around the dot,
+			   in the pill's own colour, ends at the pill's edge instead of standing out as a second shape. */
+			[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
+				overflow: clip;
+			}
+			[data-slot="bottom-nav-cell"][data-current] [data-slot="bottom-nav-badge"] {
+				inset-block-start: 0.25rem;
+				inset-inline-start: calc(50% + 0.125rem);
+			}
 			[data-slot="bottom-nav-action"] {
+				/* The ring ends with the action's own column, or it would cut the pill beside it. */
+				--_action-cut: 0 0 0 2px var(--_surface);
 				--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min)) !important;
 				inline-size: calc(var(--_action-size) + 0.25rem);
 			}

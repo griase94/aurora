@@ -753,7 +753,7 @@ test("the back link's chevron stands on the title's edge", async ({ page }) => {
   expect(Math.abs(off)).toBeLessThanOrEqual(1.5);
 });
 
-test("a pill moves under a long title; the leading part stays beside both", async ({
+test("a pill moves under a long title; the leading part stands before both", async ({
   page,
 }) => {
   await page.goto(storyUrl(HEADER_STATES), { waitUntil: "load" });

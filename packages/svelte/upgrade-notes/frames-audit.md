@@ -4,7 +4,7 @@
 - A `ghost` Button in the shell's `navFoot` is one more row of the panel: the rows' inset, gap, icon size and weight. Classes an app added to line it up by hand can go.
 - An item of `bottomItems` without an icon shows its first letter and warns in development. Before, it was left out, so a link that was missing may appear.
 - `PageHeader` puts its leading part on the title's first line, also when the title takes several.
-- The bottom bar keeps 4 px at both ends, and its cells give up 1 px each side: at 320 px a long word is whole and stands off the edge. Narrower than 19rem, where the labels leave, a count is a dot. Under 15rem, a phone zoomed to 200 %, the centre action is 44 px wide.
+- The bottom bar keeps 4 px at both ends, and its cells give up 1 px each side: at 320 px a long word is whole and stands off the edge. Narrower than 19rem, where the labels leave, a count is a dot. Under 15rem, a phone zoomed to 200 %, the centre action is 44 px wide with a ring of 2 px, and the dot of the current item stands inside its pill.
 - The fade over the bottom bar starts as much higher as the centre action stands out of it.
 - `AppShell` without a bottom bar keeps its top bar in one row on a narrow phone. Before, the account broke into a second one. Where the wordmark has less than 8rem, `BrandMark` shows the square mark, or the first letter of a brand without one. A `brand` of your own that cannot shrink keeps its width.
 - The line that shows a page is loading lies on the straight part of the page's edge, and the rail's focus ring is whole.

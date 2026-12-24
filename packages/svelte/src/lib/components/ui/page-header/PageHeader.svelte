@@ -296,7 +296,7 @@
 		}
 
 		/* Title and figure share a baseline in a line of their own, so the leading
-		   part stays beside both. The title keeps 14rem; below that the figure
+		   part stands before both. The title keeps 14rem; below that the figure
 		   stands under it, at the start. */
 		.figure-line {
 			display: flex;

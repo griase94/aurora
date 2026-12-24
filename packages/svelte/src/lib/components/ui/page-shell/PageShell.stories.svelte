@@ -305,8 +305,8 @@
 <Story name="Long content" exportName="LongContent" tags={["!dev"]}>
 	{#snippet template()}
 		{#snippet body()}
-			<PageShell nav={longNav} navLabel="Einstellungen: Rechnungsempfängerverwaltung">
-				<PageHeader title="Rechnungsempfängerverwaltung und Zahlungsbedingungen" headingLevel={2} />
+			<PageShell nav={longNav} navLabel="Einstellungen: Rechnungsempfänger&shy;verwaltung">
+				<PageHeader title="Rechnungsempfänger&shy;verwaltung und Zahlungsbedingungen" headingLevel={2} />
 			</PageShell>
 		{/snippet}
 		{#snippet longNav()}{@render settingsNav("long")}{/snippet}
