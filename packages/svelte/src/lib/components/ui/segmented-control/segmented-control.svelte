@@ -17,6 +17,7 @@
 		SEGMENT_TRACK_SIZE,
 		type SegmentSize
 	} from "./segment-class.js";
+	import { segmentRooms, wordRoom } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 	import LockIcon from "@lucide/svelte/icons/lock";
 
@@ -139,7 +140,6 @@
 	const iconOnly = $derived(iconOnlyProp ?? variant === "icons");
 	const stretch = $derived(stretchProp ?? (variant === "field" || variant === "gate"));
 	const isTabs = $derived(variant === "lens");
-
 	const options = $derived(disabled ? optionsProp.map((o) => ({ ...o, disabled: true })) : optionsProp);
 	const allOff = $derived(options.length > 0 && options.every((o) => o.disabled));
 
@@ -148,7 +148,16 @@
 	 * come and go with `disabled` or a fieldset, and a control keeps its width while a form is sent.
 	 */
 	const locked = (opt: SegmentedOption, i: number) => !iconOnly && !opt.icon && Boolean(optionsProp[i]?.disabled);
-	const longestWord = (label: string) => Math.max(...label.split(/\s+/).map((word) => word.length));
+
+	/** What the longest word of each segment asks of a stretched track. */
+	const rooms = $derived(
+		stretch && !iconOnly
+			? segmentRooms(
+					options.map((o, i) => ({ label: o.label, glyph: Boolean(o.icon), lock: locked(o, i) })),
+					size
+				)
+			: []
+	);
 
 	function emit(next: string) {
 		value = next;
@@ -298,6 +307,7 @@
 			onclick={() => handleClick(opt)}
 			onfocus={() => (focusedValue = opt.value)}
 			onblur={() => (focusedValue = null)}
+			style:--segment-room={rooms[i]}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
@@ -316,7 +326,7 @@
 		>
 			{#if opt.icon}{@render opt.icon(opt.value)}{:else if locked(opt, i)}<LockIcon
 					data-slot="segment-lock"
-					style="--segment-word: {longestWord(opt.label)}"
+					style="--segment-word: {wordRoom(opt.label).toFixed(2)}em"
 					aria-hidden="true"
 				/>{/if}
 			<!-- `iconOnly` shows the glyph alone; the label is the button's

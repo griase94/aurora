@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
+import { wordRoom } from "./segment-room.js";
 import SegmentedControl from "./segmented-control.svelte";
 
 afterEach(() => cleanup());
@@ -227,6 +228,20 @@ describe("SegmentedControl", () => {
     const cls = screen.getByRole("radio", { name: "Option A" }).className;
     expect(cls).toContain("[overflow-wrap:anywhere]");
     expect(cls).toContain("hyphens-auto");
+  });
+
+  it("only a stretched segment with a printed label asks for the room of its word", () => {
+    const room = (props: Record<string, unknown>) => {
+      const { unmount } = render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options, value: "a", ...props },
+      });
+      const value = screen.getByRole("radio", { name: "Option A" }).style.getPropertyValue("--segment-room");
+      unmount();
+      return value;
+    };
+    expect(room({ stretch: true })).toMatch(/^min\(/);
+    expect(room({})).toBe("");
+    expect(room({ stretch: true, iconOnly: true })).toBe("");
   });
 
   it("moves focus with the selection", async () => {
@@ -572,7 +587,9 @@ describe("the look of off", () => {
         value: "a",
       },
     });
-    expect((lock("Privat verauslagt") as SVGElement).style.getPropertyValue("--segment-word").trim()).toBe("10");
+    expect((lock("Privat verauslagt") as SVGElement).style.getPropertyValue("--segment-word").trim()).toBe(
+      `${wordRoom("verauslagt").toFixed(2)}em`,
+    );
   });
 
   it("a control without options yet does not say that it is off", () => {

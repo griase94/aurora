@@ -45,7 +45,8 @@ inside the track: an outset outline would run into its neighbour
 - To switch between views. Those are tabs: `Tabs variant="segmented"` is the
   same track as a tablist.
 - For multiple selection.
-- For long labels. A track has no second line.
+- For long labels. Two lines are the most a stretched track takes, and a
+  hugging one has only one.
 
 ### Choosing a selector
 
@@ -190,9 +191,11 @@ choice stays, and Tab leaves the group from there.
 
 - The segments carry **values**, not actions: „Geldspende“, not „Als
   Geldspende buchen“.
-- As short as possible — the track shares its width. In a stretched track a
-  longer label takes a second line, and a word longer than its segment is
-  divided, from 14 letters by the rules of the page's `lang`. Give a stretched
+- As short as possible — the track shares its width. In a stretched track the
+  segments are equally wide until a word needs more: that segment takes the room
+  the others leave over. A longer label takes a second line, and a word longer
+  than what is left is divided, from 14 letters by the rules of the page's
+  `lang`. Give a stretched
   track a parent with a width of its own: in a table cell or an `auto` column it
   shrinks further than its words.
 - The `aria-label` is the question: „Beitragsjahr“, „Spendenart“, „Bezahlt von“.

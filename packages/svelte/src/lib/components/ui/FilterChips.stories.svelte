@@ -180,6 +180,27 @@
 	args={{ allowFive: true, active: "foerdermitglied", options: OPTIONS }}
 />
 
+<!-- `selectedLook: 'quiet'` on "Alle": it is chosen and narrows nothing, so it is ink, its counter included. -->
+<Story name="Quiet all" exportName="QuietAll">
+	{#snippet template()}
+		<div class="flex flex-col gap-4">
+			{#each [118, 0] as total (total)}
+				<FilterChips
+					ariaLabel={total ? 'Status' : 'Status, an empty list'}
+					testIdPrefix="quiet-{total}"
+					options={[
+						{ value: '', label: 'Alle', count: total, selectedLook: 'quiet' },
+						{ value: 'offen', label: 'Offen', count: total ? 12 : 0 },
+						{ value: 'bezahlt', label: 'Bezahlt', count: total ? 106 : 0 }
+					]}
+					active=""
+					onSelect={() => {}}
+				/>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The absorbed modes keep their own state here, the way a page holds it. -->
 <Story
 	name="Multiple"

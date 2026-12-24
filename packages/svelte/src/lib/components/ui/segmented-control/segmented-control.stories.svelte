@@ -246,6 +246,36 @@ Stacked, the stretch track takes the card. -->
 	{/snippet}
 </Story>
 
+<!-- Stretched over a phone's form: equal shares, until a word needs more than its own.
+     The last one has no room left for two such words, so they are divided. -->
+<Story name="Long words" exportName="LongWords" tags={["!dev"]}>
+	{#snippet template()}
+		<div lang="de" class="flex w-full max-w-[22.375rem] flex-col gap-4" data-long-words>
+			<SegmentedControl stretch aria-label="Ansicht" options={ANSICHT} value="offen" />
+			<SegmentedControl
+				stretch
+				aria-label="Turnus"
+				options={[
+					{ value: "monat", label: "Monatlich" },
+					{ value: "quartal", label: "Vierteljährlich" },
+					{ value: "jahr", label: "Jährlich" },
+				]}
+				value="monat"
+			/>
+			<SegmentedControl
+				stretch
+				aria-label="Beleg"
+				options={[
+					{ value: "zuwendung", label: "Zuwendungsbestätigung" },
+					{ value: "aufwand", label: "Aufwandsentschädigung" },
+					{ value: "keiner", label: "Keiner" },
+				]}
+				value="zuwendung"
+			/>
+		</div>
+	{/snippet}
+</Story>
+
 <!-- The deprecated spelling an app writes for a view switch above a list:
      full width on a phone, hugging from sm. Three words stay on one line. -->
 <Story name="View switch" exportName="ViewSwitch" tags={["!dev"]}>
