@@ -6,8 +6,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync } from "svelte";
 import { memoryRouter } from "../_shared/aurora-router.js";
-import { createOverlayBack } from "./back.svelte.js";
+import { createOverlayBack as create, type OverlayBack } from "./back.svelte.js";
 import type { OverlayDismissReason } from "./types.js";
+
+/** The surfaces of a test, destroyed after it: one left open would take part in the next test's Back. The suites that load the module anew see to their own. */
+const made: OverlayBack[] = [];
+const createOverlayBack: typeof create = (options) => {
+  const back = create(options);
+  made.push(back);
+  return back;
+};
 
 /** A CloseWatcher stand-in: `back()` fires the newest live watcher's close. */
 class FakeWatcher {
@@ -73,6 +81,7 @@ function stubWatcher() {
 
 afterEach(async () => {
   vi.useRealTimers();
+  for (const back of made.splice(0)) back.destroy();
   // A Back ends with the next task: let it, so it arms nothing in a later test.
   await new Promise((r) => setTimeout(r));
   vi.restoreAllMocks();
@@ -447,6 +456,84 @@ describe("a nested pair with mixed Back mechanisms", () => {
     expect(FakeWatcher.live).toHaveLength(1);
     FakeWatcher.back();
     expect(parentReasons).toEqual(["back"]);
+    parent.destroy();
+    child.destroy();
+  });
+
+  it("a child on an entry its caller pushed (a calendar): Back is that entry's, then the parent's", () => {
+    stubWatcher();
+    const { router, goBack } = historyLikeRouter();
+    // The page had an entry before either opened.
+    router.pushState("", { details: true });
+    const parentReasons: OverlayDismissReason[] = [];
+    const parent = createOverlayBack({ router, onDismiss: (d) => void parentReasons.push(d.reason) });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    parent.start();
+    router.pushState("", { ...router.state, calendar: true });
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(0);
+    // The browser leaves the entry, and the caller closes the child.
+    goBack();
+    child.end();
+    expect(parentReasons).toEqual([]);
+    expect(router.state).toEqual({ details: true });
+    expect(FakeWatcher.live).toHaveLength(1);
+    FakeWatcher.back();
+    expect(parentReasons).toEqual(["back"]);
+    parent.destroy();
+    child.destroy();
+  });
+
+  it("a parent that opened while a Back was on its way counts from where that lands", () => {
+    stubWatcher();
+    const { router, goBack } = historyLikeRouter();
+    // A row of a sheet: the sheet's entry is popped, and the row opens a dialog before that has landed.
+    router.pushState("", { more: true });
+    const parent = createOverlayBack({ router, onDismiss: () => {} });
+    parent.start();
+    goBack();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    router.pushState("", { calendar: true });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(0);
+    child.end();
+    expect(FakeWatcher.live).toHaveLength(1);
+    parent.destroy();
+    child.destroy();
+  });
+
+  it("a child that opened while a Back was on its way gives it back to the parent once that lands", () => {
+    stubWatcher();
+    const { router, goBack } = historyLikeRouter();
+    const parentReasons: OverlayDismissReason[] = [];
+    const parent = createOverlayBack({ router, onDismiss: (d) => void parentReasons.push(d.reason) });
+    parent.start();
+    // A sheet over the parent is closed, and what it opens comes before its entry is left.
+    router.pushState("", { more: true });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(0);
+    goBack();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    // No entry is left above the parent: Back is its own again.
+    expect(FakeWatcher.live).toHaveLength(1);
+    FakeWatcher.back();
+    expect(parentReasons).toEqual(["back"]);
+    child.destroy();
+    parent.destroy();
+  });
+
+  it("a child that takes no Back and has no entry leaves the parent its own", () => {
+    stubWatcher();
+    const { router } = historyLikeRouter();
+    router.pushState("", { details: true });
+    const parent = createOverlayBack({ router, onDismiss: () => {} });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    parent.start();
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(1);
+    expect(FakeWatcher.created).toBe(1);
     parent.destroy();
     child.destroy();
   });

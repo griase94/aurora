@@ -130,3 +130,58 @@ test.describe("leaving an anchored Popover by keyboard", () => {
     }
   });
 });
+
+test.describe("leaving a Popover inside another surface by keyboard", () => {
+  const surfaces = (page: Page) => page.locator("[data-popover-content]");
+
+  /** Open the popover, and the one inside it, from where the focus is. */
+  async function openBoth(page: Page) {
+    for (const name of ["Rate details", "Exceptions"]) {
+      const trigger = page.getByRole("button", { name }).last();
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByRole("dialog", { name }).locator("a[href]").first(),
+      ).toBeFocused();
+    }
+    await expect(surfaces(page)).toHaveCount(2);
+  }
+
+  test("Tab past the inner one's last control closes both and goes on after the outer trigger", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("components-overlays-popover--nested"), {
+      waitUntil: "load",
+    });
+    await openBoth(page);
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Next control" }),
+    ).toBeFocused();
+    await expect(surfaces(page)).toHaveCount(0);
+  });
+
+  test("in a dialog it goes round to the dialog's first control, Shift+Tab to its own trigger", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("components-overlays-popover--nested"), {
+      waitUntil: "load",
+    });
+    await page.getByRole("button", { name: "Edit the rate" }).click();
+    const dialog = page.locator('[data-slot="dialog-content"]');
+    await expect(dialog).toBeVisible();
+    await openBoth(page);
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      page.getByRole("button", { name: "Exceptions" }),
+    ).toBeFocused();
+    await expect(surfaces(page)).toHaveCount(1);
+
+    await page.keyboard.press("Tab");
+    await expect(
+      dialog.locator('[data-slot="dialog-close-anchor"] button'),
+    ).toBeFocused();
+    await expect(surfaces(page)).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+  });
+});
