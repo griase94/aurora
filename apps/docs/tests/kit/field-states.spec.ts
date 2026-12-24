@@ -198,6 +198,23 @@ test("the error mark of a smart field is the plain field's: 16 px, 12 px from th
   }
 });
 
+test("a disabled or read-only field shows no example, an empty open one does", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--states");
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLInputElement>("input[placeholder]")].map(
+      (el) => ({
+        locked: el.disabled || el.readOnly,
+        shows: getComputedStyle(el, "::placeholder").opacity !== "0",
+      }),
+    ),
+  );
+  expect(shown.some((field) => field.locked)).toBe(true);
+  expect(shown.some((field) => !field.locked)).toBe(true);
+  for (const { locked, shows } of shown) expect(shows).toBe(!locked);
+});
+
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({
   page,
 }) => {

@@ -132,7 +132,7 @@
 	{/snippet}
 </Story>
 
-<Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
+<Story name="All variants" exportName="AllVariants" tags={["!dev"]} globals={{ locale: "de" }}>
 	{#snippet template()}
 		<!-- The direction is the one axis: it colours the figure, the sign and
 		     the €, never the edge. -->
@@ -190,7 +190,7 @@
 	{/snippet}
 </Story>
 
-<Story name="States" exportName="States" tags={["!dev"]}>
+<Story name="States" exportName="States" tags={["!dev"]} globals={{ locale: "de" }}>
 	{#snippet template()}
 		<!--
 			Invalid shows the red edge, the alert icon after the €, and the

@@ -1,0 +1,104 @@
+# Fields in a narrow column show their whole value, and a locked field gives no example
+
+- `NumberField`: a number is no longer cut in a narrow column ("1,2…" for 1,234,567.891). The step buttons go first
+  (the arrow keys still step), then number and unit are set smaller, down to 12 px, then the unit goes. On its own width
+  a long number with a unit is a few pixels wider, so an invalid one is not cut by its mark.
+- `DateField engine="smart"` in half a column: a status (alert, question, ring) stands where the calendar's glyph stands,
+  in full size and on the text's line; it was small, on the glyph's corner. The calendar's button is still there and
+  opens as before; its glyph is back under a pointer, with the keyboard's focus and while the calendar is open. A check
+  shows while the person is in the field.
+- The focus ring of a smart date's calendar button stands 5 px in from the field's edge (it was 2), clear of a status beside it.
+- A large date in half of a card on a 320 px phone is 14 px at rest, so its year shows; under a finger it is 16 px.
+- `MoneyField size="hero"` and `AmountField`: the € is never larger than its figure.
+- The calendar on a 320 px phone shows the month's whole name.
+- `IbanField` on a 320 px phone: a whole German IBAN shows, its groups stand a little closer.
+- `GateLine`: where an option's label does not fit on one line, the options stand under each other, each on a full row;
+  it broke into two lines inside its chip. In a gate narrower than 22rem the options' icons are left out.
+- An `Input`, a `Textarea` or any other text field that is disabled or read-only does not show its placeholder: an example
+  there reads as a value. This is a rule in `base.css`, so an app's own inputs follow it.
+  - Show it as before: `--au-locked-placeholder: 1` on the app or on a part of it.
+- Check: number fields, dates and amounts at 320 px and in two columns on a phone; disabled forms.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["number-field"],
+      "look": "changed",
+      "was": "A number too long for its column ended in an ellipsis while its unit and buttons stayed.",
+      "now": "The step buttons go first, then the type gets smaller, then the unit goes; the number stays whole.",
+      "keep": {
+        "none": "defect",
+        "why": "A cut number reads as another number."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["date-field", "smart-field"],
+      "look": "changed",
+      "was": "In half a column the status of a smart date was a small mark on the corner of the calendar glyph, and the focus ring of its button touched a status beside it.",
+      "now": "The status stands in the glyph's place at full size while it shows, and the ring stands clear of it.",
+      "keep": {
+        "none": "defect",
+        "why": "Two marks were drawn over each other."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["date-field", "hero-field"],
+      "look": "changed",
+      "was": "At 320 px a large date lost its year and the calendar cut the month's name.",
+      "now": "Both show whole: the date is 14 px at rest, the calendar's row gives up its own air.",
+      "keep": {
+        "none": "defect",
+        "why": "A cut date or month cannot be read."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["money-field", "hero-field"],
+      "look": "changed",
+      "was": "In a narrow column the figure of a large amount got smaller and its currency sign did not.",
+      "now": "The sign is never larger than its figure.",
+      "keep": {
+        "none": "defect",
+        "why": "The sign outweighed the amount."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["iban-field"],
+      "look": "changed",
+      "was": "On a 320 px phone a whole German IBAN lost its country and check digits under the edge.",
+      "now": "Its groups stand a little closer there and all of it shows.",
+      "keep": {
+        "none": "defect",
+        "why": "The part that was cut is the part a person compares."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["gate-line"],
+      "look": "changed",
+      "was": "A label too long for its half broke into two lines inside its chip.",
+      "now": "The options stand under each other, each on a full row, and a narrow gate shows no icons.",
+      "keep": {
+        "none": "defect",
+        "why": "Two lines touched the edges of a chip made for one, and the halves looked unequal."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["input", "textarea", "field", "field-group", "smart-field"],
+      "look": "changed",
+      "was": "A disabled or read-only field showed its placeholder in the ink of a value.",
+      "now": "It shows none.",
+      "why": "An example in a field nobody can type in reads as what stands in it.",
+      "keep": {
+        "css": ":root { --au-locked-placeholder: 1; }"
+      },
+      "design": ["fields"]
+    }
+  ]
+}
+```

@@ -275,10 +275,10 @@
 		 * `edge` (default): the status is the trailing edge, its slot
 		 * always reserved; `inside`: the trail keeps the edge, the status sits
 		 * just inside it and takes no room while it shows nothing; `badge`: the
-		 * status rides on the trail's corner, small. Without a trail, `inside`
-		 * keeps the status at the edge, collapsed while empty, and `badge`
-		 * rides on the lead's corner (the date's figure, whose calendar
-		 * leads), or keeps the edge when there is no lead either.
+		 * status stands in the place of the trail's glyph while it shows.
+		 * Without a trail, `inside` keeps the status at the edge, collapsed
+		 * while empty, and `badge` takes the lead's place (the date's figure,
+		 * whose calendar leads), or keeps the edge when there is no lead either.
 		 * @studio
 		 */
 		statusAt?: 'edge' | 'inside' | 'badge';
@@ -1565,7 +1565,7 @@
 
 	// The status slot of a read-only field holds the lock; an alert takes its place.
 	const locked = $derived(readonly && !disabled && shellTone !== 'critical');
-	/** A badge with no trail to ride on takes the lead's corner instead. */
+	/** Without a trail the status takes the place of the lead's glyph. */
 	const leadBadge = $derived(statusAt === 'badge' && !trail && !!lead && !locked);
 
 	// Marks as display segments: [text before, marked text, …]. The end is one

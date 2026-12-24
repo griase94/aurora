@@ -142,9 +142,13 @@
 
 <Story name="Narrow and long" exportName="Narrow" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex w-44 flex-col gap-3">
-			<NumberField value={1234567.891} min={0} unit="kWh" aria-label="Power used" />
-			<NumberField value={1234567.891} min={0} unit="kWh" steppers="split" aria-label="Power used, split" />
+		<div class="flex flex-wrap items-start gap-6">
+			{#each ["w-64", "w-44", "w-32"] as column (column)}
+				<div class="flex {column} flex-col gap-3">
+					<NumberField value={1234567.891} min={0} unit="kWh" aria-label="Power used, {column}" />
+					<NumberField value={1234567.891} min={0} unit="kWh" steppers="split" aria-label="Power used, split, {column}" />
+				</div>
+			{/each}
 		</div>
 	{/snippet}
 </Story>

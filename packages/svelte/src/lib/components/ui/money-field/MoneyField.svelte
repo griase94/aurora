@@ -1572,27 +1572,32 @@
 		.money-field[data-size='hero'] :global(.smart-shell[data-money-crowded] [data-slot='smart-status']) {
 			display: none;
 		}
+		/* The figure's size, once for the figure and for the € beside it: a
+		   narrow column takes it down a role. */
+		.money-field[data-size='hero'] :global(:is(.smart-slot, .smart-trail)) {
+			--money-figure: clamp(1.125rem, 8cqi, 1.5rem);
+		}
 		.money-field[data-size='hero'] :global(.smart-slot) {
-			font-size: var(--money-fit, clamp(1.125rem, 8cqi, 1.5rem));
+			font-size: var(--money-fit, var(--money-figure));
 			font-weight: 700;
 			line-height: 1;
 			letter-spacing: -0.01em;
 			color: var(--money-accent, var(--foreground));
 		}
 		@container (max-width: 10.5rem) {
-			.money-field[data-size='hero'] :global(.smart-slot) {
-				font-size: var(--money-fit, var(--text-lead));
+			.money-field[data-size='hero'] :global(:is(.smart-slot, .smart-trail)) {
+				--money-figure: var(--text-lead);
 			}
 		}
 		@container (max-width: 9rem) {
-			.money-field[data-size='hero'] :global(.smart-slot) {
-				font-size: var(--money-fit, var(--text-body));
+			.money-field[data-size='hero'] :global(:is(.smart-slot, .smart-trail)) {
+				--money-figure: var(--text-body);
 			}
 		}
 		@media (min-width: 40rem) {
 			@container (max-width: 12rem) {
-				.money-field[data-size='hero'] :global(.smart-slot) {
-					font-size: var(--money-fit, var(--text-lead));
+				.money-field[data-size='hero'] :global(:is(.smart-slot, .smart-trail)) {
+					--money-figure: var(--text-lead);
 				}
 			}
 		}
@@ -1600,19 +1605,19 @@
 		   16 px (iOS zooms into a focused input under it); the fit still takes a
 		   figure that does not fit below it. */
 		@container (max-width: 10.5rem) {
-			.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-				font-size: var(--money-fit, max(1rem, var(--text-lead)));
+			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-slot, .smart-trail)) {
+				--money-figure: max(1rem, var(--text-lead));
 			}
 		}
 		@container (max-width: 9rem) {
-			.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-				font-size: var(--money-fit, max(1rem, var(--text-body)));
+			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-slot, .smart-trail)) {
+				--money-figure: max(1rem, var(--text-body));
 			}
 		}
 		@media (min-width: 40rem) {
 			@container (max-width: 12rem) {
-				.money-field[data-size='hero'][data-touch-size='role'] :global(.smart-slot) {
-					font-size: var(--money-fit, max(1rem, var(--text-lead)));
+				.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-slot, .smart-trail)) {
+					--money-figure: max(1rem, var(--text-lead));
 				}
 			}
 		}
@@ -1700,12 +1705,12 @@
 		/* The € stands on the figure's baseline, as AmountField's does: both are
 		   centred boxes, so the smaller € sat ~3 px high. Inter's baseline lies
 		   0.36 em below a centred box's middle, so the € drops by that share of
-		   the size difference (the figure's clamp, repeated here). */
+		   the size difference. It is never larger than its figure. */
 		.money-field[data-size='hero'] .money-cur {
 			position: relative;
-			top: calc((clamp(1.125rem, 8cqi, 1.5rem) - 1em) * 0.36);
+			top: calc((var(--money-fit, var(--money-figure)) - 1em) * 0.36);
 			padding-left: 0.25rem;
-			font-size: var(--text-title-s);
+			font-size: min(var(--text-title-s), var(--money-fit, var(--money-figure)));
 			font-weight: 700;
 			color: var(--money-accent, var(--ink-700));
 		}

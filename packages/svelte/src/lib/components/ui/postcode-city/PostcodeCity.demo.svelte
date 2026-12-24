@@ -218,9 +218,7 @@
 			{hints}
 			onstate={(x) => (s = x)}
 		/>
-		<div class="flex justify-end">
-			<Button type="submit" chargeFor="demo">{en ? 'Create receipt' : 'Bestätigung erstellen'}</Button>
-		</div>
+		<Button type="submit" chargeFor="demo" class="w-full">{en ? 'Create receipt' : 'Bestätigung erstellen'}</Button>
 	</form>
 	{#if debug}<dl class="grid grid-cols-[auto_1fr] gap-x-3 text-meta text-ink-500" lang="en">
 		<dt>postcode</dt>

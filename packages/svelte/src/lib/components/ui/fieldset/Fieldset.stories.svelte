@@ -57,15 +57,25 @@
 			<Field.Label>Street and number</Field.Label>
 			<Input autocomplete="street-address" />
 		</Field.Root>
-		<Field.Root for="{id}-postcode" name="postcode" required width="xs">
-			<Field.Label>Postcode</Field.Label>
-			<Input autocomplete="postal-code" />
-		</Field.Root>
-		<Field.Root for="{id}-city" name="city" required width="md">
-			<Field.Label>City</Field.Label>
-			<Input autocomplete="address-level2" />
-		</Field.Root>
+		{#if (props.orientation ?? "vertical") === "vertical"}
+			<!-- One line of an address: the two share a row and end with the street. -->
+			<div class="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3">{@render place(id)}</div>
+		{:else}
+			<!-- Labels beside the fields: each field has a row of its own. -->
+			{@render place(id)}
+		{/if}
 	</Fieldset.Root>
+{/snippet}
+
+{#snippet place(id: string)}
+	<Field.Root for="{id}-postcode" name="postcode" required>
+		<Field.Label>Postcode</Field.Label>
+		<Input autocomplete="postal-code" />
+	</Field.Root>
+	<Field.Root for="{id}-city" name="city" required>
+		<Field.Label>City</Field.Label>
+		<Input autocomplete="address-level2" />
+	</Field.Root>
 {/snippet}
 
 <Story name="Playground" exportName="Playground">

@@ -383,7 +383,7 @@
 	}
 	let mounted = false;
 	// svelte-ignore state_referenced_locally
-	const stored = value ?? '';
+	const seed = value ?? '';
 	/** The text on its way into the field, as it was before any mask read it. */
 	let incoming = '';
 	const base = $derived(!real || keepSeed ? ibanPendingMask() : real);
@@ -396,9 +396,9 @@
 		accept(r, at, chars, kind) {
 			// The stored value put in whole again (the form was reset, the page took an
 			// edit back) stays as it was at mount; any other edit judges by the registry.
-			if (real && kind === 'replace' && r === '' && stored && incoming === stored && seedChanges(stored)) {
+			if (real && kind === 'replace' && r === '' && seed && incoming === seed && seedChanges(seed)) {
 				keepSeed = true;
-				chars = ibanPendingMask().normalize(stored).raw;
+				chars = ibanPendingMask().normalize(seed).raw;
 			} else if (keepSeed && mounted) keepSeed = false;
 			// Any further edit clears the reading; the mask sets it again if this one reads too.
 			const kept = { readValue, readNote, readAt };
@@ -1244,6 +1244,17 @@
 		}
 		:global(.iban-shell:not(.iban-dots):not(.iban-tight) [data-slot='smart-ghost'][data-kind='struct']) {
 			word-spacing: 0.095em;
+		}
+		/* A field of a 320 px phone is a few pixels short of a whole DE IBAN at
+		   16 px: the groups take the tighter gap there, so its country and check
+		   digits stay in view when it is compared with the paper. */
+		@container (max-width: 16.75rem) {
+			:global(.smart-shell.iban-shell:not([data-size='hero']) .smart-slot) {
+				word-spacing: -0.12em;
+			}
+			:global(.iban-shell:not(.iban-dots, .iban-tight, [data-size='hero']) [data-slot='smart-ghost'][data-kind='struct']) {
+				word-spacing: -0.025em;
+			}
 		}
 		/* Dots: a middle dot per place, drawn in groups of four
 		   closer together than the digits, the group gap taking up the difference, so

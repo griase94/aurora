@@ -631,18 +631,21 @@
 		.filter((el) => el.scrollWidth > el.clientWidth + 1)
 		.map((el) => `${el.id} (${el.clientWidth}px for ${el.scrollWidth})`);
 	if (clipped.length) throw new Error(`Clipped: ${clipped.join(", ")}`);
-	// A status riding on the calendar stays inside the field, 4 px clear of
-	// its border, never on its corner.
+	// A status in the calendar's place stands where the glyph did, on the
+	// text's line, and the glyph is not under it.
 	const outside = [...canvasElement.querySelectorAll<HTMLElement>("[data-slot=smart-shell]")]
 		.map((shell) => {
 			const badge = shell.querySelector<HTMLElement>(":is(.smart-trail, .smart-lead) > .smart-status:not([data-s=none])");
 			if (!badge) return null;
 			const s = shell.getBoundingClientRect();
 			const b = badge.getBoundingClientRect();
-			return b.right > s.right - 4 || b.top < s.top || b.left < s.left ? shell.querySelector("input")?.id : null;
+			const line = Math.abs((b.top + b.bottom) / 2 - (s.top + s.bottom) / 2) <= 1;
+			const glyph = badge.parentElement?.querySelector("button svg");
+			const alone = !glyph || badge.dataset.s === "check" || getComputedStyle(glyph).opacity === "0";
+			return b.right > s.right - 4 || b.left < s.left || !line || !alone ? shell.querySelector("input")?.id : null;
 		})
 		.filter(Boolean);
-	if (outside.length) throw new Error(`Badge outside the field: ${outside.join(", ")}`);
+	if (outside.length) throw new Error(`Status off the calendar's place: ${outside.join(", ")}`);
 }}>
 	{#snippet template()}
 		<div class="flex flex-col gap-4">

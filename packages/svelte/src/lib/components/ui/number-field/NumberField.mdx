@@ -184,6 +184,10 @@ around it. `width` caps it like any other field. One that stands alone, in a
 table or beside a button, is as wide as its number, its unit and its buttons
 need, and so is one with a width class of yours (`class="w-24"`).
 
+A number is never cut to fit. In a column too narrow for the row the step
+buttons go first (the arrow keys still step), then the number and its unit are
+set smaller, down to 12 px, then the unit goes.
+
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />

@@ -117,14 +117,27 @@
 	/**
 	 * Input's wrappers step aside, so the number, its unit, the status mark and the buttons share one
 	 * row: the unit follows its number and the mark follows the unit. A number runs left to right in
-	 * every script, its sign first; one too long for its column ends in "…", never as a shorter number.
+	 * every script, its sign first.
+	 *
+	 * In a column too narrow for the row the number stays whole: the step buttons go first (the arrow
+	 * keys still step), then number and unit are set smaller, down to 12 px, then the unit goes. "…"
+	 * is left for a number that is wider than its field even then: cut without a mark it would read as
+	 * another number. A finger in the field brings the type back to 16 px, or iOS would zoom the page.
 	 */
 	const ROW = [
+		"@container [contain-intrinsic-inline-size:calc(var(--_own)-2*var(--_in)-0.625rem)]",
 		"tabular-nums [&>[data-slot=input-leading]]:contents [&>[data-slot=input-trailing]]:contents",
 		"[&>[data-slot=input-status]]:order-1 [&_input]:[direction:ltr] [&_input]:text-ellipsis",
+		"has-[[data-slot=input-status]]:[--_mark:1.5rem] [--_type:var(--_fit)] pointer-coarse:focus-within:[--_type:1em] [&_input]:text-[length:var(--_type)]",
 		// The lock speaks for the field, not for the number: at the end, as in every field.
 		"[&>[data-slot=input-status][data-status=readonly]]:ms-auto",
 	].join(" ");
+
+	/** Whole, or gone at once where the room left over (`--_free`) is less than nothing: no width, no hit area. */
+	const STEPS_GIVE =
+		"max-w-[clamp(0px,var(--_free)*9999,100%)] [clip-path:inset(-0.25rem_clamp(-0.25rem,var(--_free)*-9999,50%))]";
+	const UNIT =
+		"shrink-0 select-none whitespace-nowrap text-[length:var(--_type)] max-w-[clamp(0px,var(--_unit-free)*9999,100%)] [clip-path:inset(-0.25rem_clamp(-0.25rem,var(--_unit-free)*-9999,50%))]";
 
 	const BUTTON = [
 		"relative inline-flex shrink-0 cursor-default touch-manipulation select-none items-center justify-center text-ink-500",
@@ -703,7 +716,11 @@ plain number (`1234.5`). Joins the nearest Field.
 		const longest = Math.max(...[min, max].map((n) => numberParts(n, aurora.locale, format).text.length));
 		return Math.max(3, longest + (digits && digits + 1));
 	});
+	const prefix = $derived(unit === undefined ? affix.prefix : "");
 	const affixChars = $derived(suffix.length + affix.prefix.length);
+	/** The room a unit takes, in digits: letters are of no one width as tabular digits are (measured in the same spec). */
+	const letters = (text: string) =>
+		[...text].reduce((sum, c) => sum + (/[mw%@]/i.test(c) ? 1.6 : /[\p{Lu}]/u.test(c) ? 1.25 : /[\s\p{P}ijltfr]/u.test(c) ? 0.7 : 1.1), 0);
 	/** The room a text takes in digits: a point, a comma or a space takes 0.8 of one at most (measured in number-field.spec.ts), a sign a whole one. */
 	const room = (text: string) =>
 		[...text].reduce((sum, c) => sum + (/^(mark|space)$/.test(numberCharacter(c, aurora.locale) ?? "") ? 0.8 : 1), 0);
@@ -720,15 +737,27 @@ plain number (`1234.5`). Joins the nearest Field.
 		if (looks[0] === "split") return "[&_input]:text-center";
 		return cn(start, looks[1] === "split" && "pointer-coarse:[&_input]:text-center");
 	});
-	// The number's own width: its characters, the unit, the buttons, the paddings and the mark's slot.
-	const vars = $derived(
-		[
-			`--_h: ${controlHeightVar(sz)}`,
+	const vars = $derived.by(() => {
+		const affixRoom = letters(suffix) + letters(prefix);
+		const heightVar = controlHeightVar(sz);
+		// Beside the number: the gap to its unit, and an icon of the caller with its gap.
+		const gaps = (suffix ? 0.25 : 0) + (prefix ? 0.5 : 0) + (leading ? 1.5 : 0);
+		// The type that fits is a length by a plain number: a tabular digit is 0.62 em at most.
+		const ems = (wide + affixRoom) * 0.62 + 0.25;
+		const steps = `var(--_steps, 0rem) + var(--_tiles, 0) * (2 * ${heightVar} - 1rem)`;
+		return [
+			`--_h: ${heightVar}`,
 			`--_in: ${INSET[sz]}`,
 			`--_text: calc(${wide}ch + 0.25em)`,
-			`--_own: calc(${Math.max(chars, wide) + affixChars}ch + var(--_steps, 0rem) + var(--_tiles, 0) * (2 * ${controlHeightVar(sz)} - 1rem) + var(--_sign, 0rem) + 2 * ${INSET[sz]} + 2.5rem)`,
-		].join("; "),
-	);
+			// The number's own width: its characters, the unit, the buttons, the paddings and the mark's slot.
+			`--_own: calc(max(${Math.max(chars, wide) + affixChars}ch, ${wide + affixRoom}ch + ${gaps}rem) + ${steps} + var(--_sign, 0rem) + 2 * ${INSET[sz]} + 2.5rem)`,
+			// What a narrower column leaves over beside the number and its unit (ROW says what gives way).
+			`--_beside: calc(${gaps}rem + var(--_mark, 0rem) + var(--_sign, 0rem))`,
+			`--_free: calc(100cqi + 2px - ${wide + affixRoom}ch - 0.25em - var(--_beside) - (${steps}))`,
+			`--_fit: max(0.75rem, min(1em, (100cqi - var(--_beside)) / ${ems}))`,
+			`--_unit-free: calc(100cqi + 2px - ${ems} * 0.75rem - var(--_beside))`,
+		].join("; ");
+	});
 </script>
 
 {#snippet button(up: boolean, look: Look, show: string)}
@@ -759,7 +788,7 @@ plain number (`1234.5`). Joins the nearest Field.
 {#snippet lead()}
 	{#if looks}
 		{#each new Set(looks) as look (look)}
-			{#if look === "split"}{@render button(false, look, cn("me-auto -ms-(--_in)", only(look)))}{/if}
+			{#if look === "split"}{@render button(false, look, cn("me-auto -ms-(--_in)", STEPS_GIVE, only(look)))}{/if}
 		{/each}
 	{/if}
 	{@render leading?.()}
@@ -775,15 +804,15 @@ plain number (`1234.5`). Joins the nearest Field.
 			onclick={toggleSign}><Diff aria-hidden="true" /></button
 		>
 	{/if}
-	{#if affix.prefix && unit === undefined}<span data-slot="number-field-unit" aria-hidden="true">{affix.prefix}</span>{/if}
+	{#if prefix}<span data-slot="number-field-unit" aria-hidden="true" class={UNIT}>{prefix}</span>{/if}
 {/snippet}
 
 {#snippet trail()}
 	{#if suffix}
-		<span data-slot="number-field-unit" aria-hidden="true" class="-ms-1 shrink-0 select-none">{suffix}</span>
+		<span data-slot="number-field-unit" aria-hidden="true" class={cn("-ms-1", UNIT)}>{suffix}</span>
 	{/if}
 	{#if looks}
-		{@const end = cn("order-2 -me-(--_in)", align !== "end" && "ms-auto")}
+		{@const end = cn("order-2 -me-(--_in)", align !== "end" && "ms-auto", STEPS_GIVE)}
 		{#each new Set(looks) as look (look)}
 			{#if look === "split"}
 				{@render button(true, look, cn(end, only(look)))}
