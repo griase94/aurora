@@ -511,6 +511,27 @@ describe("the chosen tint", () => {
     },
   );
 
+  // Mixed like the brand tint it was the hover's grey to the digit: a row under
+  // the pointer looked as chosen as the chosen one.
+  it.each(["#737373", "#111111", "#ffffff", "#64748b", "#78716c", "#a3b18a"])(
+    "%s, hardly a hue: the chosen ground is a step beyond a row under a pointer",
+    (primary) => {
+      const { values } = createBrand({ id: "chosen", primary });
+      const maps = brandTokenMaps(values);
+      for (const mode of ["light", "dark"] as const) {
+        const role = (name: string) =>
+          resolveColor(`var(--${name})`, maps[mode], mode);
+        const card = role("au-surface-raised");
+        const off = parseColor(flatten(card, card));
+        const hover = parseColor(flatten(role("au-state-hover"), card));
+        const chosen = parseColor(flatten(role("au-selected-tint"), card));
+        expect(deltaE(chosen, off), mode).toBeGreaterThan(
+          deltaE(hover, off) + 0.015,
+        );
+      }
+    },
+  );
+
   it("an ink with a hue stays on the chosen label, in the mode that has it", () => {
     const chosen = (primary: string) =>
       createBrand({ id: "chosen", primary }).values["au-selected-text"];

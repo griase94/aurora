@@ -928,6 +928,10 @@ export function createBrand(input: BrandInput): Brand {
     const white: Lch = { l: 1, c: 0, h: 0 };
     const chosenRole = (p: Palette) =>
       chosenInk(p) === "ink1" ? "var(--au-ink-1)" : "var(--au-primary-text)";
+    const chosenGround = (p: Palette) =>
+      chosenInk(p) === "ink1"
+        ? "var(--au-ink-3)"
+        : "var(--au-primary-tint-source)";
     const pair = (pick: (p: Palette) => Lch): BrandValue =>
       ld(hex(pick(L)), hex(pick(D)));
     const gradient = (
@@ -1044,8 +1048,10 @@ export function createBrand(input: BrandInput): Brand {
       ),
       // The chosen tint shares the brand tint's solved source: mixed from the
       // fill itself, it is a shade deeper, and mid-tone seeds left the chosen
-      // label just under 4.5:1 on it.
-      "au-selected-tint-source": { light: "var(--au-primary-tint-source)" },
+      // label just under 4.5:1 on it. Without a hue the brand tint is the
+      // very grey a row takes under a pointer, so a grey brand mixes its
+      // chosen ground from a stronger one.
+      "au-selected-tint-source": ld(chosenGround(L), chosenGround(D)),
       "au-selected-text": ld(chosenRole(L), chosenRole(D)),
       "au-focus-ring": { light: "var(--au-primary-text)" },
       "au-selection": pair((p) => p.selection),

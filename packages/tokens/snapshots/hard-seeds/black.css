@@ -35,7 +35,7 @@
   --au-primary-partner: #000000;
   --au-primary-tint-source: #8c8c8c;
   --au-primary-mix-source: #000000;
-  --au-selected-tint-source: var(--au-primary-tint-source);
+  --au-selected-tint-source: var(--au-ink-3);
   --au-selected-text: var(--au-ink-1);
   --au-focus-ring: var(--au-primary-text);
   --au-selection: #000000;
