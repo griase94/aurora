@@ -28,7 +28,11 @@ const workflow = parseYaml(
     ),
     "utf8",
   ),
-) as { jobs: { verdict: { if: string; needs: string[]; steps: Step[] } } };
+) as {
+  jobs: Record<string, { if?: string; steps: Step[] }> & {
+    verdict: { if: string; needs: string[]; steps: Step[] };
+  };
+};
 const { needs, steps } = workflow.jobs.verdict;
 const script = steps.at(-1)!.run!;
 
@@ -116,6 +120,24 @@ describe("the kit nightly's verdict", () => {
     const { code, calls } = verdict({}, { OPEN_ISSUE: "125" });
     expect(code).toBe(0);
     expect(calls).toContain("issue close 125");
+  });
+
+  it("runs the geometry sweep alone when asked to, and every job in a scheduled night", () => {
+    const conditions = Object.fromEntries(
+      needs.map((job) => [job, workflow.jobs[job]!.if]),
+    );
+    // Empty in a scheduled run, so the comparison holds there.
+    const others = "${{ inputs.only != 'geometry' }}";
+    expect(conditions).toEqual({
+      ...Object.fromEntries(needs.map((job) => [job, others])),
+      geometry: undefined,
+    });
+    const skipped = Object.fromEntries(
+      needs.filter((job) => job !== "geometry").map((job) => [job, "skipped"]),
+    );
+    const byHand = { EVENT: "workflow_dispatch" };
+    expect(verdict(skipped, byHand).code).toBe(0);
+    expect(verdict({ ...skipped, geometry: "failure" }, byHand).code).toBe(1);
   });
 
   it("does not run in a night that was stopped as a whole", () => {
