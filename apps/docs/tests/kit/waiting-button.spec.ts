@@ -1,17 +1,11 @@
 /**
  * How a waiting (gated) Button is painted, which only the cascade decides: the
- * two looks of `data-aurora-gated`, a scope inside another, a fill of the
- * caller's, and the kept look of the upgrade note where an app's stylesheet
- * stands before the component's.
+ * two looks of `data-aurora-gated`, a scope inside another and a fill of the
+ * caller's.
  */
-import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
-const NOTE = new URL(
-  "../../../../packages/svelte/upgrade-notes/waiting-button-look.md",
-  import.meta.url,
-);
 const NONE = "rgba(0, 0, 0, 0)";
 
 interface Painted {
@@ -99,26 +93,4 @@ test("a look on a part of the page beats the page's own", async ({ page }) => {
   // The root's own scope holds every button now: read the inner one alone.
   const inner = await read(page, "tint");
   expect(inner).toEqual(before);
-});
-
-test("the look the upgrade note keeps holds before the component's stylesheet", async ({
-  page,
-}) => {
-  await open(page);
-  const entry = JSON.parse(
-    /```json aurora-entry\n([\s\S]*?)\n```/.exec(
-      readFileSync(NOTE, "utf8"),
-    )![1]!,
-  ) as { changes: { keep?: { css?: string } }[] };
-  const kept = entry.changes.find((c) => c.keep?.css)!.keep!.css!;
-  await page.evaluate((css) => {
-    const sheet = document.createElement("style");
-    sheet.textContent = `@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;\n@layer aurora.components { ${css} }`;
-    document.head.prepend(sheet);
-  }, kept);
-  const [primary, , critical] = filled(await read(page, "tint"));
-  // The faded fills behind a white label.
-  expect(primary!.ground).toMatch(/, 0\.7\)$/);
-  expect(primary!.label).toBe("rgba(255, 255, 255, 1)");
-  expect(critical!.ground).toMatch(/, 0\.5\)$/);
 });

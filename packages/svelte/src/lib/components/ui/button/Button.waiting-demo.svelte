@@ -17,21 +17,21 @@
 <section data-aurora-gated={look} class="grid content-start gap-5 bg-card p-4 sm:p-6 {CARD_SURFACE}">
 	<h3 class="m-0 text-body font-semibold"><code>{look}</code></h3>
 	<form class="grid gap-4" onsubmit={(e) => e.preventDefault()}>
-		<FieldGroup label="Wofür war das?" for="{uid}-purpose">
-			<Input id="{uid}-purpose" bind:value={purpose} autocomplete="off" placeholder="z. B. Getränke" />
+		<FieldGroup label="What was it for?" for="{uid}-purpose">
+			<Input id="{uid}-purpose" bind:value={purpose} autocomplete="off" placeholder="Drinks for the summer party" />
 		</FieldGroup>
 		<div class={GATED_ACTION_ROW}>
-			<Button type="submit" gated={!ready} aria-describedby={ready ? undefined : `${uid}-why`}>Ausgabe einreichen</Button>
-			{#if !ready}<GateReason id="{uid}-why">Schreib erst dazu, wofür es war.</GateReason>{/if}
+			<Button type="submit" gated={!ready} aria-describedby={ready ? undefined : `${uid}-why`}>Submit expense</Button>
+			{#if !ready}<GateReason id="{uid}-why">Say what it was for first.</GateReason>{/if}
 		</div>
 	</form>
 	<div class="grid gap-3">
 		<div class="flex flex-wrap items-center gap-3">
-			<Button tone="success" gated aria-describedby="{uid}-none">Als bezahlt markieren</Button>
-			<Button tone="critical" gated aria-describedby="{uid}-none">Mitglied löschen</Button>
-			<Button style="--au-button-fill: var(--au-info-fill)" gated aria-describedby="{uid}-none">Umbuchen</Button>
-			<Button variant="secondary" gated aria-describedby="{uid}-none">Speichern</Button>
+			<Button tone="success" gated aria-describedby="{uid}-none">Mark as paid</Button>
+			<Button tone="critical" gated aria-describedby="{uid}-none">Delete member</Button>
+			<Button style="--au-button-fill: var(--au-info-fill)" gated aria-describedby="{uid}-none">Transfer</Button>
+			<Button variant="secondary" gated aria-describedby="{uid}-none">Save</Button>
 		</div>
-		<GateReason id="{uid}-none">Wähl erst ein Mitglied aus.</GateReason>
+		<GateReason id="{uid}-none">Choose a member first.</GateReason>
 	</div>
 </section>
