@@ -252,7 +252,7 @@ for (const [bar, slot] of [
   test(`at 390 the toast stands above a pinned ${bar}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(
-      `${storyUrl("components-feedback-toast--over-a-pinned-bar")}&args=bar:${bar.replace(" ", "+")}`,
+      `${storyUrl("components-feedback-toast--pinned-bar")}&args=bar:${bar.replace(" ", "+")}`,
       { waitUntil: "load" },
     );
     const pinned = page.locator(slot);

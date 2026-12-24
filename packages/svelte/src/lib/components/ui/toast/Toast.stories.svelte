@@ -326,8 +326,8 @@
 <!-- A bar pinned at the window's foot holds the page's act: the stack stands
      above it, with nothing set in the app. -->
 <Story
-	name="Over a pinned bar"
-	exportName="OverAPinnedBar"
+	name="Pinned bar"
+	exportName="PinnedBar"
 	args={{ bar: "action bar" }}
 	argTypes={{ bar: { control: "inline-radio", options: ["action bar", "form footer"] } }}
 >

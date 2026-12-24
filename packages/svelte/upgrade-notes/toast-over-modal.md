@@ -41,7 +41,7 @@
         "none": "defect",
         "why": "The page's act lay under the toast until the toast left."
       },
-      "story": "components-feedback-toast--over-a-pinned-bar",
+      "story": "components-feedback-toast--pinned-bar",
       "design": ["overlays", "status"]
     },
     {
