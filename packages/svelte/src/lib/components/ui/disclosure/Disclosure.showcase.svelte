@@ -32,6 +32,7 @@
     },
     playground,
     tile,
+    tileShape: "tall",
     code: (a) =>
       `<Disclosure title="Rooms" description="2 receipts"${a["variant"] && a["variant"] !== "plain" ? ` variant="${a["variant"]}"` : ""}${a["chevron"] === "start" ? ' chevron="start"' : ""}${a["open"] ? " open" : ""}${a["disabled"] ? ' disabled reason="Opens once every receipt has been checked."' : ""}${a["pending"] ? " pending" : ""}>\n  {#snippet trailing()}<Money valueInCents={90250} />{/snippet}\n  Workshop hall and heating.\n</Disclosure>`,
     codeScript: () => `import { Money } from "@aurora/svelte/money-display";`,
