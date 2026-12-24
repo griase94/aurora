@@ -108,9 +108,9 @@ aktiv“).
 ### Long labels
 
 A chip never grows past the row it stands in. In every mode the label ends in
-„…“ where the space runs out, the counter and the × stay whole, and the chip's
-`title` holds the full words. On a removable chip the label takes at most half
-the chip, so the value keeps the rest.
+„…“ where the space runs out, the counter and the × stay whole, and a tooltip
+holds the full words of a label that is cut. On a removable chip label and value
+share the room, each losing its part.
 
 <Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
 

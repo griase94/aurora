@@ -113,8 +113,8 @@
 				<!-- The theme is part of the name: the matrix renders Light and Dark,
 				     and two grids with one name are ONE radio group (the Light panel lost its selection to the Dark one). -->
 				<!-- The legend is the real question; the matrix's row label already
-				     names the variant (round 2 printed „paired" twice). Below sm the
-				     grid is one column by design, as in the app. -->
+				     names the variant (round 2 printed „paired" twice). Narrower than
+				     22.5rem the grid is one column by design, as in the app. -->
 				<div style:width="min(24rem, 100vw - 12.5rem)">
 					{#if v === "with sub, one column"}
 						<!-- The payer choice of the manual import, a sub line

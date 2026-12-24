@@ -105,7 +105,7 @@
 	<legend class={legendClass ?? 'mb-2 text-meta font-bold text-ink-700'}
 		>{#if typeof legend === 'string'}{legend}{:else}{@render legend()}{/if}</legend
 	>
-	<div class={columns === 2 ? OPTION_PAIRS : 'grid gap-2'}>
+	<div class={columns === 2 ? OPTION_PAIRS : 'grid grid-cols-1 gap-2'}>
 		{#each options as option (option.value)}
 			<label
 				data-testid="{testid}-{option.value}"

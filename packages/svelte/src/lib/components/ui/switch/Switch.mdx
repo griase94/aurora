@@ -101,8 +101,8 @@ readers, which already say the state.
 
 **Expects** a name: children, `aria-label`, or `aria-labelledby` (in a table
 cell, the row and column headers). Inside a Field the Field's label names it.
-The `description` is never part of the name: a screen reader says it once, after
-the name.
+With one of these the `description` stays out of the name: a screen reader says it
+once, after the name. A `<label for>` elsewhere on the page is not a name for it.
 
 <KitKeymap />
 

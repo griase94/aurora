@@ -179,7 +179,10 @@
 	/**
 	 * Safari does not focus a button on click, and blur and Escape reach only
 	 * the focused one. A key press has focus already, so focus taken here never
-	 * came from the keyboard and does not hold the window.
+	 * came from the keyboard and does not hold the window. The button's explicit
+	 * `tabindex` belongs to this: without it the mouse press of the SECOND click
+	 * takes focus off the button in Safari, blur disarms it, and the click arms
+	 * again instead of confirming.
 	 */
 	function takeFocus() {
 		if (!buttonEl || document.activeElement === buttonEl) return;
@@ -238,6 +241,7 @@
 	<button
 		bind:this={buttonEl}
 		type="button"
+		tabindex="0"
 		{disabled}
 		data-testid={testId}
 		data-armed={armed ? 'true' : undefined}

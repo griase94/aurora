@@ -269,7 +269,8 @@
 <Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- A chip never grows past its row: the label ends in "…", the counter and
-		     the × stay whole, and the title holds the full words. -->
+		     the × stay whole, and a tooltip holds the words of a cut label. A chip that
+		     fits is never cut, whatever the share of its label (the last row). -->
 		<div class="grid w-[min(100%,14rem)] gap-6" lang="de">
 			<FilterChips
 				paramName="art"
@@ -294,6 +295,7 @@
 				items={[
 					{ key: "a", label: "Mitgliedschaftsart", value: "Fördermitgliedschaft auf Lebenszeit" },
 					{ key: "b", label: "Rechnungsempfängeranschrift" },
+					{ key: "c", label: "Zahlungsart", value: "Bar" },
 				]}
 				onRemove={() => {}}
 			/>

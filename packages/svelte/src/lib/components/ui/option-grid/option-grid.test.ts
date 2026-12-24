@@ -191,7 +191,9 @@ describe("OptionGrid — sub line and one column", () => {
   it("columns=1 never pairs the options", () => {
     render(OptionGrid, { props: { options: payers, value: "verein", legend: "Wer hat bezahlt?", columns: 1 } });
     const grid = screen.getByTestId("option-grid").querySelector("div") as HTMLElement;
-    expect(grid.className).not.toContain("sm:grid-cols-2");
+    expect(grid.className).not.toContain("auto-fill");
+    // An explicit track: the implicit one grows with a branch that must not wrap.
+    expect(grid.classList).toContain("grid-cols-1");
   });
 
   it("the checked option's dot is wired to the ring's custom property, not to group-has-*", () => {

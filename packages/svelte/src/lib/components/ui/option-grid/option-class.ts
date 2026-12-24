@@ -24,6 +24,10 @@ export const OPTION_CLASS =
 export const OPTION_PAIRS =
   "grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,max(11rem,calc((100%-0.5rem)/2))),1fr))]";
 
-/** A long word breaks inside its option, at a syllable where the page has a language. */
+/**
+ * A long word breaks inside its option, at a syllable where the page has a
+ * language. Safari does not read `hyphenate-limit-chars`: its own pair keeps
+ * short words whole there.
+ */
 export const OPTION_TEXT =
-  "min-w-0 hyphens-auto [hyphenate-limit-chars:12_5_5] [overflow-wrap:anywhere]";
+  "min-w-0 hyphens-auto [hyphenate-limit-chars:12_5_5] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:5] [overflow-wrap:anywhere]";

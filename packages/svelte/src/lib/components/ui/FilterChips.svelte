@@ -233,6 +233,7 @@
 	 */
 	import { tick, untrack } from 'svelte';
 	import { useAurora, useMessages } from './_shared/aurora-context.js';
+	import { cutTitle } from './_shared/cut-title.js';
 	import FilterChipToggle from './toggle-pill/FilterChipToggle.svelte';
 	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
 	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
@@ -633,7 +634,6 @@
 				data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
 				onclick={() => select(opt.value)}
 				onkeydown={(event) => onKeydown(event, i)}
-				title={opt.label}
 				class={[PILL_HULL, 'max-w-full']}
 			>
 				<span
@@ -650,7 +650,7 @@
 						opt.count === undefined ? 'pe-[13px]' : 'pe-1.5',
 						opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
 					]}
-					><span class="min-w-0 truncate">{opt.label}</span>{#if opt.count !== undefined}<span
+					><span class="min-w-0 truncate" {@attach cutTitle(opt.label)}>{opt.label}</span>{#if opt.count !== undefined}<span
 							class={[PILL_COUNT, 'flex-none', pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}
 							>{opt.count.toLocaleString(aurora.locale)}</span
 						>{/if}</span

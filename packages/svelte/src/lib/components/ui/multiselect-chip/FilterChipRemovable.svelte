@@ -39,9 +39,11 @@
 	const t = useMessages(pickerMessages, () => ownMessages);
 
 	function onKeyDown(e: KeyboardEvent) {
+		// The row moves focus to the next chip: a held key would clear them all.
+		// A held Enter clicks the button again and again.
+		if (e.key === "Enter" && e.repeat) return e.preventDefault();
 		if (e.key === "Backspace" || e.key === "Delete") {
 			e.preventDefault();
-			// The row moves focus to the next chip: a held key would clear them all.
 			if (!e.repeat) onRemove();
 		}
 	}
@@ -70,7 +72,7 @@
 	title={value ? `${label}: ${value}` : label}
 >
 	{#if value}
-		<span class="max-w-1/2 shrink-0 truncate text-ink-500">{label}</span>
+		<span class="min-w-0 truncate text-ink-500">{label}</span>
 		<span class="min-w-0 truncate font-medium text-ink-900 tabular-nums">{value}</span>
 	{:else}
 		<span class="min-w-0 truncate font-medium text-ink-900">{label}</span>
