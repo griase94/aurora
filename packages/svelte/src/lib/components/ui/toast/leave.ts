@@ -33,7 +33,8 @@ async function send(): Promise<void> {
 /** Close one toast, or every toast on show without an id. */
 export function leave(id?: Id): void {
   if (id !== undefined) going.add(id);
-  else for (const shown of untrack(() => sonner.getActiveToasts())) going.add(shown.id);
+  // Called in an effect it must not follow the list of toasts.
+  else untrack(() => sonner.getActiveToasts().forEach((shown) => going.add(shown.id)));
   if (sending) return;
   sending = true;
   void send();
