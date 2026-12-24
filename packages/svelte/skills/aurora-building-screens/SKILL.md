@@ -120,7 +120,8 @@ the app has no type check, say so in your hand-back: the screen's types are then
 (Without the bin link, the script is `scripts/check-screen.mjs` in this skill's folder.)
 `check-screen` exits 1 on a finding marked `error` and lists `review` findings that need a
 person's judgement: answer each one in the code (fix it, or leave a one-line comment that
-says why it is right). Read [checks.md](references/checks.md) for what each finding means.
+says why it is right). [checks.md](references/checks.md) has the waiver's form, and how the app
+adds a rule of its own when a mistake comes back.
 
 Then look at the screen, in a browser, at **320, 390, 768, 1024 and 1440 px** and once in a
 very wide window (3440 px), Light and Dark. Without a browser in reach, the screen is not

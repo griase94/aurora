@@ -64,7 +64,7 @@ const STAMP = ".aurora-skills.json";
 const SAFE_NAME = /^aurora-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const USAGE = `Usage: aurora-skills [--dir <skills folder>] [--check] [--list]
-       aurora-skills check-screen <paths…>
+       aurora-skills check-screen <paths…> | --rules | --prove
        aurora-skills notes <from> <to> [--repo <owner>/aurora]
        aurora-skills gap <command>   (gap --help lists the commands)
        aurora-skills choose <words…> [--json]

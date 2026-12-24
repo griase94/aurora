@@ -1,0 +1,185 @@
+/**
+ * One source file as the rules of `check-screen` see it: the text, the text
+ * without its comments, its tags and its style blocks. Every position in a
+ * view is the position in the file, so a rule returns the index it found and
+ * the runner turns it into a line.
+ */
+
+/** @typedef {{ index: number, name: string, tag: string, body: string, classes: string[] }} Tag */
+/** @typedef {{ index: number, body: string }} Block */
+/** @typedef {Record<string, string | null>} OldNames null: removed without a successor */
+
+/**
+ * @typedef {object} ScreenFile
+ * @property {string} path as it was given
+ * @property {"svelte" | "css" | "script"} kind
+ * @property {string} text the file as it is
+ * @property {string} markup without HTML comments and whole-line or block script comments
+ * @property {string} code without any comment, those of a stylesheet and at the end of a line included
+ * @property {(...names: string[]) => Tag[]} tags the tags of these names, or every tag
+ * @property {Block[]} styles the innermost rule blocks of a stylesheet or of `<style>`
+ * @property {OldNames | null} oldNames the old token names of the installed package, if it has the list
+ */
+
+/** The same length in spaces, newlines kept: positions and line numbers hold. */
+const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, " ");
+
+const noCssComments = (/** @type {string} */ css) =>
+  css.replace(/\/\*[\s\S]*?\*\//g, blank);
+
+const noScriptComments = (/** @type {string} */ code) =>
+  code.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^[ \t]*\/\/.*$/gm, blank);
+
+/** Applies `change` to the content of every `<name>` element of the text. */
+const inside = (
+  /** @type {string} */ text,
+  /** @type {string} */ name,
+  /** @type {(content: string) => string} */ change,
+) =>
+  text.replace(
+    new RegExp(`(<${name}\\b[^>]*>)([\\s\\S]*?)(</${name}>)`, "g"),
+    (_, open, content, close) => open + change(content) + close,
+  );
+
+/**
+ * The class tokens of a tag that apply without a variant: the words of every
+ * string literal in it (so `class={cn("sticky", "bg-card/80")}` counts too),
+ * minus tokens with a variant prefix (`hover:bg-muted/50`, `[&_tr]:…`).
+ * @param {string} tag
+ */
+export function bareTokens(tag) {
+  // only the class attribute's own value (`class="…"` or `class={…}`), not
+  // other attributes such as `strategy="fixed"`
+  const attr = /\bclass\s*=\s*("[^"]*"|'[^']*'|\{)/.exec(tag);
+  if (!attr) return [];
+  let value = attr[1] ?? "";
+  const start =
+    attr.index + attr[0].length - (value === "{" ? 1 : value.length);
+  if (value === "{") {
+    let depth = 0;
+    let end = start;
+    for (; end < tag.length; end++) {
+      if (tag[end] === "{") depth++;
+      else if (tag[end] === "}" && --depth === 0) break;
+    }
+    value = tag.slice(start, end + 1);
+  }
+  const words = [...value.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)]
+    .map((m) => m[1] ?? m[2] ?? m[3] ?? "")
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.filter((w) => !w.includes(":"));
+}
+
+/**
+ * The text of the tag that starts at `start` (`<Name …>`), skipping quoted
+ * strings and `{…}` expressions, so `=>` inside an attribute does not end it.
+ * @param {string} text
+ * @param {number} start
+ */
+export function tagText(text, start) {
+  let depth = 0;
+  /** @type {string | null} */
+  let quote = null;
+  for (let i = start + 1; i < text.length; i++) {
+    const c = text[i] ?? "";
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (depth > 0) {
+      if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === '"' || c === "'" || c === "`") quote = c;
+    } else if (c === "{") depth++;
+    else if (c === '"' || c === "'") quote = c;
+    else if (c === ">") return text.slice(start, i + 1);
+  }
+  return text.slice(start);
+}
+
+/** The innermost rule blocks `{ … }` of plain CSS text that starts at `offset`. */
+function cssBlocks(/** @type {string} */ css, offset = 0) {
+  return [...css.matchAll(/\{([^{}]*)\}/g)].map((m) => ({
+    index: offset + m.index,
+    body: m[1] ?? "",
+  }));
+}
+
+/**
+ * The file as the rules see it.
+ * @param {string} text
+ * @param {string} path
+ * @param {OldNames | null} [oldNames]
+ * @returns {ScreenFile}
+ */
+export function readScreen(text, path, oldNames = null) {
+  const kind = path.endsWith(".css")
+    ? "css"
+    : /\.[cm]?[jt]s$/.test(path)
+      ? "script"
+      : "svelte";
+  // Script comments only inside <script> (or in a script file), so a `/*` or
+  // `//` in the text of the markup stays markup.
+  const markup =
+    kind === "script"
+      ? noScriptComments(text)
+      : inside(
+          text.replace(/<!--[\s\S]*?-->/g, blank),
+          "script",
+          noScriptComments,
+        );
+  /** @type {Tag[] | undefined} */
+  let all;
+  /** @type {string | undefined} */
+  let code;
+  /** @type {Block[] | undefined} */
+  let styles;
+  return {
+    path,
+    kind,
+    text,
+    markup,
+    oldNames,
+    get code() {
+      return (code ??= (
+        kind === "css"
+          ? noCssComments(text)
+          : inside(markup, "style", noCssComments)
+      ).replace(/(?<=\s)\/\/.*$/gm, blank));
+    },
+    get styles() {
+      return (styles ??=
+        kind === "css"
+          ? cssBlocks(noCssComments(text))
+          : [...markup.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)].flatMap(
+              (m) =>
+                cssBlocks(
+                  noCssComments(m[2] ?? ""),
+                  m.index + (m[1] ?? "").length,
+                ),
+            ));
+    },
+    tags(...names) {
+      all ??= [...markup.matchAll(/<([A-Za-z][\w.:-]*)/g)].map((m) => {
+        const name = m[1] ?? "";
+        const tag = tagText(markup, m.index);
+        return {
+          index: m.index,
+          name,
+          tag,
+          /** What stands between the tag and its closing tag, "" when it has none. */
+          get body() {
+            if (/\/\s*>$/.test(tag)) return "";
+            const from = m.index + tag.length;
+            const end = markup.indexOf(`</${name}`, from);
+            return markup.slice(from, end < 0 ? undefined : end);
+          },
+          get classes() {
+            return bareTokens(tag);
+          },
+        };
+      });
+      return names.length ? all.filter((t) => names.includes(t.name)) : all;
+    },
+  };
+}

@@ -99,7 +99,9 @@ const BUILD_MARKERS = [
 const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
 
   new <slug> --kind request|change|defect|refinement|skill [--lang <code>] [--repo <owner>/<name>]
-                        start a record in .aurora/gaps/<slug>/
+      [--from <file.json>]
+                        start a record in .aurora/gaps/<slug>/; --from fills it with the
+                        summary, private and public parts of a file and says what is missing
   terms [--seed] [--write]
                         count the private terms; propose some; add them to the file
   check <slug>          check the record and the draft, and write issue.md
@@ -1756,7 +1758,26 @@ function clearPage(/** @type {string} */ out) {
 
 /** @typedef {{ cwd: string, io: Io, args: string[], options: Record<string, any> }} Call */
 
-function newGap(/** @type {Call} */ { cwd, args, options }) {
+/** The parts of a record a file may bring along; the rest is the commands' own. */
+const GIVEN = ["summary", "private", "public"];
+
+/** What `gap new --from` puts into the record of that kind. */
+function readGiven(/** @type {string} */ file, /** @type {string} */ kind) {
+  if (!existsSync(file)) throw new Stop(`no file ${file}`);
+  const given = readJson(file);
+  if (!given || typeof given !== "object" || Array.isArray(given))
+    throw new Stop(`${file} is not a JSON object`);
+  const own = Object.keys(given).filter((k) => !GIVEN.includes(k));
+  if (own.length)
+    throw new Stop(
+      `${file}: a file brings ${GIVEN.join(", ")}, and nothing else (${own.join(", ")})`,
+    );
+  const problems = shapeProblems(given, recordShape(kind));
+  if (problems.length) throw new Stop(`${file}: ${problems.join("; ")}`);
+  return given;
+}
+
+function newGap(/** @type {Call} */ { cwd, io, args, options }) {
   const slug = requireSlug(args[0]);
   const { kind = "", lang = "en" } = options;
   if (!Object.hasOwn(KINDS, kind))
@@ -1771,10 +1792,18 @@ function newGap(/** @type {Call} */ { cwd, args, options }) {
   if (!REPO.test(repo)) throw new Stop(`${repo} is not <owner>/<name>`);
   const dir = folderOf(cwd, slug);
   if (existsSync(dir)) throw new Stop(`${slug} exists already`);
+  const given = options.from ? readGiven(resolve(cwd, options.from), kind) : {};
   ensureHome(cwd);
   mkdirSync(dir, { recursive: true });
   const version = String(pkg?.version ?? "");
-  writeRecord(dir, emptyRecord(slug, kind, { lang, repo, version }));
+  const record = {
+    ...emptyRecord(slug, kind, { lang, repo, version }),
+    ...given,
+  };
+  writeRecord(dir, complete(record, recordShape(kind)));
+  if (options.from)
+    for (const p of evaluate(cwd, slug, io).problems)
+      console.log(`${slug}: ${p}`);
   console.log(
     `Fill ${relative(cwd, join(dir, "gap.json"))}, then run gap check ${slug}`,
   );
@@ -2647,7 +2676,7 @@ const COMMANDS = {
   new: {
     run: newGap,
     args: 1,
-    options: { kind: TEXT, lang: TEXT, repo: TEXT },
+    options: { kind: TEXT, lang: TEXT, repo: TEXT, from: TEXT },
   },
   terms: { run: terms, args: 0, options: { seed: FLAG, write: FLAG } },
   check: { run: check, args: 1 },

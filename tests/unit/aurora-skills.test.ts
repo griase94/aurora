@@ -309,7 +309,7 @@ describe("check-screen", () => {
         level: "review",
         id: "old-token",
         message:
-          "old token names a later release removes (leave one the app sets itself): --ring is --au-ring now (line 1, 5); --card is --au-surface-raised now (line 2)",
+          "old token names a later release removes (leave one the app sets itself): --ring is --au-ring now (line 1, 5); --card is --au-surface-raised now (line 2). Do: write the new name; keep the old one only where the app sets that property itself",
       },
     ]);
   });
@@ -331,7 +331,7 @@ describe("check-screen", () => {
     rmSync(root, { recursive: true });
   });
 
-  it("finds that list from the checked file, and goes on without a readable one", () => {
+  it("finds that list from the checked file, and goes on without a readable one", async () => {
     const said: string[] = [];
     vi.spyOn(console, "log").mockImplementation((l) => void said.push(l));
     const root = mkdtempSync(join(tmpdir(), "aurora-old-names-"));
@@ -349,14 +349,14 @@ describe("check-screen", () => {
       JSON.stringify({ names: { "--ring": { replacedBy: "--au-ring" } } }),
     );
     // Run from the root of a monorepo, which has no tokens package itself.
-    expect(screen.main(["apps/web/src"], root)).toBe(1);
+    expect(await screen.main(["apps/web/src"], root)).toBe(1);
     expect(said.join("\n")).toContain("--ring is --au-ring now");
     expect(said.join("\n")).not.toContain("not checked");
 
     for (const broken of ["{", "{}"]) {
       said.length = 0;
       writeFileSync(list, broken);
-      expect(screen.main(["apps/web/src"], root)).toBe(1);
+      expect(await screen.main(["apps/web/src"], root)).toBe(1);
       expect(said.join("\n")).toContain("empty-heading");
       expect(said.at(-1)).toContain("old token names not checked");
     }
@@ -547,10 +547,10 @@ describe("check-screen", () => {
       join(root, "src", "node_modules", "x.ts"),
       'toast.error("x")',
     );
-    expect(screen.main(["src"], root)).toBe(0);
+    expect(await screen.main(["src"], root)).toBe(0);
     writeFileSync(join(root, "src", "bad.ts"), 'toast.error("x")');
-    expect(screen.main(["src"], root)).toBe(1);
-    expect(screen.main(["missing"], root)).toBe(2);
+    expect(await screen.main(["src"], root)).toBe(1);
+    expect(await screen.main(["missing"], root)).toBe(2);
   });
 });
 

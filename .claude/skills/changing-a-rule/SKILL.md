@@ -44,8 +44,10 @@ With 4 the wish is not kept, only made more likely: say so to whoever asked, bef
 - **For apps:** a screen rule goes into `packages/svelte/skills/aurora-building-screens/`
   (the rules table and its reference); a change that apps must react to on a bump gets an
   upgrade note `packages/svelte/upgrade-notes/<slug>.md` (never a version heading; the pack
-  places it under its release), with what to grep for and what to decide per site. When `check-screen` can see the break, add the
-  heuristic and its test in `tests/unit/aurora-skills.test.ts`.
+  places it under its release), with what to grep for and what to decide per site. When
+  `check-screen` can see the break, add its rule file under
+  `packages/svelte/skills/aurora-building-screens/scripts/rules/`, with bad and good examples:
+  `tests/unit/aurora-screen-rules.test.ts` proves every rule on its own examples.
 - **For Aurora:** the skill under `.claude/skills/` that states the convention
   (`building-components` for component rules), in the same pull request.
 
@@ -76,7 +78,7 @@ With 4 the wish is not kept, only made more likely: say so to whoever asked, bef
 
 ```sh
 pnpm test:fast tests/unit/kit-api-rules.test.ts tests/unit/kit-api-charter.test.ts
-pnpm test:fast tests/unit/svelte-codemods.test.ts tests/unit/aurora-skills.test.ts scripts/skills.test.ts
+pnpm test:fast tests/unit/svelte-codemods.test.ts tests/unit/aurora-skills.test.ts tests/unit/aurora-screen-rules.test.ts scripts/skills.test.ts
 pnpm -C apps/docs kit:api
 pnpm test:fast && pnpm lint && pnpm check
 ```

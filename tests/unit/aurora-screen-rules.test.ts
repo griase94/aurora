@@ -1,0 +1,188 @@
+// @vitest-environment node
+/**
+ * The rules of `check-screen`, one file each: every shipped rule holds on its
+ * own examples, an app's rules run beside them, and a rule that does not work
+ * is never mistaken for one that found nothing.
+ */
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as screen from "../../packages/svelte/skills/aurora-building-screens/scripts/check-screen.mjs";
+import * as rules from "../../packages/svelte/skills/aurora-building-screens/scripts/screen-rules.mjs";
+
+const SKILL = resolve("packages/svelte/skills/aurora-building-screens");
+const files = readdirSync(join(SKILL, "scripts/rules"));
+
+const dirs: string[] = [];
+let said: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  vi.restoreAllMocks();
+});
+/** An app with one page, and rules of its own by file name. */
+function app(page: string, own: Record<string, string>): string {
+  said = [];
+  for (const way of ["log", "error"] as const)
+    vi.spyOn(console, way).mockImplementation((l) => void said.push(String(l)));
+  const root = mkdtempSync(join(tmpdir(), "aurora-screen-rules-"));
+  dirs.push(root);
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  write("src/Page.svelte", page);
+  for (const [name, text] of Object.entries(own))
+    write(`.aurora/screen-rules/${name}`, text);
+  return root;
+}
+/** A rule file as an app writes it: plain JavaScript, nothing imported. */
+const rule = (id: string, change = {}, check = "") =>
+  `export default {
+  ...${JSON.stringify({
+    id,
+    level: "error",
+    files: "svelte",
+    finds: "a plain table on a page",
+    todo: "use the app's own list",
+    from: "a review finding",
+    examples: { bad: ["<table></table>"], good: ["<List />"] },
+    ...change,
+  })},
+  check: (file) => ${check || 'file.tags("table").map(({ index }) => ({ index }))'},
+};
+`;
+
+describe("the shipped screen rules", () => {
+  it("are one per file, each with its shape whole", () => {
+    expect(rules.SHIPPED.map((r) => `${r.id}.mjs`)).toEqual([...files].sort());
+  });
+
+  it.each(rules.SHIPPED.map((r) => [r.id, r] as const))(
+    "%s finds its bad examples, no good one, and none in a comment",
+    (_, r) => {
+      expect(rules.prove(r)).toEqual([]);
+    },
+  );
+
+  it("point to a reference that exists", () => {
+    for (const { id, from } of rules.SHIPPED)
+      if (from.startsWith("references/"))
+        expect(existsSync(join(SKILL, from)), `${id}: ${from}`).toBe(true);
+  });
+
+  it("need no import, so an app can copy one as a start", () => {
+    for (const f of files) {
+      const text = readFileSync(join(SKILL, "scripts/rules", f), "utf8");
+      expect(text, f).not.toMatch(/^import /m);
+    }
+  });
+});
+
+describe("an app's own screen rules", () => {
+  it("run beside the shipped ones, from the app's root or a folder below", async () => {
+    const root = app('<table></table>\n<EmptyState title="None" />', {
+      "plain-table.mjs": rule("plain-table"),
+    });
+    for (const [paths, cwd] of [
+      [["src"], root],
+      [["Page.svelte"], join(root, "src")],
+    ] as const) {
+      said = [];
+      expect(await screen.main([...paths], cwd)).toBe(1);
+      expect(said.join("\n")).toContain(
+        "Page.svelte:1: error plain-table: a plain table on a page. Do: use the app's own list",
+      );
+      expect(said.join("\n")).toContain("error empty-heading");
+      expect(said.join("\n")).toContain("2 error(s)");
+    }
+  });
+
+  it("are waived like any other", async () => {
+    const root = app(
+      "<!-- aurora-check-ignore plain-table: a print view -->\n<table></table>",
+      { "plain-table.mjs": rule("plain-table") },
+    );
+    expect(await screen.main(["src"], root)).toBe(0);
+  });
+
+  it("are listed and proven with the shipped ones", async () => {
+    const root = app("", { "plain-table.mjs": rule("plain-table") });
+    expect(await screen.main(["--rules"], root)).toBe(0);
+    expect(said.join("\n")).toContain("plain-table (error)");
+    expect(said.join("\n")).toContain("pin-translucent (error)");
+    expect(await screen.main(["--prove"], root)).toBe(0);
+
+    writeFileSync(
+      join(root, ".aurora/screen-rules/half-true.mjs"),
+      rule("half-true", {
+        examples: { bad: ["<ul></ul>"], good: ["<table></table>"] },
+      }),
+    );
+    said = [];
+    expect(await screen.main(["--prove"], root)).toBe(1);
+    expect(said).toEqual([
+      "half-true: does not find its bad example: <ul></ul>",
+      "half-true: finds its good example: <table></table>",
+      "check-screen: 2 example(s) do not hold",
+    ]);
+  });
+
+  it.each([
+    [
+      "one that does not parse",
+      "broken.mjs",
+      "export default {",
+      "does not load",
+    ],
+    ["one without a shape", "empty.mjs", "", "has no default export"],
+    [
+      "one named otherwise than its file",
+      "plain.mjs",
+      rule("plain-table"),
+      "its id is not the file's name, plain",
+    ],
+    [
+      "one that takes a shipped rule's name",
+      "empty-heading.mjs",
+      rule("empty-heading"),
+      "Aurora has a rule empty-heading: take another name",
+    ],
+    [
+      "one without an example",
+      "bare.mjs",
+      rule("bare", { examples: { bad: [], good: [] } }),
+      "examples needs a bad and a good one",
+    ],
+    [
+      "one that throws on a page",
+      "throws.mjs",
+      rule("throws", {}, "file.nothing.here"),
+      "throws at src/Page.svelte",
+    ],
+  ])(
+    "%s is named and ends the run with 2, while the others go on",
+    async (_, name, text, why) => {
+      const root = app('<EmptyState title="None" />', { [name]: text });
+      expect(await screen.main(["src"], root)).toBe(2);
+      expect(said.join("\n")).toContain("error empty-heading");
+      expect(said.at(-1)).toMatch(/^check-screen: left out /);
+      expect(said.at(-1)).toContain(why);
+    },
+  );
+
+  it("an unknown option is a usage error, not a path", async () => {
+    const root = app("", {});
+    expect(await screen.main(["--prov"], root)).toBe(2);
+    expect(await screen.main(["--rules", "src"], root)).toBe(2);
+    expect(await screen.main(["src", "--rules"], root)).toBe(2);
+  });
+});

@@ -335,6 +335,65 @@ describe("gap new and gap check", () => {
     );
   });
 
+  it("starts a record from a file, and says what the draft still misses", async () => {
+    const root = app();
+    const from = (given: unknown) => {
+      write(root, "seed.json", JSON.stringify(given));
+      return run(root, [
+        "new",
+        SLUG,
+        "--kind",
+        "defect",
+        "--from",
+        "seed.json",
+      ]);
+    };
+    // A file never brings what the commands keep themselves: a state, a hash,
+    // an approval, the place the issue goes to.
+    for (const own of [
+      { status: "filed" },
+      { hash: "abc" },
+      { target: { repo: "x/y" } },
+      { approval: { words: "yes" } },
+    ]) {
+      expect(await from({ summary: { title: "x" }, ...own })).toBe(2);
+      expect(existsSync(folder(root))).toBe(false);
+    }
+    for (const wrong of [[], "text", { public: { titel: "x" } }])
+      expect(await from(wrong)).toBe(2);
+    expect(
+      await run(root, ["new", SLUG, "--kind", "defect", "--from", "gone.json"]),
+    ).toBe(2);
+    expect(existsSync(folder(root))).toBe(false);
+
+    output = [];
+    expect(
+      await from({
+        summary: { title: "Second click is lost" },
+        private: { screen: "The Quokka settings" },
+        public: { title: "Tabs: a second click is lost", component: "Tabs" },
+      }),
+    ).toBe(0);
+    expect(read(root)).toMatchObject({
+      status: "draft",
+      summary: { title: "Second click is lost", oneLine: "" },
+      private: { screen: "The Quokka settings" },
+      public: { title: "Tabs: a second click is lost", useCase: "" },
+      target: { repo: REPO },
+    });
+    const missing = output.filter((l) => l.startsWith(`${SLUG}: `));
+    expect(missing).not.toContain(
+      `${SLUG}: public.title: required, still empty`,
+    );
+    expect(missing.length).toBeGreaterThan(0);
+    // What it says is what the check says.
+    output = [];
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(output.filter((l) => l.includes("still empty"))).toEqual(
+      missing.filter((l) => l.includes("still empty")),
+    );
+  });
+
   it("fails on an unknown field anywhere and on text over its limit", async () => {
     const root = app();
     await draft(root);
