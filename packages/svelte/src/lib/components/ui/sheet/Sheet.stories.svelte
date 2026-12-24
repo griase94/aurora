@@ -284,7 +284,7 @@
      pinned. -->
 <Story name="Long form" exportName="LongForm">
 	{#snippet template()}
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="Sheet.Body scrolls; header, X and footer stay in place">
+		<OverlayFrame short height="min(32rem, calc(100dvh - 4rem))" label="Sheet.Body scrolls; header, X and footer stay in place">
 			{#snippet children(to)}
 				<Sheet.Root open>
 					<Sheet.Content side="end" size="lg" portal={to}>
@@ -359,7 +359,7 @@
      colour, and the fields dissolve into it. -->
 <Story name="Pinned form footer" exportName="PinnedFormFooter">
 	{#snippet template()}
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="FormFooter sticky inside Sheet.Body">
+		<OverlayFrame short height="min(32rem, calc(100dvh - 4rem))" label="FormFooter sticky inside Sheet.Body">
 			{#snippet children(to)}
 				<Sheet.Root open>
 					<Sheet.Content side="end" size="lg" portal={to}>

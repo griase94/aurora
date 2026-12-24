@@ -291,7 +291,8 @@ test.describe("Overlay edges", () => {
       }
       expect([...looks]).toEqual(
         expect.arrayContaining([
-          "centered short",
+          // At 390 the wide box of the Short viewport story docks.
+          width === 390 ? "centered tall" : "centered short",
           "docked short",
           "fullscreen short",
           "fullscreen tall",
