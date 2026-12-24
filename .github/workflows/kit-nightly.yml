@@ -32,9 +32,10 @@ permissions:
   contents: read
 
 # One run per commit; a second start on the same commit waits instead of
-# cancelling the first.
+# cancelling the first. A geometry sweep on its own never takes the place of a
+# waiting night.
 concurrency:
-  group: kit-nightly-${{ github.sha }}
+  group: kit-nightly-${{ github.sha }}-${{ inputs.only == 'geometry' && 'geometry' || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -216,6 +217,9 @@ jobs:
       - name: Build the Handbook
         run: pnpm kit:build
       - name: Geometry of every story
+        # Below the job's limit: a step that runs out of time fails, and the
+        # uploads still run; a job that does is cancelled, and they do not.
+        timeout-minutes: 45
         env:
           SHARD: ${{ matrix.shard }}/2
           GEOMETRY_DUMP: ${{ github.workspace }}/test-results/geometry
@@ -228,6 +232,17 @@ jobs:
         with:
           name: geometry-findings-${{ matrix.shard }}
           path: test-results/geometry/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Keep the traces and screenshots of a red shard
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: geometry-shard-${{ matrix.shard }}
+          path: |
+            test-results/kit/
+            test-results/kit-shard-*.txt
           retention-days: 7
           if-no-files-found: ignore
 
