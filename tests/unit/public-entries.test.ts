@@ -55,6 +55,9 @@ const BARRELS: Barrel[] = [
     dir: "packages/svelte/src/lib/engines/query",
     exports: query,
     complete: "all",
+    internal: {
+      "limits.ts": "the codec and the money filter share it; no app reads it",
+    },
   },
   { dir: "packages/svelte/src/lib/motion", exports: motion, complete: "all" },
   { dir: "packages/svelte/src/lib/actions", exports: actions, complete: "all" },
