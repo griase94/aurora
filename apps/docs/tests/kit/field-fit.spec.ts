@@ -384,3 +384,20 @@ test("a long name of a gap wraps on a phone, one that fits stays whole", async (
   expect(after).toBeGreaterThan(before * 1.5);
   expect(room).toBeGreaterThanOrEqual(-1);
 });
+
+test("a text area is as tall as its rows, and never lower than two", async ({
+  page,
+}) => {
+  await open(page, "components-fields-textarea--all-variants", 1440);
+  const areas = await page
+    .locator('textarea[data-slot="textarea-input"]')
+    .evaluateAll((els) =>
+      (els as HTMLTextAreaElement[]).map((el) => {
+        const line = parseFloat(getComputedStyle(el).lineHeight);
+        return { tall: el.offsetHeight, asked: el.rows * line + 20 };
+      }),
+    );
+  expect(areas.length).toBeGreaterThan(2);
+  for (const { tall, asked } of areas)
+    expect(Math.abs(tall - Math.max(80, asked))).toBeLessThanOrEqual(1);
+});
