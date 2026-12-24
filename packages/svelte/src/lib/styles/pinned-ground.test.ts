@@ -28,7 +28,7 @@ function rule(selector: string): string {
 describe("the colour of pinned chrome", () => {
   it("is one chain, read by the bar and by both fades", () => {
     const chain =
-      "background-color: var( --au-pinned-fill, var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised))) )";
+      "background: var( --au-pinned-fill, var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised))) )";
     const paint =
       "box-shadow: inset 0 0 0 100vmax var(--au-pinned-fill, transparent), var(--au-pinned-lift, 0 0 transparent)";
     expect(css.split(chain)).toHaveLength(4);
@@ -37,13 +37,16 @@ describe("the colour of pinned chrome", () => {
 
   it("starts both fades 1px inside the bar and under its content", () => {
     for (const [side, edge] of [
-      ["above", "bottom"],
-      ["below", "top"],
+      ["above", "0 0"],
+      ["below", "0 100%"],
     ]) {
       const start = css.indexOf(`@utility pinned-fade-${side} {`);
       const fade = css.slice(start, css.indexOf("transition:", start));
       expect(start, side).toBeGreaterThan(-1);
-      expect(fade).toContain(`${edge}: calc(100% - 1px)`);
+      // The box spans the bar; the mask leaves the fade and 1px of the bar.
+      expect(fade).toContain(
+        `${edge} / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat`,
+      );
       // Below the content, yet never below the host's own ground.
       expect(fade).toContain("z-index: -1");
       expect(fade).toContain(
