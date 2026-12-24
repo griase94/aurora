@@ -15,8 +15,11 @@
 - Do: a selector that counts on the choices being direct children of the surface
   (`[&>nav]:…`, `[data-slot="sheet-content"] > …`) goes one level deeper. On a `Sheet.Content` with
   a `Sheet.Header`, a `gap-*` or a `grid` of your own now also counts the X's row, which is 0px
-  high, above the title: put it on an element inside instead. A `pb-*` on a `BottomSheet` adds to
-  the 1rem its choices keep below them.
+  high, above the title: put it on an element inside instead. So does a `space-y-*`. A `p-*` of
+  your own there moves the X in by as much: give the padding to the parts instead. A `pb-*` on a
+  `BottomSheet` adds to the 1rem its choices keep below them.
+- Do: a wrapper with `overflow-hidden` between a `Sheet.Content` and its `Sheet.Body` cuts the
+  content off in a low window, where the sheet scrolls instead of the body: take it out.
 - Check: open the longest sheet and the longest action list on a phone, scroll them, and turn the
   phone on its side.
 
