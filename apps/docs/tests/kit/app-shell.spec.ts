@@ -2547,10 +2547,11 @@ for (const width of [1440, 3440])
     expect(Math.abs(gone.title!.left - rest.heading)).toBeLessThanOrEqual(1);
     // The word itself has its room, not only its place.
     expect(gone.title!.width).toBeGreaterThan(30);
-    // The control's own padding is part of the gap.
-    const gap = gone.scope!.left - gone.title!.right;
-    expect(gap).toBeGreaterThanOrEqual(8);
-    expect(gap).toBeLessThanOrEqual(24);
+    // Title and scope read as one phrase: 8 px to the control.
+    const control = await slot(page, "app-shell-scope")
+      .locator("button")
+      .boundingBox();
+    expect(Math.abs(control!.x - gone.title!.right - 8)).toBeLessThanOrEqual(1);
     // Nothing at the bar's end moves, here or on a page without a scope.
     expect(gone.command).toBeCloseTo(rest.command, 0);
     await page.goto(`${storyUrl(SCOPE)}&args=page:settings`, {
@@ -2594,3 +2595,35 @@ for (const width of [320, 390])
     const plain = await barStart(page);
     expect(Math.abs(plain.scope!.left - plain.heading)).toBeLessThanOrEqual(1);
   });
+
+test("at 320 px a long title is cut, its scope is whole and the bar one row", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${storyUrl(SCOPE)}&args=page:long`, { waitUntil: "load" });
+  await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
+  const button = slot(page, "app-shell-scope").locator("button");
+  expect(
+    await button.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  const at = await barStart(page);
+  expect(at.wide).toBeLessThanOrEqual(0);
+  expect(at.scope!.left).toBeGreaterThan(at.title!.right);
+  const box = (await button.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(at.command + 0.5);
+  expect(
+    (await slot(page, "app-shell-topbar-row").boundingBox())!.height,
+  ).toBeCloseTo(56, 0);
+});
+
+test("Tab reaches the scope before the search", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(SCOPE), { waitUntil: "load" });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await slot(page, "app-shell-scope").locator("button").focus();
+  await page.keyboard.press("Tab");
+  await expect(slot(page, "app-shell-command").locator(":focus")).toHaveCount(
+    1,
+  );
+});

@@ -437,7 +437,7 @@
 </Story>
 
 <!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
-<Story name="Scope" exportName="Scope" argTypes={{ page: { control: "inline-radio", options: ["jobs", "settings"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ page: "jobs", titleInBar: "phone" } as never}>
+<Story name="Scope" exportName="Scope" argTypes={{ page: { control: "inline-radio", options: ["jobs", "settings", "long"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ page: "jobs", titleInBar: "phone" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
@@ -454,7 +454,7 @@
 				account={me}
 			>
 				<PageShell>
-					<PageHeader title={a.page === "settings" ? "Settings" : "Jobs"} />
+					<PageHeader title={a.page === "settings" ? "Settings" : a.page === "long" ? "Jobs of every technician this week" : "Jobs"} />
 					{@render jobs("Open", false)}
 				</PageShell>
 			</AppShell>

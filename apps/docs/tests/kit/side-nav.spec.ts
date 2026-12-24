@@ -431,6 +431,59 @@ test("a label that fits its row stands on one line, current or not", async ({
   }
 });
 
+test("a word that fits at rest and not in its bolder form is one line tall, and whole as the current page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const panel = page.locator('[data-panel="/subcontractors/rates"]');
+  const row = panel.locator('[href="/subcontractors/insurance"]');
+  const label = row.locator('[data-slot="side-nav-label"]');
+  // The panel is made so narrow that the row has room between the two widths of its word.
+  await panel.evaluate((el) => {
+    const label = el.querySelector<HTMLElement>(
+      '[href="/subcontractors/insurance"] [data-slot="side-nav-label"]',
+    )!;
+    const need = (weight: number) => {
+      const probe = document.createElement("span");
+      probe.textContent = label.textContent;
+      probe.style.cssText = `position:absolute;white-space:nowrap;font-weight:${weight}`;
+      label.append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width;
+    };
+    const room = (need(500) + need(600)) / 2;
+    const now = label.getBoundingClientRect().width;
+    (el as HTMLElement).style.inlineSize =
+      `${el.getBoundingClientRect().width + room - now}px`;
+  });
+  const lines = () =>
+    label.evaluate(
+      (el) =>
+        el.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(el).lineHeight),
+    );
+  expect(await lines()).toBeCloseTo(1, 1);
+  const neighbour = panel.locator('[href="/subcontractors/rates"]');
+  expect((await row.boundingBox())!.height).toBeCloseTo(
+    (await neighbour.boundingBox())!.height,
+    0,
+  );
+  await row.click();
+  await expect(row).toHaveAttribute("aria-current", "page");
+  // Bolder now, it may take its second line; no letter is cut.
+  const over = await label.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el.querySelector("span")!);
+    const words = range.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return Math.max(words.right - box.right, words.bottom - box.bottom);
+  });
+  expect(over).toBeLessThanOrEqual(1);
+});
+
 test("the rail writes the count on the icon's corner, whole and inside the rail, or a dot", async ({
   page,
 }) => {
