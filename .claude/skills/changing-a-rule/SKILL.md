@@ -1,7 +1,13 @@
 ---
 name: changing-a-rule
 description: >-
-  Adds or changes a library-wide rule of Aurora (a charter rule, a screen rule apps must follow, a naming, layout, motion or behaviour convention) with all five of its parts: the rule text with a stable id, the check that enforces it, the Handbook line, the codemod when apps must follow, and the migration note, plus the skills that state it. Use when asked to make something a rule or convention of the whole library, when a review finding recurs across components, when a decision should reach every app, when a release changes what apps must do on an upgrade (the shipped skills in packages/svelte/skills), or when adding a rule to packages/svelte/CHARTER.md. For one component's props use building-components; for labels and releases use release.
+  Use when something should hold for the whole Aurora library or for every app: "make this a
+  rule", "all components should", several teams asking for the same setting or another fixed
+  value, a review finding that keeps coming back, a change apps must follow on an upgrade, or a
+  new entry in packages/svelte/CHARTER.md. Gives a rule its five parts: the text with a stable id,
+  the check that enforces it, the Handbook line, the codemod where apps must follow, and the
+  migration note, plus the skills that state it. For one component's own props use
+  building-components; for labels and releases use release.
 ---
 
 # Changing a rule

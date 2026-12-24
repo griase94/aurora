@@ -1,6 +1,12 @@
 ---
 name: building-atlas-specimens
-description: Builds and reviews Aurora Atlas, the live showroom (specimen files *.showcase.svelte, the stage with viewport and device frames, the frame message protocol, the wall of tiles, Atlas pages and the public build). Use when adding or changing a component's *.showcase.svelte, anything under apps/docs/src/lib/kit/showcase, frame sizing or scale, the wall's mounting, or when the Atlas is slow, janky at phone width, shows the wrong size or theme, or leaks maintainer content.
+description: >-
+  Use when you change what people see or feel in Aurora Atlas, the live showroom: show a
+  component, a new look or a setting there, change a *.showcase.svelte or anything under
+  apps/docs/src/lib/kit/showcase, the wall of tiles, the stage, viewport and device frames, or an
+  Atlas page; also when the Atlas is slow or janky, shows the wrong size or theme or leaks
+  maintainer content, and when writing down measurements of it, such as long tasks before and
+  after. Covers the specimen files, the frame message protocol and the public build.
 ---
 
 # Building Atlas specimens
