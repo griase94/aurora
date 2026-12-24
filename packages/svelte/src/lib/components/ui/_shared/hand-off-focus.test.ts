@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ignoreHeldEnter } from "./hand-off-focus.js";
 import Host from "./hand-off-focus.test.svelte";
 
 afterEach(() => {
@@ -199,5 +200,20 @@ describe("handOffFocus", () => {
         unmount();
       }
     });
+  });
+});
+
+describe("ignoreHeldEnter", () => {
+  it("keeps one pair of listeners, however often it is asked without a key", () => {
+    const add = vi.spyOn(document, "addEventListener");
+    ignoreHeldEnter();
+    ignoreHeldEnter();
+    const signals = add.mock.calls.map(
+      ([, , options]) => (options as AddEventListenerOptions).signal!,
+    );
+    add.mockRestore();
+    expect(signals.map((s) => s.aborted)).toEqual([true, true, false, false]);
+    document.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+    expect(signals.every((s) => s.aborted)).toBe(true);
   });
 });

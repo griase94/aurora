@@ -97,13 +97,16 @@ function onScreen(parent: Element, before?: Element): boolean {
   return y >= 0 && y <= window.innerHeight;
 }
 
+let heldEnter: AbortController | undefined;
+
 /**
  * Enter repeats its click while it is held: the control that has just been
  * handed focus would be pressed at once. Swallows the repeats until the key
- * is up.
+ * is up. One pair of listeners at a time: without a keyboard no key ever ends it.
  */
 export function ignoreHeldEnter(): void {
-  const over = new AbortController();
+  heldEnter?.abort();
+  const over = (heldEnter = new AbortController());
   const on = { capture: true, signal: over.signal };
   const keydown = (e: KeyboardEvent) => {
     if (!e.repeat) return over.abort();
