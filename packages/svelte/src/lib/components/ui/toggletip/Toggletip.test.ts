@@ -81,16 +81,18 @@ describe("Toggletip", () => {
     expect(document.activeElement).toBe(trigger());
   });
 
-  it("closes on a press outside and leaves focus where the press put it", async () => {
+  // Some 10 to 25 ms after the opening bits-ui loses the press itself; its click closes the bubble all the same.
+  it.each([0, 10, 20, 30])("closes on a press outside, %i ms after it opened, and leaves focus where the press put it", async (wait) => {
     render(Host);
     trigger().focus();
     await open();
     const after = screen.getByTestId("after");
-    await new Promise((r) => setTimeout(r, 30));
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    // happy-dom lays nothing out, so say where the press landed.
+    await fireEvent.pointerDown(after, { clientX: 600, clientY: 600, button: 0, pointerType: "mouse" });
     // The browser focuses what was pressed before the bubble closes.
     after.focus();
-    // The layer listens a tick after it mounts; happy-dom lays nothing out, so say where the press landed.
-    await fireEvent.pointerDown(after, { clientX: 600, clientY: 600, button: 0, pointerType: "mouse" });
+    after.click();
     await waitFor(() => expect(bubble()).toBeNull());
     await new Promise((r) => setTimeout(r, 30));
     expect(document.activeElement).toBe(after);
