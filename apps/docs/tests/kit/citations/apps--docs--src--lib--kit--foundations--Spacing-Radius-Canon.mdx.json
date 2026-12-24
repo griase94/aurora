@@ -1,0 +1,6 @@
+{
+  "page": "apps/docs/src/lib/kit/foundations/Spacing-Radius-Canon.mdx",
+  "pins": {
+    "packages/svelte/src/lib/styles/motion.css:307-308": "9233a085a94d2b8e"
+  }
+}
