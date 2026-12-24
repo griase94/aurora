@@ -1,14 +1,16 @@
-import Tabs, { type TabsProps, type TabsVariant } from "./Tabs.svelte";
-import TabPanel, { type TabPanelProps } from "./TabPanel.svelte";
-import { tabId, tabPanelId, type TabItem } from "./tab-items.js";
-
-export {
-  Tabs,
-  TabPanel,
+import Tabs, {
   tabId,
   tabPanelId,
   type TabItem,
-  type TabPanelProps,
+  type TabsProps,
+  type TabsVariant,
+} from "./Tabs.svelte";
+
+export {
+  Tabs,
+  tabId,
+  tabPanelId,
+  type TabItem,
   type TabsProps,
   type TabsVariant,
 };

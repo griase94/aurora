@@ -133,11 +133,9 @@ const measureSmall = ({
     const style = getComputedStyle(el);
     if (style.visibility === "hidden" || style.pointerEvents === "none")
       continue;
-    // A role=region scroller (tabindex for keyboard scrolling), a tab panel
-    // (tabindex so the keyboard reaches a text without a control) and a
+    // A role=region scroller (tabindex for keyboard scrolling) and a
     // native input inside its own label are not tap targets.
-    if (["region", "tabpanel"].includes(el.getAttribute("role") ?? ""))
-      continue;
+    if (el.getAttribute("role") === "region") continue;
     if (r.width >= min && r.height >= min) continue;
     if (
       inlineLinks &&
