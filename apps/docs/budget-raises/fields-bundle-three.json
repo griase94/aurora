@@ -3,10 +3,7 @@
   "entries": {
     "field": 3316,
     "field-group": 1033,
-    "field-messages": 327,
-    "hero-field": 8071,
     "iban-field": 3238,
-    "postcode-city": 3748,
-    "toggle-pill": 242
+    "postcode-city": 3748
   }
 }
