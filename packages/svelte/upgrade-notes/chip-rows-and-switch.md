@@ -4,8 +4,10 @@
   that did not fit was blanked, and on a phone the row looked complete.
 - Wrapped chips stand 10px apart under each other instead of 18px.
 - The thumb of a switch that is off is ink grey in Light, as it was in Dark.
-- `bleed` on a single row works together with `allowFive`, as its name says: a row that wraps keeps
-  to its column.
+- `bleed` on a single row works together with `allowFive`: a row that wraps keeps to its column. Add
+  `allowFive` where the row should scroll to the screen's edge, or remove `bleed`.
+- A chip with a very short label has a hit area of 44px across, and in a narrow window a mouse gets
+  the 44px a finger has.
 - "Reset all" on a line of its own starts on the chips' edge, 8px further out.
 - Find: `grep -rnE "<(FilterChips|TogglePill|Switch)" src`.
 - Do: where an app sets its own row of `TogglePill`, write `gap-x-2` in place of `gap-2`, so it
@@ -20,7 +22,9 @@
       "look": "changed",
       "was": "Wrapped lines of filter chips stood 18px apart, and 8px beside each other.",
       "now": "They stand 10px apart, 14px on a touch tablet; the hit areas of two lines touch.",
-      "keep": { "css": ":root { --au-filter-chips-row-gap: 0.5rem; }" },
+      "keep": {
+        "css": ":root { --au-filter-chips-row-gap: 0.5rem; }"
+      },
       "story": "components-choice-filterchips--wrapped-lines",
       "design": ["lists", "layout"]
     },
@@ -60,9 +64,56 @@
       "design": ["fields"]
     },
     {
-      "components": ["toggle-pill", "drill-link", "pill-class"],
+      "components": ["FilterChips", "chip-row-class"],
+      "look": "changed",
+      "was": "A single row with `bleed` and without `allowFive` ran past the end of its column.",
+      "now": "It wraps inside its column; `bleed` acts together with `allowFive`.",
+      "keep": {
+        "manual": "Add `allowFive` to a row that should scroll to the screen's edge, or remove `bleed`."
+      },
+      "story": "components-choice-filterchips--wrapped-lines",
+      "design": ["lists", "layout"]
+    },
+    {
+      "components": ["FilterChips"],
+      "look": "changed",
+      "was": "\"Reset all\" on a line of its own started 8px inside the chips' edge.",
+      "now": "It starts on that edge.",
+      "keep": {
+        "none": "defect",
+        "why": "Two edges stood under each other in one block."
+      },
+      "story": "components-choice-filterchips--multiple",
+      "design": ["lists"]
+    },
+    {
+      "components": ["FilterChips", "toggle-pill"],
+      "look": "changed",
+      "was": "The hit area of a chip with a very short label was 42px wide.",
+      "now": "It is at least 44px wide with the capsule in its middle, so such chips stand a little further apart.",
+      "keep": {
+        "none": "accessibility",
+        "why": "A finger needs 44px."
+      },
+      "story": "components-choice-filterchips--multiple",
+      "design": ["lists"]
+    },
+    {
+      "components": ["pill-class", "toggle-pill", "FilterChips"],
+      "look": "changed",
+      "was": "In a window under 768px the hit area of a pill was 40px high under a mouse.",
+      "now": "It is 44px, 5px above and below the capsule; from 768px it stays 40px.",
+      "keep": {
+        "none": "defect",
+        "why": "Wrapped lines would stand closer there than at every other width."
+      },
+      "story": "components-choice-filterchips--wrapped-lines",
+      "design": ["lists"]
+    },
+    {
+      "components": ["drill-link"],
       "look": "same",
-      "why": "The counter carries a data-slot, a story shows the row beside a title, and the hit area pads its capsule by 5px, so nothing moves."
+      "why": "A story shows the row beside a title."
     }
   ]
 }

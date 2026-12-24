@@ -25,7 +25,7 @@
 			{ keys: "Enter / Space", effect: "Toggles; aria-pressed follows.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "hull", classes: "min-h-11 md:min-h-10 — the hit area (PILL_HULL)", guard: "control-height-canon.test.ts" },
+			{ size: "hull", classes: "min-h-11 pointer-fine:min-h-10 — the hit area (PILL_HULL)", guard: "control-height-canon.test.ts" },
 			{ size: "capsule", classes: "h-[34px] md:h-[30px] — the visible pill (PILL_CAP)", guard: "pill-class.test.ts" },
 		],
 		tokens: ["--pill-fill-on", "--pill-fill-hover", "--pill-fill-press", "--pill-edge-ring", "--card", "--ink-700", "--glow-brand", "--ring", "--primary-foreground", "--c-press"],
