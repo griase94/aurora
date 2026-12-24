@@ -22,6 +22,9 @@
  *   hands the surface to its exit.
  * - While `pending` a press on the handle refuses (the caller plays the
  *   refuse motion) and nothing moves; while not `enabled` it is inert.
+ * - While it `resists` a pull never dismisses: the surface gives way by at
+ *   most 24 px, less the further the finger goes, and settles back on release.
+ *   Under reduced motion the pull is ignored.
  */
 import type { Attachment } from "svelte/attachments";
 
@@ -41,6 +44,18 @@ export function dragCommits(travel: number, velocity: number): boolean {
   return (
     travel >= DRAG_DISMISS_PX || (travel >= DRAG_FLICK_MIN_PX && velocity > DRAG_FLICK_PX_PER_MS)
   );
+}
+
+/** How far a surface that is never dragged away gives way to a pull. */
+export const DRAG_RESIST_PX = 24;
+
+/**
+ * How far a surface gives way to `travel` px of a pull it resists: about 1:2
+ * at first, less and less after that, never quite `DRAG_RESIST_PX`.
+ */
+export function dragResistance(travel: number): number {
+  const t = Math.max(0, travel);
+  return (DRAG_RESIST_PX * t) / (t + 2 * DRAG_RESIST_PX);
 }
 
 /** One sampled move: when (ms) and where (clientY). */
@@ -160,6 +175,8 @@ export interface DragDismissOptions {
   handle: string;
   /** Whether the drag is armed at all (docked, dismissible, not framed). */
   enabled: () => boolean;
+  /** Whether the surface only gives way to a pull and never dismisses. Default never. */
+  resists?: () => boolean;
   /** In flight: a press refuses instead of dragging. */
   pending: () => boolean;
   /** Play the refusal (the surface's refuse motion and announcement). */
@@ -177,6 +194,7 @@ const SETTLE_MARGIN_MS = 100;
 export function dragDismiss(options: DragDismissOptions): Attachment<HTMLElement> {
   return (surface) => {
     let dragging = false;
+    let resisting = false;
     let pointer = -1;
     let zone: HTMLElement | null = null;
     let startY = 0;
@@ -270,6 +288,8 @@ export function dragDismiss(options: DragDismissOptions): Attachment<HTMLElement
         options.refuse();
         return;
       }
+      resisting = options.resists?.() ?? false;
+      if (resisting && motionReduced(surface)) return;
       stopSettle();
       // Where the motion has the surface right now (0 at rest).
       grabFrom = motionOffsetY(getComputedStyle(surface), surface.offsetHeight);
@@ -297,6 +317,7 @@ export function dragDismiss(options: DragDismissOptions): Attachment<HTMLElement
       // Keep only the window the release velocity reads.
       while (samples.length > 1 && e.timeStamp - samples[0]!.t > DRAG_VELOCITY_WINDOW_MS) samples.shift();
       dragY = Math.max(0, e.clientY - startY);
+      if (resisting && dragY > grabFrom) dragY = grabFrom + dragResistance(dragY - grabFrom);
       surface.style.setProperty("translate", `0 ${dragY}px`);
     }
 
@@ -307,7 +328,7 @@ export function dragDismiss(options: DragDismissOptions): Attachment<HTMLElement
       // mid-arrival sits far from rest, and a tap must not dismiss it.
       const travel = dragY - grabFrom;
       const velocity = releaseVelocity(samples, e.timeStamp);
-      if (e.type === "pointerup" && dragCommits(travel, velocity) && options.dismiss()) {
+      if (!resisting && e.type === "pointerup" && dragCommits(travel, velocity) && options.dismiss()) {
         // Hand the position back to the stylesheet: its closed state is
         // off-screen, so the surface leaves from where the finger let go.
         leave();

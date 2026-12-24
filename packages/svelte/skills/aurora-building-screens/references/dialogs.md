@@ -14,7 +14,9 @@
 
 1. **Typed input is never lost to a drag.** On narrow screens every dialog docks at the
    bottom and, by default, closes when dragged down (`dragToDismiss`). A dialog that holds
-   typed input sets `dragToDismiss={false}` on `Dialog.Content`. Define it once
+   typed input sets `dragToDismiss={false}` on `Dialog.Content`, or `"resist"` where every
+   surface from the bottom edge should show its grabber: a pull then gives way and springs
+   back. Never draw a grabber yourself. Define it once
    (`const NO_DRAG_DISMISS = { dragToDismiss: false }` spread on those dialogs) so a later
    library default removes it in one place. A confirmation needs nothing: `ConfirmDialog`
    and every alert dialog (rule 3) are never dragged away.

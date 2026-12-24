@@ -1,6 +1,11 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
+	import type { Component } from "svelte";
+	import Building from "@lucide/svelte/icons/building-2";
+	import FolderKanban from "@lucide/svelte/icons/folder-kanban";
+	import Receipt from "@lucide/svelte/icons/receipt-euro";
+	import type { Tone } from "../../../styles/tone.js";
 	import * as Dialog from "./index.js";
 	import { Button } from "../button/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -16,6 +21,25 @@
 	import { GRABBER, type OverlayGrabber } from "../overlay/policy.js";
 
 	const GRABBERS: OverlayGrabber[] = ["all", "bottom-sheet", "none"];
+
+	/** The header with a tile, case by case. */
+	const LEADS: { label: string; title: string; description?: string; icon?: Component; tone?: Tone; style?: string; width?: string; short?: boolean }[] = [
+		{ label: "No icon · the header as it is", title: "New customer", description: "The name is enough for now." },
+		{ label: "icon · title and description", icon: Building, title: "New customer", description: "The name is enough for now." },
+		{ label: "icon · a title alone", icon: FolderKanban, title: "New project" },
+		{ label: 'tone="success" · a long description', icon: Receipt, tone: "success", title: "Record a payment", description: "The amount is booked on the day it arrived. An open invoice of the same amount is suggested, and you decide whether the two belong together." },
+		{ label: "20rem box · a title on two lines", icon: Building, title: "Customer with a different billing address", width: "20rem" },
+		{ label: "20rem box · two lines and a description", icon: Building, title: "Customer with a different billing address", description: "Both addresses stand on the invoice.", width: "20rem" },
+		{ label: "--au-head-tile · a colour of your own", icon: FolderKanban, title: "New project", description: "The same tile stands in the list of projects.", style: "--au-head-tile: var(--color-ink-900); --au-head-tile-ink: var(--card)" },
+		{ label: "A low window · a smaller tile", icon: Building, title: "New customer", description: "The name is enough for now.", short: true },
+	];
+
+	/** What a pull on a docked dialog does. */
+	const DRAGS = [
+		{ label: "dragToDismiss (default)", drag: true, text: "A pull closes it." },
+		{ label: "dragToDismiss={false}", drag: false, text: "No grabber, no pull." },
+		{ label: 'dragToDismiss="resist"', drag: "resist", text: "A pull gives way and springs back." },
+	] as const;
 
 	// Every part of the family, in nesting order. A part nothing names directly
 	// is still exported: Portal and Overlay come along as soon as Content renders.
@@ -508,6 +532,70 @@
 	{/snippet}
 </Story>
 
+<!-- An icon in a tile beside the title: what kind of thing the dialog is
+     about. One line runs through the tile, the title and the X. -->
+<Story name="Icon tile" exportName="IconTile">
+	{#snippet template()}
+		<div class="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
+			{#each LEADS as row (row.label)}
+				<div style:width="min(100%, {row.width ?? '100%'})">
+					<OverlayFrame page fit={!row.short} short={row.short} height={row.short ? "14rem" : "15rem"} label={row.label}>
+						{#snippet children(to)}
+							<Dialog.Root open>
+								<Dialog.Content portal={to}>
+									<Dialog.Header icon={row.icon} tone={row.tone} style={row.style}>
+										<Dialog.Title>{row.title}</Dialog.Title>
+										{#if row.description}<Dialog.Description>{row.description}</Dialog.Description>{/if}
+									</Dialog.Header>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Cancel</Button>
+										<Button size="cta">Save</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+			<div dir="rtl">
+				<OverlayFrame page fit height="15rem" label="dir=rtl · the tile at the start, the X at the end">
+					{#snippet children(to)}
+						<Dialog.Root open>
+							<Dialog.Content portal={to}>
+								<Dialog.Header icon={Building}>
+									<Dialog.Title>إنشاء عميل</Dialog.Title>
+									<Dialog.Description>يكفي الاسم الآن.</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">إلغاء</Button>
+									<Button size="cta">إنشاء عميل</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
+					{/snippet}
+				</OverlayFrame>
+			</div>
+			<OverlayFrame page fit height="15rem" label="leading · a part of your own in the tile's place">
+				{#snippet children(to)}
+					<Dialog.Root open>
+						<Dialog.Content portal={to}>
+							<Dialog.Header>
+								{#snippet leading()}<span class="grid size-10 place-items-center rounded-full bg-secondary text-body font-semibold text-ink-900" aria-hidden="true">MK</span>{/snippet}
+								<Dialog.Title>Mara Klein</Dialog.Title>
+								<Dialog.Description>Member since 2024</Dialog.Description>
+							</Dialog.Header>
+							<Dialog.Footer>
+								<Button variant="ghost" size="cta">Cancel</Button>
+								<Button size="cta">Save</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+		</div>
+	{/snippet}
+</Story>
+
 <Story
 	name="Keyboard"
 	exportName="Keyboard"
@@ -892,6 +980,62 @@
 				</div>
 			</PolicyProbe>
 		{/key}
+	{/snippet}
+</Story>
+
+<!-- What a docked dialog shows when a pull may not close it: the default,
+     nothing, or a grabber that gives way and springs back. Real dialogs, so a
+     mouse can pull them. -->
+<Story name="Drag choices" exportName="DragChoices">
+	{#snippet template()}
+		<div class="flex flex-wrap gap-3">
+			{#each DRAGS as row (row.label)}
+				<Dialog.Root>
+					<Dialog.Trigger>
+						{#snippet child({ props })}<Button {...props} variant="secondary">{row.label}</Button>{/snippet}
+					</Dialog.Trigger>
+					<Dialog.Content presentation="docked" dragToDismiss={row.drag}>
+						<Dialog.Header>
+							<Dialog.Title>New customer</Dialog.Title>
+							<Dialog.Description>{row.text}</Dialog.Description>
+						</Dialog.Header>
+						<FieldGroup label="Name" for="dialog-drag-{String(row.drag)}">
+							{#snippet children({ describedBy })}
+								<Input id="dialog-drag-{String(row.drag)}" class="w-full" aria-describedby={describedBy} />
+							{/snippet}
+						</FieldGroup>
+						<Dialog.Footer>
+							<Dialog.Close data-dialog-cancel>
+								{#snippet child({ props })}<Button {...props} variant="ghost" size="cta">Cancel</Button>{/snippet}
+							</Dialog.Close>
+							<Dialog.Close>
+								{#snippet child({ props })}<Button {...props} size="cta">Create customer</Button>{/snippet}
+							</Dialog.Close>
+						</Dialog.Footer>
+					</Dialog.Content>
+				</Dialog.Root>
+			{/each}
+		</div>
+		<div class="mt-6 grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-3">
+			{#each DRAGS as row (row.label)}
+				<OverlayFrame page fit height="18rem" label={row.label}>
+					{#snippet children(to)}
+						<Dialog.Root open>
+							<Dialog.Content presentation="docked" dragToDismiss={row.drag} portal={to}>
+								<Dialog.Header>
+									<Dialog.Title>New customer</Dialog.Title>
+									<Dialog.Description>{row.text}</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">Cancel</Button>
+									<Button size="cta">Create customer</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
+					{/snippet}
+				</OverlayFrame>
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 
