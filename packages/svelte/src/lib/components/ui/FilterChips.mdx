@@ -108,9 +108,24 @@ aktiv“).
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+### Chosen looks
+
+`data-aurora-chosen` on the root, or on a part of the page, decides how a chosen
+chip is marked: `fill`, the default, is the brand's fill with its glow; `tint` is
+a quiet tint with brand ink and a ring. Take `tint` where several filters are on
+at once, or where the view has a primary button that should stay the one lit
+thing. An "All" that narrows nothing and a locked chip look the same in both, but
+for the width of the "All" ring.
+
+<Canvas
+  of={Stories.ChosenLooksSideBySide}
+  sourceState="none"
+  withToolbar={false}
+/>
+
 ## 06 Sizes & canon
 
-The hull is `min-h-11 md:min-h-10` (`PILL_HULL`, `pill-class.ts:50-51`) — 44 px
+The hull is `min-h-11 md:min-h-10` (`PILL_HULL`, `pill-class.ts:52-53`) — 44 px
 on a phone, 40 from `md` up, like every other row control. The Stage above
 measures it: 44 in the 390 frame, 40 in the free one.
 

@@ -47,6 +47,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { cn } from '../../../utils.js';
 	import { TRIGGER_TONE } from './knobs.js';
+	import { PILL_ON_LOOK } from '../pill-class.js';
 	import { useMessages } from '../_shared/aurora-context.js';
 	import { listMessages } from './messages.js';
 
@@ -75,7 +76,8 @@
 	 */
 	const TONE: Record<TriggerTone | 'off', string> = {
 		off: 'bg-card text-ink-700 shadow-(--pill-edge-ring) hover:bg-(--pill-fill-hover) hover:text-ink-900',
-		a: 'bg-(image:--pill-fill-on) text-primary-foreground shadow-(--glow-brand)',
+		// The ring of its two buttons lies on the Highlight ground there.
+		a: `${PILL_ON_LOOK} forced-colors:[--focus-forced:HighlightText]`,
 		b: 'bg-brand-tint text-brand-on-tint inset-ring inset-ring-brand-edge hover:bg-brand-tint-hover',
 		c: 'bg-secondary text-ink-900 shadow-(--pill-edge-ring) hover:bg-(--pill-fill-press)'
 	};
@@ -89,7 +91,8 @@
 >
 	<span
 		class={cn(
-			'inline-flex h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold md:h-[30px]',
+			// `relative isolate` as on every pill: a chosen look's fill is a layer inside it.
+			'relative isolate inline-flex h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold md:h-[30px]',
 			'motion-safe:transition-[background-color,box-shadow,color] motion-safe:duration-(--dur-fast)',
 			// Forced colours: every capsule gets a system edge (both states, so
 			// the box never shifts); the active one a 2px Highlight edge.

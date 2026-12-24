@@ -1,7 +1,9 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { within } from "storybook/test";
+	import { LOOK_AXES } from "@aurora/tokens/tokens";
 	import FilterChips from "./FilterChips.svelte";
+	import { Button } from "./button/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -54,6 +56,8 @@
 			"--pill-count",
 			"--pill-count-on",
 			"--pill-count-on-ink",
+			"--au-chosen-fill",
+			"--au-chosen-ring",
 			"--c-pill-elev",
 		],
 		related: ["Components/Choice/SegmentedControl", "Components/Choice/Tabs", "Components/Choice/OptionGrid", "Components/Choice/TogglePill", "Components/Choice/MultiselectChip"],
@@ -112,6 +116,8 @@
 		{ value: "ehren", label: "Ehrenmitglieder", count: 5 },
 		{ value: "jugend", label: "Jugendmitglieder", count: 8 },
 	];
+
+	const CHOSEN = LOOK_AXES.chosen;
 
 	const { Story } = defineMeta({
 		title: "Components/Choice/FilterChips",
@@ -324,6 +330,80 @@
 		expectFocus(0, "ArrowDown from the last (wrap)");
 	}}
 />
+
+<!-- What the look axis `chosen` moves (a chosen chip, several at once) beside what
+     it leaves alone: the "Alle" that narrows nothing, a locked chip, and the
+     one primary button the chips must not outshout. -->
+{#snippet chosenBoard(id: string)}
+	<div class="rounded-surface bg-card shadow-elev-1 grid gap-4 p-4 sm:p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h3 class="text-ink-900 m-0 text-lg font-semibold">Beiträge</h3>
+			<Button>Beitrag erfassen</Button>
+		</div>
+		<FilterChips
+			testIdPrefix="{id}-art"
+			paramName="art"
+			ariaLabel="Mitgliedsart"
+			options={OPTIONS.slice(0, 4)}
+			active="foerdermitglied"
+		/>
+		<FilterChips
+			mode="multiple"
+			layout="grid"
+			ariaLabel="Monate"
+			options={MONATE}
+			value={["1", "2", "3"]}
+		/>
+		<FilterChips
+			testIdPrefix="{id}-status"
+			paramName="status"
+			ariaLabel="Status"
+			options={[{ value: "", label: "Alle", count: 118, selectedLook: "quiet" }, ...STATUS.slice(0, 3)]}
+			active=""
+		/>
+	</div>
+{/snippet}
+
+<Story
+	name="Chosen looks"
+	exportName="ChosenLooks"
+	argTypes={{
+		chosen: {
+			control: "inline-radio",
+			options: [...CHOSEN.presets],
+			description: "The value of data-aurora-chosen on the board.",
+		},
+	}}
+	args={{ chosen: CHOSEN.default }}
+>
+	{#snippet template(args, context)}
+		<div class="max-w-xl" data-aurora-chosen={args.chosen}>
+			{@render chosenBoard(context.id)}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Chosen looks side by side" exportName="ChosenLooksSideBySide" tags={["!dev"]}>
+	{#snippet template(_args, context)}
+		<div class="mx-auto grid w-full gap-4" style="max-width: var(--au-page-width-list, 75rem)">
+			{#each ["light", "dark"] as const as mode (mode)}
+				<div data-theme="aurora" data-aurora-mode={mode} class="rounded-surface bg-wash text-ink-900 @container grid gap-3 p-4">
+					<p class="text-meta text-ink-700 m-0">{mode === "light" ? "Light" : "Dark"}</p>
+					<div class="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
+						{#each CHOSEN.presets as preset (preset)}
+							<figure class="m-0 grid content-start gap-2" data-aurora-chosen={preset}>
+								<figcaption class="text-meta text-ink-700">
+									<code>{preset}</code>{preset === (CHOSEN.default as string) ? " (default)" : ""}
+								</figcaption>
+								{@render chosenBoard(`${context.id}-${mode}-${preset}`)}
+							</figure>
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
 
 <!-- ── Blocks ────────────────────────────────────────────────────────────── -->
 

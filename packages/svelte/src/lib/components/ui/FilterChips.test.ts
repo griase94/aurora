@@ -72,9 +72,9 @@ describe("FilterChips", () => {
     expect(alle.getAttribute("aria-checked")).toBe("true");
     const visual = alle.querySelector("span")!.className;
     expect(visual).not.toContain("bg-(image:--pill-fill-on)");
-    // No ink ring either: a 1.5px ring beside a pink chip read as a second
+    // No ink ring either: a ring beside a filled chip read as a second
     // focus ring.
-    expect(visual).not.toContain("inset_0_0_0_1.5px");
+    expect(visual).not.toContain("--au-chosen-ring");
     expect(visual).toContain("shadow-(--pill-edge-ring)");
   });
 
@@ -120,8 +120,8 @@ describe("FilterChips", () => {
     const active = screen.getByRole("radio", { name: "Ausgaben" });
     expect(active.getAttribute("aria-checked")).toBe("true");
     const visual = active.querySelector("span")!;
-    expect(visual.className).toContain("bg-(image:--pill-fill-on)");
-    expect(visual.className).toContain("text-primary-foreground");
+    expect(visual.className).toContain("before:bg-(image:--pill-fill-on)");
+    expect(visual.className).toContain("text-(--au-pill-on-ink)");
     const inactive = screen.getByRole("radio", { name: "Alle" });
     expect(inactive.getAttribute("aria-checked")).toBe("false");
     // The edge is an inset RING, not a `border`: that is why a state change
@@ -227,7 +227,7 @@ describe("FilterChips", () => {
     expect(active, "the active zero chip rendered a badge").toBeTruthy();
     expect(active!.textContent).toBe("0");
     expect(active!.className).toContain("bg-transparent");
-    expect(active!.className).toContain("var(--primary-foreground)_72%");
+    expect(active!.className).toContain("var(--au-pill-on-ink)_72%");
     expect(active!.className).not.toContain("bg-(--pill-count-on)");
 
     // Inactive + non-zero, as the counter-probe: same row, filled chip.

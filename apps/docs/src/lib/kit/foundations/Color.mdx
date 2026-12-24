@@ -55,6 +55,8 @@ A component reads the part through `toneTokens`, never a palette name.
 
 One tint formula for every tinted surface: the accent at `--tint-mix` (13 %) mixed in oklab into `--tint-ground`. In Dark
 the mix is 18 % into the card's lightness without its violet, so a green tint stays green.
+The tints of critical, warn and success take their shares and the space they mix in from
+[the tones axis](?path=/docs/foundations-theming-and-brands--docs).
 The Ausgabe colour is the `--money-expense` role; its old names are aliases until
 a cleanup release.
 
@@ -79,8 +81,10 @@ Five rungs: a hairline ring plus a drop whose colour derives from ink, not a
 literal violet. Light reads depth from the drop alone. On the near-black Dark
 page a drop barely shows, so each rung also grades a 1px top highlight and,
 from `--elev-2`, lifts its own surface: the card's lightness steps 0.21, 0.244,
-0.269, 0.29 (`tests/unit/aurora-token-roles.test.ts` keeps each step at 0.02 or
-more and every text and mark on it at its contrast floor). The tiles overlap
+0.269 (`tests/unit/aurora-token-roles.test.ts` keeps each step at 0.02 or more
+and every text and mark on it at its contrast floor). A dialog lifts no further
+than a menu: a lighter plane took its muted text under 4.5:1, and the scrim
+parts it from the page. The tiles overlap
 so each rung stands on the one below. Tailwind's `shadow-sm` … `shadow-2xl`
 map onto the drops, so no black default shadow is left.
 

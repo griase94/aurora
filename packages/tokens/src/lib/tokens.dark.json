@@ -39,21 +39,28 @@
         }
       }
     },
-    "au-ref-critical-9": {
-      "$description": "critical, solid: the fill behind white",
+    "au-ref-critical-8": {
+      "$description": "critical, the tone its tint, edge and tile are drawn from",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.8275, 0.1843, 0.1843],
-        "alpha": 1,
-        "hex": "#d32f2f"
-      },
+      "$value": "{sys.au-tones-critical-8}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#dc2626",
-            "dark": "#d32f2f"
+            "light": "var(--au-tones-critical-8)"
+          }
+        }
+      }
+    },
+    "au-ref-critical-9": {
+      "$description": "critical, solid: the fill behind white",
+      "$type": "color",
+      "$value": "{sys.au-tones-critical-9}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-tones-critical-9)"
           }
         }
       }
@@ -61,18 +68,12 @@
     "au-ref-critical-10": {
       "$description": "critical, solid hover",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.7451, 0.1647, 0.1647],
-        "alpha": 1,
-        "hex": "#be2a2a"
-      },
+      "$value": "{sys.au-tones-critical-10}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#b91c1c",
-            "dark": "#be2a2a"
+            "light": "var(--au-tones-critical-10)"
           }
         }
       }
@@ -80,18 +81,25 @@
     "au-ref-critical-11": {
       "$description": "critical, text",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [1, 0.4667, 0.4667],
-        "alpha": 1,
-        "hex": "#ff7777"
-      },
+      "$value": "{sys.au-tones-critical-11}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#b91c1c",
-            "dark": "#ff7777"
+            "light": "var(--au-tones-critical-11)"
+          }
+        }
+      }
+    },
+    "au-ref-critical-mark": {
+      "$description": "critical, the mark: a dot, an icon",
+      "$type": "color",
+      "$value": "{sys.au-tones-critical-mark}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-tones-critical-mark)"
           }
         }
       }
@@ -116,19 +124,14 @@
       }
     },
     "au-ref-warn-9": {
-      "$description": "warn, solid: the amber fill",
+      "$description": "warn, solid: the amber fill, and the tone its tint, edge and tile are drawn from",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.9608, 0.6196, 0.0431],
-        "alpha": 1,
-        "hex": "#f59e0b"
-      },
+      "$value": "{sys.au-tones-warn-9}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#f59e0b"
+            "light": "var(--au-tones-warn-9)"
           }
         }
       }
@@ -136,17 +139,12 @@
     "au-ref-warn-10": {
       "$description": "warn, the mark on a light ground (>= 3:1 on card, hover ground and wash)",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.7294, 0.4863, 0.0863],
-        "alpha": 1,
-        "hex": "#ba7c16"
-      },
+      "$value": "{sys.au-tones-warn-10}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#ba7c16"
+            "light": "var(--au-tones-warn-10)"
           }
         }
       }
@@ -154,18 +152,12 @@
     "au-ref-warn-11": {
       "$description": "warn, text",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.9843, 0.749, 0.1412],
-        "alpha": 1,
-        "hex": "#fbbf24"
-      },
+      "$value": "{sys.au-tones-warn-11}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#b45309",
-            "dark": "#fbbf24"
+            "light": "var(--au-tones-warn-11)"
           }
         }
       }
@@ -173,17 +165,12 @@
     "au-ref-warn-12": {
       "$description": "warn, the dark ink on the amber fill",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.2706, 0.102, 0.0118],
-        "alpha": 1,
-        "hex": "#451a03"
-      },
+      "$value": "{sys.au-tones-warn-12}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#451a03"
+            "light": "var(--au-tones-warn-12)"
           }
         }
       }
@@ -243,26 +230,84 @@
         }
       }
     },
-    "au-ref-success-9": {
-      "$description": "success, solid: the one green",
+    "au-ref-success-8": {
+      "$description": "success, the tone its tint, edge and tile are drawn from",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.051, 0.4627, 0.3294],
-        "alpha": 1,
-        "hex": "#0d7654"
-      },
+      "$value": "{sys.au-tones-success-8}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#0d7654"
+            "light": "var(--au-tones-success-8)"
+          }
+        }
+      }
+    },
+    "au-ref-success-9": {
+      "$description": "success, solid: the one green, and the mark in Light",
+      "$type": "color",
+      "$value": "{sys.au-tones-success-9}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-tones-success-9)"
           }
         }
       }
     },
     "au-ref-success-11": {
-      "$description": "success, text",
+      "$description": "success, text, and the mark in Dark",
+      "$type": "color",
+      "$value": "{sys.au-tones-success-11}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-tones-success-11)"
+          }
+        }
+      }
+    },
+    "au-ref-chart-negative": {
+      "$description": "data below zero, the mark: a line, a dot, a bar",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9373, 0.3137, 0.4667],
+        "alpha": 1,
+        "hex": "#ef5077"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#e11d48",
+            "dark": "#ef5077"
+          }
+        }
+      }
+    },
+    "au-ref-chart-negative-ground": {
+      "$description": "data below zero, the Dark tint: no share of its mark over the card lands on it",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2392, 0.1569, 0.2118],
+        "alpha": 1,
+        "hex": "#3d2836"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#3d2836"
+          }
+        }
+      }
+    },
+    "au-ref-chart-positive": {
+      "$description": "data above zero, the mark: a line, a dot, a bar",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -274,8 +319,26 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "#0d7654",
+            "light": "#1f9e76",
             "dark": "#4dd3a5"
+          }
+        }
+      }
+    },
+    "au-ref-chart-positive-ground": {
+      "$description": "data above zero, the Dark tint: no share of its mark over the card lands on it",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0706, 0.2275, 0.1725],
+        "alpha": 1,
+        "hex": "#123a2c"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#123a2c"
           }
         }
       }
@@ -430,6 +493,428 @@
     },
     "au-edges-mark-width": {
       "$description": "edges: the edge width of a checkbox or radio mark; its colour, --au-control-edge, is no share",
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "1.5px"
+          }
+        }
+      }
+    },
+    "au-depth-commit": {
+      "$description": "depth: the share of its lift a filled commit other than the primary wears",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
+    "au-depth-contact": {
+      "$description": "depth: the share of the contact shadow under a neutral button",
+      "$type": "number",
+      "$value": 1,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "100%"
+          }
+        }
+      }
+    },
+    "au-depth-key": {
+      "$description": "depth: the share of the key (top light, face, underside) a neutral button wears",
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "0%"
+          }
+        }
+      }
+    },
+    "au-tones-critical-8": {
+      "$description": "tones: critical, the tone its tint, edge and tile are drawn from",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8275, 0.1843, 0.1843],
+        "alpha": 1,
+        "hex": "#d32f2f"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#dc2626",
+            "dark": "#d32f2f"
+          }
+        }
+      }
+    },
+    "au-tones-critical-9": {
+      "$description": "tones: critical, solid: the fill behind white",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8275, 0.1843, 0.1843],
+        "alpha": 1,
+        "hex": "#d32f2f"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#dc2626",
+            "dark": "#d32f2f"
+          }
+        }
+      }
+    },
+    "au-tones-critical-10": {
+      "$description": "tones: critical, solid hover",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7451, 0.1647, 0.1647],
+        "alpha": 1,
+        "hex": "#be2a2a"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#b91c1c",
+            "dark": "#be2a2a"
+          }
+        }
+      }
+    },
+    "au-tones-critical-11": {
+      "$description": "tones: critical, text",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.4667, 0.4667],
+        "alpha": 1,
+        "hex": "#ff7777"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#b91c1c",
+            "dark": "#ff7777"
+          }
+        }
+      }
+    },
+    "au-tones-critical-mark": {
+      "$description": "tones: critical, the mark: a dot, an icon",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.4667, 0.4667],
+        "alpha": 1,
+        "hex": "#ff7777"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#dc2626",
+            "dark": "#ff7777"
+          }
+        }
+      }
+    },
+    "au-tones-warn-9": {
+      "$description": "tones: warn, solid: the amber fill, and the tone its tint, edge and tile are drawn from",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9608, 0.6196, 0.0431],
+        "alpha": 1,
+        "hex": "#f59e0b"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#f59e0b"
+          }
+        }
+      }
+    },
+    "au-tones-warn-10": {
+      "$description": "tones: warn, the mark on a light ground (>= 3:1 on card, hover ground and wash)",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7294, 0.4863, 0.0863],
+        "alpha": 1,
+        "hex": "#ba7c16"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#ba7c16"
+          }
+        }
+      }
+    },
+    "au-tones-warn-11": {
+      "$description": "tones: warn, text",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9843, 0.749, 0.1412],
+        "alpha": 1,
+        "hex": "#fbbf24"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#b45309",
+            "dark": "#fbbf24"
+          }
+        }
+      }
+    },
+    "au-tones-warn-12": {
+      "$description": "tones: warn, the dark ink on the amber fill",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2706, 0.102, 0.0118],
+        "alpha": 1,
+        "hex": "#451a03"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#451a03"
+          }
+        }
+      }
+    },
+    "au-tones-success-8": {
+      "$description": "tones: success, the tone its tint, edge and tile are drawn from",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.302, 0.8275, 0.6471],
+        "alpha": 1,
+        "hex": "#4dd3a5"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#0d7654",
+            "dark": "#4dd3a5"
+          }
+        }
+      }
+    },
+    "au-tones-success-9": {
+      "$description": "tones: success, solid: the one green, and the mark in Light",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.051, 0.4627, 0.3294],
+        "alpha": 1,
+        "hex": "#0d7654"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#0d7654"
+          }
+        }
+      }
+    },
+    "au-tones-success-11": {
+      "$description": "tones: success, text, and the mark in Dark",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.302, 0.8275, 0.6471],
+        "alpha": 1,
+        "hex": "#4dd3a5"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "#0d7654",
+            "dark": "#4dd3a5"
+          }
+        }
+      }
+    },
+    "au-tones-critical-tint": {
+      "$description": "tones: critical, the share of its tone in the tint, in Light",
+      "$type": "number",
+      "$value": 0.13,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "13%"
+          }
+        }
+      }
+    },
+    "au-tones-critical-tint-hover": {
+      "$description": "tones: critical, the share of its tone in the hovered tint, in Light",
+      "$type": "number",
+      "$value": 0.2,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "20%"
+          }
+        }
+      }
+    },
+    "au-tones-critical-edge": {
+      "$description": "tones: critical, the share of its tone in the edge of a toned surface, in Light",
+      "$type": "number",
+      "$value": 0.4,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "40%"
+          }
+        }
+      }
+    },
+    "au-tones-critical-tile": {
+      "$description": "tones: critical, the share of its tone in an icon tile, in Light",
+      "$type": "number",
+      "$value": 0.15,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "15%"
+          }
+        }
+      }
+    },
+    "au-tones-warn-tint": {
+      "$description": "tones: warn, the share of its tone in the tint, in Light",
+      "$type": "number",
+      "$value": 0.13,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "13%"
+          }
+        }
+      }
+    },
+    "au-tones-warn-edge": {
+      "$description": "tones: warn, the share of its tone in the edge of a toned surface, in Light",
+      "$type": "number",
+      "$value": 0.45,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "45%"
+          }
+        }
+      }
+    },
+    "au-tones-warn-tile": {
+      "$description": "tones: warn, the share of its tone in an icon tile, in Light",
+      "$type": "number",
+      "$value": 0.2,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "20%"
+          }
+        }
+      }
+    },
+    "au-tones-success-tint": {
+      "$description": "tones: success, the share of its tone in the tint, in Light",
+      "$type": "number",
+      "$value": 0.13,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "13%"
+          }
+        }
+      }
+    },
+    "au-tones-success-edge": {
+      "$description": "tones: success, the share of its tone in the edge of a toned surface, in Light",
+      "$type": "number",
+      "$value": 0.4,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "40%"
+          }
+        }
+      }
+    },
+    "au-tones-success-tile": {
+      "$description": "tones: success, the share of its tone in an icon tile, in Light",
+      "$type": "number",
+      "$value": 0.15,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "15%"
+          }
+        }
+      }
+    },
+    "au-chosen-fill": {
+      "$description": "chosen: 100% paints the brand's fill and its glow on a chosen pill, 0% leaves the tint and the ring",
+      "$type": "number",
+      "$value": 1,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "100%"
+          }
+        }
+      }
+    },
+    "au-chosen-ring": {
+      "$description": "chosen: the ring of a chosen pill without the fill, and of a chosen All that narrows nothing",
       "$type": "dimension",
       "$value": {
         "value": 1.5,
@@ -639,7 +1124,7 @@
       }
     },
     "au-selected-tint": {
-      "$description": "quiet ground of a selected row, option card or day range",
+      "$description": "quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it)",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -651,7 +1136,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-selected) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--au-selected-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
           }
         }
       }
@@ -1095,7 +1580,7 @@
       }
     },
     "au-critical-fill": {
-      "$description": "failure fill behind white, and the tone the critical tint mixes from",
+      "$description": "failure fill behind white",
       "$type": "color",
       "$value": "{ref.au-ref-critical-9}",
       "$extensions": {
@@ -1107,7 +1592,6 @@
           "deprecatedAliases": [
             "--sev-critical",
             "--destructive",
-            "--dataviz-deficit",
             "--color-severity-critical"
           ],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1115,20 +1599,14 @@
       }
     },
     "au-critical-mark": {
-      "$description": "the failure mark (a dot, an icon); Dark takes the text red, so it keeps 3:1 on a lifted surface",
+      "$description": "the failure mark (a dot, an icon): 3:1 on a card and its hover ground",
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [1, 0.4667, 0.4667],
-        "alpha": 1,
-        "hex": "#ff7777"
-      },
+      "$value": "{ref.au-ref-critical-mark}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-critical-fill)",
-            "dark": "var(--au-critical-text)"
+            "light": "var(--au-ref-critical-mark)"
           },
           "deprecatedAliases": ["--sev-critical-accent"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1202,7 +1680,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-critical-fill) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tint-mix), var(--au-tint-ground)))"
           },
           "deprecatedAliases": [
             "--sev-critical-tint",
@@ -1241,7 +1719,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-critical-fill) 40%, var(--au-surface-raised))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-edge), var(--au-surface-raised)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 40%, var(--au-surface-raised)))"
           },
           "deprecatedAliases": ["--sev-critical-edge"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1261,8 +1739,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-critical-fill) 20%, var(--au-tint-ground))",
-            "dark": "color-mix(in oklab, var(--au-critical-fill) 28%, var(--au-tint-ground))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 28%, var(--au-tint-ground)))"
           },
           "deprecatedAliases": ["--destructive-tint-hover"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1353,7 +1830,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-warn-fill) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-warn-fill) var(--au-tones-warn-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-warn-fill) var(--au-tint-mix), var(--au-tint-ground)))"
           },
           "deprecatedAliases": ["--sev-warn-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1388,7 +1865,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-warn-fill) var(--au-tones-warn-edge), var(--au-surface-raised)), color-mix(in var(--au-tones-mix), var(--au-warn-fill) 45%, var(--au-surface-raised)))"
           },
           "deprecatedAliases": ["--sev-warn-edge"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1641,7 +2118,7 @@
       }
     },
     "au-success-tint": {
-      "$description": "success tint, mixed from the mark, so the Dark tint takes the bright green",
+      "$description": "success tint",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -1653,7 +2130,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-success-mark) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-success-8) var(--au-tones-success-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-success-8) var(--au-tint-mix), var(--au-tint-ground)))"
           },
           "deprecatedAliases": ["--positive-tint", "--sev-success-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1688,7 +2165,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-success-mark) 40%, var(--au-surface-raised))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-success-8) var(--au-tones-success-edge), var(--au-surface-raised)), color-mix(in var(--au-tones-mix), var(--au-ref-success-8) 40%, var(--au-surface-raised)))"
           },
           "deprecatedAliases": ["--sev-success-edge"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1782,6 +2259,84 @@
           },
           "deprecatedAliases": ["--open-on-tint"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+        }
+      }
+    },
+    "au-figure-negative": {
+      "$description": "text of a balance below zero (>= 4.5:1 on card, page and wash): data, not a judgement, so no error colour; a brand may set it",
+      "$type": "color",
+      "$value": "{comp.au-chart-negative-strong}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-chart-negative-strong)"
+          }
+        }
+      }
+    },
+    "au-figure-negative-mark": {
+      "$description": "the curve, dot or bar of a balance below zero; a brand may set it",
+      "$type": "color",
+      "$value": "{comp.au-chart-negative}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-chart-negative)"
+          }
+        }
+      }
+    },
+    "au-figure-negative-tint": {
+      "$description": "the ground of a chip or an area of a balance below zero; a brand may set it",
+      "$type": "color",
+      "$value": "{comp.au-chart-negative-tint}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-chart-negative-tint)"
+          }
+        }
+      }
+    },
+    "au-figure-positive": {
+      "$description": "text of a balance above zero: the strong ink, since only a level below zero is told by colour; a brand may set it",
+      "$type": "color",
+      "$value": "{sys.au-ink-1}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-ink-1)"
+          }
+        }
+      }
+    },
+    "au-figure-positive-mark": {
+      "$description": "the curve, dot or bar of a balance above zero; a brand may set it",
+      "$type": "color",
+      "$value": "{comp.au-chart-positive}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-chart-positive)"
+          }
+        }
+      }
+    },
+    "au-figure-positive-tint": {
+      "$description": "the ground of a chip or an area of a balance above zero; a brand may set it",
+      "$type": "color",
+      "$value": "{comp.au-chart-positive-tint}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-chart-positive-tint)"
+          }
         }
       }
     },
@@ -2474,6 +3029,19 @@
         }
       }
     },
+    "au-selected-tint-source": {
+      "$description": "the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it",
+      "$type": "color",
+      "$value": "{sys.au-selected}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "brand",
+          "css": {
+            "light": "var(--au-selected)"
+          }
+        }
+      }
+    },
     "au-focus-ring": {
       "$description": "the focus outline (>= 3:1 on every surface)",
       "$type": "color",
@@ -2663,15 +3231,56 @@
         }
       }
     },
-    "au-pill-count-on": {
-      "$description": "counter shield on the active pill: the fill's on-colour, both modes",
+    "au-pill-on-ground": {
+      "$description": "ground of a chosen pill: the chosen tint, nothing under the fill",
       "$type": "color",
-      "$value": "{sys.au-primary-on}",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 0,
+        "hex": "#000000"
+      },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-primary-on)"
+            "light": "color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-tint))"
+          }
+        }
+      }
+    },
+    "au-pill-on-ink": {
+      "$description": "text on a chosen pill: the fill's on-colour, or the chosen ink on the tint (>= 4.5:1)",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, var(--au-primary-on) var(--au-chosen-fill), var(--au-selected-text))"
+          }
+        }
+      }
+    },
+    "au-pill-count-on": {
+      "$description": "counter shield on a chosen pill: the fill's on-colour, or the card on the tint",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1,
+        "hex": "#ffffff"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, var(--au-primary-on) var(--au-chosen-fill), var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--pill-count-on"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2679,14 +3288,19 @@
       }
     },
     "au-pill-count-on-ink": {
-      "$description": "counter text on the active pill",
+      "$description": "counter text on a chosen pill",
       "$type": "color",
-      "$value": "{sys.au-primary-fill}",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8392, 0.0667, 0.4353],
+        "alpha": 1,
+        "hex": "#d6116f"
+      },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-primary-fill)"
+            "light": "color-mix(in srgb, var(--au-primary-fill) var(--au-chosen-fill), var(--au-selected-text))"
           },
           "deprecatedAliases": ["--pill-count-on-ink"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2706,7 +3320,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-critical-fill) 15%, transparent)"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tile), transparent), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 15%, transparent))"
           },
           "deprecatedAliases": ["--sev-critical-tile"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2726,7 +3340,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-warn-fill) 20%, transparent)"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-warn-fill) var(--au-tones-warn-tile), transparent), color-mix(in var(--au-tones-mix), var(--au-warn-fill) 20%, transparent))"
           },
           "deprecatedAliases": ["--sev-warn-tile"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2766,7 +3380,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-success-mark) 15%, transparent)"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-success-8) var(--au-tones-success-tile), transparent), color-mix(in var(--au-tones-mix), var(--au-ref-success-8) 15%, transparent))"
           },
           "deprecatedAliases": ["--sev-success-tile"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2814,6 +3428,21 @@
         }
       }
     },
+    "au-chart-negative": {
+      "$description": "the negative series (a loss, a shortfall): its line, dot or bar (>= 3:1 on card and page)",
+      "$type": "color",
+      "$value": "{ref.au-ref-chart-negative}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-ref-chart-negative)"
+          },
+          "deprecatedAliases": ["--dataviz-deficit"],
+          "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+        }
+      }
+    },
     "au-chart-negative-strong": {
       "$description": "the stronger negative series (a loss, a shortfall)",
       "$type": "color",
@@ -2826,6 +3455,55 @@
           },
           "deprecatedAliases": ["--dataviz-deficit-strong"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
+        }
+      }
+    },
+    "au-chart-negative-tint": {
+      "$description": "the ground of an area or a chip of the negative series",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2392, 0.1569, 0.2118],
+        "alpha": 1,
+        "hex": "#3d2836"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "light-dark(color-mix(in srgb, var(--au-chart-negative) 10.5%, var(--au-surface-raised)), var(--au-ref-chart-negative-ground))"
+          }
+        }
+      }
+    },
+    "au-chart-positive": {
+      "$description": "the positive series (income, a surplus): its line, dot or bar (>= 3:1 on card and page)",
+      "$type": "color",
+      "$value": "{ref.au-ref-chart-positive}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-ref-chart-positive)"
+          }
+        }
+      }
+    },
+    "au-chart-positive-tint": {
+      "$description": "the ground of an area or a chip of the positive series",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0706, 0.2275, 0.1725],
+        "alpha": 1,
+        "hex": "#123a2c"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "light-dark(color-mix(in srgb, var(--au-chart-positive) 10%, var(--au-surface-raised)), var(--au-ref-chart-positive-ground))"
+          }
         }
       }
     },
@@ -4012,6 +4690,51 @@
           "description": "primary button fill, 200% wide: the duo of the fill and its partner (a brand with partner = fill gets a flat fill)",
           "light": "linear-gradient(100deg, var(--au-primary-partner) 0%, var(--au-primary-fill) 50%, var(--au-primary-partner) 100%)"
         },
+        "--au-button-critical-elev": {
+          "type": "shadow",
+          "description": "a filled critical button at rest, from depth raised on: the primary's grammar in its own colour",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 22%, transparent), color-mix(in srgb, var(--au-ref-white) 16%, transparent)) var(--au-depth-commit), transparent), 0 1px 2px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 30%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-commit), transparent), 0 5px 14px -6px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 36%, transparent), color-mix(in srgb, var(--au-critical-fill) 42%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-critical-elev-hover": {
+          "type": "shadow",
+          "description": "a filled critical button under a pointer, from depth raised on",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 22%, transparent), color-mix(in srgb, var(--au-ref-white) 16%, transparent)) var(--au-depth-commit), transparent), 0 2px 4px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 34%, transparent), color-mix(in srgb, var(--au-ref-black) 55%, transparent)) var(--au-depth-commit), transparent), 0 10px 22px -8px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 46%, transparent), color-mix(in srgb, var(--au-critical-fill) 56%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-critical-press": {
+          "type": "shadow",
+          "description": "a filled critical button held down, from depth raised on",
+          "light": "0 1px 1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-critical-fill) 34%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-commit), transparent), inset 0 2px 5px -1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-black) 24%, transparent), color-mix(in srgb, var(--au-ref-black) 45%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-success-elev": {
+          "type": "shadow",
+          "description": "a filled success button at rest, from depth raised on: the primary's grammar in its own colour",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 22%, transparent), color-mix(in srgb, var(--au-ref-white) 16%, transparent)) var(--au-depth-commit), transparent), 0 1px 2px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 30%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-commit), transparent), 0 5px 14px -6px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 36%, transparent), color-mix(in srgb, var(--au-success-fill) 42%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-success-elev-hover": {
+          "type": "shadow",
+          "description": "a filled success button under a pointer, from depth raised on",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 22%, transparent), color-mix(in srgb, var(--au-ref-white) 16%, transparent)) var(--au-depth-commit), transparent), 0 2px 4px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 34%, transparent), color-mix(in srgb, var(--au-ref-black) 55%, transparent)) var(--au-depth-commit), transparent), 0 10px 22px -8px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 46%, transparent), color-mix(in srgb, var(--au-success-fill) 56%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-success-press": {
+          "type": "shadow",
+          "description": "a filled success button held down, from depth raised on",
+          "light": "0 1px 1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-success-fill) 34%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-commit), transparent), inset 0 2px 5px -1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-black) 24%, transparent), color-mix(in srgb, var(--au-ref-black) 45%, transparent)) var(--au-depth-commit), transparent)"
+        },
+        "--au-button-secondary-elev": {
+          "type": "shadow",
+          "description": "a neutral button at rest: a contact shadow, and under plastic a key",
+          "light": "inset 0 1px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ref-white) 90%, transparent), color-mix(in srgb, var(--au-ref-white) 10%, transparent)) var(--au-depth-key), transparent), 0 1px 2px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 7%, transparent), color-mix(in srgb, var(--au-ref-black) 45%, transparent)) var(--au-depth-contact), transparent), 0 1.5px 0 color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 16%, transparent), color-mix(in srgb, var(--au-ref-black) 55%, transparent)) var(--au-depth-key), transparent), 0 3px 4px -1px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 10%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-key), transparent)"
+        },
+        "--au-button-secondary-press": {
+          "type": "shadow",
+          "description": "a neutral key held down",
+          "light": "inset 0 1px 2px color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 12%, transparent), color-mix(in srgb, var(--au-ref-black) 50%, transparent)) var(--au-depth-key), transparent)"
+        },
+        "--au-button-secondary-face": {
+          "type": "gradient",
+          "description": "the face of a neutral key: a hint of a curve",
+          "light": "linear-gradient(180deg, color-mix(in srgb, light-dark(transparent, color-mix(in srgb, var(--au-ref-white) 5%, transparent)) var(--au-depth-key), transparent), color-mix(in srgb, light-dark(color-mix(in srgb, var(--au-ink-1) 4%, transparent), transparent) var(--au-depth-key), transparent))"
+        },
         "--au-disabled-ring": {
           "type": "shadow",
           "description": "disabled edge as an inset ring",
@@ -4021,6 +4744,21 @@
           "type": "shadow",
           "description": "pill border as an inset ring",
           "light": "inset 0 0 0 1px var(--au-pill-edge)"
+        },
+        "--au-pill-on-ring": {
+          "type": "shadow",
+          "description": "ring of a chosen pill (>= 3:1 on card), none under the fill",
+          "light": "inset 0 0 0 var(--au-chosen-ring) color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-edge))"
+        },
+        "--au-pill-on-ring-hover": {
+          "type": "shadow",
+          "description": "ring of a chosen pill under a pointer: the chosen ink, so its ground and its contrast stay",
+          "light": "inset 0 0 0 var(--au-chosen-ring) color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-text))"
+        },
+        "--au-pill-on-ring-press": {
+          "type": "shadow",
+          "description": "a chosen pill held: the hover ring and a shade inside its upper edge",
+          "light": "var(--au-pill-on-ring-hover), inset 0 2px 4px -1px color-mix(in srgb, transparent var(--au-chosen-fill), color-mix(in srgb, var(--au-selected-text) 45%, transparent))"
         },
         "--au-elev-0": {
           "type": "shadow",
@@ -4147,7 +4885,7 @@
           "type": "shadow",
           "description": "surface step of level 4: an inset fill that paints over the background, under the content",
           "light": "inset 0 0 0 100vmax transparent",
-          "dark": "inset 0 0 0 100vmax rgb(255 255 255 / 0.085)"
+          "dark": "inset 0 0 0 100vmax rgb(255 255 255 / 0.06)"
         },
         "--au-elev-1-drop": {
           "type": "shadow",
@@ -4184,7 +4922,6 @@
         "einnahme-strong": "@deprecated alias of --positive-text",
         "cta-einnahme": "@deprecated alias of --positive",
         "open-ink": "@deprecated alias of --ink-500",
-        "dataviz-deficit": "@deprecated alias of --sev-critical",
         "shadow-card": "@deprecated alias of --elev-1-drop",
         "shadow-lift": "@deprecated alias of --elev-2-drop",
         "shadow-card-edge": "@deprecated alias of --elev-1",

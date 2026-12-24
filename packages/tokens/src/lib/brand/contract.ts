@@ -6,17 +6,23 @@
  * the tests walk it for every brand the package ships. A pair names roles,
  * never colours, so it measures whatever a brand puts into them.
  *
- * The app's annotated pair table (component names, APCA pins, product pairs)
- * is the richer list; tests/unit/aurora-contract-drift.test.ts fails when it
- * measures a pair of two Aurora roles this contract does not hold.
+ * The annotated pair table of the tests (component names, APCA pins) is
+ * the richer list: tests/unit/helpers/aurora-contrast-pairs.ts.
  */
 import { AURORA_TOKENS, withRenamedSlots } from "../tokens/index.js";
-import { cssValue, splitLightDark } from "../generate.js";
-import type { BrandValues, TokenDef } from "../tokens/types.js";
+import { axisRoles, cssValue, splitLightDark } from "../generate.js";
+import {
+  LOOK_AXES,
+  type BrandValues,
+  type LookAxisName,
+  type LookPreset,
+  type TokenDef,
+} from "../tokens/types.js";
 import { apca, contrast } from "./color.js";
 import {
   flatten,
   resolveColor,
+  splitArgs,
   substitute,
   toHex,
   type Mode,
@@ -31,6 +37,11 @@ export interface ContrastPair {
   /** Background role. A gradient role is measured at each of its stops. */
   bg: string;
   kind: PairKind;
+  /**
+   * A role that lays a film over the ground, `au-elev-4-surface`: the white
+   * step of a lifted plane in Dark. The pair is measured on the film.
+   */
+  film?: string;
 }
 
 /** The ratio a pair must reach. */
@@ -51,6 +62,11 @@ const text = (fg: string, ...bgs: string[]): ContrastPair[] =>
   bgs.map((bg) => ({ fg, bg, kind: "text" }));
 const ui = (fg: string, ...bgs: string[]): ContrastPair[] =>
   bgs.map((bg) => ({ fg, bg, kind: "ui" }));
+/** The same pairs on a menu and on a dialog, which lift the overlay surface. */
+const lifted = (pairs: ContrastPair[]): ContrastPair[] =>
+  ["au-elev-3-surface", "au-elev-4-surface"].flatMap((film) =>
+    pairs.map((p) => ({ ...p, film })),
+  );
 
 export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // Ink on every surface and on the page ground.
@@ -69,11 +85,14 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ),
   ...text("au-primary-text", ...SURFACES),
   ...text("au-primary-on-tint", "au-primary-tint", "au-primary-tint-hover"),
-  // Ink on a selected option: OptionGrid's checked card is the primary tint
-  // with its sub-label in ink-3 (ink-2 for the label beside it).
+  // Ink on a brand-toned surface and on a chosen one: a checked option card is
+  // the chosen tint with its sub-label in ink-3 (ink-2 for the label beside
+  // it), and a chosen tab, page or quick pick writes the chosen ink on it.
   ...["au-ink-2", "au-ink-3"].flatMap((ink) =>
-    text(ink, "au-primary-tint", "au-primary-tint-hover"),
+    text(ink, "au-primary-tint", "au-primary-tint-hover", "au-selected-tint"),
   ),
+  ...text("au-selected-text", "au-selected-tint"),
+  ...ui("au-selected-edge", "au-surface-raised", "au-selected-tint"),
   ...text("au-pill-count-on-ink", "au-pill-count-on"),
   ...text("au-selection", "au-surface-raised"),
 
@@ -89,6 +108,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     "au-shell-ground",
     "au-primary-tint",
     "au-primary-tint-hover",
+    "au-selected-tint",
   ),
 
   // Edges that are a control's only boundary, on the card and on the page
@@ -100,7 +120,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // choice, not the brand's.
   ...ui("au-field-edge-strong", "au-surface-raised", ...GROUNDS),
   ...ui("au-control-edge", "au-surface-raised"),
-  // The primary button stands off whatever it sits on, not only the card.
+  // The primary button stands off the page grounds, not only the card.
   ...ui("au-primary-fill", ...GROUNDS),
 
   // Status tones on the brand's surfaces, on the page ground and on their
@@ -120,11 +140,50 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...text("au-neutral-on-tint", "au-neutral-tint"),
   ...text("au-open-on-tint", "au-open-tint"),
   ...text("au-ink-3", "au-open-tint"),
+  // A balance as a figure, wherever one stands; its curve, dot or bar on the
+  // card and the plain page.
+  ...["au-figure-negative", "au-figure-positive"].flatMap((fg) =>
+    text(fg, "au-surface-raised", "au-surface", "au-shell-ground"),
+  ),
+  ...text("au-figure-negative", "au-figure-negative-tint"),
+  ...["au-figure-negative-mark", "au-figure-positive-mark"].flatMap((fg) =>
+    ui(fg, "au-surface-raised", "au-surface"),
+  ),
   // The placeholder on the ground of every field, and in the hero fields'
   // well on a card.
   ...text("au-field-placeholder", "au-surface-raised", "au-surface-hero"),
   ...ui("au-open-mark", "au-surface-raised", "au-surface-hover"),
+  // What a menu, a popover and a dialog write on their lifted ground. Two
+  // roles miss 3:1 there in Dark and are not held to it: the primary fill,
+  // whose label names the button without its edge, and the strong field edge,
+  // a known gap of the page ground too.
+  ...lifted([
+    ...[
+      "au-ink-1",
+      "au-ink-2",
+      "au-ink-3",
+      "au-primary-text",
+      "au-critical-text",
+      "au-warn-text",
+      "au-info-text",
+      "au-success-text",
+    ].flatMap((ink) => text(ink, "au-surface-overlay")),
+    ...[
+      "au-ink-4",
+      "au-focus-ring",
+      "au-control-edge",
+      "au-critical-mark",
+      "au-warn-mark",
+      "au-info-mark",
+      "au-success-mark",
+      "au-open-mark",
+    ].flatMap((mark) => ui(mark, "au-surface-overlay")),
+  ]),
 ];
+
+/** The ground of a pair in words, its film included: `--a under --b`. */
+export const groundName = (p: Pick<ContrastPair, "bg" | "film">): string =>
+  p.film ? `--${p.bg} under --${p.film}` : `--${p.bg}`;
 
 /**
  * Pairs of the contract that today's palette (the default brand, and the
@@ -146,12 +205,26 @@ export const PALETTE_GAPS: ReadonlyArray<ContrastPair & { mode: Mode }> = [
   },
 ];
 
-/** Whether a measured pair is one of today's palette's known gaps. */
-export const isPaletteGap = (r: Pick<PairResult, "fg" | "bg" | "mode">) =>
-  PALETTE_GAPS.some((g) => g.fg === r.fg && g.bg === r.bg && g.mode === r.mode);
+/**
+ * Whether a measured pair is one of today's palette's known gaps. They are
+ * gaps of the default status tones: no other set may have one.
+ */
+export const isPaletteGap = (
+  r: Pick<PairResult, "fg" | "bg" | "film" | "mode" | "tones">,
+) =>
+  r.tones === undefined &&
+  PALETTE_GAPS.some(
+    (g) =>
+      g.fg === r.fg && g.bg === r.bg && g.film === r.film && g.mode === r.mode,
+  );
 
 export interface PairResult extends ContrastPair {
   mode: Mode;
+  /**
+   * The set of status tones (`data-aurora-tones`) it was measured under, when
+   * that is not the default one.
+   */
+  tones?: LookPreset<"tones">;
   /** The measured colours, `#rrggbb`; a translucent one is flattened first. */
   fgHex: string;
   bgHex: string;
@@ -162,22 +235,30 @@ export interface PairResult extends ContrastPair {
   pass: boolean;
 }
 
+/** A preset per look axis; an axis left out stands at its default. */
+export type LookChoice = { readonly [A in LookAxisName]?: LookPreset<A> };
+
 /**
  * The token maps of both modes, a brand's values laid over the list. A look
- * axis stands at its default preset. A value under a slot's earlier name fills
+ * axis stands at its default preset, or at the one `looks` names. A value under a slot's earlier name fills
  * the new slot too when the brand leaves that out, as in its stylesheet
  * (withRenamedSlots), so the contract measures what the browser reads.
  */
 export function brandTokenMaps(
   values: BrandValues = {},
   tokens: readonly TokenDef[] = AURORA_TOKENS,
+  looks: LookChoice = {},
 ): Record<Mode, TokenMap> {
   const light: Record<string, string> = {};
   const dark: Record<string, string> = {};
   const own = withRenamedSlots(values);
   for (const t of tokens) {
-    const v = own[t.name] ?? t;
-    const css = cssValue(t.type, v.light, v.dark);
+    const preset = t.look && looks[t.look.axis];
+    const v =
+      t.look && preset
+        ? { light: (t.look.presets as Record<string, string>)[preset]! }
+        : (own[t.name] ?? t);
+    const css = cssValue(t.type, v.light, "dark" in v ? v.dark : undefined);
     const split = splitLightDark(css.base);
     light[`--${t.name}`] = split.light;
     dark[`--${t.name}`] =
@@ -213,6 +294,33 @@ export function colorStops(
     .map((p) => p.replace(/\s+-?[\d.]+%$/, ""));
 }
 
+/** An inset layer of a spread from here on fills its box; below it is a ring. */
+const FILLS = 50;
+
+/**
+ * The colours a film role lays over a ground, the lowest first: the inset
+ * layers of its shadow that fill the box. A ring (a small spread) and a drop
+ * lie beside the text, not under it. A layer that cannot be read is an error:
+ * left out, a brand would pass on a ground nobody sees.
+ */
+function filmColors(role: string, tokens: TokenMap, mode: Mode) {
+  const layers = splitArgs(substitute(`var(--${role})`, tokens, mode));
+  return layers.reverse().flatMap((layer) => {
+    const parts = splitArgs(layer.replace(/\s+/g, " "), " ");
+    if (!parts.includes("inset")) return [];
+    const isLength = (part: string) => /^[+-]?[\d.]+[a-z]*$/i.test(part);
+    const [, , , spread = "0"] = parts.filter(isLength);
+    const rest = parts.filter((p) => p !== "" && p !== "inset" && !isLength(p));
+    if (rest.length === 1 && parseFloat(spread) < FILLS) return [];
+    try {
+      if (rest.length !== 1) throw new Error("one colour expected");
+      return [resolveColor(rest[0]!, tokens, mode)];
+    } catch (cause) {
+      throw new Error(`--${role} (${mode}): cannot read "${layer}"`, { cause });
+    }
+  });
+}
+
 /** Measure one pair in one mode. A gradient ground yields its weakest stop. */
 export function measurePair(
   pair: ContrastPair,
@@ -224,7 +332,12 @@ export function measurePair(
   for (const stop of colorStops(`var(--${pair.bg})`, tokens, mode)) {
     const bg = resolveColor(stop, tokens, mode);
     // A translucent ground sits on the card; a translucent mark on its ground.
-    const bgHex = (bg.alpha ?? 1) < 1 ? flatten(bg, raised) : toHex(bg);
+    const bare = (bg.alpha ?? 1) < 1 ? flatten(bg, raised) : toHex(bg);
+    const films = pair.film ? filmColors(pair.film, tokens, mode) : [];
+    const bgHex = films.reduce(
+      (under, film) => flatten(film, resolveColor(under, {}, mode)),
+      bare,
+    );
     const fg = resolveColor(`var(--${pair.fg})`, tokens, mode);
     const fgHex =
       (fg.alpha ?? 1) < 1
@@ -247,10 +360,44 @@ export function measurePair(
   return worst!;
 }
 
-/** Every pair of the contract in both modes, for a brand's values. */
-export function checkContrast(values: BrandValues = {}): PairResult[] {
-  const maps = brandTokenMaps(values);
-  return (["light", "dark"] as const).flatMap((mode) =>
-    CONTRAST_PAIRS.map((pair) => measurePair(pair, maps[mode], mode)),
+/** The pairs with a role of the status tones: the ones `tones` can move. */
+const TONE_PAIRS: readonly ContrastPair[] = (() => {
+  const roles = new Set(
+    axisRoles(AURORA_TOKENS)
+      .filter((r) => r.attribute === LOOK_AXES.tones.attribute)
+      .map((r) => r.token.name),
   );
+  return CONTRAST_PAIRS.filter((p) => roles.has(p.fg) || roles.has(p.bg));
+})();
+
+/**
+ * Every pair of the contract in both modes, for a brand's values. `tones`
+ * names the sets of status tones (`data-aurora-tones`) the app uses, the
+ * default one alone if left out: the status pairs are walked under each, so an
+ * app that offers `pop` passes `["classic", "pop"]`.
+ */
+export function checkContrast(
+  values: BrandValues = {},
+  options: { readonly tones?: readonly LookPreset<"tones">[] } = {},
+): PairResult[] {
+  const walk = (pairs: readonly ContrastPair[], looks: LookChoice) => {
+    const maps = brandTokenMaps(values, AURORA_TOKENS, looks);
+    return (["light", "dark"] as const).flatMap((mode) =>
+      pairs.map((pair) => measurePair(pair, maps[mode], mode)),
+    );
+  };
+  const { presets, default: standard } = LOOK_AXES.tones;
+  const sets = options.tones ?? [standard];
+  // The pairs no set moves are walked once, whichever sets are asked for.
+  const base = sets.includes(standard)
+    ? CONTRAST_PAIRS
+    : CONTRAST_PAIRS.filter((p) => !TONE_PAIRS.includes(p));
+  return [
+    ...walk(base, {}),
+    ...presets
+      .filter((tones) => tones !== standard && sets.includes(tones))
+      .flatMap((tones) =>
+        walk(TONE_PAIRS, { tones }).map((r) => ({ ...r, tones })),
+      ),
+  ];
 }

@@ -19,6 +19,7 @@ import {
   PILL_OFF,
   PILL_OFF_ZERO,
   PILL_ON,
+  PILL_ON_QUIET,
   pillCountClass,
 } from "./pill-class.js";
 
@@ -59,7 +60,10 @@ describe("pill geometry", () => {
     expect(PILL_CAP).toContain("forced-colors:border-[ButtonText]");
     expect(PILL_ON).toContain("forced-colors:forced-color-adjust-none");
     expect(PILL_ON).toContain("forced-colors:bg-[Highlight]");
-    expect(PILL_ON).toContain("forced-colors:bg-none");
+    // The brand's fill is a layer inside the pill: gone with its glow.
+    expect(PILL_ON).toContain("forced-colors:before:hidden");
+    // A ground of its own under a pointer would win over the Highlight there.
+    expect(PILL_ON).not.toMatch(/(hover|active):bg-/);
   });
 });
 
@@ -77,14 +81,40 @@ describe("pill surfaces", () => {
     expect(PILL_OFF).not.toMatch(/\bborder\b/);
   });
 
-  it("active is --pill-fill-on — not the CTA gradient, not the duo", () => {
-    expect(PILL_ON).toContain("bg-(image:--pill-fill-on)");
-    expect(PILL_ON).toContain("text-primary-foreground");
-    // The reversible line (open question 2 in the spec): if the owner picks the
-    // button's duo instead, this pin is what has to move with it.
+  it("chosen: the fill and its glow are one layer, taken away by one share", () => {
+    expect(PILL_ON).toContain("before:bg-(image:--pill-fill-on)");
+    expect(PILL_ON).toContain("before:shadow-(--glow-brand)");
+    expect(PILL_ON).toContain("before:opacity-(--au-chosen-fill)");
+    // Not on the pill itself: there the `tint` preset could not lift it off.
+    expect(PILL_ON).not.toMatch(/(^|\s)bg-\(image:/);
+    expect(PILL_ON).not.toMatch(/(^|\s)shadow-\(--glow-brand\)/);
+    // Not the primary button's gesture, nor a ramp white fails on.
     expect(PILL_ON).not.toContain("--c-duo");
-    // The plate's fill puts white at 3.27:1 — deliberately not built.
     expect(PILL_ON).not.toContain("--gradient-cta");
+  });
+
+  it("chosen: ground, ink and ring are the roles the look axis moves", () => {
+    for (const role of ["bg", "text", "shadow"])
+      expect(PILL_ON).toMatch(
+        new RegExp(`(^|\\s)${role}-\\(--au-pill-on-(ground|ink|ring)\\)`),
+      );
+  });
+
+  it("a chosen pill answers a pointer and a press in both looks", () => {
+    expect(PILL_ON).toContain("hover:shadow-(--au-pill-on-ring-hover)");
+    expect(PILL_ON).toContain("active:shadow-(--au-pill-on-ring-press)");
+    expect(PILL_ON).toContain("active:before:shadow-(--c-press)");
+  });
+
+  it("the layer stays inside its pill, and every pill stacks alike", () => {
+    expect(PILL_CAP).toMatch(/(^|\s)relative isolate(\s|$)/);
+    expect(PILL_ON).toContain("before:-z-10");
+    expect(PILL_ON).toContain("before:pointer-events-none");
+  });
+
+  it("a chosen All that narrows nothing wears the ring of the look, not one of its own", () => {
+    expect(PILL_ON_QUIET).toContain("var(--au-chosen-ring)");
+    expect(PILL_ON_QUIET).not.toContain("1.5px");
   });
 
   it("not-selectable quiets its ink, never its opacity, and stops taking clicks", () => {
@@ -123,7 +153,7 @@ describe("pillCountClass — four branches", () => {
     // No shield under the digit: the 15 % one measured 4.18:1.
     expect(c).toContain("bg-transparent");
     expect(c).not.toContain("bg-[color-mix");
-    expect(c).toContain("var(--primary-foreground)_72%");
+    expect(c).toContain("var(--au-pill-on-ink)_72%");
     expect(c).not.toMatch(/\bwhite\b|rgb\(255/);
   });
 

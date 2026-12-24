@@ -37,7 +37,6 @@
     --tint-mix: var(--au-tint-mix); /* old */
     --sev-critical: var(--au-critical-fill); /* old */
     --destructive: var(--au-critical-fill); /* old */
-    --dataviz-deficit: var(--au-critical-fill); /* old */
     --color-severity-critical: var(--au-critical-fill); /* old */
     --sev-critical-accent: var(--au-critical-mark); /* old */
     --sev-critical-text: var(--au-critical-text); /* old */
@@ -96,6 +95,7 @@
     --open-tint: var(--au-open-tint); /* old */
     --open-on-tint: var(--au-open-on-tint); /* old */
     --dataviz-halo: var(--au-chart-halo); /* old */
+    --dataviz-deficit: var(--au-chart-negative); /* old */
     --dataviz-deficit-strong: var(--au-chart-negative-strong); /* old */
     --skeleton: var(--au-skeleton); /* old */
     --skeleton-mix: var(--au-skeleton-mix); /* old */
@@ -182,13 +182,63 @@
   :where([data-aurora-edges]) {
     --field-edge: var(--au-field-edge); /* old */
     --field-edge-hover: var(--au-field-edge-hover); /* old */
-    --field-edge-readonly: var(--au-field-edge-readonly); /* old */
     --pill-edge: var(--au-pill-edge); /* old */
     --pill-edge-ring: var(--au-pill-edge-ring); /* old */
   }
 
   /* The old names of the roles an axis scope restates. */
-  :where([data-aurora-readonly]) {
+  :where([data-aurora-edges], [data-aurora-readonly]) {
     --field-edge-readonly: var(--au-field-edge-readonly); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-chosen]) {
+    --pill-count-on: var(--au-pill-count-on); /* old */
+    --pill-count-on-ink: var(--au-pill-count-on-ink); /* old */
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-tones]) {
+    --sev-critical: var(--au-critical-fill); /* old */
+    --destructive: var(--au-critical-fill); /* old */
+    --color-severity-critical: var(--au-critical-fill); /* old */
+    --sev-critical-accent: var(--au-critical-mark); /* old */
+    --sev-critical-text: var(--au-critical-text); /* old */
+    --destructive-text: var(--au-critical-text); /* old */
+    --crit-text: var(--au-critical-text); /* old */
+    --color-severity-critical-text: var(--au-critical-text); /* old */
+    --sev-critical-hover: var(--au-critical-fill-hover); /* old */
+    --sev-critical-tint: var(--au-critical-tint); /* old */
+    --destructive-tint: var(--au-critical-tint); /* old */
+    --dataviz-deficit-tint: var(--au-critical-tint); /* old */
+    --sev-critical-on-tint: var(--au-critical-on-tint); /* old */
+    --sev-critical-edge: var(--au-critical-edge); /* old */
+    --destructive-tint-hover: var(--au-critical-tint-hover); /* old */
+    --sev-critical-tile: var(--au-critical-tile); /* old */
+    --sev-warn: var(--au-warn-fill); /* old */
+    --color-severity-warn: var(--au-warn-fill); /* old */
+    --sev-warn-text: var(--au-warn-text); /* old */
+    --warn-text: var(--au-warn-text); /* old */
+    --color-severity-warn-text: var(--au-warn-text); /* old */
+    --sev-warn-accent: var(--au-warn-mark); /* old */
+    --color-severity-warn-accent: var(--au-warn-mark); /* old */
+    --sev-warn-tint: var(--au-warn-tint); /* old */
+    --sev-warn-on-tint: var(--au-warn-on-tint); /* old */
+    --sev-warn-edge: var(--au-warn-edge); /* old */
+    --sev-warn-tile: var(--au-warn-tile); /* old */
+    --positive: var(--au-success-fill); /* old */
+    --cta-success: var(--au-success-fill); /* old */
+    --cta-einnahme: var(--au-success-fill); /* old */
+    --cta-success-hover: var(--au-success-fill-hover); /* old */
+    --positive-text: var(--au-success-text); /* old */
+    --sev-success-text: var(--au-success-text); /* old */
+    --einnahme-ink-aa: var(--au-success-text); /* old */
+    --einnahme-strong: var(--au-success-text); /* old */
+    --sev-success: var(--au-success-mark); /* old */
+    --positive-tint: var(--au-success-tint); /* old */
+    --sev-success-tint: var(--au-success-tint); /* old */
+    --sev-success-on-tint: var(--au-success-on-tint); /* old */
+    --sev-success-edge: var(--au-success-edge); /* old */
+    --sev-success-tile: var(--au-success-tile); /* old */
   }
 }

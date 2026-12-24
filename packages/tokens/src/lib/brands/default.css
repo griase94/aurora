@@ -124,6 +124,8 @@
     );
     /* the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card */
     --au-primary-mix-source: var(--au-identity);
+    /* the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it */
+    --au-selected-tint-source: var(--au-selected);
     /* the focus outline (>= 3:1 on every surface) */
     --au-focus-ring: var(--au-primary-text);
     /* ink of a selected control (a checked box, the active segment) */
@@ -264,7 +266,7 @@
     --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
     --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
     --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
     --au-elev-1-drop:
       0 1px 2px rgb(4 2 10 / 0.55), 0 14px 32px -12px rgb(4 2 10 / 0.7);
     --au-elev-2-drop:
@@ -304,7 +306,7 @@
       --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
       --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
       --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-      --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+      --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
       --au-elev-1-drop:
         0 1px 2px rgb(4 2 10 / 0.55), 0 14px 32px -12px rgb(4 2 10 / 0.7);
       --au-elev-2-drop:

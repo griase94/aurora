@@ -19,32 +19,46 @@
     --au-ref-white: #ffffff;
     /* black: the partner a fill is darkened with */
     --au-ref-black: #000000;
+    /* critical, the tone its tint, edge and tile are drawn from */
+    --au-ref-critical-8: var(--au-tones-critical-8);
     /* critical, solid: the fill behind white */
-    --au-ref-critical-9: light-dark(#dc2626, #d32f2f);
+    --au-ref-critical-9: var(--au-tones-critical-9);
     /* critical, solid hover */
-    --au-ref-critical-10: light-dark(#b91c1c, #be2a2a);
+    --au-ref-critical-10: var(--au-tones-critical-10);
     /* critical, text */
-    --au-ref-critical-11: light-dark(#b91c1c, #ff7777);
+    --au-ref-critical-11: var(--au-tones-critical-11);
+    /* critical, the mark: a dot, an icon */
+    --au-ref-critical-mark: var(--au-tones-critical-mark);
     /* critical, the stronger chart series */
     --au-ref-critical-chart: light-dark(#be123c, #ff6b8f);
-    /* warn, solid: the amber fill */
-    --au-ref-warn-9: #f59e0b;
+    /* warn, solid: the amber fill, and the tone its tint, edge and tile are drawn from */
+    --au-ref-warn-9: var(--au-tones-warn-9);
     /* warn, the mark on a light ground (>= 3:1 on card, hover ground and wash) */
-    --au-ref-warn-10: #ba7c16;
+    --au-ref-warn-10: var(--au-tones-warn-10);
     /* warn, text */
-    --au-ref-warn-11: light-dark(#b45309, #fbbf24);
+    --au-ref-warn-11: var(--au-tones-warn-11);
     /* warn, the dark ink on the amber fill */
-    --au-ref-warn-12: #451a03;
+    --au-ref-warn-12: var(--au-tones-warn-12);
     /* info, the deeper blue a Dark tint mixes from */
     --au-ref-info-8: oklch(0.6 0.15 250);
     /* info, mark and text */
     --au-ref-info-9: oklch(0.52 0.13 250);
     /* info, solid: the fill behind white, the same in both modes */
     --au-ref-info-10: oklch(0.52 0.13 250);
-    /* success, solid: the one green */
-    --au-ref-success-9: #0d7654;
-    /* success, text */
-    --au-ref-success-11: light-dark(#0d7654, #4dd3a5);
+    /* success, the tone its tint, edge and tile are drawn from */
+    --au-ref-success-8: var(--au-tones-success-8);
+    /* success, solid: the one green, and the mark in Light */
+    --au-ref-success-9: var(--au-tones-success-9);
+    /* success, text, and the mark in Dark */
+    --au-ref-success-11: var(--au-tones-success-11);
+    /* data below zero, the mark: a line, a dot, a bar */
+    --au-ref-chart-negative: light-dark(#e11d48, #ef5077);
+    /* data below zero, the Dark tint: no share of its mark over the card lands on it */
+    --au-ref-chart-negative-ground: #3d2836;
+    /* data above zero, the mark: a line, a dot, a bar */
+    --au-ref-chart-positive: light-dark(#1f9e76, #4dd3a5);
+    /* data above zero, the Dark tint: no share of its mark over the card lands on it */
+    --au-ref-chart-positive-ground: #123a2c;
 
     /* ── Fields ── */
     /* input placeholder (>= 4.5:1 on card and amount surface) */
@@ -129,10 +143,10 @@
     --au-selected: var(--au-primary-fill);
     /* text and marks on the selected fill (>= 4.5:1) */
     --au-on-selected: var(--au-primary-on);
-    /* quiet ground of a selected row, option card or day range */
+    /* quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it) */
     --au-selected-tint: color-mix(
       in oklab,
-      var(--au-selected) var(--au-tint-mix),
+      var(--au-selected-tint-source) var(--au-tint-mix),
       var(--au-tint-ground)
     );
     /* text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card) */
@@ -210,6 +224,253 @@
       var(--au-field-edge-strong) var(--au-edges-action),
       transparent
     );
+    /* a filled critical button at rest, from depth raised on: the primary's grammar in its own colour */
+    --au-button-critical-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 30%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 5px 14px -6px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 36%, transparent),
+              color-mix(in srgb, var(--au-critical-fill) 42%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled critical button under a pointer, from depth raised on */
+    --au-button-critical-elev-hover:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 2px 4px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 10px 22px -8px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 46%, transparent),
+              color-mix(in srgb, var(--au-critical-fill) 56%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled critical button held down, from depth raised on */
+    --au-button-critical-press:
+      0 1px 1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      inset 0 2px 5px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-black) 24%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled success button at rest, from depth raised on: the primary's grammar in its own colour */
+    --au-button-success-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 30%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 5px 14px -6px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 36%, transparent),
+              color-mix(in srgb, var(--au-success-fill) 42%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled success button under a pointer, from depth raised on */
+    --au-button-success-elev-hover:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 2px 4px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 10px 22px -8px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 46%, transparent),
+              color-mix(in srgb, var(--au-success-fill) 56%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled success button held down, from depth raised on */
+    --au-button-success-press:
+      0 1px 1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      inset 0 2px 5px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-black) 24%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a neutral button at rest: a contact shadow, and under plastic a key */
+    --au-button-secondary-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 90%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 10%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 7%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-contact),
+          transparent
+        ),
+      0 1.5px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 16%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        ),
+      0 3px 4px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 10%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        );
+    /* a neutral key held down */
+    --au-button-secondary-press: inset 0 1px 2px
+      color-mix(
+        in srgb,
+        light-dark(
+            color-mix(in srgb, var(--au-ink-1) 12%, transparent),
+            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+          )
+          var(--au-depth-key),
+        transparent
+      );
+    /* the face of a neutral key: a hint of a curve */
+    --au-button-secondary-face: linear-gradient(
+      180deg,
+      color-mix(
+        in srgb,
+        light-dark(
+            transparent,
+            color-mix(in srgb, var(--au-ref-white) 5%, transparent)
+          )
+          var(--au-depth-key),
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        light-dark(
+            color-mix(in srgb, var(--au-ink-1) 4%, transparent),
+            transparent
+          )
+          var(--au-depth-key),
+        transparent
+      )
+    );
     /* disabled fill, neutral */
     --au-disabled-fill: light-dark(
       color-mix(in oklch, var(--au-ink-3) 9%, var(--au-surface-raised)),
@@ -246,23 +507,63 @@
       var(--au-ink-1) 7%,
       var(--au-surface-raised)
     );
-    /* counter shield on the active pill: the fill's on-colour, both modes */
-    --au-pill-count-on: var(--au-primary-on);
-    /* counter text on the active pill */
-    --au-pill-count-on-ink: var(--au-primary-fill);
+    /* ground of a chosen pill: the chosen tint, nothing under the fill */
+    --au-pill-on-ground: color-mix(
+      in srgb,
+      transparent var(--au-chosen-fill),
+      var(--au-selected-tint)
+    );
+    /* ring of a chosen pill (>= 3:1 on card), none under the fill */
+    --au-pill-on-ring: inset 0 0 0 var(--au-chosen-ring)
+      color-mix(
+        in srgb,
+        transparent var(--au-chosen-fill),
+        var(--au-selected-edge)
+      );
+    /* ring of a chosen pill under a pointer: the chosen ink, so its ground and its contrast stay */
+    --au-pill-on-ring-hover: inset 0 0 0 var(--au-chosen-ring)
+      color-mix(
+        in srgb,
+        transparent var(--au-chosen-fill),
+        var(--au-selected-text)
+      );
+    /* a chosen pill held: the hover ring and a shade inside its upper edge */
+    --au-pill-on-ring-press:
+      var(--au-pill-on-ring-hover),
+      inset 0 2px 4px -1px
+        color-mix(
+          in srgb,
+          transparent var(--au-chosen-fill),
+          color-mix(in srgb, var(--au-selected-text) 45%, transparent)
+        );
+    /* text on a chosen pill: the fill's on-colour, or the chosen ink on the tint (>= 4.5:1) */
+    --au-pill-on-ink: color-mix(
+      in srgb,
+      var(--au-primary-on) var(--au-chosen-fill),
+      var(--au-selected-text)
+    );
+    /* counter shield on a chosen pill: the fill's on-colour, or the card on the tint */
+    --au-pill-count-on: color-mix(
+      in srgb,
+      var(--au-primary-on) var(--au-chosen-fill),
+      var(--au-surface-raised)
+    );
+    /* counter text on a chosen pill */
+    --au-pill-count-on-ink: color-mix(
+      in srgb,
+      var(--au-primary-fill) var(--au-chosen-fill),
+      var(--au-selected-text)
+    );
 
     /* ── Tint ── */
     /* share of the tone in every tint (Light 13 %, Dark 18 %): the strongest tint on which muted text still reads at 4.5:1 */
     --au-tint-mix: 13%;
 
     /* ── Critical ── */
-    /* failure fill behind white, and the tone the critical tint mixes from */
+    /* failure fill behind white */
     --au-critical-fill: var(--au-ref-critical-9);
-    /* the failure mark (a dot, an icon); Dark takes the text red, so it keeps 3:1 on a lifted surface */
-    --au-critical-mark: light-dark(
-      var(--au-critical-fill),
-      var(--au-critical-text)
-    );
+    /* the failure mark (a dot, an icon): 3:1 on a card and its hover ground */
+    --au-critical-mark: var(--au-ref-critical-mark);
     /* critical text */
     --au-critical-text: var(--au-ref-critical-11);
     /* hover of a filled critical surface */
@@ -270,29 +571,58 @@
     /* text on the critical fill */
     --au-critical-on-fill: var(--au-ref-white);
     /* critical tint */
-    --au-critical-tint: color-mix(
-      in oklab,
-      var(--au-critical-fill) var(--au-tint-mix),
-      var(--au-tint-ground)
+    --au-critical-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-tint),
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tint-mix),
+        var(--au-tint-ground)
+      )
     );
     /* text on the critical tint */
     --au-critical-on-tint: var(--au-critical-text);
     /* edge of a critical surface */
-    --au-critical-edge: color-mix(
-      in oklab,
-      var(--au-critical-fill) 40%,
-      var(--au-surface-raised)
+    --au-critical-edge: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-edge),
+        var(--au-surface-raised)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) 40%,
+        var(--au-surface-raised)
+      )
     );
     /* hover of the critical tint; the critical text holds 4.5:1 on it */
     --au-critical-tint-hover: light-dark(
-      color-mix(in oklab, var(--au-critical-fill) 20%, var(--au-tint-ground)),
-      color-mix(in oklab, var(--au-critical-fill) 28%, var(--au-tint-ground))
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-tint-hover),
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) 28%,
+        var(--au-tint-ground)
+      )
     );
     /* critical icon tile, one step deeper than its ground */
-    --au-critical-tile: color-mix(
-      in oklab,
-      var(--au-critical-fill) 15%,
-      transparent
+    --au-critical-tile: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-tile),
+        transparent
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) 15%,
+        transparent
+      )
     );
 
     /* ── Warn ── */
@@ -305,21 +635,42 @@
     /* warn mark; in Dark the plain amber already clears 3:1 */
     --au-warn-mark: light-dark(var(--au-ref-warn-10), var(--au-warn-fill));
     /* warn tint */
-    --au-warn-tint: color-mix(
-      in oklab,
-      var(--au-warn-fill) var(--au-tint-mix),
-      var(--au-tint-ground)
+    --au-warn-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tones-warn-tint),
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tint-mix),
+        var(--au-tint-ground)
+      )
     );
     /* text on the warn tint */
     --au-warn-on-tint: var(--au-warn-text);
     /* edge of a warn surface */
-    --au-warn-edge: color-mix(
-      in oklab,
-      var(--au-warn-fill) 45%,
-      var(--au-surface-raised)
+    --au-warn-edge: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tones-warn-edge),
+        var(--au-surface-raised)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) 45%,
+        var(--au-surface-raised)
+      )
     );
     /* warn icon tile, one step deeper than its ground */
-    --au-warn-tile: color-mix(in oklab, var(--au-warn-fill) 20%, transparent);
+    --au-warn-tile: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tones-warn-tile),
+        transparent
+      ),
+      color-mix(in var(--au-tones-mix), var(--au-warn-fill) 20%, transparent)
+    );
 
     /* ── Info ── */
     /* the info mark: a real blue */
@@ -376,25 +727,46 @@
       var(--au-success-fill),
       var(--au-success-text)
     );
-    /* success tint, mixed from the mark, so the Dark tint takes the bright green */
-    --au-success-tint: color-mix(
-      in oklab,
-      var(--au-success-mark) var(--au-tint-mix),
-      var(--au-tint-ground)
+    /* success tint */
+    --au-success-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tones-success-tint),
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tint-mix),
+        var(--au-tint-ground)
+      )
     );
     /* text on the success tint */
     --au-success-on-tint: var(--au-success-text);
     /* edge of a success surface */
-    --au-success-edge: color-mix(
-      in oklab,
-      var(--au-success-mark) 40%,
-      var(--au-surface-raised)
+    --au-success-edge: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tones-success-edge),
+        var(--au-surface-raised)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) 40%,
+        var(--au-surface-raised)
+      )
     );
     /* success icon tile, one step deeper than its ground */
-    --au-success-tile: color-mix(
-      in oklab,
-      var(--au-success-mark) 15%,
-      transparent
+    --au-success-tile: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tones-success-tile),
+        transparent
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) 15%,
+        transparent
+      )
     );
 
     /* ── Neutral ── */
@@ -428,8 +800,44 @@
     /* ── Charts ── */
     /* the ring that lifts a dot off its line */
     --au-chart-halo: light-dark(var(--au-ref-white), var(--au-surface-raised));
+    /* the negative series (a loss, a shortfall): its line, dot or bar (>= 3:1 on card and page) */
+    --au-chart-negative: var(--au-ref-chart-negative);
     /* the stronger negative series (a loss, a shortfall) */
     --au-chart-negative-strong: var(--au-ref-critical-chart);
+    /* the ground of an area or a chip of the negative series */
+    --au-chart-negative-tint: light-dark(
+      color-mix(
+        in srgb,
+        var(--au-chart-negative) 10.5%,
+        var(--au-surface-raised)
+      ),
+      var(--au-ref-chart-negative-ground)
+    );
+    /* the positive series (income, a surplus): its line, dot or bar (>= 3:1 on card and page) */
+    --au-chart-positive: var(--au-ref-chart-positive);
+    /* the ground of an area or a chip of the positive series */
+    --au-chart-positive-tint: light-dark(
+      color-mix(
+        in srgb,
+        var(--au-chart-positive) 10%,
+        var(--au-surface-raised)
+      ),
+      var(--au-ref-chart-positive-ground)
+    );
+
+    /* ── Figures ── */
+    /* text of a balance below zero (>= 4.5:1 on card, page and wash): data, not a judgement, so no error colour; a brand may set it */
+    --au-figure-negative: var(--au-chart-negative-strong);
+    /* the curve, dot or bar of a balance below zero; a brand may set it */
+    --au-figure-negative-mark: var(--au-chart-negative);
+    /* the ground of a chip or an area of a balance below zero; a brand may set it */
+    --au-figure-negative-tint: var(--au-chart-negative-tint);
+    /* text of a balance above zero: the strong ink, since only a level below zero is told by colour; a brand may set it */
+    --au-figure-positive: var(--au-ink-1);
+    /* the curve, dot or bar of a balance above zero; a brand may set it */
+    --au-figure-positive-mark: var(--au-chart-positive);
+    /* the ground of a chip or an area of a balance above zero; a brand may set it */
+    --au-figure-positive-tint: var(--au-chart-positive-tint);
 
     /* ── Loading ── */
     /* loading placeholder block (bg-skeleton): ink at alpha, so it composes over whatever ground it sits on */
@@ -557,6 +965,165 @@
     }
   }
 
+  /* Look axis depth, outside every scope of it and on the outermost one: the
+     soft preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-depth] *)),
+  :where([data-aurora-depth]):where(:not([data-aurora-depth] *)) {
+    /* depth: the share of its lift a filled commit other than the primary wears */
+    --au-depth-commit: 0%;
+    /* depth: the share of the contact shadow under a neutral button */
+    --au-depth-contact: 100%;
+    /* depth: the share of the key (top light, face, underside) a neutral button wears */
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, flat: the values this scope restates. */
+  :where([data-aurora-depth="flat"]) {
+    --au-depth-commit: 0%;
+    --au-depth-contact: 0%;
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, soft: the values this scope restates. */
+  :where([data-aurora-depth="soft"]) {
+    --au-depth-commit: 0%;
+    --au-depth-contact: 100%;
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, raised: the values this scope restates. */
+  :where([data-aurora-depth="raised"]) {
+    --au-depth-commit: 100%;
+    --au-depth-contact: 100%;
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, plastic: the values this scope restates. */
+  :where([data-aurora-depth="plastic"]) {
+    --au-depth-commit: 100%;
+    --au-depth-contact: 100%;
+    --au-depth-key: 100%;
+  }
+
+  /* Look axis tones, outside every scope of it and on the outermost one: the
+     classic preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-tones] *)),
+  :where([data-aurora-tones]):where(:not([data-aurora-tones] *)) {
+    /* tones: critical, the tone its tint, edge and tile are drawn from */
+    --au-tones-critical-8: light-dark(#dc2626, #d32f2f);
+    /* tones: critical, solid: the fill behind white */
+    --au-tones-critical-9: light-dark(#dc2626, #d32f2f);
+    /* tones: critical, solid hover */
+    --au-tones-critical-10: light-dark(#b91c1c, #be2a2a);
+    /* tones: critical, text */
+    --au-tones-critical-11: light-dark(#b91c1c, #ff7777);
+    /* tones: critical, the mark: a dot, an icon */
+    --au-tones-critical-mark: light-dark(#dc2626, #ff7777);
+    /* tones: warn, solid: the amber fill, and the tone its tint, edge and tile are drawn from */
+    --au-tones-warn-9: #f59e0b;
+    /* tones: warn, the mark on a light ground (>= 3:1 on card, hover ground and wash) */
+    --au-tones-warn-10: #ba7c16;
+    /* tones: warn, text */
+    --au-tones-warn-11: light-dark(#b45309, #fbbf24);
+    /* tones: warn, the dark ink on the amber fill */
+    --au-tones-warn-12: #451a03;
+    /* tones: success, the tone its tint, edge and tile are drawn from */
+    --au-tones-success-8: light-dark(#0d7654, #4dd3a5);
+    /* tones: success, solid: the one green, and the mark in Light */
+    --au-tones-success-9: #0d7654;
+    /* tones: success, text, and the mark in Dark */
+    --au-tones-success-11: light-dark(#0d7654, #4dd3a5);
+    /* tones: critical, the share of its tone in the tint, in Light */
+    --au-tones-critical-tint: 13%;
+    /* tones: critical, the share of its tone in the hovered tint, in Light */
+    --au-tones-critical-tint-hover: 20%;
+    /* tones: critical, the share of its tone in the edge of a toned surface, in Light */
+    --au-tones-critical-edge: 40%;
+    /* tones: critical, the share of its tone in an icon tile, in Light */
+    --au-tones-critical-tile: 15%;
+    /* tones: warn, the share of its tone in the tint, in Light */
+    --au-tones-warn-tint: 13%;
+    /* tones: warn, the share of its tone in the edge of a toned surface, in Light */
+    --au-tones-warn-edge: 45%;
+    /* tones: warn, the share of its tone in an icon tile, in Light */
+    --au-tones-warn-tile: 20%;
+    /* tones: success, the share of its tone in the tint, in Light */
+    --au-tones-success-tint: 13%;
+    /* tones: success, the share of its tone in the edge of a toned surface, in Light */
+    --au-tones-success-edge: 40%;
+    /* tones: success, the share of its tone in an icon tile, in Light */
+    --au-tones-success-tile: 15%;
+    /* tones: the colour space a status tint, edge and tile is mixed in; srgb keeps the hue of what it tints */
+    --au-tones-mix: oklab;
+  }
+
+  /* Look axis tones, classic: the values this scope restates. */
+  :where([data-aurora-tones="classic"]),
+  :where([data-aurora-tones="classic"])
+    :where([data-aurora-brand], [data-theme]):where(
+      :not(
+        [data-aurora-tones],
+        [data-aurora-tones="classic"] [data-aurora-tones] *
+      )
+    ) {
+    --au-tones-critical-8: light-dark(#dc2626, #d32f2f);
+    --au-tones-critical-9: light-dark(#dc2626, #d32f2f);
+    --au-tones-critical-10: light-dark(#b91c1c, #be2a2a);
+    --au-tones-critical-11: light-dark(#b91c1c, #ff7777);
+    --au-tones-critical-mark: light-dark(#dc2626, #ff7777);
+    --au-tones-warn-9: #f59e0b;
+    --au-tones-warn-10: #ba7c16;
+    --au-tones-warn-11: light-dark(#b45309, #fbbf24);
+    --au-tones-warn-12: #451a03;
+    --au-tones-success-8: light-dark(#0d7654, #4dd3a5);
+    --au-tones-success-9: #0d7654;
+    --au-tones-success-11: light-dark(#0d7654, #4dd3a5);
+    --au-tones-critical-tint: 13%;
+    --au-tones-critical-tint-hover: 20%;
+    --au-tones-critical-edge: 40%;
+    --au-tones-critical-tile: 15%;
+    --au-tones-warn-tint: 13%;
+    --au-tones-warn-edge: 45%;
+    --au-tones-warn-tile: 20%;
+    --au-tones-success-tint: 13%;
+    --au-tones-success-edge: 40%;
+    --au-tones-success-tile: 15%;
+    --au-tones-mix: oklab;
+  }
+
+  /* Look axis tones, pop: the values this scope restates. */
+  :where([data-aurora-tones="pop"]),
+  :where([data-aurora-tones="pop"])
+    :where([data-aurora-brand], [data-theme]):where(
+      :not([data-aurora-tones], [data-aurora-tones="pop"] [data-aurora-tones] *)
+    ) {
+    --au-tones-critical-8: light-dark(#e11d48, #f43f5e);
+    --au-tones-critical-9: #d90d14;
+    --au-tones-critical-10: light-dark(#b90a10, #c20b11);
+    --au-tones-critical-11: light-dark(#be123c, #ff7682);
+    --au-tones-critical-mark: light-dark(#e11d48, #f43f5e);
+    --au-tones-warn-9: #fdb913;
+    --au-tones-warn-10: #b57209;
+    --au-tones-warn-11: light-dark(#a85207, #ffc933);
+    --au-tones-warn-12: #3d2200;
+    --au-tones-success-8: light-dark(#1acb26, #3ed97b);
+    --au-tones-success-9: light-dark(#007608, #007e47);
+    --au-tones-success-11: light-dark(#007608, #3ed97b);
+    --au-tones-critical-tint: 15%;
+    --au-tones-critical-tint-hover: 19%;
+    --au-tones-critical-edge: 42%;
+    --au-tones-critical-tile: 12%;
+    --au-tones-warn-tint: 22%;
+    --au-tones-warn-edge: 60%;
+    --au-tones-warn-tile: 20%;
+    --au-tones-success-tint: 20%;
+    --au-tones-success-edge: 45%;
+    --au-tones-success-tile: 16%;
+    --au-tones-mix: srgb;
+  }
+
   /* Look axis readonly, outside every scope of it and on the outermost one: the
      boxed preset. A custom scope sets what it wants on top; further in,
      the nearest scope's values inherit. */
@@ -580,6 +1147,29 @@
   :where([data-aurora-readonly="boxed"]) {
     --au-readonly-box: 1;
     --au-readonly-lock: 1;
+  }
+
+  /* Look axis chosen, outside every scope of it and on the outermost one: the
+     fill preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-chosen] *)),
+  :where([data-aurora-chosen]):where(:not([data-aurora-chosen] *)) {
+    /* chosen: 100% paints the brand's fill and its glow on a chosen pill, 0% leaves the tint and the ring */
+    --au-chosen-fill: 100%;
+    /* chosen: the ring of a chosen pill without the fill, and of a chosen All that narrows nothing */
+    --au-chosen-ring: 1.5px;
+  }
+
+  /* Look axis chosen, tint: the values this scope restates. */
+  :where([data-aurora-chosen="tint"]) {
+    --au-chosen-fill: 0%;
+    --au-chosen-ring: 1px;
+  }
+
+  /* Look axis chosen, fill: the values this scope restates. */
+  :where([data-aurora-chosen="fill"]) {
+    --au-chosen-fill: 100%;
+    --au-chosen-ring: 1.5px;
   }
 
   /* The sizes a density restates, outside every density scope: the
@@ -729,6 +1319,161 @@
 
   /* The roles that read a look axis, on every scope of it: a formula
      resolves on the element that declares it. */
+  :where([data-aurora-tones]) {
+    --au-ref-critical-8: var(--au-tones-critical-8);
+    --au-ref-critical-9: var(--au-tones-critical-9);
+    --au-ref-critical-10: var(--au-tones-critical-10);
+    --au-ref-critical-11: var(--au-tones-critical-11);
+    --au-ref-critical-mark: var(--au-tones-critical-mark);
+    --au-ref-warn-9: var(--au-tones-warn-9);
+    --au-ref-warn-10: var(--au-tones-warn-10);
+    --au-ref-warn-11: var(--au-tones-warn-11);
+    --au-ref-warn-12: var(--au-tones-warn-12);
+    --au-ref-success-8: var(--au-tones-success-8);
+    --au-ref-success-9: var(--au-tones-success-9);
+    --au-ref-success-11: var(--au-tones-success-11);
+    --au-critical-fill: var(--au-ref-critical-9);
+    --au-critical-mark: var(--au-ref-critical-mark);
+    --au-critical-text: var(--au-ref-critical-11);
+    --au-critical-fill-hover: var(--au-ref-critical-10);
+    --au-critical-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-tint),
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tint-mix),
+        var(--au-tint-ground)
+      )
+    );
+    --au-critical-on-tint: var(--au-critical-text);
+    --au-critical-edge: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-edge),
+        var(--au-surface-raised)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) 40%,
+        var(--au-surface-raised)
+      )
+    );
+    --au-critical-tint-hover: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-tint-hover),
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) 28%,
+        var(--au-tint-ground)
+      )
+    );
+    --au-critical-tile: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) var(--au-tones-critical-tile),
+        transparent
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-critical-8) 15%,
+        transparent
+      )
+    );
+    --au-warn-fill: var(--au-ref-warn-9);
+    --au-warn-on-fill: var(--au-ref-warn-12);
+    --au-warn-text: var(--au-ref-warn-11);
+    --au-warn-mark: light-dark(var(--au-ref-warn-10), var(--au-warn-fill));
+    --au-warn-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tones-warn-tint),
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tint-mix),
+        var(--au-tint-ground)
+      )
+    );
+    --au-warn-on-tint: var(--au-warn-text);
+    --au-warn-edge: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tones-warn-edge),
+        var(--au-surface-raised)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) 45%,
+        var(--au-surface-raised)
+      )
+    );
+    --au-warn-tile: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-warn-fill) var(--au-tones-warn-tile),
+        transparent
+      ),
+      color-mix(in var(--au-tones-mix), var(--au-warn-fill) 20%, transparent)
+    );
+    --au-success-fill: var(--au-ref-success-9);
+    --au-success-fill-hover: color-mix(
+      in oklab,
+      var(--au-success-fill),
+      var(--au-ref-black) 18%
+    );
+    --au-success-text: var(--au-ref-success-11);
+    --au-success-mark: light-dark(
+      var(--au-success-fill),
+      var(--au-success-text)
+    );
+    --au-success-tint: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tones-success-tint),
+        var(--au-tint-ground)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tint-mix),
+        var(--au-tint-ground)
+      )
+    );
+    --au-success-on-tint: var(--au-success-text);
+    --au-success-edge: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tones-success-edge),
+        var(--au-surface-raised)
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) 40%,
+        var(--au-surface-raised)
+      )
+    );
+    --au-success-tile: light-dark(
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) var(--au-tones-success-tile),
+        transparent
+      ),
+      color-mix(
+        in var(--au-tones-mix),
+        var(--au-ref-success-8) 15%,
+        transparent
+      )
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
   :where([data-aurora-edges]) {
     --au-field-edge: color-mix(
       in srgb,
@@ -738,12 +1483,6 @@
     --au-field-edge-hover: color-mix(
       in srgb,
       var(--au-field-edge-hover-strong) var(--au-edges-hover),
-      transparent
-    );
-    --au-field-edge-readonly: color-mix(
-      in srgb,
-      var(--au-field-edge-readonly-strong)
-        calc(var(--au-edges-readonly) * var(--au-readonly-box)),
       transparent
     );
     --au-button-edge: color-mix(
@@ -757,17 +1496,315 @@
 
   /* The roles that read a look axis, on every scope of it: a formula
      resolves on the element that declares it. */
-  :where([data-aurora-readonly]) {
+  :where([data-aurora-edges], [data-aurora-readonly]) {
     --au-field-edge-readonly: color-mix(
       in srgb,
       var(--au-field-edge-readonly-strong)
         calc(var(--au-edges-readonly) * var(--au-readonly-box)),
       transparent
     );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-readonly]) {
     --au-field-readonly-ground: color-mix(
       in srgb,
       var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
       transparent
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-depth], [data-aurora-tones]) {
+    --au-button-critical-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 30%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 5px 14px -6px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 36%, transparent),
+              color-mix(in srgb, var(--au-critical-fill) 42%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-critical-elev-hover:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 2px 4px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 10px 22px -8px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 46%, transparent),
+              color-mix(in srgb, var(--au-critical-fill) 56%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-critical-press:
+      0 1px 1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      inset 0 2px 5px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-black) 24%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-success-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 30%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 5px 14px -6px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 36%, transparent),
+              color-mix(in srgb, var(--au-success-fill) 42%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-success-elev-hover:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 2px 4px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 10px 22px -8px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 46%, transparent),
+              color-mix(in srgb, var(--au-success-fill) 56%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-success-press:
+      0 1px 1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      inset 0 2px 5px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-black) 24%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-depth]) {
+    --au-button-secondary-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 90%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 10%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 7%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-contact),
+          transparent
+        ),
+      0 1.5px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 16%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        ),
+      0 3px 4px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 10%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        );
+    --au-button-secondary-press: inset 0 1px 2px
+      color-mix(
+        in srgb,
+        light-dark(
+            color-mix(in srgb, var(--au-ink-1) 12%, transparent),
+            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+          )
+          var(--au-depth-key),
+        transparent
+      );
+    --au-button-secondary-face: linear-gradient(
+      180deg,
+      color-mix(
+        in srgb,
+        light-dark(
+            transparent,
+            color-mix(in srgb, var(--au-ref-white) 5%, transparent)
+          )
+          var(--au-depth-key),
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        light-dark(
+            color-mix(in srgb, var(--au-ink-1) 4%, transparent),
+            transparent
+          )
+          var(--au-depth-key),
+        transparent
+      )
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-chosen]) {
+    --au-pill-on-ground: color-mix(
+      in srgb,
+      transparent var(--au-chosen-fill),
+      var(--au-selected-tint)
+    );
+    --au-pill-on-ring: inset 0 0 0 var(--au-chosen-ring)
+      color-mix(
+        in srgb,
+        transparent var(--au-chosen-fill),
+        var(--au-selected-edge)
+      );
+    --au-pill-on-ring-hover: inset 0 0 0 var(--au-chosen-ring)
+      color-mix(
+        in srgb,
+        transparent var(--au-chosen-fill),
+        var(--au-selected-text)
+      );
+    --au-pill-on-ring-press:
+      var(--au-pill-on-ring-hover),
+      inset 0 2px 4px -1px
+        color-mix(
+          in srgb,
+          transparent var(--au-chosen-fill),
+          color-mix(in srgb, var(--au-selected-text) 45%, transparent)
+        );
+    --au-pill-on-ink: color-mix(
+      in srgb,
+      var(--au-primary-on) var(--au-chosen-fill),
+      var(--au-selected-text)
+    );
+    --au-pill-count-on: color-mix(
+      in srgb,
+      var(--au-primary-on) var(--au-chosen-fill),
+      var(--au-surface-raised)
+    );
+    --au-pill-count-on-ink: color-mix(
+      in srgb,
+      var(--au-primary-fill) var(--au-chosen-fill),
+      var(--au-selected-text)
     );
   }
 

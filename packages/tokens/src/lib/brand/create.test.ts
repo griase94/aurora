@@ -28,6 +28,7 @@ import {
   checkContrast,
   CONTRAST_PAIRS,
   isPaletteGap,
+  measurePair,
   PALETTE_GAPS,
 } from "./contract.js";
 import {
@@ -41,7 +42,7 @@ import {
   type BrandInput,
 } from "./index.js";
 import { chromaIsUnimodal, INK_LADDER, warmHue } from "./create.js";
-import { flatten, resolveColor } from "./resolve.js";
+import { flatten, resolveColor, toHex } from "./resolve.js";
 
 // Outside src/lib, so the package build does not ship them.
 const SNAPSHOTS = resolve(
@@ -157,6 +158,9 @@ function shapeProblems(
   return out;
 }
 
+/** createBrand solves every set of status tones, so its tests measure them all. */
+const BOTH = { tones: LOOK_AXES.tones.presets };
+
 describe("createBrand holds the contrast contract", () => {
   it("for 500 random inputs: 0 failing pairs, measured from the outside", () => {
     const rand = mulberry32(20261116);
@@ -165,13 +169,13 @@ describe("createBrand holds the contrast contract", () => {
       const input = randomInput(rand, i);
       const brand = createBrand(input);
       // Not the generator's own report: the contract walked over its values.
-      for (const pair of checkContrast(brand.values))
+      for (const pair of checkContrast(brand.values, BOTH))
         if (!pair.pass)
           failures.push(
             `${JSON.stringify(input)} ${pair.mode} --${pair.fg} on --${pair.bg}: ${pair.ratio}:1 (${pair.fgHex} on ${pair.bgHex})`,
           );
       expect(brand.contrast.every((p) => p.pass)).toBe(
-        checkContrast(brand.values).every((p) => p.pass),
+        checkContrast(brand.values, BOTH).every((p) => p.pass),
       );
       failures.push(...shapeProblems(input, brand));
     }
@@ -181,9 +185,73 @@ describe("createBrand holds the contrast contract", () => {
 
   it("walks a contract that names text and UI pairs in both modes", () => {
     const report = createBrand({ id: "x", primary: "#3350c4" }).contrast;
-    expect(report.length).toBe(CONTRAST_PAIRS.length * 2);
+    expect(report.filter((p) => p.tones === undefined).length).toBe(
+      CONTRAST_PAIRS.length * 2,
+    );
     expect(report.some((p) => p.kind === "text" && p.min === 4.5)).toBe(true);
     expect(report.some((p) => p.kind === "ui" && p.min === 3)).toBe(true);
+  });
+
+  it("walks the default set of status tones alone unless asked for more", () => {
+    expect(checkContrast().every((p) => p.tones === undefined)).toBe(true);
+    expect(checkContrast().length).toBe(CONTRAST_PAIRS.length * 2);
+    const pop = checkContrast({}, { tones: ["pop"] });
+    expect(pop.length).toBe(CONTRAST_PAIRS.length * 2);
+  });
+
+  it("walks the status pairs again under every other set of status tones", () => {
+    const status = /^au-(?:critical|warn|success)-/;
+    const names = (rows: readonly { fg: string; bg: string }[]) =>
+      rows.map((p) => `${p.fg} on ${p.bg}`);
+    const report = checkContrast({}, BOTH);
+    for (const tones of LOOK_AXES.tones.presets) {
+      if (tones === LOOK_AXES.tones.default) continue;
+      for (const mode of ["light", "dark"])
+        expect(
+          names(report.filter((p) => p.tones === tones && p.mode === mode)),
+          `${tones} ${mode}`,
+        ).toEqual(
+          names(
+            CONTRAST_PAIRS.filter(
+              (p) => status.test(p.fg) || status.test(p.bg),
+            ),
+          ),
+        );
+    }
+    // A known gap is the default tones' own.
+    const gap = PALETTE_GAPS[0]!;
+    expect(isPaletteGap(gap)).toBe(true);
+    expect(isPaletteGap({ ...gap, tones: "pop" })).toBe(false);
+  });
+
+  it("reports a primary too close to a status fill, per set of status tones", () => {
+    const messages = (primary: string) =>
+      createBrand({ id: "x", primary })
+        .diagnostics.filter((d) => d.code === "status-collision")
+        .map((d) => d.message);
+    const pop = messages("#d90d14").filter((m) => m.includes('tones="pop"'));
+    expect(pop).toHaveLength(1);
+    expect(pop[0]).toMatch(
+      / from the critical tone of data-aurora-tones="pop": /,
+    );
+    // The teal of the examples is near the default green only.
+    expect(messages("#0f766e")).toEqual([
+      expect.stringMatching(/ from the success tone: /),
+    ]);
+  });
+
+  it("the default brand's primary fill keeps its distance to every critical fill", () => {
+    const fill = parseColor(DEFAULT_BRAND_VALUES["au-primary-fill"]!.light);
+    for (const tones of LOOK_AXES.tones.presets) {
+      const { light } = brandTokenMaps({}, undefined, { tones });
+      const critical = toHex(
+        resolveColor("var(--au-critical-fill)", light, "light"),
+      );
+      expect(
+        Math.round(deltaE(fill, parseColor(critical)) * 100) / 100,
+        tones,
+      ).toBeGreaterThanOrEqual(0.1);
+    }
   });
 
   it("the walk fails a brand that breaks a pair (the gate bites)", () => {
@@ -208,7 +276,7 @@ describe("the contrast gate, per shipped brand", () => {
   ])(
     "%s: every pair of the contract passes in Light and Dark",
     (id, values) => {
-      const results = checkContrast(values);
+      const results = checkContrast(values, BOTH);
       const failing = results
         .filter((p) => !p.pass && (id === "neutral" || !isPaletteGap(p)))
         .map((p) => `${p.mode} --${p.fg} on --${p.bg}: ${p.ratio}:1`);
@@ -217,7 +285,7 @@ describe("the contrast gate, per shipped brand", () => {
   );
 
   it("today's palette misses exactly the listed gaps (the list only shrinks)", () => {
-    const missed = checkContrast(DEFAULT_BRAND_VALUES)
+    const missed = checkContrast(DEFAULT_BRAND_VALUES, BOTH)
       .filter((p) => !p.pass)
       .map((p) => `${p.mode} ${p.fg} on ${p.bg}`);
     expect(missed).toEqual(
@@ -372,6 +440,127 @@ describe("tints and the ink ladder", () => {
   });
 });
 
+describe("the lifted planes of Dark", () => {
+  it("a menu and a dialog are measured with the white step they lay on the overlay", () => {
+    const pair = {
+      fg: "au-ink-3",
+      bg: "au-surface-overlay",
+      kind: "text",
+    } as const;
+    const { light, dark } = brandTokenMaps();
+    const bare = measurePair(pair, dark, "dark");
+    const film = { ...pair, film: "au-elev-4-surface" };
+    const on = measurePair(film, dark, "dark");
+    expect(on.bgHex).not.toBe(bare.bgHex);
+    expect(on.ratio).toBeLessThan(bare.ratio);
+    // Light lays nothing on it.
+    expect(measurePair(film, light, "light").bgHex).toBe(
+      measurePair(pair, light, "light").bgHex,
+    );
+  });
+
+  it("the step a dialog had fails the contract, today's holds", () => {
+    const lifted = (step?: string) =>
+      checkContrast(
+        step === undefined
+          ? DEFAULT_BRAND_VALUES
+          : {
+              ...DEFAULT_BRAND_VALUES,
+              "au-elev-4-surface": {
+                ...DEFAULT_BRAND_VALUES["au-elev-4-surface"]!,
+                dark: `inset 0 0 0 100vmax rgb(255 255 255 / ${step})`,
+              },
+            },
+      ).filter((p) => p.film && !p.pass);
+    expect(lifted()).toEqual([]);
+    // The quiet text and, on the same ground, the marks.
+    expect(lifted("0.085").map((p) => p.fg)).toEqual(["au-ink-3", "au-ink-4"]);
+  });
+
+  const inkOnFilm = (dark: string) => {
+    const own = { ...DEFAULT_BRAND_VALUES["au-elev-4-surface"]!, dark };
+    const maps = brandTokenMaps({
+      ...DEFAULT_BRAND_VALUES,
+      "au-elev-4-surface": own,
+    });
+    return measurePair(
+      {
+        fg: "au-ink-3",
+        bg: "au-surface-overlay",
+        kind: "text",
+        film: "au-elev-4-surface",
+      },
+      maps.dark,
+      "dark",
+    ).ratio;
+  };
+  const FILL = "inset 0 0 0 100vmax";
+
+  it.each([
+    [`${FILL} rgb(255 255 255 / 0.085)`, 4.34],
+    [`${FILL} #ffffff16`, 4.34],
+    [`${FILL} color-mix(in oklab, #ffffff 8.5%, transparent)`, 4.34],
+    [`${FILL} color-mix(in srgb, white 8.5%, transparent)`, 4.34],
+    ["rgb(255 255 255 / 0.085) 0 0 0 100vmax inset", 4.34],
+    [`${FILL} rgb(255 255 255 / 0.085), 0 0 4px rgb(0 0 0 / 0.5)`, 4.34],
+    [
+      `inset 0 0 0 1px rgb(255 255 255 / 0.5), ${FILL} rgb(255 255 255 / 0.085)`,
+      4.34,
+    ],
+    [`${FILL} rgb(255 255 255 / 0.05), ${FILL} rgb(255 255 255 / 0.05)`, 4.17],
+    [`${FILL} transparent`, 5.62],
+    ["none", 5.62],
+  ])("reads the film of a hand-written brand: %s", (film, ratio) => {
+    expect(inkOnFilm(film)).toBe(ratio);
+  });
+
+  it("names the role of a film it cannot read, and never skips it", () => {
+    for (const film of [
+      `${FILL} rgb(from white r g b / 0.085)`,
+      "inset 0 0 0 calc(100vmax) white",
+      FILL,
+    ])
+      expect(() => inkOnFilm(film), film).toThrow(
+        /--au-elev-4-surface \(dark\): cannot read/,
+      );
+  });
+
+  it.each(["#737373", "#0f766e", "#7c3aed", "#dc2626", "#eab308"])(
+    "%s: a generated brand's overlay is no lighter than the default's",
+    (primary) => {
+      const { roles } = createBrand({ id: "lifted", primary });
+      expect(
+        parseColor(roles.dark["--au-surface-overlay"]!).l,
+      ).toBeLessThanOrEqual(0.257);
+    },
+  );
+});
+
+describe("the chosen tint", () => {
+  // Mid-tone seeds, whose chosen label sat at 4.25 to 4.47:1 while the tint
+  // was mixed from the fill itself; the last two are dark seeds, whose muted
+  // sub-label did.
+  it.each([
+    "#737373",
+    "#0f7a4d",
+    "#2563eb",
+    "#ea580c",
+    "#d97706",
+    "#65a30d",
+    "#0891b2",
+    "#1e3a8a",
+    "#111111",
+  ])("%s: the chosen label and its sub-label hold 4.5:1", (primary) => {
+    const on = createBrand({ id: "chosen", primary }).contrast.filter(
+      (p) => p.bg === "au-selected-tint" && p.kind === "text",
+    );
+    expect(on.map((p) => p.fg)).toEqual(
+      expect.arrayContaining(["au-selected-text", "au-ink-2", "au-ink-3"]),
+    );
+    expect(on.filter((p) => p.ratio < 4.5)).toEqual([]);
+  });
+});
+
 describe("the focus ring", () => {
   it("holds 3:1 on every surface for every hue and lightness of the seed", () => {
     const low: string[] = [];
@@ -456,7 +645,11 @@ describe("a brand is data", () => {
     for (const mode of ["light", "dark"] as const)
       for (const t of [...BRAND_SLOTS, ...CORE_TOKENS]) {
         if (t.type !== "color" || t.tier === "ref") continue;
-        if (/^au-(critical|warn|info|success)-|^au-chart-negative/.test(t.name))
+        if (
+          /^au-(critical|warn|info|success|tones)-|^au-(chart|figure)-(negative|positive)/.test(
+            t.name,
+          )
+        )
           continue;
         const c = resolveColor(`var(--${t.name})`, maps[mode], mode);
         const chroma = parseColor(

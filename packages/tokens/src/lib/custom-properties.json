@@ -13,6 +13,15 @@
     "--au-blur-glass": {
       "source": "core.css"
     },
+    "--au-button-critical-elev": {
+      "source": "core.css"
+    },
+    "--au-button-critical-elev-hover": {
+      "source": "core.css"
+    },
+    "--au-button-critical-press": {
+      "source": "core.css"
+    },
     "--au-button-edge": {
       "source": "core.css"
     },
@@ -34,6 +43,24 @@
     "--au-button-primary-shift": {
       "source": "core.css"
     },
+    "--au-button-secondary-elev": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-face": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-press": {
+      "source": "core.css"
+    },
+    "--au-button-success-elev": {
+      "source": "core.css"
+    },
+    "--au-button-success-elev-hover": {
+      "source": "core.css"
+    },
+    "--au-button-success-press": {
+      "source": "core.css"
+    },
     "--au-card-pad": {
       "source": "core.css"
     },
@@ -46,11 +73,29 @@
     "--au-chart-halo": {
       "source": "core.css"
     },
+    "--au-chart-negative": {
+      "source": "core.css"
+    },
     "--au-chart-negative-strong": {
+      "source": "core.css"
+    },
+    "--au-chart-negative-tint": {
+      "source": "core.css"
+    },
+    "--au-chart-positive": {
+      "source": "core.css"
+    },
+    "--au-chart-positive-tint": {
       "source": "core.css"
     },
     "--au-chart-track": {
       "source": "brands/default.css"
+    },
+    "--au-chosen-fill": {
+      "source": "core.css"
+    },
+    "--au-chosen-ring": {
+      "source": "core.css"
     },
     "--au-control-edge": {
       "source": "brands/default.css"
@@ -107,6 +152,15 @@
       "source": "core.css"
     },
     "--au-current-ink": {
+      "source": "core.css"
+    },
+    "--au-depth-commit": {
+      "source": "core.css"
+    },
+    "--au-depth-contact": {
+      "source": "core.css"
+    },
+    "--au-depth-key": {
       "source": "core.css"
     },
     "--au-disabled-edge": {
@@ -224,6 +278,24 @@
       "source": "core.css"
     },
     "--au-field-readonly-ground": {
+      "source": "core.css"
+    },
+    "--au-figure-negative": {
+      "source": "core.css"
+    },
+    "--au-figure-negative-mark": {
+      "source": "core.css"
+    },
+    "--au-figure-negative-tint": {
+      "source": "core.css"
+    },
+    "--au-figure-positive": {
+      "source": "core.css"
+    },
+    "--au-figure-positive-mark": {
+      "source": "core.css"
+    },
+    "--au-figure-positive-tint": {
       "source": "core.css"
     },
     "--au-focus-ring": {
@@ -349,6 +421,21 @@
     "--au-pill-fill-press": {
       "source": "core.css"
     },
+    "--au-pill-on-ground": {
+      "source": "core.css"
+    },
+    "--au-pill-on-ink": {
+      "source": "core.css"
+    },
+    "--au-pill-on-ring": {
+      "source": "core.css"
+    },
+    "--au-pill-on-ring-hover": {
+      "source": "core.css"
+    },
+    "--au-pill-on-ring-press": {
+      "source": "core.css"
+    },
     "--au-pinned-fade": {
       "source": "core.css"
     },
@@ -412,16 +499,34 @@
     "--au-ref-black": {
       "source": "core.css"
     },
+    "--au-ref-chart-negative": {
+      "source": "core.css"
+    },
+    "--au-ref-chart-negative-ground": {
+      "source": "core.css"
+    },
+    "--au-ref-chart-positive": {
+      "source": "core.css"
+    },
+    "--au-ref-chart-positive-ground": {
+      "source": "core.css"
+    },
     "--au-ref-critical-10": {
       "source": "core.css"
     },
     "--au-ref-critical-11": {
       "source": "core.css"
     },
+    "--au-ref-critical-8": {
+      "source": "core.css"
+    },
     "--au-ref-critical-9": {
       "source": "core.css"
     },
     "--au-ref-critical-chart": {
+      "source": "core.css"
+    },
+    "--au-ref-critical-mark": {
       "source": "core.css"
     },
     "--au-ref-info-10": {
@@ -434,6 +539,9 @@
       "source": "core.css"
     },
     "--au-ref-success-11": {
+      "source": "core.css"
+    },
+    "--au-ref-success-8": {
       "source": "core.css"
     },
     "--au-ref-success-9": {
@@ -483,6 +591,9 @@
     },
     "--au-selected-tint": {
       "source": "core.css"
+    },
+    "--au-selected-tint-source": {
+      "source": "brands/default.css"
     },
     "--au-selection": {
       "source": "brands/default.css"
@@ -563,6 +674,75 @@
       "source": "brands/default.css"
     },
     "--au-tint-mix": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-10": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-11": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-8": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-9": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-edge": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-mark": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-tile": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-tint": {
+      "source": "core.css"
+    },
+    "--au-tones-critical-tint-hover": {
+      "source": "core.css"
+    },
+    "--au-tones-mix": {
+      "source": "core.css"
+    },
+    "--au-tones-success-11": {
+      "source": "core.css"
+    },
+    "--au-tones-success-8": {
+      "source": "core.css"
+    },
+    "--au-tones-success-9": {
+      "source": "core.css"
+    },
+    "--au-tones-success-edge": {
+      "source": "core.css"
+    },
+    "--au-tones-success-tile": {
+      "source": "core.css"
+    },
+    "--au-tones-success-tint": {
+      "source": "core.css"
+    },
+    "--au-tones-warn-10": {
+      "source": "core.css"
+    },
+    "--au-tones-warn-11": {
+      "source": "core.css"
+    },
+    "--au-tones-warn-12": {
+      "source": "core.css"
+    },
+    "--au-tones-warn-9": {
+      "source": "core.css"
+    },
+    "--au-tones-warn-edge": {
+      "source": "core.css"
+    },
+    "--au-tones-warn-tile": {
+      "source": "core.css"
+    },
+    "--au-tones-warn-tint": {
       "source": "core.css"
     },
     "--au-warn-edge": {
@@ -764,6 +944,24 @@
       "source": "tailwind.css"
     },
     "--color-field-edge-readonly": {
+      "source": "tailwind.css"
+    },
+    "--color-figure-negative": {
+      "source": "tailwind.css"
+    },
+    "--color-figure-negative-mark": {
+      "source": "tailwind.css"
+    },
+    "--color-figure-negative-tint": {
+      "source": "tailwind.css"
+    },
+    "--color-figure-positive": {
+      "source": "tailwind.css"
+    },
+    "--color-figure-positive-mark": {
+      "source": "tailwind.css"
+    },
+    "--color-figure-positive-tint": {
       "source": "tailwind.css"
     },
     "--color-foreground": {

@@ -429,15 +429,15 @@
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "A neutral act beside the primary; its edge is as firm as the field beside it.",
+      "description": "A neutral act beside the primary; its edge is as firm as the field beside it, with a contact shadow under it at the default depth.",
       "html": "<button type=\"button\" class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); border-color: var(--au-button-edge, rgb(36 24 48 / 0.21)); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 6%); } .ds-btn-secondary:active { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 9%); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-surface-raised, #ffffff); color: var(--au-ink-1, #181320); border-color: var(--au-button-edge, rgb(36 24 48 / 0.21)); box-shadow: var(--au-button-secondary-elev, 0 1px 2px rgb(24 19 32 / 0.07)); } .ds-btn-secondary:hover { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 6%); } .ds-btn-secondary:active { background: color-mix(in oklch, var(--au-surface-raised, #ffffff), var(--au-ink-1, #181320) 9%); box-shadow: var(--au-button-secondary-press, none); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-secondary:active { scale: 0.98; } }"
     },
     {
       "name": "Critical Button",
       "kind": "button",
       "refersTo": "button-critical",
-      "description": "A destructive commit: flat, in the tone.",
+      "description": "A destructive commit: a fill in the tone, flat at the default depth.",
       "html": "<button type=\"button\" class=\"ds-btn-critical\">Delete record</button>",
       "css": ".ds-btn-critical { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--au-radius-control, 10px); font-family: var(--au-font-sans, 'Inter Variable', ui-sans-serif, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1), scale 150ms cubic-bezier(0.2, 0, 0, 1); background: var(--au-critical-fill, #dc2626); color: var(--au-critical-on-fill, #ffffff); } .ds-btn-critical:hover { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:active { background: var(--au-critical-fill-hover, #b91c1c); } .ds-btn-critical:focus-visible { outline: 2px solid var(--au-focus-ring, #c71e6e); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-critical:active { scale: 0.98; } }"
     },
@@ -492,7 +492,7 @@
     "rules": [
       {
         "name": "The Judgement Rule",
-        "body": "A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.",
+        "body": "A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`). Under the `pop` tones a loss and an error look alike in Light, so an app that shows both on one page stays on `classic`.",
         "section": "colors"
       },
       {
@@ -502,7 +502,7 @@
       },
       {
         "name": "The One Tint Rule",
-        "body": "Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint.",
+        "body": "Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint. The status tones are the exception: in Light the tints, edges and tiles of critical, warn and success have shares of their own on the tones axis (`--au-tones-<tone>-tint`, `-edge`, `-tile`).",
         "section": "colors"
       },
       {
@@ -542,7 +542,7 @@
       },
       {
         "name": "The One Lit Action Rule",
-        "body": "A view has one primary button, and its depth is the system's signature. Secondary, critical and success buttons rest flat. A dialog is a view of its own.",
+        "body": "A view has one primary button, and its depth is the system's signature, the same in every depth an app can choose. What stands beside it has the app's depth (`data-aurora-depth`), by default a contact shadow under the neutral button and nothing under critical and success. A dialog is a view of its own.",
         "section": "elevation"
       },
       {
@@ -583,7 +583,7 @@
     ],
     "dos": [
       "Do read role tokens (`--au-*`) or their utilities for every colour, corner, space, height and duration.",
-      "Do change a look by its setting: the edges, the density, the mode, the brand. Look at it in a second brand before calling it done.",
+      "Do change a look by its setting: the edges, the depth, the density, the mode, the brand. Look at it in a second brand before calling it done.",
       "Do separate siblings with space and rows of data with a hairline.",
       "Do keep a waiting form's button pressable and say what is missing.",
       "Do give every touch target at least 44px, even where the visible part is smaller.",

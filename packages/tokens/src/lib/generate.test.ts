@@ -25,6 +25,7 @@ import {
   aliasTable,
   densityScope,
   BRAND_SCOPE,
+  brandsInScope,
   OUTSIDE_DENSITY,
   outsideScopes,
   renderTokensCss,
@@ -43,6 +44,7 @@ import {
   BRAND_SLOTS,
   CORE_TOKENS,
   DEPRECATED_ALIASES,
+  FLAT_PRIMARY,
   LOOK_AXES,
   PRODUCT_TOKENS,
   RENAMED_SLOTS,
@@ -198,15 +200,24 @@ describe("token tiers", () => {
     const offenders = CORE_TOKENS.filter(
       (t) =>
         t.tier !== "ref" &&
+        !t.look &&
         (COLOUR_LITERAL.test(t.light) || COLOUR_LITERAL.test(t.dark ?? "")),
     ).map((t) => `--${t.name}: ${t.light}`);
     expect(offenders).toEqual([]);
   });
 
-  it("holds literals only in primitives and brand slots", () => {
+  it("holds literals only in primitives, colour knobs and brand slots", () => {
+    // A primitive that a look axis moves names its knob, and the knob holds
+    // the literal.
     const refs = CORE_TOKENS.filter((t) => t.tier === "ref");
     expect(refs.length).toBeGreaterThan(0);
-    for (const t of refs) expect(t.light, t.name).toMatch(COLOUR_LITERAL);
+    for (const t of refs) {
+      const knob = /^var\(--([\w-]+)\)$/.exec(t.light)?.[1];
+      if (knob) expect(token(knob)?.look, t.name).toBeDefined();
+      expect(knob ? token(knob)!.light : t.light, t.name).toMatch(
+        COLOUR_LITERAL,
+      );
+    }
   });
 
   it("core.css names no colour of the default brand, in any notation, compiled", () => {
@@ -809,7 +820,8 @@ describe("look axes", () => {
   const knobsOf = (axis: string) =>
     TOKENS.filter((t) => t.look?.axis === axis).map((t) => ({
       name: t.name,
-      light: t.light,
+      type: t.type,
+      own: cssValue(t.type, t.light, t.dark).base,
       presets: t.look!.presets as Readonly<Record<string, string>>,
     }));
 
@@ -858,11 +870,22 @@ describe("look axes", () => {
     return out;
   }
   const SHEETS = ["core.css", "aurora.css"] as const;
-  /** The scopes of every axis a role reads. */
-  const scopesOf = (role: string) =>
+  /** The one selector under which the scopes of these axes restate a line. */
+  const restating = (attributes: readonly string[]) =>
+    `:where(${[...attributes]
+      .sort()
+      .map((a) => `[${a}]`)
+      .join(", ")})`;
+  /** The axes a role reads. */
+  const axesOf = (role: string) =>
     axisRoles(TOKENS)
       .filter((r) => r.token.name === role)
-      .map((r) => attributeScope(r.attribute));
+      .map((r) => r.attribute);
+  /** Whether a rule restates lines on the scopes of this axis. */
+  const restatesFor = (rule: Rule, attribute: string) =>
+    !rule.media &&
+    /^:where\(\[[\w-]+\](?:, \[[\w-]+\])*\)$/.test(rule.selector) &&
+    rule.selector.includes(`[${attribute}]`);
 
   it.each(AXES)(
     "%s: the default names a preset, and so does the high-contrast one",
@@ -876,18 +899,47 @@ describe("look axes", () => {
   );
 
   it.each(AXES)(
-    "%s: a knob is a plain number in every preset, the default's as its own value",
+    "%s: says what it does, and of every preset what it is for and promises",
+    (_, axis) => {
+      expect(axis.does).toMatch(/\.$/);
+      expect(Object.keys(axis.about)).toEqual([...axis.presets]);
+      for (const [preset, about] of Object.entries(axis.about)) {
+        expect(about.for, preset).toMatch(/\.$/);
+        expect(about.promises, preset).toMatch(/\.$/);
+      }
+    },
+  );
+
+  it.each(AXES)(
+    "%s: a knob is a number, a literal colour or a keyword in every preset, the default's as its own value",
     (name, axis) => {
       const knobs = knobsOf(name);
       expect(knobs.length).toBeGreaterThan(0);
       for (const knob of knobs) {
         expect(Object.keys(knob.presets), knob.name).toEqual([...axis.presets]);
+        const literal =
+          knob.type === "color"
+            ? /^(?:#[0-9a-f]{6}|light-dark\(#[0-9a-f]{6}, #[0-9a-f]{6}\))$/
+            : knob.type === "keyword"
+              ? /^[a-z]+$/
+              : /^\d*\.?\d+(?:%|px|rem)?$/;
         for (const value of Object.values(knob.presets))
-          expect(value, knob.name).toMatch(/^\d*\.?\d+(?:%|px|rem)?$/);
-        expect(knob.light, knob.name).toBe(knob.presets[axis.default]);
+          expect(value, knob.name).toMatch(literal);
+        expect(knob.own, knob.name).toBe(knob.presets[axis.default]);
       }
     },
   );
+
+  /** The selector of a preset's rule. */
+  const presetScope = (name: string, axis: LookAxis, preset: string) => {
+    const pairs = knobsOf(name).some((k) =>
+      Object.values(k.presets).some((v) => v.startsWith("light-dark(")),
+    );
+    return [
+      attributeScope(axis.attribute, preset),
+      ...(pairs ? [brandsInScope(axis.attribute, preset)] : []),
+    ].join(", ");
+  };
 
   describe.each(SHEETS)("%s", (file) => {
     const rules = rulesOf(read(file));
@@ -897,8 +949,7 @@ describe("look axes", () => {
       (name, axis) => {
         for (const preset of axis.presets) {
           const rule = rules.find(
-            (r) =>
-              !r.media && r.selector === attributeScope(axis.attribute, preset),
+            (r) => !r.media && r.selector === presetScope(name, axis, preset),
           );
           expect(rule?.decls, preset).toEqual(
             Object.fromEntries(
@@ -912,7 +963,7 @@ describe("look axes", () => {
     );
 
     it.each(AXES)(
-      "%s: a brand scope inside an axis scope does not redeclare a knob",
+      "%s: a brand scope inside an axis scope never takes the default preset's knobs",
       (name, axis) => {
         // The axis attribute itself is in the first rule: a custom or a
         // misspelled scope around the brand element would otherwise leave the
@@ -920,20 +971,19 @@ describe("look axes", () => {
         const outside = [BRAND_SCOPE, attributeScope(axis.attribute)]
           .map((s) => `${s}${outsideScopes(axis.attribute)}`)
           .join(", ");
-        const scopes = axis.presets.map((p) =>
-          attributeScope(axis.attribute, p),
-        );
+        const scopes = axis.presets.map((p) => presetScope(name, axis, p));
         for (const knob of knobsOf(name)) {
           const declaring = rules.filter(
             (r) => !r.media && `--${knob.name}` in r.decls,
           );
           // Outside every scope first, then the scopes: on an element that is
-          // both, the later rule wins, and a nested brand matches neither.
+          // both, the later rule wins. A nested brand matches neither, or the
+          // rule of the preset around it where a knob holds a colour pair.
           expect(declaring.map((r) => r.selector)).toEqual([
             outside,
             ...scopes,
           ]);
-          expect(declaring[0]!.decls[`--${knob.name}`]).toBe(knob.light);
+          expect(declaring[0]!.decls[`--${knob.name}`]).toBe(knob.own);
         }
       },
     );
@@ -971,16 +1021,21 @@ describe("look axes", () => {
       expect(roles.map((r) => r.token.name)).toEqual(
         expect.arrayContaining(Object.keys(RENAMED_SLOTS)),
       );
-      for (const { token: role } of roles) {
-        const name = `--${role.name}`;
-        const declaring = rules.filter((r) => name in r.decls);
-        // One formula everywhere, and a role that reads two axes stands on
-        // the scopes of both.
-        expect(new Set(declaring.map((r) => r.selector)), role.name).toEqual(
-          new Set([BRAND_SCOPE, ...scopesOf(role.name)]),
+      const names = new Set(roles.map((r) => r.token.name));
+      for (const name of names) {
+        // The product tier is in no core.css.
+        if (file === "core.css" && token(name)!.tier === "product") continue;
+        const declaring = rules.filter((r) => `--${name}` in r.decls);
+        // A role may follow two axes: a raised critical button, in its tone.
+        expect(new Set(declaring.map((r) => r.selector)), name).toEqual(
+          new Set([BRAND_SCOPE, restating(axesOf(name))]),
         );
-        expect(declaring).toHaveLength(1 + scopesOf(role.name).length);
-        expect(new Set(declaring.map((r) => r.decls[name])).size).toBe(1);
+        // Once per set of axes, not once per axis.
+        expect(declaring, name).toHaveLength(2);
+        expect(declaring[0]!.selector, name).toBe(BRAND_SCOPE);
+        expect(new Set(declaring.map((r) => r.decls[`--${name}`])).size).toBe(
+          1,
+        );
       }
     });
   });
@@ -995,7 +1050,7 @@ describe("look axes", () => {
               .map((r) => r.selector)
               .sort(),
             `${file} --${alias}`,
-          ).toEqual([BRAND_SCOPE, ...scopesOf(role.name)].sort());
+          ).toEqual([BRAND_SCOPE, restating(axesOf(role.name))].sort());
   });
 
   it("a role that reads a knob has one formula for every mode, screen and density", () => {
@@ -1103,6 +1158,242 @@ describe("look axes", () => {
       );
     });
   });
+
+  describe("depth", () => {
+    const ROLES = [
+      "au-button-critical-elev",
+      "au-button-critical-elev-hover",
+      "au-button-critical-press",
+      "au-button-success-elev",
+      "au-button-success-elev-hover",
+      "au-button-success-press",
+      "au-button-secondary-elev",
+      "au-button-secondary-press",
+      "au-button-secondary-face",
+    ];
+    /** The alpha of each layer of a role, the axis at one preset. */
+    const alphas = (preset: string, role: string, mode: "light" | "dark") => {
+      const map = {
+        ...brandTokenMaps()[mode],
+        ...Object.fromEntries(
+          knobsOf("depth").map((k) => [`--${k.name}`, k.presets[preset]!]),
+        ),
+      };
+      // Every layer's colour is one mix whose share is a knob.
+      return token(role)!
+        .light.split(/(?=color-mix\(in srgb, light-dark\()/)
+        .slice(1)
+        .map((part) => {
+          let depth = 0;
+          const end = [...part].findIndex((ch) => {
+            if (ch === "(") depth++;
+            return ch === ")" && --depth === 0;
+          });
+          return resolveColor(part.slice(0, end + 1), map, mode).alpha ?? 1;
+        });
+    };
+
+    it("moves these knobs", () => {
+      expect(
+        Object.fromEntries(knobsOf("depth").map((k) => [k.name, k.presets])),
+      ).toEqual({
+        "au-depth-commit": {
+          flat: "0%",
+          soft: "0%",
+          raised: "100%",
+          plastic: "100%",
+        },
+        "au-depth-contact": {
+          flat: "0%",
+          soft: "100%",
+          raised: "100%",
+          plastic: "100%",
+        },
+        "au-depth-key": {
+          flat: "0%",
+          soft: "0%",
+          raised: "0%",
+          plastic: "100%",
+        },
+      });
+    });
+
+    it.each(SHEETS)(
+      "%s restates the button roles on a depth scope, and none of the primary's",
+      (file) => {
+        const restated = rulesOf(read(file))
+          .filter((r) => restatesFor(r, LOOK_AXES.depth.attribute))
+          .flatMap((r) => Object.keys(r.decls));
+        expect(restated.sort()).toEqual(ROLES.map((r) => `--${r}`).sort());
+      },
+    );
+
+    it("leaves the primary button alone: it reads no knob, directly or not", () => {
+      const onAxis = axisRoles(TOKENS).map((r) => r.token.name);
+      const primary = TOKENS.filter((t) =>
+        t.name.startsWith("au-button-primary-"),
+      );
+      expect(primary.length).toBeGreaterThan(0);
+      for (const t of primary) expect(onAxis).not.toContain(t.name);
+    });
+
+    describe.each(["light", "dark"] as const)("%s", (mode) => {
+      it("paints nothing at flat: every layer is fully transparent", () => {
+        for (const role of ROLES) {
+          const layers = alphas("flat", role, mode);
+          expect(layers.length, role).toBeGreaterThan(0);
+          expect(
+            layers.every((a) => a === 0),
+            `${role}: ${layers.join(" ")}`,
+          ).toBe(true);
+        }
+      });
+
+      const visible = (preset: string, role: string) =>
+        alphas(preset, role, mode).map((a) => a > 0);
+
+      it("raises critical and success from raised on: every layer shows, and none at soft", () => {
+        const commits = ROLES.filter((r) => !r.includes("-secondary-"));
+        expect(commits).toHaveLength(6);
+        for (const role of commits) {
+          expect(new Set(visible("soft", role)), role).toEqual(
+            new Set([false]),
+          );
+          for (const preset of ["raised", "plastic"])
+            expect(
+              new Set(visible(preset, role)),
+              `${role} at ${preset}`,
+            ).toEqual(new Set([true]));
+        }
+      });
+
+      it("gives a neutral button the contact shadow alone at soft and raised, the key at plastic", () => {
+        for (const preset of ["soft", "raised"]) {
+          expect(visible(preset, "au-button-secondary-elev"), preset).toEqual([
+            false,
+            true,
+            false,
+            false,
+          ]);
+          expect(visible(preset, "au-button-secondary-press"), preset).toEqual([
+            false,
+          ]);
+          expect(visible(preset, "au-button-secondary-face"), preset).toEqual([
+            false,
+            false,
+          ]);
+        }
+        expect(visible("plastic", "au-button-secondary-elev")).toEqual([
+          true,
+          true,
+          true,
+          true,
+        ]);
+        expect(visible("plastic", "au-button-secondary-press")).toEqual([true]);
+        expect(visible("plastic", "au-button-secondary-face")).toEqual([
+          mode === "dark",
+          mode === "light",
+        ]);
+      });
+    });
+  });
+});
+
+describe("the status tones axis", () => {
+  const onAxis = new Set(
+    axisRoles(TOKENS)
+      .filter((r) => r.attribute === LOOK_AXES.tones.attribute)
+      .map((r) => r.token.name),
+  );
+  const paints = (
+    name: string,
+    mode: "light" | "dark",
+    tones: "classic" | "pop",
+  ) =>
+    toHex(
+      resolveColor(
+        `var(--${name})`,
+        brandTokenMaps({}, undefined, { tones })[mode],
+        mode,
+      ),
+    );
+
+  it("moves critical, warn and success in every role, and nothing else of the core's", () => {
+    const own = CORE_TOKENS.filter((t) =>
+      ["Critical", "Warn", "Success"].includes(t.group),
+    ).map((t) => t.name);
+    // Text on a fill is white in every set.
+    expect(own.filter((n) => !onAxis.has(n))).toEqual([
+      "au-critical-on-fill",
+      "au-success-on-fill",
+    ]);
+    expect(
+      [...onAxis].filter(
+        (n) =>
+          !own.includes(n) &&
+          !/^au-ref-(critical|warn|success)-|^au-button-(critical|success)-|^st-(paid|over)/.test(
+            n,
+          ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("leaves data and info alone", () => {
+    for (const t of CORE_TOKENS)
+      if (["Charts", "Figures", "Info"].includes(t.group))
+        expect(onAxis, t.name).not.toContain(t.name);
+  });
+
+  it("pop paints these grounds: each keeps the hue of its tone", () => {
+    const grounds = (mode: "light" | "dark") =>
+      Object.fromEntries(
+        ["critical", "warn", "success"].map((tone) => [
+          tone,
+          paints(`au-${tone}-tint`, mode, "pop"),
+        ]),
+      );
+    expect(grounds("light")).toEqual({
+      critical: "#fbdde4",
+      warn: "#fff0cb",
+      success: "#d1f5d4",
+    });
+    expect(grounds("dark")).toEqual({
+      critical: "#401f25",
+      warn: "#413517",
+      success: "#1f3b2a",
+    });
+  });
+
+  it("moves these fills, marks and texts", () => {
+    const table = (tones: "classic" | "pop") =>
+      Object.fromEntries(
+        ["critical", "warn", "success"].map((tone) => [
+          tone,
+          ["fill", "mark", "text"].map((part) =>
+            (["light", "dark"] as const)
+              .map((mode) => paints(`au-${tone}-${part}`, mode, tones))
+              .join(" "),
+          ),
+        ]),
+      );
+    expect(table("classic")).toEqual({
+      critical: ["#dc2626 #d32f2f", "#dc2626 #ff7777", "#b91c1c #ff7777"],
+      warn: ["#f59e0b #f59e0b", "#ba7c16 #f59e0b", "#b45309 #fbbf24"],
+      success: ["#0d7654 #0d7654", "#0d7654 #4dd3a5", "#0d7654 #4dd3a5"],
+    });
+    expect(table("pop")).toEqual({
+      critical: ["#d90d14 #d90d14", "#e11d48 #f43f5e", "#be123c #ff7682"],
+      warn: ["#fdb913 #fdb913", "#b57209 #fdb913", "#a85207 #ffc933"],
+      success: ["#007608 #007e47", "#007608 #3ed97b", "#007608 #3ed97b"],
+    });
+  });
+
+  it("a build leaves the mix space of a tint to the browser", () => {
+    // A tool that resolved the space at build time would freeze one set.
+    const css = compiled(read("core.css"));
+    const tint = /--au-critical-tint:([^;]+);/.exec(css)![1]!;
+    expect(tint.match(/color-mix\(in var\(--au-tones-mix\)/g)).toHaveLength(2);
+  });
 });
 
 describe("the read-only look", () => {
@@ -1198,6 +1489,35 @@ describe("the rule above a total", () => {
       expect(on("au-edge-rule")).toBeGreaterThan(on("au-edge-hairline") + 0.25);
     },
   );
+});
+
+describe("a flat primary button (FLAT_PRIMARY)", () => {
+  it("fills slots of the brand contract: every shadow of the primary, and no other", () => {
+    expect(Object.keys(FLAT_PRIMARY).sort()).toEqual(
+      BRAND_SLOTS.filter(
+        (t) => t.type === "shadow" && t.name.startsWith("au-button-primary-"),
+      )
+        .map((t) => t.name)
+        .sort(),
+    );
+  });
+
+  it("is written once per slot, at a specificity the default brand's Dark block does not reach", () => {
+    const css = renderBrandCss({ id: "x", values: FLAT_PRIMARY });
+    expect(css.match(/--[\w-]+: [^;]+;/g)).toEqual(
+      Object.entries(FLAT_PRIMARY).map(([n, v]) => `--${n}: ${v.light};`),
+    );
+    expect(css).toContain('[data-aurora-brand="x"] {');
+    expect(css).not.toContain(":where(");
+  });
+
+  it("holds in both modes", () => {
+    const maps = brandTokenMaps(FLAT_PRIMARY);
+    for (const [name, value] of Object.entries(FLAT_PRIMARY)) {
+      expect(maps.light[`--${name}`], name).toBe(value.light);
+      expect(maps.dark[`--${name}`], name).toBe(value.light);
+    }
+  });
 });
 
 describe("slots with an earlier name", () => {
