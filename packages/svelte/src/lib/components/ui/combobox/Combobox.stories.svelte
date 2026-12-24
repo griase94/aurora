@@ -286,7 +286,8 @@
 	{/snippet}
 </Story>
 
-<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+<!-- Not on the page: a list that opens with it would take the focus and the scroll. -->
+<Story name="Open list" exportName="OpenList">
 	{#snippet template(_args, ctx)}
 		<!-- The frame keeps room for the list, which opens in a layer of its own. -->
 		<div class="form-rows flex min-h-[28rem] w-80 max-w-full flex-col">

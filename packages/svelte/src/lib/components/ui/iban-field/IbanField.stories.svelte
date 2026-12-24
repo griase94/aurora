@@ -658,7 +658,7 @@
 	{/snippet}
 </Story>
 
-<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<div lang="de" class="flex flex-wrap items-start gap-8">
 			{#each ["w-[17rem]", "w-[20rem]"] as column (column)}

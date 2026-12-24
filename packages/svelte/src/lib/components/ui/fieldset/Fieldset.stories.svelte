@@ -214,7 +214,7 @@
 	{/snippet}
 </Story>
 
-<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<div class="grid max-w-3xl gap-8 sm:grid-cols-2">
 			<Fieldset.Root disabled>

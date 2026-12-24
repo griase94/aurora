@@ -286,7 +286,7 @@
 	{/snippet}
 </Story>
 
-<Story name="Every state" exportName="EveryState" tags={["!dev"]} globals={{ locale: "de" }}>
+<Story name="More states" exportName="MoreStates" tags={["!dev"]} globals={{ locale: "de" }}>
 	{#snippet template(_args, ctx)}
 		<div class="form-rows flex w-80 max-w-full flex-col">
 			<FieldGroup label="Betrag" for="{ctx.id}-big">

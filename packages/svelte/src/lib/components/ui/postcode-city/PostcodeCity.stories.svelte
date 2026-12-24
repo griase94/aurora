@@ -659,7 +659,7 @@
 	{/snippet}
 </Story>
 
-<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<div lang="de" class="w-[26rem] max-w-full">
 			<!-- A resolver that never answers holds the loading state. -->

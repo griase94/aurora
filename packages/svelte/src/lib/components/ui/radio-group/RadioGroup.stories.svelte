@@ -230,7 +230,7 @@
 	{/snippet}
 </Story>
 
-<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<div class="w-56 max-w-full">
 			<RadioGroup
