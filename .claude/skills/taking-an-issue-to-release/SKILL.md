@@ -1,13 +1,7 @@
 ---
 name: taking-an-issue-to-release
 description: >-
-  Use when asked to build, start, implement or finish an Aurora issue (component request, change,
-  defect, design refinement), when handed a brief from the triage queue, when a visible change is
-  built and you ask what is left before the pull request is ready, or when a component has to be
-  brought to the bar. Takes one issue to a released change, station by station, each with its
-  proof: brief, anatomy and states before code, API, open decisions as live candidates, tests,
-  Handbook page and specimen, the note for apps, the pull request, the design critique, the
-  reviews and the merge.
+  Takes one Aurora issue from the queue to a released change, station by station, each with its proof: the brief, anatomy and states before code, the API in charter words, open decisions as live candidates, tests, the Handbook page and specimen with the "When to use" blocks, the note for apps, the pull request, the reviews and the merge. Use when asked to build, start or implement an issue (component request, component change, defect, design refinement), when handed a brief from the triage queue, or when a component has to be brought to the bar.
 ---
 
 # Taking an issue to release

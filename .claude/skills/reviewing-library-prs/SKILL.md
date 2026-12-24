@@ -1,12 +1,7 @@
 ---
 name: reviewing-library-prs
 description: >-
-  Use when asked to review, check or approve an Aurora pull request, branch, diff or commit
-  message, given as files or only described, and before you mark your own pull request ready.
-  Reviews it against the charter and the repository's rules: private names and references in a
-  public repository, charter ids for every component change, the five parts of a new rule, the
-  release label, Changelog lines the release notes can parse, size budgets, deprecations, the
-  local gates, and skills that state a changed convention.
+  Reviews an Aurora pull request before merge, against the charter and the repository's rules: charter ids for every component change, the five parts of any new rule, public-repository hygiene, the release label, Changelog lines that the release notes can parse, size budgets with a byte account, deprecation form, the local gates that CI would otherwise find, and skills updated with the convention they state. Use when asked to review, approve or "check before merge" an Aurora pull request or branch, or before marking your own Aurora pull request ready.
 ---
 
 # Reviewing a library pull request

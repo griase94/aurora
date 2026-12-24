@@ -1,12 +1,6 @@
 ---
 name: writing-handbook-pages
-description: >-
-  Use when writing, changing or reviewing a page or a story of the Aurora Handbook: a component's
-  *.mdx or *.stories.svelte, a sentence, example or Canvas on it, a doc block under
-  apps/docs/.storybook/blocks, preview.ts, the page template or prop JSDoc; also for "document
-  this component", "add a story", "review this diff to the page" or "follow Storybook best
-  practice". Says what belongs on a public page and what does not, and how stories (Svelte CSF,
-  defineMeta), the blocks from $kit-blocks, tags, a11y parameters and sidebar titles are written.
+description: Writes and reviews Aurora Handbook pages in Storybook (Svelte CSF stories with defineMeta, MDX component pages, the React doc blocks from $kit-blocks, tags, a11y parameters, sidebar titles, prop JSDoc). Use when adding or changing a component's *.stories.svelte or *.mdx, a block under apps/docs/.storybook/blocks, preview.ts or the page template, or when asked to "document a component", "add a story", "fix the Handbook page" or "follow Storybook best practice".
 ---
 
 # Writing Handbook pages

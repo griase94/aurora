@@ -1,13 +1,7 @@
 ---
 name: building-components
 description: >-
-  Use when you change an Aurora component, however small the change: add or rename a prop, let
-  callers control, open, size or style something, change an event, snippet, default or export, fix
-  how it behaves, or add a new component; also for "just this component", "make it charter-clean",
-  "is this component done", kit:api output, kit-api.exceptions.json and
-  scripts/aurora-entries.mjs. Holds the API charter in use (packages/svelte/CHARTER.md), names,
-  values a prop takes, the checker with its shrink-only baseline, the entry table and exports
-  maps, where stories, specimens and tests go, and when a component pull request is done.
+  Writes and changes Aurora Svelte 5 components so they conform to the API charter (packages/svelte/CHARTER.md): rule ids, the kit:api checker and its shrink-only exception baseline, the public entry table and the exports maps written from it, where stories, specimens and tests go, and the definition of done for a component pull request. Use when adding a component or component family, changing a component's props, events, snippets, root element or exports, fixing a charter violation, reading kit:api output, touching kit-api.exceptions.json or scripts/aurora-entries.mjs, or when asked to "build a component", "add a prop", "make it charter-clean" or "is this component done".
 ---
 
 # Building components
