@@ -112,7 +112,12 @@ async function bundleSize(root, file) {
           // As an app ships it. A library build keeps whitespace and a comment
           // with each module's path from the working directory, which made
           // every entry of a base outside it some 75 B larger.
-          output: { minify: true, comments: false },
+          // The hash in a chunk's name moved a size by a byte in the same way.
+          output: {
+            minify: true,
+            comments: false,
+            chunkFileNames: "[name].js",
+          },
         },
       },
     })
@@ -212,10 +217,19 @@ export const limit = (/** @type {number} */ base, /** @type {number} */ room) =>
   base + Math.max(Math.floor(base * room), FLOOR);
 
 /**
+ * What a size is held against. Code that moves from "at once" to "on opening"
+ * is no growth: what the first size lost belongs to the second one's base.
+ * @param {Size} base
+ * @param {Size} head
+ */
+const heldAgainst = (base, head) => ({
+  now: base.now,
+  later: base.later + Math.max(0, base.now - head.now),
+});
+
+/**
  * One row per entry of either side, in the head's order. A new entry has no
- * limit, and a removed one no size. Code that moves from "at once" to "on
- * opening" is no growth: what the first size lost, the second may gain on top
- * of its room.
+ * limit, and a removed one no size.
  * @param {Map<string, Size>} base
  * @param {Map<string, Size>} head
  * @returns {Row[]}
@@ -226,11 +240,12 @@ export function compareSizes(base, head) {
     const h = head.get(name) ?? null;
     const room = name === FRAME_NAME ? ROOM.frame : ROOM.entry;
     /** @type {Row["over"]} */
-    const over = [];
+    let over = [];
     if (b && h) {
-      if (h.now > limit(b.now, room)) over.push("now");
-      if (h.later > limit(b.later, room) + Math.max(0, b.now - h.now))
-        over.push("later");
+      const from = heldAgainst(b, h);
+      over = /** @type {const} */ (["now", "later"]).filter(
+        (part) => h[part] > limit(from[part], room),
+      );
     }
     return { name, base: b, head: h, room, over };
   });
@@ -270,7 +285,10 @@ export function rowText(/** @type {Row} */ r) {
 export const overText = (/** @type {Row} */ r) =>
   r.over
     .map((part) => {
-      const from = /** @type {Size} */ (r.base)[part];
+      const from = heldAgainst(
+        /** @type {Size} */ (r.base),
+        /** @type {Size} */ (r.head),
+      )[part];
       return `more than ${Math.round(r.room * 100)} % over its base ${part === "now" ? "at once" : "on opening"} (${from} B, up to ${limit(from, r.room)} B without a reason)`;
     })
     .join(", ");

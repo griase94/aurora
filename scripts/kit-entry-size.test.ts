@@ -116,6 +116,11 @@ describe("the room", () => {
     const late = { "date-field": size(12_000, 18_500) };
     expect(compare(early, late)[0]?.over).toEqual([]);
     expect(compare(late, early)[0]?.over).toEqual(["now"]);
+    // The room is a tenth of what moved, not a free pass beside it.
+    const grown = { "date-field": size(12_000, 20_000) };
+    const [row] = compare(early, grown);
+    expect(row?.over).toEqual(["later"]);
+    expect(overText(row!)).toContain("(18000 B, up to 19800 B");
   });
 
   it("does not exist for a new entry or a removed one", () => {
