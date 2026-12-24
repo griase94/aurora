@@ -15,6 +15,8 @@
 	import { Button } from "../button/index.js";
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
+	import { AppShell } from "../app-shell/index.js";
+	import { FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
 	import { StatusPill } from "../status-pill/index.js";
 	import { MultiselectChip } from "../multiselect-chip/index.js";
 	import FilterChips from "../FilterChips.svelte";
@@ -374,6 +376,20 @@
 	</EntityList>
 {/snippet}
 
+{#snippet longBody()}
+	<EntityList label="Mitgliederliste">
+		{#each Array.from({ length: 40 }, (_, i) => MEMBERS[i % MEMBERS.length]!) as member, i (i)}
+			<EntityRow
+				role="listitem"
+				title="{member.nachname}, {member.vorname}"
+				href="/app/mitglieder/{member.id}"
+				meta={rowMeta}
+				trailing={rowTrailing}
+			/>
+		{/each}
+	</EntityList>
+{/snippet}
+
 {#snippet emptyBody()}
 	<p class="rounded-xl border border-border bg-card p-8 text-center text-sm text-ink-500">
 		Noch keine Mitglieder – leg das erste an.
@@ -631,6 +647,26 @@
 	`searchRequested || search.value !== ''` (ListHead.svelte:573) — so the proof
 	does not depend on the frame being a phone.
 -->
+<!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
+<Story name="In a shell" exportName="InShell" parameters={{ layout: "fullscreen" }} asChild>
+	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url="/jobs/open">
+		<div class="px-4 py-6">
+			<ListHead title="Mitglieder" meta={metaLine} primary={primaryAction} search={SEARCH} lens={lensChips} children={longBody} />
+		</div>
+	</AppShell>
+</Story>
+
+<!-- The same head in a box that scrolls by itself: the shell's bar is not over that box, so the head pins at its top. -->
+<Story name="In a scrolling box" exportName="InScrollingBox" parameters={{ layout: "fullscreen" }} asChild>
+	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url="/jobs/open">
+		<div class="px-4 py-6">
+			<div data-testid="scrolling-box" class="relative h-96 overflow-y-auto rounded-surface bg-wash px-4">
+				<ListHead title="Mitglieder" meta={metaLine} search={SEARCH} lens={lensChips} children={longBody} />
+			</div>
+		</div>
+	</AppShell>
+</Story>
+
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>
 	<ListHead
 		title="Mitglieder"

@@ -448,7 +448,7 @@
 	/**
 	 * The phone's title bar sticks over the list: a control that takes focus
 	 * by Shift+Tab must scroll clear of it, not under it (WCAG 2.4.11). While the bar sticks (below md) its scroller gets a
-	 * `scroll-padding-top` of the bar's height, and its own value back after.
+	 * `scroll-padding-top` down to the bar's lower edge, and its own value back after.
 	 */
 	$effect(() => {
 		if (!stickNow || !sentinel || barHeight <= 0 || typeof window === 'undefined') return;
@@ -456,8 +456,9 @@
 		const mq = window.matchMedia('(max-width: 47.99rem)');
 		const prev = scroller.style.scrollPaddingTop;
 		const h = barHeight;
+		const top = ownScroller ? '0px' : 'var(--au-app-shell-inset-top, 0px)';
 		const apply = () => {
-			scroller.style.scrollPaddingTop = mq.matches ? `${h + 8}px` : prev;
+			scroller.style.scrollPaddingTop = mq.matches ? `calc(${top} + ${h + 8}px)` : prev;
 		};
 		apply();
 		mq.addEventListener('change', apply);
@@ -648,15 +649,23 @@
 	 * observation, not a runtime layout measurement, which stays ruled out (mask, tiers
 	 * and overflow stay static classes).
 	 *
-	 * The observer's root is the SCROLLER, not the viewport. Against the
-	 * viewport the sentinel stays „intersecting" while it slides up behind the
-	 * 56px topbar, so the glass arrived some 80px of scroll after the bar
-	 * actually began to cover something.
+	 * The observer's root is the SCROLLER, and the sentinel stands above the
+	 * bar by what is pinned over it (`--list-head-top`), so it leaves the
+	 * scroller at the moment the bar comes to rest under an app shell's bar.
+	 * Against the window it stayed „intersecting" behind that bar, and the
+	 * fill arrived late or never.
 	 */
 	let sentinel = $state<HTMLElement | null>(null);
 	let stuck = $state(false);
-	// The bar's height, published as --list-head-h below md (where it sticks)
-	// so a MonthGroup head pins right under it instead of sliding beneath.
+	/**
+	 * The head scrolls in a box of its own, not with the page: the shell's bar
+	 * is not over that box, so nothing of its height is kept free there. The
+	 * server assumes the page.
+	 */
+	let ownScroller = $state(false);
+	// Where a head of the list below may pin (a MonthGroup's, EntityList's
+	// columns), published as --list-head-h: under the shell's bar at every
+	// width, and under this bar too where it sticks (below md).
 	let barHeight = $state(0);
 	/**
 	 * The phone's fixed chrome, the sticky title bar and the selection's
@@ -676,8 +685,11 @@
 	const stickNow = $derived(sticky && !(viewH > 0 && barHeight + footH > viewH * 0.4));
 	onMount(() => {
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+		const scroller = scrollerOf(sentinel);
+		const page = scroller === document.documentElement || scroller === document.body;
+		ownScroller = !page;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
-			root: sentinel.closest('#main-content') ?? null,
+			root: page ? null : scroller,
 			threshold: 1
 		});
 		io.observe(sentinel);
@@ -727,7 +739,9 @@
 	data-testid="list-head-scope"
 	class={[
 		'flex min-w-0 flex-col',
-		stickNow && 'max-md:[--list-head-h:var(--list-head-bar-h,0px)]',
+		'[--list-head-h:var(--list-head-top)]',
+		ownScroller ? '[--list-head-top:0px]' : '[--list-head-top:var(--au-app-shell-inset-top,0px)]',
+		stickNow && 'max-md:[--list-head-h:calc(var(--list-head-top)+var(--list-head-bar-h,0px))]',
 		className
 	]}
 	style:--list-head-bar-h={stickNow && barHeight ? `${barHeight}px` : undefined}
@@ -768,7 +782,11 @@
 	>
 
 		<!-- The sentinel that tells the bar whether it is over content. -->
-		<div bind:this={sentinel} aria-hidden="true" class="h-px w-full shrink-0 md:col-span-2"></div>
+		<div
+			bind:this={sentinel}
+			aria-hidden="true"
+			class="pointer-events-none relative -top-(--list-head-top) h-px w-full shrink-0 md:col-span-2"
+		></div>
 
 		<div
 			data-testid="list-head"
@@ -788,7 +806,7 @@
 				// shell chrome, so it belongs on the Topbar's tier, not the
 				// cards'.
 				sticky && 'max-md:-mx-4 max-md:px-4 sm:max-md:-mx-6 sm:max-md:px-6',
-				stickNow && 'max-md:sticky max-md:top-0 max-md:z-30',
+				stickNow && 'max-md:sticky max-md:top-(--list-head-top) max-md:z-30',
 				// Pinned chrome below md: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
 				// pixel; the rows fade into the bar while they run beneath it.
