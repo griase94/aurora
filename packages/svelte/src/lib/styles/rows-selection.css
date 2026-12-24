@@ -499,12 +499,31 @@
    * One position in every row of a list: centring them on each row's height
    * put Projekte's kebabs on four different lines at 320 and its Saldo
    * pills on two at 768. From 48rem a banded row is one line and its cells
-   * stand on `--row-c` instead (above). */
+   * stand on `--row-c` instead (above). On a phone row (below 30rem) the
+   * kebab stands on the name's first line, level with the amount beside it:
+   * between two lines its dots belonged to neither. */
   @container (width < 48rem) {
     [data-slot="entity-row-grid"]:not([data-row-head])
       > [data-slot="entity-row-act"] {
       align-self: start;
-      translate: 0 calc(1.25rem - 50%);
+      translate: 0 calc(var(--_row-act-c, 1.25rem) - 50%);
+    }
+  }
+  /* The menu's dots at arm's length: the sizes of the 44px button. `!important`:
+   * the icon's own size is a utility. */
+  @media (width < 48rem), (pointer: coarse) {
+    .row-menu-trigger > svg {
+      width: var(--au-row-menu-glyph, 1.375rem) !important;
+      height: var(--au-row-menu-glyph, 1.375rem) !important;
+      stroke-width: var(--au-row-menu-stroke, 2.25) !important;
+    }
+  }
+  @container (width < 30rem) {
+    [data-slot="entity-row-grid"] {
+      --_row-act-c: var(
+        --au-row-menu-middle,
+        calc(var(--text-lead) * var(--text-lead--line-height) / 2)
+      );
     }
   }
   @container (30rem <= width < 48rem) {
@@ -530,7 +549,7 @@
     [data-slot="entity-row-grid"]:not([data-row-head])
     > [data-slot="entity-row-act"] {
     align-self: start;
-    translate: 0 calc(1.25rem - 50%);
+    translate: 0 calc(var(--_row-act-c, 1.25rem) - 50%);
   }
   @container (width >= 30rem) {
     [data-row-band="off"]

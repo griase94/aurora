@@ -1,3 +1,5 @@
+import { openDetailsAround } from "../_shared/open-details.js";
+
 /**
  * How a jump to a form field scrolls: `smooth`, unless the person asked the
  * system for less motion. An explicit `behavior` passed to `scrollIntoView`
@@ -46,8 +48,7 @@ const CONTROL =
 export function jumpTo(target: string): boolean {
   const el = find(target);
   if (!el) return false;
-  for (let box = el.closest("details"); box; box = box.parentElement?.closest("details") ?? null)
-    box.open = true;
+  openDetailsAround(el);
   const to = el.matches(CONTROL) ? el : (el.querySelector<HTMLElement>(CONTROL) ?? el);
   // A stand-in hands its focus on to the control it stands for, which lies outside it.
   let took = false;
