@@ -44,28 +44,51 @@ for (const width of [320, 360, 390]) {
   });
 }
 
-test("components-data-display-list-query-listcontinuation--forms: on a wide page the pager stands in the middle at 1440", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(
-    storyUrl("components-data-display-list-query-listcontinuation--forms"),
-    { waitUntil: "load" },
-  );
-  await page.locator('[data-slot="list-page-bar"]').first().waitFor();
-  const off = await page
-    .locator('[data-slot="list-page-bar"]')
-    .evaluateAll((els) =>
-      els.flatMap((bar) => {
-        const pager = bar.querySelector('[data-testid="list-query-pager"]');
-        const box = bar.getBoundingClientRect();
-        // One line from a 66rem box on; under it the pager leads.
-        if (!pager || box.width < 1056) return [];
-        const p = pager.getBoundingClientRect();
-        const middle = (r: DOMRect) => r.left + r.width / 2;
-        return [Math.abs(middle(p) - middle(box))];
-      }),
+// "Seiten" is one list as wide as a page's content; the frames of "Forms" stand
+// in two columns, so they reach the one-line bar on a very wide window only. One
+// of them has no page size: its range must not push the pager off the middle.
+for (const [story, width] of [
+  ["seiten", 1440],
+  ["forms", 3440],
+] as const) {
+  test(`components-data-display-list-query-listcontinuation--${story}: the pager stands in the middle of a one-line bar at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      storyUrl(`components-data-display-list-query-listcontinuation--${story}`),
+      { waitUntil: "load" },
     );
-  expect(off.length).toBeGreaterThan(0);
-  for (const d of off) expect(d).toBeLessThanOrEqual(1);
-});
+    await page.locator('[data-slot="list-page-bar"]').first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const bars = await page
+      .locator('[data-slot="list-page-bar"]')
+      .evaluateAll((els) =>
+        els.flatMap((bar) => {
+          const pager = bar.querySelector('[data-testid="list-query-pager"]');
+          const box = bar.getBoundingClientRect();
+          // One line from a 66rem box on; under it the pager leads.
+          if (!pager || box.width < 1056) return [];
+          const range = bar
+            .querySelector('[data-testid="list-query-range"]')!
+            .getBoundingClientRect();
+          const p = pager.getBoundingClientRect();
+          return [
+            {
+              offCentre: Math.abs(
+                p.left + p.width / 2 - (box.left + box.width / 2),
+              ),
+              offLine: Math.abs(
+                p.top + p.height / 2 - (range.top + range.height / 2),
+              ),
+            },
+          ];
+        }),
+      );
+    expect(bars.length).toBeGreaterThan(0);
+    for (const bar of bars) {
+      expect(bar.offCentre).toBeLessThanOrEqual(1);
+      expect(bar.offLine).toBeLessThanOrEqual(2);
+    }
+  });
+}
