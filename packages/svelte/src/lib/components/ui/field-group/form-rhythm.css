@@ -229,11 +229,13 @@
   }
   /* A chip row is taller than a sentence. It stands close under its own field
      and draws over the free room, so a question that comes while someone
-     types moves nothing and is never nearer to the next label. Outside a form
-     nobody knows the gap that follows, so it reaches into none. */
+     types moves nothing and is never nearer to the next label. Its whole box,
+     2 px of padding and a chip, comes to one text row, whatever way the label
+     keeps. Outside a form nobody knows the gap that follows, so it reaches
+     into none. */
   [data-chips]:has(.smart-chip) {
     margin-block: calc(0.0625rem - var(--_form-label))
-      max(-1 * var(--_form-gap, 0rem), 1.2375rem - var(--_chip-h));
+      max(-1 * var(--_form-gap, 0rem), 0.8625rem + var(--_form-label) - var(--_chip-h));
   }
   [data-chips]:not(:has(.smart-chip)) {
     margin-block-end: max(-1 * var(--_form-gap, 0rem), -0.625rem);

@@ -602,21 +602,22 @@ for (const width of [390, 1440]) {
       }
     });
 
-    test("auto: a question in a hint's place moves nothing", async ({
-      page,
-    }) => {
-      await open(page, "formRhythm:auto;says:hints");
-      const before = await tops(page);
-      const mail = page.locator(GROUP).nth(1);
-      const input = mail.locator("input:not([type=hidden])").first();
-      await input.click();
-      await input.pressSequentially("max@gmial.com", { delay: 20 });
-      await input.press("Tab");
-      await expect(
-        mail.locator("[data-smart-line] [data-smart-chip]").first(),
-      ).toBeVisible();
-      expect(await tops(page)).toEqual(before);
-    });
+    for (const rhythm of ["auto", "dense", "regular"])
+      test(`${rhythm}: a question in a hint's place moves nothing`, async ({
+        page,
+      }) => {
+        await open(page, `formRhythm:${rhythm};says:hints`);
+        const before = await tops(page);
+        const mail = page.locator(GROUP).nth(1);
+        const input = mail.locator("input:not([type=hidden])").first();
+        await input.click();
+        await input.pressSequentially("max@gmial.com", { delay: 20 });
+        await input.press("Tab");
+        await expect(
+          mail.locator("[data-smart-line] [data-smart-chip]").first(),
+        ).toBeVisible();
+        expect(await tops(page)).toEqual(before);
+      });
 
     test("regular: a question that comes while someone types moves nothing", async ({
       page,
