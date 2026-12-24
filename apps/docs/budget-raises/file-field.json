@@ -1,12 +1,9 @@
 {
   "why": "FileField: a file input with its drop zone, its list of what was chosen and what is stored.",
   "entries": {
-    "date-field": 5848,
-    "field-messages": 331,
-    "file-field": 1461,
-    "form-footer": 876,
-    "list-query": 15543,
-    "locales--de": 1166,
-    "locales--en": 989
+    "file-field": 1521,
+    "form-footer": 873,
+    "locales--de": 1063,
+    "locales--en": 851
   }
 }
