@@ -49,7 +49,8 @@
  * `read` writes to the map's `reviewed`: per heading the version and a hash of
  * each thing it reads that has a value. A plain version there means "read
  * against it, hash unknown". `parts` is the same for what the styles set on a
- * part of the page only (a dialog, a denser scope), as written; a stylesheet
+ * part of the page only (a dialog, a denser scope), as written and with their
+ * selectors, so a rule that is only rewritten asks too; a stylesheet
  * a component brings itself has to be named with `--css` for that. A section
  * has to be read again when a token or
  * an attribute it reads has another value, or when a later version changed
@@ -974,12 +975,25 @@ export function main(
       css,
       roots.flatMap((root) => [inMode(root, false), inMode(root, true)]),
     );
+    /** What an item reads in parts: the hash, and the values to print. */
     const partsOf = (/** @type {string} */ item) => {
       const is = glob(item);
-      return [...parts]
-        .filter(([n]) => is.test(n))
-        .map(([n, values]) => `${n}: ${values.join("; ")}`)
-        .sort();
+      const found = [...parts].filter(([n]) => is.test(n)).sort();
+      return found.length
+        ? {
+            hash: short(
+              found
+                .flatMap(([n, set]) =>
+                  set.map((p) => `${n}: ${p.value} { ${p.selector}`).sort(),
+                )
+                .join("\n"),
+            ),
+            now: found.map(
+              ([n, set]) =>
+                `${n}: ${[...new Set(set.map((p) => p.value))].sort().join("; ")}`,
+            ),
+          }
+        : null;
     };
 
     if (command === "read") {
@@ -996,9 +1010,10 @@ export function main(
             reads.filter(hashed).map((item) => [item, hashOf(item)]),
           ),
           parts: Object.fromEntries(
-            reads
-              .filter((item) => partsOf(item).length)
-              .map((item) => [item, short(partsOf(item).join("\n"))]),
+            reads.flatMap((item) => {
+              const set = partsOf(item);
+              return set ? [[item, set.hash]] : [];
+            }),
           ),
         };
       }
@@ -1192,14 +1207,10 @@ export function main(
             why.push([`${item} has other values`, ...now].join("; "));
           }
           // A record without `parts` is from before they were read.
-          const now = partsOf(item);
-          if (
-            inside &&
-            item in hash &&
-            inside[item] !== (now.length ? short(now.join("\n")) : undefined)
-          )
+          const set = partsOf(item);
+          if (inside && item in hash && inside[item] !== set?.hash)
             why.push(
-              `${item} has other values in a part of the page${now.length && now.length <= 4 ? `; now ${now.join(", ")}` : ""}`,
+              `${item} is set in another way in a part of the page${set && set.now.length <= 4 ? `; now ${set.now.join(", ")}` : ""}`,
             );
         }
       } else if (valued.length) {

@@ -122,12 +122,12 @@
         "--au-primary-partner": "e6287e69"
       },
       "parts": {
-        "--au-*-fill": "4fd943fe",
-        "--au-tint-*": "81597799",
-        "--au-ink-*": "99f3b2da",
-        "--au-surface*": "7139f115",
-        "--au-button-edge": "b47c05b7",
-        "--au-field-edge": "3283b8af"
+        "--au-*-fill": "d20ecc19",
+        "--au-tint-*": "9e3f5ea4",
+        "--au-ink-*": "46607f72",
+        "--au-surface*": "3c3398ba",
+        "--au-button-edge": "f900db4e",
+        "--au-field-edge": "a42a118b"
       }
     },
     "Typography": {
@@ -146,11 +146,11 @@
         "--au-card-pad": "2d088d11"
       },
       "parts": {
-        "--space-*": "615ec622",
-        "--au-form-row-gap": "40911d65",
-        "--au-control-h*": "0184fa70",
-        "--segment-*": "a875c202",
-        "--au-card-pad": "168c01cd"
+        "--space-*": "d2939b78",
+        "--au-form-row-gap": "482b56bd",
+        "--au-control-h*": "f0b3a565",
+        "--segment-*": "e3d95a81",
+        "--au-card-pad": "64f0d01a"
       }
     },
     "Elevation & Depth": {
@@ -160,9 +160,9 @@
         "--au-pinned-*": "09b5e893"
       },
       "parts": {
-        "--au-elev-*": "fd274b83",
-        "--au-button-primary-*": "ad226edc",
-        "--au-pinned-*": "6da7b960"
+        "--au-elev-*": "0c332a1e",
+        "--au-button-primary-*": "289b2c29",
+        "--au-pinned-*": "a41a31bd"
       }
     },
     "Shapes": {
@@ -184,10 +184,10 @@
         "--au-pill-fill-on": "94b17761"
       },
       "parts": {
-        "--au-field-*": "664257f4",
-        "--press-scale": "c1902f89",
-        "--dur-*": "1cd508ff",
-        "--ease-*": "d1e2a164"
+        "--au-field-*": "f610e81e",
+        "--press-scale": "f3254773",
+        "--dur-*": "61b0b4bd",
+        "--ease-*": "e3854e1d"
       }
     },
     "Do's and Don'ts": {

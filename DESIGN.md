@@ -195,7 +195,7 @@ Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.m
 
 ## Layout
 
-The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap`: 16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names. A form in a dialog or a sheet that names none stands closer, 10px apart and 16px from 640px. A hint keeps that gap below itself. An error that appears stands inside a gap of 32px or more and moves nothing; in a closer form it opens a row of its own.
+The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap`: 16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names. A form in a dialog or a sheet that names none stands closer, 10px apart and 16px from 640px. A hint keeps 16px below itself, or the whole gap where that is less. A one-line error stands inside a gap of 32px or more and moves nothing; in a closer form it opens a row of its own.
 
 A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
 
@@ -236,7 +236,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 **The No Frame In A Frame Rule.** A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.
 
-**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, in the ground of the page or card it stands on, a gradient included, with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.
+**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, in the ground of the page or card it stands on (an app whose page is a gradient names it in `--au-pinned-fill`), with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.
 
 ## Shapes
 

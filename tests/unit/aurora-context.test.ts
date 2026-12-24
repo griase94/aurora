@@ -300,24 +300,55 @@ describe("the edge of a field, from the shipped tokens", () => {
 });
 
 describe("inParts", () => {
+  const root = {
+    attributes: { "data-aurora-brand": "a", "data-density": "" },
+    classes: [],
+  };
+  const values = (css: string, of = root) =>
+    Object.fromEntries(
+      [...inParts([css], [of])].map(([n, set]) => [n, set.map((p) => p.value)]),
+    );
+
   it("leaves out the root, other brands and what is no part at rest", () => {
-    const root = {
-      attributes: { "data-aurora-brand": "a", "data-density": "" },
-      classes: [],
-    };
-    const css = [
-      `:root { --x: 1 } [data-aurora-brand="a"] { --x: 2 }
+    expect(
+      values(`:root { --x: 1 } [data-aurora-brand="a"] { --x: 2 }
+       [data-aurora-brand], [data-theme] { --x: 2 } [data-theme="a"] { --x: 2 }
        [data-aurora-brand="b"] { --x: 3 } [data-aurora-brand="b"] .y { --x: 4 }
        :where([data-aurora-brand]):where(:not([data-density] *)) { --x: 5 }
        @keyframes k { from { --x: 6 } }
        @layer l { .p { --x: 7; &:hover { --x: 8 } } .q { --x: 7 } }
        @utility u { --x: 9 }
-       @container (width < 20rem) { .r { --y: 1 } }`,
-    ];
-    expect(Object.fromEntries(inParts(css, [root]))).toEqual({
-      "--x": ["7", "8", "9"],
+       @scope (.card) { :scope { --x: 10 } }
+       @container (width < 20rem) { .r { --y: 1 } }`),
+    ).toEqual({
+      "--x": ["7", "8", "7", "9", "10"],
       "--y": ["@container (width < 20rem) 1"],
     });
+  });
+
+  it("counts a rule for several brands or for the root and a part", () => {
+    for (const selector of [
+      ':is([data-aurora-brand="a"], [data-aurora-brand="b"]) .d',
+      '.d:where([data-theme="b"] *, [data-theme="a"] *)',
+      '.d:not(:is([data-aurora-brand="b"], :where(.x)))',
+      ":root, .dense",
+      '[data-aurora-brand="b"], .dense',
+    ])
+      expect(values(`${selector} { --x: 1 }`)).toEqual({ "--x": ["1"] });
+    expect(
+      values('[data-aurora-brand="a"], [data-theme="b"] { .d { --x: 1 } }'),
+    ).toEqual({ "--x": ["1"] });
+    // A root without a brand rules none out.
+    expect(
+      values('[data-theme="b"] .d { --x: 1 }', { attributes: {}, classes: [] }),
+    ).toEqual({ "--x": ["1"] });
+  });
+
+  it("reads the same rule on more lines as the same", () => {
+    const one = "@media (width < 40rem) { .a, .b { --x: rgb(0, 0, 0) } }";
+    const two =
+      "@media\n  (width < 40rem) {\n .a,.b {\n --x: rgb(0,0,0);\n }\n}";
+    expect([...inParts([two], [root])]).toEqual([...inParts([one], [root])]);
   });
 });
 
@@ -646,24 +677,35 @@ spacing:
     const part = (value: string) =>
       put(
         "src/brand.css",
-        `[data-slot="dialog"], .sheet { @media (width < 40rem) { --field-gap: ${value} } }`,
+        `.menu { --field-gap: 14px } [data-slot="dialog"], .sheet { @media (width < 40rem) { --field-gap: ${value} } }`,
       );
     run("read", "Colors");
     part("10px");
     expect(run("check")).toBe(1);
     expect(said()).toContain(
-      "--field-* has other values in a part of the page; now --field-gap: @media (width < 40rem) 10px",
+      "--field-* is set in another way in a part of the page; now --field-gap: 14px; @media (width < 40rem) 10px",
     );
     run("read", "Colors");
     part("12px");
     expect(run("check")).toBe(1);
     run("read", "Colors");
-    // Another way to write the selector, and a brand that is not this one.
+    // Two parts trade their values.
     put(
       "src/brand.css",
-      `:is([data-slot="dialog"], .sheet) { @media (width < 40rem) { --field-gap: 12px } }`,
+      ".menu { --field-gap: 1px } .sheet { --field-gap: 2px }",
     );
-    expect(run("check"), said()).toBe(0);
+    run("read", "Colors");
+    put(
+      "src/brand.css",
+      ".menu { --field-gap: 2px } .sheet { --field-gap: 1px }",
+    );
+    expect(run("check")).toBe(1);
+    run("read", "Colors");
+    // The order of the rules is no change.
+    put(
+      "src/brand.css",
+      ".sheet { --field-gap: 1px } .menu { --field-gap: 2px }",
+    );
     put("src/brand.css", "");
     expect(run("check")).toBe(1);
     // A record from before the parts were read is not asked for them.

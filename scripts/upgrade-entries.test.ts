@@ -304,6 +304,16 @@ describe("the look rule", () => {
     ).toEqual([]);
   });
 
+  it("goes on where an edited or removed note was about the skills", () => {
+    const skills = note({ skills: true });
+    expect(lookProblems([], [], { before: [skills] })).toEqual([]);
+    expect(
+      lookProblems([], [{ file: "x.md", text: skills, older: true }], {
+        before: [skills],
+      }),
+    ).toEqual([]);
+  });
+
   it("does not count what an older note gains: its release is out", () => {
     const text = note({ changes: [changed] });
     const [says, ...more] = lookProblems(

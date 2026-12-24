@@ -63,7 +63,7 @@ export function lookProblems(changes, notes, { known, before = [] } = {}) {
   /** @type {Map<string, string>} named in a note that was there before */
   const late = new Map();
   const old = before.flatMap(
-    (text) => parseEntry(text).entry?.changes.map(subject) ?? [],
+    (text) => parseEntry(text).entry?.changes?.map(subject) ?? [],
   );
   for (const { file, text, older } of notes) {
     const r = parseEntry(text, known);
