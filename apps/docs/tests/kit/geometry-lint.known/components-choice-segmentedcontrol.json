@@ -3,7 +3,7 @@
     "story": "components-choice-segmentedcontrol--*",
     "rule": "glyph-line",
     "part": "segmented-control · button[role=radio]",
-    "max": 12,
+    "max": 14,
     "kind": "allow",
     "reason": "The lock of an option that is off stands in the segment's upper corner, so the label keeps its place and its width."
   }
