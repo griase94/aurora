@@ -111,20 +111,20 @@
 			overflow-x: auto;
 			scrollbar-width: none;
 		}
-		/* Will the frame take them? What a frame needs for its placeholder, its
-		   calendar and two picks, measured on the row's box, which is as wide. */
+		/* Will the frame take them? What a frame needs for its placeholder, a mark,
+		   its calendar and two picks, measured on the row's box, which is as wide. */
 		@media (width >= 48rem) {
 			.date-quick[data-pending] {
 				display: none;
 			}
-			@container (width < 19rem) {
+			@container (width < 20.75rem) {
 				.date-quick[data-pending] {
 					display: flex;
 					margin-block: calc(var(--date-quick-margin) + var(--_quick-start, 0rem))
 						calc(var(--date-quick-margin) + var(--_quick-end, 0rem));
 				}
 			}
-			@container (width < 26rem) {
+			@container (width < 28rem) {
 				.date-quick[data-pending='hero'] {
 					display: flex;
 					margin-block: calc(var(--date-quick-margin) + var(--_quick-start, 0rem))

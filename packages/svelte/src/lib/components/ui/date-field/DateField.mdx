@@ -135,7 +135,7 @@ the field's day is marked, so the other one stays a tap away.
   a problem, they stand in a row of their own right below it. A long list wraps
   under a mouse and scrolls sideways under a finger.
 - `inside`: in the frame, beside the calendar. The first character clears them,
-  a finished date brings them back. For a wide field in a form whose rows must
+  leaving the field brings them back. For a wide field in a form whose rows must
   all look alike.
 - `label`: words at the end of the label's row. For a dense dialog in which
   nothing may stand under a field. The one placement that comes before the
@@ -143,8 +143,8 @@ the field's day is marked, so the other one stays a tap away.
 - `calendar`: the form shows none, the open calendar starts with them. For a
   date that is rarely today.
 
-`inside` and `label` need room. Where the picks do not fit beside the format or
-the label (measured, so a longer language or larger text counts), they stand in
+`inside` and `label` need room. Where the picks do not fit beside the date, its
+format or the label (measured, so a longer language or larger text counts), they stand in
 the line. With `engine="mask"` they stand under the field for every value but
 `calendar`.
 

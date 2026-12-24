@@ -963,6 +963,27 @@ describe("SmartDateField: where the quick picks stand", () => {
     await settle();
     expect(row(container)!.closest("[data-slot=smart-shell]")).not.toBeNull();
     expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+    // Back in the field nobody types yet; the first change clears them again.
+    input().focus();
+    flushSync();
+    await settle();
+    expect(row(container), "focused, nothing changed").not.toBeNull();
+    type("12.09.202");
+    flushSync();
+    await settle();
+    expect(row(container)).toBeNull();
+  });
+
+  it("inside: a text left standing that is no date has the picks beside it, as the way out", async () => {
+    const { container } = show({ quickAt: "inside" });
+    input().focus();
+    type("blub");
+    flushSync();
+    await settle();
+    expect(row(container)).toBeNull();
+    await leave();
+    expect(input().value).toBe("blub");
+    expect(row(container)!.closest("[data-slot=smart-shell]")).not.toBeNull();
   });
 
   it("inside: a pick taken there stays there, marked", async () => {

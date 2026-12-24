@@ -235,6 +235,46 @@ for (const width of [768, 1024, 1440])
         }
     });
 
+test("auto: around the width that takes the picks, a pick moves neither them nor the form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const places = new Set<string | null>();
+  for (const size of ["field", "hero"]) {
+    const from = size === "hero" ? 420 : 296;
+    for (let width = from; width <= from + 60; width += 10) {
+      await page.goto(
+        `${storyUrl(FORM)}&args=quickAt:auto;size:${size};beside:!false;hint:!true`,
+        { waitUntil: "load" },
+      );
+      await row(page).waitFor();
+      // The card's padding and edge stand around the frame.
+      await shell(page).evaluate((el, w) => {
+        const card = el.closest<HTMLElement>(".form-rows")!;
+        card.style.maxWidth = "none";
+        card.style.width = `${w + card.offsetWidth - (el as HTMLElement).offsetWidth}px`;
+      }, width);
+      await expect
+        .poll(async () => Math.round((await box(shell(page))).width))
+        .toBe(width);
+      await page.waitForTimeout(100);
+      const at = `${size} at ${width}`;
+      const place = await row(page).getAttribute("data-look");
+      places.add(`${size} ${place}`);
+      const y = (await box(next(page))).y;
+      await row(page).getByRole("button").nth(1).click();
+      await expect(
+        date(page).locator('[data-slot="smart-input"]'),
+      ).not.toHaveValue("");
+      await page.waitForTimeout(300);
+      await expect(row(page), at).toHaveAttribute("data-look", place!);
+      expect((await box(next(page))).y, at).toBeCloseTo(y, 0);
+    }
+  }
+  // Both sides of both thresholds were seen.
+  expect(places.size).toBe(4);
+});
+
 test("auto: typing a date in a narrow column moves nothing, and a finished one keeps the picks beside a hint", async ({
   page,
 }) => {
