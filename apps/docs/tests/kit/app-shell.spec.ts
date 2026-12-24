@@ -823,6 +823,36 @@ test("in the rail the button of the group that holds the page says so", async ({
   ).toHaveAttribute("aria-current", "true");
 });
 
+for (const density of ["comfortable", "kiosk"])
+  test(`the page behind the drawer is dimmed as behind a dialog (${density})`, async ({
+    page,
+  }) => {
+    await open(page, OVERVIEW, 390);
+    await page.evaluate(
+      (d) => document.documentElement.setAttribute("data-aurora-density", d),
+      density,
+    );
+    await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+    const scrim = slot(page, "app-shell-scrim");
+    await expect(scrim).toBeVisible();
+    const m = await scrim.evaluate((el) => {
+      const modal = document.createElement("div");
+      modal.setAttribute("data-overlay-scrim", "");
+      document.body.append(modal);
+      const read = (e: Element) => {
+        const { backgroundColor, backdropFilter } = getComputedStyle(e);
+        return { backgroundColor, backdropFilter };
+      };
+      const both = { drawer: read(el), modal: read(modal) };
+      modal.remove();
+      return both;
+    });
+    expect(m.drawer.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(m.drawer).toEqual(m.modal);
+    if (density === "kiosk") expect(m.drawer.backdropFilter).toBe("none");
+    else expect(m.drawer.backdropFilter).toContain("blur(");
+  });
+
 // ── Exits ──
 
 test("the drawer leaves before it is gone, inert while it does", async ({
@@ -1317,6 +1347,99 @@ test("frame=blend in Dark: a stuck list head and the phone's dock continue the b
   expect(await painted(page, "selection-dock")).toBe(
     await painted(page, "bottom-nav"),
   );
+});
+
+/** The contrast of an element's text on its own flat fill, both as painted. */
+const textContrast = (el: Element) => {
+  const context = document
+    .createElement("canvas")
+    .getContext("2d", { willReadFrequently: true })!;
+  const luminance = (colour: string) => {
+    context.fillStyle = colour;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((c) =>
+      c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4,
+    );
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const style = getComputedStyle(el);
+  const [low, high] = [
+    luminance(style.color),
+    luminance(style.backgroundColor),
+  ].sort((a, b) => a - b);
+  return (high! + 0.05) / (low! + 0.05);
+};
+
+test("a colour named for the navigation stays out of what the page pins", async ({
+  page,
+}) => {
+  const name = (hook: string, value: string) =>
+    slot(page, "app-shell").evaluate(
+      (el, [k, v]) => el.style.setProperty(k!, v!),
+      [hook, value],
+    );
+  const fills = () =>
+    page
+      .locator("[data-probe]")
+      .evaluateAll((els) =>
+        els.map(
+          (el) =>
+            `${el.getAttribute("data-probe")} ${getComputedStyle(el).backgroundColor}`,
+        ),
+      );
+  for (const frame of ["blend", "tone", "sheet"])
+    for (const width of [390, 1440]) {
+      const at = `${frame} at ${width}`;
+      await openLook(page, FRAME, `frame:${frame}`);
+      await page.setViewportSize({ width, height: 800 });
+      // The bars a page can pin, by the names the shell knows them by.
+      await slot(page, "app-shell-main").evaluate((main) => {
+        for (const bar of [
+          "list-head-bar",
+          "sticky-action-bar",
+          "selection-dock",
+          "form-footer",
+        ]) {
+          const el = document.createElement("div");
+          el.className = "chrome-pinned";
+          if (bar === "form-footer") el.setAttribute("data-sticky-footer", "");
+          else el.setAttribute("data-slot", bar);
+          el.setAttribute("data-probe", bar);
+          main.append(el);
+        }
+      });
+      const before = await fills();
+      expect(before, at).toHaveLength(4);
+      await name("--au-app-shell-nav-surface", "rgb(0 0 90)");
+      // The shell's own bar takes it, and has the navigation's ink to go with it.
+      await expect(slot(page, "app-shell-topbar"), at).toHaveCSS(
+        "background-color",
+        "rgb(0, 0, 90)",
+      );
+      expect(await fills(), at).toEqual(before);
+      for (const bar of await page.locator("[data-probe]").all())
+        expect(await bar.evaluate(textContrast), at).toBeGreaterThan(4.5);
+      if (width > 390) continue;
+      // A fill named for the bars reaches what rests on them.
+      await name("--au-app-shell-bar-surface", "rgb(250 240 230)");
+      for (const fill of await fills())
+        expect(fill, at).toContain("rgb(250, 240, 230)");
+    }
+  // The two bars of the kit that rest on the phone's bottom bar.
+  const DARK_NAV = () =>
+    document
+      .querySelector<HTMLElement>('[data-slot="app-shell"]')!
+      .style.setProperty("--au-app-shell-nav-surface", "rgb(0 0 90)");
+  await openLook(page, CENTRE_ACTION, "page:record;pinned:!true");
+  await page.evaluate(DARK_NAV);
+  expect(
+    await slot(page, "sticky-action-bar").evaluate(textContrast),
+  ).toBeGreaterThan(4.5);
+  await open(page, SELECTION_DOCK, 390);
+  await page.evaluate(DARK_NAV);
+  expect(
+    await slot(page, "selection-dock").evaluate(textContrast),
+  ).toBeGreaterThan(4.5);
 });
 
 test("frame=tone sets the bars off from the page in Light and in Dark", async ({

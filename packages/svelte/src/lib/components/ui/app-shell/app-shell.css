@@ -122,6 +122,16 @@
     --_edge: var(--au-app-shell-nav-edge, transparent);
   }
 
+  /* What the page pins carries the page's ink, so in main the bars' fill leaves out
+     a colour an app names for its navigation, which comes with an ink of its own. */
+  [data-slot="app-shell-main"] {
+    --_bar: var(--au-app-shell-bar-surface, var(--_ground));
+  }
+
+  [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-main"] {
+    --_bar: var(--au-app-shell-bar-surface, var(--au-surface-raised));
+  }
+
   /* The bars share the page's ground (`blend`), so the empty top bar already is room above the page. */
   [data-slot="app-shell"]:not([data-frame="tone"], [data-frame="sheet"][data-scroll="main"]) [data-slot="app-shell-main"] {
     --_page-top: 0.75rem;
@@ -695,7 +705,7 @@
     inset: 0;
     z-index: var(--_z-drawer);
     display: none;
-    background: var(--au-overlay-scrim);
+    background: var(--au-overlay-scrim, color-mix(in oklab, var(--au-scrim) 55%, transparent));
     backdrop-filter: var(--au-overlay-scrim-filter);
     opacity: 0;
   }
@@ -754,10 +764,12 @@
     --au-pinned-fade-shown: 0;
   }
 
-  /* What rests on the bottom bar wears its fill: no step between the two. */
+  /* What rests on the bottom bar wears its fill: no step between the two. The
+     form footer names no fill and takes none, it reads the ground. */
   @container app-shell (width < 40rem) {
     [data-slot="app-shell"][data-bottom] [data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer]) {
       --au-pinned-fill: var(--_bar);
+      --au-pinned-ground: var(--_bar);
     }
 
     [data-slot="app-shell"] [data-slot="app-shell-main"] [data-slot="selection-dock"] {
@@ -1439,6 +1451,8 @@
       margin-block-end: var(--_sheet-gap);
       border-radius: var(--au-radius-stage);
       background: var(--_sheet);
+      /* A form footer on the sheet has the sheet's colour. */
+      --au-pinned-ground: var(--_sheet);
       box-shadow: var(--au-elev-0);
     }
   }
@@ -1534,11 +1548,12 @@
 }
 
 /* The fade lies on the sheet alone and follows its corners. It is a utility (pinned-fade-below), which
-   sets its own width: hence the `!important`. */
+   sets its own box, from the bar's top down: hence the `!important`. */
 @layer aurora.components {
   @container app-shell (min-width: 40rem) {
     [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-topbar"]::after {
       inset-inline: var(--_sheet-lead) var(--_sheet-gap) !important;
+      inset-block-start: 100% !important;
       border-start-start-radius: var(--au-radius-stage);
       border-start-end-radius: var(--au-radius-stage);
     }
