@@ -312,7 +312,8 @@ for (const theme of ["Light", "Dark"] as const)
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 390, height: 844 });
+    // On a phone the rows carry their own words, and there is no head.
+    await page.setViewportSize({ width: 1440, height: 844 });
     await page.goto(storyUrl(COLUMN_HEAD, theme), { waitUntil: "load" });
     await setEdge(page, "line");
     await page
