@@ -1,11 +1,11 @@
 // Finishes the composed site after `vite build` (Atlas at /) and `storybook
 // build` (the Handbook under /handbook/) have written storybook-static/atlas-site:
 //
-//   1. The agent index at the root. `llms.txt`, `llms-full.txt` and `kit.json`
-//      are written for the Handbook (kit:gen, KIT_SITE_URL=/handbook), so their
-//      links already say `/handbook/…`; copied to the root they are where
-//      llmstxt.org looks, and where the Welcome page and the Atlas say they are
-//. The Handbook keeps its own copies.
+//   1. The agent index at the root. The files of agent-files.mjs are written
+//      for the Handbook (kit:gen, KIT_SITE_URL=/handbook), so their links
+//      already say `/handbook/…`; copied to the root they are where
+//      llmstxt.org looks, and where the Welcome page and the Atlas say they
+//      are. The Handbook keeps its own copies.
 //   2. Head tags that neither build tool lets us set: the Handbook's static
 //      `<title>` ("storybook - Storybook" until now), the Aurora favicon on both
 //      sites (the Atlas had none, the Handbook Storybook's pink one), link-preview
@@ -27,6 +27,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { AGENT_FILES } from "./agent-files.mjs";
 import {
   esc,
   ATLAS_DESCRIPTION,
@@ -141,7 +142,7 @@ export function robotsTxt(siteUrl: string | null): string {
     "User-agent: *",
     "Allow: /",
     "",
-    "# For language models: /llms.txt, /llms-full.txt and /kit.json.",
+    `# For language models: ${AGENT_FILES.map((f) => `/${f}`).join(", ")}.`,
     ...(siteUrl ? [`Sitemap: ${siteUrl}/sitemap.xml`] : []),
     "",
   ].join("\n");
@@ -164,7 +165,7 @@ function siteUrl(): string | null {
 }
 
 function main() {
-  for (const f of ["llms.txt", "llms-full.txt", "kit.json"]) {
+  for (const f of AGENT_FILES) {
     const from = join(HB, f);
     if (!existsSync(from))
       throw new Error(
