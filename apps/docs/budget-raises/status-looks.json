@@ -1,0 +1,9 @@
+{
+  "why": "The status pill's radius is a hook, a count's digits are centred on their capitals.",
+  "entries": {
+    "badge": 281,
+    "id-chip": 241,
+    "problem-flag": 236,
+    "status-pill": 236
+  }
+}
