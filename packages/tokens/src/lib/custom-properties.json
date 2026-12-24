@@ -385,7 +385,13 @@
     "--au-pill-fill-press": {
       "source": "core.css"
     },
+    "--au-pinned-edge": {
+      "source": "core.css"
+    },
     "--au-pinned-fade": {
+      "source": "core.css"
+    },
+    "--au-pinned-line": {
       "source": "core.css"
     },
     "--au-pinned-shade": {
