@@ -255,7 +255,9 @@ plain number (`1234.5`). Joins the nearest Field.
 	let editing = $state(false);
 	/** Focused right now; `editing` follows it once the browser is done focusing. */
 	let here = false;
-	const grouped = $derived(value == null ? "" : numberParts(value, aurora.locale, written).text);
+	/** The sign of a number that is read, not typed: the true minus, as every other number of the kit. */
+	const signedText = (text: string) => text.replace("-", "\u2212");
+	const grouped = $derived(value == null ? "" : signedText(numberParts(value, aurora.locale, written).text));
 	const plain = $derived(value == null ? "" : numberParts(value, aurora.locale, { ...written, useGrouping: false }).text);
 	const shown = $derived(draft ?? (editing ? plain : grouped));
 	// The affix of a number that stands: "1 hour", "2 hours".
@@ -264,7 +266,7 @@ plain number (`1234.5`). Joins the nearest Field.
 	/** A number as it is read out and named in a sentence, with all its digits. */
 	const say = (n: number) => {
 		const p = numberParts(n, aurora.locale, { ...written, maximumFractionDigits: format?.maximumFractionDigits ?? 12 });
-		return [p.prefix, p.text, unit ?? p.suffix].filter(Boolean).join("\u00A0");
+		return [p.prefix, signedText(p.text), unit ?? p.suffix].filter(Boolean).join("\u00A0");
 	};
 
 	/** Something stands there that is no number: more than a sign or a mark somebody left behind. */
@@ -515,7 +517,9 @@ plain number (`1234.5`). Joins the nearest Field.
 		if (el.value === shown || el.readOnly) return;
 		const old = el.value;
 		const kept = (at: number | null) =>
-			[...old.slice(0, at ?? old.length)].filter((c) => shown.includes(c) || numberCharacter(c, aurora.locale) === "digit").length;
+			[...old.slice(0, at ?? old.length)].filter(
+				(c) => shown.includes(c) || /digit|minus/.test(numberCharacter(c, aurora.locale) ?? ""),
+			).length;
 		const [a, b] = [kept(el.selectionStart), kept(el.selectionEnd)];
 		el.value = shown;
 		el.setSelectionRange(a, b);

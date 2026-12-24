@@ -1,0 +1,59 @@
+# In Dark an empty checkbox or radio is filled in like a field, and a negative number has a true minus
+
+- An empty `Checkbox` and `RadioGroup` mark read `--au-field-ground` like every field. In Light it is the card's white,
+  as before. In Dark the mark had the card's colour: lighter than a page, no step on a card and darker than a dialog. Now
+  it lies one step below each of them, and its edge keeps its contrast. A disabled empty one lies flat, like a disabled
+  field.
+- A ticked and disabled mark in Dark is a slab one step above its surface with a quiet tick. It was light grey with a white
+  tick, the brightest thing in the form.
+- `NumberField` and `MoneyField` write a negative number with the minus sign (U+2212), as `Money` and `formatValue` do. A
+  hyphen and a minus are both taken when typed or pasted, `NumberField` shows the hyphen while it is edited, and the value,
+  `bind:text` and what the form sends are unchanged.
+- Find: `grep -rnE "(toHaveValue|inputValue).*['\"]-[0-9]" tests src` lists tests that read a negative number
+  from a field. Do: expect `−` (U+2212) at rest, or read the value the form sends.
+- Check: a form with checkboxes on a card and in a dialog, in Dark.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["checkbox"],
+      "look": "changed",
+      "was": "In Dark an empty box had the card's colour, and a ticked and disabled one was light grey.",
+      "now": "An empty box lies one step below its surface like a field; a ticked and disabled one is a quiet slab.",
+      "why": "The same box was lighter than a page and darker than a dialog, and the disabled one was the brightest mark of the form.",
+      "keep": {
+        "manual": "Give the box its old colours where the app draws its checkboxes: `boxProps={{ class: checked ? undefined : \"bg-card\" }}`, and `\"bg-ink-300\"` for a ticked and disabled one."
+      },
+      "story": "components-fields-field--grounds",
+      "design": ["fields", "colour"]
+    },
+    {
+      "components": ["radio-group"],
+      "look": "changed",
+      "was": "In Dark an empty circle had the card's colour, and a chosen and disabled one was light grey.",
+      "now": "An empty circle lies one step below its surface like a field; a chosen and disabled one is a quiet slab.",
+      "why": "The same circle was lighter than a page and darker than a dialog, and the disabled one was the brightest mark of the form.",
+      "keep": {
+        "css": [
+          "[data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"] { background: var(--card); }",
+          "[data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { border-color: var(--ink-300); background: var(--ink-300); }"
+        ]
+      },
+      "story": "components-fields-field--grounds",
+      "design": ["fields", "colour"]
+    },
+    {
+      "components": ["money-field", "number-field"],
+      "look": "changed",
+      "was": "A negative number was written with a hyphen.",
+      "now": "It is written with the minus sign (U+2212).",
+      "keep": {
+        "none": "defect",
+        "why": "The hyphen is short and high beside the minus every other number of the kit has."
+      },
+      "design": ["fields", "type"]
+    }
+  ]
+}
+```

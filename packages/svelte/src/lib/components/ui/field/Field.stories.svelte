@@ -252,7 +252,7 @@
 			data-testid="field-grounds"
 			style:--au-field-ground={ground}
 			style:--au-field-readonly-ground={ground}
-			style:--au-field-hero-well={ground && "var(--au-surface-hero)"}
+			style:--au-field-hero-well={ground && (level ? "var(--au-surface-hero)" : `light-dark(var(--au-surface-hero), ${ground})`)}
 			style:--au-field-ground-clip={level ? "border-box" : undefined}
 			style:--au-field-disabled-ground={level ? "light-dark(var(--au-surface-sunken), var(--au-surface))" : undefined}
 		>
@@ -284,6 +284,11 @@
 						<Field.Label>Reference, disabled</Field.Label>
 						<Input value="March 2026" />
 					</Field.Root>
+					<div class="flex flex-col">
+						<Checkbox id="{id}-copy" label="Send me a copy" />
+						<Checkbox id="{id}-terms" label="I have read the terms" checked />
+						<Checkbox id="{id}-member" label="Active member, disabled" checked disabled />
+					</div>
 				</section>
 			{/each}
 		</div>
