@@ -5,6 +5,7 @@
 	import { toneVar } from "../_shared/tone.js";
 	import { TOAST_SHORT_MS } from "./timing.js";
 	import type { ToastFace } from "./face.js";
+	import type { ToasterAnchor } from "./place.js";
 	import type { ToastTone } from "./toast.js";
 
 	/** Where the stack sits: a logical corner, mapped by the writing direction. */
@@ -20,6 +21,12 @@
 	export type ToasterProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">, HTMLDivElement> & {
 		/** Logical corner; default `bottom-end`. A compact box always uses the bottom centre, full width. */
 		position?: ToasterPosition;
+		/**
+		 * What an end corner hangs on: `page` (default) stands the stack right
+		 * beside the page column once the window's corner is more than a toast's
+		 * width away from there, `window` keeps the corner at every width.
+		 */
+		anchor?: ToasterAnchor;
 		/** `deck` (collapsed, hover or focus fans out) or `responsive` (deck when compact, list otherwise). */
 		stacking?: ToasterStacking;
 		/** Toasts visible at once; extras wait behind them. Default 3. */
@@ -85,12 +92,14 @@
 	/**
 	 * The bottom offset of the stack: the safe area (at least 1rem), the
 	 * app's `--au-toast-inset` (default: the shell's bottom inset, which
-	 * AppShell publishes), and the on-screen keyboard on a coarse pointer.
+	 * AppShell publishes, or a docked SelectionBar, whichever is taller), and
+	 * the on-screen keyboard on a coarse pointer. The bar's height holds the
+	 * safe area already, so above it the stack keeps 1rem and no more.
 	 * The old `--toaster-inset` is still read between the two, deprecated
 	 * until a cleanup release.
 	 */
 	export const TOAST_BOTTOM_OFFSET =
-		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, var(--au-app-shell-inset-bottom, 0px))) + var(--_au-toast-kb, 0px))";
+		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)))) + var(--_au-toast-kb, 0px))";
 
 	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
 	export const TOASTER_DURATION = TOAST_SHORT_MS;
@@ -135,12 +144,13 @@
 The stack that draws every toast of the document. Mount it once, in the root
 layout; raise toasts with `toast()` and `undoToast()` from
 `@aurora/svelte/toast`. Bottom centre and full width in a compact box,
-`position` (default bottom end) otherwise; the bottom offset reads
+`position` (default bottom end) otherwise, beside the page column where the
+window is much wider than the page (`anchor`); the bottom offset reads
 `--au-toast-inset`, which defaults to the shell's bottom inset, plus the
 on-screen keyboard on a coarse pointer.
 -->
 <script lang="ts">
-	import { Toaster as Sonner } from "svelte-sonner";
+	import { Toaster as Sonner, toast as sonner } from "svelte-sonner";
 	import { onMount, untrack } from "svelte";
 	import { DEV } from "esm-env";
 	import { ensureAnnouncer } from "../../../a11y/announce.js";
@@ -152,6 +162,7 @@ on-screen keyboard on a coarse pointer.
 	import { lendToastMessages } from "./words.svelte.js";
 	import { lendToastLifetimes } from "./lifetime.js";
 	import { TOAST_FACE } from "./face.js";
+	import { followColumn } from "./place.js";
 	import { attachToaster, markClosePress } from "./toast.js";
 	import Loader2Icon from "@lucide/svelte/icons/loader-2";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
@@ -163,6 +174,7 @@ on-screen keyboard on a coarse pointer.
 		ref = $bindable(null),
 		class: className,
 		position = "bottom-end",
+		anchor = "page",
 		stacking = "deck",
 		limit = 3,
 		messages: ownMessages,
@@ -221,7 +233,23 @@ on-screen keyboard on a coarse pointer.
 
 	const corner = $derived(physicalPosition(compact && !specimen ? "bottom-center" : position, dir));
 	const expand = $derived(specimen || (stacking === "responsive" && !compact));
-	const offset = { bottom: TOAST_BOTTOM_OFFSET };
+
+	// Beside the page column: measured while toasts show, never before. The last
+	// inset stays, so a toast leaves from where it stood.
+	const showing = $derived(sonner.getActiveToasts().length > 0);
+	const besideThePage = $derived(
+		active && !specimen && !compact && anchor === "page" && position.endsWith("-end"),
+	);
+	let endInset = $state<number | null>(null);
+	$effect(() => {
+		if (besideThePage && showing) return followColumn(dir, (inset) => (endInset = inset));
+	});
+	const offset = $derived({
+		bottom: TOAST_BOTTOM_OFFSET,
+		...(besideThePage && endInset !== null
+			? { [dir === "rtl" ? "left" : "right"]: `${endInset}px` }
+			: {}),
+	});
 	// The old tab bar showed in a compact box only.
 	const style = $derived(
 		clearTabBar && compact ? [CLEAR_TAB_BAR_INSET, restProps.style].filter(Boolean).join("; ") : restProps.style,
@@ -358,7 +386,7 @@ on-screen keyboard on a coarse pointer.
 			{dir}
 			duration={TOASTER_DURATION}
 			gap={TOAST_GAP}
-			visibleToasts={specimen ? 6 : limit}
+			visibleToasts={specimen ? 7 : limit}
 			closeButton
 			pauseWhenPageIsHidden
 			containerAriaLabel={t.region}
@@ -399,13 +427,15 @@ on-screen keyboard on a coarse pointer.
 
 <style>
 	/*
-	 * The stack's layer and its keyboard lift. The toasts' layer is the top
-	 * step of the overlay ladder (--au-toast-layer), not sonner's literal. The
-	 * on-screen keyboard (aboveKeyboard writes --kb-inset on the wrapper)
-	 * lifts a bottom stack on a coarse pointer only.
+	 * The stack's layer, its typeface and its keyboard lift. The toasts' layer
+	 * is the top step of the overlay ladder (--au-toast-layer), not sonner's
+	 * literal; sonner also sets the system font on its list, so the page's own
+	 * is taken back here. The on-screen keyboard (aboveKeyboard writes
+	 * --kb-inset on the wrapper) lifts a bottom stack on a coarse pointer only.
 	 */
 	:global([data-slot="toaster"] [data-sonner-toaster]) {
 		z-index: var(--au-toast-layer, 60);
+		font-family: inherit;
 	}
 	@media (pointer: coarse) {
 		:global([data-slot="toaster"]) {
@@ -433,15 +463,22 @@ on-screen keyboard on a coarse pointer.
 	 * The surface: the surface radius, 16px padding, the elevation step of
 	 * every overlay (--elev-3-drop, which deepens in Dark). Room at the
 	 * inline end for the inset close X. (0,3,0) and up over sonner's (0,2,0).
+	 *
+	 * A toast of one line is as tall as that line: the icon's tile and the
+	 * action are taller than it and reach into the padding instead
+	 * (--_au-toast-pull), so the title stays level with the close X.
 	 */
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]) {
+		--_au-toast-line: calc(1.5 * var(--text-body));
+		--_au-toast-pull: clamp(-8px, (var(--_au-toast-line) - 28px) / 2, 0px);
 		border-radius: var(--radius-surface);
 		padding: 16px;
 		padding-inline-end: calc(16px + 24px + 4px);
 		gap: 12px;
 		box-shadow: var(--elev-3-drop);
 		flex-wrap: wrap;
-		row-gap: 8px;
+		/* 8px between the text and an action that drops under it. */
+		row-gap: calc(8px - var(--_au-toast-pull));
 		align-items: center;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]:focus-visible) {
@@ -484,9 +521,10 @@ on-screen keyboard on a coarse pointer.
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-content]) {
 		overflow-wrap: anywhere;
 	}
-	/* Beside a panel the text keeps 13rem; with less room the action drops under it. */
+	/* Beside a panel there is room for a short text and its action on one line.
+	   A longer text takes the whole width, and the action drops under it. */
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]:has(> [data-icon]) [data-content]) {
-		flex-basis: 13rem;
+		flex-basis: auto;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title]) {
 		font-size: var(--text-body);
@@ -516,7 +554,8 @@ on-screen keyboard on a coarse pointer.
 	 * The icon: the tone's glyph on the tone's tile, as a Callout draws it.
 	 * Two hooks make the final look one CSS line:
 	 *   --au-toast-icon-size   the tile (default 28px; the glyph is 10px
-	 *                          smaller, at least 16px, so 28 → 18)
+	 *                          smaller, at least 16px, so 28 → 18); level
+	 *                          with a title of one line up to 40px
 	 *   --au-toast-icon-align  center (default: centred on the toast's
 	 *                          content block) or start (on the first line)
 	 */
@@ -530,6 +569,7 @@ on-screen keyboard on a coarse pointer.
 		width: var(--_au-toast-icon);
 		height: var(--_au-toast-icon);
 		margin: 0;
+		margin-block: clamp(-12px, (var(--_au-toast-line) - var(--_au-toast-icon)) / 2, 0px);
 		align-self: var(--au-toast-icon-align, center);
 		border-radius: var(--radius-control);
 		background: var(--neutral-tile);
@@ -564,9 +604,13 @@ on-screen keyboard on a coarse pointer.
 		inset-inline-start: 1px;
 		width: var(--_au-toast-panel);
 		height: auto;
+		margin-block: 0;
 		/* `center` would shrink an out-of-flow box to its glyph. */
 		align-self: stretch;
-		padding-block: 15px;
+		/* The toast's 16px less the hairline, and less again where the glyph is
+		   taller than one line: in the shortest toast it still sits in the middle. */
+		--_au-toast-glyph: max(1rem, calc(var(--_au-toast-panel) - 24px));
+		padding-block: calc(15px + min(0px, (var(--_au-toast-line) - var(--_au-toast-glyph)) / 2));
 		align-items: var(--au-toast-icon-align, center);
 		border-radius: 0;
 		border-start-start-radius: calc(var(--radius-surface) - 1px);
@@ -581,8 +625,8 @@ on-screen keyboard on a coarse pointer.
 	}
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon] > *),
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon] svg) {
-		width: max(1rem, calc(var(--_au-toast-panel) - 24px));
-		height: max(1rem, calc(var(--_au-toast-panel) - 24px));
+		width: var(--_au-toast-glyph);
+		height: var(--_au-toast-glyph);
 	}
 	/* The loading face: the spinner in ink-500 on the neutral tile. */
 	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="loading"] [data-icon]) {
@@ -600,6 +644,7 @@ on-screen keyboard on a coarse pointer.
 		position: relative;
 		flex: none;
 		height: 28px;
+		margin-block: var(--_au-toast-pull);
 		padding-inline: 10px;
 		border: 0;
 		border-radius: var(--radius-control);
@@ -642,13 +687,15 @@ on-screen keyboard on a coarse pointer.
 	 * The close X, inset at the inline end on the title line: 24px drawn,
 	 * the glyph in the face's ink at 70 %, hover and press as the action,
 	 * the focus ring, and a 44px target on a coarse pointer. Logical sides,
-	 * so it sits at the left in RTL. (0,4,0) over sonner's (0,3,0).
+	 * so it sits at the left in RTL. (0,5,0) with data-face: sonner's rules
+	 * for a typed toast and for Dark weigh (0,4,0), and a tie would leave the
+	 * look to the order of the stylesheets.
 	 */
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]) {
 		left: auto;
 		right: auto;
 		inset-inline-end: 12px;
-		top: 14px;
+		top: calc(16px + (var(--_au-toast-line) - 24px) / 2);
 		transform: none;
 		width: 24px;
 		height: 24px;
@@ -660,25 +707,25 @@ on-screen keyboard on a coarse pointer.
 			background-color var(--dur-fast) var(--ease-out),
 			color var(--dur-fast) var(--ease-out);
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]:hover) {
 		color: inherit;
 		background: color-mix(in oklab, currentColor 8%, transparent);
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:active) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]:active) {
 		background: color-mix(in oklab, currentColor 12%, transparent);
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible) {
 		box-shadow: none;
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] svg) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button] svg) {
 		width: 14px;
 		height: 14px;
 	}
 	@media (any-pointer: coarse) {
 		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]::after),
-		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]::after) {
+		:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]::after) {
 			content: "";
 			position: absolute;
 			left: 50%;
@@ -717,6 +764,10 @@ on-screen keyboard on a coarse pointer.
 		animation-duration: var(--undo-ms);
 		animation-timing-function: linear;
 		animation-fill-mode: forwards;
+	}
+	/* It drains towards the start: the right edge in RTL. */
+	:global([data-sonner-toaster][dir="rtl"] [data-sonner-toast].toast-undo-meter:not([data-swipe-out="true"])) {
+		background-position: right bottom;
 	}
 	/*
 	 * Pause exactly when sonner 1.1.1 pauses its timer: `expanded` (pointer

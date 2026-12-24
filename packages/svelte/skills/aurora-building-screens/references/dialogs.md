@@ -24,7 +24,8 @@
    it by itself when `onConfirm` returns a promise, and shows the reason when that resolves to
    `{ error }`; `pending` and `error` set the same from outside, for a form post.
 3. **Destructive confirms are alert dialogs** (`Dialog.Root alert`): no outside press, no drag,
-   initial focus on cancel.
+   initial focus on cancel. With a field in it, `requireTyped` or one in `content`,
+   it is on the field: filling it in is the next step.
 4. **Unsaved input asks before it is thrown away.** `onOpenChange(false)` on a dialog with
    changed fields first asks (a `ConfirmDialog` or the app's discard guard), for every way of
    closing: Esc, scrim, Back, drag, the close button.
