@@ -644,7 +644,7 @@
     --_out: max(0px, calc((100% - 1rem) / 2));
     translate: var(--_out);
   }
-  .smart-status[data-s="alert"]:dir(rtl) {
+  [dir="rtl"] .smart-status[data-s="alert"] {
     translate: calc(-1 * var(--_out));
   }
   /* Read-only: the lock at the slot's trailing edge, where the alert stands.
