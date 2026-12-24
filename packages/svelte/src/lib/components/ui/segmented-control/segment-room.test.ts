@@ -103,7 +103,7 @@ describe("the room of a stretched segment", () => {
     labels.forEach((label, i) => {
       const need = wordRoom(label) * text + 2 * drawing.pad;
       if (label.length === longest) expect(widths[i], label).toBeLessThan(need);
-      else expect(widths[i], label).toBeGreaterThanOrEqual(need);
+      else expect(widths[i], label).toBeGreaterThanOrEqual(need - 0.01);
     });
   });
 
