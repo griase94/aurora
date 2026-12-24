@@ -666,8 +666,8 @@
 	 * observation, not a runtime layout measurement, which stays ruled out (mask, tiers
 	 * and overflow stay static classes).
 	 *
-	 * The observer's root is the box the bar sticks in, less what is pinned
-	 * over its top (`--list-head-top`), so the sentinel leaves it at the moment
+	 * The observer's root is the box the bar sticks in, less its padding and what
+	 * is pinned over its top (`--list-head-top`), so the sentinel leaves it at the moment
 	 * the bar comes to rest under an app shell's bar. Against the window it
 	 * stayed „intersecting" behind that bar, and the fill arrived late or never.
 	 */
