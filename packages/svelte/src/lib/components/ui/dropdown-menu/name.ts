@@ -1,7 +1,12 @@
 /** The name a menu's sheet wears as its title. Internal. */
 
-/** Does it show? A label only a wide screen shows (`hidden sm:inline`) is no word on a narrow one. */
-const shows = (el: Element): boolean => el.checkVisibility?.({ visibilityProperty: true }) !== false;
+/**
+ * Does it show? A label only a wide screen shows (`hidden sm:inline`) is no
+ * word on a narrow one. `display: contents` has no box of its own to show, but
+ * its words do: a Button with `pending` wraps its label so.
+ */
+const shows = (el: Element): boolean =>
+  el.checkVisibility?.({ visibilityProperty: true }) !== false || getComputedStyle(el).display === "contents";
 
 /**
  * The words of an element as they are read out: a label or an `alt` before its

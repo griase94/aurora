@@ -1,11 +1,11 @@
 import { afterEach, expect, it } from "vitest";
 import { nameOf } from "./name.js";
 
-// jsdom has no layout and no `checkVisibility`: this much of it is asked here.
+// This DOM has no layout and no `checkVisibility`: this much of it is asked here.
+const display = (el: Element) => getComputedStyle(el).display;
+const gone = (el: Element | null): boolean => !!el && (display(el) === "none" || gone(el.parentElement));
 Element.prototype.checkVisibility ??= function (this: Element) {
-  for (let el: Element | null = this; el; el = el.parentElement)
-    if (getComputedStyle(el).display === "none") return false;
-  return true;
+  return display(this) !== "contents" && !gone(this);
 };
 
 afterEach(() => document.body.replaceChildren());
@@ -26,6 +26,7 @@ it.each([
   ["its title, when nothing else speaks", '<button title="More"><span aria-hidden="true">⋮</span></button>', "More"],
   ["without what does not show", '<button>Export<span style="display: none"> as a file</span></button>', "Export"],
   ["a label that never shows", '<p id="a" style="display: none"><span>Actions</span></p><button aria-labelledby="a">⋮</button>', "Actions"],
+  ["a label without a box of its own", '<button><span style="display: contents">Actions</span></button>', "Actions"],
   ["nothing", "<button></button>", ""],
 ])("reads %s", (_, html, name) => {
   expect(nameOf(undefined, undefined, trigger(html))).toBe(name);
