@@ -267,6 +267,9 @@
     z-index: var(--_z-sticky);
     background: var(--_bar);
     padding-block-start: var(--_safe-top);
+    /* At a browser zoom of 90 or 110 % the bar's first row of pixels is half covered: its ground begins 1px
+       further up, or the page shows above the bar. Under a banner there is no such edge. */
+    box-shadow: 0 calc(-1 * max(0px, 1px - var(--_banner-h, 0px))) 0 0 var(--_bar);
   }
 
   /* The shell's fades dissolve into their host's own fill; bars of the page keep theirs. */

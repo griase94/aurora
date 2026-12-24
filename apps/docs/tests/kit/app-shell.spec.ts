@@ -13,7 +13,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { apart, column } from "./_helpers/pixels";
+import { apart, column, type Rgb } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
 /**
@@ -1782,6 +1782,38 @@ test("Dark: a scrolled sheet keeps its line under the bar, over what runs past i
   await page.setViewportSize({ width: 390, height: 800 });
   await expect.poll(length).toBeGreaterThanOrEqual(24);
 });
+
+// What a browser zoom of 90 and 110 % gives: the bar's upper edge falls between two pixels.
+for (const [scale, scroll] of [
+  [0.9, 155],
+  [1.1, 151],
+] as const) {
+  test.describe(`at a scale of ${scale}`, () => {
+    test.use({ deviceScaleFactor: scale });
+    for (const theme of ["Light", "Dark"] as const) {
+      test(`${theme}: no row of the page shows above the top bar`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(storyUrl(AS_IT_COMES, theme), { waitUntil: "load" });
+        await expect(shell(page)).toHaveAttribute("data-measured", "");
+        await page.evaluate((y) => window.scrollTo(0, y), scroll);
+        await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+          "data-scrolled",
+          "",
+        );
+        const main = (await slot(page, "app-shell-main").boundingBox())!;
+        // Nothing of the bar's own stands this high: every row is its ground.
+        const seen: Rgb[][] = [];
+        for (let at = 0.05; at < 0.95; at += 0.05)
+          seen.push(await column(page, main.x + main.width * at, 0, 4));
+        const top = seen.map((rgb) => rgb[0]!);
+        const below = seen.map((rgb) => rgb.at(-1)!);
+        expect(apart(top, below)).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+}
 
 test("tone: the page's round corner under the bar stays while the page runs past it", async ({
   page,
