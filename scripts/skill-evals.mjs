@@ -488,7 +488,6 @@ const surroundings = (dir) => ({
   PATH: [join(dir, "node_modules/.bin"), process.env.PATH].join(delimiter),
   GH_TOKEN: "none",
   GH_CONFIG_DIR: join(dir, "node_modules/.gh"),
-  AURORA_NO_SLOT: "1",
 });
 
 /** Runs `use` over the items, a few at once. @template T @param {T[]} items @param {number} n @param {(item: T) => Promise<void>} use */

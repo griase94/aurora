@@ -23,8 +23,8 @@ node scripts/skill-evals.mjs report --out <results>
 `<dir>` lies outside this repository; the copies in it are removed after each case, and the two
 folders of the jobs stay for the next round until you delete them. `--pack` is needed as soon as
 a skill for apps is in the round. A round measures the last commit, so commit first. The cases need no
-build and no tests. The jobs do: start a round with jobs as one heavy command, where the machine
-has a queue for those.
+build and no tests. The jobs do, and a copy cannot take a slot from its sandbox. So start a round with jobs through the
+slot itself: `node scripts/slot.mjs run --class vitest-fast -- node scripts/skill-evals.mjs round …`.
 
 It needs Claude Code, signed in. Every run is a session of its own that costs what a session costs;
 `--budget` is the most one run may spend.
