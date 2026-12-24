@@ -1690,9 +1690,6 @@ test("the centre action gives way to a primary button in main, not to the one in
   await expect(centreAction(page)).toHaveCSS("background-image", "none");
 });
 
-/** The app's own line, whole, however the browser writes the colour. */
-const RED = /rgb\(255, 0, 0\)|srgb 1 0 0\)/;
-
 test("no line stays under what rests on the bottom bar, not an app's own either", async ({
   page,
 }) => {
@@ -1704,9 +1701,9 @@ test("no line stays under what rests on the bottom bar, not an app's own either"
     slot(page, "bottom-nav-row").evaluate(
       (el) => getComputedStyle(el).backgroundImage,
     );
-  expect(await line()).not.toMatch(RED);
+  expect(await line()).not.toContain("rgb(255, 0, 0)");
   await slot(page, "selection-exit").click();
-  await expect.poll(line).toMatch(RED);
+  await expect.poll(line).toContain("rgb(255, 0, 0)");
 });
 
 const painted = (page: Page, name: string) =>

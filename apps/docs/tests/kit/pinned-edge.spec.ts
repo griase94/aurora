@@ -12,6 +12,7 @@ const EDGE = "foundations-pinned-regions--edge";
 const SHELL = "components-page-frames-appshell--playground";
 const GRADIENT = "foundations-pinned-regions--gradient";
 const LIST_HEAD = "components-data-display-listhead--in-shell";
+const COLUMN_HEAD = "components-data-display-entitylist--column-header";
 const TABLE = "components-data-display-table--sticky-head-stuck";
 
 const frame = (page: Page, edge: string) =>
@@ -282,6 +283,91 @@ for (const theme of ["Light", "Dark"] as const)
     expect(apart(last.slice(0, 2), last.slice(1, 3))).toBeLessThan(1);
     expect(apart([last[3]!], [last[2]!])).toBeGreaterThan(8);
   });
+
+test("an app's own colour for the bottom bar's hairline, named on the bar, stays while the page is under it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(storyUrl(SHELL), { waitUntil: "load" });
+  await expect(
+    page.locator('[data-slot="app-shell-bottom-bar"]'),
+  ).toHaveAttribute("data-scrolled", "");
+  await page.addStyleTag({
+    content:
+      '[data-slot="bottom-nav"] { --au-bottom-nav-edge: rgb(255, 0, 0) } [data-slot="app-shell-main"] > * { visibility: hidden !important }',
+  });
+  const box = (await page
+    .locator('[data-slot="bottom-nav-row"]')
+    .boundingBox())!;
+  const first = async () =>
+    (await rows(page, box.x + 8, Math.round(box.y), 60, 1))[0]!;
+  expect(apart([await first()], [[255, 0, 0]])).toBeLessThan(1);
+  await setEdge(page, "line");
+  expect(apart([await first()], [[255, 0, 0]])).toBeGreaterThan(100);
+});
+
+for (const theme of ["Light", "Dark"] as const)
+  test(`EntityList's stuck column head has the line on its last row: ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(storyUrl(COLUMN_HEAD, theme), { waitUntil: "load" });
+    await setEdge(page, "line");
+    await page
+      .getByTestId("entity-list-header-scroller")
+      .evaluate((el) => el.scrollTo(0, 400));
+    const head = page.locator('[data-slot="entity-list-header"]');
+    await expect(head).toHaveAttribute("data-stuck", "");
+    const box = (await head.boundingBox())!;
+    const last = await rows(
+      page,
+      box.x + 3,
+      Math.round(box.y + box.height) - 4,
+      8,
+      4,
+    );
+    expect(apart(last.slice(0, 2), last.slice(1, 3))).toBeLessThan(1);
+    expect(apart([last[3]!], [last[2]!])).toBeGreaterThan(8);
+  });
+
+test("custom with a fade and a line has the fade alone, on every kind of bar", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const custom = (line: string) =>
+    page.evaluate((share) => {
+      const root = document.documentElement;
+      root.dataset["auroraPinned"] = "custom";
+      root.style.setProperty("--au-pinned-fade", "8px");
+      root.style.setProperty("--au-pinned-line", share);
+    }, line);
+  for (const [story, width] of [
+    [SHELL, 390],
+    [SHELL, 1440],
+    [TABLE, 1440],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(storyUrl(story), { waitUntil: "load" });
+    if (story === SHELL)
+      await expect(page.locator('[data-slot="app-shell"]')).toHaveAttribute(
+        "data-measured",
+        "",
+      );
+    else
+      await expect(
+        page.locator('[data-slot="table"][data-head-stuck]').first(),
+      ).toBeVisible();
+    if (story === SHELL) await page.evaluate(() => window.scrollTo(0, 160));
+    await custom("0%");
+    await page.waitForTimeout(300);
+    const band = () => rows(page, width * 0.3, 0, 100, 844);
+    const without = await band();
+    await custom("40%");
+    expect(apart(await band(), without), `${story}, ${width}`).toBeLessThan(1);
+  }
+});
 
 test("a Table's stuck head ends with the line", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -63,7 +63,7 @@ describe("the colour of pinned chrome", () => {
       const start = css.indexOf(`@utility pinned-fade-${side} {`);
       const fade = css.slice(start, css.indexOf("transition:", start));
       expect(fade).toContain(
-        `border-block-${edge}: 1px solid var(--au-pinned-edge, transparent);`,
+        `border-block-${edge}: max(0px, 1px - var(--au-pinned-fade, 24px) * 99) solid var(--au-pinned-edge, transparent);`,
       );
       // In the shadow list a gradient as the fill would take the line with it.
       expect(fade).not.toContain("0 var(--au-pinned-edge");

@@ -494,9 +494,8 @@ the figure starts where the label starts; a browser without
 | `--au-pinned-line` | 0% | 12% | the share of the ink in the line, `--au-pinned-edge` |
 
 The bar is opaque in both, and an edge shows only while something is beneath it.
-The line lies in the one row of the bar that the fade's mask always leaves: with
-a fade that row is at the transparent end, so a line is seen without a fade
-only. In the app frame the bars follow the attribute as well; on a sheet the
+The line lies in the last row of the bar and is 1px high without a fade, gone
+with one: a bar has a fade or a line, never both. In the app frame the bars follow the attribute as well; on a sheet the
 line runs along the sheet's upper edge. Two fades are no bar's and stay in every
 preset: where the sheet ends at its round lower corners, and over a page's line
 (`data-takes-bar`) on its way into the top bar's place. In forced colours the

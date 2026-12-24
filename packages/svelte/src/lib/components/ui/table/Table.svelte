@@ -879,7 +879,7 @@
 			block-size: max(1px, var(--au-pinned-fade, 24px));
 			pointer-events: none;
 			opacity: 0;
-			background: linear-gradient(var(--au-pinned-edge, transparent) 0 0) top / 100% 1px no-repeat, linear-gradient(
+			background: linear-gradient(var(--au-pinned-edge, transparent) 0 0) top / 100% max(0px, 1px - var(--au-pinned-fade, 24px) * 99) no-repeat, linear-gradient(
 				to bottom,
 				var(--au-table-ground) 0%,
 				color-mix(in oklab, var(--au-table-ground) 82%, transparent) 22%,

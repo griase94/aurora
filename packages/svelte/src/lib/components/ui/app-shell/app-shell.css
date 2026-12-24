@@ -1028,8 +1028,9 @@
   /* BottomNav covers the row the line of `data-aurora-pinned="line"` lies in, so it draws the line itself. */
   [data-slot="app-shell-bottom-bar"][data-scrolled] {
     --_nav-pinned-line: var(--au-pinned-edge, transparent);
-    /* Its own hairline stands down for it, or the two would add up. Without a line (0%) it stays as it is. */
-    --_nav-line: color-mix(in srgb, var(--au-bottom-nav-edge, var(--au-edge-hairline)) calc(100% - min(100%, 100 * var(--au-pinned-line, 0%))), transparent);
+    /* How high that line is: 1px with a share of ink and without a fade, else nothing. The bar's own hairline takes
+       the rest of the row, or the two would add up. (The share is one of the bar's height here: any is over 1px.) */
+    --_nav-pinned-size: max(0px, min(1px, var(--au-pinned-line, 0%) * 100) - var(--au-pinned-fade, 24px) * 99);
   }
 
   [data-slot="app-shell-bottom-bar"][data-hidden] {
@@ -2057,7 +2058,7 @@
       border-start-end-radius: var(--au-radius-stage);
       /* Its box starts at the bar's edge, so the line of `data-aurora-pinned="line"` is its first row. */
       box-shadow:
-        inset 0 1px 0 var(--au-pinned-edge, transparent),
+        inset 0 max(0px, 1px - var(--au-pinned-fade) * 99) 0 var(--au-pinned-edge, transparent),
         var(--au-elev-0) !important;
     }
 
@@ -2067,7 +2068,9 @@
 
     /* As on the sheet, the line is the first row of the box. */
     [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"]::after {
-      border-block-start: 1px solid var(--au-pinned-edge, transparent);
+      border-block-start: max(0px, 1px - var(--au-pinned-fade) * 99) solid var(--au-pinned-edge, transparent);
+      /* This row lies outside the bar: the page would show under it. */
+      background-clip: border-box !important;
     }
 
     [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar"]::after {

@@ -197,11 +197,12 @@
  *
  * `data-aurora-pinned="line"` on any element around the bar, or on it, ends it
  * with a hairline instead: the fade is 0 and the mask leaves the one row of
- * the bar at its edge, where the line (`--au-pinned-edge`) is drawn. With a
- * fade that row lies at the transparent end, so the line needs no switch. It is
- * a border and no shadow: the shadow list under it is invalid as a whole when the
- * fill is a gradient. A bar with a border of its own at that edge says how high it
- * is (`--_pinned-border`), and the line stands on it, not above it.
+ * the bar at its edge, where the line (`--au-pinned-edge`) is drawn. It is a
+ * border, 1px wide without a fade and 0 with one, so a fade never has a line. No
+ * shadow: that list is invalid as a whole when the fill is a gradient. The bar
+ * itself shows under it, with the step of a Dark overlay. A bar with a border of
+ * its own at that edge says how high it is (`--_pinned-border`), and the line
+ * stands on it, not above it.
  *
  * The ramp shows only while content is beneath: the pseudo element is
  * transparent until its host carries `data-scrolled` (scrollEdge) or
@@ -236,11 +237,17 @@
  * `--au-pinned-offset-x` how far from its left edge the bar starts, for one
  * beside a rail. */
 
-/* A length wherever it is set: an app's bare 0 counts as 0px. */
+/* A length wherever it is set: an app's bare 0 counts as 0px. And a share of
+ * the ink: what is no percentage is dropped, and takes no background with it. */
 @property --au-pinned-fade {
   syntax: "<length>";
   inherits: true;
   initial-value: 24px;
+}
+@property --au-pinned-line {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
 }
 @utility chrome-pinned {
   /* Sorted like a colour: an app's own `bg-*` class still wins. */
@@ -288,8 +295,9 @@
     background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
-    background-origin: border-box;
-    border-block-start: 1px solid var(--au-pinned-edge, transparent);
+    border-block-start: max(0px, 1px - var(--au-pinned-fade, 24px) * 99) solid
+      var(--au-pinned-edge, transparent);
+    background-clip: padding-box;
     box-shadow:
       inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
       var(--au-pinned-lift, 0 0 transparent);
@@ -303,9 +311,8 @@
       )
       0 0 / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
-    /* Forced colours draw it whole; a fade's mask hides that row all the same. */
     @media (forced-colors: active) {
-      border-block-start: 1px solid CanvasText;
+      border-block-start-color: CanvasText;
     }
     @media (width >= 48rem) {
       @supports not (-webkit-touch-callout: none) {
@@ -338,8 +345,9 @@
     background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
-    background-origin: border-box;
-    border-block-end: 1px solid var(--au-pinned-edge, transparent);
+    border-block-end: max(0px, 1px - var(--au-pinned-fade, 24px) * 99) solid
+      var(--au-pinned-edge, transparent);
+    background-clip: padding-box;
     box-shadow:
       inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
       var(--au-pinned-lift, 0 0 transparent);
@@ -354,7 +362,7 @@
       0 100% / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
     @media (forced-colors: active) {
-      border-block-end: 1px solid CanvasText;
+      border-block-end-color: CanvasText;
     }
     @media (width >= 48rem) {
       @supports not (-webkit-touch-callout: none) {
