@@ -85,7 +85,8 @@
 	import { toneGlyph, toneIcon } from "../_shared/tone.js";
 	import { Button } from "../button/index.js";
 	import { percentOf, snap } from "../meter/meter-math.js";
-	import { allFigure, around, LONG_WORDS, textOf, type ReadoutParts } from "../meter/readout.js";
+	import { HYPHENATE } from "../_shared/hyphenate.js";
+	import { allFigure, around, textOf, type ReadoutParts } from "../meter/readout.js";
 	import { progressMessages } from "./messages.js";
 
 	/** The space between label and words, for a reader. */
@@ -298,7 +299,7 @@
 			<span
 				id={labelId}
 				data-slot="progress-label"
-				class="{LONG_WORDS} min-w-0 text-body font-medium [overflow-wrap:anywhere] text-ink-700">{label}</span
+				class="{HYPHENATE} min-w-0 text-body font-medium [overflow-wrap:anywhere] text-ink-700">{label}</span
 			><span class="sr-only">{PAUSE}</span>
 			<div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
 				<!-- One line height for figures and words, so no stage is taller than another. -->
