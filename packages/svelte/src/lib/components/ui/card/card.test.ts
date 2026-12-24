@@ -69,7 +69,6 @@ describe("Card", () => {
   it("has a chevron only as a link", () => {
     const { root } = card({ title: "Lease" });
     expect(root.querySelector('[data-slot="chevron-slide"]')).toBeNull();
-    expect(root.hasAttribute("data-chevron-host")).toBe(false);
   });
 
   it("the title is a heading of level 2, or the level a caller names", () => {

@@ -64,6 +64,21 @@ test.describe("a link card", () => {
     expect(await box(card)).toEqual(before);
   });
 
+  test("its chevron moves where a press follows the link, and not over a button", async ({
+    page,
+  }) => {
+    const card = page.getByTestId("link-card");
+    const moved = () =>
+      card
+        .locator('[data-slot="chevron-slide"]')
+        .evaluate((el) => getComputedStyle(el).translate);
+    const at = await box(card);
+    await page.mouse.move(at.x + 6, at.y + at.height - 6);
+    await expect.poll(moved).toBe("2px");
+    await card.getByRole("button", { name: "Reserve" }).hover();
+    await expect.poll(moved).toBe("0px");
+  });
+
   test("the feet of one row stand on one line", async ({ page }) => {
     const feet = await page
       .locator('[data-slot="card-actions"]')

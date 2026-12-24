@@ -119,7 +119,6 @@
 	data-inset={inset}
 	data-link={linked ? "" : undefined}
 	data-untitled={untitled ? "" : undefined}
-	data-chevron-host={linked ? "" : undefined}
 	class={cn(
 		"au-card",
 		CARD_SURFACE,
@@ -459,10 +458,18 @@
 			inset: 0;
 			border-radius: var(--au-radius-surface);
 		}
+		/* Its chevron moves while a press would follow the card: not over a control in it.
+		   Set on the chevron alone, or it would move every chevron in the content too. */
 		@media (hover: hover) {
 			.link:hover {
 				color: var(--au-primary-text);
 			}
+			.link:hover .opens {
+				--chevron-nudge: 2px;
+			}
+		}
+		.link:focus-visible .opens {
+			--chevron-nudge: 2px;
 		}
 		.link:active::after {
 			background: color-mix(in oklab, var(--au-ink-1) 4%, transparent);
@@ -524,7 +531,8 @@
 		}
 
 		@media print {
-			/* Blocks, not a column: a long card breaks between its parts. */
+			/* Blocks, not a column: a long card breaks between its parts. An aside
+			   without a title keeps its column beside the content. */
 			.au-card {
 				display: block;
 				break-inside: avoid;
