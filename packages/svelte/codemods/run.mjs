@@ -20,7 +20,7 @@
  *   -h, --help      print this usage and stop
  *
  * Paths are files or folders (folders are walked; node_modules, dist, build,
- * .git and .svelte-kit are skipped). Rules are the modules in `rules/`, each
+ * .git, .svelte-kit and aurora-keep.css are skipped). Rules are the modules in `rules/`, each
  * `export default { id, description, files, apply(text, path) }`:
  *
  *   id           kebab-case, unique; also the name of the rule's fixtures folder
