@@ -43,8 +43,8 @@
 		error?: string;
 		/** The state to bring about on arrival. */
 		show?: "rest" | "busy" | "over" | "refused";
-		/** How far a busy field is; undefined: unknown. */
-		share?: number | undefined;
+		/** How far a busy field is; `null`: unknown. */
+		share?: number | null;
 		lang?: DemoLanguage;
 	} = $props();
 
@@ -54,7 +54,7 @@
 	const prepare: FileFieldProps["prepare"] = $derived(
 		show === "busy"
 			? (_file, { progress }) => {
-					if (share !== undefined) progress(share);
+					if (share !== null) progress(share);
 					return new Promise(() => {});
 				}
 			: undefined,

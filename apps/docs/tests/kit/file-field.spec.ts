@@ -14,6 +14,12 @@ import { storyUrl, type KitThemeGlobal } from "./_helpers/story-url";
 
 const PAGE = "components-fields-filefield";
 const FINGER = { hasTouch: true, isMobile: true };
+/** What only a whole page has; a story is a part of one (as in axe-stories). */
+const PAGE_SCOPE_RULES = [
+  "landmark-one-main",
+  "page-has-heading-one",
+  "region",
+];
 const PDF = {
   name: "receipt-march.pdf",
   mimeType: "application/pdf",
@@ -65,12 +71,10 @@ const broken = (page: Page) =>
         "[data-slot=file-field-actions], [data-slot=file-field-photo], [data-slot=file-field-photo-button], [data-slot=file-field-choose-button]",
       )) {
         const a = act.getBoundingClientRect();
-        if (
-          a.width &&
-          a.left < words.right - 0.5 &&
-          a.right > words.left + 0.5
-        )
-          out.push(`${label}: ${(act as HTMLElement).dataset["slot"]} on words`);
+        if (a.width && a.left < words.right - 0.5 && a.right > words.left + 0.5)
+          out.push(
+            `${label}: ${(act as HTMLElement).dataset["slot"]} on words`,
+          );
       }
       return out;
     }),
@@ -188,10 +192,7 @@ test.describe("the look answers to the field's width and the pointer", () => {
       const box = (await page
         .locator('[data-slot="file-field-main"]')
         .boundingBox())!;
-      await page.touchscreen.tap(
-        box.x + box.width / 2,
-        box.y + box.height / 2,
-      );
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
       expect(
         await page.evaluate(
           () => (window as unknown as { asked: unknown[] }).asked,
@@ -270,10 +271,13 @@ for (const theme of ["Light", "Dark"] as const)
   for (const story of ["states", "layouts", "in-a-form"])
     test(`${story} passes axe in ${theme}`, async ({ page }) => {
       await open(page, story, theme);
-      const results = await new AxeBuilder({ page }).analyze();
+      const results = await new AxeBuilder({ page })
+        .disableRules(PAGE_SCOPE_RULES)
+        .analyze();
       expect(
         results.violations.map(
-          (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+          (v) =>
+            `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
         ),
       ).toEqual([]);
     });

@@ -71,6 +71,7 @@ browser's validation reach. Joins the nearest Field.
 -->
 <script lang="ts">
 	import { onDestroy, tick, untrack } from "svelte";
+	import { on } from "svelte/events";
 	import CameraIcon from "@lucide/svelte/icons/camera";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import FileIcon from "@lucide/svelte/icons/file-text";
@@ -78,7 +79,7 @@ browser's validation reach. Joins the nearest Field.
 	import ImageIcon from "@lucide/svelte/icons/image";
 	import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
 	import LockIcon from "@lucide/svelte/icons/lock";
-	import ReplaceIcon from "@lucide/svelte/icons/replace";
+	import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
 	import XIcon from "@lucide/svelte/icons/x";
 	import { announce } from "../../../a11y/announce.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
@@ -326,7 +327,7 @@ browser's validation reach. Joins the nearest Field.
 			job = mine;
 			put(value);
 			announce(t.preparing({}), { from: ref });
-			let failure = "";
+			let failure: string;
 			try {
 				ready = await prepare(file, {
 					progress: (done) => {
@@ -351,7 +352,8 @@ browser's validation reach. Joins the nearest Field.
 		return true;
 	}
 
-	function handleChange(e: Event & { currentTarget: EventTarget & HTMLInputElement }) {
+	type Change = Event & { currentTarget: EventTarget & HTMLInputElement };
+	function handleChange(e: Change) {
 		onchange?.(e);
 		if (own || e.defaultPrevented) return;
 		const files = [...(e.currentTarget.files ?? [])];
@@ -364,6 +366,11 @@ browser's validation reach. Joins the nearest Field.
 		if (!files.length) put(value);
 		void taken.then((done) => done && tell());
 	}
+
+	// On the input itself: Svelte hears `onchange` at the root, after the form has.
+	$effect(() => {
+		if (ref) return on(ref, "change", (e) => handleChange(e as Change));
+	});
 
 	function cancel() {
 		void keepFocus();
@@ -543,7 +550,6 @@ browser's validation reach. Joins the nearest Field.
 					onclick?.(e);
 					if (locked) e.preventDefault();
 				}}
-				onchange={handleChange}
 			/>
 			{#if locked}
 				<span data-slot="file-field-lock"><LockIcon aria-hidden="true" /></span>
@@ -552,7 +558,7 @@ browser's validation reach. Joins the nearest Field.
 					{#if job}
 						<IconButton icon={XIcon} aria-label={t.cancel({ name: shown.name })} onclick={cancel} />
 					{:else}
-						<IconButton icon={ReplaceIcon} aria-label={t.replace({ name: shown.name })} onclick={() => ref?.click()} />
+						<IconButton icon={RefreshIcon} aria-label={t.replace({ name: shown.name })} onclick={() => ref?.click()} />
 						<IconButton icon={XIcon} aria-label={t.remove({ name: shown.name })} onclick={remove} />
 					{/if}
 				</span>

@@ -124,7 +124,7 @@
 			<Demo id="{ctx.id}-empty" label="Empty" capture />
 			<Demo id="{ctx.id}-over" label="A file is dragged over it" show="over" capture />
 			<Demo id="{ctx.id}-busy" label="Being prepared" show="busy" />
-			<Demo id="{ctx.id}-unknown" label="Being prepared, share unknown" show="busy" share={undefined} />
+			<Demo id="{ctx.id}-unknown" label="Being prepared, share unknown" show="busy" share={null} />
 			<Demo id="{ctx.id}-filled" label="Filled" stored={RECEIPT} />
 			<Demo id="{ctx.id}-photo" label="Filled with a picture" stored={PHOTO} />
 			<Demo id="{ctx.id}-refused" label="Turned away" show="refused" capture />

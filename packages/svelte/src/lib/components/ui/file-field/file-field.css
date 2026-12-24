@@ -28,6 +28,7 @@
     --_flow: row;
     --_align: start;
     --_gap: 0.75rem;
+    --_pad: 0.625rem;
     --_place: 2.75rem;
     --_glyph: 1.25rem;
     --_place-ground: var(--au-surface-sunken);
@@ -75,7 +76,7 @@
     justify-content: var(--_align);
     gap: var(--_gap);
     min-inline-size: 0;
-    padding: 0.5625rem 0.625rem;
+    padding: 0.5625rem var(--_pad);
     text-align: var(--_align);
   }
   [data-slot="file-field-place"] {
@@ -267,7 +268,7 @@
     gap: var(--_gap);
     min-inline-size: 0;
     margin: 0;
-    padding: 0.5625rem 0.625rem;
+    padding: 0.5625rem var(--_pad);
     border: 0;
     border-inline-end: 1px solid var(--au-edge-hairline);
     background: transparent;
@@ -297,6 +298,7 @@
     --_flow: column;
     --_align: center;
     --_gap: 0.5rem;
+    --_pad: 0.25rem;
     --_place: 1.5rem;
     --_glyph: 1.5rem;
     --_place-ground: transparent;
@@ -310,6 +312,7 @@
       --_flow: column;
       --_align: center;
       --_gap: 0.5rem;
+      --_pad: 0.25rem;
       --_place: 1.5rem;
       --_glyph: 1.5rem;
       --_place-ground: transparent;
@@ -360,6 +363,7 @@
     --_flow: row;
     --_align: start;
     --_gap: 0.75rem;
+    --_pad: 0.625rem;
     --_place: 2.75rem;
     --_glyph: 1.25rem;
     --_place-ground: var(--au-surface-sunken);
