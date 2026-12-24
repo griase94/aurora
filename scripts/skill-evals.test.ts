@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadTasks } from "./agent-tasks.mjs";
+import { LEFT_OUT, loadTasks } from "./agent-tasks.mjs";
 import { loadCases, loadSkills, skillsOf } from "./lib/skill-cases.mjs";
 import {
   asAppRoot,
@@ -71,23 +71,22 @@ describe("the cases beside the skills", () => {
 
 it("a test that reads the cases stands where a copy for a run leaves it out with them", () => {
   // Elsewhere it would be red in every copy, and the agent would look for its cause.
-  const tests = ["scripts", "tests", "packages"].flatMap((root) =>
-    readdirSync(root, { recursive: true, encoding: "utf8" })
-      .filter((f) => /\.(?:test|spec)\.ts$/.test(f) && !/node_modules/.test(f))
-      .map((f) => join(root, f)),
-  );
-  const own = [
-    "scripts/skill-evals.test.ts",
-    "tests/unit/skill-evals-gap.test.ts",
-  ];
-  expect(tests).toEqual(expect.arrayContaining(own));
-  expect(
-    tests.filter(
-      (f) =>
-        !own.includes(f) &&
-        /skills\/[a-z][\w-]*\/evals\b/.test(readFileSync(f, "utf8")),
-    ),
-  ).toEqual([]);
+  const reads = ["scripts", "tests", "packages", "apps"]
+    .flatMap((root) =>
+      readdirSync(root, { recursive: true, encoding: "utf8" })
+        .filter(
+          (f) =>
+            /\.(?:test|spec)\.[jt]s$/.test(f) && !/node_modules|dist\//.test(f),
+        )
+        .map((f) => join(root, f)),
+    )
+    .filter((f) =>
+      /skills\/[a-z][\w-]*\/evals\b|lib\/skill-cases/.test(
+        readFileSync(f, "utf8"),
+      ),
+    );
+  expect(reads).toContain("tests/unit/skill-evals-gap.test.ts");
+  expect(reads.filter((f) => !LEFT_OUT.includes(f))).toEqual([]);
 });
 
 it("a changed file selects its skill, and nothing else does", () => {

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The eval cases of aurora-reporting-gaps bring a gap record that waits for a
  * yes. Copies for a run leave the cases out, and this file with them
