@@ -563,7 +563,7 @@ browser's validation reach. Joins the nearest Field.
 			/>
 			{#if locked}
 				{#if !bad && !off}<span data-slot="file-field-lock"><FieldLock /></span>{/if}
-			{:else if acts}
+			{:else if acts && shown}
 				<span data-slot="file-field-actions">
 					{#if bad}{@render mark()}{/if}
 					{#if job}

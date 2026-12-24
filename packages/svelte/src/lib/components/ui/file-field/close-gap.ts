@@ -2,7 +2,9 @@
  * Closes the gap a cut name shows in its middle. The browser's ellipsis takes
  * whole glyphs away and leaves the rest of the width empty, so "scan…" and
  * "2026.pdf" stood apart as if a space were there. This narrows the cut part
- * to the glyphs that show; the text stays whole for a screen reader. Without
+ * to the glyphs that show; the text stays whole for a screen reader. Where not
+ * one glyph fits, the browser would keep the first and clip the ellipsis
+ * ("s.2026.pdf"): `data-cut` then leaves the ellipsis alone. Without
  * script, or before it, the plain ellipsis stands.
  */
 
@@ -23,6 +25,7 @@ export function closeGap(name: HTMLElement): (() => void) | undefined {
 
   function fit() {
     start!.style.maxInlineSize = "";
+    start!.removeAttribute("data-cut");
     const room = start!.getBoundingClientRect().width;
     if (start!.scrollWidth <= Math.ceil(room)) return;
     const range = document.createRange();
@@ -36,8 +39,11 @@ export function closeGap(name: HTMLElement): (() => void) | undefined {
     }
     const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(start!);
     pen!.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+    const ellipsis = pen!.measureText("…").width;
+    if ((ends[0] ?? 0) + ellipsis > room) start!.setAttribute("data-cut", "");
     // Half a pixel: a width rounded down would cut one glyph more.
-    start!.style.maxInlineSize = `${cutWidth(ends, pen!.measureText("…").width, room) + 0.5}px`;
+    else
+      start!.style.maxInlineSize = `${cutWidth(ends, ellipsis, room) + 0.5}px`;
   }
 
   // The name is as wide as its column, whatever its start takes: no loop.

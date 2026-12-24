@@ -37,6 +37,8 @@ async function open(page: Page, story: string, theme?: KitThemeGlobal) {
 const gaps = (page: Page) =>
   page.locator('[data-slot="file-field-name-start"]').evaluateAll((starts) =>
     (starts as HTMLElement[]).flatMap((start) => {
+      // The ellipsis alone, where not one letter fits.
+      if ("cut" in start.dataset) return [];
       const room = start.getBoundingClientRect().width;
       if (start.scrollWidth <= Math.ceil(room)) return [];
       const pen = document.createElement("canvas").getContext("2d")!;

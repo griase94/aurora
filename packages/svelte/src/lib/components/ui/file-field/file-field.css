@@ -184,6 +184,14 @@
     flex-shrink: 100000;
     text-overflow: ellipsis;
   }
+  /* Not one glyph fits beside the ellipsis: it stands alone (close-gap.ts). */
+  [data-slot="file-field-name-start"][data-cut] {
+    font-size: 0;
+  }
+  [data-slot="file-field-name-start"][data-cut]::before {
+    content: "…";
+    font-size: var(--text-lead, 0.9375rem);
+  }
   [data-slot="file-field-link"] {
     display: block;
     color: inherit;
@@ -418,10 +426,20 @@
   @container file-field (width < 20rem) {
     [data-slot="file-field"]:is([data-layout="auto"], [data-layout="split"]):not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
       --_gap: 0.5rem;
-      --_pad-end: 0;
+      --_pad-end: 0.125rem;
     }
     [data-slot="file-field-actions"] > [data-slot="file-field-mark"] {
       padding-inline-end: 0;
+    }
+  }
+  /* Under the column of a 320 px screen: the ending of the name comes before a large tile. */
+  @container file-field (width < 18rem) {
+    [data-slot="file-field"]:is([data-layout="auto"], [data-layout="split"]):not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+      --_place: 2.75rem;
+      --_glyph: 1.25rem;
+    }
+    [data-slot="file-field"]:is([data-layout="auto"], [data-layout="split"]) [data-slot="file-field-actions"] {
+      padding-inline-end: 0.25rem;
     }
   }
   [data-slot="file-field"][data-layout="stage"]:not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
