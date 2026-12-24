@@ -741,6 +741,36 @@ describe("what a command cannot reach", () => {
     rmSync(join(app, "node_modules/brand"));
     put("package.json", "{}");
     expect(runWith(notes, "apply")).toBe(0);
+    // Or without being named in a package.json at all.
+    const beside = "apps/b/brand.css sets --au-bar itself";
+    for (const [path, text, asks] of [
+      ["src/x.css", '@import "../apps/b/brand.css";', true],
+      ["src/x.css", "@import url(../apps/b/brand.css);", true],
+      ["src/x.ts", 'import "b/brand.css";', true],
+      ["x.config.js", 'export default { a: { $b: "./apps/b" } };', true],
+      ["x.config.js", 'export default { a: { $b: f("apps", "b") } };', true],
+      ["src/x.ts", 'export const b = "b";', false],
+    ] as const) {
+      put(path, text);
+      const code = runWith(notes, "apply");
+      expect([text, code, said().includes(beside)]).toEqual([
+        text,
+        asks ? 1 : 0,
+        asks,
+      ]);
+      rmSync(join(app, path));
+    }
+    // A package inside the other app, needed by this one.
+    rmSync(join(app, "apps/b/brand.css"));
+    put("apps/b/theme/package.json", "{}");
+    put("apps/b/theme/theme.css", ":root { --au-bar: navy; }");
+    expect(runWith(notes, "apply")).toBe(0);
+    symlinkSync(join(app, "apps/b/theme"), join(app, "node_modules/theme"));
+    put("package.json", '{ "dependencies": { "theme": "link:x" } }');
+    expect(runWith(notes, "apply")).toBe(1);
+    expect(said()).toContain("apps/b/theme/theme.css sets --au-bar itself");
+    rmSync(join(app, "node_modules/theme"));
+    put("package.json", "{}");
     rmSync(join(app, "apps"), { recursive: true });
     // What is no app counts, declared or not: a folder of styles with a
     // package.json, a library with an entry.
@@ -1049,11 +1079,17 @@ describe("the searches of the real notes", () => {
       ['<Tabs {tabs} variant="segmented" />', true],
       ["<Tabs {variant} />", true],
       ["<Tabs {...props} />", true],
+      ["<Tabs { ...props } />", true],
+      ["<Tabs icon={a<b} {...props} />", true],
+      ["<Tabs {tabs} variant={look} />", true],
+      ["<Ui.Tabs variant={data.look} />", true],
       ['<Tabs onx={() => i < 3} variant="segmented" />', true],
       ['<A.Tabs variant="pill" />', true],
       ['import { Tabs as T } from "@aurora/svelte";', true],
       ['provideAurora(() => ({ tabsVariant: "segmented" }))', true],
       ['<Tabs {tabs} variant="underline" />', false],
+      ['<Tabs {tabs} variant={"underline"} />', false],
+      ["<Tabs {tabs} />\n<Button {...props} variant={look} />", false],
       ['import { S } from "@aurora/svelte/segmented-control";', false],
       ["const Tabs = 1;\nconst a = { ...b };", false],
     ] as const)
@@ -1067,7 +1103,15 @@ describe("the searches of the real notes", () => {
       [`${reaches} { margin: 0; }`, true],
       ['class="[&>[data-slot=entity-row-title]]:m-0"', true],
       ['class="[&_>_[data-slot=entity-row-meta]]:m-0"', true],
+      [".a > :global([data-slot='entity-row-trail']) { gap: 0; }", true],
+      ['.a > div[data-slot="entity-row-title"] { gap: 0; }', true],
+      ['.a > :is(p, [data-slot="entity-row-meta"]) { gap: 0; }', true],
+      ['.a + [data-slot="entity-row-title"] { gap: 0; }', true],
+      ['[data-slot="entity-row-grid"] > * { gap: 0; }', true],
+      ['class="*:data-[slot=entity-row-title]:m-0"', true],
+      ["<div data-phone-layout={layout()}>", true],
       ['.a [data-slot="entity-row-trail"] { margin: 0; }', false],
+      ["const f = (g) => g.querySelector('.entity-row-title');", false],
     ] as const)
       expect([text, new RegExp(find).test(text)]).toEqual([text, is]);
     const notes = [
@@ -1093,6 +1137,10 @@ describe("the searches of the real notes", () => {
       ["<EntityList phoneLayout={layout}>", true],
       ["<EntityList {phoneLayout}>", true],
       ['provideAurora(() => ({ entityRowPhoneLayout: "compact" }))', true],
+      ["provideAurora(() => ({ locale, entityRowPhoneLayout }))", true],
+      ["let { phoneLayout, name } = $props();", true],
+      ['<EntityList phoneLayout={"regular" === x ? a : b}>', true],
+      ["const phoneLayout = useEntityRowPhoneLayout();", false],
       ['<EntityList phoneLayout="regular">', false],
       ["<EntityList phoneLayout={ 'regular' }>", false],
       ['provideAurora(() => ({ entityRowPhoneLayout: "regular" }))', false],

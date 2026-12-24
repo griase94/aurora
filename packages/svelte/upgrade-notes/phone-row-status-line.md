@@ -37,7 +37,7 @@
       "keep": {
         "manual": "No setting brings the narrow column back. `phoneLayout=\"regular\"` on an EntityRow or an EntityList, or `entityRowPhoneLayout=\"regular\"` on AuroraRoot, gives the tall row instead, with status and amount together on a line under the facts.",
         "settledBy": "phone-row-layout.1",
-        "settledUnless": "\\b(entityRowP|p)honeLayout[\\\"']?\\s*[=:](?!\\s*\\{?\\s*[\\\"']regular[\\\"'])|\\{\\s*(entityRowP|p)honeLayout\\s*\\}"
+        "settledUnless": "\\b(entityRowP|p)honeLayout[\"']?\\s*[=:](?!\\s*\\{?\\s*([\"']regular[\"'](?!\\s*[=!?&|])|useEntityRowPhoneLayout\\b))|[{,]\\s*(entityRowP|p)honeLayout\\s*[,}]"
       },
       "story": "components-data-display-entityrow--phone-real-lengths",
       "design": ["lists", "layout"]
@@ -59,8 +59,8 @@
       "was": "The title, the meta line and the trailing part of a row were direct children of its grid, so a style of the app could reach them with `>`.",
       "now": "They stand in a new element, `entity-row-body`, and such a style no longer matches: what it did to the row is gone.",
       "keep": {
-        "manual": "In the app's own style drop the `>` before `[data-slot=\"entity-row-title\"]`, `entity-row-meta` or `entity-row-trail`.",
-        "find": ">[\\s_]*\\[data-slot=[\\\"'\\\\]*entity-row-(title|meta|trail)\\b"
+        "manual": "In the app's own style drop the `>` before `[data-slot=\"entity-row-title\"]`, `entity-row-meta` or `entity-row-trail`; a `+` or `~` from the leading part to one of them has to be written anew. In an app's own row that writes `data-phone-layout`, put title, meta and trail, in this order, into one `<div data-slot=\"entity-row-body\">`.",
+        "find": "(?<!=)[>+~][^{};<>]*entity-row-(title|meta|trail)\\b|entity-row-grid[^{};<>]*>[\\s_]*[*:]|\\*:data-\\[slot=[^\\]]*entity-row-(title|meta|trail)\\b|\\bdata-phone-layout\\b"
       },
       "design": ["lists"]
     },

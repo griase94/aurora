@@ -27,6 +27,8 @@ const NAME = "@aurora/svelte";
 const IMPORT = /\b(?:from|import)\s{0,9}\(?\s{0,9}["'`]([^"'`\n]+)["'`]/g;
 /** A path from the file itself that names something: `../ui/row`, not `../..`. */
 const PATH = /["'`]((?:\.\/|(?:\.\.\/)+)[^./"'`\n][^"'`\n]*)["'`]/g;
+/** The same up to any folder, also without quotes: `url(../../ui/theme.css)`. */
+const LED = /(?<![\w./-])((?:\.\.?\/)+[^"'`\n)\s;,]*)/g;
 /** Code that can draw a part. Markdown can only through a preprocessor. */
 const CODE = /\.(svelte|svx|astro|vue|[cm]?[jt]sx?|html)$/;
 const MARKDOWN = /\.mdx?$/;
@@ -250,32 +252,73 @@ export function codeOf(pkg, cwd) {
 
 /**
  * Whether a file belongs to another app of the repository: one that stands
- * beside this one, and that no package needs. Where it is not certain, the
- * file counts as this app's.
+ * beside this one, and that nothing of this one leads to. Where it is not
+ * certain, the file counts as this app's.
  * @param {ReturnType<typeof codeOf>} code
  * @param {string} cwd the app's folder
  * @returns {(file: string) => boolean}
  */
-export function isForeign({ manifests, linked }, cwd) {
-  const apps = new Set(
-    manifests.map(dirname).filter((dir) => {
-      const json = readJson(join(dir, "package.json"));
-      // A library made with SvelteKit has the same files, and an entry.
-      const entry = json?.exports ?? json?.svelte ?? json?.main ?? json?.module;
-      return (
-        !entry &&
-        outside(dir, cwd) &&
-        !linked.has(realpathSync(dir)) &&
-        [
-          "src/app.html",
-          "svelte.config.js",
-          "svelte.config.ts",
-          ".aurora",
-        ].some((name) => existsSync(join(dir, name)))
-      );
-    }),
+export function isForeign({ files, styles, configs, manifests, linked }, cwd) {
+  const real = (/** @type {string} */ path) =>
+    readable(() => realpathSync(path), path);
+  const packages = [...linked];
+  /** @type {Map<string, string>} the apps beside this one, and their names */
+  const apps = new Map();
+  for (const manifest of manifests) {
+    const dir = dirname(manifest);
+    const json = readJson(manifest);
+    // A library made with SvelteKit has the same files, and an entry.
+    const entry = json?.exports ?? json?.svelte ?? json?.main ?? json?.module;
+    if (
+      !entry &&
+      outside(dir, cwd) &&
+      !linked.has(real(dir)) &&
+      ["src/app.html", "svelte.config.js", "svelte.config.ts", ".aurora"].some(
+        (name) => existsSync(join(dir, name)),
+      )
+    )
+      apps.set(dir, String(json?.name ?? ""));
+  }
+  /** The app a file lies in, unless it is in a package inside that is needed. */
+  const homeOf = (/** @type {string} */ file) =>
+    [...apps.keys()].find(
+      (dir) =>
+        !outside(dir, file) &&
+        !packages.some(
+          (p) => !outside(real(dir), p) && !outside(p, real(file)),
+        ),
+    );
+  // What this app's code, styles or settings lead to is no other app: by a
+  // path, by the package's name, or in its settings by the folder's. Settings
+  // beside it are the repository's, and name every app.
+  const isSet = (/** @type {string} */ file) =>
+    CONFIG.test(basename(file)) || TSCONFIG.test(basename(file));
+  const mine = [cwd, ...packages];
+  const todo = [...files, ...styles, ...configs].filter(
+    (f) => !isSet(f) || mine.some((dir) => !outside(real(dir), real(f))),
   );
-  return (file) => [...apps].some((dir) => !outside(dir, file));
+  for (let found = true; found && apps.size; ) {
+    found = false;
+    for (const file of todo) {
+      if (homeOf(file)) continue;
+      const text = textOf(file);
+      const paths = [...text.matchAll(LED)].map(([, path = ""]) =>
+        join(dirname(file), path),
+      );
+      const ids = importsOf(text);
+      const words = isSet(file) ? text.split(/["'`/]/) : [];
+      for (const [dir, name] of apps) {
+        const led =
+          paths.some((to) => !outside(dir, to)) ||
+          (name &&
+            ids.some((id) => id === name || id.startsWith(`${name}/`))) ||
+          words.includes(basename(dir)) ||
+          (name && isSet(file) && text.includes(name));
+        if (led) found = apps.delete(dir);
+      }
+    }
+  }
+  return (file) => homeOf(file) !== undefined;
 }
 
 /**
