@@ -61,8 +61,8 @@ The shape in a few lines, a story and the chapter that embeds it, is in
   build at index time. Never `!autodocs`: `autodocs` is not a global tag, so it does nothing.
 - A `Keyboard` story's `play` proves the keymap rows that cite it (`provenBy: "Keyboard"`).
   In a new play, prefer `expect` and `step` from `storybook/test`: the panel shows each step.
-  A `throw` fails too (`apps/docs/tests/kit/keyboard-plays.spec.ts` treats a logged error as
-  red), so existing plays that throw need no rewrite.
+  A `throw` fails too (`apps/docs/tests/kit/keyboard-plays.spec.ts`), so old plays stay. A
+  play's Tab can land elsewhere than a real one: [references/plays.md](references/plays.md).
 - Element ids derive from the story (`context.id`): specimens of one page share a document.
 - Data comes from the docs app's invented fixtures (`apps/docs/src/lib/kit/fixtures`), never
   from an app's server code or real records: the site is public.
