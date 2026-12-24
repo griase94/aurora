@@ -232,7 +232,6 @@
 	const cityAutocomplete = $derived(`${section}address-level2` as FullAutoFill);
 
 	// ── the derivation (who owns the Ort) ─────────────────────────────────
-	// svelte-ignore state_referenced_locally
 	const initialCity = city;
 	// svelte-ignore state_referenced_locally
 	let deriv = $state(initialDerivation(country, postcode ?? '', city ?? ''));
