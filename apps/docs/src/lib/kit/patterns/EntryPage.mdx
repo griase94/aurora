@@ -42,7 +42,8 @@ does that), or for finding something (the List page pattern).
 
 1. One task, one column, one card. The title says what is being created.
 2. Fields through `FieldGroup` + `Input`: 44 px at every width, 16 px type on
-   phones so iOS never zooms.
+   phones so iOS never zooms. The element that stacks them takes the class
+   `form-rows`, which sets the distance between them.
 3. The footer is `FormFooter` with `layout="inline"`: Abbrechen as `secondary`,
    then the act, in that order at every width. Give it the names of the empty
    required fields in `missing`; it writes the line and gates the act.

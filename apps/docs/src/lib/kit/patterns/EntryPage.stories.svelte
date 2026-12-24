@@ -116,7 +116,7 @@
 				</span>
 				<h1 class="text-title-s font-semibold text-ink-900">Neue Ausgabe</h1>
 			</header>
-			<div class="{CARD_PAD} flex flex-col gap-4" data-slot="entry-fields">
+			<div class="{CARD_PAD} form-rows flex flex-col" data-slot="entry-fields">
 				<HeroPair>
 					<FieldGroup label="Betrag" for="ep-betrag" required>
 						{#snippet children({ describedBy, invalid })}

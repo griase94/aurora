@@ -14,6 +14,8 @@
 	import { FormFooter } from "@aurora/svelte/form-footer";
 	import { Button } from "@aurora/svelte/button";
 	import { DateField } from "@aurora/svelte/date-field";
+	import * as Fieldset from "@aurora/svelte/fieldset";
+	import { PostcodeCity } from "@aurora/svelte/postcode-city";
 	import { SegmentedControl } from "@aurora/svelte/segmented-control";
 	import {
 		ErrorSummary,
@@ -162,7 +164,7 @@
 	<div class={["bg-wash", fill && "min-h-dvh"]}>
 		<PageShell width="form">
 			<PageHeader title="Neue Ausgabe" back={{ href: "/app/ausgaben", label: "Ausgaben" }} meta={formMeta} />
-			<form class="flex flex-col gap-4" onsubmit={(e) => e.preventDefault()}>
+			<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 				<FieldGroup label="Bezeichnung" for="f-bezeichnung" required children={bezeichnung} />
 				{#if parts.amount}
 					<FieldGroup label="Betrag" for="f-betrag" required hint="In Euro, ohne Vorzeichen." children={betrag} />
@@ -200,7 +202,7 @@
 		<div class="bg-wash">
 			<PageShell width="form">
 				<PageHeader title="Neue Ausgabe" back={{ href: "/app/ausgaben", label: "Ausgaben" }} meta={formMeta} />
-				<form class="flex flex-col gap-4" novalidate onsubmit={(e) => e.preventDefault()}>
+				<form class="form-rows flex flex-col" novalidate onsubmit={(e) => e.preventDefault()}>
 					<ErrorSummary items={REFUSED} />
 					<FieldGroup label="Bezeichnung" for="f-bezeichnung-x" required error={REFUSED[0]?.message}>
 						{#snippet children({ describedBy, invalid })}
@@ -240,20 +242,18 @@
      page. It paints the page's plain ground, so this story stands on that
      and not on the wash. -->
 {#snippet section(title: string, body: import("svelte").Snippet)}
-	<fieldset class="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-		<legend class="mb-4 p-0 text-title-s font-semibold text-ink-900 text-balance">{title}</legend>
+	<Fieldset.Root variant="section">
+		<Fieldset.Legend>{title}</Fieldset.Legend>
 		{@render body()}
-	</fieldset>
+	</Fieldset.Root>
 {/snippet}
 
 {#snippet langformular()}
 	<div class="bg-background">
 		<PageShell width="form">
 			<PageHeader title="Neues Mitglied" back={{ href: "/app/mitglieder", label: "Mitglieder" }} meta={langMeta} />
-			<!-- row-gap inline: the 40px between sections is a story-only utility,
-			     and the built Handbuch's Tailwind entry did not always carry
-			     story-only utilities. -->
-			<form class="flex flex-col" style:row-gap="2.5rem" novalidate onsubmit={(e) => e.preventDefault()}>
+			<!-- Sections keep their own larger distance from each other inside a `stack` column. -->
+			<form class="flex flex-col gap-stack" novalidate onsubmit={(e) => e.preventDefault()}>
 				{@render section("Person", personFields)}
 				{@render section("Kontakt", kontaktFields)}
 				{@render section("Adresse", adresseFields)}
@@ -269,7 +269,7 @@
 {/snippet}
 
 {#snippet personFields()}
-	<div class="grid gap-4 md:grid-cols-2">
+	<div class="form-rows grid gap-x-4 md:grid-cols-2">
 		<FieldGroup label="Vorname" for="l-vorname" required>
 			{#snippet children({ describedBy, invalid })}
 				<Input id="l-vorname" autocomplete="given-name" value="Marlene" aria-describedby={describedBy} aria-invalid={invalid} />
@@ -307,26 +307,7 @@
 			<Input id="l-strasse" autocomplete="street-address" value="Lindwurmstraße 12" aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}
 	</FieldGroup>
-	<div class="flex flex-wrap gap-4">
-		<!-- Side by side the town takes the room; where the pair wraps, each
-		     fills its own row. -->
-		<div class="min-w-0" style:flex="1 1 7.5rem">
-			<FieldGroup label="PLZ" for="l-plz" required>
-				{#snippet children({ describedBy, invalid })}
-					<Input id="l-plz" inputmode="numeric" autocomplete="postal-code" maxlength={5} value="80337" class="tabular-nums" aria-describedby={describedBy} aria-invalid={invalid} />
-				{/snippet}
-			</FieldGroup>
-		</div>
-		<!-- min(12rem, 100%): at 200 % text a bare 12rem was 384px in a 358px
-		     column and scrolled the page sideways. -->
-		<div class="min-w-0" style:flex="999 1 min(12rem, 100%)">
-			<FieldGroup label="Ort" for="l-ort" required>
-				{#snippet children({ describedBy, invalid })}
-					<Input id="l-ort" autocomplete="address-level2" value="München" aria-describedby={describedBy} aria-invalid={invalid} />
-				{/snippet}
-			</FieldGroup>
-		</div>
-	</div>
+	<PostcodeCity idPrefix="l" postcode="80337" city="München" postcodeName="plz" cityName="ort" required />
 {/snippet}
 
 {#snippet beitragFields()}

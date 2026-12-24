@@ -59,7 +59,10 @@ nothing to enter, only something to confirm.
    (`FieldGroup.svelte:259-265, 422`).
 4. Every control takes the full width of the lane: no cap for a date, a phone
    number or an amount. Only a pair that belongs together shares a row, such
-   as first and last name, or postcode and town.
+   as first and last name, or postcode and town (`PostcodeCity`).
+   The element that stacks the fields takes the class `form-rows`: it sets the
+   distance between them, so it gets no `gap-*` of its own. The fields of a
+   `Fieldset` have it already.
 5. Money through `AmountField` — whole cents, no typed sign.
 6. At the bottom one `FormFooter` with `layout="inline"`: Abbrechen as
    `secondary`, then the submit, in that order at every width. The submit is
@@ -87,12 +90,13 @@ live region mounted together with its text is not read.
 
 <Canvas of={Stories.Refused} sourceState="none" withToolbar={false} />
 
-**The long form.** Sections, each a `fieldset` with its heading as the `legend`: tight spacing
+**The long form.** Sections, each a `Fieldset` with `variant="section"` and its heading as the legend: tight spacing
 inside a section (16 px on a phone, 20 px from `md`), generous between sections
 (40 px, then 48 px). Every control takes the full width; only a pair shares a
 row. First and last name stand side by side
-from `md` and stack on a phone. Postcode and town stay side by side while the row
-holds both, and fill a row each below that. An amount and its date, two fields of
+from `md` and stack on a phone. Postcode and town are one part, `PostcodeCity`:
+side by side at every width, one below the other only when enlarged text leaves
+the town no room. An amount and its date, two fields of
 one rank with one height, share a `HeroPair`: one column on every phone, side by
 side from `md` where the row holds a whole date in each half (28rem). The date
 there is `DateField size="hero"`, at the amount's own figure size. In any pair

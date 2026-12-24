@@ -113,7 +113,7 @@ const FORM = `<script lang="ts">
 
 	<form
 		method="POST"
-		class="flex flex-col gap-4"
+		class="form-rows flex flex-col"
 		use:enhance={() => {
 			saving = true;
 			return async ({ update }) => {
