@@ -13,6 +13,15 @@ export function holdInPlace(el: HTMLElement, moving: HTMLElement): void {
   const person = new AbortController();
   let frames = 0;
 
+  // One of the two moves the page, or the browser's anchoring adds to ours.
+  const page = (scroller as HTMLElement).style;
+  if (page.getPropertyValue("overflow-anchor") !== "none") {
+    page.setProperty("overflow-anchor", "none");
+    person.signal.addEventListener("abort", () =>
+      page.removeProperty("overflow-anchor"),
+    );
+  }
+
   // The person scrolls or presses again: the page is theirs.
   for (const type of ["wheel", "touchmove", "pointerdown", "keydown"])
     window.addEventListener(type, () => person.abort(), {
