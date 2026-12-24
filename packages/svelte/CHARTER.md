@@ -2183,8 +2183,8 @@ Don't:
 <Tabs tabs={[{ id: "gross", label: "Große Beträge" }]} />
 ```
 
-Review reads every added name. `tests/unit/names-in-english.test.ts` knows a
-short list of words that slipped in before: a tripwire, not a language check.
+Review reads every added name. A unit test knows a short list of words that
+slipped in before: a tripwire, not a language check.
 
 ### R-PRESET-1: A range gets named values and a custom one
 
