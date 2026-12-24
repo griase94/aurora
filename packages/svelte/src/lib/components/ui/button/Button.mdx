@@ -183,6 +183,8 @@ Three ways of not acting, three surfaces, each with words:
   strength. It is focusable and announced (`aria-disabled`, `data-gate`); the
   click runs your handler and refuses the default action. The GateReason beside
   it (under it on a phone) is not optional: it says what is missing.
+  Keep a waiting `critical` away from a live bordered `critical`: their grounds are
+  nearly the same, and only the reason beside it tells them apart.
   `data-aurora-gated="outline"`, on the root or a part of the page, draws a
   dashed edge instead of the ground. The upload field's drop zone is dashed
   too, so pick one of the two for a form that has one.
