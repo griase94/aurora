@@ -16,6 +16,7 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
+	import { watchContent } from "../overlay/watch-content.js";
 	import { getDialogContext } from "./context.js";
 
 	let { ref = $bindable(null), class: className, children, ...restProps }: DialogBodyProps = $props();
@@ -49,11 +50,10 @@ focusable, it takes focus itself (a named region), so a keyboard can scroll it.
 		};
 		update();
 		el.addEventListener("scroll", update, { passive: true });
-		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-		ro?.observe(el);
+		const unwatch = watchContent(el, update);
 		return () => {
 			el.removeEventListener("scroll", update);
-			ro?.disconnect();
+			unwatch();
 		};
 	});
 </script>
