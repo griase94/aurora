@@ -1,0 +1,5 @@
+line 12: Tabs tabs is no list written out in this file: use items with getKey, getLabel and getCount
+line 19: Tabs tabs is no list written out in this file: use items with getKey, getLabel and getCount
+line 20: Tabs tabs is no list written out in this file: use items with getKey, getLabel and getCount
+line 21: Tabs spreads props: check them for old names, then change the tag
+line 22: Tabs could not be read to the end of its tag: change it by hand
