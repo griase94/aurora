@@ -144,7 +144,7 @@
     {
       "prop": "formActions",
       "type": "{ approve: string; return: string; reopen: string }",
-      "meaning": "Where each decision posts. Approving and taking an approval back are plain forms that post with or without JavaScript. Returning asks for its reason in a dialog, which is not in the server's HTML and needs JavaScript. `onapprove`, `onreturn` and `onreopen` are where an app that enhances the posts hooks in. After a decision that changed the page in place the screen moves the focus to its heading; a router that resets the focus itself after an enhanced post (SvelteKit's `use:enhance` does, as after a navigation) then has the last word, and the reader starts at the top of the page."
+      "meaning": "Where each decision posts. Approving and taking an approval back are plain forms that post with or without JavaScript. Returning asks for its reason in a dialog, which is not in the server's HTML and needs JavaScript. `onapprove`, `onreturn` and `onreopen` are where an app that enhances the posts hooks in. After a decision that changed the page in place the screen moves the focus to its heading, so nothing may move it afterwards: in SvelteKit load the page's data again (`invalidateAll`) after a decision that went through and stop there, because `applyAction`, which `use:enhance` calls by default, resets the focus as after a navigation."
     },
     {
       "prop": "onretry",
