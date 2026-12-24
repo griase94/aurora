@@ -48,7 +48,7 @@ const NOT_SHIPPED =
   /\.(test|spec|stories|showcase|demo)\.|\.test\.(fixtures|helpers?)\.|\.mdx$|-demo\.|\/demo-/;
 
 const PACKAGES = [
-  { dir: "packages/tokens", extra: [] },
+  { dir: "packages/tokens", extra: ["AGENTS.md"] },
   {
     dir: "packages/svelte",
     extra: ["AGENTS.md", "CHARTER.md", ...AGENT_INDEX],
