@@ -22,7 +22,7 @@ import {
 
 | Part                       | Role                                                              |
 | -------------------------- | ----------------------------------------------------------------- |
-| `PageShell width="list"`   | the lane — 1200 px, and no width in between                       |
+| `PageShell width="list"`   | the lane — 1200 px; a very wide window may show more, see 04      |
 | `ListHead`                 | hero, key figures, toolbar row and state band in ONE anatomy      |
 | `FilterChips`              | the lens — exactly one group, the identity of the list            |
 | `EntityList` + `EntityRow` | the body: the whole row is a link, the kebab is the one exception |
@@ -83,7 +83,7 @@ run on the kit's 2,000-member Verein.
 **In a very wide window.** A list does not stretch: its rows end where the eye
 still finds the way from a name to its amount. What the room beyond them shows
 is the page's choice, from a 140rem window on; narrower, the three are the same
-page.
+list.
 
 - **Figures**: the key figures stand beside the rows. ListHead does it by
   itself inside an `AppShell`. For a list that is read, or left again at once.
@@ -92,8 +92,11 @@ page.
   a list that is worked through, one record after the other. The rows keep their
   width and their place, the open row wears the wash of a selected one, closing
   hands focus back to it, and the address is the record's own, so a narrower
-  window or a shared link shows the record's page.
-- **Columns**: the rows become a `Table` in a `full` page. For a list that is
+  window or a shared link shows the record's page. While a record is open:
+  `PageShell` with `width="83.75rem"` and `--au-page-aside-width: 42rem`,
+  `ListHead` without `kpi`, and `aria-current` on the row. The press moves focus
+  to the record's title, so it is read out; Escape closes it.
+- **Columns**: the rows become a `Table`, and the `PageShell` is `full`. For a list that is
   compared, column by column.
 
 <Canvas

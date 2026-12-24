@@ -524,12 +524,12 @@
 	</div>
 </Story>
 
-<!-- The values part only from a 140rem window: open this one at 3440 px. -->
+<!-- The values part only from a 140rem window, the record from 160rem: open this one at 3440 px. -->
 <Story
 	name="Wide window"
 	exportName="WideWindow"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ room: { control: "inline-radio", options: ROOMS.map((o) => o.value) }, opened: { control: "boolean" } } as never}
+	argTypes={{ room: { control: "inline-radio", options: ROOMS.map((o) => o.value) }, opened: { control: "boolean", if: { arg: "room", eq: "record" } } } as never}
 	args={{ room: "record", opened: true } as never}
 >
 	{#snippet template(args, ctx)}

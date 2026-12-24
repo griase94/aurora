@@ -28,6 +28,7 @@ const OWNERS: Record<string, string> = {
   "Orchard Road": "Orchard Road Nursery",
   "Station Square": "Station Square Offices",
   "Garden Street": "Garden Street Bakery",
+  "Castle Hill": "Castle Hill Residents",
 };
 
 const row = (
@@ -46,9 +47,11 @@ const row = (
   technician,
   status,
   cents,
-  // A street has one owner here, and a planned visit belongs to a care plan.
+  // A street has one owner here, and a regular visit belongs to a care plan.
   customer: OWNERS[site.replace(/ \d+$/, "")] ?? "Private customer",
-  contract: status === PLANNED ? "Care plan, yearly" : "Repairs, by the hour",
+  contract: /service|inspection|balance/i.test(title)
+    ? "Care plan, yearly"
+    : "Repairs, by the hour",
 });
 
 export const FIELD_JOBS: FieldJob[] = [
@@ -162,15 +165,17 @@ export const FIELD_JOBS: FieldJob[] = [
   ),
 ];
 
-/** What the job on the record page has cost. */
-export const FIELD_COSTS: { what: string; cents: number }[] = [
-  { what: "Travel", cents: 3_500 },
+const TRAVEL = 3_500;
+
+/** What job 1042, the one with a history, has cost. */
+const FIELD_COSTS: { what: string; cents: number }[] = [
+  { what: "Travel", cents: TRAVEL },
   { what: "Labour, two hours", cents: 14_000 },
   { what: "Seal and trap", cents: 7_000 },
 ];
 
-/** What a record page tells about a job beside its facts. */
-export const FIELD_NOTES: { who: string; when: string; what: string }[] = [
+/** What was written about job 1042. */
+const FIELD_NOTES: { who: string; when: string; what: string }[] = [
   {
     who: "Ines Falk",
     when: "Today, 09:12",
@@ -192,3 +197,24 @@ export const FIELD_NOTES: { who: string; when: string; what: string }[] = [
     what: "Reported by phone: water under the sink since the weekend, no damage to the floor so far.",
   },
 ];
+
+/** What a job has cost so far. */
+export const costsOf = (job: FieldJob) =>
+  job.id === 1042
+    ? FIELD_COSTS
+    : [
+        { what: "Travel", cents: TRAVEL },
+        { what: "Labour and parts", cents: job.cents - TRAVEL },
+      ];
+
+/** What a record tells about a job beside its facts. */
+export const notesOf = (job: FieldJob) =>
+  job.id === 1042
+    ? FIELD_NOTES
+    : [
+        {
+          who: "Office",
+          when: "Monday, 09:20",
+          what: "Booked by phone. The customer hears the evening before when we come.",
+        },
+      ];
