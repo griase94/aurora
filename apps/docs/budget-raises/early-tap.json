@@ -1,0 +1,9 @@
+{
+  "why": "A dialog, a sheet and a popover hear a tap beside them also while the page is busy, and say when they have arrived.",
+  "entries": {
+    "combobox": 2703,
+    "connection-status": 2552,
+    "dialog": 1373,
+    "popover": 2466
+  }
+}
