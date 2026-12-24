@@ -26,6 +26,7 @@
 		error,
 		errorKey,
 		missing,
+		needed = "Add the receipt.",
 		required = false,
 		accept = "image/*,application/pdf",
 		maxBytes = 10 * 1024 * 1024,
@@ -44,8 +45,10 @@
 		error?: string;
 		/** The identity of the answer that carries `error`: a new answer shows the same sentence again. */
 		errorKey?: unknown;
-		/** Said while the field holds no file: the form passes it once it has asked for one. Kept apart from `error`, which is about a file. */
+		/** Said at once while the field holds no file, for a page that came back without the one it was sent. Kept apart from `error`, which is about a file. */
 		missing?: string;
+		/** Said on a press of the form's button while a required field holds no file. */
+		needed?: string;
 		required?: boolean;
 		/** What the picker offers, as the `accept` attribute. */
 		accept?: string;
@@ -82,6 +85,10 @@
 	// One sentence at a time: the file that was just turned away, then the
 	// server's word on the file it got, then that a file is missing.
 	const shown = $derived(refused || (error !== undefined && error !== dismissed ? error : undefined) || (chosen ? undefined : missing));
+
+	// The form's submit guard reads this: a press without a file is stopped, says
+	// so in this field's line and, where this is the first gap, comes here.
+	$effect(() => input?.setCustomValidity(required && !chosen ? (missing ?? needed) : ""));
 
 	function size(bytes: number): string {
 		if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -131,11 +138,11 @@
 <FieldGroup {label} for={id} {required} {hint} error={shown || undefined}>
 	{#snippet children({ describedBy, invalid })}
 		<!--
-			The input posts the file and is never a tab stop. It carries no
-			`required`: whether a file is missing is the form's to say, through
-			`missing`, in the form's own words.
+			The input posts the file and is never a tab stop; the focus a guard
+			gives it goes on to the part one sees. It carries no `required`: what is
+			said about a missing file is this field's own sentence.
 		-->
-		<input bind:this={input} type="file" {name} {accept} class="sr-only" tabindex="-1" aria-hidden="true" {onchange} />
+		<input bind:this={input} type="file" {name} {accept} class="sr-only" tabindex="-1" aria-hidden="true" {onchange} onfocus={() => document.getElementById(id)?.focus()} />
 		{#if chosen}
 			<!-- The id sits on the line, not on the remove button: a click on the field's label must not remove the file. -->
 			<div {id} tabindex="-1" role="group" aria-label={label} aria-describedby={describedBy} class="flex items-center gap-3 rounded-control bg-muted p-2 ps-3">

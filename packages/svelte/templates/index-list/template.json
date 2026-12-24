@@ -33,7 +33,7 @@
     },
     {
       "place": "The EntityRow in IndexList.svelte: title, meta and trailing",
-      "change": "What a row shows: the name, at most three quiet facts, and on the right the state and the one figure."
+      "change": "What a row shows: the name, at most three quiet facts, and on the right the state and the one figure. On a phone the state ends the line of facts where it fits: the third fact, the reference, shows there only while someone searches."
     },
     {
       "place": "ApproveBar.svelte and `onapprove`",
@@ -44,8 +44,8 @@
       "change": "The list's name, the one thing people start from here, and what the page says before the first record exists."
     },
     {
-      "place": "The app shell around the page",
-      "change": "Set `--selection-dock-bottom` to the tab bar's height and `--au-selection-bar-dock-inset-start` to the sidebar's width, until the shell does so itself. In the app's root stylesheet, let the toast region clear the dock, so the notice about a refused approval stands above the bar and not on its button: `--au-toast-inset: max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px))` (the dock's height already holds the tab bar it stands on)."
+      "place": "The app's root stylesheet",
+      "change": "Let the toast region clear the docked selection bar, so the notice about a refused approval stands above the bar and not on its button: `--au-toast-inset: max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px))` (the dock's height already holds the tab bar it stands on). The app shell itself keeps the bar clear of its tab bar and its sidebar."
     }
   ],
   "notFor": [
@@ -91,6 +91,7 @@
     "@aurora/svelte/list-query",
     "@aurora/svelte/list-toolbar",
     "@aurora/svelte/money-display",
+    "@aurora/svelte/page-shell",
     "@aurora/svelte/query",
     "@aurora/svelte/selection-bar",
     "@aurora/svelte/status-pill",
@@ -287,6 +288,10 @@
   ],
   "gaps": [
     {
+      "what": "On a phone ListHead pins its title bar to the window's edge. Under an app shell with a top bar of its own it slides behind that bar, and its last line shows through below it.",
+      "standIn": "The title bar scrolls away with the page (`sticky={false}`). An app without a bar on top leaves `sticky` out."
+    },
+    {
       "what": "ListHead reserves a phone's foot only for StickyActionBar and stands its bar in the query row's place, so a docked SelectionBar leaves that place empty from medium widths and the list's end uncovered.",
       "standIn": "A sentence saying what can be picked stands in the empty line, and a spacer of --au-selection-bar-dock-h closes the list."
     },
@@ -305,10 +310,6 @@
     {
       "what": "The result line shows the definition's sum only in a form that is not the shipped one.",
       "standIn": "The waiting total stands under the title while nothing narrows the list, and the selection bar sums what is picked."
-    },
-    {
-      "what": "The app shell does not hand the selection dock its tab bar height and sidebar width: on a phone the dock's button lies under the tab bar.",
-      "standIn": "The app sets the two custom properties the dock reads on the shell (see `adapt`)."
     },
     {
       "what": "A toast and the docked SelectionBar share the bottom edge: the bar publishes its height for other chrome, and the toast region does not read it, so a notice covers the commit.",

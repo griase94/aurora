@@ -32,12 +32,12 @@
       "change": "One word and one tone per state, one phrase per event. Use the same words and tones as the list the record comes from."
     },
     {
-      "place": "The head: the h1 and the Money beside it",
-      "change": "The record's name and its one figure. A record without a figure keeps the title alone."
+      "place": "The head: PageHeader's `title`, `figure` and `meta`",
+      "change": "The record's name, its one figure, and one line of facts that opens with how it stands. A record without a figure leaves `figure` out."
     },
     {
-      "place": "The head as a whole, and the page's gutter and width",
-      "change": "The screen composes its own head from DrillLink, IdChip, StatusPill and Money and leaves gutter and width to the app's page container: it was built before the page frame shipped and has not been tried on it. In an app that uses `PageShell` and `PageHeader`, hand them the way back, the title and the line of facts, and keep a handle on the heading: the screen moves the focus to it after a decision."
+      "place": "PageShell around the page, and COLUMNS in the script",
+      "change": "The page's width is the shell's (`list`, as the list the record comes from, so nothing shifts between the two); an app whose list is wider names the same width here. The side column appears at 60rem of page width: the classes in COLUMNS, the ones that start with `@[60rem]` and StickyActionBar's `staticFrom` name the same width, so change them together (`@45rem` and `@64rem` are the other two the bar knows)."
     },
     {
       "place": "The fact rows (`expense`, `payee`) and the three sections",
@@ -83,7 +83,6 @@
     "@aurora/svelte/context",
     "@aurora/svelte/date",
     "@aurora/svelte/dialog",
-    "@aurora/svelte/drill-link",
     "@aurora/svelte/empty-state",
     "@aurora/svelte/entity-row",
     "@aurora/svelte/facts-table",
@@ -91,6 +90,8 @@
     "@aurora/svelte/iban-field",
     "@aurora/svelte/id-chip",
     "@aurora/svelte/money-display",
+    "@aurora/svelte/page-header",
+    "@aurora/svelte/page-shell",
     "@aurora/svelte/skeleton",
     "@aurora/svelte/status-pill",
     "@aurora/svelte/sticky-action-bar",
@@ -148,7 +149,7 @@
     {
       "id": "default",
       "title": "Waiting for a decision",
-      "note": "A claim that waits for its decision: the two actions stay pinned at the foot of a phone and stand beside the record from 56rem."
+      "note": "A claim that waits for its decision: the two actions stay pinned at the foot of the page and stand beside the record from 60rem of page width."
     },
     {
       "id": "returning",
@@ -210,9 +211,9 @@
     {
       "id": "decision-place",
       "question": "Where does the decision stand?",
-      "default": "Pinned to the foot of a phone screen; above the history beside the record from 56rem of page width; a closing row at the end of the page in between. It is rendered once.",
+      "default": "Pinned to the foot of the page, on a phone and on a tablet; above the history beside the record from 60rem of page width. It is rendered once.",
       "options": [
-        "Pinned foot on phones, beside the record on wide pages",
+        "Pinned foot, beside the record on wide pages",
         "Always at the end of the page",
         "Pinned at every width"
       ]
@@ -235,7 +236,7 @@
     {
       "id": "history-place",
       "question": "Is the history a column beside the record or a section under it?",
-      "default": "A column of 20rem beside the record from 56rem, the last section below that.",
+      "default": "A column of 20rem beside the record from 60rem of page width, the last section below that.",
       "options": [
         "Beside the record on wide pages",
         "Always the last section",
@@ -269,10 +270,6 @@
       "standIn": "The bar is the last node of the page and is placed beside the record by the page's grid."
     },
     {
-      "what": "StickyActionBar goes from pinned to in the flow at the viewport's `md`. A page with a side column needs that switch where its own column appears, at a container width.",
-      "standIn": "Between a phone and the two-column page the decision is a closing row at the end of the page, which a tablet does not show on its first screen."
-    },
-    {
       "what": "EmptyState has no quiet variant for a dead end: a load that failed, a record that is not there.",
       "standIn": "Both are said in words, without a picture."
     },
@@ -283,6 +280,14 @@
     {
       "what": "A date or a moment has no display part that reads locale, time zone and hour cycle from the context, as Money does for amounts.",
       "standIn": "Two small formatters in the screen call formatInstant with the context's values."
+    },
+    {
+      "what": "PageHeader does not hand out its heading: a page that moves the focus there after a change in place has to look it up inside the header and make it focusable.",
+      "standIn": "The screen finds the `h1` in the header it holds and gives it `tabindex=\"-1\"` when it needs it."
+    },
+    {
+      "what": "PageHeader stands `trailing` between a title that fills its lines and the `figure` under it, so a status pill there parts a long title from its amount on a phone.",
+      "standIn": "The status opens the line of facts in `meta`."
     }
   ]
 }

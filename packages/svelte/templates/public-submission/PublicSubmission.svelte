@@ -45,7 +45,7 @@
 </script>
 
 <script lang="ts">
-	import { tick, untrack } from "svelte";
+	import { untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { Callout } from "@aurora/svelte/callout";
 	import { CheckboxRow } from "@aurora/svelte/checkbox";
@@ -66,7 +66,6 @@
 	import { Input } from "@aurora/svelte/input";
 	import { formatMoney } from "@aurora/svelte/money-display";
 	import { MoneyField } from "@aurora/svelte/money-field";
-	import { smartSubmitGuard } from "@aurora/svelte/smart-field";
 	import { Timeline, TimelineItem } from "@aurora/svelte/timeline";
 	import CircleCheck from "@lucide/svelte/icons/circle-check";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
@@ -145,39 +144,20 @@
 
 	// The submit is ready from the start. A press with something missing is
 	// answered by the fields: the smart fields' submit guard stops it, every
-	// required field that is empty or malformed says so in its own line, and
-	// focus moves to the first of them. The guard cannot speak for the receipt
-	// and the confirmation, so the screen does, on the same press: it hears
-	// every press the guard judged. Focus reaches those two once the fields
-	// pass: `submit` below runs only then.
-	let formEl: HTMLFormElement | undefined = $state();
-	let pressed = $state(false);
-	$effect(() => {
-		if (!formEl) return;
-		return smartSubmitGuard(formEl).subscribe(() => (pressed = true));
-	});
+	// field that is empty or malformed says so in its own line, and focus moves
+	// to the first of them. The receipt and the confirmation take part through
+	// their inputs' own validity, which carries this form's words for them.
+	let consentBox = $state<HTMLInputElement | null>(null);
+	$effect(() => consentBox?.setCustomValidity(consent ? "" : "Confirm that you paid this yourself."));
 	let heldOffline = $state(false);
 	$effect(() => {
 		// Back online: the held press is over.
 		if (!offline) heldOffline = false;
 	});
-	const errors = $derived<Partial<Record<ClaimField, string>>>({
-		...refused?.errors,
-		...(pressed && !consent ? { consent: "Confirm that you paid this yourself." } : {}),
-	});
-	// The receipt's own sentence while there is none. A page that comes back
-	// refused cannot bring the file with it: say so at once, not on the next press.
-	const receiptMissing = $derived(chosen ? undefined : refused ? "Add the receipt again." : pressed ? "Add the receipt." : undefined);
+	const errors = $derived<Partial<Record<ClaimField, string>>>(refused?.errors ?? {});
 
+	/** Runs once every field has passed. */
 	function submit(event: SubmitEvent) {
-		pressed = true;
-		const gap = !chosen ? "claim-proof" : !consent ? "claim-consent" : null;
-		if (gap) {
-			event.preventDefault();
-			// The sentence first, then focus: the control is then read with it.
-			void tick().then(() => document.getElementById(gap)?.focus());
-			return;
-		}
 		if (offline) {
 			event.preventDefault();
 			heldOffline = true;
@@ -299,7 +279,7 @@
 					</p>
 				</header>
 
-					<form bind:this={formEl} method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-stack-loose" onsubmit={submit}>
+					<form method="POST" enctype="multipart/form-data" novalidate class="flex flex-col gap-stack-loose" onsubmit={submit}>
 						{#if offline}
 							<Callout tone="warn" title="You are offline" subtitle="Keep filling in the form: nothing is lost while this page stays open. You can send it once you are back online.">
 								{#snippet icon()}<WifiOff />{/snippet}
@@ -331,7 +311,7 @@
 									{/snippet}
 								</FieldGroup>
 							</HeroPair>
-							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={refused?.errors.proof} errorKey={form} missing={receiptMissing} hint="A photo or a PDF, up to 10 MB." />
+							<ProofField id="claim-proof" label={label("proof")} required bind:chosen error={refused?.errors.proof} errorKey={form} missing={refused ? "Add the receipt again." : undefined} hint="A photo or a PDF, up to 10 MB." />
 						</Fieldset.Root>
 
 						<Fieldset.Root variant="section" description="Who we pay, and where the confirmation goes.">
@@ -357,8 +337,8 @@
 						<div>
 						<div class="flex flex-col gap-stack">
 							<Field.Root for="claim-consent" error={errors.consent}>
-								<!-- Not `required` on the input: the guard would stop the press without a visible sentence here. The screen judges it. -->
-								<CheckboxRow id="claim-consent" name="consent" bind:checked={consent} invalid={!!errors.consent} label="I paid this myself and the receipt is genuine." />
+								<!-- What a press says while it is not ticked stands in the script, on the input's validity. -->
+								<CheckboxRow bind:ref={consentBox} id="claim-consent" name="consent" bind:checked={consent} invalid={!!errors.consent} label="I paid this myself and the receipt is genuine." />
 							</Field.Root>
 							<p class="text-meta text-pretty text-ink-500">
 								We use these details only to handle this claim. <a class="font-medium text-ink-700 underline underline-offset-2" href={privacyHref}>Privacy notice</a>

@@ -166,6 +166,13 @@ describe("record-detail: where the focus is after the page changed in place", ()
   });
 });
 
+describe("record-detail: a claim that is not there", () => {
+  it("offers one way back to the list, not two", () => {
+    render(RecordDetail, { props: { ...sample().missing } });
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+});
+
 describe("record-detail: what the return dialog starts with", () => {
   it("opens with the note and the refusal when only `form` says a return was refused", async () => {
     const props: Props = { ...sample()["return-refused"], returning: false };

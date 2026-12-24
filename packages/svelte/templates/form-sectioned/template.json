@@ -316,10 +316,6 @@
       "standIn": "None in the screen. A form that must be right without JavaScript marks a post that carried cents, for example with a hidden input a script fills, and reads every other one as text."
     },
     {
-      "what": "A stored IBAN counts as half typed until `IbanField` has loaded its registry, a chunk of its own: a save pressed before that is stopped by a value nobody touched.",
-      "standIn": "None in the screen; the tests wait for the registry."
-    },
-    {
       "what": "A field's `width` caps it at every width of its column: on a phone a `md` field (a phone number, a country) ends a few pixels short of the fields around it, which reads as a mistake.",
       "standIn": "Every field takes the column's width."
     }

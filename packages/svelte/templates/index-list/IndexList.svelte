@@ -52,6 +52,7 @@
 	} from "@aurora/svelte/list-query";
 	import { ListHead, PRIMARY_COMPACT, PRIMARY_LABEL, SortButton, type ToolbarAction } from "@aurora/svelte/list-toolbar";
 	import { formatMoney, Money } from "@aurora/svelte/money-display";
+	import { PageShell } from "@aurora/svelte/page-shell";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { toast } from "@aurora/svelte/toast";
 	import Download from "@lucide/svelte/icons/download";
@@ -280,8 +281,10 @@
 	/>
 {/snippet}
 
-<ListHead
+<PageShell>
+	<ListHead
 		title="Claims"
+		sticky={false}
 		primary={bare || selection ? undefined : newClaim}
 		primaryPlacement="square"
 		query={bare
@@ -365,7 +368,8 @@
 							<!-- Who and when lead: that is what people look a claim up by. -->
 							<span><Highlight text={claim.person} {tokens} /></span>
 							<span class="tabular-nums">{day(claim.submittedAt)}</span>
-							<IdChip value={claim.reference} />
+							<!-- On a phone the status ends this line, so the reference comes only when someone searches: it may be what they typed. The row's name says it to a screen reader at every width. -->
+							<IdChip value={claim.reference} class={tokens.length > 0 ? undefined : "max-[30rem]:hidden"} />
 						{/snippet}
 						{#snippet trailing()}
 							{@const state = CLAIM_STATUS[claim.status]}
@@ -412,3 +416,4 @@
 			/>
 		{/if}
 	</ListHead>
+</PageShell>

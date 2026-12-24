@@ -1,7 +1,8 @@
 <!-- The made-up app around a template that sits inside an app shell: the
      navigation an expense app could have, with the claims as the current page
      unless the screen stands elsewhere, and in the top bar the person who is
-     signed in. -->
+     signed in. Every screen brings its own page frame (PageShell), with gutter
+     and width, so nothing goes around it here. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { AppShell, type AppShellSlotState } from "../../../../../../../packages/svelte/src/lib/components/ui/app-shell/index.js";
@@ -16,14 +17,11 @@
 
   let {
     at = "/claims",
-    page = false,
     scroll = "document",
     children,
   }: {
     /** The sample app's address the screen stands at: it picks the current page in the navigation. */
     at?: string;
-    /** The screen brings its own page frame (`PageShell`), with gutter and width: nothing goes around it. */
-    page?: boolean;
     /** What scrolls in the sample app: the document, or main with the bottom bar in the flow under it, which a pinned form footer needs to rest on that bar. */
     scroll?: "document" | "main";
     children: Snippet;
@@ -63,8 +61,6 @@
   </Button>
 {/snippet}
 
-<!-- The page inside the shell is the app's: its gutter and its width. The two custom properties
-     hand the selection dock the shell's tab bar and sidebar, which the shell does not do yet. -->
 <AppShell
   {items}
   bottomItems={["overview", "claims", "ledger"]}
@@ -72,11 +68,7 @@
   {scroll}
   {brand}
   {account}
-  class="[--au-app-shell-brand-width:11rem] [--au-selection-bar-dock-inset-start:var(--au-app-shell-inset-start,0px)] [--selection-dock-bottom:var(--tabbar-h,0px)]"
+  class="[--au-app-shell-brand-width:11rem]"
 >
-  {#if page}
-    {@render children()}
-  {:else}
-    <div class="mx-auto w-full max-w-6xl px-gutter pt-stack-loose pb-section">{@render children()}</div>
-  {/if}
+  {@render children()}
 </AppShell>

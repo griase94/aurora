@@ -94,9 +94,10 @@ test("the public form answers a press with gaps in its fields", async ({
   const form = screen(page);
   await form.getByRole("button", { name: "Send claim" }).click();
   // The submit guard stops the press: focus is in the first gap, and the
-  // plain fields and the receipt are marked, as the smart fields are.
+  // plain fields, the receipt and the confirmation are marked, as the smart
+  // fields are.
   await expect(form.locator("#claim-what")).toBeFocused();
-  for (const id of ["claim-what", "claim-name", "claim-proof"])
+  for (const id of ["claim-what", "claim-name", "claim-proof", "claim-consent"])
     await expect(form.locator(`#${id}`)).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -107,6 +108,33 @@ test("the public form answers a press with gaps in its fields", async ({
       '[data-slot="field-group"]:has(#claim-name) [data-slot="field-hint"]',
     ),
   ).toBeVisible();
+  await expect(form.getByText("Add the receipt.")).toBeVisible();
+  await expect(
+    form.getByText("Confirm that you paid this yourself."),
+  ).toBeVisible();
+});
+
+test("a press without a receipt leads to it, before the confirmation below it", async ({
+  page,
+}) => {
+  await open(page, "#/t/public-submission?state=filled");
+  await expect(
+    page.locator("[data-template-stage] iframe[data-frame-ready]"),
+  ).toHaveCount(1, { timeout: 15_000 });
+  const form = screen(page);
+  await form.getByRole("button", { name: /^Remove / }).click();
+  await form.getByRole("button", { name: "Send claim" }).click();
+  await expect(form.getByText("Add the receipt.")).toBeVisible();
+  // The part one sees has the focus, not the file input behind it.
+  await expect(form.locator("#claim-proof")).toBeFocused();
+  await form.locator('input[type="file"]').setInputFiles({
+    name: "receipt.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("made up"),
+  });
+  await expect(form.getByText("Add the receipt.")).toHaveCount(0);
+  await form.getByRole("button", { name: "Send claim" }).click();
+  await expect(form.locator("#claim-consent")).toBeFocused();
 });
 
 test("the public form asks for the confirmation before it posts", async ({
@@ -229,9 +257,9 @@ test("a refused approval keeps the selection and says so, until the next try", a
   await expect(commit).toHaveCount(0);
 });
 
-/** The record page as the frame's own document, on a phone. */
-async function openRecord(page: Page, state: string) {
-  await page.setViewportSize({ width: 390, height: 844 });
+/** The record page as the frame's own document, on a phone unless a width is given. */
+async function openRecord(page: Page, state: string, width = 390) {
+  await page.setViewportSize({ width, height: 844 });
   await page.goto(`/frame.html#frame=/t/record-detail?state=${state}&lang=en`);
   await expect(page.locator('[data-template="record-detail"]')).toBeVisible({
     timeout: 15_000,
@@ -272,6 +300,37 @@ test("a decision refused because the claim moved on offers to load it again", as
   await record.getByRole("button", { name: "Load it again" }).click();
   await expect(record.getByText("This claim has changed")).toHaveCount(0);
   await expect(record.getByText(/^To be paid on /)).toBeVisible();
+});
+
+test("the decision is the page's foot until its column stands beside the record", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const record = await openRecord(page, "default", width);
+    const approve = record.getByRole("button", { name: "Approve" });
+    await expect(approve).toHaveCount(1);
+    await expect(approve).toBeInViewport({ ratio: 1 });
+    const history = record.getByRole("heading", { name: "History" });
+    return {
+      button: (await approve.boundingBox())!,
+      history: (await history.boundingBox())!,
+    };
+  };
+  // On a tablet as on a phone it stands on the first screen, at its foot.
+  for (const width of [390, 820]) {
+    const { button } = await place(width);
+    expect(button.y).toBeGreaterThan(844 - 160);
+  }
+  // Beside the rail, not over it: its last entry takes a press.
+  await openRecord(page, "default", 820);
+  await page
+    .getByRole("link", { name: "Settings" })
+    .click({ trial: true, timeout: 5_000 });
+  // On a wide page it opens the side column, over the history.
+  const { button, history } = await place(1440);
+  expect(button.y + button.height).toBeLessThanOrEqual(history.y);
+  expect(button.y).toBeLessThan(400);
+  expect(button.x + button.width).toBeGreaterThan(history.x);
 });
 
 test("a refused return says so inside its dialog and keeps the note", async ({
@@ -365,8 +424,6 @@ test.describe("the sectioned form on a phone", () => {
 
   test("a stored person saves as it stands", async ({ page }) => {
     const form = await openForm(page, "default");
-    // The IBAN field's registry is a chunk of its own; before it is in, a stored IBAN stops the press.
-    await page.waitForLoadState("networkidle");
     await form.getByRole("button", { name: "Save changes" }).tap();
     await expect(form.getByRole("button", { name: /Saving/ })).toBeVisible();
   });

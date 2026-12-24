@@ -99,7 +99,6 @@
     "@aurora/svelte/input",
     "@aurora/svelte/money-display",
     "@aurora/svelte/money-field",
-    "@aurora/svelte/smart-field",
     "@aurora/svelte/timeline"
   ],
   "data": [
@@ -232,7 +231,7 @@
     {
       "id": "empty-fields",
       "question": "When does the form say what is missing?",
-      "default": "On the first press of the button: every empty or malformed field says so in its own line, the receipt and the confirmation with them. Focus moves to the first field that is missing; the receipt and the confirmation take it once the fields are complete. The button is never disabled or pale on arrival. The summary on top is for what the server refuses.",
+      "default": "On the first press of the button: every empty or malformed field says so in its own line, the receipt and the confirmation with them, and focus moves to the first of them. The button is never disabled or pale on arrival. The summary on top is for what the server refuses.",
       "options": [
         "On the first press",
         "The footer names what is missing from the start"
@@ -272,14 +271,6 @@
     {
       "what": "The form footer's list of missing fields cannot lead to a money, date, email or IBAN field: its jump finds only elements that carry `data-missing`, which these fields do not take.",
       "standIn": "The template leaves the footer list unused: a press is answered by the fields themselves, through their submit guard."
-    },
-    {
-      "what": "The submit guard's sentence reaches only a field group's line. A required checkbox it stops shows none, and a plain input has to sit in a field group to show one, where a server error then stays while the person corrects it.",
-      "standIn": "The confirmation is not `required` on its input: the screen hears every press from the form's submit guard and hands the confirmation, and the receipt, their sentences. The two plain inputs sit in field groups, and the server's sentence stands until the next answer."
-    },
-    {
-      "what": "The submit guard cannot be told about a control of the screen's own. It does not count the receipt among what is missing, so on a press focus passes the receipt over when a field below it is missing too, and the receipt's sentence is not announced then.",
-      "standIn": "The receipt shows its sentence on the same press; focus reaches it once the fields pass."
     },
     {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",
