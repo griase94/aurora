@@ -106,15 +106,27 @@ export function refusePress(event: Event): void {
 }
 
 /**
+ * The path of a press bits-ui hands over. It wraps one that was cancelled (the
+ * mouse press on a menu's or a Select's trigger) in a Proxy, on which every
+ * method of the event throws: there only the target is known.
+ */
+export function pressPath(event: Event): EventTarget[] {
+  try {
+    return event.composedPath();
+  } catch {
+    return event.target ? [event.target] : [];
+  }
+}
+
+/**
  * For an overlay's outside-interaction handler: a press inside the toaster
  * is never "outside", so a toast's Undo runs and the surface under it stays.
  * Refuses such an event (the overlay then does not dismiss) and returns true;
  * returns false for any other event.
  */
 export function ignoreToasterPress(event: Event): boolean {
-  const path = typeof event.composedPath === "function" ? event.composedPath() : [];
   const inToaster =
-    path.some((n) => n instanceof Element && n.matches('[data-slot="toaster"]')) ||
+    pressPath(event).some((n) => n instanceof Element && n.matches('[data-slot="toaster"]')) ||
     (event.target instanceof Element && !!event.target.closest('[data-slot="toaster"]'));
   if (inToaster) refusePress(event);
   return inToaster;

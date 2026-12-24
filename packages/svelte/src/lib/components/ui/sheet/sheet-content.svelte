@@ -335,15 +335,15 @@ and returns focus to the trigger.
 		earlyTap.heard();
 		if (ignoreToasterPress(e)) return;
 		if (pressInside(ref, e)) return refusePress(e);
-		if (openingPress.goesOn()) return e.preventDefault();
+		if (openingPress.goesOn()) return refusePress(e);
 		onInteractOutside?.(e);
 		if (e.defaultPrevented) return;
-		if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();
+		if (framed || interactOutsideBehavior === "ignore") return refusePress(e);
 		if (scoped) {
 			const scope = ref?.closest("[data-overlay-scope]");
-			if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
+			if (!(e.target instanceof Node && scope?.contains(e.target))) return refusePress(e);
 		}
-		if (!dismissal.attempt("outside")) e.preventDefault();
+		if (!dismissal.attempt("outside")) refusePress(e);
 	}
 	watchArrival(() => ref, () => isOpen, () => ctx?.complete(true));
 	// Inside a scope: lock the scope's scroll, not the page's.

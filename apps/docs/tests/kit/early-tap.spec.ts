@@ -74,3 +74,28 @@ for (const { name, id, surface, width } of SURFACES)
     expect(on).toBe(true);
     await expect(page.locator(surface)).toHaveCount(1);
   });
+
+test("Popover: a mouse press on a control that cancels its own press closes it", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(storyUrl("components-overlays-popover--playground"), {
+    waitUntil: "load",
+  });
+  // As the trigger of a menu or a Select does.
+  await page.evaluate(() => {
+    const other = document.createElement("button");
+    other.id = "other";
+    other.style.cssText =
+      "position:fixed;inset:auto auto 8px 8px;inline-size:120px;block-size:40px";
+    other.addEventListener("pointerdown", (e) => e.preventDefault());
+    document.body.append(other);
+  });
+  await page.locator("#storybook-root button").first().click();
+  await expect(page.locator("[data-popover-content]")).toHaveCount(1);
+  await page.locator("#other").click();
+  await expect(page.locator("[data-popover-content]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

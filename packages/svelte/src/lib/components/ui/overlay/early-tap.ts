@@ -8,6 +8,8 @@
  * and hands the click over when bits-ui has not.
  */
 
+import { pressPath } from "./hide-outside.js";
+
 type Layer = [layer: { opts: { ref: { current: HTMLElement | null } } }, behavior: { current: string }];
 
 /** Whether a press outside is `node`'s to answer: by bits-ui's own list of what is open. */
@@ -25,7 +27,7 @@ function answers(node: HTMLElement): boolean {
  * replaces is no longer in the surface by the time the document hears of it.
  */
 export function pressInside(node: HTMLElement | null | undefined, event: Event): boolean {
-  return !!node && event.composedPath().includes(node);
+  return !!node && pressPath(event).includes(node);
 }
 
 function beside(node: HTMLElement, event: MouseEvent): boolean {
