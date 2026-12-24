@@ -218,3 +218,36 @@ look when it opens moves everything below.
   --au-readonly-lock: 0;
 }
 ```
+
+## `chosen`: how a chosen filter pill is marked
+
+`data-aurora-chosen`
+
+| Preset   | What it is for                                                                           | What it promises                                                                     |
+| -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `tint`   | several filters on at once, or a view whose primary button should stay the one lit thing | brand ink on the chosen tint at 4.5:1, a ring at 3:1 against the card, the same size |
+| `fill`   | the default: one row of filters, where the chosen one is found from across the room      | the brand's fill with its on-colour at 4.5:1, and the brand glow                     |
+| `custom` | a look no preset reaches, such as a firmer ring on the tint                              | nothing: the element sets the knobs itself, and the app checks what it set           |
+
+| Knob               | What it is                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `--au-chosen-fill` | `100%` paints the brand's fill and its glow, `0%` leaves the tint and the ring; use nothing in between |
+| `--au-chosen-ring` | the ring of a chosen pill without the fill, and of a chosen "All" that narrows nothing                 |
+
+- It reaches FilterChips in both modes, TogglePill, and a filter trigger in tone `a`. A segment, an
+  option card, a navigation entry and a calendar day are not on it.
+- Decide for the whole app: a pill that is lit on one list and quiet on the next reads as two
+  different states.
+- The colour of the fill is a brand slot, `--au-pill-fill-on`; the glow is `--au-glow-brand`.
+
+```html
+<html data-aurora-brand="my-app" data-aurora-chosen="tint"></html>
+```
+
+```css
+.firm-filters {
+  /* <section class="firm-filters" data-aurora-chosen="custom">: the tint with a firmer ring */
+  --au-chosen-fill: 0%;
+  --au-chosen-ring: 2px;
+}
+```

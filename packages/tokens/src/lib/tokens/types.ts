@@ -150,6 +150,8 @@ export interface LookAxis {
  * `tones`    how lively critical, warn and success are.
  * `readonly` what a read-only field keeps of the editable one: its box and a
  *            lock, or the value alone.
+ * `chosen`   how a chosen filter pill is marked: filled and lit, or a tint
+ *            with a ring.
  */
 export const LOOK_AXES = {
   edges: {
@@ -239,6 +241,24 @@ export const LOOK_AXES = {
       },
     },
     default: "boxed",
+  },
+  chosen: {
+    attribute: "data-aurora-chosen",
+    does: "How a chosen filter pill is marked: with the brand's fill and its glow, or with a quiet tint and a ring.",
+    presets: ["tint", "fill"],
+    about: {
+      tint: {
+        for: "Lists with several filters on at once, or with a primary button in the same view that should stay the one lit thing.",
+        promises:
+          "The brand ink on the chosen tint at 4.5:1 and a ring at 3:1 against the card; the size of the pill does not change.",
+      },
+      fill: {
+        for: "The default: one row of filters, where the chosen one is found from across the room.",
+        promises:
+          "The brand's fill with its on-colour at 4.5:1 and the brand glow; a chosen All that narrows nothing stays an ink ring.",
+      },
+    },
+    default: "fill",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

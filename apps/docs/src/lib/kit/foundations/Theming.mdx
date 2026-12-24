@@ -361,6 +361,19 @@ Components/Fields/Field, chapter 05.
 <main data-aurora-readonly="plain">…</main>
 ```
 
+### Chosen filters
+
+`data-aurora-chosen` sets how a chosen filter pill is marked. `fill`, the default,
+is the brand's fill with its glow; `tint` is a quiet tint with brand ink and a
+ring; `custom` sets `--au-chosen-fill` (100% or 0%) and `--au-chosen-ring`
+itself. Take `tint` where several filters are on at once, or where the primary
+button should stay the one lit thing in the view. Both looks side by side:
+Components/Choice/FilterChips, "Chosen looks".
+
+```html
+<html data-aurora-brand="aurora" data-aurora-chosen="tint"></html>
+```
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

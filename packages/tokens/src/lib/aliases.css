@@ -192,6 +192,12 @@
   }
 
   /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-chosen]) {
+    --pill-count-on: var(--au-pill-count-on);
+    --pill-count-on-ink: var(--au-pill-count-on-ink);
+  }
+
+  /* The old names of the roles an axis scope restates. */
   :where([data-aurora-tones]) {
     --sev-critical: var(--au-critical-fill);
     --destructive: var(--au-critical-fill);

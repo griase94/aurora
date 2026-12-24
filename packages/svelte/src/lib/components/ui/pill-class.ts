@@ -59,9 +59,13 @@ export const PILL_HULL =
 /**
  * The visible capsule. End padding is the CALLER's, because it depends on
  * whether a counter follows: `pe-[13px]` without, `pe-1.5` with.
+ *
+ * `relative isolate` on every pill, not only on a chosen one: a chosen pill's
+ * fill is a layer inside it, and pills that all stack alike paint in the order
+ * they are written, so a glow never lies over the pill after it.
  */
 export const PILL_CAP =
-  "inline-flex h-[34px] items-center gap-2 rounded-full ps-[13px] text-body font-semibold whitespace-nowrap " +
+  "relative isolate inline-flex h-[34px] items-center gap-2 rounded-full ps-[13px] text-body font-semibold whitespace-nowrap " +
   "motion-safe:transition-[background-color,box-shadow,transform,color] motion-safe:duration-(--dur-fast) md:h-[30px] " +
   // Focus is the one `focus-ring` (2px outline, 2px gap) drawn on the
   // visible capsule while the hull has keyboard focus. A tight
@@ -81,30 +85,51 @@ export const PILL_CAP =
   "forced-colors:border forced-colors:border-[ButtonText]";
 
 /**
- * Active. `--pill-fill-on` is a single-hue pink that holds AA under white at
- * both stops — deliberately NOT `--c-duo`: the duo is the button's gesture
- * (a two-tone surface that slides on hover), and a filter row that slides
- * under the cursor competes with the one CTA on the page.
+ * The surface of a chosen pill, for whatever box wears it. The look axis
+ * `chosen` decides which of two it is:
+ *
+ *   fill   (the default) the brand's fill and its glow, on a layer of its own
+ *          (`::before`), so one share, `--au-chosen-fill`, takes both away
+ *   tint   the chosen tint, brand ink and a ring at 3:1: the state is a ring
+ *          as well as a colour, because the tint alone is 1.2:1 on the card
+ *
+ * `--pill-fill-on` is a single hue that holds AA under its label at both
+ * stops, deliberately not the primary button's duo: a two-tone surface that
+ * slides on hover belongs to the one action, and a filter row that slid under
+ * the pointer would compete with it.
+ *
+ * The box it stands on is `relative isolate` (PILL_CAP is), so the layer sits
+ * under the label and inside the pill.
  *
  * Forced colours: the chip opts out of the forcing to paint the Highlight
- * pair itself, which also kept its glow and press shadows, a pink ring
- * inside the system outline. `shadow-none!` drops both.
+ * pair itself, which also kept its glow and press shadows, a coloured ring
+ * inside the system outline. `shadow-none!` and the hidden layer drop them.
  */
+export const PILL_ON_LOOK =
+  "bg-(--au-pill-on-ground) text-(--au-pill-on-ink) shadow-(--au-pill-on-ring) " +
+  "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-full " +
+  "before:bg-(image:--pill-fill-on) before:opacity-(--au-chosen-fill) before:shadow-(--glow-brand) " +
+  "forced-colors:before:hidden " +
+  "forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:border-[Highlight] forced-colors:shadow-none!";
+
+/** A chosen pill that is pressed as a whole: PILL_ON_LOOK plus its hover and press. */
 export const PILL_ON =
-  "bg-(image:--pill-fill-on) text-primary-foreground shadow-(--glow-brand) " +
-  "active:shadow-(--c-press) motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px " +
-  "forced-colors:forced-color-adjust-none forced-colors:bg-none forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:border-[Highlight] forced-colors:shadow-none!";
+  PILL_ON_LOOK +
+  " hover:bg-(--au-pill-on-ground-hover) active:before:shadow-(--c-press) " +
+  "motion-safe:before:transition-shadow motion-safe:before:duration-(--dur-fast) " +
+  "motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px";
 
 /**
  * Selected, but quiet: the „Alle“ radio of a single-select chip row while
  * nothing narrows the list. It is checked, so it must not read as
- * rest, yet pink there would make the unfiltered state the loudest thing on
- * the screen. Ink: the 4 % well, an ink-900 label and a 1.5px ink-700 ring
- * (well over 3:1 on the card), no glow. Forced colours keep the Highlight
- * pair, as PILL_ON does: checked is checked.
+ * rest, yet the brand's fill there would make the unfiltered state the loudest
+ * thing on the screen. Ink: the 4 % well, an ink-900 label and an ink-700 ring
+ * (well over 3:1 on the card), no glow. The ring is as wide as a chosen
+ * pill's under `tint`, so All never outshouts a filter that narrows. Forced
+ * colours keep the Highlight pair, as PILL_ON does: checked is checked.
  */
 export const PILL_ON_QUIET =
-  "bg-(--pill-fill-hover) text-ink-900 shadow-[inset_0_0_0_1.5px_var(--ink-700)] " +
+  "bg-(--pill-fill-hover) text-ink-900 shadow-[inset_0_0_0_var(--au-chosen-ring)_var(--ink-700)] " +
   "motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px " +
   "forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:border-[Highlight] forced-colors:shadow-none!";
 
@@ -169,21 +194,19 @@ export const PILL_DISABLED_ON =
  * count becomes an outline instead of a filled chip, so "no matches" reads as
  * an empty slot rather than as a solid badge saying 0.
  *
- * The active shield is `--pill-count-on` (white in both themes), NOT `--card`:
- * the plate paints it `--card` and the plate is light-only, where the two are
- * the same colour. In the night `--card` is #201a30 and the brand digit on it
- * measures 3.33:1.
+ * The active shield is `--pill-count-on`: on the fill its on-colour in both
+ * modes, not `--card`, on whose Dark value the brand digit measures 3.33:1;
+ * under `tint` the card, with the chosen ink, which holds there in both.
  */
 export function pillCountClass(active: boolean, zero: boolean): string {
   if (active) {
-    // The zero outline on the active pill is the label colour (the
-    // primary-foreground white) as a ring, a token rather than a literal
-    // white; forced colours invert it with the pill. No fill inside the
+    // The zero outline on the active pill is the label's own colour as a
+    // ring; forced colours invert it with the pill. No fill inside the
     // ring: a 15 % white shield lightened the ground under the digit to
-    // 4.18:1. On the bare fill the digit reads like the label beside
+    // 4.18:1. On the bare ground the digit reads like the label beside
     // it, which the theme contrast gate pins at both gradient stops.
     return zero
-      ? "bg-transparent text-primary-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary-foreground)_72%,transparent)] forced-colors:text-[HighlightText]"
+      ? "bg-transparent text-(--au-pill-on-ink) shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--au-pill-on-ink)_72%,transparent)] forced-colors:text-[HighlightText]"
       : "bg-(--pill-count-on) text-(--pill-count-on-ink) forced-colors:bg-[HighlightText] forced-colors:text-[Highlight]";
   }
   return zero

@@ -507,10 +507,43 @@
       var(--au-ink-1) 7%,
       var(--au-surface-raised)
     );
-    /* counter shield on the active pill: the fill's on-colour, both modes */
-    --au-pill-count-on: var(--au-primary-on);
-    /* counter text on the active pill */
-    --au-pill-count-on-ink: var(--au-primary-fill);
+    /* ground of a chosen pill: the chosen tint, nothing under the fill */
+    --au-pill-on-ground: color-mix(
+      in srgb,
+      transparent var(--au-chosen-fill),
+      var(--au-selected-tint)
+    );
+    /* ground of a chosen pill under a pointer: a step deeper, nothing under the fill */
+    --au-pill-on-ground-hover: color-mix(
+      in srgb,
+      transparent var(--au-chosen-fill),
+      var(--au-primary-tint-hover)
+    );
+    /* ring of a chosen pill (>= 3:1 on card), none under the fill */
+    --au-pill-on-ring: inset 0 0 0 var(--au-chosen-ring)
+      color-mix(
+        in srgb,
+        transparent var(--au-chosen-fill),
+        var(--au-selected-edge)
+      );
+    /* text on a chosen pill: the fill's on-colour, or the chosen ink on the tint (>= 4.5:1) */
+    --au-pill-on-ink: color-mix(
+      in srgb,
+      var(--au-primary-on) var(--au-chosen-fill),
+      var(--au-selected-text)
+    );
+    /* counter shield on a chosen pill: the fill's on-colour, or the card on the tint */
+    --au-pill-count-on: color-mix(
+      in srgb,
+      var(--au-primary-on) var(--au-chosen-fill),
+      var(--au-surface-raised)
+    );
+    /* counter text on a chosen pill */
+    --au-pill-count-on-ink: color-mix(
+      in srgb,
+      var(--au-primary-fill) var(--au-chosen-fill),
+      var(--au-selected-text)
+    );
 
     /* ── Tint ── */
     /* share of the tone in every tint (Light 13 %, Dark 18 %): the strongest tint on which muted text still reads at 4.5:1 */
@@ -1106,6 +1139,29 @@
     --au-readonly-lock: 1;
   }
 
+  /* Look axis chosen, outside every scope of it and on the outermost one: the
+     fill preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-chosen] *)),
+  :where([data-aurora-chosen]):where(:not([data-aurora-chosen] *)) {
+    /* chosen: 100% paints the brand's fill and its glow on a chosen pill, 0% leaves the tint and the ring */
+    --au-chosen-fill: 100%;
+    /* chosen: the ring of a chosen pill without the fill, and of a chosen All that narrows nothing */
+    --au-chosen-ring: 1.5px;
+  }
+
+  /* Look axis chosen, tint: the values this scope restates. */
+  :where([data-aurora-chosen="tint"]) {
+    --au-chosen-fill: 0%;
+    --au-chosen-ring: 1px;
+  }
+
+  /* Look axis chosen, fill: the values this scope restates. */
+  :where([data-aurora-chosen="fill"]) {
+    --au-chosen-fill: 100%;
+    --au-chosen-ring: 1.5px;
+  }
+
   /* The sizes a density restates, outside every density scope: the
      comfortable values. Inside one, the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(
@@ -1694,6 +1750,42 @@
           var(--au-depth-key),
         transparent
       )
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-chosen]) {
+    --au-pill-on-ground: color-mix(
+      in srgb,
+      transparent var(--au-chosen-fill),
+      var(--au-selected-tint)
+    );
+    --au-pill-on-ground-hover: color-mix(
+      in srgb,
+      transparent var(--au-chosen-fill),
+      var(--au-primary-tint-hover)
+    );
+    --au-pill-on-ring: inset 0 0 0 var(--au-chosen-ring)
+      color-mix(
+        in srgb,
+        transparent var(--au-chosen-fill),
+        var(--au-selected-edge)
+      );
+    --au-pill-on-ink: color-mix(
+      in srgb,
+      var(--au-primary-on) var(--au-chosen-fill),
+      var(--au-selected-text)
+    );
+    --au-pill-count-on: color-mix(
+      in srgb,
+      var(--au-primary-on) var(--au-chosen-fill),
+      var(--au-surface-raised)
+    );
+    --au-pill-count-on-ink: color-mix(
+      in srgb,
+      var(--au-primary-fill) var(--au-chosen-fill),
+      var(--au-selected-text)
     );
   }
 

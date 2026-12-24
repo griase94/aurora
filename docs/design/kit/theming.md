@@ -592,6 +592,39 @@ A brand that still pins `--au-field-edge-readonly` (see `edges`) keeps that edge
 colour on its own element in `plain` too; it does not show, because the edge has
 no width there.
 
+### `chosen`: how a chosen filter pill is marked
+
+| `data-aurora-chosen` | What it is for |
+| --- | --- |
+| `fill` | the default: the brand's fill with its glow; for one row of filters, where the chosen one is found from across the room |
+| `tint` | the chosen tint, brand ink and a ring; for lists with several filters on at once, or a view whose primary button should stay the one lit thing |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | tint | fill | What it is |
+| --- | --- | --- | --- |
+| `--au-chosen-fill` | 0% | 100% | 100% paints the brand's fill and its glow, 0% leaves the tint and the ring; a value between is a mix no contrast pair covers |
+| `--au-chosen-ring` | 1px | 1.5px | the ring of a chosen pill without the fill, and of a chosen All that narrows nothing |
+
+It reaches every pill with that surface: FilterChips in both modes, TogglePill,
+and a filter trigger in tone `a`. The size of a pill is the same in both looks.
+
+**Why the tint has a ring.** The tint stands 1.2:1 off the card, and in a grey
+brand the chosen ink is paler than the ink beside it. The ring holds 3:1 in every
+brand, so the state is a shape as well as a colour.
+
+**What stays in both looks.** The chosen All of a list that nothing narrows is an
+ink ring, as wide as the ring of a chosen filter under `tint` and no louder than
+it. A locked pill that is on keeps the brand tint, a soft edge and its lock.
+Forced colours paint the Highlight pair.
+
+**Not on the axis.** The chosen segment of a SegmentedControl, a chosen option
+card, the current navigation entry and the chosen day of a calendar have one
+look each.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-chosen="tint">
+```
+
 ## 5 · The rule
 
 Components reference role tokens only. A colour with no token is added to
