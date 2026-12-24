@@ -63,11 +63,11 @@
     {
       "components": ["callout"],
       "look": "changed",
-      "was": "A link action's label of two lines stood centred, and a slim or compact callout broke a long word without a hyphen.",
-      "now": "The label starts on the text's edge, and all three densities hyphenate words of 12 letters and more.",
+      "was": "A link action's label of two lines stood centred, a slim or compact callout broke a long word without a hyphen, and two actions of a compact callout that wrapped stood 4px apart.",
+      "now": "The label starts on the text's edge, all three densities hyphenate words of 12 letters and more, and wrapped actions stand 8px apart.",
       "keep": {
         "none": "defect",
-        "why": "The default density hyphenated already, and a centred label stood on no edge."
+        "why": "The default density hyphenated already, a centred label stood on no edge, and two targets for a finger need room between them."
       },
       "story": "components-feedback-callout--long-words"
     },

@@ -338,7 +338,7 @@
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('ms-auto me-[max(0px,100%_-_var(--_callout-row))] flex max-w-full flex-none flex-wrap items-center justify-end gap-1 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:56rem] has-[>:nth-child(3)]:[--_callout-row:64rem]', BUTTON_FIT_ANY_SIZE)}
+				class={cn('ms-auto me-[max(0px,100%_-_var(--_callout-row))] flex max-w-full flex-none flex-wrap items-center justify-end gap-x-1 gap-y-2 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:56rem] has-[>:nth-child(3)]:[--_callout-row:64rem]', BUTTON_FIT_ANY_SIZE)}
 			>
 				{@render actions()}
 			</div>
