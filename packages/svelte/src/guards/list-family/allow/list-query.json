@@ -9,7 +9,7 @@
     "threshold": 4
   },
   "list-query/ListContinuation.svelte": {
-    "threshold": 13,
+    "threshold": 12,
     "viewport": 1
   },
   "list-query/MoneyRangeFacet.svelte": {

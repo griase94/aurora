@@ -189,7 +189,7 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 - **Look entry** (any change of a component's markup, classes, styles, defaults or tokens): a
   note ends with an `aurora-entry` block that says what the look was and is and how an app keeps
   the old one, or why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
-  names the components that need one and prints the block to fill in; CI's `static` job runs it too.
+  names the components that need one and prints the block to fill in; CI's `static` job is red without it.
 
 ## Rules
 

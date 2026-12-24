@@ -9,7 +9,7 @@
  * Button page went on citing `button.svelte:143-148` for `cta` while those
  * lines had become `link`. Here each range cited into kit source (components,
  * themes, src/app.css, apps/docs/src/lib/kit) is pinned to a hash of its lines in
- * apps/docs/tests/kit/citations.lock.json.
+ * apps/docs/tests/kit/citations/, one file per citing page.
  *
  * What fails, and what does not (delta review, replayed against recent
  * main): a CHANGED block, an unresolvable, unpinned, out-of-bounds or trivial
@@ -26,7 +26,17 @@
  */
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -39,11 +49,13 @@ import {
   key,
   pages,
   parseCitations,
+  pinFileName,
   planFix,
   readLock,
   repoFiles,
   stoodAtBase,
   touchedFiles,
+  writeLock,
   type Finding,
 } from "../../apps/docs/scripts/kit-citations";
 import { rewriteCitations } from "../../apps/docs/.storybook/remark-current-citations";
@@ -61,8 +73,98 @@ describe("Handbuch citations", () => {
     const { live } = check();
     expect(
       Object.keys(readLock()).filter((k) => !live.has(k)),
-      "orphaned lock entries — `pnpm kit:citations --pin` drops them",
+      "orphaned pins: any `pnpm kit:citations --pin <page:line>` drops them",
     ).toEqual([]);
+  });
+
+  it("the one file for every page does not come back", () => {
+    // A merge can keep it by mistake; nothing would read it, and its pins with it.
+    expect(
+      existsSync(
+        join(process.cwd(), "apps/docs/tests/kit/citations.lock.json"),
+      ),
+      "delete it: the pins are in apps/docs/tests/kit/citations/, one file per page",
+    ).toBe(false);
+  });
+
+  it("names a pin file after its page", () => {
+    expect(pinFileName("apps/docs/src/lib/kit/foundations/A.mdx")).toBe(
+      "apps--docs--src--lib--kit--foundations--A.mdx.json",
+    );
+  });
+
+  it("writes one file per page, leaves an unchanged one alone and drops an emptied one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-citations-pins-"));
+    try {
+      const file = (page: string) => join(dir, pinFileName(page));
+      writeFileSync(join(dir, "README.md"), "kept\n");
+      writeLock(
+        new Map([
+          ["p/b.mdx → x.ts:9", "h3"],
+          ["p/a.mdx → x.ts:2", "h2"],
+          ["p/a.mdx → x.ts:1", "h1"],
+        ]),
+        dir,
+      );
+      expect(readFileSync(file("p/a.mdx"), "utf8")).toBe(
+        '{\n  "page": "p/a.mdx",\n  "pins": {\n    "x.ts:1": "h1",\n    "x.ts:2": "h2"\n  }\n}\n',
+      );
+      expect(readLock(dir)).toEqual({
+        "p/a.mdx → x.ts:1": "h1",
+        "p/a.mdx → x.ts:2": "h2",
+        "p/b.mdx → x.ts:9": "h3",
+      });
+
+      const long = new Date(0);
+      utimesSync(file("p/a.mdx"), long, long);
+      writeLock(
+        new Map([
+          ["p/a.mdx → x.ts:1", "h1"],
+          ["p/a.mdx → x.ts:2", "h2"],
+        ]),
+        dir,
+      );
+      expect(statSync(file("p/a.mdx")).mtimeMs).toBe(0);
+      expect(readdirSync(dir).sort()).toEqual([
+        "README.md",
+        pinFileName("p/a.mdx"),
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a pin file that is malformed or not named after its page", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-citations-pins-"));
+    try {
+      const path = join(dir, pinFileName("p/a.mdx"));
+      writeFileSync(path, '{ "page": "p/b.mdx", "pins": {} }\n');
+      expect(() => readLock(dir)).toThrow(/belong in p--b\.mdx\.json/);
+      writeFileSync(path, '{ "page": "p/a.mdx" }\n');
+      expect(() => readLock(dir)).toThrow(/expected/);
+      writeFileSync(path, "<<<<<<< ours\n");
+      expect(() => readLock(dir)).toThrow(/not JSON/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses two pages whose names would share one pin file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kit-citations-pins-"));
+    try {
+      expect(() =>
+        writeLock(
+          new Map([
+            ["a/b--c.mdx → x.ts:1", "h1"],
+            ["a--b/c.mdx → x.ts:2", "h2"],
+          ]),
+          dir,
+        ),
+      ).toThrow(/would share the pin file a--b--c\.mdx\.json/);
+      expect(readdirSync(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("bites: a moved block is found where it went, an edited one is not", () => {

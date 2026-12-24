@@ -5,7 +5,9 @@
  * cannot tell whether that is still true: when app#428 added seven lines above it,
  * the citation stayed in bounds and silently started pointing at `link`. So
  * every range cited is pinned to a hash of its lines in
- * apps/docs/tests/kit/citations.lock.json, and tests/unit/kit-citations.test.ts compares.
+ * apps/docs/tests/kit/citations/, one file per citing page (so two changes
+ * conflict only when they pin the same page), and
+ * tests/unit/kit-citations.test.ts compares.
  *
  *   CHANGED      the pinned lines are gone: fails. A person re-reads the page.
  *   MOVED        the same block sits elsewhere. The site already renders the
@@ -49,7 +51,14 @@
 import { KIT_ROOT_FILES } from "./kit-tree";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { CITE, isCitingPage } from "./kit-citation-syntax.js";
 import { moved as movedPath } from "../../../scripts/codemods/aurora-workspace.mjs";
@@ -58,7 +67,12 @@ export const REPO = resolve(
   dirname(new URL(import.meta.url).pathname),
   "../../..",
 );
-export const LOCK = "apps/docs/tests/kit/citations.lock.json";
+export const CITATIONS_DIR = "apps/docs/tests/kit/citations";
+
+/** The pin file of a citing page: its repo path with `/` written as `--`. */
+export function pinFileName(page: string): string {
+  return `${page.replaceAll("/", "--")}.json`;
+}
 
 export type Citation = {
   /** The page file the citation is written in. */
@@ -423,11 +437,55 @@ export type Finding = {
   message: string;
 };
 
-export function readLock(): Record<string, string> {
-  const path = join(REPO, LOCK);
-  return existsSync(path)
-    ? (JSON.parse(readFileSync(path, "utf8")) as Record<string, string>)
-    : {};
+/** A plain object, not null and not an array. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** One pin file, or a throw that names it: a pin that is skipped is a pin lost. */
+function readPinFile(
+  dir: string,
+  name: string,
+): { page: string; pins: [string, string][] } {
+  const at = `${CITATIONS_DIR}/${name}`;
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(join(dir, name), "utf8"));
+  } catch (err) {
+    throw new Error(`${at}: not JSON (${(err as Error).message})`, {
+      cause: err,
+    });
+  }
+  const { page, pins } = isRecord(data) ? data : {};
+  if (
+    typeof page !== "string" ||
+    !isRecord(pins) ||
+    !Object.values(pins).every((hash) => typeof hash === "string")
+  ) {
+    throw new Error(
+      `${at}: expected { "page": "<path>", "pins": { "<file>:<range>": "<hash>" } }`,
+    );
+  }
+  if (pinFileName(page) !== name) {
+    throw new Error(
+      `${at}: holds the pins of ${page}, which belong in ${pinFileName(page)}`,
+    );
+  }
+  return { page, pins: Object.entries(pins) as [string, string][] };
+}
+
+/** Every pin, keyed `<page> → <file>:<range>`. */
+export function readLock(
+  dir = join(REPO, CITATIONS_DIR),
+): Record<string, string> {
+  const lock: Record<string, string> = {};
+  if (!existsSync(dir)) return lock;
+  for (const name of readdirSync(dir).sort()) {
+    if (!name.endsWith(".json")) continue;
+    const { page, pins } = readPinFile(dir, name);
+    for (const [cited, hash] of pins) lock[`${page} → ${cited}`] = hash;
+  }
+  return lock;
 }
 
 /**
@@ -548,11 +606,41 @@ export function check(lock = readLock()): {
   return { findings, live };
 }
 
-function writeLock(entries: Map<string, string>): void {
-  const sorted = Object.fromEntries(
-    [...entries].sort(([a], [b]) => a.localeCompare(b)),
-  );
-  writeFileSync(join(REPO, LOCK), `${JSON.stringify(sorted, null, 2)}\n`);
+/**
+ * Writes the pins, one file per citing page: only the files whose content
+ * changes, and a page with no pin left loses its file.
+ */
+export function writeLock(
+  entries: Map<string, string>,
+  dir = join(REPO, CITATIONS_DIR),
+): void {
+  const byPage = new Map<string, [string, string][]>();
+  for (const [k, hash] of entries) {
+    const [page = "", cited] = k.split(" → ");
+    if (cited === undefined) throw new Error(`not a pin key: ${k}`);
+    byPage.set(page, [...(byPage.get(page) ?? []), [cited, hash]]);
+  }
+  // `a/b--c.mdx` and `a--b/c.mdx` would share a file: refuse before writing any.
+  const kept = new Map<string, string>();
+  for (const page of byPage.keys()) {
+    const name = pinFileName(page);
+    const other = kept.get(name);
+    if (other !== undefined)
+      throw new Error(`${page} and ${other} would share the pin file ${name}`);
+    kept.set(name, page);
+  }
+  mkdirSync(dir, { recursive: true });
+  for (const [page, pins] of byPage) {
+    pins.sort(([a], [b]) => a.localeCompare(b));
+    const path = join(dir, pinFileName(page));
+    const text = `${JSON.stringify({ page, pins: Object.fromEntries(pins) }, null, 2)}\n`;
+    if (!existsSync(path) || readFileSync(path, "utf8") !== text) {
+      writeFileSync(path, text);
+    }
+  }
+  for (const name of readdirSync(dir)) {
+    if (name.endsWith(".json") && !kept.has(name)) rmSync(join(dir, name));
+  }
 }
 
 /**
