@@ -331,7 +331,7 @@
 	</AppShell>
 {/snippet}
 
-<Story name="In shell" exportName="InShell" tags={["!dev"]}>
+<Story name="In shell" exportName="InShell" tags={["!dev"]} parameters={{ layout: "fullscreen" }}>
 	{#snippet template(_args, ctx)}
 		{#if ctx.viewMode === "docs"}
 			<div class="flex flex-col gap-6">
@@ -363,21 +363,21 @@
 	{/if}
 {/snippet}
 
-<Story name="Anchored in shell" exportName="InShellAnchored" tags={["!dev"]}>
+<Story name="Anchored in shell" exportName="InShellAnchored" tags={["!dev"]} parameters={{ layout: "fullscreen" }}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render shellApp("in-shell-anchored", { pageAnchor: "anchored" })}{/snippet}
 		{@render oneShell(ctx.viewMode, 2560, body)}
 	{/snippet}
 </Story>
 
-<Story name="Custom width in shell" exportName="InShellCustom" tags={["!dev"]}>
+<Story name="Custom width in shell" exportName="InShellCustom" tags={["!dev"]} parameters={{ layout: "fullscreen" }}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render shellApp("in-shell-custom", { width: "50rem" })}{/snippet}
 		{@render oneShell(ctx.viewMode, 1440, body)}
 	{/snippet}
 </Story>
 
-<Story name="Scrolling main in shell" exportName="InShellScrollMain" tags={["!dev"]}>
+<Story name="Scrolling main in shell" exportName="InShellScrollMain" tags={["!dev"]} parameters={{ layout: "fullscreen" }}>
 	{#snippet template(_args, ctx)}
 		{#snippet body()}{@render shellApp("in-shell-scroll-main", { scroll: "main" })}{/snippet}
 		{@render oneShell(ctx.viewMode, 1440, body)}
