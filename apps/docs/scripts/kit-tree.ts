@@ -19,6 +19,19 @@ import type { Plugin } from "vite";
 export const KIT_DIRS = ["apps/docs", "packages", "examples", "node_modules"];
 
 /**
+ * Folders of the package that no docs build reads: what it ships for upgrades
+ * and for agents. CI runs neither the Atlas nor the site for a change to them
+ * alone (`UNREAD_BY_DOCS` in scripts/ci/kit-select.mjs), so a build that needs
+ * one takes it out of both lists; tests/unit/kit-unread-folders.test.ts holds
+ * that.
+ */
+export const UNREAD_DIRS = [
+  "packages/svelte/codemods",
+  "packages/svelte/skills",
+  "packages/svelte/upgrade-notes",
+];
+
+/**
  * Root files outside those folders that move with the kit and that a docs or
  * package file imports: the entry table, the codemods, the kit's CI suite and
  * the named test helpers. Named one by one, so a helper that reads the app
@@ -56,11 +69,16 @@ export const KIT_WORKSPACE_FILES = [
 const stem = (p: string) => p.replace(/\.(?:[cm]?[jt]s|tsx)$/, "");
 const ROOT_STEMS = new Set(KIT_ROOT_FILES.map(stem));
 
+const unreadDir = (path: string) =>
+  UNREAD_DIRS.find((d) => path === d || path.startsWith(`${d}/`));
+
 /**
- * Whether a repository-relative path is in the kit's tree. A specifier names
- * a helper by `.js` or by no extension, so root files compare by stem.
+ * Whether the docs builds may read a repository-relative path: it is in the
+ * kit's tree and not in one of UNREAD_DIRS. A specifier names a helper by
+ * `.js` or by no extension, so root files compare by stem.
  */
 export function insideKit(path: string): boolean {
+  if (unreadDir(path)) return false;
   return (
     KIT_DIRS.some((d) => path === d || path.startsWith(`${d}/`)) ||
     ROOT_STEMS.has(stem(path)) ||
@@ -85,7 +103,13 @@ export function kitTreeGuard(repo: string): Plugin {
       const rel = relative(repo, file).split(sep).join("/");
       if (rel === "" || rel.startsWith("../") || rel.startsWith("/"))
         return null;
-      if (!insideKit(rel))
+      const unread = unreadDir(rel);
+      if (unread)
+        this.error(
+          `${rel}: no docs build reads ${unread} so far, and CI skips the Atlas and the site for a change to it. ` +
+            "To read it, take it out of UNREAD_DIRS (apps/docs/scripts/kit-tree.ts) and UNREAD_BY_DOCS (scripts/ci/kit-select.mjs)",
+        );
+      else if (!insideKit(rel))
         this.error(
           `${rel} is outside Aurora's tree (apps/docs, packages, examples, node_modules and the kit's root files): ` +
             "the docs app renders the kit and its own stand-ins only (apps/docs/scripts/kit-tree.ts)",

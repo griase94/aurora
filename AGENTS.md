@@ -214,9 +214,9 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   head.
 - **A red nightly stops the merges.** `kit-nightly.yml` runs the whole kit on `main` every night; when
   it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
-  merges since the last green one. A job that ran out of time is red too; a night cancelled as a whole is
-  no verdict. The summary of `changes` in a selected run says how old the last green night is, and warns
-  after 36 hours.
+  merges since the last green one. A job that ran out of time is red too (the advisory screenshots
+  aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
+  how old the last green night is, and warns after 48 hours.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
   only.
@@ -237,6 +237,13 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   ready; adding it re-runs CI. A draft runs none of the three, with or without that label; marking it
   ready starts them. Every label change re-runs CI and cancels the run in progress, so give a pull
   request its labels when you open it (`gh pr create --label …`) and add none while its run is going.
+  The jobs that drive a browser (`kit`, `atlas`, `sveltekit`) start once `static` and `unit` are
+  green. After a red one they are skipped and `ci-ok` is red: push the fix, or, when the red was not
+  the change's fault, re-run the failed jobs, which starts them too. With `ci:full` they run after a
+  red `static` or `unit` as well: use it when you want every fault from one run. A pull request that
+  changes only `packages/svelte/{codemods,skills,upgrade-notes}` in the packages and the docs runs no
+  `kit`, `atlas` or `site`, because no docs build reads those folders
+  (`tests/unit/kit-unread-folders.test.ts`); `pack` still does, and a release builds everything.
   The first kit shard keeps the built Handbook as the artifact `handbook-<head sha>` for three days:
   `gh run download <run> -n handbook-<head sha> -D <dir>`,
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on

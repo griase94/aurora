@@ -4,6 +4,7 @@
  * own script, run with a stand-in for `gh` that writes down what it was asked
  * to do. A job that ran into its time limit ends as "cancelled", and the
  * script once took that for a night someone had stopped: it filed nothing.
+ * A night that was stopped has no verdict job at all, by the job's condition.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -19,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 
-type Step = { id?: string; if?: string; run?: string };
+type Step = { if?: string; run?: string };
 const workflow = parseYaml(
   readFileSync(
     fileURLToPath(
@@ -27,7 +28,7 @@ const workflow = parseYaml(
     ),
     "utf8",
   ),
-) as { jobs: { verdict: { needs: string[]; steps: Step[] } } };
+) as { jobs: { verdict: { if: string; needs: string[]; steps: Step[] } } };
 const { needs, steps } = workflow.jobs.verdict;
 const script = steps.at(-1)!.run!;
 
@@ -62,7 +63,6 @@ function verdict(
         ),
       ),
       VISUAL: "success",
-      STOPPED: "",
       EVENT: "schedule",
       REF: "refs/heads/main",
       SHA: "0123456789abcdef",
@@ -97,22 +97,19 @@ describe("the kit nightly's verdict", () => {
     expect(calls).not.toContain("issue create");
   });
 
-  it("files nothing for a night that was stopped as a whole", () => {
-    const { code, calls } = verdict(
-      { kit: "cancelled", atlas: "cancelled" },
-      { STOPPED: "true" },
-    );
+  it("leaves the advisory screenshots out of it", () => {
+    const { code, calls } = verdict({ visual: "cancelled" });
     expect(code).toBe(0);
-    expect(calls).not.toMatch(/issue (create|comment|close)/);
+    expect(calls).not.toMatch(/issue (create|comment)/);
   });
 
-  it("still files a job that was red before the night was stopped", () => {
+  it("files nothing for a run started by hand", () => {
     const { code, calls } = verdict(
-      { kit: "failure", atlas: "cancelled" },
-      { STOPPED: "true" },
+      { kit: "failure" },
+      { EVENT: "workflow_dispatch" },
     );
     expect(code).toBe(1);
-    expect(calls).toContain("(kit): https://example.test/run");
+    expect(calls).not.toMatch(/issue (create|comment|close)/);
   });
 
   it("closes the open issue on a green night", () => {
@@ -121,10 +118,10 @@ describe("the kit nightly's verdict", () => {
     expect(calls).toContain("issue close 125");
   });
 
-  it("is told apart by a step that only runs when the run was cancelled", () => {
-    expect(steps.find((s) => s.id === "stopped")?.if).toBe(
-      "${{ cancelled() }}",
-    );
-    expect(steps.at(-1)!.if).toBe("${{ always() }}");
+  it("does not run in a night that was stopped as a whole", () => {
+    // Only the job's own condition can tell: in a step, `cancelled()` asks
+    // about the job, which nobody cancelled, and `always()` runs regardless.
+    expect(workflow.jobs.verdict.if).toBe("${{ !cancelled() }}");
+    expect(steps.filter((s) => s.if)).toEqual([]);
   });
 });

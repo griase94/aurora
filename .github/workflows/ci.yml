@@ -20,6 +20,12 @@
 # this workflow with those the diff reaches (all of them with `ci:full`).
 # They are most of the shared runner pool's time, and a draft is still being
 # pushed to.
+#
+# For the same reason the jobs that drive a browser (`kit`, `atlas`,
+# `sveltekit`) start only once `static` and `unit` are green. When one of those
+# is red they are skipped and `ci-ok` is red; "re-run failed jobs" starts them
+# too once the cheap job passes. With `ci:full` they run after a red cheap job
+# as well, so one run shows every fault.
 name: CI
 
 on:
@@ -124,7 +130,7 @@ jobs:
       - name: The last green nightly
         # A selected run leaves the rest of the kit to the nightly, so a night
         # that did not run has to show here. It never makes a run red.
-        if: steps.kit.outputs.kit == 'units'
+        if: contains(fromJSON('["units", "specs"]'), steps.kit.outputs.kit)
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,8 +144,8 @@ jobs:
           fi
           hours=$((($(date +%s) - $(date -d "$last" +%s)) / 3600))
           echo "The last green kit nightly started $hours hours ago." | tee -a "$GITHUB_STEP_SUMMARY"
-          # A day, the hours GitHub starts it late, and the run itself.
-          if [ "$hours" -gt 36 ]; then
+          # A day, and the most GitHub has started it late so far (20 hours).
+          if [ "$hours" -gt 48 ]; then
             echo "::warning title=kit nightly::the last green nightly is $hours hours old; this run covers only what its change reaches"
           fi
 
@@ -246,8 +252,14 @@ jobs:
   # kit-nightly.yml runs it every night.
   sveltekit:
     name: sveltekit ${{ matrix.kit }}
-    needs: [changes, pack]
-    if: needs.changes.outputs.sveltekit == 'true'
+    needs: [changes, static, unit, pack]
+    # Waits like `kit` below, and needs `pack`'s tarballs in any case.
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.sveltekit == 'true' &&
+      needs.pack.result == 'success' &&
+      (contains(github.event.pull_request.labels.*.name, 'ci:full') ||
+       (needs.static.result == 'success' && needs.unit.result == 'success'))
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -327,8 +339,15 @@ jobs:
   # on a two-core runner.
   kit:
     name: kit (${{ matrix.shard }}/${{ needs.changes.outputs.kit_shard_total }})
-    needs: changes
-    if: contains(fromJSON('["full", "units", "specs"]'), needs.changes.outputs.kit)
+    needs: [changes, static, unit]
+    # Not before the cheap jobs are green: this one is most of the shared
+    # runner pool's time, and a pull request with a red unit test needs another
+    # push anyway. `ci:full` runs it whatever they say.
+    if: >-
+      !cancelled() &&
+      contains(fromJSON('["full", "units", "specs"]'), needs.changes.outputs.kit) &&
+      (contains(github.event.pull_request.labels.*.name, 'ci:full') ||
+       (needs.static.result == 'success' && needs.unit.result == 'success'))
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -438,8 +457,13 @@ jobs:
   # Night, in two shards.
   atlas:
     name: atlas (${{ matrix.shard }}/2)
-    needs: changes
-    if: needs.changes.outputs.atlas == 'true'
+    needs: [changes, static, unit]
+    # Waits like `kit` above.
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.atlas == 'true' &&
+      (contains(github.event.pull_request.labels.*.name, 'ci:full') ||
+       (needs.static.result == 'success' && needs.unit.result == 'success'))
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -621,6 +645,9 @@ jobs:
           fi
           kit=true
           [ "$KIT" = none ] && kit=false
+          cheap="$(jq -r '"\(.static.result) \(.unit.result)"' <<<"$NEEDS")"
+          [ "$cheap" = "success success" ] ||
+            echo "::notice title=ci-ok::the browser jobs (kit, atlas, sveltekit) start only after a green static and unit; the label ci:full runs them after a red one too"
           expect changes true
           expect static true
           expect unit true

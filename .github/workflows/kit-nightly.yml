@@ -16,9 +16,9 @@ name: Kit nightly
 
 on:
   schedule:
-    # GitHub starts it late: at 3:17 it ran 6 to 7 hours after its time, in the
-    # middle of the working morning and behind its pull requests. Either way,
-    # on time or as late as that, this one runs at night.
+    # GitHub starts it late, by 6 to 20 hours so far and mostly by 6 to 7: at
+    # 3:17 that was the working morning, behind its pull requests. From 21:17
+    # both on time and the usual delay are night.
     - cron: "17 21 * * *"
   workflow_dispatch:
 
@@ -269,7 +269,11 @@ jobs:
   verdict:
     name: nightly verdict
     needs: [kit, atlas, sveltekit, visual, licenses, gitleaks]
-    if: ${{ always() }}
+    # After any result of those jobs, but not in a night that someone stopped:
+    # that is no verdict on main either way. A job that ran into its time limit
+    # ends "cancelled" too, and there this job runs, because the condition asks
+    # about the whole run (in a step, `cancelled()` would ask about this job).
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -278,21 +282,12 @@ jobs:
       actions: read
       contents: read
     steps:
-      # Someone stopped the whole night: no verdict on main either way. A job
-      # that ran into its time limit ends "cancelled" too, but only the job:
-      # that is a red night, or a hanging spec would keep every night silent.
-      - name: Was the whole run cancelled?
-        id: stopped
-        if: ${{ cancelled() }}
-        run: echo "run=true" >> "$GITHUB_OUTPUT"
       - name: Say what the night found, and file it
-        if: ${{ always() }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NEEDS: ${{ toJSON(needs) }}
           VISUAL: ${{ needs.visual.outputs.outcome }}
-          STOPPED: ${{ steps.stopped.outputs.run }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -301,9 +296,11 @@ jobs:
           set -euo pipefail
           jq -r 'to_entries[] | "- \(.key): \(.value.result)"' <<<"$NEEDS" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "- visual comparison (advisory): ${VISUAL:-not run}" | tee -a "$GITHUB_STEP_SUMMARY"
-          bad="$(jq -r --arg stopped "$STOPPED" '[to_entries[] | select(.key != "visual")
+          # "cancelled" is a job that ran out of time (see the job's `if`): a
+          # red night, or a hanging spec would keep every night silent.
+          bad="$(jq -r '[to_entries[] | select(.key != "visual")
             | if .value.result == "failure" then .key
-              elif .value.result == "cancelled" and $stopped != "true" then "\(.key): out of time"
+              elif .value.result == "cancelled" then "\(.key): out of time"
               else empty end] | join(", ")' <<<"$NEEDS")"
           # The merges a red night has to be looked for in. Commit subjects
           # stay data: jq and printf write them, no shell line reads them, and
@@ -325,15 +322,10 @@ jobs:
             range="Merges since the last green nightly (\`${green:0:9}\`), to \`${SHA:0:9}\`:"$'\n\n'"$merges"
           fi
           printf '\n%s\n' "$range" >>"$GITHUB_STEP_SUMMARY"
-          # Only a scheduled run on main is a verdict on main; one that was
-          # cancelled as a whole is none either way.
+          # Only a scheduled run on main is a verdict on main.
           if [ "$EVENT" != "schedule" ] || [ "$REF" != "refs/heads/main" ]; then
             echo "A ${EVENT} on ${REF}: files nothing."
             [ -z "$bad" ] || exit 1
-            exit 0
-          fi
-          if [ "$STOPPED" = true ] && [ -z "$bad" ]; then
-            echo "The whole run was cancelled: files nothing."
             exit 0
           fi
           LABEL=kit-nightly-red

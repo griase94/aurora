@@ -18,6 +18,7 @@ import {
   main,
   shardsFor,
   summary,
+  UNREAD_BY_DOCS,
 } from "./kit-select.mjs";
 import type { KitUnits } from "./kit-units.mjs";
 
@@ -118,6 +119,37 @@ describe("kitSelection", () => {
     ).toMatchObject({ kit: "full", shards: every, atlas: true, site: true });
   });
 
+  it("runs neither the Atlas nor the site for what no docs build reads", () => {
+    const nothing: KitUnits = {
+      mode: "units",
+      titles: [],
+      specs: [],
+      share: 0,
+      reason: "0 changed files reach 0 of 124 pages",
+    };
+    const unread = UNREAD_BY_DOCS.map((dir) => `${dir}/README.md`);
+    expect(select(unread, [], nothing)).toMatchObject({
+      kit: "none",
+      atlas: false,
+      site: false,
+    });
+    // One file of the package that is built brings both back, and so does the label.
+    for (const file of [
+      "packages/svelte/src/lib/index.ts",
+      "packages/svelte/templates/index-list/template.json",
+      "packages/svelte/skills.md",
+    ])
+      expect(select([...unread, file], [], nothing), file).toMatchObject({
+        atlas: true,
+        site: true,
+      });
+    expect(select(unread, [FORCE_LABEL])).toMatchObject({
+      kit: "full",
+      atlas: true,
+      site: true,
+    });
+  });
+
   it("runs no kit when no page and no spec reads the change, but the Atlas and the site", () => {
     const nothing: KitUnits = {
       mode: "units",
@@ -127,7 +159,7 @@ describe("kitSelection", () => {
       reason: "0 changed files reach 0 of 124 pages",
     };
     expect(
-      select(["packages/svelte/skills/README.md"], [], nothing),
+      select(["packages/svelte/upgrade/entries.json"], [], nothing),
     ).toMatchObject({ kit: "none", atlas: true, site: true });
   });
 
@@ -487,6 +519,70 @@ describe("ci.yml uses the selection fail-closed", () => {
     expect(job.if).toBe("${{ !cancelled() }}");
   });
 
+  describe("the browser jobs wait for the cheap ones", () => {
+    type Waiting = { if: string; needs: string[] };
+    const jobs = ci.jobs as unknown as Record<string, Waiting>;
+    /** GitHub's own words in the condition, answered with a run's results. */
+    const starts = (
+      name: string,
+      results: Record<string, string>,
+      { labels = [] as string[], selected = true, cancelled = false } = {},
+    ) => {
+      const terms: [RegExp, boolean | string][] = [
+        [/!cancelled\(\)/g, !cancelled],
+        [
+          /contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/g,
+          labels.includes(FORCE_LABEL),
+        ],
+        [
+          /contains\(fromJSON\('\["full", "units", "specs"\]'\), needs\.changes\.outputs\.kit\)/g,
+          selected,
+        ],
+        [/needs\.changes\.outputs\.(?:atlas|sveltekit) == 'true'/g, selected],
+      ];
+      let rule = jobs[name]!.if;
+      for (const [re, value] of terms) rule = rule.replace(re, String(value));
+      rule = rule.replace(
+        /needs\.(\w+)\.result == 'success'/g,
+        (_, job: string) => {
+          expect(jobs[name]!.needs, `${name} reads ${job}`).toContain(job);
+          return String((results[job] ?? "success") === "success");
+        },
+      );
+      // Only true, false, &&, || and parentheses are left to evaluate.
+      expect(rule).toMatch(/^(?:true|false|&&|\|\||[()\s])+$/);
+      return new Function(`return (${rule});`)() as boolean;
+    };
+
+    it.each(["kit", "atlas", "sveltekit"])("%s", (name) => {
+      expect(starts(name, {})).toBe(true);
+      expect(starts(name, {}, { selected: false })).toBe(false);
+      for (const job of ["static", "unit"])
+        for (const result of ["failure", "cancelled", "skipped"]) {
+          expect(starts(name, { [job]: result }), `${job} ${result}`).toBe(
+            false,
+          );
+          // The way out: every fault in one run.
+          expect(
+            starts(name, { [job]: result }, { labels: [FORCE_LABEL] }),
+            `${job} ${result} with the label`,
+          ).toBe(true);
+        }
+      expect(starts(name, {}, { labels: [FORCE_LABEL], cancelled: true })).toBe(
+        false,
+      );
+      expect(starts(name, {}, { labels: [FORCE_LABEL], selected: false })).toBe(
+        false,
+      );
+    });
+
+    it("sveltekit has nothing to install without pack's tarballs, label or not", () => {
+      expect(
+        starts("sveltekit", { pack: "failure" }, { labels: [FORCE_LABEL] }),
+      ).toBe(false);
+    });
+  });
+
   it("ci-ok validates the selection and checks every job against it", () => {
     for (const [name, output] of [
       ["KIT", "kit"],
@@ -571,6 +667,13 @@ describe("ci.yml uses the selection fail-closed", () => {
         expect(ok({}, ["kit"]).status).toBe(1);
       },
     );
+
+    it.skipIf(!jq)("says why the browser jobs did not start", () => {
+      const r = ok({}, ["unit", "kit", "atlas"]);
+      expect(r.status).toBe(1);
+      expect(r.stdout).toContain("start only after a green static and unit");
+      expect(ok({}, []).stdout).not.toContain("start only after");
+    });
 
     it.skipIf(!jq)("says selected or full, the shards and the reason", () => {
       expect(ok({}, []).stdout).toContain(

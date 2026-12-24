@@ -50,7 +50,7 @@ runs:
     - name: Cache the system packages
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.cache/playwright-debs
+        path: ~/.cache/playwright-debs/${{ steps.version.outputs.version }}
         key: playwright-debs-${{ steps.version.outputs.image }}-${{ steps.version.outputs.version }}
 
     - name: Drop the runner's Microsoft apt source
@@ -71,9 +71,12 @@ runs:
       # `--with-deps`, which leaves its packages for the cache.
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+        KEY: playwright-debs-${{ steps.version.outputs.image }}-${{ steps.version.outputs.version }}
       run: |
         set -euo pipefail
-        debs="$HOME/.cache/playwright-debs"
+        debs="$HOME/.cache/playwright-debs/$VERSION"
         if [ "$RUNNER_OS" = Linux ] && compgen -G "$debs/*.deb" >/dev/null; then
           if sudo DEBIAN_FRONTEND=noninteractive dpkg --install "$debs"/*.deb >"$RUNNER_TEMP/dpkg.log" 2>&1; then
             echo "Installed $(ls "$debs" | wc -l) cached packages."
@@ -81,7 +84,7 @@ runs:
             exit 0
           fi
           tail -n 20 "$RUNNER_TEMP/dpkg.log"
-          echo "::warning title=playwright-chromium::the cached system packages did not install; taking them from the mirror"
+          echo "::warning title=playwright-chromium::the cached system packages did not install; taking them from the mirror. Every browser job does until the cache entry $KEY is deleted (gh cache delete)"
           # What dpkg left half installed would stop the next apt-get install.
           sudo apt-get update
           sudo apt-get --fix-broken --yes install
