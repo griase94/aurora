@@ -253,6 +253,20 @@ describe("a filled button waits in a hint of its own colour", () => {
     expect(Object.keys(t)).toEqual(expect.arrayContaining(["--gate-ground", "--gate-ink", "--gate-edge"]));
   });
 
+  it("the look the upgrade note keeps outweighs the recipe wherever the app's stylesheet stands", () => {
+    // `aurora-upgrade` writes it into the same layer, often before button.css.
+    const note = readFileSync(join(ROOT, "packages/svelte/upgrade-notes/waiting-button-look.md"), "utf8");
+    const entry = JSON.parse(/```json aurora-entry\n([\s\S]*?)\n```/.exec(note)![1]!) as {
+      changes: { keep?: { css?: string } }[];
+    };
+    const kept = rules(entry.changes.find((c) => c.keep?.css)!.keep!.css!);
+    expect(kept.map((r) => /data-look="(\w+)"/.exec(r.sel)?.[1])).toEqual(["primary", "critical", "success"]);
+    const weight = (sel: string) => (sel.replace(/:is\((\[[^\]]+\])[^)]*\)/g, "$1").match(/\[|\.|:(?!:)/g) ?? []).length;
+    const recipe = rules(button).filter((r) => /--gate-ground/.test(r.body) && !r.sel.includes("data-gate"));
+    const heaviest = Math.max(...recipe.map((r) => weight(r.sel)));
+    for (const r of kept) expect(weight(r.sel), r.sel).toBeGreaterThan(heaviest);
+  });
+
   it("forced colours draw every waiting button dashed", () => {
     const fc = blocks(button, "@media (forced-colors: active)");
     expect(fc).toHaveLength(1);
