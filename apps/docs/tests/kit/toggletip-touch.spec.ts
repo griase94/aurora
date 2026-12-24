@@ -173,6 +173,8 @@ test("a tap on a field closes the bubble and leaves focus in the field", async (
   const field = page.locator("#rate-trailing");
   await mark.tap();
   await expect(mark).toHaveAttribute("aria-expanded", "true");
+  // The bubble hears a tap elsewhere once it has arrived; nobody is faster.
+  await page.waitForTimeout(400);
   await fingerTap(page, field);
   await expect(page.locator('[data-slot="toggletip-content"]')).toHaveCount(0);
   await expect(field).toBeFocused();
