@@ -1410,14 +1410,14 @@
 		   edge. The shell has no padding (see `utilities`), so the inset at the
 		   start is the text's own; the lock stands where the calendar did. */
 		[data-calendar-at='end'] :global(.date-shell) {
-			--smart-gap: 0.5rem;
+			--smart-gap: min(0.5rem, 8px);
 			--smart-pad-x: 0px;
 		}
 		[data-variant='hero'][data-calendar-at='end'] :global(.date-shell > .smart-trail:last-child) {
 			margin-inline-end: -1px;
 		}
 		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-slot) {
-			margin-inline: calc(0.625rem * var(--field-box, 1)) 0;
+			margin-inline: calc(min(0.625rem, 10px) * var(--field-box, 1)) 0;
 		}
 		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-input) {
 			text-align: end;
@@ -1427,7 +1427,21 @@
 		}
 		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='lock']) {
 			order: 0;
-			margin-inline: calc(-0.5rem * (1 - var(--au-readonly-lock, 1))) calc(0.75rem * var(--field-box, 1));
+			margin-inline: calc(max(-0.5rem, -8px) * (1 - var(--au-readonly-lock, 1)))
+				calc(min(0.75rem, 12px) * var(--field-box, 1));
+		}
+		/* In half a column the zone narrows as the paired date's does, so a whole
+		   date keeps its year. On the trail: the shell is the container, and
+		   cannot answer its own question. */
+		@container (max-width: 11rem) {
+			[data-calendar-at='end'] :global(.date-shell .smart-trail) {
+				--smart-glyph-zone: min(2.25rem, 36px);
+			}
+		}
+		@container (max-width: 9rem) {
+			[data-calendar-at='end'] :global(.date-shell .smart-trail) {
+				--smart-glyph-zone: min(2rem, 32px);
+			}
 		}
 		/* The calendar zone is the mask's (DatePicker compact): a 44 px box, as
 		   tall as the shell, flush with its trailing edge, the glyph centred 22 px

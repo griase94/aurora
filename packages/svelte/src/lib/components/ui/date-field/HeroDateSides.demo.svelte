@@ -24,11 +24,13 @@
 		<section class="min-w-0" data-side={side.at}>
 			<h3 class="mb-3 text-sm font-semibold text-ink-700"><code>{side.words}</code></h3>
 			<div class="form-rows flex flex-col">
+				<div data-state="amount">
 				<FieldGroup label="Amount" for="{id}-{side.at}-amount">
 					{#snippet children({ describedBy })}
 						<AmountField id="{id}-{side.at}-amount" name="amount-{side.at}" value="42,80" direction="out" sign="minus" aria-describedby={describedBy} />
 					{/snippet}
 				</FieldGroup>
+				</div>
 				{#each STATES as state (state.key)}
 					{@const own = `${id}-${side.at}-${state.key}`}
 					<div data-state={state.key}>
@@ -49,11 +51,12 @@
 							{/snippet}
 						</FieldGroup>
 					</div>
-					{#if state.key === 'filled'}
-						<div data-state="plain">
-							<FieldGroup label="Paid on" for="{own}-plain">
+					{#if state.key === 'filled' || state.key === 'readonly'}
+						{@const locked = state.key === 'readonly'}
+						<div data-state={locked ? 'plain-readonly' : 'plain'}>
+							<FieldGroup label={locked ? 'Paid on, read-only' : 'Paid on'} for="{own}-plain">
 								{#snippet children({ describedBy })}
-									<DateField id="{own}-plain" name="paid-{side.at}" value="2026-09-14" aria-describedby={describedBy} />
+									<DateField id="{own}-plain" name="{state.key}-paid-{side.at}" value="2026-09-14" readonly={locked} aria-describedby={describedBy} />
 								{/snippet}
 							</FieldGroup>
 						</div>

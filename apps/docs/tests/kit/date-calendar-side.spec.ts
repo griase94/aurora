@@ -39,6 +39,8 @@ const measure = (page: Page, side: "start" | "end", state: string) =>
       return {
         button: box("button[aria-label]"),
         glyph: box("button[aria-label] svg"),
+        lock: box('[data-slot="field-lock"]'),
+        lead: box(".smart-lead svg"),
         status: box(".smart-status"),
         input: box(".smart-input"),
         cut: input.scrollWidth - input.clientWidth,
@@ -85,16 +87,90 @@ for (const width of [320, 390, 1440])
       }
     });
 
+for (const dir of ["ltr", "rtl"] as const)
+  test(`read-only its lock stands over the plain field's (${dir})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await open(page, dir);
+    const large = await measure(page, "end", "readonly");
+    const plain = await measure(page, "end", "plain-readonly");
+    expect(large.lock!.to).toBeCloseTo(plain.lock!.to, 0);
+  });
+
 test("at the start it stays in line with the amount's sign, and both sides are one height", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await open(page);
-  for (const state of ["empty", "filled", "refused", "readonly"]) {
+  const sign = middle((await measure(page, "start", "amount")).lead!);
+  for (const state of ["empty", "filled", "refused"]) {
     const start = await measure(page, "start", state);
     const end = await measure(page, "end", state);
     expect(end.height, state).toBeCloseTo(start.height, 1);
-    if (start.glyph) expect(start.glyph.to).toBeGreaterThan(start.input!.to);
+    expect(
+      Math.abs(middle(start.glyph!) - sign),
+      `${state}: under the sign`,
+    ).toBeLessThanOrEqual(1);
+  }
+});
+
+test("at 200 % text the marks and gaps do not grow away from the plain field's", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await open(page);
+  await page.addStyleTag({
+    content: "html { font-size: 200% !important; }",
+  });
+  const plain = await measure(page, "end", "plain");
+  const large = await measure(page, "end", "filled");
+  expect(
+    Math.abs(middle(large.glyph!) - middle(plain.glyph!)),
+  ).toBeLessThanOrEqual(0.5);
+  const locks = [
+    await measure(page, "end", "readonly"),
+    await measure(page, "end", "plain-readonly"),
+  ].map((m) => m.lock!.to);
+  expect(Math.abs(locks[0]! - locks[1]!)).toBeLessThanOrEqual(1);
+});
+
+// Half a phone column, as in a pair that never stacks.
+for (const width of [140, 124])
+  test(`at the end a whole date fits a field of ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await open(page);
+    await page
+      .locator('[data-side="end"]')
+      .evaluate((el, w) => ((el as HTMLElement).style.width = `${w}px`), width);
+    await expect
+      .poll(async () => (await measure(page, "end", "filled")).cut)
+      .toBeLessThanOrEqual(0);
+  });
+
+test("the calendar opens from the side its button stands at", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await open(page);
+  for (const side of ["start", "end"] as const) {
+    const field = page.locator(`[data-side="${side}"] [data-state="filled"]`);
+    await field.locator("button[aria-label]").click();
+    const calendar = page.locator('[data-slot="popover-content"]');
+    await expect(calendar).toBeVisible();
+    const frame = (await field
+      .locator('[data-slot="smart-shell"]')
+      .boundingBox())!;
+    const box = (await calendar.boundingBox())!;
+    const off =
+      side === "start"
+        ? box.x - frame.x
+        : box.x + box.width - (frame.x + frame.width);
+    expect(Math.abs(off), side).toBeLessThanOrEqual(2);
+    await page.keyboard.press("Escape");
+    await expect(calendar).toBeHidden();
   }
 });
 
