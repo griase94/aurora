@@ -145,18 +145,16 @@ test(`${IN_SHELL}: the head pins only while it takes at most 40 % of the room un
   await open(page, IN_SHELL, 390);
   const bar = page.locator('[data-slot="list-head-bar"]');
   const position = () => bar.evaluate((el) => getComputedStyle(el).position);
-  await expect.poll(position).toBe("sticky");
-  const head = await box(page, '[data-slot="list-head-bar"]');
+  const grow = (px: number) =>
+    bar.evaluate((el, h) => (el.style.minHeight = `${h}px`), px);
   const shell = await box(page, '[data-slot="app-shell-topbar"]');
-  const room = Math.ceil((head.bottom - head.top) / 0.4);
-  const over = Math.round(shell.bottom - shell.top);
-  // Enough for the whole window, too little once the shell's bar is off.
-  await page.setViewportSize({
-    width: 390,
-    height: room + Math.round(over / 2),
-  });
+  const over = shell.bottom - shell.top;
+  expect(over).toBeGreaterThan(0);
+  await expect.poll(position).toBe("sticky");
+  // Fits 40 % of the window, not 40 % of what the shell's bar leaves of it.
+  await grow((844 - over / 2) * 0.4);
   await expect.poll(position).not.toBe("sticky");
-  await page.setViewportSize({ width: 390, height: room + over + 10 });
+  await grow((844 - over) * 0.4 - 10);
   await expect.poll(position).toBe("sticky");
 });
 
