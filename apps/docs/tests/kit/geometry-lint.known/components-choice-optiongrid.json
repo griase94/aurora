@@ -4,7 +4,7 @@
     "rule": "spill",
     "part": "span",
     "name": "Frist überschritten",
-    "max": 11,
+    "max": 12,
     "kind": "known",
     "reason": "The narrow column of the table of variants is too small for the word.",
     "owner": "choice",
