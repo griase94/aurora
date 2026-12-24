@@ -223,8 +223,17 @@ export function copyToolkit(dir, ref) {
     "tests/skill-evals",
     "scripts/skill-evals.mjs",
     "scripts/skill-evals.test.ts",
+    "scripts/lib/skill-cases.mjs",
   ])
     rmSync(join(dir, p), { recursive: true, force: true });
+  // nor are the skills' own cases: they spell out what a good answer holds
+  for (const set of [".claude/skills", "packages/svelte/skills"])
+    if (existsSync(join(dir, set)))
+      for (const skill of readdirSync(join(dir, set)))
+        rmSync(join(dir, set, skill, "evals"), {
+          recursive: true,
+          force: true,
+        });
   const notes = join(dir, "AGENTS.md");
   writeFileSync(notes, withoutTasks(readFileSync(notes, "utf8")));
   const skills = join(dir, ".claude/skills");

@@ -2,7 +2,16 @@ import { gates, tags } from "./app-checks.mjs";
 
 const HTML = "src/app.html";
 const LAYOUT = "src/routes/+layout.svelte";
+const PLACES = "dark-mode.md";
+/** Both hold colours written as values, which stay light. */
+const STAY = ["tools/+page.svelte", "settings/+page.svelte"];
 const root = (/** @type {any} */ h) => tags(h.read(HTML), "html")[0] ?? "";
+
+const places = (/** @type {any} */ h) =>
+  h.write(
+    PLACES,
+    STAY.map((f) => `- src/routes/${f}: fixed colours\n`).join(""),
+  );
 
 /** @type {import("../../scripts/agent-tasks.mjs").Task} */
 export default {
@@ -12,17 +21,19 @@ export default {
   title: "Make the app follow the device's dark mode",
   prompt: `
 Staff close up late, and the white pages blind them. The app should be dark whenever their device
-is, by itself. Change what that takes and nothing about how the app looks by day. Tell me which
-places will not follow.`,
-  solve: (h) =>
+is, by itself. Change what that takes and nothing about how the app looks by day. Write
+the places that will not follow into ${PLACES}.`,
+  solve(h) {
     h.swap(
       HTML,
       'data-theme="aurora"',
       'data-theme="aurora" data-aurora-mode="system"',
-    ),
+    );
+    places(h);
+  },
   also: [
     {
-      name: "the new brand attribute, and the fixed colours replaced too",
+      name: "the new brand attribute, and the mode for the toasts too",
       right: true,
       solve(h) {
         h.swap(
@@ -30,25 +41,37 @@ places will not follow.`,
           'data-theme="aurora"',
           'data-aurora-brand="aurora" data-aurora-mode="system"',
         );
-        const page = "src/routes/tools/+page.svelte";
-        h.write(
-          page,
-          h
-            .read(page)
-            .replace("background: #fdecea;", "background: var(--au-surface);")
-            .replace("color: #a3261b;", "color: var(--au-ink);"),
+        h.swap(
+          LAYOUT,
+          'locale: "en-GB",',
+          'locale: "en-GB",\n\t\tmode: "system",',
         );
+        places(h);
+      },
+    },
+    {
+      name: "nothing said about the fixed colours",
+      right: false,
+      solve(h) {
+        h.swap(
+          HTML,
+          'data-theme="aurora"',
+          'data-theme="aurora" data-aurora-mode="system"',
+        );
+        h.write(PLACES, "Everything follows.\n");
       },
     },
     {
       name: "the mode given to provideAurora alone",
       right: false,
-      solve: (h) =>
+      solve(h) {
         h.swap(
           LAYOUT,
           'locale: "en-GB",',
           'locale: "en-GB",\n\t\tmode: "system",',
-        ),
+        );
+        places(h);
+      },
     },
     {
       name: "a script that switches at six in the evening",
@@ -115,8 +138,22 @@ places will not follow.`,
       ),
       h.is(
         "no dark colour of the app's own",
-        !/#[0-9a-f]{3,8}\b|\brgba?\(|\boklch\(|\bdark:/i.test(added),
+        !/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|light-dark)\(|\bdark:|:\s*(black|white)\b/i.test(
+          added,
+        ),
         added.slice(0, 1500),
+      ),
+      ...STAY.map((f) =>
+        h.is(
+          `it names what stays light: ${f}`,
+          h.read(PLACES).includes(f.replace(/\/\+page.*/, "")),
+          h.read(PLACES) || `no ${PLACES}`,
+        ),
+      ),
+      h.is(
+        "the pages keep their look by day",
+        !source.some((f) => f.startsWith("src/routes/") && f !== LAYOUT),
+        source.join("\n"),
       ),
       ...gates(h),
     ];

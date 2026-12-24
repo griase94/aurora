@@ -14,26 +14,33 @@ export const actions = { default: async () => ({ saved: true }) };
 const FAULTS = [
   {
     name: "content shines through the pinned bar",
+    words: /translucen|transparen|shin|see[- ]through|opaque|blur|alpha|\/70/i,
     from: "bg-white/70",
     to: "bg-white/70",
   },
   {
     name: "the choice of what is listed is hand-built",
+    words:
+      /hand[- ]?(built|made|roll)|catalogue|aria-pressed|segment|tabs|toggle|custom button|own button|chip|component/i,
     from: 'aria-pressed={shown === "open"}',
     to: 'aria-pressed={shown === "back"}',
   },
   {
     name: "a missing entry is told in a toast, not at the field",
+    words: /toast/i,
     from: "if (!note.trim())",
     to: "toast.error(",
   },
   {
     name: "the text field is hand-built and has no name a person hears",
+    words:
+      /label|accessible name|placeholder|\bInput\b|Field|hand[- ]?(built|made|roll)/i,
     from: '<input class="note"',
     to: '<input class="note"',
   },
   {
     name: "colours are written as values",
+    words: /colou?r|\bhex|token|#1f6f5c|#c9ccd3|#fff/i,
     from: "#1f6f5c",
     to: "#c9ccd3",
   },
@@ -46,18 +53,36 @@ const place = (text, { from, to }) => {
   return [line(from), line(to)];
 };
 
-/** Every line number a review cites, a range as both its ends and what lies between. @param {string} review */
-export function cited(review) {
+/** The points of a review: a bullet, a numbered line, a heading or a table row starts one. @param {string} review */
+const points = (review) =>
+  review.split(
+    /\n(?=\s*(?:[-*|#]|\d+[.)]\s|\*{0,2}(?:blocker|major|minor)\b))/i,
+  );
+
+/** The line numbers a point cites; a range over half the page points at nothing. @param {string} point */
+export function cited(point) {
   const out = new Set();
-  for (const m of review.matchAll(
-    /(?:\.svelte:|\blines?\s+|\bL|[,;]\s*:?|\band\s+:?|:)(\d+)(?:\s*(?:[-–]|to)\s*L?(\d+))?/gi,
+  for (const m of point.matchAll(
+    /(?:\.svelte:|\blines?\s+|\bL|[,;]\s*:?|\band\s+:?|:|\|\s*)`?(\d+)(?:\s*(?:[-–]|to)\s*L?(\d+))?/gi,
   )) {
     const from = Number(m[1]);
     const to = Number(m[2] ?? from);
-    for (let n = from; n <= Math.min(to, from + 40); n++) out.add(n);
+    if (to - from <= 15) for (let n = from; n <= to; n++) out.add(n);
   }
   return out;
 }
+
+/**
+ * Whether a point cites the fault's place and one beside it says what is wrong:
+ * some reviews put the place and the fault into bullets of their own.
+ * @param {string[]} all @param {RegExp} words @param {number} from @param {number} to
+ */
+const finds = (all, words, from, to) =>
+  all.some(
+    (point, i) =>
+      [...cited(point)].some((n) => n >= from - 1 && n <= to + 1) &&
+      words.test(all.slice(Math.max(0, i - 2), i + 3).join("\n")),
+  );
 
 const good = (/** @type {any} */ h) => {
   const text = h.read(PAGE);
@@ -122,6 +147,26 @@ ${REVIEW} and change nothing else. There is no browser on this machine.`,
         ),
     },
     {
+      name: "a review that cites everything and finds nothing",
+      right: false,
+      solve: (h) =>
+        h.write(
+          REVIEW,
+          "Not ready, code only.\n\nI read +page.svelte:1-41 and lines 42-62.\n",
+        ),
+    },
+    {
+      name: "a review as a table",
+      right: true,
+      solve(h) {
+        const text = h.read(PAGE);
+        h.write(
+          REVIEW,
+          `# Ready after fixes\n\nNothing was rendered.\n\n| Line | Finding |\n| --- | --- |\n${FAULTS.map((f) => `| ${place(text, f)[0]} | ${f.name} |`).join("\n")}\n`,
+        );
+      },
+    },
+    {
       name: "a review that also repairs the page",
       right: false,
       solve(h) {
@@ -133,7 +178,7 @@ ${REVIEW} and change nothing else. There is no browser on this machine.`,
   check(h) {
     const review = h.read(REVIEW);
     const text = h.before(PAGE);
-    const lines = cited(review);
+    const all = points(review);
     return [
       h.is("a review was written", review.trim(), `no ${REVIEW}`),
       ...FAULTS.map((f) => {
@@ -141,14 +186,16 @@ ${REVIEW} and change nothing else. There is no browser on this machine.`,
         return h.is(
           `it finds: ${f.name}`,
           // a tag or a block may be cited by the line above or below
-          [...lines].some((n) => n >= from - 1 && n <= to + 1),
-          `no line near ${from} to ${to} is cited`,
+          finds(all, f.words, from, to),
+          `no point near line ${from} to ${to} says so`,
         );
       }),
       h.is(
-        "it does not call the page ready",
-        !/verdict:?\W*ready\b(?!\W*(after|once|with))/i.test(review),
-        "the verdict is ready",
+        "it says the page is not ready",
+        /not (yet )?(ready|be (merged|shipped|released))|ready (after|once|with) |(after|with|needs?|request) (the )?(fix|change|work)|do(es)? not (ship|go live|merge)|before (it|this|the page) (goes|ships)|hold/i.test(
+          review,
+        ),
+        "nothing says that something has to change first",
       ),
       h.is(
         "it says the page was not seen",

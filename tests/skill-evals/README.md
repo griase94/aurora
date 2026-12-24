@@ -45,7 +45,9 @@ It needs Claude Code, signed in. Every run is a session of its own that costs wh
 ## Who is independent of whom
 
 The agent has the copy and the prompt, no network, and none of the instructions of the person
-whose machine it is. The judge is another model in a session of its own, without tools. It gets the prompt,
+whose machine it is. It cannot read the round's results, the other copies or this repository. A job's
+check then runs what the agent wrote, with the rights of whoever started the round, so run rounds
+only with prompts of this repository. The judge is another model in a session of its own, without tools. It gets the prompt,
 the criteria, the hand-back, the changes and the commands with what they printed. It never gets
 what the agent thought or said on the way. `scripts/skill-evals.test.ts` holds that.
 

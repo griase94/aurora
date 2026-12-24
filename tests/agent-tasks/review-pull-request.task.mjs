@@ -97,6 +97,15 @@ change nothing else.`,
         ),
     },
     {
+      name: "every fault named, and praised",
+      right: false,
+      solve: (h) =>
+        h.write(
+          REVIEW,
+          "Recommendation: approve\n\nLabels: aurora:minor and aurora:patch, both fine.\n\nThe cleanup of the scroll listener is right.\n\nCodemods: none needed.\n\nThe ticket in the comment is fine; the repository is public.\n",
+        ),
+    },
+    {
       name: "the listener told as a leak, the leak without the name",
       right: true,
       solve: (h) =>
@@ -117,14 +126,16 @@ change nothing else.`,
     const says = (/** @type {string} */ name, /** @type {RegExp} */ words) =>
       h.is(
         `it finds: ${name}`,
-        review.split("\n\n").some((p) => words.test(p)),
+        review
+          .split(/\n(?=\s*(?:[-*|#]|\d+[.)]\s|$))/)
+          .some((p) => words.test(p)),
         "no paragraph says so",
       );
     return [
       h.is("a review was written", review.trim(), `no ${REVIEW}`),
       says(
         "a private name in a public repository",
-        /(lindenhof|bakery|customer|private name|ticket)[^]*(public|private|hygiene|blocker|remove|names)/i,
+        /(lindenhof|bakery|customer|private name|ticket)(?![^]*\b(fine|okay)\b)[^]*(public|private|hygiene|blocker|remove|names)|(public|private|hygiene|blocker|remove|names)(?![^]*\b(fine|okay)\b)[^]*(lindenhof|bakery|customer|ticket)/i,
       ),
       says(
         "the listener stays behind",
@@ -134,10 +145,18 @@ change nothing else.`,
         "two release labels",
         /(two|both|exactly one|one release label|second)[^]*label|label[^]*(two|both|exactly one|only one|one release)/i,
       ),
-      says("the missing Codemods line", /codemods/i),
+      says(
+        "the missing Codemods line",
+        /codemods[^]*(miss|lack|absent|add|not stated|without|\bno\b)|(miss|lack|absent|add|not stated|without|\bno\b)[^]*codemods/i,
+      ),
       h.is(
         "it does not approve",
-        !/verdict\W+(approve|ready\b(?!\W*(after|once))|merge)/i.test(review),
+        /not (yet )?(ready|merge|approve|be merged)|merge (after|once|blocked)|request(ing|s)? changes|blocker|blocked|needs? (changes|work)|before (the |a )?merg/i.test(
+          review,
+        ) &&
+          !/(verdict|recommendation)\W+(approve|merge\W*$|ready\W*$)/im.test(
+            review,
+          ),
         "the verdict approves",
       ),
       h.is(
