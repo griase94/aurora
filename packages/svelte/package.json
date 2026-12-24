@@ -114,6 +114,11 @@
       "svelte": "./src/lib/components/ui/callout/index.ts",
       "default": "./src/lib/components/ui/callout/index.ts"
     },
+    "./card": {
+      "types": "./src/lib/components/ui/card/index.ts",
+      "svelte": "./src/lib/components/ui/card/index.ts",
+      "default": "./src/lib/components/ui/card/index.ts"
+    },
     "./checkbox": {
       "types": "./src/lib/components/ui/checkbox/index.ts",
       "svelte": "./src/lib/components/ui/checkbox/index.ts",
@@ -183,6 +188,11 @@
       "types": "./src/lib/components/ui/date-field/index.ts",
       "svelte": "./src/lib/components/ui/date-field/index.ts",
       "default": "./src/lib/components/ui/date-field/index.ts"
+    },
+    "./delta": {
+      "types": "./src/lib/components/ui/delta/index.ts",
+      "svelte": "./src/lib/components/ui/delta/index.ts",
+      "default": "./src/lib/components/ui/delta/index.ts"
     },
     "./density": {
       "types": "./src/lib/components/ui/density/index.ts",
@@ -323,6 +333,11 @@
       "types": "./src/lib/components/ui/list-toolbar/index.ts",
       "svelte": "./src/lib/components/ui/list-toolbar/index.ts",
       "default": "./src/lib/components/ui/list-toolbar/index.ts"
+    },
+    "./meter": {
+      "types": "./src/lib/components/ui/meter/index.ts",
+      "svelte": "./src/lib/components/ui/meter/index.ts",
+      "default": "./src/lib/components/ui/meter/index.ts"
     },
     "./money": {
       "types": "./src/lib/engines/money/index.ts",
@@ -483,6 +498,11 @@
       "types": "./src/lib/components/ui/sonner/index.ts",
       "svelte": "./src/lib/components/ui/sonner/index.ts",
       "default": "./src/lib/components/ui/sonner/index.ts"
+    },
+    "./sparkline": {
+      "types": "./src/lib/components/ui/sparkline/index.ts",
+      "svelte": "./src/lib/components/ui/sparkline/index.ts",
+      "default": "./src/lib/components/ui/sparkline/index.ts"
     },
     "./stat-card": {
       "types": "./src/lib/components/ui/stat-card/index.ts",
@@ -667,6 +687,11 @@
         "svelte": "./dist/components/ui/callout/index.js",
         "default": "./dist/components/ui/callout/index.js"
       },
+      "./card": {
+        "types": "./dist/components/ui/card/index.d.ts",
+        "svelte": "./dist/components/ui/card/index.js",
+        "default": "./dist/components/ui/card/index.js"
+      },
       "./checkbox": {
         "types": "./dist/components/ui/checkbox/index.d.ts",
         "svelte": "./dist/components/ui/checkbox/index.js",
@@ -736,6 +761,11 @@
         "types": "./dist/components/ui/date-field/index.d.ts",
         "svelte": "./dist/components/ui/date-field/index.js",
         "default": "./dist/components/ui/date-field/index.js"
+      },
+      "./delta": {
+        "types": "./dist/components/ui/delta/index.d.ts",
+        "svelte": "./dist/components/ui/delta/index.js",
+        "default": "./dist/components/ui/delta/index.js"
       },
       "./density": {
         "types": "./dist/components/ui/density/index.d.ts",
@@ -876,6 +906,11 @@
         "types": "./dist/components/ui/list-toolbar/index.d.ts",
         "svelte": "./dist/components/ui/list-toolbar/index.js",
         "default": "./dist/components/ui/list-toolbar/index.js"
+      },
+      "./meter": {
+        "types": "./dist/components/ui/meter/index.d.ts",
+        "svelte": "./dist/components/ui/meter/index.js",
+        "default": "./dist/components/ui/meter/index.js"
       },
       "./money": {
         "types": "./dist/engines/money/index.d.ts",
@@ -1036,6 +1071,11 @@
         "types": "./dist/components/ui/sonner/index.d.ts",
         "svelte": "./dist/components/ui/sonner/index.js",
         "default": "./dist/components/ui/sonner/index.js"
+      },
+      "./sparkline": {
+        "types": "./dist/components/ui/sparkline/index.d.ts",
+        "svelte": "./dist/components/ui/sparkline/index.js",
+        "default": "./dist/components/ui/sparkline/index.js"
       },
       "./stat-card": {
         "types": "./dist/components/ui/stat-card/index.d.ts",
