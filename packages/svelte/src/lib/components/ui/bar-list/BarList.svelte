@@ -253,15 +253,15 @@
 			</ul>
 		{/if}
 		{#if result}
-			<!-- Outside the list, which counts what is compared and nothing else. -->
-			<p data-slot="bar-list-result" class="result text-body">
+			<!-- Outside the list, which counts what is compared and nothing else. A skeleton is a block, which no paragraph holds. -->
+			<svelte:element this={loading ? "div" : "p"} data-slot="bar-list-result" class="result text-body">
 				<span class="{LONG_WORDS} result-label font-medium [overflow-wrap:anywhere]">{result.label}</span>
 				{#if loading}
 					<Skeleton label={null} class="ms-auto w-14" />
 				{:else}
 					<span data-slot="bar-list-result-value" class="amount"><bdi>{@render figure(result.value)}</bdi></span>
 				{/if}
-			</p>
+			</svelte:element>
 		{/if}
 	</div>
 </div>
