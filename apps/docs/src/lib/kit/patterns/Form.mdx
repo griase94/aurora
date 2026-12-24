@@ -66,7 +66,9 @@ nothing to enter, only something to confirm.
    The element that stacks the fields takes the class `form-rows`: it sets the
    distance between them, so it gets no `gap-*` of its own. The fields of a
    `Fieldset` have it already.
-5. Money through `AmountField` — whole cents, no typed sign.
+5. Money through `MoneyField`: whole cents, and without JavaScript the typed
+   text, which the server reads with `parseMoneyText`. `AmountField` is for the
+   one amount a form is about; without JavaScript it posts nothing.
 6. At the bottom one `FormFooter` with `layout="inline"`: Abbrechen as
    `secondary`, then the submit, in that order at every width. The submit is
    44 px high, the same height as the fields above it.
@@ -76,6 +78,7 @@ nothing to enter, only something to confirm.
    do not. Leave those out of `missing`: once nothing else is missing, the press
    reaches them and an empty one says so itself.
 8. Give every control its `name`, and `required` where the field group says so.
+   A `SegmentedControl` posts nothing by itself: a hidden input carries its value.
 
 A gap never disables the CTA. A disabled button cannot explain itself: while
 the footer names a gap, the CTA stays in the tab order, and a press puts the
@@ -114,7 +117,8 @@ second field.
 The footer is `sticky`: it is pinned to the bottom edge at every width, so a long
 page never scrolls its own CTA away. The fields fade into it while the form goes
 on under it, and at the end of the form it rests in the page. Here it waits for
-the IBAN, and a press goes there.
+the street, and a press goes there. The IBAN is empty as well: its field is not
+in the list and answers for itself once the street is there.
 
 <Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
 

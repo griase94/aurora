@@ -206,9 +206,8 @@ for (const rem of [16, 18, 22]) {
     await page.evaluate(() => document.fonts.ready);
     const measured = await table.evaluate((el, width) => {
       el.style.inlineSize = `${width}rem`;
-      // One label beside a short value takes a long word. Each row is a grid
-      // of its own, so this label can only squeeze its own value; the long
-      // values have the next test.
+      // One label beside a short value takes a long word. Every value of the
+      // table is measured at this width, its own and the long ones.
       const label = [...el.querySelectorAll("dt")].find(
         (dt) => dt.textContent?.trim() === "Eintritt",
       )!;
@@ -216,15 +215,18 @@ for (const rem of [16, 18, 22]) {
       const text = document.createRange();
       text.selectNodeContents(label);
       const edge = el.getBoundingClientRect().right;
-      const value = label.parentElement!.querySelector("dd")!;
       return {
         lines: new Set([...text.getClientRects()].map((r) => r.top)).size,
-        cut:
-          value.scrollWidth > value.clientWidth ||
-          value.getBoundingClientRect().right > edge + 0.5,
+        cut: [...el.querySelectorAll("dd")]
+          .filter(
+            (dd) =>
+              dd.scrollWidth > dd.clientWidth ||
+              dd.getBoundingClientRect().right > edge + 0.5,
+          )
+          .map((dd) => dd.textContent?.trim()),
       };
     }, rem);
-    expect(measured).toEqual({ lines: 1, cut: false });
+    expect(measured).toEqual({ lines: 1, cut: [] });
   });
 }
 

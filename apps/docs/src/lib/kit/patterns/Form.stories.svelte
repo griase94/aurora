@@ -14,6 +14,9 @@
 	import { FormFooter } from "@aurora/svelte/form-footer";
 	import { Button } from "@aurora/svelte/button";
 	import { DateField } from "@aurora/svelte/date-field";
+	import { EmailField } from "@aurora/svelte/email-field";
+	import * as Field from "@aurora/svelte/field";
+	import { IbanField } from "@aurora/svelte/iban-field";
 	import * as Fieldset from "@aurora/svelte/fieldset";
 	import { PostcodeCity } from "@aurora/svelte/postcode-city";
 	import { SegmentedControl } from "@aurora/svelte/segmented-control";
@@ -124,6 +127,10 @@
 		},
 		args: { parts: ALL },
 	});
+</script>
+
+<script lang="ts">
+	let mitgliedsart = $state("ordentlich");
 </script>
 
 {#snippet kategorien()}
@@ -261,7 +268,7 @@
 				{@render section("Kontakt", kontaktFields)}
 				{@render section("Adresse", adresseFields)}
 				{@render section("Beitrag", beitragFields)}
-				<FormFooter sticky missing={["IBAN"]} secondary={cancel} layout="inline" submitLabel="Mitglied anlegen" />
+				<FormFooter sticky missing={["Straße und Hausnummer"]} secondary={cancel} layout="inline" submitLabel="Mitglied anlegen" />
 			</form>
 		</PageShell>
 	</div>
@@ -294,7 +301,7 @@
 {#snippet kontaktFields()}
 	<FieldGroup label="E-Mail" for="l-email" required hint="Dorthin geht die Beitragsrechnung.">
 		{#snippet children({ describedBy, invalid })}
-			<Input id="l-email" name="email" required type="email" inputmode="email" autocomplete="email" value="marlene.haberl@beispiel.de" aria-describedby={describedBy} aria-invalid={invalid} />
+			<EmailField id="l-email" name="email" required value="marlene.haberl@beispiel.de" {describedBy} {invalid} />
 		{/snippet}
 	</FieldGroup>
 	<FieldGroup label="Telefon" for="l-telefon" optional>
@@ -307,19 +314,32 @@
 {#snippet adresseFields()}
 	<FieldGroup label="Straße und Hausnummer" for="l-strasse" required>
 		{#snippet children({ describedBy, invalid })}
-			<Input id="l-strasse" name="strasse" required autocomplete="street-address" value="Lindwurmstraße 12" aria-describedby={describedBy} aria-invalid={invalid} />
+			<Input id="l-strasse" name="strasse" required autocomplete="street-address" data-missing="true" aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}
 	</FieldGroup>
 	<PostcodeCity idPrefix="l" postcode="80337" city="München" postcodeName="plz" cityName="ort" required />
 {/snippet}
 
 {#snippet beitragFields()}
-	<!-- A radiogroup is not a labelable element, so no FieldGroup `for`: the
-	     visible word is the group's own name. -->
-	<div class="flex flex-col gap-1.5">
-		<span class="text-body font-medium text-ink-700" aria-hidden="true">Mitgliedsart</span>
-		<SegmentedControl aria-label="Mitgliedsart" size="field" stretch options={MITGLIEDSART} value="ordentlich" />
-	</div>
+	<!-- A radiogroup is not a labelable element: the label names it by its id. It posts nothing by itself either, so
+	     a hidden input carries the choice. -->
+	<Field.Root for="l-art" labelable={false} required>
+		<Field.Label>Mitgliedsart</Field.Label>
+		<Field.Control>
+			{#snippet children({ props })}
+				<SegmentedControl
+					id="l-art"
+					aria-labelledby={props["aria-labelledby"] ?? ""}
+					aria-required={props["aria-required"]}
+					size="field"
+					stretch
+					options={MITGLIEDSART}
+					bind:value={mitgliedsart}
+				/>
+			{/snippet}
+		</Field.Control>
+		<input type="hidden" name="mitgliedsart" value={mitgliedsart} />
+	</Field.Root>
 	<FieldGroup label="Eintritt" for="l-eintritt" required>
 		{#snippet children({ describedBy, invalid })}
 			<DateField id="l-eintritt" name="eintritt" required value="2026-10-01" aria-describedby={describedBy} aria-invalid={invalid} />
@@ -327,20 +347,7 @@
 	</FieldGroup>
 	<FieldGroup label="IBAN" for="l-iban" required hint="Für den Beitragseinzug per SEPA-Lastschrift.">
 		{#snippet children({ describedBy, invalid })}
-			<Input
-				id="l-iban"
-				name="iban"
-				required
-				autocomplete="off"
-				autocapitalize="characters"
-				spellcheck={false}
-				maxlength={42}
-				placeholder="DE00 0000 0000 0000 0000 00"
-				data-missing="true"
-				class="tabular-nums tracking-[0.04em]"
-				aria-describedby={describedBy}
-				aria-invalid={invalid}
-			/>
+			<IbanField id="l-iban" name="iban" required {describedBy} {invalid} />
 		{/snippet}
 	</FieldGroup>
 {/snippet}
@@ -448,13 +455,13 @@
 	exportName="LongForm"
 	parameters={{ layout: "fullscreen" }}
 	play={async ({ canvasElement }) => {
-		// The pinned footer waits for the IBAN, and a press goes to it.
+		// The pinned footer waits for the street, and a press goes to it. The IBAN is empty too and stays unnamed.
 		const gate = canvasElement.querySelector('[data-testid="form-footer-missing"]');
-		if (!gate?.textContent?.includes("IBAN")) throw new Error("the footer must name the missing IBAN");
+		if (!gate?.textContent?.includes("Straße")) throw new Error("the footer must name the missing street");
 		const cta = canvasElement.querySelector<HTMLButtonElement>('[data-testid="form-footer"] button[type="submit"]');
 		if (!cta || cta.disabled) throw new Error("the CTA beside an open gate must stay pressable");
 		cta.click();
-		if (document.activeElement?.id !== "l-iban") throw new Error("a press with a gap open must focus the gap");
+		if (document.activeElement?.id !== "l-strasse") throw new Error("a press with a gap open must focus the gap");
 		(document.activeElement as HTMLElement).blur();
 		window.scrollTo(0, 0);
 	}}
@@ -486,7 +493,15 @@
 </Story>
 
 {#snippet dodontGood()}
-	<form onsubmit={(e) => e.preventDefault()}>
+	<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
+		<FieldGroup label="Kategorie" for="dd-kategorie" required>
+			{#snippet children({ describedBy, invalid })}
+				<Select id="dd-kategorie" name="kategorie" required data-missing="true" aria-describedby={describedBy} aria-invalid={invalid}>
+					<option value="" disabled selected>Kategorie wählen</option>
+					{@render kategorien()}
+				</Select>
+			{/snippet}
+		</FieldGroup>
 		<FormFooter missing={["Kategorie"]} secondary={cancel} layout="inline" submitLabel="Speichern" />
 	</form>
 {/snippet}

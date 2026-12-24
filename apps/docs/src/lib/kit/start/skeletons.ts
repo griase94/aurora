@@ -38,7 +38,7 @@ const LIST = `<script lang="ts">
 	// The URL is the state: search and page are query parameters. Typing rewrites the same history entry.
 	const search = (q: string) => goto(\`?q=\${encodeURIComponent(q)}\`, { keepFocus: true, noScroll: true, replaceState: true });
 	// Nobody yet: the empty state offers the first act, and the head shows no second one.
-	const bare = $derived(data.rows.length === 0 && !data.q);
+	const bare = $derived(data.total === 0 && !data.q);
 	const goToPage = (p: number) => goto(\`?q=\${encodeURIComponent(data.q)}&page=\${p}\`);
 </script>
 
@@ -56,7 +56,7 @@ const LIST = `<script lang="ts">
 	<span class="tabular-nums">{data.total} Mitglieder</span>
 {/snippet}
 
-<!-- One plain search. For filters, a sort and a selection start from the screen template instead:
+<!-- Stands in the app's <main> (AppShell brings one). One plain search. For filters, a sort and a selection start from the screen template instead:
      pnpm exec aurora-templates add index-list -->
 <PageShell width="list">
 	<ListHead
@@ -71,7 +71,7 @@ const LIST = `<script lang="ts">
 			onValueChange: search,
 		}}
 	>
-		{#if data.rows.length === 0}
+		{#if data.total === 0}
 			<EmptyState
 				title={data.q ? "Niemand gefunden" : "Noch keine Mitglieder"}
 				description={data.q
@@ -102,29 +102,35 @@ const FORM = `<script lang="ts">
 	import * as Field from "@aurora/svelte/field";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { FormFooter } from "@aurora/svelte/form-footer";
-	import { AmountField } from "@aurora/svelte/hero-field";
 	import { Input } from "@aurora/svelte/input";
+	import { MoneyField } from "@aurora/svelte/money-field";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
 
 	let { form } = $props();
 	let saving = $state(false);
-	// The server action answers with one sentence per field; the field shows it until it is edited.
+	// The server action answers with one sentence per field, shown until the field is edited, and with the values as
+	// they were posted: a page without JavaScript has only those.
 	const errors = $derived(form?.errors ?? {});
+	const values = $derived(form?.values ?? {});
 </script>
 
 {#snippet cancel()}
 	<Button variant="secondary" size="cta" href="/app/ausgaben">Abbrechen</Button>
 {/snippet}
 
+<!-- Stands in the app's <main> (AppShell brings one). -->
 <PageShell width="form">
 	<PageHeader title="Neue Ausgabe" back={{ href: "/app/ausgaben", label: "Ausgaben" }} />
 
 	<form
 		method="POST"
 		class="form-rows flex flex-col"
-		use:enhance={() => {
+		use:enhance={({ formData }) => {
 			saving = true;
+			// The amount arrives as whole cents here. Without JavaScript the typed text arrives and this mark does not:
+			// the action then reads the text with parseMoneyText from "@aurora/svelte/money-field".
+			formData.set("betragInCent", "1");
 			return async ({ update }) => {
 				await update();
 				saving = false;
@@ -133,13 +139,12 @@ const FORM = `<script lang="ts">
 	>
 		<Field.Root for="f-bezeichnung" name="bezeichnung" required error={errors.bezeichnung} errorKey={form}>
 			<Field.Label>Bezeichnung</Field.Label>
-			<Input />
+			<Input value={values.bezeichnung ?? ""} />
 		</Field.Root>
 
 		<FieldGroup label="Betrag" for="f-betrag" required hint="In Euro, ohne Vorzeichen." error={errors.betrag} errorKey={form}>
 			{#snippet children({ describedBy, invalid })}
-				<!-- Posts whole cents under its name, never the text somebody typed; without JavaScript it posts nothing. -->
-				<AmountField id="f-betrag" name="betrag" size="field" required aria-describedby={describedBy} aria-invalid={invalid} />
+				<MoneyField id="f-betrag" name="betrag" text={values.betragText ?? ""} required {describedBy} {invalid} />
 			{/snippet}
 		</FieldGroup>
 
@@ -202,7 +207,7 @@ export const SKELETONS: Skeleton[] = [
       "Field",
       "FieldGroup",
       "Input",
-      "AmountField",
+      "MoneyField",
       "FormFooter",
       "Button",
     ],

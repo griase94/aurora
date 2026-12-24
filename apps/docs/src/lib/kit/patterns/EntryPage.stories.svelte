@@ -208,8 +208,13 @@
 </Story>
 
 {#snippet dodontGood()}
-	<form onsubmit={(e) => e.preventDefault()}>
-		<FormFooter missing={["Betrag"]} submitLabel="Ausgabe anlegen" />
+	<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
+		<FieldGroup label="Bezeichnung" for="dd-bezeichnung" required>
+			{#snippet children({ describedBy, invalid })}
+				<Input id="dd-bezeichnung" name="bezeichnung" required data-missing="true" aria-describedby={describedBy} aria-invalid={invalid} />
+			{/snippet}
+		</FieldGroup>
+		<FormFooter missing={["Bezeichnung"]} submitLabel="Ausgabe anlegen" />
 	</form>
 {/snippet}
 
