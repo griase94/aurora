@@ -82,11 +82,11 @@ page — and where that stands in the source.
 | When | then | Source |
 | --- | --- | --- |
 | a page passes children | the list stands under hero, key figures and tools — the order belongs to the Kit, not the page | `ListHead.svelte:297` |
-| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:233`, `1354` |
+| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:233`, `1384` |
 | `state` is set | row 1 still measures the same — everything whose width depends on the filter lives in row 2 | `ListStateLine.svelte:49` |
-| `selection` is set | the bar replaces row 1 from md with Δy 0, and the state band steps aside below md | `ListHead.svelte:239`, `792` |
+| `selection` is set | the bar replaces row 1 from md with Δy 0, and the state band steps aside below md | `ListHead.svelte:239`, `1380` |
 | `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:574-578` |
-| the search mode or a selection runs | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:714-720`, `1138-1143` |
+| the search mode or a selection runs | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:714-720`, `1144-1149` |
 | `filter` or `sort` is passed | the head calls the snippet twice, with `'row'` and `'bar'`; the caller renders exactly one carrier per placement | `ListHead.svelte:222-230` |
 | `lensFrom="own"` | the lens stands in the DOM AFTER the action group — not moved by `order`, or focus jumps down a line and back | `ListHead.svelte:1346-1362` |
 | `view` has exactly two options | the phone shows the glyph of the view you are NOT in; with three options the segment renders at every width | `ListHead.svelte:697-707` |
