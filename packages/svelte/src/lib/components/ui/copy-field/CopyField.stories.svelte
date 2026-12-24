@@ -221,3 +221,37 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-56 max-w-full flex-col items-start gap-2">
+			<CopyAnnouncer bind:this={announcer} />
+			<CopyField
+				field="long-iban"
+				label="DE02 7001 0080 0001 2345 67"
+				value="DE02700100800001234567"
+				onCopied={(l, button) => announcer?.announce(l, button)}
+			/>
+			<CopyField
+				field="long-token"
+				label="A7K2M9QX4T1BZ8RN5CJW3HYP6DLF0VSEG2U8N4KQ7WJ5RC1MZP9XHB3TY6FD"
+				value="A7K2M9QX4T1BZ8RN5CJW3HYP6DLF0VSEG2U8N4KQ7WJ5RC1MZP9XHB3TY6FD"
+				onCopied={(l, button) => announcer?.announce(l, button)}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex flex-wrap items-center gap-2">
+			<CopyAnnouncer bind:this={announcer} />
+			<CopyField
+				field="rtl-reference"
+				label="مرجع الدفع"
+				value="B-2026-014"
+				onCopied={(l, button) => announcer?.announce(l, button)}
+			/>
+		</div>
+	{/snippet}
+</Story>

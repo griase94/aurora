@@ -191,3 +191,12 @@
 	</p>
 	{@render matrix()}
 </Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex flex-col items-start gap-4">
+			<DrillLink href="#liste" tone="quiet" back>العودة إلى القائمة</DrillLink>
+			<DrillLink href="#ausgaben">كل المصروفات</DrillLink>
+		</div>
+	{/snippet}
+</Story>
