@@ -52,14 +52,14 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
       render(Harness, { props: { desktop: "inset" as const } }).container,
     );
     expect(classes).toContain("md:bottom-0");
-    // The box, not its padding: it is opaque, and the sidebar is on its layer.
-    expect(classes).not.toMatch(/\bps-/);
+    // Where a shell names its edge the box starts there and the width cancels
+    // out; without one the content clears the app's own sidebar.
     for (const [at, width] of [
       ["md", "--sidebar-w-collapsed"],
       ["lg", "--sidebar-w"],
     ])
       expect(classes.split(" ")).toContain(
-        `${at}:start-[var(--au-app-shell-inset-start,calc(var(${width})+min(var(${width}),1px)))]`,
+        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem))]`,
       );
     expect(classes, "inset means visible on desktop").not.toContain(
       "md:hidden",
@@ -123,7 +123,7 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
 
   it("holds the plain `static`, class for class", () => {
     const was =
-      "fixed inset-x-0 start-[var(--au-app-shell-inset-start,0px)] bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
+      "fixed end-0 start-[var(--au-app-shell-inset-start,0px)] print:start-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
       "chrome-pinned pinned-fade-above px-[var(--au-page-pad,1rem)] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
       "pb-[calc(0.75rem+var(--fab-overhang))] data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3 " +
       "md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";

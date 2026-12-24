@@ -117,15 +117,17 @@ async function inShell(page: Page, width: number, args: string) {
     const panel = el('[data-slot="app-shell-nav-panel"]');
     const docked = !!panel?.checkVisibility();
     const bar = box('[data-slot="sticky-action-bar"]')!;
+    const style = getComputedStyle(el('[data-slot="sticky-action-bar"]')!);
     const buttons = document.querySelectorAll(
       '[data-slot="sticky-action-bar"] [data-slot="button"]',
     );
     const content = box('[data-testid="shell-content"]')!;
-    // Every link of the panel's foot, by what lies on top at its centre.
-    const foot = [...(panel?.querySelectorAll("a[href]") ?? [])].filter((a) =>
-      a.checkVisibility(),
+    // Every link of the panel on the screen, by what lies on top at its centre.
+    const links = [...(panel?.querySelectorAll("a[href]") ?? [])].filter(
+      (a) =>
+        a.checkVisibility() && a.getBoundingClientRect().bottom <= innerHeight,
     );
-    const covered = foot
+    const covered = links
       .filter((a) => {
         const { x, y, width: w, height: h } = a.getBoundingClientRect();
         const top = document.elementFromPoint(x + w / 2, y + h / 2);
@@ -134,10 +136,11 @@ async function inShell(page: Page, width: number, args: string) {
       .map((a) => a.textContent!.trim());
     return {
       docked,
-      links: foot.length,
+      links: links.length,
       covered,
       navEnd: docked ? panel!.getBoundingClientRect().right : 0,
       bar: { left: bar.left, right: bar.right, bottom: bar.bottom },
+      padding: [style.paddingLeft, style.paddingRight],
       actionsEnd: buttons[buttons.length - 1]!.getBoundingClientRect().right,
       contentEnd: content.right,
       window: { width: innerWidth, height: innerHeight },
@@ -165,12 +168,14 @@ test.describe("in an app shell", () => {
       if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height, 0);
     });
 
-  test("1280 with the links in the top bar: from the window's edge", async ({
+  // Narrower than the page's cap, so the column ends where the page ends.
+  test("1100 with the links in the top bar: no room for a sidebar", async ({
     page,
   }) => {
-    const s = await inShell(page, 1280, "desktop:inset;navigation:top");
+    const s = await inShell(page, 1100, "desktop:inset;navigation:top");
     expect(s.docked).toBe(false);
     expect(s.bar.left).toBe(0);
+    expect(s.padding[0]).toBe(s.padding[1]);
     expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
   });
 });

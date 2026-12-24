@@ -75,7 +75,7 @@ On a phone it sits above the tab bar. With the software keyboard open (iOS does 
 
 ### Beside the navigation
 
-The bar is opaque and stands on the navigation's layer, so its box starts where the navigation ends: a rail keeps its foot, and with the links in the top bar the bar starts at the window's edge. Under an `AppShell` there is nothing to set. In an app with a sidebar of its own, set `--sidebar-w-collapsed` (from `md`) and `--sidebar-w` (from `lg`) to its widths; the bar adds the sidebar's 1px edge.
+The bar is opaque and stands on the navigation's layer. Under an `AppShell` its box starts where the navigation ends, as soon as the shell has measured itself: a rail keeps its foot, and with the links in the top bar the bar starts at the window's edge. There is nothing to set. In an app with a sidebar of its own the box runs from edge to edge, below that sidebar; set `--sidebar-w-collapsed` (from `md`) and `--sidebar-w` (from `lg`) to its widths and the bar's content clears them and the sidebar's 1px edge.
 
 Its gutter is the page column's: inside a `PageShell` it reads `--au-page-pad`, so the last action ends where the page's content ends; anywhere else it is `1rem`. A `px-*` class on the bar still wins. In a window wider than the column's cap the bar goes on across the page: there the actions belong in the page header, or in the flow with `desktop="static"`.
 
@@ -108,7 +108,7 @@ A page with a side column wants its actions in that column, and only once the co
 
 A page that measures its own layout says it with `inFlow`: `true` puts the bar in the flow at every width, a phone's included, and `false` keeps it pinned at every width. It wins over `staticFrom`.
 
-Older browsers treat a query container differently: before Chrome 129, Firefox 133 and Safari 18.4 it holds a fixed bar inside its own box, so the pinned bar sits at the container's end instead of the window's foot. That is true for any bar in a query container, whatever its `desktop`, and the page areas of AppShell and PageShell are query containers. An ancestor with a `transform`, a `filter` or `contain: layout` holds the bar in every browser.
+Older browsers treat a query container differently: before Chrome 129, Firefox 133 and Safari 18.4 it holds a fixed bar inside its own box, so the pinned bar sits at the container's end instead of the window's foot. That is true for any bar in a query container, whatever its `desktop`, and the page areas of AppShell and PageShell are query containers. An ancestor with a `transform`, a `filter` or `contain: layout` holds the bar in every browser. A held bar still starts at the shell's inset, counted from the box that holds it: for a preview frame on a page inside an `AppShell`, set `--au-app-shell-inset-start: 0px` on the frame.
 
 ## 05 States
 
