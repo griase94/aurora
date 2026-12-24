@@ -1,0 +1,10 @@
+{
+  "why": "A menu can be a bottom sheet under a finger: the Sheet's code, loaded on its own when a menu first resolves to one.",
+  "entries": {
+    "breadcrumbs": 24375,
+    "dropdown-menu": 24252,
+    "entity-row": 23113,
+    "list-toolbar": 8161,
+    "page-header": 24278
+  }
+}
