@@ -248,9 +248,9 @@
 	const oneLine = $derived(!subtitle && !children);
 	const tiled = $derived(container === 'tile' && !slim);
 	/**
-	 * Acts that do not fit on one line fill their lines, so a tint or an edge
-	 * shows one width and not two; on one line there is nothing left to fill,
-	 * since their row is no wider than they are.
+	 * Acts that do not fit on one line fill their lines, so two under each
+	 * other show one width; on one line there is nothing left to fill, since
+	 * their row is no wider than they are.
 	 */
 	const fills = $derived(actionStyle === 'tinted' || actionStyle === 'outline');
 	/** A bare glyph reads on the tint (on-tint ink) or, edge-only, on the card. */
@@ -304,7 +304,7 @@
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('mt-1.5 flex max-w-full flex-wrap gap-2 justify-self-start', fills && '*:grow', BUTTON_FIT_ANY_SIZE, hasIcon && 'col-start-2')}
+				class={cn('mt-1.5 flex flex-wrap gap-2', fills && 'max-w-full justify-self-start *:grow', BUTTON_FIT_ANY_SIZE, hasIcon && 'col-start-2')}
 			>
 				{@render actions()}
 			</div>
@@ -369,7 +369,7 @@
 		{...restProps}
 	>
 		<!-- The head: glyph and text. A tile centres on the whole text block
-		     (title, subtitle, sentence), at one line as at four (an owner decision); a bare glyph sits on the first line's
+		     (title, subtitle, sentence), at one line as at four; a bare glyph sits on the first line's
 		     centre (a 1lh box), so a title alone centres on it too. The text
 		     keeps 10rem beside the glyph, else it wraps under it: at 200 % text on a phone the column beside the glyph
 		     held nine letters and „eingereicht" broke as „eingereich / t". -->
@@ -387,7 +387,7 @@
 				{@render glyph(tiled ? '[&_svg]:size-4.5' : 'h-[1lh] text-body [&_svg]:size-5')}
 			{/if}
 			<!-- Long German compounds hyphenate rather than push the callout past a
-			     phone's edge at 200 % text (/portal/profil at 320). Only words
+			     phone's edge at 200 % text (at 320). Only words
 			     of 12+ letters break, with 5 on each side („Steu-erberatung",
 			     „Zah-lung" and „im-mer" hyphenated four lines of six); Safari reads
 			     the -webkit pair. -->
