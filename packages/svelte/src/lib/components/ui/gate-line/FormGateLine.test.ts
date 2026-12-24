@@ -128,6 +128,18 @@ describe("FormGateLine — chip grammar", () => {
 describe("FormGateLine — count mode", () => {
   const onjump = () => {};
 
+  it("a long name can wrap; the button says the name, the mark is read after it", () => {
+    const long = "A very long field name that does not fit a narrow screen";
+    render(FormGateLine, { props: { gaps: [long, "B"], onjump } });
+    const button = gapButtons()[0]!;
+    expect(button.parentElement!.className).not.toContain("nowrap");
+    expect(button.className).toContain("[overflow-wrap:anywhere]");
+    expect(button.textContent).toBe(long);
+    expect(button.hasAttribute("aria-label")).toBe(false);
+    expect(button.querySelector("[data-gap-name]")!.getAttribute("data-tail")).toBe(",");
+    expect(button.nextElementSibling!.className).toContain("sr-only");
+  });
+
   it("renders the count and one button per gap, in order (core default: English)", () => {
     render(FormGateLine, { props: { gaps: ["Kund:in", "Betrag", "Datum"], onjump } });
     expect(line().dataset.mode).toBe("count");

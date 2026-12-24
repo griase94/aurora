@@ -368,7 +368,6 @@
       "C-FORM-1": 1,
       "C-ROOT-1": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 1,
       "C-SNIPPET-1": 1,
       "C-TESTID-1": 1,
       "C-VALUE-1": 1,
@@ -674,7 +673,6 @@
       "C-ROOT-1": 1,
       "C-ROOT-2": 1,
       "C-ROOT-3": 1,
-      "C-RTL-1": 1,
       "C-SLOT-1": 1,
       "C-TESTID-1": 1
     },
@@ -731,8 +729,7 @@
     },
     "stat-card/StatCardStrip.svelte": {
       "C-RESP-1": 26,
-      "C-ROOT-1": 1,
-      "C-RTL-1": 1
+      "C-ROOT-1": 1
     },
     "status-pill/StatusPill.svelte": {
       "C-DOC-1": 1,

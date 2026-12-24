@@ -120,6 +120,16 @@
 	</div>
 </Story>
 
+<!-- Count mode with a name longer than a phone is wide: it wraps inside the line. -->
+<Story name="Long name" exportName="LongName" asChild>
+	<div class="max-w-md">
+		<FormGateLine
+			gaps={["Anschrift der abweichenden Rechnungsempfängerin einschließlich Adresszusatz", "Betrag"]}
+			onjump={() => {}}
+		/>
+	</div>
+</Story>
+
 <!-- The two marks a wrong value can wear in the meta grammar. -->
 <Story name="Wrong mark" exportName="WrongMark" asChild>
 	<div class="flex max-w-md flex-col gap-4">

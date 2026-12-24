@@ -691,3 +691,32 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test.describe("FormGateLine at 320", () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+
+  test("a long gap name wraps inside the line, nothing scrolls sideways", async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-formgateline--long-name");
+    const line = page.locator('#storybook-root [data-slot="form-gate-line"]');
+    await expect(line).toBeVisible();
+    const m = await line.evaluate((el) => {
+      const name = el.querySelector<HTMLElement>(
+        '[data-slot="form-gate-gap"]',
+      )!;
+      return {
+        line: el.getBoundingClientRect().right,
+        name: name.getBoundingClientRect().right,
+        rows:
+          name.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(name).lineHeight),
+        page: document.documentElement.scrollWidth,
+      };
+    });
+    expect(m.rows).toBeGreaterThan(1.5);
+    expect(m.name).toBeLessThanOrEqual(m.line + 0.5);
+    expect(m.line).toBeLessThanOrEqual(320);
+    expect(m.page).toBeLessThanOrEqual(320);
+  });
+});

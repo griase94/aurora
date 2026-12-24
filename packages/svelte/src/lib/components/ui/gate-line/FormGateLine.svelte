@@ -72,7 +72,7 @@
 	 * under every text box, so a tap on a name always reaches that name.
 	 */
 	export const GATE_GAP_CLASS = [
-		'pointer-events-auto relative cursor-pointer rounded-inner underline decoration-current/35 decoration-1 underline-offset-3 hover:decoration-current',
+		'pointer-events-auto relative cursor-pointer rounded-inner text-start [overflow-wrap:anywhere] [&>[data-gap-name]>span]:underline [&>[data-gap-name]>span]:decoration-current/35 [&>[data-gap-name]>span]:decoration-1 [&>[data-gap-name]>span]:underline-offset-3 hover:[&>[data-gap-name]>span]:decoration-current',
 		'focus-visible:focus-ring',
 		"after:absolute after:-inset-x-1 after:-inset-y-3.5 after:-z-2 after:content-['']",
 		"before:absolute before:-inset-x-1 before:top-0 before:-bottom-[calc(var(--gate-row-gap)/2)] before:-z-1 before:content-['']"
@@ -301,7 +301,9 @@
 				the flex gap alone; but copy, textContent and assistive technology
 				get the sentence as written: "Noch 3 offen · Kund:in, Betrag und
 				Datum". The joining word and the commas are read (only the divider
-				mark is decorative).
+				mark is decorative). The comma shown is
+				generated content on the name, so a long name wraps and it stays on
+				the last word; the comma read is the hidden text after the button.
 			--><span class="pointer-events-auto whitespace-nowrap tabular-nums" data-slot="form-gate-count"
 				>{m.gateCount(gaps.length)}</span
 			>{SPACE}<span aria-hidden="true" class="pointer-events-auto text-ink-500" data-slot="form-gate-divider"
@@ -309,16 +311,30 @@
 			>{#each items as item, k (k)}{SPACE}{#if 'word' in item}<span
 						class="pointer-events-auto font-medium"
 						data-slot="form-gate-word">{item.word}</span
-					>{:else}<span class="pointer-events-none whitespace-nowrap font-medium"
+					>{:else}<span class="pointer-events-none min-w-0 font-medium"
 						><button
 							type="button"
 							data-slot="form-gate-gap"
 							class={GATE_GAP_CLASS}
-							onclick={() => onjump?.(item.index)}>{item.name}</button
-						>{#if item.tail}<span class="pointer-events-auto" data-slot="form-gate-tail">{item.tail}</span>{/if}</span
+							onclick={() => onjump?.(item.index)}><span data-gap-name data-tail={item.tail || undefined}><span>{item.name}</span></span></button
+						>{#if item.tail}<span class="pointer-events-auto sr-only" data-slot="form-gate-tail">{item.tail}</span>{/if}</span
 					>{/if}{/each}
 		</span>
 	{:else}
 		{shown}
 	{/if}
 </div>
+
+<style>
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		/* Inside the name's own inline box, so no line can break before the
+		   mark. Empty alternative text: the hidden sibling is what is read.
+		   The first line is for engines without that syntax. */
+		[data-gap-name]::after {
+			content: attr(data-tail);
+			content: attr(data-tail) / '';
+		}
+	}
+</style>
