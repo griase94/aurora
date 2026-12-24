@@ -1060,6 +1060,31 @@ describe("the searches of the real notes", () => {
       expect([text, find.test(text)]).toEqual([text, is]);
   });
 
+  it("find an app's own style that reaches into a row", () => {
+    const { find } = searches("phone-row-status-line", 2);
+    const reaches = `[data-slot="entity-row-grid"] > [data-slot="entity-row-trail"]`;
+    for (const [text, is] of [
+      [`${reaches} { margin: 0; }`, true],
+      ['class="[&>[data-slot=entity-row-title]]:m-0"', true],
+      ['class="[&_>_[data-slot=entity-row-meta]]:m-0"', true],
+      ['.a [data-slot="entity-row-trail"] { margin: 0; }', false],
+    ] as const)
+      expect([text, new RegExp(find).test(text)]).toEqual([text, is]);
+    const notes = [
+      {
+        slug: "rows",
+        title: "Rows",
+        version: "0.33.0",
+        changes: [look({ manual: "Drop the >.", find })],
+      },
+    ];
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
+    expect(said()).toContain("No file here names it");
+    put("src/rows.css", `${reaches} { margin: 0; }`);
+    runWith(notes, "check");
+    expect(said()).toContain("Drop the >.\n    Look at: src/rows.css");
+  });
+
   it("find a list that is compact although the app keeps the tall row", () => {
     const { settledUnless } = searches("phone-row-status-line", 0);
     const find = new RegExp(settledUnless);

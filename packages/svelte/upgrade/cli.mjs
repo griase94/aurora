@@ -684,8 +684,9 @@ function run(
   let whole = null;
   /** The files that hold what a person has to change. @param {string} find */
   const holding = (find) => {
-    const { files: code, markdown } = codeRead();
-    whole ??= code
+    const { files: code, styles, markdown } = codeRead();
+    // The app's own styles too: they may reach into a part's markup.
+    whole ??= [...code, ...styles.filter((f) => basename(f) !== KEEP)]
       .filter(
         (f) =>
           !ASIDE.test(f) &&

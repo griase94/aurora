@@ -54,6 +54,17 @@
       "design": ["lists", "layout"]
     },
     {
+      "components": ["entity-row"],
+      "look": "changed",
+      "was": "The title, the meta line and the trailing part of a row were direct children of its grid, so a style of the app could reach them with `>`.",
+      "now": "They stand in a new element, `entity-row-body`, and such a style no longer matches: what it did to the row is gone.",
+      "keep": {
+        "manual": "In the app's own style drop the `>` before `[data-slot=\"entity-row-title\"]`, `entity-row-meta` or `entity-row-trail`.",
+        "find": ">[\\s_]*\\[data-slot=[\\\"'\\\\]*entity-row-(title|meta|trail)\\b"
+      },
+      "design": ["lists"]
+    },
+    {
       "components": ["skeleton"],
       "look": "same",
       "why": "A placeholder row has no status and no menu: its amount stood beside the name before and does now. Only its markup has the new element."
