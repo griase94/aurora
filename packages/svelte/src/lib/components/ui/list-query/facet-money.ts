@@ -2,8 +2,13 @@
  * How MoneyRangeFacet writes and reads an amount: in the list format's
  * locale and currency, with the MoneyField's own operand reader, so
  * `1,250.50` typed in English and `1.250,50` typed in German are the same
- * number. An amount that could mean two (`1.250` in English) is refused, not
- * guessed.
+ * number. An amount that could mean two (`1.250` in English, `0.250` in
+ * German) is refused, not guessed.
+ *
+ * The rule for groups, in every locale: one to three digits that do not start
+ * with a zero, then groups of exactly three, one mark throughout (India's
+ * lakhs only where the locale writes them). Anything else with a group mark
+ * is no amount.
  */
 import {
   moneyConfig,
@@ -12,6 +17,7 @@ import {
   type MoneyConfig,
 } from "../money-field/money-expr.js";
 import { moneyParts } from "../../../engines/money/format.js";
+import { CENTS_LIMIT } from "../../../engines/query/codec.js";
 import type { ListFormat } from "./list-format.js";
 
 /** The mark in the field: the currency's symbol, on the side the locale writes it. */
@@ -32,20 +38,23 @@ export interface FacetMoney {
   read(text: string): number | undefined | null;
 }
 
-/** `1 250`, `1'250`, `1’250`: a gap that only groups digits. */
-const GROUP_GAPS = /(\d)[\s'’](?=\d{3}(?!\d))/g;
+/** `1 250`, `1'250`, `1’250`: whole units in threes, one kind of gap throughout. */
+const GAP_GROUPED = /^[1-9]\d{0,2}([ '’])\d{3}(?:\1\d{3})*$/;
+
+/** Characters without a width: some apps and Aurora's own amounts carry them. */
+const NO_WIDTH = /[\u200b-\u200f\u2060\ufeff]/g;
 
 /** The reader takes Western digits only, so the writer uses no others. */
 const LATIN: Intl.NumberFormatOptions & { numberingSystem: "latn" } = {
   numberingSystem: "latn",
 };
 
-/** Digits grouped by `mark`: in threes, or in lakhs (`12,34,567`). */
+/** Digits grouped by `mark`: in threes, or in lakhs (`12,34,567`), never from a zero on. */
 function isGrouped(digits: string, mark: string, lakh: boolean): boolean {
   const m = `\\${mark}`;
   return (
-    new RegExp(`^\\d{1,3}(${m}\\d{3})*$`).test(digits) ||
-    (lakh && new RegExp(`^\\d{1,2}(${m}\\d{2})*${m}\\d{3}$`).test(digits))
+    new RegExp(`^[1-9]\\d{0,2}(${m}\\d{3})+$`).test(digits) ||
+    (lakh && new RegExp(`^[1-9]\\d?(${m}\\d{2})*${m}\\d{3}$`).test(digits))
   );
 }
 
@@ -62,11 +71,16 @@ function currencyMarks(cfg: MoneyConfig): string[] {
   })
     .formatToParts(1)
     .find((p) => p.type === "currency")?.value;
-  return [cfg.symbol, narrow ?? cfg.symbol, cfg.currency]
+  // Swiss francs are written with these two as often as by their code.
+  const spoken = cfg.currency === "CHF" ? ["Fr.", "SFr."] : [];
+  return [cfg.symbol, narrow ?? cfg.symbol, cfg.currency, ...spoken]
     .map((mark) => mark.normalize("NFKC").toUpperCase())
     .flatMap((mark) => [mark, mark.replace(/\.$/, "")])
     .sort((a, b) => b.length - a.length);
 }
+
+/** What of a formatted amount is the figure, without symbol and spacing. */
+const FIGURE_PARTS = new Set(["integer", "group", "decimal", "fraction"]);
 
 function withoutCurrency(text: string, marks: readonly string[]): string {
   const upper = text.toUpperCase();
@@ -82,7 +96,16 @@ export function facetMoney(
 ): FacetMoney {
   // Without a currency an amount has two decimals, as `formatPlainAmount` prints it.
   const base = moneyConfig({ locale: f.locale, currency: f.currency });
-  const sample = new Intl.NumberFormat(f.locale, LATIN).formatToParts(100000.5);
+  // The marks of the currency's own format, which can differ from those of
+  // a plain number (`1'250.50 CHF` beside `1 250,50` in French Switzerland).
+  const style: Intl.NumberFormatOptions = f.currency
+    ? { ...LATIN, style: "currency", currency: base.currency }
+    : LATIN;
+  const sample = new Intl.NumberFormat(f.locale, {
+    ...style,
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).formatToParts(100000.5);
   const decimal =
     sample.find((p) => p.type === "decimal")?.value === "," ? "," : ".";
   const lakh = sample.filter((p) => p.type === "integer").length > 2;
@@ -92,7 +115,7 @@ export function facetMoney(
     other: decimal === "," ? "." : ",",
   };
   const format = new Intl.NumberFormat(f.locale, {
-    ...LATIN,
+    ...style,
     minimumFractionDigits: cfg.minor,
     maximumFractionDigits: cfg.minor,
   });
@@ -118,17 +141,25 @@ export function facetMoney(
         sign +
         format
           .formatToParts(Number(m / unit))
+          .filter((p) => FIGURE_PARTS.has(p.type))
           .map((p) => (p.type === "fraction" ? fraction : p.value))
           .join("")
       );
     },
     read(text) {
+      // `1250²` and `½`: normalising would turn the mark into a digit.
+      if (/\p{No}/u.test(text)) return null;
       // NFKC: a half-width `¥` is the full-width one, a narrow space a space.
-      const typed = text.normalize("NFKC").trim();
+      const typed = text.normalize("NFKC").replace(NO_WIDTH, "").trim();
       if (!typed) return undefined;
-      let s = withoutCurrency(typed, marks)
-        .replace(/[.,]-{1,2}$/, "")
-        .replace(GROUP_GAPS, "$1");
+      // `12,-` and `12.–`: no cents.
+      let s = withoutCurrency(typed, marks).replace(/[.,][-–—]{1,2}$/, "");
+      const mark = s.search(/[.,]/);
+      const whole = mark < 0 ? s : s.slice(0, mark);
+      if (GAP_GROUPED.test(whole))
+        s = whole.replace(/\D/g, "") + s.slice(whole.length);
+      // Any other gap (two cells of a table, a stray quote) is not one amount.
+      if (/[\s'’]/.test(s)) return null;
       const last = Math.max(s.lastIndexOf("."), s.lastIndexOf(","));
       if (s.includes(".") && s.includes(",")) {
         // The reader drops every mark before the last one: `1.2,50` would
@@ -137,11 +168,14 @@ export function facetMoney(
         if (!isGrouped(s.slice(0, last), group, lakh)) return null;
       } else if (lakh && isGrouped(s, cfg.other, lakh)) {
         s = s.replaceAll(cfg.other, "");
+      } else if (new RegExp(`^0\\d*(\\${cfg.other}\\d{3})+$`).test(s)) {
+        // `0.250` in German: a quarter or a slip, never 250.
+        return null;
       }
       const operand = readOperand(s, cfg);
       if (operand.kind !== "ok" || operand.decimals > cfg.minor) return null;
       const minor = Number(toMinor(operand.value, cfg.minor).minor);
-      return Number.isSafeInteger(minor) ? minor : null;
+      return minor <= CENTS_LIMIT ? minor : null;
     },
   };
 }

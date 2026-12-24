@@ -44,7 +44,7 @@
 	import { PILL_CAP, PILL_HULL, PILL_OFF } from '../pill-class.js';
 	import FacetBody from './FacetBody.svelte';
 	import { preloadFacetBody } from './facet-body.js';
-	import { facetValueLabel } from './labels.js';
+	import { facetValueLabel, isFigure } from './labels.js';
 	import { tabLeaves } from './focus-exit.js';
 	import { useListFormat } from './use-list-format.js';
 
@@ -187,9 +187,8 @@
 							<span class="min-w-0 flex-1">
 								<span class="block font-medium">{facet.label}</span>
 								{#if v}
-									<span class="block truncate text-meta text-ink-500">
-										{facetValueLabel(facet, v, options, lf) || t.flagOn}
-									</span>
+									{@const words = facetValueLabel(facet, v, options, lf) || t.flagOn}
+									<span class={['block text-meta text-ink-500 tabular-nums', !isFigure(words) && 'truncate']}>{words}</span>
 								{/if}
 							</span>
 							<ChevronRight class="size-4 shrink-0 text-ink-300 rtl:-scale-x-100" aria-hidden="true" strokeWidth={2} />
