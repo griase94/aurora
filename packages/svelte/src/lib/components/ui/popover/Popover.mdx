@@ -72,6 +72,19 @@ Every part is optional. With a `Popover.Body` the header and footer stay pinned 
 - A list of actions → DropdownMenu.
 - A decision that must be answered, or a longer form → Dialog.
 
+**Ask first**
+
+- Does it hold more than a hint: a filter, a short form, a preview? Then give it a
+  `Popover.Title`: on a phone it is a sheet, and the title is its heading and its name.
+- Must it stay beside its trigger on a phone too? Then `presentation="anchored"`, for content
+  that fits beside a thumb.
+- Does a choice apply at once? Then no footer. After a button? Then `Popover.Footer` with one
+  primary action.
+
+**Also called**
+
+- flyout, floating panel, dropdown panel, hover card, mini form
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour
