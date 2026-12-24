@@ -321,7 +321,7 @@ describe("deprecated names", () => {
 
   it("aliases.css declares each as a var() of its token, and nothing else", () => {
     const css = read("aliases.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    const lines = [...css.matchAll(/--([\w-]+):\s*var\(--([\w-]+)\);/g)];
+    const lines = [...css.matchAll(/--([\w-]+): var\(--([\w-]+)\);/g)];
     expect(Object.fromEntries(lines.map((m) => [m[1], m[2]]))).toEqual(
       DEPRECATED_ALIASES,
     );
@@ -330,6 +330,24 @@ describe("deprecated names", () => {
   it("an alias note names a deprecated name that exists", () => {
     for (const alias of Object.keys(ALIAS_NOTES))
       expect(DEPRECATED_ALIASES[alias], alias).toBeDefined();
+  });
+});
+
+describe("AGENTS.md, the tokens by purpose", () => {
+  it("names only properties that exist, and says which are old", () => {
+    const text = read("../../AGENTS.md");
+    const { names } = JSON.parse(read("custom-properties.json"));
+    const old = JSON.parse(read("deprecated.json")).names;
+    // `--dur-*` stands for a group, not for a name
+    const said = [...text.matchAll(/--[a-z][\w-]*(?![\w*-])/g)]
+      .map(([name]) => name)
+      .filter((name) => !name.endsWith("-"));
+    expect(said.length).toBeGreaterThan(20);
+    expect(said.filter((name) => !names[name])).toEqual([]);
+    expect([...new Set(said.filter((name) => old[name]))].sort()).toEqual([
+      "--muted-foreground",
+      "--sev-warn-tint",
+    ]);
   });
 });
 
