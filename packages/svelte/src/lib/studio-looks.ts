@@ -38,6 +38,10 @@ export {
   type MoneySumPlace,
 } from "./components/ui/money-field/money-looks.js";
 export {
+  PERIOD_PICKER_LOOK,
+  type PeriodPickerLook,
+} from "./components/ui/period-picker/period-picker-look.js";
+export {
   PROBLEM_LOOK,
   problemTone,
   type ProblemLook,

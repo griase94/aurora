@@ -29,6 +29,7 @@ import { moneyMessagesEn } from "../../components/ui/money-field/money-messages.
 import { numberMessagesEn } from "../../components/ui/number-field/messages.js";
 import { overlayMessagesEn } from "../../components/ui/close-button/messages.js";
 import { paginationMessagesEn } from "../../components/ui/pagination/messages.js";
+import { periodPickerMessagesEn } from "../../components/ui/period-picker/messages.js";
 import { pickerMessagesEn } from "../../components/ui/combobox/messages.js";
 import { postcodeMessagesEn } from "../../components/ui/postcode-city/messages.js";
 import { selectionBarMessagesEn } from "../../components/ui/selection-bar/messages.js";
@@ -77,6 +78,7 @@ export const en: CompletePack = {
   pageHeader: pageHeaderMessagesEn,
   pageShell: pageShellMessagesEn,
   pagination: paginationMessagesEn,
+  periodPicker: periodPickerMessagesEn,
   picker: pickerMessagesEn,
   postcode: postcodeMessagesEn,
   radioGroup: radioGroupMessagesEn,
