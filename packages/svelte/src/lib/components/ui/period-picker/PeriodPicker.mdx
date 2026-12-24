@@ -1,0 +1,225 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitKeymap,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./PeriodPicker.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+One control says which month, quarter or year the screen is about. A press goes
+one step on or back; the label opens a list for a longer jump. It is as wide as
+the longest period of its unit, so the arrow stays under the pointer from May to
+September.
+
+| You want to …                        | Use                                         |
+| ------------------------------------ | ------------------------------------------- |
+| step through months                  | `<PeriodPicker aria-label="Period" />`      |
+| step through quarters or years       | `unit="quarter"`, `unit="year"`             |
+| stop at a first and a last period    | `min`, `max`                                |
+| say how a period stands              | `getStatus`                                 |
+| turn a period off and say why        | `getDisabled` that returns the reason       |
+| offer everything at once             | `allLabel`; `value` is then `null`          |
+| keep the period in the address       | `getHref`; the page it loads sets `value`   |
+| take the whole row on a phone        | `layout="fill"`                             |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- One per page, in its head. Everything below follows it.
+- Name what it sets: "Period", or "Budget year". The label itself only says which one.
+- Where the future holds nothing, set `max` to the current period.
+- Keep the period in the address, so a link shows the same page to everybody.
+
+```svelte
+<PeriodPicker
+  aria-label="Period"
+  value={data.month}
+  max={thisMonth}
+  getHref={(month) => `?month=${month}`}
+  pending={navigating.to !== null}
+/>
+```
+
+A period is a text: `2026-03`, `2026-Q1` or `2026`. The helpers that read, shift
+and compare it are in `@aurora/svelte/date` and run on the server too:
+`parsePeriod`, `periodOf`, `shiftPeriod`, `comparePeriods`, `periodRange`,
+`periodsOfYear` and `formatPeriod`.
+
+```ts
+import { periodOf, periodRange } from "@aurora/svelte/date";
+
+const { start, end } = periodRange("2026-Q1"); // 2026-01-01 to 2026-03-31
+const month = periodOf("2026-03-18", "month"); // 2026-03
+```
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+The frame wears the edge, the ground and the depth of a neutral button, so it
+matches the buttons in its row. The list is a Popover: a panel beside the
+control, a sheet on a phone.
+
+<Canvas of={Stories.List} sourceState="none" withToolbar={false} />
+
+The chosen period has a soft tint and brand ink. The dot under a name marks the
+period today is in.
+
+## 03 When to use
+
+**Yes**
+
+- A whole page or dashboard shows one month, quarter or year, and people step to the next one.
+
+**No**
+
+- For a day, or for a range from one date to another.
+- For a date a form records, such as a birthday or the day a contract starts.
+- For a value that is not a period of the calendar.
+
+**Instead**
+
+- One day in a form → `ui/date-field`.
+- A few named choices, such as "Today", "This week" and "This month" → `ui/segmented-control`.
+
+**Ask first**
+
+- Does everything on the page follow the period? If only one card does, put the control into the head of that card.
+- Do people compare two periods? This control shows one at a time.
+
+**Also called**
+
+- month picker, month switcher, quarter picker, year picker, period selector, fiscal period, date stepper
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Unit
+
+<Canvas of={Stories.Units} sourceState="none" withToolbar={false} />
+
+### Everything
+
+<Canvas of={Stories.All} sourceState="none" withToolbar={false} />
+
+With `allLabel` the list has an entry for everything. While it is chosen the steps
+are off, because there is nothing before or after it.
+
+### Layout
+
+<Canvas of={Stories.Fill} sourceState="none" withToolbar={false} />
+
+`fit` is as wide as its longest label. `fill` takes the row: a step at each end,
+the label in the middle.
+
+### Look
+
+<Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
+
+`joined` is the one an app gets; the others are here to compare.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+While `pending` is set the label keeps the new period and the steps still work, so
+three quick presses go three months on. The spinner waits a moment before it shows.
+
+### Status
+
+<Canvas of={Stories.Status} sourceState="none" withToolbar={false} />
+
+The control shows the glyph, and its word too where `layout="fill"` has the room.
+The word is always part of the name that is read out.
+
+### Ends and reasons
+
+<Canvas of={Stories.Bounds} sourceState="none" withToolbar={false} />
+
+A step without a period behind it is off and keeps its place and its focus. A
+period that is off in the list still takes focus; its reason stands under the
+list.
+
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+### Widths
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.SteadyWidth} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Toolbar} sourceState="none" withToolbar={false} />
+
+Minimum width: 12rem. Below the width of its longest period the label takes a
+second line.
+
+## 07 Accessibility
+
+<KitKeymap />
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+**Sets**: a `group` with your name; buttons, or links with `getHref`; a `grid` with
+the chosen period as `aria-selected` and today's as `aria-current="date"`. After a
+step the new period is read out once. After a choice in the list the focus is back
+on the label, whose name says it.
+
+**Expects**: `aria-label` or `aria-labelledby`. With `getHref`, a page that sets
+`value` once it has loaded.
+
+In forced colours the chosen period takes the system's selection colours. In print
+the steps are hidden and the period stays.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+<Canvas of={Stories.German} sourceState="none" withToolbar={false} />
+
+- Months and years follow the locale of the Aurora context.
+- The words of a quarter are a message: `quarter` and `quarterShort` turn "Q1" into "1. Quartal".
+- A status is one or two words: "closed", "in review".
+- A reason is a sentence that says what is missing.
+
+### In the address
+
+<Canvas of={Stories.Links} sourceState="none" withToolbar={false} />
+
+With `getHref` every step and every choice is a link, so it can open in a new tab,
+and the steps work before the page's script has loaded. In a GET form, `name` sends the period
+with the form's other values.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />
