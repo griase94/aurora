@@ -1,0 +1,161 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Sparkline.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+The course of one figure, small enough to stand under it. The figure stays the
+first thing read, then the last point; the quieter line says how it got there.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Keep the figure itself beside it. The line is context, not the message.
+- Give it evenly spaced items: one per month, week or day, also for the ones without a value.
+- Return `null` for a value nobody knows. It leaves a gap; a zero would claim that there was nothing.
+- Say in the `label` what it shows and over which time: "Balance, last 12 months".
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Under or beside a key figure, to show how it got there.
+- For one figure over at least three periods.
+
+**No**
+
+- To compare several figures: two lines at this size cannot be told apart.
+- Where people have to read exact values. It has no axis on purpose.
+- To judge. The line has no good or bad colour.
+
+**Instead**
+
+- How far the figure moved since one other time → `ui/delta`.
+- A few figures that together describe a situation → `StatCardStrip`.
+- Exact values side by side → `ui/table`.
+
+**Ask first**
+
+- Do heights have to compare as amounts? Then set `baseline="zero"`.
+- Does it stand in a strip of cards, a link or a row that is pressed? Then use `size="sm"` or `readout={false}`: every line with a readout is one more stop for the keyboard.
+
+**Also called**
+
+- trend line, mini chart, inline chart, KPI chart, small line chart, Kennzahl
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Area and baseline
+
+<Canvas of={Stories.AreaAndBaseline} sourceState="none" withToolbar={false} />
+
+`baseline="auto"` fits the scale to the data, so a small movement shows. The spoken
+sentence names the lowest and the highest value, and the readout gives them in
+figures. `baseline="zero"` starts the scale at zero. `area` lays one flat, quiet
+layer between the line and the side zero is on: under positive values, over
+negative ones, so a deeper shortfall has more of it. With `baseline="zero"` its
+height is an amount.
+
+### Under a figure
+
+<Canvas of={Stories.UnderAFigure} sourceState="none" withToolbar={false} />
+
+At `size="sm"` it goes into the `meta` slot of a
+[StatCard](?path=/docs/components-data-display-statcard--docs), after a
+[Delta](?path=/docs/components-status-identity-delta--docs).
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+- A dashed line marks zero, only where the values cross it.
+- A missing value leaves a gap. A value alone between two gaps is a dot.
+- Two values are joined by a line. One value is no course: it is printed, at every size, and nothing is drawn.
+- Equal values are a level line, and the sentence says "Unchanged at €24".
+- Without a value it says so, at the height the line will have.
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+It fills its container from 8 rem up to 26 rem and stands at the start of a wider
+one: stretched further, the same course is a flat thread. In a readout that is too
+narrow, the label is shortened and the value never is. Time runs from left to right
+in every language, so the line is not mirrored; the readout is.
+
+## 07 Accessibility
+
+**Sets**: a picture with a sentence: the first, the last, the lowest and the highest
+value, and how many are missing. With a `readout`, a slider reads one value at a
+time. The slider then has the name and comes first, and the picture only its
+sentence, so the name is not read twice.
+
+**Expects**: a `label` that names the figure and the time.
+
+The readout prints the last value at rest, and the one under the pointer, the finger
+or the keyboard while someone walks along the line. Its row is always there, so
+nothing below moves. On a touch screen the target is at least 44 px high, and a
+swipe up or down still scrolls the page. After a finger lifts, its value stays until
+someone presses elsewhere.
+
+<KitKeymap />
+
+The arrows follow the line as it is drawn, also in a right-to-left page.
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Label a point by its time, short: "Mar", "12 May", "Week 14".
+- Print values with the precision the figure beside it has.
+- Leave the judgement to the words beside it. No colour of the line says good or bad.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+Two knobs are the component's own: `--au-sparkline-height` is the height of the
+drawing, in place of the one its `size` gives, and `--au-sparkline-max-width` the
+widest it gets (26rem; `none` fills any container).
+
+<KitTokens />
+
+<KitMaintainer />
