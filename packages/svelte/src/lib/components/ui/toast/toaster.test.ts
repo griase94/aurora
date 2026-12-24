@@ -17,6 +17,7 @@ import Toaster, {
 } from "./Toaster.svelte";
 import { toast as sonnerToast } from "svelte-sonner";
 import type { ToastFace } from "./face.js";
+import { besideColumn, followColumn } from "./place.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
 import ToasterInRoot from "./ToasterInRoot.test.svelte";
@@ -131,7 +132,12 @@ describe("<Toaster>", () => {
 
   it("offsets the stack by --au-toast-inset, which defaults to the shell's bottom inset", async () => {
     expect(TOAST_BOTTOM_OFFSET).toContain(
-      "var(--au-toast-inset, var(--toaster-inset, var(--au-app-shell-inset-bottom, 0px)))",
+      "var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), ",
+    );
+    // A docked SelectionBar holds the safe area in its own height: with the
+    // base offset taken out again, the stack stands 1rem above the bar.
+    expect(TOAST_BOTTOM_OFFSET).toContain(
+      "var(--au-selection-bar-dock-h, 0px) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)",
     );
     expect(TOAST_BOTTOM_OFFSET).toContain("var(--_au-toast-kb, 0px)");
     stubMatchMedia();
@@ -139,6 +145,121 @@ describe("<Toaster>", () => {
     toast("Inset");
     await settle();
     expect(list()?.style.getPropertyValue("--offset-bottom")).toBe(TOAST_BOTTOM_OFFSET);
+  });
+
+  describe("beside the page column", () => {
+    /** happy-dom lays nothing out: a column that ends at `right` in a window `width` wide. */
+    function page(right: number, width: number) {
+      const column = document.createElement("div");
+      column.setAttribute("data-slot", "page-shell-column");
+      column.getBoundingClientRect = () => ({ left: 240, right, width: right - 240 }) as DOMRect;
+      document.body.append(column);
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
+      return column;
+    }
+    const inset = () => list()?.style.getPropertyValue("--offset-right");
+
+    it.each([
+      ["a very wide window", 1568, 3440, "1516px"],
+      ["a page that reaches the corner", 1440, 1440, "24px"],
+      ["too little room beside the page", 1568, 1940, "24px"],
+      ["a narrow form page at 1440", 1040, 1440, "24px"],
+      ["a narrow form page at 1920", 1280, 1920, "24px"],
+      ["the corner exactly a toast away", 1568, 2280, "356px"],
+    ])("%s", async (_name, right, width, expected) => {
+      stubMatchMedia();
+      const column = page(right, width);
+      render(Toaster);
+      toast("Placed");
+      await settle();
+      expect(inset()).toBe(expected);
+      column.remove();
+    });
+
+    it("keeps the corner for anchor=window, a centred stack and a page without PageShell", async () => {
+      stubMatchMedia();
+      const column = page(1568, 3440);
+      const first = render(Toaster, { props: { anchor: "window" } });
+      toast("Corner");
+      await settle();
+      expect(inset()).toBe("24px");
+      first.unmount();
+      column.remove();
+      render(Toaster);
+      toast("No page");
+      await settle();
+      expect(inset()).toBe("24px");
+    });
+
+    describe("while a toast shows", () => {
+      /** The observer's callback and what it watches. */
+      function watch() {
+        const seen = { targets: new Set<Element>(), fire: () => {} };
+        vi.stubGlobal(
+          "ResizeObserver",
+          class {
+            constructor(run: () => void) {
+              seen.fire = run;
+            }
+            observe = (el: Element) => void seen.targets.add(el);
+            unobserve = (el: Element) => void seen.targets.delete(el);
+            disconnect = () => seen.targets.clear();
+          },
+        );
+        return seen;
+      }
+      afterEach(() => vi.unstubAllGlobals());
+
+      it("follows a column that moves at its own width, through its frame", () => {
+        const seen = watch();
+        const column = page(1568, 3440);
+        const frame = document.createElement("div");
+        frame.setAttribute("data-page-shell", "");
+        document.body.append(frame);
+        frame.append(column);
+        const insets: (number | null)[] = [];
+        const stop = followColumn("ltr", (inset) => insets.push(inset));
+        expect(seen.targets).toContain(frame);
+        // A sidebar closes: the column stands 200px further to the start.
+        column.getBoundingClientRect = () => ({ left: 40, right: 1368, width: 1328 }) as DOMRect;
+        seen.fire();
+        expect(insets).toEqual([1516, 1716]);
+        stop();
+        expect(seen.targets.size).toBe(0);
+        frame.remove();
+      });
+
+      it("finds a column that comes later, and passes over a hidden one", () => {
+        const seen = watch();
+        const hidden = document.createElement("div");
+        hidden.setAttribute("data-slot", "page-shell-column");
+        hidden.getBoundingClientRect = () => ({ left: 0, right: 0, width: 0 }) as DOMRect;
+        document.body.append(hidden);
+        const insets: (number | null)[] = [];
+        const stop = followColumn("ltr", (inset) => insets.push(inset));
+        expect(seen.targets).toContain(document.body);
+        const column = page(1568, 3440);
+        seen.fire();
+        expect(insets).toEqual([null, 1516]);
+        stop();
+        hidden.remove();
+        column.remove();
+      });
+
+      it("measures once in a browser without ResizeObserver", () => {
+        vi.stubGlobal("ResizeObserver", undefined);
+        const column = page(1568, 3440);
+        const insets: (number | null)[] = [];
+        followColumn("ltr", (inset) => insets.push(inset))();
+        expect(insets).toEqual([1516]);
+        column.remove();
+      });
+    });
+
+    it("mirrors in a right-to-left page", () => {
+      expect(besideColumn({ left: 1900, right: 3200 }, 3440, "rtl")).toBe(1544);
+      expect(besideColumn({ left: 0, right: 1200 }, 1440, "rtl")).toBeNull();
+    });
   });
 
   it("maps the deprecated clearTabBar to the inset in a compact box, and warns", async () => {
@@ -463,6 +584,9 @@ describe("stylesheet", () => {
     const surface = panel.find((r) => r.body.includes("--au-toast-panel-size"))!;
     expect(surface.body).toMatch(/var\(--au-toast-panel-size, 48px\)/);
     expect(surface.body).toMatch(/box-shadow: var\(--elev-3\)/);
+    // A short text shares its line with the action: a fixed basis would always push it down.
+    const text = panel.find((r) => r.selectors.some((s) => s.includes(":has(> [data-icon]) [data-content]")))!;
+    expect(text.body).toMatch(/flex-basis: auto/);
     const box = panel.find((r) => r.body.includes("position: absolute"))!;
     expect(box.selectors[0]).toContain("[data-icon]");
     expect(box.body).toMatch(/inset-block: 1px;\s*inset-inline-start: 1px;/);
@@ -491,6 +615,24 @@ describe("stylesheet", () => {
     const close = rules.find((r) => r.selectors.some((s) => s.endsWith("[data-close-button]")) && r.body.includes("inset-inline-end"))!;
     expect(close.body).toMatch(/left: auto;\s*right: auto;\s*inset-inline-end: 12px;/);
     expect(close.body).toMatch(/transform: none/);
+  });
+
+  it("outweighs svelte-sonner's close button, so the order of the stylesheets decides nothing", () => {
+    const close = stylesheet()
+      .rules.flatMap((r) => r.selectors)
+      .filter((s) => /\[data-close-button\](:[a-z-]+)?$/.test(s));
+    expect(close.length).toBeGreaterThan(0);
+    for (const selector of close) expect(selector).toMatch(/^\[data-sonner-toaster\]\[data-face\] /);
+  });
+
+  it("takes the page's typeface back from svelte-sonner", () => {
+    const list = stylesheet().rules.find((r) => r.body.includes("--au-toast-layer"))!;
+    expect(list.body).toMatch(/font-family: inherit/);
+  });
+
+  it("drains the undo meter towards the start in a right-to-left page", () => {
+    const rtl = stylesheet().rules.find((r) => r.selectors.some((s) => s.includes('[dir="rtl"]') && s.includes("toast-undo-meter")))!;
+    expect(rtl.body).toMatch(/background-position: right bottom/);
   });
 
   it("the undo meter uses longhands only, pauses with sonner's timer and hides under reduced motion", () => {
