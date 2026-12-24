@@ -186,7 +186,7 @@
 				date: "2026-09-28",
 				ruling:
 					"Head and toolbar primaries move from size=cta to size=row, byte-identical to the old cta, so no head moves a pixel; cta itself became a flat 44 px for form submits.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:79",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:77",
 			},
 		],
 		knownIssues: [],
