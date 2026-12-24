@@ -237,6 +237,40 @@ test("a field beside a taller one keeps its control under its label", async ({
   }
 });
 
+test("beside its control a label stands on the first line of text", async ({
+  page,
+}) => {
+  await open(page, "components-fields-field--orientation", 1440);
+  const off = await page
+    .locator('[data-slot="field"]:not([data-orientation="vertical"])')
+    .evaluateAll((els) =>
+      els.flatMap((field) => {
+        const words = field.querySelector('[data-slot="field-label"] > span')!;
+        const control = field.querySelector<HTMLElement>(
+          '[data-slot="input"]',
+        )!;
+        const middle = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return (r.top + r.bottom) / 2;
+        };
+        // Still above it: too narrow for two columns.
+        if (
+          words.getBoundingClientRect().right >
+          control.getBoundingClientRect().left
+        )
+          return [];
+        const line = middle(words) - middle(control);
+        // A control of many lines: the label stays where the text begins.
+        const top = words.getBoundingClientRect().top;
+        control.style.blockSize = "120px";
+        return [line, words.getBoundingClientRect().top - top];
+      }),
+    );
+  // The story has such rows, or this test says nothing.
+  expect(off.length).toBeGreaterThan(4);
+  for (const px of off) expect(Math.abs(px), off.join(", ")).toBeLessThan(1);
+});
+
 // A size container has no width of its content: each names the one it needs.
 for (const [story, part, least] of [
   [
