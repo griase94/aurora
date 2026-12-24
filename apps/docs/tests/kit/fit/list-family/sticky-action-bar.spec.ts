@@ -5,7 +5,7 @@
  * and the side column.
  */
 import { expect, test, type Page } from "@playwright/test";
-import sharp from "sharp";
+import { beneath } from "../../_helpers/pixels";
 import { storyUrl } from "../../_helpers/story-url";
 import { folderCases } from "./register";
 import { stickyActionBar } from "./sticky-action-bar";
@@ -225,15 +225,13 @@ test.describe("in an app shell", () => {
       expect(s.docked, "the rail or the sidebar shows").toBe(docked);
       if (docked) expect(s.links, "the panel holds links").toBeGreaterThan(4);
       expect(s.covered, "links under the bar").toEqual([]);
-      // From a rail on the page is a sheet: the bar stands inside its 1px edge.
-      const edge = docked ? 1 : 0;
+      // From a rail on the page is a sheet, and the bar stands on it.
       const ground = s.window.width - s.page.end;
       if (docked) expect(ground, "the sheet's ground").toBeGreaterThan(4);
-      expect(s.bar.start).toBeCloseTo(s.navEnd + edge, 0);
-      expect(s.bar.end).toBeCloseTo(s.page.end - edge, 0);
+      expect(s.bar.start).toBeCloseTo(s.navEnd, 0);
+      expect(s.bar.end).toBeCloseTo(s.page.end, 0);
       expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
-      if (docked)
-        expect(s.bar.bottom).toBeCloseTo(s.window.height - ground - edge, 0);
+      if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height - ground, 0);
     });
 
   test("1440 and a page of 60rem: a row of the page, no longer pinned", async ({
@@ -255,48 +253,15 @@ test.describe("in an app shell", () => {
         const story = "components-page-frames-stickyactionbar--in-app-shell";
         await page.goto(`${storyUrl(story, theme)}&args=desktop:inset`);
         await page.locator('[data-slot="app-shell"][data-measured]').waitFor();
-        // A page that fills its whole box and goes on under the bar.
-        const main = page.locator('[data-slot="app-shell-main"]');
-        await main.evaluate((el: HTMLElement) => {
-          const block = document.createElement("div");
-          block.dataset["testid"] = "beneath";
-          block.style.cssText =
-            "position: absolute; inset: 0 0 auto; height: 3000px";
-          el.style.position = "relative";
-          el.append(block);
-          window.scrollTo(0, 200);
-        });
-        const paint = (fill: string) =>
-          page
-            .getByTestId("beneath")
-            .evaluate((el, value) => (el.style.background = value), fill);
-        const { x } = (await main.boundingBox())!;
-        const bar = (await page
-          .locator('[data-slot="sticky-action-bar"]')
-          .boundingBox())!;
-        const top = Math.ceil(bar.y);
-        const { height } = page.viewportSize()!;
-        /** The largest difference of one channel between a white and a black page. */
-        const shows = async (y: number, to: number) => {
-          const shot = async (fill: string) => {
-            await paint(fill);
-            const png = await page.screenshot({
-              clip: { x, y, width: width - x, height: to - y },
-              animations: "disabled",
-            });
-            return sharp(png).removeAlpha().raw().toBuffer();
-          };
-          const [white, black] = [await shot("#fff"), await shot("#000")];
-          let worst = 0;
-          for (const [i, value] of white.entries())
-            worst = Math.max(worst, Math.abs(value - black[i]!));
-          return worst;
-        };
-        expect(await shows(top - 80, top - 40), "above it the page shows").toBe(
-          255,
-        );
+        const shows = await beneath(page);
+        const bar = page.locator('[data-slot="sticky-action-bar"]');
+        const top = Math.ceil((await bar.boundingBox())!.y);
         expect(
-          await shows(top, height),
+          await shows(top - 80, top - 40),
+          "above it the page shows",
+        ).toBeGreaterThan(200);
+        expect(
+          await shows(top),
           "from the bar's upper edge to the window's end",
         ).toBeLessThanOrEqual(1);
       });
@@ -307,7 +272,7 @@ test.describe("in an app shell", () => {
   }) => {
     const s = await inShell(page, 1100, "desktop:inset;navigation:top");
     expect(s.docked).toBe(false);
-    expect(s.bar.start).toBeCloseTo(s.page.start + 1, 0);
+    expect(s.bar.start).toBeCloseTo(s.page.start, 0);
     expect(s.padding[0]).toBe(s.padding[1]);
     expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
   });

@@ -124,9 +124,9 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
   it("holds the plain `static`, class for class", () => {
     const was =
       "fixed end-0 start-[var(--au-app-shell-inset-start,0px)] print:start-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
-      "chrome-pinned pinned-fade-above px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
+      "chrome-pinned pinned-fade-above [border-width:0_var(--_pinned-edge,0px)_var(--_pinned-edge,0px)] border-solid border-(--au-edge-hairline) px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
       "pb-[calc(0.75rem+var(--fab-overhang))] data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3 " +
-      "md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";
+      "md:static md:z-auto md:border-0 md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";
     for (const props of [{}, { staticFrom: "md" }] as Props[]) {
       const { bar, reserve } = classesOf({ desktop: "static", ...props });
       expect(bar.join(" ")).toBe(was);

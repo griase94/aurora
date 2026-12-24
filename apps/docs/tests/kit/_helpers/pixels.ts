@@ -64,3 +64,44 @@ export function apart(a: Rgb[], b: Rgb[]): number {
     ...a.flatMap((rgb, row) => rgb.map((c, i) => Math.abs(c - b[row]![i]!))),
   );
 }
+
+/**
+ * Does the page show through pinned chrome? Lays a page that fills its whole
+ * box and goes on for 3000px under it, scrolls, and says how far the painted
+ * pixels of a part of the window move between a white page and a black one:
+ * 0 where nothing shows, 255 where the page lies bare.
+ */
+export async function beneath(page: Page) {
+  const main = page.locator('[data-slot="app-shell-main"]');
+  await main.evaluate((el: HTMLElement) => {
+    const block = document.createElement("div");
+    block.dataset["testid"] = "beneath";
+    block.style.cssText = "position: absolute; inset: 0 0 auto; height: 3000px";
+    el.style.position = "relative";
+    el.append(block);
+    window.scrollTo(0, 200);
+  });
+  const { x } = (await main.boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  const shot = async (fill: string, y: number, to: number) => {
+    await page
+      .getByTestId("beneath")
+      .evaluate((el, value) => (el.style.background = value), fill);
+    const png = await page.screenshot({
+      clip: { x, y, width: width - x, height: to - y },
+      animations: "disabled",
+    });
+    return sharp(png).removeAlpha().raw().toBuffer();
+  };
+  /** From the page's start edge to the window's end, over the rows from `y` to `to`. */
+  return async (y: number, to = height) => {
+    const [white, black] = [
+      await shot("#fff", y, to),
+      await shot("#000", y, to),
+    ];
+    let worst = 0;
+    for (const [i, value] of white.entries())
+      worst = Math.max(worst, Math.abs(value - black[i]!));
+    return worst;
+  };
+}

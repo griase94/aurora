@@ -178,7 +178,12 @@
     {
       "components": ["sticky-action-bar"],
       "look": "same",
-      "why": "A footer in a scroller of its own names the distance it always had, and a bar outside a sheet keeps its gutter."
+      "why": "A footer in a scroller of its own names the distance it always had, and a bar outside a sheet keeps its gutter and has no line."
+    },
+    {
+      "components": ["selection-bar"],
+      "look": "same",
+      "why": "The card stands where it stood; a dock on a sheet draws the sheet's line itself."
     }
   ]
 }

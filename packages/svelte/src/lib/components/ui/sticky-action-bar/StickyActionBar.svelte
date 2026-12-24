@@ -74,19 +74,19 @@
 	// data-*. It answers to the container alone, never to `md` as well.
 	const STATIC_FROM: Record<StickyActionBarStaticFrom, { bar: string; reserve: string }> = {
 		md: {
-			bar: 'md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]',
+			bar: 'md:static md:z-auto md:border-0 md:px-0 md:py-0 md:[--au-pinned-fill:transparent]',
 			reserve: 'md:hidden'
 		},
 		'@45rem': {
-			bar: '@[45rem]:static @[45rem]:z-auto @[45rem]:p-0 @[45rem]:[--au-pinned-fill:transparent]',
+			bar: '@[45rem]:static @[45rem]:z-auto @[45rem]:border-0 @[45rem]:p-0 @[45rem]:[--au-pinned-fill:transparent]',
 			reserve: '@[45rem]:hidden'
 		},
 		'@60rem': {
-			bar: '@[60rem]:static @[60rem]:z-auto @[60rem]:p-0 @[60rem]:[--au-pinned-fill:transparent]',
+			bar: '@[60rem]:static @[60rem]:z-auto @[60rem]:border-0 @[60rem]:p-0 @[60rem]:[--au-pinned-fill:transparent]',
 			reserve: '@[60rem]:hidden'
 		},
 		'@64rem': {
-			bar: '@[64rem]:static @[64rem]:z-auto @[64rem]:p-0 @[64rem]:[--au-pinned-fill:transparent]',
+			bar: '@[64rem]:static @[64rem]:z-auto @[64rem]:border-0 @[64rem]:p-0 @[64rem]:[--au-pinned-fill:transparent]',
 			reserve: '@[64rem]:hidden'
 		}
 	};
@@ -171,7 +171,9 @@
 		// Pinned chrome: opaque, no blur, no line, no shadow; the content
 		// fades into the bar over its last stretch while it runs beneath.
 		'chrome-pinned pinned-fade-above',
-		// Inside a frame with an edge the bar's box starts after it: its gutter gives that way back.
+		// On a page with an edge (a sheet) the bar covers that edge and draws it again, over its own fill, so
+		// nothing beneath shows through the line. The gutter gives the line's width back.
+		'[border-width:0_var(--_pinned-edge,0px)_var(--_pinned-edge,0px)] border-solid border-(--au-edge-hairline)',
 		'px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3',
 		// The bar's buttons keep their basis and wrap onto their own line;
 		// only a word longer than that line breaks inside the button.
