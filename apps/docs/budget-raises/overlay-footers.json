@@ -1,7 +1,7 @@
 {
-  "why": "The Aurora context holds two more choices of the app, overlayActions and overlayScrollEdge.",
+  "why": "The Aurora context holds two more choices of the app, overlayActions and overlayScrollEdge, and the overlays that read them carry their rules.",
   "entries": {
-    "multiselect-chip": 304,
-    "toggle-pill": 275
+    "field-messages": 321,
+    "hero-field": 7622
   }
 }
