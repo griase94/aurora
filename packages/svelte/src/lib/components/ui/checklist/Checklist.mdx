@@ -15,9 +15,9 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 ## 02 Anatomy
 
 Two columns per row: the mark, then the body with an optional fix link (the
-`ck-item` row in `Checklist.svelte`). Where the link does not fit beside at
-least 14rem of text, it drops under the body, so the label and its reason keep
-the row's width. A satisfied row is a bare check in the
+`ck-item` row in `Checklist.svelte`). Where the row leaves less than 25rem for
+both, every link of the list stands under its body, so the label and its reason
+keep the row's width and all rows look alike. A satisfied row is a bare check in the
 success ink with its label in `ink-500`; a missing one is the critical tone's
 own glyph (the octagon, `toneIcon`) on its tint with the label in the critical
 text ink. Rows are
