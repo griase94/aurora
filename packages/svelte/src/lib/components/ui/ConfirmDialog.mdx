@@ -162,6 +162,11 @@ the trigger. On a phone the act sits last, nearest the thumb; a double tap on th
 button that opened the dialog does not answer it, even where the act lands under
 the finger.
 
+The dialog opens with focus on the way back, so a second Enter never confirms;
+with `requireTyped` it opens in the field. Leave it there: neither needs a focus
+call of your own. To name the way back, pass `messages={{ cancel: "Keep the
+invoice" }}`.
+
 <KitKeymap />
 
 <KitKnownGaps />
