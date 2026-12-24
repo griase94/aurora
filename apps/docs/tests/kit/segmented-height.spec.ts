@@ -202,6 +202,27 @@ test.describe("under a finger at 390", () => {
   test("a word that no language rule divides stays whole on the narrowest phone", async ({
     page,
   }) => {
+    // A browser without a German dictionary breaks a word anywhere, whatever the rule says.
+    await open(page, LONG_WORDS);
+    const hyphenates = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.lang = "de";
+      probe.textContent = "Zuwendungsbestätigung";
+      probe.style.cssText =
+        "position:absolute;width:12ch;overflow-wrap:normal;hyphens:auto";
+      document.body.append(probe);
+      const auto = probe.offsetHeight;
+      probe.style.hyphens = "manual";
+      const whole = probe.offsetHeight;
+      probe.remove();
+      return auto > whole;
+    });
+    if (!hyphenates)
+      test.info().annotations.push({
+        type: "not checked",
+        description:
+          "no German dictionary in this browser: where a long word is divided",
+      });
     // 288 is a track inside a card at 320; the one in a row of controls has more room beside its labels and no card.
     for (const [width, tracks] of [
       [320, '[role="radiogroup"]'],
@@ -220,8 +241,9 @@ test.describe("under a finger at 390", () => {
         });
       expect(short).toBeGreaterThan(1);
       expect(tall, `at ${width}`).toEqual([]);
-      // A long word is divided by the language's rules down to its last line:
-      // each line has four letters or more, never "entschädigu", "ng".
+      // A long word is divided by the language's rules: each line has four
+      // letters or more, never "entschädigu", "ng".
+      if (!hyphenates) continue;
       const lines = await page
         .locator(`${tracks} [data-slot="segment-label"]`)
         .evaluateAll((all) =>

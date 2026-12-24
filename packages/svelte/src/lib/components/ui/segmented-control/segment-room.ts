@@ -36,7 +36,7 @@ const GAP = 0.25;
 /** A glyph of 1rem before the label, and the gap after it, in rem. */
 const GLYPH = 1.375;
 
-/** From how many letters on the page's language may divide a word. */
+/** From how many letters on a word counts as long: the page's language may then divide its label. */
 const DIVIDED_FROM = 14;
 /** The part of such a word that its longer half takes with its hyphen, about: "Mitglied-schaft". */
 const HALF = 0.6;

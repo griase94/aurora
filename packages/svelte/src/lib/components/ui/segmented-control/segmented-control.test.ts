@@ -223,7 +223,7 @@ describe("SegmentedControl", () => {
   });
 
   it("a stretched segment lets the language divide a long word, and no other", () => {
-    const labels = ["Vierteljährlich", "Monatlich", "Beitrags-Freiheit"];
+    const labels = ["Vierteljährliche Überweisung", "Monatlich", "Beitrags-Freiheit"];
     render(SegmentedControl, {
       props: {
         "aria-label": "Turnus",
