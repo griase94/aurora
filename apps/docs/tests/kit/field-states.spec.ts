@@ -112,6 +112,35 @@ for (const dir of ["ltr", "rtl"] as const) {
   });
 }
 
+test("a unit after the text ends on the inset the text begins on, a button reaches into it", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--long-content");
+  const trailing = page.locator('[data-slot="input-trailing"]').first();
+  const ends = () =>
+    trailing.evaluate((el) => {
+      const frame = el.parentElement!.getBoundingClientRect();
+      const text = el
+        .parentElement!.querySelector("input")!
+        .getBoundingClientRect();
+      return {
+        start: text.left - frame.left,
+        end: frame.right - el.getBoundingClientRect().right,
+      };
+    });
+  const unit = await ends();
+  expect(unit.end).toBeCloseTo(unit.start, 0);
+  await trailing.evaluate((el) =>
+    el.replaceChildren(
+      Object.assign(document.createElement("button"), {
+        type: "button",
+        textContent: "x",
+      }),
+    ),
+  );
+  expect((await ends()).end).toBeCloseTo(unit.end - 8, 0);
+});
+
 test("an empty ErrorSummary takes no room in a form", async ({ page }) => {
   await open(page, "components-feedback-errorsummary--before-refusal");
   for (const layout of ["flex", "grid", "block"]) {
