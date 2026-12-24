@@ -109,7 +109,7 @@ import { PageShell } from "@aurora/svelte/page-shell";
 	// Each gap leads to its field; the footer names them, a press goes to the first.
 	const missing = $derived(
 		[
-			{ open: !title, label: "Bezeichnung", target: "bezeichnung" },
+			{ open: !title, label: "Bezeichnung", target: "title" },
 			{ open: cents === null, label: "Betrag", target: "amount" },
 			{ open: !date, label: "Datum", target: "date" },
 		].filter((gap) => gap.open),
@@ -131,7 +131,7 @@ import { PageShell } from "@aurora/svelte/page-shell";
 			};
 		}}
 	>
-		<Field.Root for="bezeichnung" name="bezeichnung" required error={errors.bezeichnung}>
+		<Field.Root for="title" name="title" required error={errors.title}>
 			<Field.Label>Bezeichnung</Field.Label>
 			<Input bind:value={title} />
 		</Field.Root>
