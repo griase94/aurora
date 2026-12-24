@@ -203,13 +203,13 @@
 		 *
 		 *     1024   row 1 wants 877px and had 720 (the 64px rail leaves
 		 *            896, so it fits there now, by 19px)
-		 *     1280   the search holds its 224 floor and the chips spill 169px
+		 *     1280   the search held a floor of 224 and the chips spilled 169px
 		 *     1440   the row is at its cap; with the 1036 cap they spilled
 		 *            109px,'s 1136 cap 9px
 		 *
 		 * The row width caps at 1136 (`min(viewport − 240, 1200) − 64`), so
 		 * 1440 and 2560 are the same measurement — from 1280 up there is no
-		 * width at which five counted chips, a 224px search, a filter and a
+		 * width at which five counted chips, a search field, a filter and a
 		 * sort segment share one 40px line. „Give it a line from 2xl" would
 		 * have been a number picked to sound like a tier; „it has its own
 		 * line" is what the ruler says.
@@ -1270,8 +1270,12 @@
 						data-slot="toolbar-row-find"
 						class={[
 							'flex min-w-0 items-center gap-2 max-md:contents',
-							// The cap (a field of 20rem) holds on wide screens, where both groups share the line.
-							search && (view ? 'grow 2xl:max-w-[26.5rem]' : 'grow 2xl:max-w-80')
+							// The cap (a field of 20rem) holds in a row wider than 90rem. In a narrower
+							// one the bound is a very large number: there the group may have the line to
+							// itself, in a page column on a very wide window too, and fills it.
+							search && (view
+								? 'grow max-w-[max(26.5rem,(90rem_-_100%)*999)]'
+								: 'grow max-w-[max(20rem,(90rem_-_100%)*999)]')
 						]}
 					>
 					{#if view}
@@ -1377,7 +1381,7 @@
 					{/if}
 					{#if filter}{@render filter('row')}{/if}
 					<!-- The tools may wrap among themselves (right-aligned) when the
-					     text is large (200%): the row never breaks and never pushes
+					     text is large (200%) or the row narrow: they never push
 					     the page sideways (WCAG 1.4.4). At 100% they fit one line. -->
 					<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 						{#if sort}
