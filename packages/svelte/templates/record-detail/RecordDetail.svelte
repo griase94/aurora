@@ -222,19 +222,21 @@
 		if (waits && !other) return;
 		returnOpen = false;
 		reason = "";
-		reasonMissing = false;
+		noteSent = false;
 	});
 
 	/** Asking for a receipt is a return with its note already written; the reviewer can still change it. */
 	const ASK_FOR_RECEIPT = "Please add the receipt. If there is none, tell us why.";
-	function askForReceipt() {
-		if (!reason.trim()) reason = ASK_FOR_RECEIPT;
+	/** The note was sent once: whatever came of it, it is the reviewer's own now. */
+	let noteSent = untrack(() => form?.reason !== undefined);
+	function openReturn(note = "") {
+		// Each opening starts without the complaint about the last one, and a return for another reason without a
+		// request for the receipt that was only looked at.
+		reasonMissing = false;
+		if (reason === ASK_FOR_RECEIPT && !noteSent) reason = "";
+		if (!reason.trim()) reason = note;
 		returnOpen = true;
 	}
-	$effect(() => {
-		// Left as it was written: a return for another reason must not start with it.
-		if (!returnOpen && untrack(() => reason) === ASK_FOR_RECEIPT) reason = "";
-	});
 
 	// Whether the reader sent something from this page since it last changed: only then is the change theirs.
 	let acted = false;
@@ -258,6 +260,7 @@
 			return;
 		}
 		acted = true;
+		noteSent = true;
 		onreturn?.(event);
 	}
 
@@ -362,7 +365,11 @@
 					</div>
 					<div class="{SECTION} @[42rem]/record:row-span-2">
 						<Skeleton class="w-24" label={null} />
-						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton shape="block" class="h-80 w-full" label={null} /></div>
+						<!-- A picture in the shape of a photo of a receipt, no taller than the real one may be, and the file's line. -->
+						<div class="{CARD_SURFACE} flex flex-col">
+							<div class="p-(--card-pad)"><Skeleton shape="block" class="aspect-square max-h-96 w-full" label={null} /></div>
+							<div class="px-(--card-pad) py-3"><Skeleton label={null} /></div>
+						</div>
 					</div>
 					<div class={SECTION}>
 						<Skeleton class="w-24" label={null} />
@@ -482,7 +489,7 @@
 						{:else}
 							<p class="text-body text-ink-700">No receipt came with this claim.</p>
 							{#if decides}
-								<div><Button size="sm" variant="secondary" disabled={pending !== null} onclick={askForReceipt}>Ask for the receipt</Button></div>
+								<div><Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => openReturn(ASK_FOR_RECEIPT)}>Ask for the receipt</Button></div>
 							{/if}
 						{/if}
 					</section>
@@ -515,7 +522,7 @@
 					<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
 						<!-- Two equal halves on a phone and beside the record; at their own width in between. -->
 						<div class="grid grid-cols-2 gap-3 md:flex md:justify-end @[60rem]:grid">
-							<Button variant="secondary" disabled={pending !== null} onclick={() => (returnOpen = true)}>Return claim</Button>
+							<Button variant="secondary" disabled={pending !== null} onclick={() => openReturn()}>Return claim</Button>
 							<form method="POST" action={formActions.approve} onsubmit={send(onapprove)} class="grid">
 								<Button type="submit" pending={pending === "approve"}>Approve</Button>
 							</form>

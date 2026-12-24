@@ -254,6 +254,38 @@ describe("record-detail: the evidence", () => {
     ).toBe("");
   });
 
+  it("keeps a request that was sent and refused", async () => {
+    render(RecordDetail, {
+      props: { ...sample()["no-receipt"], onreturn: stays },
+    });
+    const note = () =>
+      screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: /What needs to change/,
+      });
+    await fireEvent.click(button("Ask for the receipt"));
+    await fireEvent.submit(note().form!);
+    await fireEvent.click(button("Cancel"));
+    await fireEvent.click(
+      screen.getAllByRole("button", { name: "Return claim" })[0]!,
+    );
+    expect(note().value).toContain("Please add the receipt.");
+  });
+
+  it("opens without the complaint about the try before", async () => {
+    render(RecordDetail, { props: sample().default });
+    const open = () =>
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Return claim" })[0]!,
+      );
+    const complaint = () => screen.queryByText("Say what needs to change.");
+    await open();
+    await fireEvent.submit(screen.getByRole<HTMLTextAreaElement>("textbox").form!);
+    expect(complaint()).not.toBeNull();
+    await fireEvent.click(button("Cancel"));
+    await open();
+    expect(complaint()).toBeNull();
+  });
+
   it("offers nothing to ask for once the claim is settled", () => {
     const { claim } = sample().approved;
     render(RecordDetail, {
