@@ -95,6 +95,46 @@ describe("MoneyRangeFacet", () => {
     });
   });
 
+  // What is applied is what the field shows afterwards; `null`: refused, so
+  // nothing is applied, the text stays and the field says why.
+  it.each([
+    ["de-DE", "EUR", "1.234,56", 123456, "1.234,56"],
+    ["de-DE", "EUR", "12.345", 1234500, "12.345,00"],
+    ["de-DE", "EUR", "1.23", 123, "1,23"],
+    ["de-DE", "EUR", "0.123", null, "0.123"],
+    ["de-DE", "EUR", "01.234", null, "01.234"],
+    ["de-DE", "EUR", "1.2345", null, "1.2345"],
+    ["en-US", "USD", "$1,234.56", 123456, "1,234.56"],
+    ["en-US", "USD", "12,345", 1234500, "12,345.00"],
+    ["en-US", "USD", "1,23", 123, "1.23"],
+    ["en-US", "USD", "0,123", null, "0,123"],
+    ["en-US", "USD", "01,234", null, "01,234"],
+    ["en-US", "USD", "12.345", null, "12.345"],
+  ])(
+    "applies what it shows (%s %s %s)",
+    async (locale, currency, text, minor, shown) => {
+      setAuroraFallback({ locale, currency });
+      const onChange = vi.fn();
+      render(MoneyRangeFacet, {
+        props: { facet, value: undefined, onChange, idPrefix: "m" },
+      });
+      const min = screen.getByTestId<HTMLInputElement>("m-min");
+      await fireEvent.input(min, { target: { value: text } });
+      await fireEvent.blur(min);
+      expect(min.value).toBe(shown);
+      if (minor === null) {
+        expect(onChange).not.toHaveBeenCalled();
+        expect(min.getAttribute("aria-invalid")).toBe("true");
+        const error = document.getElementById("m-min-error");
+        expect(error?.textContent).toBeTruthy();
+        return;
+      }
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0]![0]).toMatchObject({ min: minor });
+      expect(facetMoney({ locale, currency }).read(min.value)).toBe(minor);
+    },
+  );
+
   it("shows no symbol without a currency", () => {
     setAuroraFallback({ locale: "en" });
     const { container } = render(MoneyRangeFacet, {
@@ -244,6 +284,46 @@ describe("facetMoney", () => {
     expect(de.read(text), "de-DE").toBe(eur);
     expect(us.read(text), "en-US").toBe(usd);
     expect(chf.read(text), "de-CH").toBe(francs);
+  });
+
+  // The groups again, each with the one reading it has or its refusal.
+  it.each([
+    // text, German euros, US dollars
+    ["1.234,56", 123456, 123456],
+    ["1,234.56", 123456, 123456],
+    ["12.345", 1234500, null],
+    ["12,345", null, 1234500],
+    // Two digits after a lone mark are cents, whichever mark it is.
+    ["1.23", 123, 123],
+    ["1,23", 123, 123],
+    ["01.234", null, null],
+    ["01,234", null, null],
+    ["1.2345", null, null],
+    ["1,2345", null, null],
+    ["0.123", null, null],
+    ["0,123", null, null],
+    ["000.123", null, null],
+    ["0.123.456", null, null],
+    ["0,123,456", null, null],
+    ["-1.234,56", null, null],
+    ["-1,234.56", null, null],
+    ["  1.234,56  ", 123456, 123456],
+    ["", undefined, undefined],
+    ["   ", undefined, undefined],
+  ])("reads %j in German and English or refuses it", (text, eur, usd) => {
+    expect(de.read(text), "de-DE").toBe(eur);
+    expect(us.read(text), "en-US").toBe(usd);
+  });
+
+  it("takes the currency's sign off, and refuses a sign without an amount", () => {
+    for (const text of ["1.234,56 €", "€1.234,56", "EUR 1.234,56"])
+      expect(de.read(text), text).toBe(123456);
+    for (const text of ["$1,234.56", "1,234.56 $", "USD 1,234.56"])
+      expect(us.read(text), text).toBe(123456);
+    expect(de.read("0.123 €")).toBeNull();
+    expect(us.read("$0,123")).toBeNull();
+    expect(de.read("€")).toBeNull();
+    expect(us.read("$")).toBeNull();
   });
 
   it("reads what is pasted from a page of Aurora or a price list", () => {

@@ -9,6 +9,7 @@
   starts with a zero (`0,250` in English, `0.250` in German) was applied as 250. It is refused now, as
   are two pasted cells (`12` tab `500`) and groups that are not threes. No amount changes that the field
   showed as typed. Amounts over ten billion are refused instead of vanishing from the address.
+  Nothing to do in an app unless it relied on the wrong reading.
 - `entity`: the option the arrow keys mark stays in view in a long list.
 - Find: `grep -rnE "facet-trigger|list-query-token" src tests`.
 - Do: a style or a test that expects a fixed height of these chips uses a minimum height.
