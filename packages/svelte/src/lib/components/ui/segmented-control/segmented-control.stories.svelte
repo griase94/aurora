@@ -55,7 +55,7 @@
 			{ n: 3, label: "Disabled segment — skipped by the arrows and by the tab stop", selector: "[disabled]" },
 		],
 		keymap: [
-			{ keys: "→ / ↓", effect: "Next selectable segment; skips disabled ones, wraps at the end.", provenBy: "Keyboard" },
+			{ keys: "→ / ↓", effect: "Next selectable segment; skips disabled ones, wraps at the end. A segment that is off with a reason takes the focus, not the selection.", provenBy: "Keyboard" },
 			{ keys: "← / ↑", effect: "Previous selectable segment, with the same wrap.", provenBy: "Keyboard" },
 			{ keys: "Home", effect: "First selectable segment — focuses even when it was already selected.", provenBy: "Keyboard" },
 			{ keys: "End", effect: "Last selectable segment.", provenBy: "Keyboard" },
@@ -321,6 +321,15 @@ Stacked, the stretch track takes the card. -->
 							{ value: "privat", label: "Privat verauslagt" },
 						]}
 						value="privat"
+					/>
+					<SegmentedControl
+						stretch
+						aria-label="Art der Bestätigung – Sammelbestätigung mit Grund gesperrt"
+						options={[
+							{ value: "einzel", label: "Einzelbestätigung" },
+							{ value: "sammel", label: "Sammelbestätigung", disabled: "Erst ab der zweiten Zuwendung im Jahr" },
+						]}
+						value="einzel"
 					/>
 				</div>
 			{/snippet}

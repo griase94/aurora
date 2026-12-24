@@ -22,7 +22,11 @@
 	export type SegmentedOption = {
 		value: string;
 		label: string;
-		disabled?: boolean;
+		/**
+		 * Off. A string is the reason: the segment then stays within reach of the arrow keys, so a
+		 * keyboard or a screen reader can find out why, and shows it as its tooltip.
+		 */
+		disabled?: boolean | string;
 		/**
 		 * Optional Svelte snippet rendered inside the segment button, BEFORE
 		 * the label. Used by C2 YearSwitcher to put a lock icon inside each
@@ -115,8 +119,10 @@
 		iconOnly: iconOnlyProp,
 		stretch: stretchProp,
 		variant,
+		onkeydown,
 		...restProps
 	}: SegmentedControlProps = $props();
+	const uid = $props.id();
 
 	// The deprecated variants map onto the three knobs; an explicit knob wins.
 	// The deprecated `icons` variant was the toolbar switch, so it takes the
@@ -168,12 +174,22 @@
 		if (opt.value !== value) emit(opt.value);
 	}
 
+	/** Where an arrow key may stop: every segment but one that is off without a reason. */
+	function reachableIndices(): number[] {
+		return options.map((o, i) => (o.disabled === true ? -1 : i)).filter((i) => i !== -1);
+	}
+
+	/**
+	 * One step on. A segment that is off with a reason takes the focus and not
+	 * the selection, so the step after it starts from the focus, not the value.
+	 */
 	function moveSelection(direction: 1 | -1) {
-		const indices = selectableIndices();
+		const indices = reachableIndices();
 		if (indices.length === 0) return;
-		const currentIdx = options.findIndex((o) => o.value === value);
+		const focused = buttons.findIndex((b) => b && b === b.ownerDocument.activeElement);
+		const currentIdx = focused === -1 ? options.findIndex((o) => o.value === value) : focused;
 		const currentSlot = indices.indexOf(currentIdx);
-		// If current is disabled (currentSlot === -1) start from beginning/end
+		// If current cannot be reached (currentSlot === -1) start from beginning/end
 		let nextSlot: number;
 		if (currentSlot === -1) {
 			nextSlot = direction === 1 ? 0 : indices.length - 1;
@@ -182,10 +198,13 @@
 		}
 		const nextIdx = indices[nextSlot];
 		if (nextIdx === undefined) return;
-		selectIndex(nextIdx);
+		if (options[nextIdx]?.disabled) buttons[nextIdx]?.focus();
+		else selectIndex(nextIdx);
 	}
 
-	function handleKeydown(e: KeyboardEvent) {
+	function handleKeydown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		// The caller's handler goes first and may take the key with preventDefault().
+		onkeydown?.(e);
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 		// Left and Right follow the writing direction; Up and Down do not.
 		const next = ref && isRtl(ref) ? "ArrowLeft" : "ArrowRight";
@@ -232,6 +251,7 @@
 	<span data-slot="segment-indicator" aria-hidden="true" class={cn(SEGMENT_INDICATOR, SEGMENT_CORNER[size])}></span>
 	{#each options as opt, i (opt.value)}
 		{@const selected = opt.value === value}
+		{@const reason = typeof opt.disabled === "string" && opt.disabled ? opt.disabled : undefined}
 		<button
 			bind:this={buttons[i]}
 			type="button"
@@ -239,8 +259,10 @@
 			aria-checked={isTabs ? undefined : selected}
 			aria-selected={isTabs ? selected : undefined}
 			aria-label={iconOnly ? opt.label : undefined}
-			title={iconOnly ? opt.label : undefined}
-			disabled={opt.disabled}
+			title={reason ?? (iconOnly ? opt.label : undefined)}
+			disabled={opt.disabled === true}
+			aria-disabled={reason === undefined ? undefined : "true"}
+			aria-describedby={reason === undefined ? undefined : `${uid}-reason-${i}`}
 			data-value={opt.value}
 			data-state={selected ? "on" : "off"}
 			data-testid={opt.testId}
@@ -267,5 +289,6 @@
 			     accessible name and its `title`, so it still reads and hovers. -->
 			{#if !iconOnly}<span data-slot="segment-label" data-label={opt.label} class={SEGMENT_LABEL}>{opt.label}</span>{/if}
 		</button>
+		{#if reason !== undefined}<span id="{uid}-reason-{i}" hidden>{reason}</span>{/if}
 	{/each}
 </div>

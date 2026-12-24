@@ -110,6 +110,85 @@ describe("SegmentedControl", () => {
     expect(onChange).toHaveBeenCalledWith("a");
   });
 
+  it("a caller's onkeydown runs first, and the arrow keys still work", async () => {
+    const onkeydown = vi.fn();
+    const onValueChange = vi.fn();
+    render(SegmentedControl, {
+      props: { "aria-label": "Auswahl", options, value: "a", onValueChange, onkeydown },
+    });
+    await fireEvent.keyDown(screen.getByRole("radio", { name: "Option A" }), { key: "ArrowRight" });
+    expect(onkeydown).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith("b");
+  });
+
+  it("a caller's onkeydown may keep the key for itself", async () => {
+    const onValueChange = vi.fn();
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        options,
+        value: "a",
+        onValueChange,
+        onkeydown: (e: KeyboardEvent) => e.preventDefault(),
+      },
+    });
+    await fireEvent.keyDown(screen.getByRole("radio", { name: "Option A" }), { key: "ArrowRight" });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  describe("an option that is off with a reason", () => {
+    const withReason = [
+      { value: "a", label: "Option A" },
+      { value: "b", label: "Option B", disabled: "Closed since March" },
+      { value: "c", label: "Option C" },
+    ];
+    const radio = (name: string) => screen.getByRole("radio", { name });
+
+    it("stays within reach, says why and cannot be chosen", async () => {
+      const onValueChange = vi.fn();
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: withReason, value: "a", onValueChange },
+      });
+      const off = radio("Option B");
+      expect(off.hasAttribute("disabled")).toBe(false);
+      expect(off.getAttribute("aria-disabled")).toBe("true");
+      expect(off.getAttribute("title")).toBe("Closed since March");
+      const described = document.getElementById(off.getAttribute("aria-describedby")!);
+      expect(described?.textContent).toBe("Closed since March");
+      await fireEvent.click(off);
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it("an arrow key stops on it without choosing it, and the next one goes on from there", async () => {
+      const onValueChange = vi.fn();
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: withReason, value: "a", onValueChange },
+      });
+      radio("Option A").focus();
+      await fireEvent.keyDown(radio("Option A"), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(radio("Option B"));
+      expect(onValueChange).not.toHaveBeenCalled();
+      await fireEvent.keyDown(radio("Option B"), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(radio("Option C"));
+      expect(onValueChange).toHaveBeenLastCalledWith("c");
+    });
+
+    it("an empty reason is no reason: the option is on", () => {
+      render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options: [{ value: "a", label: "Option A", disabled: "" }], value: "a" },
+      });
+      expect(radio("Option A").hasAttribute("aria-disabled")).toBe(false);
+      expect(radio("Option A").hasAttribute("aria-describedby")).toBe(false);
+    });
+  });
+
+  it("a stretched segment divides a word longer than itself", () => {
+    render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", stretch: true } });
+    const cls = screen.getByRole("radio", { name: "Option A" }).className;
+    expect(cls).toContain("[overflow-wrap:anywhere]");
+    expect(cls).toContain("hyphens-auto");
+  });
+
   it("moves focus with the selection", async () => {
     const onChange = vi.fn();
     render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", onChange } });

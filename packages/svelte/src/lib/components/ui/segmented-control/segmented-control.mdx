@@ -28,7 +28,7 @@ selected segment then changed literally nothing on screen. Screenshots focused
 and at rest were byte-identical, the only such tab stop measured anywhere in
 the app (WCAG 2.4.7). `focus-ring-inset`, because the segment sits flush
 inside the track: an outset outline would run into its neighbour
-(`segment-class.ts:165-169`).
+(`segment-class.ts:168-174`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -114,6 +114,12 @@ matches no option at all. Without that the group would have zero tab stops and
 be unreachable by keyboard — a `tabindex="0"` on a disabled button is not a tab
 stop. A disabled segment is `ink-300` text, never an opacity step.
 
+`disabled: true` takes a segment out of reach. `disabled: "Closed since March"`
+says why: the segment keeps `aria-disabled`, the arrow keys stop on it without
+choosing it, a screen reader reads the reason and a pointer sees it as the
+tooltip. A finger sees neither, so where the reason matters it also stands
+beside the switch.
+
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
@@ -166,7 +172,10 @@ and that wrapping goes **past** the disabled 2024 instead of onto it.
 
 - The segments carry **values**, not actions: „Geldspende“, not „Als
   Geldspende buchen“.
-- As short as possible — the track shares its width.
+- As short as possible — the track shares its width. In a stretched track a
+  longer label takes a second line, and a word longer than its segment is
+  divided: by the rules of the page's `lang`, or anywhere where the browser has
+  none.
 - The `aria-label` is the question: „Beitragsjahr“, „Spendenart“, „Bezahlt von“.
 - With `icons` the `label` is the whole accessible name and must therefore
   stand on its own.

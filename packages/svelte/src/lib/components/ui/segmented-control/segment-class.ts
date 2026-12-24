@@ -148,10 +148,13 @@ export const SEGMENT_TRACK_LAYOUT = {
 /**
  * A stretched segment may wrap its label to two balanced lines instead of
  * running past the track at 390 („Verzicht begründen"); the track grows with
- * it. A hugging segment keeps its label on one line.
+ * it. A word longer than its segment is divided, by the language's rules where
+ * the browser has them and anywhere where it has not: it would run into the
+ * next segment. A hugging segment keeps its label on one line.
  */
 export const SEGMENT_STRETCH =
-  "min-w-0 flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance]";
+  "min-w-0 flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance] " +
+  "hyphens-auto [hyphenate-limit-chars:10_4_4] [overflow-wrap:anywhere]";
 
 /** The sliding chip. Hidden until the action has measured (see sliding-indicator.ts). */
 export const SEGMENT_INDICATOR =
@@ -166,7 +169,9 @@ export const SEGMENT_BASE =
   "hit-area relative inline-flex items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none [&_svg]:shrink-0 " +
   "transition-colors duration-(--dur-fast) " +
   "focus-visible:focus-ring-inset disabled:cursor-not-allowed disabled:text-ink-300 " +
-  "forced-colors:disabled:text-[GrayText]";
+  // Off with a reason: `aria-disabled`, so it stays within reach, and looks as off.
+  "aria-disabled:cursor-not-allowed aria-disabled:text-ink-300 " +
+  "forced-colors:disabled:text-[GrayText] forced-colors:aria-disabled:text-[GrayText]";
 
 export const SEGMENT_SIZE: Record<SegmentSize, string> = {
   // A button's room and label, since the segment is as tall as one. In a row
@@ -211,7 +216,7 @@ export const SEGMENT_ON =
  * `not-disabled:`, never `enabled:`: `:enabled` matches form controls only,
  * so a Tabs LINK segment (an `<a>`) never got its hover.
  */
-export const SEGMENT_OFF = "text-ink-500 not-disabled:hover:text-ink-900";
+export const SEGMENT_OFF = "text-ink-500 not-disabled:not-aria-disabled:hover:text-ink-900";
 
 /**
  * The edge fade of a scrolling strip (overflowFade in sliding-indicator.ts
