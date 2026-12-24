@@ -208,6 +208,8 @@
 	let asked = $state.raw<QueueClaim | null>(null);
 	let reason = $state("");
 	let reasonMissing = $state(false);
+	/** The note was sent once: whatever came of it, it is the reader's own now. */
+	let noteSent = false;
 
 	/** What the reader did, and to which claim, until the answer has come: only then is a change on the page theirs. */
 	let act: { kind: Decision | "again"; reference?: string } | null = null;
@@ -266,6 +268,7 @@
 		if (first && decides && (returning || refusal?.decision === "return")) {
 			act = null;
 			ask(refusal?.reason ?? "");
+			noteSent = refusal?.reason !== undefined;
 			return;
 		}
 		if (was === undefined) return;
@@ -286,9 +289,13 @@
 		}
 		// Taken back at the second try: the refusal of the first one is over, although the app may still hold it.
 		if (act?.kind === "undo" && !news) past = form;
-		// A note belongs to one claim: the next one starts without it, and without the dialog.
+		// A note belongs to one claim: the next one starts without it, and without the dialog. A load that failed in
+		// between is no next one: the claim may come back, and its note with it.
 		returnOpen = false;
-		reason = "";
+		if (!problem && claim?.reference !== untrack(() => asked?.reference)) {
+			reason = "";
+			noteSent = false;
+		}
 		// The dialog is still on its way out: an empty note is no gap in it any more.
 		reasonMissing = false;
 		quiet(AFTER_AN_ANSWER_MS);
@@ -327,7 +334,8 @@
 		if (pending === null) quiet(AFTER_A_POST_MS);
 	};
 
-	function ask(note = reason) {
+	// A return for another reason starts without a request for the receipt that was only looked at.
+	function ask(note = reason === ASK_FOR_RECEIPT && !noteSent ? "" : reason) {
 		asked = claim;
 		reason = note;
 		reasonMissing = false;
@@ -341,6 +349,7 @@
 			document.getElementById(reasonId)?.focus();
 			return;
 		}
+		noteSent = true;
 		send("return", asked?.reference)(event);
 	}
 
