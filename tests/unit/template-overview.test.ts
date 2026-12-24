@@ -238,11 +238,12 @@ describe("overview: a figure beside the same amount at another time", () => {
   it("draws how much of the budget is gone, and says it when it is overspent", () => {
     render(Overview, { props: sample().default! });
     const used = () => screen.getByRole("meter", { name: "Used" });
-    expect(used().getAttribute("aria-valuetext")).toContain("€31,946.20");
+    expect(used().getAttribute("aria-valuetext")).toContain("76%");
+    expect(
+      screen.getByRole("link", { name: /Left in the budget.*76%/ }),
+    ).not.toBeNull();
     cleanup();
     render(Overview, { props: sample().long! });
-    expect(used().closest("[data-state]")?.getAttribute("data-state")).toBe(
-      "over",
-    );
+    expect(used().getAttribute("aria-valuetext")).toContain("over the limit");
   });
 });
