@@ -25,8 +25,8 @@
      --au-app-shell-nav-active-fill  -nav-active-ink  -nav-indicator  -nav-radius:
        the mark of the current item, in every form (navMark sets their defaults)
      --au-app-shell-brand-width (8.25rem, 14rem for a written name): the home link in the top bar and the panel
-     --au-app-shell-command-width (24rem): the search at the end of the top bar
      --au-app-shell-scope-inset (0.75rem): the inline padding of the control in the scope slot, which stands outside the page column
+     --au-app-shell-command-width (24rem): the search at the end of the top bar
      --au-pinned-fade (24px): how far content dissolves under a pinned bar
      --au-app-shell-edge-fade (0.625rem): the same under the top bar where the page has an edge of its own (sheet, tone)
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
