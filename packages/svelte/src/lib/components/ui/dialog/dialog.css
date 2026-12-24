@@ -190,6 +190,36 @@
     translate: 0 calc(var(--_dialog-top) - 1.3125rem);
   }
 
+  /* Where the surface itself scrolls (no Body, or a short window) text passes
+     under the X: it stands on a plate of the surface's colour, so no line
+     shows through it. */
+  [data-slot="dialog-content"]:is(
+      [data-short],
+      :not(:has(> [data-slot="dialog-body"], > .contents > [data-slot="dialog-body"]))
+    )
+    > [data-slot="dialog-close-anchor"] {
+    background-color: inherit;
+  }
+  [data-slot="dialog-content"]:is(
+      [data-short],
+      :not(:has(> [data-slot="dialog-body"], > .contents > [data-slot="dialog-body"]))
+    )
+    > [data-slot="dialog-close-anchor"]::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.75rem;
+    inset-inline-end: 0.5rem;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: var(--radius-control);
+    background-color: inherit;
+  }
+  [data-slot="dialog-content"][data-presentation="centered"]
+    > [data-slot="dialog-close-anchor"]::before {
+    inset-block-start: 1rem;
+    inset-inline-end: 0.75rem;
+  }
+
   /* ── a Body with no footer under it scrolls to the surface's edge ────── */
   [data-slot="dialog-content"]:not([data-short]):not(:has([data-slot="dialog-footer"])) {
     --_dialog-end: var(--dialog-pad);
@@ -281,7 +311,8 @@
      Nothing pinned but the X: the whole surface scrolls as one, so a reader
      at 400 % zoom gets the height for the form. The header compacts, the
      footer stands at the end of the content and takes one row when its
-     buttons fit; the description is never hidden. */
+     buttons fit, else it stacks as on a tall phone, the act last; the
+     description is never hidden. */
   [data-slot="dialog-content"][data-short] {
     --dialog-pad: 1rem;
     padding-block-start: 0.75rem;
@@ -316,7 +347,7 @@
   [data-slot="dialog-content"][data-short]:is([data-presentation="docked"], [data-presentation="fullscreen"])
     [data-slot="dialog-footer"] {
     flex-direction: row;
-    flex-wrap: wrap-reverse;
+    flex-wrap: wrap;
   }
   [data-slot="dialog-content"][data-short]:is([data-presentation="docked"], [data-presentation="fullscreen"])
     [data-slot="dialog-footer"]

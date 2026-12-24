@@ -195,12 +195,15 @@
 				<!-- Sheet.Body is the one scroll region; the footer hands it its
 				     clearance, so a field reached with Tab is never under the footer. -->
 				<Sheet.Body>
-					<FieldGroup label="Betrag ab" for="sheet-pg-from">
-						{#snippet children({ describedBy })}<Input id="sheet-pg-from" class="w-32 tabular-nums" inputmode="decimal" aria-describedby={describedBy} />{/snippet}
-					</FieldGroup>
-					<FieldGroup label="Betrag bis" for="sheet-pg-to">
-						{#snippet children({ describedBy })}<Input id="sheet-pg-to" class="w-32 tabular-nums" inputmode="decimal" aria-describedby={describedBy} />{/snippet}
-					</FieldGroup>
+					<!-- A range is one row: both ends share its width. -->
+					<div class="grid grid-cols-2 gap-3">
+						<FieldGroup label="Betrag ab" for="sheet-pg-from">
+							{#snippet children({ describedBy })}<Input id="sheet-pg-from" class="w-full tabular-nums" inputmode="decimal" aria-describedby={describedBy} />{/snippet}
+						</FieldGroup>
+						<FieldGroup label="Betrag bis" for="sheet-pg-to">
+							{#snippet children({ describedBy })}<Input id="sheet-pg-to" class="w-full tabular-nums" inputmode="decimal" aria-describedby={describedBy} />{/snippet}
+						</FieldGroup>
+					</div>
 				</Sheet.Body>
 				<Sheet.Footer>
 					<Button variant="ghost" size="cta" onclick={() => (playgroundOpen = false)}>Zurücksetzen</Button>
@@ -257,7 +260,9 @@
 </Story>
 
 <!-- The three sizes: an inline size on start and end, a block size cap on top
-     and bottom. Never wider or taller than the box minus 3rem. -->
+     and bottom. Never wider or taller than the box minus 3rem. The bottom
+     frames are tall enough for the caps to show: under 30rem a sheet is
+     short and may take all but 1rem. -->
 <Story name="Sizes" exportName="Sizes">
 	{#snippet template()}
 		<div class="flex max-w-5xl flex-col gap-6">
@@ -267,7 +272,7 @@
 				</OverlayFrame>
 			{/each}
 			{#each SIZES as size (size)}
-				<OverlayFrame label={`side="bottom" size="${size}"`} height="24rem">
+				<OverlayFrame label={`side="bottom" size="${size}"`} height="32rem">
 					{#snippet children(to)}{@render panel(to, "bottom", size, `Filter (bottom, ${size})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
@@ -304,6 +309,49 @@
 				</Sheet.Root>
 			{/snippet}
 		</OverlayFrame>
+	{/snippet}
+</Story>
+
+<!-- Short window: a box under 30rem tall (400 % zoom, a phone on its side).
+     Nothing pinned but the X; the footer stands at the end of the content. -->
+<Story name="Short window" exportName="ShortWindow">
+	{#snippet template()}
+		<div class="flex max-w-5xl flex-col gap-6">
+			<p class="text-meta text-ink-500">Every frame is 16rem tall: under 30rem the sheet stamps <code>data-short</code> and the whole surface scrolls as one.</p>
+			{#each [
+				{ label: "20rem x 16rem box: side=end, docked", width: "20rem", side: "end" },
+				{ label: "20rem x 16rem box: side=bottom, docked", width: "20rem", side: "bottom" },
+				{ label: "44rem x 16rem box: side=end", width: "44rem", side: "end" },
+			] as const as row (row.label)}
+				<div style:width="min(100%, {row.width})">
+					<OverlayFrame height="16rem" label={row.label}>
+						{#snippet children(to)}
+							<Sheet.Root open>
+								<Sheet.Content side={row.side} portal={to}>
+									<Sheet.Header>
+										<Sheet.Title>Filter invoices</Sheet.Title>
+										<Sheet.Description>The title scrolls away, the X stays.</Sheet.Description>
+									</Sheet.Header>
+									<Sheet.Body>
+										{#each FIELDS.slice(0, 3) as label, i (label)}
+											<FieldGroup {label} for="sheet-short-{row.width}-{row.side}-{i}">
+												{#snippet children({ describedBy })}
+													<Input id="sheet-short-{row.width}-{row.side}-{i}" class="w-full" aria-describedby={describedBy} />
+												{/snippet}
+											</FieldGroup>
+										{/each}
+									</Sheet.Body>
+									<Sheet.Footer>
+										<Button variant="ghost" size="cta">Reset</Button>
+										<Button size="cta">Show 12 invoices</Button>
+									</Sheet.Footer>
+								</Sheet.Content>
+							</Sheet.Root>
+						{/snippet}
+					</OverlayFrame>
+				</div>
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 

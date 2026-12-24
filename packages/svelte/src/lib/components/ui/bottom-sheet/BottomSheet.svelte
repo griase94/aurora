@@ -235,6 +235,10 @@ use `Sheet side="bottom"`.
 			<!-- The X keeps its row when the header is for screen readers only. -->
 			<div aria-hidden="true" class="h-13 shrink-0"></div>
 		{/if}
-		{@render children()}
+		<!-- A list longer than the sheet scrolls under the title, so the title,
+		     the grabber and the X stay. The choices bring their own padding. -->
+		<Sheet.Body class="gap-0 p-0 pb-[max(env(safe-area-inset-bottom),1rem)]">
+			{@render children()}
+		</Sheet.Body>
 	</SheetContent>
 </Sheet.Root>

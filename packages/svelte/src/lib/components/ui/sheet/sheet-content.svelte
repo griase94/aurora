@@ -429,6 +429,7 @@ and returns focus to the trigger.
 				data-side={resolvedSide}
 				data-size={size}
 				data-presentation={presentation}
+				data-short={pres.short ? "" : undefined}
 				data-has-close={hasClose ? "" : undefined}
 				data-pending={pending && dismissible ? "" : undefined}
 				data-refused={dismissal.refused ? "" : undefined}
@@ -444,11 +445,9 @@ and returns focus to the trigger.
 				{/if}
 				{#if hasClose}
 					<!-- First in the DOM (the X is the first tab stop), pinned to the
-					     inline-end corner on the title line. -->
-					<div
-						data-slot="sheet-close-anchor"
-						class="pointer-events-none absolute z-20 h-0"
-					>
+					     inline-end corner on the title line; sheet.css places it, and
+					     keeps it there where the surface itself scrolls. -->
+					<div data-slot="sheet-close-anchor" class="pointer-events-none z-20 h-0">
 						<DialogPrimitive.Close
 							onclick={(e: MouseEvent) => {
 								if (!dismissal.attempt("close-button")) e.preventDefault();

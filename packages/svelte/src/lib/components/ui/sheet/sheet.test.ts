@@ -375,6 +375,34 @@ describe("ui/sheet — grabber", () => {
   });
 });
 
+describe("ui/sheet — a short window", () => {
+  /** jsdom matches no media query; here only the short one. */
+  const shortWindow = () =>
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === "(height < 30rem)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+
+  it("stamps data-short under 30rem of height, and only there", async () => {
+    await openWith({ body: true });
+    expect(content()!.hasAttribute("data-short")).toBe(false);
+    cleanup();
+    resetPresentationQueries();
+    shortWindow();
+    await openWith({ body: true });
+    expect(content()!.hasAttribute("data-short")).toBe(true);
+  });
+
+  it("scrolls as one there, past a caller that clips the surface", () => {
+    expect(css).toMatch(/\[data-short\]:has\([^{]*sheet-body[^{]*\) \{ overflow-y: auto !important; \}/);
+  });
+});
+
 describe("ui/sheet — motion", () => {
   it("has no curve of its own: it arrives and leaves on the overlay motion", () => {
     expect(css).not.toMatch(/linear\(/);

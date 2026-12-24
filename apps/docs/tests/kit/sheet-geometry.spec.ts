@@ -1,0 +1,206 @@
+/**
+ * The Sheet's geometry where room is short, against the built Handbook:
+ *
+ * - short window: at 320 x 256 (400 % zoom) and 844 x 390 (a phone on its
+ *   side) at least half the window's height is content, every field can be
+ *   scrolled clear, and the X stays in reach on a ground of its own;
+ * - a list longer than a BottomSheet scrolls under its title: the title, the
+ *   grabber and the X stay, and the last row can be reached;
+ * - the software keyboard: a side sheet ends where the keyboard starts;
+ * - a small side sheet: its buttons fill the row, the act last.
+ */
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openKeyboard } from "./_helpers/software-keyboard";
+import { storyUrl } from "./_helpers/story-url";
+
+const PLAYGROUND = "components-overlays-sheet--playground";
+const SIZES = "components-overlays-sheet--sizes";
+const SHORT_WINDOW = "components-overlays-sheet--short-window";
+const LONG_LIST = "components-overlays-bottomsheet--long-list";
+const SURFACE = '[data-slot="sheet-content"]';
+
+async function open(page: Page, url: string, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "load" });
+  await page.locator("#storybook-root").waitFor();
+}
+
+/** Open the Playground's sheet and wait until it stands still. */
+async function openPlayground(
+  page: Page,
+  width: number,
+  height: number,
+): Promise<Locator> {
+  await open(page, storyUrl(PLAYGROUND), width, height);
+  await page.getByRole("button", { name: "Filter" }).click();
+  const surface = page.locator(SURFACE);
+  await expect(surface).toBeVisible();
+  await surface.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished)),
+  );
+  return surface;
+}
+
+/** Whether a press on the X's centre reaches the X. */
+function xOnTop(surface: Locator): Promise<boolean> {
+  return surface
+    .locator('[data-slot="sheet-close-anchor"] button')
+    .evaluate((x) => {
+      const r = x.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        r.x + r.width / 2,
+        r.y + r.height / 2,
+      );
+      return !!hit && (hit === x || x.contains(hit));
+    });
+}
+
+test.describe("Sheet in a short window", () => {
+  for (const [width, height] of [
+    [320, 256],
+    [844, 390],
+  ] as const) {
+    test(`content gets at least half of ${width} x ${height}, and every part is in reach`, async ({
+      page,
+    }) => {
+      const surface = await openPlayground(page, width, height);
+      await expect(surface).toHaveAttribute("data-short", "");
+      const footer = surface.locator('[data-slot="sheet-footer"]');
+      // Nothing pinned but the X: the surface is the scroller.
+      const region = await surface.evaluate((el) => {
+        const pinned = [
+          ...el.querySelectorAll<HTMLElement>(
+            '[data-slot="sheet-header"], [data-slot="sheet-footer"]',
+          ),
+        ].filter((part) => getComputedStyle(part).position === "sticky");
+        const scrolls = getComputedStyle(el).overflowY === "auto";
+        return scrolls && pinned.length === 0 ? el.clientHeight : 0;
+      });
+      expect(region).toBeGreaterThanOrEqual(height / 2);
+      for (const part of [surface.locator("#sheet-pg-to"), footer]) {
+        await part.evaluate((el) => el.scrollIntoView({ block: "end" }));
+        const box = (await part.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(height + 0.5);
+        expect(box.y + box.height).toBeGreaterThan(0);
+        expect(await xOnTop(surface)).toBe(true);
+      }
+    });
+  }
+
+  test("the X stays while the sheet scrolls, and nothing shows through it", async ({
+    page,
+  }) => {
+    await open(page, storyUrl(SHORT_WINDOW), 1440, 1100);
+    const surfaces = page.locator(SURFACE);
+    await expect(surfaces).toHaveCount(3);
+    for (const surface of await surfaces.all()) {
+      const side = await surface.getAttribute("data-side");
+      const anchor = surface.locator('[data-slot="sheet-close-anchor"]');
+      const x = anchor.locator("button");
+      const before = (await x.boundingBox())!;
+      const moved = await surface.evaluate((el) => {
+        el.scrollTop = 80;
+        return el.scrollTop;
+      });
+      expect(moved, `${side}: scrolls`).toBeGreaterThan(20);
+      const after = (await x.boundingBox())!;
+      expect(
+        Math.abs(after.y - before.y),
+        `${side}: X stays`,
+      ).toBeLessThanOrEqual(0.5);
+      const plate = await anchor.evaluate((el) => {
+        const own = getComputedStyle(el, "::before");
+        const button = el.querySelector("button")!.getBoundingClientRect();
+        return {
+          ground: own.backgroundColor,
+          sheet: getComputedStyle(el.parentElement!).backgroundColor,
+          covers:
+            parseFloat(own.width) >= button.width &&
+            parseFloat(own.height) >= button.height,
+        };
+      });
+      expect(plate.covers, `${side}: the plate is as large as the X`).toBe(
+        true,
+      );
+      expect(plate.ground).toBe(plate.sheet);
+    }
+  });
+});
+
+test("a list longer than a BottomSheet scrolls under its title", async ({
+  page,
+}) => {
+  await open(page, storyUrl(LONG_LIST), 390, 844);
+  const surface = page.locator(SURFACE);
+  await expect(surface).toHaveCount(1);
+  await expect(surface).not.toHaveAttribute("data-short", "");
+  const parts = [
+    '[data-slot="sheet-title"]',
+    '[data-slot="sheet-grabber"]',
+    '[data-slot="sheet-close-anchor"] button',
+  ];
+  const tops = () =>
+    Promise.all(
+      parts.map(async (p) => (await surface.locator(p).boundingBox())!.y),
+    );
+  const before = await tops();
+  const last = surface.getByRole("button", { name: "Travel" });
+  await last.focus();
+  expect(await tops()).toEqual(before);
+  const [row, sheet] = [
+    (await last.boundingBox())!,
+    (await surface.boundingBox())!,
+  ];
+  expect(row.y + row.height).toBeLessThanOrEqual(
+    sheet.y + sheet.height + 0.5,
+  );
+  // The list runs to the sheet's edge; only its own padding stands below.
+  const body = (await surface
+    .locator('[data-slot="sheet-body"]')
+    .boundingBox())!;
+  expect(
+    Math.abs(body.y + body.height - (sheet.y + sheet.height)),
+  ).toBeLessThanOrEqual(0.5);
+});
+
+test("a side sheet ends where the software keyboard starts", async ({
+  page,
+}) => {
+  const KEYBOARD = 336;
+  await openKeyboard(page, KEYBOARD);
+  const surface = await openPlayground(page, 390, 844);
+  await expect(surface).toHaveAttribute("data-side", "end");
+  await expect(surface).toHaveAttribute("data-keyboard", "");
+  const footer = (await surface
+    .locator('[data-slot="sheet-footer"]')
+    .boundingBox())!;
+  expect(footer.y).toBeGreaterThanOrEqual(0);
+  expect(footer.y + footer.height).toBeLessThanOrEqual(844 - KEYBOARD + 0.5);
+});
+
+test("the buttons of a small side sheet fill its row, the act last", async ({
+  page,
+}) => {
+  await open(page, storyUrl(SIZES), 1440, 1000);
+  const surface = page.locator(`${SURFACE}[data-side="end"][data-size="sm"]`);
+  await expect(surface).toHaveAttribute("data-presentation", "sheet");
+  const row = await surface
+    .locator('[data-slot="sheet-footer"]')
+    .evaluate((footer) => {
+      const cs = getComputedStyle(footer);
+      const box = footer.getBoundingClientRect();
+      const buttons = [...footer.querySelectorAll("button")].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      return {
+        start: box.left + parseFloat(cs.paddingLeft),
+        end: box.right - parseFloat(cs.paddingRight),
+        first: Math.min(...buttons.map((b) => b.left)),
+        last: Math.max(...buttons.map((b) => b.right)),
+        tops: buttons.map((b) => b.top),
+      };
+    });
+  expect(Math.abs(row.first - row.start)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(row.last - row.end)).toBeLessThanOrEqual(0.5);
+  expect(row.tops[1]).toBeGreaterThanOrEqual(row.tops[0]!);
+});
