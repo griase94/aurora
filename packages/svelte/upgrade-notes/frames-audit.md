@@ -56,7 +56,7 @@
       "now": "It is a dot there, and under 15rem the centre action is 44 px wide.",
       "keep": {
         "none": "accessibility",
-        "why": "Reflow (WCAG 1.4.10): on a phone zoomed to 200 % the counts and the action lay over the icons beside them."
+        "why": "WCAG, Reflow: on a phone zoomed to 200 % the counts and the action lay over the icons beside them."
       },
       "design": ["navigation"]
     },
@@ -88,7 +88,7 @@
       "now": "The ring stands around the item.",
       "keep": {
         "none": "accessibility",
-        "why": "Focus visible (WCAG 2.4.7): a piece of the ring was covered."
+        "why": "WCAG, Focus visible: a piece of the ring was covered."
       },
       "design": ["navigation"]
     },
