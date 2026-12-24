@@ -58,6 +58,15 @@
     "to": "rgb(255 255 255 / 0.38)"
   },
   {
+    "code": "text-moved",
+    "level": "adjusted",
+    "role": "--au-selected-text",
+    "mode": "light",
+    "message": "--au-selected-text was darkened (lightness 0.53 to 0.52): it measured 4.44:1 on --au-selected-tint, under 4.5:1.",
+    "from": "#007c7e",
+    "to": "#00797a"
+  },
+  {
     "code": "identity-low-contrast",
     "level": "advisory",
     "role": "--au-identity",

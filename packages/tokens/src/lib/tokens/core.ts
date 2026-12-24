@@ -418,14 +418,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Selected",
     "au-selected-tint",
-    tint("au-selected"),
-    "quiet ground of a selected row, option card or day range",
-  ),
-  core(
-    "Selected",
-    "au-selected-text",
-    "var(--au-primary-text)",
-    "text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card)",
+    tint("au-selected-tint-source"),
+    "quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it)",
   ),
   core(
     "Selected",
@@ -839,9 +833,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-edge",
-    edge("au-critical-fill"),
-    "edge of a critical surface",
-    { aliases: ["sev-critical-edge"] },
+    edge("au-critical-mark"),
+    "edge of a critical surface, mixed from the mark; Dark takes a larger share, so it is as firm as the other tones",
+    { dark: edge("au-critical-mark", 46), aliases: ["sev-critical-edge"] },
   ),
   core(
     "Critical",
@@ -905,9 +899,10 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Warn",
     "au-warn-edge",
-    edge("au-warn-fill", 45),
-    "edge of a warn surface",
+    edge("au-warn-fill", 60),
+    "edge of a warn surface; amber is light, so Light takes a larger share of it",
     {
+      dark: edge("au-warn-fill", 45),
       aliases: ["sev-warn-edge"],
     },
   ),

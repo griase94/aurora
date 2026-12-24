@@ -2,8 +2,9 @@
 /**
  * release-notes: prints what an app must read to move from one Aurora version
  * to another: every release after <from> up to and including <to>, oldest
- * first, each with its changes, and a summary of the lines an upgrade acts on
- * (Visible in apps, Codemods, breaking notes, "not stated"). Plain Node; it
+ * first, each with its changes, and a list of what an upgrade acts on: each
+ * pull request that shows in an app, brings a codemod, breaks something or
+ * leaves one of these open, and each upgrade note. Plain Node; it
  * reads the releases with the GitHub CLI (`gh`, read-only).
  *
  *   pnpm exec aurora-skills notes <from> <to> [--repo <owner>/aurora]
@@ -50,55 +51,156 @@ export function inRange(tags, from, to) {
     .map((x) => x.t);
 }
 
+/** What says "break" and breaks no app: a denial, and how text wraps. */
+const HARMLESS = [
+  /\bnothing(?:\s+(?!(?:but|and|except)\b)[\w-]+){0,5}\s+break(?:s|ing)?\b/gi,
+  /\b(?:no|non|not|never|without|instead of)(?:\s+(?!(?:longer|only|just|merely)\b)[\w-]+)?[\s-]+break(?:s|ing)?\b/gi,
+  /\b(?:line|page|word|column)[\s-]break(?:s|ing)?\b/gi,
+  /\b(?:lines?|words?|names?|labels?|texts?|titles?|headings?|numbers?|amounts?|address(?:es)?)\s+break(?:s|ing)?\s+(?:between|after|before|at|inside|onto|only|anywhere)\b/gi,
+];
+
 /**
- * The part of a release body an upgrade reads, and the lines it acts on.
+ * From the first sentence of a line that says something breaks, or "". Any
+ * wording counts but the harmless ones: a line too many costs a glance, a
+ * missing one an upgrade.
+ */
+function breaking(/** @type {string} */ line) {
+  const sentences = line.split(/(?<=[.!?])\s+/);
+  const at = sentences.findIndex((s) =>
+    /\bbreak(?:s|ing)?\b/i.test(
+      HARMLESS.reduce(
+        (t, h) => t.replace(h, " "),
+        s.replace(/`[^`]*`|_/g, " "),
+      ),
+    ),
+  );
+  return at < 0
+    ? ""
+    : sentences
+        .slice(at)
+        .join(" ")
+        .replace(/^[-*+>#\s]*\s/, "")
+        .replace(/\.$/, "");
+}
+
+/** The heading of a pull request's entry, which ends with its number. */
+const ENTRY = /^###\s.*\(#\d+\)$/;
+
+/**
+ * The lines of closed code blocks. A block that is still open where the next
+ * entry starts is a slip in one Changelog and hides nothing.
+ */
+function inCode(/** @type {string[]} */ lines) {
+  /** @type {Set<number>} */
+  const code = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^(?:(?:[-*+>]|\d+[.)])\s+)*(`{3,}(?!.*`)|~{3,})/.exec(
+      lines[i] ?? "",
+    )?.[1];
+    if (!open) continue;
+    const next = lines.findIndex(
+      (l, j) =>
+        j > i && (ENTRY.test(l) || l === "## Upgrade notes" || closes(l, open)),
+    );
+    if (next < 0 || !closes(lines[next] ?? "", open)) continue;
+    for (; i < next; i++) code.add(i);
+    code.add(next);
+  }
+  return code;
+}
+
+/** Whether a line is nothing but the end of the block that `open` started. */
+const closes = (/** @type {string} */ line, /** @type {string} */ open) =>
+  /^(?:`{3,}|~{3,})$/.test(line) &&
+  line[0] === open[0] &&
+  line.length >= open.length;
+
+/**
+ * The part of a release body an upgrade reads, and what it has to act on: one
+ * line per pull request that shows in an app, brings a codemod, breaks
+ * something or leaves an answer open, and one per upgrade note.
  * @param {string} body
  */
 export function summarise(body) {
   const changes =
     /## Changes\n([\s\S]*?)(?=\n## Install|$)/.exec(body)?.[1]?.trim() ??
     body.trim();
-  /** @type {string[]} */
-  const act = [];
+  /** @typedef {{ number: string, title: string, says: string[] }} Entry */
+  /** @type {(Entry | string)[]} */
+  const list = [];
   // A release carries one entry per pull request: a heading that ends with
   // its number, the Changelog as it was written, then the two lines the
-  // release run adds. A line of those that says "not stated" is answered in
-  // that pull request. Only the first heading after the entry before names an
+  // release run adds. Only the first heading after the entry before names an
   // entry: a heading inside a Changelog, or in a code block there, does not.
-  let entry = "";
+  /** @type {Entry} */
+  let entry = { number: "", title: "", says: [] };
   let inEntry = false;
-  for (const line of changes.split("\n")) {
-    const l = line.trim();
+  let inNotes = false;
+  const open = () => {
+    if (!list.includes(entry)) list.push(entry);
+    return entry.says;
+  };
+  const lines = changes.split("\n").map((l) => l.trim());
+  const code = inCode(lines);
+  for (const [i, l] of lines.entries()) {
+    if (code.has(i)) continue;
     if (/^##\s/.test(l)) {
-      entry = "";
+      inNotes = /^##\s+Upgrade notes$/.test(l);
       inEntry = false;
+      entry = { number: "", title: "", says: [] };
+    } else if (/^###\s/.test(l) && inNotes) {
+      list.push(`upgrade note: ${l.replace(/^###\s+/, "")}`);
     } else if (/^###\s/.test(l) && !inEntry) {
-      entry = /\(#(\d+)\)$/.exec(l)?.[1] ?? "";
+      const m = /^###\s+(.*?)(?:\s*\(#(\d+)\))?$/.exec(l);
+      entry = { number: m?.[2] ?? "", title: m?.[1] ?? "", says: [] };
       inEntry = true;
     }
-    /** @type {string | null} */
-    let note = null;
-    // the run's own two lines end an entry; its Changelog cannot hold them
-    if (/^(Visible in apps|Codemods):/.test(l)) inEntry = false;
-    if (/^(Visible in apps|Codemods):\s*not stated\b/i.test(l))
-      note = `${l} -> read ${entry ? `pull request #${entry}'s` : "that pull request's"} Changelog yourself`;
-    else if (/^Codemods:/.test(l) && !/^Codemods:\s*none\b/i.test(l)) note = l;
-    else if (/^Visible in apps:\s*(fix|improvement)/i.test(l)) note = l;
-    else if (/\bbreak(s|ing)?\b/i.test(l)) note = l;
-    if (note && !act.includes(note)) act.push(note);
+    if (inNotes) continue;
+    // The run's own two lines end an entry; its Changelog cannot hold them.
+    const own = /^(Visible in apps|Codemods):\s*(.*)$/.exec(l);
+    if (own) {
+      inEntry = false;
+      const [, label = "", value = ""] = own;
+      const name = label === "Codemods" ? "codemods" : "visible";
+      if (/^not stated\b/i.test(value))
+        open().push(
+          `${name} not stated, read ${entry.number ? `pull request #${entry.number}'s` : "that pull request's"} Changelog yourself`,
+        );
+      else if (!/^none\b/i.test(value) && value)
+        open().push(`${name}: ${value.replace(/\.$/, "")}`);
+      continue;
+    }
+    const said = breaking(l);
+    if (said) open().push(said);
   }
+  const act = list.map((e) =>
+    typeof e === "string"
+      ? e
+      : `${[e.number && `#${e.number}`, e.title].filter(Boolean).join(" ") || "an entry without a title"} (${e.says.join("; ")})`,
+  );
   return { changes, act };
 }
 
-/** The repository from the app's package.json, if aurora-pin wrote it. */
-function repoFromPackage(cwd = process.cwd()) {
-  const p = join(cwd, "package.json");
-  if (!existsSync(p)) return null;
-  const m = /github\.com\/([^/"]+)\/([^/"]+)\/releases\/download\//.exec(
-    readFileSync(p, "utf8"),
-  );
+/**
+ * The repository: from the release URL aurora-pin wrote into the app's
+ * package.json, else from the `repository` of the installed package.
+ */
+export function repoFromPackage(cwd = process.cwd()) {
+  const read = (/** @type {string[]} */ ...path) => {
+    const p = join(cwd, ...path, "package.json");
+    return existsSync(p) ? readFileSync(p, "utf8") : "";
+  };
+  const m =
+    /github\.com\/([^/"]+)\/([^/"]+)\/releases\/download\//.exec(read()) ??
+    /"repository":[^}]*?github\.com[/:]([^/"]+)\/([^/"]+?)(?:\.git)?"/.exec(
+      read("node_modules", "@aurora", "svelte"),
+    );
   return m ? `${m[1]}/${m[2]}` : null;
 }
+
+/** Where the changes stand when the releases cannot be read. */
+const WITHOUT =
+  "Without it: once the new version is installed, `pnpm exec aurora-upgrade plan --from <from>` names the changes that reach this app; references/known-changes.md of the skill aurora-upgrading has them for every version up to the installed one.";
 
 /** @param {string[]} args */
 const gh = (args) =>
@@ -123,8 +225,8 @@ export function main(argv, cwd = process.cwd()) {
   }
   if (!repo) {
     console.error(
-      "release-notes: no GitHub release URL in package.json to read the repository from " +
-        "(an npm pin has none); pass --repo <owner>/aurora",
+      "release-notes: neither package.json nor the installed package names the repository; " +
+        `pass --repo <owner>/aurora. ${WITHOUT}`,
     );
     return 2;
   }
@@ -147,7 +249,7 @@ export function main(argv, cwd = process.cwd()) {
       .filter(Boolean);
   } catch (e) {
     console.error(
-      `release-notes: gh release list failed: ${/** @type {Error} */ (e).message}`,
+      `release-notes: gh release list failed: ${/** @type {Error} */ (e).message}\n${WITHOUT}`,
     );
     return 2;
   }
@@ -208,4 +310,4 @@ export function main(argv, cwd = process.cwd()) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  process.exit(main(process.argv.slice(2)));
+  process.exitCode = main(process.argv.slice(2));

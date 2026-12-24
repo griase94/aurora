@@ -51,7 +51,11 @@ formats `.svelte` files: keep their indentation (tabs) as it is.
 ## Pull requests
 
 - One intent per pull request. Fill in the template: **Changelog** (quoted in the release notes),
-  **Visible in apps** (`fix`, `improvement` or `none`) and **Not checked by CI**.
+  **Visible in apps** and **Not checked by CI**. Visible in apps is one word: `fix` (something was
+  wrong), `improvement` (it looks or behaves differently on purpose, also where an app can keep
+  what it had) or `none` (nobody who uses an app sees or feels a difference). CI refuses a text the
+  release notes could not quote (`scripts/ci/release-lines.mjs`); correct it and re-run the failed
+  jobs.
 - **Exactly one release label**, checked by CI:
 
   | Label          | When                                         | Version while 0.x | After 1.0 |

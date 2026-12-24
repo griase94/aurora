@@ -45,8 +45,9 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   then merge the next: that is also the way to give a pull request a version of its own.
 - **Release notes are the pull requests' own text.** `scripts/release.mjs notes` quotes each
   merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
-none` line (`not stated` when missing). Write the Changelog for an app owner: what changed
-  and what to do when it breaks them. A breaking change carries its migration note there.
+none` line. CI refuses a text the notes could not quote (`scripts/ci/release-lines.mjs`): they
+  would say `not stated`. A change of behaviour is a `fix` or an `improvement` too. Write the
+  Changelog for an app owner: what changed and what to do when it breaks them. A breaking change carries its migration note there.
   Each note states whether an app must run a codemod: `Codemods: none`, or `Codemods: <rule ids>`
   with the command (`pnpm exec aurora-codemods --rule <id> --write <paths>`). The upgrade notes
   added since the last tag (`packages/svelte/upgrade-notes/<slug>.md`) follow under
@@ -63,6 +64,18 @@ none` line (`not stated` when missing). Write the Changelog for an app owner: wh
   that job runs. A version published later
   with the `npm_tag` input keeps its release-asset text. Never turn the variable on, or add a
   secret, without the maintainer.
+
+## When a release run is red
+
+Read the failed step first (`gh run view <id> --log-failed`). Nothing below touches a tag, and
+nothing is lost by waiting: the next run releases every merge since the latest tag.
+
+- **`build` failed:** nothing was released. The cause is on `main`: merge a fix with its label.
+- **`publish` failed at the release step** (creating it or uploading its files): look whether `gh release view <tag>` shows a draft.
+  A draft is what an upload that broke off left behind: delete that draft, only that
+  (`gh release delete <tag> --yes`), then `gh run rerun <id> --failed`. No draft: re-run the
+  same way; a release that is already published and matches its sums ends green.
+- **A job after `publish` failed** (npm, telling consumers): the release stands. Re-run that job.
 
 ## Rolling back a bad release
 
@@ -82,8 +95,11 @@ none` line (`not stated` when missing). Write the Changelog for an app owner: wh
 - A pull request that deprecates a public name adds the tag `@deprecated Use <replacement>.`
   (`C-DEPRECATED-1` and `R-SEMVER-1` in `packages/svelte/CHARTER.md`), with a short reason where
   it helps, and keeps the old name working as an alias. The tag names no version: the release
-  notes record when a name was deprecated. Its label follows the CONTRIBUTING table: a new
-  feature is `aurora:minor`.
+  notes record when a name was deprecated. The label is `aurora:minor`: the new name is a feature.
+- A rename a script can do ships its codemod now (`packages/svelte/codemods/rules/`), and the
+  Changelog names it under `Codemods:` with the command. Apps move while both names work, and the
+  cleanup release has to wait for the last of them. The Changelog says old name, new name and that the
+  old one still works. `Visible in apps:` speaks of what a person sees on the screen: a rename is `none`.
 - A deprecated alias stays until every consuming app's pinned Aurora version has the new name.
   It never goes in the pull request that deprecates it, nor one by one.
 

@@ -182,7 +182,7 @@ describe("Tabs", () => {
       const frame = list.closest<HTMLElement>('[data-slot="tabs-track"]')!;
       expect(frame.className.split(/\s+/)).toContain("bg-(--segment-track)");
       const on = screen.getByRole("tab", { selected: true }).className.split(/\s+/);
-      expect(on).toContain("text-(--segment-on-ink,var(--primary-text))");
+      expect(on).toContain("text-(--segment-on-ink,var(--au-selected-text))");
       expect(on).toContain("hit-area");
       cleanup();
     }
