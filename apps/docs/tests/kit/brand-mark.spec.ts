@@ -58,6 +58,28 @@ for (const theme of ["Light", "Dark"] as const) {
   }
 }
 
+test("a name of one long word stays whole on its line and ends in dots where the slot is too narrow", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-status-identity-brandmark--narrow"), {
+    waitUntil: "load",
+  });
+  const name = page.locator('[data-slot="brand-mark-name"]');
+  await expect(name).toBeVisible();
+  const line = (await name.boundingBox())!.height;
+  await name.evaluate((el) => (el.textContent = "Kundendienstplattform"));
+  // Room enough: the whole word.
+  expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await page
+    .locator('[data-fit-part="narrow"]')
+    .evaluate((el) => (el.style.width = "160px"));
+  await expect
+    .poll(() => name.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeGreaterThan(0);
+  expect((await name.boundingBox())!.height).toBeLessThanOrEqual(line + 0.5);
+  await expect(name).toHaveCSS("text-overflow", "ellipsis");
+});
+
 test("a rail always shows the brand, and no name runs out of it", async ({
   page,
 }) => {
