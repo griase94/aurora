@@ -39,6 +39,7 @@
 		chevron?: DisclosureChevron;
 		/** Its key in the DisclosureGroup's `openKeys`. */
 		key?: string;
+		/** The row can be read and focused, but a press does not open it. A form check or an ErrorSummary link still does, when the field it is about is inside: a person has to see what holds the form back. */
 		disabled?: boolean;
 		/** Why it cannot be opened, shown under the title while `disabled`. */
 		reason?: string;
@@ -83,10 +84,11 @@
 	 * loaded, and find-in-page opens it. With the chevron at the end, figures
 	 * inside end under the sum in the row.
 	 */
-	import { flushSync, onMount, tick } from "svelte";
+	import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
 	import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
+	import { openAtOnce, REVEAL_EVENT } from "../_shared/open-details.js";
 	import { CARD_SURFACE } from "../card-class.js";
 	import { ChevronSlide } from "../chevron-slide/index.js";
 	import { Skeleton } from "../skeleton/index.js";
@@ -154,12 +156,23 @@
 		report: () => onOpenChange?.(shown),
 		summary: () => summary,
 	};
-	$effect(() => group?.add(member));
+	if (group) {
+		onDestroy(group.add(member));
+		untrack(() => {
+			if (open && group.taken(member)) open = false;
+		});
+		$effect.pre(() => {
+			// Runs when a caller opens this row, or makes the group a single one:
+			// both are read every time, so neither change is missed.
+			const single = group.single;
+			if (shown || single) untrack(group.settle);
+		});
+	}
 
 	/** A change a person makes; a function binding on `open` may refuse it. */
-	function request(next: boolean) {
-		if (disabled || next === shown) return;
-		if (group) return group.change(member, next);
+	function request(next: boolean, { hold = false, force = false } = {}) {
+		if ((disabled && !force) || next === shown) return;
+		if (group) return group.change(member, next, hold);
 		open = next;
 		if (shown === next) onOpenChange?.(shown);
 	}
@@ -168,8 +181,30 @@
 	function adopt() {
 		if (!details || early !== undefined || details.open === shown) return;
 		request(details.open);
-		if (details.open !== shown) details.open = shown;
+		if (details.open === shown) return;
+		rescueFocus();
+		details.open = shown;
 	}
+
+	/** Before the content is hidden: the browser drops the focus of what it hides. */
+	function rescueFocus() {
+		if (!shown && content?.contains(document.activeElement)) summary?.focus({ preventScroll: true });
+	}
+
+	/** A jump lands inside: all of it is in place, the row that closes for it too, before the browser scrolls. */
+	function reveal() {
+		if (!details || shown) return;
+		openAtOnce();
+		request(true, { force: true });
+		flushSync();
+		details.open = shown;
+	}
+
+	$effect(() => {
+		const el = details;
+		el?.addEventListener(REVEAL_EVENT, reveal);
+		return () => el?.removeEventListener(REVEAL_EVENT, reveal);
+	});
 
 	// Once every row of the group is there. From then on the script keeps one
 	// open: the native name would close a row before its caller could refuse.
@@ -179,6 +214,7 @@
 			early = undefined;
 			hydrated = true;
 			if (was !== undefined) request(was);
+			rescueFocus();
 		});
 	});
 
@@ -186,10 +222,7 @@
 		if (shown) seen = true;
 	});
 
-	// Before the content is hidden: the browser drops the focus of what it hides.
-	$effect.pre(() => {
-		if (!shown && content?.contains(document.activeElement)) summary?.focus({ preventScroll: true });
-	});
+	$effect.pre(rescueFocus);
 
 	function press(event: MouseEvent & { currentTarget: EventTarget & HTMLElement }) {
 		summaryProps?.onclick?.(event);
@@ -198,21 +231,19 @@
 		if (event.target instanceof Element && event.target.closest("a, button, input, select, textarea")) return;
 		// The state opens it, not the browser: a refused change never shows.
 		event.preventDefault();
-		request(!shown);
+		request(!shown, { hold: true });
 	}
 
 	/** The browser checks the form: it can only show a message on a field that is rendered. */
 	function revealInvalid(event: Event) {
-		if (!details || shown) return;
+		if (shown) return;
 		if (group?.single) {
 			// Only one can open: the one with the field the browser goes to.
 			const form = (event.target as HTMLInputElement).form;
 			const first = [...(form?.elements ?? [])].find((el) => el.matches(":invalid:not(fieldset)"));
 			if (first && first !== event.target) return;
 		}
-		request(true);
-		// At once, not with the next flush: the browser moves focus right after.
-		details.open = shown;
+		reveal();
 	}
 </script>
 

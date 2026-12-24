@@ -1,3 +1,6 @@
+/** The hold in progress: one at a time, or two would scroll against each other. */
+let holding: AbortController | undefined;
+
 /**
  * Keeps an element where it stands on screen while something above it opens or
  * closes. The browser's own scroll anchoring pauses while a height is in
@@ -10,7 +13,9 @@
 export function holdInPlace(el: HTMLElement, moving: HTMLElement): void {
   const scroller = scrollerOf(el);
   const top = el.getBoundingClientRect().top;
+  holding?.abort();
   const person = new AbortController();
+  holding = person;
   let frames = 0;
 
   // One of the two moves the page, or the browser's anchoring adds to ours.
@@ -22,13 +27,18 @@ export function holdInPlace(el: HTMLElement, moving: HTMLElement): void {
     );
   }
 
-  // The person scrolls or presses again: the page is theirs.
+  // The person scrolls or presses elsewhere: the page is theirs. A second
+  // press on the held row wants it to stay where it is.
   for (const type of ["wheel", "touchmove", "pointerdown", "keydown"])
-    window.addEventListener(type, () => person.abort(), {
-      capture: true,
-      passive: true,
-      signal: person.signal,
-    });
+    window.addEventListener(
+      type,
+      (event) => {
+        const again =
+          type === "pointerdown" && el.contains(event.target as Node);
+        if (!again) person.abort();
+      },
+      { capture: true, passive: true, signal: person.signal },
+    );
 
   function step() {
     if (person.signal.aborted) return;

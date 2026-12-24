@@ -105,9 +105,12 @@ With `type="single"` opening a row closes the other one. The row just pressed
 stays where it is on the screen while the one above it closes; only at the very
 start or end of the page there is no room left to hold it.
 
+A row you open from outside closes the other one too. Of several rows that are
+open from the start, the first stays open.
+
 Every row holds its own `open`. To hold the state in one place, give each row a
-`key` and the group `openKeys`: an array of the open rows' keys, with at most one
-in a single group. Start with an array, even an empty one; a row's own `open`
+`key` and the group `openKeys`: an array of the open rows' keys, in no particular
+order, with at most one in a single group. Start with an array, even an empty one; a row's own `open`
 then has no effect.
 
 ```svelte
@@ -146,11 +149,14 @@ browser's own check on submit. Fields fill the row with
 `--au-disclosure-content-end: 0px`. Do not use `lazy` here: a field that is not
 there is neither checked nor sent.
 
+Both also open a `disabled` row, because a person has to see what holds the form
+back. The row then stays open until you close it.
+
 ## 05 States
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
-- `disabled` with a `reason`: the row can be read and focused, does not open, and says why.
+- `disabled` with a `reason`: the row can be read and focused, does not open on a press, and says why.
 - `pending`: an operation on the row is running. The row still opens and closes.
 - `loading`: the content is on its way. Three lines stand in for it, or your `skeleton`.
 - `lazy`: the content is mounted on the first opening. Until then find-in-page cannot reach it.
@@ -182,7 +188,8 @@ that much room.
 <Canvas of={Stories.Print} sourceState="none" withToolbar={false} />
 
 A closed row prints its content; `forceOpenInPrint={false}` keeps it closed on
-paper too. Chevrons and actions are not printed.
+paper too. Chevrons and actions are not printed. `lazy` content is mounted for
+print, but not a `lazy` row inside another `lazy` one that was never opened.
 
 ## 07 Accessibility
 

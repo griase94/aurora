@@ -22,9 +22,14 @@ export interface DisclosureGroupContext {
   readonly name: string | undefined;
   /** Whether the group's `openKeys` hold the key; `undefined` when the members keep their own state. */
   holds: (key: string) => boolean | undefined;
+  /** Takes a member in; the result takes it out again. */
   add: (member: DisclosureMember) => () => void;
-  /** A person opens or closes a member. */
-  change: (member: DisclosureMember, open: boolean) => void;
+  /** Whether a single group has an open row already: the first one on mount stays, as with the native `name`. */
+  taken: (member: DisclosureMember) => boolean;
+  /** After a caller opened a member: a single group closes the others. */
+  settle: () => void;
+  /** A person opens or closes a member. `hold`: they pressed the row, so it stays under the pointer. */
+  change: (member: DisclosureMember, open: boolean, hold: boolean) => void;
 }
 
 const KEY = Symbol("aurora.disclosure-group");

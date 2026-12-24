@@ -368,6 +368,12 @@
     }
   }
 
+  /* A jump lands inside: no height on its way while the page scrolls there. */
+  [data-au-jump] [data-slot="disclosure-details"]::details-content,
+  [data-au-jump] [data-slot="disclosure-details"][open]::details-content {
+    transition: none;
+  }
+
   @media (forced-colors: active) {
     [data-slot="disclosure-chevron"] {
       color: CanvasText;
@@ -399,9 +405,17 @@
   }
 }
 
-/* No frame in a frame: a card inside a card or an overlay is a well. After the
-   utilities, because the card is made of them. */
+/* After the utilities, because these take one back. */
 @layer aurora-states {
+  /* Closed before the script arrived: the server drew the chevron open, with a utility. */
+  [data-slot="disclosure-details"]:not([open])
+    > [data-slot="disclosure-summary"]
+    > [data-slot="disclosure-chevron"]
+    > [data-slot="chevron-slide"] {
+    rotate: none;
+  }
+
+  /* No frame in a frame: a card inside a card or an overlay is a well. */
   :is(
       .shadow-elev-1,
       .shadow-elev-2,
