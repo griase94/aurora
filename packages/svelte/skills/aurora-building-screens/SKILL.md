@@ -43,9 +43,9 @@ in which order, the one act, its states. A rework of a whole screen starts with 
 5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal
-   locale or currency inside a screen is a bug. Density, mode and form rhythm are set
-   there too; a look axis (`data-aurora-edges`) is an attribute on `<html>` instead. A
-   screen sets none of them for the whole app; when one part of it may differ is in the
+   locale or currency inside a screen is a bug. Density and form rhythm are set there
+   too; the mode and a look axis (`data-aurora-edges`) stand on `<html>`, beside the
+   brand. A screen sets none of them for the whole app; when one part of it may differ is in the
    skill `aurora-theming`.
 
 ## The screen rules
