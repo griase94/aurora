@@ -42,8 +42,9 @@
       "why": "An overlay is a column of its own, and the whole form should be in view.",
       "keep": {
         "css": [
-          ":is(:is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]):is([data-aurora-form-rhythm=\"auto\"], [data-aurora-density]:not([data-aurora-form-rhythm]), :not([data-aurora-form-rhythm], [data-aurora-form-rhythm]:not([data-aurora-form-rhythm=\"auto\"]) *)), :is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]) :is([data-aurora-form-rhythm=\"auto\"], [data-aurora-density]:not([data-aurora-form-rhythm], [data-app-form-rhythm]:not([data-app-form-rhythm=\"auto\"])))):not(#_) { --au-form-row-gap: inherit; }",
-          ":is(:is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]):is([data-aurora-form-rhythm=\"auto\"], [data-aurora-density]:not([data-aurora-form-rhythm]), :not([data-aurora-form-rhythm], [data-aurora-form-rhythm]:not([data-aurora-form-rhythm=\"auto\"]) *)), :is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]) :is([data-aurora-form-rhythm=\"auto\"], [data-aurora-density]:not([data-aurora-form-rhythm], [data-app-form-rhythm]:not([data-app-form-rhythm=\"auto\"])))):not(#_)[data-aurora-density=\"compact\"] { --au-form-row-gap: 1rem; }"
+          ":is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]):not([data-aurora-form-rhythm], [data-aurora-density]):not(#_) { --au-form-row-gap: inherit; }",
+          ":is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"], :is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]) *):is([data-aurora-form-rhythm=\"auto\"], [data-aurora-density]:not([data-aurora-form-rhythm], [data-app-form-rhythm]:not([data-app-form-rhythm=\"auto\"]))):not(#_) { --au-form-row-gap: 1rem; }",
+          "@media (width >= 48rem) { :is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"], :is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]) *):is([data-aurora-form-rhythm=\"auto\"], [data-aurora-density]:not([data-aurora-form-rhythm], [data-app-form-rhythm]:not([data-app-form-rhythm=\"auto\"]))):not([data-aurora-density=\"compact\"]:not([data-aurora-form-rhythm], [data-app-form-rhythm])):not(#_) { --au-form-row-gap: 1.25rem; } }"
         ]
       },
       "design": ["forms", "overlays"]
