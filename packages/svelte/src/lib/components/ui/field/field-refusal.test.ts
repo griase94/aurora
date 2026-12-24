@@ -30,6 +30,12 @@ function setup(props: Record<string, unknown> = {}) {
     field,
     rerender,
     reason: () => field.querySelector('[data-slot="field-refusal"]')?.textContent?.trim(),
+    /** What the field says now: a sentence that still fades out is hidden from everyone. */
+    said() {
+      const now = field.cloneNode(true) as HTMLElement;
+      for (const old of now.querySelectorAll('.smart-line-cell[aria-hidden="true"]')) old.remove();
+      return now.textContent;
+    },
     /** The sentences that describe the control, as a screen reader joins them. */
     described: () =>
       (input.getAttribute("aria-describedby") ?? "")
@@ -63,7 +69,7 @@ describe("a key the control refuses", () => {
     f.key("x");
     expect(f.reason()).toBe(REASON);
     expect(f.described()).toBe(REASON);
-    expect(f.field.textContent).not.toContain(HELP);
+    expect(f.said()).not.toContain(HELP);
     expect(f.input.getAttribute("aria-invalid")).toBeNull();
     expect(f.field.hasAttribute("data-invalid")).toBe(false);
   });
@@ -156,7 +162,7 @@ describe("a key the control refuses", () => {
       f.input.dispatchEvent(new InputEvent("input", { bubbles: true }));
       flushSync();
       expect(f.input.value).toBe("12");
-      expect(f.field.textContent).toContain(REASON);
+      expect(f.said()).toContain(REASON);
     },
   );
 });
@@ -192,56 +198,56 @@ describe("a number the control changes", () => {
       await fireEvent.input(f.input, { target: { value: text } });
       await fireEvent.blur(f.input);
       later();
-      expect(f.field.textContent).toContain(sentence);
+      expect(f.said()).toContain(sentence);
       return f;
     }
 
     it("until the next edit, typed or a step", async () => {
       const f = await left("30", SET);
       await fireEvent.input(f.input, { target: { value: "2" } });
-      expect(f.field.textContent).not.toContain(SET);
+      expect(f.said()).not.toContain(SET);
       cleanup();
       const g = await left("30", SET);
       await fireEvent.keyDown(g.input, { key: "ArrowDown" });
       expect(g.input.value).toBe("23");
-      expect(g.field.textContent).not.toContain(SET);
+      expect(g.said()).not.toContain(SET);
     });
 
     it("for a text that was no number too", async () => {
       const f = await left("2,,5", ONLY, { hours: 5 });
       expect(f.input.value).toBe("5");
       await f.rerender({ hours: 6 });
-      expect(f.field.textContent).not.toContain(ONLY);
+      expect(f.said()).not.toContain(ONLY);
     });
 
     it("until the value moves on by itself: a new one from outside, a reset, another limit", async () => {
       const f = await left("30", SET);
       await f.rerender({ hours: 5 });
-      expect(f.field.textContent).not.toContain(SET);
+      expect(f.said()).not.toContain(SET);
       cleanup();
       const g = await left("30", SET);
       g.input.form!.reset();
       later(0);
       expect(g.input.value).toBe("");
-      expect(g.field.textContent).not.toContain(SET);
+      expect(g.said()).not.toContain(SET);
       cleanup();
       const h = await left("30", SET);
       await h.rerender({ max: 48 });
-      expect(h.field.textContent).not.toContain(SET);
+      expect(h.said()).not.toContain(SET);
     });
 
     it("until a valid value comes, where the number is kept and marked", async () => {
       const f = await left("30", "At most 24.", { commitBehavior: "validate" });
       expect(f.input.getAttribute("aria-invalid")).toBe("true");
       await f.rerender({ hours: 5 });
-      expect(f.field.textContent).not.toContain("At most 24.");
+      expect(f.said()).not.toContain("At most 24.");
       expect(f.input.getAttribute("aria-invalid")).toBeNull();
     });
 
     it("not longer than the number field itself", async () => {
       const f = await left("30", SET);
       await f.rerender({ present: false });
-      expect(f.field.textContent).not.toContain(SET);
+      expect(f.said()).not.toContain(SET);
     });
   });
 
@@ -253,18 +259,18 @@ describe("a number the control changes", () => {
     await fireEvent.blur(f.input);
     const other = f.field.querySelector<HTMLInputElement>("#other")!;
     await fireEvent.input(other, { target: { value: "4" } });
-    expect(f.field.textContent).toContain(SET);
+    expect(f.said()).toContain(SET);
 
     other.focus();
     const refused = new InputEvent("beforeinput", { inputType: "insertText", data: "x", cancelable: true, bubbles: true });
     other.dispatchEvent(refused);
     flushSync();
-    expect(f.field.textContent).toContain(REASON);
+    expect(f.said()).toContain(REASON);
     await f.rerender({ hours: 5 });
-    expect(f.field.textContent).toContain(REASON);
+    expect(f.said()).toContain(REASON);
     vi.advanceTimersByTime(3000);
     flushSync();
-    expect(f.field.textContent).not.toContain(REASON);
+    expect(f.said()).not.toContain(REASON);
   });
 
   it("a refused key's three seconds do not end the sentence that follows it", async () => {

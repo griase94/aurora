@@ -314,7 +314,7 @@ test("in an auto grid on the narrowest phone that width never widens the page", 
 test("a long name of a gap wraps on a phone, one that fits stays whole", async ({
   page,
 }) => {
-  await open(page, "components-feedback-formgateline--states", 320);
+  await open(page, "components-feedback-formgateline--gaps-that-jump", 320);
   const line = page
     .locator('[data-slot="form-gate-line"][data-mode="count"]:has(button)')
     .first();
