@@ -52,7 +52,7 @@
 			},
 			{
 				date: "2026-09-15",
-				what: "Many callers and little render cover: select.test.ts pins size and width, the Field harness the wiring, and nothing the invalid or disabled look.",
+				what: "Many callers and little render cover: select.test.ts pins the sizes, the widths and the alert icon, the Field harness the wiring, and nothing the disabled look.",
 				where: "packages/svelte/src/lib/components/ui/select/select.svelte",
 			},
 		],
