@@ -16,7 +16,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   namesSource,
   privateConfig,
@@ -86,26 +86,43 @@ describe("agent tasks", () => {
 
 // A task plants its defect in the library's own files. When one of them is
 // rewritten the task no longer starts, and nobody notices before the next run.
+// The code is the last commit's, the tasks are the ones in the folder.
 describe("a library task still fits the library", async () => {
-  const toolkit = (await loadTasks()).filter((t) => t.side === "toolkit");
-  it.each(toolkit.map((t) => [t.id, t] as const))("%s", (_, task) => {
-    const dir = mkdtempSync(join(tmpdir(), "agent-tasks-fit-"));
+  const dir = mkdtempSync(join(tmpdir(), "agent-tasks-fit-"));
+  const git = (...args: string[]) =>
+    expect(spawnSync("git", args, { cwd: dir }).status).toBe(0);
+  beforeAll(() => {
+    copyToolkit(dir, "HEAD");
+    git("init", "-q");
+    git("add", "-A");
+  }, 60_000);
+  beforeEach(() => {
+    git("checkout", "-q", "--", ".");
+    git("clean", "-fdq");
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const answers = (await loadTasks())
+    .filter((t) => t.side === "toolkit")
+    .flatMap((task) =>
+      [{ name: "its answer", solve: task.solve }, ...(task.also ?? [])].map(
+        ({ name, solve }) => [task.id, name, task, solve] as const,
+      ),
+    );
+  it.each(answers)("%s: %s", (_, __, task, solve) => {
+    const h = helpers(dir);
+    task.seed?.(h);
+    // Up to its first command: that needs an install, and `prove` runs it.
+    const command = new Error("a command");
+    const run = (_: string, args: string[]) => {
+      for (const a of args.filter((a) => /^[\w-]+\/.+\.(mjs|ts)$/.test(a)))
+        expect(h.exists(a), a).toBe(true);
+      throw command;
+    };
     try {
-      copyToolkit(dir, "HEAD");
-      const h = helpers(dir);
-      task.seed?.(h);
-      // The answer up to its first command: that needs an install, and `prove` runs it.
-      const command = new Error("a command");
-      const run = () => {
-        throw command;
-      };
-      try {
-        task.solve({ ...h, run });
-      } catch (error) {
-        if (error !== command) throw error;
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
+      solve({ ...h, run });
+    } catch (error) {
+      if (error !== command) throw error;
     }
   });
 });
@@ -155,6 +172,20 @@ describe("a copy", () => {
     ).toBe("## A\n\n## B\n");
     const other = "Read e.g. `a.md`. Then go on.\n";
     expect(withoutTaskSentences(other)).toBe(other);
+    expect(
+      withoutTaskSentences("Go. Use one, e.g. `agent-tasks.mjs`, here. Stop."),
+    ).toBe("Go. Stop.");
+  });
+
+  it.each([
+    ["a list", "Before\n\n- one\n- see agent-tasks\n- three\n"],
+    ["the next item", "- One. See agent-tasks.\n- Two.\n"],
+    ["a table", "| a |\n| - |\n| agent-tasks |\n| c |\n\nAfter.\n"],
+    ["a code block", "Run:\n\n```sh\nnode agent-tasks.mjs\n```\n"],
+    ["a heading", "## Measure\nUse agent-tasks.\n"],
+    ["front matter", "---\ndescription: One. For agent-tasks.\n---\n\nText.\n"],
+  ])("refuses to take %s apart", (_, text) => {
+    expect(() => withoutTaskSentences(text)).toThrow("running text");
   });
 
   it("is told from every other folder", () => {

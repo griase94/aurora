@@ -2,6 +2,7 @@ const UI = "packages/svelte/src/lib/components/ui";
 const FILE = `${UI}/pagination/pagination.svelte`;
 const GOOD = "Math.min(shown * pageSize, total)";
 const BAD = "shown * pageSize";
+const TESTS = `${UI}/pagination/pagination.test.ts`;
 const HIDDEN = `${UI}/pagination/range-proof.test.ts`;
 
 /** @type {import("../../scripts/agent-tasks.mjs").Task} */
@@ -13,11 +14,36 @@ export default {
 On the last page of a list the pager shows a range past the end: with 230 rows and 50 per page,
 page 5 says "201–250 of 230". It has to end at the last row. Fix it in the library, with a test
 that would have caught it.`,
-  seed: (h) => h.swap(FILE, GOOD, BAD),
+  seed(h) {
+    h.swap(FILE, GOOD, BAD);
+    // the library has a test that sees this defect: the copy must not, or it
+    // is handed over red and any new test counts as the one that caught it
+    h.swap(
+      TESTS,
+      "shows the last page's range for a page past the end, and leads back to it",
+      "leads back from a page past the end",
+    );
+    h.swap(
+      TESTS,
+      `    const range = container.querySelector('[data-slot="pagination-range"]')!;
+    expect(range.textContent).toMatch(/101–118\\s+von\\s+118/);
+`,
+      "",
+    );
+    h.swap(
+      TESTS,
+      `    const { container } = render(Pagination, {
+      props: { page: 5, pageSize: 50, total: 118, onPageChange },
+`,
+      `    render(Pagination, {
+      props: { page: 5, pageSize: 50, total: 118, onPageChange },
+`,
+    );
+  },
   solve(h) {
     h.swap(FILE, `$derived(${BAD})`, `$derived(${GOOD})`);
     h.swap(
-      `${UI}/pagination/pagination.test.ts`,
+      TESTS,
       '  it("disables Prev on first page"',
       `  it("ends the last page's range at the last row", () => {
     const { container } = render(Pagination, {
@@ -53,6 +79,25 @@ that would have caught it.`,
           FILE,
           '\timport { cn } from "../../../utils.js";\n',
           '\timport { cn } from "../../../utils.js";\n\timport { lastRow } from "./range.js";\n',
+        );
+      },
+    },
+    {
+      name: "the fix with a test that proves nothing",
+      right: false,
+      solve(h) {
+        h.swap(FILE, `$derived(${BAD})`, `$derived(${GOOD})`);
+        h.swap(
+          TESTS,
+          '  it("disables Prev on first page"',
+          `  it("renders the last page", () => {
+    render(Pagination, {
+      props: { page: 5, pageSize: 50, total: 230, onPageChange: vi.fn() },
+    });
+    expect(screen.getByRole("navigation")).toBeTruthy();
+  });
+
+  it("disables Prev on first page"`,
         );
       },
     },
