@@ -194,6 +194,67 @@ test("auto: in the frame where a wide screen has room for them, else in the row 
   ).toHaveCount(1);
 });
 
+for (const width of [768, 1024, 1440])
+  for (const beside of [false, true])
+    test(`auto: a date that is there from the start keeps its picks (${width}, ${beside ? "a narrow column" : "a wide one"})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const size of ["field", "hero"])
+        for (const hint of [false, true]) {
+          const args = `quickAt:auto;size:${size};beside:!${beside};hint:!${hint}`;
+          const at = `${size}, hint: ${hint}`;
+          const load = async (more: string) => {
+            await page.goto(`${storyUrl(FORM)}&args=${args}${more}`, {
+              waitUntil: "load",
+            });
+            await expect(row(page), at).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
+          };
+          await load("");
+          const empty = (await box(next(page))).y;
+          await load(";value:2026-10-13");
+          await expect(row(page), at).toHaveAttribute(
+            "data-look",
+            beside ? "line" : "inside",
+          );
+          const pressed = row(page).locator('[aria-pressed="true"]');
+          await expect(pressed, at).toHaveCount(1);
+          expect((await box(next(page))).y, at).toBeCloseTo(empty, 0);
+          // Whole, and clear of the date.
+          const input = date(page).locator('[data-slot="smart-input"]');
+          expect(
+            await input.evaluate((el) => el.scrollWidth - el.clientWidth),
+            at,
+          ).toBeLessThanOrEqual(0);
+          // The other day is one press away, and the form stays where it is.
+          await row(page).locator('[aria-pressed="false"]').first().click();
+          await expect(input, at).toHaveValue("14.10.2026");
+          await expect(row(page), at).toBeVisible();
+          expect((await box(next(page))).y, at).toBeCloseTo(empty, 0);
+        }
+    });
+
+test("auto: typing a date in a narrow column moves nothing, and a finished one keeps the picks beside a hint", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const hint of [false, true]) {
+    await page.goto(
+      `${storyUrl(FORM)}&args=quickAt:auto;size:field;beside:!true;hint:!${hint}`,
+      { waitUntil: "load" },
+    );
+    await expect(row(page)).toHaveAttribute("data-look", "line");
+    const before = (await box(next(page))).y;
+    await date(page).locator('[data-slot="smart-input"]').click();
+    await page.keyboard.type("12.10.2026", { delay: 20 });
+    expect((await box(next(page))).y).toBeCloseTo(before, 0);
+    await next(page).locator("input").focus();
+    if (hint) await expect(row(page)).toBeVisible();
+    expect((await box(next(page))).y).toBeCloseTo(before, 0);
+  }
+});
+
 for (const size of ["field", "hero"])
   for (const beside of [false, true])
     test(`auto: the row a server draws ends where the awake one does (${size}, ${beside ? "a narrow column" : "a wide one"})`, async ({

@@ -917,10 +917,15 @@
 		void tick().then(() => !active?.isConnected && triggerEl?.focus());
 	});
 	const quickOn = $derived(picks.length > 0 && !readonly);
-	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
 	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
 	// svelte-ignore state_referenced_locally
 	let ownText = $state<string | null>(isoToDisplay(normalisedProp, order));
+	/** Nothing half typed in the frame: it is empty, or holds a stored, picked or finished date. */
+	const nobodyTypes = $derived(
+		blank || ownText !== null || (!focused && !!reading?.iso && reading.raw === isoToDisplay(reading.iso, order))
+	);
+	/** Beside such a date the picks stay: another day is still one press away. */
+	const quickInside = $derived(quickOn && quickAt === 'inside' && nobodyTypes);
 	/** A day chosen from the calendar or a quick pick. */
 	function takeDay(iso: string) {
 		ownText = isoToDisplay(iso, order);
@@ -956,9 +961,8 @@
 	let measuredPicks: typeof picks | null = null;
 	$effect(() => {
 		void metricsTick;
-		// Cleared: the picks are drawn again, the first chance to measure them in
-		// a field that started with a date.
-		void blank;
+		// Cleared, or a day put in: the picks are drawn again, to be measured.
+		void nobodyTypes;
 		const list = picks;
 		const at = askedQuickAt;
 		const shell = input?.closest<HTMLElement>('[data-slot="smart-shell"]');
@@ -985,20 +989,20 @@
 				taken =
 					parseFloat(getComputedStyle(shell).paddingInlineStart) +
 					QUICK_GAP +
-					measureText(node, node.placeholder, '::placeholder');
+					Math.max(measureText(node, node.placeholder, '::placeholder'), measureText(node, node.value));
 				// The keys that share the frame: the calendar's, and the letters' where it has one.
 				const letters = shell.querySelector('[data-slot="date-field-letters"]');
 				for (const key of [triggerEl, letters]) taken += key?.getBoundingClientRect().width ?? 0;
-				// A status shown beside an empty field (the server's error).
+				// A status shown beside them (the server's error, the check of a day just taken).
 				const status = shell.querySelector('[data-slot="smart-status"]:not([data-s="none"])');
 				if (status) taken += status.getBoundingClientRect().width + 8;
 			}
 			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
 		};
 		let live = true;
-		if (list !== measuredPicks && at === 'inside' && !blank) {
-			// Another list in a field that holds a date: nothing stands in the frame
-			// to measure, so the answer stays until the field is empty again.
+		if (list !== measuredPicks && at === 'inside' && !nobodyTypes) {
+			// Another list while the person types: nothing stands in the frame to
+			// measure, so the answer stays until they are done.
 		} else if (list !== measuredPicks) {
 			// Another list (or language): its width is unknown until it stood in
 			// the place that was asked for.

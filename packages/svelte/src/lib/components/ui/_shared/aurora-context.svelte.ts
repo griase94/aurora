@@ -237,7 +237,7 @@ export interface AuroraContextInput {
   /**
    * Where the quick picks of every DateField below that names no `quickAt`
    * stand: `auto` (`inside` from 48rem, `line` on a smaller screen), `line`
-   * (the row under the frame), `inside` (in the frame while it is empty),
+   * (the row under the frame), `inside` (in the frame, gone while the person types),
    * `label` (the end of the label's row) or `calendar` (only in the
    * calendar). Default: unset, so each DateField uses `auto`.
    */
