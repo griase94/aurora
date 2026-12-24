@@ -110,8 +110,8 @@ import { PageShell } from "@aurora/svelte/page-shell";
 	const missing = $derived(
 		[
 			{ open: !title, label: "Bezeichnung", target: "bezeichnung" },
-			{ open: cents === null, label: "Betrag", target: "betrag" },
-			{ open: !date, label: "Datum", target: "datum" },
+			{ open: cents === null, label: "Betrag", target: "amount" },
+			{ open: !date, label: "Datum", target: "date" },
 		].filter((gap) => gap.open),
 	);
 </script>
@@ -137,15 +137,15 @@ import { PageShell } from "@aurora/svelte/page-shell";
 		</Field.Root>
 		<!-- Two short fields share a row, equally wide; on a phone they stack at the form's pitch. -->
 		<div class="form-rows grid gap-x-4 sm:grid-cols-2">
-			<FieldGroup label="Betrag" for="betrag" required error={errors.betrag}>
+			<FieldGroup label="Betrag" for="amount" required error={errors.amount}>
 				{#snippet children({ describedBy, invalid })}
 					<!-- Hands the server whole cents. -->
-					<MoneyField id="betrag" name="betrag" required bind:cents {describedBy} {invalid} />
+					<MoneyField id="amount" name="amount" required bind:cents {describedBy} {invalid} />
 				{/snippet}
 			</FieldGroup>
-			<FieldGroup label="Datum" for="datum" required error={errors.datum}>
+			<FieldGroup label="Datum" for="date" required error={errors.date}>
 				{#snippet children({ describedBy, invalid })}
-					<DateField id="datum" name="datum" required bind:value={date} aria-describedby={describedBy} aria-invalid={invalid} />
+					<DateField id="date" name="date" required bind:value={date} aria-describedby={describedBy} aria-invalid={invalid} />
 				{/snippet}
 			</FieldGroup>
 		</div>
