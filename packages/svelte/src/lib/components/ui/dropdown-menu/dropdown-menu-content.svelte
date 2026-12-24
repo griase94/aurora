@@ -9,7 +9,7 @@
 
 <script lang="ts">
 	import { DEV } from "esm-env";
-	import { untrack } from "svelte";
+	import { tick, untrack } from "svelte";
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
 	import { useDensity } from "../density/index.js";
@@ -64,18 +64,49 @@
 		if (wanted !== "sheet" || (!menu?.open && untrack(() => failed))) return;
 		void loadMenuSheet().then((ok) => (failed = !ok));
 	});
-	const form = $derived(wanted === "anchored" || failed ? "anchored" : menuSheet.current ? "sheet" : "pending");
-	/** The form it opened in: a menu that is open does not change under the finger. */
+	const Sheet = $derived(menuSheet.current);
+	/** `pending`: the sheet's code is on its way. */
+	const form = $derived(wanted === "anchored" || failed ? "anchored" : Sheet ? "sheet" : "pending");
+	/** The form of the latest opening: a menu does not change under the finger, nor on its way out. */
 	let opened = $state<"anchored" | "sheet">();
+	/** Until it has opened once, a menu that wants a sheet keeps nothing ready beside its trigger. */
+	const shown = $derived(opened ?? (wanted === "anchored" ? "anchored" : Sheet ? "sheet" : "pending"));
+	let phase: "closed" | "waiting" | "open" = "closed";
+	/** bits-ui reports an arrival only for a surface that stood ready at the opening. */
+	let late = $state(false);
 	$effect.pre(() => {
-		if (!menu?.open) opened = undefined;
-		else if (form !== "pending" && untrack(() => !opened)) opened = form;
+		if (!menu?.open) {
+			// Nothing was shown, so nothing else says that it has left.
+			if (phase === "waiting") void tick().then(() => menu?.complete(false));
+			phase = "closed";
+			late = false;
+			return;
+		}
+		if (phase === "open") return;
+		const stood = untrack(() => shown) === "anchored";
+		phase = form === "pending" ? "waiting" : "open";
+		opened = form === "pending" ? undefined : form;
+		late = form === "anchored" && !stood;
 	});
-	const shown = $derived(opened ?? form);
+	$effect(() => {
+		const el = ref;
+		if (!late || !el) return;
+		let frame = requestAnimationFrame(() => {
+			// Its motion starts with the second frame.
+			frame = requestAnimationFrame(() => {
+				const moves = (el.getAnimations?.() ?? []).map((a) => a.finished);
+				void Promise.allSettled(moves).then(() => {
+					if (!late) return;
+					late = false;
+					menu?.complete(true);
+				});
+			});
+		});
+		return () => cancelAnimationFrame(frame);
+	});
 	$effect.pre(() => {
 		if (menu) menu.sheet = shown === "sheet";
 	});
-	const Sheet = $derived(menuSheet.current);
 
 	/** The menu's name: its own, else its trigger's, read again at each opening. */
 	const name = $derived.by(() => {

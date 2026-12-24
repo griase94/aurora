@@ -15,6 +15,7 @@
 		open = $bindable(false),
 		refuse = false,
 		onOpenChange,
+		onOpenChangeComplete,
 		onSelect,
 	}: {
 		presentation?: DropdownMenuPresentation;
@@ -26,6 +27,7 @@
 		open?: boolean;
 		refuse?: boolean;
 		onOpenChange?: (open: boolean) => void;
+		onOpenChangeComplete?: (open: boolean) => void;
 		onSelect?: () => void;
 	} = $props();
 
@@ -38,7 +40,7 @@
 </script>
 
 <input aria-label="Search" />
-<DropdownMenu.Root bind:open={() => open, (next) => (open = refuse ? open : next)} {onOpenChange}>
+<DropdownMenu.Root bind:open={() => open, (next) => (open = refuse ? open : next)} {onOpenChange} {onOpenChangeComplete}>
 	<DropdownMenu.Trigger aria-label={name} data-testid="trigger">⋮</DropdownMenu.Trigger>
 	<DropdownMenu.Content {presentation} aria-label={label} class="w-40" data-testid="menu">
 		<DropdownMenu.Item {onSelect}>Edit</DropdownMenu.Item>

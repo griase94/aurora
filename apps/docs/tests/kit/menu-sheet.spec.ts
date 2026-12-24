@@ -96,6 +96,54 @@ test.describe("under a finger", () => {
     await expect(sheet).toHaveCount(0);
   });
 
+  // Three dots at the foot of the page, where the rows come to stand.
+  for (const how of ["mouse", "finger"] as const)
+    test(`the press of a ${how} that opens the sheet picks no row under it`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, "auto");
+      const trigger = page.getByRole("button", {
+        name: "Actions for invoice 2026-031",
+      });
+      await trigger.evaluate((el) =>
+        Object.assign(el.style, {
+          position: "fixed",
+          insetBlockEnd: "120px",
+          insetInlineStart: "160px",
+        }),
+      );
+      const box = (await trigger.boundingBox())!;
+      const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+      const sheet = page.locator(SHEET);
+      const under = () =>
+        page.evaluate(
+          ([x, y]) =>
+            !!document.elementFromPoint(x, y)?.closest("[data-menu-row]"),
+          at,
+        );
+      if (how === "mouse") {
+        await page.mouse.move(...at);
+        await page.mouse.down();
+        await expect(sheet).toHaveCount(1);
+        await still(sheet);
+        expect(await under()).toBe(true);
+        await page.mouse.up();
+      } else {
+        await page.touchscreen.tap(...at);
+        await expect(sheet).toHaveCount(1);
+        await still(sheet);
+        expect(await under()).toBe(true);
+      }
+      await page.waitForTimeout(400);
+      await expect(sheet).toHaveCount(1);
+      // The next press is for the row under it.
+      const edit = page.getByRole("menuitem", { name: "Edit" });
+      if (how === "mouse") await edit.click();
+      else await edit.tap();
+      await expect(sheet).toHaveCount(0);
+    });
+
   test("rows are 48px high at 16px, and icons and labels start on the title's edge", async ({
     page,
   }) => {

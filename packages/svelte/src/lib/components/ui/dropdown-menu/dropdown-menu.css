@@ -66,7 +66,10 @@
     padding-inline-start: calc(var(--spacing) * 2.5);
   }
   [data-menu-row][data-inset]:not([data-inset="false"]) {
-    padding-inline-start: calc(var(--spacing) * 8.5);
+    padding-inline-start: calc(
+      var(--spacing) * 2.5 + var(--_icon, calc(var(--spacing) * 4)) +
+        var(--_gap, calc(var(--spacing) * 2))
+    );
   }
 
   /* A row with parts: they stand on the label's first line, and the lines
@@ -86,7 +89,7 @@
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: calc(var(--spacing) * 2);
+    gap: var(--_gap, calc(var(--spacing) * 2));
     min-inline-size: 0;
   }
   [data-slot="dropdown-menu-item-label"],
@@ -105,7 +108,7 @@
     block-size: 1lh;
   }
   [data-slot="dropdown-menu-item-leading"] {
-    inline-size: var(--_icon);
+    inline-size: var(--_icon, calc(var(--spacing) * 4));
     color: var(--_quiet);
   }
   [data-slot="dropdown-menu-item-leading"] svg {
@@ -124,7 +127,7 @@
 
   /* ── The state of a radio and a checkbox row, at the row's end ── */
   [data-slot="dropdown-menu-radio-item-indicator"] {
-    inline-size: var(--_icon);
+    inline-size: var(--_icon, calc(var(--spacing) * 4));
     margin-inline-start: auto;
   }
   /* The kit's checkbox at the size of an icon. Its room is one line of the label. */
@@ -133,9 +136,9 @@
     flex: none;
     place-items: center;
     box-sizing: border-box;
-    inline-size: var(--_icon);
-    block-size: var(--_icon);
-    margin-block: calc((1lh - var(--_icon)) / 2);
+    inline-size: var(--_icon, calc(var(--spacing) * 4));
+    block-size: var(--_icon, calc(var(--spacing) * 4));
+    margin-block: calc((1lh - var(--_icon, calc(var(--spacing) * 4))) / 2);
     margin-inline-start: auto;
     border: var(--au-edges-mark-width, 1.5px) solid var(--control-border);
     border-radius: var(--au-radius-inner);

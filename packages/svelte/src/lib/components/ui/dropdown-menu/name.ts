@@ -1,6 +1,16 @@
 /** The name a menu's sheet wears as its title. Internal. */
 
-const said = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+/** The words of an element as they are read out: a label or an `alt` before its text. */
+const words = (el: Element): string =>
+  el.getAttribute("aria-label")?.trim() || el.getAttribute("alt")?.trim() || [...el.childNodes].map(read).join("");
+
+/** Two elements beside each other are two words; what is hidden from a screen reader says nothing. */
+function read(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+  return node instanceof Element && node.getAttribute("aria-hidden") !== "true" ? ` ${words(node)} ` : "";
+}
+
+const said = (el: Element | null | undefined): string => (el ? words(el).replace(/\s+/g, " ").trim() : "");
 
 function byIds(ids: string | null | undefined): string {
   if (!ids || typeof document === "undefined") return "";
@@ -24,7 +34,8 @@ export function nameOf(
     byIds(labelledby) ||
     label?.trim() ||
     byIds(trigger?.getAttribute("aria-labelledby")) ||
-    trigger?.getAttribute("aria-label")?.trim() ||
-    said(trigger)
+    said(trigger) ||
+    trigger?.title.trim() ||
+    ""
   );
 }

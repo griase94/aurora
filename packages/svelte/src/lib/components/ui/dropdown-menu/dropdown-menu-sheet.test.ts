@@ -184,16 +184,46 @@ describe("its keys", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it("Tab goes to the X and does not leave: the page behind is not reachable", async () => {
+  it.each([false, true])("Tab (Shift: %s) goes to the X and does not leave: the page behind is not reachable", async (shiftKey) => {
     await open({}, "key");
     await waitFor(() => expect(menu()!.contains(document.activeElement)).toBe(true));
-    await fireEvent.keyDown(document.activeElement!, { key: "Tab" });
+    await fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey });
     expect(document.activeElement).toBe(
       slot("sheet-close-anchor")!.querySelector("button"),
     );
     expect(menu()).toBeTruthy();
     // And back: the menu is a stop of its own.
     expect(menu()!.tabIndex).toBe(0);
+  });
+});
+
+describe("the press that opened it", () => {
+  const row = (text: string) =>
+    screen.getByText(text).closest<HTMLElement>("[data-menu-row]")!;
+
+  it("picks no row that has come under it, by its lift or by its click", async () => {
+    const onSelect = vi.fn();
+    await open({ onSelect });
+    // The mouse went down on the trigger and lifts over the sheet.
+    await fireEvent.pointerUp(row("Edit"), { pointerType: "mouse", button: 0 });
+    // The browser looks for the target of a tap's click when the finger is up.
+    await fireEvent.click(row("Edit"), { detail: 1 });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(menu()).toBeTruthy();
+  });
+
+  it("is over with the next one: a press on a row picks it, at every opening", async () => {
+    const onSelect = vi.fn();
+    await open({ onSelect });
+    for (const times of [1, 2]) {
+      await fireEvent.click(row("Edit"), { detail: 1 });
+      expect(onSelect).toHaveBeenCalledTimes(times - 1);
+      await tap(row("Edit"));
+      expect(onSelect).toHaveBeenCalledTimes(times);
+      await gone();
+      if (times === 1) await tap(trigger());
+      await waitFor(() => expect(!!menu()).toBe(times === 1));
+    }
   });
 });
 

@@ -59,6 +59,24 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 	}
 
 	/**
+	 * bits-ui picks a row also as a mouse lifts that was pressed elsewhere, so
+	 * that one press opens a menu and chooses. Here the rows rise from the edge
+	 * and may come under the very press that opened the sheet: until one has
+	 * begun in the menu, the end of a press and its click are not for a row.
+	 */
+	let pressed = false;
+	$effect.pre(() => {
+		void menu.open;
+		pressed = false;
+	});
+	function unmeant(event: MouseEvent): void {
+		// A click without a pointer (a key, a screen reader) has no count.
+		if (pressed || (event.type === "click" && event.detail === 0)) return;
+		event.preventDefault();
+		event.stopPropagation();
+	}
+
+	/**
 	 * The sheet holds focus, so Tab goes from the rows to the X and back
 	 * instead of closing the menu and moving on in the page behind it.
 	 */
@@ -69,7 +87,9 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 		const x = ref
 			?.closest('[data-slot="sheet-content"]')
 			?.querySelector<HTMLElement>('[data-slot="sheet-close-anchor"] button');
+		// The Sheet's own trap would see the X as the last stop and go on from it.
 		event.preventDefault();
+		event.stopPropagation();
 		x?.focus();
 	}
 </script>
@@ -119,7 +139,15 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 				{#snippet child({ props })}
 					<!-- A menu by the props' role: a stop, so Tab comes back from the X. -->
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<div {...props} tabindex="0" data-presentation="sheet" onkeydown={(e) => keydown(e, props.onkeydown)}>
+					<div
+						{...props}
+						tabindex="0"
+						data-presentation="sheet"
+						onkeydown={(e) => keydown(e, props.onkeydown)}
+						onpointerdowncapture={() => (pressed = true)}
+						onpointerupcapture={unmeant}
+						onclickcapture={unmeant}
+					>
 						{@render children?.()}
 					</div>
 				{/snippet}
