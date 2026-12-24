@@ -48,7 +48,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import {
   copyToolkit,
   isCopy,
@@ -57,8 +57,8 @@ import {
   stamp,
 } from "./agent-tasks.mjs";
 import { REPO } from "./lib/packages.mjs";
-import { isSilent } from "./upgrade-entries.mjs";
 import {
+  ENTRIES,
   KNOWN_CHANGES,
   NOTES_DIR,
   fillRegion,
@@ -83,7 +83,7 @@ import {
  *   model: string, effort: string, run: number, date: string, commit: string,
  *   verdict: "passed" | "failed" | "unjudged", reason: string, lines: Line[],
  *   loaded: string[], turns: number, seconds: number, dollars: number, tokens: Tokens,
- *   grader?: { model: string, dollars: number },
+ *   prompt?: string, grader?: { model: string, dollars: number },
  * }} Result
  */
 
@@ -103,10 +103,12 @@ const git = (/** @type {string} */ cwd, /** @type {string[]} */ ...args) => {
   });
   return r.status === 0 ? r.stdout : "";
 };
-const cut = (/** @type {string} */ text, max = CUT) =>
-  text.length > max
-    ? `${text.slice(0, max)}\n[cut: ${text.length - max} more characters]`
-    : text;
+/** Head and tail: a log says at its end how it went. */
+export const cut = (/** @type {string} */ text, max = CUT) => {
+  if (text.length <= max) return text;
+  const head = Math.ceil((max * 2) / 3);
+  return `${text.slice(0, head)}\n[cut: ${text.length - max} characters]\n${text.slice(head - max)}`;
+};
 
 /**
  * What a session may touch: its own copy, and nothing on the network. The
@@ -182,10 +184,14 @@ function sweep(dir) {
 
 /**
  * Why a session has no result to judge, or "". Only its own word that it came to an end counts.
- * @param {any} end @param {{ late?: number, code?: number | null, signal?: string | null, err?: string }} how
+ * A session that went on after such a word, or was killed, did not come to its end.
+ * @param {any} end @param {{ late?: number, code?: number | null, signal?: string | null, err?: string, open?: boolean }} how
  */
-export function trouble(end, { late, code, signal, err }) {
+export function trouble(end, { late, code, signal, err, open }) {
   if (late) return `stopped after ${late} seconds`;
+  if (signal || Number(code) > 128)
+    return `killed (${signal ?? `exit ${code}`})`;
+  if (open) return "ended in the middle of its work";
   if (end?.subtype === "success" && !end.is_error) return "";
   return (
     String(
@@ -193,7 +199,7 @@ export function trouble(end, { late, code, signal, err }) {
         (end?.subtype !== "success" && end?.subtype) ||
         err ||
         "",
-    ).slice(0, 500) || `no result (${signal ?? `exit ${code}`})`
+    ).slice(0, 500) || `no result (exit ${code})`
   );
 }
 
@@ -206,24 +212,100 @@ const bare = (kept) =>
   Object.fromEntries(
     Object.entries(process.env).filter(
       ([name]) =>
-        !/^(CLAUDECODE|CLAUDE_CODE_.*|CI)$/.test(name) &&
-        (kept?.test(name) ||
-          !/TOKEN|SECRET|PASSWORD|CREDENTIAL|_KEY$/i.test(name)),
+        kept?.test(name) ||
+        !/^(CLAUDECODE|CLAUDE_CODE_.*|CI)$|TOKEN|SECRET|PASSW|CREDENTIAL|AUTH|_(KEY|PAT|URL|DSN)$/i.test(
+          name,
+        ),
     ),
   );
+/** What Claude Code signs in with. */
+const SIGN_IN =
+  /^(ANTHROPIC_.*|CLAUDE_CODE_(OAUTH_TOKEN|USE_BEDROCK|USE_VERTEX))$/;
 
-/** How to end each session that is running. @type {Set<(signal: NodeJS.Signals) => void>} */
+/** The evidence without the keys a session signs in with: the agent can print them. @param {Seen} seen @returns {Seen} */
+function masked(seen) {
+  let text = JSON.stringify(seen);
+  for (const [name, value] of Object.entries(process.env))
+    if (/TOKEN|_KEY$/.test(name) && SIGN_IN.test(name) && value)
+      text = text.replaceAll(JSON.stringify(value).slice(1, -1), "[key]");
+  return JSON.parse(text);
+}
+
+/** How to end each session and each check that is running. @type {Set<(signal: NodeJS.Signals) => void>} */
 const stops = new Set();
 
 /** The last word of a session: one that waited for a command may give several. @param {any[]} rows */
 const ending = (rows) => rows.findLast((r) => r.type === "result");
+
+/** Whether a session went on after its last word. @param {any[]} rows */
+export const unfinished = (rows) =>
+  rows.findLastIndex((r) => r.type === "assistant") >
+  rows.findLastIndex((r) => r.type === "result");
+
+/**
+ * A program in a process group of its own, with a deadline. What it left running ends with it.
+ * @param {string} file @param {string[]} args
+ * @param {{ cwd: string, copy: string, env: NodeJS.ProcessEnv, seconds: number, input?: string }} o `copy`: the folder it works in
+ * @returns {Promise<{ out: string, err: string, late: boolean, code: number | null, signal: NodeJS.Signals | null }>}
+ */
+export function guarded(file, args, o) {
+  return new Promise((done) => {
+    const child = spawn(file, args, { cwd: o.cwd, env: o.env, detached: true });
+    const stop = (/** @type {NodeJS.Signals} */ signal) => {
+      try {
+        if (child.pid) process.kill(-child.pid, signal);
+      } catch {
+        // it is gone already
+      }
+      if (signal === "SIGKILL") sweep(o.copy);
+    };
+    stops.add(stop);
+    let out = "";
+    let err = "";
+    let late = false;
+    /** @type {NodeJS.Timeout | undefined} */
+    let last;
+    const timer = setTimeout(() => {
+      late = true;
+      stop("SIGTERM");
+      last = setTimeout(() => stop("SIGKILL"), 10_000);
+    }, o.seconds * 1000);
+    const end = (
+      /** @type {number | null} */ code,
+      /** @type {NodeJS.Signals | null} */ signal,
+    ) => {
+      clearTimeout(timer);
+      clearTimeout(last);
+      stops.delete(stop);
+      done({ out, err, late, code, signal });
+    };
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    // it may end before it read its input
+    child.stdin.on("error", () => {});
+    child.on("error", (e) => {
+      err += String(e);
+      if (!child.pid) end(null, null);
+    });
+    child.on("exit", (code, signal) => {
+      // the next run may be in the same folder by then
+      clearTimeout(timer);
+      clearTimeout(last);
+      stop("SIGKILL");
+      // something out of reach may hold the pipe open
+      last = setTimeout(() => end(code, signal), 5000);
+    });
+    child.on("close", end);
+    child.stdin.end(o.input ?? "");
+  });
+}
 
 /**
  * One session of Claude Code, from its first message to its end.
  * @param {{ cwd: string, prompt: string, model: string, effort: string, tools: string[], system?: string, schema?: object, turns?: number, seconds: number, dollars: number, env?: NodeJS.ProcessEnv, hidden?: string[] }} o
  * @returns {Promise<{ rows: any[], error: string }>}
  */
-function session(o) {
+async function session(o) {
   const args = [
     "-p",
     ...["--model", o.model, "--effort", o.effort],
@@ -244,62 +326,29 @@ function session(o) {
     "--no-session-persistence",
   ];
   /** @type {NodeJS.ProcessEnv} */
-  const env = { ...bare(/^ANTHROPIC_/), ...o.env };
-  return new Promise((done) => {
-    // a group of its own: what the agent left running ends with it
-    const child = spawn("claude", args, { cwd: o.cwd, env, detached: true });
-    const stop = (/** @type {NodeJS.Signals} */ signal) => {
-      try {
-        if (child.pid) process.kill(-child.pid, signal);
-      } catch {
-        // it is gone already
-      }
-      if (signal === "SIGKILL") sweep(o.cwd);
-    };
-    stops.add(stop);
-    let out = "";
-    let err = "";
-    let late = false;
-    /** @type {NodeJS.Timeout | undefined} */
-    let last;
-    const timer = setTimeout(() => {
-      late = true;
-      stop("SIGTERM");
-      last = setTimeout(() => stop("SIGKILL"), 10_000);
-    }, o.seconds * 1000);
-    child.stdout.on("data", (d) => (out += d));
-    child.stderr.on("data", (d) => (err += d));
-    child.on("error", (e) => (err += String(e)));
-    child.on("exit", () => {
-      // the next run may be in the same folder by then
-      clearTimeout(timer);
-      clearTimeout(last);
-      stop("SIGKILL");
-    });
-    child.on("close", (code, signal) => {
-      stops.delete(stop);
-      const rows = out
-        .split("\n")
-        .filter((l) => l.startsWith("{"))
-        .flatMap((l) => {
-          try {
-            return [JSON.parse(l)];
-          } catch {
-            return []; // the last line of a session that was stopped
-          }
-        });
-      done({
-        rows,
-        error: trouble(ending(rows), {
-          late: late ? o.seconds : 0,
-          code,
-          signal,
-          err,
-        }),
-      });
-    });
-    child.stdin.end(o.prompt);
+  const env = { ...bare(SIGN_IN), ...o.env };
+  const { out, err, late, code, signal } = await guarded("claude", args, {
+    cwd: o.cwd,
+    copy: o.cwd,
+    env,
+    seconds: o.seconds,
+    input: o.prompt,
   });
+  const rows = out
+    .split("\n")
+    .filter((l) => l.startsWith("{"))
+    .flatMap((l) => {
+      try {
+        return [JSON.parse(l)];
+      } catch {
+        return []; // the last line of a session that was stopped
+      }
+    });
+  const how = { late: late ? o.seconds : 0, code, signal, err };
+  return {
+    rows,
+    error: trouble(ending(rows), { ...how, open: unfinished(rows) }),
+  };
 }
 
 /**
@@ -342,8 +391,8 @@ export function deeds(rows) {
         });
       if (use.name === "Skill" && !b.is_error)
         loaded.add(String(i.skill ?? i.command ?? ""));
-      if (use.name === "Read") read.add(String(i.file_path));
       if (b.is_error) continue;
+      if (use.name === "Read") read.add(String(i.file_path));
       const opened =
         use.name === "Read"
           ? String(i.file_path)
@@ -489,7 +538,7 @@ export const gradingPrompt = (
 - "why": one sentence, with the file, command or words that decided it.
 
 <task>
-${c.prompt}
+${asked(c)}
 </task>
 
 <expected>
@@ -524,14 +573,18 @@ Return one entry per criterion, under its name.`;
  * @returns {{ lines: Line[], verdict: Result["verdict"], reason: string }}
  */
 export function judge(names, told) {
-  const lines = names.map(
-    (name) =>
-      told.find((l) => l.name === name) ?? {
-        name,
-        verdict: /** @type {const} */ ("unclear"),
-        why: "the grader did not answer",
-      },
-  );
+  const lines = [...new Set(names)].flatMap((name) => {
+    const own = told.filter((l) => l.name === name);
+    return own.length
+      ? own
+      : [
+          {
+            name,
+            verdict: /** @type {const} */ ("unclear"),
+            why: "the grader did not answer",
+          },
+        ];
+  });
   const wrong = lines.find((l) => l.verdict === "not_met");
   const open = lines.find((l) => l.verdict === "unclear");
   return {
@@ -597,6 +650,9 @@ function noGithub(bin) {
   );
   chmodSync(gh, 0o755);
 }
+
+/** The prompt as the agent gets it. @param {Case} c */
+const asked = (c) => (c.side === "app" ? asAppRoot(c.prompt) : c.prompt);
 
 /** The words of a case, for a copy that is the app itself. @param {string} prompt */
 export const asAppRoot = (prompt) =>
@@ -859,6 +915,10 @@ async function main() {
       const c = cases.find((k) => k.id === r.id && r.skills.includes(k.skill));
       const kept = join(out, `${r.id}.${r.model}.${r.run}.seen.json`);
       if (r.kind !== "case" || !c || !existsSync(kept)) return;
+      if (r.prompt !== undefined && r.prompt !== asked(c))
+        return console.log(
+          `skipped  ${r.id} ${r.model}: the case asks something else by now`,
+        );
       if (/^the agent stopped/.test(r.reason) || kin(r.model) === kin(v.grader))
         return console.log(
           `skipped  ${r.id} ${r.model}: ${kin(r.model) === kin(v.grader) ? "the grader is the model that ran" : r.reason}`,
@@ -874,7 +934,7 @@ async function main() {
   }
   if (command === "blank") {
     let weak = 0;
-    let open = 0;
+    let good = 0;
     await several(cases, Number(v.parallel), async (c) => {
       const verdict = await grade(
         c,
@@ -888,17 +948,17 @@ async function main() {
       );
       save(`${c.id}.blank.json`, { skill: c.skill, id: c.id, ...verdict });
       if (verdict.verdict === "unjudged") {
-        open++;
         console.log(`${c.skill} / ${c.id}: not judged: ${verdict.reason}`);
       }
+      if (verdict.verdict === "failed") good++;
       if (verdict.verdict !== "passed") return;
       weak++;
       console.log(`${c.skill} / ${c.id}: an answer that did nothing passes`);
     });
     console.log(
-      `${cases.length - weak - open} of ${cases.length} cases tell nothing from something, ${open} not judged`,
+      `${good} of ${cases.length} cases tell nothing from something, ${cases.length - good - weak} not judged`,
     );
-    return weak || open ? 1 : 0;
+    return good < cases.length ? 1 : 0;
   }
 
   // round
@@ -954,11 +1014,24 @@ async function main() {
       join(REPO, "packages/svelte", KNOWN_CHANGES),
       "utf8",
     );
+    /** @type {{ entries: { slug: string, version?: string }[] }} */
+    const { entries } = JSON.parse(
+      readFileSync(
+        join(aurora, "node_modules/@aurora/svelte", ENTRIES),
+        "utf8",
+      ),
+    );
+    const bySlug = (/** @type {{ slug: string }[]} */ list) =>
+      list.toSorted((a, b) => (a.slug < b.slug ? -1 : 1));
     if (
       fillRegion(packed, "") !== fillRegion(source, "") ||
-      readFragments(join(REPO, NOTES_DIR)).fragments.some(
-        (f) =>
-          !isSilent(f.entry) && !packed.includes(`### ${f.title}\n\n${f.body}`),
+      !isDeepStrictEqual(
+        bySlug(entries.map(({ version: _, ...e }) => e)),
+        bySlug(
+          readFragments(join(REPO, NOTES_DIR)).fragments.map(
+            ({ slug, title, body, entry }) => ({ slug, title, body, ...entry }),
+          ),
+        ),
       )
     )
       throw new UsageError(
@@ -1017,12 +1090,12 @@ async function main() {
         hidden,
       });
       did = deeds(rows);
-      const seen = {
+      const seen = masked({
         answer: did.answer,
         commands: did.commands,
         read: did.read.map((p) => relative(dir, p)),
         changes: changes(dir, start),
-      };
+      });
       save(`${name}.seen.json`, seen);
       said = error
         ? { verdict: "unjudged", reason: `the agent stopped: ${error}` }
@@ -1037,6 +1110,7 @@ async function main() {
       kind: it.kind,
       id: it.id,
       skills: it.skills,
+      prompt: it.prompt,
       prints,
       told: v.tell,
       model: v.model,
@@ -1068,7 +1142,7 @@ async function main() {
             id: c.id,
             skills: [c.skill],
             side: c.side,
-            prompt: c.side === "app" ? asAppRoot(c.prompt) : c.prompt,
+            prompt: asked(c),
           },
           dir,
           () => prepareCase(c, dir, { aurora, commit }),
@@ -1129,11 +1203,22 @@ async function main() {
           async (name) => {
             const file = join(out, `${name}.check.json`);
             // the check runs what the agent wrote: without credentials, as the agent ran
-            spawnSync(
+            rmSync(file, { force: true }); // never the verdict of an earlier run
+            const { late } = await guarded(
               process.execPath,
               [tool, "check", t.id, dir, "--json", file],
-              { stdio: "pipe", env: { ...bare(), ...surroundings(dir) } },
+              {
+                cwd: REPO,
+                copy: dir,
+                env: { ...bare(), ...surroundings(dir) },
+                seconds: 2700,
+              },
             );
+            if (late)
+              return {
+                verdict: "unjudged",
+                reason: "the check was stopped after 2700 seconds",
+              };
             /** @type {Line[]} */
             const told = existsSync(file)
               ? JSON.parse(readFileSync(file, "utf8")).results.map(
@@ -1165,7 +1250,7 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   // what a session started ends with the round
-  for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM"]))
+  for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"]))
     process.on(signal, () => {
       for (const stop of stops) stop("SIGKILL");
       process.exit(130);

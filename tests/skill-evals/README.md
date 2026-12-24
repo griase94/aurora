@@ -21,7 +21,7 @@ node scripts/skill-evals.mjs report --out <results>
 ```
 
 `<dir>` lies outside this repository; the copies in it are removed after each case, and the two
-folders of the jobs stay for the next round until you delete them. `--pack` is needed as soon as
+folders of the jobs stay for the next round until you delete them. After each run every program whose working folder is inside the copy is ended, your own terminal too: look from outside. `--pack` is needed as soon as
 a skill for apps is in the round. A round measures the last commit, so commit first. The cases need no
 build and no tests. The jobs do, and a copy cannot take a slot from its sandbox. So start a round with jobs through the
 slot itself: `node scripts/slot.mjs run --class vitest-fast -- node scripts/skill-evals.mjs round …`.

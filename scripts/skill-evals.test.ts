@@ -18,6 +18,9 @@ import {
   judge,
   table,
   trouble,
+  unfinished,
+  guarded,
+  cut,
 } from "./skill-evals.mjs";
 
 const skills = loadSkills();
@@ -200,4 +203,47 @@ it("a session that did not come to its own end is never judged", () => {
     trouble({ subtype: "success", is_error: true, result: "" }, { code: 0 }),
   ).not.toBe("");
   expect(trouble(good, { code: 0, late: 60 })).toContain("60 seconds");
+  // a word on the way, then killed, or never finished
+  expect(trouble(good, { code: null, signal: "SIGKILL" })).toContain("SIGKILL");
+  expect(trouble(good, { code: 137 })).toContain("137");
+  expect(trouble(good, { code: 0, open: true })).toContain("middle");
+  const [said, on] = [{ type: "result" }, { type: "assistant" }];
+  expect(unfinished([on, said])).toBe(false);
+  expect(unfinished([on, said, on])).toBe(true);
+});
+
+it("ends a program at its deadline, with what it started, and survives one that never reads", async () => {
+  const copy = mkdtempSync(join(tmpdir(), "guarded-"));
+  const how = { cwd: copy, copy, env: process.env };
+  try {
+    const loop = await guarded("sh", ["-c", "echo on; sleep 60 & wait"], {
+      ...how,
+      seconds: 0.5,
+    });
+    expect(loop).toMatchObject({ late: true, out: "on\n" });
+    const deaf = await guarded("sh", ["-c", "exit 3"], {
+      ...how,
+      seconds: 20,
+      input: "x".repeat(400_000),
+    });
+    expect(deaf).toMatchObject({ late: false, code: 3 });
+    const none = await guarded("no-such-program", [], { ...how, seconds: 20 });
+    expect(none.err).toContain("ENOENT");
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+}, 20_000);
+
+it("keeps the end of a long text, and both answers under one name", () => {
+  expect(cut(`${"a".repeat(90)}END`, 30)).toMatch(/^a{20}\n.*\na{7}END$/);
+  const line = { name: "a", why: "" };
+  expect(
+    judge(
+      ["a", "a"],
+      [
+        { ...line, verdict: "met" },
+        { ...line, verdict: "not_met" },
+      ],
+    ).verdict,
+  ).toBe("failed");
 });
