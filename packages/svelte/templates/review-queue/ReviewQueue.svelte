@@ -390,10 +390,12 @@
      so that nobody takes it for this one's state. -->
 {#snippet before()}
 	{#if elsewhere}
-		<!-- Every refusal is said, the second one in the same words as well. -->
+		{@const { stale, decision, what } = elsewhere}
+		<!-- Somebody was faster: one line, nothing is left to do. Otherwise that claim still waits, and the notice is louder.
+		     Every refusal is said, the second one in the same words as well. -->
 		{#key elsewhere}
 			<div bind:this={refusalBox} class="mb-4 scroll-my-4">
-				<Callout tone="warn" title="{REFUSED[elsewhere.decision]}: {elsewhere.what}" subtitle={elsewhere.message}>
+				<Callout tone={stale ? "info" : "warn"} compact={stale} role="alert" title="{REFUSED[decision]}: {what}{stale ? "." : ""}" subtitle={elsewhere.message}>
 					{#snippet actions()}
 						{#if undoable && last}{@render takeBack(last, "secondary")}{:else}<Button size="sm" variant="secondary" href={elsewhere.href}>Open</Button>{/if}
 					{/snippet}
@@ -402,7 +404,8 @@
 		{/key}
 	{:else if last}
 		<div class="absolute end-0 top-0 flex h-8 max-w-[calc(100%-5.5rem)] items-center gap-2 text-meta text-ink-500">
-			<p class="min-w-0 truncate">Just {SAID[last.kind].toLowerCase()}: {last.what}</p>
+			<!-- On the narrowest phones without "just", so that more of the claim's name fits. -->
+			<p class="min-w-0 truncate first-letter:uppercase"><span class="@max-[21rem]:sr-only">Just{" "}</span>{SAID[last.kind].toLowerCase()}: {last.what}</p>
 			{#if last.kind === "returned"}
 				<!-- The note is on its way to the claimant: there is nothing to take back, only to look at. -->
 				<Button size="sm" variant="link" class="shrink-0 px-0" href={last.href} aria-label="Open {last.what}">Open</Button>
@@ -481,7 +484,7 @@
 			</EmptyState>
 		{/if}
 	{:else}
-		<div class={next.length > 0 && PAGE}>
+		<div class={next.length > 0 ? PAGE : undefined}>
 			<div class="relative min-w-0">
 				{@render before()}
 				<PageHeader title={claim.what} {back}>
