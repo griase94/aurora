@@ -79,7 +79,7 @@ describe("the colour of pinned chrome", () => {
     );
     // Light keeps the card; in Dark it is a step on whatever the surface paints.
     expect(raised).toContain(
-      "--au-button-ground: light-dark(var(--card), color-mix(in oklab, var(--ink-900) 6%, transparent))",
+      "--au-button-ground: light-dark( var(--card), color-mix(in oklab, var(--ink-900) 6%, transparent) )",
     );
     // The page's look: fullscreen, and a card inside.
     expect(
