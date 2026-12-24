@@ -20,6 +20,10 @@ the text, indented by the glyph's width. Each part is optional on its own. The
 icon tile centres on the whole text block, at one line as at four; a bare glyph
 sits on the first line, so a title alone centres on it too.
 
+The box is as wide as its place; the words keep a line of 65 characters at most,
+and the actions stay with them, under the text or, in a `compact` callout, beside
+it.
+
 The tone arrives as a core `Tone` through `toneStyle()` (`packages/svelte/src/lib/styles/tone.ts`),
 which sets the `--tone-*` properties the container paints with. Each tone brings
 its own glyph (`toneIcon`: the dashed ring for open, info, check, triangle,
@@ -39,14 +43,15 @@ How a secondary act in `actions` is drawn is a second constant,
 `CALLOUT_ACTION`: `tinted` (recommended,
 shipped) wears the tone's tile, the same deeper step the glyph sits on, with no
 edge and the on-tint ink a third of the way to `ink-900` at 600 (6.2:1 or more
-in both themes); `ghost` has no ground until hovered; `link` is a text link with
+in both themes); `ghost` has no ground until hovered, and its
+first label stands on the text's edge; `link` is a text link with
 a trailing arrow; `outline` is the kit's secondary Button unchanged. A primary,
 critical or success act, and a disabled or gated one, keeps its own face.
 
 `CALLOUT_SHELL` and `CALLOUT_TILE` are deprecated, frozen copies of the frame
-the callout drew earlier, kept only for the two surfaces that still import
-them (`ResultBalance` and the reference app's impact card). The callout itself no longer reads them;
-Those importers move onto `toneStyle()`, and the next major version removes both maps.
+the callout drew earlier, kept only for apps that still import
+them. The callout itself no longer reads them;
+those importers move onto `toneStyle()`, and the next major version removes both maps.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 

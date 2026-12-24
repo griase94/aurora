@@ -81,7 +81,7 @@
 		],
 		keymap: [],
 		canon: [
-			{ size: "default", classes: "rounded-surface border px-4 py-3.5 gap-3, text-body; tile size-8 centred on the text block (bare glyph size-5 on the first line); actions in their own row, indented by the glyph", guard: "status-kit.test.ts, callout.test.ts" },
+			{ size: "default", classes: "rounded-surface border px-4 py-3.5 gap-3, text-body, at most 65ch; tile size-8 centred on the text block (bare glyph size-5 on the first line); actions in their own row, indented by the glyph", guard: "status-kit.test.ts, callout.test.ts" },
 			{ size: "compact", classes: "rounded-surface border py-2 ps-3 pe-2, text-body on one line, at least 10rem of it; actions that do not fit beside it wrap under it; glyph size-4", guard: "callout.test.ts" },
 			{ size: "slim", classes: "rounded-surface border py-2.5 ps-3 pe-3.5, one paragraph; glyph size-4", guard: "callout.test.ts" },
 			{ size: "stage", classes: "deprecated: the default shape (one radius at every density)", guard: "callout.test.ts" },
@@ -489,6 +489,30 @@
 			<div data-testid="compact-one">
 				<Callout compact tone="info" title="Entwurf gefunden." subtitle="Er ist von gestern Abend.">
 					{#snippet actions()}<Button variant="secondary" size="sm">Öffnen</Button>{/snippet}
+				</Callout>
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- No width of its own, so a wide screen shows what a page that caps nothing
+     gets: the box as wide as its place, the words at a readable measure and
+     the actions beside or under them. -->
+<Story name="Full width" exportName="FullWidth">
+	{#snippet template()}
+		{#snippet two()}
+			<Button variant="secondary" size="sm">Erinnerung schicken</Button>
+			<Button variant="secondary" size="sm">Später</Button>
+		{/snippet}
+		{@const title = "Drei Beiträge ohne Zahlungseingang"}
+		{@const subtitle = "Die Frist lief am 31.\u00a0März ab, und auf dem Vereinskonto ist seitdem nichts eingegangen. Schick eine Erinnerung, dann bekommen alle drei noch einmal die Bankverbindung und den offenen Betrag."}
+		<div class="flex w-full flex-col gap-4">
+			<div data-testid="wide-default"><Callout tone="warn" {title} {subtitle} actions={two} /></div>
+			<div data-testid="wide-ghost"><Callout tone="info" actionStyle="ghost" {title} {subtitle} actions={two} /></div>
+			<div data-testid="wide-slim"><Callout slim tone="info" title="{title}." {subtitle} /></div>
+			<div data-testid="wide-compact">
+				<Callout compact tone="info" title="Entwurf gefunden." subtitle="Er ist von gestern Abend und enthält drei Auslagen mit zusammen 1.234.567,89&nbsp;€, zwei davon noch ohne Beleg.">
+					{#snippet actions()}<Button variant="secondary" size="sm">Wiederherstellen</Button>{/snippet}
 				</Callout>
 			</div>
 		</div>

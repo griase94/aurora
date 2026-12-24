@@ -207,6 +207,9 @@
 		if (container === 'tile') return 'border-transparent bg-(--tone-tint)';
 		return cn('bg-(--tone-tint)', EDGED.has(tone) ? 'border-(--tone-edge)' : 'border-transparent');
 	}
+
+	/** The words keep a readable line; the box may be as wide as its place. */
+	const MEASURE = 'max-w-[65ch]';
 </script>
 
 <script lang="ts">
@@ -285,7 +288,7 @@
 			</span>
 		{/if}
 		<!-- One paragraph: the lead-in and the rest are one sentence pair. -->
-		<p class="text-pretty">
+		<p class={cn('text-pretty', MEASURE)}>
 			{#if title}<b class={cn('font-semibold text-ink-900', titleBreak && 'block')}>{title}</b>{/if}
 			{#if subtitle}{subtitle}{/if}
 			{#if children}{@render children()}{/if}
@@ -320,16 +323,18 @@
 		<!-- The sentence keeps 10rem, else the actions wrap under it. In a box too
 		     narrow for that it takes what the glyph (1.75rem) and the gap leave,
 		     so the glyph never stands on a line of its own. -->
-		<p class="min-w-[min(calc(100%-2.375rem),10rem)] flex-1 text-body text-ink-700">
+		<p class={cn('min-w-[min(calc(100%-2.375rem),10rem)] flex-1 text-body text-ink-700', MEASURE)}>
 			{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
 			{#if subtitle}<span>{subtitle}</span>{/if}
 			{#if children}<span>{@render children()}</span>{/if}
 		</p>
 		{#if actions}
+			<!-- At the row's end up to 48rem (the measure, the glyph and a short
+			     action); in a wider box they stay there, beside the sentence. -->
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('ms-auto flex max-w-full flex-none flex-wrap items-center justify-end gap-1', BUTTON_FIT_ANY_SIZE)}
+				class={cn('ms-auto me-[max(0px,100%_-_48rem)] flex max-w-full flex-none flex-wrap items-center justify-end gap-1', BUTTON_FIT_ANY_SIZE)}
 			>
 				{@render actions()}
 			</div>
@@ -370,7 +375,10 @@
 			     „Zah-lung" and „im-mer" hyphenated four lines of six); Safari reads
 			     the -webkit pair. -->
 			<div
-				class="min-w-[min(100%,10rem)] flex-1 basis-0 text-body hyphens-auto [hyphenate-limit-chars:12_5_5] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:5] [overflow-wrap:break-word]"
+				class={cn(
+					'min-w-[min(100%,10rem)] flex-1 basis-0 text-body hyphens-auto [hyphenate-limit-chars:12_5_5] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:5] [overflow-wrap:break-word]',
+					MEASURE
+				)}
 			>
 				{#if title}
 					<div class="font-semibold text-ink-900 text-pretty">{title}</div>
@@ -472,6 +480,41 @@
 				):active
 		) {
 			background-image: linear-gradient(color-mix(in oklab, currentColor 14%, transparent) 0 0);
+		}
+		/* ghost: at rest the first label stands on the text's edge, and its
+		   invisible well reaches out by the button's padding and border. The
+		   row moves, not the button, so a second line of actions lines up with
+		   the first. Not in a compact callout, where the row stands at the end
+		   beside the sentence. The row's floor grows by the same amount, so it
+		   still wraps where the head does. A locked secondary act has its own
+		   box back, so its row stays. */
+		:global(
+			:is(
+					[data-slot='callout-actions'][data-action-style='ghost'] > div,
+					[data-slim] > [data-slot='callout-actions'][data-action-style='ghost']
+				):has(
+					> [data-slot='button'][data-button-size='sm']:first-child:is(
+							[data-variant='ghost'],
+							[data-variant='secondary']:not(:disabled, [aria-disabled='true'], [data-gate])
+						)
+				)
+		) {
+			--_callout-well: calc(0.75rem + 1px);
+			margin-inline-start: calc(-1 * var(--_callout-well));
+			min-inline-size: min(100%, 10rem + var(--_callout-well));
+		}
+		:global(
+			[data-slot='callout-actions'][data-action-style='ghost']
+				> div:has(
+					> [data-slot='button'][data-button-size='md']:first-child:is(
+							[data-variant='ghost'],
+							[data-variant='secondary']:not(:disabled, [aria-disabled='true'], [data-gate])
+						)
+				)
+		) {
+			--_callout-well: calc(1rem + 1px);
+			margin-inline-start: calc(-1 * var(--_callout-well));
+			min-inline-size: min(100%, 10rem + var(--_callout-well));
 		}
 		/* link: no box at all; the label in the on-tint ink with a trailing
 		   arrow (Lucide's arrow-right, drawn through a mask in currentColor).
