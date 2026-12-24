@@ -812,6 +812,17 @@ describe("what is asked of a person", () => {
     expect(file("src/A.svelte")).toContain('<Toggletip touchTarget="box"');
   });
 
+  it("gives a new prop a line of its own where the others have one", () => {
+    const before = PAGE.replace('touchTarget="mark"', 'size="lg"');
+    put("src/A.svelte", before);
+    run("apply", "--from", "0.31.0");
+    expect(file("src/A.svelte")).toContain(
+      '<Toggletip\n  touchTarget="box"\n  size="lg"\n/>',
+    );
+    run("take", "mark.1");
+    expect(file("src/A.svelte")).toBe(before);
+  });
+
   it("is no component that a file nobody can read does not name", () => {
     put("src/A.svelte", "<p>{#if}</p>\n<Toggletip />");
     put("src/B.svelte", "<p>{#if}</p>");

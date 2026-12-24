@@ -483,7 +483,13 @@ function run(
                 continue;
               if (s.spread) spread.push(s.line);
               else {
-                change.push([s.after, s.after, ` ${attribute(name, w.value)}`]);
+                // Where every prop has a line of its own, so has this one.
+                const gap = /^\r?\n[ \t]*(?=[^\s/>])/.exec(text.slice(s.after));
+                change.push([
+                  s.after,
+                  s.after,
+                  `${gap?.[0] ?? " "}${attribute(name, w.value)}`,
+                ]);
                 n++;
                 gaps.push(
                   `${file}:${s.line} <${component}> lacks ${attribute(name, w.value)}`,
