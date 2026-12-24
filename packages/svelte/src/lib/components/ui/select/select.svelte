@@ -22,14 +22,14 @@
 	};
 
 	/**
-	 * The room at the end: the inset, the chevron and a gap. Invalid: the alert icon sits just
-	 * inside the chevron, never on it.
+	 * The room at the end: the inset, the chevron and a gap. Invalid: the alert icon, at the
+	 * chevron's size as Input's is, sits 8px inside the chevron, and the text ends 8px before it.
 	 */
 	const END: Record<ControlSize, string> = {
 		sm: "pe-8.5 aria-invalid:bg-position-[right_2.125rem_center] rtl:aria-invalid:bg-position-[left_2.125rem_center] aria-invalid:pe-14.5",
 		md: "pe-9 aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-15",
-		lg: "pe-11 aria-invalid:bg-position-[right_2.75rem_center] rtl:aria-invalid:bg-position-[left_2.75rem_center] aria-invalid:pe-17",
-		xl: "pe-13 aria-invalid:bg-position-[right_3.25rem_center] rtl:aria-invalid:bg-position-[left_3.25rem_center] aria-invalid:pe-19",
+		lg: "pe-11 aria-invalid:bg-position-[right_2.75rem_center] rtl:aria-invalid:bg-position-[left_2.75rem_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-18",
+		xl: "pe-13 aria-invalid:bg-position-[right_3.25rem_center] rtl:aria-invalid:bg-position-[left_3.25rem_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-21",
 	};
 
 	/** The chevron: at the size's inset, at the size's icon size. */

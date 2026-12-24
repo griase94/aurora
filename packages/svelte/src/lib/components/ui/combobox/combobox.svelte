@@ -24,12 +24,21 @@
 		xl: "py-[calc(min(0.5rem,(var(--au-control-h-xl)-1lh)/2-1px)*var(--field-box))]",
 	};
 
-	/** Invalid: FIELD_CLASS's alert icon moves just inside the chevron, as on Select, instead of under it. */
+	/** Invalid: FIELD_CLASS's alert icon moves just inside the chevron and takes its size, as on Select. */
 	const INVALID: Record<ControlSize, string> = {
 		sm: "aria-invalid:bg-position-[right_2.125rem_center] rtl:aria-invalid:bg-position-[left_2.125rem_center] aria-invalid:pe-2.5",
 		md: "aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
-		lg: "aria-invalid:bg-position-[right_2.75rem_center] rtl:aria-invalid:bg-position-[left_2.75rem_center] aria-invalid:pe-4",
-		xl: "aria-invalid:bg-position-[right_3.25rem_center] rtl:aria-invalid:bg-position-[left_3.25rem_center] aria-invalid:pe-5",
+		lg: "aria-invalid:bg-position-[right_2.75rem_center] rtl:aria-invalid:bg-position-[left_2.75rem_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-4",
+		xl: "aria-invalid:bg-position-[right_3.25rem_center] rtl:aria-invalid:bg-position-[left_3.25rem_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-5",
+	};
+	/** The chevron's distance from the text then: the alert icon and a gap of 8px. */
+	const INVALID_ROOM: Record<ControlSize, string> = { sm: "ms-6", md: "ms-6", lg: "ms-7", xl: "ms-8" };
+	/** Invalid and read-only: no chevron, so the alert icon sits at the size's own inset. */
+	const INVALID_ALONE: Record<ControlSize, string> = {
+		sm: "",
+		md: "",
+		lg: "aria-invalid:bg-position-[right_1rem_center] rtl:aria-invalid:bg-position-[left_1rem_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-11",
+		xl: "aria-invalid:bg-position-[right_1.25rem_center] rtl:aria-invalid:bg-position-[left_1.25rem_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-13",
 	};
 
 	const CHEVRON: Record<ControlSize, string> = { sm: "size-4", md: "size-4", lg: "size-5", xl: "size-6" };
@@ -383,7 +392,7 @@
 			PAD[sz],
 			// While its list is open the trigger holds the hover edge: the focus is in the list.
 			"data-[state=open]:not-aria-invalid:border-field-edge-hover",
-			chevron && INVALID[sz],
+			chevron ? INVALID[sz] : INVALID_ALONE[sz],
 			// Read-only: one look for every field, picked by data-aurora-readonly.
 			// A button has no `readonly`, so FIELD_CLASS's own rules do not reach it.
 			quiet && [
@@ -410,7 +419,7 @@
 			<FieldLock class="ms-[calc(-0.5rem*(1_-_var(--au-readonly-lock,1)))]" />
 		{:else if chevron}
 			<ChevronDown
-				class={cn("shrink-0 text-ink-500", CHEVRON[sz], disabled && "text-ink-300", invalid && "ms-6")}
+				class={cn("shrink-0 text-ink-500", CHEVRON[sz], disabled && "text-ink-300", invalid && INVALID_ROOM[sz])}
 				aria-hidden="true"
 				strokeWidth={1.75}
 			/>

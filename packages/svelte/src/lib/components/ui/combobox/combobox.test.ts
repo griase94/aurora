@@ -233,6 +233,19 @@ describe("ui/combobox size and width", () => {
     expect(classes(button.querySelector("svg")!)).toContain(icon);
   });
 
+  it.each([
+    ["sm", "2.125rem", "1rem", "ms-6"],
+    ["md", "2.25rem", "1rem", "ms-6"],
+    ["lg", "2.75rem", "1.25rem", "ms-7"],
+    ["xl", "3.25rem", "1.5rem", "ms-8"],
+  ] as const)("%s: the alert icon has the chevron's size and clears it and the text", (size, end, icon, room) => {
+    const button = trigger({ size, "aria-invalid": true });
+    expect(classes(button)).toContain(`aria-invalid:bg-position-[right_${end}_center]`);
+    expect(classes(button)).toContain(`aria-invalid:bg-size-[${icon}]`);
+    expect(button.className.match(/aria-invalid:bg-size-/g)).toHaveLength(1);
+    expect(classes(button.querySelector("svg")!)).toContain(room);
+  });
+
   it("width sets --au-field-width on the trigger, which holds the chevron; full sets nothing", () => {
     expect(trigger({ width: "sm" }).style.getPropertyValue("--au-field-width")).toBe("10rem");
     expect(trigger({ width: "full" }).style.getPropertyValue("--au-field-width")).toBe("");
