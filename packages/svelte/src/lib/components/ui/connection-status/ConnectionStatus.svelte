@@ -193,7 +193,7 @@
 	});
 </script>
 
-<span bind:this={root} class={cn("inline-flex max-w-full min-w-0 items-center", className)} data-slot="connection-status" data-state={shown}>
+<span bind:this={root} class={cn("inline-flex max-w-full items-center", className)} data-slot="connection-status" data-state={shown}>
 	{#if shown === "offline"}
 		<Popover.Root bind:open>
 			<Popover.Trigger class={connectionPill({ state: "offline", turned })} aria-label={t.offlineDetails(label)}>
