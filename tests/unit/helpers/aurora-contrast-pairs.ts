@@ -165,6 +165,10 @@ const WAITING_LC: Record<string, [number, number]> = {
   "primary, dashed on popover": [85, 60],
   "success, dashed on popover": [89, 57],
   "critical, dashed on popover": [85, 60],
+  "critical, bordered on card": [85, 60],
+  "critical, bordered on popover": [85, 58],
+  "warn, bordered on card": [79, 78],
+  "warn, bordered on popover": [79, 76],
 };
 
 function waitingPairs(): Array<(m: Tokens) => Pair> {
@@ -183,6 +187,24 @@ function waitingPairs(): Array<(m: Tokens) => Pair> {
         bg: surface
           ? px(surface, m)
           : mixOklab(px(act, m), WAITING.ground[i], px("--card", m)),
+        role: "body",
+        lcPin: WAITING_LC[`${look}, ${on}`]!,
+      };
+    }),
+  );
+}
+
+/** A bordered button with a tone waits on the neutral ground: its label alone has the colour. */
+function waitingBorderedPairs(): Array<(m: Tokens) => Pair> {
+  const acts = { critical: "--sev-critical", warn: "--sev-warn-accent" };
+  return Object.entries(acts).flatMap(([look, act]) =>
+    ["--card", "--popover"].map((surface) => (m: Tokens) => {
+      const i = hexToOklch(px("--card", m)).L < 0.5 ? 1 : 0;
+      const on = `bordered on ${surface.slice(2)}`;
+      return {
+        name: `waiting ${look} button, ${on}`,
+        fg: mixOklab(px(act, m), WAITING.ink[i], px("--ink-900", m)),
+        bg: layered("--au-button-secondary-ground", surface)(m),
         role: "body",
         lcPin: WAITING_LC[`${look}, ${on}`]!,
       };
@@ -1123,6 +1145,7 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
   ...PRESSED.map(pressPair),
   // ── A filled button that waits: on its tint, and as a dashed outline ──
   ...waitingPairs(),
+  ...waitingBorderedPairs(),
   ...avatarPairs(),
 ];
 

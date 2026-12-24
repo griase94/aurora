@@ -229,6 +229,19 @@ describe("a filled button waits in a hint of its own colour", () => {
     });
   });
 
+  it.each([
+    ["critical-subtle", "critical"],
+    ["warn-subtle", null],
+  ])("%s waits as the neutral bordered button does, with its colour in the label alone", (look, act) => {
+    const { "--gate-ground": ground, "--gate-edge": edge, "--gate-ink": ink, "--_act": own, ...rest } = gateTokens(look);
+    const neutral = gateTokens("secondary");
+    expect([ground, edge]).toEqual([neutral["--gate-ground"], neutral["--gate-edge"]]);
+    expect(ink).toBe(gateTokens("primary")["--gate-ink"]);
+    expect(own).toBe(act ? gateTokens(act)["--_act"] : "var(--sev-warn-accent)");
+    expect(rest).toEqual({});
+    expect(neutral["--gate-ink"]).toBe("var(--ink-500)");
+  });
+
   it("a fill of the caller's changes no gate token of its own: the recipe reads its colour", () => {
     for (const r of rules(button)) if (r.sel.includes(".btn-fill")) expect(r.body, r.sel).not.toMatch(/--gate-/);
   });
@@ -260,7 +273,13 @@ describe("a filled button waits in a hint of its own colour", () => {
       changes: { keep?: { css?: string } }[];
     };
     const kept = rules(entry.changes.find((c) => c.keep?.css)!.keep!.css!);
-    expect(kept.map((r) => /data-look="(\w+)"/.exec(r.sel)?.[1])).toEqual(["primary", "critical", "success"]);
+    expect(kept.map((r) => /data-look="([\w-]+)"/.exec(r.sel)?.[1])).toEqual([
+      "primary",
+      "critical",
+      "success",
+      "critical-subtle",
+      "warn-subtle",
+    ]);
     const weight = (sel: string) => (sel.replace(/:is\((\[[^\]]+\])[^)]*\)/g, "$1").match(/\[|\.|:(?!:)/g) ?? []).length;
     const recipe = rules(button).filter((r) => /--gate-ground/.test(r.body) && !r.sel.includes("data-gate"));
     const heaviest = Math.max(...recipe.map((r) => weight(r.sel)));

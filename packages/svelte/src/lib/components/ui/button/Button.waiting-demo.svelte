@@ -1,5 +1,5 @@
 <!-- @kit-internal: a story helper, not a kit component (Atlas's register skips it). -->
-<!-- A form whose button waits for its one field, and the other filled acts while they wait: one look of `data-aurora-gated`. -->
+<!-- A form whose button waits for its one field, and the other acts while they wait: one look of `data-aurora-gated`. -->
 <script lang="ts">
 	import { CARD_SURFACE } from "../card-class.js";
 	import { FieldGroup } from "../field-group/index.js";
@@ -31,6 +31,7 @@
 			<Button tone="critical" gated aria-describedby="{uid}-none">Delete member</Button>
 			<Button style="--au-button-fill: var(--au-info-fill)" gated aria-describedby="{uid}-none">Transfer</Button>
 			<Button variant="secondary" gated aria-describedby="{uid}-none">Save</Button>
+			<Button variant="secondary" tone="critical" gated aria-describedby="{uid}-none">Remove access…</Button>
 		</div>
 		<GateReason id="{uid}-none">Choose a member first.</GateReason>
 	</div>
