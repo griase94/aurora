@@ -12,7 +12,8 @@
   without a ground of its own, look at it once.
 - Keep the previous look: set `--au-button-secondary-ground` and
   `--au-button-secondary-ground-hover` as the block below does. It holds for the buttons that
-  follow too, except for the two differences above.
+  follow too, except for the two differences in Light above. The disabled look has two roles of
+  its own, `--au-button-secondary-ground-off` and `--au-button-secondary-edge-off`.
 - Find: `grep -rnE "bg-card" src | grep -iE "button|toolbar"`. Do: a button of your own that
   copies the old look (`bg-card` and a button's edge) takes
   `bg-(--au-button-secondary-ground)`, with `hover:bg-(--au-button-secondary-ground-hover)`.
@@ -33,15 +34,25 @@
       "design": ["buttons", "colour"]
     },
     {
-      "components": ["button", "icon-button", "list-toolbar"],
+      "components": ["button", "icon-button"],
       "look": "changed",
-      "was": "A disabled secondary button wore the grey ground of one under a pointer; a disabled ListHead action kept its ground.",
+      "was": "A disabled secondary button wore the grey ground of one under a pointer.",
       "now": "It has no ground and a hairline for an edge.",
       "keep": {
         "css": ":root, [data-aurora-brand], [data-theme] { --au-button-secondary-ground-off: var(--au-disabled-fill); --au-button-secondary-edge-off: var(--au-disabled-edge); }"
       },
       "story": "components-actions-button--states-by-emphasis",
       "design": ["buttons"]
+    },
+    {
+      "components": ["list-toolbar"],
+      "look": "changed",
+      "was": "A disabled action of a ListHead kept its ground and its edge; only its ink went quiet.",
+      "now": "It has no ground and a hairline for an edge, like a disabled secondary button.",
+      "keep": {
+        "manual": "On an element around the list's head set `--au-button-secondary-ground-off: var(--au-button-secondary-ground)` and `--au-button-secondary-edge-off: var(--au-button-edge)`."
+      },
+      "design": ["buttons", "lists"]
     },
     {
       "components": ["list-toolbar", "date-field"],

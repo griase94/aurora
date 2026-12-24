@@ -501,6 +501,9 @@ describe("Button as a link", () => {
     const off = "a[data-button-size][data-disabled]:not([data-gate], .btn-gated)";
     const css = readFileSync(join(__dirname, "button.css"), "utf8").replace(/\s+/g, " ");
     expect(css).toContain(`${off} {`);
+    // A secondary that is off, a toned one too, takes its own pair, and as the later rule.
+    const own = css.indexOf('&[data-variant="secondary"]:not([data-charge]) { background-color: var(--au-button-secondary-ground-off); border-color: var(--au-button-secondary-edge-off); }');
+    expect(own).toBeGreaterThan(css.indexOf("border-color: var(--c-off-edge)"));
     const matches = (props: Record<string, unknown>) => {
       const el = root(render(Button, { props: { href: "/app", children: label, ...props } }).container);
       const hit = el.matches(off);

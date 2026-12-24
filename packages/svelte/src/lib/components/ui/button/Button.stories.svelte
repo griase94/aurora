@@ -95,6 +95,8 @@
 			"--c-press",
 			"--au-button-secondary-ground",
 			"--au-button-secondary-ground-hover",
+			"--au-button-secondary-ground-off",
+			"--au-button-secondary-edge-off",
 			"--au-button-critical-elev",
 			"--au-button-critical-elev-hover",
 			"--au-button-critical-press",
