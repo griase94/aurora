@@ -86,6 +86,10 @@ activation. Invalid marks the edge of an off switch.
 
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
+Right to left, the switch and its thumb mirror.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 <KitCanon />
@@ -101,6 +105,8 @@ readers, which already say the state.
 
 **Expects** a name: children, `aria-label`, or `aria-labelledby` (in a table
 cell, the row and column headers). Inside a Field the Field's label names it.
+With one of these the `description` stays out of the name: a screen reader says it
+once, after the name. A `<label for>` elsewhere on the page is not a name for it.
 
 <KitKeymap />
 

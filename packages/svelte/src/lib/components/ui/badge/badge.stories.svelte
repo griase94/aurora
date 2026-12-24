@@ -151,3 +151,35 @@
 <!-- Fence sentinel for tests/unit/kit-app-css-leak.test.ts (the *.stories.svelte
      fence in src/app.css). This file is its only writer and the app's CSS must
      never contain it: rotate-[11deg] -->
+
+<Story name="Linked" exportName="Linked" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap gap-x-6 gap-y-4">
+			{#each [["Rest", undefined], ["Focus", "focus-visible"]] as const as [label, force] (label)}
+				<figure class="m-0 flex flex-col items-start gap-1.5">
+					<div data-force-state={force}><Badge href="#beitragsjahr-2026">Beitragsjahr 2026</Badge></div>
+					<figcaption class="text-meta text-ink-500">{label}</figcaption>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-48 max-w-full flex-col items-start gap-2" lang="de">
+			<Badge>Fördermitgliedschaft auf Lebenszeit mit Ehrennadel</Badge>
+			<Badge variant="outline">Rechnungsempfängeranschrift</Badge>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex flex-wrap items-center gap-2">
+			<Badge>عضو داعم</Badge>
+			<Badge variant="outline">عضو فخري</Badge>
+			<Badge variant="count">12</Badge>
+		</div>
+	{/snippet}
+</Story>

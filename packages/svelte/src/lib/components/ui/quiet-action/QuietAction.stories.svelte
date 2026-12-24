@@ -210,3 +210,12 @@
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}{@render dodont()}{/snippet}
 </Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex flex-wrap items-center gap-8">
+			<QuietAction href="#row" label="عرض الكل" />
+			<QuietAction href="#row" tone="accent" label="إلى القائمة" />
+		</div>
+	{/snippet}
+</Story>
