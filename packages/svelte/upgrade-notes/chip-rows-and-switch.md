@@ -14,7 +14,7 @@
 {
   "changes": [
     {
-      "components": ["FilterChips", "_shared"],
+      "components": ["chip-row-class", "FilterChips"],
       "look": "changed",
       "was": "Wrapped lines of filter chips stood 18px apart, and 8px beside each other.",
       "now": "They stand 10px apart; the hit areas of two lines touch.",

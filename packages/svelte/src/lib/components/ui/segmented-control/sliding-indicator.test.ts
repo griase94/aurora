@@ -189,6 +189,11 @@ describe("overflowFade", () => {
       expect(l).toEqual({ hideStart: "", fadeStart: "", hideEnd: "", fadeEnd: "" });
     });
 
+    it("a count that is not shown is no tail", () => {
+      const l = row([{ from: -90, to: 62, count: 56 }, { from: 70, to: 230, count: 190 }]);
+      expect(l.hideStart).toBe("");
+    });
+
     it.each(["ltr", "rtl"])("a chip with only its count left goes, down to the capsule's edge (%s)", (dir) => {
       const l = row([{ from: -90, to: 62, count: 26 }, { from: 70, to: 230, count: 190 }], dir);
       expect(l).toEqual({ hideStart: "54px", fadeStart: "64px", hideEnd: "", fadeEnd: "" });

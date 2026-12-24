@@ -180,8 +180,10 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
     };
     if (!cut) return set(0, 0);
     const end = edge(cut).end;
+    // A tail that is not shown has no box: the words run to the item's end.
     const rest = cut.querySelector(tail);
-    if ((rest ? edge(rest).start : end) - start >= WORD_PX) return set();
+    const words = rest?.getBoundingClientRect().width ? edge(rest).start : end;
+    if (words - start >= WORD_PX) return set();
     const hide = Math.max(0, end - PEEK_PX - start);
     set(hide, hide + RAMP_PX);
   }

@@ -448,8 +448,9 @@
 			if (!b) continue;
 			const r = inlineEdges(b.getBoundingClientRect(), rtl);
 			if (r.start - shift >= edge || r.end - shift <= edge) continue;
-			const count = b.querySelector('[data-slot="chip-count"]');
-			const words = count ? inlineEdges(count.getBoundingClientRect(), rtl).start : r.end;
+			const count = b.querySelector('[data-slot="chip-count"]')?.getBoundingClientRect();
+			// A hidden count (`countsFrom`) has no box: the words run to the chip's end.
+			const words = count?.width ? inlineEdges(count, rtl).start : r.end;
 			if (words - shift - box.start >= 2.5 * rem) return 0;
 			const extra = r.end - shift - edge;
 			return chosen.start - shift - extra >= box.start + clearance ? extra : 0;
