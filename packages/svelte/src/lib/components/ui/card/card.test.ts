@@ -108,6 +108,18 @@ describe("Card", () => {
     expect(onclick).toHaveBeenCalledOnce();
   });
 
+  it("an empty title makes no link, and development says so once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { root } = card({ href: "#lease", emptyTitle: true });
+    expect(root.hasAttribute("data-link")).toBe(false);
+    expect(root.className).not.toContain("hover:");
+    expect(screen.queryByRole("link")).toBeNull();
+    cleanup();
+    card({ href: "#lease", emptyTitle: true });
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]![0]).toContain("title");
+  });
+
   it("warns once about a card inside a card, and not about one alone", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     card({ title: "Alone", parts: ["content"] });

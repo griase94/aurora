@@ -5,13 +5,16 @@
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { Button } from "@aurora/svelte/button";
 	import { Card } from "@aurora/svelte/card";
+	import { Checkbox } from "@aurora/svelte/checkbox";
 	import { WELL_SURFACE } from "@aurora/svelte/classes";
+	import { CopyField } from "@aurora/svelte/copy-field";
 	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
 	import { FactsTable, type FactRow } from "@aurora/svelte/facts-table";
 	import { IconButton } from "@aurora/svelte/icon-button";
 	import { de } from "@aurora/svelte/locales/de";
 	import { Money } from "@aurora/svelte/money-display";
 	import { StatusPill } from "@aurora/svelte/status-pill";
+	import { Switch } from "@aurora/svelte/switch";
 	import * as Table from "@aurora/svelte/table";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
@@ -117,6 +120,7 @@
 
 <script lang="ts">
 	let presses = $state(0);
+	let keys = $state(false);
 </script>
 
 {#snippet edit()}<IconButton icon={Pencil} aria-label="Edit the lease" />{/snippet}
@@ -352,6 +356,59 @@
 			<Card title="Yard" href="#yard">Open in summer.</Card>
 		</div>
 		<p class="mt-4 text-meta text-ink-500" data-testid="presses">Buttons pressed: {presses}</p>
+	{/snippet}
+</Story>
+
+<Story name="Link card with controls" exportName="LinkControls" tags={["!dev"]}>
+	{#snippet template()}
+		<Card class="max-w-md" title="Studio 4" href="#studio-4" data-testid="link-controls">
+			<div class="grid justify-items-start gap-3">
+				<p class="m-0" data-testid="plain-text">With a store room and the use of the yard.</p>
+				<a class="text-primary-text underline underline-offset-2" href="#house-rules">House rules</a>
+				<Checkbox bind:checked={keys}>Keys handed over</Checkbox>
+				<CopyField label="Room code" field="room" value="ST-0004" />
+			</div>
+		</Card>
+	{/snippet}
+</Story>
+
+<!-- Every size of control on the title's line, and every heading with an aside that had to go under it. -->
+<Story name="Aside controls" exportName="AsideControls" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="grid max-w-md gap-4" data-testid="centred">
+			<Card title="A button">
+				{#snippet aside()}<Button variant="ghost">Edit</Button>{/snippet}
+			</Card>
+			<Card title="A small button">
+				{#snippet aside()}<Button size="sm" variant="secondary">Edit</Button>{/snippet}
+			</Card>
+			<Card title="A link button">
+				{#snippet aside()}<Button variant="link" href="#edit">Edit</Button>{/snippet}
+			</Card>
+			<Card title="An icon button">
+				{#snippet aside()}{@render edit()}{/snippet}
+			</Card>
+			<Card title="A switch">
+				{#snippet aside()}<Switch aria-label="Heating" />{/snippet}
+			</Card>
+			<Card heading="caps" title="Under a caps label">
+				{#snippet aside()}<Button size="sm" variant="secondary">Edit</Button>{/snippet}
+			</Card>
+		</div>
+		<div class="mt-8 grid max-w-72 gap-4">
+			<Card title="A title with several words" data-testid="wrapped-regular">
+				{#snippet aside()}<Button variant="secondary">Compare with last year</Button>{/snippet}
+				The content keeps its distance.
+			</Card>
+			<Card inset="none" title="A title with several words" data-testid="wrapped-none">
+				{#snippet aside()}<Button variant="secondary">Compare with last year</Button>{/snippet}
+				<p class="m-0 px-(--card-pad) pb-(--card-pad)">The content keeps its distance.</p>
+			</Card>
+			<Card heading="caps" title="A label with several words" data-testid="wrapped-caps">
+				{#snippet aside()}<Button variant="secondary">Compare with last year</Button>{/snippet}
+				The line keeps its distance.
+			</Card>
+		</div>
 	{/snippet}
 </Story>
 

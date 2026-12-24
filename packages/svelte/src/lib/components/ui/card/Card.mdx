@@ -109,7 +109,7 @@ The look never changes by itself, on no page and at no width. The line under a
 their text stands under the title.
 
 - A Table takes `variant="plain"`: the card is its surface.
-- An EntityList gives up its own surface by itself.
+- An EntityList gives up its own surface by itself, also inside a plain wrapper.
 - Anything else brings its own room: `px-(--card-pad)`.
 
 A sticky table head sticks to the page as it does without a card.
@@ -123,6 +123,8 @@ A sticky table head sticks to the page as it does without a card.
 It stands on the title's first line and never makes the head taller. Where the
 two do not fit side by side, it goes under the text; the title is never cut.
 
+<Canvas of={Stories.AsideControls} sourceState="none" withToolbar={false} />
+
 ### Link
 
 <Canvas of={Stories.LinkCards} sourceState="none" withToolbar={false} />
@@ -131,9 +133,11 @@ With `href` the title is the link and its press area covers the card. It lifts
 one level under the pointer and moves nothing. Buttons in `aside` and `actions`
 stay buttons.
 
-- **Controls** go into `aside` or `actions`. One in the content lies under the link and cannot be pressed.
+- **Controls** inside the card, such as a link, a checkbox or a copy button, keep working. What stands beside them follows the card's link.
 - **Text** in a link card cannot be selected with a mouse, because the link lies over it. Where people copy a number or an address, leave `href` off and put a link into `actions`.
 - **Attributes** of the link, such as `target`, go into `linkProps`.
+
+<Canvas of={Stories.LinkControls} sourceState="none" withToolbar={false} />
 
 ### Foot
 

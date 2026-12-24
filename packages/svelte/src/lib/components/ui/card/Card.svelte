@@ -40,15 +40,21 @@
 					/** What the card is about, as its heading; a snippet for marked-up text. */
 					title: string | Snippet;
 					/**
-					 * Makes the whole card one link, named by the title. Buttons in `aside`
-					 * and `actions` stay buttons; the content is only looked at.
+					 * Makes the whole card one link, named by the title. Buttons, links and
+					 * fields inside the card keep working; everything beside them follows
+					 * the link. Needs a title.
 					 */
 					href?: string;
 			  }
 			| { title?: undefined; href?: undefined }
 		);
 
-	let warned = false;
+	const warned = new Set<string>();
+	function warnOnce(message: string) {
+		if (warned.has(message)) return;
+		warned.add(message);
+		console.warn(message);
+	}
 </script>
 
 <script lang="ts">
@@ -80,15 +86,20 @@
 	}: CardProps = $props();
 
 	const look = $derived<CardHeading>(heading ?? "title");
+	/** The title is the link: an empty one leaves nothing to press or to name. */
+	const linked = $derived(!!(title && href));
 
 	// Read from the page, not from a context: a dialog opened from a card is
 	// its child in the code and stands beside it in the page.
 	$effect(() => {
-		if (!DEV || warned || !ref?.parentElement?.closest('[data-slot="card"]')) return;
-		warned = true;
-		console.warn(
+		if (!DEV || !ref?.parentElement?.closest('[data-slot="card"]')) return;
+		warnOnce(
 			"Aurora: a Card inside a Card draws a frame in a frame. Use a well inside: WELL_SURFACE from @aurora/svelte/classes.",
 		);
+	});
+	$effect(() => {
+		if (DEV && href && !linked)
+			warnOnce("Aurora: a Card with `href` and an empty `title` is no link. Give it a title: it is the link and its name.");
 	});
 </script>
 
@@ -101,12 +112,12 @@
 	data-slot="card"
 	data-heading={look}
 	data-inset={inset}
-	data-link={href ? "" : undefined}
+	data-link={linked ? "" : undefined}
 	class={cn(
 		"au-card",
 		CARD_SURFACE,
 		// CARD_SURFACE_LIFT, written out: Tailwind finds only whole class names.
-		href && "transition-shadow duration-(--dur-fast) ease-(--ease-out) hover:shadow-elev-2",
+		linked && "transition-shadow duration-(--dur-fast) ease-(--ease-out) hover:shadow-elev-2",
 		"print:shadow-none",
 		className,
 	)}
@@ -118,7 +129,7 @@
 				<div data-slot="card-text" class="text">
 					{#if title}
 						<svelte:element this={`h${headingLevel}`} data-slot="card-title" class="title">
-							{#if href}
+							{#if linked}
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
 								<a {...linkProps} {href} data-slot="card-link" class={cn("link", linkProps?.class)}>{@render words()}</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -136,7 +147,7 @@
 			{/if}
 			{#if aside}
 				<div data-slot="card-aside" class={cn("aside", CONTROL_ROW_SCOPE.class)} {...CONTROL_ROW_SCOPE.attrs}>
-					{@render aside()}
+					<div class="aside-parts">{@render aside()}</div>
 				</div>
 			{/if}
 		</div>
@@ -198,7 +209,6 @@
 			display: flex;
 			flex-wrap: wrap;
 			align-items: baseline;
-			justify-content: space-between;
 			/* Seen only once the aside stands under the text: 14px to a control,
 			   which reaches up by its overhang, and 8px to a figure. */
 			gap: calc(var(--_card-over) + 0.875rem) 0.75rem;
@@ -214,9 +224,18 @@
 		/* No wider than its words and never asked to be under 10rem: a short title
 		   shares its line on a phone, a long one wraps before the aside moves. */
 		.text {
-			flex: 1 1 min(10rem, calc(100% - 3.5rem));
+			flex: 1e9 1 min(10rem, calc(100% - 3.5rem));
 			min-inline-size: 0;
 			max-inline-size: max-content;
+		}
+		/* The room between the two. It takes all that the words leave, so on the
+		   title's line the aside is as wide as what it holds. Alone on a line of its
+		   own, under the text, the aside takes the whole line: that tells it apart. */
+		.head::before {
+			content: "";
+			order: 1;
+			flex: 1e5 1 0px;
+			margin-inline-start: -0.75rem;
 		}
 		.title {
 			margin: 0;
@@ -253,34 +272,54 @@
 		/* A figure shares the title's baseline. Its line is lower than the title's
 		   and its margins take back the rest, so the head stays as tall as its text. */
 		.aside {
-			display: flex;
-			flex: 0 1 auto;
-			flex-wrap: wrap;
-			align-items: baseline;
-			gap: 0.25rem 0.5rem;
+			--_card-back: 0.25rem;
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			order: 2;
+			flex: 1 1 auto;
 			min-inline-size: 0;
 			max-inline-size: 100%;
-			margin-block: calc(-1 * (var(--_card-over) + 0.375rem)) -0.25rem;
+			margin-block: calc(-1 * (var(--_card-over) + 0.375rem)) calc(-1 * var(--_card-back));
 			font-size: var(--text-lead);
 			font-weight: 600;
 			font-variant-numeric: tabular-nums;
 			line-height: calc(var(--_card-line) - 0.25rem);
 			color: var(--au-ink-1);
 		}
-		/* A control is centred on the title's first line and takes no height of its own. */
-		.aside:has(:global(:is(button, [data-slot="button"]))) {
-			align-items: center;
+		/* Under the text nothing may be taken back below. The second column has a
+		   width only there, and the percentage reads that width: 0 on the title's
+		   line, all of the margin under the text. */
+		.aside::after {
+			content: "";
+			grid-area: 2 / 2;
+			padding-block-end: min(400%, var(--_card-back));
+		}
+		.aside-parts {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.25rem 0.5rem;
+			min-inline-size: 0;
+		}
+		/* A control is centred on the title's first line and takes no height of its
+		   own; a smaller one stands in the middle of the row's height. */
+		.aside:has(:global(:is(button, [data-slot="button"], [data-slot="icon-button"], [data-slot="switch"]))) {
+			--_card-back: var(--_card-over);
 			align-self: flex-start;
-			margin-block: calc(-1 * var(--_card-over));
+			margin-block-start: calc(-1 * var(--_card-over));
+		}
+		.aside-parts:has(:global(:is(button, [data-slot="button"], [data-slot="icon-button"], [data-slot="switch"]))) {
+			align-items: center;
+			min-block-size: var(--au-control-h-row);
 		}
 		/* A bare glyph ends on the content's edge, not its empty square. */
-		.aside:has(> :global(:is([data-slot="icon-button"][data-look="ghost"], [data-slot="row-actions-trigger"]):last-child)) {
+		.aside-parts:has(> :global(:is([data-slot="icon-button"][data-look="ghost"], [data-slot="row-actions-trigger"]):last-child)) {
 			margin-inline-end: -0.5rem;
 		}
 		/* Alone in the head there is no line to keep to. */
 		.aside:first-child {
-			margin-block: 0;
-			margin-inline-start: auto;
+			--_card-back: 0px;
+			margin-block-start: 0;
 		}
 
 		/* ── Content ── */
@@ -334,13 +373,9 @@
 		}
 
 		/* ── One link ──
-		   The title's link lies over the whole card, above the content; the buttons
-		   of the head and the foot lie above the link, and the room between them
-		   belongs to it. */
+		   The title's link lies over the whole card. The other parts lie above it
+		   and let a press through; the controls in them take theirs. */
 		.au-card[data-link] {
-			isolation: isolate;
-		}
-		.au-card[data-link] > .content {
 			isolation: isolate;
 		}
 		.link {
@@ -370,14 +405,32 @@
 			outline-offset: 2px;
 		}
 		.au-card[data-link] > .head > .aside,
-		.au-card[data-link] > .actions {
+		.au-card[data-link] > .head > .text > .description,
+		.au-card[data-link] > :is(.content, .actions) {
 			position: relative;
 			z-index: 2;
 			pointer-events: none;
 		}
 		.au-card[data-link]
-			> :is(.head, .actions)
-			:global(:is(a, button, input, select, textarea, label, summary, [role="button"])) {
+			> :is(.head, .content, .actions)
+			:global(
+				:is(
+					a[href],
+					button,
+					input,
+					select,
+					textarea,
+					label,
+					summary,
+					[tabindex]:not([tabindex="-1"]),
+					[role="button"],
+					[role="link"],
+					[role="checkbox"],
+					[role="switch"],
+					[role^="radio"],
+					[contenteditable="true"]
+				)
+			) {
 			pointer-events: auto;
 		}
 
@@ -385,6 +438,18 @@
 			.au-card {
 				outline: 1px solid CanvasText;
 				outline-offset: -1px;
+			}
+			/* The base layer outlines every focused element there, whatever a part
+			   says: the title would get a box inside the card's. Out of the forcing
+			   that outline can be clear, and the link takes its colours by hand. */
+			.link,
+			.link:hover {
+				--focus-forced: transparent;
+				forced-color-adjust: none;
+				color: LinkText;
+			}
+			.link:focus-visible::after {
+				outline-color: CanvasText;
 			}
 		}
 
@@ -399,15 +464,33 @@
 			.head {
 				break-after: avoid;
 			}
+			.au-card[data-inset="none"] > .content {
+				clip-path: none;
+			}
 			.actions {
 				display: none;
 			}
 		}
 	}
 
-	/* A list that is the content of a card has no surface of its own: over the list's own utilities. */
+	/* A list in a card has no surface of its own, also through a plain wrapper; one
+	   on another surface inside keeps it. Over the list's own utilities. */
 	@layer utilities {
-		.au-card[data-inset="none"] > .content > :global([data-slot="entity-list"][data-variant="ledger"]) {
+		.au-card[data-inset="none"]
+			> .content
+			:global(
+				[data-slot="entity-list"][data-variant="ledger"]:not(
+						[data-slot="card-content"]
+							:is(
+								[class*="shadow-elev-"],
+								.bg-muted,
+								[data-slot="dialog-content"],
+								[data-slot="sheet-content"],
+								[data-slot="popover-content"]
+							)
+							*
+					)
+			) {
 			border-radius: 0;
 			background: none;
 			box-shadow: none;
@@ -416,11 +499,32 @@
 
 	@layer aurora-states {
 		/* A disabled button lets a press through (a utility of its own): it would follow the card's link. */
-		.au-card[data-link] > :is(.head, .actions) :global(:is(:disabled, [aria-disabled="true"])) {
+		.au-card[data-link] > :is(.head, .content, .actions) :global(:is(:disabled, [aria-disabled="true"])) {
 			pointer-events: auto;
 		}
+		/* It feels the pointer again, and must not answer: only the looks without a ground have no off state for it. */
+		.au-card[data-link]
+			> :is(.head, .content, .actions)
+			:global(:is([data-look^="ghost"], [data-look^="link"]):disabled:hover) {
+			background-color: transparent;
+			text-decoration: none;
+		}
 		@media (forced-colors: active) {
-			.au-card[data-inset="none"] > .content > :global([data-slot="entity-list"][data-variant="ledger"]) {
+			.au-card[data-inset="none"]
+				> .content
+				:global(
+					[data-slot="entity-list"][data-variant="ledger"]:not(
+							[data-slot="card-content"]
+								:is(
+									[class*="shadow-elev-"],
+									.bg-muted,
+									[data-slot="dialog-content"],
+									[data-slot="sheet-content"],
+									[data-slot="popover-content"]
+								)
+								*
+						)
+				) {
 				border: 0;
 			}
 		}

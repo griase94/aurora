@@ -23,6 +23,7 @@ import {
   stringLiterals,
 } from "./helpers/source";
 import { sourceDirs } from "./helpers/source-dirs";
+import { CARD_SURFACE_LIFT } from "../../packages/svelte/src/lib/components/ui/card-class";
 
 /** Aurora's package sources, where ui/ and the tokens went. */
 const KIT = join(process.cwd(), "packages/svelte/src");
@@ -64,7 +65,10 @@ describe("Karten-Kanon", () => {
     );
     expect(cardKit).toHaveLength(1);
     const src = readStripped(cardKit[0]!);
-    expect(src).toMatch(/import \{ CARD_SURFACE \} from/);
+    // Worn by the root, not only imported.
+    expect(src).toMatch(/class=\{cn\(\s*"au-card",\s*CARD_SURFACE,/);
+    // The lift is written out for Tailwind; it is the canon's all the same.
+    expect(src).toContain(`hover:${CARD_SURFACE_LIFT}`);
     expect(src).not.toMatch(/\bring-1\b|\bborder: 1px|shadow-elev-[134]\b/);
   });
 });

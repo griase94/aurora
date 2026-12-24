@@ -8,6 +8,7 @@
 		parts = [],
 		marked = false,
 		nested = false,
+		emptyTitle = false,
 		...props
 	}: Omit<CardProps, "title" | "href" | "aside" | "actions" | "children"> & {
 		title?: string;
@@ -16,6 +17,8 @@
 		/** The title and the description as snippets. */
 		marked?: boolean;
 		nested?: boolean;
+		/** A title that is there and says nothing. */
+		emptyTitle?: boolean;
 	} = $props();
 </script>
 
@@ -30,7 +33,7 @@
 
 <Card
 	{...props}
-	{...(marked ? { title: name, href } : title ? { title, href } : {})}
+	{...(marked ? { title: name, href } : emptyTitle ? { title: "", href } : title ? { title, href } : {})}
 	description={marked ? line : props.description}
 	aside={parts.includes("aside") ? menu : undefined}
 	actions={parts.includes("actions") ? foot : undefined}
