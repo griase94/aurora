@@ -369,6 +369,8 @@
 			/*   --au-table-sticky-top / --au-table-sticky-bottom: what the page docks above and below */
 			/*   --au-table-max-height: a height of its own (`none`: never the screen's) */
 			/*   --au-table-max-width: a cap, the table centred in the room left */
+			/*   --au-table-control-h: the height of a row's controls
+			     (`--au-control-h-sm`, the small step; `--au-control-h-row` for the full one) */
 			/*   --au-table-control-gap: the air above and below a row's control
 			     (0.25rem); a length, so zero is `0rem` */
 			/*   --au-table-inset: the edge to the first and last column's content; read from
@@ -410,7 +412,20 @@
 			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > * > [data-control-scope="row"],
 			> [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr > * > :not([data-slot="table"], table) > [data-control-scope="row"]
 		)) {
-			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-control-h-row) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
+			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-table-control-h, var(--au-control-h-sm)) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
+		}
+		/* The controls of a row take the table's height for them, so a row with a
+		   button is as high as one without. A failure's retry keeps its size. */
+		:global(.au-table:not([data-kiosk]) > [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr:not([data-slot="table-error-row"]) > *) {
+			--au-control-h-row: var(--au-table-control-h, var(--au-control-h-sm));
+		}
+		/* A default button there gives up padding for it, down to the small
+		   button's; at 2.5rem and up it has its own. `!important`: the padding is
+		   a utility. */
+		:global(.au-table:not([data-kiosk]) tbody [data-control-scope="row"]:not([data-button-size]) [data-button-size="md"]),
+		:global(.au-table:not([data-kiosk]) tbody [data-control-scope="row"][data-button-size="md"]) {
+			padding-block: clamp(0.25rem, calc((var(--au-control-h-md) - 1.25rem - 2px) / 2), 0.5rem) !important;
+			padding-inline: clamp(0.75rem, calc((var(--au-control-h-md) - 0.5rem) / 2), 1rem) !important;
 		}
 		.au-table[data-kiosk] {
 			--au-table-row-height: 4rem;

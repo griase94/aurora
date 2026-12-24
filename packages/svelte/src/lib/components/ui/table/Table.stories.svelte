@@ -50,6 +50,7 @@
 			"--au-table-sticky-bottom",
 			"--au-table-max-height",
 			"--au-table-max-width",
+			"--au-table-control-h",
 			"--au-table-control-gap",
 			"--au-table-inset",
 		],
@@ -83,7 +84,6 @@
 		error?: string | true;
 		stickyHead?: boolean;
 		actions?: boolean;
-		actionSize?: "sm";
 		pin?: boolean;
 		current?: string;
 		disabled?: string;
@@ -141,7 +141,7 @@
 					<Table.Cell column="minutes">{clock(row.minutes)}</Table.Cell>
 					{#if o.actions}
 						<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}>
-							<Button variant="secondary" size={o.actionSize}>Edit</Button>
+							<Button variant="secondary">Edit</Button>
 						</Table.Cell>
 					{/if}
 				</Table.Row>
@@ -227,15 +227,13 @@
 	{/snippet}
 </Story>
 
-<!-- The room a row gives its control, as three looks. `small` also takes the
-     dense button: the default size keeps its padding and stays taller than 32 px.
-     Its row height follows the small control: under a coarse pointer the control
-     is 44 px and the row 52. -->
+<!-- The room a row gives its control, as three looks. Under a coarse pointer
+     every control is 44 px and the row 52, `flush` 44. -->
 <Story
 	name="Row controls"
 	exportName="RowControls"
-	argTypes={{ controls: { control: "inline-radio", options: ["clear", "small", "flush"], description: "`clear` (default): 40 px controls in 48 px rows. `small`: 32 px controls in 40 px rows. `flush`: 40 px controls in 40 px rows." }, loading: { control: "boolean", description: "Skeleton rows, at the height the marked head reserves." } } as never}
-	args={{ controls: "clear", loading: false } as never}
+	argTypes={{ controls: { control: "inline-radio", options: ["small", "clear", "flush"], description: "`small` (default): 32 px controls in 40 px rows. `clear`: 40 px controls in 48 px rows. `flush`: 40 px controls in 40 px rows." }, loading: { control: "boolean", description: "Skeleton rows, at the height the marked head reserves." } } as never}
+	args={{ controls: "small", loading: false } as never}
 >
 	{#snippet template(args)}
 		{@const knobs = args as unknown as { controls?: string; loading?: boolean }}
@@ -248,8 +246,7 @@
 				pending: args.pending,
 				state: knobs.loading ? "loading" : undefined,
 				actions: true,
-				actionSize: look === "small" ? "sm" : undefined,
-				style: look === "small" ? "--au-control-h-row: var(--au-control-h-sm)" : look === "flush" ? "--au-table-control-gap: 0rem" : undefined,
+				style: look === "clear" ? "--au-table-control-h: var(--au-control-h-row)" : look === "flush" ? "--au-table-control-h: var(--au-control-h-row); --au-table-control-gap: 0rem" : undefined,
 			})}
 		</div>
 	{/snippet}
