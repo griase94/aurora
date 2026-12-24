@@ -493,10 +493,10 @@ default.
 | `--au-tones-critical-edge` | 40% | 42% |
 | `--au-tones-critical-tile` | 15% | 12% |
 | `--au-tones-warn-tint` | 13% | 22% |
-| `--au-tones-warn-edge` | 60% | 60% |
+| `--au-tones-warn-edge` | 60% | 80% |
 | `--au-tones-warn-tile` | 20% | 20% |
 | `--au-tones-success-tint` | 13% | 20% |
-| `--au-tones-success-edge` | 40% | 45% |
+| `--au-tones-success-edge` | 40% | 50% |
 | `--au-tones-success-tile` | 15% | 16% |
 
 Dark keeps one share per role in every set. `--au-tones-mix` is the colour

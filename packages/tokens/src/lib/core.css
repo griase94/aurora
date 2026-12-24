@@ -1114,10 +1114,10 @@
     --au-tones-critical-edge: 42%;
     --au-tones-critical-tile: 12%;
     --au-tones-warn-tint: 22%;
-    --au-tones-warn-edge: 60%;
+    --au-tones-warn-edge: 80%;
     --au-tones-warn-tile: 20%;
     --au-tones-success-tint: 20%;
-    --au-tones-success-edge: 45%;
+    --au-tones-success-edge: 50%;
     --au-tones-success-tile: 16%;
     --au-tones-mix: srgb;
   }

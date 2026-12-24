@@ -15,7 +15,8 @@ import { describe, expect, it } from "vitest";
 import { NEUTRAL_BRAND_INPUT } from "../../scripts/generate-extra.js";
 import { brandTokenMaps } from "./brand/contract.js";
 import { createBrand } from "./brand/create.js";
-import { resolveColor, substitute, type Mode } from "./brand/resolve.js";
+import { resolveColor, substitute, toHex, type Mode } from "./brand/resolve.js";
+import { contrast } from "./brand/color.js";
 import { DEPRECATED_ALIASES, token, TOKENS } from "./tokens/index.js";
 import { TAILWIND_COLORS } from "./tokens/tailwind.js";
 import type { BrandValues } from "./tokens/types.js";
@@ -167,20 +168,18 @@ it.each(Object.keys(BRANDS))(
   },
 );
 
-it.each(["classic", "pop"] as const)(
-  "%s: on a Dark card the critical edge is as firm as the calm tones' edges",
-  (tones) => {
-    const maps = brandTokenMaps({}, TOKENS, { tones });
-    const light = (name: string) => {
-      const c = resolveColor(`var(--${name})`, maps.dark, "dark");
-      const [r, g, b] = [c.r, c.g, c.b].map((v) =>
-        v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
-      ) as [number, number, number];
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
-    };
-    const firm = (tone: string) =>
-      light(`au-${tone}-edge`) / light("au-surface-raised");
-    expect(firm("critical")).toBeGreaterThanOrEqual(2.1);
-    expect(firm("info")).toBeGreaterThanOrEqual(2.1);
-  },
-);
+/** Under pop warn stood at 1.4:1 in Light, under classic critical at 1.5:1 in Dark. */
+it.each(
+  (["classic", "pop"] as const).flatMap((tones) =>
+    (["light", "dark"] as const).map((mode) => ({ tones, mode })),
+  ),
+)("$tones, $mode: the edge of every tone is seen on the card", (set) => {
+  const maps = brandTokenMaps({}, TOKENS, { tones: set.tones })[set.mode];
+  const hex = (name: string) =>
+    toHex(resolveColor(`var(--${name})`, maps, set.mode));
+  const card = hex("au-surface-raised");
+  const faint = ["critical", "warn", "info", "success"]
+    .map((tone) => [tone, contrast(hex(`au-${tone}-edge`), card)] as const)
+    .filter(([, ratio]) => ratio < (set.mode === "light" ? 1.5 : 2.1));
+  expect(faint).toEqual([]);
+});

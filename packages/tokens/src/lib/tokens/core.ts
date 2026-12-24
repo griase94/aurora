@@ -532,7 +532,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "tones",
     "au-tones-warn-edge",
     "percentage",
-    { classic: "60%", pop: "60%" },
+    { classic: "60%", pop: "80%" },
     "tones: warn, the share of its tone in the edge of a toned surface, in Light",
   ),
   knob(
@@ -553,7 +553,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "tones",
     "au-tones-success-edge",
     "percentage",
-    { classic: "40%", pop: "45%" },
+    { classic: "40%", pop: "50%" },
     "tones: success, the share of its tone in the edge of a toned surface, in Light",
   ),
   knob(
