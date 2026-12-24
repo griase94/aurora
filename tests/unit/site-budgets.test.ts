@@ -25,7 +25,11 @@ const GOOD = {
     singleShare: { bytes: 3_000_000, specimens: 80 },
     cssShare: { bytes: 24_000 },
   },
-  handbook: { previewJs: { bytes: 900_000 }, pageChunk: { bytes: 500_000 } },
+  handbook: {
+    previewCss: { bytes: 400_000 },
+    previewJs: { bytes: 900_000 },
+    pageChunk: { bytes: 500_000 },
+  },
 };
 const parse = (o: unknown) => () => parseBaselines(JSON.stringify(o));
 

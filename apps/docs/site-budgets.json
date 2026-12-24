@@ -5,6 +5,7 @@
     "cssShare": { "bytes": 23500 }
   },
   "handbook": {
+    "previewCss": { "bytes": 432100 },
     "previewJs": { "bytes": 949100 },
     "pageChunk": { "bytes": 563300 }
   }

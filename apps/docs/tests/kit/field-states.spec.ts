@@ -163,7 +163,6 @@ test("an ErrorSummary's rows are 44px targets that read as one list", async ({
   for (const row of rows) {
     expect(row.height).toBeGreaterThanOrEqual(44);
     expect(Math.abs(row.above - row.below)).toBeLessThanOrEqual(1);
-    if (row.wraps) expect(Math.abs(row.above - 6)).toBeLessThanOrEqual(1);
   }
   await context.close();
 });

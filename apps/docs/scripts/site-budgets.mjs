@@ -1,8 +1,8 @@
 /**
  * The docs site's growing budgets: a recorded baseline plus fixed room.
  *
- * Atlas's single file and CSS share and the Handbook's preview entry and
- * largest page chunk grow with every page, story and specimen, and they
+ * Atlas's single file and CSS share and the Handbook's preview CSS, preview
+ * entry and largest page chunk grow with every page, story and specimen, and they
  * protect only the docs site (what an app loads has its own budgets, one file
  * per entry in apps/docs/kit-entry-budgets/). So each of them is its baseline
  * in apps/docs/site-budgets.json plus HEADROOM: a pull request that adds pages
@@ -35,13 +35,13 @@ const KB = 1000;
 /** The budgets the file holds, and the fields each one has besides `bytes`. */
 const SHAPE = /** @type {const} */ ({
   atlas: { singleShare: ["specimens"], cssShare: [] },
-  handbook: { previewJs: [], pageChunk: [] },
+  handbook: { previewCss: [], previewJs: [], pageChunk: [] },
 });
 const TOP = ["about", ...Object.keys(SHAPE)];
 
 /**
  * @typedef {{ bytes: number, specimens?: number }} Baseline
- * @typedef {{ atlas: { singleShare: Baseline & { specimens: number }, cssShare: Baseline }, handbook: { previewJs: Baseline, pageChunk: Baseline } }} Baselines
+ * @typedef {{ atlas: { singleShare: Baseline & { specimens: number }, cssShare: Baseline }, handbook: { previewCss: Baseline, previewJs: Baseline, pageChunk: Baseline } }} Baselines
  */
 
 /** @param {unknown} v */

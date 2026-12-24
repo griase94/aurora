@@ -41,13 +41,14 @@
 //   caching           check-site.ts holds the headers; not repeated here.
 //
 // Budgets are raw bytes of the built files (what the browser parses). The
-// preview entry and the largest page chunk grow with every story and page and
-// protect only the docs site: each is its baseline in apps/docs/site-budgets.json
-// plus a fixed room (site-budgets.mjs holds the rule), and a change that uses
-// the room up records a new baseline at CI's measure (CI's failing line prints
-// the value), with its reason in the pull request. The other budgets are fixed
-// numbers with more room; one that fails gets a baseline the same way, and its
-// failing line says so. Every line prints the room left.
+// preview CSS, the preview entry and the largest page chunk grow with every
+// component, story and page and protect only the docs site: each is its baseline
+// in apps/docs/site-budgets.json plus a fixed room (site-budgets.mjs holds the
+// rule), and a change that uses the room up records a new baseline at CI's
+// measure (CI's failing line prints the value), with its reason in the pull
+// request. A budget that is still a fixed number (the manager CSS) gets a
+// baseline the same way when it fails, and its failing line says so. Every line
+// prints the room left.
 // Exits 1 with one line per budget it breaks. A missing build is an error.
 // Usage: node apps/docs/scripts/check-handbook-budgets.mjs [site-dir]
 //        node apps/docs/scripts/check-handbook-budgets.mjs --handbook <storybook-static>
@@ -74,18 +75,22 @@ const HB = ALONE
       "handbook",
     );
 
-// The fixed numbers were anchored on the review-round build that added them. The preview CSS was
-// first anchored at 332 KB on a build whose Tailwind scan had lost 85 product
-// utilities (HP-6); with the product folders back it measures 412 KB (main: 455 KB).
+// The manager CSS was anchored on the review-round build that added it. The preview CSS stood at a
+// fixed 432 KB until the components' own styles had filled it (24.12.2026); its baseline is CI's
+// measure of that build.
 const BUDGET = {
   managerCss: 20 * KB,
-  previewCss: 432 * KB,
+  previewCss: grown(SITE.previewCss.bytes),
   previewJs: grown(SITE.previewJs.bytes),
   pageChunk: grown(SITE.pageChunk.bytes),
   dataChunk: 140 * KB,
 };
 /** The budgets with a baseline, by their BUDGET key. */
-const BASELINED = { previewJs: SITE.previewJs, pageChunk: SITE.pageChunk };
+const BASELINED = {
+  previewCss: SITE.previewCss,
+  previewJs: SITE.previewJs,
+  pageChunk: SITE.pageChunk,
+};
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

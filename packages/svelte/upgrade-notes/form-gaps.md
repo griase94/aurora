@@ -22,8 +22,6 @@
   field, use the prop.
 - An `ErrorSummary` row that leads to a group of controls puts focus on its first one, and opens a
   closed `<details>` around its field. `onJump` is the name of `onjump`; the old one still works.
-- On a phone the rows of an `ErrorSummary` stand closer: a sentence that wraps has 6 px above and below
-  instead of 10. Every row stays at least 44 px tall. There is no value that keeps the old distance.
 - `FormGateLine gaps` takes `{ label, target }` too, and a name then puts focus on its field without
   `onJump` (`onjump` before; the old name still works). The type `FormGateLineCountProps` is a union now,
   no interface. Find: `grep -rn "extends FormGateLineCountProps" src`.
@@ -107,22 +105,18 @@
       "design": ["forms"]
     },
     {
-      "components": ["field-messages"],
-      "look": "changed",
-      "was": "Under a finger a sentence that wraps in an ErrorSummary had 10px above and below.",
-      "now": "It has 6px, and every row stays at least 44px high.",
-      "keep": {
-        "manual": "In a stylesheet of the app, outside its layers: @media (pointer: coarse) { [data-slot=\"error-summary-link\"] { padding-block: 0.625rem; } }"
-      },
-      "design": ["forms"]
-    },
-    {
       "components": ["sticky-action-bar"],
       "look": "same",
       "why": "The helper of a pinned FormFooter lives in its folder. The bar itself did not change."
     },
     {
-      "components": ["combobox", "form-footer", "gate-line", "smart-field"],
+      "components": [
+        "combobox",
+        "field-messages",
+        "form-footer",
+        "gate-line",
+        "smart-field"
+      ],
       "look": "same",
       "why": "They name their gaps, take a target for each and lead to it. No class or style changed."
     }
