@@ -12,8 +12,9 @@
 - An app that wrote a redder ground by hand for its Dark errors can take it out. Find:
   `grep -rnE "(critical|destructive|deficit)-tint" src`.
 - The CSS below keeps the old ground under `classic`, for the root and for a brand; an element that names `data-aurora-tones`
-  itself keeps the new one.
-- The label of a Callout's `ghost` action is firmer under a pointer and while it is pressed: in Light it fell to 3.8:1 there.
+  itself keeps the new one. The tile on it has a keep of its own, in the note `feedback-finish`: take both for the old picture.
+- The label of a Callout's `ghost` and `tinted` action is firmer under a pointer and while it is pressed: `ghost` fell to 3.8:1
+  there in Light, `tinted` to 4.1:1 in Dark.
 - In Dark a held `secondary` button with `tone="critical"` steps darker, not towards its label: on the new ground that step left the
   label at 4.3:1.
 - Check in Dark: an error beside a warning, a declined status in a list, and an error beside a chosen option.
@@ -25,7 +26,7 @@
       "components": ["tokens"],
       "look": "changed",
       "was": "In Dark the ground of an error was a brown (#37211e), close to a warning's.",
-      "now": "It is a dark red (#4b2328).",
+      "now": "It is a dark red (#4b2328), and the icon tile on it a lighter one.",
       "keep": {
         "css": ":is(:root, [data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) { --au-tones-critical-8: light-dark(#dc2626, #d32f2f); --au-critical-tint: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tint-mix), var(--au-tint-ground))); --au-critical-tint-hover: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 28%, var(--au-tint-ground))); }"
       },
@@ -35,8 +36,8 @@
     {
       "components": ["callout"],
       "look": "changed",
-      "was": "The label of a ghost action kept its ink on the wash under a pointer, down to 3.8:1.",
-      "now": "It takes the firmer ink of the tinted action while hovered or pressed.",
+      "was": "The label of a ghost or tinted action kept its ink on the wash under a pointer, down to 3.8:1.",
+      "now": "It takes a firmer ink while hovered or pressed.",
       "keep": {
         "none": "accessibility",
         "why": "The label fell under 4.5:1 while hovered or pressed."

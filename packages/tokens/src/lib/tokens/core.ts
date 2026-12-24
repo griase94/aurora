@@ -266,7 +266,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ref("au-ref-black", "#000000", "black: the partner a fill is darkened with"),
   toneRef(
     "critical-8",
-    "critical, the tone its tint, edge and tile are drawn from",
+    "critical, the tone its tint is drawn from, and in Light its edge and tile",
   ),
   toneRef("critical-9", "critical, solid: the fill behind white"),
   toneRef("critical-10", "critical, solid hover"),
@@ -436,7 +436,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "tones",
     "au-tones-critical-8",
     { classic: ["#dc2626", "#fe135f"], pop: ["#e11d48", "#f43f5e"] },
-    "tones: critical, the tone its tint and tile are drawn from, and in Light its edge; cooler than the fill in Dark, where a share of that turns brown",
+    "tones: critical, the tone its tint is drawn from, and in Light its edge and tile; cooler than the fill in Dark, where a share of that turns brown",
   ),
   toneKnob(
     "tones",
@@ -454,7 +454,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "tones",
     "au-tones-critical-11",
     { classic: ["#b91c1c", "#ff7777"], pop: ["#b41039", "#ff7682"] },
-    "tones: critical, text, and in Dark the source of the edge",
+    "tones: critical, text, and in Dark the source of the edge and the tile",
   ),
   toneKnob(
     "tones",

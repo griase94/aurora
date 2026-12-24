@@ -84,6 +84,32 @@ import {
 
 // ── Gates ─────────────────────────────────────────────────────────────────
 
+/**
+ * What Callout.svelte writes for its actions: the tone's share in each label
+ * and the wash of the label under it. Read from the source, so the sheet and
+ * the measure below cannot part.
+ */
+const CALLOUT_ACTION_CSS = (() => {
+  const css = readStripped(
+    resolve(
+      REPO,
+      "packages/svelte/src/lib/components/ui/callout/Callout.svelte",
+    ),
+  );
+  const numbers = (re: RegExp) =>
+    [...css.matchAll(re)].map((m) => Number(m[1]));
+  const [tinted, ghostWashed, tintedWashed] = numbers(
+    /[^-]color: color-mix\(in oklab, var\(--tone-on-tint\) (\d+)%, var\(--ink-900\)\)/g,
+  );
+  const [hover, press] = numbers(
+    /linear-gradient\(color-mix\(in oklab, currentColor (\d+)%, transparent\) 0 0\)/g,
+  );
+  return { tinted, ghostWashed, tintedWashed, hover, press } as Record<
+    "tinted" | "ghostWashed" | "tintedWashed" | "hover" | "press",
+    number
+  >;
+})();
+
 describe.each(TONE_MODES)(
   "Kontrast-Kontrakt (%s) — WCAG AA blockiert",
   (mode, tokens, dark) => {
@@ -1667,6 +1693,34 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
             deltaEok(tile, bg),
             `${mode}: the ${tone} tile against ${ground}`,
           ).toBeGreaterThanOrEqual(0.03);
+        }
+      },
+    );
+    it.each(TONES)(
+      "%s: a callout's action reads at rest, under a pointer and while pressed",
+      (tone) => {
+        const tint = px(`--sev-${tone}-tint`, tokens);
+        const m = tokens[`--sev-${tone}-tile`]!.match(
+          /var\((--[\w-]+)\)\s+([\d.]+%|var\(--[\w-]+\)),\s*transparent/,
+        )!;
+        const tile = mixSrgb(px(m[1]!, tokens), percent(m[2]!, tokens), tint);
+        const css = CALLOUT_ACTION_CSS;
+        for (const [look, ground, state, share, wash] of [
+          ["tinted", tile, "at rest", css.tinted, 0],
+          ["tinted", tile, "hover", css.tintedWashed, css.hover],
+          ["tinted", tile, "pressed", css.tintedWashed, css.press],
+          ["ghost", tint, "hover", css.ghostWashed, css.hover],
+          ["ghost", tint, "pressed", css.ghostWashed, css.press],
+        ] as const) {
+          const ink = mixOklab(
+            px(`--sev-${tone}-on-tint`, tokens),
+            share,
+            px("--ink-900", tokens),
+          );
+          expect(
+            wcag(ink, mixSrgb(ink, wash, ground)),
+            `${mode}: a ${look} ${tone} action, ${state}`,
+          ).toBeGreaterThanOrEqual(4.5);
         }
       },
     );
