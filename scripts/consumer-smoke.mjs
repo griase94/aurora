@@ -51,7 +51,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkStyles } from "./consumer-styles.mjs";
 import { pin, pnpmProblem } from "./consumer/aurora-pin.mjs";
-import { parseName, topLevel } from "./lib/packages.mjs";
+import { packageManager, parseName, topLevel } from "./lib/packages.mjs";
 
 export { topLevel };
 
@@ -203,6 +203,7 @@ export function consumerManifest(manifests, base = "file:.") {
       name: "aurora-consumer-smoke",
       private: true,
       type: "module",
+      packageManager: packageManager(),
     },
     {
       version: /** @type {string} */ ([...versions][0]),

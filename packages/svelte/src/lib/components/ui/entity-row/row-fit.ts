@@ -838,9 +838,10 @@ function available(grid: HTMLElement): number | null {
   return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - start;
 }
 
-/** A compact phone row's amount stands beside its name (row-phone.css). */
+/** The amount of a `compact` or `status-first` phone row stands beside its name (row-phone.css). */
 function trailBeside(grid: HTMLElement): boolean {
-  if (grid.dataset.phoneLayout !== "compact") return false;
+  const layout = grid.dataset.phoneLayout;
+  if (layout !== "compact" && layout !== "status-first") return false;
   const title = grid.querySelector<HTMLElement>(TITLE);
   const trail = grid.querySelector<HTMLElement>(cell("entity-row-trail"));
   if (!title || !trail) return false;

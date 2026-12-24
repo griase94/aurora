@@ -9,5 +9,5 @@
   label="IBAN"
   field="iban"
   value="DE89 3704 0044 0532 0130 00"
-  onCopied={(label) => announcer?.announce(label)}
+  onCopied={(label, button) => announcer?.announce(label, button)}
 />

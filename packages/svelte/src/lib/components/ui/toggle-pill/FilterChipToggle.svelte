@@ -49,6 +49,7 @@
 		pillCountClass
 	} from '../pill-class.js';
 	import { useAurora } from '../_shared/aurora-context.js';
+	import { cutTitle } from '../_shared/cut-title.js';
 
 	let {
 		label,
@@ -83,13 +84,13 @@
 		onToggle();
 	}}
 	data-slot="filter-chip-toggle"
-	class={[PILL_HULL, 'min-w-11 justify-center', className]}
+	class={[PILL_HULL, 'max-w-full min-w-11 justify-center', className]}
 	{...rest}
 >
 	<span
-		class={[PILL_CAP, tone, 'w-full justify-center', disabled && 'gap-1.5', count === undefined ? 'pe-[13px]' : 'pe-1.5']}
-		>{#if disabled}<LockIcon class="size-3.5 flex-none" aria-hidden="true" />{/if}{label}{#if count !== undefined}<span
-				class={[PILL_COUNT, pillCountClass(pressed && !disabled, count === 0)]}>{count.toLocaleString(aurora.locale)}</span
+		class={[PILL_CAP, tone, 'w-full min-w-0 justify-center', disabled && 'gap-1.5', count === undefined ? 'pe-[13px]' : 'pe-1.5']}
+		>{#if disabled}<LockIcon class="size-3.5 flex-none" aria-hidden="true" />{/if}<span class="min-w-0 truncate" {@attach cutTitle(label)}>{label}</span>{#if count !== undefined}<span
+				class={[PILL_COUNT, 'flex-none', pillCountClass(pressed && !disabled, count === 0)]}>{count.toLocaleString(aurora.locale)}</span
 			>{/if}</span
 	>
 </button>

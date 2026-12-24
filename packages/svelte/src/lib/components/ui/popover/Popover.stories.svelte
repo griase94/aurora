@@ -108,7 +108,7 @@
 			{
 				"date": "2026-10-26",
 				"ruling": "--elev-3 and the surface radius; fade and scale from .97 out of the trigger's transform origin (150 ms in on --ease-out-expo, 90 ms out); never wider than the screen.",
-				"ref": "popover-content.svelte"
+				"ref": "popover-surface.svelte"
 			}
 		]
 	};
