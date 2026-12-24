@@ -130,17 +130,23 @@
 			'grid min-h-10 items-baseline gap-4 border-t border-(--hairline) py-2.5 first:border-t-0',
 			// Too narrow for label and value side by side: the value goes under
 			// its label, left-aligned (FactsTable's own threshold).
-			'@max-[20rem]:[--facts-lbl:6.5rem] @max-[15rem]:gap-1 @max-[15rem]:[--kv-cols:minmax(0,1fr)]',
+			'@max-[15rem]:gap-1 @max-[15rem]:[--kv-cols:minmax(0,1fr)]',
+			// Narrow: a value on the ruler leaves its label what it needs; values that read
+			// from the left keep one column, so they share their edge.
+			align === 'end'
+				? '@min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-lbl))_minmax(min-content,1fr)]'
+				: '@max-[20rem]:[--facts-lbl:6.5rem]',
 			className
 		)}
 		style="grid-template-columns: var(--kv-cols, minmax(6rem, var(--facts-lbl)) minmax(0, 1fr))"
 		data-slot="kv"
 		data-align={align}
 	>
-		<dt class="text-body text-ink-500">{label}</dt>
+		<dt class={cn('text-body text-ink-500 hyphens-auto', align === 'end' && '@min-[15rem]:@max-[20rem]:min-w-24')}>{label}</dt>
 		<dd
 			class={cn(
 				'min-w-0 text-body font-semibold text-ink-900 [overflow-wrap:break-word]',
+				align === 'end' && '@min-[15rem]:@max-[20rem]:max-w-[calc(100cqi-7rem)]',
 				align === 'end' ? 'text-right @max-[15rem]:text-left' : 'text-left',
 				tabular && 'tabular-nums',
 				muted && VALUE_MUTED
