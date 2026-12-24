@@ -1403,9 +1403,44 @@ describe("a setting of AuroraRoot", () => {
       [root('dateQuickAt="line"'), still],
       [root("mode={a} dateQuickAt={'line'}"), still],
       [root("{dateQuickAt}"), may],
+      [root('messages={{ a: { b: 1 } }} dateQuickAt="line"'), still],
+      [
+        context("...(x ? { dateQuickAt: 'auto' } : { dateQuickAt: 'line' })"),
+        still,
+      ],
+      [context("mine: { dateQuickAt: 'auto' }, dateQuickAt: LINE"), may],
+      [
+        apart("dateQuickAt: 'line'").replace(
+          "() => st",
+          "() => { return st; }",
+        ),
+        may,
+      ],
+      [
+        apart("dateQuickAt: 'line'").replace(
+          "() => st",
+          "() => merge(st, { mode })",
+        ),
+        may,
+      ],
+      [
+        root("{...st}").replace(
+          "</script>",
+          "  const st = { dateQuickAt: 'line' };\n</script>",
+        ),
+        may,
+      ],
+      [
+        root('dateQuickAt="line"')
+          .replace("{ AuroraRoot }", "{ AuroraRoot as Root }")
+          .replaceAll("<AuroraRoot", "<Root")
+          .replace("</AuroraRoot", "</Root"),
+        still,
+      ],
       // Plainly another value is the app's own.
       [context("dateQuickAt: 'auto'"), null],
       [context("mode"), null],
+      ['<Pick dateQuickAt="line" />\n', null],
       [apart("dateQuickAt: 'auto'"), null],
       [root('dateQuickAt="auto"'), null],
     ] as const) {

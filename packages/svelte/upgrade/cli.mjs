@@ -100,9 +100,6 @@ function walk(dir) {
   );
 }
 
-/** The attributes of an AuroraRoot, under whatever namespace. */
-const ROOT_TAG =
-  /<(?:[\w$]+\.)?AuroraRoot\b((?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^>"'{])*)>/g;
 /** A prop's value as a script writes it. @param {string} value */
 const inScript = (value) =>
   value.startsWith("{") ? value.slice(1, -1).trim() : JSON.stringify(value);
@@ -444,14 +441,7 @@ function run(
             readFileSync(f, "utf8"),
           ]),
       );
-      const own = existsSync(at("package.json"))
-        ? JSON.parse(readFileSync(at("package.json"), "utf8"))
-        : {};
-      const sitesOf = createSites(
-        files,
-        parse ?? compilerOf(cwd),
-        new Set(Object.keys({ ...own.dependencies, ...own.devDependencies })),
-      );
+      const sitesOf = createSites(files, parse ?? compilerOf(cwd), installs());
       for (const key of keys) {
         const w = want.props.get(key);
         const old = before.get(key);
@@ -677,43 +667,62 @@ function run(
     if (keep?.prop?.component !== "AuroraRoot") return [];
     const { name, value } = keep.prop;
     const old = plainly(inScript(value));
-    const key = keyOf(name);
+    const onTag = plainValue(attribute(name, value).slice(name.length + 1));
+    const key = new RegExp(keyOf(name), "g");
     const literal = new RegExp(
       `(?<![\\w$.-])${name}["']?\\s*:\\s*("[^"\\n]*"|'[^'\\n]*'|\`[^\`$\\n]*\`|true|false|-?[\\d.]+)\\s*(?=[,}\\n]|$)`,
+      "g",
     );
     /** @param {string} code @returns {"still sets" | "may still set" | null} */
     const says = (code) => {
-      const plain = literal.exec(code)?.[1];
-      if (plain) return plainly(plain) === old ? "still sets" : null;
-      if (!key.test(code)) return null;
+      const plain = [...code.matchAll(literal)].map(([, v = ""]) => plainly(v));
+      if (plain.includes(old)) return "still sets";
+      // Every place that is no plain other value may be the old one.
+      if ([...code.matchAll(key)].length === plain.length) return null;
       return plainly(code).includes(`${name}:${old}`)
         ? "still sets"
         : "may still set";
     };
     // Read anew: the command may have just taken its own prop out.
-    const files = sources()
-      .filter(({ file }) => !ASIDE.test(file))
-      .map(({ file }) => ({ file, text: bare(textOf(at(file))) }));
-    const calls = files.map(({ file, text }) => ({
-      file,
-      args: callsOf(text, "provideAurora"),
-    }));
-    // The settings may stand in a variable, in this file or another.
-    const apart = calls.some(({ args }) =>
-      args.some((a) => a.trim() && (!a.includes("{") || a.includes("..."))),
+    const files = new Map(
+      sources()
+        .filter(({ file }) => !ASIDE.test(file))
+        .map(({ file }) => [file, textOf(at(file))]),
     );
-    return files.flatMap(({ file, text }, i) => {
-      const tags = [...text.matchAll(ROOT_TAG)].map(([, attributes = ""]) =>
-        attributes
-          .replace(/([\w$]+)\s*=\s*\{([^{}]*)\}/g, "{ $1: $2 }")
-          .replace(/([\w$]+)\s*=\s*("[^"]*"|'[^']*')/g, "{ $1: $2 }"),
+    const sitesOf = createSites(files, parse ?? compilerOf(cwd), installs());
+    // The settings may stand in a variable, in this file or another.
+    let apart = false;
+    /** @type {Map<string, ReturnType<typeof says>>} */
+    const found = new Map();
+    for (const [file, text] of files) {
+      const args = callsOf(bare(text), "provideAurora");
+      const { sites, unclear } = sitesOf(file, "AuroraRoot");
+      const onTags = sites.map(({ props }) => props.get(name)?.value);
+      apart ||=
+        unclear.length > 0 ||
+        sites.some((site) => site.spread) ||
+        args.some((a) => a.includes("...") || !a.match(key));
+      const all = [
+        ...args.map(says),
+        ...onTags.map((v) =>
+          v === onTag
+            ? /** @type {const} */ ("still sets")
+            : v?.startsWith("{")
+              ? /** @type {const} */ ("may still set")
+              : null,
+        ),
+      ];
+      found.set(
+        file,
+        all.find((x) => x === "still sets") ?? all.find(Boolean) ?? null,
       );
-      const found =
-        [...(calls[i]?.args ?? []), ...tags].map(says).find(Boolean) ??
-        (apart && says(text) ? "may still set" : null);
-      return found
+    }
+    return [...files].flatMap(([file, text]) => {
+      const is =
+        found.get(file) ?? (apart && says(bare(text)) ? "may still set" : null);
+      return is
         ? [
-            `${id}: ${file} ${found} \`${name}: ${inScript(value)}\`: take it out there, or the old look stays`,
+            `${id}: ${file} ${is} \`${name}: ${inScript(value)}\`: take it out there, or the old look stays`,
           ]
         : [];
     });
@@ -726,6 +735,16 @@ function run(
       else writeFileSync(at(file), text);
     mkdirSync(dirname(recordFile), { recursive: true });
     writeFileSync(recordFile, JSON.stringify(next, null, 2) + "\n");
+  };
+
+  /** The packages the app installs. */
+  const installs = () => {
+    const own = existsSync(at("package.json"))
+      ? JSON.parse(readFileSync(at("package.json"), "utf8"))
+      : {};
+    return new Set(
+      Object.keys({ ...own.dependencies, ...own.devDependencies }),
+    );
   };
 
   /** The app's own modules, read once. @type {{ file: string, text: string }[] | null} */
