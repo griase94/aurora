@@ -284,8 +284,10 @@ export function pick(checks, { browser = false, only }) {
 export async function runAll(checks, run, say = () => {}) {
   /** @type {Result[]} */
   const results = [];
+  /** @type {boolean} */
   let built = true;
   for (const check of checks) {
+    /** @type {string | undefined} */
     const why =
       check.blocked ??
       (check.browser && !built ? "the Handbook did not build" : undefined);
@@ -395,7 +397,8 @@ export function readChange(base, repo = REPO) {
       throw new Error(`git ${args[0]}: ${stderr.trim() || `exit ${status}`}`);
     return stdout.split("\0").filter(Boolean);
   };
-  let start = "";
+  /** @type {string} */
+  let start;
   try {
     start = git("merge-base", base, "HEAD").join("").trim();
   } catch (error) {
