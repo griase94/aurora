@@ -10,7 +10,7 @@
   them the size `md`: they are 40 px there with a mouse and 44 under a finger.
   A bar of your own around the library's inline `SelectionBar` stays higher: its button is 44 px. Dock it instead, with
   `placement="dock"` and `reserve={false}`, and keep its height free at the end of the list (`--au-selection-bar-dock-h`).
-  The bar's place in the row is then empty: put a line of text there, as the `index-list` template does, so a short list does not move either.
+  The bar's place in the row is then empty: put a line of text there, as the `index-list` template does.
 - `SortButton` has `look="box"`: it shows the sort like `look="pill"`, in a box like the actions
   beside it. `"pill"` stays and draws as before, now 8 px from the actions; the `index-list` template and the examples use
   `"box"`. Find: `grep -rnE 'look=("pill"|\{)|data-look' src`. Do: write `look="box"` where the button stands in a
