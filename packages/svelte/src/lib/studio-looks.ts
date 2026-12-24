@@ -37,6 +37,7 @@ export {
   PROBLEM_LOOK,
   problemTone,
   type ProblemLook,
+  type ProblemLookColour,
 } from "./components/ui/smart-field/problem-look.js";
 export {
   RADIO_INDICATOR,

@@ -165,7 +165,7 @@
 		/** How an impossible character is refused: `escalate` (default), `pop` or `tint`. */
 		refusal?: RefusalMode;
 		/**
-		 * How a shown problem looks. Default `PROBLEM_LOOK` (`red`).
+		 * How a shown problem looks. Default `PROBLEM_LOOK` (`critical`).
 		 * @studio
 		 */
 		problemLook?: ProblemLook;

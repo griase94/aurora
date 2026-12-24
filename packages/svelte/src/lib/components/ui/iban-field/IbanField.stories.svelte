@@ -120,7 +120,7 @@
 			numericKeypad: { control: "boolean", description: "The number pad while the account part is digits, with an ABC key on touch.", table: { defaultValue: { summary: "true" } } },
 			restFit: { control: "inline-radio", options: ["fit", "fade", "wrap"], description: "A long IBAN at rest: step down to show whole, fade its tail, or step down then take two rows. Default fit.", table: { defaultValue: { summary: "IBAN_REST_FIT" } } },
 			tightGroups: { control: "boolean", description: "The space between the groups drawn a little tighter (−0.12em). `false`, the default: the plain word space.", table: { defaultValue: { summary: "false" } } },
-			problemLook: { control: "inline-radio", options: ["red", "amber"], description: "How a shown problem looks. Default red.", table: { defaultValue: { summary: "PROBLEM_LOOK" } } },
+			problemLook: { control: "inline-radio", options: ["critical", "warn"], description: "How a shown problem looks. Default `critical`, red.", table: { defaultValue: { summary: "PROBLEM_LOOK" } } },
 			heroRestFit: { control: "boolean", description: "The hero size joins the rest-fit step-down (option B2). Default true.", table: { defaultValue: { summary: "IBAN_HERO_REST_FIT" } } },
 			doubtCharge: { control: "inline-radio", options: ["hold", "full", "drain"], description: "What the action shows beside a value with a question. Default hold.", table: { defaultValue: { summary: "IBAN_DOUBT_LOOK" } } },
 			fieldCharge: { control: "inline-radio", options: ["ring", "edge", "ring+edge", "none"], description: "Where the field's charge is drawn.", table: { defaultValue: { summary: '"ring"' } } },
@@ -131,7 +131,7 @@
 			enterkeyhint: SMART_NATIVE_ARG_TYPES.enterkeyhint,
 			autocomplete: { ...SMART_NATIVE_ARG_TYPES.autocomplete, description: "Deliberately `off`: HTML has no IBAN token, so a browser could only offer its own field history (an account number on a shared Verein device).", table: { type: { summary: "FullAutoFill" }, defaultValue: { summary: '"off"' } } },
 		},
-		args: { id: "ibanfield-playground", name: "iban", size: "default", countryMode: "ghost", numericKeypad: true, restFit: "fit", tightGroups: false, problemLook: "red", heroRestFit: true, doubtCharge: "hold", fieldCharge: "ring", refusal: "escalate", disabled: false, readonly: false },
+		args: { id: "ibanfield-playground", name: "iban", size: "default", countryMode: "ghost", numericKeypad: true, restFit: "fit", tightGroups: false, problemLook: "critical", heroRestFit: true, doubtCharge: "hold", fieldCharge: "ring", refusal: "escalate", disabled: false, readonly: false },
 	});
 
 	const shell = (root: HTMLElement) =>
@@ -614,8 +614,8 @@
 			<SmartMoment title="A problem, red (default)" how="The red look: left with a wrong check digit." type={DEMO_IBANS.wrongDigit} leave frozen={false} ready={loadIbanRegistry}>
 				<FieldGroup label="IBAN" for="opt-{t}-red">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-red" name="opt-{t}-red" {describedBy} {invalid} />{/snippet}</FieldGroup>
 			</SmartMoment>
-			<SmartMoment title="A problem, amber" how="The amber look, problemLook=&quot;amber&quot;." type={DEMO_IBANS.wrongDigit} leave frozen={false} ready={loadIbanRegistry}>
-				<FieldGroup label="IBAN" for="opt-{t}-amber">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-amber" name="opt-{t}-amber" problemLook="amber" {describedBy} {invalid} />{/snippet}</FieldGroup>
+			<SmartMoment title="A problem, amber" how="The amber look, problemLook=&quot;warn&quot;." type={DEMO_IBANS.wrongDigit} leave frozen={false} ready={loadIbanRegistry}>
+				<FieldGroup label="IBAN" for="opt-{t}-amber">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-amber" name="opt-{t}-amber" problemLook="warn" {describedBy} {invalid} />{/snippet}</FieldGroup>
 			</SmartMoment>
 		</div>
 		</div>

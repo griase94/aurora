@@ -20,6 +20,9 @@
   before. The native `size` of a `<select>`, a number of rows, no longer reaches the element.
   Find: `grep -rnE "<Select[^>]* size=" src`. Do: use a RadioGroup or a Combobox for a list that
   stays open.
+- `problemLook` of the smart fields says `warn` and `critical`; `amber` and `red` still work and
+  are deprecated. `PROBLEM_LOOK` of `studio-looks` is `critical` now: compare with that word.
+  Find: `grep -rnE "problemLook|PROBLEM_LOOK" src`.
 - Check: a form with an amount going out, one coming in and one that is neither.
 
 ```json aurora-entry
@@ -50,6 +53,11 @@
       "components": ["select", "combobox"],
       "look": "same",
       "why": "size and width are new; the default size has the classes both had."
+    },
+    {
+      "components": ["smart-field"],
+      "look": "same",
+      "why": "The looks of a problem have new names; the default is the red one it was."
     }
   ],
   "codemods": ["amount-direction"]

@@ -16,6 +16,7 @@ vi.mock("../../../a11y/announce", () => ({
 }));
 
 import Harness from "./SmartField.test.svelte";
+import { problemTone, type ProblemLook } from "./problem-look.js";
 import { smartSubmitGuard } from "./submit-guard.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
@@ -143,7 +144,7 @@ describe("SmartField inside a FieldGroup (line provider)", () => {
   });
 
   it("a partial value left behind shows its problem (amber, not an alert) and sets aria-invalid (amber look)", async () => {
-    const { container } = render(Harness, { props: { problemLook: "amber" } });
+    const { container } = render(Harness, { props: { problemLook: "warn" } });
     typeChars(field(), "123");
     const other = screen.getByTestId("draft");
     other.focus();
@@ -336,7 +337,7 @@ describe("the problem look", () => {
   const status = (c: HTMLElement) =>
     c.querySelector("[data-slot=smart-status]")?.getAttribute("data-s");
   const lineIcon = (c: HTMLElement) => line(c).querySelector(".smart-line-text svg");
-  async function leaveWithPartial(problemLook?: "amber" | "red") {
+  async function leaveWithPartial(problemLook?: ProblemLook) {
     const r = render(Harness, { props: problemLook ? { problemLook } : {} });
     typeChars(field(), "123");
     screen.getByTestId("draft").focus();
@@ -365,15 +366,27 @@ describe("the problem look", () => {
   });
 
   it("amber keeps the smart fields as built: amber edge, no icon in the field, the icon in the line", async () => {
-    const c = await leaveWithPartial("amber");
+    const c = await leaveWithPartial("warn");
     expect(field().getAttribute("aria-invalid")).toBe("true");
     expect(shell(c)?.getAttribute("data-tone")).toBe("warn");
     expect(status(c)).not.toBe("alert");
     expect(lineIcon(c)).not.toBe(null);
   });
 
+  it("the old colour words still name the looks: amber is warn, red is critical", async () => {
+    const amber = await leaveWithPartial("amber");
+    expect(shell(amber)?.getAttribute("data-tone")).toBe("warn");
+    cleanup();
+    const red = await leaveWithPartial("red");
+    expect(shell(red)?.getAttribute("data-tone")).toBe("critical");
+    for (const invalid of [true, false]) {
+      expect(problemTone("amber", invalid)).toBe(problemTone("warn", invalid));
+      expect(problemTone("red", invalid)).toBe(problemTone("critical", invalid));
+    }
+  });
+
   it("the server's word is critical in every look, with the icon in the field", () => {
-    for (const problemLook of ["amber", "red"] as const) {
+    for (const problemLook of ["warn", "critical"] as const) {
       const { container, unmount } = render(Harness, {
         props: { problemLook, error: "Diese Nummer ist gekündigt.", initial: "12345678" },
       });
@@ -517,7 +530,7 @@ describe("notes and chips", () => {
 
 describe("a problem explained only by its chip asks until a submit", () => {
   it("on leave: the quiet „?“, no amber edge, no aria-invalid; a blocked submit makes it a problem (amber look)", async () => {
-    const { container } = render(Harness, { props: { problemLook: "amber", quietProblem: true, suggest: true } });
+    const { container } = render(Harness, { props: { problemLook: "warn", quietProblem: true, suggest: true } });
     typeChars(field(), "123");
     screen.getByTestId("draft").focus();
     await wait(10);
@@ -865,7 +878,7 @@ describe("never refused silently", () => {
   it("a blocked submit with no sentence and no chip says the floor, warn, spoken, and `asked` is submit (amber look)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     let state: import("./SmartField.svelte").SmartFieldState | null = null;
-    const { container } = render(Harness, { props: { problemLook: "amber", quietProblem: true, onstateSpy: (s) => (state = s) } });
+    const { container } = render(Harness, { props: { problemLook: "warn", quietProblem: true, onstateSpy: (s) => (state = s) } });
     typeChars(field(), "123");
     spoken.length = 0;
     screen.getByRole("button", { name: /Weiter/ }).click();
@@ -917,7 +930,7 @@ describe("honest progress", () => {
 
 describe("the status grammar", () => {
   it("a shown problem has no pink ring beside it (amber look)", async () => {
-    const { container } = render(Harness, { props: { problemLook: "amber" } });
+    const { container } = render(Harness, { props: { problemLook: "warn" } });
     typeChars(field(), "123");
     expect(container.querySelector("[data-slot=smart-status]")?.getAttribute("data-s")).toBe("ring");
     screen.getByTestId("draft").focus();
@@ -1169,7 +1182,7 @@ describe("standalone and prefill", () => {
 
 describe("a complete value that is wrong", () => {
   it("drains: no glyph, never a countdown once the value reached its length, then the problem shows (amber look)", async () => {
-    const { container } = render(Harness, { props: { problemLook: "amber", standalone: true } });
+    const { container } = render(Harness, { props: { problemLook: "warn", standalone: true } });
     field().focus();
     typeChars(field(), "0123456");
     await tick();
@@ -1203,7 +1216,7 @@ describe("a complete value that is wrong", () => {
 describe("a chip-only problem flagged blocking", () => {
   it("is a shown problem on leave: warn edge and aria-invalid, not a question (amber look)", async () => {
     const { container } = render(Harness, {
-      props: { problemLook: "amber", quietProblem: true, suggest: true, blockingSuggestion: true },
+      props: { problemLook: "warn", quietProblem: true, suggest: true, blockingSuggestion: true },
     });
     typeChars(field(), "123");
     screen.getByTestId("draft").focus();

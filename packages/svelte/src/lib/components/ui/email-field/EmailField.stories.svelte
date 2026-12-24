@@ -93,12 +93,12 @@
 			asciiOnly: { control: "boolean", description: "The server takes ASCII only: an umlaut before the @ is a blocking chip." },
 			atLead: { control: "boolean", description: "An @ lead in the field." },
 			touchCompletion: { control: "inline-radio", options: ["off", "starters", "starters+completion"], description: "What a finger gets instead of the ghost: nothing, starters, or starters plus one completion chip." },
-			problemLook: { control: "inline-radio", options: ["red", "amber"], description: "How a shown problem looks." },
+			problemLook: { control: "inline-radio", options: ["critical", "warn"], description: "How a shown problem looks." },
 			disabled: { control: "boolean" },
 			readonly: { control: "boolean" },
 			enterkeyhint: SMART_NATIVE_ARG_TYPES.enterkeyhint,
 		},
-		args: { id: "emailfield-playground", name: "email", size: "default", asciiOnly: false, atLead: false, touchCompletion: "starters+completion", problemLook: "red", disabled: false, readonly: false },
+		args: { id: "emailfield-playground", name: "email", size: "default", asciiOnly: false, atLead: false, touchCompletion: "starters+completion", problemLook: "critical", disabled: false, readonly: false },
 	});
 
 	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
