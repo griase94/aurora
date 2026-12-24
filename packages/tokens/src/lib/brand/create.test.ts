@@ -492,6 +492,31 @@ describe("the chosen tint", () => {
     );
     expect(on.filter((p) => p.ratio < 4.5)).toEqual([]);
   });
+
+  // A grey ink at 4.5:1 is legible and still paler than the labels that are
+  // not chosen, which stand in ink-2: the chosen one looked switched off.
+  it.each(["#737373", "#111111", "#ffffff", "#64748b", "#78716c"])(
+    "%s, hardly a hue: the chosen label is no paler than the ones beside it",
+    (primary) => {
+      const { contrast, values } = createBrand({ id: "chosen", primary });
+      expect(values["au-selected-text"]).toEqual({ light: "var(--au-ink-1)" });
+      for (const mode of ["light", "dark"] as const) {
+        const on = (fg: string) =>
+          contrast.find(
+            (p) =>
+              p.mode === mode && p.fg === fg && p.bg === "au-selected-tint",
+          )!.ratio;
+        expect(on("au-selected-text"), mode).toBeGreaterThan(on("au-ink-2"));
+      }
+    },
+  );
+
+  it("a colour that shows keeps the brand's ink on the chosen label", () => {
+    const { values } = createBrand({ id: "chosen", primary: "#0f7a4d" });
+    expect(values["au-selected-text"]).toEqual({
+      light: "var(--au-primary-text)",
+    });
+  });
 });
 
 describe("the focus ring", () => {

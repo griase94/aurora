@@ -350,12 +350,6 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
   core(
     "Selected",
-    "au-selected-text",
-    "var(--au-primary-text)",
-    "text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card)",
-  ),
-  core(
-    "Selected",
     "au-selected-edge",
     "var(--au-primary-text)",
     "edge or ring of a selected option card (>= 3:1 on card)",

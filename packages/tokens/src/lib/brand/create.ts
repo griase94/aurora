@@ -261,6 +261,13 @@ export const INK_LADDER = 1.3;
 const ACHROMATIC = 0.02;
 
 /**
+ * Below this chroma a colour does not carry a label by its hue. A chosen label
+ * in such an ink reads as a paler grey than the ones beside it, so as switched
+ * off: it takes the strongest ink instead.
+ */
+const FAINT_HUE = 0.05;
+
+/**
  * A yellow's hue at a darker lightness: it turns toward amber (70°) the
  * further it darkens, all the way after a drop of 0.45, because a yellow
  * held at its own hue goes olive in the dark. Only hues near yellow turn
@@ -653,6 +660,7 @@ export function createBrand(input: BrandInput): Brand {
   // colour hue 0 (pink), so without a hue of their own its neutrals take at
   // most the seed's own chroma.
   const achromatic = seed.c < ACHROMATIC;
+  const chosenInk = seed.c < FAINT_HUE ? "au-ink-1" : "au-primary-text";
   const neutralHue = input.neutral?.hue ?? seed.h;
   const neutralChroma = Math.min(
     0.04,
@@ -1034,6 +1042,7 @@ export function createBrand(input: BrandInput): Brand {
       // fill itself, it is a shade deeper, and mid-tone seeds left the chosen
       // label just under 4.5:1 on it.
       "au-selected-tint-source": { light: "var(--au-primary-tint-source)" },
+      "au-selected-text": { light: `var(--${chosenInk})` },
       "au-focus-ring": { light: "var(--au-primary-text)" },
       "au-selection": pair((p) => p.selection),
       "au-gradient-brand": {
@@ -1128,7 +1137,7 @@ export function createBrand(input: BrandInput): Brand {
     "au-neutral-on-tint": "ink2",
     "au-primary-text": "primaryText",
     "au-primary-on-tint": "primaryText",
-    "au-selected-text": "primaryText",
+    "au-selected-text": chosenInk === "au-ink-1" ? "ink1" : "primaryText",
     "au-focus-ring": "primaryText",
     "au-selection": "selection",
     "au-open-mark": "openMark",

@@ -314,6 +314,12 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
   ),
   slot(
     "Primary",
+    "au-selected-text",
+    "var(--au-primary-text)",
+    "label of a chosen thing on a quiet ground: the brand's text ink, or the strongest ink in a brand whose colour is nearly grey (>= 4.5:1 on card and on the chosen tint)",
+  ),
+  slot(
+    "Primary",
     "au-focus-ring",
     "var(--au-primary-text)",
     "the focus outline (>= 3:1 on every surface)",

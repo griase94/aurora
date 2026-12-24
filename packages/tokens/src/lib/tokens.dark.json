@@ -656,19 +656,6 @@
         }
       }
     },
-    "au-selected-text": {
-      "$description": "text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card)",
-      "$type": "color",
-      "$value": "{sys.au-primary-text}",
-      "$extensions": {
-        "org.aurora": {
-          "owner": "core",
-          "css": {
-            "light": "var(--au-primary-text)"
-          }
-        }
-      }
-    },
     "au-selected-edge": {
       "$description": "edge or ring of a selected option card (>= 3:1 on card)",
       "$type": "color",
@@ -2491,6 +2478,19 @@
           "css": {
             "light": "var(--au-selected)",
             "dark": "var(--au-primary-tint-source)"
+          }
+        }
+      }
+    },
+    "au-selected-text": {
+      "$description": "label of a chosen thing on a quiet ground: the brand's text ink, or the strongest ink in a brand whose colour is nearly grey (>= 4.5:1 on card and on the chosen tint)",
+      "$type": "color",
+      "$value": "{sys.au-primary-text}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "brand",
+          "css": {
+            "light": "var(--au-primary-text)"
           }
         }
       }
