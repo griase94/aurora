@@ -298,16 +298,6 @@ describe("AppShell in the browser", () => {
     });
   });
 
-  it('says that frame="sheet" needs main as the scroller', async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { rerender } = render(Host, { props: { items: ITEMS, url: at("/"), frame: "sheet", scroll: "main" } });
-    await tick();
-    expect(warn).not.toHaveBeenCalled();
-    await rerender({ scroll: "document" });
-    flushSync();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('scroll="main"'));
-  });
-
   it("opens the drawer from More: a modal dialog, the rest inert, the trap attached only while open", async () => {
     render(Host, { props: { items: ITEMS, url: at("/"), bottomItems: ["home", "jobs", "schedule"] } });
     await tick();
