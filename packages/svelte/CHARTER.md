@@ -145,12 +145,14 @@ rules.
 	$effect(() => {
 		const owner = input?.form;
 		if (!owner) return;
-		// After the browser's own reset; what the caller wrote meanwhile stays.
+		// After the browser's own reset, which emptied the stand-in. What the
+		// caller wrote meanwhile stays.
 		return onFormReset(
 			owner,
 			() => value,
 			(before) => {
 				if (value === before) value = initial;
+				if (input) input.value = value ?? "";
 			},
 		);
 	});
@@ -1338,7 +1340,9 @@ stand-in:
   when the user commits a value, so form-level listeners see it. It writes
   that value in a timer (`_shared/form-reset.ts`), never in the `reset`
   listener or a microtask: after a click on a reset button both run before
-  the browser's own part, which then empties the control again.
+  the browser's own part, which then empties the control again. It writes the
+  stand-in there too: a value that did not change renders nothing, and the
+  stand-in would post what the browser left in it.
 
 A multiple selection renders one stand-in per value (`name` repeated). While
 nothing is selected and the control is `required`, it renders one empty
