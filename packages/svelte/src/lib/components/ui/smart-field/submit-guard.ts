@@ -6,7 +6,9 @@
  * sees the event:
  *  1. SKIP entirely when the submitter has `formnovalidate` or
  *     `data-guard="off"` (Entwurf speichern, Zurück, Löschen): a half-typed
- *     optional IBAN must never stop a draft.
+ *     optional IBAN must never stop a draft. (A NumberField that dropped an
+ *     entry still holds one press with `data-guard="off"`: `value` is the old
+ *     number then, and the form's own check cannot see it.)
  *  2. SETTLE every registered field (Enter in a field is not a leave;
  *     `12,50 +` must become `12,50` before judging).
  *  3. BLOCK when any field's verdict blocks (invalid, malformed, partial
@@ -25,6 +27,7 @@
  * all valid or unusual.
  */
 import { announce } from "../../../a11y/announce.js";
+import { guardedForms } from "./guarded-forms.js";
 import { smartFieldMessagesEn, type SmartFieldMessages } from "./messages.js";
 
 /** The sentences a guard says for a native control that blocks. */
@@ -200,7 +203,7 @@ export function smartSubmitGuard(
   // Field, a CheckboxRow or RadioGroup of its own) through a bubbling
   // `fieldproblem` event (detail: { message }).
   function nativeMessage(el: HTMLInputElement): string {
-    // The control's own words, where it has any (a RadioGroup, a caller's check).
+    // The control's own words, where it has any (a RadioGroup, a NumberField, a caller's check).
     if (el.validity.customError) return el.validationMessage;
     const m = guardMessages.get(form)?.() ?? smartFieldMessagesEn;
     return el.validity.valueMissing ? m.required : m.notYet;
@@ -212,9 +215,9 @@ export function smartSubmitGuard(
     el.dispatchEvent(
       new CustomEvent("fieldproblem", { bubbles: true, cancelable: true, detail: { message } }),
     );
-  function markNative(el: HTMLInputElement) {
+  function markNative(el: HTMLInputElement, message = nativeMessage(el)) {
     marked.add(el);
-    tell(el, nativeMessage(el));
+    tell(el, message);
   }
   function unmark(el: HTMLInputElement) {
     marked.delete(el);
@@ -222,9 +225,11 @@ export function smartSubmitGuard(
   }
   const onReset = () => marked.forEach(unmark);
   function sayNative(el: HTMLInputElement) {
+    // Read first: a NumberField clears its own sentence when it gets focus.
+    const message = nativeMessage(el);
     el.focus();
-    markNative(el);
-    announce(nativeMessage(el), { from: el });
+    markNative(el, message);
+    announce(message, { from: el });
   }
 
   // The guard IS the validator: the browser's own bubble must never appear
@@ -246,6 +251,7 @@ export function smartSubmitGuard(
           // Gone with the last smart field: the form validates natively again.
           form.noValidate = hadNoValidate;
           guards.delete(form);
+          guardedForms.delete(form);
         }
       };
     },
@@ -280,5 +286,6 @@ export function smartSubmitGuard(
     },
   };
   guards.set(form, guard);
+  guardedForms.add(form);
   return guard;
 }
