@@ -125,10 +125,10 @@ An independent reviewer runs `reviewing-library-prs` over the whole diff, two fi
 most. A visible change also gets a design critique by someone who did not build it, before the
 pull request is marked ready: [references/design-critique.md](references/design-critique.md)
 says at which moments, with which pictures and until when. What stays open becomes an issue of
-its own (draft it by the issue standard; the maintainer files or approves it). The merge
-releases by the label (`release`).
+its own (draft it by the issue standard; the maintainer files or approves it). The day's
+release carries it by its label (`release`).
 
-**Proof:** the review's verdict line and the release the merge produced.
+**Proof:** the review's verdict line and the release that carries the change.
 
 ## If this skill misled you
 

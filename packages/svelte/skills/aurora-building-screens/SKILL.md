@@ -143,8 +143,9 @@ did not build it looks at the pictures (390, 1440 and 3440 px, Light and Dark) w
 `aurora-reviewing-screens`: a fresh agent that gets them, the list of changed files and one
 sentence on what a person does here, not your reasons. Once per change, not after every edit, and
 not when no picture changed. When you can start no agent and nobody else is there, say in the
-hand-back that nobody else looked. Built from a template: list there every decision the task left
-open and what you took, one line each; the owner cannot know there was a choice.
+hand-back that nobody else looked. Built from a template: go through "Decisions" once more
+(`pnpm exec aurora-templates show <id>`) and list there each one the task did not answer, with what
+you took; the owner cannot know there was a choice.
 
 ## Sources
 
