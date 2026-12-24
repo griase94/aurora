@@ -359,13 +359,13 @@
 </Story>
 
 <!-- The pair of the change of the defaults: the frame as it comes, and the same app with the four values that bring the former look back. -->
-<Story name="As it comes" exportName="AsItComes" tags={["!dev"]} argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
+<Story name="As it comes" exportName="AsItComes" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
 	{#snippet template(args, ctx)}
 		{@render demo(args as Record<string, unknown>, ctx.globals.theme, {})}
 	{/snippet}
 </Story>
 
-<Story name="Former look" exportName="FormerLook" tags={["!dev"]} argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
+<Story name="Former look" exportName="FormerLook" argTypes={{ ...PAGE_KNOBS, ...SCROLLED_KNOB } as never} args={{ ...PAGE_ARGS, scrolled: false } as never}>
 	{#snippet template(args, ctx)}
 		{@render demo(args as Record<string, unknown>, ctx.globals.theme, { frame: "blend", actionLook: "raised", pageAnchor: "centred", topbarAlign: "column" })}
 	{/snippet}
