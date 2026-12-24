@@ -146,6 +146,25 @@ async function expectWallRestylesLocally(
     await page.mouse.wheel(0, 700);
     await page.waitForTimeout(150);
   }
+  // The toasts' tile is always among the mounted ones, however long the wall
+  // is. While it stands, every other Toaster is hidden; a rule that asked
+  // `body:has(...)` for that made the whole page restyle as soon as it met a
+  // live one. The page's own Toaster is there for a frame at most, so the test
+  // brings one that stays.
+  await page.locator('[data-tile="toaster"]').scrollIntoViewIfNeeded();
+  await expect(
+    page.locator("[data-toast-specimen] [data-sonner-toast]").first(),
+  ).toBeAttached({ timeout: 15_000 });
+  const other = await page.evaluate(() => {
+    const toaster = document.createElement("div");
+    toaster.dataset["slot"] = "toaster";
+    const list = document.createElement("ol");
+    list.dataset["sonnerToaster"] = "";
+    toaster.append(list);
+    document.body.append(toaster);
+    return getComputedStyle(list).display;
+  });
+  expect(other, "another Toaster beside the specimen").toBe("none");
   await page.waitForTimeout(2500);
   const total = await page.evaluate(
     () => document.getElementsByTagName("*").length,

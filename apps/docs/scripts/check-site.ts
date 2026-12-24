@@ -16,8 +16,8 @@
 // fails the deploy. A composed job on PRs is an open decision for the owner.
 //
 // What it holds:
-//   - the files a visitor and an agent are told about exist: /llms.txt,
-//     /llms-full.txt, /kit.json, /favicon.svg, /robots.txt, /handbook/index.html;
+//   - the files a visitor and an agent are told about exist: those of
+//     agent-files.mjs, /favicon.svg, /robots.txt, /handbook/index.html;
 //   - the tab titles: the Atlas names itself, the Handbook says "Aurora Handbook"
 //     (not Storybook's "storybook - Storybook");
 //   - every link in /llms.txt resolves to a file of the build, and a `?path=` link
@@ -37,6 +37,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { AGENT_FILES } from "./agent-files.mjs";
 
 const DOCS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -237,13 +238,9 @@ export function checkSite(
     "index.html",
     "favicon.svg",
     "robots.txt",
-    "llms.txt",
-    "llms-full.txt",
-    "kit.json",
     "handbook/index.html",
     "handbook/index.json",
-    "handbook/llms.txt",
-    "handbook/kit.json",
+    ...AGENT_FILES.flatMap((f) => [f, `handbook/${f}`]),
   ])
     if (!has(f)) bad(`missing /${f}`);
   if (problems.length) return problems;
@@ -263,7 +260,7 @@ export function checkSite(
     if (!/property="og:title"/.test(read(rel))) bad(`/${rel} has no og:title`);
 
   // The agent index at the root is the Handbook's own.
-  for (const f of ["llms.txt", "llms-full.txt", "kit.json"])
+  for (const f of AGENT_FILES)
     if (read(f) !== read(`handbook/${f}`))
       bad(`/${f} differs from /handbook/${f}`);
   // It indexes both sites, so its H1 names the project, not one site.
