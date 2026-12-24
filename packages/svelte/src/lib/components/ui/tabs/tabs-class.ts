@@ -60,7 +60,8 @@ const FADE = `${OVERFLOW_FADE} ${OVERFLOW_FADE_RTL} forced-colors:[mask-image:no
 /**
  * The rule stands on the strip's edge. While its own tab holds the focus it
  * moves inside the ring, which would lie on it: the ring says where the focus
- * is, the rule which tab is open, and on a strip of links the two differ.
+ * is, the rule which tab is open, and the two can differ: on a strip of links,
+ * with manual activation, on a tab that is off.
  * The strip says it through a property: a `group-has-*` on the rule would be
  * checked again for everything in the strip.
  */
