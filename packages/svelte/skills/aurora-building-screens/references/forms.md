@@ -53,17 +53,18 @@
    no `gap-*`: the class sets the gap the pitch counts on. Without one of the two, each
    field keeps its own height and the rows drift. The pitch has a name and the app chooses
    it once. `auto`, the default, follows the screen: `tight` on a phone, `snug` from 768 px
-   on. Both keep little room, and a sentence under a field, a hint or an error, moves the
-   rows below it. At `regular` and `roomy` that line fits inside the pitch, so nothing
-   moves when it appears. An app that wants another pitch than the default names it at the
-   root: `formRhythm` on `AuroraRoot`. An app that calls `provideAurora`
-   instead gives `formRhythm` there and also spreads `{...formRhythmAttrs(name)}` on its
-   root element. Set both: the provider's value reaches the dialogs, the sheets and every
-   `Fieldset`, the attribute the `form-rows` stacks on the pages. `rhythm` on a `Fieldset` or
-   `{...formRhythmAttrs("roomy")}` on a form (`@aurora/svelte/field-group`) is for the one
-   form the app decided to set apart, not for making a screen look right. A row where a
-   button stands beside a field takes `{...formRhythmAttrs("tight")}`, so both end on one
-   line.
+   on; inside a Dialog or Sheet it is `dense` on a phone and `tight` from 640 px on, so
+   leave the rhythm out there. All of these keep little room, and a sentence under a field,
+   a hint or an error, moves the rows below it. At `regular` and `roomy` that line fits
+   inside the pitch, so nothing moves when it appears. An app that wants another pitch than
+   the default names it at the root: `formRhythm` on `AuroraRoot`. An app that calls
+   `provideAurora` instead gives `formRhythm` there and also spreads
+   `{...formRhythmAttrs(name)}` on its root element. Set both: the provider's value reaches
+   the dialogs, the sheets and every `Fieldset`, the attribute the `form-rows` stacks on the
+   pages. `rhythm` on a `Fieldset` or `{...formRhythmAttrs("roomy")}` on a form
+   (`@aurora/svelte/field-group`) is for the one form the app decided to set apart, not for
+   making a screen look right. A row where a button stands beside a field takes
+   `{...formRhythmAttrs("tight")}`, so both end on one line.
 4. **Native forms.** Every control takes `name` and submits through a native input; the form
    works with SvelteKit form actions and without JavaScript where the app allows.
 5. **Errors stand on the field** (`error` on `Field.Root` or `FieldGroup`), in words that say
