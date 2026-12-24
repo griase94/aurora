@@ -66,6 +66,19 @@ Scrim, surface, header, body, footer and the close button, framed so the page is
 - A short menu on a phone → BottomSheet.
 - A focused create or edit step → Dialog.
 
+**Ask first**
+
+- Does the page behind it stay relevant while it is open? Then `side="end"`, so the page stays
+  in view.
+- Is it a task for the thumb on a phone? Then `side="bottom"`, or a BottomSheet, which brings
+  title and tiles.
+- Does it hold a form? Then put the actions into `Sheet.Footer`, which stays in reach while the
+  body scrolls.
+
+**Also called**
+
+- drawer, side panel, slide-over, flyout, off-canvas
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour

@@ -27,6 +27,8 @@ const NAME = "@aurora/svelte";
 const IMPORT = /\b(?:from|import)\s{0,9}\(?\s{0,9}["'`]([^"'`\n]+)["'`]/g;
 /** A path from the file itself that names something: `../ui/row`, not `../..`. */
 const PATH = /["'`]((?:\.\/|(?:\.\.\/)+)[^./"'`\n][^"'`\n]*)["'`]/g;
+/** The same up to any folder, also without quotes: `url(../../ui/theme.css)`. */
+const LED = /(?<![\w./-])((?:\.\.?\/)+[^"'`\n)\s;,]*)/g;
 /** Code that can draw a part. Markdown can only through a preprocessor. */
 const CODE = /\.(svelte|svx|astro|vue|[cm]?[jt]sx?|html)$/;
 const MARKDOWN = /\.mdx?$/;
@@ -249,33 +251,104 @@ export function codeOf(pkg, cwd) {
 }
 
 /**
+ * Whether a text names a package: in an import or a `url()`, in settings as a
+ * word of its own, and a name with a scope anywhere.
+ * @param {string} text
+ * @param {string} name
+ * @param {boolean} isSet
+ */
+function names(text, name, isSet) {
+  if (!name || !text.includes(name)) return false;
+  if (importsOf(text).some((id) => id === name || id.startsWith(`${name}/`)))
+    return true;
+  const before = isSet || name.startsWith("@") ? "[\"'`(]" : "\\burl\\(\\s*";
+  const word = name.replace(/[^\w@/-]/g, "\\$&");
+  return new RegExp(`${before}["'\`]?${word}(?=["'\`/)])`).test(text);
+}
+
+/**
  * Whether a file belongs to another app of the repository: one that stands
- * beside this one, and that no package needs. Where it is not certain, the
- * file counts as this app's.
+ * beside this one, and that nothing of this one leads to. Where it is not
+ * certain, the file counts as this app's.
  * @param {ReturnType<typeof codeOf>} code
  * @param {string} cwd the app's folder
  * @returns {(file: string) => boolean}
  */
-export function isForeign({ manifests, linked }, cwd) {
-  const apps = new Set(
-    manifests.map(dirname).filter((dir) => {
-      const json = readJson(join(dir, "package.json"));
-      // A library made with SvelteKit has the same files, and an entry.
-      const entry = json?.exports ?? json?.svelte ?? json?.main ?? json?.module;
-      return (
-        !entry &&
-        outside(dir, cwd) &&
-        !linked.has(realpathSync(dir)) &&
-        [
-          "src/app.html",
-          "svelte.config.js",
-          "svelte.config.ts",
-          ".aurora",
-        ].some((name) => existsSync(join(dir, name)))
-      );
-    }),
-  );
-  return (file) => [...apps].some((dir) => !outside(dir, file));
+export function isForeign({ files, styles, configs, manifests, linked }, cwd) {
+  const real = (/** @type {string} */ path) =>
+    readable(() => realpathSync(path), path);
+  const packages = [...linked];
+  /** @type {Map<string, string>} the apps beside this one, and their names */
+  const apps = new Map();
+  for (const manifest of manifests) {
+    const dir = dirname(manifest);
+    const json = readJson(manifest);
+    // A library made with SvelteKit has the same files, and an entry.
+    const entry = json?.exports ?? json?.svelte ?? json?.main ?? json?.module;
+    if (
+      !entry &&
+      outside(dir, cwd) &&
+      !linked.has(real(dir)) &&
+      ["src/app.html", "svelte.config.js", "svelte.config.ts", ".aurora"].some(
+        (name) => existsSync(join(dir, name)),
+      )
+    )
+      apps.set(dir, String(json?.name ?? ""));
+  }
+  /** The app a file lies in, unless it is in a package inside that is needed. */
+  const homeOf = (/** @type {string} */ file) =>
+    [...apps.keys()].find(
+      (dir) =>
+        !outside(dir, file) &&
+        !packages.some(
+          (p) => !outside(real(dir), p) && !outside(p, real(file)),
+        ),
+    );
+  // What this app leads to is no other app. From its own files and the packages
+  // it needs, every path is followed: a shared setting may hold the alias.
+  const here = real(cwd);
+  const roots = [here, ...packages.map(real)];
+  const todo = [...files, ...styles, ...configs, ...manifests]
+    .filter((file) => !MARKDOWN.test(file) && !ASIDE.test(file))
+    .map((file) => ({ file, at: real(file) }));
+  const read = new Set();
+  for (let more = true; more && apps.size; ) {
+    more = false;
+    for (const { file, at } of todo) {
+      if (read.has(file) || homeOf(file)) continue;
+      if (roots.every((root) => outside(root, at))) continue;
+      read.add(file);
+      more = true;
+      const text = textOf(file);
+      /** @type {string[]} */
+      const led = [];
+      for (const [, path = ""] of text.matchAll(LED)) {
+        const plain = path.replace(/[*{?].*$/, "");
+        const to = meant(join(dirname(file), plain));
+        if (!to) continue;
+        // The folder around this app is no place of its own, but a pattern
+        // from there on may mean any app.
+        if (outside(real(to), here)) led.push(real(to));
+        else if (plain !== path && real(to) !== here) apps.clear();
+      }
+      const isSet =
+        CONFIG.test(basename(file)) || TSCONFIG.test(basename(file));
+      const words = isSet ? text.split(/["'`/]/) : [];
+      for (const [dir, name] of apps) {
+        const home = real(dir);
+        if (
+          led.some((to) => !outside(home, to)) ||
+          words.includes(basename(dir)) ||
+          names(text, name, isSet)
+        ) {
+          apps.delete(dir);
+          led.push(home);
+        }
+      }
+      roots.push(...led);
+    }
+  }
+  return (file) => homeOf(file) !== undefined;
 }
 
 /**

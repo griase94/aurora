@@ -30,7 +30,7 @@
       "now": "It keeps the box of the editable field with a quieter edge, as every read-only field does.",
       "why": "Read-only fields of one form had two looks.",
       "keep": {
-        "css": ":is([data-slot=\"textarea\"], [data-slot=\"combobox-trigger\"], :has(> [data-slot=\"input-input\"]))[data-readonly]:not([data-invalid], [data-disabled], [aria-invalid=\"true\"], :disabled):where(:not([data-aurora-readonly], [data-aurora-readonly] *)) { --au-field-edge-readonly: transparent; --au-field-readonly-ground: transparent; }"
+        "css": ":is([data-slot=\"combobox-trigger\"], :has(> :is([data-slot=\"input-input\"], [data-slot=\"textarea-input\"])))[data-readonly]:not([data-invalid], [data-disabled], [aria-invalid=\"true\"], :disabled):where(:not([data-aurora-readonly], [data-aurora-readonly] *)) { --au-field-edge-readonly: transparent; --au-field-readonly-ground: transparent; }"
       },
       "story": "components-fields-field--read-only",
       "design": ["fields"]
@@ -53,7 +53,7 @@
       "keep": {
         "css": [
           ":where([data-aurora-brand], [data-theme]):where(:not([data-aurora-readonly], [data-aurora-readonly] *)) { --au-readonly-lock: 0; }",
-          ":is(:is([data-slot=\"textarea\"], [data-slot=\"combobox-trigger\"], :has(> [data-slot=\"input-input\"]))[data-readonly], [data-slot=\"date-field-glyph\"], .date-shell[data-size=\"hero\"]):where(:not([data-aurora-readonly], [data-aurora-readonly] *)) { --au-readonly-lock: 1; }"
+          ":is(:is([data-slot=\"combobox-trigger\"], :has(> :is([data-slot=\"input-input\"], [data-slot=\"textarea-input\"])))[data-readonly], [data-slot=\"date-field-glyph\"], .date-shell[data-size=\"hero\"]):where(:not([data-aurora-readonly], [data-aurora-readonly] *)) { --au-readonly-lock: 1; }"
         ]
       },
       "story": "components-fields-field--read-only",

@@ -1050,7 +1050,8 @@
             vTriedL: (n) =>
               `${n} existing component${n === 1 ? "" : "s"} checked`,
             vScrub: (a, b) => `${a} of ${b} clean`,
-            vScrubL: (n) => `Privacy check · ${n} private terms`,
+            vScrubL: (n) =>
+              `Privacy check · ${n} private ${n === 1 ? "term" : "terms"}`,
             vSize: (s) => `Size ${s}`,
             vSizeL: (b) =>
               b === false
@@ -1158,7 +1159,8 @@
             vTriedL: (n) =>
               `${n} vorhandene Komponente${n === 1 ? "" : "n"} geprüft`,
             vScrub: (a, b) => `${a} von ${b} sauber`,
-            vScrubL: (n) => `Privat-Prüfung · ${n} eigene Sperrwörter`,
+            vScrubL: (n) =>
+              `Privat-Prüfung · ${n} ${n === 1 ? "eigenes Sperrwort" : "eigene Sperrwörter"}`,
             vSize: (s) => `Größe ${s}`,
             vSizeL: (b) =>
               b === false
@@ -1312,6 +1314,12 @@
                   : "",
             )
             .join("");
+        /* a table row's cells: "\|" is a pipe inside a cell, as on GitHub */
+        const cells = (row) =>
+          row
+            .replace(/^\||(?<!\\)\|\s*$/g, "")
+            .split(/(?<!\\)\|/)
+            .map((c) => c.trim().replaceAll("\\|", "|"));
         /* the subset of Markdown the draft uses: headings, lists, fences, tables, a folded demo */
         function markdown(src) {
           const out = [];
@@ -1376,11 +1384,6 @@
               const rows = [];
               while (i < lines.length && /^\|/.test(lines[i]))
                 rows.push(lines[i++]);
-              const cells = (r) =>
-                r
-                  .replace(/^\||\|$/g, "")
-                  .split("|")
-                  .map((c) => c.trim());
               const body = rows.filter((r) => !/^\|[\s:|-]+\|?$/.test(r));
               out.push(
                 "<table>" +

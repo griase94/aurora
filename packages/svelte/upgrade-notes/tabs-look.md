@@ -59,7 +59,7 @@
       "now": "They have 8 px.",
       "keep": {
         "manual": "Give each segmented Tabs `class=\"sm:[&_[role=tab]]:px-4\"`.",
-        "find": "\\btabsVariant\\b|\\bTabs\\s+as\\b|^(?=[\\s\\S]*\\bTabs\\b)[\\s\\S]*?(\\b(segmented|pill)\\b|\\{variant\\}|Tabs\\b[^<]*\\{\\.\\.\\.)"
+        "find": "\\btabsVariant\\b|\\bTabs\\s+as\\b|^(?=[\\s\\S]*\\bTabs\\b)[\\s\\S]*?(\\b(segmented|pill)\\b|\\{\\s*variant\\s*\\}|<[^<>]*?\\bTabs\\b(?:(?!/>|</)[\\s\\S])*?(\\{\\s*\\.\\.\\.|\\bvariant\\s*=\\s*[\"']?\\{(?!\\s*[\"']underline[\"']\\s*\\})))"
       },
       "design": ["navigation"]
     }

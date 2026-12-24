@@ -162,12 +162,12 @@
       <div class="flex min-w-0 flex-col gap-4" data-chrome>
         <div class="flex flex-col gap-1.5">
           <span class="text-meta font-medium text-ink-700" id="motion-curve-label">{t("motion.pick.curve")}</span>
-          <SegmentedControl class={seg} aria-labelledby="motion-curve-label" value={curveTok} onValueChange={(v) => (curveTok = v)} options={CURVES.map((c) => ({ value: c.token, label: curveLabel(c.token) }))} />
+          <SegmentedControl size="row" class={seg} aria-labelledby="motion-curve-label" value={curveTok} onValueChange={(v) => (curveTok = v)} options={CURVES.map((c) => ({ value: c.token, label: curveLabel(c.token) }))} />
           <span class="text-meta text-ink-500">{t(CURVES.find((c) => c.token === curveTok)?.use ?? "motion.use.out")}</span>
         </div>
         <div class="flex flex-col gap-1.5">
           <span class="text-meta font-medium text-ink-700" id="motion-dur-label">{t("motion.pick.dur")}</span>
-          <div class="sc-scroll-x -mx-1 px-1 pb-1"><SegmentedControl class={seg} aria-labelledby="motion-dur-label" value={durTok} onValueChange={(v) => (durTok = v)} options={DURS.map((d) => ({ value: d.token, label: durLabel(d.token) }))} /></div>
+          <div class="sc-scroll-x -mx-1 px-1 pb-1"><SegmentedControl size="row" class={seg} aria-labelledby="motion-dur-label" value={durTok} onValueChange={(v) => (durTok = v)} options={DURS.map((d) => ({ value: d.token, label: durLabel(d.token) }))} /></div>
           <span class="text-meta text-ink-500">{t(DURS.find((d) => d.token === durTok)?.use ?? "motion.use.fast")}</span>
         </div>
         <div class="flex flex-col gap-1.5">

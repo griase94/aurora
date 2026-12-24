@@ -31,10 +31,10 @@ Decide before you write anything; most "gaps" are a component used against its p
 
 1. **Search the catalogue.** `pnpm exec aurora-skills choose "<the task in plain words>"`,
    then read the nearest components' cards (`aurora-skills component <Name>`): "use when",
-   "not for", the decision table of their cluster. A card is a summary: before you call
-   it a gap, read the component's props (`node_modules/@aurora/svelte/kit.json`, or its
-   types and source there), and the call in the app: a prop or class the app itself passes
-   may be what stops it. A component that covers the case means there is no gap. Say what
+   "not for", the decision table of their cluster, every prop. A card shortens long texts:
+   before you call it a gap, read the props that come near in full (`--json`), the types
+   and source in `node_modules/@aurora/svelte/dist`, and the call in the app: a prop or class
+   the app itself passes may be what stops it. A component that covers the case means there is no gap. Say what
    covers it (the prop, the line), use it if the task asked for the behaviour, and stop.
    When neither the card nor the page said so, that silence is the gap: kind `defect`.
    A setting you need only so that the component looks right is no cover: the default is

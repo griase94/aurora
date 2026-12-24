@@ -654,8 +654,10 @@ describe("what a command cannot reach", () => {
     );
     put("packages/ui/package.json", "{}");
     put("packages/ui/dist/Row.svelte", kbd);
-    expect(asksForKbd()).toBe(true);
+    // The old link still leads to the other folder, and that is what runs.
+    expect(asksForKbd()).toBe(false);
     rmSync(join(app, "node_modules/@acme/ui"));
+    expect(asksForKbd()).toBe(true);
     symlinkSync(join(app, "packages/ui"), join(app, "node_modules/@acme/ui"));
     expect(asksForKbd()).toBe(true);
     rmSync(join(app, "packages/ui/dist"), { recursive: true });
@@ -739,6 +741,44 @@ describe("what a command cannot reach", () => {
     rmSync(join(app, "node_modules/brand"));
     put("package.json", "{}");
     expect(runWith(notes, "apply")).toBe(0);
+    // Or without being named in a package.json at all.
+    const beside = "apps/b/brand.css sets --au-bar itself";
+    for (const [path, text, asks] of [
+      ["src/x.css", '@import "../apps/b/brand.css";', true],
+      ["src/x.css", "@import url(../apps/b/brand.css);", true],
+      ["src/x.ts", 'import "b/brand.css";', true],
+      ["x.config.js", 'export default { a: { $b: "./apps/b" } };', true],
+      ["x.config.js", 'export default { a: { $b: f("apps", "b") } };', true],
+      ["src/x.css", '@import url("b/brand.css");', true],
+      [
+        "package.json",
+        '{ "scripts": { "x": "cp ./apps/b/brand.css ." } }',
+        true,
+      ],
+      ["src/x.ts", 'export const b = "b";', false],
+      ["x.config.js", 'export default { webServer: "b.html" };', false],
+      ["README.md", "[b](./apps/b/brand.css)", false],
+    ] as const) {
+      put(path, text);
+      const code = runWith(notes, "apply");
+      expect([text, code, said().includes(beside)]).toEqual([
+        text,
+        asks ? 1 : 0,
+        asks,
+      ]);
+      rmSync(join(app, path));
+    }
+    // A package inside the other app, needed by this one.
+    rmSync(join(app, "apps/b/brand.css"));
+    put("apps/b/theme/package.json", "{}");
+    put("apps/b/theme/theme.css", ":root { --au-bar: navy; }");
+    expect(runWith(notes, "apply")).toBe(0);
+    symlinkSync(join(app, "apps/b/theme"), join(app, "node_modules/theme"));
+    put("package.json", '{ "dependencies": { "theme": "link:x" } }');
+    expect(runWith(notes, "apply")).toBe(1);
+    expect(said()).toContain("apps/b/theme/theme.css sets --au-bar itself");
+    rmSync(join(app, "node_modules/theme"));
+    put("package.json", "{}");
     rmSync(join(app, "apps"), { recursive: true });
     // What is no app counts, declared or not: a folder of styles with a
     // package.json, a library with an entry.
@@ -760,6 +800,85 @@ describe("what a command cannot reach", () => {
     expect(runWith(notes, "check")).toBe(1);
     expect(runWith(notes, "apply")).toBe(0);
     expect(file("src/aurora-keep.css")).toContain("@container");
+  });
+
+  it("follows an app's own files to a folder beside it, and no list of all apps", () => {
+    const hooks = ["--au-bar"];
+    const notes = [
+      {
+        slug: "bar",
+        title: "Bars",
+        version: "0.33.0",
+        changes: [look({ css: [".bar { --au-bar: grey; }"], hooks })],
+      },
+    ];
+    put("pnpm-workspace.yaml", "");
+    put("apps/web/src/app.html", HTML);
+    put("apps/web/src/app.css", CSS);
+    put("apps/shop/package.json", '{ "name": "web" }');
+    put("apps/shop/src/app.html", HTML);
+    put("apps/shop/src/theme.css", ":root { --au-bar: navy; }");
+    const asks = () => {
+      out = [];
+      main(["apply", "--from", "0.31.0"], {
+        cwd: join(app, "apps/web"),
+        pkg: join(app, "none"),
+        entries: notes as never,
+        version: "0.34.0",
+        log: (l: string) => out.push(l),
+        parse,
+      });
+      return said().includes("shop/src/theme.css sets --au-bar itself");
+    };
+    const all = 'export default ["./apps/shop", "./apps/web"];';
+    const cases: [Record<string, string>, boolean][] = [
+      [{}, false],
+      [{ "README.md": "[Shop](./apps/shop)" }, false],
+      [{ "vitest.config.ts": all, "eslint.config.js": all }, false],
+      [{ "vitest.workspace.ts": all }, false],
+      [{ "scripts/x.mjs": 'const all = ["../apps/shop"];' }, false],
+      [{ "apps/web/x.config.ts": "export default { webServer: 1 };" }, false],
+      [{ "apps/web/README.md": "See ../shop." }, false],
+      [{ "apps/web/x.config.js": 'export default ["./**/*.svelte"];' }, false],
+      [
+        { "apps/web/src/x.css": "@import url(../../shop/src/theme.css);" },
+        true,
+      ],
+      [
+        {
+          "apps/web/x.config.js": 'export * from "../../shared.config.js";',
+          "shared.config.js": 'export const a = { $ui: "./apps/shop/src" };',
+        },
+        true,
+      ],
+      [
+        {
+          "apps/web/tsconfig.json": '{ "extends": "../../tsconfig.base.json" }',
+          "tsconfig.base.json": '{ "paths": { "$ui/*": ["apps/shop/src/*"] } }',
+        },
+        true,
+      ],
+      [{ "apps/web/src/x.ts": 'import.meta.glob("../../*/src/*.css");' }, true],
+    ];
+    for (const [files, is] of cases) {
+      put("apps/web/package.json", "{}");
+      for (const [path, text] of Object.entries(files)) put(path, text);
+      expect([files, asks()]).toEqual([files, is]);
+      for (const path of Object.keys(files)) rmSync(join(app, path));
+      rmSync(join(app, "apps/web/.aurora"), { recursive: true, force: true });
+    }
+  });
+
+  it("the search for an app's own row stays quick in a large file", () => {
+    const text = readFileSync(
+      join(ROOT, "packages/svelte/upgrade-notes/phone-row-status-line.md"),
+      "utf8",
+    );
+    const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
+    const find = new RegExp(JSON.parse(block).changes[2].keep.find);
+    const start = performance.now();
+    expect(find.test("a + b + c + d\n".repeat(20_000))).toBe(false);
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 
   it("does not count a type, and names a use in a script file", () => {
@@ -1099,11 +1218,17 @@ describe("the searches of the real notes", () => {
       ['<Tabs {tabs} variant="segmented" />', true],
       ["<Tabs {variant} />", true],
       ["<Tabs {...props} />", true],
+      ["<Tabs { ...props } />", true],
+      ["<Tabs icon={a<b} {...props} />", true],
+      ["<Tabs {tabs} variant={look} />", true],
+      ["<Ui.Tabs variant={data.look} />", true],
       ['<Tabs onx={() => i < 3} variant="segmented" />', true],
       ['<A.Tabs variant="pill" />', true],
       ['import { Tabs as T } from "@aurora/svelte";', true],
       ['provideAurora(() => ({ tabsVariant: "segmented" }))', true],
       ['<Tabs {tabs} variant="underline" />', false],
+      ['<Tabs {tabs} variant={"underline"} />', false],
+      ["<Tabs {tabs} />\n<Button {...props} variant={look} />", false],
       ['import { S } from "@aurora/svelte/segmented-control";', false],
       ["const Tabs = 1;\nconst a = { ...b };", false],
     ] as const)
@@ -1117,7 +1242,23 @@ describe("the searches of the real notes", () => {
       [`${reaches} { margin: 0; }`, true],
       ['class="[&>[data-slot=entity-row-title]]:m-0"', true],
       ['class="[&_>_[data-slot=entity-row-meta]]:m-0"', true],
+      [".a > :global([data-slot='entity-row-trail']) { gap: 0; }", true],
+      ['.a > div[data-slot="entity-row-title"] { gap: 0; }', true],
+      ['.a > :is(p, [data-slot="entity-row-meta"]) { gap: 0; }', true],
+      ['.a + [data-slot="entity-row-title"] { gap: 0; }', true],
+      ['[data-slot="entity-row-grid"] > * { gap: 0; }', true],
+      [
+        '[data-slot="entity-row-grid"]:not([data-x="1"]) > .b { gap: 0; }',
+        true,
+      ],
+      ['[data-slot="entity-row-grid"] {\n  > div { gap: 0; }\n}', true],
+      ['[data-slot="entity-row-grid"] { gap: 0; > div { gap: 0; } }', true],
+      ['class="[&_[data-slot=entity-row-grid]>span]:gap-0"', true],
+      ['<div data-slot="entity-row-grid"><p>', false],
+      ['class="*:data-[slot=entity-row-title]:m-0"', true],
+      ["<div data-phone-layout={layout()}>", true],
       ['.a [data-slot="entity-row-trail"] { margin: 0; }', false],
+      ["const f = (g) => g.querySelector('.entity-row-title');", false],
     ] as const)
       expect([text, new RegExp(find).test(text)]).toEqual([text, is]);
     const notes = [
@@ -1143,6 +1284,10 @@ describe("the searches of the real notes", () => {
       ["<EntityList phoneLayout={layout}>", true],
       ["<EntityList {phoneLayout}>", true],
       ['provideAurora(() => ({ entityRowPhoneLayout: "compact" }))', true],
+      ["provideAurora(() => ({ locale, entityRowPhoneLayout }))", true],
+      ["let { phoneLayout, name } = $props();", true],
+      ['<EntityList phoneLayout={"regular" === x ? a : b}>', true],
+      ["const phoneLayout = useEntityRowPhoneLayout();", false],
       ['<EntityList phoneLayout="regular">', false],
       ["<EntityList phoneLayout={ 'regular' }>", false],
       ['provideAurora(() => ({ entityRowPhoneLayout: "regular" }))', false],
