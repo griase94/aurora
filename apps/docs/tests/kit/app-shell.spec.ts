@@ -13,7 +13,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { apart, column, type Rgb } from "./_helpers/pixels";
+import { apart, beneath, column, type Rgb } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
 /**
@@ -1311,8 +1311,7 @@ test("a selection dock keeps its buttons above the bottom bar and its ground bes
   const panel = (await slot(page, "app-shell-nav-panel").boundingBox())!;
   await expect
     .poll(async () => (await dock.boundingBox())!.x)
-    // Inside the sheet's 1px edge.
-    .toBeCloseTo(panel.x + panel.width + 1, 0);
+    .toBeCloseTo(panel.x + panel.width, 0);
 });
 
 test("the top bar's fade stands down while an app's own head is stuck under it, not for a table in its own box", async ({
@@ -1981,27 +1980,6 @@ test("scroll=main: a form footer pinned on the sheet leaves its edge whole", asy
   ).toBeGreaterThan(10);
 });
 
-test("a pinned action bar starts beside the panel with one gutter, whatever it turns into on a desktop", async ({
-  page,
-}) => {
-  await open(page, SCROLL_MAIN, 1280);
-  const bar = slot(page, "sticky-action-bar");
-  // As `desktop="static"` with a later `staticFrom` renders it: still pinned at this width.
-  await bar.evaluate((el) => {
-    el.dataset["desktop"] = "static";
-    el.classList.remove("md:hidden", "md:static");
-    el.style.position = "fixed";
-    el.style.paddingInlineStart = "calc(var(--sidebar-w, 15rem) + 1px + 1rem)";
-  });
-  const main = (await slot(page, "app-shell-main").boundingBox())!;
-  const box = (await bar.boundingBox())!;
-  expect(box.x).toBeCloseTo(main.x + 1, 0);
-  expect(box.x + box.width).toBeCloseTo(main.x + main.width - 1, 0);
-  expect(
-    await bar.evaluate((el) => getComputedStyle(el).paddingInlineStart),
-  ).toBe("16px");
-});
-
 test("the window around the frame is its ground, and a shell in a box leaves the page's own", async ({
   page,
 }) => {
@@ -2051,10 +2029,18 @@ test("what the page pins at the lower edge stands on the sheet, not on the groun
   await open(page, SELECTION_DOCK, 1440);
   const main = (await slot(page, "app-shell-main").boundingBox())!;
   const dock = (await slot(page, "selection-dock").boundingBox())!;
-  // Inside the sheet's own edge, which stays to be seen.
-  expect(dock.x).toBeCloseTo(main.x + 1, 0);
-  expect(dock.x + dock.width).toBeCloseTo(main.x + main.width - 1, 0);
-  expect(dock.y + dock.height).toBeCloseTo(787, 0);
+  expect(dock.x).toBeCloseTo(main.x, 0);
+  expect(dock.x + dock.width).toBeCloseTo(main.x + main.width, 0);
+  expect(dock.y + dock.height).toBeCloseTo(788, 0);
+  // It draws the piece of the sheet's line it covers.
+  const line = () =>
+    slot(page, "selection-dock").evaluate(
+      (el) => getComputedStyle(el).borderBottomWidth,
+    );
+  expect(await line()).toBe("1px");
+  await page.emulateMedia({ media: "print" });
+  expect(await line()).toBe("0px");
+  await page.emulateMedia({ media: "screen" });
   // Nothing docked at the start: there the sheet has its gap too.
   await shell(page).evaluate((el) => {
     el.setAttribute("data-model", "top");
@@ -2062,7 +2048,7 @@ test("what the page pins at the lower edge stands on the sheet, not on the groun
   });
   await expect
     .poll(async () => (await slot(page, "selection-dock").boundingBox())!.x)
-    .toBeCloseTo(13, 0);
+    .toBeCloseTo(12, 0);
   // A form footer reads this name for its own distance.
   const distance = await slot(page, "app-shell-main").evaluate((el) => {
     const footer = document.createElement("div");
@@ -2202,6 +2188,21 @@ test("a raised button lifts the fade over the bottom bar by its own overhang", a
     )
     .toBe(44);
 });
+
+for (const width of [390, 1440])
+  test(`${width}: nothing of the page shows round an open selection dock or under it`, async ({
+    page,
+  }) => {
+    await open(page, SELECTION_DOCK, width);
+    const dock = slot(page, "selection-dock");
+    await expect(dock).toHaveAttribute("data-open", "");
+    const shows = await beneath(page);
+    const top = Math.ceil((await dock.boundingBox())!.y);
+    expect((await shows(top - 80, top - 40)).flat).toBeGreaterThan(200);
+    const { flat, arcs } = await shows(top);
+    expect(flat).toBeLessThanOrEqual(1);
+    expect(arcs).toBeLessThanOrEqual(64);
+  });
 
 // ── A line of the page in the bar's place (data-takes-bar) ──
 

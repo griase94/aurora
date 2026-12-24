@@ -178,7 +178,12 @@
     {
       "components": ["sticky-action-bar"],
       "look": "same",
-      "why": "A footer in a scroller of its own names the distance it always had."
+      "why": "A footer in a scroller of its own names the distance it always had, and outside a sheet nothing changes for a pinned bar."
+    },
+    {
+      "components": ["selection-bar"],
+      "look": "same",
+      "why": "Outside a sheet nothing changes; on one the dock stands on the sheet, and the card keeps the list's column."
     }
   ]
 }
