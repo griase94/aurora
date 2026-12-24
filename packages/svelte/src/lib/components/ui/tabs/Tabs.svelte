@@ -129,11 +129,15 @@
 
 	/**
 	 * `getKey` and `getLabel` are needed unless an item already reads
-	 * `{ value, label }`. Only that they are needed, not their types: those stand
-	 * once, in `TabsBaseProps`. Stated a second time (`Accessors` would), they
-	 * leave the parameter of a caller's `(item) => …` without a type.
+	 * `{ value, label }`. This stands in for the engine's `Accessors` (C-COLL-2),
+	 * which states their types as well: beside the documented props of
+	 * `TabsBaseProps`, and with `items` or `tabs` to choose from, a second
+	 * statement leaves the parameter of a caller's `(item) => …` without a type.
+	 * So this says only that the two are there and not `undefined`.
 	 */
-	type NeededAccessors<T> = [T] extends [Option<string>] ? unknown : { getKey: unknown; getLabel: unknown };
+	type NeededAccessors<T> = [T] extends [Option<string>]
+		? unknown
+		: { getKey: NonNullable<unknown>; getLabel: NonNullable<unknown> };
 
 	/** `items`, or the deprecated `tabs`; never both. */
 	export type TabsItems<T> =

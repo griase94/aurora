@@ -90,13 +90,29 @@ let value = $state("open");`,
   ),
 };
 
-/** What must stay an error, with the word its message holds. */
+/** One line taken out of a call that compiles, so nothing else can be the error. */
+const without = (code: string, line: string) => {
+  if (!code.includes(line)) throw new Error(`no such line: ${line}`);
+  return code.replace(line, "");
+};
+
+/** What must stay an error, with a word its message holds. */
 const refused: Record<string, { code: string; says: string }> = {
   "no-key": {
-    code: app(OWN, `<Tabs aria-label="Jobs" {items} />`),
+    code: without(compiles["own"]!, "  getKey={(item) => item.id}\n"),
     says: "TabsProps",
   },
-  "no-name": { code: app(OPTIONS, `<Tabs {items} />`), says: "TabsProps" },
+  "undefined-key": {
+    code: compiles["own"]!.replace(
+      "getKey={(item) => item.id}",
+      "getKey={undefined}",
+    ),
+    says: "undefined",
+  },
+  "no-name": {
+    code: without(compiles["options"]!, '  aria-label="Jobs"\n'),
+    says: "TabsProps",
+  },
   "wrong-field": {
     code: app(
       OPTIONS,
@@ -159,7 +175,8 @@ describe("a call of Tabs", () => {
           "--threshold",
           "error",
         ],
-        { cwd: DOCS, encoding: "utf8" },
+        // The hook's own limit cannot interrupt a synchronous call.
+        { cwd: DOCS, encoding: "utf8", timeout: 100_000 },
       );
     } catch (err) {
       out = String((err as { stdout?: string }).stdout ?? err);
