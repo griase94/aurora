@@ -7,7 +7,7 @@
  */
 import { DEV } from "esm-env";
 import { untrack } from "svelte";
-import { TOAST_LONG_MS, TOAST_SHORT_MS } from "./timing.js";
+import { TOAST_PACE } from "./timing.js";
 import type { ToastTone } from "./toast.js";
 
 /**
@@ -19,9 +19,15 @@ export type ToastLifetime = "off" | "short" | "long" | number;
 
 /** The app's toast lifetimes (`toastLifetimes` on AuroraRoot or `provideAurora`). */
 export interface ToastLifetimes {
-  /** What `short` means, in milliseconds. Default 8000. */
+  /**
+   * What `short` and `long` mean, by name: `calm` 8 and 12 seconds, `brisk` 5
+   * and 10, for an app whose toasts only repeat what the page shows.
+   * Default `calm`.
+   */
+  pace?: "calm" | "brisk";
+  /** What `short` means, in milliseconds; wins over `pace`. */
   short?: number;
-  /** What `long` means, in milliseconds. Default 12000. */
+  /** What `long` means, in milliseconds; wins over `pace`. */
   long?: number;
   /**
    * The lifetime of a tone's toasts that name none and carry no action.
@@ -68,7 +74,7 @@ export function lifetimeMs(
   const own = app?.[value];
   return (
     (own === undefined ? undefined : readMs(own, `toastLifetimes.${value}`)) ??
-    (value === "short" ? TOAST_SHORT_MS : TOAST_LONG_MS)
+    (TOAST_PACE[app?.pace ?? "calm"] ?? TOAST_PACE.calm)[value]
   );
 }
 

@@ -1,18 +1,19 @@
 /**
- * Where the icon tile stands beside a text of many lines. A comparison knob:
- * notices ship with `CALLOUT_TILE_PLACE`, and the `tilePlace` prop exists to
- * show the options side by side (a docs page, a design review). Imported from
- * the unstable `@aurora/svelte/studio-looks` entry; it may change or go away
- * in a 0.x minor.
+ * Where the icon tile (in a `compact` callout any icon) stands beside a text of
+ * many lines. Imported from the
+ * unstable `@aurora/svelte/studio-looks` entry.
  *
- *  - `middle`: centred on the whole text block.
  *  - `lead`: centred on the first two lines, so a long notice starts with its
- *    tile and title together. Up to two lines both look the same.
+ *    tile and title together.
+ *  - `middle`: centred on the whole text block. The place it had before; kept
+ *    for an app that has not moved yet, and gone in a later 0.x minor.
+ *
+ * Up to two lines both look the same.
  */
-export type CalloutTilePlace = "middle" | "lead";
+export type CalloutTilePlace = "lead" | "middle";
 
 /**
  * The shipped place of the icon tile.
- * @default "middle"
+ * @default "lead"
  */
-export const CALLOUT_TILE_PLACE: CalloutTilePlace = "middle";
+export const CALLOUT_TILE_PLACE: CalloutTilePlace = "lead";
