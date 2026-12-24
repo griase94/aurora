@@ -30,8 +30,10 @@ export interface DeltaMessages {
   same: string;
   /** Shown after `equal` and `same`: "as last year". */
   as: (a: { period: string }) => string;
-  /** Shown after the figure: "vs last year", and with a judgement "vs last year, better". */
-  against: (a: Omit<DeltaSaid, "figure">) => string;
+  /** Shown right after the figure, its comma included: "+12%, better". */
+  verdict: (a: { judgement: "good" | "bad" }) => string;
+  /** Shown beside the figure: "vs last year". The `against` prop stands in for it. */
+  against: (a: { period: string }) => string;
 }
 
 const VERDICT = { good: ", which is better", bad: ", which is worse" };
@@ -49,8 +51,8 @@ export const deltaMessagesEn: DeltaMessages = {
   equal: "the same",
   same: "about the same",
   as: ({ period }) => `as ${period}`,
-  against: ({ period = "before", judgement }) =>
-    `vs ${period}${judgement ? SHORT[judgement] : ""}`,
+  verdict: ({ judgement }) => SHORT[judgement],
+  against: ({ period }) => `vs ${period}`,
 };
 
 /** The delta family: its name and English defaults. */

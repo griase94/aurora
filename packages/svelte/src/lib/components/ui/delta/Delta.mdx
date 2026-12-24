@@ -82,7 +82,7 @@ component's. The percentage is rounded to whole numbers.
 
 Without `better` the ink is neutral. With it, the good direction is green and the
 other one wears the figures' own red, which is not the red of an error. The words
-say it as well: "vs last year, better".
+say it as well: "+13 %, better". The verdict belongs to the number and stays with it.
 
 ### On a ground of its own
 
@@ -95,7 +95,8 @@ say it as well: "vs last year, better".
 <Canvas of={Stories.InAStrip} sourceState="none" withToolbar={false} />
 
 It goes into the `meta` slot of a [StatCard](?path=/docs/components-data-display-statcard--docs)
-at `size="sm"`.
+at `size="sm"`. In cards beside each other every figure starts on the same line; a
+card with fewer words has its free room at the foot.
 
 ## 05 States
 
@@ -123,8 +124,9 @@ at `size="sm"`.
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 A narrow container puts the period on the next line; a number never breaks. It
-needs the width of its longest number, about 7 rem. The arrow is not mirrored
-right to left: like a chart, it reads time from left to right in every language.
+needs the width of its longest number, about 7 rem. The arrow starts on the edge of
+the text above it. It is not mirrored right to left: like a chart, it reads time from
+left to right in every language.
 
 ## 07 Accessibility
 
@@ -144,7 +146,8 @@ Colour is never alone: the arrow and the sign give the direction, the words
 ## 08 Content & voice
 
 - The period stands after "than", "as" and "vs". Use a phrase that fits all three: "last year", "last month", "the first quarter", not "in May".
-- In German it stands after "als", "wie" and "gegen": "letztes Jahr", "letzten Monat", "letzte Woche", not a phrase with "im" and not a bare noun.
+- Where a language needs another form beside the figure, `against` gives it in full and `period` stays what the sentences take. In German, `period="im Vorjahr" against="zum Vorjahr"` shows "+13 %, besser" and "zum Vorjahr", and says "13 % mehr als im Vorjahr, das ist besser".
+- Without `against`, a German period stands after "gegen" as well: "letztes Jahr", "letzten Monat".
 - One strip compares with one period. Two different ones are read as one.
 
 ## 09 Playground

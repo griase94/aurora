@@ -27,6 +27,12 @@
 			measure?: DeltaMeasure;
 			/** What it is compared with, a phrase that fits after "than", "as" and "vs": "last year". */
 			period?: string;
+			/**
+			 * What stands beside the figure in place of "vs <period>", in full, for a
+			 * language that needs another form there: `period="im Vorjahr"
+			 * against="zum Vorjahr"`. The spoken sentence still takes `period`, so give both.
+			 */
+			against?: string;
 			/** Which direction is the good one. Default `neither`: no judgement and no colour. */
 			better?: DeltaBetter;
 			/**
@@ -64,6 +70,7 @@
 		change,
 		measure = "percent",
 		period,
+		against,
 		better = "neither",
 		format,
 		variant = "plain",
@@ -91,6 +98,7 @@
 				judgement: undefined,
 				number: exact ? t.equal : t.same,
 				aside: undefined,
+				verdict: undefined,
 				tail: period ? t.as({ period }) : undefined,
 				spoken: t.unchanged({ period, exact }),
 			};
@@ -105,7 +113,8 @@
 			judgement,
 			number: `${sign}${lead}`,
 			aside: rounded && `(${sign}${rounded})`,
-			tail: period || judgement ? t.against({ period, judgement }) : undefined,
+			verdict: judgement && t.verdict({ judgement }),
+			tail: against ?? (period ? t.against({ period }) : undefined),
 			spoken: (direction === "up" ? t.more : t.less)({
 				figure: rounded ? `${lead} (${rounded})` : lead,
 				period,
@@ -130,14 +139,13 @@
 		<span class="sr-only">{said.spoken}</span>
 		<span class="delta-figure" data-slot="delta-figure" aria-hidden="true">
 			<!-- Not mirrored right to left: a chart's time runs left to right in every language, and the arrow goes with it. -->
-			<svg class="delta-arrow" data-slot="delta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+			<svg class="delta-arrow" data-slot="delta-arrow" viewBox="4.5 4.5 15 15" fill="none" stroke="currentColor">
 				{#if said.direction === "up"}<path d="M6 18 18 6" /><path d="M8.5 6H18v9.5" />
 				{:else if said.direction === "down"}<path d="m6 6 12 12" /><path d="M18 8.5V18H8.5" />
-				{:else}<path d="M5 12h14" />{/if}
+				{:else}<path d="M6 12h12" />{/if}
 			</svg>
 			<span class="delta-number" data-slot="delta-number">
-				<bdi>{said.number}</bdi>
-				{#if said.aside}<bdi>{said.aside}</bdi>{/if}
+				{#if said.aside}<bdi>{said.number}</bdi> <bdi>{said.aside}</bdi>{:else}<bdi>{said.number}</bdi>{/if}{#if said.verdict}<span class="delta-verdict" data-slot="delta-verdict">{said.verdict}</span>{/if}
 			</span>
 		</span>
 		{#if said.tail}<span class="delta-period" data-slot="delta-period" aria-hidden="true">{said.tail}</span>{/if}
@@ -167,6 +175,11 @@
 			line-height: var(--_leading);
 			text-align: start;
 		}
+		/* A card shares its rows with its neighbour and may be taller than its own
+		   words: the figures still start on one line, and the room is at the foot. */
+		:global([data-slot="stat-card"]) > * > .delta {
+			align-self: flex-start;
+		}
 		.delta[data-size="sm"] {
 			--_size: var(--text-meta);
 			--_leading: var(--text-meta--line-height);
@@ -180,7 +193,7 @@
 		}
 		.delta[data-variant="tint"] {
 			--_quiet: var(--au-neutral-on-tint);
-			padding: 0.125rem 0.5rem;
+			padding: 0.375rem 0.5rem;
 			border-radius: var(--au-radius-inner);
 			background-color: var(--au-neutral-tint);
 		}
@@ -195,18 +208,19 @@
 		.delta-figure {
 			display: inline-flex;
 			align-items: flex-start;
-			gap: 0.1875rem;
+			gap: 0.3125rem;
 			min-inline-size: 0;
 			color: var(--_ink);
 		}
-		/* 14px in a line of text: centred on the first line. The stroke is 1.75px,
-		   the stem of the figures beside it. */
+		/* The box ends where the drawing does, so the arrow starts on the edge of the
+		   text above and below. Centred on the first line; the stroke is 1.75px, the
+		   stem of the figures beside it. */
 		.delta-arrow {
 			display: block;
 			flex: none;
-			inline-size: 0.875rem;
-			block-size: 0.875rem;
-			margin-block-start: calc((var(--_size) * var(--_leading) - 0.875rem) / 2);
+			inline-size: 0.546875rem;
+			block-size: 0.546875rem;
+			margin-block-start: calc((var(--_size) * var(--_leading) - 0.546875rem) / 2);
 			stroke-width: 3;
 			stroke-linecap: round;
 			stroke-linejoin: round;
@@ -216,6 +230,7 @@
 			font-weight: 600;
 			font-variant-numeric: tabular-nums;
 		}
+		.delta-verdict,
 		.delta[data-state="level"] .delta-number {
 			font-weight: 500;
 		}

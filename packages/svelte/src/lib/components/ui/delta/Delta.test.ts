@@ -12,7 +12,7 @@ const html = (delta: DeltaProps, context: Record<string, unknown> = {}) =>
   );
 const clean = (s: string) =>
   s
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^>]+>/g, "")
     .replace(/\s+/g, " ")
     .trim();
 /** What a screen reader gets, and what the eye gets. */
@@ -42,10 +42,10 @@ describe("Delta", () => {
     expect(root(html({ value: 2, previous: 1 }))).not.toContain("data-judgement");
     const bad = html({ value: 120, previous: 100, better: "down", period: "May" });
     expect(root(bad)).toContain('data-judgement="bad"');
-    expect(seen(bad)).toBe("+20% vs May, worse");
+    expect(seen(bad)).toBe("+20%, worse vs May");
     expect(spoken(bad)).toBe("20% more than May, which is worse");
     expect(seen(html({ value: 80, previous: 100, better: "down" }))).toBe(
-      "\u221220% vs before, better",
+      "\u221220%, better",
     );
   });
 
@@ -62,6 +62,9 @@ describe("Delta", () => {
     const out = html({ value: 120, previous: 100, measure: "both", format: euro });
     expect(seen(out)).toBe("+€20 (+20%)");
     expect(spoken(out)).toBe("€20 (20%) more than before");
+    expect(
+      seen(html({ value: 120, previous: 100, measure: "both", format: euro, better: "up" })),
+    ).toBe("+€20 (+20%), better");
   });
 
   it("names no figure for a change too small to name", () => {
@@ -109,9 +112,20 @@ describe("Delta", () => {
       { value: 88, previous: 100, better: "up", period: "letztes Jahr" },
       { locale: "de-DE", pack: de },
     );
-    expect(seen(out)).toBe("\u221212 % gegen letztes Jahr, schlechter");
+    expect(seen(out)).toBe("\u221212 %, schlechter gegen letztes Jahr");
     expect(spoken(out)).toBe(
       "12 % weniger als letztes Jahr, das ist schlechter",
+    );
+  });
+
+  it("stands `against` beside the figure and keeps the period for the sentences", () => {
+    const german = { locale: "de-DE", pack: de };
+    const words = { period: "im Vorjahr", against: "zum Vorjahr" };
+    const out = html({ value: 113, previous: 100, better: "up", ...words }, german);
+    expect(seen(out)).toBe("+13 %, besser zum Vorjahr");
+    expect(spoken(out)).toBe("13 % mehr als im Vorjahr, das ist besser");
+    expect(seen(html({ value: 7, previous: 7, ...words }, german))).toBe(
+      "genauso viel wie im Vorjahr",
     );
   });
 });

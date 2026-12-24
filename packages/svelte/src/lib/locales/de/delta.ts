@@ -1,8 +1,8 @@
 /**
  * German pack of the delta family. Voice: quiet, no exclamation marks. The
- * period follows `als`, `wie` and `gegen`, so it stands in the accusative and
- * without a preposition: "letztes Jahr", "letzten Monat". `gegenüber` would
- * need another case than `als` does.
+ * period follows `als` and `wie`: "im Vorjahr". Beside the figure people say it
+ * in another form, "zum Vorjahr", which the `against` prop takes; without it the
+ * period follows `gegen` and has to fit there too: "letztes Jahr".
  */
 import type {
   DeltaMessages,
@@ -24,6 +24,6 @@ export const deltaMessagesDe: DeltaMessages = {
   equal: "genauso viel",
   same: "etwa so viel",
   as: ({ period }) => `wie ${period}`,
-  against: ({ period = "zuvor", judgement }) =>
-    `gegen ${period}${judgement ? SHORT[judgement] : ""}`,
+  verdict: ({ judgement }) => SHORT[judgement],
+  against: ({ period }) => `gegen ${period}`,
 };

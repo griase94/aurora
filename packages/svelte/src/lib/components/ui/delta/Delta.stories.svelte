@@ -1,5 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
+	import { expect } from "storybook/test";
 	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { Delta } from "@aurora/svelte/delta";
 	import { de } from "@aurora/svelte/locales/de";
@@ -24,13 +25,13 @@
 		source: "packages/svelte/src/lib/components/ui/delta/Delta.svelte",
 		anatomy: [
 			{ n: 1, label: "Arrow: the direction, or a dash", selector: '[data-slot="delta-arrow"]' },
-			{ n: 2, label: "Number: with its sign", selector: '[data-slot="delta-number"]' },
+			{ n: 2, label: "Number: with its sign, and the verdict where there is one", selector: '[data-slot="delta-number"]' },
 			{ n: 3, label: "Period: what it is compared with", selector: '[data-slot="delta-period"]' },
 		],
 		keymap: [],
 		canon: [
-			{ size: "sm", classes: "12 px text, 14 px arrow", guard: "under a figure, in the meta slot of a StatCard" },
-			{ size: "md", classes: "13 px text, 14 px arrow", guard: "the default, in a line of body text" },
+			{ size: "sm", classes: "12 px text, 9 px arrow", guard: "under a figure, in the meta slot of a StatCard" },
+			{ size: "md", classes: "13 px text, 9 px arrow", guard: "the default, in a line of body text" },
 		],
 		tokens: [
 			"--au-ink-2",
@@ -168,19 +169,34 @@
 	{/snippet}
 </Story>
 
-<Story name="In a strip" exportName="InAStrip" tags={["!dev"]}>
+<Story
+	name="In a strip"
+	exportName="InAStrip"
+	tags={["!dev"]}
+	play={async ({ canvasElement, step }) => {
+		await step("Two cards beside each other start their figures on one line", async () => {
+			const tops = (slot: string) =>
+				[...canvasElement.querySelectorAll(`[data-slot="${slot}"]`)].map((el) => el.getBoundingClientRect().top);
+			const [card, neighbour] = tops("stat-card");
+			/* Very narrow, the cards stand under each other and share no line. */
+			if (card !== neighbour) return;
+			const [first, second] = tops("delta-figure");
+			await expect(first).toBeCloseTo(second ?? Number.NaN, 0);
+		});
+	}}
+>
 	{#snippet template()}
 		<div lang="de">
 			<AuroraRoot locale="de-DE" messages={de}>
 				<StatCardStrip label="Kennzahlen des Jahres">
 					<StatCard label="Spenden" value={euroDe(4120)} format="money" sub="dieses Jahr">
-						{#snippet meta()}<Delta size="sm" better="up" value={4120} previous={3650} period="letztes Jahr" />{/snippet}
+						{#snippet meta()}<Delta size="sm" better="up" value={4120} previous={3650} period="im Vorjahr" against="zum Vorjahr" />{/snippet}
 					</StatCard>
 					<StatCard label="Ausgaben" value={euroDe(2210.4)} format="money" sub="dieses Jahr">
-						{#snippet meta()}<Delta size="sm" value={2210.4} previous={2380} period="letztes Jahr" />{/snippet}
+						{#snippet meta()}<Delta size="sm" value={2210.4} previous={2380} period="im Vorjahr" against="zum Vorjahr" />{/snippet}
 					</StatCard>
 					<StatCard label="Offene Beiträge" value="9" format="count" sub="heute">
-						{#snippet meta()}<Delta size="sm" better="down" measure="amount" value={9} previous={6} period="letzten Monat" />{/snippet}
+						{#snippet meta()}<Delta size="sm" better="down" measure="amount" value={9} previous={6} period="im Vormonat" against="zum Vormonat" />{/snippet}
 					</StatCard>
 				</StatCardStrip>
 			</AuroraRoot>
@@ -198,9 +214,17 @@
 					previous={9_876_543.21}
 					format={euroDe}
 					better="up"
-					period="die ersten neun Monate des letzten Jahres"
+					period="in den ersten neun Monaten des letzten Jahres"
+					against="zu den ersten neun Monaten des letzten Jahres"
 				/>
-				<Delta variant="tint" value={3180} previous={3650} better="up" period="die ersten neun Monate des letzten Jahres" />
+				<Delta
+					variant="tint"
+					value={3180}
+					previous={3650}
+					better="up"
+					period="in den ersten neun Monaten des letzten Jahres"
+					against="zu den ersten neun Monaten des letzten Jahres"
+				/>
 			</AuroraRoot>
 		</div>
 	{/snippet}
@@ -252,7 +276,7 @@
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
-			goodWhy="The caller says which direction is good. Fewer open dues are good news, so the fall is green and the words end with better."
+			goodWhy="The caller says which direction is good. Fewer open dues are good news, so the fall is green and the word better stands beside the number."
 			badWhy="Up is taken for good: more open dues in green. Leave better out where a direction has no verdict."
 		>
 			{#snippet good()}

@@ -155,7 +155,7 @@
 				<StatCardStrip label="Das erste Halbjahr">
 					<StatCard label="Spenden" value={formatMoney(412_000)} format="money" sub="im Juni">
 						{#snippet meta()}
-							<Delta size="sm" better="up" value={4120} previous={3650} period="letzten Monat" />
+							<Delta size="sm" better="up" value={4120} previous={3650} period="im Vormonat" against="zum Vormonat" />
 							<Sparkline
 								size="sm"
 								label="Spenden, Januar bis Juni"
@@ -168,7 +168,7 @@
 					</StatCard>
 					<StatCard label="Ausgaben" value={formatMoney(221_000)} format="money" sub="im Juni">
 						{#snippet meta()}
-							<Delta size="sm" value={2210} previous={2380} period="letzten Monat" />
+							<Delta size="sm" value={2210} previous={2380} period="im Vormonat" against="zum Vormonat" />
 							<Sparkline
 								size="sm"
 								label="Ausgaben, Januar bis Juni"
@@ -181,7 +181,7 @@
 					</StatCard>
 					<StatCard label="Mitglieder" value="128" format="count" sub="im Juni">
 						{#snippet meta()}
-							<Delta size="sm" better="up" measure="amount" value={128} previous={125} period="letzten Monat" />
+							<Delta size="sm" better="up" measure="amount" value={128} previous={125} period="im Vormonat" against="zum Vormonat" />
 							<Sparkline
 								size="sm"
 								label="Mitglieder, Januar bis Juni"
