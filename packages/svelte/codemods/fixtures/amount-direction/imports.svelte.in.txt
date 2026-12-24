@@ -4,7 +4,7 @@
     AmountField as Money,
     type AmountSign,
     signCaptionText as captionOf,
-  } from "@acme/aurora-svelte/hero-field";
+  } from "@griase94/aurora-svelte/hero-field";
   import * as Hero from "@aurora/svelte/hero-field";
   import { Money as AmountField } from "$lib/money";
   const hint = captionOf("spende") + Hero.signCaptionText("einnahme");
