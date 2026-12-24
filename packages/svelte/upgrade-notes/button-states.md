@@ -21,6 +21,8 @@
 - CloseButton now carries `data-button-size="sm"` instead of `"icon-sm"`.
 - A `disabled` Button with `href` looks off now, like a disabled button, and no longer runs its
   `onclick`. It wore its full look and only had no address.
+- A `pending` Button without an icon no longer grows while it works: the spinner takes its room from the button's own padding.
+  Take out a fixed width you gave a button for that reason.
 - A `doneLabel` with a word of 16 letters or more no longer widens the page while it is hidden: that
   word may break.
 - Under reduced motion IconSwap cross-fades and DrillLink colours fade.
@@ -81,6 +83,16 @@
       "keep": {
         "none": "defect",
         "why": "It looked live and led nowhere."
+      }
+    },
+    {
+      "components": ["button"],
+      "look": "changed",
+      "was": "A pending button without an icon grew by the spinner and its gap, 24px at md.",
+      "now": "It keeps its width: the spinner takes its room from the padding on both sides, at sm and md a step smaller.",
+      "keep": {
+        "none": "defect",
+        "why": "What stood beside the button moved as the work began and again as it ended."
       }
     },
     {
