@@ -5,6 +5,7 @@
 	import DoDont from "../handbuch/DoDont.svelte";
 	import RecordDetail from "../../../../../../packages/svelte/templates/record-detail/RecordDetail.svelte";
 	import { states } from "../../../../../../packages/svelte/templates/record-detail/fixtures.js";
+	import { AuroraRoot } from "@aurora/svelte/aurora-root";
 	import { CARD_SURFACE } from "@aurora/svelte/classes";
 	import { IdChip } from "@aurora/svelte/id-chip";
 	import { Money } from "@aurora/svelte/money-display";
@@ -77,12 +78,21 @@
 	});
 </script>
 
-<!-- The screen template as an app copies it. No app shell stands around it
-     here, so the shell offsets the pinned decision reads are zero. -->
+<!-- The screen template as an app copies it, under the root an app gives it:
+     the sample's language, currency and zone, on the sample's own day. No app
+     shell stands around it here, so the shell offsets the pinned decision
+     reads are zero. -->
 {#snippet page()}
-	<div class="bg-background" style="--tabbar-h: 0px; --fab-overhang: 0px; --sidebar-w: 0px; --sidebar-w-collapsed: 0px">
+	<AuroraRoot
+		locale="en-GB"
+		currency="EUR"
+		timeZone="Europe/Berlin"
+		today={() => "2026-09-14"}
+		class="bg-background"
+		style="--tabbar-h: 0px; --fab-overhang: 0px; --sidebar-w: 0px; --sidebar-w-collapsed: 0px"
+	>
 		<RecordDetail {...record} />
-	</div>
+	</AuroraRoot>
 {/snippet}
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
