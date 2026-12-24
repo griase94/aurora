@@ -440,6 +440,8 @@ test("at 320 px a long word takes the room it needs, and the action stays in the
     const { drawn, bar, action } = await wordsOf(page, frame);
     for (const { word, cut } of drawn)
       expect(cut, `${frame}: ${word}`).toBeLessThan(0.05);
+    for (const { word, cell } of drawn)
+      expect(cell, `${frame}: ${word}'s cell`).toBeGreaterThanOrEqual(44);
     for (let i = 1; i < drawn.length; i++)
       expect(
         drawn[i]!.left - drawn[i - 1]!.right,

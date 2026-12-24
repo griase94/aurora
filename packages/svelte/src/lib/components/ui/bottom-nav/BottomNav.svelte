@@ -437,6 +437,12 @@
 			border-radius: var(--_radius);
 			transition: background-color var(--dur-fast) var(--ease-out);
 		}
+		/* A short word's cell gives room to a long one, down to a finger's width. */
+		@container bottom-nav (inline-size >= 19rem) {
+			[data-cells="fit"] [data-slot="bottom-nav-icon"] {
+				min-inline-size: var(--au-hit-min);
+			}
+		}
 		[data-slot="bottom-nav-icon"] > :global(svg) {
 			inline-size: 1.375rem;
 			block-size: 1.375rem;
