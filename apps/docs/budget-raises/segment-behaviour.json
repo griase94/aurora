@@ -1,0 +1,6 @@
+{
+  "why": "An option of the segmented control says why it is off and stays reachable, the caller's key handler runs before the control's own, and a long word is divided inside its segment.",
+  "entries": {
+    "segmented-control": 426
+  }
+}
