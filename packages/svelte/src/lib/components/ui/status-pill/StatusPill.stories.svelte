@@ -346,7 +346,7 @@
      colour: a state is told by its outline and its word, not by its hue. -->
 <Story name="Marks" exportName="Marks">
 	{#snippet template()}
-		{@const states = [["success", "Bezahlt"], ["critical", "Abgelehnt"], ["warn", "Überfällig"], ["info", "Korrektur"], ["open", "In Prüfung"], ["neutral", "Entwurf"]] as const}
+		{@const states = [["success", "Paid"], ["critical", "Declined"], ["warn", "Overdue"], ["info", "Correction"], ["open", "In review"], ["neutral", "Draft"]] as const}
 		<div class="grid gap-4 md:grid-cols-3">
 			{#each ["plain", "outline", "solid"] as marks (marks)}
 				<section data-aurora-marks={marks} class="grid content-start gap-4 bg-card p-4 {CARD_SURFACE}">
@@ -369,7 +369,7 @@
      under the pointer and a chosen row. -->
 <Story name="Edge" exportName="Edge">
 	{#snippet template()}
-		{@const states = [["success", "Bezahlt"], ["critical", "Abgelehnt"], ["warn", "Überfällig"], ["info", "Korrektur"], ["open", "In Prüfung"], ["neutral", "Entwurf"]] as const}
+		{@const states = [["success", "Paid"], ["critical", "Declined"], ["warn", "Overdue"], ["info", "Correction"], ["open", "In review"], ["neutral", "Draft"]] as const}
 		<div class="grid gap-4 md:grid-cols-2">
 			{#each ["plain", "edged"] as edge (edge)}
 				<section data-aurora-status={edge} class="grid content-start gap-3 bg-card p-4 {CARD_SURFACE}">
