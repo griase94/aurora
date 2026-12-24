@@ -1,3 +1,3 @@
-Fees €7,520 Paid €5,240 70 % Open €1,860 25 % Overdue €420 5 % Fees €7,520 Paid €5,240 70 % Open €1,860 25 % Overdue €420 5 % Fees Fees €7,520 Paid €5,240 70 % Open €1,860 25 % Overdue €420 5 %
+Fees €7,520 Paid €5,240 70 %Open €1,860 25 %Overdue €420 5 % Fees €7,520 Paid €5,240 70 %Open €1,860 25 %Overdue €420 5 % Fees Fees €7,520 Paid €5,240 70 %Open €1,860 25 %Overdue €420 5 %
 --
 aria-label=Fees: Paid 5.240, 70 %; Open 1.860, 25 %; Overdue 420, 5 %
