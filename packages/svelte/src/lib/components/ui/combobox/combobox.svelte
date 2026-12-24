@@ -4,6 +4,8 @@
 	import { useMessages } from "../_shared/aurora-context.js";
 	import { flushSync, untrack } from "svelte";
 	import { onFormReset } from "../_shared/form-reset.js";
+	import { accessibleLabelText } from "../smart-field/label-text.js";
+	import { announce } from "../../../a11y/announce.js";
 	/**
 	 * Combobox: a searchable single or multiple choice from a long list (a
 	 * member, a category). A field-shaped trigger opens a popover with a search
@@ -149,6 +151,17 @@
 	const optionId = (i: number) => `${listboxId}-opt-${i}`;
 	const valueId = `${listboxId}-value`;
 
+	/**
+	 * The field's name, for the parts of the open list: they stand in another
+	 * layer, where neither the `<label>` nor the trigger's name reaches them.
+	 */
+	const fieldName = $derived.by(() => {
+		if (ariaLabel || !shown || !triggerRef) return ariaLabel ?? undefined;
+		const by = field?.attrs?.["aria-labelledby"];
+		const label = by ? document.getElementById(by) : (triggerRef as HTMLButtonElement).labels?.[0];
+		return (label && accessibleLabelText(label)) || undefined;
+	});
+
 	const filtered = $derived(
 		options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase()))
 	);
@@ -166,6 +179,12 @@
 		if (activeIndex > filtered.length - 1) {
 			activeIndex = Math.max(0, filtered.length - 1);
 		}
+	});
+
+	// The list's last row says it to the eye only: focus stays in the search input.
+	const nothing = $derived(shown && filtered.length === 0);
+	$effect(() => {
+		if (nothing) announce(untrack(() => emptyText), { from: untrack(() => inputRef) });
 	});
 
 	function isSelected(v: string): boolean {
@@ -395,7 +414,7 @@
 	<Popover.Content
 		presentation="anchored"
 		data-slot="combobox-content"
-		aria-label={ariaLabel ?? placeholder}
+		aria-label={fieldName ?? placeholder}
 		class="w-(--bits-popover-anchor-width) min-w-72 rounded-surface p-0 shadow-elev-3 forced-colors:border forced-colors:border-[CanvasText]"
 		onOpenAutoFocus={(e) => {
 			// Keep focus on our search input instead of the first option.
@@ -412,7 +431,7 @@
 				aria-controls={listboxId}
 				aria-activedescendant={filtered.length ? optionId(activeIndex) : undefined}
 				aria-autocomplete="list"
-				aria-label={ariaLabel ?? searchPlaceholder}
+				aria-label={fieldName ?? searchPlaceholder}
 				placeholder={searchPlaceholder}
 				autocomplete="off"
 				class="h-control-md rounded-t-surface border-b border-hairline bg-transparent px-3 text-base placeholder:text-placeholder focus-visible:focus-ring-inset md:pointer-fine:text-lead"
@@ -423,7 +442,7 @@
 				id={listboxId}
 				role="listbox"
 				aria-multiselectable={multiple}
-				aria-label={ariaLabel ?? placeholder}
+				aria-label={fieldName ?? placeholder}
 				class="max-h-64 overflow-y-auto overscroll-contain p-1"
 			>
 				{#each filtered as opt, i (opt.value)}
