@@ -17,19 +17,26 @@ export type Seen = GeometryFinding & {
 export type Excuse = {
   story: string;
   rule: GeometryRule;
-  /** Part of the finding's target; it names the part, never everything. */
-  target: string;
+  /** The finding's part, whole: slots, tag and role. */
+  part: string;
+  /** How its words begin; omitted: whatever it says. */
+  name?: string;
+  /** The largest `size` it covers: a fault that grows is a new one. */
+  max?: number;
   /** `allow`: right as it is. `known`: a fault, waiting for `owner`. */
   kind: "allow" | "known";
   reason: string;
   owner?: string;
   /** Only at these widths; omitted: at all. */
   widths?: number[];
+  /** Only in this theme; omitted: in both. */
+  theme?: "Light" | "Dark";
 };
 
 export type Fault = {
   story: string;
   rule: GeometryRule;
+  /** Part and name, as a failure prints them. */
   target: string;
   detail: string;
   /** Every width and theme it was seen at. */
@@ -59,6 +66,15 @@ export function readExcuses(dir: string): Excuse[] {
     });
 }
 
+const covers = (e: Excuse, s: Seen) =>
+  e.rule === s.rule &&
+  ofStory(e, s.story) &&
+  e.part === s.part &&
+  s.name.startsWith(e.name ?? "") &&
+  (s.size === undefined || s.size <= (e.max ?? 0)) &&
+  (!e.widths || e.widths.includes(s.width)) &&
+  (!e.theme || e.theme === s.theme);
+
 const ofStory = (excuse: Excuse, story: string) =>
   excuse.story.endsWith("--*")
     ? story.startsWith(excuse.story.slice(0, -1))
@@ -75,22 +91,16 @@ export function judgeGeometry(opts: {
   const used = new Set<Excuse>();
   const open = new Map<string, Fault & { at: Map<number, Set<string>> }>();
   for (const s of opts.seen) {
-    const excuse = opts.excuses.find(
-      (e) =>
-        e.rule === s.rule &&
-        ofStory(e, s.story) &&
-        s.target.includes(e.target) &&
-        (!e.widths || e.widths.includes(s.width)),
-    );
-    if (excuse) {
-      used.add(excuse);
-      continue;
-    }
-    const key = `${s.story}|${s.rule}|${s.target}`;
+    // Every entry that fits is in use, not only the first of two.
+    const fits = opts.excuses.filter((e) => covers(e, s));
+    for (const e of fits) used.add(e);
+    if (fits.length) continue;
+    const target = s.part + (s.name ? ` "${s.name}"` : "");
+    const key = `${s.story}|${s.rule}|${target}`;
     const fault = open.get(key) ?? {
       story: s.story,
       rule: s.rule,
-      target: s.target,
+      target,
       detail: s.detail,
       where: "",
       at: new Map<number, Set<string>>(),
@@ -118,7 +128,7 @@ export function judgeGeometry(opts: {
     )
     .map(
       (e) =>
-        `${e.story}: "${e.target}" no longer breaks ${e.rule}; remove it from apps/docs/tests/kit/geometry-lint.known/${pageOf(e.story)}.json`,
+        `${e.story}: "${e.part}" no longer breaks ${e.rule} as the entry says; remove it from apps/docs/tests/kit/geometry-lint.known/${pageOf(e.story)}.json`,
     );
   return { faults, stale };
 }

@@ -208,6 +208,71 @@ const CASES: Case[] = [
     keeps: "color:oklch(0.4 0 0)",
   },
   {
+    rule: "contrast",
+    name: "a pale glyph that is all a button shows",
+    page: (part) =>
+      `<button aria-label="Mehr" style="width:44px;padding:0;display:grid;place-items:center;${part}">${GLYPH}</button>`,
+    breaks: "color:#bbb",
+    keeps: "",
+  },
+  {
+    rule: "contrast",
+    name: "a label in an element without a box of its own",
+    page: (part) =>
+      `<button><span style="display:contents;${part}">Speichern</span></button>`,
+    breaks: "color:#bbb",
+    keeps: "",
+  },
+  {
+    rule: "figure-cut",
+    name: "a whole amount with its currency before it",
+    page: (part) =>
+      `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${part}">CHF 12.500</div>`,
+    breaks: "width:50px",
+    keeps: "width:160px",
+  },
+  {
+    rule: "figure-cut",
+    name: "a field that cuts its amount without a sign",
+    page: (part) =>
+      `<input value="1.234.567,89 EUR" aria-label="Betrag" style="font:inherit;height:44px;box-sizing:border-box;${part}">`,
+    breaks: "width:80px",
+    keeps: "width:240px",
+  },
+  {
+    rule: "empty-control",
+    name: "a bare icon button without its icon",
+    page: (part) =>
+      `<button aria-label="Mehr" style="width:44px;padding:0;border:0;display:grid;place-items:center"><span style="${part}">${GLYPH}</span></button>`,
+    breaks: "display:none",
+    keeps: "display:grid",
+  },
+  {
+    rule: "touch-target",
+    name: "a hit area that the box around the button cuts off",
+    touch: true,
+    page: (part) =>
+      `<style>.b{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0}.b::before{content:"";position:absolute;inset:-7px}</style><div style="width:32px;height:32px;${part}"><button class="b" aria-label="Mehr">${GLYPH}</button></div>`,
+    breaks: "overflow:hidden",
+    keeps: "",
+  },
+  {
+    rule: "pinned-ground",
+    name: "rows that go by in a gap above a bar",
+    page: (part) =>
+      `<div style="position:sticky;top:0;height:48px;background:#fff;${part}"><b>Kunden</b></div>${"<p>Eine Zeile, die darunter durchläuft.</p>".repeat(60)}`,
+    breaks: "top:16px",
+    keeps: "",
+  },
+  {
+    rule: "row-fill",
+    name: "a short field at the end of its column",
+    page: (part) =>
+      `<form style="display:grid;gap:16px"><input data-slot="input" style="height:44px;width:100%"><input data-slot="date-field" style="height:44px;justify-self:end;${part}"></form>`,
+    breaks: "width:60%",
+    keeps: "width:100%",
+  },
+  {
     rule: "typeface",
     name: "a message in the system's typeface",
     page: (part) => `<p style="${part}">Gespeichert</p>`,
@@ -241,6 +306,17 @@ test.describe("The geometry lint's rules", () => {
       expect(await rules(c.keeps)).toEqual([]);
     });
   }
+
+  test("two parts of one name: the worse one is reported", async ({ page }) => {
+    const tile = (by: number) =>
+      `<button aria-label="Mehr" style="width:44px;padding:0 0 0 ${by}px;display:grid;place-items:center;margin:16px">${GLYPH}</button>`;
+    await page.setContent(`<style>${BASE}</style>${tile(4)}${tile(12)}`);
+    const found = await page.evaluate(lintGeometry, {
+      touch: false,
+      only: ["glyph-centre"],
+    });
+    expect(found.map((f) => f.size)).toEqual([6]);
+  });
 
   test("a Don't is not a finding", async ({ page }) => {
     const c = CASES[0]!;

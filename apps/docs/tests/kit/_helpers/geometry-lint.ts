@@ -7,6 +7,9 @@
  * every story at five widths in both themes; geometry-lint-rules.spec.ts proves
  * each rule on a small page that breaks it and one that keeps it.
  *
+ * It reads the story's own document. The framed copies of a Stage are iframes
+ * of stories the sweep opens by themselves; a shadow root is not entered.
+ *
  * It is serialised into the page: self-contained, no imports, no closures.
  */
 
@@ -23,7 +26,7 @@ export const GEOMETRY_RULES = {
   "text-clip": "text is cut without an ellipsis or a title",
   "figure-cut": "an amount is cut; a cut amount is a wrong amount",
   covered: "a control lies under something else, a tap hits the wrong thing",
-  "pinned-ground": "text can be read under or above a pinned bar",
+  "pinned-ground": "text can be read through a pinned bar or in a gap above it",
   "row-fill": "a control in a stacked form ends before its column does",
   "row-height": "neighbours in one row differ in height",
   "row-line": "neighbours of one height stand on different lines",
@@ -32,12 +35,26 @@ export const GEOMETRY_RULES = {
 } as const;
 export type GeometryRule = keyof typeof GEOMETRY_RULES;
 
+/**
+ * Rules whose finding has no `size`: the fault is there or it is not. An
+ * excuse for any other rule says how large a fault it covers (`max`).
+ */
+export const UNSIZED_RULES: readonly GeometryRule[] = [
+  "empty-control",
+  "covered",
+  "typeface",
+];
+
 export type GeometryFinding = {
   rule: GeometryRule;
-  /** The faulty part: the slots around it, its tag and its name. */
-  target: string;
+  /** The faulty part by its markup: the slots around it, its tag, its role. */
+  part: string;
+  /** The words it says, cut to 32 characters; empty for a part without any. */
+  name: string;
   /** What was measured. */
   detail: string;
+  /** How far from right it is, larger is worse; none for {@link UNSIZED_RULES}. */
+  size?: number;
   /** Its box on the page, for a picture. */
   box: { x: number; y: number; width: number; height: number };
 };
@@ -53,8 +70,7 @@ export const lintGeometry = async ({
   touch,
   only,
 }: GeometryOptions): Promise<GeometryFinding[]> => {
-  const out: GeometryFinding[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, GeometryFinding>();
   const wants = (rule: GeometryRule) => !only || only.includes(rule);
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
@@ -185,7 +201,12 @@ export const lintGeometry = async ({
       const el = node.parentElement;
       const text = node.data.trim();
       if (!el || !text || ["SCRIPT", "STYLE"].includes(el.tagName)) continue;
-      if (el.matches(EXEMPT) || el.closest("svg") || !shown(el)) continue;
+      // An element with `display: contents` has no box, its words are drawn.
+      let host: Element | null = el;
+      while (host && css(host).display === "contents")
+        host = host.parentElement;
+      if (!host || !shown(host) || css(el).visibility !== "visible") continue;
+      if (el.matches(EXEMPT) || el.closest("svg")) continue;
       const range = document.createRange();
       range.setStart(node, node.data.indexOf(text[0]!));
       range.setEnd(node, node.data.trimEnd().length);
@@ -198,14 +219,12 @@ export const lintGeometry = async ({
   }
   const linesIn = (el: Element) => lines.filter((l) => el.contains(l.node));
 
-  const nameOf = (el: Element) => {
-    const text = (el.getAttribute("aria-label") ?? el.textContent ?? "")
+  const nameOf = (el: Element) =>
+    (el.getAttribute("aria-label") ?? el.textContent ?? "")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 32);
-    return text ? ` "${text}"` : "";
-  };
-  const describe = (el: Element) => {
+  const partOf = (el: Element) => {
     const slots: string[] = [];
     for (
       let e: Element | null = el;
@@ -216,25 +235,40 @@ export const lintGeometry = async ({
       if (slot) slots.unshift(slot);
     }
     const role = el.getAttribute("role");
-    return `${slots.length ? `${slots.join(" > ")} · ` : ""}${el.tagName.toLowerCase()}${role ? `[role=${role}]` : ""}${nameOf(el)}`;
+    return `${slots.length ? `${slots.join(" > ")} · ` : ""}${el.tagName.toLowerCase()}${role ? `[role=${role}]` : ""}`;
   };
-  const report = (rule: GeometryRule, el: Element, detail: string) => {
-    const target = describe(el);
-    const key = `${rule}|${target}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    const r = rect(el);
-    out.push({
+  const describe = (el: Element) => {
+    const name = nameOf(el);
+    return partOf(el) + (name ? ` "${name}"` : "");
+  };
+  const report = (
+    rule: GeometryRule,
+    el: Element,
+    detail: string,
+    size?: number,
+  ) => {
+    const key = `${rule}|${describe(el)}`;
+    const before = seen.get(key);
+    // Two parts of one name: the worse one speaks for both.
+    if (before && (before.size ?? 0) >= (size ?? 0)) return;
+    let host = el;
+    while (css(host).display === "contents" && host.parentElement)
+      host = host.parentElement;
+    const r = rect(host);
+    const finding: GeometryFinding = {
       rule,
-      target,
+      part: partOf(el),
+      name: nameOf(el),
       detail,
+      ...(size === undefined ? {} : { size: round(size) }),
       box: {
         x: round(r.x + window.scrollX),
         y: round(r.y + window.scrollY),
         width: round(r.width),
         height: round(r.height),
       },
-    });
+    };
+    seen.set(key, finding);
   };
   const frames = () =>
     new Promise<void>((resolve) =>
@@ -303,6 +337,7 @@ export const lintGeometry = async ({
             "glyph-centre",
             tile,
             `${round(dx)} px across, ${round(dy)} px down from the centre of ${round(t.width)}×${round(t.height)}`,
+            Math.max(Math.abs(dx), Math.abs(dy)),
           );
         continue;
       }
@@ -334,6 +369,7 @@ export const lintGeometry = async ({
           "glyph-line",
           glyph.parentElement!,
           `${round(Math.abs(dy))} px ${dy > 0 ? "below" : "above"} the middle of its text`,
+          Math.abs(dy),
         );
     }
   }
@@ -356,6 +392,7 @@ export const lintGeometry = async ({
           "text-centre",
           tile,
           `${round(dx)} px across, ${round(dy)} px down from the centre`,
+          Math.max(Math.abs(dx), Math.abs(dy)),
         );
     }
   }
@@ -381,6 +418,7 @@ export const lintGeometry = async ({
         "page-overflow",
         cause,
         `the page is ${doc.scrollWidth} px wide in a window of ${doc.clientWidth}`,
+        doc.scrollWidth - doc.clientWidth,
       );
     }
   }
@@ -417,6 +455,7 @@ export const lintGeometry = async ({
             "spill",
             el,
             `${round(Math.max(past, below))} px out of ${p === el ? "its own box" : describe(p)}`,
+            Math.max(past, below),
           );
         break;
       }
@@ -426,19 +465,40 @@ export const lintGeometry = async ({
     for (const { el, text, rects } of lines) {
       const rows = new Set(rects.map((r) => Math.round(r.top))).size;
       if (rows >= 4 && text.length / rows <= 2)
-        report("letter-column", el, `${text.length} letters on ${rows} lines`);
+        report(
+          "letter-column",
+          el,
+          `${text.length} letters on ${rows} lines`,
+          rows,
+        );
     }
   }
+  // 1.234,56 · 12.500 · 1'234'567.89: digits in groups or with two decimals,
+  // and any number beside its currency. Never a date: 24.12.2026 goes on.
+  const amount = (text: string) =>
+    /(?<![\d.,'’])(\d{1,3}(?:[.,'’\u00a0\u202f]\d{3})+(?:[.,]\d{1,3})?|\d+[.,]\d{2})(?!\d|[.,'’]\d|\.)/.test(
+      text,
+    ) ||
+    /(?:[€$£¥]|\b(?:EUR|CHF|USD|GBP))\s?[-+−]?\d|\d\s?(?:[€$£¥]|(?:EUR|CHF|USD|GBP)\b)/.test(
+      text,
+    );
   if (wants("figure-cut")) {
-    // The value of a field is no text node: an ellipsis in one is read here.
+    // The value of a field is no text node: what a field cuts is read here.
     const typing = document.activeElement;
     for (const el of all) {
       if (!(el instanceof HTMLInputElement) || el === typing) continue;
-      if (css(el).textOverflow !== "ellipsis") continue;
-      if (!/^[^\p{L}]*\d[^\p{L}]*$/u.test(el.value)) continue;
+      const number =
+        css(el).textOverflow === "ellipsis" &&
+        /^[^\p{L}]*\d[^\p{L}]*$/u.test(el.value);
+      if (!number && !(amount(el.value) && el.value.length < 24)) continue;
       const over = el.scrollWidth - el.clientWidth;
       if (over > 1)
-        report("figure-cut", el, `${round(over)} px of "${el.value}" are cut`);
+        report(
+          "figure-cut",
+          el,
+          `${round(over)} px of "${el.value}" are cut`,
+          over,
+        );
     }
   }
   if (wants("text-clip") || wants("figure-cut")) {
@@ -470,15 +530,25 @@ export const lintGeometry = async ({
             bottom > b.top &&
             top < b.bottom;
           if (inside && (x > 1 || y > 1)) {
-            const figure = /\d[.,]\d{2}(\D|$)/.test(text) && text.length < 24;
+            const figure = amount(text) && text.length < 24;
             if (figure && x > 1 && wants("figure-cut"))
-              report("figure-cut", el, `${round(x)} px of the amount are cut`);
+              report(
+                "figure-cut",
+                el,
+                `${round(x)} px of the amount are cut`,
+                x,
+              );
             else if (
               !ends &&
               !el.closest("[title], [aria-hidden=true]") &&
               wants("text-clip")
             )
-              report("text-clip", el, `${round(Math.max(x, y))} px are cut`);
+              report(
+                "text-clip",
+                el,
+                `${round(Math.max(x, y))} px are cut`,
+                Math.max(x, y),
+              );
             break;
           }
         }
@@ -514,8 +584,14 @@ export const lintGeometry = async ({
       if (el.matches("input")) continue;
       const r = rect(el);
       if (r.width < 20 || r.height < 20 || readerOnly(el)) continue;
-      // A link or button laid over a whole row or a scrim draws nothing itself.
-      if (!painted(el) && !el.matches("[role=radio], [role=tab]")) continue;
+      // A link or button laid over a whole row or a scrim draws nothing itself;
+      // one of an icon button's size has nothing else to show it.
+      if (
+        !painted(el) &&
+        !el.matches("[role=radio], [role=tab]") &&
+        (r.width > 64 || r.height > 64)
+      )
+        continue;
       if (lines.some((l) => el.contains(l.el))) continue;
       const parts = [el, ...el.querySelectorAll("*")];
       if (
@@ -557,7 +633,19 @@ export const lintGeometry = async ({
   ].filter((el) => shown(el) && /fixed|absolute/.test(css(el).position));
   const LAYER =
     '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-sonner-toaster], [data-slot$="-overlay"], [data-slot$="-content"], [popover]';
-  const home = { x: window.scrollX, y: window.scrollY };
+  // Bringing a control into view moves every scroller around it; the next
+  // theme and width start where the story stood.
+  const home = [document.documentElement, ...all]
+    .filter(
+      (el) =>
+        el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth,
+    )
+    .map((el) => ({ el, left: el.scrollLeft, top: el.scrollTop }));
+  const goHome = () => {
+    for (const { el, left, top } of home)
+      if (el.scrollLeft !== left || el.scrollTop !== top)
+        el.scrollTo({ left, top, behavior: "instant" });
+  };
   if ((touch && wants("touch-target")) || wants("covered")) {
     for (const el of controls) {
       const target = aimed(el);
@@ -635,17 +723,24 @@ export const lintGeometry = async ({
       )
         continue;
       // A 44 px hit area of its own: where two of them meet they share the
-      // overlap, and neither control is a small target for that.
+      // overlap, and neither control is a small target for that. A point that
+      // anything else takes (a layer, a box that clips the area) is lost.
       const reaches = ["::before", "::after"].some((part) => {
         const p = getComputedStyle(el, part);
         return (
+          p.content !== "none" &&
           p.position === "absolute" &&
           p.pointerEvents !== "none" &&
           parseFloat(p.width) >= 44 &&
           parseFloat(p.height) >= 44
         );
       });
-      if (reaches) continue;
+      const shared = (hit: Element | null, x: number, y: number) => {
+        const other = hit?.closest(CONTROL);
+        if (!reaches || !other) return false;
+        const b = rect(other);
+        return x < b.left || x > b.right || y < b.top || y > b.bottom;
+      };
       const h = 21;
       const small = [
         [-h, 0],
@@ -655,16 +750,18 @@ export const lintGeometry = async ({
       ].filter(([dx, dy]) => {
         const x = c.x + (r.width >= 44 ? 0 : dx!);
         const y = c.y + (r.height >= 44 ? 0 : dy!);
-        return !mine(document.elementFromPoint(x, y));
+        const at = document.elementFromPoint(x, y);
+        return !mine(at) && !shared(at, x, y);
       });
       if (small.length)
         report(
           "touch-target",
           el,
           `${round(r.width)}×${round(r.height)} px and no hit area beyond it`,
+          44 - Math.min(r.width, r.height),
         );
     }
-    window.scrollTo({ left: home.x, top: home.y, behavior: "instant" });
+    goHome();
     await frames();
   }
 
@@ -681,6 +778,11 @@ export const lintGeometry = async ({
         r.width >= Math.min(vw, 600) / 2
       );
     });
+    // A bar that lets presses through is drawn all the same; without this,
+    // elementsFromPoint leaves it out.
+    const solid = document.createElement("style");
+    solid.textContent = "*{pointer-events:auto !important}";
+    if (bars.length) document.head.appendChild(solid);
     for (const bar of bars) {
       let scroller: Element = document.documentElement;
       for (let p = bar.parentElement; p; p = p.parentElement)
@@ -698,10 +800,39 @@ export const lintGeometry = async ({
         scroller.scrollTo({ top: room * at, behavior: "instant" });
         await frames();
         const b = rect(bar);
+        // The strip between the scroller's upper edge and a bar pinned near it:
+        // rows go by in there, cut off from the list they belong to.
+        const edge =
+          scroller === document.documentElement ? 0 : rect(scroller).top;
+        const strip = b.top - edge;
         for (const { node, el } of lines) {
           if (bar.contains(el) || !scroller.contains(el)) continue;
           const range = document.createRange();
           range.selectNodeContents(node);
+          if (strip > 2 && strip <= 32) {
+            const above = [...range.getClientRects()].find(
+              (r) =>
+                Math.min(r.bottom, b.top) - Math.max(r.top, edge) > 2 &&
+                Math.min(r.right, b.right) - Math.max(r.left, b.left) > 4,
+            );
+            if (above) {
+              const x =
+                (Math.max(above.left, b.left) +
+                  Math.min(above.right, b.right)) /
+                2;
+              const y =
+                (Math.max(above.top, edge) + Math.min(above.bottom, b.top)) / 2;
+              if (document.elementFromPoint(x, y) === el) {
+                report(
+                  "pinned-ground",
+                  bar,
+                  `"${node.data.trim().slice(0, 24)}" shows in the ${round(strip)} px above it`,
+                  strip,
+                );
+                break;
+              }
+            }
+          }
           const under = [...range.getClientRects()].find(
             (r) =>
               Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 4 &&
@@ -736,6 +867,7 @@ export const lintGeometry = async ({
               "pinned-ground",
               bar,
               `"${node.data.trim().slice(0, 24)}" shows through at ${Math.round(through * 100)} %`,
+              through * 100,
             );
             break;
           }
@@ -743,6 +875,7 @@ export const lintGeometry = async ({
       }
       scroller.scrollTo({ top: before, behavior: "instant" });
     }
+    solid.remove();
     await frames();
   }
 
@@ -800,12 +933,14 @@ export const lintGeometry = async ({
             "row-height",
             a,
             `${round(ra.height)} px beside ${round(next.r.height)} px of ${describe(next.b)}`,
+            Math.abs(dh),
           );
       } else if (Math.abs(dy) > 0.5 && wants("row-line"))
         report(
           "row-line",
           a,
           `${round(Math.abs(dy))} px off ${describe(next.b)}`,
+          Math.abs(dy),
         );
     }
   }
@@ -819,7 +954,6 @@ export const lintGeometry = async ({
       );
       if (own.length < 2) continue;
       const rects = own.map((b) => ({ b, r: rect(b) }));
-      const starts = rects.map((x) => x.r.left);
       for (const { b, r } of rects) {
         const others = [
           ...rects.filter((x) => x.b !== b).map((x) => x.r),
@@ -837,9 +971,10 @@ export const lintGeometry = async ({
             .flatMap((l) => l.rects),
         ];
         if (others.some((o) => sameRow(r, o))) continue;
+        // Its column is the widest part it lies under, wherever it is aligned.
         const column = Math.max(
           ...rects
-            .filter((_, i) => Math.abs(starts[i]! - r.left) <= 1)
+            .filter((x) => x.r.left <= r.left + 1 && x.r.right >= r.right - 1)
             .map((x) => x.r.width),
         );
         if (r.width < column - 2)
@@ -847,6 +982,7 @@ export const lintGeometry = async ({
             "row-fill",
             b,
             `${round(r.width)} px in a column of ${round(column)} px`,
+            column - r.width,
           );
       }
     }
@@ -894,7 +1030,12 @@ export const lintGeometry = async ({
       const min = large ? 3 : 4.5;
       const got = ratio(over(rgba(s.color), under), under);
       if (got < min - 0.01)
-        report("contrast", el, `${got.toFixed(2)}:1, wanted ${min}:1`);
+        report(
+          "contrast",
+          el,
+          `${got.toFixed(2)}:1, wanted ${min}:1`,
+          min - got,
+        );
     }
     for (const glyph of glyphs) {
       const control = glyph.closest(CONTROL);
@@ -912,6 +1053,7 @@ export const lintGeometry = async ({
           "contrast",
           control,
           `its glyph ${got.toFixed(2)}:1, wanted 3:1`,
+          3 - got,
         );
     }
   }
@@ -933,5 +1075,5 @@ export const lintGeometry = async ({
     }
   }
 
-  return out;
+  return [...seen.values()];
 };

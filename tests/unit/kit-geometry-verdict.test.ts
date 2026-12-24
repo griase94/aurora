@@ -4,8 +4,12 @@
  * the verdict that reads it: an entry excuses one part, says why, and falls
  * out once its finding is gone.
  */
+import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { GEOMETRY_RULES } from "../../apps/docs/tests/kit/_helpers/geometry-lint";
+import {
+  GEOMETRY_RULES,
+  UNSIZED_RULES,
+} from "../../apps/docs/tests/kit/_helpers/geometry-lint";
 import {
   judgeGeometry,
   readExcuses,
@@ -16,7 +20,9 @@ import {
 const box = { x: 0, y: 0, width: 10, height: 10 };
 const seen = (over: Partial<Seen> = {}): Seen => ({
   rule: "glyph-centre",
-  target: 'toast · div "Saved"',
+  part: "toast · div",
+  name: "Saved",
+  size: 5,
   detail: "-5 px across",
   box,
   story: "feedback-toast--faces",
@@ -27,7 +33,8 @@ const seen = (over: Partial<Seen> = {}): Seen => ({
 const excuse = (over: Partial<Excuse> = {}): Excuse => ({
   story: "feedback-toast--faces",
   rule: "glyph-centre",
-  target: "toast",
+  part: "toast · div",
+  max: 5.5,
   kind: "known",
   reason: "a grid tile keeps an inherited justify-content",
   owner: "overlays",
@@ -52,19 +59,34 @@ describe("judgeGeometry", () => {
   });
 
   it("excuses the named part and nothing beside it", () => {
-    const other = seen({ target: 'button · button "Undo"' });
+    const other = seen({ part: "button · button", name: "Undo" });
     const { faults, stale } = judge([seen(), other], [excuse()]);
-    expect(faults.map((f) => f.target)).toEqual([other.target]);
+    expect(faults.map((f) => f.target)).toEqual(['button · button "Undo"']);
     expect(stale).toEqual([]);
   });
 
-  it("does not excuse another rule, story or width", () => {
+  it("does not excuse another rule, story, part, name, width or theme", () => {
     const wrong = [
       excuse({ rule: "contrast" }),
       excuse({ story: "feedback-toast--long" }),
       excuse({ widths: [320] }),
+      excuse({ theme: "Dark" }),
+      excuse({ part: "toast" }),
+      excuse({ name: "Deleted" }),
     ];
     for (const e of wrong) expect(judge([seen()], [e]).faults).toHaveLength(1);
+  });
+
+  it("does not excuse a fault that grew", () => {
+    expect(judge([seen({ size: 6 })], [excuse()]).faults).toHaveLength(1);
+    expect(judge([seen()], [excuse({ max: undefined })]).faults).toHaveLength(
+      1,
+    );
+  });
+
+  it("counts every entry that fits as used", () => {
+    const two = [excuse(), excuse({ name: "Saved" })];
+    expect(judge([seen()], two)).toEqual({ faults: [], stale: [] });
   });
 
   it("reaches every story of a page with --*", () => {
@@ -92,11 +114,27 @@ describe("geometry-lint.known", () => {
       const where = `${e.story} ${e.rule}`;
       expect(Object.keys(GEOMETRY_RULES), where).toContain(e.rule);
       expect(e.story, where).toMatch(/^[a-z0-9äöüß-]+--([a-z0-9äöüß-]+|\*)$/);
-      expect(e.target.trim().length, where).toBeGreaterThan(2);
+      // A bare tag is every button of the story: then its words name it.
+      expect(e.part.includes(" · ") || !!e.name, where).toBe(true);
+      const sized = !UNSIZED_RULES.includes(e.rule);
+      expect(typeof e.max === "number", `${where}: max`).toBe(sized);
       expect(e.reason.trim().length, where).toBeGreaterThan(20);
       expect(["allow", "known"], where).toContain(e.kind);
       // A fault that waits for its fix says whose it is.
       if (e.kind === "known") expect(e.owner, where).toBeTruthy();
     }
+  });
+});
+
+describe("data-kit-dont", () => {
+  it("is written by DoDont alone: it takes a part out of the lint", () => {
+    const files = execFileSync(
+      "git",
+      ["grep", "-l", "data-kit-dont", "--", "packages", "apps/docs/src"],
+      { encoding: "utf8" },
+    );
+    expect(files.trim().split("\n")).toEqual([
+      "apps/docs/src/lib/kit/handbuch/DoDont.svelte",
+    ]);
   });
 });

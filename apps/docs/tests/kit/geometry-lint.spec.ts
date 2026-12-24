@@ -77,6 +77,13 @@ const WIDTHS: Record<string, Array<[number, number]>> = {
   ],
 };
 
+/** The widths of the running project; one without any would measure nothing. */
+function widthsHere(): Array<[number, number]> {
+  const widths = WIDTHS[test.info().project.name];
+  if (!widths) throw new Error(`no widths for ${test.info().project.name}`);
+  return widths;
+}
+
 const FREEZE =
   "*,*::before,*::after{transition:none !important;animation:none !important;}";
 
@@ -92,10 +99,22 @@ async function settled(page: Page, id: string): Promise<void> {
     undefined,
     { timeout: 20_000 },
   );
-  const failed = await page.evaluate(
-    `document.body.classList.contains("sb-show-errordisplay")`,
+  // An empty document has no faults: what did not draw is no green.
+  const drawn = (await page.evaluate(`({
+    failed: document.body.classList.contains("sb-show-errordisplay"),
+    phase: window.__STORYBOOK_PREVIEW__?.currentRender?.phase,
+    parts: document.querySelectorAll("#storybook-root > *").length +
+      [...document.body.children].filter((el) =>
+        !/^(SCRIPT|STYLE|LINK)$/.test(el.tagName) && !/^storybook-/.test(el.id) &&
+        !(typeof el.className === "string" && el.className.startsWith("sb-"))).length,
+    theme: document.documentElement.getAttribute("data-theme"),
+  })`)) as { failed: boolean; phase?: string; parts: number; theme: string };
+  expect(drawn.failed, `story ${id} did not render`).toBe(false);
+  expect(drawn.phase, `the play of ${id} failed`).not.toMatch(
+    /errored|aborted/,
   );
-  expect(failed, `story ${id} did not render`).toBe(false);
+  expect(drawn.parts, `story ${id} drew nothing`).toBeGreaterThan(0);
+  expect(drawn.theme, `story ${id} lost Aurora's tokens`).toBe("aurora");
   await page.evaluate(`document.fonts.ready.then(() => {
     const style = document.createElement("style");
     style.setAttribute("data-kit-freeze", "");
@@ -109,8 +128,10 @@ async function settled(page: Page, id: string): Promise<void> {
 async function lintStory(page: Page, story: Entry): Promise<Seen[]> {
   const seen: Seen[] = [];
   const touch = test.info().project.name === "chromium-390";
-  for (const [width, height] of WIDTHS[test.info().project.name] ?? []) {
+  for (const [width, height] of widthsHere()) {
     await page.setViewportSize({ width, height });
+    // A new width may start a movement of its own (a toast's stack).
+    await finishWebAnimations(page, true);
     for (const theme of ["Light", "Dark"] as const) {
       await page.evaluate(
         `document.documentElement.classList.toggle("dark", ${theme === "Dark"});
@@ -131,6 +152,19 @@ test.describe("Geometry of every story", { tag: "@geometry" }, () => {
     expect(STORIES.length).toBeGreaterThan(0);
   });
 
+  test("every entry of the list names a story and a width of this sweep", () => {
+    const widths = Object.values(WIDTHS).flatMap((all) => all.map(([w]) => w));
+    const lost = EXCUSES.filter(
+      (e) =>
+        !STORIES.some((s) =>
+          e.story.endsWith("--*")
+            ? s.id.startsWith(e.story.slice(0, -1))
+            : s.id === e.story,
+        ) || e.widths?.some((w) => !widths.includes(w)),
+    );
+    expect(lost.map((e) => `${e.story} ${e.widths ?? ""}`)).toEqual([]);
+  });
+
   for (const [title, stories] of BY_TITLE) {
     test(`${title} · geometry at every width`, async ({ page }) => {
       test.setTimeout(30_000 + stories.length * 30_000);
@@ -139,9 +173,8 @@ test.describe("Geometry of every story", { tag: "@geometry" }, () => {
       const broken: string[] = [];
       for (const story of stories) {
         try {
-          const [first] = WIDTHS[test.info().project.name] ?? [];
-          if (first)
-            await page.setViewportSize({ width: first[0], height: first[1] });
+          const [first] = widthsHere();
+          await page.setViewportSize({ width: first![0], height: first![1] });
           await nav.show(story.id, story.importPath, "Light", "fresh");
           await settled(page, story.id);
           seen.push(...(await lintStory(page, story)));
@@ -159,15 +192,18 @@ test.describe("Geometry of every story", { tag: "@geometry" }, () => {
         seen,
         excuses: EXCUSES,
         stories: broken.length ? [] : stories.map((s) => s.id),
-        widths: (WIDTHS[test.info().project.name] ?? []).map(([w]) => w),
+        widths: widthsHere().map(([w]) => w),
       });
       const faults = verdict.faults.map(
         (f) =>
           `${f.story} [${f.rule}] ${GEOMETRY_RULES[f.rule]}\n    ${f.target}: ${f.detail} (${f.where})`,
       );
       const told = REPORT_ONLY ? [...faults, ...verdict.stale] : [];
-      for (const line of told)
-        console.log(`::warning title=Geometry::${line.replace(/\n\s*/g, " ")}`);
+      // One annotation per page: GitHub shows only the first few of a step.
+      if (told.length)
+        console.log(
+          `::warning title=Geometry::${told.map((l) => l.replace(/\n\s*/g, " ")).join("%0A")}`,
+        );
       // A story that never finished is no finding: that fails everywhere.
       const failures = [...broken, ...faults, ...verdict.stale].filter(
         (line) => !told.includes(line),
