@@ -16,8 +16,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { oldTokenNames } from "../../aurora-building-screens/scripts/check-screen.mjs";
 
-/** @typedef {{ app: string, at: string, aurora: string, from: string, print?: string }} Sighting `print`: of the marker it came from */
+/** @typedef {{ app: string, at: string, aurora: string, from: string, commit?: string, print?: string, rules?: string[] }} Sighting `commit`: where `add` read the place; `print`: of the marker or the override it is; `rules`: those that find the fault at this place */
 /** @typedef {{ id: string, part: string, saw: string, right: string, impact: string, seen: Sighting[], kind: string, state: string, verdict: string, to: string[], landed: string, why: string, print: string, log: { at: string, did: string }[] }} Learning */
 /** @typedef {{ print: string, part: string, saw: string, right: string, impact?: string, kind?: string, to?: string[], seen: Sighting[] }} Found what a report or a scan says */
 /** @typedef {{ id: string, path: string, ref: string, src: string, names: string[] }} App */
@@ -28,6 +29,8 @@ import { dirname, join, resolve } from "node:path";
 export const LENGTH = 240;
 export const LIBRARY_REF = "origin/main";
 export const COMPONENTS = "packages/svelte/src/lib/components/ui";
+/** In how many files an override stands before it says something. */
+export const REPEATED_IN = 3;
 export const NOT_JUDGED = "not judged yet";
 /** How the log begins these entries; the statistics read them. */
 export const AGAIN = "seen again after it landed";
@@ -84,9 +87,41 @@ export function isOlder(a, b) {
   return (x?.[i] ?? 0) < (y?.[i] ?? 0);
 }
 
-/** The newest version a learning was seen in, or "". */
-export const newestSeen = (/** @type {Learning} */ r) =>
-  r.seen.map((s) => s.aurora).reduce((a, b) => (isOlder(a, b) ? b : a), "");
+/** A marker or an override: it says what an app carries, not when a fault was seen. */
+export const isCarried = (/** @type {Sighting} */ { from }) =>
+  from === "marker" || from === "repeat";
+export const fileOf = (/** @type {Sighting} */ s) =>
+  `${s.app}:${placeOf(s.at).path}`;
+/** @type {(r: Learning) => string} the newest version a fault was seen in, or "" */
+export const newestSeen = (r) =>
+  r.seen
+    .filter((s) => !isCarried(s))
+    .map((s) => s.aurora)
+    .reduce((a, b) => (isOlder(a, b) ? b : a), "");
+/** @type {(a: string, b: string) => boolean} `repeat:Button:italic px-3` is the same as any with one of its classes */
+export function isSamePrint(a, b) {
+  const [x, y] = [a, b].map((p) => /^(repeat:[^:]+):(.+)$/.exec(p));
+  const classes = y?.[2]?.split(" ") ?? [];
+  const isShared = x?.[2]?.split(" ").some((c) => classes.includes(c));
+  return a === b || (x?.[1] === y?.[1] && Boolean(isShared));
+}
+
+/**
+ * The same answer for the same object: an app is read once in a command.
+ * @template {object} K
+ * @template V
+ * @param {(key: K) => V} make
+ * @returns {(key: K) => V}
+ */
+export function once(make) {
+  /** @type {WeakMap<K, V>} */
+  const made = new WeakMap();
+  return (key) => {
+    const value = made.get(key) ?? make(key);
+    made.set(key, value);
+    return value;
+  };
+}
 
 /** The last line of every command. */
 export function done(/** @type {string} */ next, code = 0) {
@@ -128,6 +163,11 @@ function openRepo(path, ref) {
   /** One git call for all of them; a path that is not there is left out. */
   /** @type {(paths: string[], commit?: string) => Map<string, string>} */
   const read = (paths, commit = sha) => {
+    const broken = paths.find((p) => p.includes("\n"));
+    if (broken)
+      throw new Stop(
+        `${path} has a file name with a line break, which this command cannot read: ${JSON.stringify(broken)}`,
+      );
     const wanted = paths.map((p) => `${commit}:${p}\n`).join("");
     const { out } = git(path, ["cat-file", "--batch"], wanted);
     /** @type {Map<string, string>} */
@@ -154,7 +194,7 @@ const TEST =
   /\.(?:test|spec|stories|story)\.|(?:^|\/)(?:__tests__|tests?|e2e|stories)\//;
 
 /** An app at its ref: its sources with their text, its name and its Aurora. */
-export function openApp(/** @type {App} */ app) {
+export const openApp = once((/** @type {App} */ app) => {
   const repo = openRepo(app.path, app.ref);
   const sources = repo.read(
     repo.files(app.src).filter((f) => SOURCE.test(f) && !TEST.test(f)),
@@ -170,8 +210,11 @@ export function openApp(/** @type {App} */ app) {
     return /\d+\.\d+\.\d+/.exec(range ?? "")?.[0] ?? "";
   };
   const name = String(pkgAt(undefined).name ?? "");
-  return { app, ...repo, sources, name, aurora: auroraAt(undefined), auroraAt };
-}
+  // from the installed packages, as check-screen reads it
+  const oldNames = oldTokenNames(join(app.path, app.src));
+  const aurora = auroraAt(undefined);
+  return { app, ...repo, sources, name, aurora, auroraAt, oldNames };
+});
 /** @typedef {ReturnType<typeof openApp>} OpenApp */
 
 // ── records ─────────────────────────────────────────────────────────────────
@@ -186,6 +229,8 @@ export const isSentence = (v) => isFilled(v) && v.length <= LENGTH;
 /** @type {Check} */
 export const isVersionOrNone = (v) =>
   v === "" || (isText(v) && VERSION.test(v));
+/** @type {(check: Check) => Check} */
+const maybe = (check) => (v) => v === undefined || check(v);
 /** @type {(re: RegExp) => Check} */
 const matches = (re) => (v) => isText(v) && re.test(v);
 /** @type {(list: string[]) => Check} */
@@ -206,7 +251,9 @@ const FIELDS = {
     at: isText,
     aurora: isVersionOrNone,
     from: oneOf(SOURCES),
-    print: (v) => v === undefined || isFilled(v),
+    commit: maybe(matches(/^[0-9a-f]{4,64}$/)),
+    print: maybe(isFilled),
+    rules: maybe((v) => Array.isArray(v) && v.every(matches(KEBAB))),
   }),
   kind: oneOf(["", ...KINDS]),
   state: oneOf(STATES),
@@ -273,10 +320,9 @@ export function readLedger(dir) {
         (name === `${record.id}.json` ? "" : "id (not the file's name)");
       if (problem)
         throw new Stop(`${join(folder, name)}: ${problem} is not valid`);
-      // written before a sighting named its marker
-      if (record.print.startsWith("marker:"))
-        for (const s of record.seen)
-          if (s.from === "marker") s.print ??= record.print;
+      // written before a sighting named its marker or override
+      for (const s of record.seen)
+        if (record.print.startsWith(`${s.from}:`)) s.print ??= record.print;
       return record;
     });
   const library = resolve(dir, config.library);
@@ -333,10 +379,16 @@ export function mergedInto(ledger, record) {
   return other ? mergedInto(ledger, other) : record;
 }
 
-/** @type {(ledger: Ledger, print: string) => Learning | undefined} */
+/** @type {(ledger: Ledger, print: string) => Learning | undefined} one that was not turned down before one that was */
 export function withPrint(ledger, print) {
-  const record = ledger.records.find((r) => r.print === print);
-  return record && mergedInto(ledger, record);
+  const found = ledger.records
+    .filter((r) =>
+      [r.print, ...r.seen.map((s) => s.print ?? "")].some((p) =>
+        isSamePrint(p, print),
+      ),
+    )
+    .map((r) => mergedInto(ledger, r));
+  return found.find((r) => r.state !== "dropped") ?? found[0];
 }
 
 /** @type {(part: string, saw: string) => string} the same part and words are one learning */
@@ -369,8 +421,8 @@ export function backToNew(record, did, now) {
 /**
  * Adds the sightings a record does not have. What landed goes back to `new`,
  * unless the app still runs a version from before the fix: there the fault is
- * expected, and counting it would accuse a fix that works. What was solved is
- * then landed again.
+ * expected, and counting it would accuse a fix that works. A workaround it
+ * still carries accuses nothing either. What was solved is then landed again.
  * @type {(record: Learning, seen: Sighting[], now: string) => { added: boolean, reopened: boolean }}
  */
 export function addSightings(record, seen, now) {
@@ -384,7 +436,9 @@ export function addSightings(record, seen, now) {
   record.log.push({ at: now, did: `seen in ${apps}` });
   const reopened =
     record.landed !== "" &&
-    fresh.some((s) => !s.aurora || !isOlder(s.aurora, record.landed));
+    fresh.some(
+      (s) => !isCarried(s) && (!s.aurora || !isOlder(s.aurora, record.landed)),
+    );
   if (reopened) backToNew(record, `${AGAIN} in ${record.landed}`, now);
   else if (record.state === "solved") record.state = "landed";
   return { added: true, reopened };
@@ -415,33 +469,33 @@ export const byWeight = (a, b) =>
 export const heavier = (a, b) =>
   IMPACTS.indexOf(a) < IMPACTS.indexOf(b) ? a : b;
 
-/**
- * The kept records in three groups that leave none out: to draft first, with
- * the reasons; waiting; on their way. A gap's draft is not on its way yet.
- */
+/** @type {(r: Learning) => number} what loses input, what blocks, a defect, the rest */
+const rank = ({ impact, kind }) =>
+  ["loses-input", "blocks"].includes(impact)
+    ? IMPACTS.indexOf(impact)
+    : kind === "defect"
+      ? 2
+      : 3;
+/** The kept records: to draft, and on their way. A gap's draft is not on its way yet. */
 export function keptOf(/** @type {Learning[]} */ records) {
-  const kept = records.filter((r) => r.state === "kept").sort(byWeight);
-  const open = kept.filter((r) => r.to.every((t) => t.startsWith("gap:")));
-  const rated = open.map((record) => {
-    const from = record.seen.map((s) => s.from);
-    const reasons = [
-      record.impact === "loses-input" && "loses input",
-      record.impact === "blocks" && "blocks a task",
-      appsOf(record) > 1 && `seen in ${appsOf(record)} apps`,
-      from.includes("person") && "a person said it",
-      from.includes("repeat") && "the same override in many files",
-    ].filter(Boolean);
-    return { record, reasons };
-  });
+  const kept = records
+    .filter((r) => r.state === "kept")
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        appsOf(b) - appsOf(a) ||
+        newSince(a).localeCompare(newSince(b)),
+    );
+  const isOpen = (/** @type {Learning} */ r) =>
+    r.to.every((t) => t.startsWith("gap:"));
   return {
-    first: rated.filter((r) => r.reasons.length),
-    waiting: rated.filter((r) => !r.reasons.length).map((r) => r.record),
-    going: kept.filter((r) => !open.includes(r)),
+    draft: kept.filter(isOpen),
+    going: kept.filter((r) => !isOpen(r)),
   };
 }
 
 /** @type {(call: Call) => string} what to run when nothing nearer follows */
 export function afterwards({ ledger, cmd }) {
   if (ledger.records.some((r) => r.state === "new")) return cmd("next");
-  return keptOf(ledger.records).first.length ? cmd("promoted") : "";
+  return keptOf(ledger.records).draft.length ? cmd("promoted") : "";
 }

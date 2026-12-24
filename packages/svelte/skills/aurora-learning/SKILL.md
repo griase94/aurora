@@ -29,8 +29,9 @@ pnpm exec aurora-skills learn add --app <id> --part date-field \
 - `--part`: the component as the library names its folder (`date-field`), or the skill's name.
 - `--saw`: what a person noticed, not your guess at the cause. `--right`: how it should be, in
   words that hold for another app too.
-- `--at`: a place where it can be seen in the committed code. Already fixed: add the commit
-  from before the fix, `src/routes/pay/+page.svelte:366@3f2a91c`.
+- `--at`: a place where it can be seen in the committed code. Only when it is fixed already, add
+  the commit from before the fix, `src/routes/pay/+page.svelte:366@3f2a91c`; a fault that still
+  stands gets no commit.
 - `--aurora`: the version this checkout pins, when you are on an upgrade branch. Without it the
   command takes the version of the branch the ledger names (with `@<commit>`, the version at
   that commit), and a fault that came back looks like one the upgrade will cure.
@@ -41,7 +42,7 @@ pnpm exec aurora-skills learn add --app <id> --part date-field \
 One fault, one learning: two faults on one screen are two. The same words again add your place
 to the record there is. In other words it becomes a new record, and the command lists the ones
 that sound alike: read them, and when one tells the same fault, run the `same-as` command it
-prints. A second sighting is what moves a learning forward.
+prints. A second app moves a learning up the list.
 
 Then commit the ledger folder (`git add -A && git commit`): the commands only write files.
 
@@ -67,7 +68,7 @@ recorded.
 pnpm exec aurora-skills learn news <id>
 ```
 
-It prints two lists and keeps them in the ledger's `news/` folder:
+It prints its lists and keeps them in the ledger's `news/` folder:
 
 1. **Found by rules this app does not have yet**: `path:line`, a rule and what to do. Most of these
    rules exist because an app had the fault; the newest ones looked for it here. Open each place
@@ -77,12 +78,14 @@ It prints two lists and keeps them in the ledger's `news/` folder:
 2. **You can delete this**: workarounds whose cause is gone in the named version. Move to that
    version first (`aurora-upgrading`), delete the workaround and its comment, and look at the
    screen again.
+3. **Look yourself**: places of a learning that no rule sees. Open them, fix what still holds, and
+   say which in your hand-back; only a person or you can tell that they are done.
 
-Work through both in one pull request of the app, or in the one that upgrades it. The command
+Work through them in one pull request of the app, or in the one that upgrades it. The command
 reads the branch the ledger names for the app, not your checkout: a place you fixed leaves the
 list once the fix is on that branch and fetched. Until then hold your fix against the checks
-below. A learning counts as solved when its place is clean in every app that had it: nobody has
-to report back.
+below. A learning counts as solved when a rule that saw its places finds them clean in every app:
+nobody has to report back. Places no rule saw stay on the list.
 
 ## If this skill misled you
 

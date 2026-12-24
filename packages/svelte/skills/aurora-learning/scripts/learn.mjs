@@ -18,12 +18,14 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { readScreen } from "../../aurora-building-screens/scripts/screen-file.mjs";
+import { SHIPPED } from "../../aurora-building-screens/scripts/screen-rules.mjs";
 import {
-  findings,
-  SHIPPED,
-} from "../../aurora-building-screens/scripts/screen-rules.mjs";
-import { next, readIssues, refreshIssues, similarTo } from "./evidence.mjs";
+  isSkill,
+  next,
+  readIssues,
+  refreshIssues,
+  similarTo,
+} from "./evidence.mjs";
 import { leak } from "./leak.mjs";
 import {
   addSightings,
@@ -34,6 +36,7 @@ import {
   asJson,
   backToNew,
   done,
+  fileOf,
   fingerprint,
   git,
   heavier,
@@ -56,6 +59,7 @@ import {
   readLedger,
   recordOf,
   REOPENED,
+  REPEATED_IN,
   save,
   SOURCES,
   STATES,
@@ -65,7 +69,7 @@ import {
   VERSION,
   withPrint,
 } from "./ledger.mjs";
-import { news } from "./news.mjs";
+import { askRules, news, rulesOf } from "./news.mjs";
 import { scan } from "./scan.mjs";
 
 /** @typedef {import("./ledger.mjs").Call} Call */
@@ -74,11 +78,12 @@ import { scan } from "./scan.mjs";
 
 const USAGE = `Usage: aurora-skills learn <command> [--ledger <folder>]
 
-  add --part <name> --saw <text> --right <text> --app <id>
+  add --part <name> --saw <text> --app <id> [--right <text>]
       [--at <file:line[@commit]>]
       [--from ${SOURCES.join("|")}]
       [--impact look|blocks|loses-input] [--aurora <version>]
-                             write one learning down, or a second sighting
+                             write one learning down, or a second sighting;
+                             new words need --right
   scan --app <id> | --all [--dry]
                              markers, skill notes and repeated overrides
   next [--json]              the learning to judge first, with its evidence
@@ -86,15 +91,16 @@ const USAGE = `Usage: aurora-skills learn <command> [--ledger <folder>]
       [--part <name>]        the part, where the record names a wrong one
                              ${VERDICTS.join(", ")}
   reopen <id> --why <sentence>
-                             a dropped one goes back to new
-  promoted                   the kept ones: to draft first, and waiting
+                             a dropped, landed or solved one goes back to new
+  promoted                   the kept ones: to draft, and on their way
   land <id> --to <target>… [--in <version>]
                              where it went, and the version that has it
   news <app> [--rules <folder>] [--json]
-                             what this app has too, and what it can delete
+                             what newer rules find in this app, what it can
+                             delete, and what a person has to look at
   status [--json]            the learnings by state, and why some were dropped
   stats [--json]             how the loop itself does
-  leak <file|->              private names in a text or a diff
+  leak <file|->              private names in a text or a diff, every line of it
 
 The ledger is the folder with ledger.json: --ledger, or AURORA_LEDGER.`;
 
@@ -109,8 +115,8 @@ function reasonOf({ options }) {
   throw new Stop(`--why is missing or longer than ${LENGTH} characters`);
 }
 
-/** @type {(ledger: Ledger, version: string) => string} released is what the library's clone has a tag for */
-function releasedVersion(ledger, version) {
+/** @type {(ledger: Ledger, record: Learning, version: string) => string} released is what the library's clone has a tag for */
+function releasedVersion(ledger, record, version) {
   const bare = version.replace(/^v/, "");
   const tag = `refs/tags/v${bare}`;
   if (
@@ -120,24 +126,29 @@ function releasedVersion(ledger, version) {
     throw new Stop(
       `the library's clone has no tag v${bare}: not released, or fetch its tags`,
     );
+  const newest = newestSeen(record);
+  if (newest && !isOlder(newest, bare))
+    throw new Stop(
+      `it was seen in ${newest}, so ${bare} did not fix it: name a later version`,
+    );
   return bare;
 }
 
 /** @type {(call: Call) => number} */
 function add(call) {
   const { now, options, ledger, cmd } = call;
-  const missing = ["part", "saw", "right", "app"].filter((k) => !options[k]);
+  const missing = ["part", "saw", "app"].filter((k) => !options[k]);
   if (missing.length) throw new Stop(`add needs --${missing.join(", --")}`, 2);
   const app = appOf(ledger, options.app);
   const { part, at = "", from = "review", impact = "" } = options;
-  const [saw, right] = [oneLine(options.saw), oneLine(options.right)];
+  const [saw, right] = [oneLine(options.saw), oneLine(options.right ?? "")];
   const open = openApp(app);
   const { path, commit } = placeOf(at);
   /** @type {[string, boolean, string][]} */
   const checks = [
     ["part", KEBAB.test(part), "lower case words with hyphens"],
     ["saw", isSentence(saw), `at most ${LENGTH} characters`],
-    ["right", isSentence(right), `at most ${LENGTH} characters`],
+    ["right", !right || isSentence(right), `at most ${LENGTH} characters`],
     ["impact", IMPACTS.includes(impact), IMPACTS.join(" ")],
     ["from", SOURCES.includes(from), SOURCES.join(" ")],
     [
@@ -161,10 +172,12 @@ function add(call) {
   console.log(
     `Aurora ${aurora || "unknown"}, ${options.aurora ? "as given" : `read at ${commit ?? app.ref}`}. Another version: --aurora`,
   );
-  const seen = [{ app: app.id, at, aurora, from }];
+  const place = path ? { commit: commit ?? open.sha } : {};
+  const seen = [{ app: app.id, at, aurora, from, ...place }];
   const print = fingerprint(part, saw);
   const same = withPrint(ledger, print);
   if (!same) {
+    if (!right) throw new Stop("new words need --right too", 2);
     const found = { print, part, saw, right, impact, seen };
     const record = newRecord(ledger, found, now);
     save(ledger, record);
@@ -181,8 +194,9 @@ function add(call) {
     return done(afterwards(call));
   }
   const { id, landed } = same;
+  const isKnown = same.seen.some((s) => s.app === app.id);
+  if (!isKnown) same.impact = heavier(same.impact, impact);
   if (same.state === "dropped") {
-    const isKnown = same.seen.some((s) => s.app === app.id);
     if (!isKnown) {
       addSightings(same, seen, now);
       save(ledger, same);
@@ -197,6 +211,7 @@ ${isKnown ? "" : `Added the sighting: ${app.id} had not seen it. `}It stays drop
     return done(afterwards(call));
   }
   same.impact = heavier(same.impact, impact);
+  askRules(ledger, same, rulesOf(same));
   save(ledger, same);
   console.log(
     `${id} says this already: added the sighting (${same.seen.length} in ${appsOf(same)} app(s)).`,
@@ -237,31 +252,19 @@ const PROOFS = {
       );
     return { state: "kept", to: `issue:${number}` };
   },
-  "already-rule"({ ledger }, { seen }, of) {
-    const rule = ruleOf(of);
-    const isFound = seen.some(({ app: id, at }) => {
-      const { path, commit } = placeOf(at);
-      const app = ledger.apps.find((a) => a.id === id);
-      const text = app && path && openApp(app).one(path, commit);
-      return text && findings(readScreen(text, path), [rule]).length > 0;
-    });
-    if (!isFound)
-      throw new Stop(
-        `the rule does not find this fault: ${of} finds nothing in ${seen.map((s) => s.at || "a sighting without a place").join(", ")}`,
-      );
+  "already-rule"({ ledger }, record, of) {
+    ruleOf(of);
+    const unseen = askRules(ledger, record, [of]).join("\n  ");
+    if (!record.seen.some((s) => s.rules?.includes(of)))
+      throw new Stop(`the rule does not find this fault:\n  ${unseen}`);
+    if (unseen) console.log(`Not proven at every place:\n  ${unseen}`);
     return { state: "kept", to: `rule:${of}` };
   },
   "fixed-in"({ ledger }, record, of) {
-    const landed = releasedVersion(ledger, of);
-    const newest = newestSeen(record);
-    if (newest && !isOlder(newest, landed))
-      throw new Stop(
-        `it was seen in ${newest}, so ${landed} did not fix it: name a later version`,
-      );
-    return { state: "landed", landed };
+    return { state: "landed", landed: releasedVersion(ledger, record, of) };
   },
-  "app-only"(_, { seen }, __, part) {
-    if (part.startsWith("aurora-") || seen.some((s) => s.from === "skill-note"))
+  "app-only"({ ledger }, record, _, part) {
+    if ([part, record.part].some((p) => isSkill(ledger, p)))
       throw new Stop(
         "a fault in a skill meets every app that has the skill: it is not app-only",
       );
@@ -270,15 +273,21 @@ const PROOFS = {
   "same-as"({ ledger, now }, record, of) {
     const other = recordOf(ledger, of);
     if (other === record) throw new Stop("that is the learning itself");
-    if ([other, record].every((r) => r.print.startsWith("repeat:")))
+    const files = new Set(other.seen.map(fileOf));
+    const shared = new Set(record.seen.map(fileOf).filter((f) => files.has(f)));
+    if (
+      [other, record].every((r) => r.print.startsWith("repeat:")) &&
+      shared.size < REPEATED_IN
+    )
       throw new Stop(
-        "both are repeated overrides, each of another class or component: they are not the same",
+        `these overrides are not in the same places: ${shared.size} shared file(s), ${REPEATED_IN} make them one`,
       );
     if (other.state === "dropped")
       throw new Stop(`${of} is dropped itself: ${other.why}`);
     addSightings(other, record.seen, now);
     other.impact = heavier(other.impact, record.impact);
     other.to = [...new Set([...other.to, ...record.to])];
+    askRules(ledger, other, rulesOf(other));
     save(ledger, other);
     return { state: "dropped", to: `learning:${of}` };
   },
@@ -302,6 +311,13 @@ function judge(call) {
     throw new Stop(`--kind is one of ${KINDS.join(", ")}`);
   if (!of && !["new", "app-only"].includes(verdict))
     throw new Stop(`${verdict} needs its proof: --of is missing`);
+  // the target of the judgement before goes with it
+  const before = record.log.findLast((e) => e.did.startsWith("judged "));
+  const [, target = ""] =
+    /^judged (?:issue #?|already-rule )(.+)$/.exec(before?.did ?? "") ?? [];
+  record.to = record.to.filter(
+    (t) => t !== `issue:${target}` && t !== `rule:${target}`,
+  );
   const { state, to, landed = "" } = prove(call, record, of, part);
   if (to) record.to = [...new Set([...record.to, to])];
   Object.assign(record, { state, verdict, why, kind, part, landed });
@@ -316,14 +332,15 @@ function judge(call) {
 function reopen(call) {
   const { now, args, ledger } = call;
   const record = recordOf(ledger, args[0]);
-  if (record.state !== "dropped")
-    throw new Stop(`${record.id} is ${record.state}, not dropped`);
+  if (["new", "kept"].includes(record.state))
+    throw new Stop(`${record.id} is ${record.state}, not closed: judge it`);
   const why = reasonOf(call);
-  // the reason it was dropped for stays readable
-  record.log.push({ at: now, did: `was ${record.verdict}: ${record.why}` });
+  // the reason it was closed for stays readable
+  const was = [record.verdict, record.landed, ...record.to].filter(Boolean);
+  record.log.push({ at: now, did: `was ${was.join(" ")}: ${record.why}` });
   backToNew(record, `${REOPENED}${why}`, now);
-  record.to = record.to.filter((t) => !t.startsWith("learning:"));
-  record.why = "";
+  for (const s of record.seen) delete s.rules;
+  Object.assign(record, { to: [], why: "" });
   save(ledger, record);
   console.log(`${record.id} is new again: ${record.part}: ${record.saw}`);
   return done(afterwards(call));
@@ -342,34 +359,25 @@ const seenSince = (/** @type {Ledger} */ { records }) =>
 /** @type {(call: Call) => number} */
 function promoted(call) {
   const { ledger, cmd } = call;
-  const { first, waiting, going } = keptOf(ledger.records);
-  const list = (/** @type {string} */ title, /** @type {string[]} */ items) =>
-    console.log(
-      [`${title}:`, ...(items.length ? items : ["none"])].join("\n  "),
-    );
-  /** @type {(record: Learning, reasons?: string) => string} */
-  const whole = (r, reasons = "") =>
-    `${r.id}  ${r.part}  ${r.kind || "(no kind)"}${reasons}
+  const { draft, going } = keptOf(ledger.records);
+  const list = (
+    /** @type {string} */ title,
+    /** @type {Learning[]} */ records,
+  ) => {
+    console.log(`${title}:${records.length ? "" : "\n  none"}`);
+    for (const r of records)
+      console.log(`  ${r.id}  ${r.part}  ${r.kind || "(no kind)"}  ${r.impact || "impact not said"}  seen in ${appsOf(r)} app(s)
     saw:   ${r.saw}
     right: ${r.right}
     why:   ${r.why}
-    to:    ${r.to.join(", ") || "nowhere yet"}`;
-  list(
-    "Draft these first",
-    first.map((f) => whole(f.record, `  because: ${f.reasons.join(", ")}`)),
-  );
-  list(
-    "Also kept, waiting for a second sighting",
-    waiting.map((r) => whole(r)),
-  );
-  list(
-    "Kept and on their way",
-    going.map((r) => `${r.id}  ${r.part}  ${r.to.join(", ")}`),
-  );
-  list(SEEN_SINCE, seenSince(ledger));
-  const top = first[0]?.record.id;
-  if (!top)
-    return done(afterwards(call) || (waiting.length ? cmd("scan --all") : ""));
+    to:    ${r.to.join(", ") || "nowhere yet"}`);
+  };
+  list("To draft", draft);
+  list("Kept and on their way", going);
+  const since = seenSince(ledger);
+  if (since.length) console.log([`${SEEN_SINCE}:`, ...since].join("\n  "));
+  const top = draft[0]?.id;
+  if (!top) return done(afterwards(call));
   console.log("Draft each one, then record where it went.");
   return done(cmd(`land ${top} --to <rule|note|gap|issue|pr>:<name>`));
 }
@@ -393,16 +401,19 @@ function land(call) {
     );
   for (const t of targets) if (t.startsWith("rule:")) ruleOf(t.slice(5));
   record.to = [...new Set([...record.to, ...targets])];
+  const unseen = askRules(ledger, record, rulesOf(record));
   if (!record.to.length) throw new Stop("--to is missing: say what landed");
   let did = `goes to ${targets.join(", ")}`;
   if (options.in) {
-    record.landed = releasedVersion(ledger, options.in);
+    record.landed = releasedVersion(ledger, record, options.in);
     record.state = "landed";
     did = `landed in ${record.landed}`;
   }
   record.log.push({ at: now, did });
   save(ledger, record);
   console.log(`${record.id}: ${did}. It has: ${record.to.join(", ")}.`);
+  if (unseen.length)
+    console.log(`Not proven at every place:\n  ${unseen.join("\n  ")}`);
   return done(
     options.in ? cmd(`news ${record.seen[0]?.app}`) : afterwards(call),
   );

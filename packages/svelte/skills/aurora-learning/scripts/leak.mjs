@@ -22,7 +22,8 @@ const isBoundary = (left = " ", right = " ") =>
 
 /**
  * Where a term stands as a whole word, without case. `acme-ledger` is also
- * "Acme Ledger", `acme_ledger`, `acmeLedger` and `AcmeLedgerCard`.
+ * "Acme Ledger", `acme_ledger`, `acmeLedger` and `AcmeLedgerCard`; the marks
+ * at the start of a line (`>`, `*`, `#`, `|`, a diff's `+`) do not part it.
  * @type {(text: string, term: string) => number[]}
  */
 export function findTerm(text, term) {
@@ -32,7 +33,7 @@ export function findTerm(text, term) {
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   if (!words.length) return [];
-  return [...text.matchAll(new RegExp(words.join("[-_./\\s]*"), "giu"))]
+  return [...text.matchAll(new RegExp(words.join("[-_./*>#|+\\s]*"), "giu"))]
     .filter(
       ({ index, 0: hit }) =>
         isBoundary(text[index - 1], hit[0]) &&
@@ -41,13 +42,10 @@ export function findTerm(text, term) {
     .map((m) => m.index);
 }
 
-const ESC = String.fromCharCode(27);
-const ANSI = new RegExp(`${ESC}\\[[\\d;]*[A-Za-z]`, "g");
-/** A colour that starts inside the line, not with it. */
-const COLOUR_INSIDE = new RegExp(`^[^${ESC}]+${ESC}\\[\\d`);
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[\\d;]*[A-Za-z]`, "g");
 /** git writes a name with an umlaut as "\303\274", byte by byte. */
 const unquoted = (/** @type {string} */ s) =>
-  s.replace(/(?:\\[0-3][0-7]{2})+/g, (bytes) =>
+  s.replace(/(?:\\[23][0-7]{2})+/g, (bytes) =>
     Buffer.from(
       bytes
         .slice(1)
@@ -56,35 +54,19 @@ const unquoted = (/** @type {string} */ s) =>
     ).toString(),
   );
 
-/**
- * What a text makes public: all of it, except the lines a diff's hunk removes
- * or shows as context. How long a hunk is, its header says; a line behind it
- * is read, whatever it starts with.
- * @type {(text: string) => { line: number, text: string }[]}
- */
-function publicLines(text) {
-  let [removed, added, isDiff] = [0, 0, false];
-  return text.split(/\r?\n/).flatMap((raw, i) => {
-    const bare = raw.replace(ANSI, "");
-    const mark = bare[0] ?? " ";
-    const isOld = removed > 0 && (mark === "-" || (mark === " " && added > 0));
-    const isNew = added > 0 && mark === "+";
-    if (isOld) removed--;
-    if (isNew || (isOld && mark === " ")) added--;
-    if (isNew) return [{ line: i + 1, text: bare.slice(1) }];
-    // --word-diff and --color-words mark what is new inside a line
-    if (isOld && !bare.includes("{+") && !COLOUR_INSIDE.test(raw)) return [];
-    if (!isOld && mark !== "\\") {
-      const [, from = "1", to = "1"] =
-        /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(bare) ?? [];
-      const isHunk = isDiff && bare.startsWith("@@ -");
-      removed = isHunk ? Number(from) : 0;
-      added = isHunk ? Number(to) : 0;
-      // a hunk stands behind the names of its file or behind another hunk
-      isDiff = isHunk || bare.startsWith("+++ ");
-    }
-    return [{ line: i + 1, text: unquoted(bare) }];
-  });
+/** @type {(text: string, name: string) => string[]} what of a text is no text, so that nobody read it */
+function unreadable(text, name) {
+  // a character that could not be decoded: another encoding, or no text at all
+  const isText = !text.includes("\0") && !text.includes("\ufffd");
+  let file = name;
+  return [
+    ...(isText ? [] : [name]),
+    ...text.split(/\r?\n/).flatMap((line) => {
+      if (line.startsWith("diff --git ")) file = line.slice(11);
+      if (line === "GIT binary patch") return [file];
+      return /^Binary files (.*) differ$/.exec(line)?.[1] ?? [];
+    }),
+  ];
 }
 
 /** @type {(call: Call) => number} */
@@ -95,18 +77,19 @@ export function leak({ cwd, io, args, ledger, cmd }) {
     throw new Stop(`there is no file ${file}`, 2);
   const given =
     file === "-" ? io.stdin() : readFileSync(resolve(cwd, file), "utf8");
-  const lines = publicLines(given);
-  const checked = lines.filter((l) => l.text.trim()).length;
-  if (!checked) throw new Stop(`${file} holds nothing to check: no pass`);
   // one text, so that a name broken over two lines is found too
-  const text = lines
-    .map((l) => l.text.normalize("NFKC").replace(/\p{Cf}/gu, ""))
-    .join("\n");
+  const text = unquoted(given.replace(ANSI, ""))
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "");
+  if (!text.trim()) throw new Stop(`${file} holds nothing to check: no pass`);
   /** @type {Set<string>} */
   const hits = new Set();
   const hit = (/** @type {number} */ index, /** @type {string} */ kind) =>
-    hits.add(`line ${lines[lineAt(text, index) - 1]?.line}: ${kind}`);
+    hits.add(`line ${lineAt(text, index)}: ${kind}`);
   for (const m of text.matchAll(HOME)) hit(m.index, "a home path");
+  const unread = unreadable(given.replace(ANSI, ""), file);
+  for (const name of unread)
+    console.log(`${name}: this command cannot read it, look at it by eye`);
   let missing = 0;
   for (const app of ledger.apps) {
     const { name, one } = openApp(app);
@@ -136,14 +119,13 @@ export function leak({ cwd, io, args, ledger, cmd }) {
   for (const line of hits) console.log(line);
   if (hits.size)
     console.log(`${hits.size} hit(s). This text must not go out as it is.`);
-  if (hits.size || missing)
+  if (hits.size || missing || unread.length)
     return done(
       `correct what is named above and run it again: ${cmd(`leak ${quoted(file)}`)}`,
       1,
     );
-  const all = given.split("\n").length;
   console.log(
-    `Clean: ${checked} line(s) held against ${ledger.apps.length} app(s)${all > lines.length ? `; ${all - lines.length} left out, which a diff removes or shows as context` : ""}. A telling description without a private word is not found.`,
+    `Clean: ${text.trimEnd().split("\n").length} line(s) held against ${ledger.apps.length} app(s). A telling description without a private word is not found.`,
   );
   return done("");
 }

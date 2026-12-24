@@ -37,17 +37,18 @@ about. The commands write files only: commit the ledger folder after each step t
 
    `--why` is one sentence that names what you looked at. Not sure between two verdicts: take
    the later one in the table; a wrong `new` costs a look, a wrong `fixed-in` hides a fault.
-   Three mistakes to know: a fault in a skill is never `app-only`; two overrides of different
-   parts or classes are not the `same-as`, however alike they look; and `fixed-in` names the
-   release that brought the repair, read from "Changed on this part since", never a version
-   the app already had. The command refuses what it can see is wrong: then judge again, do not
-   look for a way past it. `fixed-in` puts the learning to landed by itself.
+   Three mistakes to know: a fault in a skill of the library is never `app-only`; two overrides
+   are the `same-as` only when they stand in the same places, and then they are one hand-built
+   thing; and `fixed-in` names a release you read the repair in
+   (`git show v<version>:<file>`: a merged commit is squashed, so `git tag --contains` on a
+   branch's commit finds nothing). The command refuses what it can see is wrong: then judge
+   again, do not look for a way past it. `fixed-in` puts the learning to landed by itself.
 
-4. **See the order.** `learn promoted` lists every kept record: first those seen in two apps,
-   that lose input or block a task, that a person said, or that repeat in many files; then the
-   rest. Draft from the top. You order, you do not filter: what you leave undrafted and what
-   was dropped goes into your report with one line each, so the maintainer can pull it forward
-   (`learn reopen <id>` for a dropped one).
+4. **See the order.** `learn promoted` lists every kept record: what loses input or blocks a
+   task first, then defects, then what more apps have met. Draft from the top. You order, you
+   do not filter: what you leave undrafted and what was dropped goes into your report with one
+   line each, so the maintainer can pull it forward. `learn reopen <id>` takes back a verdict
+   that was wrong, also a `fixed-in`.
 5. **Draft each one**, by the next section.
 6. **Record where it went.** `learn land <id> --to rule:<id>` (or `pr:`, `issue:`, `gap:`,
    `note:`) while it is under way, and the same with `--in <version>` once it is released.
@@ -98,7 +99,8 @@ git log --format=%B origin/main..HEAD | learn leak -    # before each push
 learn leak <file with the pull request's or issue's text>
 ```
 
-Exit 0 is the only pass. An app without a list of private terms fails: write one first, with
+Exit 0 is the only pass. It reads removed and context lines too: a text that quotes a diff makes
+them public. A picture it cannot read, so look at it yourself. An app without a list of private terms fails: write one first, with
 the person (`<ledger>/private-terms/<app>.txt`).
 
 The command knows words, not meaning. Read the text once as a stranger: could you tell which

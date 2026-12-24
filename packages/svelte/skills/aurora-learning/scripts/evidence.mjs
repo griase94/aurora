@@ -36,9 +36,12 @@ import { findTerm } from "./leak.mjs";
 
 const NOTES = "packages/svelte/upgrade-notes";
 const SKILLS = "packages/svelte/skills";
-const isSkill = (/** @type {string} */ part) => part.startsWith("aurora-");
-const folderOf = (/** @type {string} */ part) =>
-  `${isSkill(part) ? SKILLS : COMPONENTS}/${part}`;
+/** @type {(ledger: Ledger, part: string) => boolean} whether it is a skill the library ships, not an app's own */
+export const isSkill = (ledger, part) =>
+  openLibrary(ledger).files(`${SKILLS}/${part}`).length > 0;
+/** @type {(ledger: Ledger, part: string) => string} */
+const folderOf = (ledger, part) =>
+  `${isSkill(ledger, part) ? SKILLS : COMPONENTS}/${part}`;
 
 const MAX_CHANGES = 8;
 const MAX_PHRASES = 5;
@@ -92,12 +95,12 @@ function placesOf(ledger, record) {
     (_, i) => files.indexOf(files[i] ?? "") === i,
   );
   return [...new Set([...firsts, ...record.seen])].slice(0, 3).map((s) => {
-    const { path, line, commit } = placeOf(s.at);
+    const { path, line, commit = s.commit } = placeOf(s.at);
     const app = ledger.apps.find((a) => a.id === s.app);
     if (!path || !app)
       return { head: `${s.app} ${s.at}: no place to look at`, code: [] };
     const lines = openApp(app).one(path, commit)?.split("\n") ?? [];
-    const head = `${s.app} ${s.at}${commit ? "" : ` at ${app.ref}`}`;
+    const head = `${s.app} ${s.at} at ${commit?.slice(0, 10) ?? app.ref}`;
     if (!lines.length || line > lines.length)
       return { head: `${head}: this place no longer exists`, code: [] };
     const from = Math.max(1, line - 7);
@@ -112,7 +115,7 @@ function placesOf(ledger, record) {
 /** @type {(ledger: Ledger, part: string) => string[]} its page, rules and upgrade notes */
 function libraryOn(ledger, part) {
   const library = openLibrary(ledger);
-  const own = library.files(folderOf(part));
+  const own = library.files(folderOf(ledger, part));
   const page = own.find((f) => f.endsWith(".mdx")) ?? own[0];
   const rules = SHIPPED.filter(
     (r) => findTerm(JSON.stringify(r), part).length,
@@ -126,16 +129,16 @@ function libraryOn(ledger, part) {
   return [...(page ? [`page  ${page}`] : []), ...rules, ...notes];
 }
 
-/** @type {(ledger: Ledger, record: Learning) => string[]} what the library did to the part since the app's version */
-function changesOn({ library }, record) {
+/** @type {(ledger: Ledger, record: Learning) => string[]} what the library did to the part, since the fault was seen last if a version says so */
+function changesOn(ledger, record) {
+  const { library } = ledger;
   const since = newestSeen(record);
-  if (!since) return ["not looked: no sighting names a version"];
-  const folder = folderOf(record.part);
+  const folder = folderOf(ledger, record.part);
   if (!git(library, ["cat-file", "-e", `${LIBRARY_REF}:${folder}`]).ok)
     return [
       `not looked: ${LIBRARY_REF} has no ${folder}; --part of judge corrects it`,
     ];
-  const range = `refs/tags/v${since}..${LIBRARY_REF}`;
+  const range = `${since && `refs/tags/v${since}..`}${LIBRARY_REF}`;
   const log = git(library, ["log", "--format=%H %s", range, "--", folder]);
   if (!log.ok)
     return [
@@ -157,7 +160,7 @@ function quotesIn(ledger, record) {
   const library = openLibrary(ledger);
   // its evals are tests of the skill, not what an agent reads
   const pages = library
-    .files(folderOf(record.part))
+    .files(folderOf(ledger, record.part))
     .filter((f) => !f.includes("/evals/"));
   const files = library.read(pages);
   const quotes = `${record.saw} ${record.right}`.matchAll(
@@ -202,8 +205,9 @@ export function next(call) {
   const places = placesOf(ledger, record);
   const similar = similarTo(record, ledger.records);
   const library = libraryOn(ledger, record.part);
+  const since = newestSeen(record);
   const changed = changesOn(ledger, record);
-  const quotes = isSkill(record.part) ? quotesIn(ledger, record) : [];
+  const quotes = isSkill(ledger, record.part) ? quotesIn(ledger, record) : [];
   const saved = readIssues(ledger);
   const issues = mostAlike(
     textOf(record),
@@ -240,6 +244,9 @@ Saw:   ${record.saw}
 Right: ${record.right}
 Seen:  ${record.seen.length} place(s) in ${appsOf(record)} app(s)
 To:    ${record.to.join(", ") || "nowhere yet"}`);
+  const carried = new Set(record.seen.map((s) => s.print ?? ""));
+  for (const print of carried)
+    if (print.startsWith("repeat:")) console.log(`Set:   ${print.slice(7)}`);
   for (const { at, did } of record.log)
     if (did.startsWith(AGAIN) || did.startsWith(REOPENED))
       console.log(`Note:  ${at.slice(0, 10)} ${did}`);
@@ -250,10 +257,10 @@ To:    ${record.to.join(", ") || "nowhere yet"}`);
   );
   list(`The library on ${record.part}, at ${LIBRARY_REF}`, library);
   list(
-    `Changed on this part since ${newestSeen(record) || "it was seen"}`,
+    `Changed on this part${since ? ` since ${since}` : ", newest first"}`,
     changed,
   );
-  if (isSkill(record.part))
+  if (isSkill(ledger, record.part))
     list(`What the note quotes, in the skill at ${LIBRARY_REF}`, quotes);
   list("Similar issues", saved ? issues : ["not looked, no list is saved"]);
   console.log(`  refresh: ${refresh}\n\nTake the first that holds:`);
