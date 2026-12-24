@@ -244,3 +244,19 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div dir="rtl" lang="ar" class="w-80 max-w-full">
+			<RadioGroup
+				label="نوع العضوية"
+				items={[
+					{ value: "monthly", label: "شهرية", description: "يمكن إلغاؤها في أي شهر." },
+					{ value: "yearly", label: "سنوية", description: "تُدفع مقدمًا مرة واحدة." },
+				]}
+				value="monthly"
+				name="{ctx.id}-rtl"
+			/>
+		</div>
+	{/snippet}
+</Story>

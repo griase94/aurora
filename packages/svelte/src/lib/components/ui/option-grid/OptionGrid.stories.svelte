@@ -247,3 +247,20 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div dir="rtl" lang="ar" class="w-full max-w-md">
+			<OptionGrid
+				legend="سبب الرفض"
+				options={[
+					{ value: "receipt", label: "الإيصال مفقود" },
+					{ value: "private", label: "مصروف خاص", sub: "لا يُسترد من الصندوق" },
+				]}
+				value="private"
+				name="{ctx.id}-rtl"
+				testid="option-grid-rtl"
+			/>
+		</div>
+	{/snippet}
+</Story>

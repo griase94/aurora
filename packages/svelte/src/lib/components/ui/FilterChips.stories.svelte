@@ -416,3 +416,33 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex w-80 max-w-full flex-col gap-4">
+			<FilterChips
+				ariaLabel="الحالة"
+				testIdPrefix="rtl-chip"
+				active="open"
+				onSelect={() => {}}
+				options={[
+					{ value: "", label: "الكل", count: 42 },
+					{ value: "open", label: "مفتوحة", count: 12 },
+					{ value: "paid", label: "مدفوعة", count: 30 },
+				]}
+			/>
+			<FilterChips
+				mode="removable"
+				ariaLabel="عوامل التصفية"
+				testIdPrefix="rtl-removable-chip"
+				resetLabel="إعادة ضبط الكل"
+				items={[
+					{ key: "status", label: "الحالة", value: "مفتوحة" },
+					{ key: "month", label: "الشهر", value: "آذار" },
+				]}
+				onRemove={() => {}}
+				onReset={() => {}}
+			/>
+		</div>
+	{/snippet}
+</Story>

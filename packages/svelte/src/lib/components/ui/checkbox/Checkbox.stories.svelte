@@ -328,3 +328,30 @@
 		</div>
 	{/snippet}
 </Story>
+
+<Story name="Error" exportName="Error" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-80 max-w-full">
+			<Field.Root error="Please accept the statutes to continue.">
+				<Checkbox>I accept the statutes</Checkbox>
+			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-[13rem] max-w-full" lang="de">
+			<CheckboxRow label="Rechnungsempfängeranschrift" />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex w-80 max-w-full flex-col">
+			<CheckboxRow checked label="أرسل لي النشرة الشهرية" description="رسالة واحدة في أول كل شهر." />
+			<CheckboxRow label="ذكّرني قبل موعد الدفع" />
+		</div>
+	{/snippet}
+</Story>
