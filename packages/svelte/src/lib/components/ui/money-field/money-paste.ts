@@ -592,7 +592,7 @@ const PAPER =
   "(?:rechnung|rechn|re|rg|invoice|inv|beleg|quittung|receipt|bestellung|auftrag|order|kunde|kd|customer|ref|referenz|reference|vorgang)";
 /**
  * A number that says it is no amount: `Rechnung 4711`, `Invoice no. 12`, `#12`,
- * `RE-2026-17`. Without `Nr.` or `#` it has four digits or parts, so that
+ * `RE-2026-17`. Without the word number or a `#` it has four digits or parts, so that
  * `Rechnung 3 Karten` stays a count.
  */
 const REFERENCE = new RegExp(

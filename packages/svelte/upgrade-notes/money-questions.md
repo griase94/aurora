@@ -3,7 +3,7 @@
 - `MoneyField` and `AmountField` have two new props. Both defaults are what the fields do today.
   - `pasteBeside`: a paste with other numbers beside its one amount (`Invoice 4711 250.00`). `ask` (default) offers
     the amount as a chip; `take` takes it and says in the line what it left out, where every other number is a date or
-    a reference (`Invoice 4711`, `No. 12`, `#12`). Everything else (`48.90 of which 7.81`, `Room 214 $80.00`,
+    a reference (`Invoice 4711`, `invoice no. 12`, `#12`). Everything else (`48.90 of which 7.81`, `Room 214 $80.00`,
     `3 x 12.50`) is asked about either way.
   - `groupCut`: a grouped amount cut by a deletion (`1,234.00` without its last four characters). `digits` (default)
     keeps the digits (`123`); `ask` leaves the text (`1,23`) and offers 123.00 and 1.23 as chips. Until one is taken
