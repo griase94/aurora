@@ -53,7 +53,8 @@ The manifest's shape is `template.schema.json`.
   state in the manifest has fixture props, and the Atlas shows each at 390, 768 and 1280 px.
   Look at every one, at 320 px too, before you open the pull request: no test does that for you.
 - **The screen is honest about data.** Props carry everything it shows. `undefined` means still
-  loading, an empty array means none.
+  loading, an empty array means none. Where the blocks of one screen load and fail on their own, each
+  says so in its own prop (`"loading"`, `"failed"`).
 - **Sample data is made up, and plainly so.** One fabricated organisation across all templates,
   English copy, nothing from a real system.
 - **It passes the check an app's screen passes:** the screen check that ships with the skills
