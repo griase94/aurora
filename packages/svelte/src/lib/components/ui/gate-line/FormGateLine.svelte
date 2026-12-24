@@ -108,7 +108,7 @@
 		 */
 		caution?: boolean;
 		/**
-		 * The line names a value that is wrong („Stimmt noch nicht: IBAN."), not
+		 * The line names a value that is wrong (“Not right yet: IBAN.”), not
 		 * only a missing one: the meta grammar wears the warn triangle instead
 		 * of the hourglass. Only without `ok`.
 		 */

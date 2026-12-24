@@ -183,7 +183,7 @@
 		 */
 		query?: ListHeadQuery;
 		/**
-		 * Selection mode on a queried list: „Alle 37 Treffer auswählen“ once
+		 * Selection mode on a queried list: “Select all 37 results” once
 		 * the visible rows are selected (`list-query-select-all-matching`).
 		 */
 		selectAll?: SelectAllMatchingProps | null;

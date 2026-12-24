@@ -32,7 +32,7 @@
 		countFor?: (draft: ListQueryState) => number | Promise<number>;
 		/** Exact business IDs open their record from the suggestions. */
 		resolveId?: (token: QueryToken) => { label: string; href: string } | null;
-		/** Where an „öffnen“ suggestion goes (the route's `goto`). */
+		/** Where an “open” suggestion goes (the route's `goto`). */
 		onOpen?: (href: string) => void;
 		/** The person's saved views; save and delete go through the two callbacks below. */
 		customViews?: readonly CustomView[];
@@ -44,7 +44,7 @@
 		lead?: Snippet;
 		/** After sort in the row: ListHead's tiered actions and its ⋯. */
 		tools?: Snippet;
-		/** The page's sort control, per placement („row“ from md, „bar“ on a phone). */
+		/** The page's sort control, per placement (“row” from md, “bar” on a phone). */
 		sort?: Snippet<[placement: 'row' | 'bar']>;
 		/** Server lists: the last load failed, or the device is offline. */
 		status?: ResultStatus;
@@ -77,7 +77,7 @@
 		 */
 		anatomy?: FilterRowAnatomy;
 		/**
-		 * How the selected „Alle“ chip looks: `a`, `b` or `c`.
+		 * How the selected “All” chip looks: `a`, `b` or `c`.
 		 * @studio
 		 */
 		allChip?: AllChipLook;
@@ -109,7 +109,7 @@
 		/** Everything visible but nothing operable yet (first load). */
 		disabled?: boolean;
 		/**
-		 * The list head's meta line already states the total („896 Auslagen“):
+		 * The list head's meta line already states the total (“896 claims”):
 		 * the unfiltered ResultLine keeps its height and stays silent.
 		 */
 		headCount?: boolean;
@@ -131,8 +131,8 @@
 		/** The ResultLine's sum inset, so the sum ends on the list's amount column. */
 		sumInset?: string;
 		/**
-		 * Unfiltered, the ResultLine still shows the scope's sum („offen
-		 * 25.875,00 €“). ListHead turns it off where a KPI strip says it;
+		 * Unfiltered, the ResultLine still shows the scope's sum (“open
+		 * €25,875.00”). ListHead turns it off where a KPI strip says it;
 		 * `'md'` or `'lg'` keeps it below that width only.
 		 */
 		sumUnfiltered?: SumAtRest;
@@ -145,8 +145,8 @@
 		/**
 		 * The ResultLine keeps its count and drops its sum: ListHead sets it
 		 * while a selection holds every match, so the amount is said once, by
-		 * the SelectionBar beside the box that took it („375 ausgewählt ·
-		 * 25.875,00 €“), not again a line below. The bar's
+		 * the SelectionBar beside the box that took it (“375 selected ·
+		 * €25,875.00”), not again a line below. The bar's
 		 * sum stays, so the box under the pointer does not move on the press.
 		 */
 		sumHidden?: boolean;

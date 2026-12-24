@@ -39,7 +39,7 @@
 		headingLevel: 2 | 3 | 4;
 		/**
 		 * Under a QueryRow the filters already stand above (triggers, the phone's
-		 * summary line) and its ResultLine holds the one „Zurücksetzen“: then the
+		 * summary line) and its ResultLine holds the one “Reset”: then the
 		 * answer neither echoes the chips nor repeats the reset. Standalone (a
 		 * tab, a panel without a query row) both stay.
 		 */

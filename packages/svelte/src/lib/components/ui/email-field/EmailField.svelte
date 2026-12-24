@@ -173,7 +173,7 @@
 		timing?: Partial<TimingOptions>;
 		/** Email copy overrides (German default). */
 		messages?: Partial<EmailMessages>;
-		/** Foundation copy overrides (the chip frame, „Trotzdem senden", …). */
+		/** Foundation copy overrides (the chip frame, “Send anyway”, …). */
 		smartMessages?: Partial<SmartFieldMessages>;
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: SmartFieldState<EmailParts>) => void;

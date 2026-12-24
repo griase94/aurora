@@ -218,7 +218,7 @@
 		/**
 		 * `default`: the 44px field. `pair`: the same field grammar at the hero
 		 * shell's 56px, for a field that shares a row with a hero (the date beside
-		 * a Betrag). `hero`: the hero figure (a right-aligned amount).
+		 * an amount). `hero`: the hero figure (a right-aligned amount).
 		 */
 		size?: 'default' | 'pair' | 'hero';
 		/**
@@ -382,7 +382,7 @@
 		 */
 		lineRows?: number;
 		/**
-		 * Rendered right after the line (quick chips: „Heute", „Gestern"), so it
+		 * Rendered right after the line (quick chips: “Today”, “Yesterday”), so it
 		 * follows the line in tab order. Inside a FieldGroup the group renders it.
 		 */
 		afterLine?: Snippet;

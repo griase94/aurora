@@ -14,7 +14,7 @@
 		/** 1-based: the depth (B, C) or the last page shown (A). */
 		page: number;
 		/**
-		 * A: the first page shown when „Mehr anzeigen“ appended a run
+		 * A: the first page shown when “Show more” appended a run
 		 * (`page=4-6`: from 4); absent, the page alone.
 		 */
 		from?: number;
@@ -27,7 +27,7 @@
 		/** A: a plain click on a page link. */
 		onPage?: (page: number) => void;
 		/**
-		 * A: the sizes „Einträge pro Seite“ offers (`pageSizesOf(def)`). The
+		 * A: the sizes “Entries per page” offers (`pageSizesOf(def)`). The
 		 * setter shows with two or more of them, an `onPageSize`, and more
 		 * rows than the smallest size holds.
 		 */
@@ -40,7 +40,7 @@
 		 */
 		sizeSetter?: PageSizeSetter | false;
 		/**
-		 * A: offer „Mehr anzeigen“, which appends the next page under the rows
+		 * A: offer “Show more”, which appends the next page under the rows
 		 * instead of replacing them (the URL then names the run, `page=4-5`).
 		 * Off by default: a list opts in.
 		 */
@@ -51,7 +51,7 @@
 		pending?: boolean;
 		/** How a long list goes on past its first page; defaults to {@link CONTINUATION}. */
 		form?: ContinuationForm;
-		/** The noun for the end line („Alle 237 Auslagen“) and the announcements. */
+		/** The noun for the end line (“All 237 claims shown.”) and the announcements. */
 		noun?: ListNoun;
 		/**
 		 * A: the pager's landmark name. Default: the `list` family's `pages`

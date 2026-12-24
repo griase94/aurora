@@ -50,7 +50,7 @@
 		readonly?: boolean;
 		/** Server / form error: shown at once, gone on the next edit. */
 		error?: string;
-		/** `default` is a regular form field; `hero` makes it taller, in line with a hero Betrag beside it. */
+		/** `default` is a regular form field; `hero` makes it taller, in line with a hero amount beside it. */
 		size?: 'default' | 'hero';
 		/**
 		 * A long IBAN at rest: `fit` steps down to show whole, `fade` fades its tail, `wrap` steps down then takes two rows (default `IBAN_REST_FIT`).
@@ -160,7 +160,7 @@
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */
 		onstate?: (s: SmartFieldState<IbanParsed>) => void;
 		/**
-		 * A stored IBAN nobody has edited wears the check and „Passt."
+		 * A stored IBAN nobody has edited wears the check and “Looks good.”
 		 * (default). Off: no check and no verdict until the person edits it,
 		 * and none again once the page puts the stored one back; the hint (why
 		 * the field is there) stays under it, as it does for a read-only IBAN.
