@@ -22,20 +22,21 @@ describe("Select size", () => {
   it("is md without a size, as every field", () => {
     const { select, chevron } = parts();
     expect(select.dataset["size"]).toBe("md");
-    has(select, "h-control-md", "pe-9", "aria-invalid:pe-15", "rounded-control");
-    has(chevron, "end-3", "size-4");
+    has(select, "h-control-md", "pe-[min(2.25rem,36px)]", "rounded-control");
+    has(select, "aria-invalid:pe-[calc(min(2.25rem,36px)+1.5rem)]");
+    has(chevron, "end-[min(0.75rem,12px)]", "size-[min(1rem,16px)]");
   });
 
   it.each([
-    ["sm", "pe-8.5", "end-2.5", "size-4"],
-    ["lg", "pe-11", "end-4", "size-5"],
-    ["xl", "pe-13", "end-5", "size-6"],
+    ["sm", "pe-[min(2.125rem,34px)]", "end-[min(0.625rem,10px)]", "size-[min(1rem,16px)]"],
+    ["lg", "pe-[min(2.75rem,44px)]", "end-[min(1rem,16px)]", "size-[min(1.25rem,20px)]"],
+    ["xl", "pe-[min(3.25rem,52px)]", "end-[min(1.25rem,20px)]", "size-[min(1.5rem,24px)]"],
   ] as const)("%s sets the height, the room at the end and the chevron", (size, room, end, icon) => {
     const { select, chevron } = parts({ size });
     expect(select.dataset["size"]).toBe(size);
     has(select, `h-control-${size}`, `min-h-[calc(var(--au-control-h-${size})*var(--field-box,1))]`, room);
     // The default's height, type and room are replaced, not left beside it.
-    expect(select.className).not.toMatch(/control-h-md|h-control-md|text-lead|(^| )pe-9( |$)/);
+    expect(select.className).not.toMatch(/control-h-md|h-control-md|text-lead|(^| )pe-\[min\(2\.25rem,36px\)\]/);
     has(chevron, end, icon);
   });
 
