@@ -256,7 +256,10 @@ test.describe("under a finger at 390", () => {
                 const letter = document.createRange();
                 letter.setStart(text, i);
                 letter.setEnd(text, i + 1);
-                const top = Math.round(letter.getBoundingClientRect().top);
+                // The first letter of a line has a second, empty box at the end of the line before.
+                const top = Math.round(
+                  [...letter.getClientRects()].at(-1)!.top,
+                );
                 count.set(top, (count.get(top) ?? 0) + 1);
               }
               return Math.min(...count.values());
