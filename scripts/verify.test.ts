@@ -198,6 +198,8 @@ describe("the checks of a change", () => {
       }),
     ).toEqual({
       files: "run: git add -N a.ts",
+      units:
+        "its guards see no file git does not know: first do what `files` says",
       look: "it reads commits: commit, then pnpm verify --only look",
       stories: "too many",
     });
@@ -257,7 +259,7 @@ describe("a run", () => {
     expect(run).toHaveBeenCalledTimes(2);
     expect(results.map((r) => r.state)).toEqual(["red", "green", "blocked"]);
     expect(verdict(results)).toBe(
-      "verify: red: api. did not run: look. After the fix: pnpm verify --only api,look",
+      "verify: red: api. did not run: look. After the fix: pnpm verify --only api,look. To finish, on the final commit: pnpm verify",
     );
   });
 
@@ -281,6 +283,15 @@ describe("a run", () => {
     expect(verdict(green)).toBe("verify: all 1 green");
     expect(verdict(green, { notRun: "the browser checks" })).toBe(
       "verify: all 1 green; not run: the browser checks",
+    );
+  });
+
+  it("does not call a run of named checks the end", async () => {
+    const green = await runAll([check("files"), check("look")], () =>
+      Promise.resolve({ ok: true }),
+    );
+    expect(verdict(green, { only: true, whole: "pnpm verify --browser" })).toBe(
+      "verify: files, look green, and nothing else ran. To finish, on the final commit: pnpm verify --browser",
     );
   });
 });
