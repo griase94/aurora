@@ -1,0 +1,8 @@
+Uploading receipt.pdf, 40 % Uploading receipt.pdf, Wird abgeschlossen Uploading receipt.pdf, Fertig Uploading receipt.pdf, 40 % Reading statement, Läuft Export for March, Fertig
+--
+aria-valuetext=40 %
+aria-valuetext=Wird abgeschlossen
+aria-valuetext=Fertig
+aria-valuetext=40 %
+aria-valuetext=Läuft
+aria-valuetext=Fertig
