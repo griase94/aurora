@@ -658,6 +658,22 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="flex flex-wrap items-start gap-8">
+			{#each ["w-[17rem]", "w-[20rem]"] as column (column)}
+				<div class="form-rows flex {column} max-w-full flex-col">
+					<FieldGroup label="IBAN" for="{ctx.id}-{column}">
+						{#snippet children({ describedBy, invalid })}
+							<IbanField id="{ctx.id}-{column}" name="iban" value="DE89370400440532013000" {describedBy} {invalid} />
+						{/snippet}
+					</FieldGroup>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
