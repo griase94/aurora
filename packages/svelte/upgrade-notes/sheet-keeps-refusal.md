@@ -12,3 +12,19 @@
 - Do: nothing in the app. A test that applies the sheet with text a field refuses corrects it first;
   one that reads the count after typing leaves the field first.
 - Check: type "abc" as an amount in the sheet on a phone and press the button; the sheet stays.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["list-query"],
+      "look": "changed",
+      "was": "The filter sheet's button named a count while an amount or a date in it was refused or still being typed.",
+      "now": "The button reads \"Show\" without a number until the field is read. Everything else looks the same.",
+      "keep": { "none": "defect", "why": "The number counted the filter without that text." },
+      "story": "components-data-display-list-query-filtersheet--refused-amount",
+      "design": ["lists"]
+    }
+  ]
+}
+```
