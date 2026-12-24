@@ -69,8 +69,8 @@ Three rules hold everywhere:
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
   hand-written duration: tokens follow the app's brand, density and dark mode; values do not.
-  Current colour tokens start with `--au-` (quiet text is `--au-ink-3`); the stylesheets also
-  carry old names without it, such as `--muted-foreground`, and `check-screen` names the new one.
+  Find one by its purpose in `node_modules/@aurora/tokens/AGENTS.md`. The stylesheets also
+  carry old names, such as `--muted-foreground`: a current colour starts with `--au-`.
   A screen that should look different (calmer, denser, another colour) changes a setting,
   not a value: the skill `aurora-theming`.
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
