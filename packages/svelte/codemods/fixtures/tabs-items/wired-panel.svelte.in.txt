@@ -1,0 +1,8 @@
+<script lang="ts">
+  import { Tabs, tabId, tabPanelId } from "@aurora/svelte/tabs";
+  const tabs = [{ id: "a", label: "A" }];
+  let value = $state("a");
+</script>
+
+<Tabs {tabs} bind:value ariaLabel="Job" />
+<div role="tabpanel" id={tabPanelId(value)} aria-labelledby={tabId(value)}>A</div>

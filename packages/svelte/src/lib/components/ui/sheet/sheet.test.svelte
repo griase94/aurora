@@ -16,6 +16,7 @@
 		policy,
 		refuseClose = false,
 		onOpenChange,
+		onOpenChangeComplete,
 		routed,
 	}: {
 		open?: boolean;
@@ -30,6 +31,7 @@
 		/** A controlled `open` that keeps the sheet (unsaved input). */
 		refuseClose?: boolean;
 		onOpenChange?: (open: boolean) => void;
+		onOpenChangeComplete?: (open: boolean) => void;
 		/** An open state the caller keeps in the router. */
 		routed?: { open: () => boolean; setOpen: (open: boolean) => void };
 	} = $props();
@@ -60,6 +62,7 @@
 			}
 		}
 		{onOpenChange}
+		{onOpenChangeComplete}
 	>
 		<!-- In place, so the `dir` wrapper is the sheet's ancestor. -->
 		<Sheet.Content portal={null} {...content}>
