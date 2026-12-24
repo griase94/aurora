@@ -293,6 +293,27 @@ test("on a phone the selection has one exit, one count and one foot", async ({
   await expect(foot).toHaveCount(0);
 });
 
+test("a tablet turned to a phone's width while picking keeps the list's end clear of the foot", async ({
+  page,
+}) => {
+  const list = await openList(page, "selecting", 1024);
+  const foot = list.locator('[data-slot="sticky-action-bar"]');
+  await expect(foot).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(foot).toBeVisible();
+  await expect(list.locator('[data-slot="selection-bar"]')).toHaveCount(0);
+  const last = list.locator('[data-slot="entity-row"]').last();
+  await expect(async () => {
+    await page.evaluate(() => {
+      document.scrollingElement?.scrollTo(0, 1e6);
+      document.querySelector('[data-slot="app-shell-main"]')?.scrollTo(0, 1e6);
+    });
+    const row = (await last.boundingBox())!;
+    const bar = (await foot.boundingBox())!;
+    expect(row.y + row.height).toBeLessThanOrEqual(bar.y + 1);
+  }).toPass({ timeout: 5_000 });
+});
+
 /** The record page as the frame's own document, on a phone unless a width is given. */
 async function openRecord(page: Page, state: string, width = 390) {
   await page.setViewportSize({ width, height: 844 });

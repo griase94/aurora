@@ -131,7 +131,7 @@
     {
       "prop": "onapprove",
       "type": "(ids: string[]) => Promise<void | boolean>",
-      "meaning": "Approves the claims ticked on screen, then brings the list up to date. It returns the promise of the approval itself: when that resolves, the screen says how many were approved and closes the selection. Resolving with false, or rejecting, says they were not approved: the selection stays and the bar says so beside its button until the next try or another pick. Where the screen was left meanwhile, a toast says it. A route that starts a mutation hands back its promise (mutateAsync, not mutate). Left out, nothing can be picked."
+      "meaning": "Approves the claims ticked on screen, then brings the list up to date. It returns the promise of the approval itself: when that resolves, the screen says how many were approved and closes the selection. Resolving with false, or rejecting, says they were not approved: the selection stays and the bar says so beside its button until the next try or another pick. Where the screen was left meanwhile, or a reload took one of these claims off it, a toast says it. A route that starts a mutation hands back its promise (mutateAsync, not mutate). Left out, nothing can be picked."
     },
     {
       "prop": "approving",
@@ -312,6 +312,14 @@
     {
       "what": "On a phone ListHead's own line has the selection's exit and count, and SelectionBar cannot leave its own out: together they say both twice.",
       "standIn": "Below medium widths the bar is a StickyActionBar with the sum, the warning and the commit; SelectionBar takes over from there."
+    },
+    {
+      "what": "ListHead looks for the foot once, when picking starts: one that is mounted later, after a tablet was turned, has no room reserved at the list's end.",
+      "standIn": "The foot is mounted at every width and hidden from medium widths by its own `desktop=\"hidden\"`."
+    },
+    {
+      "what": "StickyActionBar does not tell the Toaster its height, as a docked SelectionBar does: on a phone a toast can lie over the foot.",
+      "standIn": "The refusal is said in the foot itself. A toast speaks only when the foot is gone or holds other claims."
     },
     {
       "what": "ListHead mounts its selection bar when picking starts and unmounts it when it ends, and moves focus at neither moment: after Select, and after an approval, the keyboard's place is the page's start.",
