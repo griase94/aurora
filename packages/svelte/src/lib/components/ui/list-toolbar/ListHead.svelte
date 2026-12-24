@@ -74,7 +74,10 @@
 	interface ListHeadViewBase {
 		options: SegmentedOption[];
 		value: string;
-		/** Glyph per option value — below md the TARGET view's glyph is the toggle. */
+		/**
+		 * Glyph per option value: the segments show them (an option's own `icon`
+		 * wins), and below md the TARGET view's glyph is the toggle.
+		 */
 		glyphs: Record<string, Component>;
 		/** Accessible name of the toggle, per TARGET value („Zur Liste wechseln"). */
 		switchLabels: Record<string, string>;
@@ -702,6 +705,11 @@
 			: null
 	);
 
+	/** The switch shows glyphs alone, so an option without its own `icon` gets the view's glyph. */
+	const viewOptions = $derived(
+		view?.options.map((o) => (o.icon || !view.glyphs[o.value] ? o : { ...o, icon: viewGlyph })) ?? []
+	);
+
 	/**
 	 * Both modes fold the same two bands away. The meta and the KPI strip are
 	 * context for a list you are READING; in search and in selection the question
@@ -1177,10 +1185,12 @@
 				</div>
 			{:else if hasRow1}
 				<!--
-					Row 1 never breaks at a normal text size: its search
-					gives way first. It may wrap only where its controls' own minimum
-					widths no longer fit the line (200% text at 1280 pushed the page
-					233px sideways); then the lens takes a line of its own. Below md it
+					Row 1 is two groups: view and search, then lens, filter and
+					tools. They share a line where both fit with the search at its
+					floor. Where they do not (a tablet, a narrow column, 200% text),
+					the second group takes the next line as a whole and the search
+					fills the first: no field shrinks to a stub, and no tool stands
+					alone on a line. Below md the groups have no box and the row
 					holds the lens alone — everything else moved into the title bar —
 					and the 12px vertical gap is load-bearing: the lens row extends
 					its own box 12px up and down so a focus ring and the active
@@ -1205,6 +1215,15 @@
 						!lens && !switchTarget && 'max-md:hidden'
 					]}
 				>
+					{#if view || search}
+					<div
+						data-slot="toolbar-row-find"
+						class={[
+							'contents md:flex md:min-w-0 md:items-center md:gap-2',
+							// The cap holds on wide screens, where both groups share the line.
+							search && 'md:grow 2xl:max-w-[26.5rem]'
+						]}
+					>
 					{#if view}
 						<!--
 							Row 1 opens with the lens switch at BOTH widths, and that is where
@@ -1222,7 +1241,7 @@
 						<div class="max-md:hidden shrink-0">
 							<SegmentedControl
 								variant="icons"
-								options={view.options}
+								options={viewOptions}
 								value={view.value}
 								onChange={(v: string) => (view.onValueChange ?? view.onChange)?.(v)}
 								ariaLabel={labelOf(view)}
@@ -1252,12 +1271,12 @@
 					{#if search}
 						<!-- The search is row 1's SHOCK ABSORBER: it takes
 						     what is free and gives way to the stated floor under
-						     pressure — 200px at lg, 224 from xl — rather than letting
-						     the action group break onto its own line. The CAP matters
-						     as much as the floor: uncapped it ate every spare pixel
-						     and pushed the lens to the far right of the row, where it
-						     read as a second action group instead of as the control
-						     next to the search. -->
+						     pressure, 200px from md and 224 from xl. On a shared line
+						     it takes only a fifth of the spare room (the second group
+						     grows four times as fast): with all of it the lens stood
+						     at the far right of the row, where it read as a second
+						     action group instead of as the control next to the
+						     search. -->
 						<!-- THE FLOOR BELONGS TO THE WRAPPER, NOT TO THE INPUT. It sat on
 						     the input, and the wrapper (`flex-1 min-w-0`) then shrank
 						     below it: the field overflowed its own flex item and the
@@ -1267,7 +1286,7 @@
 						     clientWidth` check, because an overflow that is VISIBLE
 						     does not scroll. -->
 						<div
-							class="max-md:hidden min-w-0 flex-1 md:max-w-72 lg:min-w-50 xl:min-w-56 xl:max-w-80"
+							class="max-md:hidden w-50 min-w-50 grow xl:w-56 xl:min-w-56"
 						>
 							<input
 								type="search"
@@ -1292,6 +1311,12 @@
 							/>
 						</div>
 					{/if}
+					</div>
+					{/if}
+					<div
+						data-slot="toolbar-row-narrow"
+						class="contents md:flex md:min-w-0 md:grow-4 md:flex-wrap md:items-center md:gap-2"
+					>
 					{#if lens && lensFrom === 'row'}
 						<!-- `max-w-full` on the lens from md: a call site's chip row
 						     keeps its width (`md:shrink-0`) beside the search, but on a
@@ -1308,6 +1333,7 @@
 						{#if sort}{@render sort('row')}{/if}
 						<ToolbarActions {actions} />
 						<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
+					</div>
 					</div>
 					{#if lens && lensFrom === 'own'}
 						<!--
@@ -1423,6 +1449,11 @@
 	{#if placement === 'row'}{@render sort?.('row')}{/if}
 {/snippet}
 
+{#snippet viewGlyph(value: string)}
+	{@const Glyph = view?.glyphs[value]}
+	{#if Glyph}<Glyph class="size-5" aria-hidden="true" />{/if}
+{/snippet}
+
 {#snippet viewLead()}
 	{#if view}
 		<!-- The query row's lead is the same two-segment switch at every
@@ -1435,7 +1466,7 @@
 		<div class="shrink-0" data-testid="list-head-view-switch">
 			<SegmentedControl
 				variant="icons"
-				options={view.options}
+				options={viewOptions}
 				value={view.value}
 				onChange={(v: string) => (view.onValueChange ?? view.onChange)?.(v)}
 				ariaLabel={labelOf(view)}
