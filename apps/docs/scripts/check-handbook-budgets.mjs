@@ -76,7 +76,7 @@ const HB = ALONE
     );
 
 // The manager CSS was anchored on the review-round build that added it. The preview CSS stood at a
-// fixed 432 KB until the components' own styles had filled it (24.12.2026); its baseline is CI's
+// fixed 432 KB until the components' own styles had filled it; its baseline is CI's
 // measure of that build.
 const BUDGET = {
   managerCss: 20 * KB,
