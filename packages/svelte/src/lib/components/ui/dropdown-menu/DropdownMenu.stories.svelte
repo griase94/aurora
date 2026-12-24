@@ -282,7 +282,7 @@
 		<div class="flex flex-wrap items-start gap-6">
 			{@render form("sheet", sheetRows, "38rem")}
 			{@render form("anchored", sheetRows, "38rem")}
-			{@render form("sheet", longRows, "42rem")}
+			<div lang="de" class="contents">{@render form("sheet", longRows, "42rem")}</div>
 		</div>
 	{/snippet}
 </Story>
