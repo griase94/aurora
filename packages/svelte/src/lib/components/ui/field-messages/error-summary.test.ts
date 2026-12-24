@@ -61,6 +61,14 @@ describe("ErrorSummary", () => {
 
   // While an edit forgives a smart field's problem, its row says the
   // field's neutral word in the field's neutral ink, in the same place.
+  it("is a list for every screen reader, indented from the reading side", () => {
+    render(ErrorSummary, { props: { items: ITEMS } });
+    const list = screen.getByRole("list");
+    expect(list.getAttribute("role")).toBe("list");
+    expect(list.className).toMatch(/(^| )ps-6( |$)/);
+    expect(list.className).not.toMatch(/(^| )pl-/);
+  });
+
   it("says a quiet row's sentence in the neutral ink, the name unchanged", () => {
     render(ErrorSummary, {
       props: {

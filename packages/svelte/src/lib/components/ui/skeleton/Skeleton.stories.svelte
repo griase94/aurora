@@ -168,3 +168,16 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<!-- A flex item takes the row's width. In a parent as wide as its content the
+     frame keeps 4rem of its own. A margin and a size of the caller's count. -->
+<Story name="Shrinking parents" exportName="ShrinkingParents">
+	{#snippet template()}
+		<div class="grid w-full max-w-lg grid-cols-[minmax(0,1fr)] gap-4">
+			<div class="flex" data-testid="flex-item"><Skeleton shape="row" label={null} /></div>
+			<div><div class="inline-flex" data-testid="inline-flex"><Skeleton shape="line" lines={2} label={null} /></div></div>
+			<div data-testid="margin"><Skeleton class="mx-4" shape="line" label={null} /></div>
+			<div class="flex" data-testid="sized"><Skeleton class="w-24" shape="line" label={null} /></div>
+		</div>
+	{/snippet}
+</Story>
