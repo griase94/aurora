@@ -12,17 +12,22 @@ import { measureClipped, measureOverflow } from "./fit/assert";
 import { setDirBeforeLoad } from "./fit/sweep";
 import { storyUrl } from "./_helpers/story-url";
 
-const FEEDBACK = "components-feedback";
 const CONFIRM = "patterns-confirm--typed";
 const POPOVER = "components-overlays-popover--long-words";
-const CALLOUT = `${FEEDBACK}-callout--long-words`;
+const CALLOUT = "components-feedback-callout--long-words";
 
 /** Each story and the boxes nothing may leave. */
 const CASES: [story: string, boxes: string][] = [
   [CALLOUT, '[data-slot="callout"]'],
-  [`${FEEDBACK}-emptystate--long-words`, '[data-slot="empty-state"]'],
-  [`${FEEDBACK}-checklist--long-words`, '[data-slot="checklist"]'],
-  [`${FEEDBACK}-errorsummary--long-words`, '[data-slot="error-summary"]'],
+  [
+    "components-feedback-emptystate--long-words",
+    '[data-slot="empty-state"]',
+  ],
+  ["components-feedback-checklist--long-words", '[data-slot="checklist"]'],
+  [
+    "components-feedback-errorsummary--long-words",
+    '[data-slot="error-summary"]',
+  ],
   [CONFIRM, '[data-slot="dialog-content"]'],
   [POPOVER, "[data-popover-content]"],
 ];
@@ -115,7 +120,7 @@ for (const width of [320, 390]) {
     expect(mine).toBeCloseTo(act, 0);
   });
 
-  test(`a compact callout keeps 10rem for its sentence at ${width}`, async ({
+  test(`a compact callout keeps 8rem for its sentence at ${width}`, async ({
     page,
   }) => {
     await open(page, CALLOUT, width);
@@ -129,7 +134,7 @@ for (const width of [320, 390]) {
           sameLine: i.top < p.bottom && p.top < i.bottom,
         };
       });
-      expect(text, id).toBeGreaterThanOrEqual(160);
+      expect(text, id).toBeGreaterThanOrEqual(128);
       expect(sameLine, `${id}: the icon stands beside its sentence`).toBe(true);
     }
   });
@@ -149,7 +154,7 @@ test("one short action stays on the compact callout's line at 390", async ({
 test("a skeleton has a width in a parent that shrinks to its content", async ({
   page,
 }) => {
-  await open(page, `${FEEDBACK}-skeleton--shrinking-parents`);
+  await open(page, "components-feedback-skeleton--shrinking-parents");
   const width = async (id: string) => {
     const frame = page.getByTestId(id).locator('[data-slot="skeleton"]');
     return frame.evaluate((el) => el.getBoundingClientRect().width);
@@ -178,12 +183,14 @@ test("a popover without parts ends in the room beside its anchor and scrolls", a
   }));
   expect(bottom).toBeLessThanOrEqual(end + 1);
   expect(scrolls).toBe(true);
+  // Nothing in it takes focus, so a keyboard scrolls the surface itself.
+  await expect(surface).toHaveAttribute("tabindex", "0");
 });
 
 test("the fix links of one checklist all stand under their texts, or all beside", async ({
   page,
 }) => {
-  await open(page, `${FEEDBACK}-checklist--states`, 1440);
+  await open(page, "components-feedback-checklist--states", 1440);
   // The list with two gaps, whose links differ in length.
   const list = page.locator('[data-slot="checklist"]').last();
   const at = (style: string) =>
@@ -203,7 +210,7 @@ test("the fix links of one checklist all stand under their texts, or all beside"
       true,
       true,
     ]);
-  for (const width of [600, 640])
+  for (const width of [450, 600, 640])
     expect((await at(`width: ${width}px`)).below, `${width}px`).toEqual([
       false,
       false,

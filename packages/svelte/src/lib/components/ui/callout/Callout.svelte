@@ -317,10 +317,10 @@
 		{...restProps}
 	>
 		{#if hasIcon}{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}{/if}
-		<!-- The sentence keeps 10rem, else the actions wrap under it. In a box too
+		<!-- The sentence keeps 8rem, else the actions wrap under it. In a box too
 		     narrow for that it takes what the glyph (1.75rem) and the gap leave,
 		     so the glyph never stands on a line of its own. -->
-		<p class="min-w-[min(calc(100%-2.375rem),10rem)] flex-1 text-body text-ink-700">
+		<p class="min-w-[min(calc(100%-2.375rem),8rem)] flex-1 text-body text-ink-700">
 			{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
 			{#if subtitle}<span>{subtitle}</span>{/if}
 			{#if children}<span>{@render children()}</span>{/if}

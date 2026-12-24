@@ -3,17 +3,20 @@
 - What changed: a word or a button label longer than its box now breaks or wraps inside `Callout`,
   `EmptyState`, `Checklist`, `ErrorSummary` and the footer of a `Popover`; `size="sm"` Buttons in
   them wrap too. The field of a `ConfirmDialog` with `requireTyped` is as wide as the dialog. A
-  `compact` Callout keeps 10rem for its sentence and puts actions that do not fit under it. A
-  `Popover` without a Header, Body or Footer is never taller than the room beside its anchor and
-  scrolls. A `Skeleton` takes the width there is, and 4rem in a parent as wide as its content.
-  The fix links of a `Checklist` stand under their texts in every row of a list narrower than
-  25rem, and beside them in a wider one. A `Tooltip` that is `open` from the start shows.
-  A press on a field while a `Toggletip` is open leaves focus in that field.
-- Find: `grep -rnE "requireTyped|typedConfirm|<Callout[^>]* compact|<Popover.Content|<Skeleton" src`.
-- Decide: a loose Popover that draws something outside its own edge gets `class="overflow-visible"`.
-  A Skeleton in a flex row that shall not fill it gets a width class (`w-24`). A width or a
-  `max-h-*` class you added against one of these faults can go.
-- Check: the compact callouts with two actions at 390 px, and a tall Popover in a low window.
+  `compact` Callout keeps 8rem for its sentence and puts actions that do not fit under it, a
+  single one too. A `Popover` without a Header, Body or Footer is never taller than the room
+  beside its anchor and scrolls. A `Skeleton` takes the width there is, and 4rem in a parent as
+  wide as its content. The fix links of a `Checklist` stand under their texts where text and link
+  share less than 25rem (a list of about 27.5rem), and beside them in a wider list, where a long
+  one wraps. A `Tooltip` that is `open` from the start shows. A press on a field while a
+  `Toggletip` is open leaves focus in that field.
+- Find: `grep -rnE "requireTyped|typedConfirm|<Callout[^>]* compact|<Popover.Content|<Skeleton"
+  src`.
+- Decide: a loose Popover that draws something outside its own edge gets
+  `class="overflow-visible"`. A Skeleton in a flex row that shall not fill it gets a width class
+  (`w-24`), or its neighbours get `shrink-0`. A width or a `max-h-*` class you added against one
+  of these faults can go.
+- Check: the compact callouts with an action at 390 px, and a tall Popover in a low window.
 
 ```json aurora-entry
 {
@@ -34,7 +37,7 @@
       "components": ["callout"],
       "look": "changed",
       "was": "In a compact callout two actions left the sentence a column of a few letters; a long label ran out of the box, and right to left the link arrow pointed against the text.",
-      "now": "The sentence keeps 10rem and the actions wrap under it, a long label wraps, and the arrow points along the text.",
+      "now": "The sentence keeps 8rem and the actions wrap under it, a long label wraps, and the arrow points along the text.",
       "keep": {
         "none": "defect",
         "why": "The sentence could not be read and the label was cut."
@@ -67,7 +70,7 @@
       "components": ["checklist"],
       "look": "changed",
       "was": "Each row of a narrow checklist put its fix link beside or under the text by the link's own length.",
-      "now": "Under 25rem every link stands under its text, above that beside it.",
+      "now": "Where text and link share less than 25rem every link stands under its text, above that beside it.",
       "keep": {
         "none": "defect",
         "why": "Two rows of one list were laid out in two ways."
