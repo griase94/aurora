@@ -143,21 +143,21 @@
 	</EntityList>
 </Story>
 
-<!-- The dots on a phone, now and before: `before` sets the two hooks to the
-     earlier size. The button and the row keep their size in both. -->
+<!-- The dots on a phone in three sizes: `large` is the default, the others set
+     the two hooks. The button and the row keep their size in all. -->
 <Story
 	name="Phone dots"
 	exportName="PhoneDots"
-	argTypes={{ dots: { control: "inline-radio", options: ["now", "before"], description: "`now` (default): dots of about 4 px. `before`: 2.5 px." } } as never}
-	args={{ dots: "now" } as never}
+	argTypes={{ dots: { control: "inline-radio", options: ["large", "medium", "before"], description: "`large` (default): dots of about 4 px. `medium`: 3.3 px. `before`: 2.5 px." } } as never}
+	args={{ dots: "large" } as never}
 >
 	{#snippet template(args)}
-		{@const before = (args as unknown as { dots?: string }).dots === "before"}
-		<div class="max-w-[22.375rem]" style={before ? "--au-row-menu-glyph: var(--icon-md); --au-row-menu-stroke: 1.75" : undefined}>
-			<EntityList label="Mitgliederliste">
+		{@const hooks = { before: "--au-row-menu-glyph: var(--icon-md); --au-row-menu-stroke: 1.75", medium: "--au-row-menu-glyph: 1.25rem; --au-row-menu-stroke: 2" }[(args as unknown as { dots?: string }).dots ?? ""]}
+		<div class="max-w-[22.375rem]" style={hooks}>
+			<EntityList label="Members">
 				{#each MEMBERS.slice(0, 3) as member (member.id)}
 					{#snippet rowActions()}
-						<RowActionsMenu label="Aktionen für {member.vorname} {member.nachname}" {items} />
+						<RowActionsMenu label="Actions for {member.vorname} {member.nachname}" {items} />
 					{/snippet}
 					<EntityRow
 						role="listitem"

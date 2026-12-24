@@ -3,6 +3,10 @@
 - Below 768 px, and under a coarse pointer at any width, the three dots of `RowActionsMenu` are about 4 px
   each instead of 2.5. The button stays 44 px and rows keep their height. With a mouse
   from 768 px up nothing changes.
+- In a phone row (below 30rem of row) the dots stand on the name's first line, level with the amount; they
+  stood between the first two lines. A status on the facts' line is centred on it and stands 4 px under the amount
+  instead of 3, so such a row may be 1 px higher.
+- For dots of a middle size, about 3.3 px, set `--au-row-menu-glyph: 1.25rem` and `--au-row-menu-stroke: 2`.
 - An icon inside a trigger built from `KEBAB_TRIGGER` gets the same size there, whatever size class it has. Where that icon had a size of its own, set both hooks on that trigger.
 - Find: `grep -rnE "KEBAB_TRIGGER|row-actions-trigger" src`.
 - Do: remove a rule of your own that enlarged the dots. To keep the earlier size set
@@ -21,6 +25,18 @@
         "css": ":root { --au-row-menu-glyph: var(--icon-md); --au-row-menu-stroke: 1.75; }"
       },
       "story": "components-overlays-rowactionsmenu--phone-dots",
+      "design": ["lists"]
+    },
+    {
+      "components": ["styles"],
+      "look": "changed",
+      "was": "In a phone row the menu's dots stood between the name and the facts, and a status stood 1.5 px lower than the facts beside it.",
+      "now": "The dots stand on the name's first line, level with the amount, and the status is centred on the facts' line.",
+      "keep": {
+        "none": "defect",
+        "why": "Parts of one line did not share its middle."
+      },
+      "story": "components-data-display-entityrow--phone-real-lengths",
       "design": ["lists"]
     }
   ]

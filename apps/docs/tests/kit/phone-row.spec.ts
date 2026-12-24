@@ -505,8 +505,58 @@ test("components-overlays-rowactionsmenu--phone-dots: larger dots, the same 44 p
   const now = await measure("");
   const before = await measure("&args=dots:before");
   expect(before.dot).toBeCloseTo(2.5, 1);
+  const medium = await measure("&args=dots:medium");
+  expect(medium.dot).toBeCloseTo(3.3, 1);
+  expect(medium.row).toBe(before.row);
   expect(now.dot).toBeGreaterThan(3.7);
   expect(now.button).toEqual([44, 44]);
   expect(before.button).toEqual([44, 44]);
   expect(now.row).toBe(before.row);
 });
+
+for (const width of [320, 390]) {
+  test(`components-data-display-entityrow--phone-real-lengths: the dots stand on the name's first line, a status level with its facts at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-real-lengths"),
+      { waitUntil: "load" },
+    );
+    await page.locator('[data-slot="row-actions-trigger"]').first().waitFor();
+    const rows = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '[data-slot="entity-row-grid"]:has([data-slot="row-actions-trigger"])',
+        ),
+      ].map((row) => {
+        const rect = (el: Element | null) => {
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, mid: r.top + r.height / 2 };
+        };
+        const range = document.createRange();
+        range.selectNodeContents(
+          row.querySelector('[data-slot="entity-row-title"]')!,
+        );
+        const line = range.getClientRects()[0]!;
+        return {
+          line: line.top + line.height / 2,
+          dots: rect(row.querySelector('[data-slot="row-actions-trigger"]'))!
+            .mid,
+          meta: rect(row.querySelector('[data-slot="entity-row-meta"]')),
+          pill: rect(row.querySelector('[data-slot="status-pill"]')),
+        };
+      }),
+    );
+    expect(rows.length).toBeGreaterThan(3);
+    let shared = 0;
+    for (const { line, dots, meta, pill } of rows) {
+      expect(Math.abs(dots - line)).toBeLessThanOrEqual(1.5);
+      if (!meta || !pill || pill.top >= meta.bottom) continue;
+      shared++;
+      expect(Math.abs(pill.mid - meta.mid)).toBeLessThanOrEqual(1);
+    }
+    if (width === 390) expect(shared).toBeGreaterThan(0);
+  });
+}
