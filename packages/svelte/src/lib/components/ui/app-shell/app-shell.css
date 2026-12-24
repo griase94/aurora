@@ -604,7 +604,12 @@
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"]:not(:has([data-slot="brand-mark"])) {
       flex: 1 1 min(6rem, var(--_brand-w));
       min-inline-size: 0;
-      overflow-x: clip;
+      overflow: clip;
+    }
+
+    /* Up to the scope's button, so the finger's area around a narrow mark is not clipped. */
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) [data-slot="app-shell-home"]:not(:has([data-slot="brand-mark"])) {
+      overflow-clip-margin: 0.5rem;
     }
 
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"]:not(:has([data-slot="brand-mark"])) > * {

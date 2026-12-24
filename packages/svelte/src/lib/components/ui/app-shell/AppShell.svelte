@@ -702,7 +702,8 @@
 
 {#snippet homeLink(state: AppShellSlotState, away = false)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
-	<a data-slot="app-shell-home" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
+	<!-- A mark alone is narrower than a finger: hit-area is 44 px there and changes no look. -->
+	<a data-slot="app-shell-home" class="hit-area" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
 		{#if brand}{@render brand(state)}{:else}<BrandMark variant={state.layout === "rail" ? "mark" : "auto"} />{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->

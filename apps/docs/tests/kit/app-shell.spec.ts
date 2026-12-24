@@ -935,7 +935,13 @@ for (const width of [390, 700])
     await ownBrand(page, "");
     const read = () =>
       slot(page, "app-shell-topbar-row").evaluate((row) => ({
-        row: Math.round(row.getBoundingClientRect().height),
+        // How many rows the bar's parts stand in.
+        rows: new Set(
+          [...row.children]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0)
+            .map((r) => Math.round(r.top + r.height / 2)),
+        ).size,
         gap:
           row
             .querySelector('[data-slot="app-shell-scope"] button')!
@@ -946,11 +952,11 @@ for (const width of [390, 700])
       }));
     const mark = await read();
     expect(mark.gap).toBeCloseTo(8, 0);
-    expect(mark.row).toBe(56);
+    expect(mark.rows).toBe(1);
     await ownBrand(page, "Fieldwork of the northern district");
     const named = await read();
     expect(named.gap).toBeCloseTo(8, 0);
-    expect(named.row).toBe(56);
+    expect(named.rows).toBe(1);
   });
 
 test("the search stands at the end beside the actions, and its width is a hook", async ({
