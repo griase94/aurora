@@ -1,0 +1,8 @@
+{
+  "page": "apps/docs/src/lib/kit/start/DoDont.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/ConfirmDialog.svelte:8-10": "cfd3f11f28d746e1",
+    "packages/svelte/src/lib/components/ui/date-field/pick-container.ts:41": "d9009d3d7ca7e87b",
+    "packages/svelte/src/lib/components/ui/inline-confirm/InlineConfirm.svelte:19": "a22ecf09c6520386"
+  }
+}

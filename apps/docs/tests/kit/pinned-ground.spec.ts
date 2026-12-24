@@ -9,7 +9,7 @@
  * are one white: those runs hold that a fade leaves no trace.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import sharp from "sharp";
+import { apart, column } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -45,8 +45,6 @@ const SURFACES = [
   },
 ] as const;
 
-type Rgb = [number, number, number];
-
 async function openSurface(
   page: Page,
   story: string,
@@ -62,35 +60,6 @@ async function openSurface(
     Promise.allSettled(el.getAnimations().map((a) => a.finished)),
   );
   return surface;
-}
-
-/** The painted colours of a 1px wide column, top to bottom. */
-async function column(
-  page: Page,
-  x: number,
-  y: number,
-  height: number,
-): Promise<Rgb[]> {
-  const png = await page.screenshot({
-    clip: { x: Math.round(x), y: Math.round(y), width: 1, height },
-    animations: "disabled",
-  });
-  const { data, info } = await sharp(png)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  return Array.from({ length: info.height }, (_, row) => {
-    const at = row * info.width * info.channels;
-    return [data[at]!, data[at + 1]!, data[at + 2]!];
-  });
-}
-
-/** The largest difference of one channel anywhere in two columns. */
-function apart(a: Rgb[], b: Rgb[]): number {
-  expect(a.length).toBe(b.length);
-  return Math.max(
-    ...a.flatMap((rgb, row) => rgb.map((c, i) => Math.abs(c - b[row]![i]!))),
-  );
 }
 
 /**
@@ -180,48 +149,54 @@ test("Dark: a colour named around an overlay does not reach into it", async ({
   expect(apart(withBar, await look())).toBeLessThanOrEqual(1);
 });
 
-for (const side of ["above", "below"] as const) {
-  test(`the fade ${side} a bar meets it without a gap, also on part of a pixel`, async ({
-    page,
-  }) => {
-    const surface = await openSurface(
+// At 1.5 the browser rounds the bar and a fade beside it apart; at 1 and at 2
+// it never did, with no overlap either.
+test.describe("on a screen scaled to 150 %", () => {
+  test.use({ deviceScaleFactor: 1.5 });
+
+  for (const side of ["above", "below"] as const) {
+    test(`the fade ${side} a bar meets it without a gap, also on part of a pixel`, async ({
       page,
-      "components-overlays-sheet--long-form",
-      '[data-slot="sheet-content"]',
-      "Light",
-    );
-    await layBar(surface);
-    // Black beneath: whatever the bar or its fade does not cover shows.
-    await probe(page).evaluate((el, side) => {
-      el.className = `chrome-pinned pinned-fade-${side}`;
-      const beneath = document.createElement("div");
-      beneath.style.cssText =
-        "position:absolute;inset-inline:0;top:100px;height:200px;z-index:59;background:#000";
-      el.before(beneath);
-    }, side);
-    for (const part of [0, 0.25, 0.5, 0.75]) {
-      const at = await probe(page).evaluate((el, part) => {
-        el.style.top = `${180 + part}px`;
-        el.style.height = "24.5px";
-        const box = el.getBoundingClientRect();
-        return { left: box.left, top: box.top, bottom: box.bottom };
-      }, part);
-      // From the fade's far end into the middle of the bar.
-      const rows =
-        side === "above"
-          ? await column(page, at.left + 8, at.top - 24, 34)
-          : (await column(page, at.left + 8, at.bottom - 10, 34)).reverse();
-      const light = rows.map(([r]) => r);
-      expect(light.at(-1), "the bar is opaque").toBe(255);
-      expect(light[1], "the fade starts on black").toBeLessThan(40);
-      for (let row = 1; row < light.length; row += 1)
-        expect(
-          light[row]!,
-          `offset ${part}, row ${row} of ${light.join(" ")}`,
-        ).toBeGreaterThanOrEqual(light[row - 1]! - 1);
-    }
-  });
-}
+    }) => {
+      const surface = await openSurface(
+        page,
+        "components-overlays-sheet--long-form",
+        '[data-slot="sheet-content"]',
+        "Light",
+      );
+      await layBar(surface);
+      // Black beneath: whatever the bar or its fade does not cover shows.
+      await probe(page).evaluate((el, side) => {
+        el.className = `chrome-pinned pinned-fade-${side}`;
+        const beneath = document.createElement("div");
+        beneath.style.cssText =
+          "position:absolute;inset-inline:0;top:100px;height:200px;z-index:59;background:#000";
+        el.before(beneath);
+      }, side);
+      for (const part of [0, 0.25, 0.5, 0.75]) {
+        const at = await probe(page).evaluate((el, part) => {
+          el.style.top = `${180 + part}px`;
+          el.style.height = "24.5px";
+          const box = el.getBoundingClientRect();
+          return { left: box.left, top: box.top, bottom: box.bottom };
+        }, part);
+        // From the fade's far end into the middle of the bar.
+        const rows =
+          side === "above"
+            ? await column(page, at.left + 8, at.top - 24, 34)
+            : (await column(page, at.left + 8, at.bottom - 10, 34)).reverse();
+        const light = rows.map(([r]) => r);
+        expect(light.at(-1), "the bar is opaque").toBe(255);
+        expect(light[1], "the fade starts on black").toBeLessThan(40);
+        for (let row = 1; row < light.length; row += 1)
+          expect(
+            light[row]!,
+            `offset ${part}, row ${row} of ${light.join(" ")}`,
+          ).toBeGreaterThanOrEqual(light[row - 1]! - 1);
+      }
+    });
+  }
+});
 
 test("Dark: a form's pinned footer stands on the sheet's own colour", async ({
   page,
@@ -238,6 +213,14 @@ test("Dark: a form's pinned footer stands on the sheet's own colour", async ({
     const { left, top } = el.getBoundingClientRect();
     return { left, top };
   });
+  // It ends above the 1px edge the sheet paints inside itself.
+  const free = await surface.evaluate(
+    (el) =>
+      el.getBoundingClientRect().bottom -
+      el.querySelector('[data-testid="form-footer"]')!.getBoundingClientRect()
+        .bottom,
+  );
+  expect(Math.abs(free - 1)).toBeLessThanOrEqual(0.1);
   // Its top padding is empty; the sheet's own padding lies beside it.
   const inside = await column(page, box.left + 2, box.top + 4, 8);
   const beside = await column(page, box.left - 8, box.top + 4, 8);

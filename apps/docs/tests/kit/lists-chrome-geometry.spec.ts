@@ -5,6 +5,7 @@
  *   title track on every row (a 0px gutter fused long titles with the date).
  * - Phone selection mode never cuts its own count („2 ausgewä…").
  * - A pill beside a row's name sits where its list says.
+ * - A facts label stays whole in a narrow card, and its value is not cut.
  *
  * The application's own components (its tab bar, sidebar, ledger rows and
  * bulk bar) are measured by the application's own tests, against the
@@ -190,3 +191,80 @@ for (const width of [320, 360, 390, 768]) {
     }
   });
 }
+
+for (const rem of [16, 18, 22]) {
+  test(`patterns-detail-page--page: a long facts label stays on one line in a ${rem}rem box`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(storyUrl("patterns-detail-page--page"), {
+      waitUntil: "load",
+    });
+    const table = page
+      .locator('[data-slot="facts-table"]')
+      .filter({ hasText: "Leistungszeitraum" });
+    await table.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const measured = await table.evaluate((el, width) => {
+      el.style.inlineSize = `${width}rem`;
+      const label = [...el.querySelectorAll("dt")].find(
+        (dt) => dt.textContent?.trim() === "Leistungszeitraum",
+      )!;
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      const edge = el.getBoundingClientRect().right;
+      return {
+        lines: new Set([...text.getClientRects()].map((r) => r.top)).size,
+        cut: [...el.querySelectorAll("dd")].filter(
+          (dd) =>
+            dd.scrollWidth > dd.clientWidth ||
+            dd.getBoundingClientRect().right > edge + 0.5,
+        ).length,
+      };
+    }, rem);
+    expect(measured).toEqual({ lines: 1, cut: 0 });
+  });
+}
+
+test("components-data-display-factstable--all-variants: in a 16rem box no value breaks inside a word or is cut", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-factstable--all-variants"),
+    { waitUntil: "load" },
+  );
+  const table = page.locator('[data-slot="facts-table"]').first();
+  await table.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const measured = await table.evaluate((el) => {
+    el.style.inlineSize = "16rem";
+    const edge = el.getBoundingClientRect().right;
+    // A name, an e-mail address and a masked IBAN.
+    return ["Huber, Anna", "anna.huber@example.de", "••••"].map((want) => {
+      const value = [...el.querySelectorAll("dd")].find((dd) =>
+        dd.textContent?.includes(want),
+      )!;
+      const nodes = document.createTreeWalker(value, NodeFilter.SHOW_TEXT);
+      let split = 0;
+      for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+        for (const word of node.textContent!.matchAll(/[^\s@.]+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          if (range.getClientRects().length > 1) split += 1;
+        }
+      }
+      return {
+        want,
+        split,
+        cut:
+          value.scrollWidth > value.clientWidth ||
+          value.getBoundingClientRect().right > edge + 0.5,
+      };
+    });
+  });
+  for (const value of measured) {
+    expect(value).toEqual({ want: value.want, split: 0, cut: false });
+  }
+});

@@ -138,7 +138,7 @@
 	import { LQ_LINK, LQ_LINK_BOX } from './link-class.js';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
-	import { formatMoney } from '../money/index.js';
+	import { formatListAmount } from './labels.js';
 	import { cn } from '../../../utils.js';
 	import { RESULT_LINE } from './knobs.js';
 	import { countNoun as countNounIn, formatCount, hitsLabel } from './labels.js';
@@ -441,7 +441,7 @@
 								     for a reader when the def gives none. -->
 								<span class="whitespace-nowrap"
 									>{#if sumLabel}<span class="text-ink-500">{partOf}{sumLabel}</span>{:else}<span class="sr-only">{t.sumPrefix} </span>{/if}
-									<span class="font-semibold text-ink-900">{formatMoney(sum)}</span></span
+									<span class="font-semibold text-ink-900">{formatListAmount(sum, lf)}</span></span
 								>
 							{:else if sideLabels}
 								<!-- Two debts, each named, each shown only when it holds
@@ -450,26 +450,26 @@
 								{#if sum.plus !== 0}
 									<span class="whitespace-nowrap"
 										><span class="text-ink-500">{partOf}{sideLabels.plus}</span>
-										<span class="font-semibold text-ink-900">{formatMoney(Math.abs(sum.plus))}</span></span
+										<span class="font-semibold text-ink-900">{formatListAmount(Math.abs(sum.plus), lf)}</span></span
 									>
 								{/if}
 								{#if sum.plus !== 0 && sum.minus !== 0}<span class="text-ink-300" aria-hidden="true"> · </span>{/if}
 								{#if sum.minus !== 0}
 									<span class="whitespace-nowrap"
 										><span class="text-ink-500">{sum.plus !== 0 ? '' : partOf}{sideLabels.minus}</span>
-										<span class="font-semibold text-ink-900">{formatMoney(Math.abs(sum.minus))}</span></span
+										<span class="font-semibold text-ink-900">{formatListAmount(Math.abs(sum.minus), lf)}</span></span
 									>
 								{/if}
 							{:else}
 								<!-- A side that is zero says nothing: „0,00 € Einnahmen“ in green
 								     would read as income that is not there. -->
 								{#if sum.plus !== 0}
-									<span class="font-semibold text-(--einnahme-text)">{formatMoney(Math.abs(sum.plus), 'always')}</span>
+									<span class="font-semibold text-(--einnahme-text)">{formatListAmount(Math.abs(sum.plus), lf, 'always')}</span>
 									<span class="text-ink-500"> {t.income}</span>
 								{/if}
 								{#if sum.plus !== 0 && sum.minus !== 0}<span class="text-ink-300" aria-hidden="true"> · </span>{/if}
 								{#if sum.minus !== 0 || sum.plus === 0}
-									<span class="font-semibold text-money-expense-text">{formatMoney(-Math.abs(sum.minus))}</span>
+									<span class="font-semibold text-money-expense-text">{formatListAmount(-Math.abs(sum.minus), lf)}</span>
 									<span class="text-ink-500"> {t.expenses}</span>
 								{/if}
 							{/if}
