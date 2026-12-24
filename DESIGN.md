@@ -210,7 +210,7 @@ A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a f
 
 **The Full Row Rule.** In a stacked form every control fills its column, the date field and the submit button too. Two short controls share a row on purpose, never because one ended early. In a wider form footer two buttons may stand in a row at the end edge.
 
-**The One Row Height Rule.** Controls that stand in one row share one height.
+**The One Row Height Rule.** Controls that stand in one row share one height. A pill is lighter than a control: it keeps its own height on their centre line, with a 44px target under a finger.
 
 **The Writing Direction Rule.** Layout uses logical start and end, never left and right.
 
@@ -287,7 +287,7 @@ A field is told by its fill, its label, its value and its outline. How firm the 
 
 ### Navigation
 
-Where the user is wears `--au-current-*`: a tinted ground with its ink, or in the bottom bar its ink with a bar on the top edge. What the user chose wears `--au-selected-*`. Colour alone never tells the two apart.
+The current place wears the quiet tint of a chosen thing with its ink (`--au-selected-tint`, `--au-selected-text`), or a line in `--au-current-indicator`, such as the bar on the top edge of the bottom bar. A page's own navigation marks its place in ink, so two current places on one screen never wear the same mark. Colour alone never tells it: the label is heavier, or a line stands beside it.
 
 ### Status
 
