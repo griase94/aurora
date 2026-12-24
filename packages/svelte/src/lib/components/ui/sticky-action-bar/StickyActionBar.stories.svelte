@@ -7,6 +7,12 @@
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import LookCompare from "$kit/handbuch/LookCompare.svelte";
+	import type { KitTheme } from "$kit/handbuch/frame";
+	import { AppShell } from "../app-shell/index.js";
+	import { AuroraRoot } from "../aurora-root/index.js";
+	import { PageShell } from "../page-shell/index.js";
+	import { FIELD_BRAND, FIELD_NAV, fieldUrl } from "../side-nav/demo-field-service-nav.js";
 
 	const IMPORT_LINE = 'import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";';
 
@@ -39,13 +45,15 @@
 			},
 			{
 				"size": "desktop",
-				"classes": "hidden, inset (clears the sidebar) or static (an inline toolbar row, from md or from a later staticFrom)",
+				"classes": "hidden, inset (starts beside the sidebar) or static (an inline toolbar row, from md or from a later staticFrom)",
 				"guard": "StickyActionBar.test.ts"
 			}
 		],
 		"tokens": [
 			"--tabbar-h",
 			"--fab-overhang",
+			"--au-app-shell-inset-start",
+			"--au-page-pad",
 			"--sidebar-w",
 			"--sidebar-w-collapsed",
 			"--kb-inset",
@@ -73,6 +81,17 @@
 			}
 		]
 	};
+
+	/** Links without children, for the shell with its navigation in the top bar. */
+	const TOP_NAV = FIELD_NAV.map(({ children: _, ...item }) => item);
+
+	const GUTTERS = [
+		{ value: "page", note: "The bar takes the page column's gutter: its last action ends where the content ends." },
+		{ value: "fixed", note: "A gutter of 1rem at every width, as it was." },
+	] as const;
+	/** With the rail and with the sidebar; drawn whole, because the question is where the bar starts and ends. */
+	const TABLET = { label: "Tablet, 820 px, beside the rail", width: 820, height: 620, whole: true };
+	const DESKTOP = { label: "Desktop, 1280 px, beside the sidebar", width: 1280, height: 720, whole: true };
 
 	const { Story } = defineMeta({
 		title: "Components/Page frames/StickyActionBar",
@@ -175,6 +194,60 @@
 
 <Story name="Beside the content" exportName="BesideContent">
 	{#snippet template()}<div class="sm:p-4">{@render besideContent()}</div>{/snippet}
+</Story>
+
+<!-- A whole page in the shell: the shell says where its navigation ends, and the bar starts there. -->
+<Story
+	name="App shell"
+	exportName="InAppShell"
+	parameters={{ layout: "fullscreen" }}
+	argTypes={{
+		desktop: { control: "inline-radio", options: ["inset", "hidden", "static"] },
+		staticFrom: { control: "inline-radio", options: ["md", "45rem", "60rem", "64rem"], if: { arg: "desktop", eq: "static" } },
+		navigation: { control: "inline-radio", options: ["auto", "sidebar", "top"] },
+		sidebarFrom: { control: "inline-radio", options: ["lg", "xl"] },
+		collapsed: { control: "boolean" },
+		gutter: { control: "inline-radio", options: ["page", "fixed"] },
+	} as never}
+	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, gutter: "page" } as never}
+>
+	{#snippet template(args)}
+		{@const a = args as Record<string, unknown>}
+		<AuroraRoot brand={FIELD_BRAND} locale="en" currency="EUR">
+			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean}>
+				<PageShell>
+					<h1 class="text-xl font-semibold text-(--au-ink-1)">Boiler service, unit 4</h1>
+					<div data-testid="shell-content" class="mt-4 flex flex-col gap-3">
+						{#each Array.from({ length: 14 }, (_, i) => i + 1) as n (n)}
+							<div class="flex justify-between gap-4 rounded-surface bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
+								<span>Step {n} of the visit</span><span>done</span>
+							</div>
+						{/each}
+					</div>
+					<!-- A URL's args take no "@": the container widths are named without it here. -->
+					<StickyActionBar desktop={a.desktop as never} staticFrom={a.desktop !== "static" ? undefined : a.staticFrom === "md" ? "md" : (`@${a.staticFrom}` as never)} reserve class={a.gutter === "fixed" ? "[--au-page-pad:1rem]" : undefined}>
+						<div class="flex flex-wrap justify-end gap-3">
+							<Button variant="outline" class="max-md:grow">Reschedule</Button>
+							<Button class="max-md:grow">Complete visit</Button>
+						</div>
+					</StickyActionBar>
+				</PageShell>
+			</AppShell>
+		</AuroraRoot>
+	{/snippet}
+</Story>
+
+<Story name="App shell compared" exportName="InAppShellCompared" tags={["!dev"]} parameters={{ layout: "padded" }}>
+	{#snippet template(_args, ctx)}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="gutter"
+			options={GUTTERS}
+			screens={[TABLET, DESKTOP]}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
 </Story>
 
 <Story
