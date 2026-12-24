@@ -20,6 +20,7 @@ import {
   type TableRow,
 } from "../../apps/docs/scripts/kit-catalog";
 import { kitTargets } from "../../apps/docs/scripts/kit-gen";
+import { choose } from "../../packages/svelte/skills/aurora-building-screens/scripts/catalog.mjs";
 import {
   componentFacts,
   isPublicComponent,
@@ -132,6 +133,24 @@ describe("the real tables", () => {
     ).toMatch(/FilterChips/);
     // A terminal has no link to follow.
     expect(JSON.stringify(catalog.components)).not.toMatch(/\]\([^)]*\/c\//);
+  });
+
+  it("lead a phone's tab bar to the navigation, and an app's frame to its table", () => {
+    const ask = (words: string) => {
+      const found = choose(catalogIndex(real, tables), words);
+      return {
+        tables: found.clusters.map((t) => t.id),
+        first: found.components[0]?.name,
+      };
+    };
+    expect(ask("a tab bar at the bottom on a phone")).toEqual({
+      tables: [],
+      first: "BottomNav",
+    });
+    expect(ask("app frame with a sidebar")).toEqual({
+      tables: ["frames"],
+      first: "AppShell",
+    });
   });
 });
 
@@ -280,6 +299,23 @@ describe("tableProblems", () => {
         COMPONENTS,
       ),
     ).toEqual(['trees: the word "Fruit" belongs to fruit already']);
+  });
+
+  it("an exception that is no phrase around one of the table's words", () => {
+    expect(problems(SOUND, { except: ["fruit fly", "Fruits-basket"] })).toEqual(
+      [],
+    );
+    // A part of a longer word calls nothing, and the whole word is the table's own.
+    expect(
+      problems(SOUND, {
+        words: ["ripe fruit"],
+        except: ["ripe fruit", "fruit fly"],
+      }),
+    ).toHaveLength(2);
+    expect(problems(SOUND, { except: ["fruit", "tab bar"] })).toEqual([
+      'fruit: "fruit" under except is no phrase around one of the table\'s words',
+      'fruit: "tab bar" under except is no phrase around one of the table\'s words',
+    ]);
   });
 
   it("a note or a why over the limit, and a missing why", () => {

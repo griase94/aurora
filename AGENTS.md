@@ -105,6 +105,8 @@ that matches your task before you start:
   `taking-an-issue-to-release`
 - a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
   `maintaining-skills`
+- carrying what the apps learned into the library and back to every app (the ledger, `learn`):
+  `grooming-learnings`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
