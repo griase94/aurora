@@ -22,7 +22,7 @@ const app = (entityRowPhoneLayout: Layout) =>
   new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ entityRowPhoneLayout })]]);
 
 const ofRow = (names: { app?: Layout; list?: Layout; row?: Layout }) =>
-  /data-slot="entity-row-grid" data-phone-layout="(\w+)"/.exec(
+  /data-slot="entity-row-grid" data-phone-layout="([\w-]+)"/.exec(
     render(Host, {
       props: {
         title: "Row",
@@ -47,7 +47,7 @@ describe("the phone layout on the server", () => {
 
   it("is on the placeholder rows, in a loading list and alone", () => {
     const of = (component: typeof EntityList | typeof Skeleton, props: object, named: Layout) =>
-      /data-slot="entity-row-grid" data-phone-layout="(\w+)"/.exec(
+      /data-slot="entity-row-grid" data-phone-layout="([\w-]+)"/.exec(
         render(component as typeof Skeleton, { props, context: app(named) })
           .body,
       )?.[1];
@@ -58,6 +58,9 @@ describe("the phone layout on the server", () => {
       "compact",
     );
     expect(of(Skeleton, { shape: "row" }, undefined)).toBe("compact");
+    expect(
+      of(EntityList, { ...list, phoneLayout: "status-first" }, undefined),
+    ).toBe("status-first");
     expect(of(Skeleton, { shape: "row" }, "regular")).toBe("regular");
   });
 });
