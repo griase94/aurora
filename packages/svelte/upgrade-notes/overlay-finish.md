@@ -21,7 +21,7 @@
 {
   "changes": [
     {
-      "components": ["sheet", "dialog", "bottom-sheet"],
+      "components": ["sheet", "dialog", "bottom-sheet", "overlay"],
       "look": "changed",
       "was": "A body without a footer under it ended at the sheet's edge as if it were complete, also where more followed.",
       "now": "Its last 64px fade while more follows, and nothing is faded at its end.",
