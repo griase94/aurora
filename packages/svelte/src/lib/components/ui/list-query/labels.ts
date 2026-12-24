@@ -133,6 +133,20 @@ export function formatMoneyRange(
   return "";
 }
 
+/**
+ * A figure is never cut: a range of large amounts or dates wraps where a name
+ * may end in an ellipsis. A figure has at least as many digits as letters
+ * ("from $1,234.50", "5 Oct 2026"), a currency code (`CHF`, `CFPF`) not
+ * counted; a list of picked years is none.
+ */
+export function isFigure(text: string): boolean {
+  const digits = text.match(/\p{Nd}/gu)?.length ?? 0;
+  const letters =
+    text.replace(/(?<!\p{L})\p{Lu}{2,4}(?!\p{L})/gu, "").match(/\p{L}/gu)
+      ?.length ?? 0;
+  return digits > 0 && digits >= letters && !/^\d+(, \d+)+$/.test(text);
+}
+
 function optionsOf(
   facet: FacetDef,
   options: FacetOptionsByKey,
