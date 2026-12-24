@@ -59,7 +59,8 @@
 	const wide = new MediaQuery("width >= 48rem", true);
 
 	const amount = $derived(formatMoney(pickedCents, "auto", { locale: aurora.locale, currency: aurora.currency }));
-	const commitLabel = $derived(count === 0 ? "Approve claims" : `Approve ${formatCount(count, aurora.locale)} ${count === 1 ? "claim" : "claims"}`);
+	const noun = $derived(count === 1 ? "claim" : "claims");
+	const commitLabel = $derived(count === 0 ? "Approve claims" : `Approve ${formatCount(count, aurora.locale)} ${noun}`);
 
 	/** Whose Escape is their own, as SelectionBar has it: what is open above the page, and a field that is typed in. */
 	const ESCAPE_OWNERS =
@@ -85,10 +86,11 @@
 		</StatusPill>
 	{/if}
 	<!-- Beside the button that tries again, and heard as it appears. -->
-	<span role="alert" class="flex empty:hidden">{#if refused}<StatusPill tone="critical">Not approved, try again</StatusPill>{/if}</span>
+	<span role="alert" class="flex empty:hidden">{#if refused}<StatusPill tone="critical">Not approved</StatusPill>{/if}</span>
 {/snippet}
 
-<div class="min-w-0">
+<!-- The dock is wider than its default 48rem, so that both notes and the commit share one line. -->
+<div class="min-w-0 [--au-selection-bar-dock-max:54rem]">
 	<p class="text-meta text-ink-500">Only New and Checking claims can be approved.</p>
 	{#if wide.current}
 		<!-- The dock's height is reserved at the end of the list, not up here. Its "all" box cannot be
@@ -127,7 +129,10 @@
 					<p class="text-body text-pretty text-ink-500">Pick the claims to approve</p>
 				{/if}
 			</div>
-			<Button pending={approving} disabled={count === 0} onclick={onApprove}>{commitLabel}</Button>
+			<!-- On the narrowest phones the sum's side needs the room: the head says what is counted. -->
+			<Button pending={approving} disabled={count === 0} onclick={onApprove}>
+				{#if count === 0}{commitLabel}{:else}<span>Approve {formatCount(count, aurora.locale)}<span class="max-[22rem]:sr-only"> {noun}</span></span>{/if}
+			</Button>
 		</div>
 	</StickyActionBar>
 </div>
