@@ -92,14 +92,18 @@
 	/**
 	 * The bottom offset of the stack: the safe area (at least 1rem), the
 	 * app's `--au-toast-inset` (default: the shell's bottom inset, which
-	 * AppShell publishes, or a docked SelectionBar, whichever is taller), and
-	 * the on-screen keyboard on a coarse pointer. The bar's height holds the
+	 * AppShell publishes, a docked SelectionBar, or a StickyActionBar or
+	 * sticky FormFooter pinned at the window's foot, whichever is tallest),
+	 * and the on-screen keyboard on a coarse pointer. A bar's height holds the
 	 * safe area already, so above it the stack keeps 1rem and no more.
 	 * The old `--toaster-inset` is still read between the two, deprecated
 	 * until a cleanup release.
 	 */
 	export const TOAST_BOTTOM_OFFSET =
-		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)))) + var(--_au-toast-kb, 0px))";
+		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), max(var(--au-selection-bar-dock-h, 0px), var(--au-pinned-foot-h, 0px)) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)))) + var(--_au-toast-kb, 0px))";
+
+	/** svelte-sonner's own distance from the window's edge outside a compact box, in px. */
+	const TOAST_EDGE = 24;
 
 	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
 	export const TOASTER_DURATION = TOAST_SHORT_MS;
@@ -146,8 +150,9 @@ layout; raise toasts with `toast()` and `undoToast()` from
 `@aurora/svelte/toast`. Bottom centre and full width in a compact box,
 `position` (default bottom end) otherwise, beside the page column where the
 window is much wider than the page (`anchor`); the bottom offset reads
-`--au-toast-inset`, which defaults to the shell's bottom inset, plus the
-on-screen keyboard on a coarse pointer.
+`--au-toast-inset`, which defaults to what stands at the window's foot (the
+shell's bottom inset, a SelectionBar's dock, a StickyActionBar or a sticky
+FormFooter), plus the on-screen keyboard on a coarse pointer.
 -->
 <script lang="ts">
 	import { Toaster as Sonner, toast as sonner } from "svelte-sonner";
@@ -163,6 +168,9 @@ on-screen keyboard on a coarse pointer.
 	import { lendToastLifetimes } from "./lifetime.js";
 	import { TOAST_FACE } from "./face.js";
 	import { followColumn } from "./place.js";
+	import { followModal, type ModalRoom } from "./modal-room.js";
+	import { speakInModal } from "./modal-speech.js";
+	import { followWidth } from "./remeasure.js";
 	import { attachToaster, markClosePress } from "./toast.js";
 	import Loader2Icon from "@lucide/svelte/icons/loader-2";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
@@ -244,11 +252,32 @@ on-screen keyboard on a coarse pointer.
 	$effect(() => {
 		if (besideThePage && showing) return followColumn(dir, (inset) => (endInset = inset));
 	});
+	// Clear of an open modal: on top of a docked one, beside a sheet at the same
+	// side, else above its footer. Before the list is drawn, so a new toast does
+	// not travel from the place it would have had without the modal.
+	let room = $state<ModalRoom | null>(null);
+	$effect.pre(() => {
+		if (!active || specimen || !showing || !ref) return;
+		const place = {
+			compact,
+			end: position.endsWith("-end"),
+			top: !compact && position.startsWith("top"),
+			inset: (besideThePage ? endInset : null) ?? TOAST_EDGE,
+		};
+		return followModal(ref, place, (next) => (room = next));
+	});
+	const end = $derived(room?.end || (besideThePage && endInset !== null ? endInset : 0));
 	const offset = $derived({
-		bottom: TOAST_BOTTOM_OFFSET,
-		...(besideThePage && endInset !== null
-			? { [dir === "rtl" ? "left" : "right"]: `${endInset}px` }
-			: {}),
+		bottom: room?.bottom ? `calc(${room.bottom}px + 1rem + var(--_au-toast-kb, 0px))` : TOAST_BOTTOM_OFFSET,
+		...(end ? { [dir === "rtl" ? "left" : "right"]: `${end}px` } : {}),
+	});
+	// A new width wraps the toasts anew: their gaps follow.
+	$effect(() => {
+		if (active && showing && ref) return followWidth(ref);
+	});
+	// Heard over an open modal, once.
+	$effect(() => {
+		if (active && !specimen && ref) return speakInModal(ref);
 	});
 	// The old tab bar showed in a compact box only.
 	const style = $derived(
@@ -442,6 +471,19 @@ on-screen keyboard on a coarse pointer.
 			--_au-toast-kb: var(--kb-inset, 0px);
 		}
 	}
+	/* svelte-sonner's section is empty, its list is fixed to the window. Out of
+	   the flow it takes no gap in a flex row or a grid the Toaster stands in. */
+	:global([data-slot="toaster"] > section) {
+		position: absolute;
+	}
+	/* A modal that opens under a toast, or leaves, moves the stack up or
+	   aside: it travels with the surface instead of jumping. */
+	@media (prefers-reduced-motion: no-preference) {
+		:global([data-slot="toaster"] [data-sonner-toaster]) {
+			transition: var(--dur-overlay) var(--ease-out-expo);
+			transition-property: bottom, left, right;
+		}
+	}
 	/*
 	 * Motion: a toast arrives over --dur-base on the expo ease-out and
 	 * leaves on the exit curve over --dur-fast (sonner unmounts 200 ms after
@@ -518,13 +560,11 @@ on-screen keyboard on a coarse pointer.
 		min-width: 0;
 		gap: 2px;
 	}
+	/* A short text shares its line with the action, on a narrow phone too. A
+	   longer one takes the whole width, and the action drops under it. */
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-content]) {
-		overflow-wrap: anywhere;
-	}
-	/* Beside a panel there is room for a short text and its action on one line.
-	   A longer text takes the whole width, and the action drops under it. */
-	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]:has(> [data-icon]) [data-content]) {
 		flex-basis: auto;
+		overflow-wrap: anywhere;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title]) {
 		font-size: var(--text-body);
@@ -643,14 +683,20 @@ on-screen keyboard on a coarse pointer.
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
 		position: relative;
 		flex: none;
-		height: 28px;
+		/* A label longer than the toast wraps inside it. */
+		max-width: 100%;
+		min-height: 28px;
+		height: auto;
 		margin-block: var(--_au-toast-pull);
-		padding-inline: 10px;
+		padding: 4px 10px;
+		text-align: start;
+		overflow-wrap: anywhere;
 		border: 0;
 		border-radius: var(--radius-control);
 		font: inherit;
 		font-size: var(--text-body);
 		font-weight: 600;
+		line-height: 20px;
 		color: inherit;
 		background: transparent;
 		cursor: pointer;

@@ -7,7 +7,12 @@
 	import ToastSpecimen from "./ToastSpecimen.svelte";
 	import { Button } from "../button/index.js";
 	import * as Dialog from "../dialog/index.js";
+	import * as Sheet from "../sheet/index.js";
+	import { FieldGroup } from "../field-group/index.js";
+	import { Input } from "../input/index.js";
 	import { PageShell } from "../page-shell/index.js";
+	import { StickyActionBar } from "../sticky-action-bar/index.js";
+	import FormFooter from "../FormFooter.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -56,6 +61,8 @@
 	};
 
 	const FACES: ToastFace[] = ["panel", "tint", "quiet"];
+	/** Made-up values for the form behind a toast. */
+	const MEMBER = [["Name", "Robin Example"], ["Street", "Sample Street 12"], ["Town", "Exampleton"], ["Email", "robin@example.org"], ["Phone", "0151 0000000"], ["Joined", "3 May 2024"]] as const;
 	const TONES: ToastTone[] = ["neutral", "info", "success", "warn", "critical"];
 	const CAPTION: Record<ToastFace, string> = {
 		panel:
@@ -196,7 +203,7 @@
 	{/snippet}
 </Story>
 
-<!-- The app's lifetimes, live: the preset pairs, critical off or long, and a
+<!-- The app's lifetimes, live: the two paces, critical off or long, and a
      lifetime per tone, on a provider of the story's own. -->
 <Story
 	name="Lifetimes"
@@ -220,13 +227,13 @@
 			await expect(text("critical")).toBe("Until closed");
 		});
 		await step("another pair, and critical long", async () => {
-			await userEvent.click(canvas.getByRole("radio", { name: "5 / 10 s" }));
+			await userEvent.click(canvas.getByRole("radio", { name: "Brisk, 5 / 10 s" }));
 			await userEvent.click(canvas.getByRole("radio", { name: "Long" }));
 			await expect(text("neutral")).toBe("5 s");
 			await expect(text("critical")).toBe("10 s");
 		});
 		await step("back to the library's", async () => {
-			await userEvent.click(canvas.getByRole("radio", { name: "8 / 12 s" }));
+			await userEvent.click(canvas.getByRole("radio", { name: "Calm, 8 / 12 s" }));
 			await userEvent.click(canvas.getByRole("radio", { name: "Off (stay)" }));
 			await expect(text("critical")).toBe("Until closed");
 		});
@@ -256,10 +263,45 @@
 </Story>
 
 <!-- A toast stays pressable over an open modal, and pressing it leaves the
-     modal open. Real modal. -->
-<Story name="Over a modal" exportName="OverModal" tags={["!dev"]}>
-	{#snippet template()}
+     modal open. It never covers the modal's act: it stands on a docked dialog,
+     beside a sheet, or above the footer of one that fills the window, where it
+     lies over the form until it is closed. Real modals; the arg takes the
+     other surface. -->
+<Story
+	name="Over a modal"
+	exportName="OverModal"
+	tags={["!dev"]}
+	args={{ surface: "dialog" }}
+	argTypes={{ surface: { control: "inline-radio", options: ["dialog", "sheet"] } }}
+>
+	{#snippet template(args)}
 		<Toaster />
+		{#if args.surface === "sheet"}
+			<Sheet.Root bind:open={overOpen} onOpenChange={(o) => o && startExport()}>
+				<Sheet.Trigger>
+					{#snippet child({ props })}<Button {...props} variant="secondary">Edit member</Button>{/snippet}
+				</Sheet.Trigger>
+				<Sheet.Content>
+					<Sheet.Header>
+						<Sheet.Title>Edit member</Sheet.Title>
+						<Sheet.Description>An export started earlier finishes while this sheet is open.</Sheet.Description>
+					</Sheet.Header>
+					<Sheet.Body>
+						<p class="text-body m-0 text-ink-700">Downloaded {downloads} {downloads === 1 ? "time" : "times"}</p>
+						{#each MEMBER as [label, value] (label)}
+							<FieldGroup {label} for="over-modal-{label}">
+								{#snippet children({ describedBy })}<Input id="over-modal-{label}" class="w-full" {value} aria-describedby={describedBy} />{/snippet}
+							</FieldGroup>
+						{/each}
+					</Sheet.Body>
+					<Sheet.Footer>
+						<Sheet.Close>
+							{#snippet child({ props })}<Button {...props} size="cta">Done</Button>{/snippet}
+						</Sheet.Close>
+					</Sheet.Footer>
+				</Sheet.Content>
+			</Sheet.Root>
+		{:else}
 		<Dialog.Root bind:open={overOpen} onOpenChange={(o) => o && startExport()}>
 			<Dialog.Trigger>
 				{#snippet child({ props })}<Button {...props} variant="secondary">Edit member</Button>{/snippet}
@@ -277,12 +319,36 @@
 				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
+		{/if}
+	{/snippet}
+</Story>
+
+<!-- A bar pinned at the window's foot holds the page's act: the stack stands
+     above it, with nothing set in the app. -->
+<Story
+	name="Pinned bar"
+	exportName="PinnedBar"
+	args={{ bar: "action bar" }}
+	argTypes={{ bar: { control: "inline-radio", options: ["action bar", "form footer"] } }}
+>
+	{#snippet template(args)}
+		<Toaster />
+		<div class="grid min-h-[80rem] content-start justify-items-start gap-4 p-4">
+			<Button variant="secondary" onclick={() => toast.critical("The invoice was not sent", { description: "The mail server did not answer." })}>Send the invoice</Button>
+		</div>
+		{#if args.bar === "form footer"}
+			<FormFooter sticky submitLabel="Save invoice" />
+		{:else}
+			<StickyActionBar><Button class="w-full">Mark as paid</Button></StickyActionBar>
+			<!-- The bar stands above an app's tab bar on a phone; a stand-in for it. -->
+			<div class="fixed inset-x-0 bottom-0 grid h-(--tabbar-h) place-items-center border-t border-hairline bg-muted text-meta text-ink-500 md:hidden" aria-hidden="true">Tab bar of the app</div>
+		{/if}
 	{/snippet}
 </Story>
 
 <!-- The stack clears a stand-in shell's bottom bar with no app CSS (the shell
-     publishes --au-app-shell-inset-bottom), and a sticky action bar when the
-     app sets --au-toast-inset to its height. -->
+     publishes --au-app-shell-inset-bottom), and a bar of the app's own when it
+     sets --au-toast-inset to its height. -->
 <Story name="Inset" exportName="Inset">
 	{#snippet template()}
 		<div
@@ -291,8 +357,8 @@
 			style="--au-app-shell-inset-bottom: 56px; --au-toast-inset: calc(var(--au-app-shell-inset-bottom) + 64px);"
 		>
 			<Toaster specimen />
-			<div data-sticky-bar class="absolute inset-x-0 bottom-14 flex h-16 items-center justify-end gap-2 border-t border-hairline bg-popover px-4">
-				<Button size="sm" onclick={() => toast.success("Changes saved", { id: "inset", description: `Saved ${++saved} ${saved === 1 ? "time" : "times"}` })}>Save</Button>
+			<div data-sticky-bar class="absolute inset-x-0 bottom-14 flex h-16 items-center border-t border-hairline bg-popover px-4">
+				<Button class="w-full" onclick={() => toast.success("Changes saved", { id: "inset", description: `Saved ${++saved} ${saved === 1 ? "time" : "times"}` })}>Save</Button>
 			</div>
 			<div data-shell-bar class="absolute inset-x-0 bottom-0 flex h-14 items-center justify-around border-t border-hairline bg-muted text-meta text-ink-500">
 				<span>Home</span><span>Members</span><span>Settings</span>
