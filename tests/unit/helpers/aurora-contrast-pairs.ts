@@ -959,11 +959,11 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [61, 49],
   }),
   (m) => ({
-    name: "current indicator on sunken (the icon of navMark=ink)",
-    fg: px("--au-current-indicator", m),
+    name: "chosen ink on sunken (the icon of navMark=ink)",
+    fg: px("--au-selected-text", m),
     bg: px("--au-surface-sunken", m),
     role: "ui",
-    lcPin: [65, 50],
+    lcPin: [68, 50],
   }),
   (m) => ({
     name: "current ink on current fill",
