@@ -21,7 +21,8 @@
  *   --row-inset-x / --row-inset-y / --row-radius       geometry of the shape
  *   --row-surface   the surface the rows sit on: the gap colour between a
  *                   selected row's edge and its focus ring (default: --card)
- *   --list-head-h   height of a sticky list head that MonthGroup sticky pins under
+ *   --list-head-h   where MonthGroup sticky pins: the lower edge of what is pinned
+ *                   above it (an app shell's bar, a sticky list head)
  *   --selection-bar-bg    surface of the core SelectionBar (see ui/selection-bar)
  *   --selection-bar-text  its secondary text (gate, select-all label); default
  *                         0.8125rem, the ramp's 13 step
@@ -1199,7 +1200,8 @@
   :is([data-slot="entity-row"], [data-slot="txn-row"])
     :is(a[href], button, input, select, textarea, [tabindex]) {
     scroll-margin-top: calc(
-      var(--list-head-h, 0px) + var(--row-sticky-h, 0px) + 0.5rem
+      max(0px, var(--list-head-h, 0px) - var(--list-head-top, 0px)) +
+        var(--row-sticky-h, 0px) + 0.5rem
     );
   }
   @media (width < 48rem) {
