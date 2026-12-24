@@ -350,8 +350,8 @@ describe("the notes of a whole day", () => {
     expect(changes).toMatch(/^### Table: the head stays \(#1\)/);
     expect(changes).not.toContain("At a glance");
     expect(act).toEqual([
-      "Visible in apps: fix",
-      "Visible in apps: improvement",
+      "#1 Table: the head stays (visible: fix)",
+      "#2 Tabs: calmer (visible: improvement)",
     ]);
   });
 
@@ -382,7 +382,8 @@ describe("the notes of a whole day", () => {
     expect(breaking).toContain(
       "Intro.\n\nBreaking: rename `a` to `b`.\n\nThe rest is in #3.\n",
     );
-    expect(summarise(breaking).act).toContain("Breaking: rename `a` to `b`.");
+    for (const line of summarise(breaking).act)
+      expect(line).toContain("(Breaking: rename `a` to `b`; visible:");
     for (const opening of ["~~~sh\nrun", "```sh\nrun", "### Head"])
       expect(cut(`${opening}\n\nmore\n\n${long}`)).not.toContain(opening);
     // No paragraph to cut at: only the link is left.
