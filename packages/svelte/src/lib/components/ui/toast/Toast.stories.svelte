@@ -62,7 +62,7 @@
 
 	const FACES: ToastFace[] = ["panel", "tint", "quiet"];
 	/** Made-up values for the form behind a toast. */
-	const MEMBER = [["Name", "Robin Example"], ["Street", "Sample Lane 12"], ["Town", "Exampleton"], ["Email", "robin@example.org"], ["Phone", "0151 0000000"], ["Joined", "3 May 2024"]] as const;
+	const MEMBER = [["Name", "Robin Example"], ["Street", "Sample Street 12"], ["Town", "Exampleton"], ["Email", "robin@example.org"], ["Phone", "0151 0000000"], ["Joined", "3 May 2024"]] as const;
 	const TONES: ToastTone[] = ["neutral", "info", "success", "warn", "critical"];
 	const CAPTION: Record<ToastFace, string> = {
 		panel:
