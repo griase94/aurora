@@ -329,14 +329,18 @@ test("a symbol before a large amount stays between the sign and the figure", asy
     waitUntil: "load",
   });
   await page.evaluate(() => document.fonts.ready);
-  /** Free room between the sign and the drawn symbol, and which of the two symbols shows. */
+  /**
+   * Free room before the drawn symbol (from the sign, or from the inset of a field
+   * without one), and which of the two symbols shows.
+   */
   const read = () =>
     page.locator(".smart-shell").evaluateAll((shells) =>
       shells.map((shell) => {
         const sizer = shell.querySelector(".smart-overlay > .smart-sizer")!;
         const drawn = getComputedStyle(sizer, "::before");
         const flow = shell.querySelector(".money-lead")!;
-        const sign = shell.querySelector(".money-sign")!;
+        const sign = shell.querySelector(".money-sign");
+        const inset = shell.getBoundingClientRect().left + 16;
         return {
           fits: shell.hasAttribute("data-fits"),
           drawn: drawn.content !== "none",
@@ -345,12 +349,12 @@ test("a symbol before a large amount stays between the sign and the figure", asy
           room:
             sizer.getBoundingClientRect().left -
             (parseFloat(drawn.width) + parseFloat(drawn.paddingRight)) -
-            sign.getBoundingClientRect().right,
+            (sign?.getBoundingClientRect().right ?? inset),
           flow: getComputedStyle(flow).visibility === "visible",
         };
       }),
     );
-  await expect.poll(async () => (await read()).length).toBe(4);
+  await expect.poll(async () => (await read()).length).toBe(5);
   for (const field of await read()) {
     expect(field).toMatchObject({
       fits: true,

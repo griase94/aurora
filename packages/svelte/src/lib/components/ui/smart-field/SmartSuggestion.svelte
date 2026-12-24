@@ -457,6 +457,10 @@
 			   hover's 10 %, so the pill reads as part of the question rather than
 			   a block beside it („blend into the question"). */
 			background: color-mix(in oklch, var(--ink-900) 5%, var(--card));
+			/* Painted a pixel short above and below: the row stands 3 px under its
+			   field and the field's focus ring is 4 px, so the pill cut the ring. */
+			border-block: 1px solid transparent;
+			background-clip: padding-box;
 			color: var(--ink-900);
 			font-weight: 500;
 			/* The body role, as the date field's quick-pick chips beside it. */
@@ -547,7 +551,9 @@
 			place-items: center;
 			width: 1.625rem;
 			height: var(--smart-chip-h, 1.625rem);
+			border-block: 1px solid transparent;
 			border-radius: 999px;
+			background-clip: padding-box;
 			color: var(--ink-500);
 			cursor: pointer;
 		}
@@ -557,10 +563,10 @@
 		}
 		@media (hover: hover) {
 			.smart-chip:hover {
-				background: color-mix(in oklch, var(--ink-900) 10%, var(--card));
+				background-color: color-mix(in oklch, var(--ink-900) 10%, var(--card));
 			}
 			.smart-chip-x:hover {
-				background: color-mix(in oklch, var(--ink-900) 6%, var(--card));
+				background-color: color-mix(in oklch, var(--ink-900) 6%, var(--card));
 			}
 		}
 		/* The focus-ring utility's outline, written out: a scoped style

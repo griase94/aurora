@@ -284,10 +284,10 @@
 						<Field.Label>Reference, disabled</Field.Label>
 						<Input value="March 2026" />
 					</Field.Root>
-					<div class="flex flex-col">
-						<Checkbox id="{id}-copy" label="Send me a copy" />
-						<Checkbox id="{id}-terms" label="I have read the terms" checked />
-						<Checkbox id="{id}-member" label="Active member, disabled" checked disabled />
+					<div class="flex flex-col gap-3">
+						<Checkbox id="{id}-copy">Send me a copy</Checkbox>
+						<Checkbox id="{id}-terms" checked>I have read the terms</Checkbox>
+						<Checkbox id="{id}-member" checked disabled>Active member, disabled</Checkbox>
 					</div>
 				</section>
 			{/each}

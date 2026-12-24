@@ -179,7 +179,10 @@ test("NumberField: the mark of an invalid field stands at the end, before the bu
     field.evaluate((el, w) => {
       el.style.width = `${w}px`;
       const mark = el.querySelector('[data-slot="input-status"]')!;
-      const minus = el.querySelector('[data-slot="number-field-decrease"]')!;
+      // The buttons at the end: a pair for `split` waits, hidden, at the start.
+      const minus = el.querySelector(
+        '[data-slot="input-trailing"] [data-slot="number-field-decrease"]',
+      )!;
       const edge = el.getBoundingClientRect().right;
       const buttons = minus.parentElement!.getBoundingClientRect();
       return {

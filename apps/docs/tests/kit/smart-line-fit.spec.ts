@@ -376,8 +376,9 @@ for (const id of [
 
 /**
  * The postcode's one documented zero-shift exception: a submit with half a
- * PLZ and an empty Ort stacks two problem sentences, and the action moves by
- * the second sentence's text line, never by a chip row's reserve (it had grown from 17 to 28 px).
+ * PLZ and an empty Ort puts two problem sentences beside each other, and the
+ * action moves by one text line and its 6 px under the fields, never by a chip
+ * row's reserve (it had grown from 17 to 28 px).
  */
 test("postcode: a submit with half a PLZ and no Ort moves the action by one text line", async ({
   page,
@@ -404,5 +405,5 @@ test("postcode: a submit with half a PLZ and no Ort moves the action by one text
   await page.waitForTimeout(600);
   const moved = (await submit.boundingBox())!.y - before;
   expect(moved).toBeGreaterThan(0);
-  expect(moved).toBeLessThanOrEqual(20);
+  expect(moved).toBeLessThanOrEqual(24);
 });

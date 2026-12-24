@@ -80,7 +80,7 @@ for (const [width, distance] of [
     await page.setViewportSize({ width, height: 900 });
     await page.goto(storyUrl("components-page-frames-formfooter--one-button"));
     const form = page.getByTestId("one-button-320").locator("form");
-    const field = (await form.locator("input").boundingBox())!;
+    const field = (await form.locator('[data-slot="input"]').boundingBox())!;
     const footer = (await form
       .locator('[data-slot="form-footer"]')
       .boundingBox())!;

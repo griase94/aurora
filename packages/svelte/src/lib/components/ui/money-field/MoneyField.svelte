@@ -1630,9 +1630,23 @@
 			font-weight: 600;
 			font-size: clamp(0.9375rem, 8cqi, 1.5rem);
 		}
-		/* No sign: the figure keeps HERO_INPUT's 16px inset. */
-		.money-field[data-size='hero']:not([data-signed]) :global(.smart-slot) {
-			padding-left: calc(1rem * var(--field-box, 1));
+		/* No sign box: the figure keeps HERO_INPUT's 16px inset, and a sign beside
+		   the figure (`hug`) has its room there. A margin, not a padding: the
+		   overlay fills the slot's padding too, so it counted as wider than the
+		   input and no figure ever fitted. A leading symbol stands before the
+		   slot and takes the inset itself. */
+		.money-field[data-size='hero']:not([data-signed]) {
+			--money-inset: 1rem;
+		}
+		.money-field[data-size='hero'][data-sign-place='hug'] {
+			--money-inset: 1rem;
+			--money-sign-room: 0.95em;
+		}
+		.money-field[data-size='hero']:not([data-currency='lead']) :global(.smart-slot) {
+			margin-inline-start: calc(var(--money-inset, 0rem) * var(--field-box, 1) + var(--money-sign-room, 0em));
+		}
+		.money-field[data-size='hero'][data-currency='lead'] .money-lead {
+			padding-inline-start: calc(var(--money-inset, 0rem) * var(--field-box, 1) + var(--money-sign-room, 0em));
 		}
 		/* The € and the alert after it, at HERO_SUFFIX's insets. */
 		.money-field[data-size='hero'] :global(.smart-trail) {

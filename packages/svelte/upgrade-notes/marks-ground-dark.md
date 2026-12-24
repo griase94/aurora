@@ -6,6 +6,8 @@
   field.
 - A ticked and disabled mark in Dark is a slab one step above its surface with a quiet tick. It was light grey with a white
   tick, the brightest thing in the form.
+- A disabled card of a `RadioGroup` (`layout="cards"`) has no ground in Dark and a hairline for an edge, like a disabled
+  field. It was a step lighter than the cards one can choose. In Light nothing changes.
 - `NumberField` and `MoneyField` write a negative number with the minus sign (U+2212), as `Money` and `formatValue` do. A
   hyphen and a minus are both taken when typed or pasted, `NumberField` shows the hyphen while it is edited, and the value,
   `bind:text` and what the form sends are unchanged. Without JavaScript a form sends the text as the server wrote it, now
@@ -32,14 +34,15 @@
     {
       "components": ["radio-group"],
       "look": "changed",
-      "was": "In Dark an empty circle had the card's colour, and a chosen and disabled one was light grey.",
-      "now": "An empty circle lies one step below its surface like a field; a chosen and disabled one is a quiet slab.",
+      "was": "In Dark an empty circle had the card's colour, a chosen and disabled one was light grey, and a disabled card was lighter than the others.",
+      "now": "An empty circle lies one step below its surface like a field; a chosen and disabled one is a quiet slab; a disabled card has no ground and a hairline.",
       "why": "The same circle was lighter than a page and darker than a dialog, and the disabled one was the brightest mark of the form.",
       "keep": {
         "css": [
           "@media (forced-colors: none) { [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"], [data-indicator=\"ring\"] [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { background: var(--card); } }",
           "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { border-color: var(--ink-300); background: var(--ink-300); } }",
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"]::after { background: var(--au-on-selected); } }"
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"]::after { background: var(--au-on-selected); } }",
+          "[data-layout=\"cards\"] [data-slot=\"radio-group-item\"][data-disabled] { background: var(--secondary); box-shadow: none; }"
         ]
       },
       "story": "components-fields-field--grounds",

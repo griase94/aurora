@@ -247,11 +247,13 @@
 			{#snippet cell(v)}
 				{@const id = nextId()}
 				{#if v === "hero" || v === "hero field"}
-					<!-- A matrix cell is a table cell: the pair takes an explicit width
-					     (capped by the viewport less the matrix furniture). HeroPair
-					     stacks it on a phone and in any row too narrow for a whole date
-					     in each half, as in the app. -->
-					<HeroPair style="width: min(28rem, 100vw - 12rem)">
+					<!-- A matrix cell is a table cell: from sm the pair takes an explicit
+					     width (capped by the viewport less the matrix furniture), on a
+					     phone the stacked cell is a block and the pair fills it, as in an
+					     app. HeroPair stacks it in any row too narrow for a whole date in
+					     each half. -->
+					<div class="sm:w-[min(28rem,calc(100vw-12rem))]">
+					<HeroPair>
 						<FieldGroup label="Betrag" for="{id}-betrag">
 							{#snippet children({ describedBy })}
 								<AmountField id="{id}-betrag" name="betrag" value="42,80" direction="out" sign="minus" aria-describedby={describedBy} />
@@ -263,11 +265,9 @@
 							{/snippet}
 						</FieldGroup>
 					</HeroPair>
+					</div>
 				{:else}
-					<!-- 100vw - 10.5rem: at 320 the compact field gets the 148px a full
-					     „12.10.2026" needs beside its trigger (12rem left it 128 and
-					     clipped the year). The paired hero steps down on its own. -->
-					<div style:width="min(16rem, 100vw - 10.5rem)">
+					<div class="sm:w-64">
 						<FieldGroup label="Belegdatum" for={id}>
 							{#snippet children({ describedBy })}
 								<DateField {id} size={v as "field" | "row"} name="datum" value={BELEG} aria-describedby={describedBy} />

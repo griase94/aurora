@@ -323,6 +323,11 @@
 					{/snippet}
 				</FieldGroup>
 			{/each}
+			<FieldGroup label="No direction, no sign" for="{ctx.id}-plain">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-plain" name="amount-plain" value="1234.50" locale="en-GB" currency="GBP" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
 		</div>
 	{/snippet}
 </Story>
