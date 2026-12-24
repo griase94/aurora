@@ -17,7 +17,8 @@
 - A field says in the form's own words what an empty press misses: `requiredMessage`, on `Field.Root`,
   `FieldGroup`, `MoneyField`, `AmountField`, `DateField`, `IbanField`, `EmailField` and `SmartField`. The same
   words stand in `gaps()`. Without it the shared sentence stays (`smartFieldMessages.required`). An `Input`, a
-  `CheckboxRow` or a `RadioGroup` in no field takes `data-required-message`; `PostcodeCity` has `fieldMessages`. Find: `grep -rn "setCustomValidity" src`. Do: where it only words an empty
+  `CheckboxRow` or a `RadioGroup` in no field takes `data-required-message`, a `Combobox` needs a field around it, and
+  `PostcodeCity` has `fieldMessages`. Find: `grep -rn "setCustomValidity" src`. Do: where it only words an empty
   field, use the prop.
 - An `ErrorSummary` row that leads to a group of controls puts focus on its first one, and opens a
   closed `<details>` around its field. `onJump` is the name of `onjump`; the old one still works.
@@ -44,9 +45,9 @@
   action that stands out of the bar. Before, it kept its place and grew by the room the shell leaves above the bar:
   40 px of nothing under the buttons, and more on a phone with a home indicator. One that is further down the page
   than the window finds the bar when it comes in; before, it lay on top of it until the first scroll inside the form.
+  - Find: `grep -rn "sticky-overhang" src`. Do: drop it, `--sticky-bottom` alone moves the footer now.
 - In an `AppShell` whose page scrolls as a whole (the default) a pinned `FormFooter` sits on the shell's bottom bar.
   Before, the bar covered its buttons until the end of the form.
-  - Find: `grep -rn "sticky-overhang" src`. Do: drop it, `--sticky-bottom` alone moves the footer now.
 - `FormFooter` takes `ref`, `class` and every other attribute.
 - A `FormFooter` in the flow of a form (a direct child of `form-rows` or of a `Fieldset`) stands 28 px under the last
   field on a phone and 32 from 768 px on; it stood 40 and 44, twice as far as two fields from each other. A pinned one is

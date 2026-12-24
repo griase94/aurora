@@ -13,6 +13,9 @@
 		{ value: "card", label: "Card" },
 		{ value: "cash", label: "Cash" }
 	];
+
+	/** The page's words can change while the form stands: a switch of language. */
+	let { whoPaid = "Who paid?" }: { whoPaid?: string } = $props();
 </script>
 
 <form>
@@ -40,7 +43,7 @@
 	</FieldGroup>
 	<IbanField id="iban" name="iban" label="IBAN" required requiredMessage="Which account?" />
 	<EmailField id="email" name="email" label="Email" required requiredMessage="Where do we write to?" />
-	<Field.Root required requiredMessage="Who paid?">
+	<Field.Root required requiredMessage={whoPaid}>
 		<Field.Label>Paid by</Field.Label>
 		<RadioGroup {items} />
 	</Field.Root>
