@@ -663,6 +663,120 @@ describe("paste lines, rounding and the summing line", () => {
   });
 });
 
+describe("a question about a paste speaks for the field", () => {
+  const chips = (c: HTMLElement) => [
+    ...c.querySelectorAll<HTMLButtonElement>("[data-slot=money-ask] [data-smart-chip]"),
+  ];
+  const send = async () => {
+    await fireEvent.click(screen.getByTestId("go"));
+    await settle();
+  };
+
+  it("shows over the sentence of a refused submit, whichever came first", async () => {
+    const { container } = render(Harness);
+    field().focus();
+    await send();
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+    const missing = line(container).textContent;
+    expect(missing).not.toBe("");
+    paste("Rechnung 4711 250,00 €");
+    await settle();
+    expect(chips(container)).toHaveLength(1);
+    expect(line(container).textContent).not.toContain(missing);
+    // Asked again: the question stays, nothing is sent.
+    await send();
+    expect(chips(container)).toHaveLength(1);
+    expect(out("posts")).toBe("0");
+    await fireEvent.click(chips(container)[0]!);
+    await settle();
+    await send();
+    expect(out("posted")).toBe("25000");
+  });
+
+  it("an optional field stops the submit at the question once", async () => {
+    const { container } = render(Harness, { props: { required: false } });
+    paste("Rechnung 4711 250,00 €");
+    await send();
+    expect(out("posts")).toBe("0");
+    expect(document.activeElement).toBe(field());
+    expect(spoken.at(-1)).toContain(`Meintest du 250,00${EUR}?`);
+    expect(chips(container)).toHaveLength(1);
+    await send();
+    expect(out("posts")).toBe("1");
+    expect(out("posted")).toBe("");
+    // The same text pasted once more is a new question.
+    paste("Rechnung 4711 250,00 €");
+    await send();
+    expect(out("posts")).toBe("1");
+  });
+
+  it("a filled field keeps its amount and stops once too", async () => {
+    const { container } = render(Harness, { props: { initialCents: 1000 } });
+    field().focus();
+    field().setSelectionRange(0, 5);
+    paste("Rechnung 4711 250,00 €");
+    expect(out("value")).toBe("1000");
+    await send();
+    expect(out("posts")).toBe("0");
+    expect(chips(container)).toHaveLength(1);
+    await send();
+    expect(out("posted")).toBe("1000");
+  });
+
+  it("the server's sentence steps back for it", async () => {
+    const { container } = render(Harness, { props: { error: "Betrag fehlt." } });
+    expect(line(container).textContent).toContain("Betrag fehlt.");
+    paste("Rechnung 4711 250,00 €");
+    await settle();
+    expect(chips(container)).toHaveLength(1);
+    expect(line(container).textContent).not.toContain("Betrag fehlt.");
+  });
+
+  it("nobody is asked while the field is disabled", async () => {
+    const { container, rerender } = render(Harness);
+    paste("Rechnung 4711 250,00 €");
+    expect(chips(container)).toHaveLength(1);
+    await rerender({ disabled: true });
+    await settle();
+    await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
+    expect(container.querySelector("[data-pending]")).toBe(null);
+  });
+});
+
+describe("the field's own working is no foreign paste", () => {
+  it.each([
+    ["24:12", "2,00", "200"],
+    ["30-10-12", "8,00", "800"],
+  ])("„Rechenweg zeigen“ brings %s back, though it looks like a time or a day", async (typed, result, cents) => {
+    const { container } = render(Harness);
+    typeChars(typed);
+    await leave();
+    expect(field().value).toBe(result);
+    await fireEvent.click(container.querySelector("[data-slot=money-show]")!);
+    flushSync();
+    expect(out("text")).toBe(typed);
+    expect(out("value")).toBe(cents);
+  });
+
+  it("a draft with such a working comes back, a year's date does not", async () => {
+    render(Harness, { props: { initialText: "24:12" } });
+    await settle();
+    expect(out("value")).toBe("200");
+    cleanup();
+    render(Harness, { props: { initialText: "2026-09-01" } });
+    await settle();
+    expect(out("value")).toBe("");
+  });
+
+  it("pasted, the same texts are still a time and a day", () => {
+    render(Harness);
+    paste("24:12");
+    expect(field().value).toBe("");
+    paste("30-10-12");
+    expect(field().value).toBe("");
+  });
+});
+
 describe("the open decisions are props", () => {
   it("afterLeave=expression: the working stays in the field, the result in the line", async () => {
     const { container } = render(Harness, { props: { afterLeave: "expression" } });

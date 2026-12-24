@@ -71,6 +71,13 @@ export interface MoneyMaskHooks {
   hasSign?(): boolean;
 }
 
+/** A calculation as the field holds one after its leave (`12,50+3,20`); a year's date is none. */
+function isWorking(text: string, cfg: MoneyConfig): boolean {
+  if (/\s/.test(text) || /^\d{4}-\d\d-\d\d$/.test(text)) return false;
+  const ev = evaluateMoney(text, cfg);
+  return ev.verdict === "valid" && ev.expression;
+}
+
 export function createMoneyMask(h: MoneyMaskHooks): Mask {
   const refusal = (
     key: Parameters<typeof refusalText>[0],
@@ -135,6 +142,10 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
       }
       auto = null;
       typed = null;
+      // The field's own working brought back (a taken "Show working", a draft):
+      // what the keys may write is no foreign paste to be judged as a day or a time.
+      if (kind === "replace" && raw === "" && isWorking(chars, cfg))
+        return { insert: "", refused: null, replace: { raw: chars, caret: chars.length } };
       const p = pasteInto(raw, at, at, chars, cfg);
       const m = h.messages();
       // „Minus und „Summe“ weggelassen“: one sentence, not two (one line at 390).

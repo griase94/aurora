@@ -24,6 +24,8 @@
     (was 4.961,00), whole numbers beside words in a table. The result is one of the chips, also where
     it was right;
   - a gap: `12, 50` was 62,00, `1. 250 €` was 250,00, `12⁵⁰ €` was 1.250,00.
+- An open question about a paste stands in the field's line over its own sentence and the server's, and
+  the first submit stops at it once. An empty required field waits for the answer.
 - Read differently: `12,-` where negatives are allowed is 12,00 (was −12,00), `10 / 3` is 3,33 (was
   13,00), `Total 250,00.` with its full stop is 250,00 (was 25.000,00). In a pasted table a column of whole numbers beside a column with cents is left out.
 - An edit keeps the number: `1.234,00` with four backspaces is 123,00 (was 1,23), `1.234,50` without its

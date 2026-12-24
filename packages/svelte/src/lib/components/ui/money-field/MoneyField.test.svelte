@@ -23,6 +23,9 @@
 		fieldCharge,
 		ringAtRest,
 		chargeOf,
+		required = true,
+		disabled = false,
+		error,
 		oncents
 	}: {
 		initialCents?: number | null;
@@ -40,6 +43,10 @@
 		fieldCharge?: FieldCharge;
 		ringAtRest?: boolean;
 		chargeOf?: (s: SmartFieldState<MoneyParsed>) => number;
+		required?: boolean;
+		disabled?: boolean;
+		/** The server's sentence, on the group. */
+		error?: string;
 		oncents?: (c: number | null) => void;
 	} = $props();
 
@@ -49,6 +56,7 @@
 	let text = $state(initialText);
 	let s = $state<SmartFieldState<MoneyParsed> | null>(null);
 	let posted = $state('');
+	let posts = $state(0);
 </script>
 
 <form
@@ -66,9 +74,10 @@
 			f.dispatchEvent(ev);
 		}
 		posted = String(fd.get('betragCents') ?? '');
+		posts++;
 	}}
 >
-	<FieldGroup label="Betrag" for="betrag" hint="Mehrere Belege? Einfach mit + rechnen." required>
+	<FieldGroup label="Betrag" for="betrag" hint="Mehrere Belege? Einfach mit + rechnen." {required} {error}>
 		{#snippet children({ describedBy, invalid })}
 			<MoneyField
 				id="betrag"
@@ -89,7 +98,8 @@
 				{ringAtRest}
 				{chargeOf}
 				accent="var(--type-ausgabe)"
-				required
+				{required}
+				{disabled}
 				{describedBy}
 				{invalid}
 				{oncents}
@@ -108,3 +118,4 @@
 <output data-testid="cents">{s?.parsed?.cents ?? ''}</output>
 <output data-testid="expression">{s?.parsed?.expression ?? ''}</output>
 <output data-testid="posted">{posted}</output>
+<output data-testid="posts">{posts}</output>
