@@ -5,6 +5,7 @@
 - An item of `bottomItems` without an icon shows its first letter and warns in development. Before, it was left out, so a link that was missing may appear.
 - `PageHeader` puts its leading part on the title's first line, also when the title takes several.
 - In a bottom bar narrower than 19rem, where the labels leave, a count is a dot. Under 15rem, a phone zoomed to 200 %, the centre action is 44 px wide.
+- `AppShell` without a bottom bar keeps its top bar in one row on a 320 px phone. Before, the account broke into a second one.
 - Find: `grep -rnE "navFoot|bottomItems|leading=" src`.
 - Do: give every item of `bottomItems` an icon.
 - Check: the navigation with a count on the current page, on a desktop and on a phone.
@@ -44,6 +45,17 @@
         "why": "One column has one line for its icons and one for its words."
       },
       "design": ["navigation", "layout"]
+    },
+    {
+      "components": ["app-shell"],
+      "look": "changed",
+      "was": "At 320 px the account broke into a second row of the top bar beside a menu button, a search and an action.",
+      "now": "The bar is one row; the brand gives up free room first.",
+      "keep": {
+        "none": "defect",
+        "why": "The second row pushed the page down by 40 px and stood at the wrong end."
+      },
+      "design": ["layout"]
     },
     {
       "components": ["bottom-nav"],

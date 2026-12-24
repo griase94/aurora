@@ -798,6 +798,32 @@ test("a written name never costs the phone's bar a second row, and has more room
     .toBeCloseTo(224, 0);
 });
 
+test("at 320 px the bar with a menu button, a search, an action and the account is one row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=bottomBar:!false`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "drawer");
+  const row = slot(page, "app-shell-topbar-row");
+  expect((await row.boundingBox())!.height).toBeCloseTo(56, 0);
+  const tops = await row.evaluate((el) =>
+    [...el.children]
+      .map((c) => c.getBoundingClientRect())
+      .filter((r) => r.width > 0)
+      .map((r) => Math.round(r.top + r.height / 2)),
+  );
+  expect(new Set(tops).size).toBe(1);
+  // The brand is whole, not cut short.
+  const name = page.locator(
+    '[data-slot="app-shell-topbar"] [data-slot="app-shell-home"]',
+  );
+  expect(
+    await name.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
+});
+
 test("the search stands at the end beside the actions, and its width is a hook", async ({
   page,
 }) => {
