@@ -15,7 +15,6 @@
     importName: "Progress",
     line: { en: "How far a running job is, in words and as a bar" },
     keywords: ["progress", "progress bar", "loading bar", "upload", "job", "running", "percent"],
-    tileShape: "tall",
     stage: { mode: "inline", width: "narrow" },
     controls: {
       value: { type: "number", default: 40, min: 0, max: 100 },
@@ -64,10 +63,9 @@
   </div>
 {/snippet}
 {#snippet tile()}
-  <div class="flex w-64 flex-col gap-6 {CARD_SURFACE} p-(--card-pad)">
+  <div class="flex w-64 flex-col gap-5 {CARD_SURFACE} p-(--card-pad)">
     <Progress label="Uploading receipt.pdf" value={40} delay="none" />
     <Progress label="Reading statement" value={null} delay="none" />
-    <Progress label="Export for March" value={100} state="done" />
   </div>
 {/snippet}
 {#snippet ruleDo()}<Progress label="Uploading receipt.pdf" value={100} delay="none" />{/snippet}

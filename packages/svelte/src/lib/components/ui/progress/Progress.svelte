@@ -319,7 +319,7 @@
 									data-slot="progress-value"
 									class="font-semibold text-ink-900">{parts.figure}</span
 								>{#if parts.after}<span class="text-body text-ink-500">{parts.after}</span>{/if}{:else}<span
-									class={cn("text-body font-medium", stage === "failed" ? "text-(--au-critical-text)" : "text-ink-700")}
+									class={cn("text-body font-semibold", stage === "failed" ? "text-(--au-critical-text)" : "text-ink-900")}
 									>{word}</span
 								>{/if}</bdi
 						></span
@@ -405,7 +405,8 @@
 			inline-size: 35%;
 			border-radius: inherit;
 			background: var(--_fill);
-			animation: progress-travel var(--au-dur-loop) linear infinite;
+			/* Half as slow again as a spinner: a block this long crosses a wide bar in calm. */
+			animation: progress-travel calc(var(--au-dur-loop) * 1.5) linear infinite;
 		}
 		:global([dir="rtl"]) .progress-travel {
 			--_inline: -1;
@@ -419,14 +420,14 @@
 				translate: calc(286% * var(--_inline)) 0;
 			}
 		}
-		/* A segment that stands still would claim a share: stripes over all of it do not. */
+		/* A segment that stands still would claim a share: stripes over all of it do not. Half the fill's strength, since a full bar says more. */
 		@media print, (prefers-reduced-motion: reduce) {
 			.progress-travel {
 				inline-size: 100%;
 				background: repeating-linear-gradient(
 					135deg,
-					var(--_fill) 0 0.125rem,
-					transparent 0.125rem 0.5rem
+					var(--_stripe, color-mix(in oklab, var(--_fill) 50%, transparent)) 0 0.25rem,
+					transparent 0.25rem 0.75rem
 				);
 				animation: none;
 			}
@@ -434,6 +435,12 @@
 		@media (prefers-reduced-motion: reduce) {
 			.progress-fill {
 				transition: none;
+			}
+		}
+		/* Paper and high contrast get the stripes at full strength. */
+		@media print, (prefers-contrast: more), (forced-colors: active) {
+			.progress {
+				--_stripe: var(--_fill);
 			}
 		}
 		@media (prefers-contrast: more) {

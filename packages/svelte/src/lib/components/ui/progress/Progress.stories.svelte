@@ -19,15 +19,15 @@
 		en: {
 			upload: "Uploading receipt.pdf",
 			read: "Reading statement",
-			export: "Export for March",
-			send: "Sending reminders",
+			match: "Matching payments",
+			fetch: "Fetching receipts",
 			card: "Import",
 		},
 		de: {
 			upload: "Beleg.pdf wird hochgeladen",
 			read: "Kontoauszug wird gelesen",
-			export: "Export für März",
-			send: "Erinnerungen werden verschickt",
+			match: "Zahlungen werden zugeordnet",
+			fetch: "Belege werden abgerufen",
 			card: "Import",
 		},
 	} as const;
@@ -107,9 +107,9 @@
 	<section class="{CARD_SURFACE} {CARD_PAD} max-w-md">
 		<p class="m-0 mb-4 text-title-s font-semibold text-ink-900">{c.card}</p>
 		<div class="flex flex-col gap-6">
-			<Progress label={c.export} value={100} state="done" />
-			<Progress label={c.send} value={7} max={24} readout="of" delay="none" />
-			<Progress label={c.read} value={null} delay="none" />
+			<Progress label={c.read} value={100} state="done" />
+			<Progress label={c.match} value={7} max={24} readout="of" delay="none" />
+			<Progress label={c.fetch} value={null} delay="none" />
 			<Progress label={c.upload} value={62} state="failed" onRetry={again} />
 		</div>
 	</section>
@@ -187,12 +187,13 @@
 	{/snippet}
 </Story>
 
-<Story name="Failed" exportName="Failed" tags={["!dev"]}>
+<Story name="Failed and done" exportName="Failed" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex max-w-md flex-col gap-6">
 			<Progress label="Uploading receipt.pdf" value={62} state="failed" onRetry={again} />
 			<Progress label="Uploading statement.csv" value={62} state="failed" />
 			<Progress label="Uploading minutes.pdf" value={8} state="failed" messages={{ jobFailed: "File too large" }} />
+			<Progress label="Uploading contract.pdf" value={100} state="done" />
 		</div>
 	{/snippet}
 </Story>
@@ -221,7 +222,10 @@
 <Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex max-w-md flex-col gap-6">
-			{#each SIZES as size (size)}<Progress label={size} {size} value={40} delay="none" />{/each}
+			{#each SIZES as size (size)}
+				<Progress label={size} {size} value={40} delay="none" />
+				<Progress label="{size}, share not known" {size} value={null} delay="none" />
+			{/each}
 		</div>
 	{/snippet}
 </Story>
@@ -236,8 +240,8 @@
 			goodWhy="Everything is sent and the job still works: the words say finishing until it is done."
 			badWhy="Done is said too early. Whoever leaves now loses the upload."
 		>
-			{#snippet good()}<Progress label="Uploading receipt.pdf" value={100} delay="none" />{/snippet}
-			{#snippet bad()}<Progress label="Uploading receipt.pdf" value={100} state="done" />{/snippet}
+			{#snippet good()}<div class="max-w-sm"><Progress label="Uploading receipt.pdf" value={100} delay="none" /></div>{/snippet}
+			{#snippet bad()}<div class="max-w-sm"><Progress label="Uploading receipt.pdf" value={100} state="done" /></div>{/snippet}
 		</DoDont>
 	{/snippet}
 </Story>

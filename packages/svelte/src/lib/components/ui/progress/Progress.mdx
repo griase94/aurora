@@ -99,8 +99,13 @@ own words, which `messages` can replace.
 
 `data-state` on the root names the stage: `running`, `finishing`, `failed` or `done`.
 
-<Canvas of={Stories.Live} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Stages} sourceState="none" withToolbar={false} />
+
+### A whole run
+
+Press to start an upload that runs by itself. The second one stops once on the way.
+
+<Canvas of={Stories.Live} sourceState="none" withToolbar={false} />
 
 ### Share not known yet
 
@@ -127,12 +132,14 @@ After a failure the bar rests where it stopped. Say the cause in a few words wit
 
 ### A short job
 
+The first frame below is a job that has not shown yet: its place is kept.
+
 <Canvas of={Stories.OneHeight} sourceState="none" withToolbar={false} />
 
 `delay` keeps a quick job from flashing. `short` (the default) waits 300 ms, the time every
 busy mark of the library waits; `none` shows at once; a number is milliseconds. The
 place is kept from the start, and every stage is equally high while its words fit on one
-line. A failure shows at once. A job that is done before the wait is over appears as done,
+line. On a phone a German failure with a retry usually takes a second one. A failure shows at once. A job that is done before the wait is over appears as done,
 if it is still there by then.
 
 The wait is for the first job of an instance: a line that shows stays, also for a retry.
@@ -141,6 +148,8 @@ Where one place shows one job after the other, give each its own instance with
 "Done".
 
 A smaller `value` is shown as it is. The bar jumps there and does not travel back.
+
+### Dark
 
 <Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
 
