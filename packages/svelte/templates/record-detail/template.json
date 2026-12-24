@@ -239,7 +239,7 @@
     {
       "id": "evidence",
       "question": "Can the evidence be read on the page?",
-      "default": "Yes: the receipt is shown whole and at most 24rem high, after the facts it proves, and beside them once the record's own column has 42rem (a 1440 px window with a sidebar). Pressing it opens the file, where a long till roll is read.",
+      "default": "Yes: the receipt is shown whole and at most 22rem high, after the facts it proves, and beside them once the record's own column has 42rem (a 1440 px window with a sidebar). Pressing it opens the file, where a long till roll is read.",
       "options": [
         "Shown on the page, beside the facts where there is room",
         "A row that opens the file"
