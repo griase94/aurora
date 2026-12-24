@@ -41,12 +41,12 @@
 				kind: "note",
 				date: "2026-09-15",
 				what: "No data-slot on the button (only the copied label has one), so the anatomy is described in prose; the only hooks are the testids copy-{field} and copy-{field}-disabled. (Corrected 2026-09-29: this entry used to say there was no render test — a render test in the consuming app renders CopyField itself in five cases: value not label, onCopied, disabled copies nothing, the disabled name, onError.)",
-				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:111-113",
+				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:117-119",
 			},
 			{
 				date: "2026-09-15",
 				what: "navigator.clipboard needs a secure context. When the write fails, onError fires — whether anything visible follows is the page's decision, not the component's. The reference app's transfers page turns it into the toast „Kopieren fehlgeschlagen“; the dev gallery passes no onError and stays silent.",
-				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:86-93",
+				where: "packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:90-99",
 			},
 		],
 		history: [
@@ -100,7 +100,7 @@
 				<div class="flex flex-wrap items-center gap-2">
 					<CopyAnnouncer bind:this={announcer} />
 					{#each FIELDS as f (f.field)}
-						<CopyField {...f} onCopied={(l) => announcer?.announce(l)} />
+						<CopyField {...f} onCopied={(l, button) => announcer?.announce(l, button)} />
 					{/each}
 				</div>
 			{/snippet}
@@ -113,7 +113,7 @@
 		<div class="flex flex-col gap-3 text-[13px] text-ink-700">
 			<div class="flex flex-wrap items-center gap-2">
 				<CopyAnnouncer bind:this={announcer} />
-				<CopyField field="iban" label="DE02 7001 0080 0001 2345 67" value="DE02700100800001234567" onCopied={(l) => announcer?.announce(l)} />
+				<CopyField field="iban" label="DE02 7001 0080 0001 2345 67" value="DE02700100800001234567" onCopied={(l, button) => announcer?.announce(l, button)} />
 			</div>
 			<p>
 				A button with a reserved icon slot and a label cell that holds the label and „Kopiert“ at once. The
@@ -187,7 +187,7 @@
 		<div class="flex flex-wrap items-center gap-2">
 			<CopyAnnouncer bind:this={announcer} />
 			{#each FIELDS as f (f.field)}
-				<CopyField {...f} onCopied={(l) => announcer?.announce(l)} />
+				<CopyField {...f} onCopied={(l, button) => announcer?.announce(l, button)} />
 			{/each}
 		</div>
 	{/snippet}
@@ -202,8 +202,8 @@
 			{#snippet good()}
 				<div class="flex flex-wrap items-center gap-2">
 					<CopyAnnouncer bind:this={announcer} />
-					<CopyField field="iban" label="DE02 7001 0080 0001 2345 67" value="DE02700100800001234567" onCopied={(l) => announcer?.announce(l)} />
-					<CopyField field="betrag" label="48,60" value="48,60" onCopied={(l) => announcer?.announce(l)} />
+					<CopyField field="iban" label="DE02 7001 0080 0001 2345 67" value="DE02700100800001234567" onCopied={(l, button) => announcer?.announce(l, button)} />
+					<CopyField field="betrag" label="48,60" value="48,60" onCopied={(l, button) => announcer?.announce(l, button)} />
 				</div>
 			{/snippet}
 			{#snippet bad()}
@@ -219,5 +219,39 @@
 				</div>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-56 max-w-full flex-col items-start gap-2">
+			<CopyAnnouncer bind:this={announcer} />
+			<CopyField
+				field="long-iban"
+				label="DE02 7001 0080 0001 2345 67"
+				value="DE02700100800001234567"
+				onCopied={(l, button) => announcer?.announce(l, button)}
+			/>
+			<CopyField
+				field="long-token"
+				label="A7K2M9QX4T1BZ8RN5CJW3HYP6DLF0VSEG2U8N4KQ7WJ5RC1MZP9XHB3TY6FD"
+				value="A7K2M9QX4T1BZ8RN5CJW3HYP6DLF0VSEG2U8N4KQ7WJ5RC1MZP9XHB3TY6FD"
+				onCopied={(l, button) => announcer?.announce(l, button)}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex flex-wrap items-center gap-2">
+			<CopyAnnouncer bind:this={announcer} />
+			<CopyField
+				field="rtl-reference"
+				label="مرجع الدفع"
+				value="B-2026-014"
+				onCopied={(l, button) => announcer?.announce(l, button)}
+			/>
+		</div>
 	{/snippet}
 </Story>
