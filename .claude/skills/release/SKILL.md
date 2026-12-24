@@ -90,8 +90,8 @@ none` line (`not stated` when missing). Write the Changelog for an app owner: wh
 ## Cleanup releases
 
 Aliases are removed in batches, in a cleanup release: one pull request that removes only
-deprecated names. Named values of a look that nobody decided to keep and no app uses go with
-them (R-LIFETIME-1 in `packages/svelte/CHARTER.md`), after the maintainer has seen the list.
+deprecated names. Named values of a look that nobody decided to keep and no app uses are
+marked deprecated and go the same way (R-LIFETIME-1 in `packages/svelte/CHARTER.md`), after the maintainer has seen the list.
 
 - **Who decides:** the maintainer, who opens or approves it.
 - **When:** each consuming app's pinned Aurora version, as the app's own pin file shows it, is a

@@ -1,5 +1,9 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { lookProblems, template } from "./ci/look-check.mjs";
+import { fileTempRoot } from "../tests/_helpers/temp-root.js";
+import { isReleased, lookProblems, template } from "./ci/look-check.mjs";
 import {
   cssProblem,
   entryProblems,
@@ -7,6 +11,8 @@ import {
   parseEntry,
   withoutEntry,
 } from "./upgrade-entries.mjs";
+
+const TMP = fileTempRoot("upgrade-entries");
 
 const changed = {
   components: ["button"],
@@ -307,14 +313,79 @@ describe("the look rule", () => {
     expect(says).toContain("old.md does, but a release has it already");
   });
 
-  it("counts a note no release has once it says what the look is now", () => {
-    const text = note({ changes: [changed] });
-    const notes = [{ file: "today.md", text }];
-    const first = note({ changes: [{ ...changed, now: "A blue edge." }] });
-    expect(lookProblems([change], notes, { unreleased: [first] })).toEqual([]);
-    expect(lookProblems([change], notes, { unreleased: [text] })).toHaveLength(
-      1,
-    );
+  it("counts a note no release has once it says another look ships", () => {
+    const notes = [{ file: "today.md", text: note({ changes: [changed] }) }];
+    const left = (first: object) =>
+      lookProblems([change], notes, {
+        unreleased: [note({ changes: [{ ...changed, ...first }] })],
+      });
+    expect(left({ now: "A blue edge." })).toEqual([]);
+    expect(left({ keep: { css: ":root { --au-x: 1; }" } })).toEqual([]);
+    expect(left({})).toHaveLength(1);
+    // Another order, a line break or a new `was` is no other look.
+    expect(left({ now: "A  light\nedge. " })).toHaveLength(1);
+    expect(left({ was: "A darker edge." })).toHaveLength(1);
+  });
+
+  it("counts a look that is taken back before a release had it", () => {
+    const back = { components: ["button"], look: "same", why: "Taken back." };
+    const notes = [{ file: "today.md", text: note({ changes: [back] }) }];
+    const unreleased = [note({ changes: [changed] })];
+    expect(lookProblems([change], notes, { unreleased })).toEqual([]);
+  });
+
+  it("counts only the part a note gains when it says nothing else new", () => {
+    const more = { ...changed, components: ["button", "table"] };
+    const notes = [{ file: "today.md", text: note({ changes: [more] }) }];
+    const unreleased = [note({ changes: [changed] })];
+    const table = { ...change, component: "table" };
+    const problems = lookProblems([change, table], notes, { unreleased });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^button may look different/);
+  });
+
+  it("points at a note of the same part that no release has", () => {
+    const waiting = [{ file: "today.md", text: note({ changes: [changed] }) }];
+    const [says] = lookProblems([change], [], { waiting });
+    expect(says).toContain("today.md names it and no release has it yet");
+  });
+
+  describe("isReleased", () => {
+    const root = mkdtempSync(join(TMP, "released-"));
+    const env = {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.invalid",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.invalid",
+    };
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: root, env, encoding: "utf8" });
+    const add = (file: string, text: string) => {
+      writeFileSync(join(root, file), text);
+      git("add", "-A");
+      git("commit", "-q", "-m", file);
+    };
+
+    it("asks whether a release tag contains the commit that added it", () => {
+      git("init", "-q", "-b", "main");
+      add("a.md", "The first note.\n");
+      expect(isReleased(git, "main", "a.md")).toBe(true); // no tag, nobody knows
+      git("tag", "v0.1.0");
+      add("b.md", "Another one, about something else.\n");
+      git("branch", "work");
+      expect(isReleased(git, "work", "a.md")).toBe(true);
+      expect(isReleased(git, "work", "b.md")).toBe(false);
+      git("tag", "docs-1");
+      expect(isReleased(git, "work", "b.md")).toBe(false);
+      git("mv", "a.md", "c.md");
+      git("commit", "-q", "-m", "renamed");
+      expect(isReleased(git, "main", "c.md")).toBe(true);
+      git("tag", "v0.2.0"); // after the branch left
+      expect(isReleased(git, "work", "b.md")).toBe(true);
+    });
   });
 
   it("offers a block that only misses the two sentences", () => {

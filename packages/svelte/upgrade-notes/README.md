@@ -7,8 +7,10 @@ parallel pull requests do not conflict.
 
 One case is different. A release collects the pull requests of a day, and an app compares
 releases. A pull request that changes a look again before a release had it edits the note that
-announced it, so that `was` is the look of the last release and `now` the one that ships. No
-release has a note yet when `git tag --contains <the commit that added it>` prints nothing.
+announced it, so that `was` is the look of the last release and `now` the one that ships. A
+look that is taken back before a release had it stays in the note as `"look": "same"` with its
+`why`. No release has a note yet when `git tag --contains <the commit that added it>` prints no
+version; a new file name does not change that.
 
 ```md
 # DateField shows the locale's order

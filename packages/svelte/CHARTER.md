@@ -2193,11 +2193,11 @@ type Props = {
 
 ### R-KEEP-1: A new look is offered, the old one stays
 
-An app that moves to a new version looks as it did before. A pull request that
-changes how a component looks says in its upgrade note how an app keeps the
-look it has (`keep`: a token, an attribute, a prop, or what a person does), and
-`aurora-upgrade` puts that in place. The app then takes the new look when its
-owner chooses to.
+An app that moves to a new version keeps the look it has, apart from the three
+cases below. A pull request that changes how a component looks says in its
+upgrade note how an app keeps the old look (`keep`: a token, an attribute, a
+prop, or what a person does). `aurora-upgrade` puts in place what a command can
+and lists the rest. The app then takes the new look when its owner chooses to.
 
 Only three changes may come without a way back (`keep.none`, with a `why`):
 
@@ -2209,18 +2209,18 @@ Only three changes may come without a way back (`keep.none`, with a `why`):
 
 An upgrade shows these before everything else, in a list of their own. The CI
 check "Look rule" refuses a changed look that has neither a way back nor one of
-the three.
+the three. Whether the reason fits its case is for the review.
 
 Do:
 
 ```json
 {
-  "components": ["callout"],
+  "components": ["toast"],
   "look": "changed",
-  "was": "The icon stood in the middle of a long text.",
-  "now": "The icon stands beside the title.",
+  "was": "The icon stood at the first line of a long message.",
+  "now": "The icon stands in the middle of the message.",
   "keep": {
-    "prop": { "component": "Callout", "name": "iconPlace", "value": "middle" }
+    "css": ":root { --au-toast-icon-align: start; }"
   }
 }
 ```
@@ -2229,11 +2229,11 @@ Don't:
 
 ```json
 {
-  "components": ["callout"],
+  "components": ["toast"],
   "look": "changed",
-  "was": "The icon stood in the middle of a long text.",
-  "now": "The icon stands beside the title.",
-  "keep": { "none": "defect", "why": "It looks better beside the title." }
+  "was": "The icon stood at the first line of a long message.",
+  "now": "The icon stands in the middle of the message.",
+  "keep": { "none": "defect", "why": "It looks better in the middle." }
 }
 ```
 
@@ -2247,11 +2247,12 @@ these is true:
   record (`.aurora/looks.json`), or sets nothing where the value is the default
   of the version it has.
 
-Any other value goes, together with others, in a cleanup release (R-SEMVER-1),
-after the maintainer has seen the list. What an app uses is looked up in the
-app, never remembered. A value that lost a comparison and that an app still
-uses gets its way back first (R-KEEP-1): the app keeps its look, or takes the new
-one, and the value goes after that.
+Any other value is marked as deprecated in its prop's description first, and
+goes together with others in a cleanup release (R-SEMVER-1), after the
+maintainer has seen the list. What an app uses is looked up in the app, never
+remembered. A value that lost a comparison and that an app still uses gets its
+way back first (R-KEEP-1): the app keeps its look, or takes the new one, and the
+value goes after that.
 
 A look that no app ever had needs no way back: an upgrade note describes the
 look of the last release, not one that came and went between two.
@@ -2259,8 +2260,10 @@ look of the last release, not one that came and went between two.
 Do:
 
 ```ts
-/** @deprecated Use `"lead"`. */
-type Old = "middle"; // an app still sets it: it goes in a later cleanup release
+type Props = {
+  /** Where the icon stands. `"middle"` is deprecated: use `"lead"`. */
+  place?: "lead" | "middle";
+};
 ```
 
 Don't:
