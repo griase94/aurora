@@ -31,6 +31,8 @@ const SKIP = new Set([
   ".svelte-kit",
   ".vercel",
   "coverage",
+  // What aurora-upgrade writes, and nobody edits.
+  "aurora-keep.css",
 ]);
 const EXT = /\.(svelte|ts|js|mjs|css)$/;
 const TEST = /\.(test|spec)\.[cm]?[jt]s$|\.test\.svelte$/;
