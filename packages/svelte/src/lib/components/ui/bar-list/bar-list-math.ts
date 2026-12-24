@@ -44,12 +44,29 @@ export function rulerOf(
   };
 }
 
+const digits = (text: string) => text.replace(/\P{Nd}/gu, "");
+
+/**
+ * The value as its text has it: 0 where `format` prints it as zero, such as the
+ * rest of a float sum or 40 cents in whole euros. So "0" has no sign and no bar.
+ */
+export function settled(value: number, format: (n: number) => string): number {
+  if (!Number.isFinite(value)) return value;
+  const printed = digits(format(value));
+  return printed && printed === digits(format(0)) ? 0 : value;
+}
+
+/** The hyphen of a number: at the start, or right before the digits or their currency; never one inside a word. */
+const HYPHEN =
+  /^(\p{Cf}*)-|([\s\p{Cf}\p{Sc}(])-(?=\p{Cf}*(?:[A-Z]{0,3}\p{Sc}|[A-Z]{3})?\s*\p{Nd})|-(?=\p{Nd})/u;
+
 /** `format(value)` with the true minus: `Intl` writes a hyphen, and so do most formatters. */
 export function signed(value: number, format: (n: number) => string): string {
+  const n = settled(value, format);
   // `Intl` writes the zero below zero as "-0".
-  if (value === 0) return format(0);
-  const text = format(value);
-  return value < 0 ? text.replace("-", MINUS_SIGN) : text;
+  if (n === 0) return format(0);
+  const text = format(n);
+  return n < 0 ? text.replace(HYPHEN, `$1$2${MINUS_SIGN}`) : text;
 }
 
 /** The widths, in rem, from which a row's figures may stand beside its bar. */
@@ -59,11 +76,19 @@ export type Room = (typeof ROOMS)[number];
 /** The least width of a bar beside its figures, and the gap between two columns. */
 const BAR = 6;
 const GAP = 0.75;
-/** A character of an amount and of a detail, on the generous side. */
-const AMOUNT_CHAR = 0.5;
+/** A character of an amount, as wide as a semibold digit, and of a detail. */
+const AMOUNT_CHAR = 0.53;
 const DETAIL_CHAR = 0.45;
 /** From here on a detail wraps. */
 const DETAIL_MOST = 10;
+
+/** Characters of the East Asian scripts, which are as wide as two digits. */
+const WIDE =
+  /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]/g;
+
+/** How long a text is, in digits. */
+export const widthOf = (text: string) =>
+  text.length + (text.match(WIDE)?.length ?? 0);
 
 /**
  * The first of {@link ROOMS} that holds a bar, the longest amount and the

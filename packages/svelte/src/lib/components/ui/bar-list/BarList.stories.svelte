@@ -36,7 +36,7 @@
 		{ id: "b", name: "Donaudampfschifffahrtsgesellschaft", amount: -845120.5, detail: "7 Buchungen" },
 		{ id: "c", name: "Versicherungen", amount: 0, detail: "keine" },
 	];
-	const FILLS: Record<string, string> = { rent: "var(--au-info-mark)", fees: "var(--au-success-mark)" };
+	const FILLS: Record<string, string> = { rent: "oklch(0.6 0.11 240)", fees: "oklch(0.6 0.13 330)" };
 
 	const kit: KitParameters = {
 		importLine: 'import { BarList } from "@aurora/svelte/bar-list";',
@@ -67,7 +67,6 @@
 			"--au-ink-3",
 			"--au-chart-track",
 			"--au-edge-rule",
-			"--au-edge-hairline",
 		],
 		related: ["Components/Data display/StackedMeter", "Components/Data display/Meter", "Components/Data display/FactsTable"],
 		guards: [
@@ -117,7 +116,7 @@
 	{#snippet template(args)}
 		<div class="max-w-xl">
 			<BarList
-				label={args.label ?? ""}
+				label={args.label || "Result by area"}
 				items={AREAS.en}
 				{...readDetail}
 				format={eur}
@@ -285,8 +284,12 @@
 	{#snippet template()}
 		<!-- Each skeleton beside what replaces it. -->
 		<div class="grid max-w-4xl grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-8">
-			<BarList label="Costs" items={COSTS.en} {...readDetail} loading />
+			<BarList label="Costs" items={COSTS.en} {...readDetail} format={eur} loading />
 			<BarList label="Costs" items={COSTS.en} {...readDetail} format={eur} />
+			<div class="col-span-full flex flex-col gap-8">
+				<BarList label="Result by area" items={AREAS.en} {...read} result={{ label: "All areas", value: 2800 }} format={eur} loading />
+				<BarList label="Result by area" items={AREAS.en} {...read} result={{ label: "All areas", value: 2800 }} format={eur} />
+			</div>
 		</div>
 	{/snippet}
 </Story>

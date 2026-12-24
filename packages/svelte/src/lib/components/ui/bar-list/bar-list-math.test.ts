@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { ROOMS, roomFor, rulerOf, signed } from "./bar-list-math.js";
+import {
+  ROOMS,
+  roomFor,
+  rulerOf,
+  settled,
+  signed,
+  widthOf,
+} from "./bar-list-math.js";
 
 const lengths = (values: number[], min?: number, max?: number) => {
   const ruler = rulerOf(values, min, max);
@@ -68,6 +75,45 @@ describe("signed", () => {
     expect(signed(5, (n) => `A-Z ${n}`)).toBe("A-Z 5");
   });
 
+  it("leaves the hyphens of words alone", () => {
+    expect(signed(-5, (n) => `CO2-eq ${n}`)).toBe("CO2-eq \u22125");
+    expect(signed(-5, (n) => `${Math.abs(n)} h under-plan`)).toBe(
+      "5 h under-plan",
+    );
+  });
+
+  it.each([
+    ["en", "EUR", "\u2212\u20ac5.00"],
+    ["de", "EUR", "\u22125,00\u00a0\u20ac"],
+    ["de-CH", "CHF", "CHF\u22125.00"],
+    ["en", "CHF", "\u2212CHF\u00a05.00"],
+    ["nl", "EUR", "\u20ac\u00a0\u22125,00"],
+    ["en-CA", "USD", "\u2212US$5.00"],
+  ])("finds the minus of %s %s", (locale, currency, text) => {
+    const numbers = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+    });
+    expect(signed(-5, (n) => numbers.format(n))).toBe(text);
+  });
+
+  it("what prints as zero is zero: no sign and no length", () => {
+    const euros = new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: "EUR",
+      maximumFractionDigits: 0,
+    });
+    const write = (n: number) => euros.format(n);
+    for (const n of [-0.4, 0.4, 0.3 - 0.1 - 0.2]) {
+      expect(signed(n, write)).toBe("\u20ac0");
+      expect(settled(n, write)).toBe(0);
+    }
+    expect(settled(-0.6, write)).toBe(-0.6);
+    // Words without a digit say nothing about zero.
+    expect(settled(3, () => "some")).toBe(3);
+    expect(settled(Number.NaN, write)).toBeNaN();
+  });
+
   it("zero has no sign", () => {
     const numbers = new Intl.NumberFormat("en");
     expect(signed(-0, (n) => numbers.format(n))).toBe("0");
@@ -79,7 +125,12 @@ describe("roomFor", () => {
     expect(roomFor(7, 0)).toBe(12);
     expect(roomFor(7, 3)).toBe(14);
     expect(roomFor(11, 4)).toBe(16);
-    expect(roomFor(14, 12)).toBe(20);
+    expect(roomFor(13, 12)).toBe(20);
+  });
+
+  it("counts a wide character as two digits", () => {
+    expect(widthOf("12\u5104")).toBe(4);
+    expect(widthOf("\u22121,240")).toBe(6);
   });
 
   it("ends at the widest room", () => {

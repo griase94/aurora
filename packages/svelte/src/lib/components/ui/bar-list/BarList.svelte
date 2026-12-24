@@ -47,15 +47,15 @@
 			min?: number;
 			/** The upper end of the ruler, so that several lists share one. Default: the largest amount, or 0. A larger amount extends it. */
 			max?: number;
-			/** Writes an amount; its hyphen becomes a true minus. Default: the number format of the Aurora context's locale. */
+			/** Writes an amount and the result; the hyphen of a negative number becomes a true minus. The layout makes room for this text, also beside an `amount` snippet. Default: the number format of the Aurora context's locale. */
 			format?: (n: number) => string;
 			/** A last row under a line, without a bar: the difference, or a total. It is never worked out here. */
 			result?: BarListResult;
 			/** The bars' height: `sm` 4, `md` (default) 8, `lg` 12 px. */
 			size?: BarListSize;
-			/** The figures are not there yet: skeleton rows, at the rows' height. */
+			/** The figures are not there yet: skeleton rows, laid out for figures of a usual length, or for the last ones where `items` still has them. */
 			loading?: boolean;
-			/** Renders the amount of a row, such as a `Money`; the formatted amount when absent. Not called for a missing figure. */
+			/** Renders the amount of a row, such as a `Money`; the formatted amount when absent. Give a `format` that writes about as much, because room is made for its text. Not called for a missing figure, nor for the `result`. */
 			amount?: Snippet<[T, BarListItemState]>;
 			/**
 			 * Overrides {@link BAR_LIST_RULER} (the specimens show every option).
@@ -93,7 +93,7 @@
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
 	import { BAR_LIST_RULER } from "./bar-list-looks.js";
-	import { roomFor, rulerOf, signed } from "./bar-list-math.js";
+	import { roomFor, rulerOf, settled, signed, widthOf } from "./bar-list-math.js";
 
 	let {
 		ref = $bindable(null),
@@ -119,6 +119,9 @@
 		...rest
 	}: BarListProps<T, K> = $props();
 
+	/** Names of unequal length: equal ones read as a second column of bars. */
+	const NAME_BONES = ["w-28", "w-20", "w-24"];
+
 	const uid = $props.id();
 	const labelId = `${uid}-label`;
 	const aurora = useAurora();
@@ -126,15 +129,13 @@
 	const status = useMessages(statusMessages);
 
 	const numbers = $derived(new Intl.NumberFormat(aurora.locale));
-	const show = $derived.by(() => {
-		const write = format ?? ((n: number) => numbers.format(n));
-		return (n: number) => (Number.isFinite(n) ? signed(n, write) : "\u2013");
-	});
+	const write = $derived(format ?? ((n: number) => numbers.format(n)));
+	const show = (n: number) => (Number.isFinite(n) ? signed(n, write) : "\u2013");
 
-	const scale = $derived(rulerOf(items.map(getValue), min, max));
+	const scale = $derived(rulerOf(items.map((it) => settled(getValue(it), write)), min, max));
 	const rows = $derived(
 		items.map((it, index) => {
-			const value = getValue(it);
+			const value = settled(getValue(it), write);
 			const tone = getTone?.(it);
 			return {
 				item: it,
@@ -151,13 +152,15 @@
 		}),
 	);
 
-	const hasDetail = $derived(loading ? !!getDetail : rows.some((r) => r.detail));
-	/** The longest amount, in characters; a usual one while there is none. */
+	/** While loading there may be the last figures to go by; else usual ones: "\u2212\u20ac1,240.50", "14 bookings". */
+	const guess = $derived(loading && !rows.some((r) => !r.missing));
+	const hasDetail = $derived(guess ? !!getDetail : rows.some((r) => r.detail));
+	/** The longest amount, in digits. */
 	const chars = $derived(
-		loading ? 8 : Math.max(1, result ? show(result.value).length : 0, ...rows.map((r) => r.text.length)),
+		guess ? 10 : Math.max(1, result ? widthOf(show(result.value)) : 0, ...rows.map((r) => widthOf(r.text))),
 	);
 	const detailChars = $derived(
-		!hasDetail ? 0 : loading ? 4 : Math.max(...rows.map((r) => r.detail?.length ?? 0)),
+		!hasDetail ? 0 : guess ? 11 : Math.max(...rows.map((r) => widthOf(r.detail ?? ""))),
 	);
 
 	const stateOf = (r: (typeof rows)[number]): BarListItemState => ({
@@ -201,11 +204,11 @@
 				{#each Array.from({ length: items.length || 3 }, (_, i) => i) as i (i)}
 					{@const name = label ?? ariaLabel}
 					<div class="row text-body">
-						<div class="name"><Skeleton label={i > 0 ? null : name ? status.loadingList(name) : status.loading} class="w-28 max-w-full" /></div>
+						<div class="name"><Skeleton label={i > 0 ? null : name ? status.loadingList(name) : status.loading} class={cn("max-w-full", NAME_BONES[i % NAME_BONES.length])} /></div>
 						<div class="bar" aria-hidden="true"><div class="track"></div></div>
 						<div class="figures">
-							<Skeleton label={null} class="ms-auto w-14" />
-							{#if hasDetail}<Skeleton label={null} lineRole="meta" class="w-8" />{/if}
+							<div class="bone-amount ms-auto"><Skeleton label={null} class="w-14" /></div>
+							{#if hasDetail}<div class="bone-detail"><Skeleton label={null} lineRole="meta" class="w-8" /></div>{/if}
 						</div>
 					</div>
 				{/each}
@@ -257,7 +260,7 @@
 			<svelte:element this={loading ? "div" : "p"} data-slot="bar-list-result" class="result text-body">
 				<span class="{LONG_WORDS} result-label font-medium [overflow-wrap:anywhere]">{result.label}</span>
 				{#if loading}
-					<Skeleton label={null} class="ms-auto w-14" />
+					<div class="bone-amount ms-auto"><Skeleton label={null} class="w-14" /></div>
 				{:else}
 					<span data-slot="bar-list-result-value" class="amount"><bdi>{@render figure(result.value)}</bdi></span>
 				{/if}
@@ -275,6 +278,8 @@
 			/* The least length of a bar: the smallest amount is still seen. */
 			--_least: 3px;
 			container: bar-list / inline-size;
+			/* The container has no width of its own to give a parent that fits its content. */
+			contain-intrinsic-inline-size: 20rem;
 			display: flex;
 			flex-direction: column;
 			gap: 0.75rem;
@@ -305,10 +310,13 @@
 			--_name: 1 / -1;
 			--_bar: 1 / -1;
 			--_figures: flex;
+			/* A detail stands at the start, on its own line too. */
+			--_detail-end: auto;
+			--_detail-bone: start;
 			--_result: flex;
 			--_result-label: auto;
 			/* An amount is never cut: it steps down before it would leave the list. */
-			--_amount: min(var(--text-body), 100cqi / (var(--_chars) * 0.62));
+			--_amount: min(var(--text-body), 100cqi / (var(--_chars) * 0.65));
 			--_gap: 0.75rem;
 			/* Beside a zero near an end, room for the least bar on that side. The same
 			   in every row, so the measure stays one. */
@@ -387,7 +395,9 @@
 			border-start-end-radius: 9999px;
 			border-end-end-radius: 9999px;
 			background: var(--_fill);
-			transition: inline-size var(--dur-base) var(--ease-out);
+			/* The whole ruler moves at once: lengths, and the zero they start from. */
+			transition: var(--dur-base) var(--ease-out);
+			transition-property: inline-size, inset-inline-start, inset-inline-end;
 		}
 		.fill[data-side="below"] {
 			inset-inline: auto calc((1 - var(--_zero)) * 100%);
@@ -407,6 +417,7 @@
 			inline-size: 1px;
 			block-size: calc(var(--_h) + 4px);
 			background: var(--au-ink-3);
+			transition: inset-inline-start var(--dur-base) var(--ease-out);
 		}
 		.sheet[data-ruler="line"] .track {
 			overflow: visible;
@@ -441,6 +452,7 @@
 		}
 		.detail {
 			min-inline-size: 0;
+			margin-inline-end: var(--_detail-end);
 			overflow-wrap: break-word;
 			color: var(--au-ink-3);
 		}
@@ -461,7 +473,14 @@
 			column-gap: 0.75rem;
 			margin: 0;
 			padding-block-start: var(--_gap);
-			border-block-start: 1px solid var(--au-edge-hairline);
+			border-block-start: 1px solid var(--au-edge-rule);
+		}
+		/* A skeleton's bar is shorter than its box: it keeps the edge its text will have. */
+		.bone-amount :global(span) {
+			justify-content: end;
+		}
+		.bone-detail :global(span) {
+			justify-content: var(--_detail-bone);
 		}
 		.result-label {
 			grid-column: var(--_result-label);
@@ -476,6 +495,8 @@
 			.sheet[data-room="12"] {
 				--_bar: auto;
 				--_figures: contents;
+				--_detail-end: 0px;
+				--_detail-bone: end;
 				--_result: grid;
 				--_amount: var(--text-body);
 				grid-template-columns: var(--_beside);
@@ -485,6 +506,8 @@
 			.sheet[data-room="14"] {
 				--_bar: auto;
 				--_figures: contents;
+				--_detail-end: 0px;
+				--_detail-bone: end;
 				--_result: grid;
 				--_amount: var(--text-body);
 				grid-template-columns: var(--_beside);
@@ -494,6 +517,8 @@
 			.sheet[data-room="16"] {
 				--_bar: auto;
 				--_figures: contents;
+				--_detail-end: 0px;
+				--_detail-bone: end;
 				--_result: grid;
 				--_amount: var(--text-body);
 				grid-template-columns: var(--_beside);
@@ -503,6 +528,8 @@
 			.sheet[data-room="20"] {
 				--_bar: auto;
 				--_figures: contents;
+				--_detail-end: 0px;
+				--_detail-bone: end;
 				--_result: grid;
 				--_amount: var(--text-body);
 				grid-template-columns: var(--_beside);
@@ -512,21 +539,36 @@
 			.sheet[data-room="24"] {
 				--_bar: auto;
 				--_figures: contents;
+				--_detail-end: 0px;
+				--_detail-bone: end;
 				--_result: grid;
 				--_amount: var(--text-body);
 				grid-template-columns: var(--_beside);
 			}
 		}
-		/* Room for all of it in one line. */
+		/* Room for all of it in one line: later where the figures are long, so that
+		   the bar does not get shorter in a wider list. */
 		@container bar-list (inline-size >= 30rem) {
-			.sheet[data-room] {
+			.sheet:not([data-room="20"], [data-room="24"]) {
 				--_name: auto;
 				--_result-label: span 2;
 				--_gap: 0.625rem;
 				grid-template-columns: var(--_line);
 			}
 			/* Through the gap between two rows: one line for the whole list. */
-			.sheet[data-ruler="line"] .zero {
+			.sheet[data-ruler="line"]:not([data-room="20"], [data-room="24"]) .zero {
+				inset-block: calc(var(--_gap) / -2);
+			}
+		}
+		@container bar-list (inline-size >= 40rem) {
+			.sheet:is([data-room="20"], [data-room="24"]) {
+				--_name: auto;
+				--_result-label: span 2;
+				--_gap: 0.625rem;
+				grid-template-columns: var(--_line);
+			}
+			/* Through the gap between two rows: one line for the whole list. */
+			.sheet[data-ruler="line"]:is([data-room="20"], [data-room="24"]) .zero {
 				inset-block: calc(var(--_gap) / -2);
 			}
 		}
@@ -540,7 +582,8 @@
 			}
 		}
 		@media (prefers-reduced-motion: reduce) {
-			.fill {
+			.fill,
+			.zero {
 				transition: none;
 			}
 		}

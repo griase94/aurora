@@ -46,7 +46,7 @@
       role: "list: named by the label, one entry per amount; the bars are hidden",
       focus: { en: "Not focusable." },
     },
-    tokens: ["--au-bar-list-width", "--au-bar-list-track", "--au-chart-track", "--au-ink-2", "--au-ink-3", "--au-edge-hairline"],
+    tokens: ["--au-bar-list-width", "--au-bar-list-track", "--au-chart-track", "--au-ink-2", "--au-ink-3", "--au-edge-rule"],
   };
 </script>
 

@@ -57,6 +57,33 @@ describe("BarList: words", () => {
     expect(slots("bar-list-label")).toHaveLength(0);
   });
 
+  it("aria-labelledby names the list, not the root", () => {
+    const heading = document.createElement("h2");
+    heading.id = "areas-heading";
+    heading.textContent = "Areas this year";
+    document.body.append(heading);
+    render(BarList, {
+      ...base,
+      label: undefined,
+      "aria-labelledby": heading.id,
+    } as never);
+    expect(screen.getByRole("list", { name: "Areas this year" })).toBeTruthy();
+    expect(slots("bar-list")[0]?.hasAttribute("aria-labelledby")).toBe(false);
+    heading.remove();
+  });
+
+  it("an amount that prints as zero has no sign, no bar and stands back", () => {
+    render(BarList, {
+      ...base,
+      items: [{ id: "a", name: "A", amount: 0.3 - 0.1 - 0.2 }],
+      result: { label: "All", value: 0.3 - 0.1 - 0.2 },
+    } as never);
+    expect(rows().map(words)).toEqual(["A 0"]);
+    expect(length(rows()[0])).toBe(0);
+    expect(rows()[0]?.hasAttribute("data-empty")).toBe(true);
+    expect(words(slots("bar-list-result-value")[0])).toBe("0");
+  });
+
   it("writes the true minus, also in what format returns", () => {
     render(BarList, {
       ...base,

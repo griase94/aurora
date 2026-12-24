@@ -36,3 +36,22 @@ it("hydrates the server's rows without a mismatch", () => {
   unmount(app);
   target.remove();
 });
+
+it.each([{ loading: true }, { own: true }])(
+  "hydrates %o without a mismatch",
+  (props) => {
+    const target = document.createElement("div");
+    document.body.append(target);
+    target.innerHTML = server.render(props);
+    const root = target.querySelector('[data-slot="bar-list"]');
+    expect(root).not.toBeNull();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const app = hydrate(Host, { target, props });
+    flushSync();
+    expect(warn).not.toHaveBeenCalled();
+    expect(target.querySelector('[data-slot="bar-list"]')).toBe(root);
+    warn.mockRestore();
+    unmount(app);
+    target.remove();
+  },
+);

@@ -131,6 +131,71 @@ test("the result's amount ends on the line of the others", async ({ page }) => {
   }
 });
 
+test("under the bar, every detail stands at the start, wrapped or not", async ({
+  page,
+}) => {
+  await openStory(page, `${BARS}--detail`);
+  await setRoom(page, 160, 100);
+  const lists = await page
+    .locator('[data-slot="bar-list"]')
+    .evaluateAll((els) =>
+      els.map((el) =>
+        [...el.querySelectorAll('[data-slot="bar-list-detail"]')].map(
+          (d) =>
+            d.getBoundingClientRect().left - el.getBoundingClientRect().left,
+        ),
+      ),
+    );
+  expect(lists.flat().length).toBeGreaterThan(4);
+  for (const left of lists.flat()) expect(Math.abs(left)).toBeLessThan(0.5);
+});
+
+test("a wider list never has a shorter bar beside long figures", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 1200 });
+  // The same long figures twice: in 20rem, and in 36rem.
+  await openStory(page, `${BARS}--long-content`);
+  const lists = await page
+    .locator('[data-slot="bar-list"]')
+    .evaluateAll((els) =>
+      els.map(
+        (el) =>
+          el
+            .querySelector('[data-slot="bar-list-track"]')!
+            .getBoundingClientRect().width,
+      ),
+    );
+  expect(lists).toHaveLength(2);
+  expect(lists[1]!).toBeGreaterThanOrEqual(lists[0]!);
+});
+
+test("a parent that fits its content gives the list a width", async ({
+  page,
+}) => {
+  await openStory(page, `${BARS}--scale`);
+  const list = page.locator('[data-slot="bar-list"]');
+  await list.evaluate((el) => {
+    el.parentElement!.style.inlineSize = "fit-content";
+  });
+  expect((await list.boundingBox())!.width).toBeGreaterThan(200);
+});
+
+test("loading has the rows' height where the last figures are known", async ({
+  page,
+}) => {
+  await openStory(page, `${BARS}--loading`);
+  for (const width of [256, 320, 640]) {
+    await setRoom(page, width, 100);
+    const heights = await page
+      .locator('[data-slot="bar-list"]')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    expect(heights).toHaveLength(4);
+    expect(Math.abs(heights[0]! - heights[1]!), `${width} px`).toBeLessThan(1);
+    expect(Math.abs(heights[2]! - heights[3]!), `${width} px`).toBeLessThan(1);
+  }
+});
+
 test("right to left: below zero lies to the right, amounts end at the left", async ({
   page,
 }) => {
@@ -145,5 +210,9 @@ test("it stops at 40rem and stands at the start", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1440 });
   await openStory(page, `${BARS}--scale`);
   const box = (await page.locator('[data-slot="bar-list"]').boundingBox())!;
-  expect(box.width).toBeLessThanOrEqual(640.5);
+  expect(Math.abs(box.width - 640)).toBeLessThan(0.5);
+  const start = await page
+    .locator('[data-slot="bar-list"]')
+    .evaluate((el) => el.parentElement!.getBoundingClientRect().left);
+  expect(Math.abs(box.x - start)).toBeLessThan(0.5);
 });
