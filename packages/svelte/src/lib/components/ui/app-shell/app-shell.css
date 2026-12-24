@@ -634,6 +634,7 @@
 
     /* The cut is on the snippet's own box: on the link it would clip the finger's area around a narrow mark too. */
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-brand"]:not(:has([data-slot="brand-mark"])) {
+      --_brand-part-min: 0;
       display: flex;
       align-items: center;
       flex: 1 1 auto;
@@ -642,8 +643,9 @@
       overflow-x: clip;
     }
 
-    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-brand"]:not(:has([data-slot="brand-mark"])) > * {
-      min-inline-size: 0;
+    /* Read from the box: a `:has()` on the way to an unnamed part restyles the whole page. */
+    :where([data-slot="app-shell-brand"]) > * {
+      min-inline-size: var(--_brand-part-min, auto);
     }
   }
 

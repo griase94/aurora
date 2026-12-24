@@ -14,6 +14,8 @@ export interface StatusMessages {
   loadingList: (label: string) => string;
   /** ConnectionStatus: the pill while offline. */
   offline: string;
+  /** ConnectionStatus: the pill's accessible name, "Offline, Details": it opens the sentence. */
+  offlineDetails: (label: string) => string;
   /** ConnectionStatus: the sentence while offline. */
   offlineMessage: string;
   /** ConnectionStatus: said once when the connection is back. */
@@ -27,6 +29,7 @@ export const statusMessagesEn: StatusMessages = {
   loadingValue: (label) => `Loading ${label}…`,
   loadingList: (label) => `Loading ${label}…`,
   offline: "Offline",
+  offlineDetails: (label) => `${label}, Details`,
   offlineMessage:
     "You’re offline. Some things won’t load until you’re connected again.",
   backOnline: "Back online",

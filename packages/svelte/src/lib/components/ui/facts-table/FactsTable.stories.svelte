@@ -212,6 +212,12 @@
 			</p>
 			<FactsTable rows={ROWS.slice(0, 4)} labelWidth="210px" />
 		</div>
+		<div class="w-72 max-w-full">
+			<p class="mb-2 text-caps-label">labelWidth max-content, in a narrow card</p>
+			<FactsTable labelWidth="max-content" rows={ROWS.slice(0, 2)} data-testid="keyword-width">
+				<FactsRow label="Betrag" tabular>42,00&nbsp;€</FactsRow>
+			</FactsTable>
+		</div>
 	</div>
 </Story>
 
