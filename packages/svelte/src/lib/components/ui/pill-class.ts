@@ -51,10 +51,10 @@
  */
 export const PILL_HULL =
   "group/chip flex min-h-11 items-center rounded-full " +
-  // 40 only from md and under a fine pointer: an iPad at 768 or 1024 is a
-  // finger, and keeps the 44px target. The visible
-  // capsule is the same either way.
-  "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] md:pointer-fine:min-h-10";
+  // 40 only under a fine pointer: an iPad at 768 or 1024 is a finger, and
+  // keeps the 44px target. The padding holds wrapped lines 10px apart
+  // under the taller capsule of a narrow window too.
+  "focus-visible:[outline:2px_solid_transparent] focus-visible:[outline-offset:2px] pointer-fine:min-h-10 pointer-fine:py-[5px]";
 
 /**
  * The visible capsule. End padding is the CALLER's, because it depends on

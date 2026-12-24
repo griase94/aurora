@@ -62,7 +62,7 @@
     {
       "components": ["toggle-pill", "drill-link", "pill-class"],
       "look": "same",
-      "why": "The counter carries a data-slot, a story shows the row beside a title, and the 40px hit area waits for md."
+      "why": "The counter carries a data-slot, a story shows the row beside a title, and the hit area pads its capsule by 5px, so nothing moves."
     }
   ]
 }

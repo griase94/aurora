@@ -24,13 +24,13 @@ import {
 
 describe("pill geometry", () => {
   it("the hull is the 44/40 hit area — and only the hull", () => {
-    // `min-h-11` + `md:pointer-fine:min-h-10`, never `h-11`: the hull has no
+    // `min-h-11` + `pointer-fine:min-h-10`, never `h-11`: the hull has no
     // height of its own, it is as tall as the capsule plus the touch slack.
     // That is why `control-height-canon` gives it a describe of its own
     // instead of putting it in ROWS, which asserts `h-11`.
     expect(PILL_HULL).toContain("min-h-11");
     // 40 only under a fine pointer: a tablet's finger keeps 44.
-    expect(PILL_HULL).toMatch(/(^|\s)md:pointer-fine:min-h-10(\s|$)/);
+    expect(PILL_HULL).toMatch(/(^|\s)pointer-fine:min-h-10(\s|$)/);
     expect(PILL_HULL).not.toMatch(/(^|\s)md:min-h-10(\s|$)/);
     // `\b` would match inside `min-h-11` — the hyphen is a word boundary.
     expect(PILL_HULL).not.toMatch(/(^|\s)h-11(\s|$)/);
