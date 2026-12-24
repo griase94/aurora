@@ -749,9 +749,9 @@
 		[data-slot="side-nav-label"][data-soft] {
 			hyphens: manual;
 		}
-		/* The last thing in its row, it may use half of the row's end padding before it takes a second line. */
+		/* The last thing in its row, it ends 8 px before the edge, not 12, before it takes a second line. */
 		[data-slot="side-nav-label"][data-last] {
-			margin-inline-end: -0.375rem;
+			margin-inline-end: -0.25rem;
 		}
 		[data-slot="side-nav-label"] > span {
 			grid-area: 1 / 1;
