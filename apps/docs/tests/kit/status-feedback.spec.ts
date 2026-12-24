@@ -66,28 +66,39 @@ test.describe("Toast: the undo action and the face", () => {
       page,
     }) => {
       await open(page, "components-feedback-toast--faces", `face:${face}`);
-      const toast = page.locator('[data-sonner-toast][data-type="success"]');
-      await expect(toast).toBeVisible();
+      const toasts = page.locator('[data-sonner-toast][data-type="success"]');
+      // Every one of them: a toast of two lines, and one whose text and action
+      // share a line. The glyph sits in the middle of its tile in both.
+      await expect(toasts.first()).toBeVisible();
+      await expect(
+        toasts.filter({ hasText: "Lia Bruun removed" }),
+      ).toBeVisible();
       await page.waitForTimeout(800);
-      const m = await toast.evaluate((el) => {
-        const t = el.getBoundingClientRect();
-        const box = el.querySelector("[data-icon]")!.getBoundingClientRect();
-        const glyph = el
-          .querySelector("[data-icon] svg")!
-          .getBoundingClientRect();
-        return {
-          dx: glyph.left + glyph.width / 2 - (box.left + box.width / 2),
-          dy: glyph.top + glyph.height / 2 - (box.top + box.height / 2),
-          glyph: glyph.width,
-          box: box.width,
-          insets: [box.left - t.left, box.top - t.top, t.bottom - box.bottom],
-        };
-      });
-      expect(Math.abs(m.dx), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(m.dy), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
-      expect([m.box, m.glyph]).toEqual(face === "panel" ? [48, 24] : [28, 18]);
-      if (face === "panel")
-        for (const inset of m.insets) expect(inset).toBeCloseTo(1, 0);
+      const measured = await toasts.evaluateAll((els) =>
+        els.map((el) => {
+          const t = el.getBoundingClientRect();
+          const box = el.querySelector("[data-icon]")!.getBoundingClientRect();
+          const glyph = el
+            .querySelector("[data-icon] svg")!
+            .getBoundingClientRect();
+          return {
+            dx: glyph.left + glyph.width / 2 - (box.left + box.width / 2),
+            dy: glyph.top + glyph.height / 2 - (box.top + box.height / 2),
+            glyph: glyph.width,
+            box: box.width,
+            insets: [box.left - t.left, box.top - t.top, t.bottom - box.bottom],
+          };
+        }),
+      );
+      for (const m of measured) {
+        expect(Math.abs(m.dx), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(m.dy), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+        expect([m.box, m.glyph]).toEqual(
+          face === "panel" ? [48, 24] : [28, 18],
+        );
+        if (face === "panel")
+          for (const inset of m.insets) expect(inset).toBeCloseTo(1, 0);
+      }
     });
 
   test("keyboard focus draws the 2px ring outline, not sonner's dark shadow", async ({
