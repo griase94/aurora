@@ -13,6 +13,7 @@
  * as when the components imported `$app/*` themselves.
  */
 import { DEV } from "esm-env";
+import { createSubscriber } from "svelte/reactivity";
 import { page } from "$app/state";
 import { goto, pushState, replaceState } from "$app/navigation";
 import { VERSION } from "@sveltejs/kit";
@@ -50,15 +51,45 @@ function kitMetadata(): Record<string, unknown> | undefined {
     : undefined;
 }
 
+/** The index of the entry the browser is on, or `null`. */
+function entryIndex(): number | null {
+  const index = kitMetadata()?.historyIndex ?? kitEntry(HISTORY_INDEX_KEY);
+  return typeof index === "number" ? index : null;
+}
+
+/** The newest entry kit 3 was asked to write and has not finished with. */
+let coming: { index: number | null; state: AuroraPageState } | null = null;
+let notify: (() => void) | null = null;
+/** Tells readers of `state` that `coming` changed; `page.state` tells the rest. */
+const subscribe = createSubscriber((update) => {
+  notify = update;
+  return () => {
+    notify = null;
+  };
+});
+
 /**
- * Kit 3's `pushState` and `replaceState` return a promise that rejects (route
- * missing, external URL). Aurora's router seam is synchronous, so the
- * rejection is caught here and, in dev, logged: no unhandled rejection.
+ * Kit 2 has written the entry when `pushState` or `replaceState` returns. Kit
+ * 3 resolves the route first and returns a promise. Aurora's router seam is
+ * synchronous, so until that settles the router answers for the coming entry.
+ * A rejection (route missing, external URL) brings the old entry back and, in
+ * dev, is logged: no unhandled rejection.
  */
-function settle(result: unknown): void {
-  void Promise.resolve(result).catch((error: unknown) => {
-    if (DEV) console.warn("sveltekitRouter: navigation failed", error);
-  });
+function settle(result: unknown, added: 0 | 1, state: AuroraPageState): void {
+  if (result === undefined) return;
+  const index = coming ? coming.index : entryIndex();
+  const mine = { index: index === null ? null : index + added, state };
+  coming = mine;
+  notify?.();
+  void Promise.resolve(result)
+    .catch((error: unknown) => {
+      if (DEV) console.warn("sveltekitRouter: navigation failed", error);
+    })
+    .then(() => {
+      if (coming !== mine) return;
+      coming = null;
+      notify?.();
+    });
 }
 
 /**
@@ -91,6 +122,8 @@ export const sveltekitRouter: AuroraRouter = {
     return asURL(page.url);
   },
   get state(): AuroraPageState {
+    subscribe();
+    if (coming) return coming.state;
     // App.PageState is an interface of named optional keys; Aurora reads it
     // as the plain record it is at runtime.
     return page.state as AuroraPageState;
@@ -109,17 +142,18 @@ export const sveltekitRouter: AuroraRouter = {
   },
   pushState(href, state) {
     // eslint-disable-next-line svelte/no-navigation-without-resolve
-    settle(pushState(href, state as App.PageState));
+    settle(pushState(href, state as App.PageState), 1, state);
   },
   replaceState(href, state) {
     // eslint-disable-next-line svelte/no-navigation-without-resolve
-    settle(replaceState(href, state as App.PageState));
+    settle(replaceState(href, state as App.PageState), 0, state);
   },
   historyIndex() {
-    const index = kitMetadata()?.historyIndex ?? kitEntry(HISTORY_INDEX_KEY);
-    return typeof index === "number" ? index : null;
+    return coming ? coming.index : entryIndex();
   },
   hasShallowEntry() {
+    // Pushed but not there yet: Back would leave the entry below it.
+    if (coming && coming.index !== entryIndex()) return false;
     // Kit 3: only a shallow entry carries `pageUrl`, and like kit 2 it only
     // counts when it holds state (a `replaceState` with `{}` leaves none).
     // Kit 2: SvelteKit's `pushState` leaves a non-empty `sveltekit:states`;

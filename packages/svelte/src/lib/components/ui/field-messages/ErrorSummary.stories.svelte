@@ -285,3 +285,16 @@
 		</FieldMessagesProvider>
 	{/snippet}
 </Story>
+
+<!-- One word of thirty letters as the heading, as a field's name and in its
+     sentence. -->
+<Story name="Long words" exportName="LongWords">
+	{#snippet template()}
+		<div class="w-full max-w-lg">
+			<ErrorSummary
+				title="Zuwendungsbestätigungsformular"
+				items={[{ key: "a", label: "Zuwendungsbestätigungsformular", message: "Häng das Zuwendungsbestätigungsformular an.", target: "long-words-a" }]}
+			/>
+		</div>
+	{/snippet}
+</Story>

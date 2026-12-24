@@ -280,7 +280,7 @@
 	});
 
 	// Follow the active option with the scroll viewport during keyboard nav —
-	// max-h-64 + overflow-y-auto means ArrowDown/End past the fold would
+	// the list's cap and its overflow-y-auto mean ArrowDown/End past the fold would
 	// otherwise move the active descendant off-screen.
 	$effect(() => {
 		if (!shown) return;
@@ -424,7 +424,7 @@
 				role="listbox"
 				aria-multiselectable={multiple}
 				aria-label={ariaLabel ?? placeholder}
-				class="max-h-64 overflow-y-auto overscroll-contain p-1"
+				class="max-h-[min(16rem,calc(var(--bits-popover-content-available-height,100vh)-3.5rem))] overflow-y-auto overscroll-contain p-1"
 			>
 				{#each filtered as opt, i (opt.value)}
 					<!-- Keyboard nav is driven by the controlling combobox input

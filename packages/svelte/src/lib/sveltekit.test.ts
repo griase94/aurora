@@ -114,6 +114,42 @@ describe("sveltekitRouter", () => {
     }
   });
 
+  it.each([
+    ["lands", true],
+    ["is refused", false],
+  ])("answers for kit 3's coming entry until it %s", async (_name, lands) => {
+    const entry = (historyIndex: number) =>
+      history.replaceState(
+        { "sveltekit:metadata": { historyIndex, pageUrl: "http://x/a" } },
+        "",
+      );
+    const before = mockPage.state;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      entry(7);
+      let finish = () => {};
+      nav.pushState.mockImplementationOnce(async (_href, state) => {
+        await new Promise<void>((r) => (finish = r));
+        if (!lands) throw new Error("no route");
+        entry(8);
+        mockPage.state = state;
+      });
+      sveltekitRouter.pushState("", { sheet: true });
+      expect(sveltekitRouter.historyIndex()).toBe(8);
+      expect(sveltekitRouter.state).toEqual({ sheet: true });
+      // Back would leave entry 7, not the sheet's.
+      expect(sveltekitRouter.hasShallowEntry()).toBe(false);
+      finish();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(sveltekitRouter.historyIndex()).toBe(lands ? 8 : 7);
+      expect(sveltekitRouter.state).toEqual(lands ? { sheet: true } : before);
+      expect(sveltekitRouter.hasShallowEntry()).toBe(true);
+    } finally {
+      mockPage.state = before;
+      vi.restoreAllMocks();
+    }
+  });
+
   it("kitGotoOptions maps per major", () => {
     const o = { keepFocus: true, replaceState: true };
     expect(kitGotoOptions(o, 2)).toBe(o);
