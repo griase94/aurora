@@ -408,6 +408,7 @@ describe("what a command cannot reach", () => {
     const pkg = join(app, "pkg");
     const parts = {
       "package.json": JSON.stringify({
+        name: "@acme/kit",
         exports: {
           "./list": { svelte: "./dist/ui/list/index.js" },
           "./kbd": { svelte: "./dist/ui/kbd/index.js" },
@@ -628,11 +629,8 @@ describe("what a command cannot reach", () => {
       rmSync(join(app, path));
     }
     // The library under a second name.
-    put("node_modules/ui/package.json", '{ "name": "@acme/aurora-svelte" }');
-    put(
-      "package.json",
-      '{ "dependencies": { "ui": "npm:@acme/aurora-svelte@1" } }',
-    );
+    put("node_modules/ui/package.json", '{ "name": "@acme/kit" }');
+    put("package.json", '{ "dependencies": { "ui": "npm:@acme/kit@1" } }');
     put("src/B.ts", 'import { Kbd } from "ui/kbd";');
     expect(asksForKbd()).toBe(true);
     put("src/B.ts", "");
@@ -834,36 +832,6 @@ describe("what a command cannot reach", () => {
 });
 
 describe("what is asked of a person", () => {
-  it("is only what the app has a place for", () => {
-    const notes = [
-      {
-        slug: "box",
-        title: "Boxes",
-        version: "0.33.0",
-        changes: [
-          look({ manual: "Centre each row.", find: "\\bCheckboxRow\\b" }),
-          look({ manual: "Set the padding.", find: "\\bToggletip\\b" }),
-        ],
-      },
-    ];
-    expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(1);
-    expect(said()).toContain("Nothing in this app to change for: box.1\n");
-    expect(said()).toContain(
-      "box.2: Set the padding.\n    Look at: src/Page.svelte",
-    );
-    expect(said()).not.toContain("Centre each row.");
-  });
-
-  /** One look with a manual way, asked for where `Tabs` is named. */
-  const tabs = (keep = {}) => [
-    {
-      slug: "tabs",
-      title: "Tabs",
-      version: "0.33.0",
-      changes: [look({ manual: "Set it.", find: "\\bTabs\\b", ...keep })],
-    },
-  ];
-
   /** `apply` from 0.31.0, beside a library that says what each part draws. */
   const installed = (notes: object[]) => {
     const at = "node_modules/@aurora/svelte";
@@ -889,6 +857,36 @@ describe("what is asked of a person", () => {
       parse,
     });
   };
+
+  it("is only what the app has a place for", () => {
+    const notes = [
+      {
+        slug: "box",
+        title: "Boxes",
+        version: "0.33.0",
+        changes: [
+          look({ manual: "Centre each row.", find: "\\bCheckboxRow\\b" }),
+          look({ manual: "Set the padding.", find: "\\bToggletip\\b" }),
+        ],
+      },
+    ];
+    expect(installed(notes)).toBe(1);
+    expect(said()).toContain("Nothing in this app to change for: box.1\n");
+    expect(said()).toContain(
+      "box.2: Set the padding.\n    Look at: src/Page.svelte",
+    );
+    expect(said()).not.toContain("Centre each row.");
+  });
+
+  /** One look with a manual way, asked for where `Tabs` is named. */
+  const tabs = (keep = {}) => [
+    {
+      slug: "tabs",
+      title: "Tabs",
+      version: "0.33.0",
+      changes: [look({ manual: "Set it.", find: "\\bTabs\\b", ...keep })],
+    },
+  ];
 
   it("is asked where some code cannot be searched", () => {
     const use = page('import { Tabs } from "@aurora/svelte/tabs";', "<Tabs />");
