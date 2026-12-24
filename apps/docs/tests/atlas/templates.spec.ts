@@ -84,6 +84,16 @@ for (const hash of ["#/t", ...TEMPLATES.map((m) => `#/t/${m.id}`)])
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   });
 
+/**
+ * What a field of the public form says about itself, looked up in that field.
+ * The submit guard also speaks the first gap's sentence, so for a moment the
+ * same words stand in the page's announcer too.
+ */
+const said = (form: ReturnType<typeof screen>, id: string, text: string) =>
+  form
+    .locator(`:is([data-slot="field-group"], [data-slot="field"]):has(#${id})`)
+    .getByText(text, { exact: true });
+
 test("the public form answers a press with gaps in its fields", async ({
   page,
 }) => {
@@ -94,9 +104,10 @@ test("the public form answers a press with gaps in its fields", async ({
   const form = screen(page);
   await form.getByRole("button", { name: "Send claim" }).click();
   // The submit guard stops the press: focus is in the first gap, and the
-  // plain fields and the receipt are marked, as the smart fields are.
+  // plain fields, the receipt and the confirmation are marked, as the smart
+  // fields are.
   await expect(form.locator("#claim-what")).toBeFocused();
-  for (const id of ["claim-what", "claim-name", "claim-proof"])
+  for (const id of ["claim-what", "claim-name", "claim-proof", "claim-consent"])
     await expect(form.locator(`#${id}`)).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -104,9 +115,37 @@ test("the public form answers a press with gaps in its fields", async ({
   // Each of them says what it needs in its own line.
   await expect(
     form.locator(
-      '[data-slot="field-group"]:has(#claim-name) [data-slot="field-hint"]',
+      '[data-slot="field"]:has(#claim-name) [data-slot="field-error"]',
     ),
   ).toBeVisible();
+  await expect(said(form, "claim-proof", "Add the receipt.")).toBeVisible();
+  await expect(
+    said(form, "claim-consent", "Confirm that you paid this yourself."),
+  ).toBeVisible();
+});
+
+test("a press without a receipt leads to it, before the confirmation below it", async ({
+  page,
+}) => {
+  await open(page, "#/t/public-submission?state=filled");
+  await expect(
+    page.locator("[data-template-stage] iframe[data-frame-ready]"),
+  ).toHaveCount(1, { timeout: 15_000 });
+  const form = screen(page);
+  await form.getByRole("button", { name: /^Remove / }).click();
+  await form.getByRole("button", { name: "Send claim" }).click();
+  const missing = said(form, "claim-proof", "Add the receipt.");
+  await expect(missing).toBeVisible();
+  // The part one sees has the focus, not the file input behind it.
+  await expect(form.locator("#claim-proof")).toBeFocused();
+  await form.locator('input[type="file"]').setInputFiles({
+    name: "receipt.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("made up"),
+  });
+  await expect(missing).toHaveCount(0);
+  await form.getByRole("button", { name: "Send claim" }).click();
+  await expect(form.locator("#claim-consent")).toBeFocused();
 });
 
 test("the public form asks for the confirmation before it posts", async ({
@@ -119,7 +158,7 @@ test("the public form asks for the confirmation before it posts", async ({
   const form = screen(page);
   await form.getByRole("button", { name: "Send claim" }).click();
   await expect(
-    form.getByText("Confirm that you paid this yourself."),
+    said(form, "claim-consent", "Confirm that you paid this yourself."),
   ).toBeVisible();
   await expect(form.locator("#claim-consent")).toBeFocused();
 });
@@ -156,8 +195,8 @@ test("the server's word on a receipt goes with that file, and the next one start
  * edge is inside the viewport, and once the frame's toast region is up (it
  * loads when the frame is idle).
  */
-async function openList(page: Page, state: string) {
-  await page.setViewportSize({ width: 1280, height: 900 });
+async function openList(page: Page, state: string, width = 1280) {
+  await page.setViewportSize({ width, height: 900 });
   await page.goto(`/frame.html#frame=/t/index-list?state=${state}&lang=en`);
   await expect(page.locator('[data-template="index-list"]')).toBeVisible({
     timeout: 15_000,
@@ -205,33 +244,58 @@ test("while an approval is on its way nothing about the selection can change", a
   );
 });
 
-test("a refused approval keeps the selection and says so, until the next try", async ({
+test("a refused approval keeps the selection and says so beside the button, until the next try", async ({
   page,
 }) => {
   const list = await openList(page, "approve-failed");
   const commit = list.locator('[data-slot="selection-commit"]');
-  const toasts = list.locator("[data-sonner-toast]");
+  const refused = list.getByRole("alert").getByText("Not approved, try again");
   await commit.click();
-  await expect(toasts).toContainText(
-    "The claims were not approved. Your selection is still here.",
-  );
+  await expect(refused).toBeVisible();
   // The same three claims, ready for another try.
   await expect(commit).toHaveText("Approve 3 claims");
   await expect(commit).not.toHaveAttribute("aria-busy", "true");
   await expect(
     list.getByRole("checkbox", { name: /^Select /, checked: true }),
   ).toHaveCount(3);
-  // The next try goes through. The refusal is taken back with it: the two
-  // sentences never stand side by side.
+  // The next try goes through, and the sentence goes with the bar.
   await commit.click();
-  await expect(toasts.filter({ hasText: "3 claims approved" })).toHaveCount(1);
-  await expect(toasts.filter({ hasText: "not approved" })).toHaveCount(0);
+  await expect(
+    list
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "3 claims approved" }),
+  ).toHaveCount(1);
+  await expect(refused).toHaveCount(0);
   await expect(commit).toHaveCount(0);
 });
 
-/** The record page as the frame's own document, on a phone. */
-async function openRecord(page: Page, state: string) {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("on a phone the selection has one exit, one count and one foot", async ({
+  page,
+}) => {
+  const list = await openList(page, "approve-failed", 390);
+  const foot = list.locator('[data-slot="sticky-action-bar"]');
+  await expect(list.getByRole("button", { name: /selection/i })).toHaveCount(1);
+  await expect(list.getByText(/^3 selected/)).toHaveCount(1);
+  await expect(foot.getByText("1 without a receipt")).toBeVisible();
+  const approve = foot.getByRole("button", { name: "Approve 3 claims" });
+  await approve.click();
+  await expect(foot.getByText("Not approved, try again")).toBeVisible();
+  // The last claim scrolls clear of the foot.
+  const last = list.locator('[data-slot="entity-row"]').last();
+  await page.evaluate(() => {
+    document.scrollingElement?.scrollTo(0, 1e6);
+    document.querySelector('[data-slot="app-shell-main"]')?.scrollTo(0, 1e6);
+  });
+  const row = (await last.boundingBox())!;
+  const bar = (await foot.boundingBox())!;
+  expect(row.y + row.height).toBeLessThanOrEqual(bar.y + 1);
+  await approve.click();
+  await expect(foot).toHaveCount(0);
+});
+
+/** The record page as the frame's own document, on a phone unless a width is given. */
+async function openRecord(page: Page, state: string, width = 390) {
+  await page.setViewportSize({ width, height: 844 });
   await page.goto(`/frame.html#frame=/t/record-detail?state=${state}&lang=en`);
   await expect(page.locator('[data-template="record-detail"]')).toBeVisible({
     timeout: 15_000,
@@ -272,6 +336,61 @@ test("a decision refused because the claim moved on offers to load it again", as
   await record.getByRole("button", { name: "Load it again" }).click();
   await expect(record.getByText("This claim has changed")).toHaveCount(0);
   await expect(record.getByText(/^To be paid on /)).toBeVisible();
+});
+
+test("the decision is the page's foot until its column stands beside the record", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const record = await openRecord(page, "default", width);
+    const approve = record.getByRole("button", { name: "Approve" });
+    await expect(approve).toHaveCount(1);
+    await expect(approve).toBeInViewport({ ratio: 1 });
+    const history = record.getByRole("heading", { name: "History" });
+    return {
+      button: (await approve.boundingBox())!,
+      history: (await history.boundingBox())!,
+    };
+  };
+  // On a tablet as on a phone it stands on the first screen, at its foot.
+  for (const width of [390, 820]) {
+    const { button } = await place(width);
+    expect(button.y).toBeGreaterThan(844 - 160);
+  }
+  // Beside the rail, not over it: its last entry takes a press.
+  await openRecord(page, "default", 820);
+  await page
+    .getByRole("link", { name: "Settings" })
+    .click({ trial: true, timeout: 5_000 });
+  // On a wide page it opens the side column, over the history.
+  const { button, history } = await place(1440);
+  expect(button.y + button.height).toBeLessThanOrEqual(history.y);
+  expect(button.y).toBeLessThan(400);
+  expect(button.x + button.width).toBeGreaterThan(history.x);
+});
+
+test("the receipt can be read on the page, beside the facts where there is room", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const record = await openRecord(page, "default", width);
+    const receipt = record.getByRole("img", { name: /^Receipt of/ });
+    const facts = record.locator('[data-slot="facts-table"]').first();
+    await expect(receipt).toBeVisible();
+    return {
+      receipt: (await receipt.boundingBox())!,
+      facts: (await facts.boundingBox())!,
+    };
+  };
+  const wide = await place(1440);
+  expect(wide.receipt.x).toBeGreaterThan(wide.facts.x + wide.facts.width);
+  // On the first screen, down to its last line.
+  expect(wide.receipt.y + wide.receipt.height).toBeLessThan(844);
+  const phone = await place(390);
+  expect(phone.receipt.y).toBeGreaterThan(phone.facts.y + phone.facts.height);
+  // Whole: neither cut nor squeezed out of its shape.
+  for (const { receipt } of [wide, phone])
+    expect(receipt.height / receipt.width).toBeCloseTo(372 / 360, 1);
 });
 
 test("a refused return says so inside its dialog and keeps the note", async ({
@@ -331,6 +450,13 @@ test.describe("the sectioned form on a phone", () => {
     const question = form.getByRole("alertdialog", {
       name: "Discard your changes?",
     });
+    // A tap on a sheet that is still on its way up can land beside the button: answer it once it stands.
+    const answer = async (name: string) => {
+      await question.evaluate((sheet) =>
+        Promise.allSettled(sheet.getAnimations().map((a) => a.finished)),
+      );
+      await question.getByRole("button", { name }).tap();
+    };
     // Nothing typed, nothing to lose: no question.
     await cancel.tap();
     await expect(question).toHaveCount(0);
@@ -338,12 +464,12 @@ test.describe("the sectioned form on a phone", () => {
     await phone.tap();
     await phone.fill("+49 221 555 0199");
     await cancel.tap();
-    await question.getByRole("button", { name: "Keep editing" }).tap();
+    await answer("Keep editing");
     await expect(question).toHaveCount(0);
     await expect(phone).toHaveValue("+49 221 555 0199");
     // The way back in the head asks the same; giving up puts the stored value back.
     await form.getByRole("link", { name: /Ayumi Hollowell/ }).tap();
-    await question.getByRole("button", { name: "Discard changes" }).tap();
+    await answer("Discard changes");
     await expect(question).toHaveCount(0);
     await expect(phone).toHaveValue("+49 221 555 0142");
   });
@@ -365,8 +491,6 @@ test.describe("the sectioned form on a phone", () => {
 
   test("a stored person saves as it stands", async ({ page }) => {
     const form = await openForm(page, "default");
-    // The IBAN field's registry is a chunk of its own; before it is in, a stored IBAN stops the press.
-    await page.waitForLoadState("networkidle");
     await form.getByRole("button", { name: "Save changes" }).tap();
     await expect(form.getByRole("button", { name: /Saving/ })).toBeVisible();
   });

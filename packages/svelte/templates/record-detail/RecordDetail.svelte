@@ -21,6 +21,12 @@
 		note?: string;
 	};
 
+	/**
+	 * A picture of the receipt, whatever kind of file it is: for a PDF, its first page. Width and height are the
+	 * picture's own, in pixels, so the page keeps its room while it loads. `alt` says what can be read on it.
+	 */
+	export type ReceiptPreview = { url: string; width: number; height: number; alt: string };
+
 	export type ClaimRecord = {
 		reference: string;
 		status: ClaimStatus;
@@ -33,7 +39,7 @@
 		/** What the claimant wrote with the claim. */
 		note?: string;
 		claimant: { name: string; email: string; iban: string };
-		receipt: { name: string; bytes: number; href: string; previewUrl?: string } | null;
+		receipt: { name: string; bytes: number; href: string; preview?: ReceiptPreview } | null;
 		/** ISO date the money goes out, or went out. */
 		payoutOn?: string;
 		/** Oldest first; the first entry is the claim arriving. */
@@ -56,7 +62,6 @@
 	import { useAurora } from "@aurora/svelte/context";
 	import { formatInstant } from "@aurora/svelte/date";
 	import * as Dialog from "@aurora/svelte/dialog";
-	import { DrillLink } from "@aurora/svelte/drill-link";
 	import { EmptyState } from "@aurora/svelte/empty-state";
 	import { EntityRow } from "@aurora/svelte/entity-row";
 	import { FactsTable, type FactRow } from "@aurora/svelte/facts-table";
@@ -64,11 +69,14 @@
 	import { formatIban } from "@aurora/svelte/iban-field";
 	import { IdChip } from "@aurora/svelte/id-chip";
 	import { Money } from "@aurora/svelte/money-display";
+	import { PageHeader } from "@aurora/svelte/page-header";
+	import { PageShell } from "@aurora/svelte/page-shell";
 	import { Skeleton } from "@aurora/svelte/skeleton";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import { Textarea } from "@aurora/svelte/textarea";
 	import { Timeline, TimelineItem } from "@aurora/svelte/timeline";
+	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import FileText from "@lucide/svelte/icons/file-text";
 	import FileX from "@lucide/svelte/icons/file-x";
 	import Lock from "@lucide/svelte/icons/lock";
@@ -129,6 +137,17 @@
 		paid: "Paid",
 	} as const;
 
+	/** The record and, from 60rem of page width, a side column of 20rem. The action bar below names the same width. */
+	const COLUMNS = "grid gap-x-12 gap-y-8 @[40rem]:gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_20rem] @[60rem]:gap-y-stack-loose";
+	/** The record's sections, closer together on a phone. */
+	const SECTIONS = "@container/record flex min-w-0 flex-col gap-8 @[40rem]:gap-section";
+	/**
+	 * The facts with the receipt they are checked against: under each other, and side by side once the record's own
+	 * column has 42rem, so the amount, the date and the receipt are in one look.
+	 */
+	const EVIDENCE = "grid gap-x-10 gap-y-8 @[40rem]/record:gap-y-section @[42rem]/record:grid-cols-2 @[42rem]/record:grid-rows-[auto_1fr] @[42rem]/record:gap-y-8";
+	const SECTION = "flex min-w-0 flex-col gap-stack";
+
 	// A day in the app's zone, from a date or from an instant: late in the evening an instant is already the next day further east.
 	const day = (value: string) =>
 		formatInstant(value, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle: "long", timeStyle: null });
@@ -185,6 +204,8 @@
 	let returnOpen = $state(untrack(() => !form?.stale && (returning || form?.reason !== undefined)));
 	let reason = $state(untrack(() => form?.reason ?? ""));
 	let reasonMissing = $state(false);
+	// Something is said above the sections: a refusal, what a settled claim means, or what a second round answered.
+	const noticed = $derived((refusal !== null && !(returnRefused && returnOpen)) || !waits || round.resent !== undefined);
 
 	// The dialog and its note belong to one claim while it waits for a decision. An answer that arrives on the
 	// standing page, or a router that puts the next claim into it, leaves the dialog nothing to ask. A claim
@@ -202,6 +223,12 @@
 		reason = "";
 		reasonMissing = false;
 	});
+
+	/** Asking for a receipt is a return with its note already written; the reviewer can still change it. */
+	function askForReceipt() {
+		if (!reason.trim()) reason = "Please add the receipt. If there is none, tell us why.";
+		returnOpen = true;
+	}
 
 	// Whether the reader sent something from this page since it last changed: only then is the change theirs.
 	let acted = false;
@@ -252,7 +279,14 @@
 		location.assign(location.origin + location.pathname + (query ? `?${query}` : ""));
 	}
 
-	let head = $state<HTMLElement>();
+	const back = $derived({ href: listHref, label: "Claims" });
+	let head = $state<HTMLElement | null>(null);
+	// The page's heading, ready to take the focus when a decision changes the page in place.
+	function heading() {
+		const title = head?.querySelector<HTMLElement>("h1") ?? null;
+		if (title) title.tabIndex = -1;
+		return title;
+	}
 	let notice = $state<HTMLElement>();
 	// What the page showed before it last changed in place. A load in between does not count as a first arrival.
 	let shown: { reference: string; status: ClaimStatus; refusal: DecisionRefusal | null; asked: boolean } | undefined;
@@ -263,7 +297,7 @@
 		// The reader's own act changed the page and its button went with the old state: the head, where the new state
 		// stands, takes the focus. A change nobody here caused leaves the focus, and the scroll, where the reader has them.
 		const settle = () => {
-			if (acted && (!document.activeElement || document.activeElement === document.body)) head?.focus();
+			if (acted && (!document.activeElement || document.activeElement === document.body)) heading()?.focus();
 			acted = false;
 		};
 		// A dialog that was open hands its focus back itself. Where it could not, because it went with the page
@@ -289,147 +323,164 @@
 	});
 </script>
 
-{#snippet back()}
-	<DrillLink back tone="ink" href={listHref}>Claims</DrillLink>
-{/snippet}
-
 {#snippet loadAgain()}
 	<Button size="sm" variant="secondary" onclick={again}>Load it again</Button>
 {/snippet}
 
-<!-- What the reviewer wrote when the claim went back, and what the claimant wrote when it came again. -->
-{#snippet exchange()}
-	{#if round.returned?.note}<p class="mt-1 text-pretty wrap-anywhere">{round.returned.by.split(" ")[0]} asked: “{round.returned.note}”</p>{/if}
-	{#if round.resent?.note}<p class="mt-1 text-pretty wrap-anywhere">{firstName} answered: “{round.resent.note}”</p>{/if}
+<!-- What the claimant wrote when the claim came again. What was asked stands in the history, once. -->
+{#snippet answer()}
+	<p class="mt-1 text-pretty wrap-anywhere">{firstName} answered: “{round.resent?.note}”</p>
 {/snippet}
 
-<div class="@container">
+<PageShell>
 	{#if loading}
-		<div class="flex max-w-2xl flex-col gap-section">
-			<div class="flex flex-col gap-stack">
-				{@render back()}
-				<h1 class="sr-only">Claim</h1>
-				<Skeleton shape="block" class="h-8 w-3/4" label="Loading the claim" />
-				<Skeleton lineRole="meta" class="w-1/2" label={null} />
+		<!-- The outline stands where the claim will: head, record, history. Whether there is a decision is not known yet. -->
+		<h1 class="sr-only">Claim</h1>
+		<PageHeader {back}>
+			{#snippet trailing()}<Skeleton shape="block" class="h-7.5 w-64" label="Loading the claim" />{/snippet}
+			{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20" label={null} />{/snippet}
+			{#snippet meta()}<span class="flex h-7 items-center pt-1"><Skeleton lineRole="meta" class="w-48" label={null} /></span>{/snippet}
+		</PageHeader>
+		<div class={COLUMNS}>
+			<div class={SECTIONS}>
+				<div class={EVIDENCE}>
+					<div class={SECTION}>
+						<Skeleton class="w-24" label={null} />
+						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton lines={4} label={null} /></div>
+					</div>
+					<div class="{SECTION} @[42rem]/record:row-span-2">
+						<Skeleton class="w-24" label={null} />
+						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton shape="block" class="h-80 w-full" label={null} /></div>
+					</div>
+					<div class={SECTION}>
+						<Skeleton class="w-24" label={null} />
+						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton lines={3} label={null} /></div>
+					</div>
+				</div>
 			</div>
-			<Skeleton lines={3} label={null} />
-			<Skeleton shape="row" leading label={null} />
-			<Skeleton lines={3} label={null} />
+			<div class="flex flex-col gap-stack">
+				<Skeleton class="w-24" label={null} />
+				<Skeleton lines={2} label={null} />
+			</div>
 		</div>
 	{:else if problem}
-		<div class="flex flex-col gap-stack-loose">
-			{@render back()}
-			<!-- Words only, as for a claim that is not there: the drawing belongs to a first use, and both are dead ends. -->
-			<EmptyState character="words" headingLevel={1} live={speaks} title={problem.title} description={problem.description}>
-				{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
-			</EmptyState>
-		</div>
+		<PageHeader {back} />
+		<!-- Words only, as for a claim that is not there: the drawing belongs to a first use, and both are dead ends. -->
+		<EmptyState character="words" headingLevel={1} live={speaks} title={problem.title} description={problem.description}>
+			{#snippet action()}<Button onclick={again}>Try again</Button>{/snippet}
+		</EmptyState>
 	{:else if !claim}
-		<div class="flex flex-col gap-stack-loose">
-			{@render back()}
-			<EmptyState character="words" headingLevel={1} title="There is no claim here" description="It may have been withdrawn, or the link is incomplete.">
-				{#snippet action()}<Button variant="secondary" href={listHref}>Back to all claims</Button>{/snippet}
-			</EmptyState>
-		</div>
+		<!-- No way back in a head of its own: the one button leads there. -->
+		<EmptyState character="words" headingLevel={1} title="There is no claim here" description="It may have been withdrawn, or the link is incomplete.">
+			{#snippet action()}<Button variant="secondary" href={listHref}>Back to all claims</Button>{/snippet}
+		</EmptyState>
 	{:else}
 		{@const status = STATUS[claim.status]}
-		<div class="flex flex-col gap-stack">
-		{@render back()}
-		<!-- From 56rem the history stands beside the record with the decision close above it, one column of their own; below that everything is one column and the decision closes the page. -->
-		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,40rem)_minmax(0,20rem)] @4xl:justify-between @4xl:gap-y-(--space-stack-loose) {decides ? '@4xl:grid-rows-[auto_1fr]' : ''}">
-			<div class="flex min-w-0 flex-col gap-section {decides ? '@4xl:row-span-2' : ''}">
-				<div class="flex flex-col gap-stack-loose">
-					<header class="flex flex-col gap-stack-tight">
-						<!-- One line, as in the list the reader came from: what it is, and how much. A long name on a narrow page keeps its width and the amount goes under it. -->
-						<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-							<!-- Takes the focus when a decision changes the page in place. -->
-							<h1 bind:this={head} tabindex="-1" class="min-w-0 flex-1 basis-56 text-display font-semibold text-balance wrap-anywhere text-ink-900">{claim.what}</h1>
-							<Money valueInCents={claim.amountCents} class="shrink-0 text-display font-semibold" />
-						</div>
-						<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-							<IdChip value={claim.reference} />
-							<StatusPill size="md" tone={status.tone}>{status.label}</StatusPill>
-							{#if !claim.receipt}
-								<!-- The flag the list shows beside the status: what should weigh on the decision stands where the decision is read. -->
-								<StatusPill size="md" tone="warn">{#snippet icon()}<FileX />{/snippet}No receipt</StatusPill>
-							{/if}
-							{#if sent}
-								<p class="text-meta text-ink-500">{claim.claimant.name} · sent {day(sent.at)}</p>
-							{/if}
-						</div>
-					</header>
-
-					{#if refusal && !(returnRefused && returnOpen)}
-						<div bind:this={notice} class="scroll-mt-24">
-							{#if refusal.stale}
-								<Callout tone="critical" title="This claim has changed" subtitle={refusal.message} actions={loadAgain} />
-							{:else}
-								<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />
-							{/if}
-						</div>
+		<!-- What it is and how much on the title line, as in the list the reader came from. How it stands opens the line of
+		     facts, not `trailing`: there it would come between a long title and its amount. -->
+		<PageHeader bind:ref={head} title={claim.what} {back}>
+			{#snippet figure()}<Money valueInCents={claim.amountCents} class="font-semibold" />{/snippet}
+			{#snippet meta()}
+				<span class="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
+					<!-- A claim that changed meanwhile: how it stands now is not known here, and the old word would contradict the notice. -->
+					{#if !refusal?.stale}<StatusPill size="md" tone={status.tone}>{status.label}</StatusPill>{/if}
+					{#if !claim.receipt}
+						<!-- The flag the list shows beside the status: what should weigh on the decision stands where the decision is read. -->
+						<StatusPill size="md" tone="warn">{#snippet icon()}<FileX />{/snippet}No receipt</StatusPill>
 					{/if}
-					{#if claim.status === "returned"}
-						<Callout
-							tone="warn"
-							role="status"
-							title="Waiting for {firstName}"
-							subtitle={round.returned ? `Returned on ${day(round.returned.at)}. The claim comes back here when ${firstName} sends it again.` : undefined}
-							children={round.returned?.note ? exchange : undefined}
-						/>
-					{:else if claim.status === "approved"}
-						<!-- The pill already says Approved: the notice says what comes next, and until when the approval can be taken back. -->
-						<Callout
-							tone="success"
-							title={claim.payoutOn ? `To be paid on ${day(claim.payoutOn)}` : "Waiting to be paid"}
-							subtitle={claim.payoutOn ? "You can take the approval back until then." : "You can take the approval back until the money goes out."}
-						>
-							{#snippet actions()}
-								<form method="POST" action={formActions.reopen} onsubmit={send(onreopen)}>
-									<Button type="submit" size="sm" variant="secondary" pending={pending === "reopen"}>Take back approval</Button>
-								</form>
-							{/snippet}
-						</Callout>
-					{:else if claim.status === "paid"}
-						<Callout tone="neutral" title={claim.payoutOn ? `Paid on ${day(claim.payoutOn)}` : "Paid"} subtitle="A paid claim can no longer be changed.">
-							{#snippet icon()}<Lock />{/snippet}
-						</Callout>
-					{:else if round.resent}
-						<!-- A claim that went back and came again: what was asked and what was answered stand under the head, before the decision is taken a second time. -->
-						<Callout tone="info" role="note" title="Sent again on {day(round.resent.at)}" children={round.returned?.note || round.resent.note ? exchange : undefined} />
-					{/if}
-				</div>
-
-				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-expense">
-					<h2 id="{uid}-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>
-					<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={expense} /></div>
-				</section>
-
-				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-receipt">
-					<h2 id="{uid}-receipt" class="text-title-s font-semibold text-ink-900">Receipt</h2>
-					{#if claim.receipt}
-						{@const receipt = claim.receipt}
-						<EntityRow title={receipt.name} truncate href={receipt.href} ariaLabel="Open {receipt.name}">
-							{#snippet leading()}
-								{#if receipt.previewUrl}
-									<img src={receipt.previewUrl} alt="" class="size-9 rounded-inner object-cover" />
+					<IdChip value={claim.reference} />
+					{#if sent}<span>{claim.claimant.name} · sent {day(sent.at)}</span>{/if}
+				</span>
+			{/snippet}
+		</PageHeader>
+		<!-- From 60rem of page width the history stands beside the record with the decision above it, one column of their own; below that everything is one column and the decision is the page's pinned foot. -->
+		<div class="{COLUMNS} {decides ? '@[60rem]:grid-rows-[auto_1fr]' : ''}">
+			<div class="{SECTIONS} {decides ? '@[60rem]:row-span-2' : ''}">
+				{#if noticed}
+					<div class="flex flex-col gap-stack">
+						{#if refusal && !(returnRefused && returnOpen)}
+							<div bind:this={notice} class="scroll-mt-24">
+								{#if refusal.stale}
+									<Callout tone="critical" title="This claim has changed" subtitle={refusal.message} actions={loadAgain} />
 								{:else}
-									<FileText class="size-5 text-ink-500" aria-hidden="true" />
+									<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />
 								{/if}
-							{/snippet}
-							{#snippet meta()}<span>{size(receipt.bytes)}</span>{/snippet}
-						</EntityRow>
-					{:else}
-						<p class="text-body text-ink-700">No receipt came with this claim.</p>
-					{/if}
-				</section>
+							</div>
+						{/if}
+						{#if claim.status === "returned"}
+							<Callout
+								tone="warn"
+								role="status"
+								title="Waiting for {firstName}"
+								subtitle={round.returned ? `Returned on ${day(round.returned.at)}. The claim comes back here when ${firstName} sends it again.` : undefined}
+							/>
+						{:else if claim.status === "approved"}
+							<!-- The pill already says Approved: the notice says what comes next, and until when the approval can be taken back. -->
+							<Callout
+								tone="success"
+								title={claim.payoutOn ? `To be paid on ${day(claim.payoutOn)}` : "Waiting to be paid"}
+								subtitle={claim.payoutOn ? "You can take the approval back until then." : "You can take the approval back until the money goes out."}
+							>
+								{#snippet actions()}
+									<form method="POST" action={formActions.reopen} onsubmit={send(onreopen)}>
+										<Button type="submit" size="sm" variant="secondary" pending={pending === "reopen"}>Take back approval</Button>
+									</form>
+								{/snippet}
+							</Callout>
+						{:else if claim.status === "paid"}
+							<Callout tone="neutral" title={claim.payoutOn ? `Paid on ${day(claim.payoutOn)}` : "Paid"} subtitle="A paid claim can no longer be changed.">
+								{#snippet icon()}<Lock />{/snippet}
+							</Callout>
+						{:else if round.resent}
+							<!-- A claim that went back and came again: the answer stands under the head, before the decision is taken a second time. -->
+							<Callout tone="info" role="note" title="Sent again on {day(round.resent.at)}" children={round.resent.note ? answer : undefined} />
+						{/if}
+					</div>
+				{/if}
 
-				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-payee">
-					<h2 id="{uid}-payee" class="text-title-s font-semibold text-ink-900">Pay to</h2>
-					<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={payee} /></div>
-				</section>
+				<div class={EVIDENCE}>
+					<section class={SECTION} aria-labelledby="{uid}-expense">
+						<h2 id="{uid}-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>
+						<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={expense} labelWidth="7rem" /></div>
+					</section>
+
+					<section class="{SECTION} @[42rem]/record:row-span-2" aria-labelledby="{uid}-receipt">
+						<h2 id="{uid}-receipt" class="text-title-s font-semibold text-ink-900">Receipt</h2>
+						{#if claim.receipt?.preview}
+							{@const { preview } = claim.receipt}
+							<!-- One link: the picture, whole and never cut, with the file it opens under it. A total outside the frame is what a claim is sent back for. -->
+							<a href={claim.receipt.href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
+								<span class="bg-muted p-(--card-pad)">
+									<img src={preview.url} alt={preview.alt} width={preview.width} height={preview.height} class="h-auto max-h-128 w-full object-contain" />
+								</span>
+								<span class="flex items-center gap-3 px-(--card-pad) py-3">
+									<span class="min-w-0 flex-1 truncate text-body font-medium text-ink-900" title={claim.receipt.name}>{claim.receipt.name}</span>
+									<span class="text-meta text-ink-500 tabular-nums">{size(claim.receipt.bytes)}</span>
+									<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
+								</span>
+							</a>
+						{:else if claim.receipt}
+							{@const receipt = claim.receipt}
+							<EntityRow title={receipt.name} truncate href={receipt.href} ariaLabel="Open {receipt.name}">
+								{#snippet leading()}<FileText class="size-5 text-ink-500" aria-hidden="true" />{/snippet}
+								{#snippet meta()}<span>{size(receipt.bytes)}</span>{/snippet}
+							</EntityRow>
+						{:else}
+							<p class="text-body text-ink-700">No receipt came with this claim.</p>
+							{#if decides}
+								<div><Button size="sm" variant="secondary" disabled={pending !== null} onclick={askForReceipt}>Ask for the receipt</Button></div>
+							{/if}
+						{/if}
+					</section>
+
+					<section class={SECTION} aria-labelledby="{uid}-payee">
+						<h2 id="{uid}-payee" class="text-title-s font-semibold text-ink-900">Pay to</h2>
+						<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={payee} labelWidth="4.5rem" /></div>
+					</section>
+				</div>
 			</div>
 
-			<aside class="flex flex-col gap-stack @4xl:col-start-2 {decides ? '@4xl:row-start-2' : '@4xl:pt-1'}" aria-labelledby="{uid}-history">
+			<aside class="flex flex-col gap-stack @[60rem]:col-start-2 {decides ? '@[60rem]:row-start-2' : ''}" aria-labelledby="{uid}-history">
 				<h2 id="{uid}-history" class="text-title-s font-semibold text-ink-900">History</h2>
 				<Timeline>
 					{#each claim.history as event (event.at + event.kind)}
@@ -445,11 +496,11 @@
 			</aside>
 
 			{#if decides}
-				<!-- The page's foot, last in the document: pinned on a phone, a row from `md` up. -->
-				<div class="@4xl:col-start-2 @4xl:row-start-1">
-					<StickyActionBar desktop="static" reserve>
-						<!-- Two equal halves on a phone and beside the record; a closing row at their own width in between. -->
-						<div class="grid grid-cols-2 gap-3 md:flex md:justify-end @4xl:grid">
+				<!-- Last in the document: the page's pinned foot, until its own column appears and it stands there. -->
+				<div class="@[60rem]:col-start-2 @[60rem]:row-start-1">
+					<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
+						<!-- Two equal halves on a phone and beside the record; at their own width in between. -->
+						<div class="grid grid-cols-2 gap-3 md:flex md:justify-end @[60rem]:grid">
 							<Button variant="secondary" disabled={pending !== null} onclick={() => (returnOpen = true)}>Return claim</Button>
 							<form method="POST" action={formActions.approve} onsubmit={send(onapprove)} class="grid">
 								<Button type="submit" pending={pending === "approve"}>Approve</Button>
@@ -459,11 +510,10 @@
 				</div>
 			{/if}
 		</div>
-		</div>
 
 		<Dialog.Root bind:open={returnOpen}>
 			<!-- The reason is typed: a drag on a phone must not close the sheet and lose it. -->
-			<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false} returnFocus={() => head ?? null}>
+			<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false} returnFocus={heading}>
 				<Dialog.Header>
 					<Dialog.Title>Return this claim?</Dialog.Title>
 					<Dialog.Description>{firstName} gets your note by email and can send the claim again.</Dialog.Description>
@@ -490,4 +540,4 @@
 			</Dialog.Content>
 		</Dialog.Root>
 	{/if}
-</div>
+</PageShell>
