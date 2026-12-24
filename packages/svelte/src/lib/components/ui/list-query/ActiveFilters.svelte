@@ -9,19 +9,19 @@
 		items: readonly ActiveFilterItem[];
 		/** Removes one filter (`q` is the search term). */
 		onRemove: (key: string) => void;
-		/** „Alle zurücksetzen“: search, every facet and the view. */
+		/** “Reset all”: search, every facet and the view. */
 		onReset: () => void;
 		/**
 		 * `band`: the removable chips (the filter-button and token layouts, and the default layout from md where a
 		 * filter is active that no trigger shows). `summary`: the phone's one
-		 * line, values only, ending in „Bearbeiten“.
+		 * line, values only, ending in “Edit”.
 		 */
 		form?: 'band' | 'summary';
 		/** `summary`: opens the FilterSheet. */
 		onEdit?: () => void;
 		/** Where focus goes when the last chip is gone (the search or `+ Filter`). */
 		emptyFocus?: HTMLElement | string | null;
-		/** The band's own „Alle zurücksetzen“ (off where the host shows one). */
+		/** The band's own “Reset all” (off where the host shows one). */
 		showReset?: boolean;
 		/** Chip testids: `<prefix>-<key>`. Default `list-query-chip`. */
 		testIdPrefix?: string;

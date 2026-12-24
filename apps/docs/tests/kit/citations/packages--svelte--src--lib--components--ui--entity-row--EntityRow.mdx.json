@@ -1,6 +1,6 @@
 {
   "page": "packages/svelte/src/lib/components/ui/entity-row/EntityRow.mdx",
   "pins": {
-    "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:263-267": "5fadaee856a380b8"
+    "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:281-285": "5fadaee856a380b8"
   }
 }
