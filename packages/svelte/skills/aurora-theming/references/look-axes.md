@@ -149,7 +149,7 @@ by the outline alone sets `strong` on its root.
 | ------------------ | ------------------------------------------------ |
 | `--au-status-edge` | the share of its tone's edge a status pill draws |
 
-- The pill has the same size in both. A filter pill is not on this axis: its edge is its shape at rest.
+- The pill has the same size in both. A Callout keeps its edge in every setting, and so does a filter pill, whose edge is its shape at rest.
 
 ## `readonly`: what a field that cannot be changed keeps of the editable one
 

@@ -16,6 +16,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup, screen } from "@testing-library/svelte";
 import { CountBadge } from "./count-badge/index.js";
 import { Callout } from "./callout/index.js";
+import { ProblemFlag } from "./problem-flag/index.js";
 import StatusKitHarness from "./status-kit.test.svelte";
 import { statusLeading } from "./status-pill/StatusPill.svelte";
 import { TONES, toneIcon, type Tone } from "./_shared/tone";
@@ -213,5 +214,20 @@ describe("one tone, one mark, in every wrapper", () => {
     expect(parts("info")).toEqual([["info", "frame", "sign"]]);
     expect(parts("open")).toEqual([]);
     expect(parts("neutral")).toEqual([]);
+  });
+
+  it("a ProblemFlag says that something is missing: it blocks with the octagon, never with the cross of a refusal", () => {
+    const glyph = (tone?: "critical" | "warn" | "crit", href?: string) => {
+      render(ProblemFlag, { props: { tone, href } });
+      const svg = document.querySelector('[data-slot="status-pill-icon"] svg')!;
+      const read = svg.getAttribute("data-glyph") ?? svg.getAttribute("class");
+      cleanup();
+      return read;
+    };
+    for (const tone of [undefined, "critical", "crit"] as const) {
+      expect(glyph(tone), String(tone)).toContain("lucide-octagon-alert");
+      expect(glyph(tone, "/fix"), String(tone)).toContain("lucide-octagon-alert");
+    }
+    expect(glyph("warn")).toBe("status-sign");
   });
 });

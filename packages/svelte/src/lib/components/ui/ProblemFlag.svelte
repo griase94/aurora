@@ -37,6 +37,7 @@
 
 <script lang="ts">
 	import { StatusPill } from './status-pill/index.js';
+	import { toneIcon } from './_shared/tone.js';
 
 	let {
 		children,
@@ -49,11 +50,15 @@
 	const resolved = $derived(tone === 'crit' ? 'critical' : tone);
 
 	// The pill IS a StatusPill md (28 tall, text-body), so a flag stands as
-	// tall as the chips beside it and its label is their type step; the
-	// tone's own glyph (octagon blocks, triangle warns) comes from
-	// StatusPill's leading rule. A link wraps the pill and grows its TARGET
-	// to 44 on a coarse pointer (the hit-area recipe), never its drawing.
+	// tall as the chips beside it and its label is their type step. The
+	// triangle of `warn` is the pill's own; `critical` brings the octagon,
+	// because the cross a critical pill draws says refused, and a gap is not
+	// a refusal. A link wraps the pill and grows its TARGET to 44 on a coarse
+	// pointer (the hit-area recipe), never its drawing.
+	const Blocks = toneIcon.critical;
 </script>
+
+{#snippet octagon()}<Blocks />{/snippet}
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app route -->
@@ -68,8 +73,8 @@
 			className
 		)}
 	>
-		<StatusPill tone={resolved} size="md">{@render children?.()}</StatusPill>
+		<StatusPill tone={resolved} size="md" icon={resolved === 'critical' ? octagon : undefined}>{@render children?.()}</StatusPill>
 	</a>
 {:else}
-	<StatusPill tone={resolved} size="md" class={className} data-testid={testId}>{@render children?.()}</StatusPill>
+	<StatusPill tone={resolved} size="md" icon={resolved === 'critical' ? octagon : undefined} class={className} data-testid={testId}>{@render children?.()}</StatusPill>
 {/if}

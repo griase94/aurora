@@ -748,10 +748,23 @@ test("each preset of data-aurora-marks shows its parts of the mark, a filled one
   expect(await marksUnder(page, SCOPE("custom"))).toEqual(solid);
 
   // The choice of a part of the page beats the root's.
-  await page.evaluate(() =>
-    document.documentElement.setAttribute("data-aurora-marks", "solid"),
-  );
+  const root = (look: string | null) =>
+    page.evaluate((v) => {
+      if (v) document.documentElement.setAttribute("data-aurora-marks", v);
+      else document.documentElement.removeAttribute("data-aurora-marks");
+    }, look);
+  await root("solid");
   expect(await marksUnder(page, SCOPE("plain"))).toEqual(plain);
+
+  // Where nobody chose, a pill draws `plain`.
+  await root(null);
+  await page
+    .locator(SCOPE("plain"))
+    .evaluate((el) => el.setAttribute("data-unset", ""));
+  await page
+    .locator("[data-unset]")
+    .evaluate((el) => el.removeAttribute("data-aurora-marks"));
+  expect(await marksUnder(page, "[data-unset]")).toEqual(plain);
 });
 
 /** The opacity of the edge each status pill of a scope draws, one entry per distinct value. */
@@ -786,6 +799,33 @@ test("a status pill has no edge, draws one under edged and for more contrast, an
       .evaluate((el) => el.getBoundingClientRect().height);
   expect(await height(PLAIN)).toBe(await height(EDGED));
 
+  // Where nobody chose, a pill has none; `custom` takes the share it is given.
+  const set = (scope: string, look: string | null, share = "") =>
+    page.locator(scope).evaluate(
+      (el, [v, s]) => {
+        el.setAttribute("data-part", "edge");
+        if (v) el.setAttribute("data-aurora-status", v);
+        else el.removeAttribute("data-aurora-status");
+        (el as HTMLElement).style.setProperty("--au-status-edge", s || null);
+      },
+      [look, share] as const,
+    );
+  const PART = 'section[data-part="edge"]';
+  await set(PLAIN, null);
+  expect(await edgesUnder(page, PART)).toEqual([0]);
+  await set(PART, "custom", "50%");
+  expect(await edgesUnder(page, PART)).toEqual([50]);
+
+  // More contrast draws it over every choice, a custom one too.
   await page.emulateMedia({ contrast: "more" });
+  expect(await edgesUnder(page, PART)).toEqual([100]);
+  await set(PART, "plain");
+  expect(await edgesUnder(page, PLAIN)).toEqual([100]);
+
+  // In forced colours the system paints the border that is there in both.
+  await page.emulateMedia({
+    contrast: "no-preference",
+    forcedColors: "active",
+  });
   expect(await edgesUnder(page, PLAIN)).toEqual([100]);
 });

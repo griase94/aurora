@@ -24,7 +24,8 @@ import {
 ## 02 Anatomy
 
 One node: the tone's glyph (an octagon for `critical`, a triangle for
-`warn`), the text, the capsule in the tone's tint and edge. Whether it becomes
+`warn`), the text, the capsule in the tone's tint. A gap is not a refusal, so it
+does not wear the cross of a `critical` StatusPill. Whether it becomes
 an `<a>` or a `<span>` is decided by `href` alone, and that is not a formality
 but the core statement of the component (the markup of `ProblemFlag.svelte`).
 

@@ -467,8 +467,9 @@ pill with an `icon` of its own keeps that.
 | `--au-status-edge` | 0% | 100% | the share of its tone's edge a status pill draws |
 
 The edge is drawn in the pill's border, which is there in both, so the choice
-moves nothing. A filter pill is not on this axis: its edge is all that makes it
-a shape at rest.
+moves nothing. A ProblemFlag is a status pill and follows. A Callout is not on
+this axis: it is a block of the page and keeps its edge. Nor is a filter pill:
+its edge is all that makes it a shape at rest.
 
 ### `readonly`: what a read-only field keeps of the editable one
 
