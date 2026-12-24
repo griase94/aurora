@@ -125,7 +125,10 @@
     /* the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card */
     --au-primary-mix-source: var(--au-identity);
     /* the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it */
-    --au-selected-tint-source: var(--au-selected);
+    --au-selected-tint-source: light-dark(
+      var(--au-selected),
+      var(--au-primary-tint-source)
+    );
     /* the focus outline (>= 3:1 on every surface) */
     --au-focus-ring: var(--au-primary-text);
     /* ink of a selected control (a checked box, the active segment) */

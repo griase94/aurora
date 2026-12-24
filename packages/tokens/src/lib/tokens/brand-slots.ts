@@ -310,6 +310,7 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
     "au-selected-tint-source",
     "var(--au-selected)",
     "the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it",
+    { dark: "var(--au-primary-tint-source)" },
   ),
   slot(
     "Primary",
