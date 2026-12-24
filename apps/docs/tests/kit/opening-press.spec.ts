@@ -126,7 +126,9 @@ test.describe("with a finger", () => {
     }
     expect(hit.gap).toBeLessThan(450);
     expect(hit.act).toBe(true);
-    await page.waitForTimeout(600);
+    // Past the first second, in which a third tap at this place still belongs
+    // to the opening press.
+    await page.waitForTimeout(1100);
     await expect(surface).toBeVisible();
     await expect(surface).not.toHaveAttribute("data-pending");
 
@@ -175,7 +177,8 @@ test.describe("with a finger", () => {
     await page.getByRole("button", { name: "Delete invoice…" }).tap();
     const surface = page.locator(SURFACE);
     await surface.waitFor({ state: "attached" });
-    await holdRise(page, 4, 7);
+    // More of the way than the finger is inside the button's edge.
+    expect(await holdRise(page, 4, 7)).toBeGreaterThan(2);
     // Past the opening press.
     await page.waitForTimeout(1100);
     const back = surface.locator('[data-slot="dialog-footer"] button').first();
@@ -187,10 +190,6 @@ test.describe("with a finger", () => {
       touchPoints: [spot],
     });
     await arrive(page);
-    const now = (await back.boundingBox())!;
-    expect(now.y + now.height, "the button has left the finger").toBeLessThan(
-      spot.y,
-    );
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],

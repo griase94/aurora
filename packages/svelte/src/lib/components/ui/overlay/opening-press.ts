@@ -19,8 +19,10 @@
  * at where a button was a moment ago, so a tap on „Keep" comes down on
  * „Discard", and to count for what it came down on would be no better. Only
  * the grabber takes hold of a moving surface. Over the last few pixels the
- * place is right and a press counts, for the control it came down on: the
- * surface may still move that control's edge from under the finger.
+ * place is right and a press counts, for the control it came down on and for
+ * no other: the surface may still move that control's edge from under the
+ * finger, and another one there. A browser then sends the click to the other
+ * control or (Safari on iOS) none, so the lift of the finger decides.
  *
  * A press elsewhere on a surface at rest, a click without a pointer (a key, a
  * screen reader, `element.click()`) and the first press after a pause always
@@ -44,13 +46,18 @@ const GUARDED_MS = 1000;
 const ARRIVED_PX = 8;
 /** A finger that lifts nearer than this (px) to where it came down has tapped. */
 const TAP_REACH = 16;
+/** A finger that stays down longer than this (ms) does not tap. */
+const TAP_MS = 500;
 /** What a tap presses. */
-const PRESSABLE = "a[href], button, label, summary";
+const PRESSABLE = "a[href], button, input, label, select, summary, textarea";
+const pressable = (on: Element | null) => on?.closest<HTMLElement>(PRESSABLE) ?? null;
 
 /** The latest press, and when the run of presses it belongs to began. */
 let press = { at: -Infinity, x: NaN, y: NaN, since: -Infinity, finger: false };
 /** When the run before the latest press began. */
 let before = -Infinity;
+/** The press whose click a control has had already. */
+let spent: typeof press | undefined;
 let wired = false;
 
 function track(): void {
@@ -66,9 +73,7 @@ function track(): void {
   document.addEventListener(
     "pointerdown",
     (e) => {
-      // When the finger came down, also when a busy page hears of it late. An
-      // event that a script made carries no such time.
-      const at = e.isTrusted ? e.timeStamp : performance.now();
+      const at = timeOf(e);
       const finger = e.pointerType === "touch" || e.pointerType === "pen";
       const goesOn =
         finger &&
@@ -86,7 +91,16 @@ function track(): void {
   document.addEventListener("mousedown", counted, opts);
   // A control that cancels its `pointerdown` gets no `mousedown`.
   document.addEventListener("click", counted, opts);
+  // Here and not on the surface, which that click may have closed.
+  document.addEventListener("click", (e) => press === spent && e.detail > 0 && swallow(e), true);
 }
+
+const swallow = (e: Event) => {
+  e.preventDefault();
+  e.stopPropagation();
+};
+/** When it happened, also when a busy page hears of it late. An event that a script made carries no such time. */
+const timeOf = (e: Event) => (e.isTrusted ? e.timeStamp : performance.now());
 
 /** How far (px) a running `translate` transition still has to bring the surface. */
 function wayLeft(node: HTMLElement): number {
@@ -134,10 +148,6 @@ export function createOpeningPress(): OpeningPress {
         frame = requestAnimationFrame(watch);
       }
       let released = false;
-      const swallow = (e: Event) => {
-        e.preventDefault();
-        e.stopPropagation();
-      };
       const pointer = (e: MouseEvent) => {
         // A click without a pointer has no count.
         if (goesOn() && !(e.type === "click" && e.detail === 0)) swallow(e);
@@ -146,28 +156,42 @@ export function createOpeningPress(): OpeningPress {
         if (!e.repeat) released = true;
         else if (!released && (e.key === "Enter" || e.key === " ")) swallow(e);
       };
-      /** The control a finger came down on over the last few pixels. */
-      let under: HTMLElement | null = null;
+      /** A tap over the last few pixels: the control it came down on, if any. */
+      let aimed: { control: HTMLElement | null } | null = null;
+      const stayed = (e: MouseEvent) => Math.hypot(e.clientX - press.x, e.clientY - press.y) <= TAP_REACH;
       // On the document, after `track`: the finger may come down beside the
       // surface and lift on what has slid under it.
       const down = (e: PointerEvent) => {
         const on = e.target as Element | null;
-        under = null;
+        aimed = null;
         if (!press.finger || on?.closest?.('[data-slot$="-grabber"]')) return;
         const left = wayLeft(node);
         if (press.at < Math.max(opened, stood) || left > ARRIVED_PX) early = press;
-        else if (left > 0 && node.contains(on)) under = on!.closest<HTMLElement>(PRESSABLE);
+        else if (left > 0 && !goesOn()) aimed = { control: pressable(on) };
       };
-      // The browser looks for the target of a tap as the finger lifts.
-      const lands = (e: MouseEvent) => {
-        const control = under;
-        under = null;
-        if (!control || e.detail === 0 || control.contains(e.target as Node)) return;
-        if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_REACH) return;
-        swallow(e);
+      // Something else stands under the finger as it lifts: the control has its
+      // click from here, and the browser's own, which may follow, counts no more.
+      const up = (e: PointerEvent) => {
+        const control = aimed?.control;
+        if (!control || !node.contains(control) || !stayed(e) || timeOf(e) - press.at > TAP_MS) return;
+        if (control.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+        aimed = null;
+        spent = press;
         control.click();
       };
+      // Or as the browser looks for the target of its click, a moment later.
+      const lands = (e: MouseEvent) => {
+        if (!aimed || e.detail === 0) return;
+        const { control } = aimed;
+        aimed = null;
+        const on = e.target as Element;
+        const mine = node.contains(control);
+        if (!stayed(e) || pressable(on) === control || !(mine || node.contains(on))) return;
+        swallow(e);
+        if (mine) control?.click();
+      };
       document.addEventListener("pointerdown", down, true);
+      document.addEventListener("pointerup", up, true);
       document.addEventListener("click", lands, true);
       const heard = ["pointerdown", "mousedown", "pointerup", "click"] as const;
       for (const type of heard) node.addEventListener(type, pointer, true);
@@ -175,6 +199,7 @@ export function createOpeningPress(): OpeningPress {
       return () => {
         cancelAnimationFrame(frame);
         document.removeEventListener("pointerdown", down, true);
+        document.removeEventListener("pointerup", up, true);
         document.removeEventListener("click", lands, true);
         for (const type of heard) node.removeEventListener(type, pointer, true);
         node.removeEventListener("keydown", key, true);

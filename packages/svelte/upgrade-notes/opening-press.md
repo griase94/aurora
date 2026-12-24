@@ -3,8 +3,8 @@
 - Dialog, ConfirmDialog, Sheet and BottomSheet ignore the rest of the press that opened them: the
   second tap of a double tap, the second click of a double click and the repeats of a held key.
   A finger's tap on one that is still on its way in counts for nothing either, about a quarter of a
-  second. Over the last 8 px it counts, and for the button it came down on: a tap at the edge of a
-  button could be lost there.
+  second. Over the last 8 px it counts, for the button it came down on and no other: a tap at the
+  edge of a button could be lost there, or press its neighbour.
   Before, a double tap at the bottom of a phone could confirm a question nobody had read, and a
   double click on the opener opened the dialog and closed it through the scrim.
 - Find: `grep -rnE "dblclick|dblClick|\.tap\(|TouchA" src tests`.

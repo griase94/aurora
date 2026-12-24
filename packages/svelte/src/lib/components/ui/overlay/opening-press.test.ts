@@ -274,29 +274,80 @@ describe("a surface on its way in", () => {
     expect(acted).toHaveBeenCalledTimes(2);
   });
 
-  it("a tap over the last few pixels counts for the button it came down on", () => {
-    const neighbour = surface.appendChild(document.createElement("button"));
-    const other = vi.fn();
-    neighbour.addEventListener("click", other);
-    /** Down on the act; the click goes to what stands there as the finger lifts. */
-    const edge = (ms: number, lifts: Element, y = 500, type = "touch") => {
+  describe("over its last few pixels", () => {
+    let neighbour: HTMLButtonElement;
+    let other: Mock<() => void>;
+    /** A press at (100, 500), or `at`; the finger lifts over `over`, and the click goes there where the browser sends one. */
+    function edge(
+      ms: number,
+      { on = act as Element, over = neighbour as Element, y = 500, lifted = y, type = "touch", held = 80, click = true } = {},
+    ) {
+      document.elementFromPoint = () => over;
+      const spot = { clientX: 100, pointerType: type };
       vi.spyOn(performance, "now").mockReturnValue(clock + ms);
-      const spot = { clientX: 100, timeStamp: clock + ms, pointerType: type };
-      at(act, "pointerdown", { ...spot, clientY: 500 });
-      at(lifts, "click", { ...spot, clientY: y, detail: 1 });
-    };
-    travelling("0px 6px");
-    edge(240, neighbour);
-    edge(1040, document.body);
-    expect(acted).toHaveBeenCalledTimes(2);
-    // The finger went away from the button: that is no tap on it.
-    edge(1840, neighbour, 460);
-    // A mouse lets go of a button by leaving it.
-    edge(2640, neighbour, 500, "mouse");
-    arrived();
-    edge(3440, neighbour);
-    expect(acted).toHaveBeenCalledTimes(2);
-    expect(other).toHaveBeenCalledTimes(3);
+      at(on, "pointerdown", { ...spot, clientY: y, timeStamp: clock + ms });
+      vi.spyOn(performance, "now").mockReturnValue(clock + ms + held);
+      at(on, "pointerup", { ...spot, clientY: lifted, timeStamp: clock + ms + held });
+      if (click) at(over, "click", { ...spot, clientY: lifted, detail: 1 });
+    }
+    beforeEach(() => {
+      neighbour = surface.appendChild(document.createElement("button"));
+      other = vi.fn<() => void>();
+      neighbour.addEventListener("click", () => other());
+      travelling("0px 6px");
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(document, "elementFromPoint");
+    });
+
+    it("a tap counts once for the button it came down on, whatever stands there as the finger lifts", () => {
+      edge(240);
+      edge(1040, { over: document.body });
+      // Safari on iOS sends no click where the target has changed.
+      edge(1840, { click: false });
+      expect(acted).toHaveBeenCalledTimes(3);
+      expect(other).not.toHaveBeenCalled();
+      // Still over the button: the browser's own click does it.
+      edge(2640, { over: act });
+      expect(acted).toHaveBeenCalledTimes(4);
+    });
+
+    it("the browser's click that follows presses nothing in a surface the tap has closed", () => {
+      act.addEventListener("click", () => release());
+      edge(240);
+      expect(acted).toHaveBeenCalledOnce();
+      expect(other).not.toHaveBeenCalled();
+    });
+
+    it("the second tap of a double tap still answers nothing", () => {
+      edge(240, { y: 700 });
+      expect(acted).not.toHaveBeenCalled();
+      expect(other).not.toHaveBeenCalled();
+    });
+
+    it("a tap between the buttons presses neither", () => {
+      edge(240, { on: surface });
+      edge(1040, { on: document.body });
+      expect(acted).not.toHaveBeenCalled();
+      expect(other).not.toHaveBeenCalled();
+    });
+
+    it("a finger that moves away or rests, and a mouse, press nothing they left", () => {
+      edge(240, { lifted: 460, click: false });
+      edge(1040, { held: 700, click: false });
+      edge(2840, { type: "mouse" });
+      // A pen is dragged off a button without scrolling the page.
+      edge(3640, { type: "pen", lifted: 460 });
+      expect(acted).not.toHaveBeenCalled();
+      expect(other).toHaveBeenCalledTimes(2);
+    });
+
+    it("at rest the browser decides", () => {
+      arrived();
+      edge(240);
+      expect(acted).not.toHaveBeenCalled();
+      expect(other).toHaveBeenCalledOnce();
+    });
   });
 
   it("a surface that an app moves for good, or that only fades, is at rest", () => {
