@@ -1704,6 +1704,7 @@
 	onMount(() => {
 		if (!input) return;
 		const el = input;
+		let resetting = false;
 		binding = attachMask(el, {
 			mask: () => mask,
 			raw: () => raw,
@@ -1717,7 +1718,8 @@
 				if (!still?.focused) onLeave();
 			},
 			isOwn,
-			external: (dir) => onhistory?.(dir) ?? false
+			external: (dir) => onhistory?.(dir) ?? false,
+			resetting: () => resetting
 		});
 		// Someone may have typed before hydration; otherwise write the seed.
 		if (el.value && el.value !== disp.text) binding.resync(raw ? 'prefill' : 'type');
@@ -1734,7 +1736,10 @@
 		const offReset = form
 			? onFormReset(
 					form,
-					() => value,
+					() => {
+						resetting = true;
+						return value;
+					},
 					(before) => {
 						// A caller that wrote the value in its own reset listener keeps it; the browser has
 						// emptied the input by then either way.
@@ -1743,7 +1748,8 @@
 						reseed(textOf(initial));
 						// As at load: what was said about the old value is gone with it.
 						tstate = { ...startTiming(raw, validate(raw)), focused: tstate.focused };
-					}
+					},
+					() => (resetting = false)
 				)
 			: () => {};
 		guardApi = form ? smartSubmitGuard(form, () => m) : null;

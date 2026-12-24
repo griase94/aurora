@@ -79,6 +79,8 @@ export interface BindHooks {
    * field's own history stays untouched.
    */
   external?(dir: "undo" | "redo"): boolean;
+  /** The form is going back to its start: the browser has emptied the input, and that is no edit. */
+  resetting?(): boolean;
 }
 
 export interface MaskBinding {
@@ -440,7 +442,7 @@ export function attachMask(
   }
 
   function resync(source: EditSource = "prefill") {
-    if (composing) return;
+    if (composing || hooks.resetting?.()) return;
     const mask = hooks.mask();
     const raw = hooks.raw();
     if (input.value === mask.display(raw).text) {
