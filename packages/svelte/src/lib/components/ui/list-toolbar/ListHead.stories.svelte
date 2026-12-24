@@ -143,7 +143,7 @@
 		canon: [
 			{
 				size: "Toolbar control",
-				classes: "TOOLBAR_CONTROL — h-11 md:h-10 rounded-control border-field-edge bg-(--au-field-ground)",
+				classes: "TOOLBAR_CONTROL — h-11 md:h-10 rounded-control border-field-edge bg-card",
 				guard: "tests/unit/control-height-canon.test.ts",
 			},
 			{
@@ -174,13 +174,13 @@
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1023",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1024",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1353",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1356",
 			},
 			{
 				date: "2026-09-28",
@@ -203,8 +203,8 @@
 		tags: ["status:stable"],
 		parameters: {
 			// The two phone surfaces of this head — the sort sheet and the ⋯ sheet —
-			// open by writing the router's state (SortButton.svelte:204,
-			// ToolbarOverflow.svelte:77), which in the Handbuch is the story router
+			// open by writing the router's state (SortButton.svelte:205,
+			// ToolbarOverflow.svelte:79), which in the Handbuch is the story router
 			// (apps/docs/src/lib/kit/fixtures/router.svelte.ts). Its own `pushState`
 			// only logs the call, so without this they could be pressed and nothing
 			// would happen.
@@ -607,7 +607,7 @@
 <!--
 	The rail: the strip docks beside the list from 2240 px. The frame is wider than
 	any laptop on purpose — the rail only exists above the `rail` breakpoint
-	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:140).
+	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:141).
 -->
 <Story name="Rail from 2240" exportName="Rail" asChild>
 	<div class="overflow-x-auto">
@@ -628,7 +628,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:573) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:574) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

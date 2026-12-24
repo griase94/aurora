@@ -63,8 +63,9 @@ The `mt-3` above the readout sits with the caller, not on the child: a component
 carries no outer margin. Here the caller is the gate
 itself, which is why the margin sits in its own markup (`GateLine.svelte:129`).
 
-The track is 44 px on touch and 40 px from md, and each segment carries
-`hit-area` (`segment-class.ts:141`): a two-way decision gets the touch floor.
+The segments are 40 px under a mouse and 44 px under a finger, the track grows
+round them to 50 and 54 px, and each segment carries
+`hit-area` (`segment-class.ts:166`): a two-way decision gets the touch floor.
 
 ## 07 Accessibility
 
