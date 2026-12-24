@@ -177,8 +177,9 @@ that radius; a shape further in is not concentric with the corner and takes the
 control radius. Spacing roles label 6 (a
 label to its own control), stack-tight 8, stack 16, stack-loose 24, section 48; `inset-card` and `gutter` are 16 on phones and 24 from `sm`. `form-row`
 (`--au-form-row-gap`: 16, from 48rem 20, compact 16) is the gap between two
-fields of one form group; from 32 on a field's hint, status or error line stands
-inside it. Icons
+fields of one form group; from 32 on a field's status or error line stands
+inside it, and a hint keeps 16 below it, or the whole gap where that is less.
+In a Dialog or Sheet a form starts from 10, from 40rem 16. Icons
 14 / 16 / 20 at Lucide stroke 1.75 with `absoluteStrokeWidth`.
 
 ## Motion

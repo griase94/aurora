@@ -1,0 +1,13 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/facts-table/FactsTable.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:124": "ae8b1fac4d697340",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:150": "978101360c90787d",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:175": "b9fb6eeb3fca0a3c",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:209": "ca9eb438ae7e23e0",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:216": "092b622c8dce0b8a",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:250": "0936abeb559a7762",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:85-94": "e45d51d2c0e651a2",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:89": "5d08ed526ec940fb"
+  }
+}
