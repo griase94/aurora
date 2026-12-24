@@ -111,20 +111,22 @@
 			overflow-x: auto;
 			scrollbar-width: none;
 		}
-		/* Will the frame take them? What a frame needs for its placeholder, its
-		   calendar and two picks, measured on the row's box, which is as wide. */
+		/* Will the frame take them? What a frame needs for its format, a mark, its
+		   calendar and two picks, measured on the row's box, which is as wide: half
+		   way between today / yesterday in English and in German, 0.75rem apart from
+		   either. Only the browser knows it to the pixel (SmartDateField). */
 		@media (width >= 48rem) {
 			.date-quick[data-pending] {
 				display: none;
 			}
-			@container (width < 19rem) {
+			@container (width < 21.5rem) {
 				.date-quick[data-pending] {
 					display: flex;
 					margin-block: calc(var(--date-quick-margin) + var(--_quick-start, 0rem))
 						calc(var(--date-quick-margin) + var(--_quick-end, 0rem));
 				}
 			}
-			@container (width < 26rem) {
+			@container (width < 24.5rem) {
 				.date-quick[data-pending='hero'] {
 					display: flex;
 					margin-block: calc(var(--date-quick-margin) + var(--_quick-start, 0rem))
