@@ -789,6 +789,16 @@ export const lintGeometry = async ({
       for (let e: Element | null = el; e; e = e.parentElement) {
         const s = css(e);
         if (s.backgroundImage !== "none" || Number(s.opacity) < 1) return null;
+        // A disc drawn by a pseudo-element is a layer of its own.
+        for (const layer of ["::before", "::after"]) {
+          const drawn = getComputedStyle(e, layer);
+          if (
+            drawn.content !== "none" &&
+            (rgba(drawn.backgroundColor)[3] > 0 ||
+              drawn.backgroundImage !== "none")
+          )
+            return null;
+        }
         const c = rgba(s.backgroundColor);
         if (c[3] > 0) stack.push(c);
         if (c[3] >= 0.995) break;
