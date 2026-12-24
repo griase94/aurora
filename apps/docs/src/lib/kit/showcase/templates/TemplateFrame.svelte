@@ -58,7 +58,7 @@
     {@const Layout = template.Layout}
     <Layout>{@render screen()}</Layout>
   {:else if template.manifest.frame === "app"}
-    <DemoShell at={shell?.at} scroll={shell?.scroll} page={template.manifest.entries.includes("@aurora/svelte/page-shell")}>{@render screen()}</DemoShell>
+    <DemoShell at={shell?.at} scroll={shell?.scroll}>{@render screen()}</DemoShell>
   {:else}
     {@render screen()}
   {/if}
