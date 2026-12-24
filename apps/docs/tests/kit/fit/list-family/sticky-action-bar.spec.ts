@@ -107,7 +107,8 @@ test.describe("staticFrom at a container width", () => {
 
 /**
  * Where the bar, the navigation and the page's content stand in the window, as
- * distances from its start edge: the left one, or the right one in RTL.
+ * distances from its start edge: the left one, or the right one in RTL. The
+ * window is what is left beside a scrollbar: a pinned box ends there.
  */
 async function inShell(
   page: Page,
@@ -120,17 +121,32 @@ async function inShell(
   await page.emulateMedia({ reducedMotion: "reduce" });
   const story = "components-page-frames-stickyactionbar--in-app-shell";
   await page.goto(`${storyUrl(story)}&args=${args}`);
-  await page.evaluate((value) => (document.documentElement.dir = value), dir);
   await page.locator('[data-slot="app-shell"][data-measured]').waitFor();
+  // The story's AuroraRoot writes `dir` from its locale, so the page's own
+  // would not reach the shell.
+  await page.evaluate((value) => {
+    const root = document.querySelector<HTMLElement>(
+      '[data-slot="aurora-root"]',
+    )!;
+    document.documentElement.dir = root.dir = value;
+  }, dir);
   return page.evaluate(() => {
-    const rtl = getComputedStyle(document.documentElement).direction === "rtl";
+    const shell = document.querySelector('[data-slot="app-shell"]')!;
+    const rtl = getComputedStyle(shell).direction === "rtl";
+    const { clientLeft, clientWidth } = document.documentElement;
     const el = (sel: string) => document.querySelector<HTMLElement>(sel);
     /** An element's start and end, from the window's start edge. */
     const span = (e: Element) => {
-      const { left, right, bottom } = e.getBoundingClientRect();
+      const box = e.getBoundingClientRect();
+      const left = box.left - clientLeft;
+      const right = box.right - clientLeft;
       return rtl
-        ? { start: innerWidth - right, end: innerWidth - left, bottom }
-        : { start: left, end: right, bottom };
+        ? {
+            start: clientWidth - right,
+            end: clientWidth - left,
+            bottom: box.bottom,
+          }
+        : { start: left, end: right, bottom: box.bottom };
     };
     const panel = el('[data-slot="app-shell-nav-panel"]');
     const docked = !!panel?.checkVisibility();
@@ -150,6 +166,7 @@ async function inShell(
       })
       .map((a) => a.textContent!.trim());
     return {
+      rtl,
       nav: el('[data-slot="app-shell"]')!.dataset.navigation,
       docked,
       links: links.length,
@@ -160,7 +177,7 @@ async function inShell(
       padding: [style.paddingLeft, style.paddingRight],
       actionsEnd: span(buttons[buttons.length - 1]!).end,
       contentEnd: span(el('[data-testid="shell-content"]')!).end,
-      window: { width: innerWidth, height: innerHeight },
+      window: { width: clientWidth, height: innerHeight },
     };
   });
 }
@@ -194,6 +211,7 @@ test.describe("in an app shell", () => {
     }) => {
       const s = await inShell(page, width, args, dir);
       const docked = nav !== "bottom";
+      expect(s.rtl, "the shell reads the asked direction").toBe(dir === "rtl");
       expect(s.nav).toBe(nav);
       expect(s.position, "pinned").toBe("fixed");
       expect(s.docked, "the rail or the sidebar shows").toBe(docked);
