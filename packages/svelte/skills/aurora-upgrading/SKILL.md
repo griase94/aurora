@@ -45,12 +45,15 @@ the screens it touches, and the pull request says all of it.
 5. **Run the codemods** each release in the range names, oldest first:
    ```sh
    pnpm exec aurora-codemods --list
-   pnpm exec aurora-codemods --rule <id> src            # dry run: read what would change
-   pnpm exec aurora-codemods --rule <id> --write src
+   pnpm exec aurora-codemods --rule <id> src            # dry run: names the files and the manual notes
+   pnpm exec aurora-codemods --rule <id> --write src    # then read the rewrite: git diff
    pnpm exec aurora-codemods --rule <id> --check src     # CI form: exit 0 now
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
    and say in the pull request what you did. Read the diff of the rewrite, do not trust it.
+   Then dry-run every rule that `--list` prints and the notes of the range did not name: a
+   release whose notes say `Codemods: not stated` can still ship its rule, and a rule with
+   nothing to do in the app says so in a second.
 6. **Keep the look, then triage the behaviour changes.** An upgrade changes nothing people
    see unless the person wants it:
    ```sh
@@ -60,9 +63,8 @@ the screens it touches, and the pull request says all of it.
    ```
    Do what `apply` lists under "Left for you", then `done <id>`; while something is on that
    list, `apply` exits 1, which is no failure. It leaves out parts the app does not show.
-   Do not take a new look in
-   the upgrade's own commit: `offers` lists them for later, one by one. How each command
-   works and what to commit: [keep-the-look.md](references/keep-the-look.md).
+   Do not take a new look in the upgrade's own commit: `offers` lists them for later, one
+   by one. How each command works and what to commit: [keep-the-look.md](references/keep-the-look.md).
    Then triage the notes `plan` lists under "What else changed": `aurora-upgrade show <note>`
    prints one. They are the sections of [known-changes.md](references/known-changes.md) after
    0.30.1, so read that file only for the versions up to 0.30.1 in your range. Go through
@@ -105,6 +107,9 @@ the screens it touches, and the pull request says all of it.
     than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
     build, the e2e specs of the screens the changes touch, the app's own extra lanes
     (database, secret scan). Then look at the touched screens at the widths `aurora-building-screens` names.
+    A release can land while you work: run step 1's `gh release list` once more before the
+    gates. A newer release either joins the range (steps 2 to 9 for it alone) or is named in
+    the pull request as not included, by the task's wording.
 11. **Write the pull request:** from and to versions; per release, what applied and what you
     did; what looks different although nobody asked for it (`plan` lists it, with the reason);
     the codemods run and their manual notes handled; behaviour changes triaged with the
