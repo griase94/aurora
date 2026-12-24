@@ -132,6 +132,33 @@ describe("a form reset", () => {
     expect(posted()).toEqual(before.posted);
   });
 
+  it("does not take the emptied input for an edit when it is read before the value is back", async () => {
+    // A field looks for text the browser restored, several times in its first seconds. One of those
+    // looks can fall between the browser's part of the reset and the field's own.
+    render(Harness, { props: { start: START } });
+    await settle();
+    const before = { texts: texts(), held: held(), posted: posted() };
+    await editAll();
+    form().reset();
+    window.dispatchEvent(new Event("pageshow"));
+    await settle();
+    expect(texts()).toEqual(before.texts);
+    expect(held()).toEqual(before.held);
+    expect(posted()).toEqual(before.posted);
+  });
+
+  it("hears restored text again after a reset the page cancelled", async () => {
+    render(Harness, { props: { start: START } });
+    await settle();
+    form().addEventListener("reset", (e) => e.preventDefault(), { once: true });
+    form().dispatchEvent(new Event("reset", { bubbles: true, cancelable: true }));
+    await settle();
+    field("money").value = "99,90";
+    window.dispatchEvent(new Event("pageshow"));
+    await settle();
+    expect(held().money).toBe(9990);
+  });
+
   it("empties a field that started empty, and posts nothing of the old value", async () => {
     render(Harness, { props: {} });
     await settle();
