@@ -67,6 +67,8 @@ test.describe("a link card", () => {
   test("its chevron moves where a press follows the link, and not over a button", async ({
     page,
   }) => {
+    // The suite asks for less motion, and then it stands still.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const card = page.getByTestId("link-card");
     const moved = () =>
       card

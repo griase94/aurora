@@ -369,7 +369,7 @@
 		<Card class="max-w-md" title="Unit 4" href="#unit-4" data-testid="link-controls">
 			<div class="grid justify-items-start gap-3">
 				<p class="m-0" data-testid="plain-text">With a store room and the use of the yard.</p>
-				<a class="text-primary-text underline underline-offset-2" href="#house-rules">House rules</a>
+				<a class="hit-area text-primary-text underline underline-offset-2" href="#house-rules">House rules</a>
 				<Checkbox bind:checked={keys}>Keys handed over</Checkbox>
 				<CopyField label="Room code" field="room" value="ST-0004" />
 			</div>
