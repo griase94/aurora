@@ -2130,6 +2130,24 @@ inside the component nor a bare number in its API:
 A setting with one right answer (the focus outline, a touch target's
 minimum) stays a constant: a preset nobody should pick is not a choice.
 
+A new value is named by what somebody sees or gets, in one plain English
+word: `quiet`, `soft`, `outline`. Not by how it is made (`mask`, `mix-12`),
+by a colour or a brand (`pink`), by its rank (`default`, `new`, `v2`) or by
+the screen that asked for it. The same look has the same word on every
+component:
+
+- `plain` adds nothing;
+- `quiet` is the same thing one step back;
+- `tint` is a pale ground in the colour of the thing, `edged` a ground with
+  a line round it;
+- `outline` is a line without a ground, `solid` a filled shape;
+- `custom` is the word on a look axis (`data-aurora-…`): it sets nothing, and
+  the element brings its own values. A prop has no such word: it takes the
+  value itself (`duration={20_000}`).
+
+A name a release already has (`variant="default"`) stays: it goes only the way
+a deprecated name goes (R-SEMVER-1).
+
 Where another rule closes a vocabulary (`size`, `tone`, `variant`, motion),
 that rule wins: the prop takes its names only, and a custom value there is a
 token or a custom property (R-THEME-1).
