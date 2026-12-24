@@ -299,7 +299,7 @@
 		await step("No line is wider than 26rem", async () => {
 			const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
 			for (const line of canvasElement.querySelectorAll('[data-slot="sparkline"]'))
-				await expect(line.getBoundingClientRect().width).toBeLessThanOrEqual(24 * rem + 0.5);
+				await expect(line.getBoundingClientRect().width).toBeLessThanOrEqual(26 * rem + 0.5);
 		});
 	}}
 >

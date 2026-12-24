@@ -20,7 +20,7 @@
 		label: string;
 		/** Prints a value. Default: a plain number in the context's locale. */
 		format?: (value: number) => string;
-		/** The height: `sm` 1.5, `md` (default) 2.5, `lg` 4 rem. The width is the container's, up to 24 rem. */
+		/** The height: `sm` 1.5, `md` (default) 2.5, `lg` 4 rem. The width is the container's, up to 26 rem. */
 		size?: SparklineSize;
 		/** A quiet, flat layer under the line. */
 		area?: boolean;
