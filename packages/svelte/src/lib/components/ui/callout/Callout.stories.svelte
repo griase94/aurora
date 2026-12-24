@@ -515,6 +515,7 @@
 					{#snippet actions()}<Button variant="secondary" size="sm">Wiederherstellen</Button>{/snippet}
 				</Callout>
 			</div>
+			<div data-testid="wide-compact-two"><Callout compact tone="warn" {title} {subtitle} actions={two} /></div>
 		</div>
 	{/snippet}
 </Story>

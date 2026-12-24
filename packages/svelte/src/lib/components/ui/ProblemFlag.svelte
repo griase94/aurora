@@ -81,7 +81,8 @@
 	>
 		<StatusPill tone={resolved} size="md" class={cn(PILL, 'pe-2')}
 			><span class="flex items-center gap-0.5"
-				><span class="min-w-0">{@render children?.()}</span><ChevronRight class="shrink-0 rtl:-scale-x-100" aria-hidden="true" /></span
+				><!-- Not balanced as the pill's own label: the first of two lines
+				     fills the pill, so the chevron follows the words. --><span class="min-w-0 text-wrap">{@render children?.()}</span><ChevronRight class="shrink-0 rtl:-scale-x-100" aria-hidden="true" /></span
 			></StatusPill
 		>
 	</a>

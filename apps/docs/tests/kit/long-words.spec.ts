@@ -299,6 +299,7 @@ for (const width of [390, 3440])
       "wide-ghost",
       "wide-slim",
       "wide-compact",
+      "wide-compact-two",
     ]) {
       const m = await at(id);
       expect(m.box, id).toBeCloseTo(m.room, 0);
@@ -310,9 +311,13 @@ for (const width of [390, 3440])
     const ghost = await at("wide-ghost");
     expect(Math.abs(ghost.label - ghost.words.left)).toBeLessThanOrEqual(1);
     if (width > 768) {
-      const compact = await at("wide-compact");
-      expect(compact.act).toBeGreaterThanOrEqual(compact.words.right);
-      expect(compact.act - compact.words.right).toBeLessThan(120);
+      for (const id of ["wide-compact", "wide-compact-two"]) {
+        const compact = await at(id);
+        expect(compact.act, id).toBeGreaterThanOrEqual(compact.words.right);
+        expect(compact.act - compact.words.right, id).toBeLessThan(120);
+        // The actions take no room from the sentence.
+        expect(compact.words.width, id).toBeCloseTo(plain.words.width, 0);
+      }
     }
   });
 

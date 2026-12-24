@@ -139,9 +139,8 @@
 
 	/**
 	 * Fill + edge per tone, as the callout drew them before the role tones: a frozen
-	 * copy for the two surfaces that still import it (ResultBalance's green
-	 * section, WirkungsKarte's tiles). The callout itself no longer reads it:
-	 * it paints through `toneStyle()` and {@link CALLOUT_CONTAINER}.
+	 * copy for apps that still import it. No part of the library reads it: the
+	 * callout paints through `toneStyle()` and {@link CALLOUT_CONTAINER}.
 	 *
 	 * @deprecated Use `toneStyle()`.
 	 */
@@ -329,12 +328,14 @@
 			{#if children}<span>{@render children()}</span>{/if}
 		</p>
 		{#if actions}
-			<!-- At the row's end up to 48rem (the measure, the glyph and a short
-			     action); in a wider box they stay there, beside the sentence. -->
+			<!-- At the row's end while the box is no wider than the measure, the
+			     glyph and the actions need: 48rem with one action, 8rem more with
+			     each of two others. In a wider box they stay there, beside the
+			     sentence, and the sentence keeps its measure. -->
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('ms-auto me-[max(0px,100%_-_48rem)] flex max-w-full flex-none flex-wrap items-center justify-end gap-1', BUTTON_FIT_ANY_SIZE)}
+				class={cn('ms-auto me-[max(0px,100%_-_var(--_callout-row))] flex max-w-full flex-none flex-wrap items-center justify-end gap-1 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:56rem] has-[>:nth-child(3)]:[--_callout-row:64rem]', BUTTON_FIT_ANY_SIZE)}
 			>
 				{@render actions()}
 			</div>
@@ -487,7 +488,8 @@
 		   the first. Not in a compact callout, where the row stands at the end
 		   beside the sentence. The row's floor grows by the same amount, so it
 		   still wraps where the head does. A locked secondary act has its own
-		   box back, so its row stays. */
+		   box back, so its row stays. In a callout without a glyph the well ends
+		   at the callout's own edge. */
 		:global(
 			:is(
 					[data-slot='callout-actions'][data-action-style='ghost'] > div,
@@ -504,8 +506,10 @@
 			min-inline-size: min(100%, 10rem + var(--_callout-well));
 		}
 		:global(
-			[data-slot='callout-actions'][data-action-style='ghost']
-				> div:has(
+			:is(
+					[data-slot='callout-actions'][data-action-style='ghost'] > div,
+					[data-slim] > [data-slot='callout-actions'][data-action-style='ghost']
+				):has(
 					> [data-slot='button'][data-button-size='md']:first-child:is(
 							[data-variant='ghost'],
 							[data-variant='secondary']:not(:disabled, [aria-disabled='true'], [data-gate])

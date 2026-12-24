@@ -77,7 +77,7 @@
       "was": "ErrorSummary and its echo wore a circle, every sentence was red, and under a finger the 44px rows had nothing between them.",
       "now": "They wear the octagon of the other critical parts, only the heading and the field names are red, and a hairline stands between two touch rows.",
       "keep": {
-        "manual": "In your own stylesheet, outside a layer: `[data-slot=\"error-summary-link\"] { color: inherit; }` for red sentences and `[data-slot=\"error-summary\"] li { border-top: 0; }` for no hairline. The octagon has no switch."
+        "manual": "In your own stylesheet, outside a layer: `[data-slot=\"error-summary-link\"] { color: inherit; }` with `[data-slot=\"error-summary-link\"] [data-quiet] { color: var(--ink-700); }` for red sentences, and `[data-slot=\"error-summary\"] li { border-top: 0; }` for no hairline. The octagon and the padding of the touch rows have no switch."
       },
       "story": "components-feedback-errorsummary--all-variants",
       "design": ["forms"]
@@ -96,7 +96,7 @@
     {
       "components": ["tokens", "skeleton"],
       "look": "changed",
-      "was": "A loading bar was 1.16:1 in Light and 1.19:1 in Dark against the card, so without the sweep a loading card looked empty.",
+      "was": "A loading bar was 1.16:1 in Light and 1.23:1 in Dark against the card, so without the sweep a loading card looked empty.",
       "now": "It is about 1.3:1 in both.",
       "keep": {
         "css": ":where([data-aurora-brand], [data-theme]) { --au-skeleton: light-dark(color-mix(in oklab, var(--au-ink-1) 7%, transparent), color-mix(in oklab, var(--au-ink-1) 8%, transparent)); }"

@@ -1,0 +1,6 @@
+{
+  "why": "ResultBalance writes its counts in the locale of the app's context, which an app loads once anyway.",
+  "entries": {
+    "result-balance": 3150
+  }
+}
