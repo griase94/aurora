@@ -66,28 +66,39 @@ test.describe("Toast: the undo action and the face", () => {
       page,
     }) => {
       await open(page, "components-feedback-toast--faces", `face:${face}`);
-      const toast = page.locator('[data-sonner-toast][data-type="success"]');
-      await expect(toast).toBeVisible();
+      const toasts = page.locator('[data-sonner-toast][data-type="success"]');
+      // Every one of them: a toast of two lines, and one whose text and action
+      // share a line. The glyph sits in the middle of its tile in both.
+      await expect(toasts.first()).toBeVisible();
+      await expect(
+        toasts.filter({ hasText: "Lia Bruun removed" }),
+      ).toBeVisible();
       await page.waitForTimeout(800);
-      const m = await toast.evaluate((el) => {
-        const t = el.getBoundingClientRect();
-        const box = el.querySelector("[data-icon]")!.getBoundingClientRect();
-        const glyph = el
-          .querySelector("[data-icon] svg")!
-          .getBoundingClientRect();
-        return {
-          dx: glyph.left + glyph.width / 2 - (box.left + box.width / 2),
-          dy: glyph.top + glyph.height / 2 - (box.top + box.height / 2),
-          glyph: glyph.width,
-          box: box.width,
-          insets: [box.left - t.left, box.top - t.top, t.bottom - box.bottom],
-        };
-      });
-      expect(Math.abs(m.dx), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(m.dy), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
-      expect([m.box, m.glyph]).toEqual(face === "panel" ? [48, 24] : [28, 18]);
-      if (face === "panel")
-        for (const inset of m.insets) expect(inset).toBeCloseTo(1, 0);
+      const measured = await toasts.evaluateAll((els) =>
+        els.map((el) => {
+          const t = el.getBoundingClientRect();
+          const box = el.querySelector("[data-icon]")!.getBoundingClientRect();
+          const glyph = el
+            .querySelector("[data-icon] svg")!
+            .getBoundingClientRect();
+          return {
+            dx: glyph.left + glyph.width / 2 - (box.left + box.width / 2),
+            dy: glyph.top + glyph.height / 2 - (box.top + box.height / 2),
+            glyph: glyph.width,
+            box: box.width,
+            insets: [box.left - t.left, box.top - t.top, t.bottom - box.bottom],
+          };
+        }),
+      );
+      for (const m of measured) {
+        expect(Math.abs(m.dx), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(m.dy), JSON.stringify(m)).toBeLessThanOrEqual(0.5);
+        expect([m.box, m.glyph]).toEqual(
+          face === "panel" ? [48, 24] : [28, 18],
+        );
+        if (face === "panel")
+          for (const inset of m.insets) expect(inset).toBeCloseTo(1, 0);
+      }
     });
 
   test("keyboard focus draws the 2px ring outline, not sonner's dark shadow", async ({
@@ -319,6 +330,44 @@ test.describe("Toast: keyboard focus holds the corner", () => {
   });
 });
 
+for (const face of ["panel", "tint", "quiet"])
+  test(`a toast of one line: text, action and close X share it, in the page's typeface (face ${face})`, async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-toast--faces", `face:${face}`);
+    const toast = page.locator("[data-toast-specimen] [data-sonner-toast]", {
+      hasText: "Lia Bruun removed",
+    });
+    await expect(toast).toBeVisible();
+    await page.waitForTimeout(800);
+    const m = await toast.evaluate((el) => {
+      const middle = (selector: string) => {
+        const r = el.querySelector(selector)!.getBoundingClientRect();
+        return r.top + r.height / 2;
+      };
+      const title = middle("[data-title]");
+      return {
+        close: middle("[data-close-button]") - title,
+        action: middle("[data-button]") - title,
+        icon: middle("[data-icon] svg") - title,
+        height: el.getBoundingClientRect().height,
+        // The line, 16px above and below it, and the edge of a face that has one.
+        line:
+          parseFloat(
+            getComputedStyle(el.querySelector("[data-title]")!).lineHeight,
+          ) +
+          32 +
+          2 * parseFloat(getComputedStyle(el).borderTopWidth),
+        font: getComputedStyle(el.querySelector("[data-title]")!).fontFamily,
+        page: getComputedStyle(document.body).fontFamily,
+      };
+    });
+    for (const off of [m.close, m.action, m.icon])
+      expect(Math.abs(off), JSON.stringify(m)).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.height - m.line), JSON.stringify(m)).toBeLessThan(1);
+    expect(m.font).toBe(m.page);
+  });
+
 /** Both parts' inline start, seen from the toast, and whether the action dropped. */
 for (const [width, story] of [
   [320, "faces"],
@@ -435,7 +484,7 @@ test.describe("Toast: stack, lifetime and labels", () => {
     await open(page, "components-feedback-toast--faces");
     await expect(
       page.locator("[data-toast-specimen] [data-sonner-toast]"),
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => {
       const frame = document
@@ -477,7 +526,7 @@ test.describe("Toast: stack, lifetime and labels", () => {
     await open(page, "components-feedback-toast--faces");
     await expect(
       page.locator("[data-toast-specimen] [data-sonner-toast]"),
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => {
       const frame = document

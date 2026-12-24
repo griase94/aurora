@@ -37,16 +37,6 @@
   const url = $derived(new URL(at, "https://app.example"));
   // The sample app's own words, like the navigation's: not the Atlas's chrome.
   const me = { label: "Account: Imani Rookwood", initials: "IR" };
-
-  // What an app writes once in its root stylesheet: a toast stands above a docked selection bar,
-  // which the toast region does not do by itself. The dock's height already holds the tab bar it
-  // stands on, so the larger of the two insets is the one. The frame's toast region is outside
-  // this shell, so the property goes on the document.
-  $effect(() => {
-    const root = document.documentElement;
-    root.style.setProperty("--au-toast-inset", "max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px))");
-    return () => root.style.removeProperty("--au-toast-inset");
-  });
 </script>
 
 <!-- The made-up organisation has no logo, so its mark is a monogram with the name beside it.

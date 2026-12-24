@@ -65,13 +65,29 @@ const LIBRARY_DATA =
   /import\s*\{[^}]*\b(?:apiCharter|changelog|choose|status)\b[^}]*\}\s*from\s*["'][^"']*(?:handbuch\/|\.\/)(?:generated|data\/\w+)["']/;
 
 /**
+ * What the package ships beside its code and no docs build reads: a change to
+ * it starts no kit job here, and no Atlas and no site in kit-select.mjs. The
+ * same list as `UNREAD_DIRS` in apps/docs/scripts/kit-tree.ts, where both
+ * builds refuse a module from there; tests/unit/kit-unread-folders.test.ts
+ * holds the two together and fails when a docs build starts to read one.
+ */
+export const UNREAD_BY_DOCS = [
+  "packages/svelte/codemods",
+  "packages/svelte/skills",
+  "packages/svelte/upgrade-notes",
+];
+/** Whether a repository path lies in one of them. */
+export const unreadByDocs = (/** @type {string} */ f) =>
+  UNREAD_BY_DOCS.some((dir) => f.startsWith(`${dir}/`));
+
+/**
  * Changed files no page and no kit spec reads. Another job holds each of them:
  * `unit` the budgets, the guards and every page's citation pins, `atlas` the
  * Atlas specs and the screen templates.
  */
 const NOT_IN_HANDBOOK = [
   TEST,
-  /^packages\/svelte\/(upgrade-notes|codemods|skills|templates)\//,
+  /^packages\/svelte\/templates\//,
   /^packages\/svelte\/src\/guards\//,
   /^packages\/[^/]+\/(README|AGENTS|CHANGELOG)\.md$/,
   /^apps\/docs\/(tests\/atlas\/|playwright\.atlas\.config\.ts$)/,
@@ -402,7 +418,8 @@ export function kitSelector({ files, read }) {
 
   /** What one changed file reaches, or why it needs the full kit. */
   const reached = (/** @type {string} */ file) => {
-    if (NOT_IN_HANDBOOK.some((re) => re.test(file))) return null;
+    if (unreadByDocs(file) || NOT_IN_HANDBOOK.some((re) => re.test(file)))
+      return null;
     if (!tracked.has(file)) return `${file} was deleted or moved`;
     if (LIBRARY_INPUT.some((re) => re.test(file))) return library;
     const example = EXAMPLE.exec(file)?.[1];

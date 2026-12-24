@@ -55,9 +55,12 @@ settable once per app and per use. Take a named value first.
 
 ## Placement
 
-One `Toaster` at the app root. It sits at the logical `bottom-end` by default; on a phone it
-must clear a bottom bar: set `--au-toast-inset` on the root to the bar's height instead of
-moving toasts by hand.
+One `Toaster` at the app root. It sits at the logical `bottom-end` by default. It clears
+AppShell's bottom bar and a docked `SelectionBar` by itself; for another bottom bar set
+`--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.
+
+On a window much wider than the page the stack stands beside the `PageShell` column, not in the
+far corner. `anchor="window"` on the `Toaster` keeps the corner.
 
 ## Worked example
 
