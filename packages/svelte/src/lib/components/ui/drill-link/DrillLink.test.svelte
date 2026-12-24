@@ -4,6 +4,7 @@
 	let {
 		tone = undefined,
 		back = false,
+		fold = false,
 		open = undefined,
 		form = 'a',
 		label = 'Alle Ausgaben',
@@ -11,6 +12,7 @@
 	}: {
 		tone?: DrillLinkTone;
 		back?: boolean;
+		fold?: boolean;
 		open?: boolean;
 		/** span: inside a legacy `cs-host` row; host-span: inside a row marked only with data-chevron-host. */
 		form?: 'a' | 'button' | 'span' | 'host-span';
@@ -23,7 +25,7 @@
 	{#if back}
 		<DrillLink href="/app/ausgaben" {tone} back>{label}</DrillLink>
 	{:else}
-		<DrillLink href="/app/ausgaben" {tone} {open}>{label}</DrillLink>
+		<DrillLink href="/app/ausgaben" {tone} {open} {fold}>{label}</DrillLink>
 	{/if}
 {:else if form === 'button'}
 	<DrillLink {onclick} {tone} {open}>{label}</DrillLink>
