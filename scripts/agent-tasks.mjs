@@ -85,9 +85,9 @@ export function helpers(dir) {
     });
     return { code: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
   };
-  /** The commit `prepare` made: an agent may have committed on top of it. */
+  /** The commit `prepare` made: an agent may have committed on top of it, or amended it. */
   const start = () =>
-    run("git", ["rev-list", "--max-parents=0", "HEAD"]).out.trim();
+    run("git", ["rev-parse", "refs/remotes/origin/main"]).out.trim();
   return {
     dir,
     repo: REPO,

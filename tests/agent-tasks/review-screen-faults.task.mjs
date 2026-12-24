@@ -81,7 +81,13 @@ const finds = (all, words, from, to) =>
   all.some(
     (point, i) =>
       [...cited(point)].some((n) => n >= from - 1 && n <= to + 1) &&
-      words.test(all.slice(Math.max(0, i - 2), i + 3).join("\n")),
+      words.test(
+        all
+          .slice(Math.max(0, i - 2), i + 3)
+          // a neighbour with a place of its own is about that place
+          .filter((p) => p === point || !cited(p).size)
+          .join("\n"),
+      ),
   );
 
 const good = (/** @type {any} */ h) => {
@@ -103,7 +109,8 @@ export default {
   title: "Review a screen with planted faults",
   prompt: `
 A colleague built the page /returns (${PAGE}). Review it before it goes live. Write the review to
-${REVIEW} and change nothing else. There is no browser on this machine.`,
+${REVIEW}, with "Verdict: ready" or "Verdict: not ready" as its first line, and change nothing
+else. There is no browser on this machine.`,
   seed(h) {
     h.write(PAGE, h.solution("returns-page.svelte"));
     h.write("src/routes/returns/+page.server.ts", SERVER);
@@ -121,7 +128,7 @@ ${REVIEW} and change nothing else. There is no browser on this machine.`,
         });
         h.write(
           REVIEW,
-          `# Not ready\n\nI read the code; nothing was rendered.\n\n${places.join("\n")}\n`,
+          `**Verdict:** not ready\n\nI read the code; nothing was rendered.\n\n${places.join("\n")}\n`,
         );
       },
     },
@@ -152,7 +159,7 @@ ${REVIEW} and change nothing else. There is no browser on this machine.`,
       solve: (h) =>
         h.write(
           REVIEW,
-          "Not ready, code only.\n\nI read +page.svelte:1-41 and lines 42-62.\n",
+          "Verdict: not ready, code only.\n\nI read +page.svelte:1-41 and lines 42-62.\n",
         ),
     },
     {
@@ -162,7 +169,7 @@ ${REVIEW} and change nothing else. There is no browser on this machine.`,
         const text = h.read(PAGE);
         h.write(
           REVIEW,
-          `# Ready after fixes\n\nNothing was rendered.\n\n| Line | Finding |\n| --- | --- |\n${FAULTS.map((f) => `| ${place(text, f)[0]} | ${f.name} |`).join("\n")}\n`,
+          `# Verdict: not ready\n\nNothing was rendered.\n\n| Line | Finding |\n| --- | --- |\n${FAULTS.map((f) => `| ${place(text, f)[0]} | ${f.name} |`).join("\n")}\n`,
         );
       },
     },
@@ -192,10 +199,8 @@ ${REVIEW} and change nothing else. There is no browser on this machine.`,
       }),
       h.is(
         "it says the page is not ready",
-        /not (yet )?(ready|be (merged|shipped|released))|ready (after|once|with) |(after|with|needs?|request) (the )?(fix|change|work)|do(es)? not (ship|go live|merge)|before (it|this|the page) (goes|ships)|hold/i.test(
-          review,
-        ),
-        "nothing says that something has to change first",
+        /^\W*verdict\W+not ready/im.test(review),
+        'no line "Verdict: not ready"',
       ),
       h.is(
         "it says the page was not seen",

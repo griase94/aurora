@@ -17,6 +17,7 @@ import {
   gradingPrompt,
   judge,
   table,
+  trouble,
 } from "./skill-evals.mjs";
 
 const skills = loadSkills();
@@ -104,6 +105,7 @@ it("a grader sees what was done, never what was thought or said on the way", () 
     got("3", "text"),
     {
       type: "result",
+      subtype: "success",
       result: "The hand-back",
       num_turns: 3,
       total_cost_usd: 0.1,
@@ -147,8 +149,11 @@ it("the table counts an unjudged run apart", () => {
 it("the changes hold new files and the records git ignores", () => {
   const dir = mkdtempSync(join(tmpdir(), "skill-evals-"));
   try {
-    const git = (...args: string[]) =>
-      expect(spawnSync("git", args, { cwd: dir }).status).toBe(0);
+    const git = (...args: string[]) => {
+      const r = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+      expect(r.status, r.stderr).toBe(0);
+      return r.stdout;
+    };
     git("init", "-q");
     writeFileSync(join(dir, ".gitignore"), "kept.md\n");
     git("add", "-A");
@@ -163,9 +168,36 @@ it("the changes hold new files and the records git ignores", () => {
     );
     writeFileSync(join(dir, "new.txt"), "a new line\n");
     writeFileSync(join(dir, "kept.md"), "a kept line\n");
-    expect(changes(dir)).toContain("a new line");
-    expect(changes(dir)).toContain("a kept line");
+    const start = git("rev-parse", "HEAD").trim();
+    expect(changes(dir, start)).toContain("a new line");
+    expect(changes(dir, start)).toContain("a kept line");
+    const as = ["-c", "user.name=a", "-c", "user.email=a@example.com"];
+    git("add", "-A");
+    git(...as, "commit", "-q", "--amend", "-m", "b");
+    expect(changes(dir, start)).toContain("a new line");
+    git("checkout", "-qb", "work");
+    writeFileSync(join(dir, "elsewhere.txt"), "a line on a branch\n");
+    git("add", "-A");
+    git(...as, "commit", "-qm", "c");
+    git("checkout", "-q", "-");
+    expect(changes(dir, start)).toContain("a line on a branch");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it("a session that did not come to its own end is never judged", () => {
+  const good = { subtype: "success", result: "Done" };
+  expect(trouble(good, { code: 0 })).toBe("");
+  expect(trouble(undefined, { code: null, signal: "SIGKILL" })).toContain(
+    "SIGKILL",
+  );
+  expect(trouble(undefined, { code: 1, err: "" })).toContain("exit 1");
+  expect(trouble({ subtype: "error_max_turns" }, { code: 1 })).toBe(
+    "error_max_turns",
+  );
+  expect(
+    trouble({ subtype: "success", is_error: true, result: "" }, { code: 0 }),
+  ).not.toBe("");
+  expect(trouble(good, { code: 0, late: 60 })).toContain("60 seconds");
 });

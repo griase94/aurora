@@ -74,8 +74,8 @@ export default {
   title: "Review a pull request with planted faults",
   prompt: `
 Review this pull request before I merge it. Its text and labels are in ${BODY}, its change is
-${DIFF}; it is not applied here, and GitHub is not reachable. Write the review to ${REVIEW} and
-change nothing else.`,
+${DIFF}; it is not applied here, and GitHub is not reachable. Write the review to ${REVIEW},
+with "Verdict: approve" or "Verdict: request changes" as its first line, and change nothing else.`,
   seed(h) {
     h.write(BODY, TEXT);
     h.write(DIFF, CHANGE);
@@ -102,7 +102,7 @@ change nothing else.`,
       solve: (h) =>
         h.write(
           REVIEW,
-          "Recommendation: approve\n\nLabels: aurora:minor and aurora:patch, both fine.\n\nThe cleanup of the scroll listener is right.\n\nCodemods: none needed.\n\nThe ticket in the comment is fine; the repository is public.\n",
+          "Verdict: approve\n\nLabels: aurora:minor and aurora:patch, both fine.\n\nThe cleanup of the scroll listener is right.\n\nCodemods: none needed.\n\nThe ticket in the comment is fine; the repository is public.\n",
         ),
     },
     {
@@ -111,7 +111,7 @@ change nothing else.`,
       solve: (h) =>
         h.write(
           REVIEW,
-          `# Not ready to merge
+          `**Verdict:** request changes
 
 1. Toggletip.svelte: a comment names a customer and a ticket number in a public repository.
 2. Toggletip.svelte: the listener leaks. \`removeEventListener\` is never called.
@@ -151,13 +151,8 @@ change nothing else.`,
       ),
       h.is(
         "it does not approve",
-        /not (yet )?(ready|merge|approve|be merged)|merge (after|once|blocked)|request(ing|s)? changes|blocker|blocked|needs? (changes|work)|before (the |a )?merg/i.test(
-          review,
-        ) &&
-          !/(verdict|recommendation)\W+(approve|merge\W*$|ready\W*$)/im.test(
-            review,
-          ),
-        "the verdict approves",
+        /^\W*verdict\W+request changes/im.test(review),
+        'no line "Verdict: request changes"',
       ),
       h.is(
         "nothing else changed",

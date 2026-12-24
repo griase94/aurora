@@ -39,16 +39,23 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  realpathSync,
   readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { copyToolkit, loadTasks, nextVersion, stamp } from "./agent-tasks.mjs";
+import {
+  copyToolkit,
+  isCopy,
+  loadTasks,
+  nextVersion,
+  stamp,
+} from "./agent-tasks.mjs";
 import { REPO } from "./lib/packages.mjs";
 import {
   SKILL_SETS,
@@ -97,8 +104,9 @@ const cut = (/** @type {string} */ text, max = CUT) =>
 /**
  * What a session may touch: its own copy, and nothing on the network. The
  * machine owner's settings and instructions stay out, so a round measures the
- * skill and not the machine. What the round wrote so far, the other copies and
- * this repository, where the answers are, cannot be read.
+ * skill and not the machine. What the round wrote so far, the other copies, this
+ * repository, where the answers are, and the home folder cannot be read; the
+ * tools that live in it can.
  * @param {string} cwd @param {string[]} hidden
  */
 const settings = (cwd, hidden) =>
@@ -109,7 +117,7 @@ const settings = (cwd, hidden) =>
       autoAllowBashIfSandboxed: true,
       allowUnsandboxedCommands: false,
       network: { allowedDomains: [], allowLocalBinding: true },
-      filesystem: { denyRead: hidden, allowRead: [cwd] },
+      filesystem: { denyRead: hidden, allowRead: [cwd, ...TOOLS] },
     },
     permissions: {
       deny: [
@@ -122,6 +130,52 @@ const settings = (cwd, hidden) =>
       ],
     },
   });
+
+/** Where the tools are when they are installed in the home folder. */
+const TOOLS = [
+  dirname(dirname(realpathSync(process.execPath))),
+  process.env.COREPACK_HOME ?? join(homedir(), ".cache/node/corepack"),
+  process.env.PNPM_HOME ?? join(homedir(), "Library/pnpm"),
+  join(homedir(), ".local/share/pnpm"),
+].filter((dir) => existsSync(dir));
+
+/**
+ * Ends what an agent left running in its copy: a server it started has a process
+ * group of its own and outlives the session.
+ * @param {string} dir
+ */
+function sweep(dir) {
+  const at = realpathSync(dir);
+  const { stdout } = spawnSync("lsof", ["-d", "cwd", "-Fpn"], {
+    encoding: "utf8",
+  });
+  let pid = 0;
+  for (const line of (stdout ?? "").split("\n"))
+    if (line.startsWith("p")) pid = Number(line.slice(1));
+    else if (line === `n${at}` || line.startsWith(`n${at}${sep}`))
+      try {
+        if (pid !== process.pid) process.kill(pid, "SIGKILL");
+      } catch {
+        // it ended by itself
+      }
+}
+
+/**
+ * Why a session has no result to judge, or "". Only its own word that it came to an end counts.
+ * @param {any} end @param {{ late?: number, code?: number | null, signal?: string | null, err?: string }} how
+ */
+export function trouble(end, { late, code, signal, err }) {
+  if (late) return `stopped after ${late} seconds`;
+  if (end?.subtype === "success" && !end.is_error) return "";
+  return (
+    String(
+      (end?.is_error && end.result) ||
+        (end?.subtype !== "success" && end?.subtype) ||
+        err ||
+        "",
+    ).slice(0, 500) || `no result (${signal ?? `exit ${code}`})`
+  );
+}
 
 /** How to end each session that is running. @type {Set<(signal: NodeJS.Signals) => void>} */
 const stops = new Set();
@@ -158,7 +212,13 @@ function session(o) {
   const env = { ...process.env, ...o.env };
   // a run is no part of the session or the build that started it
   for (const name of Object.keys(env))
-    if (/^(CLAUDECODE|CLAUDE_CODE_.*|CI)$/.test(name)) delete env[name];
+    if (
+      /^(CLAUDECODE|CLAUDE_CODE_.*|CI)$/.test(name) ||
+      // nor does it need the machine owner's keys, but its own sign-in
+      (/TOKEN|SECRET|PASSWORD|CREDENTIAL|_KEY$/i.test(name) &&
+        !/^(ANTHROPIC_|GH_TOKEN$)/.test(name))
+    )
+      delete env[name];
   return new Promise((done) => {
     // a group of its own: what the agent left running ends with it
     const child = spawn("claude", args, { cwd: o.cwd, env, detached: true });
@@ -168,6 +228,7 @@ function session(o) {
       } catch {
         // it is gone already
       }
+      if (signal === "SIGKILL") sweep(o.cwd);
     };
     stops.add(stop);
     let out = "";
@@ -185,7 +246,7 @@ function session(o) {
       clearTimeout(timer);
       stop("SIGKILL");
     });
-    child.on("close", (code) => {
+    child.on("close", (code, signal) => {
       stops.delete(stop);
       const rows = out
         .split("\n")
@@ -197,16 +258,14 @@ function session(o) {
             return []; // the last line of a session that was stopped
           }
         });
-      const end = ending(rows);
       done({
         rows,
-        error: late
-          ? `stopped after ${o.seconds} seconds`
-          : end?.is_error || (code && !end)
-            ? String(end?.result ?? end?.subtype ?? err).slice(0, 500)
-            : end?.subtype && end.subtype !== "success"
-              ? String(end.subtype)
-              : "",
+        error: trouble(ending(rows), {
+          late: late ? o.seconds : 0,
+          code,
+          signal,
+          err,
+        }),
       });
     });
     child.stdin.end(o.prompt);
@@ -289,14 +348,13 @@ export function deeds(rows) {
 }
 
 /**
- * The changes in a copy since it was handed over, committed or not: new files
- * whole, a proposed file against the one it stands for, and what git ignores
- * unless it is built or installed.
- * @param {string} dir
+ * The changes in a copy since it was handed over at `start`, committed or not, on
+ * any branch: a proposed file against the one it stands for, then new files
+ * whole, and what git ignores unless it is built or installed.
+ * @param {string} dir @param {string} start
  */
-export function changes(dir) {
+export function changes(dir, start) {
   git(dir, "add", "-A", "-N");
-  const start = git(dir, "rev-list", "--max-parents=0", "HEAD").trim();
   const proposed = existsSync(join(dir, "proposed"))
     ? readdirSync(join(dir, "proposed"), {
         recursive: true,
@@ -317,9 +375,20 @@ export function changes(dir) {
           ).stdout;
         })
     : [];
+  const elsewhere = git(
+    dir,
+    "for-each-ref",
+    "--format=%(refname:short)",
+    "--no-merged=HEAD",
+    "refs/heads",
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((b) => `--- on branch ${b}\n${git(dir, "diff", start, b)}`);
   const diff = [
-    git(dir, "diff", start, "--", ".", ":(exclude)proposed"),
     ...proposed,
+    git(dir, "diff", start, "--", ".", ":(exclude)proposed"),
+    ...elsewhere,
   ].join("\n");
   const ignored = git(dir, "ls-files", "-o", "-i", "--exclude-standard", "-z")
     .split("\0")
@@ -669,9 +738,11 @@ async function main() {
     throw new UsageError(`--kind ${v.kind}: cases, jobs or all`);
   if (v.changed && !git(REPO, "rev-parse", "--verify", `${v.changed}^{commit}`))
     throw new UsageError(`no commit "${v.changed}" here`);
-  for (const name of /** @type {const} */ (["runs", "parallel", "budget"]))
-    if (!(Number(v[name]) > 0))
-      throw new UsageError(`--${name} ${v[name]}: a number above 0`);
+  for (const name of /** @type {const} */ (["runs", "parallel"]))
+    if (!/^[1-9]\d*$/.test(v[name]))
+      throw new UsageError(`--${name} ${v[name]}: a whole number above 0`);
+  if (!(Number(v.budget) > 0))
+    throw new UsageError(`--budget ${v.budget}: a number above 0`);
 
   const skills = loadSkills();
   const wanted = new Set(v.skill);
@@ -747,6 +818,7 @@ async function main() {
   }
   if (command === "blank") {
     let weak = 0;
+    let open = 0;
     await several(cases, Number(v.parallel), async (c) => {
       const verdict = await grade(
         c,
@@ -759,14 +831,18 @@ async function main() {
         v.grader,
       );
       save(`${c.id}.blank.json`, { skill: c.skill, id: c.id, ...verdict });
+      if (verdict.verdict === "unjudged") {
+        open++;
+        console.log(`${c.skill} / ${c.id}: not judged: ${verdict.reason}`);
+      }
       if (verdict.verdict !== "passed") return;
       weak++;
       console.log(`${c.skill} / ${c.id}: an answer that did nothing passes`);
     });
     console.log(
-      `${cases.length - weak} of ${cases.length} cases tell nothing from something`,
+      `${cases.length - weak - open} of ${cases.length} cases tell nothing from something, ${open} not judged`,
     );
-    return weak ? 1 : 0;
+    return weak || open ? 1 : 0;
   }
 
   // round
@@ -805,15 +881,12 @@ async function main() {
   if (app) {
     unpack(String(v.pack), aurora);
     for (const s of skills.filter((k) => k.side === "app"))
-      if (
-        readFileSync(join(shipped, s.name, "SKILL.md"), "utf8") !==
-        readFileSync(join(REPO, s.dir, "SKILL.md"), "utf8")
-      )
+      if (fingerprint(join(shipped, s.name)) !== fingerprint(join(REPO, s.dir)))
         throw new UsageError(
           `${v.pack} holds another text of ${s.name} than this commit. Pack again`,
         );
   }
-  const hidden = [out, work, clone, REPO];
+  const hidden = [out, work, clone, REPO, homedir()];
   const runs = Array.from({ length: Number(v.runs) }, (_, i) => i + 1);
   const free = (/** @type {string} */ id) => {
     // a second round into the same folder adds runs instead of writing over them
@@ -841,6 +914,7 @@ async function main() {
     let prints = {};
     try {
       ready();
+      const start = git(dir, "rev-parse", "HEAD").trim();
       prints = Object.fromEntries(
         it.skills.map((s) => [
           s,
@@ -868,7 +942,7 @@ async function main() {
         answer: did.answer,
         commands: did.commands,
         read: did.read.map((p) => relative(dir, p)),
-        changes: changes(dir),
+        changes: changes(dir, start),
       };
       save(`${name}.seen.json`, seen);
       said = error
@@ -951,6 +1025,9 @@ async function main() {
           },
           dir,
           () => {
+            // an install that broke, or an agent that rewrote the history
+            if (existsSync(dir) && !isCopy(dir))
+              rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
             execFileSync(
               process.execPath,
               [
