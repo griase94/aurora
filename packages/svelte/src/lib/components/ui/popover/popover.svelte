@@ -20,6 +20,7 @@ Trigger and Content share, whichever surface the Content resolves to.
 -->
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
+	import { createCompletion } from "../overlay/arrival.svelte.js";
 	import { setPopoverContext, type PopoverEngine } from "./context.js";
 
 	let {
@@ -33,6 +34,7 @@ Trigger and Content share, whichever surface the Content resolves to.
 	let engine = $state<PopoverEngine>("anchored");
 	let sheetId = $state<string | undefined>(undefined);
 
+	const complete = createCompletion(() => open, (next) => onOpenChangeComplete?.(next));
 	setPopoverContext({
 		get open() {
 			return open;
@@ -42,9 +44,7 @@ Trigger and Content share, whichever surface the Content resolves to.
 			open = next;
 			onOpenChange?.(next);
 		},
-		complete(next) {
-			onOpenChangeComplete?.(next);
-		},
+		complete,
 		get trigger() {
 			return trigger;
 		},
@@ -66,12 +66,12 @@ Trigger and Content share, whichever surface the Content resolves to.
 	});
 </script>
 
-<!-- bits-ui times the anchored surface only; the Sheet reports its own. -->
+<!-- bits-ui times the anchored surface's way out only; the Sheet reports its own. -->
 <PopoverPrimitive.Root
 	bind:open
 	{onOpenChange}
 	onOpenChangeComplete={(next) => {
-		if (engine === "anchored") onOpenChangeComplete?.(next);
+		if (engine === "anchored" && !next) complete(false);
 	}}
 >
 	{@render children?.()}
