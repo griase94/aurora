@@ -31,7 +31,7 @@
   --au-identity: #e0ffff;
   --au-primary-fill: #019a9d;
   --au-primary-on: #151919;
-  --au-primary-text: #007c7e;
+  --au-primary-text: #00797a;
   --au-primary-partner: #019a9d;
   --au-primary-tint-source: #01cacd;
   --au-primary-mix-source: #01a0a2;
@@ -96,6 +96,7 @@
   --au-primary-partner: #e0ffff;
   --au-primary-tint-source: #008f91;
   --au-primary-mix-source: #e0ffff;
+  --au-selected-tint-source: #01a3a6;
   --au-selected-text: var(--au-ink-1);
   --au-selection: #f2f9ff;
   --au-gradient-brand-soft: linear-gradient(92deg, rgb(224 255 255 / 0.18), rgb(29 209 255 / 0.18), rgb(242 249 255 / 0.18));
@@ -152,6 +153,7 @@
     --au-primary-partner: #e0ffff;
     --au-primary-tint-source: #008f91;
     --au-primary-mix-source: #e0ffff;
+    --au-selected-tint-source: #01a3a6;
     --au-selected-text: var(--au-ink-1);
     --au-selection: #f2f9ff;
     --au-gradient-brand-soft: linear-gradient(92deg, rgb(224 255 255 / 0.18), rgb(29 209 255 / 0.18), rgb(242 249 255 / 0.18));
