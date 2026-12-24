@@ -229,13 +229,11 @@ test("a text longer than its field ends in an ellipsis, plain and smart", async 
   expect(cut.filter((field) => field.long).length).toBeGreaterThan(3);
   for (const { end } of cut) expect(end).toBe("ellipsis");
 
-  await open(page, "components-fields-smartfield--playground");
+  await open(page, "components-fields-emailfield--playground");
   const smart = page.locator(".smart-shell:not([data-numeric]) .smart-input");
   await smart
     .first()
-    .fill(
-      "Förderverein der Grundschule am Lindenplatz und ihrer Freunde e. V.",
-    );
+    .fill("foerderverein.der.grundschule.am.lindenplatz@example.org");
   await smart.first().blur();
   await expect(smart.first()).toHaveCSS("text-overflow", "ellipsis");
 });

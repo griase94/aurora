@@ -1753,8 +1753,8 @@
 			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
 			content: var(--money-symbol);
 			position: absolute;
-			right: 100%;
-			padding-right: var(--money-gap-w);
+			inset-inline-end: 100%;
+			padding-inline-end: var(--money-gap-w);
 			visibility: visible;
 			color: var(--money-accent, var(--ink-700));
 		}
@@ -1769,7 +1769,7 @@
 		/* Before the page wakes up there is no overlay: symbol and figure stand at
 		   the end as one unit, where they stay. */
 		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .money-lead) {
-			margin-left: auto;
+			margin-inline-start: auto;
 		}
 		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-slot) {
 			flex: 0 1 auto;

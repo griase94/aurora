@@ -281,7 +281,7 @@
 </Story>
 
 <Story name="More states" exportName="MoreStates" tags={["!dev"]}>
-	{#snippet template(_args, ctx)}
+	{#snippet template()}
 		<div class="flex w-60 max-w-full flex-col" lang="de">
 			<CheckboxRow checked label="Ich habe die Satzung gelesen und bin damit einverstanden, dass der Beitrag jedes Jahr eingezogen wird" />
 		</div>
