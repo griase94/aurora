@@ -19,8 +19,8 @@
 // The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, each
 // on a page of 2,000 elements.
 //
-// Reads every .css file of the build, after nesting is flattened. Exits 1 with one
-// line per selector.
+// Reads every .css file of the build and exits 1 with one line per selector. Not
+// judged: the prelude of an `@scope`.
 // Usage: node apps/docs/scripts/check-has-targets.mjs [storybook-static]
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -103,19 +103,46 @@ function isWide(selector, asked = false) {
   return !lists.some((list) => list.every((branch) => !isWide(branch, true)));
 }
 
+/** Every selector of `css` with a `:has()`, in full: a nested rule's with its parents'. */
+function askingSelectors(css) {
+  const text = css
+    // Out with the comments; in a quoted value no sign means anything.
+    .replace(
+      /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g,
+      (s) => (s.startsWith("/*") ? "" : s.replace(/[^\w"' -]/g, "_")),
+    )
+    .replace(/\s+/g, " ");
+  const found = new Set();
+  // The selectors around the place being read; an at-rule hands its parent's on.
+  const open = [[]];
+  let from = 0;
+  for (const { 0: mark, index } of text.matchAll(/\\.|[{};]/g)) {
+    if (mark.startsWith("\\")) continue;
+    const prelude = text.slice(from, index).trim();
+    from = index + 1;
+    if (mark === "}") open.pop();
+    if (mark !== "{") continue;
+    const around = open.at(-1) ?? [];
+    if (prelude.startsWith("@")) {
+      open.push(around);
+      continue;
+    }
+    const parent = around.length ? `:is(${around.join(",")})` : "";
+    const own = split(prelude, ",").map(([selector]) => {
+      const s = selector.trim();
+      if (!parent) return s;
+      if (/(?<!\\)&/.test(s)) return s.replace(/(?<!\\)&/g, () => parent);
+      return /^[>+~]/.test(s) ? parent + s : `${parent} ${s}`;
+    });
+    open.push(own);
+    for (const selector of own) if (selector.includes(HAS)) found.add(selector);
+  }
+  return [...found];
+}
+
 /** The selectors of `css` that make a `:has()` restyle every descendant. */
 export function wideHasTargets(css) {
-  const wide = new Set();
-  // What a quoted value says is no part of a selector: [title=":has(…)"].
-  const bare = (selector) =>
-    selector.replace(/"[^"]*"|'[^']*'/g, '""').replace(/\s+/g, " ");
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  for (const [, prelude] of text.matchAll(/(?:^|[{};])([^{};]+)(?=\{)/g)) {
-    if (!prelude.includes(HAS) || prelude.trim().startsWith("@")) continue;
-    for (const [selector] of split(prelude, ","))
-      if (isWide(bare(selector))) wide.add(selector.trim());
-  }
-  return [...wide];
+  return askingSelectors(css).filter((selector) => isWide(selector));
 }
 
 function main() {
@@ -127,7 +154,7 @@ function main() {
         .map((e) => join(e.parentPath, e.name))
     : [];
   const all = files.map((file) => [file, readFileSync(file, "utf8")]);
-  const asking = all.filter(([, css]) => css.includes(":has(")).length;
+  const asking = all.reduce((n, [, css]) => n + askingSelectors(css).length, 0);
   if (!asking) {
     console.error(
       `✗ no CSS with a :has() under ${root}: run pnpm kit:build, or this check reads the wrong files`,
@@ -144,7 +171,7 @@ function main() {
     }
   if (!bad)
     console.log(
-      `✓ :has(): every target behind one has a name (${files.length} CSS files)`,
+      `✓ :has(): every target behind one has a name (${asking} selectors in ${files.length} CSS files)`,
     );
   process.exit(bad ? 1 : 0);
 }

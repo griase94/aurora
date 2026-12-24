@@ -2,8 +2,8 @@
 
 - In Chromium, four rules for compact phone rows could make every element that came or went
   anywhere on a page restyle the whole page, at any width and also on a page without a list.
-  Eight rules of the page frame did the same to everything in an `AppShell`'s column. They now
-  name what they style, or find it without `:has()`. Nothing looks different.
+  Rules of the page frame did the same to everything in an `AppShell`'s column. They now name
+  what they style, or find it without `:has()`. Nothing looks different.
 
 ```json aurora-entry
 {

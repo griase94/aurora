@@ -75,6 +75,29 @@ describe("a target that names nothing behind a :has()", () => {
   });
 });
 
+describe("a sheet as a build may write it", () => {
+  it.each([
+    ["the target nested in the question", ".a:has(.b){color:red;>*{top:0}}"],
+    ["the same with an &", ".a:has(.b){& > *{top:0}}"],
+    ["a query between the two", ".a:has(.b){@media print{.c{>*{top:0}}}}"],
+    ["the question nested in a list", ".x,.a{&:has(.b)>*{top:0}}"],
+    ["a brace in a quoted value", '.a:has([title="{;"])>*{top:0}'],
+    [
+      "comment signs in quoted values",
+      '.x::before{content:"/*"}.a:has(.b)>*{top:0}.y::before{content:"*/"}',
+    ],
+    ["an apostrophe in a comment", "/* don't */.a:has(.b)>*{top:0}/* it's */"],
+  ])("is read: %s", (_, css) => {
+    expect(wideHasTargets(css)).toHaveLength(1);
+  });
+
+  it("takes no name from a rule beside the nested one", () => {
+    expect(
+      wideHasTargets(".a:has(.b){color:red;.c{top:0}}.d{>*{top:0}}"),
+    ).toEqual([]);
+  });
+});
+
 describe("the script", () => {
   const run = (sheets: Record<string, string>) => {
     const root = mkdtempSync(join(TMP, "case-"));

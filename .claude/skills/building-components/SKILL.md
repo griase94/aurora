@@ -127,6 +127,7 @@ pnpm test:fast packages/svelte/src/lib/components/ui/<family> \
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
 pnpm -C apps/docs kit:build                   # kit:test serves this build: build first
+pnpm -C apps/docs handbook:check              # its budgets; no `.a:has(.b) > *` in its CSS
 pnpm -C apps/docs kit:test axe-stories target-size -g "<Title> · " --workers=2
 pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
 pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
