@@ -11,13 +11,14 @@
 		locale = "en",
 		value = null,
 		refuse = false,
+		now = () => "2026-03-18",
 		...props
-	}: Options & { locale?: string; refuse?: boolean } = $props();
+	}: Options & { locale?: string; refuse?: boolean; now?: () => string } = $props();
 
 	provideAurora(() => ({
 		locale,
 		messages: locale.startsWith("de") ? de : en,
-		today: () => "2026-03-18",
+		today: now,
 	}));
 
 	let bound = $state(untrack(() => value));

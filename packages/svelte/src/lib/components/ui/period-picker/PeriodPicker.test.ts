@@ -3,9 +3,10 @@
  * its keys, a caller that refuses, links, the form, and what is read out.
  */
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { flushSync, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Host from "./PeriodPicker.test.svelte";
+import Route from "./PeriodRoute.test.svelte";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
 const said = vi.hoisted(() => [] as string[]);
@@ -23,6 +24,7 @@ const trigger = () => slot("trigger")!;
 const bound = () => document.querySelector("output")!.textContent;
 const cell = (period: string) => document.querySelector<HTMLElement>(`[data-period="${period}"]`);
 const focused = () => document.activeElement?.getAttribute("data-period") ?? null;
+const bubble = () => document.querySelector('[data-slot="toggletip-content"]');
 const off = (el: Element | null) => el?.getAttribute("aria-disabled") === "true";
 const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
 
@@ -80,7 +82,35 @@ describe("the steps", () => {
     );
     await fireEvent.click(step);
     expect(bound()).toBe("2026-03");
-    expect(said).toEqual(["Nothing before March."]);
+    await waitFor(() => expect(bubble()?.textContent).toContain("Nothing before March."));
+  });
+
+  it("say so at an end, to a press and to the keyboard", async () => {
+    render(Host, { props: { value: "2026-03", min: "2026-03", max: "2026-03" } });
+    await fireEvent.click(slot("next")!);
+    await waitFor(() => expect(bubble()?.textContent).toContain("No later period"));
+    await fireEvent.click(slot("next")!);
+    await waitFor(() => expect(bubble()).toBeNull());
+    slot("previous")!.focus();
+    await press("Enter");
+    await waitFor(() => expect(bubble()?.textContent).toContain("No earlier period"));
+  });
+
+  it("open nothing while they lead on", async () => {
+    render(Host, { props: { value: "2026-03" } });
+    expect(slot("next")!.hasAttribute("aria-expanded")).toBe(false);
+    expect(slot("next")!.hasAttribute("aria-describedby")).toBe(false);
+    await fireEvent.click(slot("next")!);
+    await tick();
+    expect(bubble()).toBeNull();
+  });
+
+  it("count from the day it is by then", async () => {
+    let day = "2026-03-31";
+    render(Host, { props: { now: () => day } });
+    day = "2026-04-01";
+    await fireEvent.click(slot("next")!);
+    expect(bound()).toBe("2026-05");
   });
 
   it("read the new period out once, with its status", async () => {
@@ -132,8 +162,10 @@ describe("the list", () => {
   it("opens on the chosen month, chooses, closes and gives the focus back", async () => {
     await open({ value: "2026-05" });
     expect(focused()).toBe("2026-05");
-    expect(cell("2026-05")!.parentElement!.getAttribute("aria-selected")).toBe("true");
-    expect(cell("2026-03")!.getAttribute("aria-current")).toBe("date");
+    expect(cell("2026-05")!.getAttribute("aria-current")).toBe("true");
+    expect(cell("2026-05")!.getAttribute("aria-label")).toBe("May 2026");
+    expect(cell("2026-03")!.hasAttribute("aria-current")).toBe(false);
+    expect(cell("2026-03")!.getAttribute("aria-label")).toBe("March 2026, this month");
     await fireEvent.click(cell("2026-08")!);
     expect(bound()).toBe("2026-08");
     await waitFor(() => expect(slot("grid")).toBeNull());
@@ -182,9 +214,54 @@ describe("the list", () => {
     await press("ArrowLeft");
     await waitFor(() => expect(focused()).toBe("2026-02"));
     await waitFor(() => expect(slot("note")!.textContent).toBe("February is missing."));
+    const reason = document.getElementById(cell("2026-02")!.getAttribute("aria-describedby")!);
+    expect(reason!.textContent).toBe("February is missing.");
     await fireEvent.click(cell("2026-02")!);
+    expect(said).toEqual(["February is missing."]);
     expect(bound()).toBe("2026-03");
     expect(slot("grid")).not.toBeNull();
+  });
+
+  it("keeps the place of the reason in a year without one", async () => {
+    await open({ value: "2026-03", getDisabled: () => false });
+    expect(slot("note")).not.toBeNull();
+  });
+
+  it("turns the year with its two arrows, up to the ends", async () => {
+    await open({ value: "2026-03", min: "2025-06", max: "2026-12" });
+    expect(off(slot("year-next"))).toBe(true);
+    await fireEvent.click(slot("year-previous")!);
+    expect(slot("year")!.textContent).toBe("2025");
+    expect(cell("2025-06")!.tabIndex).toBe(0);
+    expect(off(slot("year-previous"))).toBe(true);
+    await fireEvent.click(slot("year-previous")!);
+    expect(slot("year")!.textContent).toBe("2025");
+    await fireEvent.click(slot("year-next")!);
+    expect(slot("year")!.textContent).toBe("2026");
+    expect(bound()).toBe("2026-03");
+  });
+
+  it("opens the list of years on the chosen one", async () => {
+    await open({ unit: "year", value: "2018" });
+    expect(focused()).toBe("2018");
+    expect(cell("2018")!.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("follows the writing direction with the arrow keys", async () => {
+    await open({ value: "2026-05" });
+    slot("grid")!.style.direction = "rtl";
+    await press("ArrowLeft");
+    await waitFor(() => expect(focused()).toBe("2026-06"));
+    await press("ArrowRight");
+    await waitFor(() => expect(focused()).toBe("2026-05"));
+  });
+
+  it("reads today again when it opens", async () => {
+    let day = "2026-03-31";
+    render(Host, { props: { value: "2026-05", now: () => day } });
+    day = "2026-04-01";
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(cell("2026-04")!.hasAttribute("data-current")).toBe(true));
   });
 
   it("lists the years between the ends, newest first", async () => {
@@ -211,7 +288,7 @@ describe("the list", () => {
 describe("links", () => {
   const getHref = (p: string | null) => `?period=${p ?? ""}`;
 
-  it("point at the neighbours and leave the value to the page", async () => {
+  it("point at the neighbours and stay links at an end", () => {
     render(Host, { props: { value: "2026-03", max: "2026-03", getHref } });
     const back = slot("previous")!;
     expect(back.tagName).toBe("A");
@@ -220,15 +297,95 @@ describe("links", () => {
     expect(on.tagName).toBe("A");
     expect(on.hasAttribute("href")).toBe(false);
     expect(off(on)).toBe(true);
-    back.addEventListener("click", (e) => e.preventDefault());
-    await fireEvent.click(back);
-    expect(bound()).toBe("2026-03");
   });
 
   it("are what the list holds too", async () => {
     await open({ value: "2026-03", allLabel: "All", getHref });
     expect(cell("2026-07")!.getAttribute("href")).toBe("?period=2026-07");
     expect(slot("all")!.getAttribute("href")).toBe("?period=");
+  });
+});
+
+describe("links and a router", () => {
+  const label = () => trigger().getAttribute("aria-label");
+  /** Past the click, and past the moment a router has to say it is on its way. */
+  const settle = (ms = 0) => new Promise((done) => setTimeout(done, ms + 10));
+  const go = async (el: Element, init = {}) => {
+    await fireEvent.click(el, init);
+    await settle();
+  };
+
+  it("count each quick press from the one before and read out the last, once", async () => {
+    const log: string[] = [];
+    const { component } = render(Route, { props: { log } });
+    for (const month of ["April 2026", "May 2026", "June 2026"]) {
+      await go(slot("next")!);
+      expect(label()).toBe(month);
+    }
+    expect(log).toEqual(["?period=2026-04", "?period=2026-05", "?period=2026-06"]);
+    expect(said).toEqual([]);
+    component.answer();
+    flushSync();
+    expect(label()).toBe("June 2026");
+    expect(said).toEqual(["June 2026"]);
+  });
+
+  it("go back to the period of the page when the wait ends without the new one", async () => {
+    const { component } = render(Route);
+    await go(slot("next")!);
+    component.fail();
+    flushSync();
+    expect(label()).toBe("March 2026");
+    expect(said).toEqual([]);
+  });
+
+  it("go back when the page keeps the person here", async () => {
+    render(Route, { props: { guard: true } });
+    await go(slot("next")!);
+    await settle(100);
+    expect(label()).toBe("March 2026");
+  });
+
+  it("change nothing for a click that opens another tab", async () => {
+    render(Route);
+    // A test DOM must not follow it; the component has seen it by then.
+    const hold = (e: Event) => e.preventDefault();
+    window.addEventListener("click", hold);
+    await go(slot("next")!, { ctrlKey: true });
+    window.removeEventListener("click", hold);
+    expect(label()).toBe("March 2026");
+  });
+
+  it("say nothing about a change nobody asked for here", async () => {
+    const { component } = render(Route);
+    component.answer("2025-11");
+    flushSync();
+    expect(label()).toBe("November 2025");
+    expect(said).toEqual([]);
+  });
+
+  it("show a choice of the list at once", async () => {
+    const log: string[] = [];
+    const { component } = render(Route, { props: { log } });
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(focused()).toBe("2026-03"));
+    await go(cell("2026-07")!);
+    expect(log).toEqual(["?period=2026-07"]);
+    expect(label()).toBe("July 2026");
+    component.answer();
+    flushSync();
+    expect(said).toEqual([]);
+  });
+
+  it("keep the period through a form reset", async () => {
+    const { component } = render(Route, { props: { name: "period" } });
+    await go(slot("next")!);
+    component.answer();
+    flushSync();
+    document.querySelector("form")!.reset();
+    await settle();
+    expect(label()).toBe("April 2026");
+    expect(document.querySelector<HTMLInputElement>('input[name="period"]')!.value).toBe("2026-04");
   });
 });
 
@@ -251,6 +408,14 @@ describe("in a form", () => {
     expect(bound()).toBe("2026-04");
     document.querySelector("form")!.reset();
     await waitFor(() => expect(bound()).toBe("2026-03"));
+  });
+
+  it("sends what the label shows", () => {
+    render(Host, { props: { name: "period" } });
+    expect(field().value).toBe("2026-03");
+    cleanup();
+    render(Host, { props: { name: "period", allLabel: "All" } });
+    expect(field().value).toBe("");
   });
 
   it("has no input without a name", () => {

@@ -11,7 +11,7 @@ describe("PeriodPicker on the server", () => {
     const out = html({ value: "2026-05", locale: "de-DE" });
     expect(out).toContain('aria-label="Mai 2026"');
     expect(out).toMatch(/class="sizer[^"]*"[^>]*>September 2026</);
-    expect(out).toContain('aria-label="Voriger Monat"');
+    expect(out).toContain('aria-label="Vorheriger Monat"');
   });
 
   it("shows the current period without a value", () => {
