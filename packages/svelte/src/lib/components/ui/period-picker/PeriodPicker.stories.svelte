@@ -37,10 +37,10 @@
 			{ n: 3, label: "Status: the period's glyph", selector: '[data-slot="period-picker-status"]' },
 		],
 		keymap: [
-			{ keys: "Enter / Space / Arrow down", effect: "On the label: opens the list, on the chosen period.", provenBy: "Keyboard" },
-			{ keys: "Arrow keys", effect: "Move one period or one row; past the end of a year they go on into the next.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space / ↓", effect: "On the label: opens the list, on the chosen period.", provenBy: "Keyboard" },
+			{ keys: "↑ ↓ ← →", effect: "Move one period or one row; past the end of a year they go on into the next.", provenBy: "Keyboard" },
 			{ keys: "Home / End", effect: "Go to the first and the last period of the row; in the list of years, of the list.", provenBy: "Keyboard" },
-			{ keys: "Page up / Page down", effect: "Go one year back or on; in the list of years, one view.", provenBy: "Keyboard" },
+			{ keys: "PageUp / PageDown", effect: "Go one year back or on; in the list of years, one view.", provenBy: "Keyboard" },
 			{ keys: "Enter", effect: "In the list: chooses the period and closes; focus is back on the label.", provenBy: "Keyboard" },
 			{ keys: "Space", effect: "In the list, where the choices are buttons and not links: the same as Enter.", provenBy: "Keyboard" },
 			{ keys: "Enter / Space", effect: "On a step that is off: shows why; Esc closes the reason.", provenBy: "Keyboard" },

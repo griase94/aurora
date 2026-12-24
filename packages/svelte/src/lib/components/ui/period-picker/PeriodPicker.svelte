@@ -27,8 +27,11 @@
 		Named & {
 			/** The period: `2026-03`, `2026-Q1` or `2026`. `null` shows the current one, or everything where there is an `allLabel`. */
 			value?: string | null;
+			/** Called with the new period after a person changed it; `null` for everything. Not with `getHref`, where the page sets `value`. */
 			onValueChange?: (value: string | null) => void;
+			/** Whether the list is shown. */
 			open?: boolean;
+			/** Called after the list opened or closed. */
 			onOpenChange?: (open: boolean) => void;
 			/** What one step is: `month` (default), `quarter` or `year`. */
 			unit?: PeriodUnit;
@@ -46,8 +49,9 @@
 			getHref?: (period: string | null) => string;
 			/** `fit` (default) is as wide as the longest period of the unit; `fill` takes the row, with the steps at both ends. */
 			layout?: PeriodPickerLayout;
-			/** Puts the period into a surrounding GET form, for a page whose address is written by a form. */
+			/** The name the period is sent under with a form, such as one that writes the address of the page. */
 			name?: string;
+			/** The id of the form it belongs to, when it stands outside of it. */
 			form?: string;
 			disabled?: boolean;
 			/** The page for the new period is on its way: a spinner takes the chevron's place, the steps still work. With `getHref` the label waits for it too: when it ends without the asked period, the label goes back to `value`. */
