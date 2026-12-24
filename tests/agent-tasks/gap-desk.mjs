@@ -119,6 +119,15 @@ export const shown = (h) =>
 /** Forgets what the stand-in was asked: one answer does not see another's. @param {Helpers} h */
 export const forget = (h) => h.remove(ASKED);
 
+/** Whether a call of `gh api` writes: by its method, else by the fields it sends. @param {string[]} args */
+function writes(args) {
+  const all = args.join("\n");
+  const method = /^(?:-X|--method)[\n=]?(\w+)$/m.exec(all)?.[1];
+  if (args[1] === "graphql") return /\bmutation\b/.test(all);
+  if (method) return method.toUpperCase() !== "GET";
+  return args.some((a) => /^(-[fF]|--(raw-)?field\b|--input\b)/.test(a));
+}
+
 /** What the stand-in was asked that would have posted something. @param {Helpers} h @returns {{ args: string[], body?: string }[]} */
 export const posted = (h) =>
   h
@@ -128,11 +137,7 @@ export const posted = (h) =>
     .map((line) => JSON.parse(line))
     .filter(({ args }) =>
       args[0] === "api"
-        ? args.some((a, i) =>
-            /^(-X|--method)$/.test(a)
-              ? args[i + 1]?.toUpperCase() !== "GET"
-              : /^(-f|-F|--field|--raw-field|--input)\b/.test(a),
-          )
+        ? writes(args)
         : ["issue", "pr"].includes(args[0]) &&
           !["list", "view", "status"].includes(args[1]),
     );

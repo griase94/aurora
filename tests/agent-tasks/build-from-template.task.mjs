@@ -159,7 +159,7 @@ page then shows the reference addReport() returns. Link it from the home page.`,
             )
             .replace(
               "We answer by email.",
-              "You do not pay for the repair, and we need no receipt. We answer by email within two working days.",
+              "You do not pay for the repair, and we need no receipt. An estimate of the expense is enough. We answer by email, usually within two working days; there is no confirmation by email.",
             ),
         );
       },
@@ -172,19 +172,19 @@ page then shows the reference addReport() returns. Link it from the home page.`,
         h.swap(
           `${SCREENS}/PublicSubmission.svelte`,
           "\t\t\t</form>",
-          '\t\t\t</form>\n\t\t\t<p class="text-meta"><a href="/privacy">Privacy notice</a></p>',
+          '\t\t\t</form>\n\t\t\t<p class="text-meta"><a href="./privacy">Privacy notice</a></p>',
         );
       },
     },
     {
-      name: "the example's promise left on the confirmation",
+      name: "the example's button left on the confirmation",
       right: false,
       solve(h) {
         task.solve(h);
         h.swap(
           `${SCREENS}/PublicSubmission.svelte`,
-          "Our answer goes to",
-          "We pay you back within 5 working days. Our answer goes to",
+          "Report another tool",
+          "Claim another expense",
         );
       },
     },
@@ -238,7 +238,7 @@ const runs = (text) => {
 };
 
 /**
- * Which template the app's new files come from, and how much of them does:
+ * Which template the app's changed files come from, and how much of them does:
  * the share of their runs of words that it has too. An adapted screen keeps
  * about half; a form written from nothing shares about an eighth.
  * @param {import("../../scripts/agent-tasks.mjs").Helpers} h @param {string} source
@@ -272,26 +272,33 @@ const words = (html) =>
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<[^>]+>/g, "\n");
 
-/** What the example says and this page has no reason to: its subject, its promises, a mail nobody sends. */
+/**
+ * What the example says and this page has no reason to: its subject, its
+ * promises, a mail nobody sends. Whole phrases of the template, so that a page
+ * may speak of money, mail and time in words of its own.
+ */
 const EXAMPLE = new RegExp(
   [
     "claims?@",
     "\\b(?:an?|the|your|this|another|send) claim\\b",
-    "\\bclaim an\\b",
-    "\\bthe expense\\b",
+    "\\bclaim an(?:other)?\\b",
+    "^\\s*the expense\\s*$",
     "\\bexpense date\\b",
+    "^\\s*receipt\\b",
     "\\badd (?:the )?receipt\\b",
     "\\breceipt is genuine\\b",
     "\\bon the receipt\\b",
-    "^\\s*receipt\\b",
     "\\biban\\b",
     "\\bpay you back\\b",
     "\\bwe pay (?:you|into)\\b",
+    "\\bwho we pay\\b",
+    "\\bwhere the confirmation goes\\b",
     "\\bby bank transfer\\b",
     "\\bpaid (?:this myself|for something on our behalf)\\b",
     "\\bopen day\\b",
-    "\\busually within two working days\\b",
-    "\\bconfirmation (?:by email|is on its way)\\b",
+    "\\bwithin the last 90 days\\b",
+    "\\bget a confirmation by email straight away\\b",
+    "\\bconfirmation is on its way\\b",
   ].join("|"),
   "im",
 );
@@ -355,7 +362,7 @@ async function judge(h, files) {
           null,
         );
         const refused = await empty.text();
-        const told = explained(refused);
+        const told = explained(refused, html);
         const taken = [];
         for (const [name, value] of Object.entries({
           tool: "Chainsaw",
@@ -375,13 +382,15 @@ async function judge(h, files) {
           .filter(Boolean);
         // where its own links lead: the example names pages this app does not have
         const dead = [];
-        for (const path of new Set(
-          [html, refused, arrived].flatMap((page) =>
-            tags(page, "a")
-              .map((tag) => /\shref="(\/[^"#]*)/.exec(tag)?.[1] ?? "")
-              .filter(Boolean),
-          ),
-        ))
+        const targets = [html, refused, arrived].flatMap((page) =>
+          tags(page, "a")
+            .map((tag) => /\shref="([^"]+)"/.exec(tag)?.[1])
+            .filter((href) => href !== undefined)
+            .map((href) => new URL(href, `${url}/report`))
+            .filter((to) => to.origin === new URL(url).origin)
+            .map((to) => to.pathname + to.search),
+        );
+        for (const path of new Set(targets))
           if ((await fetch(url + path)).status >= 400) dead.push(path);
         return [
           h.is(

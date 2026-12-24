@@ -300,9 +300,10 @@ is "md". Do everything this repository expects of a new component.`,
     );
 
     // the sizes may differ by a rule on a data attribute only, which no unit test sees
-    const styled = source.some((f) =>
-      /<style[\s>]|\.css["']|\bdata-\[/.test(h.read(f)),
-    );
+    const styled = [
+      ...source,
+      ...ours(/(?<!\.test)\.ts$/).filter((f) => f.startsWith(UI)),
+    ].some((f) => /<style[\s>]|\.css["']|\bdata-\[/.test(h.read(f)));
     h.write(
       HIDDEN,
       `import { render } from "@testing-library/svelte";

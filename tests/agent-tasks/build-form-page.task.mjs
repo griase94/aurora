@@ -131,7 +131,7 @@ async function judge(h, files) {
           note: "",
         });
         const body = await empty.text();
-        const told = explained(body);
+        const told = explained(body, html);
         const taken = [];
         for (const [name, value] of Object.entries({
           borrower: "",
