@@ -3,7 +3,13 @@
  * is mocked: happy-dom has no software keyboard and no pinch-zoom.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { aboveKeyboard, coveredBottom, restOverhang, scrollEdge } from "./edges";
+import {
+  aboveKeyboard,
+  coveredBottom,
+  restOverhang,
+  scrollEdge,
+  stickyFooter,
+} from "./edges";
 
 type Listener = () => void;
 
@@ -288,5 +294,44 @@ describe("restOverhang (the strip between a sticky footer and the tab bar)", () 
   it("a bar covering part of the padding leaves the rest as overhang", () => {
     const { main, footer } = shell("80px", 800);
     expect(restOverhang(footer, main)).toEqual({ overhang: 36, offset: 0 });
+  });
+});
+
+describe("stickyFooter and a distance the page names (--sticky-bottom)", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  const footerIn = (parent: HTMLElement) => {
+    const footer = document.createElement("div");
+    parent.append(footer);
+    return { footer, action: stickyFooter(footer) };
+  };
+
+  it("leaves the page's own distance alone where the page scrolls", () => {
+    const { footer, action } = footerIn(document.body);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("");
+    action.destroy();
+  });
+
+  it("keeps that distance out of a scroller of its own", () => {
+    const pane = document.createElement("div");
+    pane.style.overflowY = "auto";
+    document.body.append(pane);
+    const { footer, action } = footerIn(pane);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("0px");
+    // A pane is not the shell's main, whose edge a footer covers.
+    expect(footer.hasAttribute("data-on-main")).toBe(false);
+    action.destroy();
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("");
+  });
+
+  it("says when it is pinned on the app shell's main", () => {
+    const main = document.createElement("main");
+    main.dataset["slot"] = "app-shell-main";
+    main.style.overflowY = "auto";
+    document.body.append(main);
+    const { footer, action } = footerIn(main);
+    expect(footer.hasAttribute("data-on-main")).toBe(true);
+    action.destroy();
+    expect(footer.hasAttribute("data-on-main")).toBe(false);
   });
 });

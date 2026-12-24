@@ -126,6 +126,7 @@ export default defineConfig({
         /docs-390\.spec\.ts/,
         /docs-pages\.spec\.ts/,
         /target-size\.spec\.ts/,
+        /geometry-lint\.spec\.ts/,
       ],
     },
   ],
