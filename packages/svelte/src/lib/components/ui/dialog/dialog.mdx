@@ -201,6 +201,12 @@ entry through the Aurora router instead, so Back closes it in every browser.
 To keep a dialog open (unsaved changes), call `preventDefault()` in
 `onEscapeKeydown` or `onInteractOutside`, or bind `open` with a function binding.
 
+### On the server
+
+A Dialog, Sheet or BottomSheet that portals (the default) renders nothing until
+the page has hydrated, also with `open` set. Keep a form that must work without
+JavaScript in the page's flow, not in an overlay.
+
 ## 05 States
 
 Open or closed, and the motion in between. A dialog arrives on the one spring
@@ -248,7 +254,8 @@ A dialog opens at its top: once the initial focus has landed, the surface goes
 back to `scrollTop: 0`, so the title and the consequence are read first even at
 320 px or 200 % text. By default focus lands on the first field under a fine
 pointer and on the title under a coarse one (so the keyboard does not cover
-half the dialog); `initialFocus` names `title`, `none` or a function, and
+half the dialog), or where there is nothing to act on; the title draws no focus
+ring, since nobody can act on it. `initialFocus` names `title`, `none` or a function, and
 `returnFocus` names where focus goes when the trigger is gone (a deleted row).
 The close X rides in a sticky anchor, so it stays in the corner while a tall
 docked body scrolls, and the sticky footer gives the scroller
