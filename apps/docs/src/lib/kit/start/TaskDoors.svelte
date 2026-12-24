@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Tabs, tabId, tabPanelId } from "../../../../../../packages/svelte/src/lib/components/ui/tabs";
+	import { Tabs } from "../../../../../../packages/svelte/src/lib/components/ui/tabs";
 	import CodeBlock from "../handbuch/CodeBlock.svelte";
 	import { docsIdFor } from "../handbuch/generated";
 	import { docsHref, TOP } from "../handbuch/links";
@@ -26,13 +26,9 @@
 
 	let chosen = $state<Skeleton["id"]>("list");
 	let announced = $state("");
-	const tabs = SKELETONS.map((s) => ({ id: s.id, label: T.tabLabels[s.id] ?? s.title }));
 
-	function choose(id: string) {
-		const next = SKELETONS.find((s) => s.id === id);
-		if (!next || next.id === chosen) return;
-		chosen = next.id;
-		announced = T.shown(next.title);
+	function announce(id: Skeleton["id"]) {
+		announced = T.shown(SKELETONS.find((s) => s.id === id)!.title);
 	}
 </script>
 
@@ -80,14 +76,24 @@
 	</div>
 
 	<div class="mt-6">
-		<Tabs {tabs} active={chosen} variant="pill" ariaLabel={T.tabs} onSelect={choose} class="mb-2 w-fit max-w-full" />
-		<!-- Every panel is rendered, the inactive ones hidden; only the active
-		     tab's aria-controls names its panel. -->
-		{#each SKELETONS as d (d.id)}
-			<div role="tabpanel" id={tabPanelId(d.id)} aria-labelledby={tabId(d.id)} hidden={d.id !== chosen}>
+		<!-- Every panel stays in the page, the others hidden. A panel starts with
+		     the block's own controls, so it is no Tab stop itself. -->
+		<Tabs
+			items={SKELETONS}
+			getKey={(s) => s.id}
+			getLabel={(s) => T.tabLabels[s.id] ?? s.title}
+			bind:value={chosen}
+			onValueChange={announce}
+			variant="segmented"
+			aria-label={T.tabs}
+			class="mb-2 w-fit max-w-full"
+			keepMounted
+			panelProps={() => ({ tabindex: undefined })}
+		>
+			{#snippet panel(d)}
 				<CodeBlock code={d.code} label={T.skeleton(d.title)} caption={T.skeleton(d.title)} maxHeight="34rem" />
-			</div>
-		{/each}
+			{/snippet}
+		</Tabs>
 		<span class="sr-only" aria-live="polite">{announced}</span>
 	</div>
 </div>

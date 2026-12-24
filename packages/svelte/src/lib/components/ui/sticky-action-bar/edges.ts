@@ -12,6 +12,8 @@
  * anything under 120px is ignored). A pinch-zoom also shrinks the visual
  * viewport (height = innerHeight / scale) without any keyboard, so while the
  * page is zoomed the last state is kept instead of read as a keyboard.
+ * Inside a sheet or a docked dialog the surface ends at the keyboard already,
+ * so a footer pinned in one is not lifted again.
  *
  * `scrollEdge` (the bars, the Dialog and Sheet footers, `stickyFooter`):
  * `data-scrolled` (a fade or a raised edge, by the surface's classes) is set
@@ -25,31 +27,43 @@
  * also gives that scroller `scroll-padding-bottom`, so a field that takes
  * focus while tabbing down scrolls clear of it (WCAG 2.4.11). A footer that
  * sits after its scroller (the documented Sheet and Dialog layout) covers
- * nothing and needs no clearance.
+ * nothing and needs no clearance. A bar at the window's foot also publishes
+ * its height as `--au-pinned-foot-h`, for the toast stack.
  */
 import { DEV } from "esm-env";
 
 const KEYBOARD_MIN_PX = 120;
 
+/** Surfaces that end where the keyboard starts: what is pinned inside one stands above it already. */
+const ON_KEYBOARD = '[data-slot="sheet-content"], [data-slot="dialog-content"]:not([data-presentation="fullscreen"])';
+
 export function aboveKeyboard(node: HTMLElement) {
   const vv = typeof window !== "undefined" ? window.visualViewport : null;
   if (!vv) return {};
-  const update = () => {
+  const update = (resized: boolean) => {
     if (vv.scale > 1.01) return;
     const inset = window.innerHeight - vv.height * vv.scale - vv.offsetTop;
-    const open = inset > KEYBOARD_MIN_PX;
+    const open = inset > KEYBOARD_MIN_PX && !node.parentElement?.closest(ON_KEYBOARD);
+    const opens = open && !node.hasAttribute("data-keyboard");
     node.style.setProperty("--kb-inset", open ? `${Math.round(inset)}px` : "0px");
     if (open) node.style.setProperty("--vv-h", `${Math.round(vv.height)}px`);
     else node.style.removeProperty("--vv-h");
     node.toggleAttribute("data-keyboard", open);
+    // The node is lower from here on: the field that opened the keyboard may
+    // stand behind its footer now. A pan of the visual viewport can cross the
+    // threshold too, but then the person is looking somewhere else.
+    const field = document.activeElement;
+    if (resized && opens && node.contains(field)) field?.scrollIntoView?.({ block: "nearest" });
   };
-  vv.addEventListener("resize", update);
-  vv.addEventListener("scroll", update);
-  update();
+  const onResize = () => update(true);
+  const onPan = () => update(false);
+  vv.addEventListener("resize", onResize);
+  vv.addEventListener("scroll", onPan);
+  update(true);
   return {
     destroy() {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
+      vv.removeEventListener("resize", onResize);
+      vv.removeEventListener("scroll", onPan);
     },
   };
 }
@@ -163,6 +177,43 @@ function claim(holder: HTMLElement, node: HTMLElement, px: number) {
   holder.style.scrollPaddingBottom = `${Math.max(...c.by.values()) + 8}px`;
 }
 
+// Every bar at the window's foot, with the height it takes there. The
+// document root carries the tallest as `--au-pinned-foot-h`: the toast stack
+// stands above it.
+const FOOT = new Map<HTMLElement, number>();
+
+function publishFoot(node: HTMLElement, px: number) {
+  if ((FOOT.get(node) ?? 0) === px) return;
+  if (px > 0) FOOT.set(node, px);
+  else FOOT.delete(node);
+  const root = document.documentElement.style;
+  if (FOOT.size > 0) root.setProperty("--au-pinned-foot-h", `${Math.max(...FOOT.values())}px`);
+  else root.removeProperty("--au-pinned-foot-h");
+}
+
+/** What fits under a bar at the window's foot (px): a tab bar, the gap below a page drawn as a sheet, the page's own end. */
+const FOOT_GAP = 96;
+
+/**
+ * From the window's bottom edge up to the top of a bar at the window's foot,
+ * what stands below the bar included. `stays`: the bar is pinned, or rests at
+ * the end of the page; one that is only passing by with the content would take
+ * the stack along. 0 for a bar in the flow, in an overlay (the toasts keep
+ * clear of that by themselves), further up or taller than half the window, and
+ * for a SelectionBar's dock, which stays in the page while closed and publishes
+ * its own height. The keyboard's height comes off again: the stack adds it.
+ */
+function footHeight(node: HTMLElement, stays: boolean): number {
+  if (!stays) return 0;
+  if (node.dataset.slot === "selection-dock" || node.closest(OVERLAY_ROOT)) return 0;
+  if (!["fixed", "sticky"].includes(getComputedStyle(node).position)) return 0;
+  const { top, bottom, height } = node.getBoundingClientRect();
+  const foot = window.innerHeight - (parseFloat(node.style.getPropertyValue("--kb-inset")) || 0);
+  if (height === 0 || top >= foot || foot - bottom > FOOT_GAP) return 0;
+  const px = Math.round(foot - top);
+  return px <= window.innerHeight / 2 ? px : 0;
+}
+
 export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
   if (typeof window === "undefined") return {};
   let teardown = () => {};
@@ -184,6 +235,7 @@ export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
         : window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 2;
       const isPinned = pinned(node, parent);
       node.toggleAttribute("data-scrolled", below && isPinned);
+      publishFoot(node, footHeight(node, isPinned || !below));
       const next = coveredBottom(node, parent, isPinned);
       if (next === clearance) return;
       clearance = next;
@@ -191,6 +243,10 @@ export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
     };
     target.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
+    // The on-screen keyboard moves the bar (`aboveKeyboard`), and nothing else tells.
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
     // Content that grows or shrinks (a field appears, a list loads) changes
     // the answer without a scroll: the scroller's children are watched for
     // size, and children added later join the watch.
@@ -207,12 +263,15 @@ export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
         : null;
     mo?.observe(parent as HTMLElement, { childList: true });
     update();
-    ro?.observe(node);
+    ro?.observe(node, { box: "border-box" });
     teardown = () => {
       target.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
       ro?.disconnect();
       mo?.disconnect();
+      publishFoot(node, 0);
       claim(holder, node, 0);
     };
   };
@@ -306,6 +365,7 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   let frame = 0;
   let watched: HTMLElement | null = null;
   let scrolled = false;
+  let edge: { update?: (next?: HTMLElement | null) => void; destroy?: () => void } | undefined;
   const set = (name: string, px: number) => {
     if (px !== 0) node.style.setProperty(name, `${px}px`);
     else node.style.removeProperty(name);
@@ -345,6 +405,9 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
       ro?.observe(el);
       el.addEventListener("scroll", onScroll, { passive: true });
     }
+    // Another scroller than before (a sheet in a low window scrolls as one,
+    // turned upright its Body does): the fade and the clearance follow it.
+    edge?.update?.(explicit);
   };
   overhang();
   // The chrome may mount in the same tick as the form: read once more after layout.
@@ -352,20 +415,18 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
     frame = requestAnimationFrame(overhang);
     window.addEventListener("resize", overhang);
   }
-  const edge = scrollEdge(node, scroller) as {
-    update?: (next?: HTMLElement | null) => void;
-    destroy?: () => void;
-  };
+  edge = scrollEdge(node, scroller);
   return {
     update(next?: HTMLElement | null) {
       explicit = next;
       scrolled = false;
       overhang();
-      edge.update?.(next);
+      edge?.update?.(next);
     },
     destroy() {
       kb.destroy?.();
-      edge.destroy?.();
+      edge?.destroy?.();
+      edge = undefined;
       watch(null);
       ro?.disconnect();
       if (typeof window !== "undefined") {

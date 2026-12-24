@@ -17,10 +17,10 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 A green-framed head, below it a `<dl>` counter list on card ground. Two **fill
 levels**, no second frame — a card inside a card is ruled out.
 
-The green frame is **not** defined here: it comes from `CALLOUT_SHELL.ok` and
-`CALLOUT_TILE.ok` (`ResultBalance.svelte`, `86`). A second definition of the
-same green would be exactly the drift the Callout canon was written against —
-and that is why those two tables are exported from `ui/callout`.
+The green is the success tone's own: its tint as the ground, its edge as the
+frame, and its tile, one step deeper, behind the head icon, as in a `Callout`.
+The title and the subtitle wrap and are never cut, because the subtitle names
+whom the act touched.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -99,7 +99,7 @@ undone. The component cannot solve that itself, because it does not know how it
 is shown.
 
 **The least guarded component on these pages**: fewer callers than the three
-the status ladder asks for, no test, no `data-slot`. For a component that shows
+the status ladder asks for, no `data-slot`. For a component that shows
 the result of an irreversible action, that is the most uncomfortable
 combination in this Handbuch.
 
@@ -125,6 +125,9 @@ combination in this Handbuch.
 
 ## 10 API
 
+A row's `value` is a number and is written in the locale of the nearest
+`AuroraRoot` („1.234.567“ in German). Two rows may carry the same label.
+
 `rows` is `ResultBalanceRow[]`, and its `icon` is a **Component**, not a
 snippet — unlike most Kit components. The reason is the list: a snippet per row
 would mean one snippet definition per counter at the call site.
@@ -135,8 +138,4 @@ would mean one snippet definition per counter at the call site.
 
 <KitTokens />
 
-<KitMaintainer>
-
-No guard.
-
-</KitMaintainer>
+<KitMaintainer />

@@ -12,12 +12,14 @@ closes it and moves on.
 	import { cn } from "../../../utils.js";
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
 	import { useAurora } from "../_shared/aurora-context.js";
-	import { tabbables, tabLeaves } from "../_shared/focus-exit.js";
+	import { tabbables, tabGoesOn, tabLeaves } from "../_shared/focus-exit.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
 	import { warnOnce } from "../dialog/context.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { watchArrival } from "../overlay/arrival.svelte.js";
+	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
 	import { framedOverlays } from "../overlay/framed.js";
-	import { ignoreToasterPress } from "../overlay/hide-outside.js";
+	import { ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
 	import { useOverlayPortal } from "../overlay/portal.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { getScopeBox } from "../overlay/scope.svelte.js";
@@ -356,10 +358,23 @@ closes it and moves on.
 		document.addEventListener("pointerdown", pressed, true);
 		return () => document.removeEventListener("pointerdown", pressed, true);
 	});
+	// A press beside it closes it also while the page is busy.
+	const earlyTap = createEarlyTap((e) => {
+		if (inOrigin(e.target) || !interactOutsideBehavior.endsWith("close")) return;
+		pressOutside(e);
+		if (!e.defaultPrevented) ctx.setOpen(false);
+	});
+	$effect(() => {
+		const node = anchoredEl;
+		if (!ctx.open || engine !== "anchored" || !node || framed) return;
+		return earlyTap.hold(node);
+	});
+	watchArrival(() => anchoredEl, () => ctx.open && engine === "anchored", () => ctx.complete(true));
 	function pressOutside(e: PointerEvent): void {
+		if (earlyTap.heard()) return refusePress(e);
 		if (ignoreToasterPress(e)) return;
 		// The press gave another control focus, and that move got its answer.
-		if (press.asked) return e.preventDefault();
+		if (press.asked || pressInside(anchoredEl, e)) return refusePress(e);
 		onInteractOutside?.(e);
 		if (e.defaultPrevented || inOrigin(e.target)) return;
 		report("outside");
@@ -384,8 +399,9 @@ closes it and moves on.
 	/**
 	 * Tab off either end: close, and go on from the trigger. The surface is
 	 * portalled to the end of the page, so the browser's own Tab would leave
-	 * the document from there. Forward the browser runs on from the trigger;
-	 * backward the trigger is the stop.
+	 * the document from there. Forward the browser runs on from the trigger,
+	 * unless an overlay around it has the Tab end or go round there; backward
+	 * the trigger is the stop.
 	 */
 	function onSurfaceKeydown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }): void {
 		onkeydown?.(e);
@@ -401,7 +417,7 @@ closes it and moves on.
 		if (ctx.open) return e.preventDefault();
 		focusMoved = true;
 		returnFocusTo(home);
-		if (e.shiftKey) e.preventDefault();
+		if (e.shiftKey || tabGoesOn(home, box)) e.preventDefault();
 	}
 
 	function openAnchored(e: Event): void {
@@ -531,6 +547,7 @@ closes it and moves on.
 					"data-size": size,
 					"data-side": stampedSide(props["data-side"]),
 					"data-match-trigger": matchTriggerWidth ? "" : undefined,
+					"data-traps-focus": trapFocus ? "" : undefined,
 					"data-has-parts": hasParts ? "" : undefined,
 					"data-has-body": parts.body > 0 ? "" : undefined,
 					"data-has-footer": parts.footer > 0 ? "" : undefined,

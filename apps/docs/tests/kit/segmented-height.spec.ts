@@ -41,7 +41,7 @@ const inRow = (page: Page) =>
 const scoped = (page: Page) =>
   page.getByRole("radiogroup", { name: "Ansicht, in einer Zeile" });
 const scopedTabs = (page: Page) =>
-  page.locator('[data-slot="tabs-track"]').filter({
+  page.locator('[data-slot="tabs"]').filter({
     has: page.getByRole("tablist", { name: "Reiter, in einer Zeile" }),
   });
 

@@ -30,7 +30,7 @@
 	import { Switch } from "../switch/index.js";
 	import { toneIcon, toneVar } from "../_shared/tone.js";
 	import { resolveToastLifetime, type ToastLifetime, type ToastLifetimes } from "./lifetime.js";
-	import { TOAST_LONG_MS, TOAST_SHORT_MS } from "./timing.js";
+	import { TOAST_LONG_MS, TOAST_PACE, TOAST_SHORT_MS } from "./timing.js";
 	import { toast, type ToastDismissReason, type ToastOptions } from "./toast.js";
 	import Toaster from "./Toaster.svelte";
 
@@ -54,10 +54,9 @@
 		{ tone: "critical", name: "Critical", message: "The upload failed", description: "The server did not answer. Try again in a minute." },
 	];
 	const PRESETS = [
-		{ value: "8-12", label: "8 / 12 s", short: 8000, long: 12000 },
-		{ value: "5-10", label: "5 / 10 s", short: 5000, long: 10000 },
-		{ value: "4-8", label: "4 / 8 s", short: 4000, long: 8000 },
-	];
+		{ value: "calm", label: "Calm, 8 / 12 s", ...TOAST_PACE.calm },
+		{ value: "brisk", label: "Brisk, 5 / 10 s", ...TOAST_PACE.brisk },
+	] as const;
 	const CHOICE_LABEL: Record<LifetimeChoice, string> = {
 		default: "Default",
 		off: "Off",
@@ -105,7 +104,7 @@
 			const choice = choices[row.tone];
 			if (choice !== "default") tone[row.tone] = choice === "20s" ? 20000 : choice;
 		}
-		return { short, long, tone };
+		return preset === "custom" ? { short, long, tone } : { pace: preset, tone };
 	});
 	const resolved = $derived(
 		ROWS.map((row) => ({ ...row, ms: resolveToastLifetime(row.tone, { action }, lifetimes) })),
@@ -116,9 +115,11 @@
 	/** What an app writes for this panel; keys at the library's value are left out. */
 	const code = $derived.by(() => {
 		const tones = Object.entries(lifetimes.tone ?? {}).map(([tone, value]) => `${tone}: ${JSON.stringify(value)}`);
+		const custom = preset === "custom";
 		const keys = [
-			short === TOAST_SHORT_MS ? "" : `short: ${short}`,
-			long === TOAST_LONG_MS ? "" : `long: ${long}`,
+			preset === "brisk" ? 'pace: "brisk"' : "",
+			!custom || short === TOAST_SHORT_MS ? "" : `short: ${short}`,
+			!custom || long === TOAST_LONG_MS ? "" : `long: ${long}`,
 			tones.length ? `tone: { ${tones.join(", ")} }` : "",
 		].filter(Boolean);
 		return keys.length ? `<AuroraRoot toastLifetimes={{ ${keys.join(", ")} }}>` : "<AuroraRoot>";

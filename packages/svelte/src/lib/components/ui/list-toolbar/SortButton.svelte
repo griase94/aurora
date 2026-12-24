@@ -77,7 +77,7 @@
 	import { listMessages } from '../list-query/messages.js';
 	import { buttonVariants, Button } from '../button/index.js';
 	import { BottomSheet } from '../bottom-sheet/index.js';
-	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
+	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Check from '@lucide/svelte/icons/check';
 	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
@@ -129,7 +129,7 @@
 	const sheetOpen = $derived(router.state.listHeadSort === true);
 
 	function pickFromSheet(next: string): void {
-		history.back();
+		closeRouterFlag(router, 'listHeadSort');
 		setTimeout(() => onChange(next), 0);
 	}
 </script>
@@ -214,7 +214,7 @@
 	<BottomSheet
 		open={sheetOpen}
 		onOpenChange={(next) => {
-			if (!next && sheetOpen) closeOverRouterEntry(router);
+			if (!next && sheetOpen) closeRouterFlag(router, 'listHeadSort');
 		}}
 		closeOnBack={false}
 		title={ariaLabel}

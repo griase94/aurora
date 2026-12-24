@@ -637,7 +637,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 15%,
+        var(--au-ref-critical-8) 22%,
         transparent
       )
     );
@@ -864,7 +864,7 @@
       transparent
     );
     /* the ink share in the skeleton */
-    --au-skeleton-mix: 7%;
+    --au-skeleton-mix: 13%;
 
     /* ── Elevation ── */
     /* flat: hairline only */
@@ -1498,7 +1498,7 @@
     --au-state-hover-mix: 7%;
     --au-state-press-mix: 12%;
     --au-tint-mix: 18%;
-    --au-skeleton-mix: 8%;
+    --au-skeleton-mix: 10%;
     --au-surface: oklch(0.165 0.022 295);
     --au-surface-raised: oklch(0.21 0.026 295);
     --au-surface-overlay: oklch(0.255 0.03 295);
@@ -1547,7 +1547,7 @@
       --au-state-hover-mix: 7%;
       --au-state-press-mix: 12%;
       --au-tint-mix: 18%;
-      --au-skeleton-mix: 8%;
+      --au-skeleton-mix: 10%;
       --au-surface: oklch(0.165 0.022 295);
       --au-surface-raised: oklch(0.21 0.026 295);
       --au-surface-overlay: oklch(0.255 0.03 295);
@@ -2088,7 +2088,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 15%,
+        var(--au-ref-critical-8) 22%,
         transparent
       )
     );

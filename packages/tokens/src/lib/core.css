@@ -632,7 +632,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 15%,
+        var(--au-ref-critical-8) 22%,
         transparent
       )
     );
@@ -859,7 +859,7 @@
       transparent
     );
     /* the ink share in the skeleton */
-    --au-skeleton-mix: 7%;
+    --au-skeleton-mix: 13%;
 
     /* ── Elevation ── */
     /* flat: hairline only */
@@ -902,7 +902,7 @@
     --au-state-hover-mix: 7%;
     --au-state-press-mix: 12%;
     --au-tint-mix: 18%;
-    --au-skeleton-mix: 8%;
+    --au-skeleton-mix: 10%;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -913,7 +913,7 @@
       --au-state-hover-mix: 7%;
       --au-state-press-mix: 12%;
       --au-tint-mix: 18%;
-      --au-skeleton-mix: 8%;
+      --au-skeleton-mix: 10%;
     }
   }
 
@@ -1416,7 +1416,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 15%,
+        var(--au-ref-critical-8) 22%,
         transparent
       )
     );

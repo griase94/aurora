@@ -1184,10 +1184,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "hover of the critical tint; the critical text holds 4.5:1 on it",
     { aliases: ["destructive-tint-hover"] },
   ),
+  // Dark takes more of the tone: its ground is the deepest of the tints, so at
+  // the others' share the loudest tile stepped the least.
   core(
     "Critical",
     "au-critical-tile",
-    statusTile("critical", "au-ref-critical-8", "15%"),
+    statusTile("critical", "au-ref-critical-8", "22%"),
     "critical icon tile, one step deeper than its ground",
     { aliases: ["sev-critical-tile"] },
   ),
@@ -1521,9 +1523,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "loading placeholder block (bg-skeleton): ink at alpha, so it composes over whatever ground it sits on",
     { aliases: ["skeleton"] },
   ),
-  core("Loading", "au-skeleton-mix", "7%", "the ink share in the skeleton", {
+  core("Loading", "au-skeleton-mix", "13%", "the ink share in the skeleton", {
     type: "percentage",
-    dark: "8%",
+    dark: "10%",
     aliases: ["skeleton-mix"],
   }),
 

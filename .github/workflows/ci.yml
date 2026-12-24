@@ -45,8 +45,8 @@ permissions:
   contents: read
 
 # One group per pull request, where a new push cancels the run it replaces.
-# This workflow runs on pull requests only: a push to main runs release.yml,
-# not this file. The per-commit fallback only matters if another trigger is
+# This workflow runs on pull requests only: main is tested every night
+# (kit-nightly.yml). The per-commit fallback only matters if another trigger is
 # ever added: such a run gets a group of its own commit and never cancels a
 # pull request's run.
 concurrency:
@@ -154,6 +154,10 @@ jobs:
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      # The release lines are read from the pull request as it is now.
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -180,6 +184,18 @@ jobs:
           PACKAGES_CHANGED: ${{ needs.changes.outputs.packages }}
           ALLOW_1_0: ${{ vars.AURORA_ALLOW_1_0 }}
         run: node scripts/ci/label-rule.mjs
+      - name: Release lines
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PACKAGES_CHANGED: ${{ needs.changes.outputs.packages }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/release-lines.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
       - name: Look rule
         if: ${{ !cancelled() }}
         env:
@@ -313,8 +329,8 @@ jobs:
     with:
       dry_run: true
 
-  # The same workflow on the path of a push that plans no release (most merges
-  # of docs and tooling): the plan must say "no release" and the job must end
+  # The same workflow on the path that plans no release (a day whose merges
+  # were docs and tooling): the plan must say "no release" and the job must end
   # green with the install, build and pack skipped.
   release-dry-run-no-release:
     name: release dry run, no release

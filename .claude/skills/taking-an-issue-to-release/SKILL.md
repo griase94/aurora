@@ -65,11 +65,11 @@ named values plus a custom one, settable per app and per use.
 
 ## 4. Decisions the maintainer has not taken
 
-The issue's **Decisions for the maintainer** list options; the brief says which were picked.
-For each one still open, build the candidates so they can be seen side by side: as values of a
-real prop when every option is a legitimate setting, otherwise as a `@studio` knob whose names
-come from the unstable `studio-looks` entry (R-LOOKS-1). Ship the recommended option as the
-default. A candidate you cannot defend in one sentence is not a candidate; drop it.
+The issue's **Decisions for the maintainer** list options; the brief says which were picked. A yes
+or no, a wording or a way of working is one plain pick: ask it, build nothing. For the others
+build the candidates side by side: values of a real prop when every option is a legitimate setting,
+otherwise a `@studio` knob named from the unstable `studio-looks` entry (R-LOOKS-1). Ship the
+recommended option as the default, and drop a candidate you cannot defend in one sentence.
 
 **Proof:** one story that shows the candidates next to each other, named in the pull request
 under **Not checked by CI** with the recommended one and the sentence for each.
@@ -113,11 +113,11 @@ and `Codemods:` are filled.
 
 ## 8. The pull request
 
-Fill the template; `Closes #<number>`; exactly one `aurora:*` label. Everything pushed is
-published at once: read the diff, the commit messages and the body once for names, paths and
-quotes that do not belong in a public repository before the first push.
+Fill the template; `Closes #<number>`; exactly one `aurora:*` label. A push publishes: before it,
+read the diff, the commit messages and the body for names, paths and quotes that must stay private.
 
-**Proof:** `pnpm lint && pnpm check` exit 0, CI green on the head commit.
+**Proof:** `pnpm lint && pnpm check && pnpm test:fast` exits 0 (the whole unit lane: some of its
+guards read every file); CI green on the head commit.
 
 ## 9. Reviews and merge
 
