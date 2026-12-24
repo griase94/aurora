@@ -1,7 +1,7 @@
 ---
 name: aurora-theming
 description: >-
-  Sets how an app built on the Aurora design system (@aurora/svelte, @aurora/tokens) looks, for the whole app or for one part of it: Light, Dark or system mode, density, the look axes (named presets plus custom values, such as how firmly fields draw their outline) and a brand of the app's own or a tenant's, with its contrast check. Use when asked to change the app's colours, brand, dark mode, spacing or density, to make screens calmer, firmer, quieter or higher in contrast, to give one section a different look from the rest, or when a look is being forced with classes, hex values or copied component CSS.
+  Sets how an app built on the Aurora design system (@aurora/svelte, @aurora/tokens) looks, for the whole app or for one part of it: Light, Dark or system mode, density, the look axes (named presets plus custom values, such as how firmly fields draw their outline or how far buttons are raised) and a brand of the app's own or a tenant's, with its contrast check. Use when asked to change the app's colours, brand, dark mode, spacing or density, to make screens calmer, firmer, quieter, flatter, more tactile or higher in contrast, to give one section a different look from the rest, or when a look is being forced with classes, hex values or copied component CSS.
 ---
 
 # Theming an app with Aurora
@@ -33,13 +33,13 @@ not describe is newer than this skill: read its knobs from the stylesheet as the
 
 First, what the person's words name:
 
-| They say                         | It names                                                                                                                                      |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| "calmer", "firmer", "contrast"   | a preset of a look axis                                                                                                                       |
-| "tighter", "more on the screen"  | the density `compact`                                                                                                                         |
-| "some of us work with fingers"   | nothing to set: a finger gets 44 px controls and rows in every density, a mouse keeps its room; `touch` is for an app that no mouse ever uses |
-| "dark in the evening, by itself" | the mode `system`: the device keeps the hours, the app has no clock                                                                           |
-| "our colours", "our green"       | a brand (rung 4)                                                                                                                              |
+| They say                                       | It names                                                                                                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| "calmer", "firmer", "flatter", "more contrast" | a preset of a look axis                                                                                                                       |
+| "tighter", "more on the screen"                | the density `compact`                                                                                                                         |
+| "some of us work with fingers"                 | nothing to set: a finger gets 44 px controls and rows in every density, a mouse keeps its room; `touch` is for an app that no mouse ever uses |
+| "dark in the evening, by itself"               | the mode `system`: the device keeps the hours, the app has no clock                                                                           |
+| "our colours", "our green"                     | a brand (rung 4)                                                                                                                              |
 
 Then work down this ladder and stop at the first rung that does it. Each rung further down
 costs the app more to keep, and takes more away from people who pick their own settings.
@@ -111,8 +111,8 @@ contrast no longer gets it there.
 
 - **The person's own choice wins.** A mode the person picked is stored by the app and
   stamped on the server, so the page never flashes; `resolveMode` and `shouldRenderDark`
-  from `@aurora/tokens` do that. Under `prefers-contrast: more` every look axis takes the
-  preset made for it by itself, over a custom one too: leave that alone.
+  from `@aurora/tokens` do that. Under `prefers-contrast: more` a look axis that has a preset
+  for it takes that preset by itself, over a custom one too: leave that alone.
 
 Record an app-wide setting with its reason where the app keeps its design decisions; in an
 app without such a place, a one-line comment beside the attribute is the record.
