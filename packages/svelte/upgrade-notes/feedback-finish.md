@@ -26,7 +26,7 @@
         "why": "Without a mouse nothing told a link from a statement."
       },
       "story": "components-feedback-problemflag--all-variants",
-      "design": ["overlays"]
+      "design": ["status"]
     },
     {
       "components": ["ProblemFlag"],
@@ -90,7 +90,8 @@
       "keep": {
         "css": ":where([data-aurora-brand], [data-theme]) { --au-critical-tile: color-mix(in oklab, var(--au-critical-fill) 15%, transparent); }"
       },
-      "story": "components-feedback-callout--states"
+      "story": "components-feedback-callout--states",
+      "design": ["colour"]
     },
     {
       "components": ["tokens", "skeleton"],
@@ -100,7 +101,8 @@
       "keep": {
         "css": ":where([data-aurora-brand], [data-theme]) { --au-skeleton: light-dark(color-mix(in oklab, var(--au-ink-1) 7%, transparent), color-mix(in oklab, var(--au-ink-1) 8%, transparent)); }"
       },
-      "story": "components-feedback-skeleton--playground"
+      "story": "components-feedback-skeleton--playground",
+      "design": ["colour"]
     }
   ]
 }
