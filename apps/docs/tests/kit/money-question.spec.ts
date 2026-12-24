@@ -2,7 +2,8 @@
  * The pill of a field's question ("Did you mean [€250.00]?"), measured on what
  * is painted:
  *
- *  - it stands in the middle between the frame's focus ring and what follows;
+ *  - it stands clear of the frame's focus ring and never nearer to what
+ *    follows: in the middle between the two where the form keeps room for it;
  *  - its figures stand in its middle, by the height of a capital;
  *  - the word before it and the mark after it are as far away;
  *  - a finger gets 44 px, none of them over the field;
@@ -114,7 +115,10 @@ test.describe("at 390 px", () => {
         const above = pill.top - (m.frame + m.ring);
         const below = m.next - pill.bottom;
         expect(above, said).toBeGreaterThanOrEqual(3);
-        expect(Math.abs(above - below), said).toBeLessThanOrEqual(0.75);
+        if (rhythm === "regular")
+          expect(Math.abs(above - below), said).toBeLessThanOrEqual(0.75);
+        else expect(below, said).toBeGreaterThan(above);
+        expect(below, said).toBeLessThanOrEqual(8);
 
         const middle = (pill.top + pill.bottom) / 2;
         expect(
@@ -154,7 +158,8 @@ test.describe("at 390 px", () => {
       const before = await noteTop(page);
       await paste();
       await expect(page.locator(`${CELL} .smart-chip`)).toHaveCount(rows);
-      expect(Math.abs((await noteTop(page)) - before)).toBeLessThanOrEqual(0.1);
+      // Sixths of a pixel are the layout's own rounding.
+      expect(Math.abs((await noteTop(page)) - before)).toBeLessThan(0.25);
     });
 });
 

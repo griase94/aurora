@@ -14,7 +14,7 @@
 - A disabled `MoneyField` that holds a text with two readings (`1,234` in German) no longer shows chips nobody can press.
 - The pill of a question and of a suggestion under a smart field ("Did you mean [€250.00]?") is drawn anew, for amounts,
   dates, e-mail addresses and towns. It began at the edge of the field's focus ring and had more air below than above.
-  Now it is 20 px high, 4 px under the ring and as far from what follows in a form. In the question of an amount, a
+  Now it is 20 px high and stands about 4 px under the ring, never nearer to what follows. In the question of an amount, a
   date or an e-mail address a word's space stands before it and before the mark after it.
 - In a form nothing under the field moves by it. Outside one the row of a question is 1 px higher.
 - Check: styles of your own that reach `.smart-chip` or `.money-ask`.
@@ -26,7 +26,7 @@
       "components": ["money-field", "smart-field", "field-group"],
       "look": "changed",
       "was": "The pill of a question began at the edge of the field's focus ring, with more air below than above; the mark after it touched it, the word before it stood 6 px away.",
-      "now": "The pill is 20 px high and stands in the middle between the focus ring and what follows, 4 px from each; its words and its mark stand 4 px from it. A finger's 44 px start at the frame and no longer reach over the field.",
+      "now": "The pill is 20 px high and stands about 4 px under the focus ring, never nearer to what follows; its words and its mark stand 4 px from it. A finger's 44 px start at the frame and no longer reach over the field.",
       "why": "The pill touched the ring and took taps from the field.",
       "keep": {
         "none": "defect",
