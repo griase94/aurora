@@ -3,7 +3,7 @@
 	// first, it finishes for a moment at the full bar, and it can fail once.
 	import { onDestroy } from "svelte";
 	import { Button } from "../button/index.js";
-	import { Progress, type ProgressStatus } from "./index.js";
+	import { Progress, type ProgressState } from "./index.js";
 
 	let {
 		label = "Uploading receipt.pdf",
@@ -19,7 +19,7 @@
 
 	let run = $state(0);
 	let value = $state<number | null>(null);
-	let status = $state<ProgressStatus>("running");
+	let status = $state<ProgressState>("running");
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	onDestroy(() => clearTimeout(timer));
 

@@ -6,6 +6,7 @@ import { deFallback } from "../../../locales/de/index.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { BUSY_DELAY_MS } from "../_shared/timing.js";
 import Progress from "./Progress.svelte";
+import Jobs from "./Progress.test.svelte";
 
 afterEach(() => {
   cleanup();
@@ -205,6 +206,38 @@ describe("Progress: the end", () => {
     expect(document.activeElement).not.toBe(bar());
   });
 
+  it("a second failure gives the focus back to the retry", async () => {
+    const { rerender } = render(Progress, {
+      ...base,
+      state: "failed",
+      onRetry: () => {},
+    });
+    screen.getByRole("button").focus();
+    await rerender({ state: "running" });
+    await tick();
+    expect(document.activeElement).toBe(bar());
+    await rerender({ state: "failed" });
+    await tick();
+    expect(document.activeElement).toBe(screen.getByRole("button"));
+  });
+
+  it("failed at the whole does not say a share", () => {
+    const readout = vi.fn(() => "0 to go");
+    render(Progress, { ...base, value: 100, state: "failed", readout });
+    expect(spoken()).toBe("Failed");
+    expect(readout).not.toHaveBeenCalled();
+  });
+
+  it("the share can go and come back", async () => {
+    const { rerender } = render(Progress, base);
+    await rerender({ value: null });
+    expect(fill()).toBe("unknown");
+    expect(bar().hasAttribute("aria-valuenow")).toBe(false);
+    await rerender({ value: 60 });
+    expect(fill()).toBe("part");
+    expect(attr("aria-valuenow")).toBe("60");
+  });
+
   it("jumps back and travels forward", async () => {
     const { rerender } = render(Progress, base);
     const jumps = () => slot("progress-track")!.hasAttribute("data-jump");
@@ -337,6 +370,66 @@ describe("Progress: time", () => {
     expect(await heard()).toBe("");
     await rerender({ state: "done" });
     expect(await heard()).toBe("Uploading receipt.pdf, Done");
+  });
+
+  it.each([50, BUSY_DELAY_MS + 100])(
+    "a job object replaced every %d ms is one run",
+    async (every) => {
+      const said: string[] = [];
+      const { rerender } = render(Jobs, {
+        job: { value: 0, state: "running" },
+      });
+      const listen = async (ms: number) => {
+        for (let t = 0; t < ms; t += 10) {
+          await pass(10);
+          const now = region();
+          if (now && now !== said.at(-1)) said.push(now);
+        }
+      };
+      for (let value = 1; value <= 40; value += 1) {
+        await rerender({ job: { value, state: "running" } });
+        await listen(every);
+      }
+      await rerender({ job: { value: 55, state: "running" } });
+      await listen(1000);
+      await rerender({ job: { value: 100, state: "done" } });
+      await listen(1000);
+      expect(said).toHaveLength(3);
+      expect(said[1]).toBe("Uploading receipt.pdf, 55%");
+      expect(said[2]).toBe("Uploading receipt.pdf, Done");
+    },
+  );
+
+  it("after a retry the start is not said over the bar's own name", async () => {
+    const { rerender } = render(Progress, {
+      ...job,
+      state: "failed",
+      onRetry: () => {},
+    });
+    screen.getByRole("button").focus();
+    await rerender({ state: "running", value: 0 });
+    await pass(BUSY_DELAY_MS);
+    expect(document.activeElement).toBe(bar());
+    expect(await heard()).toBe("");
+  });
+
+  it("a quick retry of a failed job says its end", async () => {
+    const { rerender } = render(Progress, { ...job, state: "failed" });
+    await rerender({ state: "running" });
+    await pass(100);
+    await rerender({ state: "done" });
+    expect(await heard()).toBe("Uploading receipt.pdf, Done");
+  });
+
+  it("a new job in the same line is said again", async () => {
+    const { rerender } = render(Progress, job);
+    await pass(BUSY_DELAY_MS);
+    await rerender({ state: "done" });
+    await heard();
+    await quiet();
+    await rerender({ state: "running", value: 5 });
+    await pass(BUSY_DELAY_MS);
+    expect(await heard()).toBe("Uploading receipt.pdf, 5%");
   });
 
   it("a bare bar is announced by the name it points to", async () => {

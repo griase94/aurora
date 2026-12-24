@@ -8,12 +8,12 @@
 	/** `line`: label, words and bar. `bare`: the bar alone. */
 	export type ProgressLayout = "line" | "bare";
 	/** How the job stands. Only the caller knows that it is done or has failed. */
-	export type ProgressStatus = "running" | "failed" | "done";
+	export type ProgressState = "running" | "failed" | "done";
 	/** `none`: at once. `short`: after the library's busy delay. Or milliseconds. */
 	export type ProgressDelay = "none" | "short" | number;
 
-	/** What a `readout` function gets. It is asked only while the share is known and below the whole. */
-	export interface ProgressState {
+	/** What a `readout` function gets. It is asked only for a known share below the whole: of a job that runs, and of one that failed on the way. */
+	export interface ProgressReadoutState {
 		value: number;
 		max: number;
 		/** `value / max`, from 0 to 1. */
@@ -22,7 +22,7 @@
 	}
 
 	/** `percent` "40%", `of` "3 of 12", or your own words. */
-	export type ProgressReadout = "percent" | "of" | ((state: ProgressState) => string);
+	export type ProgressReadout = "percent" | "of" | ((state: ProgressReadoutState) => string);
 
 	type Base = WithElementRef<
 		Omit<HTMLAttributes<HTMLDivElement>, "children" | "role" | "aria-label" | "aria-labelledby">
@@ -32,7 +32,7 @@
 		/** The whole job, in the unit of `value`. Default 100. */
 		max?: number;
 		/** `running` (default), `failed` or `done`. A full bar that is not `done` reads as finishing. */
-		state?: ProgressStatus;
+		state?: ProgressState;
 		/** What stands beside the label while the share is known: `percent` (default), `of` "3 of 12", or a function that returns the words. */
 		readout?: ProgressReadout;
 		/** Writes a number. Default: the number format of the Aurora context's locale. */
@@ -98,7 +98,7 @@
 		value,
 		max = 100,
 		// Not `state`: that name would take the rune's place.
-		state: status = "running",
+		state: given = "running",
 		layout = "line",
 		readout = "percent",
 		format,
@@ -118,6 +118,9 @@
 	const numbers = $derived(new Intl.NumberFormat(aurora.locale));
 	const percents = $derived(new Intl.NumberFormat(aurora.locale, { style: "percent", maximumFractionDigits: 0 }));
 	const show = $derived(format ?? ((n: number) => numbers.format(n)));
+
+	/** By its word, not by the read: a caller that replaces its job object on every tick has not started a new run. */
+	const status = $derived(given);
 
 	const bare = $derived(layout === "bare");
 	const whole = $derived(Number.isFinite(max) && max > 0);
@@ -153,7 +156,7 @@
 	);
 	const words = $derived(parts ? textOf(parts) : word);
 	const spoken = $derived(
-		stage === "failed" && amount !== null
+		stage === "failed" && amount !== null && !full
 			? t.jobStoppedAt({ state: word, readout: textOf(figures(amount)) })
 			: words,
 	);
@@ -212,7 +215,7 @@
 	/** This run has passed half in what was said. */
 	let halved = false;
 	/** Something was said, so the end is news too. */
-	let heard = false;
+	let heard = untrack(() => status === "failed");
 	const halfway = $derived(status === "running" && share >= 0.5 && share < 1);
 
 	$effect(() => {
@@ -242,6 +245,8 @@
 		started = halved = false;
 		if (now === "failed" || heard) untrack(() => say(word));
 		heard = now === "failed";
+		// The way to try again is back, before the bar in the order of the page: whoever pressed it gets it again.
+		if (now === "failed" && document.activeElement === bar()) void tick().then(() => retry?.focus({ preventScroll: true }));
 	});
 
 	/** The pressed action leaves with the failure: the focus goes to the bar, not to the top of the page. */
@@ -346,7 +351,6 @@
 		.progress {
 			--_h: 0.5rem;
 			--_fill: var(--au-progress-fill, var(--au-ink-2));
-			--_inline: 1;
 			display: flex;
 			flex-direction: column;
 			gap: 0.375rem;
@@ -354,9 +358,6 @@
 			inline-size: 100%;
 			max-inline-size: var(--au-progress-width, 40rem);
 			min-inline-size: 0;
-		}
-		:global([dir="rtl"]) .progress {
-			--_inline: -1;
 		}
 		.progress[data-size="sm"] {
 			--_h: 0.25rem;
@@ -399,11 +400,15 @@
 			inline-size: 100%;
 		}
 		.progress-travel {
+			--_inline: 1;
 			flex: none;
 			inline-size: 35%;
 			border-radius: inherit;
 			background: var(--_fill);
 			animation: progress-travel var(--au-dur-loop) linear infinite;
+		}
+		:global([dir="rtl"]) .progress-travel {
+			--_inline: -1;
 		}
 		/* From just before the bar's start to just after its end, in its own widths. */
 		@keyframes progress-travel {
@@ -447,12 +452,6 @@
 			.progress-track {
 				forced-color-adjust: none;
 				background: Canvas;
-			}
-		}
-		/* Focus comes here by script only, after a retry: no ring for a thing nobody can press. */
-		@media not (forced-colors: active) {
-			.progress-bar:focus {
-				outline: none;
 			}
 		}
 	}
