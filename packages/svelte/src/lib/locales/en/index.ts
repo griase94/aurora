@@ -14,6 +14,7 @@ import { copyMessagesEn } from "../../components/ui/copy-field/messages.js";
 import { textareaMessagesEn } from "../../components/ui/textarea/messages.js";
 import { dateChromeMessagesEn } from "../../components/ui/date-field/date-chrome.js";
 import { dateMessagesEn } from "../../components/ui/date-field/smart-date.js";
+import { deltaMessagesEn } from "../../components/ui/delta/messages.js";
 import { emailMessagesEn } from "../../components/ui/email-field/email-messages.js";
 import { entityRowMessagesEn } from "../../components/ui/entity-row/messages.js";
 import { fieldMessagesEn } from "../../components/ui/field-messages/messages.js";
@@ -36,6 +37,7 @@ import { pageHeaderMessagesEn } from "../../components/ui/page-header/messages.j
 import { pageShellMessagesEn } from "../../components/ui/page-shell/messages.js";
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
 import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
+import { sparklineMessagesEn } from "../../components/ui/sparkline/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
 import { tableMessagesEn } from "../../components/ui/table/messages.js";
 import { toastMessagesEn } from "../../components/ui/toast/messages.js";
@@ -54,6 +56,7 @@ export const en: CompletePack = {
   copy: copyMessagesEn,
   date: dateMessagesEn,
   dateChrome: dateChromeMessagesEn,
+  delta: deltaMessagesEn,
   email: emailMessagesEn,
   entityRow: entityRowMessagesEn,
   field: fieldMessagesEn,
@@ -74,6 +77,7 @@ export const en: CompletePack = {
   sideNav: sideNavMessagesEn,
   signCaption: signCaptionMessagesEn,
   smartField: smartFieldMessagesEn,
+  sparkline: sparklineMessagesEn,
   status: statusMessagesEn,
   switch: switchMessagesEn,
   table: tableMessagesEn,

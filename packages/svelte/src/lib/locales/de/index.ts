@@ -26,6 +26,7 @@ import {
 import { commonMessagesDe } from "./common.js";
 import { textareaMessagesDe } from "./textarea.js";
 import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
+import { deltaMessagesDe } from "./delta.js";
 import { emailMessagesDe } from "./email.js";
 import { fieldMessagesDe } from "./field-messages.js";
 import { ibanMessagesDe } from "./iban.js";
@@ -42,6 +43,7 @@ import { breadcrumbsMessagesDe } from "./breadcrumbs.js";
 import { pageHeaderMessagesDe } from "./page-header.js";
 import { pageShellMessagesDe } from "./page-shell.js";
 import { smartFieldMessagesDe } from "./smart-field.js";
+import { sparklineMessagesDe } from "./sparkline.js";
 import { radioGroupMessagesDe } from "./radio-group.js";
 import { switchMessagesDe } from "./switch.js";
 import { tableMessagesDe } from "./table.js";
@@ -58,6 +60,7 @@ export { commonMessagesDe } from "./common.js";
 export { dateChromeDe, dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 export { dateEngineMessagesDe } from "./date-engine.js";
 export { DATE_PHRASES_DE } from "./date-phrases.js";
+export { deltaMessagesDe } from "./delta.js";
 export { emailMessagesDe } from "./email.js";
 export { fieldMessagesDe } from "./field-messages.js";
 export { GATE_WORDS_DE } from "./gate.js";
@@ -75,6 +78,7 @@ export { sideNavMessagesDe } from "./side-nav.js";
 export { breadcrumbsMessagesDe } from "./breadcrumbs.js";
 export { pageHeaderMessagesDe } from "./page-header.js";
 export { pageShellMessagesDe } from "./page-shell.js";
+export { sparklineMessagesDe } from "./sparkline.js";
 export { switchMessagesDe } from "./switch.js";
 export { tableMessagesDe } from "./table.js";
 export { textareaMessagesDe } from "./textarea.js";
@@ -97,6 +101,7 @@ export const de: CompletePack = {
   copy: copyMessagesDe,
   date: dateMessagesDe,
   dateChrome: dateChromeMessagesDe,
+  delta: deltaMessagesDe,
   email: emailMessagesDe,
   entityRow: entityRowMessagesDe,
   field: fieldMessagesDe,
@@ -117,6 +122,7 @@ export const de: CompletePack = {
   sideNav: sideNavMessagesDe,
   signCaption: signCaptionMessagesDe,
   smartField: smartFieldMessagesDe,
+  sparkline: sparklineMessagesDe,
   status: statusMessagesDe,
   switch: switchMessagesDe,
   table: tableMessagesDe,

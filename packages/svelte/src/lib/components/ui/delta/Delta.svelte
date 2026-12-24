@@ -1,0 +1,224 @@
+<script lang="ts" module>
+	import type { HTMLAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { DeltaMessages } from "./messages.js";
+	import type { DeltaBetter, DeltaMeasure } from "./reading.js";
+
+	/** `plain`: words in the line. `tint`: a quiet ground, for one that stands alone. */
+	export type DeltaVariant = "plain" | "tint";
+
+	export type DeltaProps = WithElementRef<Omit<HTMLAttributes<HTMLSpanElement>, "children">, HTMLSpanElement> &
+		(
+			| {
+					/** The figure now, in the unit `format` prints. */
+					value: number;
+					/** The figure it is compared with, in the same unit. */
+					previous: number;
+					/** The change itself, where the two figures are not at hand. It has no base, so `measure` has no percentage to give. */
+					change?: undefined;
+			  }
+			| { change: number; value?: undefined; previous?: undefined }
+		) & {
+			/**
+			 * What the change is told in: `percent` (default), `amount` or `both`. From
+			 * zero or a negative base there is no useful percentage: the amount shows.
+			 */
+			measure?: DeltaMeasure;
+			/** What it is compared with, as it follows "than": "last year". */
+			period?: string;
+			/** Which direction is the good one. Default `neither`: no judgement and no colour. */
+			better?: DeltaBetter;
+			/** Prints an amount; it gets the change without its sign. Default: a plain number in the context's locale. */
+			format?: (amount: number) => string;
+			/** `plain` (default) stands under or beside a figure, `tint` alone on a surface. */
+			variant?: DeltaVariant;
+			/** The text: `sm` the meta size, `md` (default) the body size. */
+			size?: "sm" | "md";
+			/** Overrides the component's own words. */
+			messages?: Partial<DeltaMessages>;
+		};
+</script>
+
+<script lang="ts">
+	/**
+	 * @component
+	 * Delta: how far a figure moved, and against what. The arrow and the sign
+	 * give the direction; colour comes only where `better` says which direction
+	 * is the good one, and the words say it as well.
+	 */
+	import { cn } from "../../../utils.js";
+	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { deltaMessages } from "./messages.js";
+	import { judge, readDelta } from "./reading.js";
+
+	let {
+		ref = $bindable(null),
+		class: className,
+		value,
+		previous,
+		change,
+		measure = "percent",
+		period,
+		better = "neither",
+		format,
+		variant = "plain",
+		size = "md",
+		messages,
+		...rest
+	}: DeltaProps = $props();
+
+	const aurora = useAurora();
+	const t = useMessages(deltaMessages, () => messages);
+
+	const reading = $derived(readDelta({ value, previous, change }, measure));
+	const judgement = $derived(judge(reading.direction, better));
+	const numbers = $derived(new Intl.NumberFormat(aurora.locale));
+	const percents = $derived(new Intl.NumberFormat(aurora.locale, { style: "percent", maximumFractionDigits: 0 }));
+
+	const amount = $derived(format ? format(reading.amount) : numbers.format(reading.amount));
+	const percent = $derived(reading.share === null ? undefined : percents.format(reading.share));
+	/** The figure that leads, and the one in brackets behind it. */
+	const lead = $derived(measure === "percent" && percent !== undefined ? percent : amount);
+	const aside = $derived(measure === "both" ? percent : undefined);
+
+	/** The true minus, as wide as the plus: two changes in a column line up. */
+	const sign = $derived(reading.direction === "down" ? "\u2212" : "+");
+
+	const spoken = $derived.by(() => {
+		if (reading.direction === "level") return t.unchanged({ period });
+		const figure = aside === undefined ? lead : `${lead} (${aside})`;
+		return (reading.direction === "up" ? t.more : t.less)({ figure, period, judgement });
+	});
+	const tail = $derived.by(() => {
+		if (reading.direction === "level") return period ? t.as({ period }) : undefined;
+		if (judgement) return (judgement === "good" ? t.better : t.worse)({ period });
+		return period ? t.against({ period }) : undefined;
+	});
+</script>
+
+<span
+	bind:this={ref}
+	data-slot="delta"
+	data-state={reading.direction}
+	data-judgement={judgement}
+	data-variant={variant}
+	data-size={size}
+	class={cn("delta", className)}
+	{...rest}
+>
+	<!-- One sentence for a screen reader: signs and arrows are read badly or not at all. -->
+	<span class="sr-only">{spoken}</span>
+	<span class="delta-figure" data-slot="delta-figure" aria-hidden="true">
+		<!-- Not mirrored right to left: a chart's time runs left to right in every language, and the arrow goes with it. -->
+		<svg class="delta-arrow" data-slot="delta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+			{#if reading.direction === "up"}<path d="M6 18 18 6" /><path d="M8.5 6H18v9.5" />
+			{:else if reading.direction === "down"}<path d="m6 6 12 12" /><path d="M18 8.5V18H8.5" />
+			{:else}<path d="M5 12h14" />{/if}
+		</svg>
+		<span class="delta-number" data-slot="delta-number">
+			{#if reading.direction === "level"}
+				{t.same}
+			{:else}
+				<bdi>{sign}{lead}</bdi>
+				{#if aside !== undefined}<bdi>({sign}{aside})</bdi>{/if}
+			{/if}
+		</span>
+	</span>
+	{#if tail}<span class="delta-period" data-slot="delta-period" aria-hidden="true">{tail}</span>{/if}
+</span>
+
+<style>
+	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		.delta {
+			--_ink: var(--au-ink-2);
+			--_quiet: var(--au-ink-3);
+			--_size: var(--text-body);
+			--_leading: var(--text-body--line-height);
+			position: relative;
+			display: inline-flex;
+			flex-wrap: wrap;
+			/* One size and one line height: from the top, the first lines share a baseline. */
+			align-items: flex-start;
+			column-gap: 0.375rem;
+			box-sizing: border-box;
+			min-inline-size: 0;
+			max-inline-size: 100%;
+			color: var(--_quiet);
+			font-size: var(--_size);
+			line-height: var(--_leading);
+			text-align: start;
+		}
+		.delta[data-size="sm"] {
+			--_size: var(--text-meta);
+			--_leading: var(--text-meta--line-height);
+		}
+		.delta[data-judgement="good"] {
+			--_ink: var(--au-success-text);
+		}
+		/* A figure is a quantity: the figures' own red, not the critical tone. */
+		.delta[data-judgement="bad"] {
+			--_ink: var(--au-chart-negative-strong);
+		}
+		.delta[data-variant="tint"] {
+			--_quiet: var(--au-neutral-on-tint);
+			padding: 0.125rem 0.5rem;
+			border-radius: var(--au-radius-inner);
+			background-color: var(--au-neutral-tint);
+		}
+		.delta[data-variant="tint"][data-judgement="good"] {
+			--_ink: var(--au-success-on-tint);
+			background-color: var(--au-success-tint);
+		}
+		.delta[data-variant="tint"][data-judgement="bad"] {
+			background-color: color-mix(in oklab, var(--au-chart-negative-strong) var(--au-tint-mix), var(--au-tint-ground));
+		}
+
+		.delta-figure {
+			display: inline-flex;
+			align-items: flex-start;
+			gap: 0.1875rem;
+			min-inline-size: 0;
+			color: var(--_ink);
+		}
+		/* 14px in a line of text: centred on the first line. The stroke is 1.75px,
+		   the stem of the figures beside it. */
+		.delta-arrow {
+			display: block;
+			flex: none;
+			inline-size: 0.875rem;
+			block-size: 0.875rem;
+			margin-block-start: calc((var(--_size) * var(--_leading) - 0.875rem) / 2);
+			stroke-width: 3;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+		}
+		.delta-number {
+			min-inline-size: 0;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+		}
+		.delta[data-state="level"] .delta-number {
+			font-weight: 500;
+		}
+		/* An amount never breaks inside; the bracket behind it may take the next line. */
+		.delta-number > bdi {
+			white-space: nowrap;
+		}
+		.delta-period {
+			min-inline-size: 0;
+			overflow-wrap: break-word;
+			hyphens: auto;
+		}
+	}
+
+	@layer aurora-states {
+		/* The ground is gone in forced colours; an edge keeps the one that stands alone in one piece. */
+		@media (forced-colors: active) {
+			.delta[data-variant="tint"] {
+				outline: 1px solid CanvasText;
+			}
+		}
+	}
+</style>
