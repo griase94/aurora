@@ -1731,8 +1731,7 @@
 			padding-right: 0.625rem;
 		}
 		.money-field[data-size='hero'] :global(.smart-status[data-s='alert']) {
-			margin-left: 0;
-			margin-right: 0.625rem;
+			margin-inline: 0 0.625rem;
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:has(.smart-status[data-s='alert']) .smart-trail) {
 			padding-right: 0.375rem;
@@ -1742,7 +1741,7 @@
 				padding-right: 1rem;
 			}
 			.money-field[data-size='hero'] :global(.smart-status[data-s='alert']) {
-				margin-right: 1rem;
+				margin-inline-end: 1rem;
 			}
 			.money-field[data-size='hero'] :global(.smart-shell:has(.smart-status[data-s='alert']) .smart-trail) {
 				padding-right: 0.5rem;
