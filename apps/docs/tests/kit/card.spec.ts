@@ -395,7 +395,7 @@ test("a control is centred on the title's first line", async ({ page }) => {
 
 for (const [id, distance] of [
   ["regular", 16],
-  ["none", 8],
+  ["none", 16],
   ["caps", 8],
 ] as const)
   test(`an aside under the text keeps its distance to what follows (${id})`, async ({

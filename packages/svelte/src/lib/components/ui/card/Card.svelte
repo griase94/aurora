@@ -199,6 +199,8 @@
 		.au-card[data-inset="none"] {
 			--_card-pad: 0px;
 			--_card-head-gap: 0.5rem;
+			/* A table's own head keeps the rest of the distance to a title, not to a control or a figure under it. */
+			--_card-under: 0.5rem;
 			--_card-foot-gap: 1rem;
 		}
 		/* The caps label role and its knobs, at the size and ink of a field's label: it heads them. */
@@ -208,6 +210,7 @@
 		}
 		.au-card[data-heading="caps"][data-inset="none"] {
 			--_card-head-gap: 0px;
+			--_card-under: 0px;
 		}
 
 		/* ── Head ── */
@@ -296,7 +299,7 @@
 		.aside::after {
 			content: "";
 			grid-area: 2 / 2;
-			padding-block-end: min(400%, var(--_card-back));
+			padding-block-end: min(400%, var(--_card-back) + var(--_card-under, 0px));
 		}
 		.aside-parts {
 			display: flex;
@@ -329,6 +332,7 @@
 		/* Alone in the head there is no line to keep to. */
 		.aside:first-child {
 			--_card-back: 0px;
+			--_card-under: 0px;
 			margin-block-start: 0;
 		}
 
