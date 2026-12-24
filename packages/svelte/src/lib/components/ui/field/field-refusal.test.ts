@@ -273,6 +273,24 @@ describe("a number the control changes", () => {
     expect(f.said()).not.toContain(REASON);
   });
 
+  it("a number that moves on leaves the guard's sentence about another control in the group", async () => {
+    const f = setup({ kind: "number-group" });
+    f.input.focus();
+    await tick();
+    await fireEvent.input(f.input, { target: { value: "30" } });
+    await fireEvent.blur(f.input);
+    const other = f.field.querySelector<HTMLInputElement>("#other")!;
+    const guard = (message: string | null) => {
+      other.dispatchEvent(new CustomEvent("fieldproblem", { bubbles: true, cancelable: true, detail: { message } }));
+      flushSync();
+    };
+    guard("We still need this.");
+    await f.rerender({ hours: 5 });
+    expect(f.said()).toContain("We still need this.");
+    guard(null);
+    expect(f.said()).not.toContain("We still need this.");
+  });
+
   it("a refused key's three seconds do not end the sentence that follows it", async () => {
     const f = setup({ kind: "number" });
     f.key("x");

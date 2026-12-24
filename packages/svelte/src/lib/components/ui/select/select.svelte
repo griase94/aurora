@@ -43,6 +43,29 @@
 		xl: "aria-invalid:bg-position-[right_min(3.25rem,52px)_center] rtl:aria-invalid:bg-position-[left_min(3.25rem,52px)_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-[calc(min(3.25rem,52px)+2rem)]",
 	};
 
+	/** Invalid and read-only: no chevron, so the alert icon sits at the size's own inset, as on Combobox. */
+	const INVALID_ALONE: Record<ControlSize, string> = {
+		sm: "",
+		md: "",
+		lg: "aria-invalid:bg-position-[right_1rem_center] rtl:aria-invalid:bg-position-[left_1rem_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-11",
+		xl: "aria-invalid:bg-position-[right_1.25rem_center] rtl:aria-invalid:bg-position-[left_1.25rem_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-13",
+	};
+
+	/** Read-only: the end inset with the lock's room, and the size's inset times the box without one. */
+	const QUIET_END: Record<ControlSize, string> = {
+		sm: "pe-[calc(2.125rem*var(--au-readonly-lock,1)_+_0.625rem*var(--field-box)*(1_-_var(--au-readonly-lock,1)))]",
+		md: "pe-[calc(2.25rem*var(--au-readonly-lock,1)_+_0.75rem*var(--field-box)*(1_-_var(--au-readonly-lock,1)))]",
+		lg: "pe-[calc(2.5rem*var(--au-readonly-lock,1)_+_1rem*var(--field-box)*(1_-_var(--au-readonly-lock,1)))]",
+		xl: "pe-[calc(2.75rem*var(--au-readonly-lock,1)_+_1.25rem*var(--field-box)*(1_-_var(--au-readonly-lock,1)))]",
+	};
+	/** The lock: at the size's inset inside the edge, in the column of the other fields' locks. */
+	const LOCK: Record<ControlSize, string> = {
+		sm: "end-[calc(0.625rem+1px)]",
+		md: "end-[calc(0.75rem+1px)]",
+		lg: "end-[calc(1rem+1px)]",
+		xl: "end-[calc(1.25rem+1px)]",
+	};
+
 	/** The chevron: at the size's inset, at the size's icon size. */
 	const CHEVRON: Record<ControlSize, string> = {
 		sm: "end-[min(0.625rem,10px)] size-[min(1rem,16px)]",
@@ -158,7 +181,7 @@
 			SIZE[sz],
 			"w-full appearance-none text-ellipsis",
 			END[sz],
-			chevron && END_INVALID[sz],
+			chevron ? END_INVALID[sz] : INVALID_ALONE[sz],
 			// A required select still on its empty prompt („Kategorie wählen")
 			// has no answer yet, so the prompt reads in the placeholder ink, as
 			// an Input's or the Combobox's does (it rendered in full ink and looked answered). The open list keeps its ink. An optional
@@ -177,7 +200,7 @@
 				"[--field-box:var(--au-readonly-box,1)] border-field-edge-readonly bg-(--au-field-readonly-ground)",
 				"enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-readonly",
 				"max-h-[calc(1lh_+_var(--field-box)*100vh)]",
-				"pe-[calc(2.25rem*var(--au-readonly-lock,1)_+_0.75rem*var(--field-box)*(1_-_var(--au-readonly-lock,1)))]",
+				QUIET_END[sz],
 			],
 			className
 		)}
@@ -188,10 +211,9 @@
 		{@render children?.()}
 	</select>
 	<!-- The one chevron: Lucide like every other icon, ink-500 at rest and
-	     ink-300 when the select is disabled. A locked select shows the lock, in
-	     the column of the other fields' locks: 12px inside the edge. -->
+	     ink-300 when the select is disabled. A locked select shows the lock. -->
 	{#if quiet}
-		<FieldLock class="pointer-events-none absolute end-[calc(0.75rem+1px)] top-1/2 -translate-y-1/2" />
+		<FieldLock class={cn("pointer-events-none absolute top-1/2 -translate-y-1/2", LOCK[sz])} />
 	{:else if chevron}
 		<ChevronDown
 			class={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300", CHEVRON[sz])}
