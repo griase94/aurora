@@ -45,6 +45,18 @@ describe("sparkOf", () => {
     expect(s.area).toMatch(/^M0 50/);
   });
 
+  it("fills the layer towards zero, so a deeper shortfall has more of it", () => {
+    expect(spark([-10, -30, -20]).area).toMatch(/^M0 0L.*L100 0Z$/);
+    expect(spark([10, 30, 20]).area).toMatch(/^M0 100L.*L100 100Z$/);
+  });
+
+  it("takes what adding fractions leaves behind for a flat series", () => {
+    const s = spark([0.3, 0.1 + 0.2, 0.3]);
+    expect(s.flat).toBe(true);
+    expect(s.points.map((p) => p.y)).toEqual([50, 50, 50]);
+    expect(spark([0.3, 0.31, 0.3]).flat).toBe(false);
+  });
+
   it("draws a flat series in the middle, and zeros on the ground", () => {
     expect(spark([7, 7, 7]).points.map((p) => p.y)).toEqual([50, 50, 50]);
     expect(spark([0, 0, 0], "zero").last.y).toBe(100);

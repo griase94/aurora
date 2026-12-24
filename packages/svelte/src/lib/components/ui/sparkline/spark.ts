@@ -32,12 +32,16 @@ export interface Spark {
   area: string;
   /** Points no line reaches: between two gaps, or a series too short for a line. */
   lone: SparkPoint[];
+  /** Every value is the same. */
+  flat: boolean;
   /** The height of zero, only where the values cross it. */
   zero: number | null;
 }
 
 /** The air a fitted scale leaves above and below, as a share of the range. */
 const ROOM = 0.1;
+/** What adding fractions leaves behind, relative to the values: no movement. */
+const NOISE = 1e-12;
 /** Two values are a change, not a course: from here on a line is drawn. */
 const LINE_FROM = 3;
 
@@ -59,6 +63,8 @@ export function sparkOf(
     lo = Math.min(lo, value);
     hi = Math.max(hi, value);
   }
+  const flat = hi - lo <= Math.max(Math.abs(lo), Math.abs(hi)) * NOISE;
+  if (flat) hi = lo;
 
   // A fitted scale has air, but never reaches past zero into a sign the data
   // does not have.
@@ -76,9 +82,13 @@ export function sparkOf(
         ? Math.min(0, hi + room)
         : hi + room;
   const span = to - from;
-  const flat = baseline === "zero" ? 100 : 50;
+  // A flat series is drawn at one height, whatever the last digits say.
   const height = (value: number) =>
-    span > 0 ? round((1 - (value - from) / span) * 100) : flat;
+    span > 0
+      ? round((1 - ((flat ? lo : value) - from) / span) * 100)
+      : baseline === "zero"
+        ? 100
+        : 50;
 
   const end = values.length - 1;
   const points = known.map(({ index, value }) => ({
@@ -100,7 +110,10 @@ export function sparkOf(
   }
   const drawn =
     points.length < LINE_FROM ? [] : runs.filter((run) => run.length > 1);
-  const ground = from <= 0 && to >= 0 && span > 0 ? height(0) : 100;
+  const zero = lo < 0 && hi > 0 ? height(0) : null;
+  // The layer lies between the line and the side zero is on: below what is
+  // positive, above what is negative, so a deeper shortfall has more of it.
+  const ground = zero ?? (lo >= 0 ? 100 : 0);
 
   return {
     points: [first, ...others],
@@ -119,7 +132,8 @@ export function sparkOf(
       points.length < LINE_FROM
         ? points
         : runs.flatMap((run) => (run.length === 1 ? run : [])),
-    zero: lo < 0 && hi > 0 ? height(0) : null,
+    flat,
+    zero,
   };
 }
 

@@ -13,7 +13,7 @@ export interface SparklineSaid {
 }
 
 export interface SparklineMessages {
-  /** What the line shows, read out after its name. */
+  /** What the line shows, one sentence for the picture. */
   summary: (a: {
     first: SparklineSaid;
     last: SparklineSaid;
@@ -22,6 +22,8 @@ export interface SparklineMessages {
   }) => string;
   /** The same for a series with one value. */
   single: (a: SparklineSaid) => string;
+  /** The same for a series whose values are all equal. */
+  flat: (a: { value: string }) => string;
   /** Read out after the summary when values are missing. The figure comes formatted. */
   missing: (a: { count: number; figure: string }) => string;
   /** Shown in place of the line when there is no value at all. */
@@ -34,6 +36,7 @@ export const sparklineMessagesEn: SparklineMessages = {
   summary: ({ first, last, lowest, highest }) =>
     `From ${said(first)} to ${said(last)}. Lowest ${said(lowest)}, highest ${said(highest)}.`,
   single: (point) => `One value: ${said(point)}.`,
+  flat: ({ value }) => `Unchanged at ${value}.`,
   missing: ({ count, figure }) =>
     plural("en", count, {
       one: "1 value is missing.",

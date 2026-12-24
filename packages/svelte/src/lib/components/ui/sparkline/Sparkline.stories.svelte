@@ -81,7 +81,14 @@
 			"packages/svelte/src/lib/components/ui/sparkline/Sparkline.test.ts",
 			"packages/svelte/src/lib/components/ui/sparkline/Sparkline.client.test.ts",
 		],
-		knownIssues: [],
+		knownIssues: [
+			{
+				date: "2026-12-24",
+				what: "Untested with TalkBack: whether its volume-key and swipe gestures move a custom slider. The picture's sentence has the first, last, lowest and highest value either way.",
+				where: "packages/svelte/src/lib/components/ui/sparkline/Sparkline.svelte",
+				kind: "note",
+			},
+		],
 		history: [],
 	};
 
@@ -162,6 +169,10 @@
 			<figure class="m-0 flex flex-col gap-2">
 				<figcaption class="text-meta text-ink-500">below and above zero</figcaption>
 				<Sparkline area label="Result per month" items={CROSSING} {getLabel} {getValue} format={euro} />
+			</figure>
+			<figure class="m-0 flex flex-col gap-2">
+				<figcaption class="text-meta text-ink-500">below zero throughout</figcaption>
+				<Sparkline area label="Shortfall per month" items={series([-120, -180, -150, -260, -310, -240])} {getLabel} {getValue} format={euro} />
 			</figure>
 			<figure class="m-0 flex flex-col gap-2">
 				<figcaption class="text-meta text-ink-500">values missing</figcaption>

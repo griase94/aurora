@@ -79,11 +79,13 @@
 
 	const summary = $derived.by(() => {
 		if (!spark) return "";
-		const { points, last, lowest, highest, missing } = spark;
+		const { points, last, lowest, highest, missing, flat } = spark;
 		const course =
 			points.length === 1
 				? t.single(say(last))
-				: t.summary({ first: say(points[0]), last: say(last), lowest: say(lowest), highest: say(highest) });
+				: flat
+					? t.flat({ value: say(last).value })
+					: t.summary({ first: say(points[0]), last: say(last), lowest: say(lowest), highest: say(highest) });
 		return missing ? `${course} ${t.missing({ count: missing, figure: numbers.format(missing) })}` : course;
 	});
 
@@ -99,6 +101,28 @@
 	const shown = $derived(walked ?? spark?.last);
 	const place = $derived(spark && shown ? spark.points.indexOf(shown) : 0);
 	const printed = $derived(shown ? say(shown) : undefined);
+	const walkable = $derived(readout && !!spark && spark.points.length > 1);
+	let walker = $state<HTMLDivElement | null>(null);
+	const holding = $derived(held !== null);
+
+	function release() {
+		held = null;
+	}
+
+	/* A lifted finger leaves its point standing, so a press anywhere else has to
+	   end it: not every browser takes the focus away then. */
+	$effect(() => {
+		if (!holding) return;
+		const outside = (e: PointerEvent) => {
+			if (!(e.target instanceof Node && walker?.contains(e.target))) release();
+		};
+		document.addEventListener("pointerdown", outside, true);
+		return () => document.removeEventListener("pointerdown", outside, true);
+	});
+	/* The point left with the old items: the line rests again, and stays at rest should it come back. */
+	$effect(() => {
+		if (holding && !walked) release();
+	});
 
 	function hold({ index }: SparkPoint) {
 		held = { index, key: getKey?.(items[index] as T) };
@@ -110,9 +134,15 @@
 		hold(nearest(spark.points, ((e.clientX - box.left) / (box.width || 1)) * 100));
 	}
 
+	/** A finger gives the line the focus, so leaving it ends the walk as it does with a keyboard. */
+	function press(e: PointerEvent & { currentTarget: HTMLElement }) {
+		if (e.pointerType === "touch") e.currentTarget.focus({ preventScroll: true });
+		follow(e);
+	}
+
 	/** A finger that lifts leaves the point it found standing; a mouse that goes takes it along. */
 	function leave(e: PointerEvent) {
-		if (e.pointerType !== "touch") held = null;
+		if (e.pointerType !== "touch") release();
 	}
 
 	/** The plot runs left to right in every language, so the arrows follow what is drawn. */
@@ -164,11 +194,32 @@
 		{/if}
 		<div class="sparkline-plot" data-slot="sparkline-plot" dir="ltr">
 			<div class="sparkline-field">
+				{#if walkable && printed}
+					<!-- Before the picture: it is read first and names the chart, the picture then says the course. -->
+					<div
+						bind:this={walker}
+						class="sparkline-walk focus-visible:focus-ring"
+						data-slot="sparkline-walk"
+						role="slider"
+						tabindex="0"
+						aria-label={label}
+						aria-valuemin={1}
+						aria-valuemax={spark.points.length}
+						aria-valuenow={place + 1}
+						aria-valuetext="{printed.label}: {printed.value}"
+						onpointerdown={press}
+						onpointermove={follow}
+						onpointerleave={leave}
+						onpointercancel={release}
+						onkeydown={walk}
+						onblur={release}
+					></div>
+				{/if}
 				{#if walked}
 					<span class="sparkline-cursor" data-slot="sparkline-cursor" aria-hidden="true" style:inset-inline-start="{walked.x}%"
 					></span>
 				{/if}
-				<svg class="sparkline-drawing" role="img" aria-label="{label}. {summary}" viewBox="0 0 100 100" preserveAspectRatio="none">
+				<svg class="sparkline-drawing" role="img" aria-label={walkable ? summary : `${label}. ${summary}`} viewBox="0 0 100 100" preserveAspectRatio="none">
 					{#if area && spark.area}<path class="sparkline-area" data-slot="sparkline-area" d={spark.area} />{/if}
 					{#if spark.zero !== null}
 						<path class="sparkline-zero" data-slot="sparkline-zero" d="M0 {spark.zero}H100" vector-effect="non-scaling-stroke" />
@@ -182,25 +233,6 @@
 				{/each}
 				{@render dot(spark.last, "last")}
 				{#if walked}{@render dot(walked, "walked")}{/if}
-				{#if readout && printed && spark.points.length > 1}
-					<div
-						class="sparkline-walk focus-visible:focus-ring"
-						data-slot="sparkline-walk"
-						role="slider"
-						tabindex="0"
-						aria-label={label}
-						aria-valuemin={1}
-						aria-valuemax={spark.points.length}
-						aria-valuenow={place + 1}
-						aria-valuetext="{printed.label}: {printed.value}"
-						onpointerdown={follow}
-						onpointermove={follow}
-						onpointerleave={leave}
-						onpointercancel={() => (held = null)}
-						onkeydown={walk}
-						onblur={() => (held = null)}
-					></div>
-				{/if}
 			</div>
 		</div>
 	{:else}
@@ -275,6 +307,8 @@
 			inline-size: 100%;
 			block-size: 100%;
 			overflow: visible;
+			/* It lies over the slider and lets the pointer through. */
+			pointer-events: none;
 		}
 		.sparkline-line,
 		.sparkline-zero {
@@ -327,7 +361,7 @@
 			pointer-events: none;
 		}
 
-		/* The whole plot takes the pointer. Up and down still scrolls the page under a finger. */
+		/* The whole plot takes the pointer. Up and down still scrolls the page under a finger, and two fingers zoom it. */
 		.sparkline-walk {
 			position: absolute;
 			inset-inline: 0;
@@ -335,7 +369,7 @@
 			block-size: calc(100% + 0.5rem);
 			border-radius: var(--au-radius-inner);
 			translate: 0 -50%;
-			touch-action: pan-y;
+			touch-action: pan-y pinch-zoom;
 			-webkit-tap-highlight-color: transparent;
 		}
 		@media (any-pointer: coarse) {

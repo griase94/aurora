@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { tick } from "svelte";
 import Host from "./Sparkline.test.svelte";
 
 afterEach(() => cleanup());
@@ -60,5 +61,83 @@ describe("walking a Sparkline", () => {
       getKey,
     });
     expect(says()).toBe("Mar: 1,500");
+  });
+});
+
+describe("a pointer on a Sparkline", () => {
+  /** The slider 100 px wide: a clientX is a share of the time. */
+  const wide = (props: Record<string, unknown> = {}) => {
+    const view = mount(props);
+    view.slider.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+    const send = async (
+      type: string,
+      pointerType: "mouse" | "touch",
+      clientX = 0,
+      target: EventTarget = view.slider,
+    ) => {
+      // Leaving does not bubble in a browser either.
+      const bubbles = type !== "pointerleave";
+      target.dispatchEvent(
+        new PointerEvent(type, { bubbles, pointerType, clientX }),
+      );
+      await tick();
+    };
+    return { ...view, send };
+  };
+
+  it("follows a mouse and rests when it leaves", async () => {
+    const { send, says } = wide();
+    await send("pointermove", "mouse", 5);
+    expect(says()).toBe("Jan: 1,200");
+    await send("pointermove", "mouse", 60);
+    expect(says()).toBe("Mar: 1,500");
+    await send("pointerleave", "mouse");
+    expect(says()).toBe("Apr: 1,400");
+  });
+
+  it("keeps the value a finger found, and takes the focus with it", async () => {
+    const { send, says, slider } = wide();
+    const focus = vi.spyOn(slider, "focus");
+    await send("pointerdown", "touch", 5);
+    expect(says()).toBe("Jan: 1,200");
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    await send("pointermove", "touch", 60);
+    await send("pointerup", "touch", 60);
+    await send("pointerleave", "touch", 60);
+    expect(says()).toBe("Mar: 1,500");
+  });
+
+  it("rests when the page takes the finger to scroll", async () => {
+    const { send, says } = wide();
+    await send("pointerdown", "touch", 5);
+    await send("pointercancel", "touch", 5);
+    expect(says()).toBe("Apr: 1,400");
+  });
+
+  it("rests on a press elsewhere, also when the focus stays, and stops listening", async () => {
+    const removed = vi.spyOn(document, "removeEventListener");
+    const { send, says, slider } = wide();
+    await send("pointerdown", "touch", 5);
+    await send("pointerdown", "touch", 60);
+    expect(says()).toBe("Mar: 1,500");
+    expect(removed.mock.calls.filter(([type]) => type === "pointerdown")).toEqual([]);
+    await send("pointerdown", "touch", 0, document.body);
+    expect(document.activeElement).toBe(slider);
+    expect(says()).toBe("Apr: 1,400");
+    expect(removed.mock.calls.filter(([type]) => type === "pointerdown")).toHaveLength(1);
+    removed.mockRestore();
+  });
+
+  it("lets go of a point that left with the old items", async () => {
+    const getKey = (m: { name: string }) => m.name;
+    const { send, says, rerender } = wide({ getKey });
+    await send("pointerdown", "touch", 60);
+    expect(says()).toBe("Mar: 1,500");
+    await rerender({ months: MONTHS.filter((m) => m.name !== "Mar"), getKey });
+    await tick();
+    expect(says()).toBe("Apr: 1,400");
+    await rerender({ months: MONTHS, getKey });
+    await tick();
+    expect(says()).toBe("Apr: 1,400");
   });
 });

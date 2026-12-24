@@ -45,7 +45,7 @@
       },
     ],
     a11y: {
-      role: "an image with a sentence: first, last, lowest and highest value; a slider reads one value at a time",
+      role: "an image with a sentence: first, last, lowest and highest value; with a readout, a slider that has the name reads one value at a time",
       focus: { en: "The line takes the focus where it has a readout; without one it is a picture." },
     },
     tokens: ["--au-sparkline-height", "--au-ink-1", "--au-chart-crosshair", "--au-chart-halo"],

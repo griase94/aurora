@@ -11,6 +11,7 @@ export const sparklineMessagesDe: SparklineMessages = {
   summary: ({ first, last, lowest, highest }) =>
     `Von ${said(first)} bis ${said(last)}. Tiefster Wert ${said(lowest)}, höchster Wert ${said(highest)}.`,
   single: (point) => `Ein Wert: ${said(point)}.`,
+  flat: ({ value }) => `Unverändert bei ${value}.`,
   missing: ({ count, figure }) =>
     plural("de", count, {
       one: "1 Wert fehlt.",

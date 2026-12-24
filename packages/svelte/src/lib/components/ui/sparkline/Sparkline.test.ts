@@ -20,7 +20,7 @@ const picture = (out: string) =>
 
 describe("Sparkline on the server", () => {
   it("is a picture with a sentence", () => {
-    const out = html();
+    const out = html({ readout: false });
     expect(out).toMatch(/<svg[^>]*role="img"/);
     expect(picture(out)).toBe(
       "Balance. From 1,200 (Jan) to 1,400 (Apr). Lowest 900 (Feb), highest 1,500 (Mar).",
@@ -29,8 +29,27 @@ describe("Sparkline on the server", () => {
 
   it("speaks the locale and the pack of the context, and names what is missing", () => {
     const months = MONTHS.map((m, i) => (i === 2 ? { ...m, total: null } : m));
-    expect(picture(html({ months, locale: "de-DE", pack: de }))).toBe(
+    expect(
+      picture(html({ months, locale: "de-DE", pack: de, readout: false })),
+    ).toBe(
       "Balance. Von 1.200 (Jan) bis 1.400 (Apr). Tiefster Wert 900 (Feb), höchster Wert 1.400 (Apr). 1 Wert fehlt.",
+    );
+  });
+
+  it("gives the name to the slider where there is one, and only there", () => {
+    const out = html();
+    expect(out).toMatch(/role="slider"[^>]*aria-label="Balance"/);
+    expect(picture(out)).toMatch(/^From 1,200/);
+    expect(out.indexOf('role="slider"')).toBeLessThan(out.indexOf("<svg"));
+    expect(out.match(/Balance/g)).toHaveLength(1);
+  });
+
+  it("has a sentence of its own for a series that never changed", () => {
+    const months = MONTHS.map((m) => ({ ...m, total: 24 }));
+    const format = (n: number) => `€${n}`;
+    expect(picture(html({ months, format }))).toBe("Unchanged at €24.");
+    expect(picture(html({ months, format, locale: "de-DE", pack: de }))).toBe(
+      "Unverändert bei €24.",
     );
   });
 

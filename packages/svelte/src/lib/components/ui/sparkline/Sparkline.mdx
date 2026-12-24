@@ -58,7 +58,7 @@ first thing read; the line says how it got there.
 **Ask first**
 
 - Do heights have to compare as amounts? Then set `baseline="zero"`.
-- Does it stand inside a link or a row that is pressed? Then leave the readout out: `size="sm"` or `readout={false}`.
+- Does it stand in a strip of cards, a link or a row that is pressed? Then use `size="sm"` or `readout={false}`: every line with a readout is one more stop for the keyboard.
 
 **Also called**
 
@@ -75,7 +75,9 @@ first thing read; the line says how it got there.
 `baseline="auto"` fits the scale to the data, so a small movement shows. The spoken
 sentence names the lowest and the highest value, and the readout gives them in
 figures. `baseline="zero"` starts the scale at zero. `area` lays one flat, quiet
-layer under the line; with `baseline="zero"` its height is an amount.
+layer between the line and the side zero is on: under positive values, over
+negative ones, so a deeper shortfall has more of it. With `baseline="zero"` its
+height is an amount.
 
 ### Under a figure
 
@@ -92,6 +94,7 @@ At `size="sm"` it goes into the `meta` slot of a
 - A dashed line marks zero, only where the values cross it.
 - A missing value leaves a gap. A single value between two gaps is a dot.
 - One or two values are dots: they are no course yet.
+- Equal values are a level line, and the sentence says "Unchanged at €24".
 - Without a value it says so, at the height the line will have.
 
 ## 06 Sizes & canon
@@ -110,15 +113,17 @@ in every language, so the line is not mirrored; the readout is.
 ## 07 Accessibility
 
 **Sets**: a picture with a sentence: the first, the last, the lowest and the highest
-value, and how many are missing. With a `readout`, a slider over the line reads one
-value at a time.
+value, and how many are missing. With a `readout`, a slider reads one value at a
+time. The slider then has the name and comes first, and the picture only its
+sentence, so the name is not read twice.
 
 **Expects**: a `label` that names the figure and the time.
 
 The readout prints the last value at rest, and the one under the pointer, the finger
 or the keyboard while someone walks along the line. Its row is always there, so
 nothing below moves. On a touch screen the target is at least 44 px high, and a
-swipe up or down still scrolls the page.
+swipe up or down still scrolls the page. After a finger lifts, its value stays until
+someone presses elsewhere.
 
 <KitKeymap />
 
