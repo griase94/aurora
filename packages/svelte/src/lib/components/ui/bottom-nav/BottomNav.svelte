@@ -606,7 +606,11 @@
 				box-shadow var(--dur-fast) var(--ease-out),
 				scale var(--dur-fast) var(--ease-out);
 		}
-		/* A button that waits or is off keeps the look it has for that. */
+		/* A button that waits or is off keeps the look it has for that. The cell takes its border away, so one
+		   that waits keeps its ground where `data-aurora-gated="outline"` draws an edge instead. */
+		[data-slot="bottom-nav-action"] > :global(:is(button, a)[data-gate]) {
+			--au-gated-ground: 100%;
+		}
 		[data-slot="bottom-nav-action"] > :global(:is(button, a):not(:disabled, [aria-disabled="true"], [data-gate])) {
 			background: var(--_action-fill) 0 0 / 200% 100% !important;
 			color: var(--_action-ink) !important;
