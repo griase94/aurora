@@ -54,11 +54,12 @@
 	const EDGES = ["fade", "line", "both"] as const;
 	/** Scrolls the region an element lies in to the middle of its contents. */
 	const toTheMiddle = (node: HTMLElement) => {
-		const frame = requestAnimationFrame(() => {
+		// After the dialog has put itself back to its top (openAtTop).
+		const late = setTimeout(() => {
 			const region = node.closest<HTMLElement>("[data-scroll-region]");
 			if (region) region.scrollTop = (region.scrollHeight - region.clientHeight) / 2;
-		});
-		return () => cancelAnimationFrame(frame);
+		}, 100);
+		return () => clearTimeout(late);
 	};
 
 	// Every part of the family, in nesting order. A part nothing names directly
@@ -1096,7 +1097,7 @@
 					<OverlayFrame page height="32rem" label='scrollEdge="{scrollEdge}"'>
 						{#snippet children(to)}
 							<Dialog.Root open>
-								<Dialog.Content presentation="docked" {scrollEdge} portal={to}>
+								<Dialog.Content presentation="docked" {scrollEdge} portal={to} class="max-h-[calc(100%-3rem)]">
 									<Dialog.Header><Dialog.Title>Customer details</Dialog.Title></Dialog.Header>
 									<Dialog.Body>
 										<div class="form-rows @container flex flex-col" {@attach toTheMiddle}>
