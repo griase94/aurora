@@ -56,8 +56,6 @@
 		onNavOpenChange?: (open: boolean) => void;
 		/** The system's Back closes the open drawer instead of leaving the page, where the browser has a CloseWatcher (Chromium, so Android). Default `true`. Read once. */
 		closeNavOnBack?: boolean;
-		/** The open drawer owns a history entry under this key, through the Aurora router: Back closes it in every browser, iOS included, and a link inside takes the entry over. Read once. */
-		navHistoryEntry?: string;
 		/** A navigation is in flight: after a short delay a thin line under the top bar and `aria-busy` on main. */
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
@@ -189,7 +187,6 @@
 		navOpen = $bindable(false),
 		onNavOpenChange,
 		closeNavOnBack = true,
-		navHistoryEntry,
 		pending = false,
 		scroll = "document",
 		pageAnchor,
@@ -359,14 +356,11 @@
 		router: aurora.router,
 		// Read once: Back is armed per surface, not per render.
 		closeOnBack: untrack(() => closeNavOnBack),
-		historyEntry: untrack(() => navHistoryEntry),
-		// The drawer was only the way to the next page: coming back does not open it again.
-		afterLeaving: "pass",
-		onDismiss: () => setNavOpen(false),
-		onRestore: () => untrack(() => {
-			// Not on a first load: the page stands there without its drawer.
-			if (width !== null && drawerMode) setNavOpen(true);
-		}),
+		onDismiss: () => {
+			setNavOpen(false);
+			// A binding that refuses keeps the drawer open, and Back armed.
+			return !navOpen;
+		},
 	});
 	$effect(() => {
 		if (!drawerOpen) return;
@@ -431,10 +425,7 @@
 		// A link that opens elsewhere, or a press something inside has used, leaves the drawer as it is.
 		if (!drawerOpen || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
-		if (!link || !/^(_self)?$/i.test(link.getAttribute("target") ?? "")) return;
-		// The link replaces the drawer's history entry (data-sveltekit-replacestate on the panel).
-		back.release();
-		setNavOpen(false);
+		if (link && /^(_self)?$/i.test(link.getAttribute("target") ?? "")) setNavOpen(false);
 	}
 
 	/* ── The panel's head and foot stand still: each fades while rows run beneath ── */
@@ -810,7 +801,6 @@
 				data-state={drawerOpen ? "open" : "closed"}
 				data-layout={navLayout}
 				inert={drawerMode && !drawerOpen}
-				data-sveltekit-replacestate={navHistoryEntry && drawerMode ? "" : undefined}
 				tabindex="-1"
 				role={drawerOpen ? "dialog" : undefined}
 				aria-modal={drawerOpen ? "true" : undefined}

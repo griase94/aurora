@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import { ITEMS } from "../bottom-nav/bottom-nav.test.fixtures.js";
-import { memoryRouter } from "../_shared/aurora-router.js";
 
 const trap = vi.hoisted(() => ({
   attach: vi.fn(),
@@ -532,60 +531,6 @@ describe("AppShell in the browser", () => {
     expect(shell().dataset.drawer).toBe("open");
     expect(live).toHaveLength(0);
     vi.unstubAllGlobals();
-  });
-
-  it("navHistoryEntry: Back closes the drawer, and a link inside takes its entry over", async () => {
-    const router = memoryRouter("https://app.example.test/");
-    let index = 0;
-    const push = router.pushState;
-    router.pushState = (href, state) => {
-      push(href, state);
-      index++;
-    };
-    router.historyIndex = () => index;
-    router.hasShallowEntry = () => index > 0;
-    const back = vi.spyOn(history, "back").mockImplementation(() => {});
-    render(Host, { props: { items: ITEMS, url: at("/"), router, navHistoryEntry: "menu" } });
-    await tick();
-    const menu = document.querySelector<HTMLButtonElement>('[data-slot="app-shell-menu-button"]')!;
-    menu.click();
-    flushSync();
-    expect(router.state).toEqual({ menu: true });
-    // The browser's Back: the entry below is the page's own.
-    index--;
-    router.replaceState("", {});
-    flushSync();
-    expect(shell().dataset.drawer).toBe("closed");
-    expect(back).not.toHaveBeenCalled();
-
-    menu.click();
-    flushSync();
-    // A router that reads SvelteKit's link options replaces the drawer's entry with the next page.
-    expect(panelOf().getAttribute("data-sveltekit-replacestate")).toBe("");
-    const stay = (e: Event) => e.preventDefault();
-    document.addEventListener("click", stay);
-    panelOf()
-      .querySelector<HTMLAnchorElement>('a[href="/schedule"]')!
-      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-    flushSync();
-    document.removeEventListener("click", stay);
-    expect(shell().dataset.drawer).toBe("closed");
-    // Going Back here would race with the link's own navigation.
-    expect(back).not.toHaveBeenCalled();
-
-    // Closed by hand the drawer takes its entry away again.
-    menu.click();
-    flushSync();
-    panelOf().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    flushSync();
-    expect(back).toHaveBeenCalledTimes(1);
-    back.mockRestore();
-  });
-
-  it("without navHistoryEntry the panel's links add their entry as everywhere", async () => {
-    render(Host, { props: { items: ITEMS, url: at("/"), navOpen: true } });
-    await tick();
-    expect(panelOf().hasAttribute("data-sveltekit-replacestate")).toBe(false);
   });
 
   it("keeps the drawer for a link opened elsewhere and for a press something inside has used", async () => {

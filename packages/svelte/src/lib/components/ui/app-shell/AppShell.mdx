@@ -310,13 +310,10 @@ stands, and from the inline start with a menu button. It leaves the same way.
 While it is open the rest of the frame is `inert`, the document does not scroll
 and Tab stays inside. A link opened in a new tab or window leaves it open.
 
-**Back** closes the open drawer instead of leaving the page, wherever the browser
-tells a page about it: Chromium, so Android (`closeNavOnBack`, default `true`).
-For every browser, iOS included, name an entry: `navHistoryEntry="menu"`. The open
-drawer then owns a history entry through the Aurora router. A link inside replaces
-that entry, so one Back from the next page leads to the page before it, without
-the drawer. This needs a router that reads `data-sveltekit-replacestate`, as
-SvelteKit's does; with another one Back passes the entry by itself.
+**The system's Back** closes the open drawer instead of leaving the page, wherever
+the browser tells a page about it: Chromium, so Android (`closeNavOnBack`,
+default `true`). The swipe of an iPhone and the Back button of a browser's own
+bar still lead to the page before.
 
 `pending` shows a thin line under the top bar and sets `aria-busy` on main, both
 after the kit's busy delay.

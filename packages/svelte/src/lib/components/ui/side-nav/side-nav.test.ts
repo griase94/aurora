@@ -129,7 +129,7 @@ describe("SideNav on the server", () => {
     ];
     const out = html({ items, url: at("/") });
     expect(out).toMatch(/data-slot="side-nav-label" data-label="Year\u00ADend" data-soft="" data-last="" aria-hidden="true"/);
-    expect(out).toContain('<span class="sr-only">Yearend</span>');
+    expect(out).toMatch(/<span class="sr-only[^"]*">Yearend<\/span>/);
     expect(html({ items, url: at("/"), layout: "rail" })).toContain('aria-label="Longgroup"');
     expect(html({ url: at("/") })).not.toContain("data-soft");
   });

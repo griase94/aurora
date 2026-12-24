@@ -8,7 +8,8 @@
 - `SideNav`: the rail writes an item's count on its icon, as the bottom bar does, instead of a dot.
   `railBadge="dot"` keeps the dot.
 - `SideNav`: a label that fits its row stands on one line. It took two where only its bolder, current
-  form was too wide.
+  form was too wide. A word that has to break in the sidebar or the drawer takes a hyphen, by the
+  page's language.
 - A soft hyphen (`\u00AD`) in `NavItem.label` says where the word breaks, and is left out of its name.
 - `AppShell`: `scope`, one quiet control at the start of the top bar (a year, a client);
   `titleInBar="phone"`; `openGroups` and `onOpenGroupsChange`; `navItem`; `mainId` and `mainRef`.
@@ -26,7 +27,11 @@
       "was": "A rail showed an item's count as a dot.",
       "now": "The rail writes the number on the icon's corner, 99+ above 99.",
       "keep": {
-        "props": "railBadge=\"dot\" on SideNav or AppShell"
+        "prop": {
+          "component": "AppShell",
+          "name": "railBadge",
+          "value": "dot"
+        }
       },
       "design": ["navigation"]
     },
@@ -36,7 +41,21 @@
       "was": "Every cell of the bottom bar was equally wide, and a long word was cut.",
       "now": "A cell takes the room its word needs from the shorter words on its side.",
       "keep": {
-        "props": "cells=\"equal\" on BottomNav, bottomCells=\"equal\" on AppShell"
+        "prop": {
+          "component": "AppShell",
+          "name": "bottomCells",
+          "value": "equal"
+        }
+      },
+      "design": ["navigation"]
+    },
+    {
+      "components": ["side-nav", "app-shell"],
+      "look": "changed",
+      "was": "A sidebar label took a second line where only its bolder, current form was too wide, and a long word broke without a hyphen.",
+      "now": "A label that fits its row stands on one line and ends 8 px before the edge; a word that has to break takes a hyphen.",
+      "keep": {
+        "none": "defect"
       },
       "design": ["navigation"]
     }

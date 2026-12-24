@@ -156,34 +156,6 @@ test("More opens the drawer; focus moves in, Tab stays inside, Escape closes and
   await expect(more).toHaveAttribute("aria-expanded", "false");
 });
 
-test("with navHistoryEntry Back closes the drawer and keeps the page, and Escape takes the entry away", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${storyUrl(PLAYGROUND)}&args=navHistoryEntry:menu`, {
-    waitUntil: "load",
-  });
-  const more = page.locator('[data-slot="bottom-nav"] [data-cell="more"]');
-  const owns = () =>
-    page.evaluate(() =>
-      /"menu":true/.test(JSON.stringify(history.state ?? {})),
-    );
-  const url = page.url();
-  await more.click();
-  await expect(shell(page)).toHaveAttribute("data-drawer", "open");
-  await expect.poll(owns).toBe(true);
-  await page.goBack();
-  await expect(shell(page)).toHaveAttribute("data-drawer", "closed");
-  expect(page.url()).toBe(url);
-  expect(await owns()).toBe(false);
-  await page.goForward();
-  await expect(shell(page)).toHaveAttribute("data-drawer", "open");
-  await page.keyboard.press("Escape");
-  await expect(shell(page)).toHaveAttribute("data-drawer", "closed");
-  await expect.poll(owns).toBe(false);
-  expect(page.url()).toBe(url);
-});
-
 test("under dir=rtl on a phone More's drawer stands at the left, its side", async ({
   page,
 }) => {
@@ -2573,6 +2545,8 @@ for (const width of [1440, 3440])
     );
     const gone = await barStart(page);
     expect(Math.abs(gone.title!.left - rest.heading)).toBeLessThanOrEqual(1);
+    // The word itself has its room, not only its place.
+    expect(gone.title!.width).toBeGreaterThan(30);
     // The control's own padding is part of the gap.
     const gap = gone.scope!.left - gone.title!.right;
     expect(gap).toBeGreaterThanOrEqual(8);
@@ -2604,6 +2578,7 @@ for (const width of [320, 390])
     expect(at.wide).toBeLessThanOrEqual(0);
     expect(at.home).toBeLessThanOrEqual(1);
     expect(at.title!.left).toBeCloseTo(16, 0);
+    expect(at.title!.width).toBeGreaterThan(30);
     expect(at.scope!.left).toBeGreaterThan(at.title!.right);
     expect(
       Math.abs(at.scope!.middle - (at.title!.top + at.title!.bottom) / 2),

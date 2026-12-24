@@ -523,7 +523,8 @@
     --_scope-inset: var(--au-app-shell-scope-inset, 0.75rem);
   }
 
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
+  /* The shell in front: the sidebar's own rule for the lead further down would leave the title no width. */
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
     grid-template-columns: auto;
     flex: 0 1 auto;
     min-inline-size: 0;

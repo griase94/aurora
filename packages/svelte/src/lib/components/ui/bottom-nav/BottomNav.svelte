@@ -109,7 +109,7 @@
 	const summary = $derived(moreSummary(split, match.current));
 	const label = $derived(rest["aria-label"] ?? (rest["aria-labelledby"] ? undefined : t.nav));
 	const moreName = $derived(
-		t.moreWith({ label: t.more, current: summary.currentLabel ?? undefined, count: summary.badgeCount }),
+		t.moreWith({ label: t.more, current: summary.currentLabel ? spokenLabel(summary.currentLabel) : undefined, count: summary.badgeCount }),
 	);
 	/** Both halves are equally wide, so the action stands on the bar's centre line whatever the words beside it need. */
 	const columns = $derived(
@@ -166,7 +166,10 @@
 		return over + (parseFloat(own.marginInlineEnd) || 0) > 0.5;
 	}
 
-	/** Where the words do not fit, first the action gives way (`close`), then the words are cut (`cut`). */
+	/**
+	 * Where the words do not fit, first the action gives way (`close`), then the words are cut as well (`cut`). It
+	 * starts from the same state every time and measures in between, so it writes the row itself.
+	 */
 	function settle(row: HTMLElement) {
 		const halves = [...row.querySelectorAll('[data-slot="bottom-nav-cells"]')];
 		delete row.dataset.squeeze;
@@ -176,31 +179,35 @@
 		}
 	}
 
+	/** Counts what moves the cells without a new prop: the bar's width, the text size, the font, a word of the action. */
+	let settled = $state(0);
+
 	$effect(() => {
 		const row = rowEl;
-		void [split, currentKey, barWidth, look, actionForm];
-		if (!row || cells === "equal") {
-			if (row) delete row.dataset.squeeze;
-			return;
-		}
-		settle(row);
-		let live = true;
-		void document.fonts?.ready.then(() => {
-			if (live) settle(row);
+		void [split, currentKey, look, actionForm];
+		if (!row) return;
+		const fit = cells === "fit";
+		if (fit) settle(row);
+		else delete row.dataset.squeeze;
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(() => {
+			if (fit) settle(row);
+			settled++;
 		});
-		return () => (live = false);
+		observer.observe(row);
+		for (const el of row.querySelectorAll('[data-slot="bottom-nav-action"], [data-slot="bottom-nav-label"]')) observer.observe(el);
+		return () => observer.disconnect();
 	});
 
 	// ── The sliding line of navMark="bar" ─────────────────────────────────
 
 	/** Where the line's centre sits, in px from the bar's inline start; null before it is measured, and for the marks without a line. */
 	let indicatorAt = $state<number | null>(null);
-	let barWidth = $state(0);
 
 	$effect(() => {
 		const nav = ref;
 		const key = currentKey;
-		void barWidth;
+		void settled;
 		void columns;
 		if (!nav || key === null || navMark !== "bar") {
 			indicatorAt = null;
@@ -216,14 +223,6 @@
 		const rtl = getComputedStyle(nav).direction === "rtl";
 		const centre = at.left + at.width / 2;
 		indicatorAt = rtl ? box.right - centre : centre - box.left;
-	});
-
-	$effect(() => {
-		const nav = ref;
-		if (!nav || typeof ResizeObserver === "undefined") return;
-		const observer = new ResizeObserver(() => (barWidth = nav.clientWidth));
-		observer.observe(nav);
-		return () => observer.disconnect();
 	});
 </script>
 
@@ -242,6 +241,7 @@
 	{#if c.kind === "item"}
 		{@const it = c.item}
 		{@const badge = badgeOf(it)}
+		{@const shown = spokenLabel(it.shortLabel || it.label)}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (NavItem.href) -->
 		<a
 			data-slot="bottom-nav-cell"
@@ -252,7 +252,6 @@
 			onclick={(e) => onCellClick(it, e)}
 		>
 			{@render icon(it.icon, badge, false, it.shortLabel || it.label)}
-			{@const shown = spokenLabel(it.shortLabel || it.label)}
 			<!-- The full label is the cell's name; the short one is for the eye alone. data-label holds the room of the
 			     bolder word, so no cell moves as it becomes current. -->
 			<span data-slot="bottom-nav-label" data-label={shown} aria-hidden={it.shortLabel ? "true" : undefined}>{shown}</span>
@@ -379,7 +378,7 @@
 			min-inline-size: 0;
 		}
 		[data-cells="equal"] [data-slot="bottom-nav-cells"],
-		[data-squeeze="cut"] > [data-slot="bottom-nav-cells"] {
+		:global([data-squeeze="cut"]) > [data-slot="bottom-nav-cells"] {
 			grid-auto-columns: minmax(0, 1fr);
 		}
 
@@ -406,11 +405,11 @@
 			-webkit-tap-highlight-color: transparent;
 		}
 		[data-cells="equal"] [data-slot="bottom-nav-cell"],
-		[data-squeeze="cut"] [data-slot="bottom-nav-cell"] {
+		:global([data-squeeze="cut"]) [data-slot="bottom-nav-cell"] {
 			min-inline-size: 0;
 			padding-inline: 0.0625rem;
 		}
-		[data-squeeze="close"] [data-slot="bottom-nav-cell"] {
+		:global([data-squeeze]) [data-slot="bottom-nav-cell"] {
 			padding-inline: 0.0625rem;
 		}
 		[data-slot="bottom-nav-cell"]:focus-visible {
@@ -617,24 +616,24 @@
 
 		/* ── The words need more room than equal halves leave: the action gives way, and the word beside it reaches
 		   under its curve, no further than its ring ── */
-		[data-squeeze="close"][data-slot="bottom-nav-row"] {
+		[data-slot="bottom-nav-row"]:global([data-squeeze]) {
 			padding-inline: 0.125rem;
 		}
-		[data-action-form="icon"][data-action-look="tint"] [data-squeeze="close"] > [data-slot="bottom-nav-action"],
-		[data-action-form="icon"][data-action-look="seated"] [data-squeeze="close"] > [data-slot="bottom-nav-action"] {
+		[data-action-form="icon"][data-action-look="tint"] :global([data-squeeze]) > [data-slot="bottom-nav-action"],
+		[data-action-form="icon"][data-action-look="seated"] :global([data-squeeze]) > [data-slot="bottom-nav-action"] {
 			--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min));
 			inline-size: calc(var(--_action-size) + 0.25rem);
 		}
-		[data-action-form="icon"][data-action-look="tint"] > [data-squeeze="close"] {
+		[data-action-form="icon"][data-action-look="tint"] > :global([data-squeeze]) {
 			--_under: 0.375rem;
 		}
-		[data-action-look="raised"] > [data-squeeze="close"] {
+		[data-action-look="raised"] > :global([data-squeeze]) {
 			--_under: 1rem;
 		}
-		[data-squeeze="close"]:has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:first-child > :last-child {
+		:global([data-squeeze]):has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:first-child > :last-child {
 			margin-inline-end: calc(-1 * var(--_under, 0px));
 		}
-		[data-squeeze="close"]:has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:last-child > :first-child {
+		:global([data-squeeze]):has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:last-child > :first-child {
 			margin-inline-start: calc(-1 * var(--_under, 0px));
 		}
 
@@ -824,7 +823,7 @@
 			font-weight: 600;
 			white-space: nowrap;
 		}
-		[data-action-form="label"] [data-squeeze="close"] > [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+		[data-action-form="label"] :global([data-squeeze]) > [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
 			padding-inline: 0.75rem !important;
 		}
 		@container bottom-nav (inline-size < 19rem) {

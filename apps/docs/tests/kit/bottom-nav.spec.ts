@@ -471,6 +471,33 @@ test("at 320 px a long word takes the room it needs, and the action stays in the
   expect(equal.drawn.some((d) => d.cut > 1)).toBe(true);
 });
 
+test("the cells are shared again when a word changes at the same width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const row = page.locator(
+    '[data-bar-frame="need-390"] [data-slot="bottom-nav-row"]',
+  );
+  await expect(row).not.toHaveAttribute("data-squeeze");
+  const write = (word: string) =>
+    row
+      .locator('[data-slot="bottom-nav-label"]')
+      .first()
+      .evaluate((el, text) => {
+        const old = el.textContent!;
+        el.textContent = text;
+        return old;
+      }, word);
+  const old = await write(
+    "A word far too long for any bar of a phone there is",
+  );
+  await expect(row).toHaveAttribute("data-squeeze", "cut");
+  await write(old);
+  await expect(row).not.toHaveAttribute("data-squeeze");
+});
+
 test("no cell moves when its word turns bold", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(storyUrl(LONG), { waitUntil: "load" });

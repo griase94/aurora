@@ -3,7 +3,7 @@
 	import AppShell from './AppShell.svelte';
 	import type { AppShellProps, AppShellSlotState } from './AppShell.svelte';
 	import type { NavItem } from '../../../nav/index.js';
-	import { provideAurora, type AuroraRouter } from '../context/index.js';
+	import { provideAurora } from '../context/index.js';
 	import { PageHeader } from '../page-header/index.js';
 
 	let {
@@ -24,9 +24,7 @@
 		bannerTitle,
 		title,
 		nextTitle,
-		router,
 		closeNavOnBack,
-		navHistoryEntry,
 	}: {
 		items: NavItem[];
 		bottomItems?: string[];
@@ -48,19 +46,17 @@
 		title?: string;
 		/** The title of a second page, which comes before the first one leaves. */
 		nextTitle?: string;
-		router?: AuroraRouter;
 		closeNavOnBack?: boolean;
-		navHistoryEntry?: string;
 	} = $props();
 
-	provideAurora(() => ({ ...(brandName ? { brand: { name: brandName } } : {}), ...(router ? { router } : {}) }));
+	provideAurora(() => (brandName ? { brand: { name: brandName } } : {}));
 </script>
 
 {#snippet act(state: AppShellSlotState)}<button type="button" data-testid="action" data-layout={state.layout}>New</button>{/snippet}
 
 {#snippet foot(state: AppShellSlotState)}<span data-testid="foot" data-layout={state.layout}>foot</span>{/snippet}
 
-<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {actionLook} {closeNavOnBack} {navHistoryEntry} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
+<AppShell {items} {bottomItems} {url} {navigation} {scroll} {sidebarFrom} {pending} {frame} {titleInBar} {actionLook} {closeNavOnBack} navFoot={withFoot ? foot : undefined} action={withAction ? act : undefined} bind:navOpen>
 	{#snippet actions(state)}<span data-testid="actions" data-max={state.actionsMax} data-layout={state.layout}>a</span>{/snippet}
 	{#snippet command(state)}<button type="button" data-testid="search" data-icon-only={state.iconOnly}>Search</button>{/snippet}
 	{#snippet banner(state)}<span data-testid="banner" data-layout={state.layout}>b</span>{#if bannerTitle}<PageHeader title={bannerTitle} />{/if}{/snippet}
