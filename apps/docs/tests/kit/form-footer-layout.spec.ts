@@ -192,6 +192,86 @@ test("the only button ends on the fields' line, and what is missing stands above
   expect(label.reasonBeside).toBe(true);
 });
 
+test("where the two buttons and what is missing do not fit one line, it stands above them and they stay together", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  // A form of 28rem: the footer is a row there, with no room for all three.
+  await page.goto(storyUrl("components-page-frames-formfooter--playground"), {
+    waitUntil: "load",
+  });
+  const actions = page.getByTestId("form-footer-actions");
+  await actions.waitFor();
+  const measured = () =>
+    actions.evaluate((el) => {
+      const a = el.getBoundingClientRect();
+      const [cancel, submit] = [...el.querySelectorAll("button")].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      const reason = el
+        .querySelector('[data-testid="form-footer-missing"]')!
+        .getBoundingClientRect();
+      return {
+        sameRow: Math.abs(cancel!.top - submit!.top) < 2,
+        end: a.right - submit!.right,
+        above: reason.bottom <= submit!.top + 0.5,
+        start: reason.left - a.left,
+      };
+    });
+  const narrow = await measured();
+  expect(narrow.sameRow).toBe(true);
+  expect(Math.abs(narrow.end)).toBeLessThan(0.5);
+  expect(narrow.above).toBe(true);
+  expect(Math.abs(narrow.start)).toBeLessThan(0.5);
+  // With the room it stands before them, on their line.
+  await actions.evaluate((el) => {
+    el.closest("form")!.style.maxWidth = "48rem";
+    el.closest("form")!.style.width = "48rem";
+  });
+  const wide = await measured();
+  expect(wide.sameRow).toBe(true);
+  expect(wide.above).toBe(false);
+  expect(Math.abs(wide.start)).toBeLessThan(0.5);
+});
+
+test("what is missing is no wider than a form, and its lines start on one edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.goto(storyUrl("components-page-frames-formfooter--one-button"), {
+    waitUntil: "load",
+  });
+  const m = await page.getByTestId("one-button-860").evaluate((el) => {
+    const reason = el.querySelector('[data-testid="form-footer-missing"]')!;
+    const words = reason.querySelector("span")!;
+    words.append(
+      " Kategorie, Datum, Konto, Beleg, Kostenstelle, Zweck,".repeat(4),
+    );
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    const starts = new Map<number, number>();
+    for (const r of range.getClientRects())
+      starts.set(
+        Math.round(r.top),
+        Math.min(starts.get(Math.round(r.top)) ?? Infinity, r.left),
+      );
+    const block = reason.getBoundingClientRect();
+    const footer = el
+      .querySelector('[data-slot="form-footer"]')!
+      .getBoundingClientRect();
+    return {
+      width: block.width,
+      end: footer.right - block.right,
+      lines: starts.size,
+      spread: Math.max(...starts.values()) - Math.min(...starts.values()),
+    };
+  });
+  expect(m.lines).toBeGreaterThan(1);
+  expect(m.width).toBeLessThanOrEqual(640.5);
+  expect(Math.abs(m.end)).toBeLessThan(1);
+  expect(m.spread).toBeLessThan(1);
+});
+
 test("a sticky FormFooter with a secondary is one row on a phone, the submit larger", async ({
   page,
 }) => {

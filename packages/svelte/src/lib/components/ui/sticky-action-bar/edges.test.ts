@@ -3,7 +3,7 @@
  * is mocked: happy-dom has no software keyboard and no pinch-zoom.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { aboveKeyboard, coveredBottom, restOverhang, scrollEdge } from "./edges";
+import { aboveKeyboard, coveredBottom, restOffset, scrollEdge, stickyFooter } from "./edges";
 
 type Listener = () => void;
 
@@ -230,8 +230,9 @@ describe("footer clearance (WCAG 2.4.11)", () => {
   });
 });
 
-describe("restOverhang (the strip between a sticky footer and the tab bar)", () => {
+describe("restOffset (the strip between a sticky footer and the tab bar)", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     document.body.innerHTML = "";
   });
 
@@ -262,31 +263,75 @@ describe("restOverhang (the strip between a sticky footer and the tab bar)", () 
     return { main, footer };
   }
 
-  it("bridges the shell padding the tab bar does not cover", () => {
+  it("comes down over the shell padding the tab bar does not cover", () => {
     const { main, footer } = shell("80px", 787);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 23, offset: 0 });
+    expect(restOffset(footer, main)).toEqual({ offset: -23, bar: true });
   });
 
   it("is 0 without padding, or for a footer outside its scroller", () => {
     const { main, footer } = shell("0px", 787);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: 0 });
+    expect(restOffset(footer, main)).toEqual({ offset: 0, bar: false });
     const outside = document.createElement("div");
     document.body.append(outside);
-    expect(restOverhang(outside, main)).toEqual({ overhang: 0, offset: 0 });
+    expect(restOffset(outside, main)).toEqual({ offset: 0, bar: false });
   });
 
-  it("with no fixed bar below, drops the footer onto the scroller's edge without growing it", () => {
+  it("with no fixed bar below, drops the footer onto the scroller's edge", () => {
     const { main, footer } = shell("24px", null);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: -24 });
+    expect(restOffset(footer, main)).toEqual({ offset: -24, bar: false });
   });
 
-  it("a bar covering all of the padding leaves nothing to bridge", () => {
+  it("a bar covering all of the padding leaves nothing to come down over", () => {
     const { main, footer } = shell("24px", 800);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 0, offset: 0 });
+    expect(restOffset(footer, main)).toEqual({ offset: 0, bar: true });
   });
 
-  it("a bar covering part of the padding leaves the rest as overhang", () => {
-    const { main, footer } = shell("80px", 800);
-    expect(restOverhang(footer, main)).toEqual({ overhang: 36, offset: 0 });
+  it("on a bar the home indicator is the bar's to clear; without one it is the footer's", () => {
+    const over = shell("80px", 787);
+    const edge = stickyFooter(over.footer);
+    expect(over.footer.style.getPropertyValue("--sticky-bottom")).toBe("-23px");
+    expect(over.footer.style.getPropertyValue("--sticky-safe")).toBe("0px");
+    edge.destroy();
+    expect(over.footer.style.getPropertyValue("--sticky-bottom")).toBe("");
+    expect(over.footer.style.getPropertyValue("--sticky-safe")).toBe("");
+    document.body.innerHTML = "";
+    const alone = shell("24px", null);
+    const flat = stickyFooter(alone.footer);
+    expect(alone.footer.style.getPropertyValue("--sticky-bottom")).toBe("-24px");
+    expect(alone.footer.style.getPropertyValue("--sticky-safe")).toBe("");
+    flat.destroy();
+  });
+
+  it("looks for the bar again when the scroller's end comes into the window", () => {
+    let seen: IntersectionObserverCallback = () => {};
+    const watched: Element[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          seen = callback;
+        }
+        observe = (el: Element) => watched.push(el);
+        unobserve = () => {};
+        disconnect = disconnect;
+      },
+    );
+    const { main, footer } = shell("80px", 787);
+    // Below the window nothing answers a hit test.
+    const inWindow = document.elementsFromPoint;
+    document.elementsFromPoint = () => [];
+    const edge = stickyFooter(footer);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-80px");
+    expect(watched).toContain(main);
+    document.elementsFromPoint = inWindow;
+    const entry = (isIntersecting: boolean) =>
+      seen([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+    entry(true);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-80px");
+    entry(false);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-23px");
+    edge.destroy();
+    expect(disconnect).toHaveBeenCalled();
   });
 });

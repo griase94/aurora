@@ -238,30 +238,28 @@ function fixedAncestor(el: Element | null): HTMLElement | null {
 /**
  * Where a sticky footer inside a padded scroller comes to rest. A sticky box
  * stops at the scroller's padding edge, so without help the page scrolls
- * through the padding strip below the footer. Two cases:
+ * through the padding strip below the footer. `offset` (never above 0) moves
+ * the stuck footer down over that strip, at its own height:
  *
- * - A fixed bottom bar (the tab bar) found at the scroller's bottom edge:
- *   the shell pads its <main> on phones by the bar PLUS 1.5rem of breathing
- *   room. `overhang` is that padding minus what the bar covers; the footer
- *   moves down by it and grows its own bottom padding by the same, so its
- *   controls stay where they were and its ground closes the strip down to
- *   the bar. `offset` is 0.
- * - No such bar: the padding is the consumer's own spacing. `offset` is
- *   minus the whole padding, so the stuck footer sits flush on the
- *   scroller's bottom edge at its own height (no band under its buttons)
- *   and nothing scrolls below it. `overhang` is 0. At the end of the
- *   content the footer rests in the flow, above that spacing.
+ * - onto a fixed bottom bar (the tab bar) found at the scroller's bottom edge:
+ *   the shell pads its <main> on phones by the bar PLUS some breathing room,
+ *   and the footer moves down by the part the bar does not cover. `bar` is
+ *   true, and the home indicator is that bar's to clear.
+ * - with no such bar, onto the scroller's bottom edge: the padding is the
+ *   consumer's own spacing.
  *
- * Both 0 for a footer after its scroller (a flex sibling) or without padding.
- * The bar is found by hit-testing the scroller's bottom edge: a bar with
- * `pointer-events: none`, or one taller than half the scroller, is not seen,
- * and the footer then drops to the edge, behind such a bar.
+ * In both cases nothing scrolls below the footer and no empty band stands under
+ * its buttons; at the end of the content it rests in the flow, above the
+ * padding. `offset` is 0 for a footer after its scroller (a flex sibling) or
+ * without padding. The bar is found by hit-testing the scroller's bottom edge:
+ * a bar with `pointer-events: none`, or one taller than half the scroller, is
+ * not seen, and the footer then drops to the edge, behind such a bar.
  */
-export function restOverhang(
+export function restOffset(
   node: HTMLElement,
   scroller: HTMLElement | null,
-): { overhang: number; offset: number } {
-  const none = { overhang: 0, offset: 0 };
+): { offset: number; bar: boolean } {
+  const none = { offset: 0, bar: false };
   if (!scroller || !scroller.contains(node)) return none;
   const pad = parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
   if (pad <= 0) return none;
@@ -282,8 +280,8 @@ export function restOverhang(
       covered = Math.max(covered, bottom - c.top);
     }
   }
-  if (!bar) return { overhang: 0, offset: -Math.round(pad) };
-  return { overhang: Math.max(0, Math.round(pad - Math.min(covered, pad))), offset: 0 };
+  // `|| 0`: no minus zero where the bar covers all of the padding.
+  return { offset: -Math.round(Math.max(0, pad - covered)) || 0, bar };
 }
 
 /**
@@ -292,8 +290,8 @@ export function restOverhang(
  * The classes pin it; this lifts it onto the iOS keyboard, sets
  * `data-scrolled` while the form continues under it (the classes let the form
  * fade into the footer then), gives the scroller its clearance and
- * sets `--sticky-overhang` and `--sticky-bottom` (restOverhang), which the
- * classes read to sit the footer on the tab bar, or flush on the scroller's
+ * sets `--sticky-bottom` and, over a bar, `--sticky-safe` (restOffset), which
+ * the classes read to sit the footer on the tab bar, or flush on the scroller's
  * bottom edge where no bar is. A unit test fails a STICKY_FOOTER that comes
  * without it. Pass the scroller when it is a sibling the footer cannot find.
  */
@@ -306,45 +304,57 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   let frame = 0;
   let watched: HTMLElement | null = null;
   let scrolled = false;
-  const set = (name: string, px: number) => {
-    if (px !== 0) node.style.setProperty(name, `${px}px`);
+  const set = (name: string, value: string | null) => {
+    if (value) node.style.setProperty(name, value);
     else node.style.removeProperty(name);
   };
-  const overhang = () => {
+  const rest = () => {
     if (typeof window === "undefined") return;
     const found = explicit ?? scrollParent(node);
     const el = found === "none" ? null : found;
-    const { overhang: px, offset } = restOverhang(node, el);
-    set("--sticky-overhang", px);
-    set("--sticky-bottom", offset);
+    const { offset, bar } = restOffset(node, el);
+    set("--sticky-bottom", offset ? `${offset}px` : null);
+    set("--sticky-safe", bar ? "0px" : null);
     watch(el);
   };
   // Chrome that mounts late (after the one re-read below) or a shell that
   // changes its padding is caught when the scroller resizes, or at the
   // first scroll, the moment the footer starts to stick.
-  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => overhang()) : null;
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => rest()) : null;
+  // A bar outside the window cannot be hit: a scroller further down the page is
+  // read again when its bottom edge comes in, which is when it leaves the strip
+  // along the window's lower edge.
+  const io =
+    typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver((seen) => seen.some((s) => !s.isIntersecting) && rest(), {
+          root: node.ownerDocument,
+          rootMargin: "-99% 0px 0px 0px",
+        })
+      : null;
   const onScroll = () => {
     if (scrolled) return;
     scrolled = true;
-    overhang();
+    rest();
   };
   const watch = (el: HTMLElement | null) => {
     if (el === watched) return;
     if (watched) {
       ro?.unobserve(watched);
+      io?.unobserve(watched);
       watched.removeEventListener("scroll", onScroll);
     }
     watched = el;
     if (el) {
       ro?.observe(el);
+      io?.observe(el);
       el.addEventListener("scroll", onScroll, { passive: true });
     }
   };
-  overhang();
+  rest();
   // The chrome may mount in the same tick as the form: read once more after layout.
   if (typeof window !== "undefined") {
-    frame = requestAnimationFrame(overhang);
-    window.addEventListener("resize", overhang);
+    frame = requestAnimationFrame(rest);
+    window.addEventListener("resize", rest);
   }
   const edge = scrollEdge(node, scroller) as {
     update?: (next?: HTMLElement | null) => void;
@@ -354,7 +364,7 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
     update(next?: HTMLElement | null) {
       explicit = next;
       scrolled = false;
-      overhang();
+      rest();
       edge.update?.(next);
     },
     destroy() {
@@ -362,12 +372,13 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
       edge.destroy?.();
       watch(null);
       ro?.disconnect();
+      io?.disconnect();
       if (typeof window !== "undefined") {
         cancelAnimationFrame(frame);
-        window.removeEventListener("resize", overhang);
+        window.removeEventListener("resize", rest);
       }
-      node.style.removeProperty("--sticky-overhang");
       node.style.removeProperty("--sticky-bottom");
+      node.style.removeProperty("--sticky-safe");
     },
   };
 }
