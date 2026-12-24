@@ -1717,7 +1717,8 @@ for (const [name, id, theme, scroll] of [
     const end = left < 12 + 1 ? left / 2 : right + 6;
     const ground = await pixel(page, end, 320);
     const sheet = await pixel(page, left + 6, 320);
-    expect(apart([ground], [sheet])).toBeGreaterThan(3);
+    // The step alone draws the sheet, in Dark as well.
+    expect(apart([ground], [sheet])).toBeGreaterThan(8);
     for (const [x, y] of [
       // The middle of the gap below, and its two outer corners.
       [(left + right) / 2, bottom + 6],

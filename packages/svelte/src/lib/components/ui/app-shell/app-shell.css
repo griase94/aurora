@@ -84,7 +84,7 @@
   /* The window beside the frame is the app's ground too: the empty gutter of a short page, and what shows when
      the page is pulled past its end. */
   html:has([data-slot="app-shell"][data-canvas]) {
-    background-color: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), var(--au-surface))));
+    background-color: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
   }
 
   /* The open drawer locks the document; the stable gutter keeps it still. */
@@ -1438,9 +1438,10 @@
      content, and paints only its edge and what lies outside its round corners. */
   @container app-shell (min-width: 40rem) {
     [data-slot="app-shell"][data-frame="sheet"] > [data-slot="app-shell-frame"] {
-      /* In Dark the quiet fill is lighter than the sheet: the ground is the deepest plane there.
+      /* In Dark the quiet fill is lighter than the sheet: the ground is the deepest plane there, a step under
+         the page's own colour, or only the line would draw the sheet.
          An app's own navigation surface goes on around the sheet. */
-      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), var(--au-surface))));
+      --_ground: var(--au-app-shell-ground, var(--au-app-shell-nav-surface, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface) 76%, black))));
       --_bar: var(--au-app-shell-bar-surface, var(--au-app-shell-nav-surface, var(--_ground)));
       /* In Dark half a step up, so a card on the sheet still stands out. */
       --_sheet: var(--au-app-shell-main-surface, light-dark(var(--au-surface-raised), color-mix(in oklab, var(--au-surface), var(--au-surface-raised))));
