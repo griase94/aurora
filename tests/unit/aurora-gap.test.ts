@@ -335,6 +335,103 @@ describe("gap new and gap check", () => {
     );
   });
 
+  it("starts a record from a file, and says what the draft still misses", async () => {
+    const root = app();
+    const from = (given: unknown) => {
+      write(root, "seed.json", JSON.stringify(given));
+      return run(root, [
+        "new",
+        SLUG,
+        "--kind",
+        "defect",
+        "--from",
+        "seed.json",
+      ]);
+    };
+    // It is held against the fields of its own kind.
+    write(
+      root,
+      "change.json",
+      JSON.stringify({ public: { anatomy: [{ n: 1, name: "Title" }] } }),
+    );
+    for (const [kind, code] of [
+      ["defect", 2],
+      ["change", 0],
+    ] as const)
+      expect(
+        await run(root, [
+          "new",
+          `a-${kind}`,
+          "--kind",
+          kind,
+          "--from",
+          "change.json",
+        ]),
+        kind,
+      ).toBe(code);
+    // A file never brings what the commands keep themselves: a state, a hash,
+    // an approval, the place the issue goes to.
+    for (const own of [
+      { status: "filed" },
+      { hash: "abc" },
+      { target: { repo: "x/y" } },
+      { approval: { words: "yes" } },
+    ]) {
+      expect(await from({ summary: { title: "x" }, ...own })).toBe(2);
+      expect(existsSync(folder(root))).toBe(false);
+    }
+    for (const wrong of [
+      [],
+      "text",
+      { public: { titel: "x" } },
+      { private: { learnings: "a-note" } },
+      { private: { learnings: [1] } },
+    ])
+      expect(await from(wrong)).toBe(2);
+    write(root, "torn.json", '{ "summary": ');
+    for (const file of ["gone.json", "torn.json", ""])
+      expect(
+        await run(root, ["new", SLUG, "--kind", "defect", "--from", file]),
+        file,
+      ).toBe(2);
+    expect(existsSync(folder(root))).toBe(false);
+
+    output = [];
+    expect(
+      await from({
+        summary: { title: "Second click is lost" },
+        private: { screen: "The Quokka settings", learnings: ["tabs-3f2a"] },
+        public: { title: "Tabs: a second click is lost", component: "Tabs" },
+      }),
+    ).toBe(0);
+    // What it asks for stands there before the text is written, only this kind's.
+    expect(said()).toContain("Not to be left empty: public.title, public.");
+    expect(said()).toContain("summary.title 80, summary.oneLine 220");
+    expect(said()).not.toContain("public.states");
+    expect(read(root)).toMatchObject({
+      status: "draft",
+      summary: { title: "Second click is lost", oneLine: "" },
+      private: {
+        screen: "The Quokka settings",
+        learnings: ["tabs-3f2a"],
+        files: [],
+      },
+      public: { title: "Tabs: a second click is lost", useCase: "" },
+      target: { repo: REPO },
+    });
+    const missing = output.filter((l) => l.startsWith(`${SLUG}: `));
+    expect(missing).not.toContain(
+      `${SLUG}: public.title: required, still empty`,
+    );
+    expect(missing.length).toBeGreaterThan(0);
+    // What it says is what the check says.
+    output = [];
+    expect(await run(root, ["check", SLUG])).toBe(1);
+    expect(output.filter((l) => l.includes("still empty"))).toEqual(
+      missing.filter((l) => l.includes("still empty")),
+    );
+  });
+
   it("fails on an unknown field anywhere and on text over its limit", async () => {
     const root = app();
     await draft(root);
@@ -411,6 +508,29 @@ describe("gap new and gap check", () => {
     expect(said()).not.toContain("triage will ask for");
   });
 
+  it("the example of the reference is a whole request", async () => {
+    const root = app();
+    const text = readFileSync(
+      "packages/svelte/skills/aurora-reporting-gaps/references/record.md",
+      "utf8",
+    );
+    const example = /```json\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
+    write(root, "example.json", example);
+    expect(
+      await run(root, [
+        "new",
+        SLUG,
+        "--kind",
+        "request",
+        "--from",
+        "example.json",
+      ]),
+      said(),
+    ).toBe(0);
+    // a problem starts with the slug
+    expect(output.filter((l) => l.startsWith(`${SLUG}: `))).toEqual([]);
+  });
+
   it("accepts a layer nobody is sure of", async () => {
     const root = app();
     await draft(root);
@@ -429,15 +549,31 @@ describe("gap new and gap check", () => {
 
   it("proposes private terms from the app and adds them once", async () => {
     const root = app();
+    // called like the library itself: no word of the app's, catalogue or not
+    mkdirSync(join(root, "src/routes/aurora"), { recursive: true });
+    // "invoices" is a word of the catalogue, "clients" only a part of one.
+    const says = { components: [{ job: "A list of Invoices, subclients." }] };
+    write(
+      root,
+      "node_modules/@aurora/svelte/catalog.json",
+      JSON.stringify(says),
+    );
     await run(root, ["terms", "--seed", "--write"]);
+    // what it leaves out is said: only a person knows whether it names them
+    expect(output.filter((l) => l.startsWith("# left out"))).toEqual([
+      expect.stringContaining(": invoices. Add one to"),
+    ]);
     await run(root, ["terms", "--seed", "--write"]);
     const lines = readFileSync(
       join(root, ".aurora/private-terms.txt"),
       "utf8",
     ).split("\n");
-    for (const t of ["acme-ledger", "Acme Ledger", "clients", "invoices"])
+    for (const t of ["acme-ledger", "Acme Ledger", "clients"])
       expect(lines.filter((l) => l === t)).toHaveLength(1);
+    expect(lines).not.toContain("invoices");
     expect(lines).not.toContain("faq");
+    // The library's name stands in every draft.
+    expect(lines).not.toContain(REPO.split("/")[1]);
   });
 });
 
@@ -879,16 +1015,17 @@ describe("gap present", () => {
     edit(root, (r) => {
       r.private.shots = [{ file: "shots/phone.png" }];
       r.private.asked = "Fold the Zebrafish list";
+      r.private.learnings = ["row-count-3f2a"];
       r.public.api.code = 'import { Card } from "@aurora/svelte";';
     });
     expect(await present(root, "--hosted"), said()).toBe(0);
     const dir = join(folder(root), "presentation-hosted");
     expect(readdirSync(dir).sort()).toEqual(["gap-data.js", "index.html"]);
     const text = readFileSync(join(dir, "gap-data.js"), "utf8");
-    expect(text).not.toMatch(/"private"|Zebrafish|Quokka|phone\.png/);
+    expect(text).not.toMatch(/"private"|Zebrafish|Quokka|phone\.png|3f2a/);
     // The page holds the same data, and nothing more.
     expect(readFileSync(join(dir, "index.html"), "utf8")).not.toMatch(
-      /"private"|Zebrafish|Quokka|phone\.png/,
+      /"private"|Zebrafish|Quokka|phone\.png|3f2a/,
     );
   });
 
