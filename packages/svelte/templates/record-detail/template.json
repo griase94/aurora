@@ -275,7 +275,7 @@
     },
     {
       "what": "Skeleton has no outline of a card of facts.",
-      "standIn": "The page waits as lines and one row."
+      "standIn": "The page waits as lines inside a card surface the screen draws itself."
     },
     {
       "what": "A date or a moment has no display part that reads locale, time zone and hour cycle from the context, as Money does for amounts.",

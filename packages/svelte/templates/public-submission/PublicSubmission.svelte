@@ -294,11 +294,11 @@
 						<div class="flex flex-col gap-stack">
 						<Fieldset.Root variant="section">
 							<Fieldset.Legend>The expense</Fieldset.Legend>
-							<FieldGroup label="What did you pay for?" for="claim-what" required error={errors.what} errorKey={form}>
-								{#snippet children({ describedBy, invalid })}
-									<Input id="claim-what" name="what" required bind:value={what} placeholder="Paint for the open day" autocomplete="off" aria-describedby={describedBy} aria-invalid={invalid} />
-								{/snippet}
-							</FieldGroup>
+							<!-- Plain fields stand in Field.Root: what the server said about one steps back as soon as it is edited. -->
+							<Field.Root for="claim-what" name="what" required error={errors.what} errorKey={form}>
+								<Field.Label>What did you pay for?</Field.Label>
+								<Input bind:value={what} placeholder="Paint for the open day" autocomplete="off" />
+							</Field.Root>
 							<HeroPair class="gap-y-4">
 								<FieldGroup label={label("amountCents")} for="claim-amount" required error={errors.amountCents} errorKey={form} hint="The total on the receipt.">
 									{#snippet children({ describedBy, invalid })}
@@ -316,11 +316,10 @@
 
 						<Fieldset.Root variant="section" description="Who we pay, and where the confirmation goes.">
 							<Fieldset.Legend>Your details</Fieldset.Legend>
-							<FieldGroup label={label("name")} for="claim-name" required error={errors.name} errorKey={form}>
-								{#snippet children({ describedBy, invalid })}
-									<Input id="claim-name" name="name" required bind:value={name} autocomplete="name" aria-describedby={describedBy} aria-invalid={invalid} />
-								{/snippet}
-							</FieldGroup>
+							<Field.Root for="claim-name" name="name" required error={errors.name} errorKey={form}>
+								<Field.Label>{label("name")}</Field.Label>
+								<Input bind:value={name} autocomplete="name" />
+							</Field.Root>
 							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
 									<EmailField id="claim-email" name="email" required bind:value={email} {describedBy} {invalid} />
@@ -336,9 +335,9 @@
 
 						<div>
 						<div class="flex flex-col gap-stack">
-							<Field.Root for="claim-consent" error={errors.consent}>
+							<Field.Root for="claim-consent" error={errors.consent} errorKey={form}>
 								<!-- What a press says while it is not ticked stands in the script, on the input's validity. -->
-								<CheckboxRow bind:ref={consentBox} id="claim-consent" name="consent" bind:checked={consent} invalid={!!errors.consent} label="I paid this myself and the receipt is genuine." />
+								<CheckboxRow bind:ref={consentBox} id="claim-consent" name="consent" bind:checked={consent} label="I paid this myself and the receipt is genuine." />
 							</Field.Root>
 							<p class="text-meta text-pretty text-ink-500">
 								We use these details only to handle this claim. <a class="font-medium text-ink-700 underline underline-offset-2" href={privacyHref}>Privacy notice</a>

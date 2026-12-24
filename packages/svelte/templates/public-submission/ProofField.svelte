@@ -87,8 +87,9 @@
 	const shown = $derived(refused || (error !== undefined && error !== dismissed ? error : undefined) || (chosen ? undefined : missing));
 
 	// The form's submit guard reads this: a press without a file is stopped, says
-	// so in this field's line and, where this is the first gap, comes here.
-	$effect(() => input?.setCustomValidity(required && !chosen ? (missing ?? needed) : ""));
+	// so in this field's line and, where this is the first gap, comes here. A
+	// sentence that already stands there is the one it speaks.
+	$effect(() => input?.setCustomValidity(required && !chosen ? shown || needed : ""));
 
 	function size(bytes: number): string {
 		if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;

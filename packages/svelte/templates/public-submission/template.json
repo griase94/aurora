@@ -24,7 +24,7 @@
   "adapt": [
     {
       "place": "FIELDS in PublicSubmission.svelte, and the two fieldsets in the markup",
-      "change": "The app's own fields, in its order, each with its label; a required plain input sits in a field group, so a press with it empty says so in its line. Keep amount and date as the pair when the item has both."
+      "change": "The app's own fields, in its order, each with its label; a plain input stands in `Field.Root`, so a press with it empty says so in its line and what the server said about it goes with the first edit. Keep amount and date as the pair when the item has both."
     },
     {
       "place": "ClaimValues and ClaimResult in the module script",

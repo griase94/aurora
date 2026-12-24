@@ -84,6 +84,16 @@ for (const hash of ["#/t", ...TEMPLATES.map((m) => `#/t/${m.id}`)])
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   });
 
+/**
+ * What a field of the public form says about itself, looked up in that field.
+ * The submit guard also speaks the first gap's sentence, so for a moment the
+ * same words stand in the page's announcer too.
+ */
+const said = (form: ReturnType<typeof screen>, id: string, text: string) =>
+  form
+    .locator(`:is([data-slot="field-group"], [data-slot="field"]):has(#${id})`)
+    .getByText(text, { exact: true });
+
 test("the public form answers a press with gaps in its fields", async ({
   page,
 }) => {
@@ -105,12 +115,12 @@ test("the public form answers a press with gaps in its fields", async ({
   // Each of them says what it needs in its own line.
   await expect(
     form.locator(
-      '[data-slot="field-group"]:has(#claim-name) [data-slot="field-hint"]',
+      '[data-slot="field"]:has(#claim-name) [data-slot="field-error"]',
     ),
   ).toBeVisible();
-  await expect(form.getByText("Add the receipt.")).toBeVisible();
+  await expect(said(form, "claim-proof", "Add the receipt.")).toBeVisible();
   await expect(
-    form.getByText("Confirm that you paid this yourself."),
+    said(form, "claim-consent", "Confirm that you paid this yourself."),
   ).toBeVisible();
 });
 
@@ -124,7 +134,8 @@ test("a press without a receipt leads to it, before the confirmation below it", 
   const form = screen(page);
   await form.getByRole("button", { name: /^Remove / }).click();
   await form.getByRole("button", { name: "Send claim" }).click();
-  await expect(form.getByText("Add the receipt.")).toBeVisible();
+  const missing = said(form, "claim-proof", "Add the receipt.");
+  await expect(missing).toBeVisible();
   // The part one sees has the focus, not the file input behind it.
   await expect(form.locator("#claim-proof")).toBeFocused();
   await form.locator('input[type="file"]').setInputFiles({
@@ -132,7 +143,7 @@ test("a press without a receipt leads to it, before the confirmation below it", 
     mimeType: "application/pdf",
     buffer: Buffer.from("made up"),
   });
-  await expect(form.getByText("Add the receipt.")).toHaveCount(0);
+  await expect(missing).toHaveCount(0);
   await form.getByRole("button", { name: "Send claim" }).click();
   await expect(form.locator("#claim-consent")).toBeFocused();
 });
@@ -147,7 +158,7 @@ test("the public form asks for the confirmation before it posts", async ({
   const form = screen(page);
   await form.getByRole("button", { name: "Send claim" }).click();
   await expect(
-    form.getByText("Confirm that you paid this yourself."),
+    said(form, "claim-consent", "Confirm that you paid this yourself."),
   ).toBeVisible();
   await expect(form.locator("#claim-consent")).toBeFocused();
 });
