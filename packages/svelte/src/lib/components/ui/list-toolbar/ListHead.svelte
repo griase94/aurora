@@ -1188,9 +1188,9 @@
 					Row 1 is two groups: view and search, then lens, filter and
 					tools. They share a line where both fit with the search at its
 					floor. Where they do not (a tablet, a narrow column, 200% text),
-					the second group takes the next line as a whole and the search
-					fills the first: no field shrinks to a stub, and no tool stands
-					alone on a line. Below md the groups have no box and the row
+					the second group takes the next line and the search
+					fills the first: no field shrinks to a stub, and the tools stay
+					with the lens. Below md the groups have no box and the row
 					holds the lens alone — everything else moved into the title bar —
 					and the 12px vertical gap is load-bearing: the lens row extends
 					its own box 12px up and down so a focus ring and the active
@@ -1220,8 +1220,8 @@
 						data-slot="toolbar-row-find"
 						class={[
 							'contents md:flex md:min-w-0 md:items-center md:gap-2',
-							// The cap holds on wide screens, where both groups share the line.
-							search && 'md:grow 2xl:max-w-[26.5rem]'
+							// The cap (a field of 20rem) holds on wide screens, where both groups share the line.
+							search && (view ? 'md:grow 2xl:max-w-[26.5rem]' : 'md:grow 2xl:max-w-80')
 						]}
 					>
 					{#if view}

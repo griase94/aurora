@@ -7,8 +7,9 @@
 - `ListHead` with the deprecated `search` prop, from 768 px: view and search are one group, lens,
   filter and tools the other. Where the two do not fit on one line, the second takes the next
   line as a whole and the search fills the first. Before, the search shrank to a box of 40 px on
-  a tablet and the last tools stood alone on a second line. On a wide screen the field is up to
-  320 px wide as before; between, it can be narrower than it was, never under 200 px.
+  a tablet and the last tools stood alone on a second line. From 1536 px
+  the field is at most 320 px wide as before; below that it takes a share of the free room, or
+  the whole line where the row has two, and is never under 200 px.
 - A list with `query` changes only in the glyphs.
 - Check by eye at 768 and 1024 px: a list head with a view switch, a search and four or more
   filter chips. Tests that expect a control as a direct child of `toolbar-row` drop the `>`.
