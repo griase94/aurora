@@ -1,0 +1,332 @@
+/**
+ * `learn scan`: what an app says about Aurora without being asked. Markers of
+ * workarounds first, then its notes on skills, then the classes it sets again
+ * and again on the same Aurora component.
+ */
+import { readScreen } from "../../aurora-building-screens/scripts/screen-file.mjs";
+import {
+  addSightings,
+  afterwards,
+  AGAIN,
+  appOf,
+  backToNew,
+  COMPONENTS,
+  cut,
+  done,
+  fingerprint,
+  kebab,
+  lineAt,
+  newRecord,
+  NOT_JUDGED,
+  oneLine,
+  openApp,
+  openLibrary,
+  placeOf,
+  save,
+  Stop,
+  withPrint,
+} from "./ledger.mjs";
+
+/** @typedef {import("./ledger.mjs").Call} Call */
+/** @typedef {import("./ledger.mjs").Found} Found */
+/** @typedef {import("./ledger.mjs").Learning} Learning */
+/** @typedef {import("./ledger.mjs").OpenApp} OpenApp */
+/** @typedef {{ key: string, line: number, saw: string, after: string, to: string[] }} Marker `after`: the code behind its comment */
+
+const SKILL_NOTES = ".aurora/skill-notes.md";
+/** New records of one app in one run, and how many of them are overrides. */
+const MAX_NEW = 15;
+const MAX_REPEATS = 5;
+const REPEATED_IN = 3;
+
+/** The comment around `index` without its marks, or null. */
+function commentAround(
+  /** @type {string} */ text,
+  /** @type {number} */ index,
+) {
+  // whole `//` lines that follow each other are one comment
+  const comments =
+    /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?:^[ \t]*\/\/.*(?:\n|$))+|(?<=\s)\/\/.*$/gm;
+  for (const m of text.matchAll(comments)) {
+    const end = m.index + m[0].length;
+    if (m.index > index) return null;
+    if (end <= index) continue;
+    const bare = (/** @type {string} */ s) =>
+      oneLine(
+        s.replace(/^\s*(?:<!--|\/\*+|\/\/+|\*+(?!\/))|-->$|\*\/$/gm, " "),
+      );
+    return {
+      before: bare(text.slice(m.index, index)),
+      after: bare(text.slice(index, end)),
+      end,
+    };
+  }
+  return null;
+}
+
+const MARKERS = /aurora-workaround:|\bGAP:(?=\s*[A-Z][A-Z0-9]*-?\d+\b)/g;
+
+/**
+ * The workaround markers in a file. A marker stands in a comment; the same
+ * word in a string, or in prose without an ID, is none.
+ * @type {(text: string) => Marker[]}
+ */
+export function findMarkers(text) {
+  return [...text.matchAll(MARKERS)].flatMap((m) => {
+    const comment = commentAround(text, m.index);
+    if (!comment) return [];
+    // a second marker in the same comment has words of its own
+    const said = (comment.after.split(MARKERS)[1] ?? "").trim();
+    const line = lineAt(text, m.index);
+    const after = text.slice(comment.end);
+    if (m[0].startsWith("GAP")) {
+      const [, key = "", lead = "", tail = ""] =
+        /^([A-Z][A-Z0-9]*-?\d+)([\s:;,.()–—-]*)(.*)$/.exec(said) ?? [];
+      const rest = lead.includes("(") ? tail.replace(/\)\.?$/, "") : tail;
+      // `… breaks at the dot). GAP: G-1` says it before the marker
+      const saw = rest.length >= 12 ? rest : comment.before || rest || key;
+      return [{ key, line, saw: cut(saw), after, to: [] }];
+    }
+    const [ref = "", slug, url] =
+      /;\s*(?:gap\s+([a-z0-9-]+)|(https?:\/\/[^\s;]+))/.exec(said) ?? [];
+    const words = said
+      .replace(ref, "")
+      .replace(/;\s*remove when[^.;]*[.;]?/i, ".");
+    const issue = /\/issues\/(\d+)/.exec(url ?? "")?.[1];
+    return [
+      {
+        key: slug ?? url ?? (kebab(words.slice(0, 60)) || "no-words"),
+        line,
+        saw: cut(words || "a workaround that does not say for what"),
+        after,
+        to: slug ? [`gap:${slug}`] : issue ? [`issue:${issue}`] : [],
+      },
+    ];
+  });
+}
+
+/** Names a file imports from Aurora, with the part each belongs to. */
+function auroraNames(/** @type {string} */ text) {
+  /** @type {Map<string, { part: string, name: string }>} */
+  const names = new Map();
+  for (const [, list = "", path = ""] of text.matchAll(
+    /\bimport\s+([^;"']*?)\s+from\s*["']@aurora\/svelte\/([\w./-]+)["']/g,
+  ))
+    for (const item of list.replace(/\*\s+as\s+/, "").split(/[{},]/)) {
+      const [name = "", as = name] = item.trim().split(/\s+as\s+/);
+      const part = kebab(path.split("/").at(-1) ?? "");
+      if (/^[A-Z]/.test(as)) names.set(as, { part, name });
+    }
+  return names;
+}
+
+/** Classes every caller may set: the place and the size in its parent. */
+const PLACEMENT =
+  /^-?(?:(?:min-|max-)?w-|m[trblxyse]?-|flex-(?:1|auto|none)$|(?:grow|shrink)(?:-|$)|(?:basis|col|row|order|self|justify-self|place-self)-)/;
+const CLASS = /^[!-]?[a-z][\w./%#(),[\]-]*$/;
+
+/** @type {(app: OpenApp) => Found[]} the same class on the same component in many files */
+function repeatedClasses({ app, aurora, sources }) {
+  /** @type {Map<string, Found>} */
+  const found = new Map();
+  for (const [path, text] of sources) {
+    const names = auroraNames(text);
+    if (!names.size || !path.endsWith(".svelte")) continue;
+    for (const tag of readScreen(text, path).tags()) {
+      const [root = "", ...rest] = tag.name.split(".");
+      const from = names.get(root);
+      if (!from) continue;
+      const component = [from.name, ...rest].join(".");
+      const at = `${path}:${lineAt(text, tag.index)}`;
+      for (const token of tag.classes) {
+        if (!CLASS.test(token) || PLACEMENT.test(token)) continue;
+        const print = `repeat:${component}:${token}`;
+        const saw = `<${component}> gets the class ${token} in ${REPEATED_IN} or more files of one app`;
+        const signal = found.get(print) ?? {
+          ...{ print, part: from.part, saw: cut(saw), right: NOT_JUDGED },
+          seen: [],
+        };
+        found.set(print, signal);
+        if (!signal.seen.some((s) => placeOf(s.at).path === path))
+          signal.seen.push({ app: app.id, at, aurora, from: "repeat" });
+      }
+    }
+  }
+  return [...found.values()]
+    .filter((s) => s.seen.length >= REPEATED_IN)
+    .sort((a, b) => b.seen.length - a.seen.length);
+}
+
+/** @type {(app: OpenApp) => Found[]} the lines of an app's notes on skills */
+function skillNotes({ app, one }) {
+  const text = one(SKILL_NOTES) ?? "";
+  return [...text.matchAll(/^[-*] .*(?:\n[ \t]+\S.*)*/gm)].flatMap((m) => {
+    const [, skill = "", aurora = "", body = ""] =
+      /^. ([a-z][a-z0-9-]*)[^:]*?, v?(\d+\.\d+\.\d+)[^:]*: (.+)$/.exec(
+        oneLine(m[0]),
+      ) ?? [];
+    // `Right:` and `Right, unattended:`
+    const [saw = "", ...right] = body.split(/\s*\bRight(?:, [^:.]*)?:\s*/);
+    if (!saw) return [];
+    const at = `${SKILL_NOTES}:${lineAt(text, m.index)}`;
+    return [
+      {
+        print: fingerprint(skill, saw),
+        part: skill,
+        saw: cut(saw),
+        right: cut(right.join(" ") || NOT_JUDGED),
+        kind: "skill",
+        seen: [{ app: app.id, at, aurora, from: "skill-note" }],
+      },
+    ];
+  });
+}
+
+/**
+ * The library's part a marker is about: a component its words name, else the
+ * Aurora component behind the comment, else what its slug holds.
+ * @type {(marker: Marker, text: string, parts: string[]) => string | undefined}
+ */
+function partOf(marker, text, parts) {
+  /** @type {(name: string) => string | undefined} SheetContent is a part of sheet */
+  const longest = (name) =>
+    parts
+      .filter((p) => `${name}-`.startsWith(`${p}-`))
+      .sort((a, b) => b.length - a.length)[0];
+  const named = [...marker.saw.matchAll(/\b(?:[A-Z][a-z]+){2,}\b/g)]
+    .map((m) => longest(kebab(m[0])))
+    .find(Boolean);
+  const next = /<([A-Z]\w*)/.exec(marker.after)?.[1] ?? "";
+  const words = marker.key.split("-");
+  return (
+    named ??
+    auroraNames(text).get(next)?.part ??
+    words.map((_, i) => longest(words.slice(i).join("-"))).find(Boolean)
+  );
+}
+
+/** Every marker of an app, by the fingerprint its record has. */
+export function markersOf(/** @type {OpenApp} */ { app, sources }) {
+  /** @type {Map<string, { marker: Marker, path: string, text: string }[]>} */
+  const found = new Map();
+  for (const [path, text] of sources)
+    for (const marker of findMarkers(text)) {
+      const print = `marker:${app.id}:${marker.key}`;
+      found.set(print, [...(found.get(print) ?? []), { marker, path, text }]);
+    }
+  return found;
+}
+
+/** @type {(open: OpenApp, parts: string[]) => Found[]} one per slug, however many places */
+function markerSignals(open, parts) {
+  return [...markersOf(open)].map(([print, places]) => {
+    // the place that says most speaks for all
+    const { saw, to } = places
+      .map((p) => p.marker)
+      .reduce((a, b) => (b.saw.length > a.saw.length ? b : a));
+    const part = places
+      .map((p) => partOf(p.marker, p.text, parts))
+      .find(Boolean);
+    const seen = places.map((p) => ({
+      app: open.app.id,
+      at: `${p.path}:${p.marker.line}`,
+      aurora: open.aurora,
+      from: "marker",
+    }));
+    return { print, part: part ?? "unknown", saw, right: NOT_JUDGED, to, seen };
+  });
+}
+
+/**
+ * Holds a signal against its record: another file is a new sighting, a place
+ * that moved in its file is only corrected. Says whether anything changed.
+ * @type {(record: Learning, signal: Found, now: string) => boolean}
+ */
+function refresh(record, signal, now) {
+  const before = JSON.stringify(record);
+  const fileOf = (/** @type {{ app: string, at: string }} */ s) =>
+    `${s.app}:${placeOf(s.at).path}`;
+  const known = new Map(record.seen.map((s) => [fileOf(s), s]));
+  addSightings(
+    record,
+    signal.seen.filter((s) => !known.has(fileOf(s))),
+    now,
+  );
+  // solved means the marker was gone everywhere, so this one is back
+  if (record.state === "solved" && signal.print.startsWith("marker:"))
+    backToNew(record, `${AGAIN} in ${record.landed}`, now);
+  if (record.print === signal.print) {
+    const files = new Set(signal.seen.map(fileOf));
+    const from = signal.seen[0]?.from;
+    record.seen = [
+      ...record.seen.filter((s) => s.from !== from || !files.has(fileOf(s))),
+      ...signal.seen.map((s) => ({
+        ...s,
+        aurora: known.get(fileOf(s))?.aurora ?? s.aurora,
+      })),
+    ];
+  }
+  return JSON.stringify(record) !== before;
+}
+
+/** @type {(call: Call) => number} */
+export function scan(call) {
+  const { now, options, ledger, cmd } = call;
+  if (Boolean(options.app) === Boolean(options.all))
+    throw new Stop("scan needs --app <id> or --all", 2);
+  const apps = options.all ? ledger.apps : [appOf(ledger, options.app)];
+  const parts = openLibrary(ledger)
+    .files(COMPONENTS)
+    .map((f) => f.slice(COMPONENTS.length + 1).split("/")[0] ?? "");
+  // every app is read before anything is written
+  const read = apps.map((app) => {
+    const open = openApp(app);
+    const [markers, notes, repeats] = [
+      markerSignals(open, [...new Set(parts)]),
+      skillNotes(open),
+      repeatedClasses(open),
+    ];
+    const found = `${markers.length} marker(s), ${notes.length} skill note(s), ${repeats.length} repeated override(s)`;
+    return { app, found, signals: [...markers, ...notes, ...repeats] };
+  });
+  /** @type {Set<Learning>} */
+  const changed = new Set();
+  for (const { app, found, signals } of read) {
+    /** @type {Learning[]} */
+    const fresh = [];
+    let [left, updated, dropped, repeats] = [0, 0, 0, 0];
+    for (const signal of signals) {
+      const record = withPrint(ledger, signal.print);
+      const isRepeat = signal.print.startsWith("repeat:");
+      if (record?.state === "dropped") dropped++;
+      else if (record) {
+        if (!refresh(record, signal, now)) continue;
+        changed.add(record);
+        updated++;
+      } else if (
+        fresh.length === MAX_NEW ||
+        (isRepeat && repeats === MAX_REPEATS)
+      )
+        left++;
+      else {
+        fresh.push(newRecord(ledger, signal, now));
+        if (isRepeat) repeats++;
+      }
+    }
+    for (const record of fresh) changed.add(record);
+    console.log(`${app.id} at ${app.ref}: ${found}
+  ${fresh.length} new, ${updated} updated, ${dropped} dropped before, ${left} left for the next run`);
+    for (const r of fresh)
+      console.log(
+        `  ${options.dry ? "would add" : r.id}  ${r.part}  ${r.seen[0]?.from}, ${r.seen.length} place(s): ${r.saw}`,
+      );
+    if (left)
+      console.log(`  Take the next ones: ${cmd(`scan --app ${app.id}`)}`);
+  }
+  if (options.dry) {
+    console.log("Nothing was written.");
+    return done(cmd(options.all ? "scan --all" : `scan --app ${options.app}`));
+  }
+  for (const record of changed) save(ledger, record);
+  return done(afterwards(call));
+}

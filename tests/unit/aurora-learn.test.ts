@@ -1,0 +1,747 @@
+// @vitest-environment node
+/**
+ * `aurora-skills learn`: a learning is written once and gathers sightings, a
+ * scan finds the signals of an app at its ref and never twice, a verdict
+ * needs its proof, nothing kept or dropped disappears from the lists, and
+ * what landed goes back to the apps until no app has it. Apps and library
+ * are made-up git repositories in a temp folder; nothing leaves the test.
+ */
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as learn from "../../packages/svelte/skills/aurora-learning/scripts/learn.mjs";
+
+const UI = "packages/svelte/src/lib/components/ui";
+/** Split, so that this file holds no home path of its own. */
+const HOME = ["", "Users", "somebody", "work"].join("/");
+
+const RULE = `export default {
+  id: "field-short",
+  level: "review",
+  files: "svelte",
+  finds: "a DateField is short",
+  todo: "let it fill the row",
+  from: "a test",
+  examples: { bad: ['<DateField class="w-44" />'], good: ["<DateField />"] },
+  check: (file) =>
+    file.tags("DateField").filter(({ classes }) => classes.includes("w-44")),
+};
+`;
+
+let root = "";
+let output: string[] = [];
+let clock = 0;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "aurora-learn-test-"));
+  output = [];
+  clock = Date.parse("2030-01-02T03:04:05Z");
+  const keep = (...a: unknown[]) => void output.push(a.join(" "));
+  vi.spyOn(console, "log").mockImplementation(keep);
+  vi.spyOn(console, "error").mockImplementation(keep);
+});
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+  vi.restoreAllMocks();
+});
+
+function git(repo: string, ...args: string[]) {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
+  );
+  const who = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+  const r = spawnSync("git", ["-C", repo, ...who, ...args], {
+    env: { ...env, GIT_CONFIG_GLOBAL: "/dev/null" },
+    encoding: "utf8",
+  });
+  if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+}
+
+/** Writes files and commits them. */
+function commit(name: string, files: Record<string, string>) {
+  const repo = join(root, name);
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  }
+  git(repo, "add", "-A");
+  git(repo, "commit", "-q", "-m", "change");
+}
+
+function repo(name: string, files: Record<string, string>) {
+  mkdirSync(join(root, name));
+  git(join(root, name), "init", "-q", "-b", "main");
+  commit(name, files);
+}
+
+const pkg = (name: string, version: string) =>
+  JSON.stringify({
+    name,
+    dependencies: {
+      "@aurora/svelte": `https://example.com/v${version}/aurora-svelte-${version}.tgz`,
+    },
+  });
+const PAGE = "<h1>Hello</h1>\n";
+
+/** A library, and two apps, `one` with `files`; the ledger names them. */
+function world(files: Record<string, string> = {}) {
+  repo("library", {
+    "packages/svelte/upgrade-notes/date-row.md": "# DateField fills its row\n",
+    "packages/svelte/upgrade-notes/other.md": "# Something else\n",
+    [`${UI}/date-field/DateField.mdx`]: "page",
+    [`${UI}/button/Button.svelte`]: "<button></button>",
+  });
+  git(join(root, "library"), "tag", "v0.5.0");
+  git(join(root, "library"), "update-ref", "refs/remotes/origin/main", "main");
+  repo("app-one", {
+    "package.json": pkg("@acme/acme-ledger", "0.4.0"),
+    ".aurora/private-terms.txt": "# comment\nZebrafish\n",
+    "src/routes/+page.svelte": PAGE,
+    ...files,
+  });
+  repo("app-two", {
+    "package.json": pkg("birdhouse", "0.5.0"),
+    "src/routes/+page.svelte": PAGE,
+  });
+  mkdirSync(join(root, "ledger"));
+  mkdirSync(join(root, "rules"));
+  writeFileSync(join(root, "rules/field-short.mjs"), RULE);
+  const app = (id: string, name: string) => ({
+    id,
+    path: `../app-${id}`,
+    ref: "main",
+    src: "src",
+    names: [name],
+  });
+  writeFileSync(
+    join(root, "ledger/ledger.json"),
+    JSON.stringify({
+      schema: 1,
+      library: "../library",
+      apps: [app("one", "Acme Ledger"), app("two", "BirdHouse")],
+    }),
+  );
+}
+
+/** Runs a command; a minute passes between two. */
+async function run(...argv: string[]) {
+  output = [];
+  clock += 60_000;
+  return learn.main(argv, root, {
+    env: { AURORA_LEDGER: join(root, "ledger") },
+    now: () => new Date(clock),
+  });
+}
+const said = () => output.join("\n");
+const nextLine = () => said().split("\n").at(-1) ?? "";
+
+const folder = () => join(root, "ledger/learnings");
+const records = () =>
+  readdirSync(folder())
+    .sort()
+    .map((f) => JSON.parse(readFileSync(join(folder(), f), "utf8")));
+const only = () => {
+  const all = records();
+  expect(all).toHaveLength(1);
+  return all[0];
+};
+const bySaw = (part: string) =>
+  records().find((r) => String(r.saw).includes(part));
+const places = (record: { seen: { at: string }[] }) =>
+  record.seen.map((s) => s.at);
+
+const SAW = "The date field stays narrow in the form";
+const report = (over: Record<string, string> = {}) =>
+  Object.entries({
+    part: "date-field",
+    saw: SAW,
+    right: "Every control fills its row",
+    app: "one",
+    at: "src/routes/+page.svelte:1",
+    ...over,
+  }).flatMap(([k, v]) => [`--${k}`, v]);
+const WHY = ["--why", "looked at it"];
+
+/** Adds a learning and keeps it. */
+async function kept(over: Record<string, string> = {}) {
+  await run("add", ...report(over));
+  const { id } = bySaw(over.saw ?? SAW);
+  await run("judge", id, "new", "--kind", "defect", ...WHY);
+  return String(id);
+}
+
+describe("add", () => {
+  it("writes one record with its fields in order", async () => {
+    world();
+    expect(await run("add", ...report({ impact: "look" }))).toBe(0);
+    const record = only();
+    expect(Object.keys(record)).toEqual(
+      "id part saw right impact seen kind state verdict to landed why print log".split(
+        " ",
+      ),
+    );
+    expect(record).toMatchObject({ state: "new", impact: "look" });
+    expect(record.seen).toEqual([
+      {
+        app: "one",
+        at: "src/routes/+page.svelte:1",
+        aurora: "0.4.0",
+        from: "review",
+      },
+    ]);
+    expect(nextLine()).toMatch(/^Next: .*learn next$/);
+  });
+
+  it("adds a sighting to the same words, and nothing the second time", async () => {
+    world();
+    await run("add", ...report());
+    const again = report({
+      app: "two",
+      saw: "the date-field stays NARROW, in the form.",
+    });
+    expect(await run("add", ...again)).toBe(0);
+    expect(said()).toContain("says this already");
+    const before = only();
+    expect(before.seen).toHaveLength(2);
+    await run("add", ...again);
+    expect(said()).toContain("Nothing changed");
+    expect(only()).toEqual(before);
+  });
+
+  it("opens a landed one again, unless the app is older than the fix", async () => {
+    world();
+    const id = await kept();
+    await run("land", id, "--to", "note:date-row", "--in", "0.5.0");
+    await run("add", ...report({ at: "src/other.svelte:3" }));
+    expect(said()).toContain("the upgrade brings it");
+    expect(only().state).toBe("landed");
+    await run("add", ...report({ app: "two" }));
+    expect(said()).toContain("seen again after it landed");
+    expect(only()).toMatchObject({ state: "new", landed: "", verdict: "" });
+    await run("stats", "--json");
+    expect(JSON.parse(said()).seenAgain).toBe(1);
+  });
+
+  it("refuses what is missing, too long or unknown", async () => {
+    world();
+    expect(await run("add", "--part", "button")).toBe(2);
+    expect(await run("add", ...report({ saw: "x".repeat(241) }))).toBe(1);
+    expect(said()).toContain("--saw");
+    expect(await run("add", ...report({ app: "three" }))).toBe(1);
+    expect(await run("add", ...report({ at: `${HOME}/a.ts:1` }))).toBe(1);
+    expect(await run("add", ...report({ from: "nowhere" }))).toBe(1);
+  });
+});
+
+describe("the ledger", () => {
+  it("must be named", async () => {
+    expect(await learn.main(["status"], root, { env: {} })).toBe(2);
+    expect(said()).toContain("AURORA_LEDGER");
+    expect(said()).toContain("--ledger");
+  });
+
+  it("stops every command at a bad record and names file and field", async () => {
+    world();
+    await run("add", ...report());
+    const record = only();
+    const file = join(folder(), `${record.id}.json`);
+    for (const [bad, field] of [
+      [{ ...record, impact: "huge" }, "impact"],
+      [{ ...record, extra: 1 }, "extra"],
+      [{ ...record, seen: [] }, "seen"],
+      [{ ...record, state: "landed" }, "landed"],
+      [{ ...record, id: "ffff" }, "id"],
+    ] as const) {
+      writeFileSync(file, JSON.stringify(bad));
+      for (const command of ["status", "next", "stats", "promoted"]) {
+        expect(await run(command)).toBe(1);
+        expect(said()).toContain(`${file}: ${field}`);
+      }
+    }
+  });
+
+  it("does not take an app it cannot read for an app without a fault", async () => {
+    world();
+    const file = join(root, "ledger/ledger.json");
+    const config = readFileSync(file, "utf8");
+    writeFileSync(file, config.replace('"ref":"main"', '"ref":"gone"'));
+    expect(await run("scan", "--all")).toBe(1);
+    expect(said()).toContain("no ref gone");
+    writeFileSync(file, config.replace('"src":"src"', '"src":"lib"'));
+    expect(await run("scan", "--all")).toBe(1);
+    expect(said()).toContain("nothing under lib");
+  });
+});
+
+describe("scan", () => {
+  const marker = (what: string, ref: string) =>
+    `<!-- aurora-workaround: ${what}; ${ref}; remove when it ships. -->\n`;
+
+  it("finds the markers in comments, one record per slug or ID", async () => {
+    world({
+      "src/a.svelte": `${marker("typed by\n     hand", "gap date-field-by-hand")}<DateField />\n`,
+      "src/b.svelte": marker("typed by hand", "gap date-field-by-hand"),
+      "src/c.ts": `// aurora-workaround: a time of day; https://example.com/x/issues/46; remove when it ships.
+// The native input has no steps.
+export const words = "aurora-workaround: no comment; gap no-comment";\n`,
+      "src/d.svelte": `<!-- The name breaks after the dot of the DateField. GAP: G-003 -->
+<!-- GAP: G-7 (the row has no slot for a mark). -->\n`,
+      "src/e.ts": "/* cannot see a GAP: a user without a row */\n",
+      "src/f.test.ts": "// GAP: G-9 a test is no screen\n",
+    });
+    expect(await run("scan", "--app", "one")).toBe(0);
+    expect(
+      records()
+        .map((r) => r.print)
+        .sort(),
+    ).toEqual([
+      "marker:one:G-003",
+      "marker:one:G-7",
+      "marker:one:date-field-by-hand",
+      "marker:one:https://example.com/x/issues/46",
+    ]);
+    const twice = bySaw("typed by hand");
+    expect(twice).toMatchObject({
+      part: "date-field",
+      to: ["gap:date-field-by-hand"],
+      right: "not judged yet",
+    });
+    expect(places(twice)).toEqual(["src/a.svelte:1", "src/b.svelte:1"]);
+    expect(bySaw("a time of day").to).toEqual(["issue:46"]);
+    expect(bySaw("a time of day").saw).toContain(
+      "The native input has no steps.",
+    );
+    expect(bySaw("breaks after the dot").part).toBe("date-field");
+    expect(bySaw("the row has no slot").saw).toBe(
+      "the row has no slot for a mark",
+    );
+  });
+
+  it("finds the lines of the skill notes", async () => {
+    world({
+      ".aurora/skill-notes.md": `# Notes
+One line each.
+- aurora-upgrading, 0.3.0: the list names no number. Right: the heading
+  carries it.
+- aurora-building-screens and others, 0.3.0: no word on wide screens.\n`,
+    });
+    await run("scan", "--app", "one");
+    expect(bySaw("the list names no number")).toMatchObject({
+      part: "aurora-upgrading",
+      kind: "skill",
+      right: "the heading carries it.",
+      seen: [
+        {
+          app: "one",
+          at: ".aurora/skill-notes.md:3",
+          aurora: "0.3.0",
+          from: "skill-note",
+        },
+      ],
+    });
+    expect(bySaw("no word on wide")).toMatchObject({
+      part: "aurora-building-screens",
+      right: "not judged yet",
+    });
+  });
+
+  it("finds a class set on the same component in three files", async () => {
+    const screen = (classes: string) =>
+      `<script>import { Button as B } from "@aurora/svelte/button";
+import Own from "./Own.svelte";</script>
+<B class="${classes}" /><Own class="uppercase" />\n`;
+    const same = "w-full mt-2 self-end md:px-2 uppercase";
+    world({
+      "src/a.svelte": screen(same),
+      "src/b.svelte": screen(same),
+      "src/c.svelte": screen(`${same} px-4`),
+      "src/d.svelte": screen("px-4"),
+    });
+    await run("scan", "--app", "one");
+    expect(only()).toMatchObject({ part: "button" });
+    expect(only().saw).toContain("<Button> gets the class uppercase");
+    expect(places(only())).toEqual([
+      "src/a.svelte:3",
+      "src/b.svelte:3",
+      "src/c.svelte:3",
+    ]);
+  });
+
+  it("takes 15 a run, says how many are left, and goes on from there", async () => {
+    const lines = Array.from({ length: 20 }, (_, i) => `// GAP: G-${i} text\n`);
+    world({ "src/many.ts": lines.join("\n") });
+    await run("scan", "--app", "one", "--dry");
+    expect(said()).toContain("Nothing was written");
+    await run("scan", "--all");
+    expect(records()).toHaveLength(15);
+    expect(said()).toContain("15 new");
+    expect(said()).toContain("5 left for the next run");
+    expect(said()).toMatch(/Take the next ones: .*scan --app one/);
+    await run("scan", "--app", "one");
+    expect(records()).toHaveLength(20);
+    expect(said()).toContain("0 left");
+    const before = records();
+    await run("scan", "--app", "one");
+    expect(said()).toContain("0 new, 0 updated");
+    expect(records()).toEqual(before);
+  });
+
+  it("follows a marker that moved and leaves a dropped one alone", async () => {
+    const text = "// GAP: G-1 no room for a mark\n";
+    world({ "src/a.ts": text });
+    await run("scan", "--app", "one");
+    commit("app-one", { "src/a.ts": `\n\n${text}` });
+    await run("scan", "--app", "one");
+    expect(places(only())).toEqual(["src/a.ts:3"]);
+    await run("judge", only().id, "app-only", ...WHY);
+    const dropped = only();
+    commit("app-one", { "src/b.ts": text });
+    await run("scan", "--app", "one");
+    expect(said()).toContain("1 dropped before");
+    expect(only()).toEqual(dropped);
+  });
+});
+
+describe("next", () => {
+  it("shows the heaviest one with its place, its likes and the library", async () => {
+    const lines = Array.from({ length: 40 }, (_, i) => `<p>${i + 1}</p>`);
+    world({ "src/form.svelte": lines.join("\n") });
+    await run(
+      "add",
+      ...report({
+        part: "button",
+        saw: "The button is grey",
+        right: "It is blue",
+      }),
+    );
+    await run("add", ...report({ saw: `${SAW} on a phone` }));
+    await run(
+      "add",
+      ...report({ impact: "loses-input", at: "src/form.svelte:20" }),
+    );
+    writeFileSync(
+      join(root, "ledger/issues.json"),
+      JSON.stringify([
+        { number: 7, title: "Date field narrow in a form", state: "OPEN" },
+        { number: 8, title: "Something else", state: "OPEN" },
+      ]),
+    );
+    expect(await run("next")).toBe(0);
+    const { id } = records().find((r) => r.impact === "loses-input");
+    expect(said().startsWith(`${id}  date-field`)).toBe(true);
+    for (const text of [
+      ">   20  <p>20</p>",
+      "<p>13</p>",
+      `${SAW} on a phone`,
+      `page  ${UI}/date-field/DateField.mdx`,
+      "rule  field-narrow",
+      "note  packages/svelte/upgrade-notes/date-row.md",
+      "#7  OPEN",
+      "gh issue list --state all --limit 500 --json number,title,state,body",
+      ...[
+        "same-as",
+        "fixed-in",
+        "already-rule",
+        "issue",
+        "app-only",
+        "new",
+      ].map((v) => `judge ${id} ${v}`),
+    ])
+      expect(said()).toContain(text);
+    for (const text of ["<p>28</p>", "The button is grey", "other.md", "#8"])
+      expect(said()).not.toContain(text);
+    await run("next", "--json");
+    expect(JSON.parse(said()).record.id).toBe(id);
+  });
+
+  it("says that a place is gone", async () => {
+    world();
+    await run("add", ...report({ at: "src/gone.svelte:4" }));
+    await run("next");
+    expect(said()).toContain("this place no longer exists");
+  });
+});
+
+describe("judge", () => {
+  it("refuses a verdict without its proof and changes nothing", async () => {
+    world();
+    await run("add", ...report());
+    const before = only();
+    const refusals: [string[], string][] = [
+      [["new", "--kind", "defect"], "--why"],
+      [["new", ...WHY], "--kind"],
+      [["new", "--kind", "odd", ...WHY], "--kind"],
+      [["same-as", ...WHY], "--of"],
+      [["same-as", "--of", "ffff", ...WHY], "no learning ffff"],
+      [["same-as", "--of", before.id, ...WHY], "itself"],
+      [["issue", ...WHY], "--of"],
+      [["issue", "--of", "7", ...WHY], "no issues.json"],
+      [["already-rule", ...WHY], "--of"],
+      [["already-rule", "--of", "nothing", ...WHY], "no rule nothing"],
+      [["fixed-in", ...WHY], "--of"],
+      [["fixed-in", "--of", "0.9.0", ...WHY], "no tag v0.9.0"],
+      [["app-only"], "--why"],
+    ];
+    for (const [args, missing] of refusals) {
+      expect(await run("judge", before.id, ...args)).toBe(1);
+      expect(said()).toContain(missing);
+      expect(only()).toEqual(before);
+    }
+    writeFileSync(join(root, "ledger/issues.json"), "[]");
+    expect(await run("judge", before.id, "issue", "--of", "7", ...WHY)).toBe(1);
+    expect(said()).toContain("no issue 7");
+    expect(await run("judge", before.id, "maybe", ...WHY)).toBe(2);
+  });
+
+  it("takes each verdict with its proof", async () => {
+    world();
+    writeFileSync(
+      join(root, "ledger/issues.json"),
+      JSON.stringify([{ number: 7, title: "Narrow", state: "OPEN" }]),
+    );
+    for (const [args, want] of [
+      [["issue", "--of", "7"], { state: "kept", to: ["issue:7"] }],
+      [
+        ["already-rule", "--of", "field-narrow"],
+        { state: "kept", to: ["rule:field-narrow"] },
+      ],
+      [["fixed-in", "--of", "v0.5.0"], { state: "landed", landed: "0.5.0" }],
+      [["app-only"], { state: "dropped" }],
+    ] as const) {
+      const saw = `A fault for ${args[0]}`;
+      await run("add", ...report({ saw }));
+      expect(await run("judge", bySaw(saw).id, ...args, ...WHY)).toBe(0);
+      expect(bySaw(saw)).toMatchObject({ ...want, why: "looked at it" });
+    }
+  });
+
+  it("corrects a part the record names wrongly, and refuses a word that is none", async () => {
+    world();
+    await run("add", ...report());
+    const { id } = only();
+    const verdict = ["judge", id, "new", "--kind", "defect", ...WHY];
+    expect(await run(...verdict, "--part", "Date Field")).toBe(1);
+    expect(only().state).toBe("new");
+    expect(await run(...verdict, "--part", "hero-pair")).toBe(0);
+    expect(only()).toMatchObject({ state: "kept", part: "hero-pair" });
+  });
+
+  it("merges the sightings of the same fault, now and later", async () => {
+    world({ "src/a.ts": "// GAP: G-1 a narrow field for the date\n" });
+    await run("add", ...report({ app: "two" }));
+    const first = only();
+    await run("scan", "--app", "one");
+    const { id } = bySaw("a narrow field");
+    await run("judge", id, "same-as", "--of", first.id, ...WHY);
+    expect(bySaw(SAW).seen).toHaveLength(2);
+    expect(bySaw("a narrow field").state).toBe("dropped");
+    commit("app-one", { "src/b.ts": "// GAP: G-1 a narrow field\n" });
+    await run("scan", "--app", "one");
+    expect(bySaw(SAW).seen).toHaveLength(3);
+  });
+});
+
+describe("what was turned down, and what waits", () => {
+  it("names the reason, and only reopen brings one back", async () => {
+    world();
+    await run("add", ...report());
+    const { id } = only();
+    await run("judge", id, "app-only", "--why", "only this app's taste");
+    await run("status");
+    expect(said()).toContain("app-only: only this app's taste");
+    await run("status", "--json");
+    expect(JSON.parse(said()).why).toEqual({ [id]: "only this app's taste" });
+    await run("add", ...report({ app: "two" }));
+    expect(said()).toContain("was dropped: only this app's taste");
+    expect(only().state).toBe("dropped");
+    expect(await run("reopen", id)).toBe(1);
+    expect(await run("reopen", id, "--why", "a second app has it")).toBe(0);
+    expect(only()).toMatchObject({ state: "new", verdict: "" });
+    expect(only().log.at(-1).did).toBe("reopened: a second app has it");
+    expect(await run("reopen", id, ...WHY)).toBe(1);
+  });
+
+  it("lists every kept one, the heavy ones first with the reason", async () => {
+    world();
+    const waits = await kept({ saw: "Waits for a second sighting" });
+    const person = await kept({ saw: "Somebody said so", from: "person" });
+    const blocks = await kept({ saw: "No way on from here", impact: "blocks" });
+    const loses = await kept({ saw: "Text is gone", impact: "loses-input" });
+    const both = await kept({ saw: "Seen in two of them" });
+    await run("add", ...report({ saw: "Seen in two of them", app: "two" }));
+    const going = await kept({ saw: "On its way", from: "person" });
+    await run("land", going, "--to", "pr:12");
+    expect(await run("promoted")).toBe(0);
+    // each stands behind the one before it
+    let at = 0;
+    for (const text of [
+      "Draft these first",
+      ...[loses, "loses input", blocks, "blocks a task"],
+      ...[both, "seen in 2 apps", person, "a person said it"],
+      ...["Also kept, waiting for a second sighting", waits],
+      ...["on their way", going],
+    ]) {
+      expect(said().slice(at)).toContain(text);
+      at = said().indexOf(text, at);
+    }
+    expect(nextLine()).toContain(`land ${loses} --to`);
+  });
+});
+
+describe("the way back", () => {
+  const FIELD = '<DateField class="w-44" />\n';
+  const news = (app: string) => run("news", app, "--rules", "rules");
+
+  it("lists what a rule finds that the app does not have yet", async () => {
+    world({
+      "src/a.svelte": `<!-- ${FIELD.trim()} -->\n${FIELD}`,
+      "src/b.svelte": `<!-- aurora-check-ignore field-short: on purpose -->\n${FIELD}`,
+    });
+    expect(await news("one")).toBe(0);
+    const line = "src/a.svelte:2 field-short a DateField is short";
+    expect(said()).toContain(line);
+    expect(said()).toContain("let it fill the row");
+    expect(said()).not.toContain("src/a.svelte:1 ");
+    expect(said()).not.toContain("src/b.svelte");
+    const file = join(root, "ledger/news/one.md");
+    expect(readFileSync(file, "utf8")).toContain(line);
+    const own = ".claude/skills/aurora-building-screens/scripts";
+    commit("app-one", { [`${own}/rules/field-short.mjs`]: RULE });
+    await news("one");
+    expect(said()).not.toContain(line);
+    expect(said()).toContain("own check-screen shows 1 more");
+    expect(said()).toContain(`node ${own}/check-screen.mjs src`);
+    mkdirSync(join(root, "no-rules"));
+    expect(await run("news", "one", "--rules", "no-rules")).toBe(0);
+    expect(said()).toContain("Nothing found.");
+  });
+
+  it("lists a workaround once it landed, and solves it when it is gone", async () => {
+    const text = `<!-- aurora-workaround: a width by hand; gap date-row; remove when it ships. -->\n${FIELD}`;
+    world({ "src/a.svelte": text });
+    await run("scan", "--app", "one");
+    const { id } = only();
+    expect(await run("land", id, "--to", "rule:field-short")).toBe(1);
+    await run("judge", id, "new", "--kind", "defect", ...WHY);
+    await news("one");
+    expect(said()).toContain("Nothing yet.");
+    await run("land", id, "--to", "rule:field-short");
+    expect(only().state).toBe("kept");
+    expect(await run("land", id, "--in", "0.9.0")).toBe(1);
+    expect(await run("land", id, "--in", "0.5.0")).toBe(0);
+    expect(only()).toMatchObject({ state: "landed", landed: "0.5.0" });
+    await news("one");
+    expect(said()).toContain("src/a.svelte:1 landed in 0.5.0");
+    expect(said()).toContain("the app has 0.4.0: upgrade first");
+    // the marker is gone and the rule still finds the fault
+    commit("app-one", { "src/a.svelte": FIELD });
+    await news("two");
+    expect(only().state).toBe("landed");
+    commit("app-one", { "src/a.svelte": "<DateField />\n" });
+    clock += 2 * 24 * 60 * 60 * 1000;
+    await news("two");
+    expect(said()).toContain("Solved");
+    expect(only().state).toBe("solved");
+    await run("stats");
+    expect(said()).toContain("From landed to solved, median: 2 days");
+    // and it is new again when the marker comes back
+    commit("app-one", { "src/a.svelte": text });
+    await run("scan", "--app", "one");
+    expect(only().state).toBe("new");
+  });
+});
+
+describe("a learning with neither marker nor rule", () => {
+  it("is solved when every app that saw it has the version", async () => {
+    world();
+    await run("add", ...report());
+    const { id } = only();
+    await run("judge", id, "fixed-in", "--of", "0.5.0", ...WHY);
+    await run("news", "one");
+    expect(only().state).toBe("landed");
+    commit("app-one", { "package.json": pkg("@acme/acme-ledger", "0.5.0") });
+    await run("news", "one");
+    expect(only().state).toBe("solved");
+  });
+});
+
+describe("stats", () => {
+  it("proposes and never switches anything off", async () => {
+    const lines = Array.from({ length: 12 }, (_, i) => `// GAP: G-${i} text\n`);
+    world({ "src/many.ts": lines.join("\n") });
+    await run("scan", "--app", "one");
+    for (const { id } of records().slice(0, 10))
+      await run("judge", id, "app-only", ...WHY);
+    clock += 20 * 24 * 60 * 60 * 1000;
+    await run("stats");
+    expect(said()).toContain("proposal: switch the signal marker off, 0 of 10");
+    expect(said()).toMatch(/proposal: scan for markers .* 2 are new.* 20 days/);
+    commit("app-one", { "src/new.ts": "// GAP: G-99 one more\n" });
+    await run("scan", "--app", "one");
+    expect(records()).toHaveLength(13);
+  });
+});
+
+describe("leak", () => {
+  const leak = (text: string) => {
+    writeFileSync(join(root, "text.md"), text);
+    return run("leak", "text.md");
+  };
+
+  it("finds the words of every app in all their spellings", async () => {
+    world();
+    const text = [
+      "A clean line",
+      "the acmeLedgerCard",
+      "acme_ledger and a zebrafish",
+      "bird-house",
+      `at ${HOME}/x`,
+      "Acme",
+      "Ledger",
+    ];
+    expect(await leak(text.join("\n"))).toBe(1);
+    for (const hit of [
+      "line 2: a name of app one",
+      "line 3: a private term of app one",
+      "line 3: the package name of app one",
+      "line 4: a name of app two",
+      "line 5: a home path",
+      "line 6: a name of app one",
+    ])
+      expect(said()).toContain(hit);
+    expect(said()).not.toContain("line 1:");
+    expect(nextLine()).toMatch(/^Next: .*leak text\.md$/);
+  });
+
+  it("passes a clean text and says what it cannot find", async () => {
+    world();
+    expect(await leak("The birdhouses and zebrafishes of a ledger\n")).toBe(0);
+    expect(said()).toContain("Clean");
+    expect(nextLine()).toBe("Next: nothing");
+    expect(await leak(" \n")).toBe(2);
+  });
+
+  it("reads only what a diff adds", async () => {
+    world();
+    const diff = (removed: string, added: string) =>
+      `diff --git a/x.md b/x.md
+--- a/x.md
++++ b/x.md
+@@ -1,2 +1,2 @@
+ Zebrafish in the context
+-${removed}
++${added}
+`;
+    expect(await leak(diff("Zebrafish", "clean"))).toBe(0);
+    expect(await leak(diff("clean", "Zebrafish"))).toBe(1);
+    expect(said()).toContain("line 7: a private term of app one");
+  });
+});

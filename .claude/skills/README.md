@@ -21,6 +21,7 @@ format: a short, rule-first `SKILL.md`, worked examples and longer material in
 | [triaging-issues](triaging-issues/SKILL.md)                       | triage the open issues, build the maintainer's queue page, or start an issue from it     |
 | [taking-an-issue-to-release](taking-an-issue-to-release/SKILL.md) | build an issue (request, change, defect, refinement) through to its release              |
 | [maintaining-skills](maintaining-skills/SKILL.md)                 | fix a skill that misled an agent: an `area:skills` issue or a `Skill notes:` line        |
+| [grooming-learnings](grooming-learnings/SKILL.md)                 | carry what several apps learned into the library and back to every app                   |
 
 ## How skills relate to AGENTS.md
 

@@ -1,0 +1,531 @@
+#!/usr/bin/env node
+/**
+ * learn: keeps what apps learned about Aurora in one private folder, the
+ * ledger, and carries it back to them. Plain Node, no dependencies.
+ *
+ *   pnpm exec aurora-skills learn <command>      (from anywhere)
+ *
+ * This file holds the commands on single records. Beside it: ledger.mjs (the
+ * records, the apps at their refs), scan.mjs, evidence.mjs (`next`), news.mjs
+ * and leak.mjs. It writes into the ledger only and leaves committing to the
+ * caller. Nothing is filtered away in silence: what a command leaves out it
+ * counts, and what was turned down stays with its reason.
+ *
+ * Every command ends with a line `Next:` (with `--json`: a key `next`). Exit
+ * codes: 0 done, 1 a check failed or a verdict was refused, 2 a usage error.
+ */
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { SHIPPED } from "../../aurora-building-screens/scripts/screen-rules.mjs";
+import { next, readIssues, refreshIssues } from "./evidence.mjs";
+import { leak } from "./leak.mjs";
+import {
+  addSightings,
+  afterwards,
+  AGAIN,
+  appOf,
+  appsOf,
+  asJson,
+  backToNew,
+  done,
+  fingerprint,
+  git,
+  heavier,
+  IMPACTS,
+  isSentence,
+  isVersionOrNone,
+  KEBAB,
+  keptOf,
+  KINDS,
+  LENGTH,
+  newRecord,
+  newSince,
+  oneLine,
+  openApp,
+  quoted,
+  readLedger,
+  recordOf,
+  REOPENED,
+  save,
+  SOURCES,
+  STATES,
+  Stop,
+  TARGET,
+  VERDICTS,
+  VERSION,
+  withPrint,
+} from "./ledger.mjs";
+import { news } from "./news.mjs";
+import { scan } from "./scan.mjs";
+
+/** @typedef {import("./ledger.mjs").Call} Call */
+/** @typedef {import("./ledger.mjs").Learning} Learning */
+/** @typedef {import("./ledger.mjs").Ledger} Ledger */
+
+const USAGE = `Usage: aurora-skills learn <command> [--ledger <folder>]
+
+  add --part <name> --saw <text> --right <text> --app <id> [--at <file:line>]
+      [--from ${SOURCES.join("|")}]
+      [--impact look|blocks|loses-input] [--aurora <version>]
+                             write one learning down, or a second sighting
+  scan --app <id> | --all [--dry]
+                             markers, skill notes and repeated overrides
+  next [--json]              the learning to judge first, with its evidence
+  judge <id> <verdict> --why <sentence> [--of <proof>] [--kind <kind>]
+      [--part <name>]        the part, where the record names a wrong one
+                             ${VERDICTS.join(", ")}
+  reopen <id> --why <sentence>
+                             a dropped one goes back to new
+  promoted                   the kept ones: to draft first, and waiting
+  land <id> --to <target>… [--in <version>]
+                             where it went, and the version that has it
+  news <app> [--rules <folder>] [--json]
+                             what this app has too, and what it can delete
+  status [--json]            the learnings by state, and why some were dropped
+  stats [--json]             how the loop itself does
+  leak <file|->              private names in a text or a diff
+
+The ledger is the folder with ledger.json: --ledger, or AURORA_LEDGER.`;
+
+/** @type {(call: Call) => string} the sentence a decision needs */
+function reasonOf({ options }) {
+  const why = oneLine(options.why ?? "");
+  if (isSentence(why)) return why;
+  throw new Stop(`--why is missing or longer than ${LENGTH} characters`);
+}
+
+/** @type {(ledger: Ledger, version: string) => string} released is what the library's clone has a tag for */
+function releasedVersion(ledger, version) {
+  const bare = version.replace(/^v/, "");
+  const tag = `refs/tags/v${bare}`;
+  if (
+    !VERSION.test(bare) ||
+    !git(ledger.library, ["rev-parse", "--verify", "-q", tag]).ok
+  )
+    throw new Stop(
+      `the library's clone has no tag v${bare}: not released, or fetch its tags`,
+    );
+  return bare;
+}
+
+/** @type {(call: Call) => number} */
+function add(call) {
+  const { now, options, ledger, cmd } = call;
+  const missing = ["part", "saw", "right", "app"].filter((k) => !options[k]);
+  if (missing.length) throw new Stop(`add needs --${missing.join(", --")}`, 2);
+  const app = appOf(ledger, options.app);
+  const { part, at = "", from = "review", impact = "" } = options;
+  const [saw, right] = [oneLine(options.saw), oneLine(options.right)];
+  const aurora = options.aurora ?? openApp(app).aurora;
+  /** @type {[string, boolean, string][]} */
+  const checks = [
+    ["part", KEBAB.test(part), "lower case words with hyphens"],
+    ["saw", isSentence(saw), `at most ${LENGTH} characters`],
+    ["right", isSentence(right), `at most ${LENGTH} characters`],
+    ["impact", IMPACTS.includes(impact), IMPACTS.join(" ")],
+    ["from", SOURCES.includes(from), SOURCES.join(" ")],
+    ["aurora", isVersionOrNone(aurora), "a version such as 1.2.3"],
+    ["at", !/^\/|^\w:\\/.test(at), "a path from the app's root"],
+  ];
+  for (const [field, ok, want] of checks)
+    if (!ok) throw new Stop(`--${field} is not valid: ${want}`);
+  const seen = [{ app: app.id, at, aurora, from }];
+  const print = fingerprint(part, saw);
+  const same = withPrint(ledger, print);
+  if (!same) {
+    const found = { print, part, saw, right, impact, seen };
+    const record = newRecord(ledger, found, now);
+    save(ledger, record);
+    console.log(`Added ${record.id}: ${part}: ${saw}`);
+    return done(afterwards(call));
+  }
+  const { id, landed } = same;
+  if (same.state === "dropped") {
+    console.log(`${id} says this already and was dropped: ${same.why}
+It stays dropped. Seen in a new light: ${cmd(`reopen ${id} --why "<one sentence>"`)}`);
+    return done(afterwards(call));
+  }
+  const { added, reopened } = addSightings(same, seen, now);
+  if (!added) {
+    console.log(`${id} has this sighting already. Nothing changed.`);
+    return done(afterwards(call));
+  }
+  same.impact = heavier(same.impact, impact);
+  save(ledger, same);
+  console.log(
+    `${id} says this already: added the sighting (${same.seen.length} in ${appsOf(same)} app(s)).`,
+  );
+  if (reopened)
+    console.log(`It had landed in ${landed}: ${AGAIN}, so it is new again.`);
+  else if (landed)
+    console.log(
+      `It landed in ${landed}, and the app has ${aurora}: the upgrade brings it.`,
+    );
+  return done(afterwards(call));
+}
+
+/**
+ * Every verdict brings its proof, and the proof must exist. Returns what the
+ * verdict sets on the record.
+ * @type {Record<string, (call: Call, record: Learning, of: string) => { state: string, to?: string, landed?: string }>}
+ */
+const PROOFS = {
+  new({ options }) {
+    if (!options.kind) throw new Stop(`--kind is missing: ${KINDS.join(", ")}`);
+    return { state: "kept" };
+  },
+  issue({ ledger }, _, of) {
+    const number = of.replace(/^#/, "");
+    const issues = readIssues(ledger);
+    if (!issues?.some((i) => String(i.number) === number))
+      throw new Stop(
+        `${issues ? `issues.json has no issue ${number}` : "there is no issues.json"}; get a fresh one: ${refreshIssues(ledger)}`,
+      );
+    return { state: "kept", to: `issue:${number}` };
+  },
+  "already-rule"(_, __, of) {
+    const ids = SHIPPED.map((r) => r.id);
+    if (!ids.includes(of))
+      throw new Stop(`there is no rule ${of}; there are: ${ids.join(", ")}`);
+    return { state: "kept", to: `rule:${of}` };
+  },
+  "fixed-in"({ ledger }, _, of) {
+    return { state: "landed", landed: releasedVersion(ledger, of) };
+  },
+  "app-only": () => ({ state: "dropped" }),
+  "same-as"({ ledger, now }, record, of) {
+    const other = recordOf(ledger, of);
+    if (other === record) throw new Stop("that is the learning itself");
+    if (other.state === "dropped")
+      throw new Stop(`${of} is dropped itself: ${other.why}`);
+    addSightings(other, record.seen, now);
+    other.impact = heavier(other.impact, record.impact);
+    other.to = [...new Set([...other.to, ...record.to])];
+    save(ledger, other);
+    return { state: "dropped", to: `learning:${of}` };
+  },
+};
+
+/** @type {(call: Call) => number} */
+function judge(call) {
+  const { now, args, options, ledger } = call;
+  const [id, verdict = ""] = args;
+  const prove = PROOFS[verdict];
+  if (!prove)
+    throw new Stop(`judge needs an id and one of: ${VERDICTS.join(", ")}`, 2);
+  const record = recordOf(ledger, id);
+  if (!["new", "kept"].includes(record.state))
+    throw new Stop(`${id} is ${record.state} already`);
+  const why = reasonOf(call);
+  const { of = "", kind = record.kind, part = record.part } = options;
+  if (!KEBAB.test(part))
+    throw new Stop("--part is not valid: lower case words with hyphens");
+  if (kind && !KINDS.includes(kind))
+    throw new Stop(`--kind is one of ${KINDS.join(", ")}`);
+  if (!of && !["new", "app-only"].includes(verdict))
+    throw new Stop(`${verdict} needs its proof: --of is missing`);
+  const { state, to, landed = "" } = prove(call, record, of);
+  if (to) record.to = [...new Set([...record.to, to])];
+  Object.assign(record, { state, verdict, why, kind, part, landed });
+  const did = `${verdict} ${landed || of}`.trim();
+  record.log.push({ at: now, did: `judged ${did}` });
+  save(ledger, record);
+  console.log(`${id}: ${did}, now ${state}.`);
+  return done(afterwards(call));
+}
+
+/** @type {(call: Call) => number} */
+function reopen(call) {
+  const { now, args, ledger } = call;
+  const record = recordOf(ledger, args[0]);
+  if (record.state !== "dropped")
+    throw new Stop(`${record.id} is ${record.state}, not dropped`);
+  const why = reasonOf(call);
+  // the reason it was dropped for stays readable
+  record.log.push({ at: now, did: `was ${record.verdict}: ${record.why}` });
+  backToNew(record, `${REOPENED}${why}`, now);
+  record.to = record.to.filter((t) => !t.startsWith("learning:"));
+  record.why = "";
+  save(ledger, record);
+  console.log(`${record.id} is new again: ${record.part}: ${record.saw}`);
+  return done(afterwards(call));
+}
+
+/** @type {(call: Call) => number} */
+function promoted(call) {
+  const { ledger, cmd } = call;
+  const { first, waiting, going } = keptOf(ledger.records);
+  const list = (/** @type {string} */ title, /** @type {string[]} */ items) =>
+    console.log(
+      [`${title}:`, ...(items.length ? items : ["none"])].join("\n  "),
+    );
+  const drafts = first.map(
+    ({
+      record: r,
+      reasons,
+    }) => `${r.id}  ${r.part}  ${r.kind || "(no kind)"}  because: ${reasons.join(", ")}
+    saw:   ${r.saw}
+    right: ${r.right}
+    why:   ${r.why}
+    to:    ${r.to.join(", ") || "nowhere yet"}`,
+  );
+  list("Draft these first", drafts);
+  list(
+    "Also kept, waiting for a second sighting",
+    waiting.map((r) => `${r.id}  ${r.part}  ${r.saw}`),
+  );
+  list(
+    "Kept and on their way",
+    going.map((r) => `${r.id}  ${r.part}  ${r.to.join(", ")}`),
+  );
+  const top = first[0]?.record.id;
+  if (!top) return done(afterwards(call));
+  console.log("Draft each one, then record where it went.");
+  return done(cmd(`land ${top} --to <rule|note|gap|issue|pr>:<name>`));
+}
+
+/** @type {(call: Call) => number} */
+function land(call) {
+  const { now, args, options, ledger, cmd } = call;
+  /** @type {string[]} */
+  const targets = options.to ?? [];
+  if (!args[0] || (!targets.length && !options.in))
+    throw new Stop("land needs an id, and --to <target> or --in <version>", 2);
+  const record = recordOf(ledger, args[0]);
+  if (!["kept", "landed"].includes(record.state))
+    throw new Stop(`${record.id} is ${record.state}: only a kept one lands`);
+  const wrong = targets.find((t) => !TARGET.test(t));
+  if (wrong)
+    throw new Stop(
+      `${wrong} is no target; write gap:<slug>, issue:<n>, rule:<id>, note:<slug>, pr:<n> or app:<id>`,
+    );
+  record.to = [...new Set([...record.to, ...targets])];
+  if (!record.to.length) throw new Stop("--to is missing: say what landed");
+  let did = `goes to ${targets.join(", ")}`;
+  if (options.in) {
+    record.landed = releasedVersion(ledger, options.in);
+    record.state = "landed";
+    did = `landed in ${record.landed}`;
+  }
+  record.log.push({ at: now, did });
+  save(ledger, record);
+  console.log(`${record.id}: ${did}. It has: ${record.to.join(", ")}.`);
+  return done(
+    options.in ? cmd(`news ${record.seen[0]?.app}`) : afterwards(call),
+  );
+}
+
+/** @type {(call: Call) => number} */
+function status(call) {
+  const { options, ledger, cmd } = call;
+  const by = STATES.map((state) => ({
+    state,
+    ids: ledger.records.filter((r) => r.state === state).map((r) => r.id),
+  }));
+  const dropped = ledger.records.filter((r) => r.state === "dropped");
+  if (options.json)
+    return asJson({
+      ...Object.fromEntries(by.map(({ state, ids }) => [state, ids])),
+      why: Object.fromEntries(dropped.map((r) => [r.id, r.why])),
+      next: afterwards(call),
+    });
+  for (const { state, ids } of by)
+    console.log(`${state}: ${ids.join(" ") || "none"}`);
+  if (dropped.length)
+    console.log(
+      `Turned down, and why (${cmd('reopen <id> --why "<one sentence>"')} brings one back):`,
+    );
+  for (const r of dropped)
+    console.log(`  ${r.id}  ${r.part}  ${r.verdict}: ${r.why}`);
+  return done(afterwards(call));
+}
+
+/** @type {(from: string, to: string) => number} */
+const daysBetween = (from, to) =>
+  (Date.parse(to) - Date.parse(from)) / (24 * 60 * 60 * 1000);
+/** @type {(values: number[]) => string} */
+function medianDays(values) {
+  const v = values.toSorted((a, b) => a - b);
+  const at = (/** @type {number} */ i) => v[Math.floor(i)] ?? 0;
+  const middle = (at((v.length - 1) / 2) + at(v.length / 2)) / 2;
+  return v.length ? `${Math.round(middle * 10) / 10} days` : "none yet";
+}
+
+/** @type {(call: Call) => number} */
+function stats(call) {
+  const { now, options, ledger } = call;
+  /** @type {Record<string, { judged: number, kept: number }>} */
+  const signals = {};
+  /** @type {Record<string, number>} */
+  const skills = {};
+  /** @type {number[]} */
+  const toLanded = [];
+  /** @type {number[]} */
+  const toSolved = [];
+  let seenAgain = 0;
+  for (const r of ledger.records) {
+    seenAgain += r.log.filter((e) => e.did.startsWith(AGAIN)).length;
+    // a duplicate says nothing about the signal that found it
+    if (r.verdict && r.verdict !== "same-as") {
+      const s = (signals[r.seen[0]?.from ?? ""] ??= { judged: 0, kept: 0 });
+      s.judged++;
+      if (r.state !== "dropped") s.kept++;
+    }
+    if (r.kind === "skill" && ["new", "kept"].includes(r.state))
+      skills[r.part] = (skills[r.part] ?? 0) + 1;
+    const when = (/** @type {RegExp} */ did) =>
+      r.log.findLast((e) => did.test(e.did))?.at;
+    const landed = when(/^landed in /);
+    const fixed = landed ?? when(/^judged fixed-in /);
+    const solved = when(/^solved$/);
+    if (landed) toLanded.push(daysBetween(r.log[0]?.at ?? landed, landed));
+    if (fixed && solved) toSolved.push(daysBetween(fixed, solved));
+  }
+  const waits = ledger.records
+    .filter((r) => r.state === "new")
+    .map((r) => daysBetween(newSince(r), now));
+  const oldest = Math.floor(Math.max(0, ...waits));
+  // it switches nothing off by itself: a person decides
+  const limits = [
+    ...(seenAgain
+      ? [
+          `${seenAgain} seen again after landing: turn the prose into a rule, or fix the rule`,
+        ]
+      : []),
+    ...Object.entries(signals)
+      .filter(([, s]) => s.judged >= 10 && s.kept / s.judged < 1 / 3)
+      .map(
+        ([from, s]) =>
+          `proposal: switch the signal ${from} off, ${s.kept} of ${s.judged} were kept, under a third`,
+      ),
+    ...(oldest > 14 || waits.length > 30
+      ? [
+          `proposal: scan for markers and spoken words only, ${waits.length} are new, the oldest for ${oldest} days`,
+        ]
+      : []),
+    ...Object.entries(skills)
+      .filter(([, n]) => n > 1)
+      .map(([part, n]) => `${part}: ${n} learnings: draft a skill change`),
+  ];
+  const measures = {
+    ...{ seenAgain, signals, new: waits.length, oldestNewDays: oldest },
+    newToLanded: medianDays(toLanded),
+    landedToSolved: medianDays(toSolved),
+    ...{ skills, limits },
+  };
+  if (options.json) return asJson({ ...measures, next: afterwards(call) });
+  const kept = Object.entries(signals).map(
+    ([from, s]) => `${from} ${s.kept}/${s.judged}`,
+  );
+  const open = Object.entries(skills).map(([part, n]) => `${part} ${n}`);
+  console.log(`Seen again after landing: ${seenAgain}
+Kept of judged, per signal: ${kept.join(", ") || "none judged yet"}
+New: ${waits.length}, the oldest for ${oldest} days
+From new to landed, median: ${measures.newToLanded}
+From landed to solved, median: ${measures.landedToSolved}
+Open per skill: ${open.join(", ") || "none"}
+Over the limit: ${limits.map((l) => `\n  ${l}`).join("") || "nothing"}`);
+  return done(afterwards(call));
+}
+
+const TEXT = /** @type {const} */ ({ type: "string" });
+const FLAG = /** @type {const} */ ({ type: "boolean" });
+const LIST = /** @type {const} */ ({ type: "string", multiple: true });
+const REPORT = { part: TEXT, saw: TEXT, right: TEXT, app: TEXT, at: TEXT };
+const JSON_FLAG = { json: FLAG };
+
+/** @type {Record<string, { run: (call: Call) => number | Promise<number>, args: number, options?: Record<string, { type: "string" | "boolean", multiple?: boolean }> }>} */
+const COMMANDS = {
+  add: {
+    run: add,
+    args: 0,
+    options: { ...REPORT, from: TEXT, impact: TEXT, aurora: TEXT },
+  },
+  scan: { run: scan, args: 0, options: { app: TEXT, all: FLAG, dry: FLAG } },
+  next: { run: next, args: 0, options: JSON_FLAG },
+  judge: {
+    run: judge,
+    args: 2,
+    options: { why: TEXT, of: TEXT, kind: TEXT, part: TEXT },
+  },
+  reopen: { run: reopen, args: 1, options: { why: TEXT } },
+  promoted: { run: promoted, args: 0 },
+  land: { run: land, args: 1, options: { to: LIST, in: TEXT } },
+  news: { run: news, args: 1, options: { rules: TEXT, ...JSON_FLAG } },
+  status: { run: status, args: 0, options: JSON_FLAG },
+  stats: { run: stats, args: 0, options: JSON_FLAG },
+  leak: { run: leak, args: 1 },
+};
+
+/** How this script was called, so that `Next:` can be run as it stands. */
+const invoked = process.argv[1] ?? "";
+const direct =
+  existsSync(invoked) &&
+  import.meta.url === pathToFileURL(realpathSync(invoked)).href;
+const SELF = direct
+  ? `node ${quoted(invoked)}`
+  : "pnpm exec aurora-skills learn";
+
+/**
+ * @param {string[]} argv
+ * @param {string} cwd where relative paths start
+ * @param {Partial<import("./ledger.mjs").Io>} io replaces the clock, the environment or the input
+ * @returns {Promise<number>} the exit code
+ */
+export async function main(argv, cwd = process.cwd(), io = {}) {
+  const [name = "", ...rest] = argv;
+  if (argv.includes("-h") || argv.includes("--help")) {
+    console.log(USAGE);
+    return 0;
+  }
+  const full = {
+    now: () => new Date(),
+    env: process.env,
+    stdin: () => readFileSync(0, "utf8"),
+    ...io,
+  };
+  try {
+    const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
+    if (!command) throw new Stop(`no command ${name}\n\n${USAGE}`, 2);
+    let parsed;
+    try {
+      parsed = parseArgs({
+        args: rest,
+        options: { ledger: TEXT, ...command.options },
+        allowPositionals: true,
+      });
+    } catch (e) {
+      throw new Stop(`${/** @type {Error} */ (e).message}\n\n${USAGE}`, 2);
+    }
+    /** @type {Record<string, any>} */
+    const options = parsed.values;
+    const args = parsed.positionals;
+    if (args.length > command.args)
+      throw new Stop(`too many arguments\n\n${USAGE}`, 2);
+    const named = options.ledger ?? full.env.AURORA_LEDGER;
+    if (!named)
+      throw new Stop(
+        "no ledger is named. Set AURORA_LEDGER to the folder with ledger.json, or add --ledger <folder>",
+        2,
+      );
+    const dir = resolve(cwd, named);
+    const suffix = options.ledger ? ` --ledger ${quoted(dir)}` : "";
+    return await command.run({
+      ...{ cwd, io: full, args, options, ledger: readLedger(dir) },
+      now: full.now().toISOString(),
+      cmd: (line) => `${SELF} ${line}${suffix}`,
+    });
+  } catch (e) {
+    if (!(e instanceof Stop)) throw e;
+    console.error(`aurora-skills learn: ${e.message}`);
+    console.error(`Next: ${e.code === 2 ? `${SELF} --help` : "nothing"}`);
+    return e.code;
+  }
+}
+
+if (direct)
+  main(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });

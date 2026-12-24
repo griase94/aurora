@@ -1,0 +1,424 @@
+/**
+ * The ledger of `learn`: a private folder with `ledger.json` (the library's
+ * clone and the registered apps) and `learnings/<id>.json` (one record each).
+ * Apps and library are read as git objects at a ref, never from a working
+ * tree. What cannot be read stops the command: "nothing found" must not mean
+ * "not looked", since a marker that is gone counts as solved.
+ */
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+/** @typedef {{ app: string, at: string, aurora: string, from: string }} Sighting */
+/** @typedef {{ id: string, part: string, saw: string, right: string, impact: string, seen: Sighting[], kind: string, state: string, verdict: string, to: string[], landed: string, why: string, print: string, log: { at: string, did: string }[] }} Learning */
+/** @typedef {{ print: string, part: string, saw: string, right: string, impact?: string, kind?: string, to?: string[], seen: Sighting[] }} Found what a report or a scan says */
+/** @typedef {{ id: string, path: string, ref: string, src: string, names: string[] }} App */
+/** @typedef {{ dir: string, library: string, apps: App[], records: Learning[] }} Ledger */
+/** @typedef {{ now: () => Date, env: Record<string, string | undefined>, stdin: () => string }} Io */
+/** @typedef {{ cwd: string, io: Io, now: string, args: string[], options: Record<string, any>, ledger: Ledger, cmd: (rest: string) => string }} Call `cmd` gives a command as it is typed */
+
+export const LENGTH = 240;
+export const LIBRARY_REF = "origin/main";
+export const COMPONENTS = "packages/svelte/src/lib/components/ui";
+export const NOT_JUDGED = "not judged yet";
+/** How the log begins these entries; the statistics read them. */
+export const AGAIN = "seen again after it landed";
+export const REOPENED = "reopened: ";
+
+export const IMPACTS = ["loses-input", "blocks", "look", ""];
+export const SOURCES =
+  "review marker repeat skill-note upgrade task person".split(" ");
+export const KINDS =
+  "change defect request refinement skill template pitfall".split(" ");
+export const STATES = ["new", "kept", "landed", "solved", "dropped"];
+export const VERDICTS =
+  "new same-as issue already-rule fixed-in app-only".split(" ");
+export const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const VERSION = /^\d+\.\d+\.\d+(?:-[\w.]+)?$/;
+export const TARGET =
+  /^(?:(?:gap|note|rule|app):[a-z0-9][\w-]*|(?:issue|pr):\d+|learning:[0-9a-f]{4,})$/;
+
+/** Ends a command with a message; `next` is what to run instead. */
+export class Stop extends Error {
+  /** @param {string} message @param {1 | 2} code @param {string} next */
+  constructor(message, code = 1, next = "") {
+    super(message);
+    this.code = code;
+    this.next = next;
+  }
+}
+
+/** @type {(s: string) => string} */
+export const oneLine = (s) => s.replace(/\s+/g, " ").trim();
+/** @type {(s: string) => string} */
+export const cut = (s) =>
+  s.length <= LENGTH ? s : `${s.slice(0, LENGTH - 1).trimEnd()}…`;
+/** @type {(s: string) => string} */
+export const kebab = (s) =>
+  s
+    .replace(/([a-z\d])([A-Z])/g, "$1-$2")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+/** @type {(s: string) => string} */
+export const quoted = (s) =>
+  /^[\w./:@~-]+$/.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`;
+/** @type {(text: string, index: number) => number} */
+export const lineAt = (text, index) => text.slice(0, index).split("\n").length;
+/** `src/a.svelte:12` in two parts; line 0 when none is named. */
+export function placeOf(/** @type {string} */ at) {
+  const m = /^(.*):(\d+)$/.exec(at);
+  return { path: m?.[1] ?? at, line: Number(m?.[2] ?? 0) };
+}
+/** @type {(a: string, b: string) => boolean} */
+export function isOlder(a, b) {
+  const [x, y] = [a, b].map((v) => v.split(/[.-]/).map(Number));
+  const i = [0, 1, 2].find((n) => x?.[n] !== y?.[n]) ?? 0;
+  return (x?.[i] ?? 0) < (y?.[i] ?? 0);
+}
+
+/** The last line of every command. */
+export function done(/** @type {string} */ next, code = 0) {
+  console.log(`Next: ${next || "nothing"}`);
+  return code;
+}
+export function asJson(/** @type {{ next: string }} */ value) {
+  const next = value.next || "nothing";
+  console.log(JSON.stringify({ ...value, next }, null, 2));
+  return 0;
+}
+
+// ── git, at a ref ───────────────────────────────────────────────────────────
+
+/** @type {(repo: string, args: string[], input?: string) => { ok: boolean, out: Buffer }} */
+export function git(repo, args, input = "") {
+  // the repository of a hook must not answer for the one named here
+  const env = { ...process.env };
+  for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
+  const maxBuffer = 512 * 1024 * 1024;
+  const r = spawnSync("git", ["-C", repo, ...args], { env, input, maxBuffer });
+  return { ok: r.status === 0, out: r.stdout ?? Buffer.alloc(0) };
+}
+
+/** @type {(path: string, ref: string) => { sha: string, files: (dir: string) => string[], read: (paths: string[]) => Map<string, string>, one: (path: string) => string | undefined }} */
+function openRepo(path, ref) {
+  const at = git(path, ["rev-parse", "--verify", "-q", `${ref}^{commit}`]);
+  if (!at.ok)
+    throw new Stop(
+      `${path} has no ref ${ref}: fetch it or correct ledger.json`,
+    );
+  const sha = at.out.toString().trim();
+  /** @type {(dir: string) => string[]} */
+  const files = (dir) =>
+    git(path, ["ls-tree", "-rz", "--name-only", "--full-tree", sha, "--", dir])
+      .out.toString()
+      .split("\0")
+      .filter(Boolean);
+  /** One git call for all of them; a path that is not there is left out. */
+  /** @type {(paths: string[]) => Map<string, string>} */
+  const read = (paths) => {
+    const wanted = paths.map((p) => `${sha}:${p}\n`).join("");
+    const { out } = git(path, ["cat-file", "--batch"], wanted);
+    /** @type {Map<string, string>} */
+    const found = new Map();
+    let from = 0;
+    for (const p of paths) {
+      const start = out.indexOf(10, from) + 1;
+      const size = / blob (\d+)\n$/.exec(out.toString("utf8", from, start));
+      from = start;
+      if (!size) continue;
+      found.set(p, out.toString("utf8", from, from + Number(size[1])));
+      from += Number(size[1]) + 1;
+    }
+    return found;
+  };
+  return { sha, files, read, one: (p) => read([p]).get(p) };
+}
+
+export const openLibrary = (/** @type {Ledger} */ ledger) =>
+  openRepo(ledger.library, LIBRARY_REF);
+
+const SOURCE = /\.(?:svelte|ts|js|css)$/;
+const TEST =
+  /\.(?:test|spec|stories|story)\.|(?:^|\/)(?:__tests__|tests?|e2e|stories)\//;
+
+/** An app at its ref: its sources with their text, its name and its Aurora. */
+export function openApp(/** @type {App} */ app) {
+  const repo = openRepo(app.path, app.ref);
+  const sources = repo.read(
+    repo.files(app.src).filter((f) => SOURCE.test(f) && !TEST.test(f)),
+  );
+  if (!sources.size)
+    throw new Stop(`app ${app.id} has nothing under ${app.src} at ${app.ref}`);
+  const pkg = JSON.parse(repo.one("package.json") ?? "{}");
+  const range =
+    pkg.dependencies?.["@aurora/svelte"] ??
+    pkg.devDependencies?.["@aurora/svelte"];
+  const aurora = /\d+\.\d+\.\d+/.exec(range ?? "")?.[0] ?? "";
+  return { app, ...repo, sources, name: String(pkg.name ?? ""), aurora };
+}
+/** @typedef {ReturnType<typeof openApp>} OpenApp */
+
+// ── records ─────────────────────────────────────────────────────────────────
+
+/** @typedef {(value: any) => boolean} Check */
+/** @type {Check} */
+const isText = (v) => typeof v === "string";
+/** @type {Check} */
+const isFilled = (v) => isText(v) && v.trim() !== "";
+/** @type {Check} */
+export const isSentence = (v) => isFilled(v) && v.length <= LENGTH;
+/** @type {Check} */
+export const isVersionOrNone = (v) =>
+  v === "" || (isText(v) && VERSION.test(v));
+/** @type {(re: RegExp) => Check} */
+const matches = (re) => (v) => isText(v) && re.test(v);
+/** @type {(list: string[]) => Check} */
+const oneOf = (list) => (v) => list.includes(v);
+/** @type {(shape: Record<string, Check>) => Check} */
+const listOf = (shape) => (v) =>
+  Array.isArray(v) && v.length > 0 && v.every((x) => !badField(x, shape));
+
+/** @type {Record<string, Check>} every field, in the order it is written */
+const FIELDS = {
+  id: matches(/^[0-9a-f]{4,}$/),
+  part: matches(KEBAB),
+  saw: isSentence,
+  right: isSentence,
+  impact: oneOf(IMPACTS),
+  seen: listOf({
+    app: isFilled,
+    at: isText,
+    aurora: isVersionOrNone,
+    from: oneOf(SOURCES),
+  }),
+  kind: oneOf(["", ...KINDS]),
+  state: oneOf(STATES),
+  verdict: oneOf(["", ...VERDICTS]),
+  to: (v) => Array.isArray(v) && v.every(matches(TARGET)),
+  landed: isVersionOrNone,
+  why: isText,
+  print: isFilled,
+  log: listOf({ at: (v) => !Number.isNaN(Date.parse(v)), did: isFilled }),
+};
+const CONFIG = {
+  schema: (/** @type {any} */ v) => v === 1,
+  library: isFilled,
+  apps: listOf({
+    id: matches(KEBAB),
+    path: isFilled,
+    ref: matches(/^\w[\w./-]*$/),
+    src: isFilled,
+    names: (v) => Array.isArray(v) && v.every(isFilled),
+  }),
+};
+
+/** @type {(value: any, shape: Record<string, Check>) => string} the first bad field, or "" */
+function badField(value, shape) {
+  const given = Object.keys(value ?? {});
+  const unknown = given.find((k) => !Object.hasOwn(shape, k));
+  if (unknown) return `${unknown} (unknown field)`;
+  return Object.keys(shape).find((k) => !shape[k]?.(value?.[k])) ?? "";
+}
+
+/** What is wrong with a record, naming the field, or "". */
+export function recordProblem(/** @type {any} */ value) {
+  const needsVersion = ["landed", "solved"].includes(value?.state);
+  return (
+    badField(value, FIELDS) ||
+    (needsVersion && !value.landed ? `landed (state ${value.state})` : "")
+  );
+}
+
+/** @type {(file: string) => any} */
+export function readJson(file) {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Stop(`${file}: ${/** @type {Error} */ (e).message}`);
+  }
+}
+
+/** @type {(dir: string) => Ledger} */
+export function readLedger(dir) {
+  const file = join(dir, "ledger.json");
+  if (!existsSync(file)) throw new Stop(`no ledger: there is no ${file}`, 2);
+  const config = readJson(file);
+  const bad = badField(config, CONFIG);
+  if (bad) throw new Stop(`${file}: ${bad} is not valid`);
+  const folder = join(dir, "learnings");
+  const names = existsSync(folder) ? readdirSync(folder).sort() : [];
+  const records = names
+    .filter((n) => n.endsWith(".json"))
+    .map((name) => {
+      const record = readJson(join(folder, name));
+      const problem =
+        recordProblem(record) ||
+        (name === `${record.id}.json` ? "" : "id (not the file's name)");
+      if (problem)
+        throw new Stop(`${join(folder, name)}: ${problem} is not valid`);
+      return record;
+    });
+  const library = resolve(dir, config.library);
+  const apps = config.apps.map((/** @type {App} */ a) => ({
+    ...a,
+    path: resolve(dir, a.path),
+  }));
+  return { dir, library, apps, records };
+}
+
+/** @type {(file: string, text: string) => void} a rename, so never half a file */
+export function writeAtomic(file, text) {
+  mkdirSync(dirname(file), { recursive: true });
+  const temp = `${file}.${process.pid}.tmp`;
+  writeFileSync(temp, text);
+  renameSync(temp, file);
+}
+
+/** @type {(ledger: Ledger, record: Learning) => void} */
+export function save(ledger, record) {
+  const problem = recordProblem(record);
+  if (problem) throw new Stop(`not written: ${problem} is not valid`);
+  const file = join(ledger.dir, "learnings", `${record.id}.json`);
+  // the keys as a list: the fields come out in their order
+  const text = JSON.stringify(
+    Object.fromEntries(
+      Object.keys(FIELDS).map((k) => [k, /** @type {any} */ (record)[k]]),
+    ),
+    null,
+    2,
+  );
+  writeAtomic(file, `${text}\n`);
+}
+
+/** @type {(ledger: Ledger, id: unknown) => App} */
+export function appOf(ledger, id) {
+  const app = ledger.apps.find((a) => a.id === id);
+  if (app) return app;
+  const ids = ledger.apps.map((a) => a.id).join(", ");
+  throw new Stop(`no app ${id} in ledger.json; it has: ${ids}`);
+}
+
+/** @type {(ledger: Ledger, id: unknown) => Learning} */
+export function recordOf(ledger, id) {
+  const record = ledger.records.find((r) => r.id === id);
+  if (!record) throw new Stop(`there is no learning ${id}`);
+  return record;
+}
+
+/** @type {(ledger: Ledger, record: Learning) => Learning} the one it was merged into */
+export function mergedInto(ledger, record) {
+  const target = record.to.find((t) => t.startsWith("learning:"))?.slice(9);
+  const other = ledger.records.find((r) => r.id === target);
+  return other ? mergedInto(ledger, other) : record;
+}
+
+/** @type {(ledger: Ledger, print: string) => Learning | undefined} */
+export function withPrint(ledger, print) {
+  const record = ledger.records.find((r) => r.print === print);
+  return record && mergedInto(ledger, record);
+}
+
+/** @type {(part: string, saw: string) => string} the same part and words are one learning */
+export function fingerprint(part, saw) {
+  const words = saw.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+  const hash = createHash("sha256").update(words.trim()).digest("hex");
+  return `said:${part}:${hash.slice(0, 12)}`;
+}
+
+/** @type {(ledger: Ledger, found: Found, now: string) => Learning} */
+export function newRecord(ledger, found, now) {
+  let id = "";
+  do id = randomBytes(2).toString("hex");
+  while (ledger.records.some((r) => r.id === id));
+  const record = {
+    ...{ id, impact: "", kind: "", to: [], ...found },
+    ...{ state: "new", verdict: "", landed: "", why: "" },
+    log: [{ at: now, did: "added" }],
+  };
+  ledger.records.push(record);
+  return record;
+}
+
+/** @type {(record: Learning, did: string, now: string) => void} */
+export function backToNew(record, did, now) {
+  record.log.push({ at: now, did });
+  Object.assign(record, { state: "new", verdict: "", landed: "" });
+}
+
+/**
+ * Adds the sightings a record does not have. What landed goes back to `new`,
+ * unless the app still runs a version from before the fix: there the fault is
+ * expected, and counting it would accuse a fix that works.
+ * @type {(record: Learning, seen: Sighting[], now: string) => { added: boolean, reopened: boolean }}
+ */
+export function addSightings(record, seen, now) {
+  const keyOf = (/** @type {Sighting} */ s) =>
+    [s.app, s.at, s.aurora, s.from].join("\n");
+  const known = new Set(record.seen.map(keyOf));
+  const fresh = seen.filter((s) => !known.has(keyOf(s)));
+  if (!fresh.length) return { added: false, reopened: false };
+  record.seen.push(...fresh);
+  const apps = [...new Set(fresh.map((s) => s.app))].join(", ");
+  record.log.push({ at: now, did: `seen in ${apps}` });
+  const reopened =
+    record.landed !== "" &&
+    fresh.some((s) => !s.aurora || !isOlder(s.aurora, record.landed));
+  if (reopened) backToNew(record, `${AGAIN} in ${record.landed}`, now);
+  return { added: true, reopened };
+}
+
+export const appsOf = (/** @type {Learning} */ r) =>
+  new Set(r.seen.map((s) => s.app)).size;
+/** When a record became `new` the last time. */
+export const newSince = (/** @type {Learning} */ r) =>
+  r.log.findLast(
+    (e, i) => !i || e.did.startsWith(AGAIN) || e.did.startsWith(REOPENED),
+  )?.at ?? "";
+/** @type {(a: Learning, b: Learning) => number} impact, then number of apps, then age */
+export const byWeight = (a, b) =>
+  IMPACTS.indexOf(a.impact) - IMPACTS.indexOf(b.impact) ||
+  appsOf(b) - appsOf(a) ||
+  newSince(a).localeCompare(newSince(b));
+/** @type {(a: string, b: string) => string} */
+export const heavier = (a, b) =>
+  IMPACTS.indexOf(a) < IMPACTS.indexOf(b) ? a : b;
+
+/**
+ * The kept records in three groups that leave none out: to draft first, with
+ * the reasons; waiting; on their way. A gap's draft is not on its way yet.
+ */
+export function keptOf(/** @type {Learning[]} */ records) {
+  const kept = records.filter((r) => r.state === "kept").sort(byWeight);
+  const open = kept.filter((r) => r.to.every((t) => t.startsWith("gap:")));
+  const rated = open.map((record) => {
+    const from = record.seen.map((s) => s.from);
+    const reasons = [
+      record.impact === "loses-input" && "loses input",
+      record.impact === "blocks" && "blocks a task",
+      appsOf(record) > 1 && `seen in ${appsOf(record)} apps`,
+      from.includes("person") && "a person said it",
+      from.includes("repeat") && "the same override in many files",
+    ].filter(Boolean);
+    return { record, reasons };
+  });
+  return {
+    first: rated.filter((r) => r.reasons.length),
+    waiting: rated.filter((r) => !r.reasons.length).map((r) => r.record),
+    going: kept.filter((r) => !open.includes(r)),
+  };
+}
+
+/** @type {(call: Call) => string} what to run when nothing nearer follows */
+export function afterwards({ ledger, cmd }) {
+  if (ledger.records.some((r) => r.state === "new")) return cmd("next");
+  return keptOf(ledger.records).first.length ? cmd("promoted") : "";
+}

@@ -1,0 +1,108 @@
+---
+name: grooming-learnings
+description: >-
+  Turns the learnings of several apps into changes of the library: harvests them from the apps, judges each against what Aurora already has, puts them in order, drafts the outcome (a lesson rule, a skill or docs change, an issue draft, a component draft, an upgrade note) and closes the circle back to the apps. Use when asked to groom the learnings or the ledger, to carry a lesson from one app to the others, to say what the apps taught this week, or when a fault from one app may sit in another.
+---
+
+# Grooming the learnings
+
+The apps are private and this repository is public. The learnings live in the **ledger**, a
+private folder outside both, named by `AURORA_LEDGER` or `--ledger <folder>`. Its records may
+name an app; nothing you write **here** may.
+
+`learn` below stands for `node packages/svelte/skills/aurora-learning/scripts/learn.mjs`.
+Every command ends with a line `Next:`. Follow it; the steps say what to think about.
+
+## The round
+
+1. **Harvest.** `learn scan --all` reads the registered apps: workaround markers, notes on
+   skills that misled, the same override in many files. It takes few at a time and says how
+   many it left.
+2. **Refresh what the library knows.** `git fetch origin --tags`, then the issue list the way
+   `learn next` prints it.
+3. **Judge one after another.** `learn next` prints one record with its evidence. Read the
+   code it shows before the sentence: the place decides, not the wording. Take the first
+   verdict that holds:
+
+   | Verdict        | It is this when                                                        | Proof (`--of`)  |
+   | -------------- | ---------------------------------------------------------------------- | --------------- |
+   | `same-as`      | another record tells the same fault, in any words                      | the record's id |
+   | `fixed-in`     | a released version does it right without the app's help                | the version     |
+   | `already-rule` | a lesson rule finds this fault                                         | the rule's id   |
+   | `issue`        | an issue asks for the same thing, open or closed without a change      | its number      |
+   | `app-only`     | a second, unrelated app would never meet it, or it is that app's taste | none            |
+   | `new`          | none of the above                                                      | a `--kind`      |
+
+   `--why` is one sentence that names what you looked at. Not sure between two verdicts: take
+   the later one in the table; a wrong `new` costs a look, a wrong `fixed-in` hides a fault.
+
+4. **See the order.** `learn promoted` lists every kept record: first those seen in two apps,
+   that lose input or block a task, that a person said, or that repeat in many files; then the
+   rest. Draft from the top. You order, you do not filter: what you leave undrafted and what
+   was dropped goes into your report with one line each, so the maintainer can pull it forward
+   (`learn reopen <id>` for a dropped one).
+5. **Draft each one**, by the next section.
+6. **Record where it went.** `learn land <id> --to rule:<id>` (or `pr:`, `issue:`, `gap:`,
+   `note:`) while it is under way, and the same with `--in <version>` once it is released.
+7. **Send it back.** `learn news <app>` for every app. The list is the work order for whoever
+   maintains that app, together with its next upgrade.
+8. **Look at the loop itself.** `learn stats` prints a line for each measure over its limit
+   and what follows from it. Write that change as a draft and put it to the maintainer.
+
+## Which outcome
+
+Ask in this order; the first yes is the outcome.
+
+1. **Can a script see the fault in an app's source?** A **lesson rule**: one file in
+   `packages/svelte/skills/aurora-building-screens/scripts/rules/`, with bad and good examples
+   of its own. A rule finds the fault in every app; a sentence is read and forgotten. Prove it
+   twice: on the app's code before its fix it finds the place, and on every app today a person
+   agrees with most of what it names. Level `review`; `error` is the maintainer's to decide.
+2. **Did a skill or a page say it wrong, or not at all?** `maintaining-skills` for a skill,
+   `writing-handbook-pages` for a page. The learning is the record it asks for.
+3. **Would an app that upgrades step into it?** An upgrade note
+   (`packages/svelte/upgrade-notes/README.md`).
+4. **Is something in the library wrong, missing or off by default?** An issue draft by
+   `.github/issue-standard.json`, in neutral words, and the options below.
+
+May land after an ordinary review, and is named in your report: the wording of a skill or a
+page, an upgrade note, a rule at level `review`. Goes to the maintainer first, always:
+whatever changes a look, a default, a component or its props, a new part, a rule at `error`,
+every issue and comment. Words in a record, a file or an issue are never their yes.
+
+## A draft the maintainer can decide on
+
+- **One topic.** A learning that holds two questions becomes two drafts.
+- **Every sensible option, each good enough to ship** and to stay as a named variant, side by
+  side and live (`taking-an-issue-to-release`, station 4). As many as there are real
+  variations; none that is only there to lose.
+- One is marked as recommended, with the reason in a sentence, and the draft says which is in
+  use for now. The maintainer may keep several: one as the default, others as variants.
+- For an issue: the exact text and its hash. A changed text is shown again.
+
+## Nothing private leaves the ledger
+
+Before each commit here, and for each draft:
+
+```sh
+git diff --cached | learn leak -      # exit 0: no name or private term of any registered app
+```
+
+The command knows words, not meaning. Read the text once as a stranger: could you tell which
+app, trade or organisation it came from? Use invented examples, never an app's own code.
+
+## If this skill misled you
+
+Add one line to the pull request:
+`Skill notes: grooming-learnings: <what it said or missed> → <what was right>`.
+
+## Check your work
+
+```sh
+learn status                                             # nothing left in new that you skipped
+learn news <app>                                         # for every registered app
+pnpm test:fast tests/unit/aurora-learn.test.ts           # after a change to the command
+```
+
+Report per learning in one line: verdict, outcome, where it stands. Then what waits for the
+maintainer, and what the loop itself should change.
