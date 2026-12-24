@@ -4,6 +4,7 @@
 	import { LOOK_AXES } from "@aurora/tokens/tokens";
 	import FilterChips from "./FilterChips.svelte";
 	import { Button } from "./button/index.js";
+	import FacetTrigger from "./list-query/FacetTrigger.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -361,6 +362,10 @@
 			options={[{ value: "", label: "Alle", count: 118, selectedLook: "quiet" }, ...STATUS.slice(0, 3)]}
 			active=""
 		/>
+		<div class="flex flex-wrap gap-2">
+			<FacetTrigger facetKey="{id}-zahlart" label="Zahlart" value="Überweisung" onClear={() => {}} />
+			<FacetTrigger facetKey="{id}-jahr" label="Jahr" />
+		</div>
 	</div>
 {/snippet}
 

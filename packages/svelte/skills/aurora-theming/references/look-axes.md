@@ -234,8 +234,9 @@ look when it opens moves everything below.
 | `--au-chosen-fill` | `100%` paints the brand's fill and its glow, `0%` leaves the tint and the ring; use nothing in between |
 | `--au-chosen-ring` | the ring of a chosen pill without the fill, and of a chosen "All" that narrows nothing                 |
 
-- It reaches FilterChips in both modes, TogglePill, and a filter trigger in tone `a`. A segment, an
-  option card, a navigation entry and a calendar day are not on it.
+- It reaches FilterChips in both modes, TogglePill, and a set filter trigger: tone `a` in both looks,
+  tone `b` under `tint`, where every set filter looks alike. A segment, an option card, a navigation
+  entry and a calendar day are not on it.
 - Decide for the whole app: a pill that is lit on one list and quiet on the next reads as two
   different states.
 - The colour of the fill is a brand slot, `--au-pill-fill-on`; the glow is `--au-glow-brand`.

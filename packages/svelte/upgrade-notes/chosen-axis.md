@@ -2,7 +2,8 @@
 
 - New look axis `data-aurora-chosen`: `fill` (the default) is the brand's fill with its glow, as
   before; `tint` is the chosen tint with brand ink and a ring; `custom` sets `--au-chosen-fill` and
-  `--au-chosen-ring` itself. It reaches FilterChips, TogglePill and a filter trigger in tone `a`.
+  `--au-chosen-ring` itself. It reaches FilterChips, TogglePill and a set filter trigger (tone `a` in
+  both looks, tone `b` under `tint`).
 - Nothing to do for the look you have. The fill now lies on a layer inside the pill (`::before`),
   so a rule of an app that paints over a chosen pill has to reach that layer.
   Find: `grep -rnE "pill-fill-on|filter-chip.*(background|box-shadow)" src`.

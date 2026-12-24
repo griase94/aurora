@@ -125,6 +125,21 @@ export const PILL_ON =
   "motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px";
 
 /**
+ * A filter that is set and says its value in the pill (a filter trigger in tone
+ * `b`): the brand tint with its own soft edge, one step quieter than the fill of
+ * a chosen pill beside it. Under `tint` there is no fill to step back from, so
+ * it wears a chosen pill's ground, ink and ring: one state, one look.
+ */
+export const PILL_SET =
+  "bg-[color-mix(in_srgb,var(--au-primary-tint)_var(--au-chosen-fill),var(--au-selected-tint))] " +
+  "text-[color-mix(in_srgb,var(--au-primary-on-tint)_var(--au-chosen-fill),var(--au-selected-text))] " +
+  // Two rings, one of them always clear: the soft edge beside a filled pill, a
+  // chosen pill's own ring under `tint`.
+  "inset-ring inset-ring-[color-mix(in_srgb,var(--au-primary-edge)_var(--au-chosen-fill),transparent)] " +
+  "shadow-(--au-pill-on-ring) hover:shadow-(--au-pill-on-ring-hover) " +
+  "hover:bg-[color-mix(in_srgb,var(--au-primary-tint-hover)_var(--au-chosen-fill),var(--au-selected-tint))]";
+
+/**
  * Selected, but quiet: the „Alle“ radio of a single-select chip row while
  * nothing narrows the list. It is checked, so it must not read as
  * rest, yet the brand's fill there would make the unfiltered state the loudest

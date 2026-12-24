@@ -613,11 +613,13 @@ no width there.
 | `--au-chosen-ring` | 1px | 1.5px | the ring of a chosen pill without the fill, and of a chosen All that narrows nothing |
 
 It reaches every pill with that surface: FilterChips in both modes, TogglePill,
-and a filter trigger in tone `a`. The size of a pill is the same in both looks.
+and a set filter trigger: tone `a` in both looks, tone `b` under `tint`, where it
+is a chosen pill like the others. The size of a pill is the same in both looks.
 
-**Why the tint has a ring.** The tint stands about 1.1 to 1.2:1 off the card, and in a grey
-brand the chosen ink is paler than the ink beside it. The ring holds 3:1 in every
-brand, so the state is a shape as well as a colour.
+**Why the tint has a ring.** The tint stands about 1.1 to 1.2:1 off the card. The
+ring holds 3:1 in every brand, so the state is a shape as well as a colour. The
+label is the brand's ink, and in a brand that is nearly grey the strongest ink:
+a chosen label is never paler than the ones beside it.
 
 **What stays in both looks.** The chosen All of a list that nothing narrows is an
 ink ring, as wide as the ring of a chosen filter under `tint` and no louder than
