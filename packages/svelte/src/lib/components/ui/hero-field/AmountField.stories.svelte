@@ -286,6 +286,18 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]} globals={{ locale: "de" }}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-80 max-w-full flex-col">
+			<FieldGroup label="Betrag" for="{ctx.id}-big">
+				{#snippet children({ describedBy })}
+					<AmountField id="{ctx.id}-big" name="betrag" value="1.234.567,89" direction="out" sign="minus" aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
