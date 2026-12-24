@@ -807,6 +807,7 @@ for (const look of ["tint", "raised"])
       waitUntil: "load",
     });
     await expect(shell(page)).toHaveAttribute("data-navigation", "bottom");
+    await page.evaluate(() => document.fonts.ready);
     const words = () =>
       page.locator('[data-slot="bottom-nav-label"]').evaluateAll((labels) =>
         labels.map((label) => {
@@ -858,13 +859,44 @@ test("at 320 px the bar with a menu button, a search, an action and the account 
       .map((r) => Math.round(r.top + r.height / 2)),
   );
   expect(new Set(tops).size).toBe(1);
-  // The brand is whole, not cut short.
-  const name = page.locator(
-    '[data-slot="app-shell-topbar"] [data-slot="app-shell-home"]',
-  );
-  expect(
-    await name.evaluate((el) => el.scrollWidth - el.clientWidth),
-  ).toBeLessThanOrEqual(0);
+  // The wordmark has no room there: the square mark stands in, whole.
+  const home = row.locator('[data-slot="app-shell-home"]');
+  await expect(home.locator('[data-form="mark"]')).toBeVisible();
+  for (const full of await home.locator('[data-form="full"]').all())
+    await expect(full).toBeHidden();
+  const mark = (await home.locator('[data-form="mark"]').boundingBox())!;
+  const room = (await home.boundingBox())!;
+  expect(mark.width).toBeCloseTo(28, 0);
+  expect(mark.x).toBeGreaterThanOrEqual(room.x);
+  expect(mark.x + mark.width).toBeLessThanOrEqual(room.x + room.width);
+});
+
+test("a brand of the app's own that cannot shrink is never covered at 320 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=bottomBar:!false`, {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "drawer");
+  const covered = await slot(page, "app-shell-topbar-row").evaluate((row) => {
+    const home = row.querySelector('[data-slot="app-shell-home"]')!;
+    home.innerHTML =
+      '<svg width="120" height="28" style="flex:none;display:block"></svg>';
+    const logo = home.firstElementChild!.getBoundingClientRect();
+    return [...row.children]
+      .filter((el) => el !== home)
+      .map((el) => el.getBoundingClientRect())
+      .filter(
+        (r) =>
+          r.width > 0 &&
+          r.left < logo.right - 0.5 &&
+          r.right > logo.left + 0.5 &&
+          r.top < logo.bottom &&
+          r.bottom > logo.top,
+      ).length;
+  });
+  expect(covered).toBe(0);
 });
 
 test("the search stands at the end beside the actions, and its width is a hook", async ({

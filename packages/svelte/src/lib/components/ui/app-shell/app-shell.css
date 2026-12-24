@@ -404,8 +404,9 @@
     align-items: center;
     /* As wide as a brand may be, not as the bar: the free room beside it is no link. */
     --_home-w: var(--_brand-w);
-    /* It starts at its least and grows: the row breaks only when even that has no room (a 320 px phone with a menu button). */
-    flex: 1 1 min(6rem, var(--_brand-w));
+    /* It starts at its least and grows, so a 320 px phone with a menu button keeps one row: BrandMark shows its mark
+       there. A brand of the app's own that cannot shrink starts at its width, and the row breaks before it is covered. */
+    flex: 1 1 min-content;
     max-inline-size: var(--_home-w);
     min-inline-size: min(6rem, var(--_brand-w));
     min-block-size: var(--au-hit-min);
@@ -433,6 +434,11 @@
     align-items: center;
     flex: 1 1 min(6rem, var(--_brand-w));
     min-inline-size: min(6rem, var(--_brand-w));
+  }
+
+  /* The title beside it hides how narrow a brand of the app's own can get: it keeps the whole width. */
+  [data-slot="app-shell-lead"]:not(:has([data-slot="brand-mark"])) {
+    flex-basis: var(--_brand-w);
   }
 
   [data-slot="app-shell-lead"] > * {

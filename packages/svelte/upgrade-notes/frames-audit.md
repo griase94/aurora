@@ -4,11 +4,15 @@
 - A `ghost` Button in the shell's `navFoot` is one more row of the panel: the rows' inset, gap, icon size and weight. Classes an app added to line it up by hand can go.
 - An item of `bottomItems` without an icon shows its first letter and warns in development. Before, it was left out, so a link that was missing may appear.
 - `PageHeader` puts its leading part on the title's first line, also when the title takes several.
-- In a bottom bar narrower than 19rem, where the labels leave, a count is a dot. Under 15rem, a phone zoomed to 200 %, the centre action is 44 px wide.
-- `AppShell` without a bottom bar keeps its top bar in one row on a 320 px phone. Before, the account broke into a second one.
+- The bottom bar keeps 4 px at both ends, and its cells give up 1 px each side: at 320 px a long word is whole and stands off the edge. Narrower than 19rem, where the labels leave, a count is a dot. Under 15rem, a phone zoomed to 200 %, the centre action is 44 px wide.
+- The fade over the bottom bar starts as much higher as the centre action stands out of it.
+- `AppShell` without a bottom bar keeps its top bar in one row on a narrow phone. Before, the account broke into a second one. Where the wordmark has less than 8rem, `BrandMark` shows the square mark, or the first letter of a brand without one. A `brand` of your own that cannot shrink keeps its width.
+- The line that shows a page is loading lies on the straight part of the page's edge, and the rail's focus ring is whole.
+- `SelectionBar` keeps 24 px beside a list without a gutter. `PageShell`'s button for the local navigation takes a second line for a long name.
 - Find: `grep -rnE "navFoot|bottomItems|leading=" src`.
 - Do: give every item of `bottomItems` an icon.
-- Check: the navigation with a count on the current page, on a desktop and on a phone.
+- Do: give the brand a square mark (`logo.mark`), if the app has no bottom bar.
+- Check: the navigation with a count on the current page, on a desktop and on a phone; the top bar at 320 px; a page head with a leading part; a list with a selection.
 
 ```json aurora-entry
 {
@@ -50,7 +54,7 @@
       "components": ["app-shell"],
       "look": "changed",
       "was": "At 320 px the account broke into a second row of the top bar beside a menu button, a search and an action.",
-      "now": "The bar is one row; the brand gives up free room first.",
+      "now": "The bar is one row; where the wordmark has less than 8rem the square mark stands in.",
       "keep": {
         "none": "defect",
         "why": "The second row pushed the page down and stood at the wrong end."

@@ -32,7 +32,7 @@
 			{ keys: "Enter / Space on More", effect: "Calls onMore; aria-expanded follows moreOpen.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "bar", classes: "--au-bottom-nav-height (3.5rem) plus the bottom safe area; cells at least 48 px wide and 56 px tall", guard: "bottom-nav.spec.ts" },
+			{ size: "bar", classes: "--au-bottom-nav-height (3.5rem) plus the bottom safe area; cells 56 px tall and, from 19rem up, at least 48 px wide", guard: "bottom-nav.spec.ts" },
 			{ size: "action", classes: "actionLook tint (default): 3.25rem, its icon on the line of the others; raised: 3.5rem, 20 px above the bar; seated: 3.5rem by 2.5rem, inside it. Centred in its own column", guard: "bottom-nav.spec.ts" },
 		],
 		tokens: [
