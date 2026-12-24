@@ -99,7 +99,7 @@ text, an issue's text. Hold each against the names and private terms of every re
 
 ```sh
 git diff --cached | learn leak -                        # before each commit
-git log --format=%B origin/main..HEAD | learn leak -    # before each push
+git log --format=%B origin/main..HEAD | learn leak - && git push   # before each push
 learn leak <file with the pull request's or issue's text>
 ```
 
