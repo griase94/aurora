@@ -138,9 +138,7 @@ test("a labelled number fills its column on every screen, one that stands alone 
   }
 });
 
-test("a labelled number keeps a width the app gives it", async ({
-  page,
-}) => {
+test("a labelled number keeps a width the app gives it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await open(page, "components-fields-numberfield--kinds");
   const width = await page
