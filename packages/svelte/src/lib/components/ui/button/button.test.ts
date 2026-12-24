@@ -218,7 +218,7 @@ describe("Button core variants", () => {
 describe("Button disabled surface", () => {
   // A faded fill fails its own label (a 50 % green measured 2.07:1); every
   // filled variant locks to the neutral --c-off surface instead.
-  it.each(["primary", "secondary", "critical", "critical-subtle", "warn-subtle", "success", "fill"] as const)(
+  it.each(["primary", "critical", "success", "fill"] as const)(
     "%s locks to --c-off with ink-500",
     (variant) => {
       const classes = buttonVariants({ variant }).split(/\s+/);
@@ -228,6 +228,22 @@ describe("Button disabled surface", () => {
       ]) {
         expect(classes, `${variant} ${cls}`).toContain(cls);
       }
+    },
+  );
+
+  // On the slab a secondary that is off wore the ground of one under a pointer.
+  it.each(["secondary", "critical-subtle", "warn-subtle"] as const)(
+    "%s gives its ground back and keeps a hairline, with ink-500",
+    (variant) => {
+      const off = buttonVariants({ variant })
+        .split(/\s+/)
+        .filter((c) => /^disabled:not-aria-busy:(bg|border|text)-/.test(c));
+      expect(off.sort()).toEqual([
+        "disabled:not-aria-busy:bg-(--au-button-secondary-ground-off)",
+        "disabled:not-aria-busy:bg-none",
+        "disabled:not-aria-busy:border-(--au-button-secondary-edge-off)",
+        "disabled:not-aria-busy:text-ink-500",
+      ]);
     },
   );
 });

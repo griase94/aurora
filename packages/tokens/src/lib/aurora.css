@@ -225,6 +225,10 @@
       color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%),
       color-mix(in srgb, var(--au-ref-white) 7.5%, transparent)
     );
+    /* ground of a secondary button that is disabled, a toned one too: none, so it does not read as one under a pointer */
+    --au-button-secondary-ground-off: transparent;
+    /* edge of a secondary button that is disabled: the hairline of a divider */
+    --au-button-secondary-edge-off: var(--au-edge);
     /* a filled critical button at rest, from depth raised on: the primary's grammar in its own colour */
     --au-button-critical-elev:
       inset 0 1px 0

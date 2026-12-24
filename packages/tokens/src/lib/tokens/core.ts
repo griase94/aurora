@@ -658,6 +658,20 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "the same button under a pointer; a Button with its menu open wears it too",
     { tier: "comp", dark: white(7.5) },
   ),
+  core(
+    "Button",
+    "au-button-secondary-ground-off",
+    "transparent",
+    "ground of a secondary button that is disabled, a toned one too: none, so it does not read as one under a pointer",
+    { tier: "comp" },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-edge-off",
+    "var(--au-edge)",
+    "edge of a secondary button that is disabled: the hairline of a divider",
+    { tier: "comp" },
+  ),
   // The depth of the other buttons (data-aurora-depth). The primary is not on
   // the axis: its light and depth are brand slots.
   ...filledDepth("critical", "au-critical-fill"),

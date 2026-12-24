@@ -43,6 +43,9 @@
     "--au-button-primary-shift": {
       "source": "core.css"
     },
+    "--au-button-secondary-edge-off": {
+      "source": "core.css"
+    },
     "--au-button-secondary-elev": {
       "source": "core.css"
     },
@@ -53,6 +56,9 @@
       "source": "core.css"
     },
     "--au-button-secondary-ground-hover": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-ground-off": {
       "source": "core.css"
     },
     "--au-button-secondary-press": {

@@ -8,13 +8,18 @@
 	import "./button.css";
 
 	// The neutral surface every filled variant locks to when it is `disabled`
-	// (never a faded fill: a 50 % pink or green fails its own label). Ghost and
-	// link have no fill to lock; they drop to the lowest readable ink instead.
+	// (never a faded fill: a 50 % pink or green fails its own label). A secondary,
+	// a toned one too, gives its ground back and keeps a hairline: on the slab it looked
+	// like one under a pointer. Ghost and link have no fill to lock; they drop to the
+	// lowest readable ink instead.
 	// Its edge is the 1px border, like every bordered variant's, so a disabled
 	// act paints the same 44px box as the act beside it.
 	const OFF =
 		"disabled:not-aria-busy:bg-none disabled:not-aria-busy:bg-(--c-off) disabled:not-aria-busy:text-ink-500 " +
 		"disabled:not-aria-busy:shadow-none disabled:not-aria-busy:border-(--c-off-edge)";
+	const OFF_SECONDARY =
+		"disabled:not-aria-busy:bg-none disabled:not-aria-busy:bg-(--au-button-secondary-ground-off) disabled:not-aria-busy:text-ink-500 " +
+		"disabled:not-aria-busy:shadow-none disabled:not-aria-busy:border-(--au-button-secondary-edge-off)";
 
 	/**
 	 * The looks: emphasis (`variant`) × `tone`. Each valid pair has one class set; the
@@ -51,7 +56,7 @@
 			"shadow-(--button-depth) [--button-depth:var(--au-button-secondary-elev)] " +
 			"active:[--button-depth:var(--au-button-secondary-press)] " +
 			"focus-visible:[--button-depth:0_0_#0000] aria-disabled:not-aria-busy:[--button-depth:0_0_#0000] " +
-			OFF,
+			OFF_SECONDARY,
 		ghost:
 			"text-ink-700 hover:bg-muted hover:text-ink-900 aria-expanded:bg-muted aria-expanded:text-ink-900 " +
 			"disabled:not-aria-busy:text-ink-500",
@@ -65,14 +70,14 @@
 		"critical-subtle":
 			"bg-severity-critical-tint text-severity-critical-on-tint border-severity-critical-edge " +
 			"hover:bg-destructive-tint-hover " +
-			OFF,
+			OFF_SECONDARY,
 		"warn-subtle":
 			"bg-severity-warn-tint text-severity-warn-on-tint border-severity-warn-edge " +
 			"hover:border-severity-warn-accent hover:ring-1 hover:ring-inset hover:ring-severity-warn-accent " +
 			// The press is the hover look: any tint costs this label its contrast (button.css).
 			"active:border-severity-warn-accent active:ring-1 active:ring-inset active:ring-severity-warn-accent " +
 			"data-pressed:border-severity-warn-accent data-pressed:ring-1 data-pressed:ring-inset data-pressed:ring-severity-warn-accent " +
-			OFF,
+			OFF_SECONDARY,
 		success:
 			"bg-cta-success text-(--positive-foreground) hover:bg-cta-success-hover " +
 			"shadow-(--button-depth) [--button-depth:var(--au-button-success-elev)] " +

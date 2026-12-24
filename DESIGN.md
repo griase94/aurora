@@ -268,7 +268,7 @@ Pressable, and only one of them lit.
 - **Primary:** the brand's fill, two-coloured where the brand gives a second colour, with a top light and a drop in its own hue. On hover the fill shifts and the drop deepens.
 - **Secondary:** the card's ground with an edge as firm as the field beside it, and by default a contact shadow under it. **Ghost** and **link** have no ground.
 - **Critical, success:** a fill in the tone, flat unless the app chose `raised` or `plastic`. **Warn** and the quiet critical look are a tint with an edge.
-- **Unavailable, three ways:** _disabled_ locks to a neutral fill; _gated_ stays focusable and names the reason beside it (primary and critical keep their colour, faded, success takes the grey secondary fill, the rest keep their ground with quiet ink); _busy_ keeps colour and width and shows a spinner.
+- **Unavailable, three ways:** _disabled_ locks a filled act to a neutral fill and leaves a bordered one its hairline; _gated_ stays focusable and names the reason beside it (primary and critical keep their colour, faded, success takes the grey secondary fill, the rest keep their ground with quiet ink); _busy_ keeps colour and width and shows a spinner.
 - **Done:** a finished action draws its check and blooms once in its own hue.
 
 ### Chips and pills

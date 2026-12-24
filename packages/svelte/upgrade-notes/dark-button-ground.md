@@ -6,6 +6,8 @@
   and its sort button) and a calendar's month arrows and clear button follow.
 - In Light a secondary Button does not change. The buttons that follow take its hover, a hair
   darker than theirs was, and a calendar's clear button is white instead of the page's tint.
+- A disabled secondary Button, `critical`, `warn` and a ListHead's action too, has no ground and a hairline for an edge, in Light and
+  Dark. Before, it wore the grey of a secondary under a pointer. A disabled primary or success button stays grey.
 - The ground is see-through in Dark. Where a secondary button lies on a picture or on a bar
   without a ground of its own, look at it once.
 - Keep the previous look: set `--au-button-secondary-ground` and
@@ -31,6 +33,17 @@
       "design": ["buttons", "colour"]
     },
     {
+      "components": ["button", "icon-button", "list-toolbar"],
+      "look": "changed",
+      "was": "A disabled secondary button wore the grey ground of one under a pointer; a disabled ListHead action kept its ground.",
+      "now": "It has no ground and a hairline for an edge.",
+      "keep": {
+        "css": ":root, [data-aurora-brand], [data-theme] { --au-button-secondary-ground-off: var(--au-disabled-fill); --au-button-secondary-edge-off: var(--au-disabled-edge); }"
+      },
+      "story": "components-actions-button--states-by-emphasis",
+      "design": ["buttons"]
+    },
+    {
       "components": ["list-toolbar", "date-field"],
       "look": "changed",
       "was": "In Dark a toolbar button and a calendar's own buttons had one fixed colour on every surface.",
@@ -44,7 +57,7 @@
     {
       "components": ["tokens"],
       "look": "same",
-      "why": "Two new roles that only the neutral buttons read."
+      "why": "Four new roles that only the secondary buttons read."
     }
   ]
 }

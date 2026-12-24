@@ -253,8 +253,8 @@
 	{/snippet}
 </Story>
 
-<!-- Every state with words, not colour alone: disabled is the quiet slab,
-     gated fades the act (gated M) and names its reason, busy
+<!-- Every state with words, not colour alone: disabled is the quiet slab
+     (a secondary keeps a hairline), gated fades the act (gated M) and names its reason, busy
      keeps its colour and width and shows the spinner, done says what happened. -->
 <Story name="States" exportName="States" tags={["visual"]}>
 	{#snippet template()}
