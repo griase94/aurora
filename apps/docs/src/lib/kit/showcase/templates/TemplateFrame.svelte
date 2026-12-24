@@ -21,6 +21,13 @@
   /** Only a plain word reaches the attribute. */
   const word = (v: string | undefined) => (v && /^[a-z]+$/.test(v) ? v : undefined);
 
+  /** What a screen asks of the sample app when it is not a page among the claims in a document that scrolls: where it stands, and what scrolls. */
+  const SHELL: Record<string, { at: string; scroll: "main" }> = {
+    // A pinned form footer rests on the phone's tab bar only where main scrolls.
+    "form-sectioned": { at: "/people/p-0031/edit", scroll: "main" },
+  };
+  const shell = $derived(SHELL[template.manifest.id]);
+
   const known = $derived(template.manifest.states.find((s) => s.id === asked)?.id ?? template.manifest.states[0]!.id);
 </script>
 
@@ -51,7 +58,7 @@
     {@const Layout = template.Layout}
     <Layout>{@render screen()}</Layout>
   {:else if template.manifest.frame === "app"}
-    <DemoShell>{@render screen()}</DemoShell>
+    <DemoShell at={shell?.at} scroll={shell?.scroll} page={template.manifest.entries.includes("@aurora/svelte/page-shell")}>{@render screen()}</DemoShell>
   {:else}
     {@render screen()}
   {/if}

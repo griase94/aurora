@@ -434,6 +434,53 @@ before the axis.
 axis scope cannot tell which mode it is in. A shadow layer that differs by mode
 writes the difference inside the value, as `light-dark()`.
 
+### `readonly`: what a read-only field keeps of the editable one
+
+| `data-aurora-readonly` | What it is for |
+| --- | --- |
+| `boxed` | the default: the editable field's box (height, insets, radius, ground) with a quieter edge, the value in ink, a lock at the inline end; for one locked field among editable ones, or a form shown before it can be edited |
+| `plain` | the value as a line of text that starts where its label starts: no edge, ground, insets, control height or lock; for a detail page where nothing is editable |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | boxed | plain | What it is |
+| --- | --- | --- | --- |
+| `--au-readonly-box` | 1 | 0 | the share of the box: edge, ground, insets and least height are multiplied by it |
+| `--au-readonly-lock` | 1 | 0 | the size of the lock, and with it the room it takes |
+
+Two knobs, because the lock is a choice of its own: `custom` with
+`--au-readonly-lock: 0` is the box without a glyph. Colours are roles that take
+the box's share: `--au-field-edge-readonly`, which is a share of the edges axis
+as well, so both attributes work on any element and in any order, and
+`--au-field-readonly-ground`. Lengths are no roles: a size, a density and a
+row scope each have their own, so the field multiplies its own length by the
+knob. Without the token stylesheet the knobs fall back to 1.
+
+```html
+<main data-aurora-readonly="plain">…</main>
+```
+
+**What stays in both looks.** The focus ring, and an invalid field: the server's
+word brings back the box with the red edge and the alert, which stands where
+the lock would.
+
+**A hero figure.** A large amount or date is set at a right-hand ruler. Its lock
+stands at the other end: in the place of the date's calendar glyph, and before
+the sign of an amount. An amount too wide for its field shows no lock. In `plain`
+the figure starts where the label starts; a browser without
+`field-sizing: content` indents it there.
+
+**Forced colours.** Every scope is `boxed` with its lock, a custom one too
+(`packages/svelte/src/lib/styles/form-fields.css`). `prefers-contrast: more`
+does not touch the axis.
+
+**Not on the axis.** A checkbox, a radio and a switch keep their dashed edge.
+CopyField is no read-only field. A native `<select>` has no read-only state and
+stays as it is.
+
+A brand that still pins `--au-field-edge-readonly` (see `edges`) keeps that edge
+colour on its own element in `plain` too; it does not show, because the edge has
+no width there.
+
 ## 5 · The rule
 
 Components reference role tokens only. A colour with no token is added to

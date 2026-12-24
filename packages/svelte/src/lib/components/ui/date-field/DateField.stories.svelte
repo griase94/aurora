@@ -24,7 +24,7 @@
 	import BoundDemo from "./DateFieldBound.demo.svelte";
 	import QuickPicksDemo from "./DateQuickPicks.demo.svelte";
 	import { DATE_QUICK_AT, type DateQuickAt } from "./index.js";
-	const QUICK_AT: DateQuickAt[] = ["line", "inside", "label", "calendar"];
+	const QUICK_AT: DateQuickAt[] = ["auto", "line", "inside", "label", "calendar"];
 
 	// Invented dates inside the fixture year. The Handbuch renders every
 	// VariantMatrix cell twice (Light and Dark), so each rendered field takes
@@ -73,7 +73,7 @@
 			{ size: "row", classes: "FIELD_CLASS at --au-control-h-row (the toolbar canon)", guard: "tests/unit/control-height-canon.test.ts" },
 			{ size: "hero", classes: "HERO_WRAP at the Betrag's 56px, the figure at the Betrag's size (HeroPair publishes --hero-figure-size; alone clamp(18px, 8cqi, 24px)); heroAnatomy=\"field\": FIELD_CLASS + h-14 min-h-14", guard: "packages/svelte/src/lib/components/ui/hero-field/hero-field.test.ts" },
 			{ size: "hero field (smart engine)", classes: "FIELD_SHELL_CLASS at 56px ([data-size=pair]); in half a column the insets, the calendar zone and the value step like PAIR_INPUT, and the status rides on the calendar when the date would not fit beside it (measured)", guard: "PairFit (play)" },
-			{ size: "hero figure (smart engine)", classes: "HERO_INPUT's clamp(18px, 8cqi, 24px) and placeholder rule on the smart shell; the calendar glyph leading, a static mark when read-only", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
+			{ size: "hero figure (smart engine)", classes: "HERO_INPUT's clamp(18px, 8cqi, 24px) and placeholder rule on the smart shell; the calendar glyph leading, a lock in its place when read-only", guard: "packages/svelte/src/lib/components/ui/date-field/SmartDateField.test.ts" },
 		],
 		tokens: ["--field-edge", "--field-edge-hover", "--card", "--ring", "--sev-critical-accent", "--sev-critical-text", "--placeholder", "--ink-500"],
 		related: ["Components/Fields/AmountField", "Components/Fields/FieldGroup", "Components/Fields/Input", "Components/JahrField"],
@@ -292,10 +292,10 @@
 					<StatesRow captionFirst
 						states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
 						rule={size === "hero"
-							? "The shell takes the critical edge (`HERO_WRAP_ERROR`) and the alert icon at the ruler (`HERO_INVALID_ICON`). A read-only figure drops the calendar trigger; the glyph stays as a static mark."
+							? "The shell takes the critical edge (`HERO_WRAP_ERROR`) and the alert icon at the ruler (`HERO_INVALID_ICON`). A read-only figure has a lock in the calendar trigger's place."
 							: size === "hero field"
 								? "The field grammar at the Betrag's 56px: the same edge, icon, read-only and disabled states as every date field, so the row keeps one height and the Betrag stays the only figure."
-								: "`aria-invalid` draws the critical edge and the icon inside the field; read-only keeps the card with a hairline, disabled sits in the well."}
+								: "`aria-invalid` draws the critical edge and the icon inside the field; read-only keeps the box with a quieter edge and a lock, disabled sits in the well."}
 						ruleSource={size === "hero" ? "ui/hero-field/hero-field-class.ts" : "ui/field-class/index.ts"}
 					>
 						{#snippet specimen(state)}
@@ -412,16 +412,18 @@
 <Story
 	name="Quick picks"
 	exportName="QuickPicks"
-	args={{ quickAt: DATE_QUICK_AT, picks: "today-yesterday", size: "hero", hint: false, value: "" }}
+	args={{ quickAt: DATE_QUICK_AT, picks: "today-yesterday", size: "hero", beside: true, hint: false, value: "" }}
 	argTypes={{
-		quickAt: { control: "inline-radio", options: QUICK_AT, description: "`line` (default): the row under the frame. `inside`: in the frame while it is empty. `label`: the end of the label's row. `calendar`: only in the calendar." },
+		quickAt: { control: "inline-radio", options: QUICK_AT, description: "`auto` (default): in the frame on a wide screen, in the row under it on a phone. `line`: the row under the frame. `inside`: in the frame while it is empty. `label`: the end of the label's row. `calendar`: only in the calendar." },
 		picks: { control: "inline-radio", options: ["today-yesterday", "today-tomorrow", "due", "long"], description: "The list: named days, or picks of the app's own." },
 		size: { control: "inline-radio", options: ["field", "hero"] },
+		beside: { control: "boolean", description: "Whether the amount stands beside the date. Beside it the frame has no room for the picks." },
 		hint: { control: "boolean", description: "A hint keeps the picks in a row of their own under it." },
 	}}
 >
 	{#snippet template(args)}
 		<QuickPicksDemo
+			beside={Boolean(args.beside)}
 			quickAt={args.quickAt as DateQuickAt}
 			picks={args.picks as "today-yesterday"}
 			size={args.size as "hero"}

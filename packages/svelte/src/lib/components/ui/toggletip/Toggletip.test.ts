@@ -39,6 +39,18 @@ describe("Toggletip", () => {
     expect(trigger().getAttribute("aria-label")).toBe("About the hourly rate");
   });
 
+  it("reads right to left with the app, although the bubble stands outside of it", async () => {
+    render(Host, { props: { dir: "rtl" } });
+    await open();
+    expect(bubble()!.closest('[data-slot="aurora-root"]')).toBeNull();
+    expect(bubble()!.getAttribute("dir")).toBe("rtl");
+    cleanup();
+    // Left to right it says nothing, so a page that is right to left by itself wins.
+    render(Host);
+    await open();
+    expect(bubble()!.hasAttribute("dir")).toBe(false);
+  });
+
   it("speaks the message through the status region one frame after opening, and empties it on close", async () => {
     render(Host);
     await open();
@@ -150,7 +162,62 @@ describe("Toggletip", () => {
 
   it("keeps its glyph's size inside a field that sizes the icons in its slots", () => {
     render(Host);
-    expect(trigger().querySelector("svg")!.getAttribute("style")).toMatch(/width: 12px; height: 12px/);
+    expect(trigger().querySelector("svg")!.getAttribute("style")).toMatch(/width: 14px; height: 14px/);
+  });
+
+  it("wears a ring unless a look is named", () => {
+    render(Host);
+    expect(trigger().getAttribute("data-variant")).toBe("outline");
+    cleanup();
+    render(Host, { props: { variant: "solid" } });
+    expect(trigger().getAttribute("data-variant")).toBe("solid");
+  });
+
+  it("keeps a colour of the app's own under a pointer and while open", () => {
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8");
+    const rule = (selector: string) =>
+      css.slice(css.indexOf(`${selector} {`)).split("}")[0]!;
+    const mark = '[data-slot="toggletip-trigger"]';
+    expect(rule(`${mark}:hover`)).toContain("var(--au-toggletip-mark-ink, ");
+    expect(rule(`${mark}:hover::before`)).toContain("var(--_own-hover, ");
+    expect(rule(`${mark}:hover::before`)).toContain("var(--au-toggletip-mark-edge, ");
+    expect(rule(`${mark}[data-state="open"]`)).toContain("var(--au-toggletip-mark-ink-open, ");
+    expect(rule(`${mark}[data-state="open"]::before`)).toContain("var(--au-toggletip-mark-open, ");
+  });
+
+  it("opens above the mark, with a tip that lets a tap through and stays out of the spoken message", async () => {
+    render(Host);
+    await open();
+    expect(bubble()!.getAttribute("data-side")).toBe("top");
+    const tip = bubble()!.querySelector<HTMLElement>('[data-slot="toggletip-pointer"]')!;
+    expect(tip.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+    await waitFor(() => expect(status().textContent).toBe(MESSAGE));
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8");
+    const rule = css.slice(css.indexOf('[data-slot="toggletip-pointer"] {')).split("}")[0];
+    expect(rule).toContain("pointer-events: none;");
+  });
+
+  it("keeps the tip's foot on the straight edge beside one line of text", async () => {
+    render(Host, { props: { side: "end" } });
+    await open();
+    const tip = bubble()!.querySelector<HTMLElement>('[data-slot="toggletip-pointer"]')!;
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const feet = [...css.matchAll(/([^{}]+)::before\s*\{[^}]*clip-path: path\(\s*"M(\d+) 0H(\d+)/g)];
+    // The last rule that matches the rendered tip is the one it wears.
+    const [, , from, to] = feet.filter(([, selector]) => tip.matches(selector.trim())).at(-1)!;
+    // One line: 18 of text and 12 of padding above and below, less two corners of 14.
+    expect(Number(to) - Number(from)).toBeLessThanOrEqual(18 + 2 * 12 - 2 * 14);
+    expect(Number(from) + Number(to)).toBe(22);
+  });
+
+  it("draws the circle apart from the button's box, so an open box of 44px stays a circle of 20", () => {
+    const css = readFileSync(resolve(__dirname, "toggletip.css"), "utf8");
+    const rules = css.split("}").map((r) => r.trim());
+    const painted = rules.filter(
+      (r) => /background(?:-color)?:(?! none)/.test(r) && r.includes('"toggletip-trigger"'),
+    );
+    expect(painted.length).toBeGreaterThan(2);
+    for (const rule of painted) expect(rule.split("{")[0]).toContain("::before");
   });
 
   it("grows the tap target to the shared hit floor token", () => {

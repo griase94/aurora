@@ -229,6 +229,8 @@
 	let cityEdited = $state(false);
 	/** `seededCheck` off and nobody has edited the PLZ: nothing is asked about it. */
 	const plzStored = $derived(!seededCheck && (plzState?.stored ?? true));
+	/** The PLZ standing there is the person's: only then is an answer about it news. */
+	const plzTyped = $derived(!!plzState?.dirty && !plzState.quiet);
 	const view = $derived.by(() => {
 		const v = derivationView(deriv, derivation);
 		if (!plzStored) return v;
@@ -294,7 +296,7 @@
 			pickCode = null;
 		}
 		else if (r.state.city !== before) undoTo = before;
-		if (r.effect?.kind === 'filled' && (opts.loud ?? !!plzState?.dirty)) {
+		if (r.effect?.kind === 'filled' && (opts.loud ?? plzTyped)) {
 			arrive++;
 			if (opts.announce ?? true) {
 				// Dropped when the Ort changed before it was spoken (a queued fill).
@@ -325,7 +327,7 @@
 	});
 
 	function sayOk() {
-		if (plzState?.dirty) field?.say(sm.ok);
+		if (plzTyped) field?.say(sm.ok);
 	}
 
 	// ── the line's width, for sentences that must stay one row ─────────────
@@ -378,7 +380,7 @@
 		const pasted = sayPasted(v.city.line?.kind !== 'mismatch' && v.city.line?.kind !== 'offer');
 		// „Die PLZ kennen wir (noch) nicht" shows the moment the data says so (the
 		// person just completed the code), and is heard at the same moment.
-		if (v.postcode.line && plzState?.dirty) field?.say(unknownText(r.state));
+		if (v.postcode.line && plzTyped) field?.say(unknownText(r.state));
 		// Somebody else speaks: the fill, the pasted town, the Ort's line, the
 		// unknown PLZ. Otherwise the PLZ confirms itself.
 		const speaks =
@@ -990,10 +992,11 @@
 		   the line under both (see `narrow`). */
 		.pc[data-narrow] {
 			grid-template-columns: minmax(0, 1fr);
-			row-gap: 0.75rem;
 		}
-		.pc[data-narrow] .pc-line-row {
-			margin-top: -0.375rem;
+		/* A margin, not a row gap: a gap would stand above the line as well,
+		   and a grid row cannot give it back. */
+		.pc[data-narrow] :global(.pc-half + .pc-half) {
+			margin-top: var(--space-stack, 1rem);
 		}
 		.pc[data-narrow] .pc-line-slot[data-align='city'],
 		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
@@ -1014,7 +1017,14 @@
 			grid-template-columns: subgrid;
 			/* FieldGroup's own stack gap between control and line. */
 			margin-top: var(--space-label, 0.375rem);
+			/* What a sentence reaches into the form's gap (form-rhythm.css). The
+			   row says it, not the lines in it: a line that keeps no room reaches
+			   further than it is high, and its cell cannot be less than nothing. */
+			margin-bottom: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.05rem - var(--space-label, 0.375rem));
 			min-width: 0;
+		}
+		.pc-line-slot > :global([data-smart-line]) {
+			margin-block-end: 0;
 		}
 		.pc-line-slot {
 			grid-row: 1;
