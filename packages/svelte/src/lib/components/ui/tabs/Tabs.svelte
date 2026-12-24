@@ -443,6 +443,11 @@
 		strip.style.removeProperty('--tabs-w');
 		if (strip.scrollWidth - strip.clientWidth > 1)
 			strip.style.setProperty('--tabs-w', `${strip.clientWidth}px`);
+		// A cut label says its whole text on hover; one that fits needs no second one.
+		for (const label of strip.querySelectorAll<HTMLElement>('[role="tab"] .truncate')) {
+			if (label.scrollWidth > label.clientWidth) label.title = label.textContent ?? '';
+			else label.removeAttribute('title');
+		}
 	}
 
 	/**
@@ -624,6 +629,14 @@
 				e.preventDefault();
 				focusTab(strip, nextStop(tabs, tabs.length, -1));
 				break;
+			case ' ': {
+				// A tab opens with Space as with Enter; on a link the browser would scroll the page instead.
+				const link = (e.target as Element).closest<HTMLElement>('a[role="tab"]');
+				if (!link) break;
+				e.preventDefault();
+				if (!e.repeat) link.click();
+				break;
+			}
 		}
 	}
 </script>

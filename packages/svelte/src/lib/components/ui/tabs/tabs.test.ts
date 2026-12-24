@@ -124,6 +124,20 @@ describe("Tabs", () => {
     }
   });
 
+  it("opens a link tab with Space, once per press, and leaves a button's Space to the browser", async () => {
+    render(TabsTest, { props: { tabs: LINK_TABS, active: "a" } });
+    const link = screen.getAllByRole("tab")[1]!;
+    const opened = vi.fn((e: Event) => e.preventDefault());
+    link.addEventListener("click", opened);
+    // Prevented: otherwise the page scrolls.
+    expect(await fireEvent.keyDown(link, { key: " " })).toBe(false);
+    expect(await fireEvent.keyDown(link, { key: " ", repeat: true })).toBe(false);
+    expect(opened).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a" } });
+    expect(await fireEvent.keyDown(screen.getAllByRole("tab")[1]!, { key: " " })).toBe(true);
+  });
+
   it("activates the next tab on ArrowRight and wraps at the end", async () => {
     const onSelect = vi.fn();
     render(TabsTest, { props: { tabs: BUTTON_TABS, active: "a", onSelect } });
@@ -314,7 +328,9 @@ function fakeLayout() {
   Object.defineProperty(proto, "scrollWidth", {
     configurable: true,
     get(this: HTMLElement) {
-      return isStrip(this) ? 620 : 0;
+      // A long label is wider than its room.
+      const cut = this.classList.contains("truncate") && this.textContent!.length > 20;
+      return isStrip(this) ? 620 : cut ? 1 : 0;
     },
   });
   Object.defineProperty(proto, "clientWidth", {
@@ -421,6 +437,22 @@ describe("Tabs scrolling", () => {
         expect(container.querySelector('[role="tab"]')!.innerHTML).toContain("var(--tabs-w,100cqw)");
         cleanup();
       }
+    } finally {
+      layout.restore();
+    }
+  });
+
+  it("a label that is cut says its whole text on hover, one that fits has no title", async () => {
+    const layout = fakeLayout();
+    try {
+      const long = "Zuwendungsbestätigungen des Vorjahres";
+      const tabs = [...SIX, { id: "long", label: long }];
+      const { container } = render(TabsTest, { props: { tabs, active: "t0" } });
+      await Promise.resolve();
+      const titles = [...container.querySelectorAll('[role="tab"] .truncate')].map((el) =>
+        el.getAttribute("title"),
+      );
+      expect(titles).toEqual([...SIX.map(() => null), long]);
     } finally {
       layout.restore();
     }
