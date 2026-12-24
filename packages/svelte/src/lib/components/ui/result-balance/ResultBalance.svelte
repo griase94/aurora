@@ -61,6 +61,7 @@
 <script lang="ts">
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { useAurora } from '../_shared/aurora-context.js';
+	import { HYPHENATE } from '../_shared/hyphenate.js';
 
 	let {
 		title,
@@ -93,7 +94,7 @@
 		</span>
 		<!-- Never cut: after an irreversible act this names whom it touched. -->
 		<div class="min-w-0 [overflow-wrap:anywhere]">
-			<h2 class="text-lead font-semibold text-ink-900">{title}</h2>
+			<h2 class="text-lead font-semibold text-ink-900 {HYPHENATE}">{title}</h2>
 			{#if subtitle}
 				<p class="mt-0.5 text-meta text-pretty text-ink-500" data-testid="{testId}-subtitle">
 					{subtitle}
@@ -121,7 +122,7 @@
 					>
 						<row.icon />
 					</span>
-					<dt class="min-w-0 [overflow-wrap:anywhere] text-body font-medium text-ink-700 {ROW_INK[tone]}">{row.label}</dt>
+					<dt class="min-w-0 [overflow-wrap:anywhere] text-body font-medium text-ink-700 {HYPHENATE} {ROW_INK[tone]}">{row.label}</dt>
 					<dd
 						class="text-end text-lead font-bold tabular-nums text-ink-900 {ROW_INK[tone]}"
 					>

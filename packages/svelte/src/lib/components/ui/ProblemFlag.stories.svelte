@@ -139,7 +139,7 @@
      card's, and the chevron keeps its place at the end. -->
 <Story name="Long words" exportName="LongWords">
 	{#snippet template()}
-		<div class="flex w-56 max-w-full flex-col items-start gap-3">
+		<div lang="de" class="flex w-56 max-w-full flex-col items-start gap-3">
 			<ProblemFlag href="#mitglied-bearbeiten" data-testid="link-one">Keine IBAN</ProblemFlag>
 			<ProblemFlag href="#mitglied-bearbeiten" data-testid="link-two">Keine Zuwendungsbestätigung hinterlegt</ProblemFlag>
 			<ProblemFlag tone="warn" data-testid="text-one">Beleg fehlt</ProblemFlag>

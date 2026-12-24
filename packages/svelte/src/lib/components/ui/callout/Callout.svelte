@@ -207,9 +207,7 @@
 		return cn('bg-(--tone-tint)', EDGED.has(tone) ? 'border-(--tone-edge)' : 'border-transparent');
 	}
 
-	/** Long German compounds hyphenate; only words of 12 letters and more, with 5 on each side. Safari reads the -webkit pair. */
-	const HYPHENATE =
-		'hyphens-auto [hyphenate-limit-chars:12_5_5] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:5] [overflow-wrap:break-word]';
+	const WORDS = `${HYPHENATE} [overflow-wrap:break-word]`;
 	/** The words keep a readable line; the box may be as wide as its place. */
 	const MEASURE = 'max-w-[65ch]';
 </script>
@@ -217,6 +215,7 @@
 <script lang="ts">
 	import { ALERT_TONES, toneIcon, toneStyle } from '../_shared/tone.js';
 	import { BUTTON_FIT_ANY_SIZE } from '../button/fit-any-size.js';
+	import { HYPHENATE } from '../_shared/hyphenate.js';
 
 	let {
 		tone = 'info',
@@ -290,7 +289,7 @@
 			</span>
 		{/if}
 		<!-- One paragraph: the lead-in and the rest are one sentence pair. -->
-		<p class={cn('text-pretty', HYPHENATE, MEASURE)}>
+		<p class={cn('text-pretty', WORDS, MEASURE)}>
 			{#if title}<b class={cn('font-semibold text-ink-900', titleBreak && 'block')}>{title}</b>{/if}
 			{#if subtitle}{subtitle}{/if}
 			{#if children}{@render children()}{/if}
@@ -325,7 +324,7 @@
 		<!-- The sentence keeps 8rem, else the actions wrap under it. In a box too
 		     narrow for that it takes what the glyph (1.75rem) and the gap leave,
 		     so the glyph never stands on a line of its own. -->
-		<p class={cn('min-w-[min(calc(100%-2.375rem),8rem)] flex-1 text-body text-ink-700', HYPHENATE, MEASURE)}>
+		<p class={cn('min-w-[min(calc(100%-2.375rem),8rem)] flex-1 text-body text-ink-700', WORDS, MEASURE)}>
 			{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
 			{#if subtitle}<span>{subtitle}</span>{/if}
 			{#if children}<span>{@render children()}</span>{/if}
@@ -383,7 +382,7 @@
 			<div
 				class={cn(
 					'min-w-[min(100%,10rem)] flex-1 basis-0 text-body',
-					HYPHENATE,
+					WORDS,
 					MEASURE
 				)}
 			>

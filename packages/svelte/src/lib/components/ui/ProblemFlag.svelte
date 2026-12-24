@@ -38,6 +38,7 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { StatusPill } from './status-pill/index.js';
+	import { HYPHENATE } from './_shared/hyphenate.js';
 
 	let {
 		children,
@@ -62,7 +63,7 @@
 	 * `rounded-surface`: a brand may change that one, and a chip stays a chip.
 	 */
 	const CORNER = 'rounded-[0.875rem]';
-	const PILL = `${CORNER} py-1`;
+	const PILL = `${CORNER} py-1 ${HYPHENATE}`;
 </script>
 
 {#if href}

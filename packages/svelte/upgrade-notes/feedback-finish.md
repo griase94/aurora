@@ -31,8 +31,8 @@
     {
       "components": ["ProblemFlag"],
       "look": "changed",
-      "was": "On two lines the flag stayed fully round, with a hole at its end and no room above and below.",
-      "now": "Its corner is 14px, a pill's at one line and a card's at two, with 4px above and below.",
+      "was": "On two lines the flag stayed fully round, with a hole at its end and no room above and below, and a long word broke without a hyphen.",
+      "now": "Its corner is 14px, a pill's at one line and a card's at two, with 4px above and below; words of 12 letters and more hyphenate.",
       "keep": {
         "none": "defect",
         "why": "The round end cut into the room of the words; at one line nothing changed."
@@ -75,7 +75,7 @@
       "components": ["result-balance"],
       "look": "changed",
       "was": "The head icon stood on a card-coloured tile, a black hole in Dark; a long subtitle was cut, counts had no grouping, and the last row had more room below than the first above.",
-      "now": "The icon stands on the success tile, the subtitle wraps, counts read in the locale, and the room is 16px on both sides.",
+      "now": "The icon stands on the success tile, the subtitle wraps, a long word in the title or a row hyphenates, counts read in the locale, and the room is 16px on both sides.",
       "keep": {
         "none": "defect",
         "why": "The cut line names whom the action touched."

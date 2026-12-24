@@ -271,6 +271,28 @@ test("the fix links of one checklist all stand under their texts, or all beside"
   }
 });
 
+test("a long word hyphenates in a flag and in a balance, an email address does not", async ({
+  page,
+}) => {
+  const hyphens = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).hyphens);
+  await open(page, "components-feedback-problemflag--long-words");
+  for (const id of ["link-two", "text-two"])
+    expect(
+      await hyphens(`[data-testid="${id}"] [data-slot="status-pill-label"]`),
+      id,
+    ).toBe("auto");
+  await open(page, "components-feedback-resultbalance--long-words");
+  expect(await hyphens('[data-testid="result-balance"] h2')).toBe("auto");
+  expect(await hyphens('[data-testid="result-balance"] dt')).toBe("auto");
+  expect(await hyphens('[data-testid="result-balance-subtitle"]')).toBe(
+    "manual",
+  );
+});
+
 for (const dir of ["ltr", "rtl"] as const)
   test(`a linked ProblemFlag ends in a chevron, and two lines get a card's corner, ${dir}`, async ({
     page,

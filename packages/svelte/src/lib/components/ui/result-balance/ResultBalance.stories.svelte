@@ -181,7 +181,7 @@
      seven digits and two rows with one label. -->
 <Story name="Long words" exportName="LongWords">
 	{#snippet template()}
-		<div class="w-full max-w-md">
+		<div lang="de" class="w-full max-w-md">
 			<ResultBalance
 				title="Zuwendungsbestätigungsformulare verschickt"
 				subtitle="Maximiliane Hohenleitner-Brandstätter, maximiliane.hohenleitner@beispiel.example"
