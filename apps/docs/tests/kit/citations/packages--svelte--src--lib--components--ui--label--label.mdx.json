@@ -1,0 +1,9 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/label/label.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:408": "732184db56ce4bba",
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:99-104": "6afaee258392f2ac",
+    "packages/svelte/src/lib/components/ui/label/label.svelte:16-34": "465430c4c6142fe9",
+    "packages/svelte/src/lib/components/ui/label/label.svelte:59": "442e004afd70cd21"
+  }
+}
