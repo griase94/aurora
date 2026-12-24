@@ -1,10 +1,11 @@
-# The panel of a toast is lighter than the toast in Dark
+# In Dark a toast's panel and a confirm's badge are lighter than their surface
 
 - The panel at the start of a toast (`face="panel"`, the default) takes its tone's tile instead of
   its tint. In Dark it was darker than the toast and read as a hole in it; in Light the two look
   nearly the same. The panel of a neutral or loading toast changes with them. `tint` and `quiet` draw what they drew.
+- The round badge beside the title of a `ConfirmDialog` changes the same way.
 - Find: `grep -rnE "data-icon|sev-[a-z]+-tint" src` for styles of your own on a toast's panel.
-- Check: one toast of each tone in Dark, and screenshot tests with a toast in them.
+- Check: one toast of each tone and one confirm in Dark, and screenshot tests with a toast in them.
 
 ```json aurora-entry
 {
@@ -20,6 +21,18 @@
       },
       "story": "components-feedback-toast--faces",
       "design": ["status", "overlays"]
+    },
+    {
+      "components": ["confirm-dialog"],
+      "look": "changed",
+      "was": "The badge beside the title of a ConfirmDialog wore its tone's tint, in Dark darker than the dialog.",
+      "now": "It wears the tone's tile, a little lighter than the dialog in Dark.",
+      "keep": {
+        "manual": "Add to a stylesheet of your own, in no layer: `[data-slot=\"confirm-dialog-badge\"] { background-color: var(--sev-critical-tint); }`; for a confirm with `tone=\"warn\"` or a success badge `--sev-warn-tint` or `--sev-success-tint`.",
+        "find": "<ConfirmDialog\\b"
+      },
+      "story": "components-overlays-confirmdialog--playground",
+      "design": ["overlays", "status"]
     }
   ]
 }
