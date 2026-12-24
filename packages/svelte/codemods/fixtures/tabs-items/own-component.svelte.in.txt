@@ -1,0 +1,5 @@
+<script lang="ts">
+  import { Tabs } from "$lib/components/ui/tabs";
+</script>
+
+<Tabs tabs={[{ id: "a", label: "A" }]} ariaLabel="An app's own component" />
