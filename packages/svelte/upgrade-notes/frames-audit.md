@@ -1,0 +1,81 @@
+# Counts on the current item, the panel's foot and the page head's icon stand where they belong
+
+- On the current item of `SideNav`, `BottomNav` and the shell's top links the count stands on the raised surface. Before, its tint melted into the item's fill.
+- A `ghost` Button in the shell's `navFoot` is one more row of the panel: the rows' inset, gap, icon size and weight. Classes an app added to line it up by hand can go.
+- An item of `bottomItems` without an icon shows its first letter and warns in development. Before, it was left out, so a link that was missing may appear.
+- `PageHeader` puts its leading part on the title's first line, also when the title takes several.
+- In a bottom bar narrower than 15rem, a phone zoomed to 200 %, a count is a dot and the centre action is 44 px wide.
+- Find: `grep -rnE "navFoot|bottomItems|leading=" src`.
+- Do: give every item of `bottomItems` an icon.
+- Check: the navigation with a count on the current page, on a desktop and on a phone.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["side-nav", "bottom-nav", "app-shell"],
+      "look": "changed",
+      "was": "On the current item the count's tint melted into the item's fill.",
+      "now": "The count stands on the raised surface.",
+      "keep": {
+        "none": "defect",
+        "why": "The count's pill could not be told from the item it lies on."
+      },
+      "design": ["navigation"]
+    },
+    {
+      "components": ["app-shell"],
+      "look": "changed",
+      "was": "A quiet button in the panel's foot stood 3 px off the rows above it, with a smaller icon.",
+      "now": "It stands on their lines and has their icon size.",
+      "keep": {
+        "none": "defect",
+        "why": "One column has one line for its icons and one for its words."
+      },
+      "design": ["navigation", "layout"]
+    },
+    {
+      "components": ["bottom-nav"],
+      "look": "changed",
+      "was": "The outer cells of the bottom bar reached the window's edge.",
+      "now": "The row keeps 6 px at both ends, so a long word stands off the edge at 320 px.",
+      "keep": {
+        "css": "[data-slot=\"bottom-nav-row\"] { padding-inline: 0; }"
+      },
+      "design": ["navigation"]
+    },
+    {
+      "components": ["app-shell"],
+      "look": "changed",
+      "was": "With `actionLook=\"raised\"` words stayed readable beside the button, above the bar.",
+      "now": "The fade over the bottom bar starts as much higher as the button stands out.",
+      "keep": {
+        "css": "[data-slot=\"app-shell-bottom-bar\"] { --au-pinned-fade: 24px; }"
+      },
+      "design": ["navigation", "edges"]
+    },
+    {
+      "components": ["selection-bar"],
+      "look": "changed",
+      "was": "Beside a list without a gutter of its own the selection card touched the edges of the page.",
+      "now": "It keeps 24 px at both sides.",
+      "keep": {
+        "none": "defect",
+        "why": "A card that touches the edge looks cut off."
+      },
+      "design": ["layout"]
+    },
+    {
+      "components": ["page-header"],
+      "look": "changed",
+      "was": "Without a description the leading part stood in the middle of a title of several lines, and the pill 4 px under it.",
+      "now": "The leading part stands on the title's first line, and the pill 8 px under the last.",
+      "keep": {
+        "none": "defect",
+        "why": "Its place depended on whether the head had a description."
+      },
+      "design": ["layout"]
+    }
+  ]
+}
+```
