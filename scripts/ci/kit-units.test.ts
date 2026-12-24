@@ -201,7 +201,6 @@ describe("kitUnits", () => {
       "packages/svelte/upgrade-notes/leaf.md",
       "packages/svelte/skills/README.md",
       "apps/docs/kit-entry-budgets/leaf.json",
-      "apps/docs/tests/kit/geometry-lint.known/leaf.json",
     ];
     const u = units(
       files,
