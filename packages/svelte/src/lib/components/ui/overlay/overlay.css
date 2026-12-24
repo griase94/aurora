@@ -254,7 +254,12 @@
     inline-size: var(--_head-tile, 2.5rem);
     block-size: var(--_head-tile, 2.5rem);
     border-radius: var(--radius-control);
-    background-color: var(--au-overlay-head-tile, var(--tone-tint));
+    /* Thinned over the surface, not the tone's tint: that is mixed for the page
+       and darker than a raised surface in Dark, where the tile would be a hole. */
+    background-color: var(
+      --au-overlay-head-tile,
+      color-mix(in oklab, var(--tone-dot) 18%, transparent)
+    );
     color: var(--au-overlay-head-tile-ink, var(--tone-on-tint));
     /* Forced colours drop the ground and paint this. */
     outline: 1px solid transparent;
