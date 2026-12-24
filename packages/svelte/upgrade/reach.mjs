@@ -179,9 +179,9 @@ const needs = (json) => [
  * the packages that are linked into it.
  * @param {string} pkg the installed package's folder
  * @param {string} cwd the app's
- * @returns {Found & { unsure: boolean, published: string[], names: string[], markdown: boolean }}
+ * @returns {Found & { unsure: boolean, published: string[], linked: Set<string>, names: string[], markdown: boolean }}
  *   `unsure`: a package it needs is not where it should be. `published`: the
- *   installed ones. `names`: the names the library goes by. `markdown`: a
+ *   installed ones. `linked`: all that are needed. `names`: the names the library goes by. `markdown`: a
  *   preprocessor makes pages of Markdown.
  */
 export function codeOf(pkg, cwd) {
@@ -238,37 +238,44 @@ export function codeOf(pkg, cwd) {
       }
     }
   }
-  return { ...all, unsure, published, names: [...names], markdown };
+  return {
+    ...all,
+    unsure,
+    published,
+    linked: asked,
+    names: [...names],
+    markdown,
+  };
 }
 
 /**
- * Whether a file belongs to one app of a repository: it lies in the app, in a
- * package the app needs, or in none. Another app beside it is not part of it.
- * @param {Found} all
+ * Whether a file belongs to another app of the repository: one that stands
+ * beside this one, and that no package needs. Where it is not certain, the
+ * file counts as this app's.
+ * @param {ReturnType<typeof codeOf>} code
  * @param {string} cwd the app's folder
  * @returns {(file: string) => boolean}
  */
-export function partOf({ manifests }, cwd) {
-  const homes = new Map(
-    manifests.map((f) => /** @type {const} */ ([dirname(f), readJson(f)])),
+export function isForeign({ manifests, linked }, cwd) {
+  const apps = new Set(
+    manifests.map(dirname).filter((dir) => {
+      const json = readJson(join(dir, "package.json"));
+      // A library made with SvelteKit has the same files, and an entry.
+      const entry = json?.exports ?? json?.svelte ?? json?.main ?? json?.module;
+      return (
+        !entry &&
+        outside(dir, cwd) &&
+        !linked.has(realpathSync(dir)) &&
+        [
+          "src/app.html",
+          "svelte.config.js",
+          "svelte.config.ts",
+          ".aurora",
+        ].some((name) => existsSync(join(dir, name)))
+      );
+    }),
   );
-  if (!homes.get(cwd)) return () => true;
-  /** @type {Set<string>} */
-  const mine = new Set();
-  const todo = [...homes.keys()].filter((dir) => !outside(dir, cwd));
-  for (let dir = todo.pop(); dir !== undefined; dir = todo.pop()) {
-    if (mine.has(dir)) continue;
-    mine.add(dir);
-    const names = new Set(needs(homes.get(dir)).map((n) => n.name));
-    for (const [home, json] of homes)
-      if (names.has(json?.name)) todo.push(home);
-  }
-  return (file) => {
-    for (let dir = dirname(file); ; dir = dirname(dir)) {
-      if (homes.has(dir)) return mine.has(dir);
-      if (dirname(dir) === dir) return true;
-    }
-  };
+  return (file) => [...apps].some((dir) => !outside(dir, file));
 }
 
 /**

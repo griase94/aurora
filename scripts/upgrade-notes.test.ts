@@ -195,18 +195,23 @@ describe("the fragment directory", () => {
 
   it("knows the look that settles another one", () => {
     const dir = mkdtempSync(join(TMP, "dir-"));
-    const write = (name: string, keep: object) => {
+    const write = (name: string, keep: object, before: object[] = []) => {
       const change = {
         components: ["row"],
         look: "changed",
         was: "a",
         now: "b",
       };
-      const entry = JSON.stringify({ changes: [{ ...change, keep }] });
+      const entry = JSON.stringify({
+        changes: [...before, { ...change, keep }],
+      });
       const block = `\`\`\`json aurora-entry\n${entry}\n\`\`\``;
       writeFileSync(join(dir, `${name}.md`), note(name, `- x.\n\n${block}`));
     };
-    write("rows", { prop: { component: "Row", name: "size", value: "lg" } });
+    // An id counts changed looks: this one is rows.1.
+    write("rows", { prop: { component: "Row", name: "size", value: "lg" } }, [
+      { components: ["row"], look: "same", why: "Only its markup." },
+    ]);
     write("hand", { manual: "Do it." });
     write("a", { manual: "Do it.", settledBy: "rows.1" });
     expect(readFragments(dir).problems).toEqual([]);

@@ -43,6 +43,7 @@ export const NO_KEEP = ["defect", "removed", "accessibility"];
  *   manual?: string,
  *   find?: string,
  *   settledBy?: string,
+ *   settledUnless?: string,
  *   none?: string,
  *   why?: string,
  * }} Keep
@@ -224,6 +225,7 @@ function keepProblems(keep) {
     "manual",
     "find",
     "settledBy",
+    "settledUnless",
     "none",
     "why",
   ]);
@@ -287,16 +289,20 @@ function keepProblems(keep) {
     out.push('keep.prop is { "component", "name", "value", "unless"? }');
   if ("manual" in keep && !isText(keep["manual"]))
     out.push("keep.manual is a sentence that says what to do");
-  if ("find" in keep) {
-    let fits = isText(keep["find"]) && "manual" in keep;
+  for (const [name, beside] of [
+    ["find", "manual"],
+    ["settledUnless", "settledBy"],
+  ]) {
+    if (!name || !beside || !(name in keep)) continue;
+    let fits = isText(keep[name]) && beside in keep;
     try {
-      new RegExp(String(keep["find"]));
+      new RegExp(String(keep[name]));
     } catch {
       fits = false;
     }
     if (!fits)
       out.push(
-        "keep.find goes with keep.manual: a regular expression that finds the places in an app",
+        `keep.${name} goes with keep.${beside}: a regular expression that finds the places in an app`,
       );
   }
   if (

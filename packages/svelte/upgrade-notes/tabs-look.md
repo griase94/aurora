@@ -33,7 +33,7 @@
       "now": "The first label stands on the column's edge, the padding is 8 px, a tab is at least 44 px wide on touch, the rule covers the hairline and is as wide as its label, and a press fills the tab.",
       "keep": {
         "manual": "Give each underline Tabs `class=\"[&>div]:ms-0 [&>div]:mb-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`; around ViewTabs, and around the QueryRow or ListHead that shows one, put an element with `class=\"[&_[data-slot=tabs-underline]>div]:ms-0 [&_[role=tab]]:px-3 pointer-coarse:[&_[role=tab]]:min-w-0 [&_[role=tab]]:active:bg-transparent max-sm:[&_[role=tablist]]:gap-1\"`.",
-        "find": "@aurora/svelte/tabs[\"\\']|\\bTabs\\b[^;]*[\"\\']@aurora/svelte[\"\\']|\\b(ViewTabs|QueryRow|ListHead)\\b"
+        "find": "\\b(Tabs|ViewTabs|QueryRow|ListHead)\\b"
       },
       "design": ["navigation", "layout"]
     },
@@ -59,7 +59,7 @@
       "now": "They have 8 px.",
       "keep": {
         "manual": "Give each segmented Tabs `class=\"sm:[&_[role=tab]]:px-4\"`.",
-        "find": "<Tabs\\b[^<]*\\bvariant=(\\{(?![\"\\'])|[\"\\'{]+(segmented|pill)\\b)|\\btabsVariant\\b"
+        "find": "\\btabsVariant\\b|\\bTabs\\s+as\\b|^(?=[\\s\\S]*\\bTabs\\b)[\\s\\S]*?(\\b(segmented|pill)\\b|\\{variant\\}|Tabs\\b[^<]*\\{\\.\\.\\.)"
       },
       "design": ["navigation"]
     }

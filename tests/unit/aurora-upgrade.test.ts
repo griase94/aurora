@@ -31,6 +31,7 @@ import {
 } from "../../packages/svelte/upgrade/sites.mjs";
 import { fileTempRoot } from "../_helpers/temp-root.js";
 
+const ROOT = join(import.meta.dirname, "../..");
 const TMP = fileTempRoot("aurora-upgrade");
 
 const look = (keep: object, components = ["field"]) => ({
@@ -727,14 +728,35 @@ describe("what a command cannot reach", () => {
     // Another app beside this one has its own values, until this one needs it.
     put("package.json", "{}");
     put("apps/b/package.json", '{ "name": "b" }');
+    put("apps/b/src/app.html", HTML);
     put("apps/b/src/aurora-keep.css", ":root { --au-bar: navy; }");
     put("apps/b/brand.css", ":root { --au-bar: navy; }");
     expect(runWith(notes, "apply")).toBe(0);
-    put("node_modules/b/package.json", '{ "name": "b" }');
-    put("package.json", '{ "dependencies": { "b": "workspace:*" } }');
+    // Whatever name it is needed by.
+    mkdirSync(join(app, "node_modules"), { recursive: true });
+    symlinkSync(join(app, "apps/b"), join(app, "node_modules/brand"));
+    put("package.json", '{ "dependencies": { "brand": "link:apps/b" } }');
     expect(runWith(notes, "apply")).toBe(1);
     expect(said()).toContain("apps/b/brand.css sets --au-bar itself");
+    rmSync(join(app, "node_modules/brand"));
+    put("package.json", "{}");
+    expect(runWith(notes, "apply")).toBe(0);
     rmSync(join(app, "apps"), { recursive: true });
+    // What is no app counts, declared or not: a folder of styles with a
+    // package.json, a library with an entry.
+    for (const [manifest, text] of [
+      ["src/theme/package.json", '{ "type": "module" }'],
+      ["packages/ui/package.json", '{ "exports": "./index.js" }'],
+    ] as const) {
+      const home = dirname(manifest);
+      put(manifest, text);
+      put(`${home}/svelte.config.js`, "");
+      if (home === "src/theme") rmSync(join(app, home, "svelte.config.js"));
+      put(`${home}/theme.css`, ":root { --au-bar: navy; }");
+      expect(runWith(notes, "apply")).toBe(1);
+      expect(said()).toContain(`${home}/theme.css sets --au-bar itself`);
+      rmSync(join(app, home), { recursive: true });
+    }
     put("package.json", "{}");
     put("src/bar.test.ts", 'export const bar = "[--au-bar:navy]";');
     expect(runWith(notes, "check")).toBe(1);
@@ -947,6 +969,17 @@ describe("what is asked of a person", () => {
       "a look the app keeps answers it: tabs.1 (rows.1)",
     );
     expect(record().looks["tabs.1"]).toEqual({ state: "settled" });
+    // One place goes its own way.
+    rmSync(join(app, ".aurora"), { recursive: true });
+    const but = [
+      rows,
+      ...tabs({ settledBy: "rows.1", settledUnless: "tight", find: undefined }),
+    ];
+    expect(runWith(but, "apply", "--from", "0.31.0")).toBe(0);
+    rmSync(join(app, ".aurora"), { recursive: true });
+    put("src/B.svelte", '<p class="tight"></p>');
+    expect(runWith(but, "apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain("tabs.1: Set it.");
     // An app that already had the new rows is asked.
     rmSync(join(app, ".aurora"), { recursive: true });
     expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
@@ -992,6 +1025,49 @@ describe("what is asked of a person", () => {
     put("src/B.svelte", "<p>{#if}</p>\n<Hint />");
     run("apply");
     expect(said()).toContain("src/B.svelte cannot be read");
+  });
+});
+
+describe("the searches of the real notes", () => {
+  const searches = (slug: string, nth: number) => {
+    const text = readFileSync(
+      join(ROOT, "packages/svelte/upgrade-notes", `${slug}.md`),
+      "utf8",
+    );
+    const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
+    return JSON.parse(block).changes[nth].keep;
+  };
+
+  it("find segmented tabs, and no other tabs", () => {
+    const find = new RegExp(searches("tabs-look", 3).find);
+    for (const [text, is] of [
+      ['<Tabs {tabs} variant="segmented" />', true],
+      ["<Tabs {variant} />", true],
+      ["<Tabs {...props} />", true],
+      ['<Tabs onx={() => i < 3} variant="segmented" />', true],
+      ['<A.Tabs variant="pill" />', true],
+      ['import { Tabs as T } from "@aurora/svelte";', true],
+      ['provideAurora(() => ({ tabsVariant: "segmented" }))', true],
+      ['<Tabs {tabs} variant="underline" />', false],
+      ['import { S } from "@aurora/svelte/segmented-control";', false],
+      ["const Tabs = 1;\nconst a = { ...b };", false],
+    ] as const)
+      expect([text, find.test(text)]).toEqual([text, is]);
+  });
+
+  it("find a list that is compact although the app keeps the tall row", () => {
+    const { settledUnless } = searches("phone-row-status-line", 0);
+    const find = new RegExp(settledUnless);
+    for (const [text, is] of [
+      ['<EntityList phoneLayout="compact">', true],
+      ["<EntityList phoneLayout={layout}>", true],
+      ["<EntityList {phoneLayout}>", true],
+      ['provideAurora(() => ({ entityRowPhoneLayout: "compact" }))', true],
+      ['<EntityList phoneLayout="regular">', false],
+      ["<EntityList phoneLayout={ 'regular' }>", false],
+      ['provideAurora(() => ({ entityRowPhoneLayout: "regular" }))', false],
+    ] as const)
+      expect([text, find.test(text)]).toEqual([text, is]);
   });
 });
 

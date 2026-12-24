@@ -56,7 +56,7 @@ import {
   wanted,
   wayToKeep,
 } from "./looks.mjs";
-import { ASIDE, bare, codeOf, partOf, reach, textOf } from "./reach.mjs";
+import { ASIDE, bare, codeOf, isForeign, reach, textOf } from "./reach.mjs";
 import {
   applyEdits,
   attribute,
@@ -274,7 +274,7 @@ function run(
     // A brand may lie in a package of its own, beside the app. Another app of
     // the repository has values of its own, and kept looks of its own.
     const code = codeRead();
-    const mine = partOf(code, cwd);
+    const foreign = isForeign(code, cwd);
     const files = [
       ...new Set([
         ...[...code.styles, ...code.files],
@@ -286,7 +286,7 @@ function run(
           !/\.mdx?$|\.d\.ts$/.test(f) &&
           !ASIDE.test(f) &&
           basename(f) !== KEEP &&
-          mine(f),
+          !foreign(f),
       )
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
@@ -714,14 +714,16 @@ function run(
       holding(l.keep.find).length > 0);
   const shows = (/** @type {string[]} */ parts) => parts.some(reaching());
   /**
-   * The look whose old form, once kept, leaves nothing to do for this one.
+   * Whether another look, kept, leaves nothing to do for this one. A place of
+   * the app that goes its own way (`settledUnless`) still has to be looked at.
    * @param {Look} l
    * @param {Record_["looks"]} looks
    */
   const settled = ({ keep }, looks) =>
-    keep?.settledBy && looks[keep.settledBy]?.state === "kept"
-      ? keep.settledBy
-      : null;
+    !!keep?.settledBy &&
+    looks[keep.settledBy]?.state === "kept" &&
+    (!keep.settledUnless ||
+      (!reaching().unread && !holding(keep.settledUnless).length));
 
   /** The notes a person reads, those of parts the app may show first. @param {Entry[]} prose */
   const reading = (prose) => {

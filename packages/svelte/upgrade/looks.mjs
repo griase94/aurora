@@ -13,7 +13,7 @@
  */
 
 /**
- * @typedef {{ css?: string | string[], hooks?: string[], root?: Record<string, string>, prop?: { component: string, name: string, value: string, unless?: string[] }, manual?: string, find?: string, settledBy?: string, none?: string, why?: string }} Keep
+ * @typedef {{ css?: string | string[], hooks?: string[], root?: Record<string, string>, prop?: { component: string, name: string, value: string, unless?: string[] }, manual?: string, find?: string, settledBy?: string, settledUnless?: string, none?: string, why?: string }} Keep
  * @typedef {{ components: string[], look: string, was?: string, now?: string, why?: string, keep?: Keep, story?: string, design?: string[] }} Change
  * @typedef {{ slug: string, title: string, version: string, body?: string, changes?: Change[], codemods?: string[], regenerate?: string[], silent?: boolean }} Entry
  * @typedef {Change & { id: string, title: string, version: string }} Look

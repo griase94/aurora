@@ -71,8 +71,10 @@ names.
   `<html>`), `prop` (`component`, `name`, `value`, set where a call site does not set it; `unless`
   lists other props that already imply a value, such as a deprecated `variant`), `manual` (what a
   person does; `find` beside it is a regular expression for the places in an app, and an app
-  without one is not asked; `settledBy` names the look that, once kept, leaves nothing to do). A `--au-*` hook an app may have set further out, on `:root` say, goes into the
-  value where that can say it (`var(--au-app-shell-nav-ink, var(--au-ink-2))`), else into `hooks`
+  without one is not asked; `settledBy` names the look that, once kept, leaves nothing to do, and
+  `settledUnless` finds the places that go their own way all the same). Keep such an expression
+  wide: a question too many costs a glance, a look it misses is lost without a word. A `--au-*`
+  hook an app may have set further out, on `:root` say, goes into the value where that can say it (`var(--au-app-shell-nav-ink, var(--au-ink-2))`), else into `hooks`
   beside `css`: the command leaves it out in an app that sets it. `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
   upgrade announces it as a difference nobody can turn back.
 - `story`: the story that shows the change. `design`: the topics a design document has to read

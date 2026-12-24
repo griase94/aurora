@@ -244,7 +244,11 @@ describe("keep.settledBy", () => {
     const problems = (keep: object) =>
       parseEntry(note({ changes: [{ ...changed, keep }] })).problems;
     expect(problems({ manual: "Write it.", settledBy: "rows.1" })).toEqual([]);
+    const but = { manual: "Write it.", settledUnless: "phone" };
+    expect(problems({ ...but, settledBy: "rows.1" })).toEqual([]);
     for (const bad of [
+      but,
+      { ...but, settledBy: "rows.1", settledUnless: "(" },
       { manual: "Write it.", settledBy: "rows" },
       { css: ".x { --au-a: 1; }", settledBy: "rows.1" },
     ])

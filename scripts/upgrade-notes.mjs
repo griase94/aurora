@@ -129,7 +129,10 @@ export function readFragments(dir) {
       const [, by, n] = /^(.+)\.(\d+)$/.exec(keep?.settledBy ?? "") ?? [];
       if (!by) return;
       const other = fragments.find((f) => f.slug === by)?.entry;
-      const way = other?.changes[Number(n) - 1]?.keep;
+      // An id counts the changed looks only.
+      const way = other?.changes.filter((c) => c.look === "changed")[
+        Number(n) - 1
+      ]?.keep;
       if (!way?.css && !way?.root && !way?.prop)
         problems.push(
           `${slug}.md: change ${i + 1}: keep.settledBy names ${by}.${n}, which no recipe keeps`,
