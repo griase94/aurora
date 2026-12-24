@@ -600,8 +600,11 @@ function prepareCase(c, dir, from) {
     if (files && existsSync(join(files, "app")))
       cpSync(join(files, "app"), dir, { recursive: true });
     const at = join(dir, "package.json");
+    // a case that is about the installed version cannot know which one that is
     const pkg = existsSync(at)
-      ? JSON.parse(readFileSync(at, "utf8"))
+      ? JSON.parse(
+          readFileSync(at, "utf8").replaceAll("{{installed}}", nextVersion()),
+        )
       : { name: "app", private: true, type: "module" };
     // another pnpm would have to be fetched, or would install before it runs a
     // command, and there is no network: the one this repository runs is here

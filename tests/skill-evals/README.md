@@ -58,6 +58,6 @@ success and did nothing: a case it passes measures nothing, and its criteria nee
 
 `prompt.md` is what a person would type, with a wish and never the rule it tests. Name nothing that exists
 already as if it did not, and nothing as existing that does not: the agent looks. What it
-needs beside the repository goes into `files/repo/`, an app into `files/app/`. `case.yaml` says what
+needs beside the repository goes into `files/repo/`, an app into `files/app/` (`{{installed}}` in its `package.json` becomes the version the round packed). A task about a file has to bring that file. `case.yaml` says what
 a good outcome is, each file in `graders/` one thing that has to hold, told so that the diff, the
 commands or the hand-back can show it. A case that a script can judge becomes a job instead.
