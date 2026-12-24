@@ -335,4 +335,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  main(process.argv.slice(2)).then((code) => {
+    // not process.exit(): it cuts off what a slow reader of a pipe has not taken
+    process.exitCode = code;
+  });

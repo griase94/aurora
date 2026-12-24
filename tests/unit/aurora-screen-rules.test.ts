@@ -113,6 +113,7 @@ describe("the file a rule reads", () => {
     'url={"https://example.org/a"}',
     "text={`it's // here`}",
     "test={/\\/\\//.test(path)}",
+    'title={a.replace(/[/*]/g, "")}',
     "half={total / 2}",
     "word={'it\\'s'}",
   ])("%s is no comment", (prop) => {
@@ -127,6 +128,9 @@ describe("what a rule sees of comments and bodies", () => {
     ["a string", 'const accept = "image/*";'],
     ["a template literal", "const glob = `src/**/*.ts`;"],
     ["a regular expression", "const quote = /[\"'`]/; const all = 'a/*';"],
+    ["a regular expression after =>", "const has = (s) => /[/*]/.test(s);"],
+    ["the end of a line", "run();// don't read src/* here"],
+    ["a template in a template", "const p = `a ${b ? `src/*` : ''} c`;"],
   ])("%s with a comment's mark in it opens none", (_, line) => {
     const code = `${line}\n${toast}\n/** Saves. */\nsave();\n`;
     for (const [path, text] of [
@@ -286,6 +290,18 @@ describe("an app's own screen rules", () => {
       "one that finds a line instead of a position",
       "line.mjs",
       rule("line", {}, "[{ line: 1 }]"),
+      "check returns no list of { index }",
+    ],
+    [
+      "one that fails later",
+      "fails-later.mjs",
+      rule("fails-later", {}, 'Promise.reject(new Error("no"))'),
+      "check returns no list of { index }",
+    ],
+    [
+      "one that finds a place past the end",
+      "past.mjs",
+      rule("past", {}, "[{ index: file.text.length + 1 }]"),
       "check returns no list of { index }",
     ],
     [

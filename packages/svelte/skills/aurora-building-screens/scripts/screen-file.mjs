@@ -30,16 +30,20 @@ const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, " ");
  * quotes in it.
  */
 const STRING = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/.source;
-const TEMPLATE = /`(?:[^`\\]|\\[\s\S])*`/.source;
+/** A template literal, with one more inside its `${…}`. */
+const TEMPLATE =
+  /`(?:[^`\\$]|\\[\s\S]|\$(?!\{)|\$\{(?:[^{}`]|\{[^{}`]*\}|`(?:[^`\\]|\\[\s\S])*`)*\})*`/
+    .source;
 const REGEXP =
-  /(?<=(?:^|[=(,:[!&|?{};]|\breturn)\s*)\/(?![*/])(?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//
+  /(?<=(?:^|[=(,:[!&|?{};>]|\breturn)\s*)\/(?![*/])(?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//
     .source;
 const BLOCK = /\/\*[\s\S]*?\*\//.source;
 const CSS_PARTS = new RegExp(`${STRING}|${BLOCK}`, "g");
 const SCRIPT_PARTS = new RegExp(
-  `${STRING}|${TEMPLATE}|${BLOCK}|(?<=^|\\s)//.*$|${REGEXP}`,
+  `${STRING}|${TEMPLATE}|${BLOCK}|(?<!:)//.*$|${REGEXP}`,
   "gm",
 );
+const REGEXP_HERE = new RegExp(REGEXP, "y");
 const LINE_PARTS = new RegExp(`${STRING}|(?<=\\s)//.*$`, "gm");
 
 const noCssComments = (/** @type {string} */ css) =>
@@ -122,7 +126,13 @@ export function tagText(text, start) {
       if (c === "{") depth++;
       else if (c === "}") depth--;
       else if (c === '"' || c === "'" || c === "`") quote = c;
-      else if (c === "/" && text[i - 1] !== "\\") {
+      else if (c === "/") {
+        REGEXP_HERE.lastIndex = i;
+        const regexp = REGEXP_HERE.exec(text);
+        if (regexp) {
+          i += regexp[0].length - 1;
+          continue;
+        }
         const close =
           text[i + 1] === "/" ? "\n" : text[i + 1] === "*" ? "*/" : "";
         if (!close) continue;
@@ -139,6 +149,11 @@ export function tagText(text, start) {
   }
   return out + text.slice(kept);
 }
+
+/** The elements of HTML that never have a closing tag. */
+const VOID = new Set(
+  "area base br col embed hr img input link meta source track wbr".split(" "),
+);
 
 /** The innermost rule blocks `{ … }` of plain CSS text that starts at `offset`. */
 function cssBlocks(/** @type {string} */ css, offset = 0) {
@@ -210,7 +225,7 @@ export function readScreen(text, path, oldNames = null) {
           tag,
           /** What stands between the tag and its closing tag, "" when it has none. */
           get body() {
-            if (/\/\s*>$/.test(tag)) return "";
+            if (/\/\s*>$/.test(tag) || VOID.has(name)) return "";
             const from = m.index + tag.length;
             // up to its own closing tag, past those of the same name inside it
             let depth = 1;

@@ -348,6 +348,27 @@ describe("gap new and gap check", () => {
         "seed.json",
       ]);
     };
+    // It is held against the fields of its own kind.
+    write(
+      root,
+      "change.json",
+      JSON.stringify({ public: { anatomy: [{ n: 1, name: "Title" }] } }),
+    );
+    for (const [kind, code] of [
+      ["defect", 2],
+      ["change", 0],
+    ] as const)
+      expect(
+        await run(root, [
+          "new",
+          `a-${kind}`,
+          "--kind",
+          kind,
+          "--from",
+          "change.json",
+        ]),
+        kind,
+      ).toBe(code);
     // A file never brings what the commands keep themselves: a state, a hash,
     // an approval, the place the issue goes to.
     for (const own of [
@@ -486,6 +507,25 @@ describe("gap new and gap check", () => {
     expect(said()).not.toContain("triage will ask for");
   });
 
+  it("the example of the reference is a whole request", async () => {
+    const root = app();
+    const text = readFileSync(join(SKILL, "references/record.md"), "utf8");
+    const example = /```json\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
+    write(root, "example.json", example);
+    expect(
+      await run(root, [
+        "new",
+        SLUG,
+        "--kind",
+        "request",
+        "--from",
+        "example.json",
+      ]),
+      said(),
+    ).toBe(0);
+    expect(output.filter((l) => l.includes("public."))).toEqual([]);
+  });
+
   it("accepts a layer nobody is sure of", async () => {
     const root = app();
     await draft(root);
@@ -513,6 +553,8 @@ describe("gap new and gap check", () => {
     for (const t of ["acme-ledger", "Acme Ledger", "clients", "invoices"])
       expect(lines.filter((l) => l === t)).toHaveLength(1);
     expect(lines).not.toContain("faq");
+    // The library's name stands in every draft.
+    expect(lines).not.toContain(REPO.split("/")[1]);
   });
 });
 

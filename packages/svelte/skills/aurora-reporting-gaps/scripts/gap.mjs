@@ -1862,6 +1862,9 @@ const SEED_NOTE =
 /** Words that name this app: its package, repository, routes and title. */
 function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
   const { name, bare, origin } = appNames(cwd, io);
+  // The library's own name stands in every draft.
+  const pkg = readJson(join(cwd, PACKAGE, "package.json"));
+  const library = repoOf(pkg?.repository?.url ?? pkg?.repository).toLowerCase();
   const html = join(cwd, "src", "app.html");
   const title = /<title>([^<]*)<\/title>/i.exec(
     existsSync(html) ? readFileSync(html, "utf8") : "",
@@ -1881,6 +1884,7 @@ function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
     ...segments,
   ])
     if (t && !out.has(t.toLowerCase())) out.set(t.toLowerCase(), t);
+  for (const t of [library, library.split("/")[1] ?? ""]) out.delete(t);
   return [...out.values()];
 }
 
@@ -2783,4 +2787,6 @@ export async function main(argv, cwd = process.cwd(), io = {}) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  main(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });

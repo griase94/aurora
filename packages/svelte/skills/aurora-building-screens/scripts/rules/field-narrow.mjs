@@ -27,6 +27,9 @@ const narrow = (/** @type {string} */ value) =>
   NARROW.test(value) && !GROWS.test(value);
 /** An element that places its children itself. */
 const LAYOUT = /(?:^|[\s"'`{(])(?:flex|grid)(?=[\s"'`})]|$)/;
+const FLEX_ROW = /(?:^|[\s"'`{(])flex(?=[\s"'`})]|$)/;
+const TAKES_REST =
+  /(?:^|[\s"'`{(])(?:grow(?:-\d+)?|flex-1|flex-auto|w-full)(?=[\s"'`})]|$)/;
 /** Where a stack of fields stands: a form, or an overlay that holds one. */
 const HOLDERS = [
   "form",
@@ -55,6 +58,8 @@ export default {
       `<form><Button type="submit" class="w-fit">Save</Button></form>`,
       // the width sits on the element around the field
       `<form>{#snippet children()}<div class="max-w-[14rem]"><DateField name="paid" /></div>{/snippet}</form>`,
+      // stacked by a grid without columns: alone in its row all the same
+      `<form><div class="form-rows grid"><DateField name="day" class="w-44" /><div class="flex"><div class="flex-1"><Input name="note" /></div></div></div></form>`,
       // a page in two columns: the row it stands in is its own
       `<div class="flex"><main class="flex-1"><form class="form-rows"><div class="flex flex-col"><DateField name="day" class="w-44" /></div></form></main></div>`,
       `<Sheet.Content><section><div class="w-40"><DateField name="due" /></div></section></Sheet.Content>`,
@@ -70,6 +75,8 @@ export default {
       `<form><div class="flex flex-wrap gap-2"><div class="w-44 grow"><DateField name="paid" /></div><div class="w-52 grow-3"><Select name="way" /></div></div></form>`,
       // a short value beside one that takes the rest: the row is full
       `<form><div class="flex gap-2"><div class="w-16"><Input name="no" /></div><div class="flex-1"><Input name="street" /></div></div></form>`,
+      `<form><section class="flex gap-2"><div class="flex flex-col w-24"><Input name="no" /></div><Input name="street" class="w-full" /></section></form>`,
+      `<form class="grid grid-cols-[6rem_1fr]"><Input name="no" class="w-24" /><Input name="street" /></form>`,
       `<form><Input name="note" class="w-[100%]" /></form>`,
       // the form is somewhere else; this one only carries the submit
       `<form id="remove" method="post" />\n<div class="flex gap-2"><Select class="w-44" bind:value={year} /></div>`,
@@ -90,15 +97,25 @@ export default {
     const holders = file.tags(...HOLDERS);
     const inForm = (/** @type {number} */ index) =>
       holders.some((t) => holds(t, index));
-    /** Whether a neighbour in the same row takes the room it leaves. */
+    /**
+     * Whether the row it stands in is full: a grid with columns, or a flex row
+     * in which a neighbour takes the room it leaves.
+     */
     const rowIsFull = (/** @type {number} */ index) => {
-      const row = file
-        .tags("div")
-        .filter((t) => holds(t, index) && LAYOUT.test(classOf(t.tag)))
+      const all = file.tags();
+      const holder = holders.filter((t) => holds(t, index)).pop();
+      const row = all
+        .filter((t) => t.index >= (holder?.index ?? 0) && holds(t, index))
+        .filter(({ tag }) => LAYOUT.test(classOf(tag)) && !narrow(classOf(tag)))
         .pop();
-      return (
-        !!row && !/\bflex-col\b/.test(classOf(row.tag)) && GROWS.test(row.body)
-      );
+      if (!row) return false;
+      const layout = classOf(row.tag);
+      if (/(?:^|[\s"'`{(])grid-cols-/.test(layout)) return true;
+      if (!FLEX_ROW.test(layout) || /\bflex-col\b/.test(layout)) return false;
+      const inside = all.filter((t) => holds(row, t.index));
+      return inside
+        .filter((t) => !inside.some((u) => holds(u, t.index)))
+        .some(({ tag }) => TAKES_REST.test(classOf(tag)));
     };
     const around = (/** @type {number} */ index) =>
       WRAPPER.exec(markup.slice(Math.max(0, index - 400), index))?.[0] ?? "";

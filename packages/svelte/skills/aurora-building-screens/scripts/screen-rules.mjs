@@ -149,11 +149,16 @@ export function findings(file, rules, onError) {
     let hits = [];
     try {
       const given = rule.check(file, { waived, lineOf });
-      if (
-        !Array.isArray(given) ||
-        !given.every((hit) => Number.isInteger(hit?.index))
-      )
+      const isPlace = (/** @type {unknown} */ i) =>
+        typeof i === "number" &&
+        Number.isInteger(i) &&
+        i >= 0 &&
+        i <= file.text.length;
+      if (!Array.isArray(given) || !given.every((hit) => isPlace(hit?.index))) {
+        // one that answers later may also fail later, after this run said so
+        Promise.resolve(given).catch(() => {});
         throw new Error("check returns no list of { index }");
+      }
       hits = given;
     } catch (e) {
       if (!onError) throw e;

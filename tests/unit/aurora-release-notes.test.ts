@@ -138,6 +138,11 @@ describe("the lines to act on", () => {
       ["This breaks an app that sets `size`."],
       ["Old links break."],
       ["It is no longer supported and breaks a build."],
+      ["This is not only breaking for a wrapper, it removes `x`."],
+      ["This does not just break a wrapper."],
+      ["Nothing changes for Button but wrappers break."],
+      ["Labels break into the old prop."],
+      ["_Breaking:_ `size` is gone."],
     ] as [string, string?][])
       expect(list(sentence), sentence).toEqual([
         `#60 Rows (${says ?? sentence.replace(/\.$/, "")})`,

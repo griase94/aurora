@@ -53,10 +53,10 @@ export function inRange(tags, from, to) {
 
 /** What says "break" and breaks no app: a denial, and how text wraps. */
 const HARMLESS = [
-  /\bnothing(?:\s+[\w-]+){0,5}\s+break(?:s|ing)?\b/gi,
-  /\b(?:no|non|not|never|without|instead of)(?:\s+(?!longer\b)[\w-]+)?[\s-]+break(?:s|ing)?\b/gi,
+  /\bnothing(?:\s+(?!(?:but|and|except)\b)[\w-]+){0,5}\s+break(?:s|ing)?\b/gi,
+  /\b(?:no|non|not|never|without|instead of)(?:\s+(?!(?:longer|only|just|merely)\b)[\w-]+)?[\s-]+break(?:s|ing)?\b/gi,
   /\b(?:line|page|word|column)[\s-]break(?:s|ing)?\b/gi,
-  /\b(?:lines?|words?|names?|labels?|texts?|titles?|headings?|numbers?|amounts?|address(?:es)?)\s+break(?:s|ing)?\s+(?:between|after|before|at|inside|into|onto|only|anywhere)\b/gi,
+  /\b(?:lines?|words?|names?|labels?|texts?|titles?|headings?|numbers?|amounts?|address(?:es)?)\s+break(?:s|ing)?\s+(?:between|after|before|at|inside|onto|only|anywhere)\b/gi,
 ];
 
 /**
@@ -68,7 +68,10 @@ function breaking(/** @type {string} */ line) {
   const sentences = line.split(/(?<=[.;!?])\s+/);
   const at = sentences.findIndex((s) =>
     /\bbreak(?:s|ing)?\b/i.test(
-      HARMLESS.reduce((t, h) => t.replace(h, " "), s.replace(/`[^`]*`/g, " ")),
+      HARMLESS.reduce(
+        (t, h) => t.replace(h, " "),
+        s.replace(/`[^`]*`|_/g, " "),
+      ),
     ),
   );
   return at < 0
@@ -296,4 +299,4 @@ export function main(argv, cwd = process.cwd()) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  process.exit(main(process.argv.slice(2)));
+  process.exitCode = main(process.argv.slice(2));
