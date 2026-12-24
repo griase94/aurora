@@ -321,6 +321,34 @@ describe("ui/popover: focus goes in once per opening", () => {
     expect(document.activeElement).toBe(screen.getByTestId("value"));
   });
 
+  it("also where a press focuses no button (Safari)", async () => {
+    await open({ drills: true });
+    const entry = screen.getByTestId("entry");
+    await fireEvent.pointerDown(entry);
+    surface()!.focus();
+    await fireEvent.click(entry);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("back")));
+  });
+
+  it("and is not fetched back from the page when nothing went away", async () => {
+    const content = { interactOutsideBehavior: "ignore" };
+    const view = await open({ parts: true, content });
+    (document.activeElement as HTMLElement).blur();
+    await view.rerender({ parts: true, content: { ...content, class: "w-80" } });
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("and goes back to the trigger after a closing the app first took back", async () => {
+    await open({ parts: true, reverts: true });
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settle();
+    expect(surface()?.dataset.state).toBe("open");
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(surface()).toBeNull());
+    expect(document.activeElement).toBe(trigger());
+  });
+
   it("and back out when the app takes the open surface away", async () => {
     const view = await open({ parts: true });
     await view.rerender({ parts: true, removed: true });

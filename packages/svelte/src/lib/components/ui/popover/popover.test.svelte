@@ -18,6 +18,7 @@
 		removed = false,
 		drills = false,
 		portalWrapper,
+		reverts = false,
 		onOpenChange,
 		onOpenChangeComplete,
 		onRef,
@@ -34,6 +35,8 @@
 		dir?: "ltr" | "rtl";
 		/** A controlled `open` that never closes. */
 		refuse?: boolean;
+		/** The first closing is taken back in `onOpenChange`. */
+		reverts?: boolean;
 		/** Anchor to the table cell. */
 		cell?: boolean;
 		noTrigger?: boolean;
@@ -71,7 +74,13 @@
 				if (next || !refuse) open = next;
 			}
 		}
-		{onOpenChange}
+		onOpenChange={(next) => {
+			if (!next && reverts) {
+				reverts = false;
+				open = true;
+			}
+			onOpenChange?.(next);
+		}}
 		{onOpenChangeComplete}
 	>
 		{#if !noTrigger}<Popover.Trigger openOnHover={hover} openDelay={0}>open</Popover.Trigger>{/if}

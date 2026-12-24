@@ -294,7 +294,8 @@ closes it and moves on. Loaded on demand by Popover.Content
 		untrack(() => {
 			reported = null;
 			focusMoved = false;
-			held = false;
+			// Closed and opened again in one go (a caller that refuses in `onOpenChange`), focus is still in here.
+			held = !!anchoredEl?.contains(document.activeElement);
 			const active = document.activeElement;
 			openedFrom = active instanceof HTMLElement && active !== document.body ? active : null;
 		});

@@ -42,7 +42,7 @@ the page runs, so a page pays for it after its start.
 	// Closed again before it was drawn: nothing else says that it has left.
 	let waited = false;
 	$effect(() => {
-		if (Surface || ctx.open) waited = !Surface;
+		if (ctx.open) waited = !Surface;
 		else if (waited) {
 			waited = false;
 			void tick().then(() => ctx.complete(false));

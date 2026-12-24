@@ -8,8 +8,9 @@
  * control, and focus left the one the person had moved it to.
  *
  * One thing the restart did well stays: content that swaps with the surface's
- * look (a list that drills into one entry) takes the pressed control away, and
- * focus falls to the page. Then it goes to the first control again, unless the
+ * look (a list that drills into one entry) takes the control the person used
+ * away. Focus falls to the page, or in Safari, which focuses no pressed button,
+ * stays on the surface. Then it goes to the first control again, unless the
  * caller has placed it by the next frame.
  * Internal.
  */
@@ -17,33 +18,35 @@ import { tabbables } from "../_shared/focus-exit.js";
 
 export function createFocusOnce(open: () => boolean, surface: () => HTMLElement | null) {
   let given: HTMLElement | null = null;
-  /** Focus has been in the surface since it opened. */
-  let held = false;
-  const hold = () => {
-    held = true;
+  /** What the person used last in the surface. */
+  let used: Element | null = null;
+  const use = (e: Event) => {
+    if (e.target !== given) used = e.target as Element;
   };
   const refuse = (e: Event) => {
     e.preventDefault();
     return true;
   };
-  const fell = () => {
-    const { activeElement, body } = document;
-    return !activeElement || activeElement === body;
+  /** It is gone, and focus is nowhere else. */
+  const lost = () => {
+    const { activeElement: on, body } = document;
+    return !!used && !used.isConnected && (!on || on === body || on === given);
   };
   return {
     /** For `onOpenAutoFocus`: true, and cancelled, when this opening has had its focus. */
     hadIt(e: Event): boolean {
       const node = surface();
       if (node && node === given) {
-        if (held && fell())
+        if (lost())
           requestAnimationFrame(() => {
-            if (open() && given === node && node.isConnected && fell()) (tabbables(node)[0] ?? node).focus();
+            if (open() && given === node && node.isConnected && lost())
+              (tabbables(node)[0] ?? node).focus({ preventScroll: true });
           });
         return refuse(e);
       }
       given = node;
-      held = false;
-      node?.addEventListener("focusin", hold, { once: true });
+      used = null;
+      for (const type of ["focusin", "pointerdown"]) node?.addEventListener(type, use, true);
       return false;
     },
     /** For `onCloseAutoFocus`: true, and cancelled, when the surface stays. */

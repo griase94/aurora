@@ -4,10 +4,11 @@
   goes for what is built on it: `Combobox`, `DatePicker`, the menus of a filter and of the views, the
   details of `ConnectionStatus`. A press that comes before the code opens the popover when it arrives;
   who goes on to something else first takes it back. If the code cannot be loaded, the popover closes
-  again and the next press asks once more. After that nothing looks or behaves differently.
+  again and the next press asks once more. After that nothing looks different.
 - Focus goes into a popover once per opening. Before, a changed prop on an open `Popover.Content` sent it
-  back to the first control, and `onOpenAutoFocus` and `onCloseAutoFocus` ran again each time. Only when the
-  control that has focus goes away with a content you swap does focus go to the first control again.
+  back to the first control, and `onOpenAutoFocus` and `onCloseAutoFocus` ran again each time. Where you
+  swap the content of an open popover, place focus yourself. If the control that was used is gone and a
+  prop of the Content changed with it, focus goes to the first control, as before.
 - An opening taken back before the code is there says so with `onOpenChange(false)` and
   `onOpenChangeComplete(false)`. `onDismiss`, `onEscapeKeydown` and `onInteractOutside` are not asked:
   there was nothing to dismiss yet.

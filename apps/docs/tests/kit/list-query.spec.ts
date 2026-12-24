@@ -506,7 +506,9 @@ test("a filter picked by keyboard from the add menu keeps focus in the popover, 
   await page.keyboard.press("Enter");
   const menu = page.getByTestId("list-query-menu");
   await focusedInside(menu);
-  const facet = menu.locator("[data-facet]").first();
+  await expect(menu.locator("[data-facet]").first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  const facet = menu.locator("[data-facet]").nth(1);
   await expect(facet).toBeFocused();
   await page.keyboard.press("Enter");
   // The row that was pressed is gone: its way back has the focus.
@@ -524,7 +526,8 @@ test("saving a view from the narrow menu puts focus in its name field", async ({
   await page.getByTestId("list-query-view-dirty-menu").first().focus();
   await page.keyboard.press("Enter");
   const add = page.getByTestId("list-query-view-add-menu");
-  await expect(add).toBeVisible();
+  // The first focus has come in, so none of it is still on its way.
+  await focusedInside(page.getByRole("dialog").filter({ has: add }));
   await add.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("list-query-view-name")).toBeFocused();
