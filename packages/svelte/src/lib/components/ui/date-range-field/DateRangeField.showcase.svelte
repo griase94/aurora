@@ -13,6 +13,11 @@
     importName: "DateRangeField",
     line: { en: "A period of days: two date fields that know each other, and the calendar shows the span" },
     keywords: ["date range", "period", "from", "to", "stay", "absence", "calendar", "zeitraum", "von", "bis"],
+    parts: ["date-range-half"],
+    partSelectors: { "date-range-half": ".date-range-half" },
+    partNotes: {
+      "date-range-half": { en: "DateRangeHalf is one end of the period: a FieldGroup with a DateField, whose calendar knows the other end." },
+    },
     stage: { mode: "inline", width: "wide" },
     controls: {
       presets: { type: "boolean", default: true },

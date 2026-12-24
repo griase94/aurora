@@ -29,7 +29,7 @@
 	});
 </script>
 
-<div class="w-[20.25rem] max-w-full rounded-surface bg-popover p-3 text-popover-foreground shadow-elev-3">
+<div class="max-w-full rounded-surface bg-popover p-3 text-popover-foreground shadow-elev-3" style:width="20.25rem">
 	<DateCalendar
 		value={own}
 		min={half === 'to' ? from : undefined}
