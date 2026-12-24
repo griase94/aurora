@@ -1,13 +1,16 @@
 # A popover's surface loads after the page has started
 
 - `Popover.Content` loads what it draws as soon as the page runs, instead of with the page. The same
-  goes for what is built on it: `Combobox`, `DatePicker`, the menus of a filter and of the views. A
-  press that comes before the code opens the popover when it arrives. If it cannot be loaded, the
-  popover closes again and the next press asks once more. Nothing looks or behaves differently after that.
-- Find: `grep -rnE "Popover|Combobox|DatePicker|DateField" src --include="*.test.ts"` for tests that
-  open one in a simulated page and read it at once.
-- Do: wait for the surface there: `await screen.findByRole("dialog")` instead of `getByRole`. A test in
-  a real browser waits by itself.
+  goes for what is built on it: `Combobox`, `DatePicker`, the menus of a filter and of the views, the
+  details of `ConnectionStatus`. A press that comes before the code opens the popover when it arrives;
+  who goes on to something else first takes it back. If the code cannot be loaded, the popover closes
+  again and the next press asks once more. After that nothing looks or behaves differently.
+- Find: tests that open one in a simulated page and read it at once, directly or inside a part above:
+  `grep -rlE "Popover|Combobox|Date(Picker|Field)|Facet|ViewTabs|QueryRow|ListHead|ConnectionStatus" src --include="*.test.*" --include="*.spec.*"`.
+- Do: wait for the surface there: `await screen.findByRole("dialog")` instead of `getByRole`,
+  `getByText` or `querySelector`; with fake timers, open it once before they are switched on. A test in
+  a real browser waits by itself. An app that works offline keeps all files of its build in its cache,
+  also those a page asks for later.
 - Check: a popover that is open from the start (`open` or `forceMount`) appears a moment after the page.
   With `portal={null}` it could stand in the server's HTML before and does not now: text a page must show
   without JavaScript belongs in the page.

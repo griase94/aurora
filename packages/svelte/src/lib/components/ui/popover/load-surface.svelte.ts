@@ -19,15 +19,14 @@ export const popoverSurface = {
 
 /** Load it once; false when it could not be loaded. */
 export function loadPopoverSurface(): Promise<boolean> {
-  loading ??= import("./popover-surface.svelte").then(
-    (m) => {
+  loading ??= import("./popover-surface.svelte").then((m) => {
       surface = m.default;
       return true;
-    },
-    () => {
+    })
+    // Also where an app has caught Vite's error and there is no module.
+    .catch(() => {
       loading = undefined;
       return false;
-    },
-  );
+    });
   return loading;
 }

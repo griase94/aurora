@@ -35,8 +35,6 @@ closes it and moves on. Loaded on demand by Popover.Content
 	} from "./context.js";
 	import { loadPopoverSheet, popoverSheet } from "./sheet-surface.svelte.js";
 	import type { PopoverContentProps } from "./types.js";
-	import "../overlay/overlay.css";
-	import "./popover.css";
 
 	let {
 		ref = $bindable(null),

@@ -97,6 +97,53 @@ it("a second press while it loads takes the first one back", async () => {
   expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
 });
 
+it.each([
+  ["a press elsewhere", () => fireEvent.pointerDown(document.body)],
+  ["Tab", () => fireEvent.keyDown(trigger(), { key: "Tab" })],
+  ["Esc", () => fireEvent.keyDown(trigger(), { key: "Escape" })],
+])("%s while it loads takes the opening back", async (_name, act) => {
+  const onOpenChange = vi.fn();
+  render(Harness, { props: { onOpenChange } });
+  await fireEvent.click(trigger());
+  await act();
+  expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  loader.answer(true);
+  await settle();
+  expect(surface()).toBeNull();
+});
+
+it("Esc while it loads is not heard by what lies around it", async () => {
+  render(Harness);
+  await fireEvent.click(trigger());
+  const around = vi.fn();
+  document.addEventListener("keydown", around);
+  const goesOn = await fireEvent.keyDown(trigger(), { key: "Escape" });
+  document.removeEventListener("keydown", around);
+  expect(around).not.toHaveBeenCalled();
+  expect(goesOn).toBe(false);
+});
+
+it("with interactOutsideBehavior=\"ignore\" a press elsewhere leaves it on its way", async () => {
+  render(Harness, { props: { content: { interactOutsideBehavior: "ignore" } } });
+  await fireEvent.click(trigger());
+  await fireEvent.pointerDown(document.body);
+  loader.answer(true);
+  await waitFor(() => expect(surface()?.dataset.state).toBe("open"));
+});
+
+it("a mouse that rests on the trigger too early opens nothing, a later one does", async () => {
+  const onOpenChange = vi.fn();
+  render(Harness, { props: { hover: true, onOpenChange } });
+  await fireEvent.pointerEnter(trigger(), { pointerType: "mouse" });
+  await settle();
+  await fireEvent.pointerLeave(trigger(), { pointerType: "mouse" });
+  loader.answer(true);
+  await settle();
+  expect(onOpenChange).not.toHaveBeenCalled();
+  await fireEvent.pointerEnter(trigger(), { pointerType: "mouse" });
+  await waitFor(() => expect(onOpenChange.mock.calls).toEqual([[true]]));
+});
+
 it.each([{ open: true }, { content: { forceMount: true } }])("draws %o as soon as it is there", async (props) => {
   render(Harness, { props });
   await settle();

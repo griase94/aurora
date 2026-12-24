@@ -9,6 +9,9 @@ the page runs, so a page pays for it after its start.
 	import { getPopoverContext } from "./context.js";
 	import { loadPopoverSurface, popoverSurface } from "./load-surface.svelte.js";
 	import type { PopoverContentProps } from "./types.js";
+	// With the page, not with the surface: Vite never asks again for a stylesheet that failed.
+	import "../overlay/overlay.css";
+	import "./popover.css";
 
 	let { ref = $bindable(null), ...props }: PopoverContentProps = $props();
 
@@ -29,6 +32,31 @@ the page runs, so a page pays for it after its start.
 		});
 		return () => {
 			gone = true;
+		};
+	});
+
+	// Who goes on to something else while it is on its way does not want it any
+	// more: it would open over what they do now, and take the focus from it.
+	$effect(() => {
+		if (Surface || !ctx.open) return;
+		const cancel = () => ctx.setOpen(false);
+		const closes = () => (props.interactOutsideBehavior ?? "close").endsWith("close");
+		const pressed = (e: PointerEvent) => {
+			if (closes() && !ctx.trigger?.contains(e.target as Node)) cancel();
+		};
+		const key = (e: KeyboardEvent) => {
+			if (e.key === "Tab" && closes()) cancel();
+			if (e.key !== "Escape" || props.escapeKeydownBehavior === "ignore") return;
+			// The key was for this one, not for the dialog around it.
+			e.preventDefault();
+			e.stopPropagation();
+			cancel();
+		};
+		document.addEventListener("pointerdown", pressed, true);
+		document.addEventListener("keydown", key, true);
+		return () => {
+			document.removeEventListener("pointerdown", pressed, true);
+			document.removeEventListener("keydown", key, true);
 		};
 	});
 </script>
