@@ -450,9 +450,9 @@
 		     to two lines in a field column) balances instead: `pretty` only
 		     keeps a single word off the last line, so „… erstattet dir / den
 		     Betrag." still broke with two. Both lines stop at
-		     70ch: a full-width column at 1440 ran the Beleg hint to 100 letters
-		     a line (polish). A short hint takes the field's width instead: under
-		     the 70ch cap a 95-letter hint balanced into two 290px lines beneath a
+		     60ch, about 80 letters (`--au-field-line-width`): a full-width column
+		     at 1440 ran the Beleg hint to 100 letters a line. A short hint takes the field's width instead: under
+		     that cap a 95-letter hint balanced into two 290px lines beneath a
 		     735px field; at most 100 letters is still one readable
 		     line. -->
 		<p
@@ -460,7 +460,7 @@
 			data-slot="field-hint"
 			class={[
 				'text-meta hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-before:4] [-webkit-hyphenate-limit-after:4] text-ink-500',
-				hintText.length <= SHORT_HINT ? 'text-balance' : 'max-w-[70ch] text-pretty',
+				hintText.length <= SHORT_HINT ? 'text-balance' : 'max-w-(--au-field-line-width,60ch) text-pretty',
 				!keepsHint && '[display:var(--field-verdict-owned,block)]'
 			]}
 		>
@@ -556,7 +556,7 @@
 	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if error}<p
 				id={errorId}
 				data-slot="field-error"
-				class="[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text"
+				class="[display:var(--field-verdict-owned,flex)] max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta text-severity-critical-text"
 			><CircleAlertIcon
 					data-slot="field-error-icon"
 					class="mt-px size-3.5 flex-none [display:var(--field-icon-owned,inline)]"
@@ -571,7 +571,7 @@
 			data-slot="field-hint"
 			data-tone={nativeTone}
 			class={[
-				'[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta',
+				'[display:var(--field-verdict-owned,flex)] max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta',
 				nativeTone === 'critical' ? 'text-severity-critical-text' : 'text-ink-900'
 			]}
 		><CircleAlertIcon
