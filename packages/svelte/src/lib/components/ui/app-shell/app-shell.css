@@ -358,8 +358,9 @@
     margin-inline-start: -0.75rem;
   }
 
-  /* With a bottom bar More opens the drawer; from 40rem, without the bar, the drawer model has its button again. */
-  [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]):not([data-bottom]) [data-slot="app-shell-menu-button"] {
+  /* With a bottom bar More opens the drawer; from 40rem, without the bar, the drawer model has its button again.
+     In :where(), so the rule that hides the button beside a docked navigation (from 40rem) wins by its place. */
+  [data-slot="app-shell"]:is([data-model="auto"], [data-model="drawer"]):where(:not([data-bottom])) [data-slot="app-shell-menu-button"] {
     display: inline-grid;
   }
 

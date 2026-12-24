@@ -281,13 +281,13 @@
 	</AppShell>
 {/snippet}
 
-<Story name="Playground" exportName="Playground">
+<Story name="Playground" exportName="Playground" argTypes={{ bottomBar: { control: "boolean", description: "Pass bottomItems; off, the phone has the drawer behind a menu button." } } as never} args={{ bottomBar: true } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
 			<AppShell
 				items={FIELD_NAV}
-				bottomItems={BOTTOM}
+				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
 				url={pageOf("playground", "/jobs/open")}
 				navigation={a.navigation as never}
 				sidebarFrom={a.sidebarFrom as string}

@@ -1245,6 +1245,47 @@ test("the drawer model with a bottom bar has one way into the drawer at every wi
   await expect(slot(page, "app-shell-menu-button")).toBeVisible();
 });
 
+for (const [width, mode] of [
+  [390, "drawer"],
+  [768, "rail"],
+  [1199, "rail"],
+  [1440, "sidebar"],
+  [3440, "sidebar"],
+] as const)
+  test(`without a bottom bar the menu button stands only where it opens the drawer: ${mode} at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${storyUrl(PLAYGROUND)}&args=bottomBar:!false`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-navigation", mode);
+    await expect(shell(page)).not.toHaveAttribute("data-bottom");
+    const menu = slot(page, "app-shell-menu-button");
+    if (mode !== "drawer") {
+      await expect(slot(page, "app-shell-nav-panel")).toBeVisible();
+      await expect(menu).toBeHidden();
+      return;
+    }
+    await menu.click();
+    await expect(shell(page)).toHaveAttribute("data-drawer", "open");
+  });
+
+test("the drawer model without a bottom bar keeps its menu button at every width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(
+    `${storyUrl(PLAYGROUND)}&args=navigation:drawer;bottomBar:!false`,
+    { waitUntil: "load" },
+  );
+  const menu = slot(page, "app-shell-menu-button");
+  await expect(menu).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await expect(shell(page)).toHaveAttribute("data-navigation", "drawer");
+  await expect(menu).toBeVisible();
+});
+
 test("with top links the home link has room for the wordmark", async ({
   page,
 }) => {
