@@ -1,6 +1,7 @@
 /**
- * A tap beside a surface while the page is busy: the finger is down and up
- * again within one task, before bits-ui listens for the click.
+ * A press beside a surface that bits-ui does not hear: down and up again
+ * within one task, before it listens for the click, or so soon after the
+ * opening that it does not listen at all.
  */
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,11 +21,11 @@ const find = (selector: string) => document.querySelector<HTMLElement>(selector)
 
 /** Each tap at a place of its own: at once at the same place is a double tap. */
 let y = 500;
-function press(el: Element) {
+function press(el: Element, pointerType = "touch") {
   const at = { bubbles: true, cancelable: true, clientX: 600, clientY: (y += 100) };
-  el.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType: "touch" }));
+  el.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType }));
   return () => {
-    el.dispatchEvent(new PointerEvent("pointerup", { ...at, pointerType: "touch" }));
+    el.dispatchEvent(new PointerEvent("pointerup", { ...at, pointerType }));
     return el.dispatchEvent(clickOn(el, at));
   };
 }
@@ -36,7 +37,7 @@ function clickOn(el: Element, at: MouseEventInit): MouseEvent {
   click.composedPath = () => [...path, window];
   return click;
 }
-const tap = (el: Element) => press(el)();
+const tap = (el: Element, pointerType?: string) => press(el, pointerType)();
 
 const SURFACES = [
   {
@@ -63,14 +64,14 @@ const SURFACES = [
 ];
 
 describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
-  async function open(content: Record<string, unknown> = {}) {
+  async function open(content: Record<string, unknown> = {}, wait = 40) {
     const onOpenChange = vi.fn();
     const onDismiss = vi.fn();
     render(host as typeof DialogHost, { props: { onOpenChange, content: { onDismiss, ...content } } });
     await fireEvent.click(find(opener)!);
     await waitFor(() => expect(find(surface)).toBeTruthy());
     // bits-ui listens for a press outside a moment after it opens.
-    await settle();
+    if (wait) await settle(wait);
     onOpenChange.mockClear();
     return { onOpenChange, onDismiss };
   }
@@ -82,6 +83,40 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
     await settle();
     expect(onOpenChange.mock.calls).toEqual([[false]]);
     expect(onDismiss.mock.calls).toEqual([[{ reason: "outside" }]]);
+  });
+
+  // Until some 25 ms after the opening bits-ui loses every press but a lucky one.
+  describe.each([0, 1, 5, 10, 15, 20, 25])("%i ms after it opened", (wait) => {
+    it.each(["mouse", "touch"])("closes once on a press beside it (%s)", async (pointerType) => {
+      const { onOpenChange, onDismiss } = await open({}, wait);
+      tap(beside(), pointerType);
+      await waitFor(() => expect(find(surface)).toBeNull());
+      await settle();
+      expect(onOpenChange.mock.calls).toEqual([[false]]);
+      expect(onDismiss.mock.calls).toEqual([[{ reason: "outside" }]]);
+    });
+  });
+
+  it.each([0, 30])("asks once per mouse press, too (released after %i ms)", async (held) => {
+    const onInteractOutside = vi.fn((e: Event) => e.preventDefault());
+    const { onDismiss } = await open({ onInteractOutside });
+    const lift = press(beside(), "mouse");
+    if (held) await settle(held);
+    lift();
+    await settle();
+    expect(onInteractOutside).toHaveBeenCalledTimes(1);
+    expect(find(surface)).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("stays on the right button of a mouse", async () => {
+    const { onDismiss } = await open();
+    const at = { bubbles: true, clientX: 600, clientY: (y += 100), button: 2, pointerType: "mouse" };
+    beside().dispatchEvent(new PointerEvent("pointerdown", at));
+    beside().dispatchEvent(new PointerEvent("pointerup", at));
+    await settle();
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(find(surface)).toBeTruthy();
   });
 
   it("closes once where bits-ui was in time", async () => {
@@ -178,6 +213,18 @@ it.each([0, 30])("a tap beside a dialog that stays keeps its own effect (the fin
   await settle();
   link.remove();
   expect(find('[data-slot="dialog-content"]')).toBeTruthy();
+});
+
+it.each(["mouse", "touch"])("a popover that ignores a press outside stays, however early it comes (%s)", async (pointerType) => {
+  const onOpenChange = vi.fn();
+  render(PopoverHost, { props: { onOpenChange, content: { interactOutsideBehavior: "ignore" } } });
+  await fireEvent.click(find('[data-slot="popover-trigger"]')!);
+  await waitFor(() => expect(find("[data-popover-content]")).toBeTruthy());
+  tap(document.body, pointerType);
+  await settle();
+  tap(document.body, pointerType);
+  await settle();
+  expect(onOpenChange.mock.calls).toEqual([[true]]);
 });
 
 it("a tap on the popover's own trigger is the trigger's: it closes once", async () => {

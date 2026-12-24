@@ -321,7 +321,7 @@ and returns focus to the trigger.
 		if (!isOpen || !node || framed) return;
 		return openingPress.hold(node);
 	});
-	// A tap beside it closes it also while the page is busy.
+	// A press beside it closes it also while the page is busy.
 	const earlyTap = createEarlyTap((e) => {
 		pressOutside(e);
 		if (!e.defaultPrevented) ctx?.setOpen(false);
@@ -332,7 +332,7 @@ and returns focus to the trigger.
 		return earlyTap.hold(node);
 	});
 	function pressOutside(e: PointerEvent): void {
-		earlyTap.heard();
+		if (earlyTap.heard()) return refusePress(e);
 		if (ignoreToasterPress(e)) return;
 		if (pressInside(ref, e)) return refusePress(e);
 		if (openingPress.goesOn()) return refusePress(e);

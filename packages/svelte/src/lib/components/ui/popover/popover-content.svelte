@@ -338,9 +338,9 @@ closes it and moves on.
 		document.addEventListener("pointerdown", pressed, true);
 		return () => document.removeEventListener("pointerdown", pressed, true);
 	});
-	// A tap beside it closes it also while the page is busy.
+	// A press beside it closes it also while the page is busy.
 	const earlyTap = createEarlyTap((e) => {
-		if (inOrigin(e.target)) return;
+		if (inOrigin(e.target) || !interactOutsideBehavior.endsWith("close")) return;
 		pressOutside(e);
 		if (!e.defaultPrevented) ctx.setOpen(false);
 	});
@@ -351,7 +351,7 @@ closes it and moves on.
 	});
 	watchArrival(() => anchoredEl, () => ctx.open && engine === "anchored", () => ctx.complete(true));
 	function pressOutside(e: PointerEvent): void {
-		earlyTap.heard();
+		if (earlyTap.heard()) return refusePress(e);
 		if (ignoreToasterPress(e)) return;
 		// The press gave another control focus, and that move got its answer.
 		if (press.asked || pressInside(anchoredEl, e)) return refusePress(e);
