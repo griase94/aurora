@@ -45,8 +45,9 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   then merge the next: that is also the way to give a pull request a version of its own.
 - **Release notes are the pull requests' own text.** `scripts/release.mjs notes` quotes each
   merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
-none` line (`not stated` when missing). Write the Changelog for an app owner: what changed
-  and what to do when it breaks them. A breaking change carries its migration note there.
+none` line. CI refuses a text the notes could not quote (`scripts/ci/release-lines.mjs`): they
+  would say `not stated`. A change of behaviour is a `fix` or an `improvement` too. Write the
+  Changelog for an app owner: what changed and what to do when it breaks them. A breaking change carries its migration note there.
   Each note states whether an app must run a codemod: `Codemods: none`, or `Codemods: <rule ids>`
   with the command (`pnpm exec aurora-codemods --rule <id> --write <paths>`). The upgrade notes
   added since the last tag (`packages/svelte/upgrade-notes/<slug>.md`) follow under
@@ -105,7 +106,8 @@ nothing is lost by waiting: the next run releases every merge since the latest t
 ## Cleanup releases
 
 Aliases are removed in batches, in a cleanup release: one pull request that removes only
-deprecated names.
+deprecated names. Named values of a look that nobody decided to keep and no app uses are
+marked deprecated and go the same way (R-LIFETIME-1 in `packages/svelte/CHARTER.md`), after the maintainer has seen the list.
 
 - **Who decides:** the maintainer, who opens or approves it.
 - **When:** each consuming app's pinned Aurora version, as the app's own pin file shows it, is a

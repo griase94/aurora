@@ -189,15 +189,17 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
   release that contains them; `tests/unit/upgrade-notes.test.ts` checks every note.
 - **Look entry** (any change of a component's markup, classes, styles, defaults or tokens): a
-  note ends with an `aurora-entry` block that says what the look was and is and how an app keeps
-  the old one, or why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
+  note (your own, or the one of the same part that no release has yet) ends with an
+  `aurora-entry` block that says what the look was and is and how an app keeps the old one, or
+  why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
   names the components that need one and prints the block to fill in; CI's `static` job is red without it.
 
 ## Rules
 
 - **Pull requests only**; never push to `main`. Draft until ready. Exactly one label of
   `aurora:{major,minor,patch,skip}`: `skip` only without `packages/**` changes, no `major` while 0.x
-  (`minor` is breaking then). Fill the template's Changelog, Visible in apps and Not checked by CI.
+  (`minor` is breaking then). Fill the template's Changelog, Visible in apps, Codemods and Not
+  checked by CI.
 - **Merge gate:** an independent review of the whole pull request with no blocker and no major
   open, plus a green `ci-ok` on the final head commit. A draft reports `ci-draft`, which is not
   `ci-ok`: the full run a pull request is judged by is the one on its head after it was marked

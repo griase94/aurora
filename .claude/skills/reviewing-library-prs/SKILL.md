@@ -56,15 +56,15 @@ Majors:
 
 5. **Changelog lines parse.** `Visible in apps: fix | improvement | none` and
    `Codemods: none | <ids with the command>` are plain lines under `## Changelog` as in
-   the template, not headings of their own: the release notes read only those lines and
-   say "not stated" otherwise.
+   the template, not headings of their own (`static` checks that they parse). Check that the word is
+   true: a change of behaviour is never `none`.
 6. **A new rule has its five parts** (the `changing-a-rule` skill), and the charter change is
    its own pull request.
 7. **Skills follow conventions.** A changed convention updates the skill that states it, in
    `.claude/skills/` for Aurora work and in `packages/svelte/skills/` for apps (a screen rule;
    an upgrade trap as `packages/svelte/upgrade-notes/<slug>.md`, never a version heading).
-   `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the base
-   shows, the `keep` recipe brings it back, a `same` look has no visible difference, and
+   `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the last
+   release shows, the `keep` recipe brings it back, a `same` look has no visible difference, and
    `none` stands only for a defect, a removed part or accessibility.
 8. **Budgets.** An entry budget (what an app loads) is raised by this pull request's own file
    `apps/docs/budget-raises/<slug>.json` with its `why`, not an edit of a base budget; the body
@@ -75,6 +75,8 @@ Majors:
 9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
    (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
    that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
+   **A changed look** has its way back in the upgrade note (R-KEEP-1). Where the note says
+   `none`, read the reason against its case: "it looks better" is no defect.
 10. **Behaviour with a range** (a lifetime, delay, density, threshold) offers named values
     plus a custom one, settable per app and per use.
 11. **Pinned regions** added or changed are opaque, flush and never move at the scroll end

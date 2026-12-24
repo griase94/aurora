@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import SegmentedControl from "./segmented-control.svelte";
-	import Tabs, { tabId, tabPanelId } from "../tabs/Tabs.svelte";
+	import { Tabs, tabId, tabPanelId } from "../tabs/index.js";
 	import ListIcon from "@lucide/svelte/icons/list";
 	import LayoutGridIcon from "@lucide/svelte/icons/layout-grid";
 	import LockIcon from "@lucide/svelte/icons/lock";
@@ -74,7 +74,7 @@
 			"--segment-chip-edge",
 			"--card",
 			"--elev-1",
-			"--primary-text",
+			"--au-selected-text",
 			"--ring",
 			"--ink-500",
 			"--ink-900",
@@ -419,7 +419,7 @@ Stacked, the stretch track takes the card. -->
 			--segment-track-h: 2.5rem;
 		}
 	}
-	:global(.look-before :is([data-slot="tabs-track"], [data-slot="tabs"], [data-slot="segmented-control"][data-variant="field"])) {
+	:global(.look-before :is([data-slot="tabs"], [data-slot="segmented-control"][data-variant="field"])) {
 		--segment-track-h: 2.75rem;
 	}
 	:global(.look-before [data-slot="tabs"]) {
