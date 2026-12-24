@@ -26,7 +26,7 @@
       "now": "An empty box lies one step below its surface like a field; a ticked and disabled one is a quiet slab.",
       "why": "The same box was lighter than a page and darker than a dialog, and the disabled one was the brightest mark of the form.",
       "keep": {
-        "manual": "Give the box its old colours where the app draws its checkboxes: `boxProps={{ class: checked ? undefined : \"bg-card\" }}`, and `\"bg-ink-300 [&_svg]:text-primary-foreground\"` for a ticked and disabled one. The circle of an OptionGrid is `[data-slot=option-radio]`: in a stylesheet of the app, outside its layers, background: var(--card)."
+        "manual": "Give the box its old colours where the app draws its checkboxes: `boxProps={{ class: checked ? undefined : disabled ? \"bg-secondary\" : \"bg-card\" }}`, and `\"bg-ink-300 not-forced-colors:[&_svg]:text-primary-foreground\"` for a ticked and disabled one. The circle of an OptionGrid, in a stylesheet of the app, outside its layers: @media (forced-colors: none) { [data-slot=option-radio] { background: var(--card); } }"
       },
       "story": "components-fields-field--grounds",
       "design": ["fields", "colour"]
@@ -40,6 +40,7 @@
       "keep": {
         "css": [
           "@media (forced-colors: none) { [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"], [data-indicator=\"ring\"] [data-slot=\"radio-group-item\"]:not([data-disabled])[data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { background: var(--card); } }",
+          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"] { background: var(--secondary); } }",
           "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"] { border-color: var(--ink-300); background: var(--ink-300); } }",
           "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"checked\"] > [data-slot=\"radio-group-indicator\"]::after { background: var(--au-on-selected); } }",
           "[data-layout=\"cards\"] [data-slot=\"radio-group-item\"][data-disabled] { background: var(--secondary); box-shadow: none; }"
