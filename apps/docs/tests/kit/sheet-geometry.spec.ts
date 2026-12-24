@@ -151,9 +151,7 @@ test("a list longer than a BottomSheet scrolls under its title", async ({
     (await last.boundingBox())!,
     (await surface.boundingBox())!,
   ];
-  expect(row.y + row.height).toBeLessThanOrEqual(
-    sheet.y + sheet.height + 0.5,
-  );
+  expect(row.y + row.height).toBeLessThanOrEqual(sheet.y + sheet.height + 0.5);
   // The list runs to the sheet's edge; only its own padding stands below.
   const body = (await surface
     .locator('[data-slot="sheet-body"]')

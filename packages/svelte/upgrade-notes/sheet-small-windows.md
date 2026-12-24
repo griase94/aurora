@@ -87,7 +87,7 @@
       "keep": {
         "css": [
           "[data-slot=\"sheet-content\"][data-slot][data-slot][data-presentation=\"sheet\"]:is([data-side=\"start\"], [data-side=\"end\"])[data-size=\"sm\"] [data-slot=\"sheet-footer\"] { flex-wrap: wrap-reverse; }",
-          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-presentation=\"sheet\"]:is([data-side=\"start\"], [data-side=\"end\"])[data-size=\"sm\"] [data-slot=\"sheet-footer\"] > [data-button-size] { flex: none; }",
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-presentation=\"sheet\"]:is([data-side=\"start\"], [data-side=\"end\"])[data-size=\"sm\"] [data-slot=\"sheet-footer\"] > [data-button-size] { flex: 0 1 auto; }",
           "[data-slot=\"sheet-content\"][data-slot][data-slot][data-presentation=\"sheet\"]:is([data-side=\"start\"], [data-side=\"end\"])[data-size=\"sm\"] [data-slot=\"sheet-footer\"] > [data-button-size][data-variant=\"ghost\"] { background-color: transparent; }"
         ]
       },
@@ -117,6 +117,11 @@
         ]
       },
       "design": ["overlays"]
+    },
+    {
+      "components": ["overlay"],
+      "look": "same",
+      "why": "A helper the bodies share: it notices content that arrives later."
     }
   ]
 }
