@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick, type ComponentProps } from "svelte";
+import { posted } from "../../packages/svelte/src/lib/test-support/posted.test.helpers";
 import Settings from "../../packages/svelte/templates/settings/Settings.svelte";
 import { states } from "../../packages/svelte/templates/settings/fixtures";
 
@@ -25,7 +26,7 @@ function open(state: string, more: Partial<Props> = {}) {
   const posts: string[] = [];
   const onsave: Props["onsave"] = (_rule, event) => {
     event.preventDefault();
-    const post = new FormData(event.currentTarget as HTMLFormElement);
+    const post = posted(event.currentTarget as HTMLFormElement);
     const { rule, ...said } = Object.fromEntries(post);
     // Nothing but the contract, and everything in it once.
     expect([...post.keys()]).toEqual(["rule", ...Object.keys(said)]);
