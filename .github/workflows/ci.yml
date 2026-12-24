@@ -52,6 +52,10 @@ jobs:
     name: changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # When the last nightly was green.
+      actions: read
     outputs:
       packages: ${{ steps.diff.outputs.packages }}
       examples: ${{ steps.diff.outputs.examples }}
@@ -91,7 +95,7 @@ jobs:
             echo "foundations=$(touches '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc)$')"
             echo "tooling=$(touches '^(scripts/|\.github/)')"
             echo "workflows=$(touches '^\.github/(workflows|actions)/')"
-            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|consumer-smoke|consumer-styles)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
+            echo "release=$(touches '^(\.github/workflows/release(-build)?\.yml|scripts/(release|pack|upgrade-notes|upgrade-entries|consumer-smoke|consumer-styles)\.mjs|scripts/(lib|consumer)/|\.github/workflows/ci\.yml|\.github/actions/)')"
             echo "sveltekit=$(touches '^(packages/svelte/src/lib/(sveltekit\.ts|components/ui/(_shared/aurora-(router|context)(\.svelte)?\.ts|context/))|packages/svelte/package\.json|examples/sveltekit/|scripts/(sveltekit-consumer\.mjs|aurora-entries\.mjs|(aurora-)?pack\.mjs|slot\.mjs|lib/)|tests/(sveltekit/|_helpers/slot-guard\.ts)|\.github/workflows/kit-nightly\.yml|playwright\.sveltekit\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|\.github/workflows/ci\.yml|\.github/actions/)')"
           } | tee -a "$GITHUB_OUTPUT"
       # The selection reads two TypeScript helpers of the kit as they are: the
@@ -117,6 +121,27 @@ jobs:
           selection="$(CHANGED_FILES="$changed" node scripts/ci/kit-select.mjs)"
           printf '%s\n' "$selection"
           printf '%s\n' "$selection" >>"$GITHUB_OUTPUT"
+      - name: The last green nightly
+        # A selected run leaves the rest of the kit to the nightly, so a night
+        # that did not run has to show here. It never makes a run red.
+        if: steps.kit.outputs.kit == 'units'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          last="$(gh run list --workflow kit-nightly.yml --branch main --event schedule --status success \
+            --limit 1 --json createdAt --jq '.[0].createdAt // empty')" || last=""
+          if [ -z "$last" ]; then
+            echo "::warning title=kit nightly::no green nightly was found; this run covers only what its change reaches"
+            exit 0
+          fi
+          hours=$((($(date +%s) - $(date -d "$last" +%s)) / 3600))
+          echo "The last green kit nightly started $hours hours ago." | tee -a "$GITHUB_STEP_SUMMARY"
+          # A day, the hours GitHub starts it late, and the run itself.
+          if [ "$hours" -gt 36 ]; then
+            echo "::warning title=kit nightly::the last green nightly is $hours hours old; this run covers only what its change reaches"
+          fi
 
   static:
     name: static
@@ -149,6 +174,14 @@ jobs:
           PACKAGES_CHANGED: ${{ needs.changes.outputs.packages }}
           ALLOW_1_0: ${{ vars.AURORA_ALLOW_1_0 }}
         run: node scripts/ci/label-rule.mjs
+      # Warns until the pull requests that were open before the rule are in;
+      # then `--warn` goes and a look change without its entry is red.
+      - name: Look rule
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/look-check.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --warn
 
   # Runs the whole fast lane, scripts/check-scope.test.ts (`pnpm scope:check`)
   # included.

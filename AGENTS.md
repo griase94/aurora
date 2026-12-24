@@ -189,7 +189,7 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 - **Look entry** (any change of a component's markup, classes, styles, defaults or tokens): a
   note ends with an `aurora-entry` block that says what the look was and is and how an app keeps
   the old one, or why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
-  names the components that need one and prints the block to fill in.
+  names the components that need one and prints the block to fill in; CI's `static` job runs it too.
 
 ## Rules
 
@@ -214,7 +214,9 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   head.
 - **A red nightly stops the merges.** `kit-nightly.yml` runs the whole kit on `main` every night; when
   it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
-  merges since the last green one.
+  merges since the last green one. A job that ran out of time is red too; a night cancelled as a whole is
+  no verdict. The summary of `changes` in a selected run says how old the last green night is, and warns
+  after 36 hours.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
   only.
