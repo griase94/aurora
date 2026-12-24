@@ -670,6 +670,8 @@
 			: undefined
 	);
 	const cityHint = $derived(hints?.city);
+	/** One line under both halves: a hint of either keeps its gap, also while the other half speaks. */
+	const hinted = $derived(!!(hints?.postcode || hints?.city));
 	const plzSpeaks = $derived(!!plzVoice || !!plzHint);
 	// Both speak: the row is the PLZ's. Both halves' sentences stand only
 	// when BOTH are problems (submit, leave, the server), each under its own
@@ -938,6 +940,7 @@
 				forId={plzId}
 				content={plzShown}
 				hint={plzHint}
+				{hinted}
 				hold={plzHold}
 				reserve={!!(plzReserve || cityReserve)}
 			/>
@@ -954,6 +957,7 @@
 				forId={cityId}
 				content={cityLine}
 				hint={cityHint}
+				{hinted}
 				hold={cityHold}
 				reserve={!!(plzReserve || cityReserve) && !stacked}
 			/>
@@ -996,7 +1000,7 @@
 		/* A margin, not a row gap: a gap would stand above the line as well,
 		   and a grid row cannot give it back. */
 		.pc[data-narrow] :global(.pc-half + .pc-half) {
-			margin-top: var(--space-stack, 1rem);
+			margin-top: var(--_form-gap, var(--space-stack, 1rem));
 		}
 		.pc[data-narrow] .pc-line-slot[data-align='city'],
 		.pc[data-narrow] .pc-line-row[data-stacked] .pc-line-slot[data-half='city'] {
@@ -1020,8 +1024,17 @@
 			/* What a sentence reaches into the form's gap (form-rhythm.css). The
 			   row says it, not the lines in it: a line that keeps no room reaches
 			   further than it is high, and its cell cannot be less than nothing. */
-			margin-bottom: calc(max(var(--_form-rows, 2.425rem) - 1rem, 1rem) - 1.05rem - var(--space-label, 0.375rem));
+			margin-bottom: max(var(--_line-opens, 0rem), var(--_line-rest, 1rem) - var(--_form-gap, 1rem));
 			min-width: 0;
+		}
+		/* Both halves silent, or one with a hint: as every smart field's line. */
+		.pc-line-row:not(:has(:global([data-smart-line]:not([data-silent])))) {
+			margin-bottom: calc(
+				min(var(--_line-rest, 1rem), var(--_form-rows, 2rem) - var(--_form-label, 0rem)) - var(--_form-gap, 1rem)
+			);
+		}
+		.pc-line-row:has(:global([data-smart-line][data-hint])) {
+			margin-bottom: max(0rem, var(--_line-rest, 1rem) - var(--_form-gap, 1rem));
 		}
 		.pc-line-slot > :global([data-smart-line]) {
 			margin-block-end: 0;
