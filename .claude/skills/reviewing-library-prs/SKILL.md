@@ -105,15 +105,15 @@ Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
 
 ## The gates CI would otherwise find
 
-Before approving, the author ran (or you run), one suite at a time:
+Before approving, the author ran (or you run):
 
 ```sh
-pnpm verify                        # unit lane with its guards, charter, pages, types, lint, look rule
-pnpm verify --browser              # also the browser specs of the changed pages
+pnpm verify --browser   # unit lane with its guards, charter, pages, types, lint, look rule, and the
+                        # changed pages in a browser; without `--browser` when no page changed
 ```
 
-A pull request that adds or renames an entry also runs `pnpm aurora:pack`, the Atlas specs of
-the pages it touches and the fit specs of its family. Guards on `main` apply to files the
+A pull request that adds or renames an entry also runs `pnpm aurora:pack` and the Atlas specs of
+the pages it touches. Guards on `main` apply to files the
 pull request adds even where nothing overlaps: merge `main` in before the last run.
 
 ## Verdict

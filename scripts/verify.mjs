@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Every check of a component change, in one command: it goes on after a red
+ * The checks of a component change, in one command: it goes on after a red
  * one, prints one line per check and the end of each red one's output, and
  * finds the changed components and their Handbook pages from git. A list of
  * commands to type gets run in part, and the part left out is the one CI
@@ -8,108 +8,155 @@
  *
  *   pnpm verify                 every check that needs no browser
  *   pnpm verify --browser       also builds the Handbook and runs its browser
- *                               specs on the changed pages
+ *                               specs on the changed components' pages
+ *   pnpm verify --browser --page "Components/Actions/Button"
+ *                               on these pages instead: for a token or a shared
+ *                               file, which reaches more pages than one machine
+ *                               should open (repeat it for more pages)
  *   pnpm verify --only a,b      only these checks, after a fix
  *   pnpm verify --list          the checks and their commands; runs none
  *   pnpm verify --base <ref>    the branch the change goes into (default:
  *                               origin/main); the compare starts at the merge base
  *
  * Exit 0: every check ran and is green. Exit 1: one is red or could not run.
+ *
+ * Left to CI: the pages of other components that show the changed one (a
+ * --browser run names them), the packed sizes (`pnpm aurora:pack`) and the Atlas.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   closeSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
-  readdirSync,
   realpathSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { constants, tmpdir } from "node:os";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, stripVTControlCharacters } from "node:util";
+import { kebab } from "../apps/docs/src/lib/kit/slug.ts";
+import {
+  declaredTitle,
+  kitSpecShape,
+  titleSlug,
+} from "./ci-select/suites/kit-shape.ts";
+import { kitSelection } from "./ci/kit-select.mjs";
+import { kitSelector } from "./ci/kit-units.mjs";
 import { REPO } from "./lib/packages.mjs";
 
 /**
- * @typedef {{ title: string, keyboard: boolean }} Page a Handbook page of a
- *   changed component; `keyboard`: it has a `Keyboard` story
+ * @typedef {{ files: string[], read: (file: string) => string }} Tree the files
+ *   of a checkout, by repository path
+ * @typedef {{ kit: string, units: string[], specs: string[], reason: string }} Reach
+ *   what CI's selection runs for a change (scripts/ci/kit-select.mjs)
+ * @typedef {{ titles: string[], specs: string[], beyond?: string, blocked?: string }} Look
+ *   what the browser opens: pages by title and whole spec files; `beyond`: what
+ *   only CI opens
  * @typedef {{ name: string, says: string, command: string[], browser?: true,
  *   blocked?: string }} Check `blocked`: why it cannot run now
+ * @typedef {{ ok: boolean, blocked?: boolean, detail?: string }} Outcome
  * @typedef {{ name: string, state: "green" | "red" | "blocked", detail?: string }} Result
  */
 
-const UI = "packages/svelte/src/lib/components/ui/";
+const UI = "packages/svelte/src/lib/components/ui";
 /** What the guards read: a new file here that git does not know is invisible to them. */
 const READ_BY_GUARDS = /^(packages|apps|scripts|tests|examples|\.claude)\//;
+const PAGE = /\.(stories\.svelte|mdx)$/;
+const SPEC = /^apps\/docs\/tests\/kit\/.+\.spec\.ts$/;
+/** The pages one machine opens for a change that has no page of its own. */
+const PAGES_HERE = 12;
+/** The pages and specs of the browser checks, for the kit's `--select`. */
+const UNITS_FILE = "test-results/verify-units.txt";
 /** The lines of a red check's output that are shown; the file holds all of it. */
 const TAIL = 40;
+/** scripts/slot.mjs: the job never started, the machine had no room for it. */
+const NEVER_STARTED = 75;
 
 /**
- * The stories file of each changed component. Most families are a folder; an
- * older one is a file beside the folders, with its stories next to it.
+ * The pages of the changed components, by title. A component's stories stand in
+ * its folder, or beside the folders under the same name in capitals.
  * @param {string[]} changed repository paths
- * @param {(folder: string) => string[]} list the file names in a folder
+ * @param {Tree} tree
  */
-export function storiesOf(changed, list) {
+export function ownPages(changed, { files, read }) {
+  const pages = files.filter((file) => PAGE.test(file));
   /** @type {Set<string>} */
-  const found = new Set();
+  const own = new Set();
   for (const file of changed) {
-    if (!file.startsWith(UI)) continue;
-    const [first = "", ...rest] = file.slice(UI.length).split("/");
-    const folder = rest.length ? `${UI}${first}/` : UI;
-    const own = first.split(".")[0];
-    for (const name of list(folder))
-      if (name.endsWith(".stories.svelte"))
-        if (rest.length || name === `${own}.stories.svelte`)
-          found.add(folder + name);
+    if (pages.includes(file)) own.add(file);
+    if (!file.startsWith(`${UI}/`)) continue;
+    const [first = "", ...rest] = file.slice(UI.length + 1).split("/");
+    const inside = rest.length
+      ? pages.filter((page) => page.startsWith(`${UI}/${first}/`))
+      : [];
+    const family = kebab(first.split(".")[0] ?? "");
+    const beside = pages.filter(
+      (page) =>
+        posix.dirname(page) === UI &&
+        kebab(posix.basename(page).split(".")[0] ?? "") === family,
+    );
+    for (const page of inside.length ? inside : beside) own.add(page);
   }
-  return [...found].sort();
+  return [
+    ...new Set([...own].flatMap((page) => declaredTitle(read(page)) ?? [])),
+  ].sort();
 }
 
-/** @param {string} source a stories file @returns {Page | null} */
-export function pageOf(source) {
-  const title = /defineMeta\([\s\S]*?\btitle:\s*["']([^"']+)["']/.exec(source);
-  return title?.[1]
-    ? {
-        title: title[1],
-        keyboard: /<Story\b[^>]*\bname="Keyboard"/.test(source),
-      }
-    : null;
+/**
+ * What the browser opens for a change: its components' own pages, the specs
+ * that name them and the changed specs. A change without a page of its own (a
+ * shared file) gets the pages CI selects for it, as long as they are few.
+ * @param {{ changed: string[], named?: string[], tree: Tree, reach: Reach }} change
+ *   `named`: the pages to open instead
+ * @returns {Look}
+ */
+export function toLookAt({ changed, named = [], tree, reach }) {
+  const every = reach.kit === "full";
+  const reached = reach.units.filter((unit) => !SPEC.test(unit));
+  const own = named.length ? named : ownPages(changed, tree);
+  if (!own.length && (every || reached.length > PAGES_HERE))
+    return {
+      titles: [],
+      specs: [],
+      blocked:
+        `${every ? `every page (${reach.reason})` : `${reached.length} pages`} may show this change, and CI opens them.\n` +
+        `Name those it is about: pnpm verify --browser --page "Components/Actions/Button"`,
+    };
+  const titles = own.length ? own : reached;
+  const slugs = new Set(titles.map(titleSlug));
+  const specs = tree.files.filter((file) => {
+    if (!SPEC.test(file)) return false;
+    if (changed.includes(file)) return true;
+    const { indexDriven, targets } = kitSpecShape(tree.read(file));
+    return !indexDriven && targets.some((slug) => slugs.has(slug));
+  });
+  const more = reached.filter((title) => !titles.includes(title));
+  const beyond = every
+    ? `every page (${reach.reason})`
+    : more.slice(0, 5).join(", ") +
+      (more.length > 5 ? ` and ${more.length - 5} more` : "");
+  return { titles, specs, ...(beyond && { beyond }) };
 }
-
-/** A page's title as Storybook writes it into a story's id. @param {string} title */
-const idOf = (title) =>
-  title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-/** One `-g` pattern for all pages. @param {string[]} texts @param {string} end */
-const anyOf = (texts, end) =>
-  `(${texts.map((t) => t.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|")})${end}`;
 
 /**
  * The checks of this change, in the order they run: the quick ones first.
- * @param {{ pages?: Page[], uncommitted?: string[], untracked?: string[],
+ * @param {{ look?: Look, uncommitted?: string[], untracked?: string[],
  *   base?: string }} change
  * @returns {Check[]}
  */
 export function checksFor({
-  pages = [],
+  look = { titles: [], specs: [] },
   uncommitted = [],
   untracked = [],
   base = "origin/main",
 }) {
   const docs = ["pnpm", "-C", "apps/docs"];
-  const kit = [...docs, "kit:test"];
-  const titles = anyOf(
-    pages.map((page) => page.title),
-    " · ",
-  );
-  const keyboard = pages.filter((page) => page.keyboard);
+  const kit = [...docs, "kit:test", "--select", UNITS_FILE, "--workers=2"];
   /** @type {Check[]} */
   const checks = [
     {
@@ -138,7 +185,7 @@ export function checksFor({
     {
       name: "docs",
       says: "doc blocks and example files type-check",
-      command: [...docs, "docs:check"],
+      command: ["pnpm", "docs:check"],
     },
     { name: "types", says: "the types hold", command: ["pnpm", "check"] },
     {
@@ -156,7 +203,16 @@ export function checksFor({
       }),
     },
   ];
-  if (!pages.length) return checks;
+  /** @type {Check} */
+  const stories = {
+    name: "stories",
+    says: "axe, target sizes, keyboard, docs page and own specs, by page",
+    command: kit,
+    browser: true,
+    ...(look.blocked && { blocked: look.blocked }),
+  };
+  if (look.blocked) return [...checks, stories];
+  if (!look.titles.length && !look.specs.length) return checks;
   checks.push(
     {
       name: "handbook",
@@ -165,66 +221,78 @@ export function checksFor({
       browser: true,
     },
     {
-      name: "stories",
-      says: "axe, target sizes and geometry on the changed pages",
-      command: [
-        ...kit,
-        "axe-stories",
-        "target-size",
-        "geometry-lint",
-        "-g",
-        titles,
-        "--workers=2",
-      ],
+      name: "site",
+      says: "the built Handbook keeps its delivery rules and size budgets",
+      command: ["pnpm", "kit:handbook:check"],
       browser: true,
     },
-    {
-      name: "modes",
-      says: "reduced motion and forced colours",
-      command: [...kit, "reduced-motion", "forced-colors", "--workers=2"],
-      browser: true,
-    },
+    stories,
   );
-  if (keyboard.length)
+  if (look.titles.length)
     checks.push({
-      name: "keyboard",
-      says: "the plays of the Keyboard stories",
-      command: [
-        ...kit,
-        "keyboard-plays",
-        "-g",
-        anyOf(
-          keyboard.map((page) => idOf(page.title)),
-          "--",
-        ),
-        "--workers=2",
-      ],
+      name: "geometry",
+      says: "nothing overlaps, clips or runs out of the frame at any width",
+      command: [...kit, "geometry-lint.spec.ts"],
       browser: true,
     });
   return checks;
+}
+
+/** Every name a check can have, also one this change does not need. */
+const NAMES = checksFor({ look: { titles: ["-"], specs: [] } }).map(
+  (check) => check.name,
+);
+
+/**
+ * The checks of this call. One that reads the built Handbook brings the build
+ * with it: the last build may be older than the fix.
+ * @param {Check[]} checks
+ * @param {{ browser?: boolean, only?: string[] }} call
+ * @returns {{ checks: Check[], notNeeded: string[] }}
+ */
+export function pick(checks, { browser = false, only }) {
+  if (!only)
+    return {
+      checks: checks.filter((check) => browser || !check.browser),
+      notNeeded: [],
+    };
+  const unknown = only.filter((name) => !NAMES.includes(name));
+  if (unknown.length)
+    throw new Error(
+      `no check ${unknown.join(", ")}; there are ${NAMES.join(", ")}`,
+    );
+  const asked = checks.filter((check) => only.includes(check.name));
+  const builds = asked.some((check) => check.browser && !check.blocked);
+  return {
+    checks: checks.filter(
+      (check) => asked.includes(check) || (builds && check.name === "handbook"),
+    ),
+    notNeeded: only.filter(
+      (name) => !checks.some((check) => check.name === name),
+    ),
+  };
 }
 
 /**
  * Runs every check, whatever the one before it said. A browser check needs the
  * Handbook of this change: without a green build it cannot run.
  * @param {Check[]} checks
- * @param {(check: Check) => { ok: boolean, detail?: string }} run
+ * @param {(check: Check) => Promise<Outcome>} run
  * @param {(result: Result) => void} [say]
- * @returns {Result[]}
+ * @returns {Promise<Result[]>}
  */
-export function runAll(checks, run, say = () => {}) {
+export async function runAll(checks, run, say = () => {}) {
   /** @type {Result[]} */
   const results = [];
-  /** @type {boolean} */
   let built = true;
   for (const check of checks) {
-    /** @type {string | undefined} */
-    const blocked =
+    const why =
       check.blocked ??
       (check.browser && !built ? "the Handbook did not build" : undefined);
-    const { ok, detail } = blocked
-      ? { ok: false, detail: blocked }
-      : run(check);
+    /** @type {Outcome} */
+    const { ok, blocked, detail } = why
+      ? { ok: false, blocked: true, detail: why }
+      : await run(check);
     if (check.name === "handbook") built = ok;
     /** @type {Result} */
     const result = {
@@ -238,122 +306,231 @@ export function runAll(checks, run, say = () => {}) {
   return results;
 }
 
-/** The last line: what is left to do. @param {Result[]} results */
-export function verdict(results) {
+/**
+ * The last line: what is left to do.
+ * @param {Result[]} results
+ * @param {{ call?: string, notRun?: string }} [run] `call`: how this run was
+ *   started, without `--only`; `notRun`: what a green run left out
+ */
+export function verdict(results, { call = "pnpm verify", notRun } = {}) {
   const of = (/** @type {string} */ state) =>
     results.filter((r) => r.state === state).map((r) => r.name);
   const [red, blocked] = [of("red"), of("blocked")];
   if (!red.length && !blocked.length)
-    return `verify: all ${results.length} green`;
+    return `verify: all ${results.length} green${notRun ? `; not run: ${notRun}` : ""}`;
   return [
     "verify:",
     red.length && `red: ${red.join(", ")}.`,
     blocked.length && `did not run: ${blocked.join(", ")}.`,
-    `After the fix: pnpm verify --only ${[...red, ...blocked].join(",")}`,
+    `After the fix: ${call} --only ${[...red, ...blocked].join(",")}`,
   ]
     .filter(Boolean)
     .join(" ");
 }
 
-/** @param {...string} args */
-function git(...args) {
-  const { status, stdout, stderr } = spawnSync("git", args, {
+/**
+ * Runs one command with its output in a file, and says how it ended.
+ * @param {string[]} command
+ * @param {string} log the file for its output
+ * @param {(child: import("node:child_process").ChildProcess) => void} [started]
+ * @returns {Promise<Outcome>}
+ */
+export async function runCommand(command, log, started = () => {}) {
+  const [cmd = "", ...args] = command;
+  const out = openSync(log, "w");
+  const child = spawn(cmd, args, {
     cwd: REPO,
-    encoding: "utf8",
-    maxBuffer: 1 << 28,
+    stdio: ["ignore", out, out],
+    // Without a terminal a queued job gives up after minutes: wait for the machine.
+    env: {
+      ...process.env,
+      SLOT_MAX_WAIT: process.env["SLOT_MAX_WAIT"] ?? "2h",
+    },
   });
-  if (status !== 0) throw new Error(`git ${args[0]}: ${stderr.trim()}`);
-  return stdout.split("\0").filter(Boolean);
-}
-
-/** The change this checkout holds, commits and edits alike. @param {string} base */
-function readChange(base) {
-  const start = git("merge-base", base, "HEAD")[0]?.trim() ?? base;
-  const untracked = git("ls-files", "-z", "--others", "--exclude-standard");
-  const uncommitted = [
-    ...git("diff", "-z", "--name-only", "HEAD"),
-    ...untracked,
-  ];
-  const changed = [
-    ...git("diff", "-z", "--name-only", "--diff-filter=d", start),
-    ...untracked,
-  ];
-  const pages = storiesOf(changed, (folder) =>
-    existsSync(join(REPO, folder)) ? readdirSync(join(REPO, folder)) : [],
-  ).flatMap((file) => pageOf(readFileSync(join(REPO, file), "utf8")) ?? []);
+  started(child);
+  /** @type {{ code: number | null, why?: string }} */
+  const { code, why } = await new Promise((done) => {
+    child.on("error", (error) => done({ code: null, why: error.message }));
+    child.on("exit", (status, signal) =>
+      done({ code: status, ...(signal && { why: `ended by ${signal}` }) }),
+    );
+  });
+  closeSync(out);
+  if (code === 0) return { ok: true };
+  if (code === NEVER_STARTED)
+    return {
+      ok: false,
+      blocked: true,
+      detail: "the machine was busy, so it never started: run it again later",
+    };
+  const lines = stripVTControlCharacters(readFileSync(log, "utf8"))
+    .trimEnd()
+    .split("\n");
   return {
-    base,
-    pages,
-    uncommitted: uncommitted.filter((file) => READ_BY_GUARDS.test(file)),
-    untracked: untracked.filter((file) => READ_BY_GUARDS.test(file)),
+    ok: false,
+    detail: [
+      `$ ${command.join(" ")}`,
+      ...(lines.length > TAIL ? [`… all of it: ${log}`] : []),
+      ...lines.slice(-TAIL),
+      ...(why ? [why] : []),
+    ].join("\n"),
   };
 }
 
-function main() {
+/**
+ * The change a checkout holds, commits and edits alike: both paths of a move,
+ * and a deleted file too.
+ * @param {string} base
+ * @param {string} [repo]
+ */
+export function readChange(base, repo = REPO) {
+  /** @param {...string} args */
+  const git = (...args) => {
+    const { status, stdout, stderr } = spawnSync("git", args, {
+      cwd: repo,
+      encoding: "utf8",
+      maxBuffer: 1 << 28,
+    });
+    if (status !== 0)
+      throw new Error(`git ${args[0]}: ${stderr.trim() || `exit ${status}`}`);
+    return stdout.split("\0").filter(Boolean);
+  };
+  let start = "";
+  try {
+    start = git("merge-base", base, "HEAD").join("").trim();
+  } catch (error) {
+    throw new Error(
+      `${/** @type {Error} */ (error).message}\n` +
+        `The compare needs ${base} and its history: git fetch origin main ` +
+        `(a shallow clone: git fetch --unshallow), or name another branch with --base <ref>`,
+      { cause: error },
+    );
+  }
+  const untracked = git("ls-files", "-z", "--others", "--exclude-standard");
+  const diff = ["diff", "-z", "--name-only", "--no-renames"];
+  return {
+    changed: [...new Set([...git(...diff, start), ...untracked])].sort(),
+    uncommitted: [...git(...diff, "HEAD"), ...untracked].filter((file) =>
+      READ_BY_GUARDS.test(file),
+    ),
+    untracked: untracked.filter((file) => READ_BY_GUARDS.test(file)),
+    files: [...git("ls-files", "-z"), ...untracked].filter((file) =>
+      existsSync(join(repo, file)),
+    ),
+  };
+}
+
+async function main() {
   const { values } = parseArgs({
     options: {
       base: { type: "string", default: "origin/main" },
       browser: { type: "boolean", default: false },
       list: { type: "boolean", default: false },
       only: { type: "string" },
+      page: { type: "string", multiple: true, default: [] },
     },
   });
-  const change = readChange(values.base);
-  const all = checksFor(change);
-  const only = values.only?.split(",").map((name) => name.trim());
-  const unknown = only?.filter((name) => !all.some((c) => c.name === name));
-  if (unknown?.length)
-    throw new Error(
-      `no check ${unknown.join(", ")}; there are ${all.map((c) => c.name).join(", ")}`,
-    );
-  const checks = all.filter((check) =>
-    only ? only.includes(check.name) : values.browser || !check.browser,
+  const { changed, files, ...edits } = readChange(values.base);
+  /** @type {Tree} */
+  const tree = {
+    files,
+    read: (file) => readFileSync(join(REPO, file), "utf8"),
+  };
+  const titles = files.flatMap((file) =>
+    PAGE.test(file) ? (declaredTitle(tree.read(file)) ?? []) : [],
   );
-  const width = Math.max(...all.map((check) => check.name.length));
+  const missing = values.page.filter((title) => !titles.includes(title));
+  if (missing.length)
+    throw new Error(
+      `no page ${missing.join(", ")}: give a stories file's title, for example "${titles.find((title) => title.startsWith("Components/"))}"`,
+    );
+  const reach = kitSelection({
+    files: changed,
+    exists: (file) => existsSync(join(REPO, file)),
+    select: kitSelector(tree),
+  });
+  const look = toLookAt({ changed, named: values.page, tree, reach });
+  const all = checksFor({ ...edits, look, base: values.base });
+  const { checks, notNeeded } = pick(all, {
+    browser: values.browser,
+    ...(values.only && {
+      only: values.only.split(",").map((name) => name.trim()),
+    }),
+  });
+  const units = [...look.titles, ...look.specs];
+  if (units.length) {
+    mkdirSync(dirname(join(REPO, UNITS_FILE)), { recursive: true });
+    writeFileSync(join(REPO, UNITS_FILE), `${units.join("\n")}\n`);
+  }
+  const width = Math.max(...NAMES.map((name) => name.length));
   if (values.list) {
-    for (const { name, says, command } of checks)
+    for (const { name, says, command, blocked } of checks)
       console.log(
-        `${name.padEnd(width)}  ${says}\n${" ".repeat(width)}  ${command.join(" ")}`,
+        `${name.padEnd(width)}  ${says}\n${" ".repeat(width)}  ${blocked ? `cannot run: ${blocked.split("\n")[0]}` : command.join(" ")}`,
       );
     return;
   }
-  const pages = change.pages.map((page) => page.title).join(", ");
-  console.log(`verify: ${pages || "no component's page changed"}`);
+  console.log(
+    `verify: ${look.titles.join(", ") || "no component's own page changed"}`,
+  );
+  if (notNeeded.length)
+    console.log(
+      `not needed: ${notNeeded.join(", ")} (no page shows this change)`,
+    );
 
   const logs = mkdtempSync(join(tmpdir(), "aurora-verify-"));
-  const results = runAll(
-    checks,
-    ({ name, command }) => {
-      const log = join(logs, `${name}.log`);
-      const out = openSync(log, "w");
-      const [cmd = "", ...args] = command;
-      const { status } = spawnSync(cmd, args, {
-        cwd: REPO,
-        stdio: ["ignore", out, out],
-      });
-      closeSync(out);
-      if (status === 0) return { ok: true };
-      const lines = stripVTControlCharacters(readFileSync(log, "utf8"))
-        .trimEnd()
-        .split("\n");
-      const cut = lines.length > TAIL ? [`… all of it: ${log}`] : [];
-      return {
-        ok: false,
-        detail: [`$ ${command.join(" ")}`, ...cut, ...lines.slice(-TAIL)].join(
-          "\n",
-        ),
+  /** @type {import("node:child_process").ChildProcess | undefined} */
+  let running;
+  for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"]))
+    process.once(signal, () => {
+      const leave = () => {
+        rmSync(logs, { recursive: true, force: true });
+        process.exit(128 + constants.signals[signal]);
       };
+      if (!running) leave();
+      running?.once("exit", leave);
+      running?.kill(signal);
+    });
+  let since = Date.now();
+  const results = await runAll(
+    checks,
+    async ({ name, says, command }) => {
+      since = Date.now();
+      console.log(`    ${name.padEnd(width)}  ${says}`);
+      const outcome = await runCommand(
+        command,
+        join(logs, `${name}.log`),
+        (child) => (running = child),
+      );
+      running = undefined;
+      return outcome;
     },
     ({ name, state, detail }) => {
       const mark = { green: "ok ", red: "RED", blocked: "---" }[state];
-      const says = checks.find((check) => check.name === name)?.says;
-      console.log(`${mark} ${name.padEnd(width)}  ${says}`);
+      const took = Math.round((Date.now() - since) / 1000);
+      console.log(
+        `${mark} ${name.padEnd(width)}  ${state === "blocked" ? "did not run" : `${took} s`}`,
+      );
       if (detail) console.log(detail.replace(/^/gm, "    "));
     },
   );
-  if (!values.browser && !only && change.pages.length)
-    console.log("not run: the browser checks (pnpm verify --browser)");
-  console.log(verdict(results));
+  const opened = checks.some((check) => check.browser);
+  if (opened && look.beyond) console.log(`CI also opens ${look.beyond}`);
+  console.log(
+    verdict(results, {
+      call: [
+        "pnpm verify",
+        ...(values.base === "origin/main" ? [] : [`--base ${values.base}`]),
+        ...values.page.map((title) => `--page "${title}"`),
+      ].join(" "),
+      ...(values.only
+        ? { notRun: "the checks you did not name" }
+        : !opened &&
+          all.some((check) => check.browser) && {
+            notRun: "the browser checks (--browser)",
+          }),
+    }),
+  );
   if (results.every((result) => result.state !== "red"))
     rmSync(logs, { recursive: true, force: true });
   if (results.some((result) => result.state !== "green")) process.exitCode = 1;
@@ -362,7 +539,7 @@ function main() {
 const self = fileURLToPath(import.meta.url);
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(self)) {
   try {
-    main();
+    await main();
   } catch (error) {
     console.error(`verify: ${/** @type {Error} */ (error).message}`);
     process.exitCode = 1;

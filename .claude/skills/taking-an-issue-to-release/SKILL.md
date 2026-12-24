@@ -78,8 +78,8 @@ under **Not checked by CI** with the recommended one and the sentence for each.
 
 A guard per fix: the test fails before the change and passes after. A component gets its unit
 tests beside it, a `Keyboard` story when it takes keys (R-KEYBOARD-1), and its family's fit
-spec. `building-components` lists the commands under "Check your work"; run the ones your
-change touches, one suite at a time.
+spec. While you work, run the ones you touch, one at a time: `pnpm test:fast <files>`, and after a
+`pnpm kit:build` `pnpm kit:test fit/<family>.spec.ts --workers=2`.
 
 **Proof:** the commands and exit codes in the pull request's **Tests**.
 
@@ -116,8 +116,8 @@ and `Codemods:` are filled.
 Fill the template; `Closes #<number>`; exactly one `aurora:*` label. A push publishes: before it,
 read the diff, the commit messages and the body for names, paths and quotes that must stay private.
 
-**Proof:** `pnpm verify` ends with `all … green` (some of its guards read every file); CI green on
-the head commit.
+**Proof:** `pnpm verify --browser` ends with `all … green` and names nothing it did not run; CI
+green on the head commit.
 
 ## 9. Reviews and merge
 
@@ -139,7 +139,7 @@ misled you. The review turns the line into an issue labelled `area:skills`.
 ## Check your work
 
 ```sh
-pnpm verify                  # every check that needs no browser; `--browser` for a changed page
+pnpm verify --browser        # without `--browser` when no page changed
 ```
 
 Then read the pull request as the reviewer will: every station you passed has its proof in the

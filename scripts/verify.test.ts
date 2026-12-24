@@ -1,83 +1,183 @@
-import { globSync, readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
-import { checksFor, pageOf, runAll, storiesOf, verdict } from "./verify.mjs";
+import { execFileSync } from "node:child_process";
+import {
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import {
+  checksFor,
+  ownPages,
+  pick,
+  readChange,
+  runAll,
+  runCommand,
+  toLookAt,
+  verdict,
+} from "./verify.mjs";
+
+const TMP = mkdtempSync(join(tmpdir(), "aurora-verify-test-"));
+afterAll(() => rmSync(TMP, { recursive: true, force: true }));
 
 const UI = "packages/svelte/src/lib/components/ui";
-const names = (change: Parameters<typeof checksFor>[0]) =>
-  checksFor(change).map((check) => check.name);
-const command = (change: Parameters<typeof checksFor>[0], name: string) =>
-  checksFor(change)
-    .find((check) => check.name === name)
-    ?.command.join(" ");
+const KIT = "apps/docs/tests/kit";
+const stories = (title: string) =>
+  `<script module>const { Story } = defineMeta({ component: C, title: "${title}" });</script>`;
 
-describe("the pages of a change", () => {
-  const folders: Record<string, string[]> = {
-    [`${UI}/crate/`]: ["Crate.svelte", "Crate.stories.svelte", "index.ts"],
-    [`${UI}/`]: ["Lid.svelte", "Lid.stories.svelte", "Box.stories.svelte"],
-  };
-  const list = (folder: string) => folders[folder] ?? [];
+/** A small library: a family in a folder, one with its stories beside it, two specs that name a page. */
+const SOURCES: Record<string, string> = {
+  [`${UI}/crate/Crate.svelte`]: "",
+  [`${UI}/crate/Crate.stories.svelte`]: stories("Components/Crate"),
+  [`${UI}/crate/CrateRow.stories.svelte`]: stories("Components/Crate row"),
+  [`${UI}/crate/Crate.mdx`]: "<Meta of={Stories} />",
+  [`${UI}/box-lid/index.ts`]: "",
+  [`${UI}/BoxLid.svelte`]: "",
+  [`${UI}/BoxLid.stories.svelte`]: stories("Components/Box lid"),
+  [`${UI}/_shared/size.ts`]: "",
+  "apps/docs/src/patterns/Form.stories.svelte": stories("Patterns/Form"),
+  [`${KIT}/crate-look.spec.ts`]: 'await open("components-crate--sizes");',
+  [`${KIT}/lid-look.spec.ts`]: 'await open("components-box-lid--sizes");',
+  [`${KIT}/axe.spec.ts`]: 'read("index.json"); known("components-crate--a");',
+};
+const tree = {
+  files: Object.keys(SOURCES),
+  read: (file: string) => SOURCES[file] ?? "",
+};
+const reach = (units: string[] = [], kit = "units") => ({
+  kit,
+  units,
+  specs: [],
+  reason: "a token",
+});
 
+describe("a component's own pages", () => {
   it("are those of the folder a changed file stands in", () => {
-    expect(storiesOf([`${UI}/crate/index.ts`], list)).toEqual([
-      `${UI}/crate/Crate.stories.svelte`,
+    expect(ownPages([`${UI}/crate/Crate.svelte`], tree)).toEqual([
+      "Components/Crate",
+      "Components/Crate row",
     ]);
   });
 
-  it("are the file's own where a component stands beside the folders", () => {
-    expect(storiesOf([`${UI}/Lid.svelte`], list)).toEqual([
-      `${UI}/Lid.stories.svelte`,
-    ]);
+  it("are found beside the folders, for a file there and for the folder", () => {
+    for (const file of ["BoxLid.svelte", "box-lid/index.ts"])
+      expect(ownPages([`${UI}/${file}`], tree)).toEqual(["Components/Box lid"]);
   });
 
-  it("are none for a change elsewhere, or for a folder that is gone", () => {
-    expect(storiesOf(["scripts/pack.mjs", `${UI}/gone/a.ts`], list)).toEqual(
+  it("stay when a file of the folder is gone", () => {
+    expect(ownPages([`${UI}/crate/gone.ts`], tree)).toContain(
+      "Components/Crate",
+    );
+  });
+
+  it("are a changed stories file's, wherever it stands", () => {
+    expect(
+      ownPages(["apps/docs/src/patterns/Form.stories.svelte"], tree),
+    ).toEqual(["Patterns/Form"]);
+  });
+
+  it("are none for a shared file or a script", () => {
+    expect(ownPages([`${UI}/_shared/size.ts`, "scripts/a.mjs"], tree)).toEqual(
       [],
     );
   });
 
-  it("have a title in every stories file of the library", () => {
+  it("exist for every component folder with stories in the library", () => {
     const files = globSync(`${UI}/**/*.stories.svelte`);
     expect(files.length).toBeGreaterThan(0);
-    const untitled = files.filter(
-      (file) =>
-        !/^[A-Z][^/]*\/./.test(pageOf(readFileSync(file, "utf8"))?.title ?? ""),
-    );
-    expect(untitled).toEqual([]);
+    const real = { files, read: (f: string) => readFileSync(f, "utf8") };
+    expect(files.filter((file) => !ownPages([file], real).length)).toEqual([]);
+  });
+});
+
+describe("what the browser opens", () => {
+  it("is the component's pages and the specs that name them", () => {
+    expect(
+      toLookAt({
+        changed: [`${UI}/BoxLid.svelte`],
+        tree,
+        reach: reach(["Components/Box lid", `${KIT}/other.spec.ts`]),
+      }),
+    ).toEqual({
+      titles: ["Components/Box lid"],
+      specs: [`${KIT}/lid-look.spec.ts`],
+    });
   });
 
-  it("say whether the keyboard has a story of its own", () => {
-    const page = (story: string) =>
-      pageOf(
-        `<script module>const { Story } = defineMeta({ component: Crate, title: "Components/Crate" });</script>\n${story}`,
-      );
-    expect(page('<Story name="Keyboard" play={open} />')).toEqual({
-      title: "Components/Crate",
-      keyboard: true,
+  it("never holds a spec whole that makes one test per page", () => {
+    const { specs } = toLookAt({
+      changed: [`${UI}/crate/Crate.svelte`],
+      tree,
+      reach: reach(["Components/Crate"]),
     });
-    expect(page('<Story name="Sizes" />')?.keyboard).toBe(false);
+    expect(specs).toEqual([`${KIT}/crate-look.spec.ts`]);
+  });
+
+  it("says which pages only CI opens", () => {
+    const beyond = (units: string[], kit?: string) =>
+      toLookAt({
+        changed: [`${UI}/BoxLid.svelte`],
+        tree,
+        reach: reach(units, kit),
+      }).beyond;
+    expect(beyond(["Components/Box lid"])).toBeUndefined();
+    expect(beyond(["Components/Box lid", "Patterns/Form"])).toBe(
+      "Patterns/Form",
+    );
+    expect(beyond([..."abcdefg"])).toBe("a, b, c, d, e and 2 more");
+    expect(beyond([], "full")).toBe("every page (a token)");
+  });
+
+  it("is what CI selects for a shared file, while that is little", () => {
+    const changed = [`${UI}/_shared/size.ts`];
+    expect(
+      toLookAt({ changed, tree, reach: reach(["Components/Crate"]) }).titles,
+    ).toEqual(["Components/Crate"]);
+    for (const wide of [reach([..."abcdefghijklm"]), reach([], "full")])
+      expect(toLookAt({ changed, tree, reach: wide }).blocked).toContain(
+        "--page",
+      );
+    expect(
+      toLookAt({
+        changed,
+        named: ["Patterns/Form"],
+        tree,
+        reach: reach([], "full"),
+      }),
+    ).toEqual({
+      titles: ["Patterns/Form"],
+      specs: [],
+      beyond: "every page (a token)",
+    });
+  });
+
+  it("is a changed spec, and nothing for a change no page shows", () => {
+    const spec = `${KIT}/lid-look.spec.ts`;
+    expect(
+      toLookAt({ changed: [spec], tree, reach: reach([], "specs") }),
+    ).toEqual({ titles: [], specs: [spec] });
+    expect(
+      toLookAt({ changed: ["a.md"], tree, reach: reach([], "none") }),
+    ).toEqual({ titles: [], specs: [] });
   });
 });
 
 describe("the checks of a change", () => {
-  const pages = [
-    { title: "Components/Actions/Crate (old)", keyboard: false },
-    { title: "Components/Actions/Lid", keyboard: true },
-  ];
+  const look = { titles: ["Components/Crate"], specs: [] };
+  const names = (change: Parameters<typeof checksFor>[0]) =>
+    checksFor(change).map((check) => check.name);
 
-  it("need a browser only for a page", () => {
-    expect(names({})).not.toContain("stories");
-    expect(names({ pages })).toEqual(
-      expect.arrayContaining(["handbook", "stories", "modes", "keyboard"]),
+  it("need a browser only for a page or a spec", () => {
+    expect(checksFor({}).some((check) => check.browser)).toBe(false);
+    expect(names({ look })).toEqual(
+      expect.arrayContaining(["handbook", "stories", "geometry"]),
     );
-    expect(names({ pages: pages.slice(0, 1) })).not.toContain("keyboard");
-  });
-
-  it("name the changed pages, and no other", () => {
-    expect(command({ pages }, "stories")).toContain(
-      "-g (Components/Actions/Crate \\(old\\)|Components/Actions/Lid) · ",
-    );
-    expect(command({ pages }, "keyboard")).toContain(
-      "-g (components-actions-lid)--",
+    expect(names({ look: { titles: [], specs: ["a"] } })).not.toContain(
+      "geometry",
     );
   });
 
@@ -88,10 +188,17 @@ describe("the checks of a change", () => {
           blocked ? [[name, blocked]] : [],
         ),
       );
-    expect(blocked({})).toEqual({});
-    expect(blocked({ untracked: ["a.ts"], uncommitted: ["a.ts"] })).toEqual({
+    expect(blocked({ look })).toEqual({});
+    expect(
+      blocked({
+        look: { titles: [], specs: [], blocked: "too many" },
+        untracked: ["a.ts"],
+        uncommitted: ["a.ts"],
+      }),
+    ).toEqual({
       files: "run: git add -N a.ts",
       look: "it reads commits: commit, then pnpm verify --only look",
+      stories: "too many",
     });
   });
 
@@ -105,11 +212,28 @@ describe("the checks of a change", () => {
         ).scripts,
       );
     const [root, docs] = [has("package.json"), has("apps/docs/package.json")];
-    for (const { command } of checksFor({ pages })) {
+    for (const { command } of checksFor({ look })) {
       if (command[0] !== "pnpm") continue;
       const inDocs = command[1] === "-C";
       expect(inDocs ? docs : root).toContain(command[inDocs ? 3 : 1]);
     }
+  });
+
+  it("bring the Handbook's build when one that reads it is asked for", () => {
+    const only = (...asked: string[]) =>
+      pick(checksFor({ look }), { only: asked }).checks.map((c) => c.name);
+    expect(only("stories")).toEqual(["handbook", "stories"]);
+    expect(only("types")).toEqual(["types"]);
+  });
+
+  it("tell a name this change does not need from an unknown one", () => {
+    expect(pick(checksFor({}), { only: ["stories", "types"] })).toMatchObject({
+      checks: [{ name: "types" }],
+      notNeeded: ["stories"],
+    });
+    expect(() => pick(checksFor({}), { only: ["typo"] })).toThrow(
+      /no check typo; there are files, .*geometry/,
+    );
   });
 });
 
@@ -121,11 +245,11 @@ describe("a run", () => {
     ...more,
   });
 
-  it("goes on after a red check and ends with what is left", () => {
-    const run = vi.fn(({ name }: { name: string }) => ({
-      ok: name !== "api",
-    }));
-    const results = runAll(
+  it("goes on after a red check and ends with what is left", async () => {
+    const run = vi.fn(({ name }: { name: string }) =>
+      Promise.resolve({ ok: name !== "api" }),
+    );
+    const results = await runAll(
       [check("api"), check("units"), check("look", { blocked: "commit" })],
       run,
     );
@@ -136,9 +260,9 @@ describe("a run", () => {
     );
   });
 
-  it("does not read an old Handbook when the new one did not build", () => {
-    const run = vi.fn(() => ({ ok: false }));
-    const results = runAll(
+  it("does not read an old Handbook when the new one did not build", async () => {
+    const run = vi.fn(() => Promise.resolve({ ok: false }));
+    const results = await runAll(
       [
         check("handbook", { browser: true }),
         check("stories", { browser: true }),
@@ -149,9 +273,94 @@ describe("a run", () => {
     expect(results[1]).toMatchObject({ name: "stories", state: "blocked" });
   });
 
-  it("is green only when every check ran", () => {
-    expect(verdict(runAll([check("api")], () => ({ ok: true })))).toBe(
-      "verify: all 1 green",
+  it("is green only when every check ran, and names what it left out", async () => {
+    const green = await runAll([check("api")], () =>
+      Promise.resolve({ ok: true }),
     );
+    expect(verdict(green)).toBe("verify: all 1 green");
+    expect(verdict(green, { notRun: "the browser checks" })).toBe(
+      "verify: all 1 green; not run: the browser checks",
+    );
+  });
+});
+
+describe("one command", () => {
+  const run = (...command: string[]) => runCommand(command, join(TMP, "log"));
+  const node = (code: string) => run(process.execPath, "-e", code);
+
+  it("is red with the end of its output", async () => {
+    expect(await node("process.exit(0)")).toEqual({ ok: true });
+    const red = await node(
+      'for (let i = 0; i < 60; i++) console.log("line " + i); process.exit(1)',
+    );
+    expect(red.ok).toBe(false);
+    expect(red.detail).toMatch(/all of it: .*log\nline 20\n[^]*line 59$/);
+  });
+
+  it("did not run when the machine had no room for it", async () => {
+    expect(await node("process.exit(75)")).toMatchObject({
+      ok: false,
+      blocked: true,
+    });
+  });
+
+  it("says why it could not start or was ended", async () => {
+    expect((await run("aurora-no-such-command")).detail).toContain("ENOENT");
+    const ended = await node('process.kill(process.pid, "SIGKILL")');
+    expect(ended).toMatchObject({ ok: false });
+    expect(ended.detail).toContain("ended by SIGKILL");
+  });
+});
+
+describe("the change of a checkout", () => {
+  const env = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_AUTHOR_NAME: "Test",
+    GIT_AUTHOR_EMAIL: "test@example.invalid",
+    GIT_COMMITTER_NAME: "Test",
+    GIT_COMMITTER_EMAIL: "test@example.invalid",
+  };
+  const root = join(TMP, "repo");
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, env, encoding: "utf8" });
+  const write = (file: string, text: string) => {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
+  };
+
+  it("holds commits, edits, new files, deleted files and both paths of a move", () => {
+    mkdirSync(root);
+    git("init", "-q", "-b", "main");
+    for (const name of ["same", "moved", "deleted", "edited"])
+      write(`packages/${name}.ts`, `export const ${name} = "${name}";\n`);
+    git("add", "-A");
+    git("commit", "-q", "-m", "one");
+    git("checkout", "-q", "-b", "change");
+    git("mv", "packages/moved.ts", "packages/new-place.ts");
+    git("commit", "-q", "-m", "two");
+    rmSync(join(root, "packages/deleted.ts"));
+    write("packages/edited.ts", "export const edited = 2;\n");
+    write("packages/new.ts", "export const added = 1;\n");
+    write("notes.txt", "mine\n");
+
+    const change = readChange("main", root);
+    expect(change.changed).toEqual([
+      "notes.txt",
+      "packages/deleted.ts",
+      "packages/edited.ts",
+      "packages/moved.ts",
+      "packages/new-place.ts",
+      "packages/new.ts",
+    ]);
+    expect(change.untracked).toEqual(["packages/new.ts"]);
+    expect(change.uncommitted).toEqual([
+      "packages/deleted.ts",
+      "packages/edited.ts",
+      "packages/new.ts",
+    ]);
+    expect(change.files).not.toContain("packages/deleted.ts");
+    expect(() => readChange("nowhere", root)).toThrow(/git fetch origin main/);
   });
 });
