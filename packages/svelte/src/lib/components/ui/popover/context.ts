@@ -35,8 +35,6 @@ export interface PopoverContext {
   engine: PopoverEngine;
   /** The open Sheet's id, for the trigger's `aria-controls`. */
   sheetId: string | undefined;
-  /** The surface's code is there and mounted; until then an opening waits. */
-  arrived: boolean;
 }
 
 /** The parts a Content counts. */

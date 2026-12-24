@@ -5,7 +5,6 @@ sheet under a finger on a small screen (`presentation`). Its code loads once
 the page runs, so a page pays for it after its start.
 -->
 <script lang="ts">
-	import { tick } from "svelte";
 	import { warnOnce } from "../dialog/context.js";
 	import { getPopoverContext } from "./context.js";
 	import { loadPopoverSurface, popoverSurface } from "./load-surface.svelte.js";
@@ -31,10 +30,6 @@ the page runs, so a page pays for it after its start.
 		return () => {
 			gone = true;
 		};
-	});
-	// Its portal mounts in an effect, so the Root may open it a tick later.
-	$effect(() => {
-		if (Surface && !ctx.arrived) void tick().then(() => (ctx.arrived = true));
 	});
 </script>
 

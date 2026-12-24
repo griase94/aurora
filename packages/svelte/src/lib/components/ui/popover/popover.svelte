@@ -34,7 +34,6 @@ Trigger and Content share, whichever surface the Content resolves to.
 	let trigger = $state<HTMLElement | null>(null);
 	let engine = $state<PopoverEngine>("anchored");
 	let sheetId = $state<string | undefined>(undefined);
-	let arrived = $state(!BROWSER || popoverSurface.current !== null);
 
 	const ctx: PopoverContext = {
 		get open() {
@@ -66,21 +65,15 @@ Trigger and Content share, whichever surface the Content resolves to.
 		set sheetId(id) {
 			sheetId = id;
 		},
-		get arrived() {
-			return arrived;
-		},
-		set arrived(is) {
-			arrived = is;
-		},
 	};
 	setPopoverContext(ctx);
 
 	/**
-	 * bits-ui hears of an opening once the surface is mounted, and then runs it
-	 * as any other: focus moves in, the motion runs, its end is reported. Not a
-	 * derived: bits-ui reads `open` once more after an unmount.
+	 * bits-ui hears of an opening once the surface can be drawn, and then runs
+	 * it as any other: focus moves in, the motion runs. Not a derived: bits-ui
+	 * reads `open` once more after an unmount.
 	 */
-	const waits = () => open && !arrived;
+	const waits = () => BROWSER && open && !popoverSurface.current;
 </script>
 
 <!-- bits-ui times the anchored surface only; the Sheet reports its own. -->
