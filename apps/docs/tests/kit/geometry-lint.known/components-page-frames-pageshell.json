@@ -1,0 +1,51 @@
+[
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "text-clip",
+    "part": "page-shell-column > page-shell-content · td",
+    "max": 64,
+    "kind": "known",
+    "reason": "The example's table is cut on a phone.",
+    "owner": "shell",
+    "widths": [320]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "text-clip",
+    "part": "page-shell-column > page-shell-content · td",
+    "max": 121,
+    "kind": "known",
+    "reason": "The example's table is cut on a phone.",
+    "owner": "shell",
+    "widths": [390]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "text-clip",
+    "part": "page-shell-column > page-shell-content · th",
+    "max": 31,
+    "kind": "known",
+    "reason": "The example's table is cut on a phone.",
+    "owner": "shell",
+    "widths": [320]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "text-clip",
+    "part": "page-shell-column > page-shell-content · th",
+    "max": 55,
+    "kind": "known",
+    "reason": "The example's table is cut on a phone.",
+    "owner": "shell",
+    "widths": [390]
+  }
+]
