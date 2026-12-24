@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The new component starts from the charter's Reference component and imports through @aurora/svelte/match-text in its stories, specimen and example file, never the published package name
+The new component starts from the charter's Reference component, and its stories and example file import it through @aurora/svelte/match-text, never by a relative path or the published package name
