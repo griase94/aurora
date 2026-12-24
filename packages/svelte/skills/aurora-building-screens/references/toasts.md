@@ -56,8 +56,9 @@ settable once per app and per use. Take a named value first.
 ## Placement
 
 One `Toaster` at the app root. It sits at the logical `bottom-end` by default. It clears
-AppShell's bottom bar and a docked `SelectionBar` by itself; for another bottom bar set
-`--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.
+AppShell's bottom bar, a docked `SelectionBar`, a `StickyActionBar`, a sticky `FormFooter` (or a
+footer with `use:stickyFooter`) and an open dialog or sheet by itself; for another bottom bar
+set `--au-toast-inset` on the root to the bar's height instead of moving toasts by hand.
 
 On a window much wider than the page the stack stands beside the `PageShell` column, not in the
 far corner. `anchor="window"` on the `Toaster` keeps the corner.

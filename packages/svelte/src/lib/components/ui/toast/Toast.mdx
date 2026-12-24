@@ -23,8 +23,8 @@ rest of its attributes) around the stack svelte-sonner draws; svelte-sonner is
 an internal dependency, and no public type names it. Each toast has its tone's
 icon (a neutral one only an icon you pass), a title, an optional description, one optional
 action and a close X, inset at the inline end on the title line. The action
-stands before the X, or under the text where the text would get less than 11rem
-(beside a tone's panel: where the text does not fit on one line with it).
+stands before the X, or under the text where the text does not fit on one line
+with it (under the faces without a panel: where the text would get less than 11rem).
 
 The facade never reads context: `toast()` and `undoToast()` queue data only
 (the tone, the caller's strings, an optional action). The Toaster resolves its
@@ -141,7 +141,10 @@ does: by default a failure stays until closed. `onUndo` and `onExpire` exclude
 each other and each fire at most once.
 
 **Over a modal.** A toast stays pressable over an open Dialog or Sheet, and a
-press on it never closes the modal.
+press on it never closes the modal. It keeps clear of the surface's buttons
+too: the stack stands on a docked dialog or bottom sheet, beside a side sheet,
+and above the `Dialog.Footer` or `Sheet.Footer` of a surface that leaves no
+room. Buttons that stand elsewhere in such a surface can be covered.
 
 <Canvas of={Stories.OverModal} sourceState="none" withToolbar={false} />
 
@@ -164,9 +167,11 @@ window's corner at every width; `position="bottom-center"` takes the window's mi
 
 **Inset.** The stack's bottom offset is the safe area (at least 1rem) plus
 `--au-toast-inset`. It defaults to `--au-app-shell-inset-bottom`, the bottom
-inset AppShell publishes, or to the height of a docked SelectionBar while one
-is taller. An app inside AppShell sets nothing; an app without it, or with a
-bar of its own the toasts must clear, sets `--au-toast-inset` to that height. On a
+inset AppShell publishes, or to the height of what stands at the window's
+foot while that is taller: a docked SelectionBar, a StickyActionBar, a sticky
+FormFooter, or a footer of your own with `use:stickyFooter`. An app sets nothing
+for these. For another bar the toasts must clear it sets `--au-toast-inset` to
+that height, which then replaces the default. On a
 coarse pointer the on-screen keyboard's
 height is added, so a toast sits above the keyboard, not under it. The Inset
 story shows a stand-in shell bar and sticky bar.
@@ -179,7 +184,7 @@ Exactly **one** `<Toaster>` per document: a second logs a warning in
 development and renders nothing. Each toast is announced once, by the toast
 list's own live region: politely, or assertively for `critical` toasts and
 toasts with `important`. The toast functions announce nothing of their own, so
-nothing is read twice, and an update that changes a toast's text is read from
+nothing is read twice, and outside a modal an update that changes a toast's text is read from
 the toast itself. Toasts never take focus on arrival. Alt+T moves focus to the stack; keyboard focus in
 the stack fans the deck out and holds every timer, Escape lets go, and when the
 focused toast leaves, focus moves to the next toast or back to where it came
@@ -192,7 +197,11 @@ How the lifetimes meet WCAG 2.2.1 is on the
 Every toast can be closed by hand, and its close X and action are 44px
 targets on a coarse pointer. Anything undoable also has a way back that does
 not depend on catching the toast. Swipe to dismiss follows the inline end in
-RTL. Under an open modal the toasts stay in the accessibility tree.
+RTL.
+
+Under an open modal the toasts stay in the accessibility tree. VoiceOver ignores
+live regions outside a modal, so while one is open the Toaster speaks a toast's
+title and description from inside it, and the list itself is silent.
 
 <KitKnownGaps />
 

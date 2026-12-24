@@ -404,31 +404,42 @@ for (const [width, story] of [
 test.describe("Toast at 320", () => {
   test.use({ viewport: { width: 320, height: 800 } });
 
-  test("the undo action wraps under its text, so the text keeps one line", async ({
+  test("a short text shares its line with the action, a longer one takes the width and the action drops under it", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
-    const undo = page.locator("[data-toast-specimen] [data-sonner-toast]", {
-      hasText: "Expense deleted",
-    });
-    await expect(undo).toHaveCount(1);
+    const measure = async (text: string) => {
+      const toast = page.locator("[data-toast-specimen] [data-sonner-toast]", {
+        hasText: text,
+      });
+      await expect(toast).toHaveCount(1);
+      return toast.evaluate((t) => {
+        const box = (part: string) =>
+          t.querySelector(part)!.getBoundingClientRect();
+        const [title, desc] = [box("[data-title]"), box("[data-description]")];
+        const [act, close] = [box("[data-button]"), box("[data-close-button]")];
+        const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
+        return {
+          oneLine: title.height <= line && desc.height <= line,
+          below: act.top >= desc.bottom,
+          beside: act.left >= Math.max(title.right, desc.right),
+          clear: act.right <= close.left || act.top >= close.bottom,
+        };
+      });
+    };
     await page.waitForTimeout(800);
-    const m = await undo.evaluate((t) => {
-      const title = t.querySelector("[data-title]")!.getBoundingClientRect();
-      const desc = t
-        .querySelector("[data-description]")!
-        .getBoundingClientRect();
-      const action = t.querySelector("[data-button]")!.getBoundingClientRect();
-      const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
-      return {
-        titleOneLine: title.height <= line,
-        descOneLine: desc.height <= line,
-        actionBelow: action.top >= desc.bottom,
-      };
+    expect(await measure("Expense deleted")).toEqual({
+      oneLine: true,
+      below: false,
+      beside: true,
+      clear: true,
     });
-    expect(m.titleOneLine, "the title on one line").toBe(true);
-    expect(m.descOneLine, "the description on one line").toBe(true);
-    expect(m.actionBelow, "the action on its own row").toBe(true);
+    expect(await measure("The IBAN is missing")).toEqual({
+      oneLine: false,
+      below: true,
+      beside: false,
+      clear: true,
+    });
   });
 });
 

@@ -12,6 +12,9 @@ const { sonnerMock, announceMock } = vi.hoisted(() => {
   for (const k of ["success", "info", "warning", "error", "loading", "dismiss"]) {
     fn[k] = vi.fn((_m: unknown, d?: { id?: string }) => d?.id ?? "x");
   }
+  // Every toast raised since the last test is on show.
+  const raising = [fn, ...["success", "info", "warning", "error", "loading"].map((k) => fn[k]!)];
+  fn.getActiveToasts = vi.fn(() => raising.flatMap((m) => m.mock.calls.map(([, d]) => ({ id: d?.id }))));
   return { sonnerMock: fn, announceMock: vi.fn() };
 });
 
@@ -237,6 +240,14 @@ describe("ids, update and dismiss", () => {
     data.onDismiss();
 
     expect(reasons).toEqual(["timeout", "swipe", "close-button", "programmatic"]);
+  });
+
+  it("closing an id that is not on show says nothing about the toast raised with it next", () => {
+    const onDismiss = vi.fn();
+    toast.dismiss("upload");
+    toast("Uploaded", { id: "upload", onDismiss });
+    last().onDismiss();
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith({ reason: "swipe" });
   });
 
   it("toastFacts joins the parts with a no-break space before the dot", () => {
