@@ -1,0 +1,9 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/money/money.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/money/money.test.ts:34": "b42ebeba17595a43",
+    "packages/svelte/src/lib/components/ui/money/money.test.ts:50": "a2ae07d8dfcbf0b2",
+    "packages/svelte/src/lib/components/ui/money/money.test.ts:89": "0a001765b10f6323",
+    "packages/svelte/src/lib/engines/money/format.ts:243-245": "d5d2b80d8be7159e"
+  }
+}
