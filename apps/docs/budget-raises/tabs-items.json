@@ -1,6 +1,7 @@
 {
-  "why": "Tabs reads a typed list through accessors, draws its panels and shows the reason why a tab is off; the former props keep working beside it.",
+  "why": "Tabs reads a typed list through accessors, draws its panels and shows the reason why a tab is off; the former props keep working beside it. ViewTabs brings it into the list's query row.",
   "entries": {
-    "tabs": 3134
+    "list-query": 11432,
+    "tabs": 3155
   }
 }
