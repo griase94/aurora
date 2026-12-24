@@ -1,0 +1,6 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/entity-row/EntityRow.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:105": "843e17c63b99bd0a"
+  }
+}

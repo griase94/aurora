@@ -1,0 +1,6 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/id-chip/IdChip.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/id-chip/IdChip.svelte:17": "e806bb404c0ff523"
+  }
+}

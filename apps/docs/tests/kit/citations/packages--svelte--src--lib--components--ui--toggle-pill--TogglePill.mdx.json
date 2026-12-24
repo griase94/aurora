@@ -1,0 +1,14 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/pill-class.ts:22-26": "dfa5197f2222f1c9",
+    "packages/svelte/src/lib/components/ui/pill-class.ts:28-40": "337fa7e0b5a6182f",
+    "packages/svelte/src/lib/components/ui/pill-class.ts:40-42": "3cd9eb1de0282882",
+    "packages/svelte/src/lib/components/ui/pill-class.ts:45-49": "cc270ccb534dec74",
+    "packages/svelte/src/lib/components/ui/pill-class.ts:50-79": "d26f5462ca89b2d9",
+    "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:28-31": "c771154e684a8f55",
+    "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:80": "aca90db3377e3ca5",
+    "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:81-84": "a5acc590faa88d43",
+    "packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:9-14": "e5203398544e8741"
+  }
+}

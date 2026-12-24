@@ -1,0 +1,6 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/result-balance/ResultBalance.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/result-balance/ResultBalance.svelte:55-58": "3d6cc3a7ac435b0b"
+  }
+}
