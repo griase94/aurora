@@ -228,6 +228,12 @@ describe("an edit inside a grouped amount", () => {
     expect(applyDelete(mask, typed.raw, 5, 5, "back").raw).toBe("1.23");
   });
 
+  it("a digit inside a whole grouped amount moves the groups", () => {
+    expect(type("de", "9", "1.234", 3).raw).toBe("12.934");
+    // Three decimals: `1277.567` would be 1.277,567 dinars, not 1.277.567.
+    expect(type("tnd", "7", "127.567", 3).raw).toBe("1.277.567");
+  });
+
   it("typing over a selection keeps the digits that stay", () => {
     const mask = maskOf("de");
     expect(applyInsert(mask, "1.234", 2, 5, "5", "type").raw).toBe("15");
@@ -279,25 +285,127 @@ describe("an edit inside a grouped amount", () => {
     }
   });
 
-  it.each(settled)("%s %j: every digit put in reads as in the plain text", (c, raw) => {
-    const mask = maskOf(c);
+  /** The same key in the grouped text and in the plain one, compared. A mask remembers the last key, so each has its own. */
+  const press = (c: Cfg, [mask, mask2]: [Mask, Mask], a: Held, b: Held, key: string, what: string) => {
+    const at = { raw: a.raw, caret: a.caret };
+    const g =
+      key === "⌫"
+        ? applyDelete(mask, a.raw, a.caret, a.caret, "back")
+        : applyInsert(mask, a.raw, a.caret, a.caret, key, "type");
+    // Taking out a mark takes out no digit.
+    const markOnly = key === "⌫" && a.raw[a.caret - 1] === CFG[c].other;
+    const p = markOnly
+      ? { ...b, refused: null }
+      : key === "⌫"
+        ? applyDelete(mask2, b.raw, b.caret, b.caret, "back")
+        : applyInsert(mask2, b.raw, b.caret, b.caret, key, "type");
+    if (g.refused) {
+      expect(g.raw, what).toBe(at.raw);
+      // Refused here only: a digit more in a whole amount breaks its last group.
+      if (!p.refused) {
+        expect(g.refused.key, what).toBe("moneyGroupOfThree");
+        expect(a.raw[a.caret] ?? "", what).not.toMatch(/\d/);
+      }
+      return null;
+    }
+    expect(p.refused, what).toBeNull();
+    const [got, want] = [g, p].map((r) => evaluateMoney(r.raw, CFG[c]));
+    expect([got!.verdict, got!.minor], `${what}: ${g.raw} for ${p.raw}`).toEqual([
+      want!.verdict,
+      want!.minor,
+    ]);
+    expect(plain(g.raw.slice(0, g.caret), c), what).toBe(plain(p.raw.slice(0, p.caret), c));
+    return [
+      { raw: g.raw, caret: g.caret },
+      { raw: p.raw, caret: p.caret },
+    ] as const;
+  };
+  interface Held {
+    raw: string;
+    caret: number;
+  }
+
+  it.each(settled)("%s %j: every key anywhere means what it means in the plain text", (c, raw) => {
     for (let at = 0; at <= raw.length; at++) {
-      for (const d of "09") {
-        const r = applyInsert(mask, raw, at, at, d, "type");
-        const what = `${raw} with ${d} at ${at} holds ${r.raw}`;
-        if (r.refused) {
-          expect(r.raw, what).toBe(raw);
-          continue;
-        }
-        const want = plain(raw.slice(0, at), c) + d + plain(raw.slice(at), c);
-        expect(evaluateMoney(r.raw, CFG[c]).minor, what).toBe(
-          evaluateMoney(want, CFG[c]).minor,
-        );
-        expect(plain(r.raw.slice(0, r.caret), c), what).toBe(
-          plain(raw.slice(0, at), c) + d,
-        );
+      for (const keys of ["0", "9", "+", "-", ":", "321+", "1500+", `321${CFG[c].decimal}5`, `⌫${CFG[c].decimal}`]) {
+        const masks: [Mask, Mask] = [maskOf(c), maskOf(c)];
+        let held: readonly [Held, Held] | null = [
+          { raw, caret: at },
+          { raw: plain(raw, c), caret: plain(raw.slice(0, at), c).length },
+        ];
+        for (const k of keys)
+          held = held && press(c, masks, held[0], held[1], k, `${raw} at ${at}: ${keys}`);
       }
     }
+  });
+
+  it("nor do many keys in a row lose or move a digit", () => {
+    // A fixed walk (a linear congruential generator), so a failure repeats.
+    let seed = 7;
+    const next = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    for (const [c, raw] of settled) {
+      for (let run = 0; run < 200; run++) {
+        const masks: [Mask, Mask] = [maskOf(c), maskOf(c)];
+        const caret = next(raw.length + 1);
+        let held: readonly [Held, Held] = [
+          { raw, caret },
+          { raw: plain(raw, c), caret: plain(raw.slice(0, caret), c).length },
+        ];
+        for (let step = 0; step < 12; step++) {
+          const key = ["1", "0", "7", "⌫", "⌫", "+", CFG[c].decimal][next(7)]!;
+          const what = `${c} ${run}/${step}: ${held[0].raw} | ${held[1].raw} at ${held[0].caret}, ${key}`;
+          held = press(c, masks, held[0], held[1], key, what) ?? held;
+          if (evaluateMoney(held[0].raw, CFG[c]).issue?.key === "moneyUnreadable") break;
+        }
+      }
+    }
+  });
+
+  it.each<[Cfg, string, number, string, string, string]>([
+    ["de", "1.234,50", 0, "321+", "321+1.234,50", "1.555,50"],
+    ["de", "1.234,50", 0, "1500+", "1.500+1.234,50", "2.734,50"],
+    ["de", "1.234,50", 0, "321,50", "321,50+1.234,50", "1.556,00"],
+    ["en", "1,234.50", 0, "321.50", "321.50+1,234.50", "1,556.00"],
+    ["de", "12,50+1.234,50", 6, "321,50", "12,50+321,50+1.234,50", "1.568,50"],
+    ["de", "1.234,50", 4, "+", "123+4,50", "127,50"],
+  ])("%s %j, typed at %i: %j holds %j", (c, from, at, keys, raw, left) => {
+    const r = type(c, keys, from, at);
+    expect(r.refused).toEqual([]);
+    expect(r.raw).toBe(raw);
+    expect(r.left.raw).toBe(left);
+  });
+
+  it("a deleted comma can be typed again", () => {
+    const cut = back("de", "1.234,50", 1, 6);
+    expect(cut.raw).toBe("123.450");
+    const again = type("de", ",", cut.raw, cut.caret);
+    expect(again).toMatchObject({ raw: "1.234,50", caret: 6, refused: [] });
+  });
+
+  it("the caret stands behind a mark that was just typed", () => {
+    const r = type("de", ".", "1234567,50", 1);
+    expect(r).toMatchObject({ raw: "1.234.567,50", caret: 2 });
+  });
+
+  it("a broken text is left as it is, never tidied into an amount", () => {
+    expect(type("de", "9", "1.2,3,4", 3).raw).toBe("1.29,3,4");
+  });
+
+  it("only the very last key is taken back, not one from before a paste or a cut", () => {
+    const mask = maskOf("de");
+    applyInsert(mask, "1.23", 4, 4, "4", "type");
+    applyInsert(mask, "", 0, 0, "1.234", "paste");
+    expect(applyDelete(mask, "1.234", 5, 5, "back").raw).toBe("123");
+    applyInsert(mask, "1.23", 4, 4, "4", "type");
+    applyDelete(mask, "7", 1, 1, "back");
+    expect(applyDelete(mask, "1.234", 5, 5, "back").raw).toBe("123");
+  });
+
+  it("two amounts that would run together keep their operator, groups or not", () => {
+    const mask = maskOf("de");
+    expect(applyDelete(mask, "1.234,50+3,20", 9, 9, "back").refused?.key).toBe("moneyWouldFuse");
+    // Without decimals they make one amount: 1.234 and 5 are 12.345.
+    expect(applyDelete(mask, "1.234+5", 6, 6, "back")).toMatchObject({ raw: "12.345", refused: null });
   });
 });
 
@@ -351,6 +459,12 @@ describe("a pasted text, and the same text posted without JavaScript", () => {
     ["de", "3 x 12 50"],
     ["de", "089/123456"],
     ["deNeg", "089-123456"],
+    ["de", "+49 171 234 567"],
+    ["de", "15/10/26 250"],
+    ["en", "10/15 250"],
+    ["de", "1,5 Mio. €"],
+    ["de", "2,5 Tsd. €"],
+    ["de", "12,50 k€"],
   ])("%s %j is refused", (c, text) => {
     const r = run(c, text);
     expect(r.refused).toBe("moneyUnreadablePaste");
@@ -378,17 +492,37 @@ describe("a pasted text, and the same text posted without JavaScript", () => {
     ["de", "4711 250,00", ["250,00"]],
     ["de", "4711\t250,00", ["250,00"]],
     ["de", "4711, 250,00", ["250,00"]],
-    ["de", "4711 / 250,00", ["250,00"]],
-    ["de", "4711 -250,00", ["250,00"]],
-    ["deNeg", "4711 -250,00", ["-250,00"]],
+    // Perhaps a sum after all: what it comes to is one of the answers.
+    ["de", "4711 / 250,00", ["250,00", "18,84"]],
+    ["de", "119 / 1,19", ["1,19", "100,00"]],
+    ["de", "4711 -250,00", ["250,00", "4.461,00"]],
+    ["deNeg", "4711 -250,00", ["-250,00", "4.461,00"]],
+    ["de", "4711- 250,00", ["250,00", "4.461,00"]],
+    // A colon after a number is punctuation; a day or a time is no part of a sum.
+    ["de", "4711: 250,00 €", ["250,00"]],
+    ["deNeg", "2026-10-15 250,00", ["250,00"]],
+    ["deNeg", "15-10-26 250,00", ["250,00"]],
+    ["de", "16.12.2026 - 250,00", ["250,00"]],
+    ["de", "12:30 250,00", ["250,00"]],
+    ["en", "10/15 250.00", ["15,250.00", "250.00"]],
+    // A list of amounts writes them alike.
+    ["de", "15.10 250,00", ["15,10", "250,00"]],
+    ["de", "1,5 250,00", ["1,50", "250,00"]],
+    ["de", "12, 50", ["12,50", "62,00"]],
+    ["de", "1.234, 50", ["1.234,50", "1.284,00"]],
+    ["de", "1, 250", ["1.250,00", "1,25", "251,00"]],
+    ["en", "1, 250", ["1,250.00", "251.00"]],
+    ["en", "1, 250.00", ["1,250.00", "250.00"]],
     ["de", "Rechnung 4711 250,00 €", ["250,00"]],
     ["de", "Rechnung\t4711\t250,00", ["250,00"]],
-    ["de", "4711\t250,00\n4712\t13,00", ["250,00"]],
     ["de", "1€ 250,00 €", ["1,00", "250,00"]],
+    ["de", "1€250,00", ["1,00", "250,00"]],
     ["de", "12⁵⁰ €", ["12,50"]],
+    ["de", "1.234⁵⁰ €", ["1.234,50"]],
     // A spaced thousand and a number beside an amount look the same: both.
     ["en", "Sep 1 250.00", ["1,250.00", "250.00"]],
     ["de", "Pos 3 250,00 €", ["3.250,00", "250,00"]],
+    ["de", "Nr 123 456 250,00", ["123.456.250,00", "456.250,00", "250,00"]],
   ])("%s %j is never glued: it asks with %j", (c, text, picks) => {
     const r = run(c, text);
     expect(r.refused).toBeUndefined();
@@ -406,6 +540,10 @@ describe("a pasted text, and the same text posted without JavaScript", () => {
     ["de", "€ 0,25", "0,25"],
     ["en", "$0.25", "0.25"],
     ["de", "12 500", "12.500,00"],
+    ["de", "+1 234,56", "1.234,56"],
+    ["de", "+1 000 €", "1.000,00"],
+    ["de", "12,⁵⁰ €", "12,50"],
+    ["de", "12,50 T-Shirt", "12,50"],
   ])("%s %j still reads as %s", (c, text, raw) => {
     const cfg = text.includes("$")
       ? moneyConfig({ locale: "en-US", currency: "USD" })
@@ -416,9 +554,19 @@ describe("a pasted text, and the same text posted without JavaScript", () => {
     expect(parseMoneyText(text, cfg).raw).toBe(raw);
   });
 
-  it("a fraction stays a calculation and is not summed", () => {
-    expect(run("de", "10 / 3").raw).toBe("10/3");
-    expect(run("de", "10 / 3").posted.minor).toBe(333);
+  it.each([
+    ["10 / 3", "10/3", 333],
+    ["119/1,19", "119/1,19", 10000],
+    ["119 : 1,19", "119:1,19", 10000],
+    ["10 +5", "10+5", 1500],
+    ["100 -20", "100-20", 8000],
+    ["100 - 20,50", "100-20,50", 7950],
+    ["3x 4,50 €", "3x4,50", 1350],
+    ["3 x 12 500", "3x12500", 3750000],
+    ["1 234,56 + 2 000", "1234,56+2000", 323456],
+  ])("a calculation stays one: %j", (text, raw, minor) => {
+    expect(run("de", text).raw).toBe(raw);
+    expect(run("de", text).posted.minor).toBe(minor);
   });
 
   it("an unreadable factor stays in the calculation and is marked, not worked out", () => {
@@ -429,7 +577,7 @@ describe("a pasted text, and the same text posted without JavaScript", () => {
   });
 
   it("an empty post is still empty", () => {
-    for (const t of ["", "  ", "\n"])
+    for (const t of ["", "  ", "\n", "€", "-", ","])
       expect(parseMoneyText(t, CFG.de).eval.verdict, JSON.stringify(t)).toBe(
         "empty",
       );

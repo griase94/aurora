@@ -817,17 +817,17 @@ const bare = (piece: string, mark: string | null, cfg: MoneyConfig) =>
     ? piece
     : piece.replaceAll(mark, "").replace(/[.,]/g, cfg.decimal);
 
-/** Set the groups of the operand at `caret` anew where the digits that went into it moved them. */
-export function fitGroups(
+/** Set the groups of the operand at `caret`, marked with `mark`, anew where they are no whole groups. */
+function refit(
   raw: string,
   caret: number,
+  mark: string,
   cfg: MoneyConfig,
 ): { raw: string; caret: number } {
   const [from, to] = operandBounds(raw, caret);
   const op = raw.slice(from, to);
-  const at = Math.max(op.lastIndexOf(cfg.decimal), op.lastIndexOf(cfg.other));
-  const mark = op[at] === cfg.decimal ? cfg.other : cfg.decimal;
-  if (!op.includes(mark) || isGrouped(op.slice(0, at), mark, cfg))
+  const at = op.lastIndexOf(mark === cfg.other ? cfg.decimal : cfg.other);
+  if (isGrouped(at < 0 ? op : op.slice(0, at), mark, cfg) || readOperand(op, cfg).kind === "partial")
     return { raw, caret };
   const r = regroup(
     bare(raw.slice(from, caret), mark, cfg),
@@ -835,6 +835,95 @@ export function fitGroups(
     cfg,
   );
   return { raw: raw.slice(0, from) + r.text + raw.slice(to), caret: from + r.caret };
+}
+
+/** Put digits in at `at`. A grouped amount gets its groups anew; any other text stays as it is. */
+export function putDigits(
+  raw: string,
+  at: number,
+  digits: string,
+  cfg: MoneyConfig,
+): { raw: string; caret: number } {
+  const [from, to] = operandBounds(raw, at);
+  const mark = groupMark(raw.slice(from, to), cfg);
+  const next = {
+    raw: raw.slice(0, at) + digits + raw.slice(at),
+    caret: at + digits.length,
+  };
+  return mark === null ? next : refit(next.raw, next.caret, mark, cfg);
+}
+
+/** Whether digits put in at `at` would be decimals too many, or run on behind a whole last group. */
+export function digitsExceed(
+  raw: string,
+  at: number,
+  digits: string,
+  cfg: MoneyConfig,
+): boolean {
+  const [from, to] = operandBounds(raw, at);
+  // Inside `1.234` they move the groups; behind it, `1.2345` may be meant as decimals.
+  if (at < to && isGrouped(raw.slice(from, to), cfg.other, cfg)) return false;
+  return exceedsDecimals(raw.slice(from, at) + digits + raw.slice(at, to), cfg);
+}
+
+/**
+ * What stands on either side of raw[a..b) once something of its own goes in
+ * there. A grouped amount that is cut in two keeps its digits: `1.23|4,50` is
+ * `123` and `4,50`, never 1,23.
+ */
+export function splitAt(
+  raw: string,
+  a: number,
+  b: number,
+  cfg: MoneyConfig,
+): { left: string; right: string } {
+  let left = raw.slice(0, a);
+  let right = raw.slice(b);
+  const [from, endOfLeft] = operandBounds(raw, a);
+  const [startOfRight, to] = operandBounds(raw, b);
+  const markLeft = groupMark(raw.slice(from, endOfLeft), cfg);
+  const markRight = groupMark(raw.slice(startOfRight, to), cfg);
+  if (markLeft !== null && from < a && a < endOfLeft)
+    left =
+      raw.slice(0, from) +
+      regroup(bare(raw.slice(from, a), markLeft, cfg), "", cfg).text;
+  if (markRight !== null && startOfRight < b && b < to)
+    right = regroup("", bare(raw.slice(b, to), markRight, cfg), cfg).text + raw.slice(to);
+  return { left, right };
+}
+
+/**
+ * A key inside a grouped amount means what it means in the same amount without
+ * its groups: it is typed there, and the groups are set anew. So `321+` in front
+ * of `1.234,50` adds 321, and a deleted comma can be typed again.
+ */
+function typeIntoGrouped(
+  raw: string,
+  at: number,
+  ch: string,
+  cfg: MoneyConfig,
+): MoneyEdit {
+  const [from, to] = operandBounds(raw, at);
+  const mark = groupMark(raw.slice(from, to), cfg);
+  const left = bare(raw.slice(from, at), mark, cfg);
+  const right = bare(raw.slice(at, to), mark, cfg);
+  const tail = raw.slice(to);
+  const r = typeInto(raw.slice(0, from) + left + right + tail, from + left.length, ch, cfg);
+  if (r.refused) return { raw, caret: at, refused: r.refused };
+  const mid = r.raw.slice(from, r.raw.length - tail.length);
+  const text = mid.replace(/[\d.,]+/g, (op) => regroup(op, "", cfg).text);
+  /** Where the index `i` of the ungrouped text is now. */
+  const now = (i: number) => {
+    let to = 0;
+    for (let n = 0; n < i - from; to++) if (text[to] !== cfg.other) n++;
+    return from + to;
+  };
+  return {
+    raw: raw.slice(0, from) + text + tail,
+    caret: now(r.caret),
+    refused: null,
+    ...(r.autoOp === undefined ? {} : { autoOp: now(r.autoOp) }),
+  };
 }
 
 /**
@@ -936,7 +1025,7 @@ export function typeInto(
     if (!/^\p{Nd}$/u.test(ch)) return refuse(cfg.calculate ? "moneyLetters" : "moneyDigitsOnly");
     const [from, to] = operandBounds(raw, at);
     const op = raw.slice(from, at) + c + raw.slice(at, to);
-    if (exceedsDecimals(op, cfg)) {
+    if (digitsExceed(raw, at, c, cfg)) {
       // `1.234` reads as thousands (the field said 1.234,00 €): a fifth digit
       // breaks the group, it is no third decimal.
       const was = raw.slice(from, to);
@@ -947,8 +1036,15 @@ export function typeInto(
     // More than the field can count: refused at the key, like a third
     // decimal, not first found on leave.
     if (operandTooLong(op, cfg)) return refuse("moneyTooLong");
-    const next = fitGroups(raw.slice(0, at) + c + raw.slice(at), at + 1, cfg);
-    return { ...next, refused: null };
+    return { ...putDigits(raw, at, c, cfg), refused: null };
+  }
+
+  // Inside a grouped amount, a comma or an operator.
+  if ((c === cfg.decimal && cfg.minor > 0) || (isOp(c) && !isLetterOp(c) && cfg.calculate)) {
+    const [from, to] = operandBounds(raw, at);
+    const op = raw.slice(from, to);
+    if (from < at && at < to && groupMark(op, cfg) !== null && readOperand(op, cfg).kind === "ok")
+      return typeIntoGrouped(raw, at, ch, cfg);
   }
 
   if (isSep(c)) {
@@ -1001,7 +1097,7 @@ export function typeInto(
       const behind = right.slice(0, right.indexOf(cfg.decimal)).replaceAll(cfg.other, "");
       if (left === "" || behind === "" || behind.length % 3 !== 0)
         return refuse("moneyGroupOfThree");
-      const next = fitGroups(raw.slice(0, at) + c + raw.slice(at), at + 1, cfg);
+      const next = refit(raw.slice(0, at) + c + raw.slice(at), at + 1, c, cfg);
       if (readOperand(next.raw.slice(from, next.raw.length - (raw.length - to)), cfg).kind === "bad")
         return refuse("moneyGroupOfThree");
       // The caret stands behind the mark just typed.

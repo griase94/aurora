@@ -273,15 +273,35 @@ describe("columns and rows", () => {
     });
   });
 
+  it("whole numbers beside the amounts are no second column", () => {
+    expect(paste("4711\t250,00\n4712\t13,00")).toMatchObject({
+      raw: "250,00+13,00",
+      notes: [{ key: "moneyColumnSummed", n: 2 }],
+    });
+  });
+
+  it.each([
+    ["Rechnung\n4711\n250,00 €", ["250,00", "4.961,00"]],
+    ["3,50\n1", ["3,50", "4,50"]],
+    ["12,50\n100\n8,90", ["121,40", "12,50", "8,90"]],
+    ["4711\toffen\n4712\toffen", ["9.423,00"]],
+  ])("a column that may be no sum is asked about, the sum among the answers: %j", (text, choices) => {
+    const r = paste(text);
+    expect(r.raw).toBe("");
+    expect(r.notes).toMatchObject([
+      { key: "moneyPastePick", choices: choices.map((raw) => ({ raw })) },
+    ]);
+  });
+
   it("two amount columns (Betrag and Saldo) are not guessed between", () => {
     const csv = "01.09.\t-12,50\t1.000,00\n02.09.\t-3,20\t996,80";
     expect(paste(csv).notes).toContainEqual({ key: "moneyFirstLineOnly" });
   });
 
   it("mixed signs keep their meaning; the sum starts with a positive amount", () => {
-    expect(paste("-12,50\n100")).toMatchObject({ raw: "100,00-12,50" });
-    expect(evaluateMoney(paste("-12,50\n100").raw, de).minor).toBe(8750);
-    expect(paste("-12,50\n100", deNeg).raw).toBe("-12,50+100,00");
+    expect(paste("-12,50\n100,00")).toMatchObject({ raw: "100,00-12,50" });
+    expect(evaluateMoney(paste("-12,50\n100,00").raw, de).minor).toBe(8750);
+    expect(paste("-12,50\n100,00", deNeg).raw).toBe("-12,50+100,00");
   });
 
   it("an ambiguous cell stays in the sum and the field asks about it", () => {
@@ -324,7 +344,7 @@ describe("pasteInto: landing in what is already there", () => {
       raw: "12+3,50",
       caret: 7,
     });
-    expect(pasteInto("12", 2, 2, "3,50\n1", de).raw).toBe("12+3,50+1,00");
+    expect(pasteInto("12", 2, 2, "3,50\n1,20", de).raw).toBe("12+3,50+1,20");
   });
 
   it("digits finish what is typed, under the typing rule for decimals", () => {
@@ -337,6 +357,28 @@ describe("pasteInto: landing in what is already there", () => {
       "moneyThirdDecimal",
     );
     expect(pasteInto("12,34", 5, 5, "5", de).raw).toBe("12,34");
+  });
+
+  it("an amount into the middle of a grouped one keeps its digits", () => {
+    expect(pasteInto("1.234,50", 4, 4, "12,50", de)).toMatchObject({
+      raw: "123+12,50+4,50",
+      caret: 10,
+    });
+    expect(pasteInto("1.234,50", 4, 4, "9", de)).toMatchObject({
+      raw: "12.394,50",
+      caret: 5,
+    });
+    expect(pasteInto("1.234", 2, 5, "5", de)).toMatchObject({ raw: "15", caret: 2 });
+  });
+
+  it("without sums an amount beside a number is refused, not glued on", () => {
+    const plain = moneyConfig({ calculate: false });
+    for (const [raw, at] of [["12", 2], ["12", 0], ["1.234,50", 4]] as const)
+      expect(pasteInto(raw, at, at, "250,00", plain), raw).toMatchObject({
+        raw,
+        refused: { key: "moneyWouldFuse" },
+      });
+    expect(pasteInto("12", 0, 2, "250,00", plain).raw).toBe("250,00");
   });
 
   it("replaces a selection", () => {
