@@ -173,6 +173,8 @@ async function inShell(
       links: links.length,
       covered,
       navEnd: docked ? span(panel!).end : 0,
+      // The page's own box: in `frame="sheet"` the ground parts it from the window.
+      page: span(el('[data-slot="app-shell-main"]')!),
       position: style.position,
       bar: span(bar),
       padding: [style.paddingLeft, style.paddingRight],
@@ -222,10 +224,15 @@ test.describe("in an app shell", () => {
       expect(s.docked, "the rail or the sidebar shows").toBe(docked);
       if (docked) expect(s.links, "the panel holds links").toBeGreaterThan(4);
       expect(s.covered, "links under the bar").toEqual([]);
-      expect(s.bar.start).toBeCloseTo(s.navEnd, 0);
-      expect(s.bar.end).toBeCloseTo(s.window.width, 0);
+      // From a rail on the page is a sheet: the bar stands inside its 1px edge.
+      const edge = docked ? 1 : 0;
+      const ground = s.window.width - s.page.end;
+      if (docked) expect(ground, "the sheet's ground").toBeGreaterThan(4);
+      expect(s.bar.start).toBeCloseTo(s.navEnd + edge, 0);
+      expect(s.bar.end).toBeCloseTo(s.page.end - edge, 0);
       expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
-      if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height, 0);
+      if (docked)
+        expect(s.bar.bottom).toBeCloseTo(s.window.height - ground - edge, 0);
     });
 
   test("1440 and a page of 60rem: a row of the page, no longer pinned", async ({
@@ -244,7 +251,7 @@ test.describe("in an app shell", () => {
   }) => {
     const s = await inShell(page, 1100, "desktop:inset;navigation:top");
     expect(s.docked).toBe(false);
-    expect(s.bar.start).toBe(0);
+    expect(s.bar.start).toBeCloseTo(s.page.start + 1, 0);
     expect(s.padding[0]).toBe(s.padding[1]);
     expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
   });

@@ -1724,12 +1724,11 @@
 /* What a utility class places itself (the bar's pinned-fade-below, an action bar's insets): hence the `!important`. */
 @layer aurora.components {
   @container app-shell (min-width: 40rem) {
-    /* A pinned action bar as well: on the sheet, beside the panel and clear of the ground. Its own classes keep
-       it clear of a sidebar by a padding (that width, 1px and the gutter): here it starts beside the panel, so the
-       width goes and the gutter stays. Until the shell has measured itself nobody knows the panel's width. */
+    /* A pinned action bar as well: on the sheet, inside its 1px edge and clear of the ground; its gutter is less by
+       that edge, so its last action still ends where the page's content ends. Until the shell has measured itself
+       nobody knows where the panel ends. */
     [data-slot="app-shell"][data-measured][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="sticky-action-bar"]:not([data-keyboard]) {
-      --sidebar-w: -1px;
-      --sidebar-w-collapsed: -1px;
+      --_pinned-edge: 1px;
       inset-inline: calc(var(--au-app-shell-inset-start, 0px) + var(--_sheet-lead) + 1px) calc(var(--_sheet-gap) + 1px) !important;
       inset-block-end: calc(var(--_sheet-gap) + 1px) !important;
       border-end-start-radius: calc(var(--au-radius-stage) - 1px);

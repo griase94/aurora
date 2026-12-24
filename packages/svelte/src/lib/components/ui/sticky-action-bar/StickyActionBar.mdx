@@ -79,6 +79,8 @@ The bar is opaque and stands on the navigation's layer. Under an `AppShell` its 
 
 Its gutter is the page column's: inside a `PageShell` it reads `--au-page-pad`, so the last action ends where the page's content ends; anywhere else it is `1rem`. A `px-*` class on the bar still wins. In a window wider than the column's cap the bar goes on across the page: there the actions belong in the page header, or in the flow with `desktop="static"`.
 
+Where the page is a sheet (`frame="sheet"`), the bar stands on the sheet, inside its edge and its lower corners.
+
 <Canvas of={Stories.InAppShellCompared} sourceState="none" withToolbar={false} />
 
 ### From the foot to beside the content

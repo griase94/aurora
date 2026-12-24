@@ -178,7 +178,7 @@
     {
       "components": ["sticky-action-bar"],
       "look": "same",
-      "why": "A footer in a scroller of its own names the distance it always had."
+      "why": "A footer in a scroller of its own names the distance it always had, and a bar outside a sheet keeps its gutter."
     }
   ]
 }

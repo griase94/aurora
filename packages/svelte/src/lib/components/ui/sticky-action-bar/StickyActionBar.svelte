@@ -171,7 +171,8 @@
 		// Pinned chrome: opaque, no blur, no line, no shadow; the content
 		// fades into the bar over its last stretch while it runs beneath.
 		'chrome-pinned pinned-fade-above',
-		'px-[var(--au-page-pad,1rem)] pt-3',
+		// Inside a frame with an edge the bar's box starts after it: its gutter gives that way back.
+		'px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3',
 		// The bar's buttons keep their basis and wrap onto their own line;
 		// only a word longer than that line breaks inside the button.
 		BUTTON_FIT_CONTAINER,
@@ -182,7 +183,7 @@
 			// The gutter, and where no shell says where its navigation ends the
 			// sidebar's width and its 1px edge: `var(inset, width) - var(inset, 0px)`
 			// is that width without an inset and nothing with one.
-			'md:bottom-0 md:ps-[calc(var(--au-app-shell-inset-start,calc(var(--sidebar-w-collapsed)+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:ps-[calc(var(--au-app-shell-inset-start,calc(var(--sidebar-w)+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem))]',
+			'md:bottom-0 md:ps-[calc(var(--au-app-shell-inset-start,calc(var(--sidebar-w-collapsed)+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:ps-[calc(var(--au-app-shell-inset-start,calc(var(--sidebar-w)+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))]',
 		// Breakpoint utilities sort after data-*: restate the keyboard lift.
 		pinnedAtMd && 'md:data-keyboard:bottom-(--kb-inset) md:data-keyboard:pb-3',
 		from && STATIC_FROM[from].bar,

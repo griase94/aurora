@@ -59,7 +59,7 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
       ["lg", "--sidebar-w"],
     ])
       expect(classes.split(" ")).toContain(
-        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem))]`,
+        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))]`,
       );
     expect(classes, "inset means visible on desktop").not.toContain(
       "md:hidden",
@@ -124,7 +124,7 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
   it("holds the plain `static`, class for class", () => {
     const was =
       "fixed end-0 start-[var(--au-app-shell-inset-start,0px)] print:start-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
-      "chrome-pinned pinned-fade-above px-[var(--au-page-pad,1rem)] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
+      "chrome-pinned pinned-fade-above px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
       "pb-[calc(0.75rem+var(--fab-overhang))] data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3 " +
       "md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";
     for (const props of [{}, { staticFrom: "md" }] as Props[]) {
