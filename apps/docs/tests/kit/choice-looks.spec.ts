@@ -73,8 +73,9 @@ for (const width of [320, 390]) {
         expect(state, `at ${at}`).not.toBeNull();
         for (const [i, chip] of chips.entries()) {
           const where = `chip ${i} at ${at}`;
-          // No count without words, and no half of one.
-          if (chip.count > 1) {
+          // No count without words, and no half of one. Three pixels are the
+          // edge of its badge, before any digit.
+          if (chip.count > 3) {
             expect(chip.words, where).toBeGreaterThan(8);
             expect(chip.count, where).toBeGreaterThan(chip.countWidth - 1);
           }
