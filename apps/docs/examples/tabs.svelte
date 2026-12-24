@@ -1,20 +1,23 @@
 <script lang="ts">
-  import { Tabs, tabId, tabPanelId } from "@aurora/svelte/tabs";
+  import { Tabs } from "@aurora/svelte/tabs";
 
-  const tabs = [
-    { id: "stammdaten", label: "Stammdaten" },
-    { id: "beitraege", label: "Beiträge", count: 3 },
-    { id: "verlauf", label: "Verlauf" },
+  const sections = [
+    { id: "stammdaten", title: "Stammdaten", text: "Mitglied seit 2019." },
+    { id: "beitraege", title: "Beiträge", open: 3, text: "Drei sind offen." },
+    { id: "verlauf", title: "Verlauf", text: "Zuletzt geändert im Mai." },
   ];
   let value = $state("beitraege");
 </script>
 
-<Tabs {tabs} bind:value aria-label="Mitglied-Reiter" />
-<div
-  role="tabpanel"
-  id={tabPanelId(value)}
-  aria-labelledby={tabId(value)}
-  tabindex="0"
+<Tabs
+  aria-label="Mitglied-Reiter"
+  items={sections}
+  getKey={(section) => section.id}
+  getLabel={(section) => section.title}
+  getCount={(section) => section.open}
+  bind:value
 >
-  {tabs.find((tab) => tab.id === value)?.label}
-</div>
+  {#snippet panel(section)}
+    <p class="mt-6">{section.text}</p>
+  {/snippet}
+</Tabs>
