@@ -130,7 +130,7 @@
   :is([data-scroll-edge="fade"], [data-scroll-edge="both"]):not(
       :has([data-slot="sheet-body"], [data-slot="dialog-body"])
     )
-    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]) {
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-layout] {
     --au-pinned-fade-shown: 1;
   }
   /* The ramp ends at the footer's edge, where `both` draws the line. */
