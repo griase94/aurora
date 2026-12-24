@@ -766,8 +766,8 @@ function run(
         : []),
       ...(here.length
         ? [
-            "Read them all in one call:",
-            `  pnpm exec aurora-upgrade show ${here.map((n) => n.slug).join(" ")}`,
+            "Read them all; the file is long, and nothing to commit:",
+            `  pnpm exec aurora-upgrade show ${here.map((n) => n.slug).join(" ")} > aurora-changes.md`,
           ]
         : []),
     ];

@@ -68,8 +68,8 @@ the screens it touches, and the pull request says all of it.
    by one. How each command works and what to commit: [keep-the-look.md](references/keep-the-look.md).
    This step says nothing about behaviour: the next one is as much part of the upgrade.
 7. **Triage the behaviour changes**, the notes `plan` lists under "What else changed". The list
-   ends with the command that prints all of them: run it and read every note, not a choice of
-   them. They are the sections of [known-changes.md](references/known-changes.md) after 0.30.1,
+   ends with the command that writes all of them into a file: run it and read that file to its
+   end, every note and not a choice of them. They are the sections of [known-changes.md](references/known-changes.md) after 0.30.1,
    so read that file only for the versions up to 0.30.1 in your range.
    - Take the notes one after the other, then your list from step 2. For each, find the app's
      call sites (`grep`), decide per site, and fix. Type checks find renamed props; they do not
@@ -79,8 +79,9 @@ the screens it touches, and the pull request says all of it.
      stand-ins, a component of the same name, a wrapper over the native element). Swap it
      where the look stays the same; a swap people would see goes into the pull request as a
      decision for whoever owns the app's look, with the file and the entry named.
-   - This step is done when the pull request has one line per note of the list: "touches
-     `<file:line>`, did …" or "searched for …, nothing", and one for what the app built itself.
+   - This step is done when the pull request has a line for each note that touches the app
+     ("`<file:line>`, did …"), one line that names the notes without a hit and what you searched
+     for, and one for what the app built itself.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
    CSS, a source string or a DOM detail the app does not own breaks on every bump without
    any user-visible change. Rewrite it to test the app's behaviour (what a person sees or

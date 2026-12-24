@@ -1035,8 +1035,8 @@ describe("what is asked of a person", () => {
         "  b: T b",
         "  About parts this app does not show: far",
         "  About the installed skills only: skill",
-        "Read them all in one call:",
-        "  pnpm exec aurora-upgrade show a b",
+        "Read them all; the file is long, and nothing to commit:",
+        "  pnpm exec aurora-upgrade show a b > aurora-changes.md",
       ].join("\n"),
     );
   });
