@@ -82,8 +82,8 @@ contrast no longer gets it there.
   <html data-aurora-brand="aurora" data-aurora-mode="system"></html>
   ```
 
-  An app with `AuroraRoot` names the same `mode` there too, for the toasts; that prop alone
-  does not switch the page.
+  Any mode but `system`, one a person chose included, goes into the `mode` prop of
+  `AuroraRoot` too, for the toasts. That prop alone does not switch the page.
 
 - **Whole app: the density** is the `density` prop of `AuroraRoot`, which writes it on its
   element and hands it to dialogs and sheets: on `<html>` alone it reaches the page and not
@@ -122,7 +122,9 @@ app without such a place, a one-line comment beside the attribute is the record.
 Each line has to hold before the change is done; hand back any you could not look at as
 "not verified".
 
-- **Both modes.** The changed screens in Light and Dark, at 390, 1440 and 3440 px.
+- **Both modes.** The changed screens in Light and Dark, at 390, 1440 and 3440 px. Dark is
+  new in the app? `pnpm exec aurora-skills check-screen src` names, under `fixed-colour`,
+  every place that will stay light: hand that list over with the change.
 - **More contrast.** With the system's "increase contrast" on, or emulated in the browser,
   outlines and text are at their firmest and nothing is lost.
 - **What the preset promises.** A quieter preset trades contrast for calm on purpose. An

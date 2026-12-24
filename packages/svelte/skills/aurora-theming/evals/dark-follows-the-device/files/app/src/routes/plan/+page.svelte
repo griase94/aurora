@@ -11,7 +11,7 @@
 <h1 class="text-xl font-semibold">Shift plan</h1>
 <ul class="mt-4 grid gap-2">
   {#each shifts as shift (shift.day)}
-    <li class="bg-card p-3">{shift.day}, {shift.from}: {shift.name}</li>
+    <li class="bg-[#f4f6fa] p-3">{shift.day}, {shift.from}: {shift.name}</li>
   {/each}
 </ul>
 
