@@ -179,6 +179,11 @@ async function inShell(
       position: style.position,
       bar: span(bar),
       padding: [style.paddingLeft, style.paddingRight],
+      // Where the bar's own content may begin: its box less its padding.
+      actionsFrom:
+        span(bar).start +
+        parseFloat(rtl ? style.paddingRight : style.paddingLeft),
+      contentStart: span(el('[data-testid="shell-content"]')!).start,
       actionsEnd: span(buttons[buttons.length - 1]!).end,
       contentEnd: span(el('[data-testid="shell-content"]')!).end,
       window: { width: view.width, height: view.height },
@@ -244,9 +249,110 @@ test.describe("in an app shell", () => {
       if (docked) expect(ground, "the sheet's ground").toBeGreaterThan(4);
       expect(s.bar.start).toBeCloseTo(s.navEnd, 0);
       expect(s.bar.end).toBeCloseTo(s.page.end, 0);
+      expect(s.actionsFrom).toBeCloseTo(s.contentStart, 0);
       expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
       if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height - ground, 0);
     });
+
+  // Free room beside the column: the bar still spans the page, a sheet from a rail on.
+  for (const [width, args, dir] of [
+    [1280, "page:form"],
+    [1440, "page:form"],
+    [1920, "page:list"],
+    [1920, "page:list;anchor:centred"],
+    [3440, "page:list"],
+    [3440, "page:wide"],
+    [3440, "page:list;frame:blend"],
+    [3440, "page:list", "rtl"],
+    [3440, "page:list;anchor:centred", "rtl"],
+  ] as const)
+    test(`${width}, ${args}${dir ? `, ${dir}` : ""}: the actions end on the column of a page narrower than the window`, async ({
+      page,
+    }) => {
+      const s = await inShell(page, width, `desktop:inset;${args}`, dir);
+      expect(s.bar.start).toBeCloseTo(s.navEnd, 0);
+      expect(s.bar.end).toBeCloseTo(s.page.end, 0);
+      expect(
+        s.window.width - s.contentEnd,
+        "room beside the column",
+      ).toBeGreaterThan(100);
+      expect(s.actionsFrom).toBeCloseTo(s.contentStart, 0);
+      expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+    });
+
+  // A pane or a navigation beside the content: the actions keep to the content.
+  for (const [width, args, dir] of [
+    [1440, "page:form;beside:aside"],
+    [1440, "page:list;beside:both"],
+    [1920, "page:form;beside:both;anchor:centred"],
+    [3440, "page:list;beside:both", "rtl"],
+    [820, "page:form;beside:both"],
+    [390, "page:form;beside:both"],
+  ] as const)
+    test(`${width}, ${args}${dir ? `, ${dir}` : ""}: the actions keep to the content beside a pane`, async ({
+      page,
+    }) => {
+      const s = await inShell(page, width, `desktop:inset;${args}`, dir);
+      expect(s.bar.end).toBeCloseTo(s.page.end, 0);
+      expect(s.actionsFrom).toBeCloseTo(s.contentStart, 0);
+      expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+      if (width >= 1440)
+        expect(
+          s.window.width - s.contentEnd,
+          "the pane stands beside the content",
+        ).toBeGreaterThan(300);
+    });
+
+  // A main that scrolls has the scrollbar inside, and the bar counts it: on a sheet
+  // it covers the scrollbar's foot, without one it is pinned to the window.
+  for (const [width, args, dir] of [
+    [1440, "page:form;scroll:main"],
+    [1920, "page:list;scroll:main;anchor:centred"],
+    [1440, "page:form;scroll:main;navigation:top"],
+    [1920, "page:list;scroll:main;beside:aside", "rtl"],
+    [820, "page:list;scroll:main"],
+    [1440, "page:form;scroll:main;frame:blend"],
+    [1440, "page:form;scroll:main;frame:tone"],
+  ] as const)
+    test(`${width}, ${args}${dir ? `, ${dir}` : ""}: the actions stand on the column of a page that scrolls in the shell`, async ({
+      page,
+    }) => {
+      const s = await inShell(page, width, `desktop:inset;${args}`, dir);
+      expect(s.actionsFrom).toBeCloseTo(s.contentStart, 0);
+      expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+    });
+
+  test("bar and actions follow a window that is drawn narrower and a sidebar that folds", async ({
+    page,
+  }) => {
+    await inShell(page, 1280, "desktop:inset;page:form");
+    /** The bar's start less the navigation's end, the last action's end less the content's. */
+    const apart = () =>
+      page.evaluate(() => {
+        const box = (sel: string) =>
+          [...document.querySelectorAll(sel)].at(-1)!.getBoundingClientRect();
+        const bar = '[data-slot="sticky-action-bar"]';
+        return Math.max(
+          Math.abs(
+            box(bar).left - box('[data-slot="app-shell-nav-panel"]').right,
+          ),
+          Math.abs(
+            box(`${bar} [data-slot="button"]`).right -
+              box('[data-testid="shell-content"]').right,
+          ),
+        );
+      });
+    const shell = page.locator('[data-slot="app-shell"]');
+    await page.locator('[data-slot="app-shell-collapse-toggle"]').click();
+    await expect(shell).toHaveAttribute("data-navigation", "rail");
+    await expect.poll(apart, "folded").toBeLessThanOrEqual(1);
+    await page.locator('[data-slot="app-shell-collapse-toggle"]').click();
+    await expect(shell).toHaveAttribute("data-navigation", "sidebar");
+    await expect.poll(apart, "open again").toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 820, height: 700 });
+    await expect(shell).toHaveAttribute("data-navigation", "rail");
+    await expect.poll(apart, "narrower").toBeLessThanOrEqual(1);
+  });
 
   test("1440 and a page of 60rem: a row of the page, no longer pinned", async ({
     page,
