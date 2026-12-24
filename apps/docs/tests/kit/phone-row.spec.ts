@@ -562,3 +562,76 @@ for (const width of [320, 390]) {
     if (width === 390) expect(shared).toBeGreaterThan(0);
   });
 }
+
+for (const { width, text } of [
+  { width: 390, text: 100 },
+  { width: 360, text: 100 },
+  { width: 390, text: 110 },
+]) {
+  test(`components-data-display-entityrow--phone-status-first: the status leads every row's facts at ${width}, text ${text} %`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-status-first"),
+      { waitUntil: "load" },
+    );
+    await page.getByTestId("status-status-first").waitFor();
+    await page.evaluate((t) => {
+      document.documentElement.style.fontSize = `${t}%`;
+      return document.fonts.ready;
+    }, text);
+    const read = (layout: string) =>
+      page.getByTestId(`status-${layout}`).evaluate((list) =>
+        [...list.querySelectorAll('[data-slot="entity-row-grid"]')].map(
+          (row) => {
+            const box = (el: Element) => {
+              const r = el.getBoundingClientRect();
+              return {
+                left: r.left,
+                right: r.right,
+                top: r.top,
+                bottom: r.bottom,
+              };
+            };
+            const part = (slot: string) =>
+              row.querySelector(`[data-slot="entity-row-${slot}"]`)!;
+            const trail = [...part("trail").children];
+            return {
+              height: row.getBoundingClientRect().height,
+              title: box(part("title")),
+              status: box(trail[0]!),
+              amount: box(trail.at(-1)!),
+              facts: [...part("meta").children].map(box),
+              body: box(part("body")),
+            };
+          },
+        ),
+      );
+    const first = await read("status-first");
+    const compact = await read("compact");
+    expect(first.length).toBe(7);
+    const start = first[0]!.status.left;
+    first.forEach((row, i) => {
+      // One place: the name's edge, under the name, before every fact.
+      expect(row.status.left).toBeCloseTo(start, 0);
+      expect(row.status.left).toBeCloseTo(row.title.left, 0);
+      expect(row.status.top).toBeGreaterThanOrEqual(row.title.bottom + 2);
+      expect(row.amount.right).toBeCloseTo(row.body.right, 0);
+      for (const fact of row.facts) {
+        expect(fact.bottom).toBeGreaterThan(row.status.top);
+        expect(fact.right).toBeLessThanOrEqual(row.body.right + 1);
+        const sameLine =
+          fact.top < row.status.bottom && fact.bottom > row.status.top;
+        if (sameLine)
+          expect(fact.left).toBeGreaterThanOrEqual(row.status.right - 7);
+      }
+      expect(row.height).toBeLessThanOrEqual(compact[i]!.height + 1);
+    });
+    // Three facts and a short status share a line more often than before.
+    if (width === 390 && text === 100)
+      expect(first.some((r, i) => r.height < compact[i]!.height - 10)).toBe(
+        true,
+      );
+  });
+}

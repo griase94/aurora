@@ -7,6 +7,9 @@ import { useAurora } from "../_shared/aurora-context.js";
  *  - `compact`: the amount beside the name, the status on the meta's line, or
  *    under it where it does not fit. In a row under 20rem (a small phone,
  *    large text) as `regular`.
+ *  - `status-first`: the amount as in `compact`; the status leads the facts'
+ *    line, at the start edge under the name, and the facts follow it and wrap
+ *    between two facts. It has one place in every row.
  *  - `regular`: on a line of their own under the meta.
  *
  * Set per row with EntityRow's `phoneLayout`, per list with EntityList's, or
@@ -15,7 +18,7 @@ import { useAurora } from "../_shared/aurora-context.js";
  * `data-phone-layout` in the server's HTML, and a container query does the
  * rest (styles/row-phone.css), so status and amount do not move on hydration.
  */
-export type EntityRowPhoneLayout = "compact" | "regular";
+export type EntityRowPhoneLayout = "compact" | "status-first" | "regular";
 
 /**
  * The library default, used where neither the row, its list nor the context

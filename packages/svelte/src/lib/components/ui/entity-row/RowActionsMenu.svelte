@@ -6,9 +6,8 @@
 	 * The kebab trigger, as a constant, for the rare menu that cannot use
 	 * `RowActionsMenu` itself (a context menu, a trigger inside a header).
 	 *
-	 * It sizes the icon in it as well: a 44px button draws dots of about 4px, a
-	 * smaller one keeps 2.5px. It is a size container for that, so the button
-	 * keeps a fixed width: a label in it would not widen it.
+	 * `row-menu-trigger` sizes the icon in it as well: dots of about 4px where the
+	 * button is 44px, 2.5px otherwise (rows-selection.css).
 	 *
 	 * 44px on touch, 40px from `md` up. The old copies were `h-8 w-8` (32px) and
 	 * `h-9 w-9` (36px) — the first misses the 44px touch floor by 12px, and
@@ -20,7 +19,7 @@
 		'grid size-11 shrink-0 place-items-center rounded-control text-ink-500 ' +
 		'transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-secondary hover:text-ink-900 ' +
 		'focus-visible:focus-ring data-[state=open]:bg-secondary data-[state=open]:text-ink-900 ' +
-		'md:size-10 pointer-coarse:size-11 @container @min-[2.7rem]:[&>svg]:size-[var(--au-row-menu-glyph,1.375rem)] @min-[2.7rem]:[&>svg]:[stroke-width:var(--au-row-menu-stroke,2.25)]';
+		'md:size-10 pointer-coarse:size-11 row-menu-trigger';
 
 	export interface RowActionsMenuProps {
 		/**

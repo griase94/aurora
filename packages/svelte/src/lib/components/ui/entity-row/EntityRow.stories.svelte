@@ -110,7 +110,7 @@
 			variant: { control: "inline-radio", options: ["card", "flush"] },
 			muted: { control: "boolean" },
 			truncate: { control: "boolean" },
-			phoneLayout: { control: "inline-radio", options: ["compact", "regular"] },
+			phoneLayout: { control: "inline-radio", options: ["compact", "status-first", "regular"] },
 			trailingKind: { control: "inline-radio", options: ["amount", "standing"] },
 			chevron: { control: "boolean" },
 			trailingClass: { control: "text" },
@@ -356,6 +356,49 @@
 					</EntityList>
 				</div>
 			{/each}
+		{/each}
+	</div>
+</Story>
+
+<!-- Where the status stands on a phone: `status-first` gives it one place in
+     every row, `compact` puts it at the end of the facts' line or under it. Three
+     facts, four of them, a long name, a status of three words, a pair of facts in
+     one element, and a status in plain words. -->
+{#snippet statusRows()}
+	{@const rows: (RealRow & { pair?: string; plain?: boolean })[] = [
+		{ title: "Paint and brushes", facts: ["Purchase", "12 October", "Miriam Albright"], status: "Approved", tone: "success", cents: 4_860 },
+		{ title: "Hall hire", facts: ["Rent", "14 October", "Jordan Example"], status: "To review", tone: "open", cents: 128_000 },
+		{ title: "Printing the programme for the summer party", facts: ["Print", "15 October", "Ada Brook"], status: "Waiting for approval", tone: "open", cents: 327_640 },
+		{ title: "Sound desk repair", facts: ["Repair", "16 October", "Ben Ito"], status: "Rejected", tone: "critical", cents: 95_000 },
+		{ title: "Office software", facts: ["18 October", "Software and licences", "Non-profit work", "Association"], status: "Approved", tone: "success", cents: 1_250 },
+		{ title: "Membership fee", facts: ["19 October", "Fees", "Commercial activity", "Cleo Marsh"], status: "Overdue by 171 days", tone: "critical", cents: 12_000 },
+		{ title: "Watercolour course", facts: ["P-2026-001", "All year", "20 bookings"], pair: "In €2,418 · Out €4,077", status: "Settled", tone: "neutral", cents: 165_900, plain: true },
+	]}
+	{#each rows as row (row.title)}
+		{#snippet rowMeta()}
+			{#each row.facts as fact (fact)}<span>{fact}</span>{/each}
+			{#if row.pair}<span>{row.pair}</span>{/if}
+		{/snippet}
+		{#snippet rowTrail()}
+			{#if row.plain}<span class="text-meta text-ink-500">{row.status}</span>{:else}<StatusPill tone={row.tone}>{row.status}</StatusPill>{/if}
+			<Money valueInCents={row.cents} class="text-lead font-semibold" />
+		{/snippet}
+		{#snippet rowMenu()}
+			<RowActionsMenu label="Actions for {row.title}" items={menuItems} />
+		{/snippet}
+		<EntityRow role="listitem" title={row.title} href="/app/expenses" meta={rowMeta} trailing={rowTrail} actions={rowMenu} />
+	{/each}
+{/snippet}
+
+<Story name="Phone, status first" exportName="PhoneStatusFirst" asChild>
+	<div class="flex flex-wrap items-start gap-8">
+		{#each ["status-first", "compact"] as const as layout (layout)}
+			<div class="w-[358px] max-w-full">
+				<p class="mb-2 text-meta font-medium text-ink-500">phoneLayout="{layout}"</p>
+				<EntityList label="Expenses, {layout}" phoneLayout={layout} data-testid="status-{layout}">
+					{@render statusRows()}
+				</EntityList>
+			</div>
 		{/each}
 	</div>
 </Story>

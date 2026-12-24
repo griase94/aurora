@@ -13,6 +13,8 @@
  * - The facts take the width they need before they wrap; a status that does
  *   not fit beside them takes a line of its own, at the edge under the amount.
  *   It never wraps inside its pill to make room, so it costs the name nothing.
+ * - `data-phone-layout="status-first"` keeps the amount there and puts the
+ *   status before the first fact (its block below).
  * - Once a row of a list has an action, every row keeps its column free, so
  *   the amounts of the list end on one edge. A list without actions keeps
  *   none free.
@@ -41,9 +43,10 @@
   }
 
   @container (20rem <= width < 30rem) {
-    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
-        [data-row-head]
-      ):has(> [data-slot="entity-row-body"]) {
+    [data-slot="entity-row-grid"]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head]):has(> [data-slot="entity-row-body"]) {
       grid-template-columns:
         auto minmax(0, 1fr)
         minmax(var(--_row-act, auto), auto);
@@ -161,10 +164,81 @@
       }
     }
 
-    /* One line of text (no meta, one part at most): everything centred on it. */
-    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
+    /* `status-first`: the status before the first fact. The facts leave their
+     * own box and stand in the body's lines after it, so they break between
+     * two facts and never beside the status in a narrow column. Each brings its
+     * dot at its start (rows-selection.css): the body starts one dot further
+     * out and clips that strip, as the meta does, so no line opens with a dot.
+     * No `:has()`. */
+    [data-slot="entity-row-grid"][data-phone-layout="status-first"]:not(
         [data-row-head]
-      ):has(> [data-slot="entity-row-body"]):not(
+      )
+      > [data-slot="entity-row-body"] {
+      --meta-sep: 0.875rem;
+      column-gap: 0;
+      row-gap: 0.125rem;
+      justify-content: flex-start;
+      margin-inline-start: calc(-1 * var(--meta-sep));
+      clip-path: inset(-0.5rem -0.5rem -0.5rem calc(var(--meta-sep) - 4px));
+
+      > [data-slot="entity-row-title"] {
+        margin-inline-start: var(--meta-sep);
+      }
+      > [data-slot="entity-row-meta"] {
+        display: contents;
+      }
+      > [data-slot="entity-row-meta"] > * {
+        order: 6;
+        align-self: center;
+      }
+      /* At the start of a line it is clipped; after a pill the 8px part them. */
+      > [data-slot="entity-row-meta"] > :first-child::before {
+        color: transparent;
+      }
+      > [data-slot="entity-row-trail"] > * {
+        order: 5;
+        align-self: center;
+        max-width: calc(100% - var(--meta-sep));
+        margin-block-start: 0;
+        margin-inline: var(--meta-sep) calc(0.5rem - var(--meta-sep));
+      }
+      /* A status in plain words is the first of the facts: with their dot. */
+      > [data-slot="entity-row-trail"]
+        > :not([data-slot="status-pill"], [data-slot="badge"])::after {
+        content: "·";
+        content: "·" / "";
+        display: inline-block;
+        width: var(--meta-sep);
+        margin-inline-end: -0.5rem;
+        text-align: center;
+        color: var(--ink-300);
+        font-weight: 400;
+      }
+    }
+    /* The amount: at the end edge, on the name's line or on one of its own. */
+    [data-slot="entity-row-grid"][data-phone-layout="status-first"]:not(
+        [data-row-head],
+        [data-trailing-kind="standing"]
+      )
+      > [data-slot="entity-row-body"]
+      > [data-slot="entity-row-trail"]
+      > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
+      order: 2;
+      align-self: baseline;
+      max-width: 100%;
+      margin-inline: auto 0;
+      padding-inline-start: 0.75rem;
+
+      &::after {
+        content: none;
+      }
+    }
+
+    /* One line of text (no meta, one part at most): everything centred on it. */
+    [data-slot="entity-row-grid"]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head]):has(> [data-slot="entity-row-body"]):not(
         :has([data-slot="entity-row-meta"])
       ):not(:has([data-slot="entity-row-trail"] > :nth-child(2))):not(
         [data-trailing-kind="standing"]:has([data-slot="entity-row-trail"])
@@ -190,9 +264,10 @@
   /* Where a compact row falls back and status and amount need two lines, the
    * amount stays the upper one. */
   @container (width < 20rem) {
-    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
-        [data-row-head]
-      )
+    [data-slot="entity-row-grid"]:is(
+        [data-phone-layout="compact"],
+        [data-phone-layout="status-first"]
+      ):not([data-row-head])
       [data-slot="entity-row-trail"] {
       flex-wrap: wrap-reverse;
     }

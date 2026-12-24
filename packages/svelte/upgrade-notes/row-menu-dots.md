@@ -6,8 +6,11 @@
 - In a phone row (below 30rem of row) the dots stand on the name's first line, level with an amount beside the name; they
   stood between the first two lines, and `--au-row-menu-middle: 1.25rem` puts them back there. A status on the facts' line is centred on it and stands 4 px under the amount
   instead of 3, so such a row may be 1 px higher.
+- Offered: `phoneLayout="status-first"` on an `EntityRow` or `EntityList` (app-wide `entityRowPhoneLayout` on
+  `AuroraRoot`) puts the status before the first fact, in one place in every phone row; the facts wrap after it. The
+  default stays `compact`. Two facts that belong together go into one element.
 - For dots of a middle size, about 3.3 px, set `--au-row-menu-glyph: 1.25rem` and `--au-row-menu-stroke: 2`.
-- An icon inside a square trigger built from `KEBAB_TRIGGER` gets the same size there, whatever size class it has. The trigger is a size container now: one with a text label needs a width of its own. Where that icon had a size of its own, set both hooks on that trigger.
+- An icon inside a square trigger built from `KEBAB_TRIGGER` gets the same size there, whatever size class it has. Where that icon had a size of its own, set both hooks on that trigger.
 - Find: `grep -rnE "KEBAB_TRIGGER|row-actions-trigger" src`.
 - Do: remove a rule of your own that enlarged the dots. To keep the earlier size set
   `--au-row-menu-glyph: var(--icon-md)` and `--au-row-menu-stroke: 1.75`, on `:root` or on one list.

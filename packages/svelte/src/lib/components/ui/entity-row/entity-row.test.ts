@@ -182,11 +182,7 @@ describe("RowActionsMenu — KEBAB_TRIGGER", () => {
     expect(KEBAB_TRIGGER).toContain("focus-visible:focus-ring");
   });
 
-  it("draws its icon larger while the button is 44px, and only then", () => {
-    expect(KEBAB_TRIGGER.split(" ").filter((c) => c.includes("svg"))).toEqual([
-      "@min-[2.7rem]:[&>svg]:size-[var(--au-row-menu-glyph,1.375rem)]",
-      "@min-[2.7rem]:[&>svg]:[stroke-width:var(--au-row-menu-stroke,2.25)]",
-    ]);
-    expect(KEBAB_TRIGGER.split(" ")).toContain("@container");
+  it("names the class that sizes its icon", () => {
+    expect(KEBAB_TRIGGER.split(" ")).toContain("row-menu-trigger");
   });
 });
