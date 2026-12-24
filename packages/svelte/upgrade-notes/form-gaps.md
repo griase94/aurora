@@ -110,13 +110,18 @@
       "why": "The helper of a pinned FormFooter lives in its folder. The bar itself did not change."
     },
     {
-      "components": [
-        "combobox",
-        "field-messages",
-        "form-footer",
-        "gate-line",
-        "smart-field"
-      ],
+      "components": ["field-messages"],
+      "look": "changed",
+      "was": "Under a finger the sentence of an ErrorSummary row on one line stood 1px above the middle of its 44px.",
+      "now": "It stands in the middle.",
+      "keep": {
+        "none": "defect",
+        "why": "The room under it was never meant to be larger."
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["combobox", "form-footer", "gate-line", "smart-field"],
       "look": "same",
       "why": "They name their gaps, take a target for each and lead to it. No class or style changed."
     }
