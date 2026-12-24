@@ -264,7 +264,7 @@
 	{#if beside}
 		<aside
 			aria-labelledby="job-pane-title"
-			class="sticky top-[calc(var(--au-app-shell-inset-top,0px)+1.5rem)] flex max-h-[calc(100dvh-var(--au-app-shell-inset-top,0px)-3rem)] flex-col gap-6 overflow-y-auto rounded-(--au-radius-surface) bg-(--au-surface-raised) p-(--au-card-pad) shadow-(--au-elev-1)"
+			class="sticky top-[calc(var(--au-app-shell-inset-top,0px)+1.5rem)] flex max-h-[calc(100dvh-var(--au-app-shell-inset-top,0px)-5.25rem)] flex-col gap-6 overflow-y-auto rounded-(--au-radius-surface) bg-(--au-surface-raised) p-(--au-card-pad) shadow-(--au-elev-1)"
 		>
 			<header class="flex flex-col gap-4">
 				<div class="flex items-start justify-between gap-4">
