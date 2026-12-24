@@ -427,7 +427,7 @@ test("a label that fits its row stands on one line, current or not", async ({
         el.getBoundingClientRect().right - range.getBoundingClientRect().right
       );
     });
-    expect(inside, start).toBeGreaterThanOrEqual(5);
+    expect(inside, start).toBeGreaterThanOrEqual(7);
   }
 });
 
