@@ -387,7 +387,8 @@ plain number (`1234.5`). Joins the nearest Field.
 	function explain(event: "fieldrefuse" | "fieldproblem", text: string, speak = true) {
 		const host = ref?.closest('[data-slot="field"], [data-slot="field-group"]');
 		told = ref && host ? { host, of: ref } : null;
-		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, detail: { reason: text, message: text, stays: true } }));
+		// Cancelable: the innermost field that shows it takes the event, as from the submit guard.
+		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, cancelable: true, detail: { reason: text, message: text, stays: true } }));
 		if (speak) announce(text, { from: ref });
 	}
 
