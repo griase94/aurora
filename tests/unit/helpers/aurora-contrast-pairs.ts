@@ -20,7 +20,7 @@
  *    fall. Making a colour worse means writing the number down by hand and
  *    justifying it in the diff.
  */
-import { mixOklab, mixOklch, mixSrgb, overSurface, wcag } from "./color";
+import { mixOklab, mixSrgb, overSurface, wcag } from "./color";
 import { px, washStops, type Tokens } from "./aurora-tokens";
 import { SPHERE_IDS, SPHERE_LC } from "./sphere-gates";
 
