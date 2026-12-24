@@ -2,7 +2,7 @@
 	export interface ErrorSummaryItem {
 		/** Stable key (a field id, or `block:field`). */
 		key: string;
-		/** What the field is called on screen, „Betrag", „Auslage 2 · Beleg". */
+		/** What the field is called on screen: “Amount”, “Claim 2 · Receipt”. */
 		label: string;
 		/** The sentence the field shows: what is wrong and how to fix it. */
 		message: string;
@@ -189,14 +189,15 @@
 		>
 			<h2 id={headingId} class="flex items-start gap-2 text-body font-semibold">
 				<CircleAlertIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
-				<span class="text-balance">{heading}</span>
+				<span class="min-w-0 text-balance">{heading}</span>
 			</h2>
 			<!-- Each row is a BLOCK link holding two inline spans: an
 			     inline-flex wrap kept a short row on one line and stacked a long
 			     one's sentence under its name, so rows read in two shapes. Now
 			     every row flows like a sentence. Rows sit 24px tall and 4px apart
 			     for a mouse; under a coarse pointer each grows to 44px. -->
-			<ul class="mt-2 flex flex-col gap-1 pl-6 pointer-coarse:gap-0">
+			<!-- `role="list"`: Safari drops the list semantics of a `<ul>` without markers. -->
+			<ul role="list" class="mt-2 flex flex-col gap-1 ps-6 pointer-coarse:gap-0">
 				{#each items as item (item.key)}
 					<li>
 						<a
