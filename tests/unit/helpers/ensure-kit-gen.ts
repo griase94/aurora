@@ -3,12 +3,20 @@
  * (apps/docs/src/lib/kit/generated/, gitignored). A test that loads the showcase calls
  * this first, so the fast lane runs anywhere: on a fresh checkout and in CI's
  * unit-fast job, which does not run kit:gen, and after a public build in
- * the same checkout, which leaves the public shape behind. Several test files may call it
+ * the same checkout, which leaves the public shape behind, and after a commit or a merge,
+ * whose components the data of the commit before does not know. Several test files may call it
  * at once in parallel workers: a directory lock lets exactly one run kit:gen
  * while the others wait for it (10 s or more on a cold runner), then everyone sees its output.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { vi } from "vitest";
 
@@ -37,8 +45,52 @@ function isInternal(repo: string): boolean {
   }
 }
 
-export function ensureKitGen(repo: string): void {
-  if (isInternal(repo)) return;
+const stampFile = (repo: string) =>
+  join(repo, "node_modules/.cache/kit-gen-test.stamp");
+
+/**
+ * What the data in generated/ was made from: the commit's tree, and the time the data was
+ * written, so a kit:gen run by hand on another commit is not taken for this one's.
+ * Outside a git checkout the tree is empty and only the data's shape decides.
+ */
+function stampOf(repo: string): string {
+  let tree = "";
+  try {
+    tree = execFileSync("git", ["rev-parse", "HEAD^{tree}"], {
+      cwd: repo,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    // No repository, or none with a commit.
+  }
+  const data = join(
+    repo,
+    "apps/docs/src/lib/kit/generated/kit-components.json",
+  );
+  return `${tree} ${statSync(data, { throwIfNoEntry: false })?.mtimeMs ?? 0}`;
+}
+
+/**
+ * Whether the data belongs to the commit that is checked out. Without this a merge that
+ * brings a component in fails here and passes in CI, which starts with no data. An edit
+ * that is not committed does not count: run `pnpm kit:gen` for it.
+ */
+function isCurrent(repo: string): boolean {
+  if (!isInternal(repo)) return false;
+  const stamp = stampFile(repo);
+  return existsSync(stamp) && readFileSync(stamp, "utf8") === stampOf(repo);
+}
+
+export function ensureKitGen(
+  repo: string,
+  generate: () => void = () =>
+    void execFileSync("pnpm", ["-s", "kit:gen"], {
+      cwd: repo,
+      stdio: "ignore",
+    }),
+): void {
+  if (isCurrent(repo)) return;
   const lock = join(repo, "node_modules/.cache/kit-gen-test.lock");
   mkdirSync(join(repo, "node_modules/.cache"), { recursive: true });
   const until = Date.now() + 120_000;
@@ -58,8 +110,10 @@ export function ensureKitGen(repo: string): void {
     }
   }
   try {
-    if (!isInternal(repo))
-      execFileSync("pnpm", ["-s", "kit:gen"], { cwd: repo, stdio: "ignore" });
+    if (!isCurrent(repo)) {
+      generate();
+      writeFileSync(stampFile(repo), stampOf(repo));
+    }
   } finally {
     rmSync(lock, { recursive: true, force: true });
   }

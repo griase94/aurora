@@ -83,7 +83,8 @@ With 4 the wish is not kept, only made more likely: say so to whoever asked, bef
 - **A check fails the same on a laptop as in CI**, and its message holds the command that puts it
   right (model: `tests/unit/kit-entry-budgets.test.ts`). One that writes a missing file without a
   word, as a snapshot does, or only warns without a variable CI sets, is green for the person who
-  caused the fault and red for everyone after.
+  caused the fault and red for everyone after. One that reads generated data calls `ensureKitGen`
+  (`tests/unit/helpers/ensure-kit-gen.ts`): CI starts without that data, a laptop with last week's.
 - **One source.** The charter holds the rule; skills, AGENTS.md and pages point to its id and
   add only the consequence for their reader.
 
