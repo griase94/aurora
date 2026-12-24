@@ -10,3 +10,15 @@
   action reads the same `name` as before. A message pack of your own takes the new family
   `fileField`; without it the field speaks the pack below yours, else English.
 - Check: the form posts the file, and the server still checks its type and size.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["field-group"],
+      "look": "same",
+      "why": "A refusal that answers what the person just did goes before an older error. Only FileField sends one; no class or style changed."
+    }
+  ]
+}
+```
