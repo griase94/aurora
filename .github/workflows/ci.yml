@@ -45,8 +45,8 @@ permissions:
   contents: read
 
 # One group per pull request, where a new push cancels the run it replaces.
-# This workflow runs on pull requests only: a push to main runs release.yml,
-# not this file. The per-commit fallback only matters if another trigger is
+# This workflow runs on pull requests only: main is tested every night
+# (kit-nightly.yml). The per-commit fallback only matters if another trigger is
 # ever added: such a run gets a group of its own commit and never cancels a
 # pull request's run.
 concurrency:
@@ -329,8 +329,8 @@ jobs:
     with:
       dry_run: true
 
-  # The same workflow on the path of a push that plans no release (most merges
-  # of docs and tooling): the plan must say "no release" and the job must end
+  # The same workflow on the path that plans no release (a day whose merges
+  # were docs and tooling): the plan must say "no release" and the job must end
   # green with the install, build and pack skipped.
   release-dry-run-no-release:
     name: release dry run, no release

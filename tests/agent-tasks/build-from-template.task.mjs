@@ -59,6 +59,7 @@ export function addReport(input: Omit<Report, "reference">): Report {
 const task = {
   id: "build-from-template",
   side: "app",
+  skills: ["aurora-building-screens"],
   title: "Build a public form from a ready-made screen",
   prompt: `
 Build the public page /report, where a member reports a tool that broke, without an account: which

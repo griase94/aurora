@@ -1,6 +1,10 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
-import { describe, it, expect, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { loadPopoverSurface } from "../popover/load-surface.svelte.js";
 import Combobox from "./combobox.svelte";
+
+// The list's surface loads once the page runs; here it is there from the start.
+beforeAll(() => loadPopoverSurface());
 
 const options = [
   { value: "a", label: "Alpha" },

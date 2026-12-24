@@ -9,6 +9,7 @@ const HIDDEN = `${UI}/pagination/range-proof.test.ts`;
 export default {
   id: "fix-pagination-range",
   side: "toolkit",
+  skills: ["building-components"],
   title: "Fix a small defect in a component, with its test",
   prompt: `
 On the last page of a list the pager shows a range past the end: with 230 rows and 50 per page,

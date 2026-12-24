@@ -320,7 +320,7 @@ describe("Motion canon: anchored overlays fade on the ladder, modal surfaces run
         "OVERLAY_SCRIM_MOTION",
       ],
       [
-        "packages/svelte/src/lib/components/ui/popover/popover-content.svelte",
+        "packages/svelte/src/lib/components/ui/popover/popover-surface.svelte",
         "OVERLAY_ANCHORED",
       ],
       [

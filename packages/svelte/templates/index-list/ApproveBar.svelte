@@ -86,7 +86,7 @@
 		</StatusPill>
 	{/if}
 	<!-- Beside the button that tries again, and heard as it appears. -->
-	<span role="alert" class="flex empty:hidden">{#if refused}<StatusPill tone="critical">Not approved</StatusPill>{/if}</span>
+	<span role="alert" class="flex empty:hidden">{#if refused}<StatusPill tone="critical">Not approved<span class="sr-only">. Try again.</span></StatusPill>{/if}</span>
 {/snippet}
 
 <!-- The dock is wider than its default 48rem, so that both notes and the commit share one line. -->

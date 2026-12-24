@@ -41,9 +41,23 @@ describe.each([{ own: false }, { own: true }])("a menu (surface of the caller: $
     await view.rerender({ own, id: "second" });
     expect(menu()!.id).toBe("second");
     await waitFor(() => expect(trigger.getAttribute("aria-controls")).toBe("second"));
-    // Changed in the moment of opening, the menu takes its focus a second time.
-    await waitFor(() => expect(document.activeElement).toBe(row("Edit")));
+    // It takes no focus a second time.
+    expect(document.activeElement).toBe(row("Edit"));
     await fireEvent.keyDown(document.activeElement!, { key: "d" });
     await waitFor(() => expect(document.activeElement).toBe(row("Duplicate")));
+  });
+
+  it("keeps the row a key moved to right after it opened", async () => {
+    await open({ own });
+    const seen: (string | undefined)[] = [];
+    const log = (e: FocusEvent) => seen.push((e.target as HTMLElement).textContent?.trim());
+    document.addEventListener("focusin", log);
+    await fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    // Past the frame in which bits-ui marks the menu's way in.
+    await new Promise((r) => setTimeout(r, 60));
+    document.removeEventListener("focusin", log);
+    expect(seen).toEqual(["Duplicate"]);
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Actions").closest("button")));
   });
 });
