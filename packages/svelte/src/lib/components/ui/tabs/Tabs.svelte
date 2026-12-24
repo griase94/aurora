@@ -684,7 +684,7 @@
 <!-- A tab's content. A label that turns 600 sits in a box that reserves that
      width (SEGMENT_LABEL's hidden twin), so no tab changes its width as the
      selection moves; in `soft` from the start edge: centred, a regular label
-     would stand a pixel off the title and move as it turns bold. -->
+     would move by a pixel as it turns bold. -->
 {#snippet face(tab: DrawnTab<T, K>)}
 	{@const Icon = tab.icon}
 	{#if Icon}<Icon class="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{/if}
@@ -777,7 +777,7 @@
 						data-state={isActive ? 'active' : 'inactive'}
 						data-disabled={disabled ? '' : undefined}
 						onclick={(e: MouseEvent) => press(e, tab, own?.onclick)}
-						class={cn(tabClass(look, { active: isActive, disabled, first: i === 0, hug, counted: tab.count !== undefined }), own?.class)}
+						class={cn(tabClass(look, { active: isActive, disabled, first: i === 0, hug, counted: tab.count !== undefined && !tab.reason }), own?.class)}
 					>
 						{@render face(tab)}
 						{#if isActive && look !== 'segmented'}

@@ -213,32 +213,44 @@ test.describe("under a finger", () => {
   });
 });
 
-test("soft: a label keeps 12 px to both ends of its area, 10 px after a count", async ({
-  page,
-}) => {
-  await open(page, LTR, "soft");
-  const ends = await page.locator(PAGE).evaluate((scene) =>
-    [...scene.querySelectorAll('[role="tab"]')].map((tab) => {
-      const area = tab.getBoundingClientRect();
-      const parts = [...tab.children].filter(
-        (el) => el.getAttribute("aria-hidden") !== "true",
-      );
-      const seen = parts.filter((el) => !el.classList.contains("sr-only"));
-      return {
-        counted: seen.length > 1,
+for (const [dir, story] of [
+  ["ltr", LTR],
+  ["rtl", RTL],
+] as const)
+  test(`soft, ${dir}: a label keeps 12 px to both ends of its area, 10 px after a count`, async ({
+    page,
+  }) => {
+    await open(page, story, "soft");
+    const ends = await page.locator(PAGE).evaluate((scene) =>
+      [...scene.querySelectorAll('[role="tab"]')].map((tab) => {
+        const area = tab.getBoundingClientRect();
+        const parts = [...tab.children].filter(
+          (el) => el.getAttribute("aria-hidden") !== "true",
+        );
+        const seen = parts
+          .filter((el) => !el.classList.contains("sr-only"))
+          .map((el) => el.getBoundingClientRect());
         // The area stands 4 px inside its tab.
-        start: seen[0]!.getBoundingClientRect().left - area.left - 4,
-        end: area.right - 4 - seen.at(-1)!.getBoundingClientRect().right,
-      };
-    }),
-  );
-  expect(ends.some((e) => e.counted)).toBe(true);
-  expect(ends.some((e) => !e.counted)).toBe(true);
-  for (const { counted, start, end } of ends) {
-    expect(start).toBeCloseTo(12, 0);
-    expect(end).toBeCloseTo(counted ? 10 : 12, 0);
-  }
-});
+        const left = Math.min(...seen.map((box) => box.left)) - area.left - 4;
+        const right =
+          area.right - 4 - Math.max(...seen.map((box) => box.right));
+        const rtl = getComputedStyle(tab).direction === "rtl";
+        return {
+          counted: seen.length > 1,
+          rtl,
+          start: rtl ? right : left,
+          end: rtl ? left : right,
+        };
+      }),
+    );
+    expect(ends.some((e) => e.counted)).toBe(true);
+    expect(ends.some((e) => !e.counted)).toBe(true);
+    for (const { counted, rtl, start, end } of ends) {
+      expect(rtl).toBe(dir === "rtl");
+      expect(start).toBeCloseTo(12, 0);
+      expect(end).toBeCloseTo(counted ? 10 : 12, 0);
+    }
+  });
 
 test("the hairline is the underline's, and not in a pinned head", async ({
   page,
