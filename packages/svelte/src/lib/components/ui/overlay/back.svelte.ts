@@ -89,7 +89,7 @@ function closeWatcher(): CloseWatcherCtor | undefined {
 interface Cycle {
   /** The router's history index the surface opened at; null where Back reaches no entry. */
   readonly index: number | null;
-  /** A traversal has landed: see `landed`. */
+  /** A traversal has landed: see `landAll`. */
   land(): void;
   /** Back is for an entry this surface opened with, on top of the open surface `below`. */
   overrides(below: Cycle): boolean;
@@ -116,7 +116,7 @@ function syncCycles(): void {
  * A surface may open while a Back from before is still on its way (a row of a
  * sheet closes the sheet and opens a dialog): it counts from where that lands.
  */
-function landed(): void {
+function landAll(): void {
   for (const c of cycles) c.land();
 }
 
@@ -301,7 +301,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     const i = cycles.indexOf(cycle);
     if (i < 0) return;
     cycles.splice(i, 1);
-    if (cycles.length === 0) window.removeEventListener("popstate", landed);
+    if (cycles.length === 0) window.removeEventListener("popstate", landAll);
     syncCycles();
   }
 
@@ -343,7 +343,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       open = true;
       dismissed = false;
       startedAt = router.historyIndex();
-      if (cycles.length === 0) window.addEventListener("popstate", landed);
+      if (cycles.length === 0) window.addEventListener("popstate", landAll);
       cycles.push(cycle);
       if (key || !closeOnBack) syncCycles();
       if (key) {
