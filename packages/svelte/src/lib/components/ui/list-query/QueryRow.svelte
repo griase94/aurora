@@ -106,6 +106,8 @@
 		 * @studio
 		 */
 		viewSharing?: ViewSharing;
+		/** The line under the active view, see ViewTabs' `indicator`. */
+		viewIndicator?: 'brand' | 'selection';
 		/** Everything visible but nothing operable yet (first load). */
 		disabled?: boolean;
 		/**
@@ -250,6 +252,7 @@
 		resultForm = RESULT_LINE,
 		viewPlacement = VIEW_PLACEMENT,
 		viewSharing = VIEW_SHARING,
+		viewIndicator = 'brand',
 		disabled = false,
 		headCount = false,
 		selecting = false,
@@ -730,6 +733,7 @@
 					{currentParams}
 					placement={viewPlacement}
 					sharing={viewSharing}
+					indicator={viewIndicator}
 				/>
 			</div>
 		{/if}

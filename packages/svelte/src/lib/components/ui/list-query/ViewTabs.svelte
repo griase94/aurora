@@ -39,6 +39,12 @@
 		/** Whether a saved view is the person's own or the Verein's; defaults to {@link VIEW_SHARING}. */
 		sharing?: ViewSharing;
 		/**
+		 * The line under the active view: `brand` (default), as under every
+		 * other tab, or `selection`, the colour of selected data.
+		 * @default "brand"
+		 */
+		indicator?: 'brand' | 'selection';
+		/**
 		 * The home tab's name (`ListQueryDef.homeLabel`). Default: the `list` family's
 		 * `viewHome` ("All" in English), unless the list opens narrowed (the
 		 * Inbox's „Zu prüfen“), so the strip never
@@ -115,6 +121,7 @@
 		currentParams = () => '',
 		placement = VIEW_PLACEMENT,
 		sharing = VIEW_SHARING,
+		indicator = 'brand',
 		homeLabel: homeLabelProp,
 		homeActive = true,
 		messages: ownMessages,
@@ -437,7 +444,7 @@
 			<!-- The strip's own box is the container its labels measure against
 			     (`@container`), so a long view name truncates only where the
 			     strip, not the bar, runs out of room. -->
-			<Tabs tabs={tabs} value={activeId} aria-label={t.viewsLabel} indicator="selection" line={false} class="@container min-w-0 flex-1 [--au-control-h-md:2.5rem] pointer-coarse:[--au-control-h-md:2.75rem]" />
+			<Tabs tabs={tabs} value={activeId} aria-label={t.viewsLabel} {indicator} line={false} class="@container min-w-0 flex-1 [--au-control-h-md:2.5rem] pointer-coarse:[--au-control-h-md:2.75rem]" />
 			{#if dirty}
 				{@render dirtyBar()}
 			{:else}

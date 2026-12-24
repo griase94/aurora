@@ -142,4 +142,14 @@ describe("ViewTabs — B, overflow", () => {
     expect(label.textContent).toBe("Großveranstaltung Stadtteilfest");
     expect(label.className).toContain("truncate");
   });
+
+  it("the line under the active view is the brand's, or the selection's on request", () => {
+    const props = { views, hrefFor, onSelect: () => {}, placement: "B" as const };
+    const plain = render(ViewTabs, { props }).container.innerHTML;
+    expect(plain).toContain("bg-primary");
+    expect(plain).not.toContain("bg-selection");
+    cleanup();
+    const picked = render(ViewTabs, { props: { ...props, indicator: "selection" as const } });
+    expect(picked.container.innerHTML).toContain("bg-selection");
+  });
 });
