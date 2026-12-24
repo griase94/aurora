@@ -372,6 +372,18 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="form-rows flex w-80 max-w-full flex-col">
+			<FieldGroup label="E-Mail-Adresse" for="{ctx.id}-long">
+				{#snippet children({ describedBy, invalid })}
+					<EmailField id="{ctx.id}-long" name="email" value="marlene.haberl.kassenpruefung@obstbauverein-lindenplatz.example.org" {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
