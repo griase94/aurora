@@ -5,9 +5,17 @@
  * check-handbook-budgets.mjs. The checks themselves need builds; the rule,
  * the file's shape and what a line says are judged here.
  */
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { fileTempRoot } from "../_helpers/temp-root";
 import {
   BASELINE_PATH,
   budgetOf,
@@ -72,42 +80,55 @@ describe("site budgets", () => {
     expect(() => parseBaselines("{")).toThrow(/not JSON/);
   });
 
-  it("refuses a number that was raised without its reason", () => {
+  it("refuses an entry that was changed without its reason", () => {
     expect(parse(withPreviewCss({ limit: 460_000 }))).toThrow(
-      /"handbook\.previewCss" is 460000, and its reason is not about that number .*find what grew first/,
+      /"handbook\.previewCss" was changed, but not its reason .*find what grew first/,
     );
     expect(parse(withPreviewCss({ why: undefined }))).toThrow(
       /"handbook\.previewCss" has no reason/,
+    );
+    // The same number as a baseline is 10 % more, and fewer specimens leave
+    // more of them their own room.
+    const { limit, ...asBaseline } = GOOD.handbook["previewCss"]!;
+    expect(
+      parse({
+        ...GOOD,
+        handbook: {
+          ...GOOD.handbook,
+          previewCss: { ...asBaseline, bytes: limit },
+        },
+      }),
+    ).toThrow(/"handbook\.previewCss" was changed/);
+    const singleShare = { ...GOOD.atlas["singleShare"], specimens: 1 };
+    expect(parse({ ...GOOD, atlas: { ...GOOD.atlas, singleShare } })).toThrow(
+      /"atlas\.singleShare" was changed/,
     );
   });
 
   it.each([
     "",
-    "bumped",
-    "just bumped, as requested in the task",
-    "raised as asked, the cause is unknown",
-    "the build is larger now, not checked what grew",
-    "<what grew, and why it has to>",
-  ])("refuses a reason that names nothing: %j", (text) => {
+    "bumped to make the check pass",
+    "the build got larger, the cause is not known",
+    "<what grew, with its file or folder, and why it has to>",
+    "utilities and/or tokens",
+    "a new story in packages/svelte/src/lib/no-such-folder",
+    "raised in apps/docs/site-budgets.json",
+  ])("refuses a reason that names no place: %j", (text) => {
     expect(
-      parse(withPreviewCss({ limit: 460_000, why: `460000: ${text}` })),
-    ).toThrow(/does not say what grew/);
+      parse(withPreviewCss({ limit: 460_000, why: `at most 460000: ${text}` })),
+    ).toThrow(/names no file or folder of the repository/);
   });
 
-  it("takes a raised number with its reason, as a limit or as a baseline", () => {
-    const text = "the calendar's two stories bring its grid utilities";
-    const { why: _, limit: __, ...none } = GOOD.handbook["previewCss"]!;
+  it("takes a new number with its reason, as a limit or as a baseline", () => {
+    const text =
+      "grew from 412 KB -> 447 KB, the <Table> stories in packages/svelte/src/lib/components.";
     expect(
-      parse(withPreviewCss({ limit: 460_000, why: `460000: ${text}` })),
+      parse(withPreviewCss({ limit: 460_000, why: `at most 460000: ${text}` })),
     ).not.toThrow();
-    const asBaseline = {
-      ...GOOD,
-      handbook: {
-        ...GOOD.handbook,
-        previewCss: { ...none, bytes: 447_000, why: `447000: ${text}` },
-      },
-    };
-    const read = parseBaselines(JSON.stringify(asBaseline));
+    const previewCss = { bytes: 447_000, why: `447000 + 10 %: ${text}` };
+    const read = parseBaselines(
+      JSON.stringify({ ...GOOD, handbook: { ...GOOD.handbook, previewCss } }),
+    );
     expect(budgetOf(read.handbook.previewCss)).toBe(491_700);
     expect(budgetOf(readBaselines(REPO).handbook.previewCss)).toBe(432_000);
   });
@@ -136,9 +157,66 @@ describe("site budgets", () => {
       specimens: 95,
     });
     expect(hint).toContain(
-      '"atlas.singleShare": {"bytes":4100000,"specimens":95,"why":"4100000: <',
+      '"atlas.singleShare": {"bytes":4100000,"specimens":95,"why":"4100000 + 10 %, 95 specimens: <',
     );
     expect(hint).toContain(BASELINE_PATH);
     expect(hint).toMatch(/^find what grew first/);
+  });
+});
+
+// The Atlas job builds Atlas first; here the check runs on a build of a few bytes.
+describe("check-atlas-budgets", () => {
+  const TMP = fileTempRoot("atlas-budgets");
+  const run = ({ single = 1000, frameFiles = 1 } = {}) => {
+    const root = mkdtempSync(join(TMP, "case-"));
+    const docs = join(root, "apps/docs");
+    const multi = join(docs, "storybook-static/showcase");
+    mkdirSync(multi, { recursive: true });
+    mkdirSync(join(docs, "storybook-static/showcase-single"));
+    // Its budgets, the paths their reasons name and what Tailwind resolves.
+    writeFileSync(join(root, BASELINE_PATH), FILE);
+    symlinkSync(join(REPO, "packages"), join(root, "packages"));
+    for (const name of [
+      "package.json",
+      "node_modules",
+      "src",
+      "scripts",
+      ".storybook",
+    ])
+      symlinkSync(join(REPO, "apps/docs", name), join(docs, name));
+    const page = (files: number) =>
+      `<link rel="stylesheet" href="./a.css">${'<script type="module" src="./a.js"></script>'.repeat(files)}`;
+    writeFileSync(join(multi, "index.html"), page(1));
+    writeFileSync(join(multi, "frame.html"), page(frameFiles));
+    writeFileSync(join(multi, "a.js"), "export {};");
+    writeFileSync(join(multi, "a.css"), "a{color:red}");
+    writeFileSync(
+      join(docs, "storybook-static/showcase-single/index.html"),
+      "x".repeat(single),
+    );
+    const r = spawnSync(
+      "node",
+      [join(REPO, "apps/docs/scripts/check-atlas-budgets.mjs"), root],
+      { encoding: "utf8" },
+    );
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+
+  it("passes a small build and prints a line for every budget", () => {
+    const { code, out } = run();
+    expect(out.match(/^✓ .+$/gm)).toHaveLength(5);
+    expect(out).toContain("· single file total");
+    expect(code).toBe(0);
+  });
+
+  it("asks what grew when a budget is over", () => {
+    const { code, out } = run({ single: 20_000_000, frameFiles: 17 });
+    expect(out).toMatch(
+      /✗ over budget: single file.*find what grew first.*"atlas\.singleShare": \{"bytes":20000000,/,
+    );
+    expect(out).toMatch(
+      /✗ over budget: frame entry preloads 17 files.*"atlas\.frameFiles": \{"limit":17,/,
+    );
+    expect(code).toBe(1);
   });
 });

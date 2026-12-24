@@ -203,7 +203,7 @@ for (const f of scripts) {
     );
   if (own !== undefined && size(f) > budgetOf(SITE.dataChunk))
     fail.push(
-      `${rel(f)}: ${(size(f) / KB).toFixed(1)} KB, over the ${budgetOf(SITE.dataChunk) / KB} KB a single dataset may weigh: key it per component`,
+      `${rel(f)}: ${(size(f) / KB).toFixed(1)} KB, over the ${budgetOf(SITE.dataChunk) / KB} KB a single dataset may weigh: key it per component, or ${rebaselineHint("handbook.dataChunk", { bytes: size(f) })}`,
     );
 }
 if (!dataChunks.length)

@@ -16,16 +16,19 @@
  * same file, with more room; one that fails gets a baseline the same way
  * (`bytes` in place of `limit`).
  *
- * Every entry carries its reason: `why` begins with the number it stands for and
- * says what grew. So a number changed alone fails both checks at once, and so
- * does a reason that names nothing. Rules in prose did not hold: a budget
- * someone asked to "just bump" was raised with nobody knowing what had grown.
+ * Every entry carries its reason: `why` begins with what the entry holds (number,
+ * kind, specimens) and names a file or folder of the repository the bytes come
+ * from. So an entry changed without its reason fails both checks at once, and
+ * writing one means having looked. Whether the reason is true is for the review.
+ * Rules in prose did not hold: a budget someone asked to "just bump" was raised
+ * with nobody knowing what had grown.
  *
  * Read by check-atlas-budgets.mjs and check-handbook-budgets.mjs; the file's
  * shape is checked here.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Where the baselines live, from the repository root. */
 export const BASELINE_PATH = "apps/docs/site-budgets.json";
@@ -42,6 +45,7 @@ const KB = 1000;
 const SHAPE = /** @type {const} */ ({
   atlas: {
     singleShare: ["specimens"],
+    perSpecimen: [],
     cssShare: [],
     initialJs: [],
     frameJs: [],
@@ -59,11 +63,7 @@ const SHAPE = /** @type {const} */ ({
 const TOP = ["about", ...Object.keys(SHAPE)];
 
 /** What stands in a printed entry where the reason belongs. */
-const PLACEHOLDER = "<what grew, and why it has to>";
-/** Fewer characters than this name nothing. */
-const SHORTEST = 20;
-const NO_REASON =
-  /\b(unknown|unclear|not (yet )?(known|checked|investigated)|tbd|todo|n\/a|as (asked|requested)|just (bump|rais)\w*)\b/i;
+const PLACEHOLDER = "<what grew, with its file or folder, and why it has to>";
 
 /**
  * @typedef {{ bytes?: number, limit?: number, specimens?: number, why: string }} Budget
@@ -72,18 +72,35 @@ const NO_REASON =
  */
 
 /**
- * What is wrong with a budget's reason, or null.
- * @param {unknown} why
- * @param {unknown} number the one it stands for
+ * What an entry holds, in the words its reason begins with.
+ * @param {Record<string, unknown>} budget
  */
-function reasonProblem(why, number) {
+const holds = ({ bytes, limit, specimens }) =>
+  (limit === undefined
+    ? `${bytes} + ${HEADROOM * 100} %`
+    : `at most ${limit}`) +
+  (specimens === undefined ? "" : `, ${specimens} specimens`);
+
+/** The budgets' own files are no reason for one. */
+const OWN = /(^|\/)(site-budgets\.(json|mjs)|check-\w+-budgets\.mjs)$/;
+
+/**
+ * What is wrong with a budget's reason, or null.
+ * @param {Record<string, unknown>} budget
+ * @param {(path: string) => boolean} exists whether the repository has a path
+ */
+function reasonProblem(budget, exists) {
+  const { why } = budget;
+  const start = `${holds(budget)}: `;
   if (typeof why !== "string") return "has no reason";
-  if (!why.startsWith(`${number}: `))
-    return `is ${number}, and its reason is not about that number (it begins "${why.slice(0, 24)}")`;
-  const text = why.slice(`${number}: `.length).trim();
-  if (text.length < SHORTEST || /[<>]/.test(text) || NO_REASON.test(text))
-    return `has a reason that does not say what grew ("${text.slice(0, 60)}")`;
-  return null;
+  if (!why.startsWith(start))
+    return `was changed, but not its reason (it begins "${why.slice(0, 32)}")`;
+  const paths = why.slice(start.length).match(/[\w@.-]+(?:\/[\w@.-]+)+/g) ?? [];
+  return paths
+    .map((path) => path.replace(/\.+$/, ""))
+    .some((path) => !OWN.test(path) && !path.includes("..") && exists(path))
+    ? null
+    : "has a reason that names no file or folder of the repository";
 }
 
 /** @param {unknown} v */
@@ -95,9 +112,14 @@ const isCount = (n) => typeof n === "number" && Number.isInteger(n) && n > 0;
  * The budgets, checked: every one of SHAPE with a positive whole `bytes` or
  * `limit` (and `specimens` where it has one) and the reason for it, no other key.
  * @param {string} text the file's content
+ * @param {string} [repo] the root its reasons' paths start from
  * @returns {Baselines}
  */
-export function parseBaselines(text) {
+export function parseBaselines(
+  text,
+  repo = fileURLToPath(new URL("../../..", import.meta.url)),
+) {
+  const exists = (/** @type {string} */ path) => existsSync(join(repo, path));
   /** @type {string[]} */
   const problems = [];
   /** @type {unknown} */
@@ -144,12 +166,12 @@ export function parseBaselines(text) {
           problems.push(
             `"${group}.${name}.${f}" is not a positive whole number`,
           );
-      const reason = isCount(bv[number])
-        ? reasonProblem(bv["why"], bv[number])
+      const reason = fields.every((f) => isCount(bv[f]))
+        ? reasonProblem(bv, exists)
         : null;
       if (reason)
         problems.push(
-          `"${group}.${name}" ${reason}: find what grew first, then write "why": "${bv[number]}: ${PLACEHOLDER}"`,
+          `"${group}.${name}" ${reason}: find what grew first, then write "why": "${holds(bv)}: ${PLACEHOLDER}"`,
         );
     }
   }
@@ -163,7 +185,7 @@ export function parseBaselines(text) {
  * @param {string} repo
  */
 export const readBaselines = (repo) =>
-  parseBaselines(readFileSync(join(repo, BASELINE_PATH), "utf8"));
+  parseBaselines(readFileSync(join(repo, BASELINE_PATH), "utf8"), repo);
 
 /**
  * The baselines for a check script: a missing or malformed file ends the
@@ -216,7 +238,7 @@ export function roomNote(bytes, budget, baseline) {
 /**
  * What a failing line adds: first the question, then the entry to record.
  * @param {string} key e.g. `atlas.singleShare`
- * @param {{ bytes: number, specimens?: number }} value the measure of the build that ran the check
+ * @param {{ bytes?: number, limit?: number, specimens?: number }} value the measure of the build that ran the check
  */
 export const rebaselineHint = (key, value) =>
-  `find what grew first: compare the built files with main's. If the growth has to be, record CI's measure (this line in CI's log; a local build measures a full clone's git data too) in ${BASELINE_PATH}, "${key}": ${JSON.stringify({ ...value, why: `${value.bytes}: ${PLACEHOLDER}` })}. Without that reason the check stays red`;
+  `find what grew first: compare the built files with main's. If the growth has to be, record CI's measure (this line in CI's log; a local build measures a full clone's git data too) in ${BASELINE_PATH}, "${key}": ${JSON.stringify({ ...value, why: `${holds(value)}: ${PLACEHOLDER}` })}. Without that reason the check stays red`;

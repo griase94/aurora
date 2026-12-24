@@ -144,7 +144,7 @@ describe("check-handbook-budgets", () => {
     const r = run(build({}, padded(bytes)));
     expect(r.code).toBe(1);
     expect(r.out).toContain(
-      `"handbook.previewJs": {"bytes":${bytes},"why":"${bytes}: <`,
+      `"handbook.previewJs": {"bytes":${bytes},"why":"${bytes} + 10 %: <`,
     );
     expect(r.out).toContain("apps/docs/site-budgets.json");
   });

@@ -77,9 +77,12 @@ const SINGLE = join(
   "apps/docs/storybook-static/showcase-single/index.html",
 );
 const KB = 1000;
-const PER_SPECIMEN = 25 * KB;
 const SPEC_SINGLE = 3000 * KB;
 const SITE = baselinesOrExit(REPO).atlas;
+const PER_SPECIMEN = budgetOf(SITE.perSpecimen);
+// Raise files' `atlas` parts are not counted any more: listed, so the last
+// ones can be removed once the pull requests that carry them have landed.
+const IGNORED = atlasRaises(join(REPO, "apps/docs/budget-raises"));
 
 // The kit's specimens, beside its components in packages/ (app#659), build
 // output left out (atlas-specimens.mjs says why).
@@ -213,7 +216,7 @@ if (!frame)
   );
 else if (frame.js.length > budgetOf(SITE.frameFiles))
   fail.push(
-    `frame entry preloads ${frame.js.length} files, more than ${budgetOf(SITE.frameFiles)}`,
+    `frame entry preloads ${frame.js.length} files, more than ${budgetOf(SITE.frameFiles)}; ${rebaselineHint("atlas.frameFiles", { limit: frame.js.length })}`,
   );
 if (!js.length)
   fail.push(

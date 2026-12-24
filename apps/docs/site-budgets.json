@@ -1,52 +1,56 @@
 {
-  "about": "The docs site's size budgets, in bytes as CI's checks measure them. `bytes` is a baseline: the budget is it plus 10 % room. `limit` is a fixed budget. Every `why` begins with the number it stands for and says what the bytes are; a new number without a new reason fails the check. Rule: apps/docs/scripts/site-budgets.mjs.",
+  "about": "The docs site's size budgets, as CI's checks measure them, in bytes (frameFiles counts files). `bytes` is a baseline: the budget is it plus 10 % room. `limit` is a fixed budget. Every `why` begins with what the entry holds and names the file or folder the bytes come from, so an entry changed without its reason fails the check. Rule: apps/docs/scripts/site-budgets.mjs.",
   "atlas": {
     "singleShare": {
       "bytes": 3756200,
       "specimens": 87,
-      "why": "3756200: the first baseline, Atlas with 87 specimens in one file, as CI measured it"
+      "why": "3756200 + 10 %, 87 specimens: all of apps/docs/src/lib/kit/showcase with its specimens in one file, as CI measured it"
+    },
+    "perSpecimen": {
+      "limit": 25000,
+      "why": "at most 25000: room for each specimen past that count (packages/svelte/src/lib/components); of 94 measured, the largest was 21.6 KB"
     },
     "cssShare": {
       "bytes": 23500,
-      "why": "23500: the first baseline, Atlas's own styles without the kit's sheet"
+      "why": "23500 + 10 %: the styles of apps/docs/src/lib/kit/showcase itself, without the kit's sheet"
     },
     "initialJs": {
       "limit": 250000,
-      "why": "250000: what a reader loads before Atlas's first page draws, from its specification"
+      "why": "at most 250000: what a reader loads before the first page of apps/docs/src/lib/kit/showcase draws"
     },
     "frameJs": {
       "limit": 70000,
-      "why": "70000: a plain stage frame measured 63.3 KB; Atlas's strings, measuring layers and compose screen stay out of it"
+      "why": "at most 70000: a plain stage frame (apps/docs/src/lib/kit/showcase/frame.html) measured 63.3 KB; Atlas's strings, measuring layers and compose screen stay out of it"
     },
     "frameFiles": {
       "limit": 16,
-      "why": "16: a plain stage frame loads 12 files; before it had an entry of its own it loaded 64"
+      "why": "at most 16: apps/docs/src/lib/kit/showcase/frame.html loads 12 files; before it had an entry of its own it loaded 64"
     },
     "frameCss": {
       "limit": 68000,
-      "why": "68000: a stage frame measured 64.8 KB, the app's own sheet, which a specimen needs whole"
+      "why": "at most 68000: apps/docs/src/lib/kit/showcase/frame.html measured 64.8 KB, the app's own sheet, which a specimen needs whole"
     }
   },
   "handbook": {
     "managerCss": {
       "limit": 20000,
-      "why": "20000: there is normally none; seven inlined fonts once made it 293 KB"
+      "why": "at most 20000: apps/docs/.storybook/manager.ts normally brings none; seven inlined fonts once made it 293 KB"
     },
     "previewCss": {
       "limit": 432000,
-      "why": "432000: measured 412 KB with every folder the Handbook renders; 455 KB while Tailwind scanned the whole repository"
+      "why": "at most 432000: measured 412 KB with every folder apps/docs/.storybook/preview.css scans; 455 KB while it scanned the whole repository"
     },
     "previewJs": {
       "bytes": 949100,
-      "why": "949100: the first baseline, Storybook's preview runtime with our setup, as CI measured it"
+      "why": "949100 + 10 %: Storybook's preview runtime with apps/docs/.storybook/preview.ts, as CI measured it"
     },
     "pageChunk": {
       "bytes": 563300,
-      "why": "563300: the first baseline, the largest page chunk; one chunk of all datasets was once 1010 KB"
+      "why": "563300 + 10 %: the largest chunk a page loads from packages/svelte/src/lib/components; one chunk of all datasets was once 1010 KB"
     },
     "dataChunk": {
       "limit": 140000,
-      "why": "140000: one generated dataset; a larger one is keyed per component instead"
+      "why": "at most 140000: one dataset of those apps/docs/scripts/dataset-chunks.ts keeps apart; a larger one is keyed per component instead"
     }
   }
 }
