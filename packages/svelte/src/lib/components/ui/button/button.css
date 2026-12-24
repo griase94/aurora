@@ -58,6 +58,27 @@
   [data-button-size]:is([data-gate], .btn-gated):is(:hover, :active) {
     scale: none;
   }
+  /* A link that is off. It has no `disabled` for the utilities to match, so it
+     wore its look at full strength and looked live. The surface of a disabled
+     button, and as deaf to a pointer; a gated one keeps its own, a charging one
+     its fill. */
+  a[data-button-size][data-disabled]:not([data-gate], .btn-gated) {
+    text-decoration: none;
+    pointer-events: none;
+    &:not([data-charge]) {
+      color: var(--ink-500);
+      background-image: none;
+      box-shadow: none;
+      filter: none;
+    }
+    &:not([data-charge], [data-variant="ghost"], [data-variant="link"]) {
+      background-color: var(--c-off);
+      border-color: var(--c-off-edge);
+    }
+    @media (forced-colors: active) {
+      color: GrayText;
+    }
+  }
 }
 @layer aurora.components {
   [data-button-size][data-look="primary"] {

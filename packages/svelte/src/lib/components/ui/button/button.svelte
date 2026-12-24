@@ -497,6 +497,9 @@
 	// Only the form family's `done` word, not the whole messages machinery.
 	const doneWord = messageKey("form", "done", "Saved");
 	const doneLabel = $derived(doneLabelProp ?? ownMessages?.done ?? doneWord());
+	// The hidden layer holds the button's width. A usual word of it may; one longer
+	// than this breaks instead of pushing the page wide while nobody sees it.
+	const doneBreaks = $derived(/\S{16,}/.test(doneLabel));
 	const pendingWord = messageKey("form", "pending", "Working…");
 	// `loading` is the old name of `pending`.
 	const pending = $derived(pendingProp ?? loading);
@@ -540,11 +543,12 @@
 	// A time, not a flag: a `pending` that starts long after a press is not that press's.
 	const PRESS_HOLDS_MS = 2000;
 	let pressedAt = -Infinity;
-	// Busy refuses everything: a second submit never leaves. Gated refuses
+	// Busy refuses everything: a second submit never leaves. So does a link that is
+	// off, which has no native `disabled` to do it. Gated refuses
 	// the default action (submit, navigation) but lets the caller's handler
 	// run, so it can point at the reason.
 	function handleClick(e: MouseEvent) {
-		if (busy) {
+		if (busy || isDisabled) {
 			e.preventDefault();
 			return;
 		}
@@ -870,7 +874,7 @@
 			     the swap timing is the completion moment in button.css. -->
 			<span
 				data-slot="button-done"
-				class="inline-flex items-center justify-center gap-1.5"
+				class={cn("inline-flex items-center justify-center gap-1.5", doneBreaks && "[overflow-wrap:anywhere]")}
 				aria-hidden={showDone ? undefined : "true"}
 			>
 				<IconSwap swapped={showDone} draw>
@@ -901,6 +905,7 @@
 		href={isDisabled || gated || busy ? undefined : href}
 		aria-disabled={isDisabled || gated || busy ? "true" : undefined}
 		aria-busy={busy ? "true" : undefined}
+		data-disabled={isDisabled ? "" : undefined}
 		data-gate={gated ? "" : undefined}
 		data-done={showDone ? "" : undefined}
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
