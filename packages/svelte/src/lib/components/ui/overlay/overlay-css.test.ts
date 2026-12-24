@@ -33,7 +33,7 @@ describe("overlay.css", () => {
 describe("the edge of an anchored surface", () => {
   // The shadow's hairline lies inside a border, and the ground outside it is a second rim.
   const UI = join(__dirname, "..");
-  it.each(["popover/popover-content.svelte", "dropdown-menu/dropdown-menu-content.svelte"])(
+  it.each(["popover/popover-surface.svelte", "dropdown-menu/dropdown-menu-content.svelte"])(
     "%s keeps an outline for forced colours, and no border",
     (file) => {
       const source = readFileSync(join(UI, file), "utf8");
@@ -45,7 +45,7 @@ describe("the edge of an anchored surface", () => {
   );
 
   it("a Popover that scrolls by keyboard keeps the outline and shows its focus", () => {
-    expect(readFileSync(join(UI, "popover/popover-content.svelte"), "utf8")).toContain(
+    expect(readFileSync(join(UI, "popover/popover-surface.svelte"), "utf8")).toContain(
       '"outline outline-transparent outline-offset-0 focus-visible:focus-ring-inset"'
     );
   });
