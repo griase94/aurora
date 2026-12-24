@@ -66,6 +66,10 @@
       "instead": "index-list"
     },
     {
+      "case": "Somebody works through what waits, one record after the other.",
+      "instead": "review-queue"
+    },
+    {
       "case": "The decision is a checklist of several checks with a result each.",
       "instead": "A review with a result per check; no template for it yet."
     }
