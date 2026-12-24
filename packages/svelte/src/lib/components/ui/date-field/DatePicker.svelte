@@ -123,13 +123,15 @@
 	const name = $derived(label ?? messages.pickerLabel);
 
 	/**
-	 * Where the popover hangs. The glyph leads only in the figure
-	 * anatomy; a field glyph sits at the trailing edge, so the calendar aligns
-	 * its END with the field's end instead of starting at the glyph and
-	 * running 255 px past a dialog. Inside a dialog or sheet the surface is
-	 * the collision boundary: the calendar shifts to stay on it, never over
-	 * the backdrop.
+	 * Where the popover hangs: on the field's own box, so it never lies over
+	 * the field's edge, whatever size the glyph's button has. A trigger outside
+	 * a field (a word button in a bar) is its own anchor. Inside a dialog or
+	 * sheet the surface is the collision boundary: the calendar shifts to stay
+	 * on it, never over the backdrop.
 	 */
+	const frame = $derived(
+		triggerEl?.closest<HTMLElement>('[data-slot="smart-shell"], [data-slot="date-field"]') ?? null
+	);
 	const leading = $derived((glyphSize ?? (variant === 'hero' ? 'figure' : 'field')) === 'figure');
 	const boundary = $derived<Element[] | undefined>(
 		(() => {
@@ -137,6 +139,30 @@
 			return surface ? [surface] : undefined;
 		})()
 	);
+
+	/** The popover's width (its class below). */
+	const CALENDAR_WIDTH = 324;
+	/**
+	 * The edge the calendar shares with the field, read at each opening: the
+	 * one its glyph stands at, the start in the figure and the end in a field,
+	 * unless the calendar would then leave the block the field stands in (a row
+	 * of two fields, a card's column) and the other edge keeps more of it.
+	 */
+	let edge = $state<'start' | 'end'>('end');
+	function edgeNow(): 'start' | 'end' {
+		const own = leading ? 'start' : 'end';
+		let block: Element | null = frame;
+		while (block && block.getBoundingClientRect().width < CALENDAR_WIDTH) block = block.parentElement;
+		if (!frame || !block) return own;
+		const field = frame.getBoundingClientRect();
+		const room = block.getBoundingClientRect();
+		const pastRight = field.left + CALENDAR_WIDTH - room.right;
+		const pastLeft = room.left + CALENDAR_WIDTH - field.right;
+		const rtl = getComputedStyle(frame).direction === 'rtl';
+		const past = { start: rtl ? pastLeft : pastRight, end: rtl ? pastRight : pastLeft };
+		const other = own === 'start' ? 'end' : 'start';
+		return past[own] > 1 && past[other] < past[own] ? other : own;
+	}
 
 	/** Today, the locale's week and the router (AuroraContext). */
 	const aurora = useAurora();
@@ -201,6 +227,7 @@
 			// router's private history key.
 			ownEntry = history.length > before || history.state !== top ? history.state : null;
 		} else {
+			edge = edgeNow();
 			popoverOpen = true;
 		}
 	}
@@ -376,8 +403,9 @@
 			presentation="anchored"
 			bind:ref={contentEl}
 			onOpenAutoFocus={focusDay}
+			anchor={frame}
 			side="bottom"
-			align={leading ? 'start' : 'end'}
+			align={edge}
 			sideOffset={8}
 			collisionPadding={16}
 			collisionBoundary={boundary}

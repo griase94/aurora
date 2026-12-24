@@ -243,3 +243,47 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test("the calendar hangs under the date's frame and stays in the row", async ({
+  page,
+}) => {
+  /** The calendar against the date's frame and the pair, once it has stopped moving. */
+  const place = async () => {
+    await page
+      .locator('[data-slot="hero-pair"] [aria-haspopup="dialog"]')
+      .first()
+      .click();
+    const calendar = page.getByTestId("date-field-popover");
+    await calendar.getByTestId("date-calendar").waitFor();
+    await calendar.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
+    const box = (await calendar.boundingBox())!;
+    const pair = page.locator('[data-slot="hero-pair"]').first();
+    const date = (await pair
+      .locator(".smart-shell, [data-hero-shell]")
+      .last()
+      .boundingBox())!;
+    const row = (await pair.boundingBox())!;
+    return {
+      below: box.y - (date.y + date.height),
+      pastStart: row.x - box.x,
+      pastEnd: box.x + box.width - (row.x + row.width),
+      fromStart: box.x - date.x,
+    };
+  };
+
+  // Beside the amount the date is narrower than the calendar: from its start
+  // edge the calendar would run past the row, so it shares the end edge.
+  await open(page, 1440);
+  const beside = await place();
+  expect(beside.below).toBeGreaterThanOrEqual(4);
+  expect(beside.pastStart).toBeLessThanOrEqual(1);
+  expect(beside.pastEnd).toBeLessThanOrEqual(1);
+
+  // In a column of its own the figure's calendar starts where the field does.
+  await open(page, 390);
+  const stacked = await place();
+  expect(stacked.below).toBeGreaterThanOrEqual(4);
+  expect(Math.abs(stacked.fromStart)).toBeLessThanOrEqual(1);
+});
