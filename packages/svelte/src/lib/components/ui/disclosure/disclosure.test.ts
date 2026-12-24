@@ -4,9 +4,9 @@
  * focus goes. That a pressed row stands still on screen is measured in
  * apps/docs/tests/kit/disclosure.spec.ts.
  *
- * Setting `details.open` fires `toggle` at once in happy-dom. A browser fires
- * it in a later task, so a row it opens by itself, and a refused one, show for
- * a moment there; no test here can say how that looks.
+ * happy-dom differs from the platform twice, and `press` and `browserOpens`
+ * below make up for it: a click toggles a `<details>` while it still bubbles,
+ * and `toggle` fires at once. A real press is in the browser spec.
  */
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
@@ -31,6 +31,33 @@ afterEach(() => {
 const root = (id = "root") => screen.getByTestId(id);
 const details = (id = "root") => root(id).querySelector("details")!;
 const row = (id = "root") => root(id).querySelector("summary")!;
+
+/**
+ * A press as the platform does it: toggling is the click's default action,
+ * after every listener has run, Svelte's delegated one at the root included.
+ * happy-dom toggles when the click passes the `<details>`, before that listener
+ * can prevent it, but only for a MouseEvent; so this is a plain Event. The
+ * component prevents the default, so nothing is left for the browser to do.
+ */
+async function press(row: Element) {
+  const free = row.dispatchEvent(
+    new Event("click", { bubbles: true, cancelable: true }),
+  );
+  expect(free).toBe(false);
+  await tick();
+}
+
+/** The browser opens a row by itself, as find-in-page does: open now, `toggle` as a task of its own. */
+async function browserOpens(box: HTMLDetailsElement) {
+  const early = (event: Event) => event.stopImmediatePropagation();
+  window.addEventListener("toggle", early, { capture: true });
+  box.open = true;
+  window.removeEventListener("toggle", early, { capture: true });
+  await new Promise((done) => setTimeout(done));
+  box.dispatchEvent(new Event("toggle"));
+  await tick();
+}
+
 const state = (id = "root") => root(id).getAttribute("data-state");
 const states = () => ["a", "b", "c"].map((id) => state(id));
 
@@ -39,10 +66,10 @@ describe("Disclosure", () => {
     const onOpenChange = vi.fn();
     render(Single, { props: { onOpenChange } });
     expect(state()).toBe("closed");
-    await fireEvent.click(row());
+    await press(row());
     expect(state()).toBe("open");
     expect(details().open).toBe(true);
-    await fireEvent.click(row());
+    await press(row());
     expect(state()).toBe("closed");
     expect(details().open).toBe(false);
     expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
@@ -51,11 +78,9 @@ describe("Disclosure", () => {
   it("a refused change never opens it, whoever asks", async () => {
     const onOpenChange = vi.fn();
     render(Single, { props: { refuse: true, onOpenChange } });
-    const press = await fireEvent.click(row());
-    expect(press).toBe(false); // the browser's own toggle is prevented
+    await press(row());
     expect(details().open).toBe(false);
-    details().open = true; // as find-in-page does
-    await tick();
+    await browserOpens(details());
     expect(details().open).toBe(false);
     expect(onOpenChange).not.toHaveBeenCalled();
   });
@@ -71,8 +96,7 @@ describe("Disclosure", () => {
   it("follows the browser when it opens the row by itself", async () => {
     const onOpenChange = vi.fn();
     render(Single, { props: { onOpenChange } });
-    details().open = true;
-    await tick();
+    await browserOpens(details());
     expect(state()).toBe("open");
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
   });
@@ -81,7 +105,7 @@ describe("Disclosure", () => {
     render(Single, { props: { disabled: true, reason: "Not yet checked." } });
     expect(row().getAttribute("aria-disabled")).toBe("true");
     expect(row().textContent).toContain("Not yet checked.");
-    await fireEvent.click(row());
+    await press(row());
     expect(details().open).toBe(false);
   });
 
@@ -99,10 +123,10 @@ describe("Disclosure", () => {
   it("lazy: the content comes with the first opening and stays", async () => {
     render(Single, { props: { lazy: true } });
     expect(root().querySelector("input")).toBeNull();
-    await fireEvent.click(row());
+    await press(row());
     const field = root().querySelector("input");
     expect(field).not.toBeNull();
-    await fireEvent.click(row());
+    await press(row());
     expect(root().querySelector("input")).toBe(field);
   });
 
@@ -132,15 +156,14 @@ describe("Disclosure", () => {
     await tick();
     expect(state()).toBe("open");
     expect(details().open).toBe(true);
-    await fireEvent.click(row());
+    await press(row());
     expect(state()).toBe("open");
   });
 
   it("a refused opening by the browser brings focus back to the row", async () => {
     render(Single, { props: { refuse: true } });
     root().querySelector("input")!.focus();
-    details().open = true;
-    await tick();
+    await browserOpens(details());
     expect(details().open).toBe(false);
     expect(document.activeElement).toBe(row());
   });
@@ -178,8 +201,8 @@ describe("DisclosureGroup", () => {
   it("multiple: each row on its own", async () => {
     render(Group);
     expect(screen.getByRole("group", { name: "Costs" })).toBeTruthy();
-    await fireEvent.click(row("a"));
-    await fireEvent.click(row("c"));
+    await press(row("a"));
+    await press(row("c"));
     expect(states()).toEqual(["open", "closed", "open"]);
   });
 
@@ -190,7 +213,7 @@ describe("DisclosureGroup", () => {
       props: { type: "single", initial: "a", onRow, onOpenKeysChange },
     });
     expect(states()).toEqual(["open", "closed", "closed"]);
-    await fireEvent.click(row("b"));
+    await press(row("b"));
     expect(states()).toEqual(["closed", "open", "closed"]);
     expect(onRow.mock.calls).toEqual([
       ["a", false],
@@ -233,10 +256,10 @@ describe("DisclosureGroup", () => {
 
   it("two single groups on a page do not close each other", async () => {
     render(Group, { props: { type: "single", initial: "a", two: true } });
-    await fireEvent.click(row("b"));
+    await press(row("b"));
     expect(states()).toEqual(["closed", "open", "closed"]);
     expect(state("x")).toBe("open");
-    await fireEvent.click(row("y"));
+    await press(row("y"));
     expect(state("x")).toBe("closed");
     expect(state("b")).toBe("open");
   });
@@ -248,11 +271,10 @@ describe("DisclosureGroup", () => {
       .dispatchEvent(new Event("invalid", { cancelable: true }));
     await tick();
     expect(states()).toEqual(["closed", "closed", "open"]);
-    details("b").open = true; // as find-in-page does
-    await tick();
+    await browserOpens(details("b"));
     expect(states()).toEqual(["closed", "open", "closed"]);
     expect(holdInPlace).not.toHaveBeenCalled();
-    await fireEvent.click(row("c"));
+    await press(row("c"));
     expect(holdInPlace).toHaveBeenCalledTimes(1);
   });
 
@@ -263,11 +285,11 @@ describe("DisclosureGroup", () => {
       props: { type: "single", openKeys: ["b"], onRow, onOpenKeysChange },
     });
     expect(states()).toEqual(["closed", "open", "closed"]);
-    await fireEvent.click(row("c"));
+    await press(row("c"));
     expect(states()).toEqual(["closed", "closed", "open"]);
     expect(onOpenKeysChange).toHaveBeenCalledExactlyOnceWith(["c"]);
     await rerender({ refuse: true });
-    await fireEvent.click(row("a"));
+    await press(row("a"));
     expect(states()).toEqual(["closed", "closed", "open"]);
     expect(onOpenKeysChange).toHaveBeenCalledTimes(1);
     expect(onRow).toHaveBeenCalledTimes(2);
@@ -275,7 +297,7 @@ describe("DisclosureGroup", () => {
 
   it("a Disclosure inside a row's content is none of the group's business", async () => {
     render(Group, { props: { type: "single", initial: "a" } });
-    await fireEvent.click(row("inner"));
+    await press(row("inner"));
     expect(state("inner")).toBe("open");
     expect(state("a")).toBe("open");
     expect(root("inner").getAttribute("data-variant")).toBe("plain");
