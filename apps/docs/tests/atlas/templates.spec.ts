@@ -374,6 +374,62 @@ test("a claim that did not load can be tried again", async ({ page }) => {
   ).toBeVisible();
 });
 
+/** The overview as the frame's own document, at a width. */
+async function openOverview(page: Page, state: string, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/overview?state=${state}&lang=en`);
+  await expect(page.locator('[data-template="overview"]')).toBeVisible({
+    timeout: 15_000,
+  });
+  const block = async (name: string) =>
+    (await page.getByRole("region", { name, exact: true }).boundingBox())!;
+  return block;
+}
+
+test("the overview leads with the work, and no block leaves a hole beside or under another", async ({
+  page,
+}) => {
+  // A phone: one column in the order of the document, the first task on the first screen.
+  let block = await openOverview(page, "default", 390);
+  const order = [
+    await block("Waiting for you"),
+    await block("How things stand"),
+    await block("Next payout"),
+    await block("Latest claims"),
+  ];
+  for (let i = 1; i < order.length; i++)
+    expect(order[i]!.y).toBeGreaterThanOrEqual(
+      order[i - 1]!.y + order[i - 1]!.height,
+    );
+  await expect(
+    page.getByRole("link", { name: "Decide on 17 claims" }),
+  ).toBeInViewport({ ratio: 1 });
+
+  // Two columns, also on a day with nothing to do: the later blocks start where the ones above them end.
+  for (const state of ["default", "quiet"]) {
+    block = await openOverview(page, state, 1440);
+    const [work, figures, payout, latest] = [
+      await block("Waiting for you"),
+      await block("How things stand"),
+      await block("Next payout"),
+      await block("Latest claims"),
+    ];
+    expect(figures.y).toBe(work.y);
+    expect(figures.x).toBeGreaterThan(work.x + work.width);
+    expect(payout.x).toBe(figures.x);
+    expect(latest.x).toBe(work.x);
+    expect(Math.abs(payout.y - (figures.y + figures.height))).toBeLessThan(2);
+    expect(Math.abs(latest.y - (work.y + work.height))).toBeLessThan(2);
+  }
+
+  // Three columns from 96rem of page width.
+  block = await openOverview(page, "default", 1920);
+  const latest = await block("Latest claims");
+  const figures = await block("How things stand");
+  expect(latest.y).toBe(figures.y);
+  expect(latest.x).toBeGreaterThan(figures.x + figures.width);
+});
+
 /** The sectioned form as the frame's own document. */
 async function openForm(page: Page, state: string) {
   await page.goto(`/frame.html#frame=/t/form-sectioned?state=${state}&lang=en`);
