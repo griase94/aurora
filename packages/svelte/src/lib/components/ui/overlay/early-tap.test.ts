@@ -63,6 +63,14 @@ const SURFACES = [
   },
 ];
 
+/** Mouse and finger, once the upper surface stands and while bits-ui does not know it yet. */
+const MOMENTS = [
+  { pointerType: "touch", wait: 40 },
+  { pointerType: "touch", wait: 0 },
+  { pointerType: "mouse", wait: 40 },
+  { pointerType: "mouse", wait: 0 },
+];
+
 describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
   async function open(content: Record<string, unknown> = {}, wait = 40) {
     const onOpenChange = vi.fn();
@@ -240,30 +248,66 @@ it("a tap on the popover's own trigger is the trigger's: it closes once", async 
   expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
 });
 
-it("a tap beside a popover in a dialog closes the popover only", async () => {
+it.each(MOMENTS)("a press beside a popover in a dialog closes the popover only: %j", async ({ pointerType, wait }) => {
   const onDialogDismiss = vi.fn();
   render(PopoverInDialogHost, { props: { onDialogDismiss } });
   await waitFor(() => expect(find('[data-slot="popover-trigger"]')).toBeTruthy());
+  await settle();
   await fireEvent.click(find('[data-slot="popover-trigger"]')!);
   await waitFor(() => expect(find("[data-popover-content]")).toBeTruthy());
-  await settle();
-  tap(find('[data-slot="dialog-overlay"]')!);
+  if (wait) await settle(wait);
+  tap(find('[data-slot="dialog-overlay"]')!, pointerType);
   await waitFor(() => expect(find("[data-popover-content]")).toBeNull());
   await settle();
   expect(onDialogDismiss).not.toHaveBeenCalled();
   expect(find('[data-slot="dialog-content"]')).toBeTruthy();
 });
 
-it("a tap beside two surfaces closes the upper one only", async () => {
+it.each(MOMENTS)("a press beside two surfaces closes the upper one only: %j", async ({ pointerType, wait }) => {
   render(DialogHost, { props: { nested: true } });
   await fireEvent.click(find('[data-testid="dialog-opener"]')!);
   await waitFor(() => expect(find('[data-slot="dialog-content"]')).toBeTruthy());
+  await settle();
   await fireEvent.click(find('[data-testid="open-inner"]')!);
   const dialogs = () => document.querySelectorAll('[data-slot="dialog-content"]');
   await waitFor(() => expect(dialogs()).toHaveLength(2));
-  await settle();
-  tap(find('[data-slot="dialog-overlay"]')!);
+  if (wait) await settle(wait);
+  tap(find('[data-slot="dialog-overlay"]')!, pointerType);
   await waitFor(() => expect(dialogs()).toHaveLength(1));
   await settle();
   expect(dialogs()).toHaveLength(1);
+});
+
+it("a press made before the surface was there counts for nothing, however late it comes", async () => {
+  const onOpenChange = vi.fn();
+  const clicked = performance.now();
+  render(PopoverHost, { props: { onOpenChange } });
+  await fireEvent.click(find('[data-slot="popover-trigger"]')!);
+  await waitFor(() => expect(find("[data-popover-content]")).toBeTruthy());
+  const at = { bubbles: true, clientX: 600, clientY: (y += 100), pointerType: "mouse" };
+  const down = new PointerEvent("pointerdown", at);
+  // The browser's own event, waiting since the page was at work.
+  Object.defineProperties(down, { isTrusted: { value: true }, timeStamp: { value: clicked } });
+  await settle();
+  document.body.dispatchEvent(down);
+  document.body.dispatchEvent(clickOn(document.body, at));
+  await settle();
+  expect(onOpenChange.mock.calls).toEqual([[true]]);
+  tap(document.body, "mouse");
+  await waitFor(() => expect(find("[data-popover-content]")).toBeNull());
+});
+
+it("a press that takes its own target off the page is not one beside", async () => {
+  const onOpenChange = vi.fn();
+  render(PopoverHost, { props: { onOpenChange } });
+  await fireEvent.click(find('[data-slot="popover-trigger"]')!);
+  await waitFor(() => expect(find("[data-popover-content]")).toBeTruthy());
+  await settle();
+  const option = document.body.appendChild(document.createElement("div"));
+  option.addEventListener("pointerdown", () => option.remove());
+  const at = { bubbles: true, clientX: 600, clientY: (y += 100), pointerType: "mouse" };
+  option.dispatchEvent(new PointerEvent("pointerdown", at));
+  document.body.dispatchEvent(clickOn(document.body, at));
+  await settle();
+  expect(onOpenChange.mock.calls).toEqual([[true]]);
 });
