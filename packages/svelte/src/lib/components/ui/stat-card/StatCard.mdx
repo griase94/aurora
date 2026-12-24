@@ -22,14 +22,23 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 **Yes** — for a static figure: a number, a label, optionally an anchor and a
 status.
 
-**No** — for a figure with a trend, a mini chart or its own jump-off. That
-belongs in the `StatTile` of the dataviz family, and that family is locked
+**No** — for a chart people read values from, or a figure with its own
+jump-off. That belongs in the `StatTile` of the dataviz family, and that family is locked
 (`StatCard.svelte:91-93`).
 
 **Instead** — there is no third option: a locally built KPI tile is a drift
 finding, not a special case.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+### With a trend
+
+The `meta` slot takes a [Delta](?path=/docs/components-status-identity-delta--docs)
+and a small [Sparkline](?path=/docs/components-charts-sparkline--docs), in this
+order: how far the figure moved, then how it got there. One strip compares with
+one period.
+
+<Canvas of={Stories.WithATrend} sourceState="none" withToolbar={false} />
 
 ## 04 Behaviour
 

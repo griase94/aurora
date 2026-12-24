@@ -4,13 +4,29 @@
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
+	import { AuroraRoot } from "@aurora/svelte/aurora-root";
+	import { Delta } from "@aurora/svelte/delta";
+	import { de } from "@aurora/svelte/locales/de";
+	import { Sparkline } from "@aurora/svelte/sparkline";
 	import StatCard from "./StatCard.svelte";
+	import StatCardStrip from "./StatCardStrip.svelte";
 	import { StatusPill } from "../status-pill/index.js";
 	import { formatMoney } from "../money/money.svelte";
 	import { YEAR } from "$kit/fixtures/verein.js";
 
 	// The import line the page header block copies (`kit.importLine`).
 	const IMPORT_LINE = 'import { StatCard } from "@aurora/svelte/stat-card";';
+
+	interface Point {
+		name: string;
+		total: number;
+	}
+	/** Half a year of euros or counts, for the cards that show a course. */
+	const course = (...totals: number[]): Point[] =>
+		totals.map((total, i) => ({ name: ["Januar", "Februar", "März", "April", "Mai", "Juni"][i] ?? "", total }));
+	const pointName = (p: Point) => p.name;
+	const pointTotal = (p: Point) => p.total;
+	const euros = (n: number) => formatMoney(n * 100);
 
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
@@ -129,6 +145,56 @@
 			meta={openPill}
 		/>
 	</div>
+</Story>
+
+<!-- A Delta and a small Sparkline in the meta slot: three cards, one period. -->
+<Story name="With a trend" exportName="WithATrend" tags={["!dev"]}>
+	{#snippet template()}
+		<div lang="de">
+			<AuroraRoot locale="de-DE" messages={de}>
+				<StatCardStrip label="Das erste Halbjahr">
+					<StatCard label="Spenden" value={formatMoney(412_000)} format="money" sub="im Juni">
+						{#snippet meta()}
+							<Delta size="sm" better="up" value={4120} previous={3650} period="im Mai" />
+							<Sparkline
+								size="sm"
+								label="Spenden, Januar bis Juni"
+								items={course(3100, 2980, 3410, 3290, 3650, 4120)}
+								getLabel={pointName}
+								getValue={pointTotal}
+								format={euros}
+							/>
+						{/snippet}
+					</StatCard>
+					<StatCard label="Ausgaben" value={formatMoney(221_000)} format="money" sub="im Juni">
+						{#snippet meta()}
+							<Delta size="sm" value={2210} previous={2380} period="im Mai" />
+							<Sparkline
+								size="sm"
+								label="Ausgaben, Januar bis Juni"
+								items={course(1840, 2120, 1990, 2460, 2380, 2210)}
+								getLabel={pointName}
+								getValue={pointTotal}
+								format={euros}
+							/>
+						{/snippet}
+					</StatCard>
+					<StatCard label="Mitglieder" value="128" format="count" sub="im Juni">
+						{#snippet meta()}
+							<Delta size="sm" better="up" measure="amount" value={128} previous={125} period="im Mai" />
+							<Sparkline
+								size="sm"
+								label="Mitglieder, Januar bis Juni"
+								items={course(114, 114, 119, 121, 125, 128)}
+								getLabel={pointName}
+								getValue={pointTotal}
+							/>
+						{/snippet}
+					</StatCard>
+				</StatCardStrip>
+			</AuroraRoot>
+		</div>
+	{/snippet}
 </Story>
 
 <Story name="Surfaces" exportName="Surfaces" asChild>

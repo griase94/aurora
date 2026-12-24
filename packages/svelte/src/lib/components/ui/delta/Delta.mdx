@@ -1,0 +1,159 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Delta.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A figure says how much; this says where it is heading. Direction, size and what it
+is compared with are read in one glance, and a rise is not taken for good news.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Give it the two figures, `value` and `previous`, and let it work out the change.
+- Always name the `period`. "12 %" without "last year" is half a sentence.
+- Set `better` only where everyone agrees which direction is good. Spending that rises may be a good year.
+- Keep `variant="tint"` for one that stands alone on a surface. In a strip of cards three tints are three more boxes.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Under a key figure, to say how it compares with another time.
+- In a line of text or a row, where the change is the news.
+
+**No**
+
+- For how a thing stands. Paid, open and overdue are states.
+- For a figure that has nothing to be compared with yet: leave it out.
+- For a signed amount in a ledger. A booking is not a change.
+
+**Instead**
+
+- How one thing stands → `ui/status-pill`.
+- The course of the figure over many periods → `ui/sparkline`.
+- An amount with its sign → `ui/money`.
+
+**Ask first**
+
+- Does everyone agree that more is better here? Only then set `better`.
+- Is the period complete? Half a month against a whole one always falls: compare like with like.
+
+**Also called**
+
+- change, trend, growth, KPI change, variance, delta chip, Kennzahl
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Percent, amount or both
+
+<Canvas of={Stories.Measures} sourceState="none" withToolbar={false} />
+
+`format` prints the amount and gets it without its sign; the sign is the
+component's. The percentage is rounded to whole numbers.
+
+### Which direction is better
+
+<Canvas of={Stories.Better} sourceState="none" withToolbar={false} />
+
+Without `better` the ink is neutral. With it, the good direction is green and the
+other one wears the figures' own red, which is not the red of an error. The words
+change as well, from "vs last year" to "better than last year".
+
+### On a ground of its own
+
+<Canvas of={Stories.Variants} sourceState="none" withToolbar={false} />
+
+`tint` is for one that stands alone on a surface, never for a strip of cards.
+
+### Under a figure
+
+<Canvas of={Stories.InAStrip} sourceState="none" withToolbar={false} />
+
+It goes into the `meta` slot of a [StatCard](?path=/docs/components-data-display-statcard--docs)
+at `size="sm"`.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+| When                             | It shows                                   |
+| -------------------------------- | ------------------------------------------ |
+| the change is under half a percent | a dash and "about the same", no figure     |
+| `previous` is zero               | the amount: nothing is a percentage of zero |
+| `previous` is below zero         | the amount: a percentage would turn its sign |
+| only `change` is given           | the amount                                 |
+
+With `measure="amount"` every change is named, however small.
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+A narrow container puts the period on the next line; a number never breaks. It
+needs the width of its longest number, about 7 rem. The arrow is not mirrored
+right to left: like a chart, it reads time from left to right in every language.
+
+## 07 Accessibility
+
+**Sets**: one sentence for a screen reader, "12 % more than last year", in place of
+the arrow and the sign. With `better`, the sentence ends with the verdict.
+
+**Expects**: a `period` that follows "than". In a list or a strip the name of the
+figure stands before it.
+
+Colour is never alone: the arrow and the sign give the direction, the words "better
+than" and "worse than" the verdict.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Write the period as it follows "than": "last year", "the first quarter", "May".
+- In German it follows "als", "wie" and "gegen": "letztes Jahr", "letzten Monat".
+- One strip compares with one period. Two different ones are read as one.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />
