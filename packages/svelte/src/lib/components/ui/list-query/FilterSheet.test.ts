@@ -100,6 +100,11 @@ describe("FilterSheet", () => {
     await vi.waitFor(() => expect(again.textContent?.trim()).toBe("Anzeigen"));
   });
 
+  /** A press, and the task in which a left date judges its text. */
+  const press = async (el: HTMLElement) => {
+    await fireEvent.click(el);
+    await new Promise((next) => setTimeout(next, 10));
+  };
   const amount = (end: "min" | "max") =>
     vi.waitFor(() => {
       const el = document.querySelector<HTMLInputElement>(`[data-testid$="-betrag-${end}"]`);
@@ -118,13 +123,13 @@ describe("FilterSheet", () => {
     await fireEvent.blur(min);
     const apply = screen.getByTestId("list-query-sheet-apply");
     apply.focus();
-    await fireEvent.click(apply);
+    await press(apply);
     expect(onApply).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(min);
     expect(document.getElementById(min.getAttribute("aria-describedby")!)?.textContent).toBeTruthy();
     // Corrected, the same press applies it.
     await type(min, "12");
-    await fireEvent.click(apply);
+    await press(apply);
     expect(onApply).toHaveBeenCalledExactlyOnceWith({ betrag: { kind: "money-range", min: 1200, max: undefined } });
   });
 
@@ -132,7 +137,7 @@ describe("FilterSheet", () => {
     const onApply = sheet("betragMin=5000", () => 12);
     const max = await amount("max");
     await type(max, "20");
-    await fireEvent.click(screen.getByTestId("list-query-sheet-apply"));
+    await press(screen.getByTestId("list-query-sheet-apply"));
     expect(onApply).not.toHaveBeenCalled();
     expect(max.getAttribute("aria-invalid")).toBe("true");
   });
@@ -140,7 +145,7 @@ describe("FilterSheet", () => {
   it("takes an amount whose field still has the focus, as on a phone", async () => {
     const onApply = sheet("", () => 12);
     await type(await amount("max"), "20");
-    await fireEvent.click(screen.getByTestId("list-query-sheet-apply"));
+    await press(screen.getByTestId("list-query-sheet-apply"));
     expect(onApply).toHaveBeenCalledExactlyOnceWith({ betrag: { kind: "money-range", min: undefined, max: 2000 } });
   });
 
@@ -157,7 +162,7 @@ describe("FilterSheet", () => {
     const onApply = sheet("betragMin=5000", () => 12);
     const max = await amount("max");
     await type(max, "20");
-    await fireEvent.click(button("apply"));
+    await press(button("apply"));
     expect(onApply).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(max);
   });
@@ -167,47 +172,58 @@ describe("FilterSheet", () => {
     const min = await amount("min");
     await type(min, "abc");
     const row = document.querySelector<HTMLButtonElement>("[data-drill]")!;
-    await fireEvent.click(row);
+    await press(row);
     expect(screen.queryByTestId("list-query-sheet-back")).toBeNull();
     expect(document.activeElement).toBe(min);
     expect(min.value).toBe("abc");
-    await fireEvent.click(button("apply"));
+    await press(button("apply"));
     expect(onApply).not.toHaveBeenCalled();
     // Read, the amount stays in the draft while an entity is open.
     await type(min, "12");
-    await fireEvent.click(row);
+    await press(row);
     await screen.findByTestId("list-query-sheet-back");
-    await fireEvent.click(button("apply"));
+    await press(button("apply"));
     expect(onApply).toHaveBeenCalledExactlyOnceWith({ betrag: { kind: "money-range", min: 1200, max: undefined } });
   });
 
   it.each([
     ["an amount", "betrag-min", "abc"],
-    ["an unfinished date", "eingereicht-von", "31.1"],
+    ["an unfinished date", "eingereicht-von", "15.0"],
   ])("Reset clears %s that is refused, with nothing else set", async (_what, end, text) => {
+    // happy-dom says the page has no focus; a date then takes the leave for an app switch.
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
     const onApply = sheet("", () => 12);
     const el = await field(end);
     expect(button("reset").disabled).toBe(true);
     await type(el, text);
     expect(button("reset").disabled).toBe(false);
-    await fireEvent.click(button("apply"));
+    await press(button("apply"));
     expect(onApply).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(el);
-    await fireEvent.click(button("reset"));
+    await press(button("reset"));
     const anew = await field(end);
     expect(anew.value).toBe("");
     expect(anew.getAttribute("aria-invalid")).not.toBe("true");
     expect(button("reset").disabled).toBe(true);
-    await fireEvent.click(button("apply"));
+    await press(button("apply"));
     expect(onApply).toHaveBeenCalledExactlyOnceWith({});
+    hasFocus.mockRestore();
+  });
+
+  it("applies once for two presses in a row", async () => {
+    const onApply = sheet("", () => 12);
+    await type(await amount("min"), "20");
+    void fireEvent.click(button("apply"));
+    await press(button("apply"));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ betrag: { kind: "money-range", min: 2000, max: undefined } });
   });
 
   it("Reset clears a refused text beside a filter that is set", async () => {
     const onApply = sheet("belegFehlt=true", () => 12);
     await type(await amount("min"), "abc");
-    await fireEvent.click(button("reset"));
+    await press(button("reset"));
     expect((await amount("min")).value).toBe("");
-    await fireEvent.click(button("apply"));
+    await press(button("apply"));
     expect(onApply).toHaveBeenCalledExactlyOnceWith({});
   });
 
@@ -217,7 +233,7 @@ describe("FilterSheet", () => {
     await type(von, "31.10.2026");
     const bis = await field("eingereicht-bis");
     await type(bis, "01.10.2026");
-    await fireEvent.click(button("apply"));
+    await press(button("apply"));
     expect(onApply).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(bis);
     expect(bis.getAttribute("aria-invalid")).toBe("true");

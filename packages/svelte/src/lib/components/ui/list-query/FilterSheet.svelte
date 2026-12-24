@@ -263,7 +263,6 @@
 	function readTyped() {
 		const typing = document.activeElement;
 		if (typing instanceof HTMLInputElement && rootEl?.contains(typing)) typing.blur();
-		flushSync();
 	}
 
 	/**
@@ -271,9 +270,15 @@
 	 * in it: applying, or drilling in, would drop the text and its message
 	 * without a word. So the refused field (the one typed in last, if it is
 	 * one) gets the focus, and its message is brought above the foot.
+	 *
+	 * It waits one task: a date judges its text in the task after the focus
+	 * has left it, and a tap's click can come before that.
 	 */
-	function settled(): boolean {
+	async function settled(): Promise<boolean> {
 		readTyped();
+		await new Promise((next) => setTimeout(next));
+		if (!isOpen()) return false;
+		flushSync();
 		const fields = [...(rootEl?.querySelectorAll<HTMLElement>(REFUSED) ?? [])];
 		const field = fields.find((f) => f === typedIn) ?? fields[0];
 		if (!field) return true;
@@ -283,8 +288,21 @@
 		return false;
 	}
 
+	/** One press at a time: a second one during the wait is the same press. */
+	let pressed = false;
+	function onceSettled(act: () => void) {
+		// Nothing typed and nothing refused (a calendar can reverse a range too): at once.
+		if (!typed && !refused) return act();
+		if (pressed) return;
+		pressed = true;
+		void settled().then((ok) => {
+			pressed = false;
+			if (ok) act();
+		});
+	}
+
 	function apply() {
-		if (settled()) onApply(draft);
+		onceSettled(() => onApply(draft));
 	}
 
 	function reset() {
@@ -315,9 +333,10 @@
 	 */
 	let paneMin = $state<number | null>(null);
 	function drill(key: string) {
-		if (!settled()) return;
-		paneMin = rootEl ? Math.round(rootEl.getBoundingClientRect().height) : null;
-		drilled = key;
+		onceSettled(() => {
+			paneMin = rootEl ? Math.round(rootEl.getBoundingClientRect().height) : null;
+			drilled = key;
+		});
 	}
 	$effect(() => {
 		if (!drilled) paneMin = null;
@@ -442,7 +461,7 @@
 					variant="ghost"
 					size="cta"
 					class="shrink-0 px-3"
-					disabled={dirtyCount === 0 && !typed}
+					disabled={dirtyCount === 0 && !typed && !refused}
 					onclick={reset}
 					data-testid="list-query-sheet-reset"
 				>
