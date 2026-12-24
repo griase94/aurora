@@ -24,23 +24,23 @@
 	const HEADINGS = ["title", "caps"] as const;
 	const INSETS = ["regular", "compact", "none"] as const;
 
-	/** An invented lease of an invented studio house. */
+	/** An invented lease of an invented house. */
 	const LEASE: FactRow[] = [
 		{ label: "Tenant", value: "Imani Rookwood" },
-		{ label: "Room", value: "Studio 4, ground floor" },
+		{ label: "Room", value: "Unit 4, ground floor" },
 		{ label: "Runs until", value: "30 April 2031", variant: "date" },
 	];
 	const PAYMENTS = [
-		{ id: "p1", month: "January", room: "Studio 4", cents: 48000 },
-		{ id: "p2", month: "February", room: "Studio 4", cents: 48000 },
-		{ id: "p3", month: "March", room: "Studio 4, store", cents: 123450 },
+		{ id: "p1", month: "January", room: "Unit 4", cents: 48000 },
+		{ id: "p2", month: "February", room: "Unit 4", cents: 48000 },
+		{ id: "p3", month: "March", room: "Unit 4, store", cents: 123450 },
 	];
 	/** Enough rows for a page to scroll. */
-	const YEARS = Array.from({ length: 30 }, (_, i) => ({ id: `y${i}`, month: `Month ${i + 1}`, room: "Studio 4", cents: 48000 }));
+	const YEARS = Array.from({ length: 30 }, (_, i) => ({ id: `y${i}`, month: `Month ${i + 1}`, room: "Unit 4", cents: 48000 }));
 	const ROOMS = [
-		{ id: "r1", name: "Harbour Bakery", place: "Studio 1", cents: 62000 },
-		{ id: "r2", name: "Noor Tanaka", place: "Studio 2", cents: 39500 },
-		{ id: "r3", name: "Orchard Row Printing Cooperative", place: "Studios 5 and 6", cents: 1284000 },
+		{ id: "r1", name: "Harbour Bakery", place: "Unit 1", cents: 62000 },
+		{ id: "r2", name: "Noor Tanaka", place: "Unit 2", cents: 39500 },
+		{ id: "r3", name: "Orchard Row Printing Cooperative", place: "Units 5 and 6", cents: 1284000 },
 	];
 
 	const kit: KitParameters = {
@@ -114,7 +114,7 @@
 			inset: { control: "inline-radio", options: [...INSETS] },
 			href: { control: "text" },
 		},
-		args: { title: "Lease of Studio 4", description: "Signed in spring", heading: "title", headingLevel: 2, inset: "regular" },
+		args: { title: "Lease of Unit 4", description: "Signed in spring", heading: "title", headingLevel: 2, inset: "regular" },
 	});
 </script>
 
@@ -130,7 +130,7 @@
 {/snippet}
 
 {#snippet record()}
-	<Card class="w-full max-w-xl" title="Lease of Studio 4" description="Signed in spring, renewed once">
+	<Card class="w-full max-w-xl" title="Lease of Unit 4" description="Signed in spring, renewed once">
 		{#snippet aside()}<Money valueInCents={48000} currency="EUR" />{/snippet}
 		{#snippet actions()}{@render leaseFoot()}{/snippet}
 		<FactsTable rows={LEASE} />
@@ -194,7 +194,7 @@
 	{#snippet template(args)}
 		<Card
 			class="max-w-xl"
-			title={(args.title as string | undefined) || "Lease of Studio 4"}
+			title={(args.title as string | undefined) || "Lease of Unit 4"}
 			href={args.href || undefined}
 			description={args.description}
 			heading={args.heading}
@@ -231,12 +231,12 @@
 			badWhy="Two edges inside each other: you see boxes before you see the lease."
 		>
 			{#snippet good()}
-				<Card title="Lease of Studio 4">
+				<Card title="Lease of Unit 4">
 					<div class="{WELL_SURFACE} p-3">The key is with the caretaker.</div>
 				</Card>
 			{/snippet}
 			{#snippet bad()}
-				<Card title="Lease of Studio 4">
+				<Card title="Lease of Unit 4">
 					<Card inset="compact">The key is with the caretaker.</Card>
 				</Card>
 			{/snippet}
@@ -247,7 +247,7 @@
 <Story name="Headings" exportName="Headings" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="grid max-w-3xl gap-4">
-			<Card title="Lease of Studio 4" description="Signed in spring">
+			<Card title="Lease of Unit 4" description="Signed in spring">
 				{#snippet aside()}{@render edit()}{/snippet}
 				<FactsTable rows={LEASE} />
 			</Card>
@@ -338,9 +338,9 @@
 <Story name="Link cards" exportName="LinkCards" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="grid max-w-4xl grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),1fr))] gap-4">
-			<Card title="Studio 4" description="Ground floor" href="#studio-4" data-testid="link-card">
+			<Card title="Unit 4" description="Ground floor" href="#unit-4" data-testid="link-card">
 				{#snippet aside()}
-					<IconButton icon={Pencil} aria-label="Edit Studio 4" onclick={() => (presses += 1)} />
+					<IconButton icon={Pencil} aria-label="Edit Unit 4" onclick={() => (presses += 1)} />
 				{/snippet}
 				{#snippet actions()}
 					<Button variant="secondary" onclick={() => (presses += 1)}>Reserve</Button>
@@ -348,7 +348,7 @@
 				{/snippet}
 				With a store room and the use of the yard.
 			</Card>
-			<Card title="Studio 5" description="First floor" href="#studio-5">
+			<Card title="Unit 5" description="First floor" href="#unit-5">
 				{#snippet aside()}<Money valueInCents={39500} currency="EUR" />{/snippet}
 				{#snippet actions()}<Button variant="secondary">Reserve</Button>{/snippet}
 				North light, no lift. The kitchen on the floor is shared with two others.
@@ -361,7 +361,7 @@
 
 <Story name="Link card with controls" exportName="LinkControls" tags={["!dev"]}>
 	{#snippet template()}
-		<Card class="max-w-md" title="Studio 4" href="#studio-4" data-testid="link-controls">
+		<Card class="max-w-md" title="Unit 4" href="#unit-4" data-testid="link-controls">
 			<div class="grid justify-items-start gap-3">
 				<p class="m-0" data-testid="plain-text">With a store room and the use of the yard.</p>
 				<a class="text-primary-text underline underline-offset-2" href="#house-rules">House rules</a>
@@ -416,11 +416,11 @@
 	{#snippet template()}
 		<!-- One row, one height: the feet stand on one line, whatever is above them. -->
 		<div class="grid max-w-4xl grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] gap-4">
-			<Card title="Studio 4">
+			<Card title="Unit 4">
 				{#snippet actions()}{@render leaseFoot()}{/snippet}
 				Ground floor.
 			</Card>
-			<Card title="Studio 5">
+			<Card title="Unit 5">
 				{#snippet actions()}
 					<Button variant="secondary">Renew the lease</Button>
 					<Button variant="secondary">Hand over the keys</Button>
@@ -451,18 +451,18 @@
 	play={async ({ canvas }) => {
 		// Enter on a link is the browser's own click, which only real keys bring:
 		// card.spec.ts presses it on this story.
-		const link = canvas.getByRole("link", { name: "Studio 4" });
+		const link = canvas.getByRole("link", { name: "Unit 4" });
 		link.focus();
 		await expect(link).toHaveFocus();
 		await userEvent.tab();
-		await expect(canvas.getByRole("button", { name: "Edit Studio 4" })).toHaveFocus();
+		await expect(canvas.getByRole("button", { name: "Edit Unit 4" })).toHaveFocus();
 		await userEvent.tab();
 		await expect(canvas.getByRole("button", { name: "Reserve" })).toHaveFocus();
 	}}
 >
 	{#snippet template()}
-		<Card class="max-w-md" title="Studio 4" href="#studio-4">
-			{#snippet aside()}<IconButton icon={Pencil} aria-label="Edit Studio 4" />{/snippet}
+		<Card class="max-w-md" title="Unit 4" href="#unit-4">
+			{#snippet aside()}<IconButton icon={Pencil} aria-label="Edit Unit 4" />{/snippet}
 			{#snippet actions()}<Button variant="secondary">Reserve</Button>{/snippet}
 			Ground floor.
 		</Card>

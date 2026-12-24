@@ -49,10 +49,10 @@
 			| { title?: undefined; href?: undefined }
 		);
 
-	const warned = new Set<string>();
+	const warned: Record<string, true> = {};
 	function warnOnce(message: string) {
-		if (warned.has(message)) return;
-		warned.add(message);
+		if (warned[message]) return;
+		warned[message] = true;
 		console.warn(message);
 	}
 </script>

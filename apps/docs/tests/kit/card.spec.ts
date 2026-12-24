@@ -27,24 +27,24 @@ test.describe("a link card", () => {
     const card = await box(first);
     // The corner of the inset: nothing is drawn there.
     await page.mouse.click(card.x + card.width - 6, card.y + card.height - 6);
-    await expect(page).toHaveURL(/#studio-4$/);
+    await expect(page).toHaveURL(/#unit-4$/);
 
     await open(page, "link-cards");
     const text = await box(first.locator('[data-slot="card-content"]'));
     await page.mouse.click(text.x + 20, text.y + 10);
-    await expect(page).toHaveURL(/#studio-4$/);
+    await expect(page).toHaveURL(/#unit-4$/);
 
     const figure = await box(page.locator('[data-slot="money"]').first());
     await page.mouse.click(
       figure.x + figure.width / 2,
       figure.y + figure.height / 2,
     );
-    await expect(page).toHaveURL(/#studio-5$/);
+    await expect(page).toHaveURL(/#unit-5$/);
   });
 
   test("a press on a button of its head or foot does not", async ({ page }) => {
     const card = page.getByTestId("link-card");
-    await card.getByRole("button", { name: "Edit Studio 4" }).click();
+    await card.getByRole("button", { name: "Edit Unit 4" }).click();
     await card.getByRole("button", { name: "Reserve" }).click();
     await expect(page.getByTestId("presses")).toHaveText("Buttons pressed: 2");
     expect(hash(page)).toBe("");
@@ -97,7 +97,7 @@ test("a control in the content of a link card works, the text beside it follows 
   await press(card.getByRole("link", { name: "House rules" }));
   await expect(page).toHaveURL(/#house-rules$/);
   await press(page.getByTestId("plain-text"));
-  await expect(page).toHaveURL(/#studio-4$/);
+  await expect(page).toHaveURL(/#unit-4$/);
 });
 
 test("a disabled button in a link card stays as it is under the pointer", async ({
@@ -121,7 +121,7 @@ test("Enter follows the link, whose outline runs round the whole card", async ({
 }) => {
   await open(page, "keyboard");
   const card = page.locator('[data-slot="card"]');
-  const link = page.getByRole("link", { name: "Studio 4" });
+  const link = page.getByRole("link", { name: "Unit 4" });
   // The story's own play has run through once.
   await expect(page.getByRole("button", { name: "Reserve" })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
@@ -136,7 +136,7 @@ test("Enter follows the link, whose outline runs round the whole card", async ({
   expect(parseFloat(ring.width)).toBeCloseTo(size.width, 0);
   expect(parseFloat(ring.height)).toBeCloseTo(size.height, 0);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#studio-4$/);
+  await expect(page).toHaveURL(/#unit-4$/);
 });
 
 for (const hasTouch of [false, true])
@@ -369,7 +369,7 @@ test("forced colours draw the edge", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Reserve" })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
-  const link = page.getByRole("link", { name: "Studio 4" });
+  const link = page.getByRole("link", { name: "Unit 4" });
   await expect(link).toBeFocused();
   await expect(link).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
   expect(

@@ -23,7 +23,7 @@ import {
   stringLiterals,
 } from "./helpers/source";
 import { sourceDirs } from "./helpers/source-dirs";
-import { CARD_SURFACE_LIFT } from "../../packages/svelte/src/lib/components/ui/card-class";
+import { CARD_SURFACE_LIFT } from "@aurora/svelte/classes";
 
 /** Aurora's package sources, where ui/ and the tokens went. */
 const KIT = join(process.cwd(), "packages/svelte/src");
