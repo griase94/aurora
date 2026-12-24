@@ -219,7 +219,7 @@
 			<Input data-stand-in-field type="search" name="job" autocomplete="off" />
 		</label>
 	{/if}
-	<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+	<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-3">
 		{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
 			<div class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
 				<p class="font-medium text-(--au-ink-1)">Job {1040 + n}</p>

@@ -1300,11 +1300,15 @@ test("beside a list without a gutter the selection card keeps 24 px to the page'
   await expect(shell(page)).toHaveAttribute("data-measured", "");
   const gaps = () =>
     page.locator('[data-slot="selection-dock"]').evaluate((dock) => {
+      // Inside the pane's own border.
       const at = dock.getBoundingClientRect();
+      const start = at.left + dock.clientLeft;
       const card = dock
         .querySelector('[data-slot="selection-bar"]')!
         .getBoundingClientRect();
-      return [card.left - at.left, at.right - card.right].map(Math.round);
+      return [card.left - start, start + dock.clientWidth - card.right].map(
+        Math.round,
+      );
     });
   await expect.poll(gaps).toEqual([24, 24]);
 });
