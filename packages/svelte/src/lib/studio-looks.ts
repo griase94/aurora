@@ -20,6 +20,10 @@ export {
   type DateStatusAt,
 } from "./components/ui/date-field/date-trail.js";
 export {
+  METER_FILL,
+  type MeterFill,
+} from "./components/ui/meter/meter-looks.js";
+export {
   MONEY_COMPOSING,
   MONEY_HERO_TAP,
   MONEY_INVALID_FIGURE,
