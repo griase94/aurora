@@ -17,11 +17,13 @@
   /* ── A menu taller than its window: the rows dissolve at an edge they go on
      under ── The menu is the surface and the scroll region in one, so a mask
      would fade the surface with them: a strip of its own ground lies over the
-     rows instead, held inside the hairline and taking no room. It is as high
-     as what is left to scroll, 2rem at most (a menu is often only a few rows
-     high), and as steep as the fade of a sheet's Body (overlay.css). A row
-     reached by key stops clear of it. On the role: RowActionsMenu and
-     Breadcrumbs give their menus a slot name of their own. */
+     rows instead, taking no room. It covers the menu from edge to edge and
+     draws the hairline again: one that began inside it would leave the last
+     pixel of a letter on the edge. It is as high as what is left to scroll,
+     2rem at most (a menu is often only a few rows high), and as steep as the
+     fade of a sheet's Body (overlay.css). A row reached by key stops clear of
+     it. On the role: RowActionsMenu and Breadcrumbs give their menus a slot
+     name of their own. */
   [role="menu"] {
     scroll-padding-block: min(2rem, 25%);
   }
@@ -34,9 +36,12 @@
       display: block;
       flex: none;
       block-size: var(--_strip);
-      /* The menu's fill and, in Dark, the lift of its shadow. */
+      /* Out over the menu's padding. */
+      margin-inline: calc(-1 * var(--nest-pad, 0rem));
+      /* The menu's fill and, in Dark, the lift and the hairline of its
+         shadow; the mask cuts off the drop. */
       background-color: inherit;
-      box-shadow: var(--au-elev-3-surface);
+      box-shadow: inherit;
       mask-image: linear-gradient(
         var(--_from),
         #000,
@@ -52,14 +57,18 @@
     [role="menu"][data-more-above]::before {
       --_strip: min(var(--_above, 2rem), 2rem);
       --_from: to bottom;
-      inset-block-start: calc(1px - var(--nest-pad, 0rem));
+      inset-block-start: calc(-1 * var(--nest-pad, 0rem));
       margin-block-end: calc(-1 * var(--_strip));
+      border-start-start-radius: inherit;
+      border-start-end-radius: inherit;
     }
     [role="menu"][data-more]::after {
       --_strip: min(var(--_more, 2rem), 2rem);
       --_from: to top;
-      inset-block-end: calc(1px - var(--nest-pad, 0rem));
+      inset-block-end: calc(-1 * var(--nest-pad, 0rem));
       margin-block-start: calc(-1 * var(--_strip));
+      border-end-start-radius: inherit;
+      border-end-end-radius: inherit;
     }
   }
 

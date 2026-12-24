@@ -359,9 +359,11 @@ for (const theme of ["Light", "Dark"] as const)
     await page.goto(storyUrl(`${ID}--playground`, theme), {
       waitUntil: "load",
     });
-    // The same menu without its strips, to know where a text passes the edge.
+    // The same menu without its strips, to know where a text passes the edge;
+    // and without a scrollbar, which would count as ink.
     await page.addStyleTag({
-      content: `${MENU}.bare::before, ${MENU}.bare::after { content: none !important }`,
+      content: `${MENU}.bare::before, ${MENU}.bare::after { content: none !important }
+        ${MENU} { scrollbar-width: none }`,
     });
     await page.getByRole("button", { name: "Aktionen" }).click();
     const menu = page.locator(MENU);
@@ -372,11 +374,16 @@ for (const theme of ["Light", "Dark"] as const)
         menu.evaluate((el) => el.getAnimations({ subtree: true }).length),
       )
       .toBe(0);
+    // Twice the rows, so that several texts pass each edge.
+    await menu.evaluate((el) => {
+      for (const row of [...el.querySelectorAll("[data-menu-row]")])
+        row.parentElement!.append(row.cloneNode(true));
+    });
     const box = (await menu.boundingBox())!;
-    /** How far the brightest or darkest pixel of one line is from the bare menu beside the rows. */
+    /** How far the brightest or darkest pixel of one line is from the menu's own ground, clear of its round corners. */
     const ink = async (y: number) => {
       const png = await page.screenshot({
-        clip: { x: box.x + 3, y, width: box.width - 6, height: 1 },
+        clip: { x: box.x + 16, y, width: box.width - 32, height: 1 },
       });
       const { data, info } = await sharp(png)
         .raw()
@@ -391,11 +398,16 @@ for (const theme of ["Light", "Dark"] as const)
       room,
       "both strips have their full height somewhere",
     ).toBeGreaterThan(64);
+    // On the very edge, where the hairline runs, and a little further in.
+    const first = Math.round(box.y);
+    const last = Math.round(box.y + box.height) - 1;
     const lines = {
-      top: Math.round(box.y) + 3,
-      bottom: Math.round(box.y + box.height) - 4,
+      "the upper edge": first,
+      "3px under the upper edge": first + 3,
+      "the lower edge": last,
+      "3px over the lower edge": last - 3,
     };
-    const crossed = { top: 0, bottom: 0 };
+    const crossed = new Map<string, number>();
     for (let at = 32; at <= room - 32; at += 3) {
       await menu.evaluate((el, top) => {
         el.scrollTop = top;
@@ -403,19 +415,19 @@ for (const theme of ["Light", "Dark"] as const)
           requestAnimationFrame(() => requestAnimationFrame(done)),
         );
       }, at);
-      for (const edge of ["top", "bottom"] as const) {
+      for (const [edge, y] of Object.entries(lines)) {
         await menu.evaluate((el) => el.classList.add("bare"));
-        const bare = await ink(lines[edge]);
+        const bare = await ink(y);
         await menu.evaluate((el) => el.classList.remove("bare"));
         if (bare < 60) continue;
-        crossed[edge] += 1;
+        crossed.set(edge, (crossed.get(edge) ?? 0) + 1);
         expect
-          .soft(await ink(lines[edge]), `${edge}, scrolled by ${at}`)
+          .soft(await ink(y), `${edge}, scrolled by ${at}`)
           .toBeLessThan(16);
       }
     }
-    expect(crossed.top, "a text passed the upper edge").toBeGreaterThan(0);
-    expect(crossed.bottom, "a text passed the lower edge").toBeGreaterThan(0);
+    for (const edge of Object.keys(lines))
+      expect(crossed.get(edge), `texts passed ${edge}`).toBeGreaterThan(2);
   });
 
 test("a row reached by key stands clear of the fades of a low menu", async ({
