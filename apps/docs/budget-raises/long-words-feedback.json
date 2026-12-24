@@ -1,0 +1,10 @@
+{
+  "why": "Callout keeps long words inside its box and Tooltip opens at mount; the entries that carry them grow with them.",
+  "entries": {
+    "callout": 388,
+    "entity-row": 1096,
+    "stat-card": 684,
+    "table": 1483,
+    "tooltip": 446
+  }
+}
