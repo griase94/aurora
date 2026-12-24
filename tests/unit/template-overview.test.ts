@@ -120,7 +120,8 @@ describe("overview: how amounts and days are written", () => {
       (run) => run.parentElement!.textContent!.includes("4,468"),
     );
     expect(cents?.textContent).toBe(".60");
-    expect(cents?.parentElement?.textContent).toMatch(/^\D?4,468\.60$/);
+    // Written as text, an amount takes euros where the app names no currency.
+    expect(cents?.parentElement?.textContent).toBe("€4,468.60");
   });
 
   it("leaves the year out of this year's days, and only of those", () => {

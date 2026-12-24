@@ -214,7 +214,7 @@
     },
     {
       "what": "Money draws an amount in one size. The one large figure of a page has quieter cents; only StatCard sets them so.",
-      "standIn": "The screen splits the leading amount with moneyParts and sets its cents in the class text-figure-cents."
+      "standIn": "The screen splits the leading amount with moneyParts and sets its cents in the class text-figure-cents. Written as text, it takes euros where the app names no currency on AuroraRoot; Money prints a plain number there."
     },
     {
       "what": "The library has no part for a share of a whole (a budget used up, a limit coming closer).",

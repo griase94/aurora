@@ -264,6 +264,8 @@ describe("review queue: a refusal", () => {
     const time = clock();
     const { kinds, rerender } = open("default");
     const claim = sample().default!.claim!;
+    const line = /Just\sapproved:/;
+    expect(document.body.textContent).toMatch(line);
     await press("Approve");
     // The answer brings the next claim and the no to the last one at once.
     await rerender({
@@ -274,7 +276,7 @@ describe("review queue: a refusal", () => {
     await tick();
     expect(screen.queryByText(`Not approved: ${claim.what}.`)).not.toBeNull();
     // One line about the claim before: what failed, and not the success before that.
-    expect(screen.queryByText(/^Just approved/)).toBeNull();
+    expect(document.body.textContent).not.toMatch(line);
     expect(screen.queryByText("This claim already has an answer")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     // Nothing went through, so nothing says it did.
@@ -501,8 +503,15 @@ describe("review queue: returning", () => {
       const { rerender, unmount } = open("returning");
       await fireEvent.input(note(), { target: { value: "The total is cut." } });
       if (props.form) await press("Return and go on");
+      spoken.length = 0;
       await rerender(props);
       await vi.waitFor(() => expect(document.activeElement).toBe(head()));
+      // Why the dialog went is said once it is gone; a claim that only came is read by its name.
+      expect(spoken).toEqual(
+        props.form
+          ? [`Not approved: ${claim!.what}. The payout is closed.`]
+          : [],
+      );
       unmount();
     }
   });
@@ -527,9 +536,14 @@ describe("review queue: returning", () => {
     await press("Return");
     await tick();
     note().focus();
-    await rerender({ form: notTakenBack(sample().noticed!.last!) });
+    const last = sample().noticed!.last!;
+    await rerender({ form: notTakenBack(last) });
     await tick();
     expect(document.activeElement).toBe(note());
+    // The notice stands behind the dialog, where a screen reader does not hear it.
+    expect(spoken).toEqual([
+      `Not taken back: ${last.what}. The payout is closed.`,
+    ]);
   });
 
   it("sends the note with the same keys", async () => {
@@ -551,6 +565,7 @@ describe("review queue: returning", () => {
     button("Return").focus();
     await press("Return");
     await tick();
+    await press("Return and go on");
     await fireEvent.input(note(), { target: { value: "The total is cut." } });
     await press("Return and go on");
     expect(kinds).toEqual(["return"]);
@@ -558,6 +573,8 @@ describe("review queue: returning", () => {
       ...answer("noticed"),
       last: { ...sample().noticed!.last!, kind: "returned" },
     });
+    // The dialog is still there on its way out, with nothing to complain about.
+    expect(screen.queryByText("Say what needs to change.")).toBeNull();
     await vi.waitFor(() => expect(document.activeElement).toBe(head()));
     expect(head().textContent).toContain("Sound desk repair");
     expect(spoken).toEqual(["Returned: Moss trays and potting soil."]);
