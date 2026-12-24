@@ -17,6 +17,7 @@ import {
   type DateRangePreset,
 } from "./date-range-presets.js";
 import { dateRangeFieldMessagesEn, type DateRangeValue } from "./index.js";
+import { smartSubmitGuard } from "../smart-field/submit-guard.js";
 import Harness from "./date-range-field.test.svelte";
 
 const announce = vi.hoisted(() => vi.fn());
@@ -207,9 +208,7 @@ describe("the end never lies before the start", () => {
         .map((c) => c[0] as string)
         .filter((text) => text.includes("before the start"));
     await vi.waitFor(() =>
-      expect(spoken()).toEqual([
-        "To: This is before the start, 12/10/2026.",
-      ]),
+      expect(spoken()).toEqual(["To: This is before the start, 12/10/2026."]),
     );
   });
 
@@ -463,7 +462,10 @@ describe("the ready periods", () => {
     const days = (...a: Parameters<typeof at>) =>
       at(...a).map((p) => `${p.key} ${p.from} ${p.to}`);
     expect(
-      days(["this-month", "this-year"], { min: "2026-01-10", max: "2026-02-15" }),
+      days(["this-month", "this-year"], {
+        min: "2026-01-10",
+        max: "2026-02-15",
+      }),
     ).toEqual([
       "this-month 2026-02-01 2026-02-15",
       "this-year 2026-01-10 2026-02-15",
@@ -475,12 +477,12 @@ describe("the ready periods", () => {
 
   it("leave out what reaches over a bound, is no period or stands twice", () => {
     const keys = (...a: Parameters<typeof at>) => at(...a).map((p) => p.key);
-    expect(
-      keys(["next-30-days", "last-month"], { max: "2026-02-15" }),
-    ).toEqual(["last-month"]);
-    expect(
-      keys(["this-month", "last-month"], { min: "2026-02-01" }),
-    ).toEqual(["this-month"]);
+    expect(keys(["next-30-days", "last-month"], { max: "2026-02-15" })).toEqual(
+      ["last-month"],
+    );
+    expect(keys(["this-month", "last-month"], { min: "2026-02-01" })).toEqual([
+      "this-month",
+    ]);
     expect(keys(["this-year", "last-year"], { years: [2026, 2027] })).toEqual([
       "this-year",
     ]);
@@ -551,6 +553,17 @@ describe("each half", () => {
     await submit();
     expect(field("from").getAttribute("aria-invalid")).toBe("true");
     expect(field("to").getAttribute("aria-invalid")).not.toBe("true");
+  });
+
+  it("stands in the form's list of gaps under its own label", async () => {
+    await show({
+      pair: { required: true, labels: { from: "Arrival", to: "Departure" } },
+    });
+    const gaps = smartSubmitGuard(form()).gaps();
+    expect(gaps.map((g) => [g.label, g.target])).toEqual([
+      ["Arrival", "stay-from"],
+      ["Departure", "stay-to"],
+    ]);
   });
 
   it("is disabled, and read-only, with the pair", async () => {
