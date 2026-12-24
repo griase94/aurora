@@ -34,5 +34,19 @@ describe("Disclosure on the server", () => {
     expect(single.length).toBeGreaterThan(1);
     expect(new Set(single).size).toBe(1);
     expect(names({})).toEqual([]);
+    // One name per group, or the groups of a page would close each other.
+    expect(new Set(names({ type: "single", two: true })).size).toBe(2);
+  });
+
+  it("a single group sends one open row: the first, as the native name keeps it", () => {
+    const open = (props: Record<string, unknown>) =>
+      [
+        ...html(render(Group, { props })).matchAll(
+          /data-state="open"[^>]*data-testid="(\w)"/g,
+        ),
+      ].map((m) => m[1]);
+    expect(open({ type: "single", initial: ["b", "c"] })).toEqual(["b"]);
+    expect(open({ type: "single", openKeys: ["c", "a"] })).toEqual(["c"]);
+    expect(open({ initial: ["b", "c"] })).toEqual(["b", "c"]);
   });
 });

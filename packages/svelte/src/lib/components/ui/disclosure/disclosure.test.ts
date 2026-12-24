@@ -3,6 +3,10 @@
  * change, what the browser opens by itself, one open at a time, and where
  * focus goes. That a pressed row stands still on screen is measured in
  * apps/docs/tests/kit/disclosure.spec.ts.
+ *
+ * Setting `details.open` fires `toggle` at once in happy-dom. A browser fires
+ * it in a later task, so a row it opens by itself, and a refused one, show for
+ * a moment there; no test here can say how that looks.
  */
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
@@ -12,8 +16,15 @@ import { holdInPlace } from "./hold-in-place.js";
 import Group from "./disclosure.test.svelte";
 import Single from "./disclosure-single.test.svelte";
 
+// The real one, with its calls on record.
+vi.mock(import("./hold-in-place.js"), async (load) => {
+  const real = await load();
+  return { holdInPlace: vi.fn(real.holdInPlace) };
+});
+
 afterEach(() => {
   cleanup();
+  vi.mocked(holdInPlace).mockClear();
   vi.restoreAllMocks();
 });
 
@@ -113,6 +124,27 @@ describe("Disclosure", () => {
     expect(state()).toBe("open");
   });
 
+  it("disabled: an invalid field inside still opens it", async () => {
+    render(Single, { props: { disabled: true } });
+    root()
+      .querySelector("input")!
+      .dispatchEvent(new Event("invalid", { cancelable: true }));
+    await tick();
+    expect(state()).toBe("open");
+    expect(details().open).toBe(true);
+    await fireEvent.click(row());
+    expect(state()).toBe("open");
+  });
+
+  it("a refused opening by the browser brings focus back to the row", async () => {
+    render(Single, { props: { refuse: true } });
+    root().querySelector("input")!.focus();
+    details().open = true;
+    await tick();
+    expect(details().open).toBe(false);
+    expect(document.activeElement).toBe(row());
+  });
+
   it("a link of the ErrorSummary opens it and focuses the field", async () => {
     render(Single);
     render(ErrorSummary, {
@@ -133,6 +165,12 @@ describe("Disclosure", () => {
     await tick();
     expect(state()).toBe("open");
     expect(document.activeElement).toBe(field);
+    // Opened without a transition, which is only gone while the jump lands.
+    const page = document.documentElement;
+    expect(page.hasAttribute("data-au-jump")).toBe(true);
+    await vi.waitFor(() =>
+      expect(page.hasAttribute("data-au-jump")).toBe(false),
+    );
   });
 });
 
@@ -159,6 +197,63 @@ describe("DisclosureGroup", () => {
       ["b", true],
     ]);
     expect(onOpenKeysChange).toHaveBeenCalledExactlyOnceWith(["b"]);
+  });
+
+  it("single: holds for what the caller opens too, and reports none of it", async () => {
+    const onRow = vi.fn();
+    const { rerender } = render(Group, {
+      props: { type: "single", initial: ["b", "c"], onRow },
+    });
+    expect(states()).toEqual(["closed", "open", "closed"]);
+    await rerender({ initial: ["a", "b", "c"] });
+    expect(states()).toEqual(["open", "closed", "closed"]);
+    expect(details("b").open).toBe(false);
+    expect(onRow).not.toHaveBeenCalled();
+  });
+
+  it("single: several openKeys open one, the first on mount, then the new one", async () => {
+    const onOpenKeysChange = vi.fn();
+    const { rerender } = render(Group, {
+      props: { type: "single", openKeys: ["b", "a"], onOpenKeysChange },
+    });
+    expect(states()).toEqual(["closed", "open", "closed"]);
+    await rerender({ openKeys: ["c", "b"] });
+    expect(states()).toEqual(["closed", "closed", "open"]);
+    expect(onOpenKeysChange).not.toHaveBeenCalled();
+  });
+
+  it("a group that becomes single keeps its first open row", async () => {
+    const { rerender } = render(Group, {
+      props: { initial: ["a", "b", "c"] },
+    });
+    expect(states()).toEqual(["open", "open", "open"]);
+    await rerender({ type: "single" });
+    expect(states()).toEqual(["open", "closed", "closed"]);
+  });
+
+  it("two single groups on a page do not close each other", async () => {
+    render(Group, { props: { type: "single", initial: "a", two: true } });
+    await fireEvent.click(row("b"));
+    expect(states()).toEqual(["closed", "open", "closed"]);
+    expect(state("x")).toBe("open");
+    await fireEvent.click(row("y"));
+    expect(state("x")).toBe("closed");
+    expect(state("b")).toBe("open");
+  });
+
+  it("holds a pressed row in place, not one the browser jumps into", async () => {
+    render(Group, { props: { type: "single", initial: "a" } });
+    root("c")
+      .querySelector("input")!
+      .dispatchEvent(new Event("invalid", { cancelable: true }));
+    await tick();
+    expect(states()).toEqual(["closed", "closed", "open"]);
+    details("b").open = true; // as find-in-page does
+    await tick();
+    expect(states()).toEqual(["closed", "open", "closed"]);
+    expect(holdInPlace).not.toHaveBeenCalled();
+    await fireEvent.click(row("c"));
+    expect(holdInPlace).toHaveBeenCalledTimes(1);
   });
 
   it("openKeys holds the state, and the caller may refuse", async () => {
@@ -188,32 +283,74 @@ describe("DisclosureGroup", () => {
 });
 
 describe("holdInPlace", () => {
-  it("scrolls by what the element has moved, until the person takes over", () => {
+  function stage() {
     const frames: FrameRequestCallback[] = [];
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((f) =>
       frames.push(f),
     );
     const box = document.createElement("div");
-    const el = document.createElement("div");
-    box.append(el);
     document.body.append(box);
-    let top = 300;
-    el.getBoundingClientRect = () => ({ top }) as DOMRect;
     const scroller = document.scrollingElement ?? document.documentElement;
     const scrollBy = vi.fn();
     scroller.scrollBy = scrollBy;
+    /** A row in the box, and where it stands. */
+    const place = (top: number) => {
+      const at = { top };
+      const el = document.createElement("div");
+      el.getBoundingClientRect = () => ({ ...at }) as DOMRect;
+      box.append(el);
+      return { el, at };
+    };
+    /** Runs what waits for the next frame. */
+    const frame = () => frames.splice(0).forEach((f) => f(0));
+    return { box, scrollBy, place, frame };
+  }
 
+  it("scrolls by what the element has moved, until the person takes over", () => {
+    const { box, scrollBy, place, frame } = stage();
+    const { el, at } = place(300);
     holdInPlace(el, box);
-    top = 260;
-    frames.shift()!(0);
+    at.top = 260;
+    frame();
     expect(scrollBy).toHaveBeenCalledExactlyOnceWith({
       top: -40,
       behavior: "instant",
     });
     window.dispatchEvent(new Event("wheel"));
-    top = 200;
-    frames.shift()!(16);
+    at.top = 200;
+    frame();
     expect(scrollBy).toHaveBeenCalledTimes(1);
+    box.remove();
+  });
+
+  it("goes on after a second press on the held row, not after one elsewhere", () => {
+    const { box, scrollBy, place, frame } = stage();
+    const { el, at } = place(300);
+    holdInPlace(el, box);
+    el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    at.top = 260;
+    frame();
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    box.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    frame();
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    box.remove();
+  });
+
+  it("a new hold ends the one before", () => {
+    const { box, scrollBy, place, frame } = stage();
+    const first = place(300);
+    const second = place(500);
+    holdInPlace(first.el, box);
+    holdInPlace(second.el, box);
+    first.at.top = 200;
+    second.at.top = 480;
+    frame();
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith({
+      top: -20,
+      behavior: "instant",
+    });
+    window.dispatchEvent(new Event("wheel"));
     box.remove();
   });
 });
