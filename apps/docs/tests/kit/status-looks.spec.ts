@@ -143,9 +143,7 @@ test("Components/Actions/CopyField · the glyph stands on the first line, one li
 test("Components/Actions/CopyField · a disabled field stands apart from the page in Dark", async ({
   page,
 }) => {
-  await page.goto(
-    storyUrl("components-actions-copyfield--states", { theme: "Dark" }),
-  );
+  await page.goto(storyUrl("components-actions-copyfield--states", "Dark"));
   const off = page.locator('[data-testid$="-disabled"]').first();
   await off.waitFor();
   const [ground, own] = await off.evaluate((el) => [
