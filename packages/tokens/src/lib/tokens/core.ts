@@ -208,7 +208,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-field-ground",
     "var(--au-surface-raised)",
     "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down",
-    { dark: "rgb(0 0 0 / 0.44)" },
+    { dark: "color-mix(in srgb, var(--au-ref-black) 44%, transparent)" },
   ),
   // A border paints over the element's own ground. Over the dark layer it would
   // lose a tenth of its contrast, and `strong` its 3:1.

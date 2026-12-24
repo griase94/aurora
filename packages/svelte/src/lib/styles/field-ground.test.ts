@@ -94,7 +94,9 @@ describe("its tokens", () => {
     );
   });
   it("Dark: a layer up to the edge, none while disabled", () => {
-    expect(dark["--au-field-ground"]).toMatch(/^rgb\(0 0 0 \/ 0\.\d+\)$/);
+    expect(dark["--au-field-ground"]).toMatch(
+      /^color-mix\(in srgb, var\(--au-ref-black\) \d+%, transparent\)$/,
+    );
     expect(dark["--au-field-hero-well"]).toBe("var(--au-field-ground)");
     expect(dark["--au-field-ground-clip"]).toBe("padding-box");
     expect(dark["--au-field-disabled-ground"]).toBe("transparent");
