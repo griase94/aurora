@@ -1,0 +1,84 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { render } from "svelte/server";
+import { de } from "../../../locales/de/index.js";
+import type { DeltaProps } from "./Delta.svelte";
+import Host from "./Delta.test.svelte";
+
+const html = (delta: DeltaProps, context: Record<string, unknown> = {}) =>
+  render(Host, { props: { delta, ...context } }).body.replace(
+    /<!--.*?-->/g,
+    "",
+  );
+const clean = (s: string) =>
+  s
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+/** What a screen reader gets, and what the eye gets. */
+const spoken = (out: string) =>
+  clean(/<span class="sr-only[^>]*>([\s\S]*?)<\/span>/.exec(out)?.[1] ?? "");
+const seen = (out: string) =>
+  clean(out.slice(out.indexOf('data-slot="delta-figure"')).replace(/^[^>]*>/, ""));
+const root = (out: string) => /<span[^>]*data-slot="delta"[^>]*>/.exec(out)?.[0] ?? "";
+const euro = (n: number) => `€${n}`;
+
+describe("Delta", () => {
+  it("shows a sign and says a sentence", () => {
+    const out = html({ value: 112, previous: 100, period: "last year" });
+    expect(seen(out)).toBe("+12% vs last year");
+    expect(spoken(out)).toBe("12% more than last year");
+    expect(root(out)).toContain('data-state="up"');
+    expect(out).toMatch(/data-slot="delta-figure"[^>]*aria-hidden="true"/);
+  });
+
+  it("falls with a true minus, and says before without a period", () => {
+    const out = html({ value: 80, previous: 100 });
+    expect(seen(out)).toBe("\u221220%");
+    expect(spoken(out)).toBe("20% less than before");
+  });
+
+  it("judges only when told which direction is better, in words too", () => {
+    expect(root(html({ value: 2, previous: 1 }))).not.toContain("data-judgement");
+    const bad = html({ value: 120, previous: 100, better: "down", period: "in May" });
+    expect(root(bad)).toContain('data-judgement="bad"');
+    expect(seen(bad)).toBe("+20% worse than in May");
+    expect(spoken(bad)).toBe("20% more than in May, which is worse");
+    expect(seen(html({ value: 80, previous: 100, better: "down" }))).toBe(
+      "\u221220% better",
+    );
+  });
+
+  it("gives the amount where there is no useful percentage", () => {
+    expect(seen(html({ value: 50, previous: 0, format: euro }))).toBe("+€50");
+    expect(seen(html({ value: -50, previous: -80, format: euro }))).toBe("+€30");
+    expect(seen(html({ change: -7, format: euro }))).toBe("\u2212€7");
+    expect(seen(html({ change: -7, format: euro, measure: "both" }))).toBe(
+      "\u2212€7",
+    );
+  });
+
+  it("gives both, the amount first", () => {
+    const out = html({ value: 120, previous: 100, measure: "both", format: euro });
+    expect(seen(out)).toBe("+€20 (+20%)");
+    expect(spoken(out)).toBe("€20 (20%) more than before");
+  });
+
+  it("names no figure for a change too small to name", () => {
+    const out = html({ value: 1001, previous: 1000, better: "up", period: "last year" });
+    expect(seen(out)).toBe("about the same as last year");
+    expect(spoken(out)).toBe("about the same as last year");
+    expect(root(out)).not.toContain("data-judgement");
+  });
+
+  it("speaks the locale and the pack of the context", () => {
+    const out = html(
+      { value: 88, previous: 100, better: "up", period: "letztes Jahr" },
+      { locale: "de-DE", pack: de },
+    );
+    expect(seen(out)).toBe("\u221212 % schlechter als letztes Jahr");
+    expect(spoken(out)).toBe(
+      "12 % weniger als letztes Jahr, das ist schlechter",
+    );
+  });
+});

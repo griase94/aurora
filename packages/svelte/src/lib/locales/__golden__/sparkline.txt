@@ -1,0 +1,14 @@
+Jun 4.120 Jun 4.120 Jun 4.120 Jun 4.120
+--
+aria-label=Balance, last 6 months. Von 3.100 (Jan) bis 4.120 (Jun). Tiefster Wert 2.980 (Feb), höchster Wert 4.120 (Jun).
+aria-label=Balance, last 6 months
+aria-valuetext=Jun: 4.120
+aria-label=Balance with a gap. Von 3.100 (Jan) bis 4.120 (Jun). Tiefster Wert 2.980 (Feb), höchster Wert 4.120 (Jun). 1 Wert fehlt.
+aria-label=Balance with a gap
+aria-valuetext=Jun: 4.120
+aria-label=Balance with a zero. Von 3.100 (Jan) bis 4.120 (Jun). Tiefster Wert 0 (Mar), höchster Wert 4.120 (Jun).
+aria-label=Balance with a zero
+aria-valuetext=Jun: 4.120
+aria-label=Balance, last 6 months. Von 3.100 (Jan) bis 4.120 (Jun). Tiefster Wert 2.980 (Feb), höchster Wert 4.120 (Jun).
+aria-label=Balance, last 6 months
+aria-valuetext=Jun: 4.120
