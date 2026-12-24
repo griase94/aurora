@@ -86,7 +86,8 @@ test.describe("under a finger", () => {
       .tap();
     const sheet = page.locator(SHEET);
     await still(sheet);
-    await page.touchscreen.tap(195, 40);
+    // Away from the opener: a second tap beside the first is a double tap.
+    await page.touchscreen.tap(195, 200);
     await expect(sheet).toHaveCount(0);
     await page.getByRole("button", { name: "Sort the invoices" }).tap();
     await expect(sheet).toHaveCount(1);
@@ -164,7 +165,8 @@ test.describe("under a finger", () => {
     );
     expect(new Set(await textStarts(rows))).toEqual(new Set([title]));
 
-    await page.touchscreen.tap(195, 40);
+    // Away from the opener: a second tap beside the first is a double tap.
+    await page.touchscreen.tap(195, 200);
     await expect(sheet).toHaveCount(0);
     await page
       .getByRole("button", { name: "Actions for invoice 2026-031" })
