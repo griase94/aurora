@@ -507,7 +507,8 @@ const results = (out) =>
   readdirSync(out)
     .filter((f) => f.endsWith(".result.json"))
     .sort()
-    .map((f) => JSON.parse(readFileSync(join(out, f), "utf8")));
+    .map((f) => JSON.parse(readFileSync(join(out, f), "utf8")))
+    .filter((r) => r.id); // a run that has only taken its number yet
 
 /** Passed of judged per skill, job and model. @param {Result[]} all */
 export function table(all) {
