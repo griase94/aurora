@@ -13,9 +13,8 @@
      and its `children` snippet hands `describedBy` and `invalid` to the control.
      The first list is complete for this version for the controls that join by themselves
      (a test in the library holds it against the code). `NumberField` joins too, through the
-     `Input` inside it, so its own examples stand in a `Field.Root`; it still reads best in
-     a `FieldGroup`, whose line under the field shows why a number was refused or changed,
-     which a Field does not show. Any other control goes in a `FieldGroup`, or, if it is a
+     `Input` inside it; either wrapper shows under the field why a number was refused or
+     changed. Any other control goes in a `FieldGroup`, or, if it is a
      native control of your own, joins through `Field.Control`. A section with a legend is a `Fieldset`
      (`@aurora/svelte/fieldset`, `headingLevel` set). A bare `Label` is only for a control
      with nothing else to wire: no hint, no error, not required.
@@ -38,12 +37,11 @@
    field, Enter, a step), never while a number is half typed: a guard against leaving with
    unsaved input that compares bound values also listens for `input` on this field, or it
    misses the number being typed. And an entry it cannot read is dropped: the last number
-   stays, and the input reports the reason through the browser's own validity. The
-   library's submit guard asks every control for that, and a form has the guard as soon as
-   it holds a `DateField`, a `MoneyField` or another smart field. A form without one that
-   sets `novalidate`, and any submit button with `formnovalidate` or `data-guard="off"`,
-   asks `form.checkValidity()` itself before it saves, or it saves the last number as if
-   nothing had been typed. Digits that are a
+   comes back, and the first submit after that is held once, in a form with `novalidate`
+   too, with the reason under the field; the next press saves. So a submit button that
+   saves nothing (Back, Delete) takes `formnovalidate`: it is never held. A Save button
+   with `type="button"` sends no submit that could be held: it reads `dropped` from the
+   field's `onStateChange` before it saves. Digits that are a
    name and not an amount (a phone number, a membership number) stay an `Input`. Two rarer
    cases have a page of their own: the one headline amount of an entry form (`AmountField`
    beside a `DateField` with `size="hero"`, both in a `HeroPair`), and an obligation with two
