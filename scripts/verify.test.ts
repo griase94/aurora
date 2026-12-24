@@ -13,6 +13,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import {
   checksFor,
   ownPages,
+  lastCall,
   pick,
   readChange,
   runAll,
@@ -198,8 +199,7 @@ describe("the checks of a change", () => {
       }),
     ).toEqual({
       files: "run: git add -N a.ts",
-      units:
-        "its guards see no file git does not know: first do what `files` says",
+      units: "its guards see no file git does not know, run: git add -N a.ts",
       look: "it reads commits: commit, then pnpm verify --only look",
       stories: "too many",
     });
@@ -283,6 +283,41 @@ describe("a run", () => {
     expect(verdict(green)).toBe("verify: all 1 green");
     expect(verdict(green, { notRun: "the browser checks" })).toBe(
       "verify: all 1 green; not run: the browser checks",
+    );
+  });
+
+  it("ends with the call that finishes the work", () => {
+    const values = { base: "origin/main", page: [], browser: false };
+    const quiet = [check("api")];
+    const pages = [...quiet, check("stories", { browser: true })];
+    const shared = [
+      ...quiet,
+      check("stories", { browser: true, blocked: "too many" }),
+    ];
+    expect(lastCall(values, quiet, quiet)).toEqual({
+      call: "pnpm verify",
+      whole: "pnpm verify",
+      only: false,
+    });
+    expect(lastCall({ ...values, only: "api" }, pages, quiet)).toMatchObject({
+      whole: "pnpm verify --browser",
+      only: true,
+      notRun: "the browser checks (--browser)",
+    });
+    expect(
+      lastCall({ ...values, base: "origin/next", page: ["A/B"] }, pages, pages),
+    ).toEqual({
+      call: 'pnpm verify --base origin/next --page "A/B"',
+      whole: 'pnpm verify --base origin/next --page "A/B" --browser',
+      only: false,
+    });
+    // The same call again would not open a page either.
+    expect(lastCall(values, shared, shared)).toMatchObject({
+      call: 'pnpm verify --page "<a page it is about>"',
+      whole: 'pnpm verify --page "<a page it is about>" --browser',
+    });
+    expect(verdict([], { only: true })).toBe(
+      "verify: nothing ran. To finish, on the final commit: pnpm verify",
     );
   });
 
