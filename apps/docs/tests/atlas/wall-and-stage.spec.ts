@@ -6,6 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { go, trackRequests } from "./_helpers/route";
+import { scrollStep } from "./_helpers/scroll";
 
 const WIDTHS = [
   { width: 640, height: 900 },
@@ -22,7 +23,7 @@ async function loadWall(page: Page, height: number) {
   if (await more.count()) await more.click();
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < h; y += height * 0.8) {
-    await page.evaluate((yy) => scrollTo(0, yy), y);
+    await scrollStep(page, y);
     await page.waitForTimeout(60);
   }
   await page.waitForFunction(

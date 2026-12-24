@@ -30,6 +30,7 @@ import {
 import { excusedAbort, type FailedRequest } from "./_helpers/abort-excuse";
 import { GROUPS } from "../../src/lib/kit/showcase/groups";
 import { go, trackRequests } from "./_helpers/route";
+import { scrollStep } from "./_helpers/scroll";
 
 const VIEWPORTS = [
   { width: 320, height: 720 },
@@ -360,7 +361,7 @@ for (const vp of VIEWPORTS)
       const height = () =>
         page.evaluate(() => document.documentElement.scrollHeight);
       for (let y = 0; y < (await height()); y += vp.height * 0.8) {
-        await page.evaluate((yy) => scrollTo(0, yy), y);
+        await scrollStep(page, y);
         await page.waitForTimeout(80);
       }
       await page.waitForFunction(

@@ -5,7 +5,8 @@
  * position that moves: the tiles above the target mount and change height
  * after the jump (a wall at 390 px grows by thousands of pixels as its
  * specimens arrive). Two timed scrolls at 0.4 s and 1.6 s (the first attempt) landed 2,500 to 6,300 px off. This holds the target instead: it scrolls
- * once, then re-places it whenever its position in the document changes.
+ * once, re-places it whenever its position in the document changes, and seats
+ * it again when the scroll comes to rest anywhere else.
  *
  * It lets go when the reader acts: wheel, touch, key or pointer, or, once the
  * target has landed, a scroll the hold did not cause (a scrollbar drag sends
@@ -99,8 +100,19 @@ export function holdAnchor(
         still = 0;
       }
       if (still === STILL && !landed) {
-        landed = true;
-        onLanded?.(el);
+        // At rest is not yet in place: a smooth scroll can end short of the
+        // target though the target never moved (the browser shifts a running
+        // scroll, its goal included, when it takes a change in view for a
+        // shift of the page). Seat it once more; landed is where that moves
+        // nothing, which is also the end of a page too short to reach the bar.
+        el.scrollIntoView({ block: "start", behavior: "instant" });
+        if (Math.abs(window.scrollY - lastY) > 1) {
+          lastY = window.scrollY;
+          still = 0;
+        } else {
+          landed = true;
+          onLanded?.(el);
+        }
       }
       if (still > IDLE && !settling?.()) return stop();
     }
