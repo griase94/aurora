@@ -30,14 +30,14 @@
 		late?: string;
 	};
 
-	/** One amount that no task and no payout on the page says already, with the period it covers or the same amount at another time. */
+	/** One amount that no task and no payout on the page says already, with the period it covers or what it is part of. */
 	export type Figure = {
 		id: string;
 		label: string;
 		cents: number;
-		/** What the amount is part of, or the period it covers: "Of €42,000 for 2026". */
-		of?: string;
-		/** The same amount at another time, over a period just as long. */
+		/** The period the amount covers, or what it is part of: "This year so far", "Of €42,000 for 2026". */
+		of: string;
+		/** The same amount at another time, over a period just as long; one period for all figures. */
 		before?: { cents: number; /** Fits after "vs" and "than": "this time last year". */ period: string };
 		/** The records behind the amount. */
 		href?: string;

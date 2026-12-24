@@ -205,7 +205,7 @@
 <!-- Whoever fills in the form is at the first step; afterwards the claim stands at the second. -->
 {#snippet steps(done: boolean)}
 	<Stepper
-		aria-label="What happens next"
+		aria-label="Your claim"
 		orientation="vertical"
 		value={done ? "check" : "send"}
 		items={[

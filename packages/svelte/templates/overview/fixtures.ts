@@ -49,8 +49,9 @@ const tasks: Task[] = [
 const figures: Figure[] = [
   {
     id: "paid",
-    label: "Paid this year",
+    label: "Paid",
     cents: 3_194_620,
+    of: "This year so far",
     before: { cents: 2_963_620, period: "this time last year" },
     href: "#claims?status=paid",
   },
