@@ -125,7 +125,8 @@ export const drawable = (value: number): number =>
 /**
  * Whole shares of `units` that add up to it (largest remainder): each value
  * gets its share rounded down, and the units left go to the largest rests,
- * the earlier one first when two are equal.
+ * the earlier one first when two are equal. The one exception: beside parts
+ * too small for a unit the largest stops one short of all.
  */
 export function roundShares(values: readonly number[], units = 100): number[] {
   const amounts = values.map(drawable);
@@ -139,7 +140,9 @@ export function roundShares(values: readonly number[], units = 100): number[] {
     .sort((a, b) => b.rest - a.rest || a.index - b.index)
     .slice(0, Math.max(0, left))
     .forEach(({ index }) => (shares[index]! += 1));
-  return shares;
+  // Beside another part, however small, nothing is the whole.
+  const parts = amounts.filter((n) => n > 0).length;
+  return parts > 1 ? shares.map((n) => Math.min(n, units - 1)) : shares;
 }
 
 /** The lightest step of ink that still stands 3:1 off the card, in percent. */

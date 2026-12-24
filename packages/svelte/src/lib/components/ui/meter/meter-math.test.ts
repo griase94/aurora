@@ -109,7 +109,8 @@ describe("roundShares", () => {
   it("adds up to the units, the largest rests first", () => {
     expect(roundShares([1, 1, 1])).toEqual([34, 33, 33]);
     expect(roundShares([5240, 1860, 420])).toEqual([70, 25, 5]);
-    expect(roundShares([9940, 40, 20])).toEqual([100, 0, 0]);
+    expect(roundShares([9940, 40, 20])).toEqual([99, 0, 0]);
+    expect(roundShares([9940, 0, 0])).toEqual([100, 0, 0]);
   });
 
   it("leaves nothing to a part of nothing", () => {

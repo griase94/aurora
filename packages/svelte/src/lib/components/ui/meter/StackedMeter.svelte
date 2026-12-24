@@ -25,7 +25,7 @@
 	export interface StackedMeterItemState extends ItemState {
 		/** The part's value, formatted. */
 		value: string;
-		/** The part's share of the bar, formatted; the shares add up to 100 %. */
+		/** The part's share of the bar, formatted; the shares add up to 100 % unless a part is under 1 %. */
 		share: string;
 		/** The part's colour in the bar, as a CSS value. */
 		fill: string;
