@@ -57,8 +57,7 @@ line that sends readers over. Copied, the two drift apart and every shared story
 - With `component` set in `defineMeta`, static children of `<Story>` become that component's
   `children` snippet: eight sibling buttons render as one. A composed specimen uses
   `{#snippet template(args, context)}`.
-- Story `name` and `exportName` are short English (`name="States"`). Product copy rendered
-  inside a specimen is the only text that may be in another language.
+- Story `name` and `exportName` are short English (`name="States"`).
 - Tags: the meta carries `status:<kit.status>`. `!dev` hides a specimen only its page
   shows from the sidebar (it stays in `index.json` and in the tests); `!test` keeps a showcase
   combination out of test runs; `!manifest` keeps a story out of Storybook's component
@@ -68,8 +67,9 @@ line that sends readers over. Copied, the two drift apart and every shared story
   A new play uses `expect` and `step` from `storybook/test`: the panel shows each step. Old
   plays that throw stay; a play's Tab can mislead: [references/plays.md](references/plays.md).
 - Element ids derive from the story (`context.id`): specimens of one page share a document.
-- Data comes from the docs app's invented fixtures (`apps/docs/src/lib/kit/fixtures`), never
-  from an app's server code or real records: the site is public.
+- Data comes from the docs app's invented fixtures (`apps/docs/src/lib/kit/fixtures`), never from
+  an app or a real record. Its ids and keys are English (R-NAMES-2), and so are the words of a new
+  page; a page that shows another language keeps it in what a person reads, not in a name.
 - A component folder without a page is a line in `tests/unit/kit-story-coverage.allowlist.txt`,
   which only shrinks: delete the line when you add the page.
 

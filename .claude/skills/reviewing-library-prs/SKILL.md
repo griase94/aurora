@@ -100,6 +100,10 @@ Majors:
     "Skill feedback" form's sections and the labels `kind:skill` and `area:skills`, and put the draft in your
     review for the maintainer to file. The line is evidence that a skill misled someone;
     dropped, the next agent is misled the same way.
+16. **Names are English** (R-NAMES-2). Read every added name: value, variant, token, attribute, slot,
+    id, story, file, sample data. `tests/unit/names-in-english.test.ts` knows a few German words and
+    proves nothing about the rest. In what ships it is a major (apps copy it, and a rename takes a
+    codemod), in a test or a story a minor.
 
 Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
 
