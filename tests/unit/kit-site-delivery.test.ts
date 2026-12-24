@@ -16,6 +16,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fileTempRoot } from "../_helpers/temp-root";
+import { AGENT_FILES } from "../../apps/docs/scripts/agent-files.mjs";
 import {
   docsHref,
   folderOf,
@@ -119,8 +120,10 @@ describe("Handbook links stay inside the Handbook", () => {
     for (const own of [
       "/handbook/?path=/docs/x--docs",
       "/handbook/kit.json",
+      "/handbook/catalog.json",
       "/handbook/c/button.md",
       "/kit.json",
+      "/catalog.json",
       "/llms.txt",
       "/llms-full.txt",
     ])
@@ -195,6 +198,8 @@ describe("the compose step", () => {
 
   it("writes a sitemap only with an address", () => {
     expect(robotsTxt(null)).not.toContain("Sitemap");
+    for (const f of ["llms.txt", "llms-full.txt", "kit.json", "catalog.json"])
+      expect(robotsTxt(null), f).toContain(`/${f}`);
     expect(robotsTxt("https://a.test")).toContain(
       "Sitemap: https://a.test/sitemap.xml",
     );
@@ -243,14 +248,9 @@ describe("the composed-site smoke check", () => {
         },
       }),
     );
-    for (const f of ["llms.txt", "handbook/llms.txt"]) put(f, llms);
-    for (const f of [
-      "llms-full.txt",
-      "handbook/llms-full.txt",
-      "kit.json",
-      "handbook/kit.json",
-    ])
-      put(f, "{}");
+    for (const f of AGENT_FILES)
+      for (const at of [f, `handbook/${f}`])
+        put(at, f === "llms.txt" ? llms : "{}");
     put("handbook/c/button.md", "# Button");
     put(
       "assets/index-AbCd1234.js",
