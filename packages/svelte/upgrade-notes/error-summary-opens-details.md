@@ -5,3 +5,15 @@
 - Find: `grep -rn "onjump" src`, the handlers that open a `<details>` themselves.
 - Do: drop such a handler if opening was all it did.
 - Check: send a form with an error in a closed part, and press its link in the summary.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["_shared", "field-messages"],
+      "look": "same",
+      "why": "Only where the jump of a link leads changed; the summary draws what it drew."
+    }
+  ]
+}
+```
