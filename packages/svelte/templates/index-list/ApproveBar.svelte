@@ -61,11 +61,15 @@
 	const amount = $derived(formatMoney(pickedCents, "auto", { locale: aurora.locale, currency: aurora.currency }));
 	const commitLabel = $derived(count === 0 ? "Approve claims" : `Approve ${formatCount(count, aurora.locale)} ${count === 1 ? "claim" : "claims"}`);
 
-	/** Escape leaves the selection, as at SelectionBar: not from a field that is typed in, nor from something open above the page. */
+	/** Whose Escape is their own, as SelectionBar has it: what is open above the page, and a field that is typed in. */
+	const ESCAPE_OWNERS =
+		'[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"], ' +
+		'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"], [type="image"]), ' +
+		'textarea, select, [contenteditable]:not([contenteditable="false"])';
+	/** Escape leaves the selection. From medium widths SelectionBar hears it itself. */
 	function onkeydown(event: KeyboardEvent) {
 		if (wide.current || approving || event.key !== "Escape" || event.defaultPrevented) return;
-		const from = event.target instanceof Element ? event.target : null;
-		if (from?.closest('input:not([type="checkbox"]), textarea, select, [role="dialog"], [role="menu"], [role="listbox"]')) return;
+		if (event.target instanceof Element && event.target.closest(ESCAPE_OWNERS)) return;
 		onExit();
 	}
 </script>
@@ -110,19 +114,20 @@
 		>
 			{#snippet gate()}Pick the claims to approve{/snippet}
 		</SelectionBar>
-	{:else}
-		<StickyActionBar>
-			<div class="flex items-center justify-between gap-4">
-				<div class="flex min-w-0 flex-col items-start gap-1">
-					{#if count > 0}
-						<p class="text-lead font-semibold text-ink-900 tabular-nums">{amount}</p>
-						{@render notes()}
-					{:else}
-						<p class="text-body text-pretty text-ink-500">Pick the claims to approve</p>
-					{/if}
-				</div>
-				<Button pending={approving} disabled={count === 0} onclick={onApprove}>{commitLabel}</Button>
-			</div>
-		</StickyActionBar>
 	{/if}
+	<!-- Always there, and out of sight from medium widths: ListHead looks for the foot once, when picking starts, and
+	     reserves its height from then on, also after a tablet is turned. -->
+	<StickyActionBar desktop="hidden">
+		<div class="flex items-center justify-between gap-4">
+			<div class="flex min-w-0 flex-col items-start gap-1">
+				{#if count > 0}
+					<p class="text-lead font-semibold text-ink-900 tabular-nums">{amount}</p>
+					{@render notes()}
+				{:else}
+					<p class="text-body text-pretty text-ink-500">Pick the claims to approve</p>
+				{/if}
+			</div>
+			<Button pending={approving} disabled={count === 0} onclick={onApprove}>{commitLabel}</Button>
+		</div>
+	</StickyActionBar>
 </div>

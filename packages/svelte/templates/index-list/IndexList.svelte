@@ -161,7 +161,11 @@
 				// that failed) there is nothing to compare the picks with.
 				if (loading || failed || next.pending) return;
 				const kept = chosen.map((claim) => claim.id);
-				if (kept.length < ids.length) refused = false;
+				if (refused && kept.length < ids.length) {
+					// The bar holds other claims now, so it stops saying it.
+					refused = false;
+					notApproved(ids.length);
+				}
 				ids = kept;
 			}),
 		),
@@ -191,6 +195,10 @@
 	function leave() {
 		if (!busy) close();
 	}
+	/** For a refusal the bar cannot say, because it is gone or no longer holds these claims. */
+	function notApproved(count: number) {
+		toast.critical(`${countNoun(count, snap.def.noun, format)} not approved. Try again from the list.`, { duration: "long" });
+	}
 	async function approve() {
 		if (busy || chosen.length === 0) return;
 		const claims = chosen;
@@ -211,8 +219,7 @@
 			// screen was left: then the bar no longer speaks of these claims, and a toast says it once.
 			const here = new Set(chosen.map((claim) => claim.id));
 			if (!gone && claims.every((claim) => here.has(claim.id))) refused = true;
-			// aurora-check-ignore toast-critical: the bar that would say it is gone, or holds other claims
-			else toast.critical(`${countNoun(claims.length, snap.def.noun, format)} not approved. Try again from the list.`, { duration: "long" });
+			else notApproved(claims.length);
 		}
 	}
 
