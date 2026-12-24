@@ -101,7 +101,7 @@
       "components": ["dropdown-menu"],
       "look": "changed",
       "was": "A menu taller than its window ended at the edge as if it were complete.",
-      "now": "Its rows fade over 48px at most at each edge they go on under, and a row reached by key stops clear of the fade.",
+      "now": "Its rows fade over 32px at most at each edge they go on under, and a row reached by key stops clear of the fade.",
       "keep": {
         "css": "[data-slot=\"dropdown-menu-content\"][data-slot]::before, [data-slot=\"dropdown-menu-content\"][data-slot]::after { content: none; }"
       },

@@ -337,7 +337,7 @@ test("in a low window the rows dissolve at the edge they go on under", async ({
   const [above, below] = await strips();
   expect(above).toBeNull();
   expect(below!.height).toBeGreaterThan(1);
-  expect(below!.height).toBeLessThanOrEqual(48);
+  expect(below!.height).toBeLessThanOrEqual(32);
   expect(below!.ground).toBe(ground);
   const tall = await menu.evaluate((el) => el.scrollHeight);
 
@@ -349,4 +349,40 @@ test("in a low window the rows dissolve at the edge they go on under", async ({
   expect(foot).toBeNull();
   // The strips take no room, so nothing moves when one comes or goes.
   expect(await menu.evaluate((el) => el.scrollHeight)).toBe(tall);
+});
+
+test("Dark: the fade of a low menu has the menu's own colour", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 240 });
+  await page.goto(storyUrl(`${ID}--playground`, "Dark"), { waitUntil: "load" });
+  await page.getByRole("button", { name: "Aktionen" }).click();
+  const menu = page.locator(MENU);
+  await expect(menu).toHaveAttribute("data-more", "");
+  await page.mouse.move(700, 100);
+  await expect
+    .poll(() =>
+      menu.evaluate((el) => el.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
+  // Beside the rows is the bare menu, on them the strip: one colour, at the edge.
+  const box = (await menu.boundingBox())!;
+  const png = await page.screenshot({
+    clip: {
+      x: box.x + 2,
+      y: box.y + box.height - 8,
+      width: box.width - 4,
+      height: 1,
+    },
+  });
+  const { data, info } = await sharp(png)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const at = (x: number) => [
+    ...data.subarray(x * info.channels).subarray(0, 3),
+  ];
+  const bare = at(0);
+  const strip = at(Math.round(info.width / 2));
+  for (const i of [0, 1, 2])
+    expect(Math.abs(bare[i]! - strip[i]!), `${bare} ${strip}`).toBeLessThan(4);
 });
