@@ -379,6 +379,11 @@ describe("pasteInto: landing in what is already there", () => {
         refused: { key: "moneyWouldFuse" },
       });
     expect(pasteInto("12", 0, 2, "250,00", plain).raw).toBe("250,00");
+    const signed = moneyConfig({ calculate: false, allowNegative: true });
+    expect(pasteInto("12", 2, 2, "-250,00", signed)).toMatchObject({
+      raw: "12",
+      refused: { key: "moneyWouldFuse" },
+    });
   });
 
   it("replaces a selection", () => {

@@ -703,7 +703,9 @@ export type MoneyRefusalKey =
   /** A paste with no amount in it (text without digits). */
   | "moneyNoAmount"
   /** A paste with digits but no amount we can read (an IBAN, `12 50`). */
-  | "moneyUnreadablePaste";
+  | "moneyUnreadablePaste"
+  /** An amount pasted beside a number where the field does not calculate (`12` and `250,00`). */
+  | "moneyWouldFuse";
 
 export interface MoneyRefusal {
   key: MoneyRefusalKey;
