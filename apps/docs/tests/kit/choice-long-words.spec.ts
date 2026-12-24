@@ -10,7 +10,7 @@ import { storyUrl } from "./_helpers/story-url";
 async function open(page: Page, id: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(storyUrl(id));
-  await page.locator("#storybook-root [lang=de]").waitFor();
+  await page.locator("#storybook-root [lang=de]").first().waitFor();
   await page.evaluate(() => document.fonts.ready.then(() => {}));
 }
 
