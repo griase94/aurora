@@ -13,7 +13,10 @@
     "key value",
     "figures",
     "kpi",
-    "feed"
+    "feed",
+    "progress",
+    "quota",
+    "breakdown"
   ],
   "questions": [
     {
@@ -23,6 +26,8 @@
         "records": "records of one kind: members, invoices, projects",
         "facts": "labelled values about one record",
         "history": "what happened, in order of time",
+        "share": "how much of one whole is reached, used up or left",
+        "split": "how one whole divides into a few parts",
         "needed": "what is still needed before an act, each with a place to fix it",
         "figures": "a few figures that together describe a situation"
       }
@@ -63,6 +68,18 @@
       "when": { "shows": "needed" },
       "use": "Checklist",
       "why": "Read-only rows that name each gap and link to where it is closed."
+    },
+    {
+      "when": { "shows": "share" },
+      "use": "Meter",
+      "note": "`meaning=\"limit\"` where full is the end of what is allowed: it warns before.",
+      "why": "The words say how much of what; the bar makes the proportion quick to see."
+    },
+    {
+      "when": { "shows": "split" },
+      "use": "StackedMeter",
+      "note": "`legend=\"list\"` where the parts carry a card alone.",
+      "why": "One bar shows the parts as one sum, and the legend names each with its value."
     },
     {
       "when": { "shows": "figures", "count": { "max": 1 } },

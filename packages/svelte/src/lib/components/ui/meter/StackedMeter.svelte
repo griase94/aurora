@@ -237,7 +237,7 @@
 							data-slot="stacked-meter-item"
 							data-empty={p.amount > 0 ? undefined : ""}
 							data-custom={entry ? "" : undefined}
-							class={legend === "list" ? "row" : "chip"}
+							class={["text-body", legend === "list" ? "row" : "chip"]}
 							style:--_fill={p.fill}
 						>
 							{#if entry}
@@ -344,8 +344,6 @@
 		}
 		.chip,
 		.row {
-			font-size: var(--text-body);
-			line-height: var(--text-body--line-height);
 			color: var(--au-ink-2);
 		}
 		.name {
