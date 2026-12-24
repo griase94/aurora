@@ -26,7 +26,13 @@
 	its reason (moneyThirdDecimal), never rounded and never silent.
 -->
 <script lang="ts" module>
-	import { MoneyField, moneyConfig, parseMoneyText } from '../money-field/index.js';
+	import {
+		MoneyField,
+		moneyConfig,
+		parseMoneyText,
+		type MoneyGroupCut,
+		type MoneyPasteBeside
+	} from '../money-field/index.js';
 	import type { MoneyInvalidFigure } from '../money-field/money-looks.js';
 	import { signCaptionText } from './SignCaption.svelte';
 	import { signCaptionMessages, type SignCaptionMessages } from './messages.js';
@@ -93,6 +99,16 @@
 		size?: AmountFieldSize;
 		/** Upper bound in cents, inclusive. Default `HERO_AMOUNT_MAX_CENTS` (9.999.999,99 €). */
 		max?: number;
+		/**
+		 * A paste with other numbers beside its one amount (`Invoice 4711 250.00`): `ask` (default)
+		 * offers the amount as a chip, `take` takes it and says what it left out. As in MoneyField.
+		 */
+		pasteBeside?: MoneyPasteBeside;
+		/**
+		 * A grouped amount cut by a deletion (`1,234.00` without its last four characters): `digits`
+		 * (default) keeps the digits (`123`), `ask` leaves the text and offers both readings. As in MoneyField.
+		 */
+		groupCut?: MoneyGroupCut;
 		required?: boolean;
 		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
 		requiredMessage?: string;
@@ -167,6 +183,8 @@
 		sign = 'none',
 		size = 'hero',
 		max = HERO_AMOUNT_MAX_CENTS,
+		pasteBeside,
+		groupCut,
 		required = false,
 		requiredMessage,
 		disabled = false,
@@ -213,6 +231,8 @@
 		accent={size === 'hero' ? accentVar[direction] : undefined}
 		sign={size === 'hero' ? sign : 'none'}
 		{max}
+		{pasteBeside}
+		{groupCut}
 		{required}
 		{requiredMessage}
 		{disabled}

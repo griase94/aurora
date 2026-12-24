@@ -71,6 +71,7 @@
 		TimingOptions,
 		Validation
 	} from '../smart-field/index.js';
+	import type { MoneyGroupCut, MoneyPasteBeside } from './money-expr.js';
 	import type { MoneyMessages } from './money-messages.js';
 	import type { MoneyParsed } from './money-mask.js';
 
@@ -105,6 +106,18 @@
 		max?: number;
 		/** Expressions on/off (a unit price may want plain numbers). Default true. */
 		calculate?: boolean;
+		/**
+		 * A paste with other numbers beside its one amount (`Invoice 4711 250.00`): `ask` (default)
+		 * takes nothing and offers the amount as a chip; `take` takes the amount and says in the line
+		 * what it left out. A text with two readings (`48.90 of which 7.81`) is asked about either way.
+		 */
+		pasteBeside?: MoneyPasteBeside;
+		/**
+		 * A grouped amount cut by a deletion (`1,234.00` without its last four characters): `digits`
+		 * (default) keeps the digits and sets the groups anew (`123`); `ask` leaves the text (`1,23`)
+		 * and offers both readings as chips (123.00 and 1.23). Until one is taken there is no amount.
+		 */
+		groupCut?: MoneyGroupCut;
 		/** The `＋` key on coarse pointers. Default true. */
 		plusKey?: boolean;
 		/**
@@ -291,6 +304,8 @@
 		min,
 		max,
 		calculate = true,
+		pasteBeside = 'ask',
+		groupCut = 'digits',
 		plusKey = true,
 		phoneSums = 'key',
 		touch,
@@ -356,9 +371,13 @@
 	const coarse = $derived(touch ?? coarseMq);
 	// No sums where the keyboard has no +.
 	const calcOn = $derived(calculate && !(phoneSums === 'off' && coarse));
-	const cfg = $derived(
-		moneyConfig({ locale, currency, allowNegative, calculate: calcOn, min, max })
-	);
+	/** What a deletion has cut inside a group (`groupCut="ask"`); read together with the text it left. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- the text changes with it, and that is what is followed
+	const cuts = new Set<string>();
+	const cfg = $derived({
+		...moneyConfig({ locale, currency, allowNegative, calculate: calcOn, min, max, pasteBeside }),
+		...(groupCut === 'ask' ? { cuts } : {})
+	});
 	/** An amount as a sentence shows it: `24,60 €` with the formatter's gap. */
 	const fmt = (minor: number) =>
 		plain ? formatPlainAmount(minor, { locale }) : joinMoneyParts(moneyParts(minor, { currency, locale }));
@@ -426,6 +445,7 @@
 	let shellValue = $state(cents != null ? String(cents) : textToShell(text ?? ''));
 	function reseed(t: string) {
 		settled = null;
+		cuts.clear();
 		shellValue = t;
 	}
 	let lastCentsOut: number | null = cents ?? null;
@@ -609,7 +629,7 @@
 	const ghostWorking = $derived(
 		afterLeave === 'ghost' && showSettled && settled?.expression ? settled.expression : null
 	);
-	// The `1,234` question: both readings as chips, asked at once.
+	// The `1,234` question, and that of a cut group: both readings as chips, asked at once.
 	const ambiguity = $derived(raw ? evaluateMoney(raw, cfg).ambiguous : null);
 	// A pasted line with several amounts: nothing went in; which one?
 	let ask = $state<{
@@ -673,7 +693,7 @@
 						take: () => takeChoice(c)
 					}))
 				}
-			: ambiguity && !readonly
+			: ambiguity && !readonly && !disabled
 				? {
 						lead: m.moneyAmbiguous.lead,
 						amounts: [ambiguity.thousands, ambiguity.decimal].map((r) => ({
@@ -919,6 +939,7 @@
 						// A question and a working belong to what stood there before.
 						ask = null;
 						settled = null;
+						cuts.clear();
 						// Both or neither: they are one amount, and the page may have written one of them.
 						if (!gone || cents !== before.cents || text !== before.text) return;
 						cents = start.cents;
@@ -1192,7 +1213,8 @@
 			<span class="money-ask-lead">{question.lead}</span>
 			{#each question.amounts as a, i (a.label)}
 				{@const last = i === question.amounts.length - 1}
-				<!-- The comma and the question mark belong to their chip: no gap.
+				{@const mark = last ? m.moneyAmbiguous.tail : i < question.amounts.length - 2 ? ',' : ''}
+				<!-- The comma and the question mark stay with their chip.
 				     „oder" travels with the last chip, so a narrow row never leaves
 				     it alone on a line of its own. -->
 				<span class="money-chip-unit"
@@ -1203,9 +1225,7 @@
 						value={a.label}
 						messages={{ acceptCompletion: sm.acceptCorrection }}
 						onaccept={a.take}
-					/><span aria-hidden="true"
-						>{last ? m.moneyAmbiguous.tail : i < question.amounts.length - 2 ? ',' : ''}</span
-					></span
+					/>{#if mark}<span class="money-ask-mark" aria-hidden="true">{mark}</span>{/if}</span
 				>
 			{/each}
 		</span>
@@ -1966,9 +1986,13 @@
 			font-variant-numeric: tabular-nums;
 		}
 		/* The lead stays whole on its row; only a lead longer than a whole row
-		   (enlarged text in a narrow column) wraps inside itself (WCAG 1.4.10). */
+		   (enlarged text in a narrow column) wraps inside itself (WCAG 1.4.10).
+		   Its box is a chip row's (SmartSuggestion: 2 px and a chip of 24), so a
+		   lead alone on its row keeps the pitch of the pills under it. */
 		.money-ask-lead {
 			min-width: 0;
+			padding-top: 0.125rem;
+			line-height: 1.5rem;
 		}
 		/* The working wraps before it gives way: the sentence takes a row of its
 		   own and only a formula longer than a whole row ends in the ellipsis. */
@@ -1997,20 +2021,26 @@
 		.money-ask {
 			font-size: var(--text-body);
 			align-items: baseline;
+			/* A word's space on both sides of a pill, as in SmartSuggestion's
+			   question. Rows stand 28 px apart: 8 px between two pills, as many as
+			   from the frame to the first one. */
+			column-gap: 0.25rem;
+			row-gap: 0.125rem;
 		}
 		.money-chip-unit {
 			display: inline-flex;
 			align-items: baseline;
 			white-space: nowrap;
 		}
-		/* The „?" or „," touches the pill, as after SmartSuggestion's correction
-		   chip: a sixteenth of a rem past the box takes back the glyph's bearing
-		   and the round end's hairline. */
-		.money-chip-unit > span:last-child {
-			margin-inline-start: -0.0625rem;
+		.money-ask-mark {
+			margin-inline-start: 0.25rem;
 		}
 		.money-ask-or {
-			margin-inline-end: 0.375rem;
+			margin-inline-end: 0.25rem;
+		}
+		/* On its own edge, clear of the words, as SmartSuggestion's question has it. */
+		.money-chip-unit :global(.smart-chip:focus-visible) {
+			outline-offset: -2px;
 		}
 		.money-keep {
 			flex: none;

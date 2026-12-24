@@ -461,7 +461,14 @@ function pasteLine(text: string, cfg: MoneyConfig): Normalized {
     .replace(/\s+/g, " ")
     .replace(/^[\s:=,.;-]+|[\s:=,;-]+$/g, "")
     .trim();
-  if (candidates.length > 1 || pick.amounts.length > 1 || /\d/.test(rest)) {
+  // `take`: the one amount of the text, where it has one reading.
+  const sureOne =
+    candidates.length === 1 && pick.amounts.length === 1 && !pick.amounts[0]!.ambiguous;
+  if (
+    candidates.length > 1 ||
+    pick.amounts.length > 1 ||
+    (/\d/.test(rest) && !(sureOne && cfg.pasteBeside === "take"))
+  ) {
     const choices = rankChoices(stripped, candidates, cfg);
     return choices.length ? question(choices) : unreadable();
   }
@@ -707,6 +714,8 @@ function normalizeRows(
       if (amounts.length > 0) {
         const choices = result.length ? distinct([...amounts, ...result]) : whole.choices;
         if (choices) return { raw: "", notes: [], joinable: false, refused: null, choices };
+        // `take`: the amount of the other line, with what it left out.
+        if (cfg.pasteBeside === "take" && whole.raw !== "") return whole;
       }
     }
     first.notes.push({ key: "moneyFirstLineOnly" });

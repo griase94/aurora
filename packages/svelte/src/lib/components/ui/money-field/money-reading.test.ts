@@ -630,3 +630,119 @@ describe("a pasted text, and the same text posted without JavaScript", () => {
       );
   });
 });
+
+describe("pasteBeside take", () => {
+  const TAKE = {
+    de: moneyConfig({ pasteBeside: "take" }),
+    en: moneyConfig({ locale: "en-US", pasteBeside: "take" }),
+    plain: moneyConfig({ pasteBeside: "take", calculate: false }),
+  };
+
+  it.each<[keyof typeof TAKE, string, string, string]>([
+    ["de", "Rechnung 4711 250,00 €", "250,00", "Rechnung 4711"],
+    ["de", "01.09.2026 Bäcker 12,50", "12,50", "01.09.2026 Bäcker"],
+    ["de", "4711\t250,00", "250,00", "4711"],
+    ["de", "4711\nBäcker 250,00", "250,00", "4711 Bäcker"],
+    ["de", "Rechnung 4711\n250,00 €", "250,00", "Rechnung 4711"],
+    ["plain", "4711\n250,00 €", "250,00", "4711"],
+    ["en", "Invoice 4711 250.00", "250.00", "Invoice 4711"],
+    ["en", "09/01/2026 12.50", "12.50", "09/01/2026"],
+  ])("%s %j holds %s and names %j", (c, text, raw, left) => {
+    const r = pasteInto("", 0, 0, text, TAKE[c]);
+    expect(r.refused).toBeNull();
+    expect(r.raw).toBe(raw);
+    expect(r.notes).toEqual([{ key: "moneyPasteLeftOut", text: left }]);
+    // The same text posted without JavaScript, with the same option.
+    expect(parseMoneyText(text, TAKE[c]).raw).toBe(raw);
+  });
+
+  it.each<[keyof typeof TAKE, string]>([
+    ["de", "48,90 davon 7,81"],
+    ["de", "Pos 3 250,00 €"],
+    ["de", "4711 -250,00"],
+    ["de", "4711\n250,00"],
+    ["de", "Rechnung 4711 1,234 €"],
+    ["de", "12, 50"],
+    ["en", "10/15 250.00"],
+  ])("%s %j has two readings: asked all the same", (c, text) => {
+    const r = pasteInto("", 0, 0, text, TAKE[c]);
+    expect(r.raw).toBe("");
+    const pick = r.notes.find((n) => n.key === "moneyPastePick");
+    expect(pick?.key === "moneyPastePick" && pick.choices.length).toBe(2);
+  });
+});
+
+describe("groupCut ask", () => {
+  const asking = (c: Cfg) => {
+    const cfg: MoneyConfig = { ...CFG[c], cuts: new Set() };
+    const mask = createMoneyMask({
+      config: () => cfg,
+      messages: () => moneyMessagesEn,
+      bidiRemoved: () => "",
+    });
+    const readings = (raw: string) => {
+      const a = evaluateMoney(raw, cfg).ambiguous;
+      return a && [a.thousands.raw, a.decimal.raw];
+    };
+    const backspace = (raw: string, n: number, at = raw.length) => {
+      let caret = at;
+      for (let i = 0; i < n; i++)
+        ({ raw, caret } = applyDelete(mask, raw, caret, caret, "back"));
+      return { raw, caret };
+    };
+    return { mask, readings, backspace, cfg };
+  };
+
+  it.each<[Cfg, string, number, string, string[] | null]>([
+    ["de", "1.234,00", 3, "1.234", null],
+    ["de", "1.234,00", 4, "1.23", ["123,00", "1,23"]],
+    ["de", "1.234,00", 5, "1.2", ["12,00", "1,20"]],
+    ["de", "1.234,00", 6, "1.", null],
+    ["de", "1.234,00", 7, "1", null],
+    ["en", "1,234.00", 4, "1,23", ["123.00", "1.23"]],
+    ["de", "5,00+1.234", 1, "5,00+1.23", ["123,00", "1,23"]],
+    // One reading only: the digits, set anew.
+    ["de", "1.234.567,00", 4, "123.456", null],
+    ["jpy", "1.234", 1, "123", null],
+    ["de", "12.50", 1, "12.5", null],
+  ])("%s %j, %i times backspace, holds %j", (c, from, n, raw, picks) => {
+    const a = asking(c);
+    const r = a.backspace(from, n);
+    expect(r.raw).toBe(raw);
+    expect(a.readings(r.raw)).toEqual(picks);
+    // A question has no amount until it is answered.
+    if (picks) expect(evaluateMoney(r.raw, a.cfg).minor).toBeNull();
+  });
+
+  it("a digit before the comma cannot be read two ways: the groups are set anew", () => {
+    const a = asking("de");
+    expect(a.backspace("1.234,50", 1, 5).raw).toBe("123,50");
+  });
+
+  it("typing on makes the group whole, or leaves the question", () => {
+    const a = asking("de");
+    const cut = a.backspace("1.234,00", 5);
+    const one = applyInsert(a.mask, cut.raw, cut.caret, cut.caret, "9", "type");
+    expect(one.raw).toBe("1.29");
+    expect(a.readings(one.raw)).toEqual(["129,00", "1,29"]);
+    const two = applyInsert(a.mask, one.raw, one.caret, one.caret, "9", "type");
+    expect(two.raw).toBe("1.299");
+    expect(a.readings(two.raw)).toBeNull();
+    expect(settleMoney(two.raw, a.cfg).raw).toBe("1.299,00");
+  });
+
+  it("a point typed as a decimal one is no cut group", () => {
+    const a = asking("de");
+    let raw = "";
+    for (const k of "1.23") raw = applyInsert(a.mask, raw, raw.length, raw.length, k, "type").raw;
+    expect(raw).toBe("1.23");
+    expect(a.readings(raw)).toBeNull();
+    expect(evaluateMoney(raw, a.cfg).minor).toBe(123);
+  });
+
+  it("a leave keeps the text", () => {
+    const a = asking("de");
+    const cut = a.backspace("1.234,00", 4);
+    expect(settleMoney(cut.raw, a.cfg)).toMatchObject({ raw: "1.23", minor: null });
+  });
+});

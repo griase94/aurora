@@ -46,7 +46,22 @@ export interface MoneyOptions {
   min?: number;
   /** Upper bound in minor units, inclusive. Never above `MONEY_CEILING`. */
   max?: number;
+  /** What a paste with other numbers beside its one amount does. Default `ask`. */
+  pasteBeside?: MoneyPasteBeside;
 }
+
+/**
+ * A paste with other numbers beside its one amount (`Invoice 4711 250.00`):
+ * `ask` takes nothing and offers the amount, `take` takes it and says what it
+ * left out. A text with two readings is asked about either way.
+ */
+export type MoneyPasteBeside = "ask" | "take";
+/**
+ * A grouped amount cut by a deletion (`1,234.00` without its last four
+ * characters): `digits` keeps the digits and sets the groups anew (`123`),
+ * `ask` leaves the text (`1,23`) and offers both readings.
+ */
+export type MoneyGroupCut = "digits" | "ask";
 
 /**
  * The largest amount a MoneyField produces, in minor units. Money columns are
@@ -76,6 +91,12 @@ export interface MoneyConfig {
   calculate: boolean;
   min: number | null;
   max: number;
+  pasteBeside?: MoneyPasteBeside;
+  /**
+   * `groupCut` is `ask`: the operands a deletion has cut inside a group, in the
+   * life of the field, so an undo brings the question back with its text.
+   */
+  cuts?: Set<string>;
 }
 
 const configCache = new Map<string, MoneyConfig>();
@@ -118,6 +139,7 @@ export function moneyConfig(o: MoneyOptions = {}): MoneyConfig {
     calculate: o.calculate ?? true,
     min: o.min ?? null,
     max: Math.min(o.max ?? MONEY_CEILING, MONEY_CEILING),
+    pasteBeside: o.pasteBeside ?? "ask",
   };
 }
 
@@ -463,7 +485,10 @@ export function evaluateMoney(raw: string, cfg: MoneyConfig): MoneyEval {
   const last = t.operands.length - 1;
 
   t.operands.forEach((o, i) => {
-    const r = readOperand(o.text, cfg);
+    let r = readOperand(o.text, cfg);
+    // `1.23`, cut out of 1.234,00: its digits are 123, and it reads as 1,23.
+    if (r.kind === "ok" && r.decimals > 0 && cfg.cuts?.has(o.text) && isCut(o.text, cfg))
+      r = { ...r, ambiguous: { thousands: norm(BigInt(r.whole + r.frac), 1n) } };
     if (r.kind === "empty") {
       partial = true; // `12+`, `12++3` after a deletion, `+3`
       values.push(null);
@@ -969,6 +994,45 @@ export function deleteFrom(
     ? { text: digits, caret: left.length }
     : regroup(left, right, cfg);
   return { raw: raw.slice(0, start) + r.text + raw.slice(end), caret: start + r.caret };
+}
+
+/** `1.23` or `1.`: a grouping mark without its three digits, which would read as a decimal one. */
+function isCut(op: string, cfg: MoneyConfig): boolean {
+  if (!op.includes(cfg.other) || op.includes(cfg.decimal) || isGrouped(op, cfg.other, cfg))
+    return false;
+  const r = readOperand(op, cfg);
+  return r.kind === "ok" && r.decimals <= cfg.minor;
+}
+
+/**
+ * `deleteFrom` where the field asks about a cut group (`cfg.cuts`): the text stays
+ * as it was cut wherever it has two readings, and is remembered as cut. Any other
+ * deletion is `deleteFrom`'s.
+ */
+export function deleteAsking(
+  raw: string,
+  from: number,
+  to: number,
+  cfg: MoneyConfig,
+): { raw: string; caret: number } {
+  const digits = deleteFrom(raw, from, to, cfg);
+  const plain = raw.slice(0, from) + raw.slice(to);
+  const op = plain.slice(...operandBounds(plain, from));
+  if (!cfg.cuts || !isCut(op, cfg)) return digits;
+  // A point somebody typed as a decimal one (`12.50`) is no cut group.
+  const wasCut = [from, to].some((at) => cfg.cuts!.has(raw.slice(...operandBounds(raw, at))));
+  if (digits.raw === plain && !wasCut) return digits;
+  cfg.cuts.add(op);
+  return { raw: plain, caret: from };
+}
+
+/** What is typed or pasted into a cut operand leaves it cut, until its groups are whole again. */
+export function carryCut(before: string, after: string, cfg: MoneyConfig): void {
+  if (!cfg.cuts?.size) return;
+  const old = tokenize(before).operands.map((o) => o.text);
+  if (!old.some((op) => cfg.cuts!.has(op))) return;
+  for (const { text } of tokenize(after).operands)
+    if (!old.includes(text) && isCut(text, cfg)) cfg.cuts.add(text);
 }
 
 /**

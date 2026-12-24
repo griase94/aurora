@@ -19,6 +19,8 @@ import {
 } from "../smart-field/edit-model.js";
 import { graphemeCount } from "../smart-field/normalize-text.js";
 import {
+  carryCut,
+  deleteAsking,
   deleteFrom,
   displayMoney,
   formatAmountRaw,
@@ -118,6 +120,7 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
         const r = typeInto(raw, at, chars, cfg, standing);
         auto = null;
         typed = r.refused ? null : { before: raw, after: r.raw };
+        carryCut(raw, r.raw, cfg);
         if (r.refused) {
           const no = refusal(r.refused.key, r.refused.glyph, at, undefined, r.refused.say);
           // A minus typed before the amount, where none is taken: „-5" becomes
@@ -194,6 +197,7 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
           notes,
         };
       }
+      carryCut(raw, p.raw, cfg);
       return {
         insert: "",
         refused: null,
@@ -217,7 +221,9 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
       const plain = raw.slice(0, from) + raw.slice(to);
       const back = typed?.after === raw && typed.before === plain;
       typed = null;
-      return back ? { raw: plain, caret: from } : deleteFrom(raw, from, to, h.config());
+      if (back) return { raw: plain, caret: from };
+      const cfg = h.config();
+      return (cfg.cuts ? deleteAsking : deleteFrom)(raw, from, to, cfg);
     },
     display: (raw) => displayMoney(raw, { glyphs: h.glyphs?.() ?? "typed" }),
     settle(raw) {

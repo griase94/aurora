@@ -89,6 +89,21 @@ people add up sums in the field. The messages keep the column.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
+**Where the field asks** is a choice of the form. `pasteBeside` is for a paste with other numbers
+beside its one amount (`Invoice 4711 €250.00`): `ask`, the default, takes nothing and offers the
+amount as a chip; `take` takes it and says in the line what it left out, for a form people fill from
+invoices all day. Where two readings are left (`48.90 of which 7.81`) the field asks either way. The
+server reads the same with `moneyConfig({ pasteBeside: "take" })`.
+
+<Canvas of={Stories.PasteBeside} />
+
+`groupCut` is for a grouped amount cut by a deletion (`1,234.00` without its last four characters):
+`digits`, the default, keeps the digits and sets the groups anew (`123`); `ask` leaves the text
+(`1,23`) and offers both readings, €123.00 and €1.23. Until one is taken there is no amount, and a
+submit waits. A draft kept from `text` holds the words, not the question.
+
+<Canvas of={Stories.GroupCut} />
+
 The hero takes its role's colour and sign: Ausgabe „−“, Einnahme and Spende „+“.
 
 <Canvas of={Stories.Roles} sourceState="none" withToolbar={false} />

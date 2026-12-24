@@ -17,7 +17,9 @@ export {
   settleMoney,
   type MoneyConfig,
   type MoneyEval,
+  type MoneyGroupCut,
   type MoneyOptions,
+  type MoneyPasteBeside,
   type MoneySettled,
 } from "./money-expr.js";
 export {
