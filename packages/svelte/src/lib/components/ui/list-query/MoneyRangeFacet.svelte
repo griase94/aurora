@@ -52,6 +52,9 @@
 	let minText = $state('');
 	let maxText = $state('');
 	let seen = '';
+	/** Which end was refused, and whether the range was: decided when a field is applied, gone with the next key. */
+	let touched = $state<{ min: boolean; max: boolean }>({ min: false, max: false });
+	let reversed = $state(false);
 	$effect.pre(() => {
 		// The locale and currency too: a runtime switch writes the range anew.
 		const key = rangeKey(committed);
@@ -59,28 +62,40 @@
 		seen = key;
 		minText = asField(committed?.min);
 		maxText = asField(committed?.max);
+		touched = { min: false, max: false };
+		reversed = false;
 	});
 
 	const minCents = $derived(money.read(minText));
 	const maxCents = $derived(money.read(maxText));
-	let touched = $state<{ min: boolean; max: boolean }>({ min: false, max: false });
 
 	const minError = $derived(
 		touched.min && minCents === null ? t.notAnAmount(example.cents) : undefined
 	);
-	const maxError = $derived.by(() => {
-		if (!touched.max) return undefined;
-		if (maxCents === null) return t.notAnAmount(example.whole);
-		if (typeof minCents === 'number' && typeof maxCents === 'number' && maxCents < minCents) {
-			return t.amountReversed;
-		}
-		return undefined;
-	});
+	const maxError = $derived(
+		reversed
+			? t.amountReversed
+			: touched.max && maxCents === null
+				? t.notAnAmount(example.whole)
+				: undefined
+	);
+
+	/** A key in a field takes its refusal back until the field is applied again. */
+	function typing(which: 'min' | 'max') {
+		touched = { ...touched, [which]: false };
+		reversed = false;
+	}
 
 	function apply(which: 'min' | 'max') {
-		touched = { ...touched, [which]: true };
+		// The end that cannot be read says so, also when the other one was left:
+		// it is the reason nothing is applied.
+		touched = {
+			min: which === 'min' || touched.min || minCents === null,
+			max: which === 'max' || touched.max || maxCents === null
+		};
 		if (minCents === null || maxCents === null) return;
-		if (typeof minCents === 'number' && typeof maxCents === 'number' && maxCents < minCents) return;
+		reversed = minCents !== undefined && maxCents !== undefined && maxCents < minCents;
+		if (reversed) return;
 		const next = { min: minCents, max: maxCents };
 		seen = rangeKey(next);
 		if (next.min !== undefined) minText = asField(next.min);
@@ -125,10 +140,11 @@
 					autocomplete="off"
 					bind:value={minText}
 					placeholder={t.anyAmount}
-					aria-invalid={minError ? true : undefined}
-					aria-describedby={minError ? `${idPrefix}-min-error` : describedBy}
+					aria-invalid={minError || reversed ? true : undefined}
+					aria-describedby={minError ? `${idPrefix}-min-error` : reversed ? `${idPrefix}-max-error` : describedBy}
 					class={cn('peer text-right tabular-nums', markRoom)}
 					data-testid="{idPrefix}-min"
+					oninput={() => typing('min')}
 					onkeydown={(e) => onKeydown(e, 'min')}
 					onblur={() => apply('min')}
 				/>
@@ -149,6 +165,7 @@
 					aria-describedby={maxError ? `${idPrefix}-max-error` : describedBy}
 					class={cn('peer text-right tabular-nums', markRoom)}
 					data-testid="{idPrefix}-max"
+					oninput={() => typing('max')}
 					onkeydown={(e) => onKeydown(e, 'max')}
 					onblur={() => apply('max')}
 				/>

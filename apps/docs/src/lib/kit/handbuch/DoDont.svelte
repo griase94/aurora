@@ -56,7 +56,7 @@
 		</figcaption>
 		<!-- A wide specimen scrolls inside the figure, never the page. -->
 		<ScrollRegion label={STRINGS.doDont.bad} specimen>
-			<div class="p-3" data-kit-dont-breaks={badBreaks}>{@render bad()}</div>
+			<div class="p-3" data-kit-dont data-kit-dont-breaks={badBreaks}>{@render bad()}</div>
 		</ScrollRegion>
 		<p class="text-ink-700 border-hairline mt-auto mb-0 border-t px-3 py-2 text-sm text-pretty">{badWhy}</p>
 	</figure>

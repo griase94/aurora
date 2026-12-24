@@ -198,10 +198,10 @@
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<div class="grid max-w-5xl gap-6 lg:grid-cols-2">
-			<OverlayFrame label="critical · cannot be undone" height="20rem">
+			<OverlayFrame label="critical · cannot be undone" fit height="20rem">
 				{#snippet children(to)}{@render storno(to)}{/snippet}
 			</OverlayFrame>
-			<OverlayFrame label="warn · recoverable, still worth a beat" height="20rem">
+			<OverlayFrame label="warn · recoverable, still worth a beat" fit height="20rem">
 				{#snippet children(to)}
 					<ConfirmDialog
 						open
@@ -215,7 +215,7 @@
 					/>
 				{/snippet}
 			</OverlayFrame>
-			<OverlayFrame label="success · good and final" height="20rem">
+			<OverlayFrame label="success · good and final" fit height="20rem">
 				{#snippet children(to)}
 					<ConfirmDialog
 						open

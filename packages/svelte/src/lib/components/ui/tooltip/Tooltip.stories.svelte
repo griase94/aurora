@@ -165,7 +165,7 @@
 
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex min-h-28 flex-wrap items-end gap-8 pb-2">
+		<div class="flex min-h-28 flex-wrap items-end gap-x-8 gap-y-14 pt-14 pb-2">
 			<figure class="m-0 flex flex-col items-center gap-2">
 				<Tooltip label="Copy link" type="label">
 					{#snippet child({ props })}<Button {...props} variant="secondary" size="icon"><Copy aria-hidden="true" /></Button>{/snippet}

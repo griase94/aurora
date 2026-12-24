@@ -1,0 +1,132 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Quote.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A person's own words, set off from the text around them, so a reader sees at
+once what somebody wrote and what the app says.
+
+| You want to …                             | Use                           |
+| ----------------------------------------- | ----------------------------- |
+| show a message inside a request           | `<Quote author="Ada Amsel">`  |
+| show one where the person is named beside | `<Quote>` without an `author` |
+| show one in each row of a list            | `size="sm"`                   |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Quote word for word; what the app says about it stands outside.
+- Name the author, unless the text around it already does.
+- Set the space around it on the parent: a quote has no margin of its own.
+
+```svelte
+<Quote author="Ada Amsel" size="sm">Could I keep it until Friday?</Quote>
+```
+
+## 02 Anatomy
+
+A quiet line at the start edge, the words, and the author under them.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When the words of a person stand inside something the app shows: a message in a request, a comment on a record.
+
+**No**
+
+- For a sentence of the app itself.
+- To make a text stand out.
+
+**Instead**
+
+- Something the reader has to know or do → `ui/callout`.
+- A trail of who did what and when → `ui/timeline`.
+
+**Ask first**
+
+- Does the text around it already name the person? Then leave `author` out.
+
+**Also called**
+
+- blockquote, citation, pull quote, message
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+One look, with or without an author.
+
+<Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+## 05 States
+
+A quote has no state: it is text.
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+<Canvas of={Stories.InList} sourceState="none" withToolbar={false} />
+
+### Layout
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+
+It fills its parent from 320 px up. A long word or name wraps, and the line
+follows the writing direction.
+
+## 07 Accessibility
+
+**Sets**: a `figure` around a `blockquote`. The author is the `figcaption`, so the
+name is the figure's and not part of the quotation.
+
+**Expects**: words in the language of the page, or a `lang` on the quote.
+
+No focus, no key, no motion.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Keep the person's spelling and punctuation.
+- No quotation marks around the words: the line says it already.
+- The author is a name, without a dash in front of it.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />
