@@ -25,7 +25,7 @@
       "design": ["overlays"]
     },
     {
-      "components": ["_shared", "overlay"],
+      "components": ["sveltekit", "overlay"],
       "look": "same",
       "why": "The history entry of a surface is followed until the router has added it; no markup, class or style changed."
     }
