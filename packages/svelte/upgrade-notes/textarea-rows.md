@@ -1,6 +1,6 @@
 # A Textarea keeps the rows it is given
 
-- `rows` set no height in Chrome, Edge and Safari: a `Textarea` with `rows={8}` was as low as one with two and only grew
+- `rows` set no height where the browser sizes a field to its content (Chrome, Edge, newer Safari): a `Textarea` with `rows={8}` was as low as one with two and only grew
   with its text. It starts at its rows now, and grows from there. Up to two rows nothing changes (80 px is the least height).
 - Check: every `rows` of three or more. Where the low field was right, take the `rows` out.
 
