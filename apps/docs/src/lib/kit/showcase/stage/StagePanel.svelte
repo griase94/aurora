@@ -89,7 +89,7 @@
       { value: "tokens", label: t("stage.tab.tokens") },
       { value: "a11y", label: t("stage.tab.a11y") },
     ]}
-    class="w-full [&>button]:flex-1 [@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem] [@media(pointer:coarse)]:[&_[role=radio]]:h-full"
+    class="w-full [&>button]:flex-1"
   />
   <!-- Locked at the Props tab's height on wide screens, a longer tab scrolls
        here, under the tab switch: a named region a keyboard can reach and
