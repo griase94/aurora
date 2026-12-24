@@ -15,7 +15,7 @@
       "was": "The line under a list's active saved view was violet, the colour of selected data.",
       "now": "It has the brand colour, as under every other tab.",
       "keep": {
-        "props": "viewIndicator=\"selection\""
+        "prop": "viewIndicator=\"selection\""
       },
       "story": "components-data-display-list-query-viewtabs--playground",
       "design": ["lists", "navigation"]
