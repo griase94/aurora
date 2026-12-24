@@ -16,6 +16,8 @@ closes it and moves on.
 	import { densityAttrs, useDensity } from "../density/index.js";
 	import { warnOnce } from "../dialog/context.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { watchArrival } from "../overlay/arrival.svelte.js";
+	import { createEarlyTap } from "../overlay/early-tap.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { ignoreToasterPress } from "../overlay/hide-outside.js";
 	import { useOverlayPortal } from "../overlay/portal.js";
@@ -336,7 +338,20 @@ closes it and moves on.
 		document.addEventListener("pointerdown", pressed, true);
 		return () => document.removeEventListener("pointerdown", pressed, true);
 	});
+	// A tap beside it closes it also while the page is busy.
+	const earlyTap = createEarlyTap((e) => {
+		if (inOrigin(e.target)) return;
+		pressOutside(e);
+		if (!e.defaultPrevented) ctx.setOpen(false);
+	});
+	$effect(() => {
+		const node = anchoredEl;
+		if (!ctx.open || engine !== "anchored" || !node || framed) return;
+		return earlyTap.hold(node);
+	});
+	watchArrival(() => anchoredEl, () => ctx.open && engine === "anchored", () => ctx.complete(true));
 	function pressOutside(e: PointerEvent): void {
+		earlyTap.heard();
 		if (ignoreToasterPress(e)) return;
 		// The press gave another control focus, and that move got its answer.
 		if (press.asked) return e.preventDefault();

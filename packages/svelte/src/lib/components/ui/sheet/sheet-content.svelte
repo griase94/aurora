@@ -148,6 +148,9 @@ and returns focus to the trigger.
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
+	import { watchArrival } from "../overlay/arrival.svelte.js";
+	import { createEarlyTap } from "../overlay/early-tap.js";
+	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
 	import { getDialogContext, warnOnce } from "../dialog/context.js";
@@ -310,6 +313,40 @@ and returns focus to the trigger.
 		if (!isOpen || !node || framed) return;
 		return pushOpenModal(node);
 	});
+	// The second tap of a double tap, or an Enter still held, belongs to the
+	// opener: it neither answers nor closes what has just opened.
+	const openingPress = createOpeningPress();
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return openingPress.hold(node);
+	});
+	// A tap beside it closes it also while the page is busy.
+	const earlyTap = createEarlyTap((e) => {
+		pressOutside(e);
+		if (!e.defaultPrevented) ctx?.setOpen(false);
+	});
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return earlyTap.hold(node);
+	});
+	function pressOutside(e: PointerEvent): void {
+		earlyTap.heard();
+		if (ignoreToasterPress(e)) return;
+		// A press inside comes here when the click of an earlier one beside the
+		// surface never reached the document: bits-ui still waits for it.
+		if (openingPress.goesOn() || ref?.contains(e.target as Node)) return e.preventDefault();
+		onInteractOutside?.(e);
+		if (e.defaultPrevented) return;
+		if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();
+		if (scoped) {
+			const scope = ref?.closest("[data-overlay-scope]");
+			if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
+		}
+		if (!dismissal.attempt("outside")) e.preventDefault();
+	}
+	watchArrival(() => ref, () => isOpen, () => ctx?.complete(true));
 	// Inside a scope: lock the scope's scroll, not the page's.
 	$effect(() => {
 		const scope = ref?.closest<HTMLElement>("[data-overlay-scope]");
@@ -391,17 +428,7 @@ and returns focus to the trigger.
 			if (scoped && !ref?.contains(document.activeElement)) return e.preventDefault();
 			if (!dismissal.attempt("escape")) e.preventDefault();
 		}}
-		onInteractOutside={(e) => {
-			if (ignoreToasterPress(e)) return;
-			onInteractOutside?.(e);
-			if (e.defaultPrevented) return;
-			if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();
-			if (scoped) {
-				const scope = ref?.closest("[data-overlay-scope]");
-				if (!(e.target instanceof Node && scope?.contains(e.target))) return e.preventDefault();
-			}
-			if (!dismissal.attempt("outside")) e.preventDefault();
-		}}
+		onInteractOutside={pressOutside}
 		data-slot="sheet-content"
 		class={cn(
 			// The travel class names the left-to-right edge; sheet.css keys the
