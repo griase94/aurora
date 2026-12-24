@@ -98,8 +98,10 @@ describe("Hero-Field-Familie", () => {
       "placeholder:font-[weight:var(--au-date-mask-weight,400)]",
     );
     expect(date).not.toContain("placeholder:font-semibold");
-    // One size for the pair, empty too.
-    expect(date).toContain("placeholder:text-[clamp(0.9375rem,8cqi,1.5rem)]");
+    // One size for the pair, empty too, unless an app scales the mask down.
+    expect(date.filter((c) => c.startsWith("placeholder:text-["))).toEqual([
+      "placeholder:text-[length:max(0.9375rem,clamp(0.9375rem,8cqi,1.5rem)_*_var(--au-date-mask-scale,1))]",
+    ]);
     expect(date).toContain("placeholder:text-placeholder");
     // „0,00" is a figure and keeps its weight.
     expect(HERO_INPUT).toContain("placeholder:font-semibold");

@@ -146,9 +146,13 @@ export const HERO_INPUT =
 /** Added to HERO_INPUT where the placeholder is a format („TT.MM.JJJJ") and
  *  not a figure („0,00"): at the figure's size, for a pair has one, in the plain
  *  weight, so an empty date is not the loudest thing of its form. Both date
- *  engines read the weight from `--au-date-mask-weight`. */
+ *  engines read `--au-date-mask-weight` and `--au-date-mask-scale` (0.75 is
+ *  18 px beside a figure of 24); a smaller mask stands in the figure's middle,
+ *  not on its line, by the half of what their capitals differ in height. */
 export const HERO_MASK =
-  "placeholder:font-[weight:var(--au-date-mask-weight,400)]";
+  "placeholder:font-[weight:var(--au-date-mask-weight,400)] " +
+  "placeholder:text-[length:max(0.9375rem,clamp(0.9375rem,8cqi,1.5rem)_*_var(--au-date-mask-scale,1))] " +
+  "placeholder:[translate:0_calc((1em_-_clamp(1.125rem,8cqi,1.5rem))_*_0.364)]";
 
 /** The trailing currency glyph (€) — accent-coloured, 18/700. */
 export const HERO_SUFFIX =

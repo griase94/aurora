@@ -1430,7 +1430,8 @@
 		   loudest thing of an empty form. */
 		[data-variant='hero'] :global(.date-shell .smart-input::placeholder) {
 			font-weight: var(--au-date-mask-weight, 400);
-			font-size: clamp(0.9375rem, 8cqi, 1.5rem);
+			font-size: max(0.9375rem, clamp(0.9375rem, 8cqi, 1.5rem) * var(--au-date-mask-scale, 1));
+			translate: 0 calc((1em - clamp(1.125rem, 8cqi, 1.5rem)) * 0.364);
 		}
 		@media (min-width: 40rem) {
 			[data-variant='hero'] :global(.date-shell) {

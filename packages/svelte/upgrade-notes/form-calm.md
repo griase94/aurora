@@ -2,7 +2,8 @@
 
 - The mask of an empty `DateField size="hero"` ("TT.MM.JJJJ") is in the plain weight at the size it had. It was
   bold, and the loudest thing of an empty form. A date that is entered looks as before.
-  - Keep it bold: `--au-date-mask-weight: 600` on the app or on a part of it.
+  - Keep it bold: `--au-date-mask-weight: 600` on the app or on a part of it. New beside it: `--au-date-mask-scale`
+    (`0.75` for a smaller mask).
   - A hero date of your own (`HERO_INPUT`): add `HERO_MASK` (`@aurora/svelte/hero-field`).
 - A `FormFooter` without `secondary` fills the form up to 40rem, so the submit ends on the fields' line, with the
   reason under it; it was as wide as its words from 28rem on. On a wider page nothing changes.
