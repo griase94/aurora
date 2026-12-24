@@ -10,6 +10,10 @@ A rule that lives only in prose is a wish. In Aurora a rule is real when it has 
 and agents (in this repository and in every app) find it through the skills. Build all five,
 or say in the pull request which part is left and why.
 
+Never mend violations in the rule's own pull request: first the rule with its check and the
+number of places that break it today, then the repairs, if there are any. A prop, a default or a
+`data-*` mark the check needs is a component change of its own ("Order and pull requests").
+
 ## The five parts
 
 | Part              | Where                                                                                                                                                                                                                                                                                                                                                               | Done when                                                                                                                                                                                                     |
