@@ -2,7 +2,9 @@
 
 - The offline pill of `ConnectionStatus` has its 13px text again; it stood at the page's 16px. Its
   glyph takes the colour of the words.
-- A status that wraps stands in a rounded box instead of an egg. One line looks as before.
+- A status that wraps stands in a rounded box instead of an egg, its mark on the first line. One line
+  looks as before. The pill is a grid now: a class that only a flex row reads (`flex-row-reverse`) no
+  longer moves the mark.
 - `Badge` with `variant="outline"` has an edge one can see, and a linked badge is underlined at rest.
 - The digits of a count stand in the middle of their badge, and an id starts on the line of the text
   above it.

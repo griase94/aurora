@@ -51,7 +51,9 @@
 	     like any other. -->
 	<!-- The anchor is the target: 24px tall on a fine pointer around the 22px
 	     pill (WCAG 2.5.8 without the spacing exception), 44px on a coarse one
-	     (hit-area). The focus ring follows the pill, which is what is seen. -->
+	     (hit-area). The focus ring follows the pill, which is what is seen.
+	     In forced colours the system outlines the anchor, and the pill's own
+	     ring goes: two would stand inside each other. -->
 	<a
 		bind:this={ref}
 		{href}
@@ -64,7 +66,7 @@
 			{size}
 			leading="none"
 			class={cn(
-				"transition-colors group-focus-visible/badge:focus-ring underline decoration-ink-300 underline-offset-2 group-hover/badge:text-ink-900 group-hover/badge:decoration-current",
+				"transition-colors group-focus-visible/badge:focus-ring forced-colors:group-focus-visible/badge:outline-none! underline decoration-ink-300 underline-offset-2 group-hover/badge:text-ink-900 group-hover/badge:decoration-current",
 				outline && "border-(--tone-edge) bg-transparent"
 			)}>{@render label()}</StatusPill
 		>
