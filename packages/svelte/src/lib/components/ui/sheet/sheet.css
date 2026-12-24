@@ -17,6 +17,9 @@
   [data-slot="sheet-content"] {
     /* The one inline padding of header, body and footer. */
     --sheet-pad: 1.5rem;
+    /* What it is at each side: more where a phone on its side has its camera. */
+    --_sheet-pad-start: var(--sheet-pad);
+    --_sheet-pad-end: var(--sheet-pad);
     --_sheet-dir: 1;
     --_sheet-inline: 24rem;
     --_sheet-block: 85%;
@@ -85,6 +88,20 @@
     inset-inline-end: 0;
     border-start-start-radius: var(--overlay-radius);
     border-end-start-radius: var(--overlay-radius);
+  }
+  /* The screen's edge it lies on may hold the camera (a phone on its side):
+     title, X, fields and buttons keep clear of it. 0 everywhere else. */
+  [data-slot="sheet-content"][data-side="start"] {
+    --_sheet-pad-start: max(var(--sheet-pad), env(safe-area-inset-left, 0px));
+  }
+  [data-slot="sheet-content"][data-side="end"] {
+    --_sheet-pad-end: max(var(--sheet-pad), env(safe-area-inset-right, 0px));
+  }
+  :is([dir="rtl"] [data-slot="sheet-content"], [data-slot="sheet-content"][dir="rtl"])[data-side="start"] {
+    --_sheet-pad-start: max(var(--sheet-pad), env(safe-area-inset-right, 0px));
+  }
+  :is([dir="rtl"] [data-slot="sheet-content"], [data-slot="sheet-content"][dir="rtl"])[data-side="end"] {
+    --_sheet-pad-end: max(var(--sheet-pad), env(safe-area-inset-left, 0px));
   }
 
   /* ── top and bottom: a centred column capped at 40rem ───────────────── */
@@ -164,14 +181,16 @@
   [data-slot="sheet-content"] [data-slot="sheet-header"] {
     position: relative;
     z-index: 1;
-    padding: 1.5rem var(--sheet-pad) 1rem;
+    padding-block: 1.5rem 1rem;
+    padding-inline: var(--_sheet-pad-start) var(--_sheet-pad-end);
     transition: box-shadow var(--dur-fast) var(--ease-out);
   }
   [data-slot="sheet-content"] [data-slot="sheet-header"][data-scrolled] {
     box-shadow: 0 1px 0 var(--hairline);
   }
   [data-slot="sheet-content"] [data-slot="sheet-body"] {
-    padding: 0 var(--sheet-pad) var(--sheet-pad);
+    padding-block: 0 var(--sheet-pad);
+    padding-inline: var(--_sheet-pad-start) var(--_sheet-pad-end);
     gap: 1rem;
   }
   [data-slot="sheet-content"][data-side="bottom"]:not(:has([data-slot="sheet-footer"])) [data-slot="sheet-body"] {
@@ -185,7 +204,8 @@
     padding-block-end: calc(var(--sheet-pad) - 1px);
   }
   [data-slot="sheet-content"] [data-slot="sheet-footer"] {
-    padding: 0.75rem var(--sheet-pad) max(var(--sheet-pad), env(safe-area-inset-bottom));
+    padding-block: 0.75rem max(var(--sheet-pad), env(safe-area-inset-bottom));
+    padding-inline: var(--_sheet-pad-start) var(--_sheet-pad-end);
     flex-direction: row;
     flex-wrap: wrap-reverse;
     justify-content: flex-end;
@@ -241,9 +261,11 @@
      docked or a BottomSheet. */
   [data-slot="sheet-content"] [data-slot="sheet-close-anchor"] {
     --_sheet-close-end: 0.25rem;
+    /* In with the content where the camera is. */
+    --_sheet-close-in: calc(var(--_sheet-close-end) + var(--_sheet-pad-end) - var(--sheet-pad));
     position: absolute;
     inset-block-start: calc(var(--_sheet-top) + 0.25rem);
-    inset-inline: 0 var(--_sheet-close-end);
+    inset-inline: 0 var(--_sheet-close-in);
   }
   [data-slot="sheet-content"]:is([data-presentation="docked"], [data-preset="bottom-sheet"])
     [data-slot="sheet-close-anchor"] {
@@ -262,7 +284,7 @@
     flex-shrink: 0;
     inset-block-start: 0;
     inset-inline: auto;
-    margin-inline-end: var(--_sheet-close-end);
+    margin-inline-end: var(--_sheet-close-in);
     translate: 0 0.25rem;
     background-color: inherit;
     --_sheet-close-plate: block;

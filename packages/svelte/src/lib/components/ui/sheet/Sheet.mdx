@@ -102,6 +102,8 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 **Software keyboard.** With a phone's keyboard open every side ends where the keyboard starts, so the footer stands above it, and the focused field is scrolled back into the part that is left.
 
+**The camera of a phone on its side.** A `start` or `end` sheet lies on the screen's edge; where the camera is, its title, X, fields and buttons keep clear of it (`safe-area-inset-left` and `-right`). Content of your own outside `Sheet.Header`, `Sheet.Body` and `Sheet.Footer` brings its own padding, so it reads the inset itself.
+
 **Grabber and drag.** The bottom side wears a grabber across the top of its header, and a pull down on it (96 px or a flick) dismisses with `onDismiss({ reason: "drag" })`. No other side has one. `dragToDismiss={false}` removes it; so do `dismissible={false}`, `pending` and kiosk density. The overlay policy's `grabber` decides which bottom surfaces wear one (`all`, `bottom-sheet` for the BottomSheet preset only, or `none`); the story's control compares them.
 
 <Canvas of={Stories.Drag} />

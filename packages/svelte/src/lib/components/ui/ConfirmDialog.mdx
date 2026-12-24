@@ -166,10 +166,24 @@ focus is on the field instead: filling it in is the next step. With
 gated act too, which then says what unlocks it. Esc cancels and returns focus to
 the trigger. On a phone the act sits last, nearest the thumb.
 
-The dialog opens with focus on the way back, so a second Enter never confirms;
-with `requireTyped` it opens in the field. Leave it there: neither needs a focus
-call of your own. To name the way back, pass `messages={{ cancel: "Keep the
-invoice" }}`.
+Leave the first focus there: on the way back a second Enter never confirms, and
+neither case needs a focus call of your own. Where a screen has a reason for
+another one, `contentProps={{ initialFocus: () => node }}` names it (Dialog's own
+prop); never the act.
+
+The way back says „Abbrechen" or „Cancel". Name it where the dialog asks about
+leaving something, so the person reads what stays:
+
+```svelte
+<ConfirmDialog
+  bind:open
+  title="Discard the draft?"
+  consequence="What you typed is deleted."
+  confirmLabel="Discard draft"
+  messages={{ cancel: "Keep editing" }}
+  onConfirm={discard}
+/>
+```
 
 <KitKeymap />
 

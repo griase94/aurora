@@ -7,6 +7,7 @@
   Dialog.
 - A `FormFooter` without `secondary` puts its submit at the end edge inside a Dialog, Sheet or
   Popover, from 640px, and the reason at the start.
+- A side sheet keeps its title, X, fields and buttons clear of the camera of a phone on its side.
 - Find: `grep -rnE "(Popover|DropdownMenu)\.Content[^>]*(border|p-)|--popover-pad" src`.
 - Decide: a Popover or menu with a padding of your own, `p-0` too, is 2px less high than before:
   add 1px of padding where that matters.
@@ -92,6 +93,18 @@
       },
       "story": "components-overlays-sheet--long-form",
       "design": ["overlays", "forms"]
+    },
+    {
+      "components": ["sheet"],
+      "look": "changed",
+      "was": "On a phone held on its side the title, the X and the fields of a side sheet could lie under the camera.",
+      "now": "The sheet's inline padding is as wide as the camera's strip on that side; it is unchanged where there is none.",
+      "keep": {
+        "none": "defect",
+        "why": "Content under the camera cannot be read or pressed."
+      },
+      "story": "components-overlays-sheet--states",
+      "design": ["overlays"]
     }
   ]
 }

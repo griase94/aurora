@@ -9,6 +9,7 @@
  * - a BottomSheet's title stands over its choices at every width;
  * - the software keyboard: a side sheet ends where the keyboard starts, and
  *   a form's own footer pinned in it is not lifted a second time;
+ * - a phone on its side: a side sheet's content keeps clear of the camera;
  * - a small side sheet: its buttons fill the row, the act last;
  * - one family with the Dialog: fields stand as far apart, a form's own submit
  *   stands at the end edge, and a popover's docked buttons wear one label.
@@ -19,6 +20,8 @@ import { storyUrl } from "./_helpers/story-url";
 
 const PLAYGROUND = "components-overlays-sheet--playground";
 const SIZES = "components-overlays-sheet--sizes";
+const SIDES = "components-overlays-sheet--states";
+const RTL = "components-overlays-sheet--rtl";
 const PINNED_FORM = "components-overlays-sheet--pinned-form-footer";
 const SHORT_WINDOW = "components-overlays-sheet--short-window";
 const ACTION_SHEET = "components-overlays-bottomsheet--playground";
@@ -233,6 +236,67 @@ test("a form's own footer in a sheet stands on the keyboard once", async ({
   expect(
     Math.abs(bar.y + bar.height - (sheet.y + sheet.height)),
   ).toBeLessThanOrEqual(1);
+});
+
+/** How far the parts of a side sheet stand from the screen's edge it lies on. */
+function roomAtEdge(surface: Locator, edge: "left" | "right") {
+  return surface.evaluate((el, edge) => {
+    const sheet = el.getBoundingClientRect();
+    const parts = {
+      title: '[data-slot="sheet-title"]',
+      x: '[data-slot="sheet-close-anchor"] svg',
+      body: '[data-slot="sheet-body"] > *',
+      footer: '[data-slot="sheet-footer"] > *',
+    };
+    return Object.entries(parts).map(([part, pick]) => ({
+      part,
+      room: Math.min(
+        ...[...el.querySelectorAll(pick)].map((n) => {
+          const box = n.getBoundingClientRect();
+          return edge === "left"
+            ? box.left - sheet.left
+            : sheet.right - box.right;
+        }),
+      ),
+    }));
+  }, edge);
+}
+
+test("a side sheet keeps its content clear of the camera of a phone on its side", async ({
+  page,
+}) => {
+  const CAMERA = 59;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 0, bottom: 21, left: CAMERA, right: CAMERA },
+  });
+  for (const [story, side, edge] of [
+    [SIDES, "start", "left"],
+    [SIDES, "end", "right"],
+    [RTL, "start", "right"],
+    [RTL, "end", "left"],
+  ] as const) {
+    await open(page, storyUrl(story), 1280, 900);
+    const surface = page.locator(`${SURFACE}[data-side="${side}"]`);
+    await expect(surface).toHaveCount(1);
+    const away = edge === "left" ? "right" : "left";
+    for (const { part, room } of await roomAtEdge(surface, edge))
+      expect(room, `${story} ${side}: ${part}`).toBeGreaterThanOrEqual(
+        CAMERA - 0.5,
+      );
+    // The side that faces the page keeps its own room.
+    const body = (await roomAtEdge(surface, away)).find(
+      ({ part }) => part === "body",
+    )!;
+    expect(body.room, `${story} ${side}: the other side`).toBeLessThan(
+      CAMERA / 2,
+    );
+  }
+  // As tall as the window the X is placed another way.
+  const tall = await openPlayground(page, 1000, 800);
+  await expect(tall).not.toHaveAttribute("data-short");
+  for (const { part, room } of await roomAtEdge(tall, "right"))
+    expect(room, `tall: ${part}`).toBeGreaterThanOrEqual(CAMERA - 0.5);
 });
 
 test("the buttons of a small side sheet fill its row, the act last", async ({

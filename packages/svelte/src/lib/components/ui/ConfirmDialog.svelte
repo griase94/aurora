@@ -56,7 +56,7 @@
 	}
 
 	export interface ConfirmDialogProps {
-		/** Overrides of this instance's words (the confirm and overlay families). */
+		/** Overrides of this instance's words (the confirm and overlay families): `{ cancel: "Keep editing" }` names the way back. */
 		messages?: Partial<ConfirmMessages & OverlayMessages>;
 		/** Whether the dialog is open; bindable. */
 		open?: boolean;
