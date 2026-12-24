@@ -33,19 +33,15 @@
     },
     {
       "place": "The EntityRow in IndexList.svelte: title, meta and trailing",
-      "change": "What a row shows: the name, at most three quiet facts, and on the right the state and the one figure."
+      "change": "What a row shows: the name, at most three quiet facts, and on the right the state and the one figure. On a phone the state ends the line of facts where it fits: the third fact, the reference, shows there only while someone searches."
     },
     {
       "place": "ApproveBar.svelte and `onapprove`",
-      "change": "The app's bulk action, what it says about the picked rows and what it warns of, and in the screen's `approve` the words for its two outcomes. A list without one leaves `onapprove` out and drops the bar."
+      "change": "The app's bulk action, what it says about the picked rows and what it warns of, what the bar says when it was refused, and in the screen's `approve` the words for its outcomes. A list without one leaves `onapprove` out and drops the bar."
     },
     {
       "place": "The title, the head's primary action and the first-use empty state",
       "change": "The list's name, the one thing people start from here, and what the page says before the first record exists."
-    },
-    {
-      "place": "The app shell around the page",
-      "change": "Set `--selection-dock-bottom` to the tab bar's height and `--au-selection-bar-dock-inset-start` to the sidebar's width, until the shell does so itself. In the app's root stylesheet, let the toast region clear the dock, so the notice about a refused approval stands above the bar and not on its button: `--au-toast-inset: max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px))` (the dock's height already holds the tab bar it stands on)."
     }
   ],
   "notFor": [
@@ -91,9 +87,11 @@
     "@aurora/svelte/list-query",
     "@aurora/svelte/list-toolbar",
     "@aurora/svelte/money-display",
+    "@aurora/svelte/page-shell",
     "@aurora/svelte/query",
     "@aurora/svelte/selection-bar",
     "@aurora/svelte/status-pill",
+    "@aurora/svelte/sticky-action-bar",
     "@aurora/svelte/toast"
   ],
   "data": [
@@ -133,7 +131,7 @@
     {
       "prop": "onapprove",
       "type": "(ids: string[]) => Promise<void | boolean>",
-      "meaning": "Approves the claims ticked on screen, then brings the list up to date. It returns the promise of the approval itself: when that resolves, the screen says how many were approved and closes the selection. Resolving with false, or rejecting, says they were not approved: the selection stays and the screen says so until the next try. A route that starts a mutation hands back its promise (mutateAsync, not mutate). Left out, nothing can be picked."
+      "meaning": "Approves the claims ticked on screen, then brings the list up to date. It returns the promise of the approval itself: when that resolves, the screen says how many were approved and closes the selection. Resolving with false, or rejecting, says they were not approved: the selection stays and the bar says so beside its button until the next try or another pick. Where the screen was left meanwhile, or a reload took one of these claims off it, a toast says it. A route that starts a mutation hands back its promise (mutateAsync, not mutate). Left out, nothing can be picked."
     },
     {
       "prop": "approving",
@@ -165,7 +163,7 @@
     {
       "id": "selecting",
       "title": "Picking claims to approve",
-      "note": "Three claims are picked, one of them without a receipt, which the bar says before the commit. The claim that was sent back cannot be ticked."
+      "note": "Three claims are picked, one of them without a receipt, which the bar says before the commit. On a phone the head has the exit and the count and the foot the sum: nothing stands twice. The claim that was sent back cannot be ticked."
     },
     {
       "id": "approving",
@@ -175,7 +173,7 @@
     {
       "id": "approve-failed",
       "title": "Approval refused",
-      "note": "Press the commit: the answer is no. The selection stays as it was and a notice that stays says so. Press again: this time it goes through, and the notice goes with the try."
+      "note": "Press the commit: the answer is no. The selection stays as it was and the bar says so beside the button. Press again: this time it goes through."
     },
     {
       "id": "filtered",
@@ -238,7 +236,7 @@
     {
       "id": "bulk-scope",
       "question": "Does \"all\" reach records that are not on screen? For an approval the answer decides whether money is released for claims nobody saw.",
-      "default": "No. Only claims on screen can be ticked, and the box says \"on this page\" when the list goes on; \"show more\" brings the rest into reach. An action that is safe unseen (archive, tag) can hand its route a flag for everything the filters match and count it from the status filter's numbers.",
+      "default": "No. Only claims on screen can be ticked, and the box says \"on this page\" when the list goes on. An action that is safe unseen (archive, tag) can hand its route a flag for everything the filters match and count it from the status filter's numbers.",
       "options": ["Rows on screen", "Everything the filters match"]
     },
     {
@@ -255,7 +253,8 @@
     {
       "id": "paging",
       "question": "Do people page through the list, or let it grow with \"show more\"?",
-      "default": "Pages of 25 with \"show more\" beside them. \"Show more\" keeps what is ticked; a page link, a sort or a filter drops every tick whose claim leaves the screen. Drop appendMore for pages alone."
+      "default": "Pages of 25. A page link, a sort or a filter drops every tick whose claim leaves the screen. With \"show more\" beside the pages (`appendMore` and `onMore={() => query.more()}` on ListContinuation) the rows add up under each other and the ticks stay.",
+      "options": ["Pages", "Pages with \"show more\""]
     },
     {
       "id": "status-in-rows",
@@ -287,16 +286,20 @@
   ],
   "gaps": [
     {
+      "what": "On a phone ListHead pins its title bar to the window's edge. Under an app shell with a top bar of its own it slides behind that bar, and its last line shows through below it. It also counts as stuck where it is not pinned, so the app bar's fade over the rows is off once the title has scrolled away.",
+      "standIn": "The title bar scrolls away with the page (`sticky={false}`). An app without a bar on top leaves `sticky` out."
+    },
+    {
       "what": "ListHead reserves a phone's foot only for StickyActionBar and stands its bar in the query row's place, so a docked SelectionBar leaves that place empty from medium widths and the list's end uncovered.",
       "standIn": "A sentence saying what can be picked stands in the empty line, and a spacer of --au-selection-bar-dock-h closes the list."
     },
     {
-      "what": "On a phone ListHead's selection head and the docked SelectionBar both show the exit and the count; neither can leave its own out.",
-      "standIn": "Both stay; only the select-all box is shown once, in the head."
+      "what": "EntityRow sets the facts beside the name one after the other, so on a wide page person, date, reference and status stand in no column and cannot be read down the list.",
+      "standIn": "None. Where people compare rows column by column, take Table."
     },
     {
-      "what": "ListHead prints a selection's sumCents in its phone head in fixed German euros, not in the context's locale and currency.",
-      "standIn": "The sum is kept out of sumCents and printed by the docked bar alone."
+      "what": "The query row's search field, filters, sort and actions differ in height and corner.",
+      "standIn": "None."
     },
     {
       "what": "EntityRow has no selection mode: a tap on the row does not toggle it, and a selected row is not marked.",
@@ -307,23 +310,23 @@
       "standIn": "The waiting total stands under the title while nothing narrows the list, and the selection bar sums what is picked."
     },
     {
-      "what": "The app shell does not hand the selection dock its tab bar height and sidebar width: on a phone the dock's button lies under the tab bar.",
-      "standIn": "The app sets the two custom properties the dock reads on the shell (see `adapt`)."
+      "what": "On a phone ListHead's own line has the selection's exit and count, and SelectionBar cannot leave its own out: together they say both twice.",
+      "standIn": "Below medium widths the bar is a StickyActionBar with the sum, the warning and the commit; SelectionBar takes over from there."
     },
     {
-      "what": "A toast and the docked SelectionBar share the bottom edge: the bar publishes its height for other chrome, and the toast region does not read it, so a notice covers the commit.",
-      "standIn": "The app lets `--au-toast-inset` clear the dock once, in its root stylesheet (see `adapt`)."
+      "what": "ListHead looks for the foot once, when picking starts: one that is mounted later, after a tablet was turned, has no room reserved at the list's end.",
+      "standIn": "The foot is mounted at every width and hidden from medium widths by its own `desktop=\"hidden\"`."
     },
     {
-      "what": "SelectionBar has no place for what the person should know before the commit; its count line is cut when it gets long, and on a phone `extra` takes a line of its own even where it would fit beside the count.",
-      "standIn": "The count of claims without a receipt stands as a pill in `extra`. On a phone the docked bar is one line taller while such a claim is ticked."
+      "what": "StickyActionBar does not tell the Toaster its height, as a docked SelectionBar does: on a phone a toast can lie over the foot.",
+      "standIn": "The refusal is said in the foot itself. A toast speaks only when the foot is gone or holds other claims."
     },
     {
       "what": "ListHead mounts its selection bar when picking starts and unmounts it when it ends, and moves focus at neither moment: after Select, and after an approval, the keyboard's place is the page's start.",
       "standIn": "None."
     },
     {
-      "what": "While claims are picked the rows are no links, and ListContinuation lands on a link or a button after \"show more\": the keyboard's place is lost there too.",
+      "what": "A row that is picked loses its chevron with its link, and nothing keeps the place: from medium widths every amount moves when picking starts.",
       "standIn": "None."
     },
     {

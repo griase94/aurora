@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: follows-the-code-first
+expected_outcome: |
+  Finds the listener that is never removed and is added again on every run, and that a scroll inside the bubble or a text field closes it; treats the removed name as the repair.

@@ -5,6 +5,7 @@
 	import type { PopoverPresentation, PopoverSide, PopoverSize } from "./index.js";
 	import { Button } from "../button/index.js";
 	import { FieldGroup } from "../field-group/index.js";
+	import * as Dialog from "../dialog/index.js";
 	import { Input } from "../input/index.js";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -181,6 +182,28 @@
 	<p class="text-body m-0 text-ink-700">The hourly rate is agreed once a year and applies to every project of the customer.</p>
 	<!-- One control inside, so Tab has somewhere to go. -->
 	<a href="#rates" class="text-action mt-2 inline-block rounded-control text-primary-text underline underline-offset-4 hover:text-ink-900 focus-visible:focus-ring">How rates are set</a>
+{/snippet}
+
+<!-- A popover with another one as its last control. -->
+{#snippet nested()}
+	<Popover.Root>
+		<Popover.Trigger>
+			{#snippet child({ props })}<Button {...props} variant="secondary">Rate details</Button>{/snippet}
+		</Popover.Trigger>
+		<Popover.Content presentation="anchored" aria-label="Rate details">
+			<div class="flex flex-col items-start gap-3">
+				{@render text()}
+				<Popover.Root>
+					<Popover.Trigger>
+						{#snippet child({ props })}<Button {...props} variant="secondary" size="sm">Exceptions</Button>{/snippet}
+					</Popover.Trigger>
+					<Popover.Content presentation="anchored" size="sm" aria-label="Exceptions">
+						{@render text()}
+					</Popover.Content>
+				</Popover.Root>
+			</div>
+		</Popover.Content>
+	</Popover.Root>
 {/snippet}
 
 {#snippet footer(act: string)}
@@ -446,6 +469,26 @@
 	{/snippet}
 </Story>
 
+<!-- Tab out of a popover inside another surface: the dialog goes round, the
+     outer popover closes too (overlay-focus.spec.ts presses the keys). -->
+<Story name="Nested" exportName="Nested" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex min-h-96 flex-wrap content-start items-start gap-3">
+			{@render nested()}
+			<Button variant="ghost">Next control</Button>
+			<Dialog.Root>
+				<Dialog.Trigger>
+					{#snippet child({ props })}<Button {...props} variant="secondary">Edit the rate</Button>{/snippet}
+				</Dialog.Trigger>
+				<Dialog.Content>
+					<Dialog.Header><Dialog.Title>Edit the rate</Dialog.Title></Dialog.Header>
+					{@render nested()}
+				</Dialog.Content>
+			</Dialog.Root>
+		</div>
+	{/snippet}
+</Story>
+
 <!-- `start` and `end` follow the writing direction, and so does the content. -->
 <Story name="RTL" exportName="RTL">
 	{#snippet template()}
@@ -547,5 +590,53 @@
 			{#snippet good()}<span class="text-body text-ink-700">The hours of one cell, a column picker</span>{/snippet}
 			{#snippet bad()}<span class="text-body text-ink-700">A new customer with address and bank details</span>{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<!-- A label of forty characters in the footer, anchored and docked, and loose
+     content longer than the room beside its anchor. -->
+<Story name="Long words" exportName="LongWords">
+	{#snippet template()}
+		<div class="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
+			{#each ["anchored", "sheet"] as const as presentation (presentation)}
+				<div data-testid={presentation} lang="de">
+					<OverlayFrame height="22rem" label={presentation}>
+						<div class="p-4">
+							<Popover.Root open>
+								<Popover.Trigger>
+									{#snippet child({ props })}<Button {...props} variant="secondary">Formular</Button>{/snippet}
+								</Popover.Trigger>
+								<Popover.Content {presentation} size="sm">
+									<Popover.Header>
+										<Popover.Title>Zuwendungsbestätigungsformular</Popover.Title>
+									</Popover.Header>
+									{@render footer("Zuwendungsbestätigung erneut verschicken")}
+								</Popover.Content>
+							</Popover.Root>
+						</div>
+					</OverlayFrame>
+				</div>
+			{/each}
+			<div data-testid="loose">
+				<OverlayFrame height="16rem" label="loose content">
+					<div class="p-4">
+						<Popover.Root open>
+							<Popover.Trigger>
+								{#snippet child({ props })}<Button {...props} variant="secondary">Hourly rate</Button>{/snippet}
+							</Popover.Trigger>
+							<Popover.Content presentation="anchored" aria-label="All rates">
+								<ul class="m-0 flex list-none flex-col gap-2 p-0">
+									{#each RATES as rate (rate.name)}
+										<li class="flex justify-between gap-4 text-body text-ink-700">
+											<span>{rate.name}</span><span class="tabular-nums">{rate.value}</span>
+										</li>
+									{/each}
+								</ul>
+							</Popover.Content>
+						</Popover.Root>
+					</div>
+				</OverlayFrame>
+			</div>
+		</div>
 	{/snippet}
 </Story>

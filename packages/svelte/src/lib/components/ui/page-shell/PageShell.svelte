@@ -35,9 +35,10 @@
 	 * width, centres it in its container (or anchors it, as the shell around
 	 * it says) and owns the content gutter. A local navigation and a secondary
 	 * pane become columns beside the content when there is room, and stack
-	 * with it when there is not. It publishes `--au-page-max` and
-	 * `--au-page-pad` to its content; an AppShell's bars follow the same rules
-	 * (_shared/page-column.css).
+	 * with it when there is not. It publishes `--au-page-max`,
+	 * `--au-page-pad` and the free room beside the column
+	 * (`--au-page-room-start`, `--au-page-room-end`) to its content; an
+	 * AppShell's bars follow the same rules (_shared/page-column.css).
 	 */
 	import { DEV } from "esm-env";
 	import { untrack } from "svelte";
