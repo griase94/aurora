@@ -48,6 +48,8 @@
   - Find: `grep -rn "sticky-overhang" src`. Do: drop it, `--sticky-bottom` alone moves the footer now.
 - In an `AppShell` whose page scrolls as a whole (the default) a pinned `FormFooter` sits on the shell's bottom bar.
   Before, the bar covered its buttons until the end of the form.
+- A form that is reset in the first seconds after the page has loaded puts every field back to its start. Before, a smart
+  field could stay empty: it took the input the browser had just emptied for an edit.
 - `FormFooter` takes `ref`, `class` and every other attribute.
 - A `FormFooter` in the flow of a form (a direct child of `form-rows` or of a `Fieldset`) stands 28 px under the last
   field on a phone and 32 from 768 px on; it stood 40 and 44, twice as far as two fields from each other. A pinned one is
