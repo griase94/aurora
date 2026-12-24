@@ -438,7 +438,7 @@ through `onDismiss`), and returns focus to the trigger.
 		{#snippet child({ props })}
 			<div
 				{...props}
-				{@attach scoped || framed ? undefined : keyboardEdge}
+				{@attach framed ? undefined : keyboardEdge}
 				{@attach surfaceScrolled}
 				{@attach drag}
 				aria-modal={scoped || framed ? "false" : "true"}

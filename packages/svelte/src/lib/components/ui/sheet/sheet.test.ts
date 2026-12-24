@@ -376,7 +376,7 @@ describe("ui/sheet — grabber", () => {
 });
 
 describe("ui/sheet — a short window", () => {
-  /** jsdom matches no media query; here only the short one. */
+  /** happy-dom matches no media query; here only the short one. */
   const shortWindow = () =>
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>

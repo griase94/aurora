@@ -3,7 +3,7 @@
  * is mocked: happy-dom has no software keyboard and no pinch-zoom.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { aboveKeyboard, coveredBottom, restOverhang, scrollEdge } from "./edges";
+import { aboveKeyboard, coveredBottom, restOverhang, scrollEdge, stickyFooter } from "./edges";
 
 type Listener = () => void;
 
@@ -127,6 +127,14 @@ describe("aboveKeyboard", () => {
     v.fire("scroll");
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    // A pan takes the inset under the threshold and back: the reader is elsewhere.
+    v.offsetTop = 300;
+    v.fire("scroll");
+    expect(node.hasAttribute("data-keyboard")).toBe(false);
+    v.offsetTop = 0;
+    v.fire("scroll");
+    expect(node.hasAttribute("data-keyboard")).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
     node.remove();
   });
 
@@ -199,6 +207,31 @@ describe("footer clearance (WCAG 2.4.11)", () => {
     expect(html.style.scrollPaddingBottom).toBe("88px");
     edge.destroy?.();
     expect(html.style.scrollPaddingBottom).toBe("");
+  });
+
+  it("a sticky footer follows a scroller that changes, as in a sheet turned upright", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const footer = pinned("sticky", 764, 80);
+    const surface = document.createElement("div");
+    const body = document.createElement("div");
+    for (const el of [surface, body]) {
+      Object.defineProperty(el, "clientHeight", { configurable: true, value: 844 });
+      el.getBoundingClientRect = () =>
+        ({ top: 0, height: 844, bottom: 844, left: 0, right: 390, width: 390, x: 0, y: 0 }) as DOMRect;
+    }
+    surface.style.overflowY = "auto";
+    document.body.append(surface);
+    surface.append(body);
+    body.append(footer);
+    const action = stickyFooter(footer);
+    expect(surface.style.scrollPaddingBottom).toBe("88px");
+    surface.style.overflowY = "hidden";
+    body.style.overflowY = "auto";
+    window.dispatchEvent(new Event("resize"));
+    expect(body.style.scrollPaddingBottom).toBe("88px");
+    expect(surface.style.scrollPaddingBottom).toBe("");
+    action.destroy();
+    expect(body.style.scrollPaddingBottom).toBe("");
   });
 
   it("two surfaces on one scroller keep the larger clearance until both leave", () => {

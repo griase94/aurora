@@ -244,8 +244,8 @@
   }
   /* Where the surface itself scrolls (a header and no Body, or a short window)
      the X stays while the title leaves: sticky at its own resting place. Only
-     where the parts bring the padding, at any depth (a form may hold them); a
-     surface the caller pads by hand keeps the X in its corner. */
+     where the parts bring the padding, at any depth (a form may hold them):
+     a padding of the caller's on the surface itself moves the X in with it. */
   [data-slot="sheet-content"]:is(
       [data-short]:has([data-slot="sheet-header"], [data-slot="sheet-body"]),
       :has([data-slot="sheet-header"]):not(:has([data-slot="sheet-body"]))
@@ -258,11 +258,13 @@
     margin-inline-end: var(--_sheet-close-end);
     translate: 0 0.25rem;
     background-color: inherit;
+    --_sheet-close-plate: block;
   }
   /* Once text passes under it, it stands on a plate of the surface's colour,
-     its step in Dark included. */
+     its step in Dark included. An X that scrolls away needs none. */
   [data-slot="sheet-content"][data-scrolled] > [data-slot="sheet-close-anchor"]::before {
     content: "";
+    display: var(--_sheet-close-plate, none);
     position: absolute;
     inset-block-start: 0.75rem;
     inset-inline-end: 0.5rem;
