@@ -78,7 +78,7 @@ agent that cannot answer a question from the task asks the person, in the questi
 - a row can never be reached because the rows above it take every case it covers;
 - some combination of answers reaches no row (the last row of a branch is its catch-all);
 - two tables claim the same word;
-- a phrase under `except` has one word, or none of the table's `words` in it.
+- a phrase under `except` does not hold one of the table's `words` and at least one word more.
 
 ## Changing a table
 

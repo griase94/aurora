@@ -110,10 +110,9 @@ function domain(q: TableQuestion, rows: TableRow[]): (string | number)[] {
 
 /** The words of a term, lower case, a plural `s` dropped, as `choose` reads them. */
 const wordsOf = (term: string): string[] =>
-  term
-    .toLowerCase()
-    .split(/\s+/)
-    .map((w) => w.replace(/(?<=..)(?<!s)s$/, ""));
+  (term.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((w) =>
+    w.replace(/(?<=..)(?<!s)s$/, ""),
+  );
 
 /** A case in words, for a problem line: `does=value, count=13 or more`. */
 function caseText(c: Case, domains: Map<string, (string | number)[]>): string {
@@ -326,10 +325,15 @@ export function tableProblems(
       else if (owner !== table.id)
         out.push(`${table.id}: the word "${word}" belongs to ${owner} already`);
     }
-    const own = new Set(table.words.flatMap(wordsOf));
+    const own = table.words.map(wordsOf);
     for (const phrase of table.except ?? []) {
       const parts = wordsOf(phrase);
-      if (parts.length < 2 || !parts.some((part) => own.has(part)))
+      // Longer than a word of the table, with that word whole inside it.
+      const around = own.some(
+        (word) =>
+          parts.length > word.length && word.every((w) => parts.includes(w)),
+      );
+      if (!around || own.some((word) => word.join(" ") === parts.join(" ")))
         out.push(
           `${table.id}: "${phrase}" under except is no phrase around one of the table's words`,
         );

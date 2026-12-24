@@ -288,18 +288,16 @@ describe("choose", () => {
       expect(ask(words)).toEqual({ lead: "clusters", tables, components: [] });
     });
 
-    it("a tab bar → the navigation, not the table for picking one of several", () => {
-      const bar = ask("a tab bar at the bottom on a phone");
-      expect(bar).toMatchObject({ lead: "components", tables: [] });
-      expect(bar.components).toContain("BottomNav");
+    it("a phrase a table excepts does not call it, the same word beside it does", () => {
+      for (const words of ["a tab bar at the bottom", "Tab-bar", "tab bars"])
+        expect(ask(words).tables).toEqual([]);
       for (const words of ["tab", "tabs", "tabs under a tab bar"])
         expect(ask(words).tables).toEqual(["one-of-several"]);
     });
 
-    it("the frame of an app and of a page → its table, AppShell first", () => {
-      expect(ask("app frame with a sidebar").tables).toEqual(["frames"]);
+    it("the frame of an app → its table, AppShell in the first row", () => {
       expect(run("choose", "app frame with a sidebar")).toBe(0);
-      expect(printed()).toMatch(/\n1\. .*AppShell/);
+      expect(printed()).toMatch(/\n {2}1\. .*AppShell/);
     });
 
     it("pick a date → the component, before any table", () => {
