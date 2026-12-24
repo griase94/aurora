@@ -40,7 +40,7 @@
           "@container app-shell (min-width: 40rem) { [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-topbar-row\"] > [data-slot=\"app-shell-lead\"] { flex: none; min-inline-size: 0; } [data-slot=\"app-shell\"][data-model=\"top\"] [data-slot=\"app-shell-lead\"] > [data-slot=\"app-shell-home\"] { inline-size: auto; } }",
           "[data-slot=\"app-shell\"][data-measured] [data-slot=\"app-shell-command\"]:not([data-icon-only]) { justify-content: center; flex: 0 1 36rem; min-inline-size: 0; margin-inline: auto; }",
           "[data-slot=\"app-shell-menu-button\"] { margin-inline-start: 0; }",
-          "[data-slot=\"app-shell-account\"] { margin-inline-end: 0; }"
+          "[data-slot=\"app-shell-account\"][data-slot] { margin-inline-end: 0; }"
         ]
       },
       "design": ["navigation", "layout"]
