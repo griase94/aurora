@@ -119,7 +119,15 @@ describe("Handbuch citations", () => {
         touched: new Set(["src/routes/app/+page.svelte"]),
       }),
     ).toEqual([changed]);
-    // No base (a plain local run): warn.
+    // It touched the file, but the block was out of place before: not its to fix.
+    expect(
+      failures([moved, changed], {
+        strict: false,
+        touched: new Set([cited]),
+        stood: () => false,
+      }),
+    ).toEqual([changed]);
+    // No base: warn.
     expect(
       failures([moved, changed], { strict: false, touched: null }),
     ).toEqual([changed]);

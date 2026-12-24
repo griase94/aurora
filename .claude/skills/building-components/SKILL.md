@@ -124,7 +124,7 @@ A component pull request is done when every line holds, however small the task s
 pnpm -C apps/docs kit:api                     # exit 0: the summary line, no problem lines
 node scripts/aurora-package.mjs --check       # the exports maps match the entry table
 pnpm test:fast packages/svelte/src/lib/components/ui/<family>   # while you work
-pnpm test:fast                                # once at the end, whole as in CI: a picked few miss a guard
+pnpm test:fast                                # once at the end, new files under git: a picked few miss a guard
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
 pnpm -C apps/docs kit:build                   # kit:test serves this build: build first

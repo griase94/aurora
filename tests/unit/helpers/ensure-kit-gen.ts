@@ -49,8 +49,19 @@ function isInternal(repo: string): boolean {
   }
 }
 
-/** The folders kit:gen reads; it takes a component's guards from the tests. */
-const INPUTS = ["packages", "apps", "scripts", "tests"];
+/**
+ * What kit:gen reads: a component's guards come from the tests, the examples
+ * included, and some types from installed packages. It reads the git history
+ * too, for a component's changelog; a commit alone does not count here.
+ */
+const INPUTS = [
+  "packages",
+  "apps",
+  "scripts",
+  "tests",
+  "examples",
+  "pnpm-lock.yaml",
+];
 
 /**
  * The files kit:gen reads, as they stand: path, time and size of each one git

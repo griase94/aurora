@@ -712,7 +712,10 @@ export function fixMoved(): string[] {
  * parent of the merge commit CI checks out for a pull request, else
  * origin/main where the checkout has it. Empty without one: only warn.
  */
-export function citationsBase(cwd = REPO, env = process.env): string {
+export function citationsBase(
+  cwd = REPO,
+  env: Record<string, string | undefined> = process.env,
+): string {
   const set = env["KIT_CITATIONS_BASE"];
   if (set !== undefined) return set;
   if (env["GITHUB_EVENT_NAME"] === "pull_request") return "HEAD^1";
@@ -793,7 +796,12 @@ export function failures(
   {
     strict = process.env["KIT_CITATIONS_STRICT"] === "1",
     touched = touchedFiles(),
-  }: { strict?: boolean; touched?: Set<string> | null } = {},
+    stood = (f) => stoodAtBase(f),
+  }: {
+    strict?: boolean;
+    touched?: Set<string> | null;
+    stood?: (f: Finding) => boolean;
+  } = {},
 ): Finding[] {
   return findings.filter(
     (f) =>
@@ -801,7 +809,7 @@ export function failures(
       strict ||
       (f.citation.file !== null &&
         touched?.has(f.citation.file) === true &&
-        stoodAtBase(f)),
+        stood(f)),
   );
 }
 
