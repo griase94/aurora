@@ -4,8 +4,9 @@ For an app whose `.aurora/settings.json` holds `{ "filing": "reviewed" }`. The p
 that they look at filed issues afterwards, not at each draft before. So nobody but you and the
 second reader stands between the draft and a public page that keeps its history. Without the
 setting, close this file: step 8 of the skill is the way. The setting replaces two things only:
-the yes, and the stop where nobody is in the conversation. A subagent still hands back to the
-session that started it, which files.
+the yes, and the stop where nobody is in the conversation. One session files, the one the
+person works with: a subagent, or a session another one started, hands over the record, the
+reader's verdict and the command, and that session reads the text once more before it files.
 
 The setting covers a new issue and an answer on an issue you filed. It covers no other post, no
 label, no close, and no draft you are unsure of. Unsure is a reason to show the page and ask,
