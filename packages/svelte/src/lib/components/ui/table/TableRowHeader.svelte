@@ -97,7 +97,7 @@
 		{:else if how === "truncate"}
 			<span {@attach cutText} data-slot="table-cell-text">{@render children()}</span>
 		{:else if pinned}
-			<!-- A pinned name keeps to its share of the box, on two lines at most. -->
+			<!-- Where the table would scroll, a pinned name keeps to a share of the box, on two lines. -->
 			<span {@attach cutText} data-slot="table-pin-text">{@render children()}</span>
 		{:else}
 			{@render children()}

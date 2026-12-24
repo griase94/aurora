@@ -12,9 +12,7 @@ export function cutText(node: HTMLElement): () => void {
   const middle = node.dataset["cut"] === "middle";
   const text = middle ? (node.firstElementChild as HTMLElement) : node;
   const cell = node.closest<HTMLElement>("th, td");
-  // A title of the caller's own, on the cell or in it, stays the one title.
-  const titled = cell?.hasAttribute("title") ?? true;
-  let ours = false;
+  let ours = "";
 
   const read = () => {
     const cut =
@@ -22,28 +20,35 @@ export function cutText(node: HTMLElement): () => void {
       node.scrollHeight > node.clientHeight + 1;
     const whole = text.textContent?.trim() ?? "";
     if (middle) {
+      // The tail is set in the type of the text it ends.
+      const inner = text.firstElementChild;
+      if (cut && inner)
+        node.style.setProperty(
+          "--au-table-tail-font",
+          getComputedStyle(inner).font,
+        );
       if (cut) node.dataset["tail"] = whole.slice(-TAIL);
       else delete node.dataset["tail"];
     }
-    if (!cell || titled) return;
-    if (cut && !node.querySelector("[title]")) {
-      cell.title = whole;
-      ours = true;
-    } else if (ours) {
+    if (!cell) return;
+    // A title of the caller's own, on the cell or in it, stays the one title.
+    if (cell.title && cell.title !== ours) return;
+    if (cut && !node.querySelector("[title]")) cell.title = ours = whole;
+    else if (ours) {
       cell.removeAttribute("title");
-      ours = false;
+      ours = "";
     }
   };
 
+  // Its first delivery is the first read.
   const ro = new ResizeObserver(read);
   ro.observe(node);
   // A new text of the same size resizes nothing.
   const mo = new MutationObserver(read);
   mo.observe(text, { childList: true, characterData: true, subtree: true });
-  read();
   return () => {
     ro.disconnect();
     mo.disconnect();
-    if (ours) cell?.removeAttribute("title");
+    if (ours && cell?.title === ours) cell.removeAttribute("title");
   };
 }

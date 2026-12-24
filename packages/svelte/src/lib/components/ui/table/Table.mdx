@@ -222,10 +222,12 @@ A table wider than its box scrolls sideways inside its region, which becomes a
 named tab stop. A pinned first column (`pin="start"`) stays in view and draws
 its edge only while content passes under it; a side without a pin fades.
 
-A pinned `Table.RowHeader` takes 45 % of the table's box at most
-(`--au-table-pin-max`, a length, changes that). A longer name takes a second
-line and then an ellipsis, with the whole name as its title.
-`wrap="nowrap"` keeps it to one line, `wrap="wrap"` shows all of it. For a code
+A pinned `Table.RowHeader` keeps its full name while the table fits. In a table
+that would scroll it takes 45 % of the box at most (`--au-table-pin-max`, a
+length, changes that): a longer name takes a second line and then an ellipsis,
+with the whole name as its title. That is made for text: a header that holds a
+control or a detail of its own takes `wrap="wrap"`, which cuts nothing.
+`wrap="nowrap"` keeps the name to one line. For a code
 whose end tells it apart use `wrap="truncate-middle"`: "import_…6-0001".
 
 <Canvas of={Stories.PinnedLongNames} sourceState="none" withToolbar={false} />

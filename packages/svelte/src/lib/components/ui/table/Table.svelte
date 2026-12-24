@@ -66,7 +66,7 @@
 	 * owns the sort, the column registry, the one status node, the scroll
 	 * region and the sticky head; the parts render the markup.
 	 */
-	import { untrack } from "svelte";
+	import { tick, untrack } from "svelte";
 	import { SvelteMap } from "svelte/reactivity";
 	import { cn } from "../../../utils.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
@@ -290,7 +290,19 @@
 			if (width > 0) {
 				const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
 				box = width;
-				gutter = width < 22 * rem ? "tight" : width < 30 * rem ? "narrow" : undefined;
+				const step = width < 22 * rem ? "tight" : width < 30 * rem ? "narrow" : undefined;
+				if (step !== gutter) {
+					gutter = step;
+					void tick().then(read);
+				}
+				// Would the table scroll with its pinned names at full length? Asked
+				// without the cap each time, so its own effect never lifts it.
+				scroller.removeAttribute("data-pin-cap");
+				if (
+					track.querySelector("tbody [data-pin]") &&
+					track.offsetWidth > scroller.clientWidth + 1
+				)
+					scroller.setAttribute("data-pin-cap", "");
 			}
 			const height = getComputedStyle(scroller)
 				.getPropertyValue("--au-table-max-height")
@@ -343,7 +355,7 @@
 	bind:this={ref}
 	data-slot="table"
 	data-variant={variant}
-	data-justify={justify ?? (variant === "plain" ? "start" : "center")}
+	data-justify={justify ?? (variant === "plain" ? undefined : "center")}
 	data-scroll={scroll}
 	data-gutter={gutter}
 	data-sticky-head={stickyHead ? "" : undefined}
@@ -415,10 +427,10 @@
 			     every width; unset it follows the table's width (0.75, 0.5, 0.375rem) */
 			/*   --au-table-pad-block: the least air above and below a cell's content;
 			     `0rem` lets two lines touch the row's rules */
-			/*   --au-table-pin-max: the most a pinned column takes, a length (45% of
+			/*   --au-table-pin-max: the most a pinned column of a table that scrolls takes, a length (45% of
 			     the table's box); `100vw`: as wide as its longest name */
 			--au-table-gutter: var(--au-table-pad, 0.75rem);
-			/* What one line, a status pill included, leaves of the row's height. */
+			/* What one line, a small status pill included, leaves of the row's height. */
 			--au-table-air: var(--au-table-pad-block, min(0.5rem, calc((var(--au-row-h) - 1.5rem) / 2)));
 			/* Reset on every root: a table in a tinted row's cell is not tinted. */
 			--au-table-row-tint: initial;
@@ -568,13 +580,13 @@
 			/* Whole words: a name never breaks mid-word (`wrap="wrap"` allows it). */
 			overflow-wrap: normal;
 		}
-		.au-table :global(:is(tbody, tfoot) :is(th, td)) {
+		.au-table :global(:is(tbody, tfoot) > tr > :is(th, td)) {
 			padding-block: var(--au-table-air);
 		}
 		/* These bring their own height: a control has its air from the row, a
 		   name that leads somewhere fills the cell and carries the padding. */
-		.au-table :global(:is(tbody, tfoot) :is(th, td):is([data-control-scope="row"], [data-keeps-click], [data-leads])),
-		.au-table :global(:is(tbody, tfoot) :is(th, td):has(> [data-control-scope="row"], > :not([data-slot="table"], table) > [data-control-scope="row"])) {
+		.au-table :global(:is(tbody, tfoot) > tr > :is([data-control-scope="row"], [data-leads])),
+		.au-table :global(:is(tbody, tfoot) > tr > :is(th, td):has(> [data-control-scope="row"], > :not([data-slot="table"], table) > [data-control-scope="row"])) {
 			padding-block: 0;
 		}
 		.au-table :global(:is(th, td):first-child) {
@@ -629,9 +641,14 @@
 			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
-		/* Cut in the middle: the text gives way, its end stays behind the ellipsis. */
+		/* Cut in the middle: the text gives way, its end stays behind the
+		   ellipsis. A code reads from left to right in every script; inline, so
+		   the column's alignment holds. The tail is drawn, not read out. */
 		.au-table :global([data-slot="table-cell-text"][data-cut="middle"]) {
-			display: flex;
+			display: inline-flex;
+			direction: ltr;
+			unicode-bidi: isolate;
+			vertical-align: bottom;
 		}
 		.au-table :global([data-cut="middle"] > span) {
 			flex: 0 1 auto;
@@ -641,15 +658,21 @@
 		}
 		.au-table :global([data-cut="middle"][data-tail]::after) {
 			content: attr(data-tail);
+			content: attr(data-tail) / "";
 			flex: none;
+			font: var(--au-table-tail-font, inherit);
 			white-space: pre;
 		}
-		/* A pinned column takes its share of the box at most, paddings and edge
-		   included; past it a name takes a second line, then an ellipsis. */
+		/* A pinned name is plain text until the table would scroll: then its
+		   column takes a share of the box at most, paddings and edge included,
+		   and past it a second line, then an ellipsis. */
+		.au-table :global([data-slot="table-pin-text"]) {
+			display: contents;
+		}
 		[data-slot="table-scroll"] {
 			--au-table-pin-text: calc(var(--au-table-pin-max, var(--au-table-box, 100vw) * 0.45) - var(--au-table-edge) - var(--au-table-gutter) - 1px);
 		}
-		.au-table :global([data-slot="table-pin-text"]) {
+		.au-table :global([data-pin-cap] > * > table > * > tr > [data-pin] [data-slot="table-pin-text"]) {
 			display: -webkit-box;
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 2;
@@ -660,11 +683,11 @@
 			overflow-wrap: break-word;
 			white-space: normal;
 		}
-		.au-table :global([data-wrap="wrap"] [data-slot="table-pin-text"]) {
+		.au-table :global([data-pin-cap] > * > table > * > tr > [data-pin][data-wrap="wrap"] [data-slot="table-pin-text"]) {
 			display: block;
 			overflow: visible;
 		}
-		.au-table :global([data-wrap="nowrap"] [data-slot="table-pin-text"]) {
+		.au-table :global([data-pin-cap] > * > table > * > tr > [data-pin][data-wrap="nowrap"] [data-slot="table-pin-text"]) {
 			display: block;
 			text-overflow: ellipsis;
 			white-space: nowrap;
@@ -675,7 +698,7 @@
 		.au-table :global([data-align="center"] [data-slot="table-pin-text"]) {
 			margin-inline: auto;
 		}
-		.au-table :global([data-pin] [data-slot="table-cell-text"]) {
+		.au-table :global([data-pin-cap] > * > table > * > tr > [data-pin] [data-slot="table-cell-text"]) {
 			max-inline-size: min(var(--au-table-truncate-width, 16rem), var(--au-table-pin-text));
 		}
 		.au-table :global([data-slot="table-empty-value"]) {
@@ -704,6 +727,9 @@
 		}
 		.au-table[data-variant="surface"] :global(thead tr:first-child > th:last-child) {
 			border-start-end-radius: var(--radius-surface);
+		}
+		.au-table :global([data-pin-cap] > * > table > thead > tr > th[data-pin]) {
+			white-space: normal;
 		}
 		.au-table :global(thead th[aria-sort]) {
 			color: var(--ink-900);
@@ -907,7 +933,7 @@
 		@media (hover: hover) and (pointer: fine) {
 			/* The band promises that a press does something (`rowHover` asks for it
 			   on every row); a row that is one cell across, a form say, has none. */
-			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * :is([type="checkbox"], [type="radio"], [role="checkbox"], [role="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
+			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
 				background-image:
 					linear-gradient(var(--au-state-hover), var(--au-state-hover)),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));

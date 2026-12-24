@@ -194,13 +194,69 @@ export function figure(
 
 /** Invoices with long names, a second line and one row per tone. */
 export const INVOICES = [
-  { id: "i1", customer: "Ada Brook", number: "2026-0001", status: "Paid", detail: "by transfer", cents: 12_000 },
-  { id: "i2", customer: "Evangelina Montgomery-Achterberg", number: "2026-0002-REMINDER-0003", status: "Overdue", detail: "since 14 days", cents: 123_456_789, tone: "critical" },
-  { id: "i3", customer: "Donaudampfschifffahrtsgesellschaft für Binnenschifffahrt und Hafenbetrieb mbH", number: "2026-0003", status: "Due soon", detail: "in 3 days", cents: 9_876_543, tone: "warn" },
-  { id: "i4", customer: "Ben Ito", number: "2026-0004", status: "Refunded", detail: "nothing to pay", cents: -4_500, tone: "neutral" },
-  { id: "i5", customer: "Cleo Marsh", number: "2026-0005", status: "Sent today", detail: "first invoice", cents: 7_250, tone: "info" },
-  { id: "i6", customer: "Finn Oduya", number: "2026-0006", status: "Paid early", detail: "discount taken", cents: 45_000, tone: "success" },
-  { id: "i7", customer: "Gia Park", number: "2026-0007", status: "Overdue", detail: "open beside the table", cents: 3_300, tone: "critical" },
+  {
+    id: "i1",
+    customer: "Ada Brook",
+    number: "2026-0001",
+    status: "Paid",
+    detail: "by transfer",
+    cents: 12_000,
+  },
+  {
+    id: "i2",
+    customer: "Evangelina Montgomery-Achterberg",
+    number: "2026-0002-REMINDER-0003",
+    status: "Overdue",
+    detail: "since 14 days",
+    cents: 123_456_789,
+    tone: "critical",
+  },
+  {
+    id: "i3",
+    customer:
+      "Donaudampfschifffahrtsgesellschaft für Binnenschifffahrt und Hafenbetrieb mbH",
+    number: "2026-0003",
+    status: "Due soon",
+    detail: "in 3 days",
+    cents: 9_876_543,
+    tone: "warn",
+  },
+  {
+    id: "i4",
+    customer: "Ben Ito",
+    number: "2026-0004",
+    status: "Refunded",
+    detail: "nothing to pay",
+    cents: -4_500,
+    tone: "neutral",
+  },
+  {
+    id: "i5",
+    customer: "Cleo Marsh",
+    number: "2026-0005",
+    status: "Sent today",
+    detail: "first invoice",
+    cents: 7_250,
+    tone: "info",
+  },
+  {
+    id: "i6",
+    customer: "Finn Oduya",
+    number: "2026-0006",
+    status: "Paid early",
+    detail: "discount taken",
+    cents: 45_000,
+    tone: "success",
+  },
+  {
+    id: "i7",
+    customer: "Gia Park",
+    number: "2026-0007",
+    status: "Overdue",
+    detail: "open beside the table",
+    cents: 3_300,
+    tone: "critical",
+  },
 ];
 
 /** Three months of money in and out, in integer cents. */

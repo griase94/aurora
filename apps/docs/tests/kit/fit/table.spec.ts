@@ -5,6 +5,7 @@
  * region may hold text wider than its box; the page and the story root may
  * not.
  */
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { storyUrl } from "../_helpers/story-url";
 import { fitCases, pickFitStories, runFitCase } from "./sweep";
@@ -496,7 +497,9 @@ test.describe("table rows of records", () => {
       }
     }
     // The current row shows that it is current, not its tone.
-    for (const cell of await table.locator('[data-testid="i7"]').evaluate(layers))
+    for (const cell of await table
+      .locator('[data-testid="i7"]')
+      .evaluate(layers))
       expect(cell.image).toBe("none");
   });
 
@@ -546,7 +549,9 @@ test.describe("table rows of records", () => {
     const pads = () =>
       tables.evaluateAll((all) =>
         all.map((table) => {
-          const [first, second] = table.querySelectorAll("tbody tr:first-child > *");
+          const [first, second] = table.querySelectorAll(
+            "tbody tr:first-child > *",
+          );
           const px = (el: Element, side: "paddingLeft" | "paddingRight") =>
             parseFloat(getComputedStyle(el)[side]);
           return [
@@ -633,5 +638,101 @@ test.describe("table rows, the band and the air", () => {
       expect(start![2]).toBeLessThan(600);
       expect(Math.abs(centre![0]! - centre![1]!)).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+test.describe("table names with room, and the kept look", () => {
+  test.use({ viewport: { width: 1440, height: 1000 } });
+
+  test("a pinned name is whole while the table fits, also capped at its content", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--pinned-long-names`), {
+      waitUntil: "load",
+    });
+    const table = page.locator('[data-slot="table"]').first();
+    await expect(table).toHaveAttribute("data-scroll", "fit");
+    for (const cap of ["none", "max-content"]) {
+      await table.evaluate(
+        (el: HTMLElement, value) =>
+          el.style.setProperty("--au-table-max-width", value),
+        cap,
+      );
+      await page.waitForTimeout(100);
+      await expect(table.locator("[data-pin-cap]")).toHaveCount(0);
+      await expect(table.locator("tbody th[title]")).toHaveCount(0);
+    }
+  });
+
+  test("a row of one line keeps its height at every density", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--row-hover`), { waitUntil: "load" });
+    const table = page.locator('[data-slot="table"]').nth(1);
+    await table.waitFor();
+    for (const [density, height] of [
+      ["comfortable", 40],
+      ["compact", 32],
+    ] as const) {
+      const rows = await table.evaluate((el, value) => {
+        el.setAttribute("data-aurora-density", value);
+        return [...el.querySelectorAll("tbody tr")].map(
+          (row) => row.getBoundingClientRect().height,
+        );
+      }, density);
+      for (const row of rows) expect(row, density).toBeCloseTo(height, 0);
+    }
+  });
+
+  test("the upgrade note's rules bring the earlier look back", async ({
+    page,
+  }) => {
+    const note = readFileSync(
+      new URL(
+        "../../../../../packages/svelte/upgrade-notes/table-fit.md",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const entry = JSON.parse(
+      /```json aurora-entry\n([\s\S]*?)```/.exec(note)![1]!,
+    );
+    const keep = `@layer aurora.components { ${entry.changes[0].keep.css.join("\n")} }`;
+
+    await page.goto(storyUrl(`${TITLE}--row-hover`), { waitUntil: "load" });
+    await page.addStyleTag({ content: keep });
+    const row = page.locator('[data-slot="table"]').nth(1).locator("tbody tr");
+    await row.first().hover();
+    for (const cell of await row.first().evaluate(layers))
+      expect(cell.tints).toBe(1);
+
+    await page.goto(storyUrl(`${TITLE}--few-columns`), { waitUntil: "load" });
+    await page.addStyleTag({ content: keep });
+    const card = page.locator('[data-testid="wide-card"]').first();
+    const [start, end] = await card.evaluate((el) => {
+      const c = el.getBoundingClientRect();
+      const t = el
+        .querySelector('[data-slot="table"]')!
+        .getBoundingClientRect();
+      return [t.left - c.left, c.right - t.right];
+    });
+    expect(Math.abs(start! - end!)).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(storyUrl(`${TITLE}--pinned-long-names`), {
+      waitUntil: "load",
+    });
+    await page.addStyleTag({ content: keep });
+    const name = page.locator('[data-testid="i3"] th').first();
+    expect(
+      await name.evaluate((th) => {
+        const text = th.querySelector('[data-slot="table-pin-text"]')!;
+        return [
+          getComputedStyle(text).display,
+          getComputedStyle(th).paddingTop,
+          getComputedStyle(th).paddingRight,
+        ];
+      }),
+    ).toEqual(["contents", "0px", "12px"]);
   });
 });

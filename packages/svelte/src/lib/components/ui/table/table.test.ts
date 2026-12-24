@@ -528,7 +528,7 @@ describe("a row's look", () => {
 describe("where a capped table stands", () => {
   it.each([
     [{}, "center"],
-    [{ variant: "plain" }, "start"],
+    [{ variant: "plain" }, undefined],
     [{ variant: "plain", justify: "center" }, "center"],
     [{ justify: "start" }, "start"],
   ] as const)("%o is %s", (props, at) => {
@@ -549,6 +549,9 @@ describe("a pinned name", () => {
     ] as const) {
       const { container } = render(Host, { props: { nameWrap } });
       expect(name(container).textContent?.trim()).toBe("Ada Brook");
+      expect(
+        name(container).querySelector('[data-slot="table-pin-text"]') !== null,
+      ).toBe(!nameWrap?.startsWith("truncate"));
       cleanup();
     }
   });
