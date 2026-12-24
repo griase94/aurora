@@ -46,7 +46,11 @@ describe("what grew", () => {
     )[0]!;
 
   it("adds up a file over the chunks, by its path in the tree", () => {
-    const module = (renderedLength: number) => ({ renderedLength });
+    const module = (length: number) => ({
+      code: length
+        ? `//#region a/path\n${"x".repeat(length)}\n//#endregion`
+        : null,
+    });
     expect(
       fileShares(
         [

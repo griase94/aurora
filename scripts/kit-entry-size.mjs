@@ -132,7 +132,7 @@ async function bundleSize(root, file) {
 
 /**
  * What each source file brings to a bundle, before compression.
- * @param {{ modules: Record<string, { renderedLength: number }> }[]} chunks
+ * @param {{ modules: Record<string, { code: string | null }> }[]} chunks
  * @param {string} root the tree the files belong to
  * @returns {Record<string, number>}
  */
@@ -140,11 +140,14 @@ export function fileShares(chunks, root) {
   /** @type {Record<string, number>} */
   const files = {};
   for (const { modules } of chunks)
-    for (const [id, { renderedLength }] of Object.entries(modules)) {
+    for (const [id, { code }] of Object.entries(modules)) {
+      // Without the bundler's line that names the file's path: it is longer in a
+      // base outside the working directory.
+      const bytes = code?.replace(/^\/\/#(end)?region.*$/gm, "").trim().length;
       const file = relative(root, String(id.split("?")[0]));
       // Not the bundler's own helpers, whose ids are no paths.
-      if (renderedLength && isAbsolute(id) && !file.startsWith(".."))
-        files[file] = (files[file] ?? 0) + renderedLength;
+      if (bytes && isAbsolute(id) && !file.startsWith(".."))
+        files[file] = (files[file] ?? 0) + bytes;
     }
   return files;
 }
