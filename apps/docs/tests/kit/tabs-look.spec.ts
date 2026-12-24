@@ -113,7 +113,7 @@ test.describe("at 1440", () => {
 });
 
 for (const width of [390, 1440])
-  test(`the first label stands on the title's edge at ${width}, in both directions`, async ({
+  test(`the first label (soft: the first shape) stands on the title's edge at ${width}, in both directions`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -130,9 +130,14 @@ for (const width of [390, 1440])
               return range.getBoundingClientRect();
             };
             const title = text(scene.querySelector("h2")!);
-            const label = text(
-              scene.querySelector('[role="tab"] > span:first-child')!,
+            const soft = scene.querySelector(
+              '[role="tablist"][data-variant="soft"]',
             );
+            const label = soft
+              ? soft
+                  .querySelector('[data-slot$="indicator"]')!
+                  .getBoundingClientRect()
+              : text(scene.querySelector('[role="tab"] > span:first-child')!);
             return getComputedStyle(scene).direction === "rtl"
               ? Math.abs(title.right - label.right)
               : Math.abs(title.left - label.left);
@@ -150,7 +155,7 @@ test.describe("under a finger", () => {
     isMobile: true,
   });
 
-  test("a short first label keeps the title's edge, a caller's bleed reaches the screen's edge", async ({
+  test("a short first label keeps its place (soft: the middle of its shape), a caller's bleed reaches the screen's edge", async ({
     page,
   }) => {
     for (const look of ["underline", "soft"] as const) {
@@ -180,6 +185,12 @@ test.describe("under a finger", () => {
         text.parentNode!.replaceChild(word, text);
         if (label.dataset["label"]) label.dataset["label"] = "I";
         const short = edge();
+        // How far the word is off the middle of its tab, and so of its shape.
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const at = range.getBoundingClientRect();
+        const box = first.getBoundingClientRect();
+        const off = at.left + at.width / 2 - (box.left + box.width / 2);
         const frame = first.closest<HTMLElement>('[data-slot="tabs"]')!;
         const column = frame.getBoundingClientRect();
         frame.classList.add("-mx-4", "px-4");
@@ -187,12 +198,15 @@ test.describe("under a finger", () => {
         return {
           width: first.getBoundingClientRect().width,
           moved: Math.abs(short - before),
+          off: Math.abs(off),
           reach: [column.left - bled.left, bled.right - column.right],
           kept: Math.abs(edge() - short),
         };
       });
       expect(seen.width, look).toBeGreaterThanOrEqual(44);
-      expect(seen.moved, `${look}, a short label`).toBeLessThanOrEqual(1);
+      if (look === "soft")
+        expect(seen.off, "soft, a short label").toBeLessThanOrEqual(1);
+      else expect(seen.moved, "a short label").toBeLessThanOrEqual(1);
       expect(seen.reach, `${look}, -mx-4 px-4`).toEqual([16, 16]);
       expect(seen.kept, `${look}, -mx-4 px-4`).toBeLessThanOrEqual(0.5);
     }
