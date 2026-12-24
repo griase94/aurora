@@ -267,7 +267,7 @@
 	{#snippet template()}
 		<div class="flex max-w-5xl flex-col gap-6">
 			{#each SIZES as size (size)}
-				<OverlayFrame label={`side="end" size="${size}"`} height="20rem">
+				<OverlayFrame label={`side="end" size="${size}"`} height="26rem">
 					{#snippet children(to)}{@render panel(to, "end", size, `Filter (end, ${size})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
@@ -324,7 +324,7 @@
 				{ label: "44rem x 16rem box: side=end", width: "44rem", side: "end" },
 			] as const as row (row.label)}
 				<div style:width="min(100%, {row.width})">
-					<OverlayFrame height="16rem" label={row.label}>
+					<OverlayFrame short height="16rem" label={row.label}>
 						{#snippet children(to)}
 							<Sheet.Root open>
 								<Sheet.Content side={row.side} portal={to}>

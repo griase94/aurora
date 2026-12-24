@@ -682,7 +682,7 @@
 				{ label: "21rem x 16rem box: fullscreen, short", width: "21rem", presentation: "fullscreen" },
 			] as row (row.label)}
 				<div style:width="min(100%, {row.width})">
-					<OverlayFrame height="16rem" label={row.label}>
+					<OverlayFrame short height="16rem" label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={shortOpen}>
 								<Dialog.Content
