@@ -33,4 +33,10 @@ describe("smart-field text inks are AA rungs", () => {
       AA_TEXT,
     );
   });
+
+  it("in a disabled field the ghosts are no lighter than the value", () => {
+    const disabled = css.match(/\.smart-shell\[data-disabled\] \{([^}]*)\}/)?.[1];
+    expect(disabled).toContain("--smart-ghost: var(--ink-500)");
+    expect(disabled).toContain("--smart-ghost-struct: var(--ink-500)");
+  });
 });

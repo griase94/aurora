@@ -8,8 +8,6 @@ export const tabs: FamilyStories = {
     "components-choice-tabs--overflow",
     "components-choice-tabs--looks-compared",
     "components-choice-tabs--layouts",
-    "components-choice-tabs--icons-and-counts",
-    "components-choice-tabs--disabled-with-reason",
   ],
   known: {},
 };

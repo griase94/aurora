@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Tabs from './Tabs.svelte';
-	import type { TabItem } from './tab-items.js';
-	import type { TabsVariant } from './Tabs.svelte';
+	import type { TabItem, TabsVariant } from './Tabs.svelte';
 
 	let {
 		tabs,
