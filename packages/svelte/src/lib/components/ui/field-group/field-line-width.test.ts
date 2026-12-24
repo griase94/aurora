@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const read = (file: string) => readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), 'utf8');
+const here = import.meta.url;
+const read = (file: string) => readFileSync(new URL('../' + file, here), 'utf8');
 
 /** Everything that writes a sentence under a field or under a section's heading. */
 const SENTENCES = [
