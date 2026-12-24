@@ -34,7 +34,7 @@
       "why": "The history entry of a surface is followed until the router has added it; no markup, class or style changed."
     },
     {
-      "components": ["popover"],
+      "components": ["popover", "_shared"],
       "look": "same",
       "why": "Only where a Tab goes on after the popover has closed."
     }
