@@ -305,8 +305,7 @@
 								{#snippet icon()}<WifiOff />{/snippet}
 							</Callout>
 						{/if}
-						<!-- Always mounted (it speaks for the fields), and out of the column's layout until it has something to list. -->
-						<ErrorSummary class="contents" items={summary} focusOnMount announceKey={form} />
+						<ErrorSummary items={summary} focusOnMount announceKey={form} />
 
 						<!-- The fields, then what the person confirms and sends: one group, a step apart. -->
 						<div class="flex flex-col gap-stack-loose">
@@ -319,7 +318,7 @@
 									<Input id="claim-what" name="what" required bind:value={what} placeholder="Paint for the open day" autocomplete="off" aria-describedby={describedBy} aria-invalid={invalid} />
 								{/snippet}
 							</FieldGroup>
-							<HeroPair class="gap-y-4">
+							<HeroPair>
 								<FieldGroup label={label("amountCents")} for="claim-amount" required error={errors.amountCents} errorKey={form} hint="The total on the receipt.">
 									{#snippet children({ describedBy, invalid })}
 										<MoneyField id="claim-amount" name="amountCents" size="hero" required bind:cents={amountCents} {describedBy} {invalid} />

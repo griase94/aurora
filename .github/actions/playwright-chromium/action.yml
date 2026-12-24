@@ -1,9 +1,9 @@
 name: Playwright Chromium
 description: >-
-  Chromium for Playwright, restored from the Actions cache entry of the
-  Playwright version pnpm-lock.yaml pins, then installed with its system
-  packages. Every ci.yml job that drives a browser uses this one place, so the
-  cache key cannot drift between jobs.
+  Chromium for Playwright and the system packages it needs, both restored
+  from the Actions cache by the Playwright version pnpm-lock.yaml pins. Every
+  ci.yml job that drives a browser uses this one place, so the cache keys
+  cannot drift between jobs.
 
 # The browser download is ~30 s per job without the cache and 11-19 s with it,
 # in each browser job of a full run. One
@@ -12,6 +12,11 @@ description: >-
 # restores the entry of main's scope, which the Nightly keeps fresh; when the
 # version moves, the first job of the pull request saves it in the pull
 # request's scope and the next Nightly saves it for main.
+#
+# The system packages (fonts and libraries, about 35 MB with apt's lists) used
+# to come from Ubuntu's mirror in every browser job. On a slow mirror (21 kB/s)
+# that took 20 minutes and ran an Atlas job into its time limit. They are kept
+# per runner image too: which ones are missing depends on it.
 inputs:
   working-directory:
     description: >-
@@ -32,6 +37,8 @@ runs:
         version="$(grep -m1 -oE '(^|[^-/a-z])playwright@[0-9]+\.[0-9]+\.[0-9]+' pnpm-lock.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
         [ -n "$version" ] || { echo "::error::no playwright version found in pnpm-lock.yaml"; exit 1; }
         echo "version=$version" >> "$GITHUB_OUTPUT"
+        # Set on every GitHub-hosted runner; a runner without them gets one entry.
+        echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
         echo "Playwright $version"
 
     - name: Cache the Playwright browsers
@@ -39,6 +46,12 @@ runs:
       with:
         path: ~/.cache/ms-playwright
         key: ms-playwright-${{ runner.os }}-${{ steps.version.outputs.version }}
+
+    - name: Cache the system packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-debs/${{ steps.version.outputs.version }}
+        key: playwright-debs-${{ steps.version.outputs.image }}-${{ steps.version.outputs.version }}
 
     - name: Drop the runner's Microsoft apt source
       # The runner image ships packages.microsoft.com apt sources these jobs
@@ -52,9 +65,43 @@ runs:
         ls /etc/apt/sources.list.d/
 
     - name: Install Playwright browsers
-      # `--with-deps` stays even on a cache hit: the apt packages Chromium
-      # links against live in /usr/lib, not in ~/.cache. On a hit this only
-      # verifies the browser and installs those packages.
+      # The packages Chromium links against live in /usr/lib, so they are
+      # installed in every job: from the cache without asking the mirror, or,
+      # when there is no entry or dpkg finds one of them not enough, through
+      # `--with-deps`, which leaves its packages for the cache.
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: npx playwright install --with-deps chromium
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+        KEY: playwright-debs-${{ steps.version.outputs.image }}-${{ steps.version.outputs.version }}
+      run: |
+        set -euo pipefail
+        debs="$HOME/.cache/playwright-debs/$VERSION"
+        if [ "$RUNNER_OS" = Linux ] && compgen -G "$debs/*.deb" >/dev/null; then
+          # `--auto-deconfigure` as apt itself does it: a new package may break
+          # the image's older one of its pair until that one is replaced too
+          # (libasound2-data and libasound2t64), and dpkg refuses it without.
+          if sudo DEBIAN_FRONTEND=noninteractive dpkg --install --auto-deconfigure "$debs"/*.deb >"$RUNNER_TEMP/dpkg.log" 2>&1; then
+            echo "Installed $(ls "$debs" | wc -l) cached packages."
+            npx playwright install chromium
+            exit 0
+          fi
+          cat "$RUNNER_TEMP/dpkg.log"
+          echo "::warning title=playwright-chromium::the cached system packages did not install; taking them from the mirror. Every browser job does until the cache entry $KEY is deleted (gh cache delete)"
+          # What dpkg left half installed would stop the next apt-get install.
+          sudo apt-get update
+          sudo apt-get --fix-broken --yes install
+          npx playwright install --with-deps chromium
+          exit 0
+        fi
+        if [ "$RUNNER_OS" = Linux ]; then
+          # Only what this install fetches goes into the cache, and apt keeps it.
+          sudo apt-get clean
+          echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-downloads >/dev/null
+        fi
+        npx playwright install --with-deps chromium
+        if [ "$RUNNER_OS" = Linux ]; then
+          mkdir -p "$debs"
+          find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t "$debs" {} +
+          echo "Kept $(ls "$debs" | wc -l) packages for the cache."
+        fi

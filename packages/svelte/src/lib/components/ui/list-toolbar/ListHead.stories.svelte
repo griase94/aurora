@@ -187,19 +187,19 @@
 				date: "2026-09-15",
 				ruling:
 					"A folded band is invisible, not merely collapsed — otherwise the tab ring runs through links 2 px tall.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1023",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1024",
 			},
 			{
 				date: "2026-09-15",
 				ruling:
 					"The SelectionBar stands before the state band; on a phone the band steps aside while a selection runs.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1353",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/ListHead.svelte:1356",
 			},
 			{
 				date: "2026-09-28",
 				ruling:
 					"Head and toolbar primaries move from size=cta to size=row, byte-identical to the old cta, so no head moves a pixel; cta itself became a flat 44 px for form submits.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:79",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:77",
 			},
 		],
 		knownIssues: [],
@@ -216,8 +216,8 @@
 		tags: ["status:stable"],
 		parameters: {
 			// The two phone surfaces of this head — the sort sheet and the ⋯ sheet —
-			// open by writing the router's state (SortButton.svelte:204,
-			// ToolbarOverflow.svelte:77), which in the Handbuch is the story router
+			// open by writing the router's state (SortButton.svelte:205,
+			// ToolbarOverflow.svelte:79), which in the Handbuch is the story router
 			// (apps/docs/src/lib/kit/fixtures/router.svelte.ts). Its own `pushState`
 			// only logs the call, so without this they could be pressed and nothing
 			// would happen.
@@ -619,7 +619,7 @@
 
 <!--
 	The rail: the strip docks beside the list from a 2240 px WINDOW
-	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:140), and the
+	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:141), and the
 	head then takes the wide cap. No frame of a fixed width: it could not dock the
 	rail in a smaller window, where the strip stands above the list.
 -->
@@ -683,7 +683,7 @@
 <!--
 	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
 	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:573) — so the proof
+	`searchRequested || search.value !== ''` (ListHead.svelte:574) — so the proof
 	does not depend on the frame being a phone.
 -->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>

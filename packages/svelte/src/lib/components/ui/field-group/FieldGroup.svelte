@@ -231,13 +231,13 @@
 	// never moves the layout and is always in the description.
 	let plainRefusal = $state(false);
 	function onFieldRefuse(e: Event) {
-		if (smartClaims > 0) return; // a smart field says it in its own line
+		if (smartClaims > 0 || (e.target as Element).closest('[data-slot="field"], [data-slot="field-group"]') !== groupEl) return; // a smart field or an inner Field says it itself
 		plainRefusal = true;
 		refusalText = (e as CustomEvent<{ reason: string }>).detail?.reason ?? null;
 		clearTimeout(refusalTimer);
 		refusalTimer = setTimeout(() => (refusalText = null), 3000);
 	}
-	function onFieldInput() {
+	function onFieldInput() { // in the capture phase: a control may refuse part of a text in this very event
 		if (refusalText) refusalText = null;
 		if (nativeProblem) nativeProblem = null;
 	}
@@ -355,7 +355,7 @@
 		el.addEventListener('fieldrefuse', onFieldRefuse);
 		el.addEventListener('fieldrefuse-ready', onRefusalReady);
 		el.addEventListener('fieldproblem', onFieldProblem);
-		el.addEventListener('change', onFieldInput);
+		el.addEventListener('change', onFieldInput, true);
 		if (el.querySelector('[data-refusable]')) plainRefusal = true;
 		// Bubble phase: a submit the smart guard holds (capture, stopped) never
 		// reaches the server and re-arms nothing.
@@ -369,7 +369,7 @@
 			el.removeEventListener('fieldrefuse', onFieldRefuse);
 			el.removeEventListener('fieldrefuse-ready', onRefusalReady);
 			el.removeEventListener('fieldproblem', onFieldProblem);
-			el.removeEventListener('change', onFieldInput);
+			el.removeEventListener('change', onFieldInput, true);
 			clearTimeout(refusalTimer);
 		};
 	});
@@ -379,6 +379,7 @@
 	bind:this={groupEl}
 	data-slot="field-group"
 	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
+	data-hint={hint ? '' : undefined}
 	class={[
 		'group/field flex flex-col gap-[var(--space-label,0.375rem)]',
 		// What the control inside says about the field, handed down as custom
@@ -395,7 +396,7 @@
 		'[&_:is(input:not([type=hidden]),textarea)]:scroll-mt-[1.625rem]',
 		className
 	]}
-	oninput={onFieldInput}
+	oninputcapture={onFieldInput}
 >
 	<!-- The label row is a fixed 20px with or without an aside, so two fields
 	     side by side start their controls on one line (a 23px chip in one label row pushed its field 5px below its neighbour). -->
@@ -443,7 +444,7 @@
 	<!-- The error line sits inside a live region that is always there, so the
 	     sentence is announced (politely) the moment it APPEARS; a region that
 	     is mounted together with its text is often not read. Empty, it takes
-	     no room: `empty:-mt-1.5` gives back the stack gap in front of it. One
+	     no room: a negative margin gives back the stack gap in front of it. One
 	     copy of the text only, so a test or a locator finds it once.
 	     Invalid is a red border, an icon and the sentence; never colour
 	     alone, and never a halo that a focus outline would fight. The icon
@@ -454,7 +455,7 @@
 	     refused), that sentence is the current one: this line hides, as the
 	     hint does, and the field already points only at its own (round 2
 	     stacked a server „Ende vor Start" over a client „gibt's nicht"). -->
-	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:-mt-1.5">{#if error}<p
+	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if error}<p
 				id={errorId}
 				data-slot="field-error"
 				class="[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text"

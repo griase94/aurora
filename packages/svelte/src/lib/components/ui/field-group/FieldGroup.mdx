@@ -47,7 +47,7 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 
 `describedBy` points at whichever line is showing — hint or error — and
 `invalid` is `true` as soon as an error or a native refusal is showing
-(`FieldGroup.svelte:259-265`, `421`). No callsite has to rebuild the wiring, and none can forget it.
+(`FieldGroup.svelte:259-265`, `422`). No callsite has to rebuild the wiring, and none can forget it.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -69,6 +69,8 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 
 **Instead**
 
+- A plain text field, textarea or select in a new form → `Field.Root` (the Field page). FieldGroup
+  is for the smart fields and any control that does not join a Field.
 - Checkbox → `ui/checkbox`.
 - Option group → `ui/option-grid` or `ui/segmented-control`.
 - Just a caption, nothing else → `ui/label`.
@@ -115,32 +117,48 @@ under a red-bordered field is where people stop reading
 
 In a form (a `Fieldset`, or a stack of fields with the class `form-rows`) the
 way from a field's frame to the next label is one length for every kind of
-field. From `regular` on a one-line hint, an error and what a smart field
-answers all stand inside it, so nothing below moves when a field speaks.
+field. From `regular` on a one-line error and what a smart field answers stand
+inside it, so nothing below moves when a field speaks.
+
+A hint is there from the start, so it is part of the field: 6 px under the
+frame, and the container's whole gap to the next label, 16 px at every pitch
+(10 at `dense`).
+What takes its place later finds that room and moves nothing either. A hint
+that comes and goes by itself moves the fields under it, below `roomy`: keep it
+set, and let an error or the field's own answer take its place. A sentence that
+opens its own row keeps the same gap to the next label as a hint.
 
 | `formRhythm` | Frame to next label | What a sentence does |
 |---|---|---|
 | `auto` | 16 px, from 768 px on 20 px | as `tight` and `snug`; the default |
-| `tight` | 16 px | opens its own row, the form moves; the default in a `compact` scope |
-| `snug` | 20 px | moves the fields below by 12 px, up to one line |
+| `auto` in a `Dialog` or `Sheet` | 10 px, from 640 px on 16 px | as `dense` and `tight` |
+| `dense` | 10 px, the label 4 px over its control | opens its own row, the form moves |
+| `tight` | 16 px | opens its own row, the form moves; the default in a `compact` scope of a page |
+| `snug` | 20 px | moves the fields below by 19 px, up to one line |
 | `regular` | 32 px | fits, up to one line: for a form that must keep its height |
 | `roomy` | 40 px | fits, with room for a full row of chips |
 
 - Fields inside a `Fieldset` share the pitch by themselves. A form without one
   takes the class `form-rows` on the element that stacks the fields (a flex
-  column or a grid); it also sets their gap to 16 px, which the pitch counts on,
-  so leave out a `gap-*` of your own.
+  column or a grid); it also sets their gap (16 px, 10 at `dense`), which the
+  pitch counts on, so leave out a `gap-*` of your own.
+- A row of fields inside the form takes `form-rows` as well
+  (`class="form-rows grid gap-x-4 sm:grid-cols-2"`), so it stacks at the form's
+  pitch. `HeroPair` does so by itself.
 - App-wide: `formRhythm` on `AuroraRoot`. An app that calls `provideAurora`
   itself names it there, for dialogs and sheets, and once more on its root
   element, for its pages: `data-aurora-form-rhythm="regular"`.
 - One form: `rhythm` on `Fieldset`, or `{...formRhythmAttrs("roomy")}`. Any
-  other pitch: `--au-form-row-gap` on the form, from `1rem` up; under `2rem` a
-  sentence opens its row.
+  other pitch: `--au-form-row-gap` on the form, from `0.625rem` up; under `2rem`
+  a sentence opens its row, and under `0.9375rem` the label comes closer too.
 - On a phone narrower than 360 px a smart field keeps two rows for its sentence
   from `regular` on (17 px more), because its longest sentences need them.
 - Where a button stands beside a field, give that row
   `{...formRhythmAttrs("tight")}`, so the two end on one line.
-- A form in a `Dialog` or `Sheet` follows the app's `formRhythm` too. In a
+- A form in a `Dialog` or `Sheet` follows the app's `formRhythm` too. Where
+  that is `auto` or unset it stands closer than on a page: the column is no
+  wider on a large screen, and more of the form is in view. A length of your
+  own (`--au-form-row-gap`) goes on the form there, not on the page. In a
   popover a `Fieldset` does; a hand-made `form-rows` there names its rhythm
   itself, because the popover stands outside the element that carries it.
 - Outside a form nothing changes: a plain field ends with its frame, a smart
@@ -172,7 +190,7 @@ form renders is not announced; focus on the first invalid field reads it.
 **Draws no asterisk.** The requirement is announced through the control's own
 `required`; the one optional field is the news, so it carries the word
 „optional“ beside its label, inside the `<label>` so it is heard with the name
-(`FieldGroup.svelte:407`).
+(`FieldGroup.svelte:408`).
 
 **Expects** the child to actually apply `describedBy` and `invalid`. The group
 hands them over; the snippet has to wire them.
