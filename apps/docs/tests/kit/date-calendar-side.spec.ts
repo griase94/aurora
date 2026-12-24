@@ -40,7 +40,7 @@ const measure = (page: Page, side: "start" | "end", state: string) =>
         button: box("button[aria-label]"),
         glyph: box("button[aria-label] svg"),
         lock: box('[data-slot="field-lock"]'),
-        lead: box(".smart-lead svg"),
+        lead: box('[data-slot="money-sign"]'),
         status: box(".smart-status"),
         input: box(".smart-input"),
         cut: input.scrollWidth - input.clientWidth,
