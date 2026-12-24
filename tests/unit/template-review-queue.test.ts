@@ -272,7 +272,7 @@ describe("review queue: a refusal", () => {
       form: { ...closed(claim), stale: true, reason: "The total is cut." },
     });
     await tick();
-    expect(screen.queryByText(`Not approved: ${claim.what}`)).not.toBeNull();
+    expect(screen.queryByText(`Not approved: ${claim.what}.`)).not.toBeNull();
     // One line about the claim before: what failed, and not the success before that.
     expect(screen.queryByText(/^Just approved/)).toBeNull();
     expect(screen.queryByText("This claim already has an answer")).toBeNull();

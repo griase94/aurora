@@ -28,7 +28,8 @@ function receipt(
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-// The queue is the claims list's own on the same day: the 17 claims that wait, the oldest first.
+// The queue is the claims list's own on the same day: the 17 claims that wait, the oldest first. One has a purpose of
+// its own, so that no two that stand side by side look like one claim handed in twice.
 const waiting: [
   number: string,
   what: string,
@@ -41,7 +42,7 @@ const waiting: [
   ["0387", "Van hire for the stage platform", 18_200, "Leopold Ashgrove"],
   ["0390", "Hall hire for the autumn workshop", 21_870, "Tobiah Fenwright"],
   ["0391", "Train tickets to the regional meeting", 10_800, "Linh Harrowgate"],
-  ["0401", "Van hire for the stage platform", 19_800, "Linh Harrowgate"],
+  ["0401", "Display cases for the exhibition", 19_800, "Linh Harrowgate"],
   ["0402", "Moss trays and potting soil", 7_560, "Ikenna Brackwater"],
   ["0403", "Postage for the spring newsletter", 570, "Saoirse Vantongeren"],
   ["0404", "Coffee and tea for the volunteers", 4_630, "Ayumi Hollowell"],
@@ -171,7 +172,7 @@ const tablecloths: Rest = {
   date: "2026-09-06",
   sentAt: "2026-09-09T17:20:00Z",
   category: "Events",
-  note: "From the flea market by the river. The stall gave no receipt.",
+  note: "From the flea market by the river, for the long tables in the hall.",
   iban: "GB82WEST12345698765432",
   receipt: null,
 };
@@ -199,7 +200,7 @@ const coffee: Rest = {
   },
 };
 
-/** An approval of the claim at a place in the queue that came too late. */
+/** An approval of the claim at a place in the queue that came too late: somebody else was faster. */
 function tooLate(position: number, message: string): QueueRefusal {
   const { reference, what } = queue[position - 1]!;
   return {
@@ -209,6 +210,7 @@ function tooLate(position: number, message: string): QueueRefusal {
     what,
     href: page(reference),
     message,
+    stale: true,
   };
 }
 
@@ -292,10 +294,7 @@ export function states(demo: {
       ...at(10, coffee),
       last: said(9, "returned"),
       tally: { ...eight, returned: 1 },
-      form: {
-        ...tooLate(10, "Mateus Quillfeather approved it a moment ago."),
-        stale: true,
-      },
+      form: tooLate(10, "Mateus Quillfeather approved it a moment ago."),
       ondecide: decided("done", "refused"),
     },
     overtaken: {
