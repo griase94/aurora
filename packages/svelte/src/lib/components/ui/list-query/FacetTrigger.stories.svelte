@@ -165,6 +165,7 @@
 			<FacetTrigger facetKey="zweck" label="Zweckbindung" value="Jugendfreizeit Sommerlager Garmisch-Partenkirchen 2026" onClear={() => {}} />
 			<FacetTrigger facetKey="sphere" label="Sphäre" value="Wirtschaftlicher Geschäftsbetrieb, Vermögensverwaltung" onClear={() => {}} />
 			<FacetTrigger facetKey="mitglied" label="Mitglied" value="Maximiliane von Hohenzollern-Sigmaringen" onClear={() => {}} />
+			<FacetTrigger facetKey="betrag" label="Betrag" value="1.234.567,89 € – 2.345.678,90 €" onClear={() => {}} />
 		</div>
 	{/snippet}
 </Story>
