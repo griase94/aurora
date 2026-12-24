@@ -247,7 +247,7 @@ export function copyToolkit(dir, ref) {
 }
 
 /** The version the next release would carry: what an app would install. */
-function nextVersion() {
+export function nextVersion() {
   const tags = execFileSync("git", ["tag", "--list", "v*"], {
     cwd: REPO,
     encoding: "utf8",

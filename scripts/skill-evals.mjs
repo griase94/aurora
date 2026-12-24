@@ -48,7 +48,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { copyToolkit, loadTasks, stamp } from "./agent-tasks.mjs";
+import { copyToolkit, loadTasks, nextVersion, stamp } from "./agent-tasks.mjs";
 import { REPO } from "./lib/packages.mjs";
 import {
   SKILL_SETS,
@@ -489,9 +489,7 @@ export const asAppRoot = (prompt) =>
 
 /** Aurora as a release would ship it, unpacked once per round. @param {string} pack @param {string} at */
 function unpack(pack, at) {
-  const version = JSON.parse(
-    readFileSync(join(REPO, "packages/svelte/package.json"), "utf8"),
-  ).version;
+  const version = nextVersion();
   for (const name of ["svelte", "tokens"]) {
     const { out } = stamp(
       resolve(pack),
@@ -530,8 +528,11 @@ function prepareCase(c, dir, from) {
     const pkg = existsSync(at)
       ? JSON.parse(readFileSync(at, "utf8"))
       : { name: "app", private: true, type: "module" };
-    // pnpm would fetch the version named there, and there is no network
-    delete pkg.packageManager;
+    // another pnpm would have to be fetched, or would install before it runs a
+    // command, and there is no network: the one this repository runs is here
+    pkg.packageManager = JSON.parse(
+      readFileSync(join(REPO, "package.json"), "utf8"),
+    ).packageManager;
     writeFileSync(at, `${JSON.stringify(pkg, null, 2)}\n`);
     const modules = join(dir, "node_modules");
     cpSync(join(from.aurora, "node_modules"), modules, { recursive: true });
