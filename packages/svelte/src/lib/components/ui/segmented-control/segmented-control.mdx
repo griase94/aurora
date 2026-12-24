@@ -18,7 +18,7 @@ live — including GateLine's, which handed its track over to this primitive.
 
 ## 02 Anatomy
 
-A track with segments, a `radiogroup` (`segmented-control.svelte:260`, `261`).
+A track with segments, a `radiogroup` (`segmented-control.svelte:267`, `268`).
 Two views of the same data are not values: they are `Tabs variant="segmented"`,
 the same track as a tablist.
 
@@ -28,7 +28,7 @@ selected segment then changed literally nothing on screen. Screenshots focused
 and at rest were byte-identical, the only such tab stop measured anywhere in
 the app (WCAG 2.4.7). `focus-ring-inset`, because the segment sits flush
 inside the track: an outset outline would run into its neighbour
-(`segment-class.ts:181-187`).
+(`segment-class.ts:182-188`).
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -172,7 +172,7 @@ focuses even when the value does not change (Home on the already-first option),
 because the tab stop has to end up under the finger that just asked for it.
 Before, the arrow keys moved the SELECTION while DOM focus stayed on the old
 button — which `tabindex` then set to −1, so the ring sat on an unselected,
-unreachable segment (`segmented-control.svelte:189-194`).
+unreachable segment (`segmented-control.svelte:195-200`).
 
 **Expects** an `aria-label`. A nameless radio group only says „radio group“.
 
