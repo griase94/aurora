@@ -6,11 +6,11 @@
 	export interface FacetTriggerProps {
 		/** Overrides of this instance's words (the list family). */
 		messages?: Partial<ListMessages>;
-		/** The facet's name: „Status“. */
+		/** The facet's name: “Status”. */
 		label: string;
-		/** The active value in words („Offen, Geprüft“), or "" while inactive. */
+		/** The active value in words (“Open, Approved”), or "" while inactive. */
 		value?: string;
-		/** A flag facet is active with no value half („Beleg fehlt“). */
+		/** A flag facet is active with no value half (“Receipt missing”). */
 		active?: boolean;
 		/** Clears this facet. Without it the trigger has no ×. */
 		onClear?: () => void;

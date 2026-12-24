@@ -40,14 +40,14 @@
 		 * the link's name, the tooltip of a cut name.
 		 */
 		titleContent?: Snippet;
-		/** Pills that belong beside the title (archiviert, Saldo, Korrektur). */
+		/** Pills that belong beside the title (archived, balance, correction). */
 		titleExtra?: Snippet;
 		/**
-		 * The facts: id-chip, role, dates, Sphäre. Pass each fact as its own
+		 * The facts: id-chip, role, dates, category. Pass each fact as its own
 		 * element, most important first, and NO separators: the row draws the
-		 * „ · " itself. One line: a fact keeps its full width or steps off the
-		 * line whole, tail first; a fact with `truncate` (an e-mail, a
-		 * Bezeichnung) shrinks with an ellipsis instead. In a stacked row (below
+		 * “ · ” itself. One line: a fact keeps its full width or steps off the
+		 * line whole, tail first; a fact with `truncate` (an email address, a
+		 * description) shrinks with an ellipsis instead. In a stacked row (below
 		 * 48rem, or a list too narrow for its band) the meta is the line under
 		 * the name and wraps whole facts, so it loses none; from 48rem it is
 		 * its own column, sized by the list to its widest meta (row-fit.ts). A

@@ -74,7 +74,7 @@
 		icon?: Snippet;
 		/**
 		 * Status only: the tone whose mark is drawn, when it differs from the
-		 * colour's (a ledger's „Erstattet" is neutral, as every settled status, but keeps the
+		 * colour's (a ledger's “Reimbursed” is neutral, as every settled status, but keeps the
 		 * success check). Default: `tone`.
 		 */
 		markTone?: Tone;
