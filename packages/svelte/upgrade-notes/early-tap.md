@@ -2,7 +2,8 @@
 
 - While the page was at work (a slow phone, a surface that has just opened), a tap beside a Dialog,
   Sheet or Popover could do nothing, and the next tap, wherever it landed, closed it instead. Now
-  the first tap closes it, and `onInteractOutside` hears each tap once.
+  the first tap closes it, `onInteractOutside` hears each tap once, and a tap in the surface after
+  one that did not close it keeps its own effect (before, it could close the surface).
 - `onOpenChangeComplete` of Dialog, Sheet and Popover now says `true` once the surface stands, as
   its description always promised. Before, only `false` ever came.
 - Find: `grep -rn "onOpenChangeComplete" src`.

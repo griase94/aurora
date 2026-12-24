@@ -18,8 +18,19 @@ function answers(node: HTMLElement): boolean {
   return top?.[0].opts.ref.current === node && /close$/.test(top[1].current);
 }
 
-function beside(node: HTMLElement, { target, clientX, clientY }: MouseEvent): boolean {
-  if (!(target instanceof Node) || !target.isConnected || node.contains(target)) return false;
+/**
+ * Whether the press is in the surface after all. Where a press beside it did
+ * not close it, bits-ui still waits for a click and takes the next one, which
+ * may be in the surface. Asked of the event's path: a control that a click
+ * replaces is no longer in the surface by the time the document hears of it.
+ */
+export function pressInside(node: HTMLElement | null | undefined, event: Event): boolean {
+  return !!node && event.composedPath().includes(node);
+}
+
+function beside(node: HTMLElement, event: MouseEvent): boolean {
+  if (pressInside(node, event)) return false;
+  const { clientX, clientY } = event;
   // A layer may lie over the surface without being in it.
   const { left, right, top, bottom } = node.getBoundingClientRect();
   return clientX < left || clientX > right || clientY < top || clientY > bottom;

@@ -144,12 +144,12 @@ and returns focus to the trigger.
 	import { claimSurfacePortal } from "../overlay/portal.js";
 	import { framedOverlays } from "../overlay/framed.js";
 	import { getScopeBox, lockScopeScroll } from "../overlay/scope.svelte.js";
-	import { hideOutside, ignoreToasterPress } from "../overlay/hide-outside.js";
+	import { hideOutside, ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
 	import { watchArrival } from "../overlay/arrival.svelte.js";
-	import { createEarlyTap } from "../overlay/early-tap.js";
+	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
 	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
@@ -334,9 +334,8 @@ and returns focus to the trigger.
 	function pressOutside(e: PointerEvent): void {
 		earlyTap.heard();
 		if (ignoreToasterPress(e)) return;
-		// A press inside comes here when the click of an earlier one beside the
-		// surface never reached the document: bits-ui still waits for it.
-		if (openingPress.goesOn() || ref?.contains(e.target as Node)) return e.preventDefault();
+		if (pressInside(ref, e)) return refusePress(e);
+		if (openingPress.goesOn()) return e.preventDefault();
 		onInteractOutside?.(e);
 		if (e.defaultPrevented) return;
 		if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();

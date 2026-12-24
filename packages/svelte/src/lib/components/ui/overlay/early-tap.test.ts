@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DialogHost from "../dialog/dialog.test.svelte";
 import PopoverHost from "../popover/popover.test.svelte";
+import PopoverInDialogHost from "../popover/popover-in-dialog.test.svelte";
 import SheetHost from "../sheet/sheet.test.svelte";
 import { resetPresentationQueries } from "./presentation.svelte.js";
 
@@ -96,6 +97,25 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it("takes the next tap, in the surface, for what it is after one that did not close it", async () => {
+    const onInteractOutside = vi.fn((e: Event) => e.preventDefault());
+    const { onOpenChange } = await open({ onInteractOutside });
+    tap(beside());
+    // Now bits-ui listens for a click, and hears the one in the surface.
+    await settle();
+    onInteractOutside.mockReset();
+    const control = document.createElement("button");
+    find(surface)!.append(control);
+    // It is gone by the time the document hears of its click.
+    control.addEventListener("click", () => control.remove());
+    tap(control);
+    await settle();
+    expect(control.isConnected).toBe(false);
+    expect(onInteractOutside).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(find(surface)).toBeTruthy();
+  });
+
   it("stays on a tap in it, on a scroll that began beside it, and on a click without a finger", async () => {
     const { onDismiss } = await open();
     tap(find(surface)!);
@@ -107,6 +127,46 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
     expect(onDismiss).not.toHaveBeenCalled();
     expect(find(surface)).toBeTruthy();
   });
+});
+
+it.each([{ content: { dismissible: false } }, { content: { pending: true } }, { alert: true }, { keep: true }])(
+  "a dialog that does not close on a press outside stays: %j",
+  async (props) => {
+    render(DialogHost, { props });
+    await fireEvent.click(find('[data-testid="dialog-opener"]')!);
+    await waitFor(() => expect(find('[data-slot="dialog-content"]')).toBeTruthy());
+    await settle();
+    tap(find('[data-slot="dialog-overlay"]')!);
+    await settle();
+    expect(find('[data-slot="dialog-content"]')!.dataset["state"]).toBe("open");
+  },
+);
+
+it("a tap on the popover's own trigger is the trigger's: it closes once", async () => {
+  const onOpenChange = vi.fn();
+  render(PopoverHost, { props: { onOpenChange } });
+  const trigger = find('[data-slot="popover-trigger"]')!;
+  await fireEvent.click(trigger);
+  await waitFor(() => expect(find("[data-popover-content]")).toBeTruthy());
+  await settle();
+  tap(trigger);
+  await waitFor(() => expect(find("[data-popover-content]")).toBeNull());
+  await settle();
+  expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+});
+
+it("a tap beside a popover in a dialog closes the popover only", async () => {
+  const onDialogDismiss = vi.fn();
+  render(PopoverInDialogHost, { props: { onDialogDismiss } });
+  await waitFor(() => expect(find('[data-slot="popover-trigger"]')).toBeTruthy());
+  await fireEvent.click(find('[data-slot="popover-trigger"]')!);
+  await waitFor(() => expect(find("[data-popover-content]")).toBeTruthy());
+  await settle();
+  tap(find('[data-slot="dialog-overlay"]')!);
+  await waitFor(() => expect(find("[data-popover-content]")).toBeNull());
+  await settle();
+  expect(onDialogDismiss).not.toHaveBeenCalled();
+  expect(find('[data-slot="dialog-content"]')).toBeTruthy();
 });
 
 it("a tap beside two surfaces closes the upper one only", async () => {
