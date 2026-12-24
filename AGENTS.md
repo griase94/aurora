@@ -216,8 +216,7 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   head.
 - **A red nightly stops the merges and the day's release.** `kit-nightly.yml` runs the whole kit on `main` every night; when
   it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
-  merges since the last green one. The geometry sweep files an issue of its own and stops nothing.
-  A job that ran out of time is red too (the advisory screenshots aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
+  merges since the last green one. A job that ran out of time is red too (the advisory screenshots aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
   how old the last green night is, and warns after 48 hours.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
@@ -251,8 +250,7 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on
   `main` every night; the `sveltekit` job (the router adapter in a built SvelteKit app, once per
   supported major) runs when the diff reaches the adapter, `examples/sveltekit`, the lane or the
-  dependencies, and every night; the geometry of every story (`geometry-lint.spec.ts`) runs only at night, or alone on a
-  branch with `gh workflow run kit-nightly.yml --ref <branch> -f only=geometry`; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
+  dependencies, and every night; `baselines.yml`, started by hand on a branch, rewrites the kit's visual
   baselines.
 - **Never run prettier on `.svelte`**; keep each file's indentation.
 - **A guard per fix:** a test that fails before the fix and passes after, where practical.
