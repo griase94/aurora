@@ -99,6 +99,17 @@
       "design": ["layout"]
     },
     {
+      "components": ["page-shell"],
+      "look": "changed",
+      "was": "A long name on the button that opens the local navigation was cut.",
+      "now": "It takes a second line; a name that fits looks as before.",
+      "keep": {
+        "none": "defect",
+        "why": "On a phone the rest of the name could not be read."
+      },
+      "design": ["navigation"]
+    },
+    {
       "components": ["page-header"],
       "look": "changed",
       "was": "Without a description the leading part stood in the middle of a title of several lines, and the pill 4 px under it.",

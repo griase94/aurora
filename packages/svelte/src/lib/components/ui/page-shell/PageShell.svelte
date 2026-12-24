@@ -173,6 +173,7 @@
 			gap: 0.5rem;
 			inline-size: 100%;
 			min-block-size: var(--au-hit-min);
+			padding-block: 0.5rem;
 			padding-inline: 0.75rem;
 			border: 1px solid var(--au-pill-edge);
 			border-radius: var(--au-radius-control);
@@ -194,10 +195,12 @@
 			outline-offset: 2px;
 		}
 
+		/* A long name takes a second line: a finger has no way to read a cut one. */
 		.nav-toggle-label {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
+			min-inline-size: 0;
+			overflow-wrap: break-word;
+			hyphens: auto;
+			line-height: 1.25rem;
 		}
 
 		.nav-toggle :global(.nav-toggle-chevron) {
