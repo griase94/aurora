@@ -36,7 +36,7 @@
 			{ size: "hull", classes: "min-h-11 pointer-fine:min-h-10", guard: "FacetTrigger.test.ts" },
 			{ size: "capsule", classes: "h-[34px] md:h-[30px] rounded-full text-body font-semibold (the filter pill)", guard: "FacetTrigger.test.ts" },
 		],
-		tokens: ["--pill-edge-ring", "--pill-fill-hover", "--pill-fill-on", "--brand-tint", "--brand-on-tint", "--brand-edge", "--secondary", "--ring"],
+		tokens: ["--pill-edge-ring", "--pill-fill-hover", "--pill-fill-on", "--brand-tint", "--au-selected-text", "--brand-edge", "--secondary", "--ring"],
 		related: ["Components/Choice/FilterChips", "Components/Data display/List query/Facet bodies", "Components/Data display/List query/QueryRow"],
 		guards: ["packages/svelte/src/lib/components/ui/list-query/FacetTrigger.test.ts", "tests/unit/list-query/row-model.test.ts"],
 		knownIssues: [],
