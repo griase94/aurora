@@ -175,6 +175,10 @@ for (const [frame, theme] of [
       waitUntil: "load",
     });
     const bar = page.locator('[data-slot="app-shell-topbar"]');
+    await expect(page.locator('[data-slot="app-shell"]')).toHaveAttribute(
+      "data-measured",
+      "",
+    );
     await page.evaluate(() => window.scrollTo(0, 160));
     await expect(bar).toHaveAttribute("data-scrolled", "");
     await page.addStyleTag({
@@ -225,14 +229,15 @@ test("a Table's stuck head ends with the line", async ({ page }) => {
   const table = page.locator('[data-slot="table"][data-head-stuck]').first();
   await expect(table).toBeVisible();
   await setEdge(page, "line");
-  const edge = await table
-    .locator("thead tr:last-child > th")
-    .first()
-    .evaluate((el) => {
-      const own = getComputedStyle(el, "::before");
-      return { height: own.blockSize, opacity: own.opacity };
-    });
-  expect(edge).toEqual({ height: "1px", opacity: "1" });
+  const edge = () =>
+    table
+      .locator("thead tr:last-child > th")
+      .first()
+      .evaluate((el) => {
+        const own = getComputedStyle(el, "::before");
+        return { height: own.blockSize, opacity: own.opacity };
+      });
+  await expect.poll(edge).toEqual({ height: "1px", opacity: "1" });
   await page.addStyleTag({
     content:
       '[data-slot="table"] tbody > * { visibility: hidden !important } [data-slot="table"] tbody :is(tr, td, th)::after { content: none !important }',
