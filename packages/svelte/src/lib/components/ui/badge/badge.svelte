@@ -51,12 +51,12 @@
 	     like any other. -->
 	<!-- The anchor is the target: 24px tall on a fine pointer around the 22px
 	     pill (WCAG 2.5.8 without the spacing exception), 44px on a coarse one
-	     (hit-area). -->
+	     (hit-area). The focus ring follows the pill, which is what is seen. -->
 	<a
 		bind:this={ref}
 		{href}
 		data-slot="badge"
-		class={cn("group/badge hit-area inline-flex min-h-6 items-center rounded-inner focus-visible:focus-ring", className)}
+		class={cn("group/badge hit-area inline-flex min-h-6 items-center rounded-inner focus-visible:outline-none", className)}
 		{...restProps}
 	>
 		<StatusPill
@@ -64,7 +64,7 @@
 			{size}
 			leading="none"
 			class={cn(
-				"transition-colors underline decoration-ink-300 underline-offset-2 group-hover/badge:text-ink-900 group-hover/badge:decoration-current",
+				"transition-colors group-focus-visible/badge:focus-ring underline decoration-ink-300 underline-offset-2 group-hover/badge:text-ink-900 group-hover/badge:decoration-current",
 				outline && "border-(--tone-edge) bg-transparent"
 			)}>{@render label()}</StatusPill
 		>

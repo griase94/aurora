@@ -129,8 +129,12 @@
 	 */
 	const INTENT: Record<StatusPillIntent, string> = {
 		// 0.875rem (14px): half of md's height, so one line is a full pill at both sizes,
-		// and a label that wraps stands in a rounded box, not in an egg.
-		status: 'rounded-(--au-status-pill-radius,0.875rem) border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint)',
+		// and a label that wraps stands in a rounded box, not in an egg. There the
+		// mark stays on the first line: a grid centres its one row in the pill's
+		// height, and in that row the mark is as tall as a line (leading-tight).
+		status:
+			'inline-grid grid-flow-col content-center items-start justify-start rounded-(--au-status-pill-radius,0.875rem) border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint) ' +
+			'[&>:is([data-slot=status-pill-icon],.status-pill-ring)]:h-[1.25em] [&>[data-slot=status-pill-dot]:not(.status-pill-ring)]:mt-[calc((1.25em-0.375rem)/2)]',
 		classification: 'rounded-inner border-transparent bg-(--neutral-tint) text-ink-700',
 		// text-meta: `text-id` sets no size, so md's text-body would survive;
 		// a Kennung is 12/500 at every size.

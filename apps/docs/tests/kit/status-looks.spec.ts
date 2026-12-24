@@ -174,3 +174,34 @@ test("Components/Status & identity/IdChip · a pending id is as tall as an assig
   expect(heights.length).toBeGreaterThan(1);
   expect(new Set(heights).size).toBe(1);
 });
+
+test("Components/Status & identity/StatusPill · the mark stands on the first line, one line or several", async ({
+  page,
+}) => {
+  await open(page, "statuspill--states");
+  const pills = await page
+    .locator('[data-slot="status-pill"][data-intent="status"]')
+    .evaluateAll((els) =>
+      els.flatMap((el) => {
+        const mark = el.querySelector("svg")?.getBoundingClientRect();
+        const label = el.querySelector('[data-slot="status-pill-label"]')!;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const lines = [...range.getClientRects()];
+        if (!mark) return [];
+        const box = el.getBoundingClientRect();
+        const middle = (r: DOMRect) => r.top + r.height / 2;
+        return {
+          lines: new Set(lines.map((l) => Math.round(l.top))).size,
+          mark: Math.abs(middle(mark) - middle(lines[0]!)),
+          // One line stands in the middle of its pill, as it always did.
+          line: Math.abs(middle(lines[0]!) - middle(box)),
+        };
+      }),
+    );
+  expect(pills.some((p) => p.lines > 1)).toBe(true);
+  for (const p of pills) {
+    expect(p.mark).toBeLessThanOrEqual(0.75);
+    if (p.lines === 1) expect(p.line).toBeLessThanOrEqual(0.75);
+  }
+});

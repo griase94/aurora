@@ -42,7 +42,7 @@
       "components": ["status-pill"],
       "look": "changed",
       "was": "A status that wrapped kept round ends and looked like an egg.",
-      "now": "Its corners have 0.875rem (14px), so several lines stand in a rounded box and one line stays a pill.",
+      "now": "Its corners have 0.875rem (14px), so several lines stand in a rounded box and one line stays a pill. The mark stays on the first line.",
       "keep": { "css": ":root { --au-status-pill-radius: 999px; }" },
       "story": "components-status-identity-statuspill--states",
       "design": ["status"]
@@ -51,7 +51,7 @@
       "components": ["badge"],
       "look": "changed",
       "was": "The edge of an outline badge was about 1.1:1, and a linked badge was underlined under a pointer only.",
-      "now": "The edge is the neutral pill's, and a linked badge is underlined at rest.",
+      "now": "The edge is the neutral pill's, and a linked badge is underlined at rest. The focus ring stands 2px off the pill on all sides.",
       "keep": {
         "none": "accessibility",
         "why": "The edge could not be seen, and on a phone nothing said that the badge leads somewhere."
