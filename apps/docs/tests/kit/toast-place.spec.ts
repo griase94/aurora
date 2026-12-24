@@ -1,8 +1,8 @@
 /**
  * Where a toast stands: right beside the page column on a window much wider
  * than the page, in the window's corner otherwise, above a docked
- * SelectionBar, and clear of an open modal's act. Measured, because the unit
- * tests have no layout.
+ * SelectionBar or a bar pinned at the foot, and clear of an open modal's act.
+ * Measured, because the unit tests have no layout.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -240,3 +240,38 @@ test.describe("while a modal is open", () => {
       .toBe(16);
   });
 });
+
+for (const [bar, slot] of [
+  ["action bar", '[data-slot="sticky-action-bar"]'],
+  ["form footer", "[data-sticky-footer]"],
+] as const)
+  test(`at 390 the toast stands above a pinned ${bar}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(
+      `${storyUrl("components-feedback-toast--over-a-pinned-bar")}&args=bar:${bar.replace(" ", "+")}`,
+      { waitUntil: "load" },
+    );
+    const pinned = page.locator(slot);
+    await expect(pinned).toBeVisible();
+    await page.getByRole("button", { name: "Send the invoice" }).click();
+    const toast = page.locator("[data-sonner-toast]");
+    await expect(toast).toBeVisible();
+    const gap = async () => {
+      const [t, b] = [
+        (await toast.boundingBox())!,
+        (await pinned.boundingBox())!,
+      ];
+      return Math.round(b.y - (t.y + t.height));
+    };
+    await expect.poll(gap).toBe(16);
+    // The bar goes with its page: the stack drops to the window's edge.
+    await pinned.evaluate((el) => {
+      el.style.display = "none";
+    });
+    await expect
+      .poll(async () => {
+        const t = (await toast.boundingBox())!;
+        return Math.round(844 - (t.y + t.height));
+      })
+      .toBe(16);
+  });

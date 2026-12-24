@@ -1,8 +1,10 @@
-# A toast over an open dialog keeps clear of its buttons, and is heard
+# A toast keeps clear of the buttons of a dialog and of a pinned bar, and is heard over a dialog
 
 - On a phone a toast covered the button row of an open dialog or sheet until it left. The stack
   now stands on the docked surface, or above its footer where the surface leaves no room; on a
   wide window it stands beside a sheet at the same side. When the surface closes it drops back.
+- The same for a page's own act: the stack stands above a StickyActionBar and a sticky FormFooter
+  (also a footer of your own with `use:stickyFooter`) while that is pinned at the window's foot.
 - Over an open modal a toast is spoken from inside the modal: VoiceOver ignores the toast list
   there.
 - The label of a toast's action wraps inside the toast, and a short text without an icon shares
@@ -11,8 +13,8 @@
   Toaster takes no gap in a flex row or a grid it stands in.
 - `toast.dismiss()` with three or more toasts on show threw an error inside svelte-sonner. They
   now leave one after another, before the next frame.
-- Do: drop a `--au-toast-inset` that was set to clear a dialog's footer. The bar of the page
-  itself keeps its inset.
+- Do: drop a `--au-toast-inset` that was set to clear a dialog's footer, a StickyActionBar or a
+  FormFooter. An inset you set still wins, for a bar of another kind.
 - Check: raise a toast while a dialog stays open, on a phone.
 
 ```json aurora-entry
@@ -28,6 +30,18 @@
         "why": "The dialog's act lay under the toast until the toast left."
       },
       "story": "components-feedback-toast--over-modal",
+      "design": ["overlays", "status"]
+    },
+    {
+      "components": ["toast"],
+      "look": "changed",
+      "was": "On a phone a toast lay over the buttons of a StickyActionBar or a sticky FormFooter.",
+      "now": "It stands 1rem above the bar.",
+      "keep": {
+        "none": "defect",
+        "why": "The page's act lay under the toast until the toast left."
+      },
+      "story": "components-feedback-toast--over-a-pinned-bar",
       "design": ["overlays", "status"]
     },
     {
@@ -68,6 +82,11 @@
       "components": ["overlay"],
       "look": "same",
       "why": "The stack of open modals tells who asks when one opens or closes."
+    },
+    {
+      "components": ["sticky-action-bar"],
+      "look": "same",
+      "why": "A bar pinned at the window's foot tells the toast stack its height."
     }
   ]
 }

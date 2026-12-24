@@ -176,10 +176,10 @@ describe("<Toaster>", () => {
     expect(TOAST_BOTTOM_OFFSET).toContain(
       "var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), ",
     );
-    // A docked SelectionBar holds the safe area in its own height: with the
-    // base offset taken out again, the stack stands 1rem above the bar.
+    // A docked SelectionBar or a pinned bar holds the safe area in its own
+    // height: with the base offset taken out again, the stack stands 1rem above.
     expect(TOAST_BOTTOM_OFFSET).toContain(
-      "var(--au-selection-bar-dock-h, 0px) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)",
+      "max(var(--au-selection-bar-dock-h, 0px), var(--au-pinned-foot-h, 0px)) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)",
     );
     expect(TOAST_BOTTOM_OFFSET).toContain("var(--_au-toast-kb, 0px)");
     stubMatchMedia();

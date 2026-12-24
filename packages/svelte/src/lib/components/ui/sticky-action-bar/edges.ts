@@ -25,7 +25,8 @@
  * also gives that scroller `scroll-padding-bottom`, so a field that takes
  * focus while tabbing down scrolls clear of it (WCAG 2.4.11). A footer that
  * sits after its scroller (the documented Sheet and Dialog layout) covers
- * nothing and needs no clearance.
+ * nothing and needs no clearance. A bar pinned at the window's foot also
+ * publishes its height as `--au-pinned-foot-h`, for the toast stack.
  */
 import { DEV } from "esm-env";
 
@@ -163,6 +164,36 @@ function claim(holder: HTMLElement, node: HTMLElement, px: number) {
   holder.style.scrollPaddingBottom = `${Math.max(...c.by.values()) + 8}px`;
 }
 
+// Every bar pinned at the window's foot, with the height it takes there. The
+// document root carries the tallest as `--au-pinned-foot-h`: the toast stack
+// stands above it.
+const FOOT = new Map<HTMLElement, number>();
+
+function publishFoot(node: HTMLElement, px: number) {
+  if ((FOOT.get(node) ?? 0) === px) return;
+  if (px > 0) FOOT.set(node, px);
+  else FOOT.delete(node);
+  const root = document.documentElement.style;
+  if (FOOT.size > 0) root.setProperty("--au-pinned-foot-h", `${Math.max(...FOOT.values())}px`);
+  else root.removeProperty("--au-pinned-foot-h");
+}
+
+/**
+ * From the window's bottom edge up to the bar's top, what stands below the bar
+ * included. 0 for one in an overlay (the page's toasts keep clear of that by
+ * themselves), in a box that does not end at the window's edge, or mid-screen. The
+ * keyboard's height comes off again: the stack adds it on its own.
+ */
+function footHeight(node: HTMLElement, scroller: HTMLElement | null, isPinned: boolean): number {
+  if (!isPinned || node.closest(OVERLAY_ROOT)) return 0;
+  if (scroller && Math.abs(scrollerBox(scroller).bottom - window.innerHeight) > 1.5) return 0;
+  const r = node.getBoundingClientRect();
+  if (r.height === 0) return 0;
+  const keyboard = parseFloat(node.style.getPropertyValue("--kb-inset")) || 0;
+  const px = Math.round(window.innerHeight - r.top - keyboard);
+  return px > 0 && px <= window.innerHeight / 2 ? px : 0;
+}
+
 export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
   if (typeof window === "undefined") return {};
   let teardown = () => {};
@@ -184,6 +215,7 @@ export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
         : window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 2;
       const isPinned = pinned(node, parent);
       node.toggleAttribute("data-scrolled", below && isPinned);
+      publishFoot(node, footHeight(node, parent, isPinned));
       const next = coveredBottom(node, parent, isPinned);
       if (next === clearance) return;
       clearance = next;
@@ -213,6 +245,7 @@ export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
       window.removeEventListener("resize", update);
       ro?.disconnect();
       mo?.disconnect();
+      publishFoot(node, 0);
       claim(holder, node, 0);
     };
   };

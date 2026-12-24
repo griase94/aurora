@@ -92,14 +92,15 @@
 	/**
 	 * The bottom offset of the stack: the safe area (at least 1rem), the
 	 * app's `--au-toast-inset` (default: the shell's bottom inset, which
-	 * AppShell publishes, or a docked SelectionBar, whichever is taller), and
-	 * the on-screen keyboard on a coarse pointer. The bar's height holds the
+	 * AppShell publishes, a docked SelectionBar, or a StickyActionBar or
+	 * sticky FormFooter pinned at the window's foot, whichever is tallest),
+	 * and the on-screen keyboard on a coarse pointer. A bar's height holds the
 	 * safe area already, so above it the stack keeps 1rem and no more.
 	 * The old `--toaster-inset` is still read between the two, deprecated
 	 * until a cleanup release.
 	 */
 	export const TOAST_BOTTOM_OFFSET =
-		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)))) + var(--_au-toast-kb, 0px))";
+		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), max(var(--au-selection-bar-dock-h, 0px), var(--au-pinned-foot-h, 0px)) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)))) + var(--_au-toast-kb, 0px))";
 
 	/** svelte-sonner's own distance from the window's edge outside a compact box, in px. */
 	const TOAST_EDGE = 24;

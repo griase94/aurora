@@ -9,6 +9,8 @@
 	import * as Dialog from "../dialog/index.js";
 	import * as Sheet from "../sheet/index.js";
 	import { PageShell } from "../page-shell/index.js";
+	import { StickyActionBar } from "../sticky-action-bar/index.js";
+	import FormFooter from "../FormFooter.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
@@ -311,9 +313,30 @@
 	{/snippet}
 </Story>
 
+<!-- A bar pinned at the window's foot holds the page's act: the stack stands
+     above it, with nothing set in the app. -->
+<Story
+	name="Over a pinned bar"
+	exportName="OverAPinnedBar"
+	args={{ bar: "action bar" }}
+	argTypes={{ bar: { control: "inline-radio", options: ["action bar", "form footer"] } }}
+>
+	{#snippet template(args)}
+		<Toaster />
+		<div class="grid min-h-[80rem] content-start justify-items-start gap-4 p-4">
+			<Button variant="secondary" onclick={() => toast.critical("The invoice was not sent", { description: "The mail server did not answer." })}>Send the invoice</Button>
+		</div>
+		{#if args.bar === "form footer"}
+			<FormFooter sticky submitLabel="Save invoice" />
+		{:else}
+			<StickyActionBar><Button class="w-full">Mark as paid</Button></StickyActionBar>
+		{/if}
+	{/snippet}
+</Story>
+
 <!-- The stack clears a stand-in shell's bottom bar with no app CSS (the shell
-     publishes --au-app-shell-inset-bottom), and a sticky action bar when the
-     app sets --au-toast-inset to its height. -->
+     publishes --au-app-shell-inset-bottom), and a bar of the app's own when it
+     sets --au-toast-inset to its height. -->
 <Story name="Inset" exportName="Inset">
 	{#snippet template()}
 		<div

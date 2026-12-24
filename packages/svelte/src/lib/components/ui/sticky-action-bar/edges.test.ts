@@ -163,6 +163,39 @@ describe("footer clearance (WCAG 2.4.11)", () => {
     expect(html.style.scrollPaddingBottom).toBe("12px");
   });
 
+  it("publishes the tallest bar at the window's foot, for the toast stack", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const foot = () => document.documentElement.style.getPropertyValue("--au-pinned-foot-h");
+    // Above a tab bar of 56 px: the stack clears both.
+    const bar = scrollEdge(pinned("fixed", 708, 80));
+    expect(foot()).toBe("136px");
+    const footer = scrollEdge(pinned("sticky", 744, 100));
+    expect(foot()).toBe("136px");
+    bar.destroy?.();
+    expect(foot()).toBe("100px");
+    footer.destroy?.();
+    expect(foot()).toBe("");
+  });
+
+  it("publishes nothing for a bar in an overlay, in the flow or mid-screen, and not the keyboard under it", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const foot = () => document.documentElement.style.getPropertyValue("--au-pinned-foot-h");
+    const inside = pinned("fixed", 764, 80);
+    const dialog = document.createElement("div");
+    dialog.dataset.slot = "dialog-content";
+    document.body.append(dialog);
+    dialog.append(inside);
+    const edges = [inside, pinned("static", 764, 80), pinned("fixed", 300, 80)].map((node) => scrollEdge(node));
+    expect(foot()).toBe("");
+    // Lifted by a keyboard of 300 px, which the stack adds itself.
+    const lifted = pinned("fixed", 464, 80);
+    lifted.style.setProperty("--kb-inset", "300px");
+    edges.push(scrollEdge(lifted));
+    expect(foot()).toBe("80px");
+    for (const edge of edges) edge.destroy?.();
+    expect(foot()).toBe("");
+  });
+
   it("a static surface never raises its edge, even with content below", () => {
     vi.stubGlobal("innerHeight", 844);
     Object.defineProperty(document.documentElement, "scrollHeight", {
