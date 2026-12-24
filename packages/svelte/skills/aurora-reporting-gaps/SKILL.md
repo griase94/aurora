@@ -1,7 +1,14 @@
 ---
 name: aurora-reporting-gaps
 description: >-
-  Turns something the Aurora design system (@aurora/svelte) lacks into a private note in the app and a neutral draft issue, shows the draft to the person on a page, and files it on their yes for that page, or after a second reader's review where they settled it so for the app. Use when no Aurora component fits what a screen needs, when a component had to be bent (classes overridden, markup copied, a wrapper that changes its behaviour), when an aurora-workaround was written, when a library defect or an off-looking default shows up, when an Aurora skill misled you, or when asked to "report this to Aurora", "request a component", "open an issue for the design system", or to answer a question on an issue that was filed this way.
+  Use when the Aurora design system (@aurora/svelte) lacks something, or something in it looks or
+  behaves wrong without the app having set it: no component fits, a default is too big, too airy
+  or off, "is that the design system or us?", a part had to be bent (classes overridden, markup
+  copied, a wrapper that changes it), an aurora-workaround was written, or an Aurora skill misled
+  you; also for "report this to Aurora", "open an issue for the design system", a to-do note that
+  says to file one, and a question on an issue filed this way. Turns it into a private note in the
+  app and a neutral draft, shows the draft, and files it only on the person's yes for that page,
+  or after a second reader's review where the person settled it so.
 ---
 
 # Reporting gaps to Aurora

@@ -11,9 +11,12 @@
     "card",
     "panel",
     "history",
+    "progress",
     "quota",
     "breakdown",
     "details",
+    "accordion",
+    "collapsible",
     "key value",
     "kennzahl",
     "trend",
@@ -23,7 +26,6 @@
     "kpi",
     "feed",
     "steps",
-    "progress",
     "wizard"
   ],
   "questions": [
@@ -33,8 +35,10 @@
       "answers": {
         "thing": "one thing with a head, some content and perhaps its buttons",
         "records": "records of one kind: members, invoices, projects",
+        "more": "detail behind a row that already says enough",
         "facts": "labelled values about one record",
         "share": "how much of one whole is reached, used up or left",
+        "job": "how far one job is that is running now, such as an upload",
         "split": "how one whole divides into a few parts",
         "history": "what happened, in order of time",
         "course": "where one thing stands in steps that are known from the start",
@@ -73,6 +77,12 @@
       "why": "A thing with a name and actions is found by its row, on any width."
     },
     {
+      "when": { "shows": "more" },
+      "use": "Disclosure",
+      "note": "Several under each other go into a `DisclosureGroup`.",
+      "why": "Most people have their answer in the closed row; content everybody needs stays visible."
+    },
+    {
       "when": { "shows": "facts" },
       "use": "FactsTable",
       "why": "Key and value on one ruler; it shows and does not change. Editable values are fields."
@@ -82,6 +92,12 @@
       "use": "Meter",
       "note": "`meaning=\"limit\"` where full is the end of what is allowed: it warns before.",
       "why": "The words say how much of what; the bar makes the proportion quick to see."
+    },
+    {
+      "when": { "shows": "job" },
+      "use": "Progress",
+      "note": "`value={null}` until the share is known; `state=\"done\"` once the job says so.",
+      "why": "It shows only a job that takes a moment, and never says done before it is."
     },
     {
       "when": { "shows": "split" },
