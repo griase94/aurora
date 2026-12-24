@@ -52,6 +52,13 @@
  *   (Projekte's Aktivität) is as wide as the widest content the list's rows
  *   put in it, so a column reserved for a 152px button does not take 40px
  *   from the facts of a list that shows none.
+ * - `data-row-trail="both" | "status" | "amount"`, `--row-trail-status`,
+ *   `--row-trail-amount`: the columns of the trail, from 30rem and without
+ *   any markup. The amount is the trail's last part, the status the part
+ *   before it (or a pill that is the last part itself). Each column is as
+ *   wide as the widest one of the list (`decideTrail`): statuses start on one
+ *   edge, amounts end on one. A list whose trail is laid out by the app
+ *   (`trailOf` says how that shows) gets none and keeps what it has.
  * - `--row-c`: the centre of a band row's first line, so a row whose meta
  *   wraps keeps its name, status, amount and kebab on that first line.
  * - `data-row-act`: a row of the list has an action, so every row keeps its
@@ -119,6 +126,10 @@ const SLACK = 1;
 const ROUNDING = 0.5;
 /** Rows settle this long after a change before the list re-decides (ms). */
 const SETTLE_MS = 150;
+/** The widest a shared status or amount column may be, of the row's width. */
+export const TRAIL_SHARE = 1 / 4;
+/** A trail with more parts than this is laid out by the app. */
+const TRAIL_PARTS = 3;
 
 export type RowFitMode = "wrap" | "stack" | "narrow";
 type Naming = "full" | "short";
@@ -148,6 +159,20 @@ export interface FitRow {
   facts: FitFact[];
   /** Full-width meta lines (an activity line), each its own line. */
   lines: number[];
+  /** What the trail holds; `own`: the app lays it out. Unset without one. */
+  trail?: FitTrail | "own";
+}
+
+/** A trail's two columns, each part at its own width (px, 0: none). */
+export interface FitTrail {
+  status: number;
+  amount: number;
+}
+
+/** The list's trail columns (px); null where no row has such a part. */
+export interface TrailColumns {
+  status: number | null;
+  amount: number | null;
 }
 
 export interface FitInput {
@@ -379,6 +404,48 @@ export function decideRowFit(input: FitInput): FitDecision {
   };
 }
 
+/**
+ * The width a column shares: its widest part. A part wider than a quarter of
+ * the row (`TRAIL_SHARE`) is an outlier and does not count, so one long status
+ * does not take room from every name: its own row's column grows for it,
+ * towards the start, and nothing is cut. Only outliers: the quarter itself.
+ */
+function shared(widths: number[], cap: number): number | null {
+  const parts = widths.filter((w) => w > 0);
+  if (parts.length === 0) return null;
+  const usual = parts.filter((w) => w <= cap);
+  return usual.length ? Math.max(...usual) : cap;
+}
+
+/**
+ * The columns of a list's trails, or null where the list has none or one of
+ * its trails is the app's own. Pure, as `decideRowFit` is. `head`: a column
+ * head's labels, which count for a column the rows fill.
+ */
+export function decideTrail(
+  trails: readonly (FitTrail | "own" | undefined)[],
+  rowWidth: number,
+  head?: FitTrail,
+): TrailColumns | null {
+  const own: FitTrail[] = [];
+  for (const t of trails) {
+    if (t === "own") return null;
+    if (t) own.push(t);
+  }
+  const cap = rowWidth * TRAIL_SHARE;
+  const column = (part: keyof FitTrail, label = 0) => {
+    const w = shared(
+      own.map((t) => t[part]),
+      cap,
+    );
+    return w === null || label > cap ? w : Math.max(w, label);
+  };
+  const amount = column("amount", head?.amount);
+  // A head names a lone status column with its last label.
+  const status = column("status", amount === null ? head?.amount : head?.status);
+  return status === null && amount === null ? null : { status, amount };
+}
+
 // ── Measuring ────────────────────────────────────────────────────────────
 
 interface Cached {
@@ -416,6 +483,7 @@ interface ScopeDecision {
   root: number;
   rows: number;
   decision: FitDecision;
+  trail: TrailColumns | null;
 }
 /**
  * The last decision per `data-row-fit-scope` key, across hosts. Back from
@@ -454,6 +522,10 @@ const cell = (slot: string) =>
   `:scope > [data-slot="${slot}"], :scope > [data-slot="entity-row-body"] > [data-slot="${slot}"]`;
 const TITLE = cell("entity-row-title");
 const META = cell("entity-row-meta");
+const TRAIL = cell("entity-row-trail");
+/** A part that is a status by itself, and so never an amount (row-phone.css). */
+const PILL = '[data-slot="status-pill"], [data-slot="badge"]';
+const CONTROL = "a[href], button, input, select, textarea";
 /**
  * A word, up to a space. A compound („Vereinsheim-Renovierung") counts as
  * one: a name column narrower than it would break the name at its hyphen.
@@ -482,6 +554,59 @@ function longestSegment(el: Element, pattern: RegExp = SEGMENT): number {
   }
   return widest;
 }
+
+/**
+ * What a row's trail holds, by the convention EntityRow documents: status,
+ * then amount. `own` where the app lays the trail out itself: marked columns
+ * (`data-row-col`), another direction or display, bare text, a pill inside
+ * the last part, a control or a hidden responsive twin among the last two.
+ * `laidOut`: false for a skipped row, whose styles must not be asked.
+ */
+function trailOf(
+  grid: HTMLElement,
+  width: (part: Element) => number | null,
+  laidOut: boolean,
+): FitTrail | "own" | undefined {
+  const trail = grid.querySelector<HTMLElement>(TRAIL);
+  if (!trail) return undefined;
+  if (laidOut) {
+    const { display, flexDirection } = getComputedStyle(trail);
+    if (display === "none") return undefined;
+    if (!/^(flex|grid)$/.test(display) || flexDirection !== "row") return "own";
+  }
+  for (const n of trail.childNodes) {
+    if (n.nodeType === 3 && n.textContent?.trim()) return "own";
+  }
+  const parts = [...trail.children];
+  const last = parts[parts.length - 1];
+  if (!last) return undefined;
+  const before = parts[parts.length - 2];
+  if (
+    parts.length > TRAIL_PARTS ||
+    trail.querySelector("[data-row-col]") ||
+    last.querySelector(PILL) ||
+    [last, before].some(
+      (p) =>
+        p &&
+        (p.matches(CONTROL) ||
+          p.querySelector(CONTROL) ||
+          (laidOut && !shown(p))),
+    )
+  ) {
+    return "own";
+  }
+  const pill = last.matches(PILL);
+  const status = pill ? last : before;
+  const widths = {
+    status: status ? width(status) : 0,
+    amount: pill ? 0 : width(last),
+  };
+  // A skipped row of a kind no laid-out row shows says nothing yet.
+  if (widths.status === null || widths.amount === null) return undefined;
+  return { status: widths.status, amount: widths.amount };
+}
+
+const boxWidth = (el: Element) => el.getBoundingClientRect().width;
 
 /**
  * A laid-out row's widths. Called while its grid carries
@@ -531,7 +656,8 @@ function readRow(grid: HTMLElement): FitRow {
       }
     }
   }
-  return { title, extras, segment, piece, facts, lines };
+  const trail = trailOf(grid, boxWidth, true);
+  return { title, extras, segment, piece, facts, lines, trail };
 }
 
 // Estimating a row the browser has not laid out (a skipped month): its text
@@ -586,14 +712,19 @@ function canvasWidth(value: string, font: Font): number | null {
   return ctx2d.measureText(value).width;
 }
 
-type Part = "title" | "extra" | "meta";
+type Part = "title" | "extra" | "meta" | "trail";
 
 function kindKey(el: Element, part: Part): string {
   const slot =
     el.getAttribute("data-slot") ??
     el.querySelector("[data-slot]")?.getAttribute("data-slot") ??
     "";
-  const chip = el.getAttribute("data-meta-chip") ?? "";
+  // A pill's mark (a dot, a ring, an icon) is part of its chrome.
+  const mark =
+    part === "trail" ? el.querySelector('[data-slot^="status-pill-"]') : null;
+  const chip =
+    el.getAttribute("data-meta-chip") ??
+    (mark ? `${mark.getAttribute("data-slot")} ${mark.getAttribute("data-shape")}` : "");
   return `${part}|${slot}|${chip}|${el.getAttribute("class") ?? ""}`;
 }
 
@@ -623,11 +754,16 @@ function textOf(el: Element): string {
 function learn(kinds: Map<string, Kind>, grid: HTMLElement) {
   const add = (el: Element, part: Part) => {
     const key = kindKey(el, part);
-    if (kinds.has(key)) return;
-    const font = fontOf(el);
+    const known = kinds.get(key);
+    // A trail part may have a minimum width: its widest text says how much of
+    // its box is really chrome.
+    if (known && part !== "trail") return;
+    const font = known ?? fontOf(el);
     const cw = canvasWidth(textOf(el), font);
     if (cw === null) return;
-    kinds.set(key, { ...font, chrome: el.getBoundingClientRect().width - cw });
+    const chrome = boxWidth(el) - cw;
+    if (!known) kinds.set(key, { ...font, chrome });
+    else if (chrome < known.chrome) known.chrome = chrome;
   };
   const t = grid.querySelector<HTMLElement>(TITLE);
   if (t) {
@@ -638,6 +774,10 @@ function learn(kinds: Map<string, Kind>, grid: HTMLElement) {
       const gap = px(getComputedStyle(t).columnGap);
       kinds.set(gapKey, { font: "", spacing: "", chrome: gap });
     }
+  }
+  const trail = grid.querySelector<HTMLElement>(TRAIL);
+  for (const part of trail ? [...trail.children].slice(-2) : []) {
+    if (shown(part)) add(part, "trail");
   }
   const m = grid.querySelector<HTMLElement>(META);
   if (m) {
@@ -718,7 +858,8 @@ function estimateRow(
       }
     }
   }
-  return { title, extras, segment, piece, facts, lines };
+  const trail = trailOf(grid, (part) => width(part, "trail"), false);
+  return { title, extras, segment, piece, facts, lines, trail };
 }
 
 /**
@@ -886,12 +1027,21 @@ const ATTRS = [
   "data-sphere-names",
   "data-title-extra",
   "data-row-act",
+  "data-row-trail",
 ] as const;
 const BAND_PROPS = ["--row-title-fit", "--row-meta-track", "--row-c"] as const;
+const TRAIL_PROPS = {
+  status: "--row-trail-status",
+  amount: "--row-trail-amount",
+} as const;
 
 function clear(el: HTMLElement): void {
   for (const a of ATTRS) el.removeAttribute(a);
-  for (const p of [...BAND_PROPS, "--row-title-floor"]) {
+  for (const p of [
+    ...BAND_PROPS,
+    ...Object.values(TRAIL_PROPS),
+    "--row-title-floor",
+  ]) {
     el.style.removeProperty(p);
   }
   // By index: a CSSStyleDeclaration is not iterable everywhere (happy-dom).
@@ -952,6 +1102,42 @@ function run(host: Host): void {
 
   fitColumns(host, laid, skipped.length > 0, root);
 
+  // A column head's labels count too, or its columns would drift from the
+  // rows'. Read here, before the measuring writes anything.
+  const headGrid = el.querySelector<HTMLElement>("[data-row-head]");
+  const headTrail = headGrid ? trailOf(headGrid, boxWidth, true) : undefined;
+
+  const count = measure(laid, skipped);
+  const rows: FitRow[] = [];
+  for (const g of [...laid, ...skipped]) {
+    const c = cache.get(g);
+    if (c) rows.push(c.row);
+  }
+  watchEstimated(host, skipped);
+
+  const scope = el.dataset.rowFitScope;
+  const earlier =
+    scope !== undefined && !host.decided ? scopeDecisions.get(scope) : undefined;
+  const inherit =
+    earlier !== undefined &&
+    earlier.rowWidth === rowWidth &&
+    earlier.root === root &&
+    earlier.rows > all.length;
+
+  // The trail's columns come first: what they leave is what the name and the
+  // meta share. A phone row has none (row-phone.css).
+  const rem = (n: number) => `${Math.ceil((n / root) * 100) / 100}rem`;
+  let trail: TrailColumns | null = null;
+  if (inherit) trail = earlier.trail;
+  else if (wc !== "phone") {
+    trail = decideTrail(
+      rows.map((r) => r.trail),
+      rowWidth,
+      headTrail === "own" ? undefined : headTrail,
+    );
+  }
+  writeTrail(el, trail, rem);
+
   // Read phase: the narrowest laid-out row decides (a wider amount or a
   // rank column takes room); any laid-out row answers the same, so a
   // sample keeps a 1 000-row list cheap.
@@ -970,14 +1156,6 @@ function run(host: Host): void {
   const sep =
     (first && px(getComputedStyle(first, "::before").width)) || 0.875 * root;
 
-  const count = measure(laid, skipped);
-  const rows: FitRow[] = [];
-  for (const g of [...laid, ...skipped]) {
-    const c = cache.get(g);
-    if (c) rows.push(c.row);
-  }
-  watchEstimated(host, skipped);
-
   const input: FitInput = {
     rows,
     avail,
@@ -987,22 +1165,19 @@ function run(host: Host): void {
     mode: readMode(el),
     trailBeside: wc === "phone" && laid.slice(0, 40).some(trailBeside),
   };
-  const scope = el.dataset.rowFitScope;
-  const earlier =
-    scope !== undefined && !host.decided ? scopeDecisions.get(scope) : undefined;
-  const inherit =
-    earlier !== undefined &&
-    earlier.rowWidth === rowWidth &&
-    earlier.root === root &&
-    earlier.rows > all.length;
   const d = inherit ? earlier.decision : decideRowFit(input);
   host.pinned = scope;
   host.pinnedRows = inherit ? earlier.rows : all.length;
   if (scope !== undefined && !inherit) {
-    scopeDecisions.set(scope, { rowWidth, root, rows: all.length, decision: d });
+    scopeDecisions.set(scope, {
+      rowWidth,
+      root,
+      rows: all.length,
+      decision: d,
+      trail,
+    });
   }
 
-  const rem = (n: number) => `${Math.ceil((n / root) * 100) / 100}rem`;
   setAttr(el, "data-row-band", d.band);
   setAttr(el, "data-sphere-names", d.names);
   setAttr(el, "data-title-extra", d.extra);
@@ -1023,6 +1198,25 @@ function run(host: Host): void {
     start: started,
     detail: { ...count, rows: rows.length },
   });
+}
+
+/** Writes the trail's columns, or takes them away (`null`). */
+function writeTrail(
+  el: HTMLElement,
+  trail: TrailColumns | null,
+  rem: (px: number) => string,
+) {
+  const both = trail?.status != null && trail.amount != null;
+  setAttr(
+    el,
+    "data-row-trail",
+    trail && (both ? "both" : trail.amount === null ? "status" : "amount"),
+  );
+  for (const part of ["status", "amount"] as const) {
+    const w = trail?.[part] ?? null;
+    if (w === null) el.style.removeProperty(TRAIL_PROPS[part]);
+    else el.style.setProperty(TRAIL_PROPS[part], rem(w));
+  }
 }
 
 /**

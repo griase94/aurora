@@ -383,12 +383,91 @@
       gap: 0.75rem;
     }
   }
+  /* A measured list's trail, from 30rem: the amount and the status before it
+   * are columns the whole list shares, without any markup from the app
+   * (row-fit.ts writes `data-row-trail` and the widths). Amounts end on one
+   * edge, statuses start on one; a pill as the last part is a status, never
+   * an amount (as in row-phone.css). The amount's column is the explicit one
+   * and always there, so a status without an amount stands under the others.
+   * The columns before it come only with a part in them, so an amount without
+   * a status leaves the name the room. `minmax(…, auto)`: a part wider than
+   * its column widens its own row's, towards the start; nothing is cut. */
+  @container (width >= 30rem) {
+    [data-row-trail] [data-slot="entity-row-trail"] {
+      display: grid;
+      grid-template-columns: minmax(var(--row-trail-amount, 0px), auto);
+      grid-auto-columns: auto auto minmax(var(--row-trail-status, 0px), auto);
+      justify-content: end;
+    }
+    [data-row-trail="status"] [data-slot="entity-row-trail"] {
+      grid-template-columns: minmax(var(--row-trail-status, 0px), auto);
+      grid-auto-columns: auto;
+    }
+    /* `!important`: a `trailingClass` of `flex items-center gap-3` is a
+     * utility. A trail the app hides keeps its own word, and one it lays out
+     * another way has no `data-row-trail` above it. */
+    [data-row-trail]
+      [data-slot="entity-row-trail"]:not(
+        [class~="hidden"],
+        [class~="hidden!"],
+        [class*=":hidden"],
+        [class*="!hidden"]
+      ) {
+      display: grid !important;
+    }
+    [data-row-trail] [data-slot="entity-row-trail"] > * {
+      grid-row: 1;
+      justify-self: start;
+    }
+    [data-row-trail] [data-slot="entity-row-trail"] > :last-child {
+      grid-column: -2;
+    }
+    [data-row-trail] [data-slot="entity-row-trail"] > :nth-last-child(2) {
+      grid-column: -3;
+    }
+    [data-row-trail] [data-slot="entity-row-trail"] > :nth-last-child(3) {
+      grid-column: -4;
+    }
+    [data-row-trail]
+      [data-slot="entity-row-trail"]
+      > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
+      justify-self: end;
+    }
+    /* The last label of a head over a list that has only a status. */
+    [data-row-trail="status"]
+      [data-row-head]
+      [data-slot="entity-row-trail"]
+      > :last-child {
+      justify-self: start;
+    }
+    /* A row that ends in its status leaves the amount's column empty: each of
+     * its parts stands one column further to the start. */
+    [data-row-trail="both"]
+      [data-slot="entity-row-trail"]
+      > :is([data-slot="status-pill"], [data-slot="badge"]):last-child {
+      grid-column: -3;
+    }
+    [data-row-trail="both"]
+      [data-slot="entity-row-trail"]
+      > :nth-last-child(2):has(
+        + :is([data-slot="status-pill"], [data-slot="badge"])
+      ) {
+      grid-column: -4;
+    }
+    [data-row-trail="both"]
+      [data-slot="entity-row-trail"]
+      > :nth-last-child(3):has(
+        + * + :is([data-slot="status-pill"], [data-slot="badge"])
+      ) {
+      grid-column: -5;
+    }
+  }
   /* The ≥48rem band: the NAME takes what is left (1fr) and the meta is a
    * fixed track on the right, just before the trail. Each row is its own
    * grid, so a content-sized track would start the meta on a different x
    * in every row; a fixed track ending at a fixed trail starts it on one
-   * edge. The trail is fixed by its own tracks (the status track and the amount ruler, list-status-track.ts), so every row of a list
-   * ends its meta on the same line. Inside a list the meta takes what the
+   * edge. The trail stands on its own tracks (above; an app's own ones:
+   * list-status-track.ts). Inside a list the meta takes what the
    * list's name column leaves (`--row-meta-track`, row-fit.ts); the default
    * below is what a lone row gets. */
   /* The name has a floor (`--row-title-floor`, written by the list: never

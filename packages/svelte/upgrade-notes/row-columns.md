@@ -10,6 +10,18 @@
 - Decide: an app that made up for the missing column itself (an empty `actions` snippet, a margin
   on the trail of rows without a link) takes that out.
   Find: `grep -rnE "actions=|trailingClass=" src`.
+- From 30rem status and amount are columns of the list, without a width from the app: the last
+  part of `trailing` is the amount, the part before it the status, and each column is as wide as
+  the list's widest. Amounts end on one edge, statuses start on one; before, a pill stood
+  further in or out with the length of the amount beside it. A status without an amount stands
+  under the other statuses and no longer at the row's edge. A part wider than a quarter of the
+  row widens only its own row.
+- Widths an app gave its pills and amounts (`min-w-*`, the classes of `list-status-track`,
+  `data-row-col`) keep working. Do: take out `min-w-*` that was there only to line them up.
+  Find: `grep -rn -A6 "snippet trailing" src | grep "min-w-"`.
+- A list keeps its own trail where one of its rows has another direction in `trailingClass`
+  (`flex-col`, `flex-row-reverse`), more than three parts, bare text, or a button or link among
+  the last two parts.
 - Check by eye at 768 and 1440 px: a list where some rows are links and some are not.
   Screenshots and tests that pin row heights or the place of an amount change.
 
@@ -26,6 +38,22 @@
       },
       "story": "components-data-display-entityrow--states",
       "design": ["lists", "layout"]
+    },
+    {
+      "components": ["entity-row", "styles"],
+      "look": "changed",
+      "was": "From 30rem a list row's status stood right before its own amount, so the statuses of a list shifted with the length of the amounts, and a status without an amount stood at the row's edge.",
+      "now": "Status and amount are columns of the list, each as wide as its widest part: statuses start on one edge, amounts end on one.",
+      "keep": {
+        "css": [
+          "[data-row-trail] [data-slot=\"entity-row-trail\"] { --row-trail-status: 0px; --row-trail-amount: 0px; }",
+          "[data-row-trail=\"both\"] [data-slot=\"entity-row-trail\"] > :last-child:last-child { grid-column: -2; }",
+          "[data-row-trail=\"both\"] [data-slot=\"entity-row-trail\"] > :nth-last-child(2):nth-last-child(2) { grid-column: -3; }",
+          "[data-row-trail=\"both\"] [data-slot=\"entity-row-trail\"] > :nth-last-child(3):nth-last-child(3) { grid-column: -4; }"
+        ]
+      },
+      "story": "components-data-display-list-query-queryrow--many",
+      "design": ["lists", "layout", "status"]
     }
   ]
 }

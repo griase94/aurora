@@ -13,7 +13,9 @@ import {
   BAND_FROM_REM,
   BAND_GUTTER_REM,
   STACKED_FROM_REM,
+  TRAIL_SHARE,
   decideRowFit,
+  decideTrail,
   metaLines,
   type FitInput,
   type FitRow,
@@ -299,5 +301,83 @@ describe("decideRowFit: the share has a floor of one row", () => {
   it("keeps the band for a two-row list with one outlier, not for two", () => {
     expect(decideRowFit(input([wide, short], avail)).band).toBe("on");
     expect(decideRowFit(input([wide, wide], avail)).band).toBe("off");
+  });
+});
+
+describe("decideTrail: the columns of status and amount", () => {
+  const ROW = 800;
+  const CAP = ROW * TRAIL_SHARE;
+
+  it("makes each column as wide as the widest part of the list", () => {
+    const trails = [
+      { status: 70, amount: 52 },
+      { status: 96, amount: 40 },
+      { status: 62, amount: 88 },
+    ];
+    expect(decideTrail(trails, ROW)).toEqual({ status: 96, amount: 88 });
+  });
+
+  it("counts a row with only one of the two, and one without a trail", () => {
+    const trails = [
+      { status: 70, amount: 52 },
+      { status: 96, amount: 0 },
+      { status: 0, amount: 88 },
+      undefined,
+    ];
+    expect(decideTrail(trails, ROW)).toEqual({ status: 96, amount: 88 });
+  });
+
+  it("has no column for a part no row has", () => {
+    expect(decideTrail([{ status: 0, amount: 60 }], ROW)).toEqual({
+      status: null,
+      amount: 60,
+    });
+    expect(decideTrail([{ status: 70, amount: 0 }], ROW)).toEqual({
+      status: 70,
+      amount: null,
+    });
+    expect(decideTrail([undefined], ROW)).toBeNull();
+    expect(decideTrail([], ROW)).toBeNull();
+  });
+
+  it("leaves out a status wider than a quarter of the row", () => {
+    const usual = [
+      { status: 70, amount: 52 },
+      { status: 96, amount: 52 },
+    ];
+    const at = decideTrail([...usual, { status: CAP, amount: 52 }], ROW);
+    expect(at?.status).toBe(CAP);
+    const over = decideTrail([...usual, { status: CAP + 1, amount: 52 }], ROW);
+    expect(over?.status).toBe(96);
+  });
+
+  it("stops at the quarter where every status is wider", () => {
+    const trails = [
+      { status: CAP + 10, amount: 52 },
+      { status: CAP + 90, amount: 52 },
+    ];
+    expect(decideTrail(trails, ROW)?.status).toBe(CAP);
+  });
+
+  it("leaves a list alone once one of its trails is the app's own", () => {
+    expect(decideTrail([{ status: 70, amount: 52 }, "own"], ROW)).toBeNull();
+  });
+
+  it("counts a head's labels, for the columns the rows fill", () => {
+    const head = { status: 80, amount: 120 };
+    expect(decideTrail([{ status: 70, amount: 52 }], ROW, head)).toEqual({
+      status: 80,
+      amount: 120,
+    });
+    expect(decideTrail([{ status: 0, amount: 52 }], ROW, head)).toEqual({
+      status: null,
+      amount: 120,
+    });
+    // One label over a list that has only a status names that status.
+    const one = { status: 0, amount: 90 };
+    expect(decideTrail([{ status: 70, amount: 0 }], ROW, one)).toEqual({
+      status: 90,
+      amount: null,
+    });
   });
 });

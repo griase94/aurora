@@ -4,6 +4,8 @@
  *
  * - From 30rem, once one row has an action cell (a chevron, a kebab), every
  *   row keeps that column free and is as tall as the others.
+ * - From 30rem the amounts end on one edge and the statuses start on one,
+ *   without a width from the app.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -102,6 +104,8 @@ const spread = (values: number[]) =>
   values.length ? Math.max(...values) - Math.min(...values) : 0;
 const amountEnds = (rows: Row[]) =>
   rows.flatMap((r) => (r.amount ? [r.amount.right] : []));
+const statusStarts = (rows: Row[]) =>
+  rows.flatMap((r) => (r.status ? [r.status.left] : []));
 const oneLineHeights = (rows: Row[]) =>
   rows.filter((r) => r.oneLine).map((r) => r.height);
 
@@ -184,4 +188,160 @@ test("selection mode does not shrink the rows", async ({ page }) => {
   expect(heights[0]!.length).toBeGreaterThan(1);
   expect(heights[1]!.length).toBeGreaterThan(1);
   expect(spread(heights.flat())).toBeLessThan(0.5);
+});
+
+for (const width of [768, 1440, 3440]) {
+  test(`statuses start and amounts end on one edge at ${width}`, async ({
+    page,
+  }) => {
+    // The open pill of the one story is narrower, the amounts of the other
+    // have two to five figures.
+    await open(page, `${ROW}--states`, width);
+    const states = await measure(page.locator('[data-slot="entity-list"]'));
+    expect(statusStarts(states)).toHaveLength(5);
+    expect(spread(statusStarts(states))).toBeLessThan(0.5);
+    expect(spread(amountEnds(states))).toBeLessThan(0.5);
+
+    await open(page, `${QUERY}--many`, width);
+    const many = await measure(page.getByTestId("demo-list"));
+    expect(statusStarts(many).length).toBeGreaterThan(3);
+    expect(spread(statusStarts(many))).toBeLessThan(0.5);
+    expect(spread(amountEnds(many))).toBeLessThan(0.5);
+    for (const row of many) {
+      expect(row.status!.right).toBeLessThan(row.amount!.left);
+    }
+  });
+}
+
+test("a list with only a status starts its pills on one edge", async ({
+  page,
+}) => {
+  await open(page, `${QUERY}--playground`, 1440);
+  const rows = await measure(page.getByTestId("demo-list"));
+  expect(amountEnds(rows)).toEqual([]);
+  expect(statusStarts(rows).length).toBeGreaterThan(3);
+  expect(spread(statusStarts(rows))).toBeLessThan(0.5);
+});
+
+/** Changes the third to fifth row of the story: what a list may mix. */
+async function mix(page: Page) {
+  const list = page.locator('[data-slot="entity-list"]');
+  await list.evaluate((el) => {
+    const trails = [...el.querySelectorAll('[data-slot="entity-row-trail"]')];
+    trails[1]!.lastElementChild!.remove();
+    trails[2]!.firstElementChild!.remove();
+    trails[3]!.lastElementChild!.textContent = "€12,480.00";
+  });
+  // A change in the rows is decided again once they have settled.
+  const column = () =>
+    list.evaluate((el) =>
+      Number.parseFloat(
+        (el as HTMLElement).style.getPropertyValue("--row-trail-amount"),
+      ),
+    );
+  await expect.poll(column).toBeGreaterThan(5);
+  await settled(page);
+  return list;
+}
+
+test("a row with only a status or only an amount keeps it in its column", async ({
+  page,
+}) => {
+  await open(page, `${ROW}--states`, 1440);
+  const rows = await measure(await mix(page));
+  expect(rows.map((r) => [!!r.status, !!r.amount])).toEqual([
+    [true, true],
+    [true, false],
+    [false, true],
+    [true, true],
+    [true, true],
+    [false, false],
+  ]);
+  expect(spread(statusStarts(rows))).toBeLessThan(0.5);
+  expect(spread(amountEnds(rows))).toBeLessThan(0.5);
+});
+
+test("right to left the same edges hold, mirrored", async ({ page }) => {
+  await open(page, `${ROW}--states`, 1440);
+  const list = await mix(page);
+  await page.evaluate(() => {
+    document.documentElement.dir = "rtl";
+  });
+  await settled(page);
+  const rows = await measure(list);
+  const starts = rows.flatMap((r) => (r.status ? [r.status.right] : []));
+  const ends = rows.flatMap((r) => (r.amount ? [r.amount.left] : []));
+  expect(spread(starts)).toBeLessThan(0.5);
+  expect(spread(ends)).toBeLessThan(0.5);
+  expect(Math.max(...ends)).toBeLessThan(Math.min(...starts));
+});
+
+test("text at 200 % keeps the edges", async ({ page }) => {
+  await open(page, `${ROW}--states`, 1440);
+  const list = page.locator('[data-slot="entity-list"]');
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  // Another width, so that the list decides again at this text size.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.waitForTimeout(400);
+  await settled(page);
+  const rows = await measure(list);
+  expect(spread(statusStarts(rows))).toBeLessThan(0.5);
+  expect(spread(amountEnds(rows))).toBeLessThan(0.5);
+});
+
+for (const width of [768, 1440]) {
+  test(`one very long status widens its own row only at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, `${ROW}--states`, width);
+    const list = page.locator('[data-slot="entity-list"]');
+    const before = await measure(list);
+    await list
+      .locator('[data-slot="status-pill-label"]')
+      .first()
+      .evaluate((label) => {
+        label.textContent =
+          "Waiting for the approval of the second signatory of the board";
+      });
+    // The list decides again once the rows have settled.
+    await page.waitForTimeout(400);
+    await settled(page);
+    const [long, ...others] = await measure(list);
+    expect(spread(statusStarts(others))).toBeLessThan(0.5);
+    expect(
+      Math.abs(statusStarts(others)[0]! - before[0]!.status!.left),
+    ).toBeLessThan(0.5);
+    expect(spread(amountEnds([long!, ...others]))).toBeLessThan(0.5);
+    expect(long!.status!.left).toBeLessThan(others[0]!.status!.left);
+    expect(long!.status!.right).toBeLessThan(long!.amount!.left);
+    expect(
+      await list.evaluate(
+        (el) =>
+          [
+            ...el.querySelectorAll<HTMLElement>(
+              '[data-slot="entity-row-trail"] *',
+            ),
+          ]
+            .filter((part) => part.scrollWidth > part.clientWidth + 1)
+            .filter((part) => getComputedStyle(part).display !== "inline")
+            .length,
+      ),
+    ).toBe(0);
+  });
+}
+
+test("a trail the app lays out itself keeps its layout", async ({ page }) => {
+  await open(page, `${ROW}--states`, 1440);
+  const list = page.locator('[data-slot="entity-list"]');
+  await expect(list).toHaveAttribute("data-row-trail", "both");
+  await list
+    .locator('[data-slot="entity-row-trail"]')
+    .first()
+    .evaluate((trail) => {
+      (trail as HTMLElement).style.flexDirection = "row-reverse";
+      trail.append(document.createComment("changed"));
+    });
+  await expect(list).not.toHaveAttribute("data-row-trail");
 });

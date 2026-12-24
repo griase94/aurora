@@ -96,12 +96,9 @@
 			{/snippet}
 			<!-- Status, then the amount from Money: one order in every story. -->
 			{#snippet trailing()}
-				<!-- The trail is FIXED (the ledger pill width, the amount ruler), as in
-				     every app ledger (list-status-track.ts): the band's meta track
-				     ends where the trail starts, so a fixed trail starts the meta on
-				     one edge in every row. -->
-				<StatusPill tone={status.tone} dot class="min-w-[5.75rem] justify-center">{status.label}</StatusPill>
-				<Money valueInCents={status.cents} kind={status.tone === "success" ? "einnahme" : OPEN_CLAIM_KIND} class="min-w-20 text-right text-lead font-semibold" />
+				<!-- No widths: the list gives status and amount their columns. -->
+				<StatusPill tone={status.tone} dot>{status.label}</StatusPill>
+				<Money valueInCents={status.cents} kind={status.tone === "success" ? "einnahme" : OPEN_CLAIM_KIND} class="text-lead font-semibold" />
 			{/snippet}
 		</EntityRow>
 	{/each}
@@ -125,10 +122,8 @@
 				<span class="truncate">{i === 3 ? "Kursgebühr Hochbeet" : "Mitgliedsbeitrag 2026"}</span>
 			{/snippet}
 			{#snippet trailing()}
-				<!-- The trail is FIXED (the ledger pill width, the amount ruler), as in
-				     every app ledger (list-status-track.ts): the band's meta track
-				     ends where the trail starts, so a fixed trail starts the meta on
-				     one edge in every row. -->
+				<!-- Widths of its own, for the column head below that names the same
+				     ones: a minimum the app sets keeps working. -->
 				<StatusPill tone={status.tone} dot class="min-w-[5.75rem] justify-center">{status.label}</StatusPill>
 				<Money valueInCents={status.cents} kind={status.tone === "success" ? "einnahme" : OPEN_CLAIM_KIND} class="min-w-20 text-right text-lead font-semibold" />
 			{/snippet}
