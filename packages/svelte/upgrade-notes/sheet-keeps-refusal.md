@@ -21,7 +21,10 @@
       "look": "changed",
       "was": "The filter sheet's button named a count while an amount or a date in it was refused or still being typed.",
       "now": "The button reads \"Show\" without a number until the field is read. Everything else looks the same.",
-      "keep": { "none": "defect", "why": "The number counted the filter without that text." },
+      "keep": {
+        "none": "defect",
+        "why": "The number counted the filter without that text."
+      },
       "story": "components-data-display-list-query-filtersheet--refused-amount",
       "design": ["lists"]
     }
