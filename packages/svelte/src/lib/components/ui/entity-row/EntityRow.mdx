@@ -18,20 +18,26 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 The kebab has no pin. It is the caller's `actions` snippet — a
 `RowActionsMenu` — and the row only lifts it above the link (`z-20`,
-`pointer-events-auto`, `EntityRow.svelte:263-267`); its own parts are pinned
+`pointer-events-auto`, `EntityRow.svelte:281-285`); its own parts are pinned
 on the RowActionsMenu page.
 
 
 ## 03 When to use
 
-**Yes** — for a row that is a THING and has actions: a Mitglied, a customer, a
-project, an invoice, an Auslage (an expense claim a member hands in).
+**Yes** — for a row that is a THING and has actions: a member, a customer, a
+project, an invoice, an expense claim.
 
-**No** — for a booking row in a dense feed. That has its own anatomy
-(the reference app's transaction row), because there the amount and the date carry the identity.
+**No** — for a booking row in a dense feed. That has an anatomy of its own,
+because there the amount and the date carry the identity.
 
-**Instead** — the reference app's task row for a task, its month grouping above the
-rows, `FactsTable` for key and value instead of a list.
+**Instead**
+
+- A dense booking feed → `Table`.
+- Key and value instead of a list → `FactsTable`.
+
+**Also called**
+
+- list item, record line, member entry, expense claim, trailing amount
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
