@@ -1,8 +1,5 @@
-# Buttons, rims and footers of the overlays are one family
+# Rims, footers and gaps of the overlays are one family
 
-- In Dark a secondary `Button` on a Dialog, Sheet, Popover or menu is a step lighter than that
-  surface. It had the colour of a page's card there, darker than the surface, like an empty field.
-  Light, a fullscreen Dialog and a button on a card inside a dialog are as before.
 - `Popover`, `DropdownMenu`, `Combobox`, the calendar and `Tooltip` draw one rim. Their box keeps
   its size: the 1px of the old border is padding now, and forced colours paint an outline.
 - A `Popover` shown as a sheet has the button labels of a Dialog's footer. The description of a
@@ -10,30 +7,14 @@
   Dialog.
 - A `FormFooter` without `secondary` puts its submit at the end edge inside a Dialog, Sheet or
   Popover, from 640px, and the reason at the start.
-- Find: `grep -rnE "bg-card|(Popover|DropdownMenu)\.Content[^>]*(border|p-)|--popover-pad" src`.
-- Decide: a button of your own that paints `bg-card` on an overlay takes
-  `bg-(--au-button-ground,var(--card))`. On a card of your own inside an overlay, `CARD_SURFACE`
-  gives the page's button back; a card written by hand sets `[--au-button-ground:initial]`. A
-  Popover or menu with a padding of your own, `p-0` too, is 2px less high than before: add 1px
-  of padding where that matters.
-- Check: a dialog with a secondary button in Dark, and one form in a sheet from 640px.
+- Find: `grep -rnE "(Popover|DropdownMenu)\.Content[^>]*(border|p-)|--popover-pad" src`.
+- Decide: a Popover or menu with a padding of your own, `p-0` too, is 2px less high than before:
+  add 1px of padding where that matters.
+- Check: one form in a sheet from 640px.
 
 ```json aurora-entry
 {
   "changes": [
-    {
-      "components": ["button", "date-field", "card-class", "styles"],
-      "look": "changed",
-      "was": "In Dark a secondary button on a dialog, sheet, popover or menu had the card's colour, darker than the surface, like an empty field; so had the calendar's arrows.",
-      "now": "It is a step lighter than the surface, with the same edge.",
-      "keep": {
-        "css": [
-          ":is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"], [data-slot=\"popover-content\"], [data-slot=\"combobox-content\"], [data-slot=\"dropdown-menu-content\"])[data-slot][data-slot] { --au-button-ground: var(--card); }"
-        ]
-      },
-      "story": "components-overlays-bottomsheet--states",
-      "design": ["overlays", "buttons"]
-    },
     {
       "components": ["dialog"],
       "look": "changed",
