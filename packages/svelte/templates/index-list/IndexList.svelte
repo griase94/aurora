@@ -218,6 +218,7 @@
 			// it does not say they are here.
 			const here = new Set(chosen.map((claim) => claim.id));
 			const kept = !gone && claims.every((claim) => here.has(claim.id));
+			// aurora-check-ignore toast-critical: a refused approval must not pass unseen; the next try closes it
 			refusal = toast.critical(`${claims.length === 1 ? "The claim was" : "The claims were"} not approved.${kept ? " Your selection is still here." : ""}`);
 		}
 	}
