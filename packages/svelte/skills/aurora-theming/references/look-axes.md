@@ -135,6 +135,22 @@ by the outline alone sets `strong` on its root.
 - It reaches the StatusPill and what is built on it. A Callout, a toast and a medallion keep
   their glyphs, and so does a pill with an `icon` of its own.
 
+## `status`: whether a status pill has an edge
+
+`data-aurora-status`
+
+| Preset   | What it is for                                                 | What it promises                                                                                    |
+| -------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `plain`  | the default: a soft fill and nothing round it, quiet in a list | the word keeps 4.5:1 on its tint and every tone its mark; on a tinted row they alone tell the state |
+| `edged`  | pills on tinted rows or on a coloured ground                   | a hairline in the tone round every status pill; what `prefers-contrast: more` takes                 |
+| `custom` | a look no preset reaches                                       | nothing: the element sets the knob itself                                                           |
+
+| Knob               | What it is                                       |
+| ------------------ | ------------------------------------------------ |
+| `--au-status-edge` | the share of its tone's edge a status pill draws |
+
+- The pill has the same size in both. A filter pill is not on this axis: its edge is its shape at rest.
+
 ## `readonly`: what a field that cannot be changed keeps of the editable one
 
 `data-aurora-readonly`

@@ -149,6 +149,7 @@ export interface LookAxis {
  *            lock, or the value alone.
  * `marks`    how the small mark of a status chip is drawn: the sign alone, in
  *            an outline, or cut out of a filled shape.
+ * `status`   whether a status chip draws an edge round its tint.
  */
 export const LOOK_AXES = {
   edges: {
@@ -243,6 +244,25 @@ export const LOOK_AXES = {
       },
     },
     default: "plain",
+  },
+  status: {
+    attribute: "data-aurora-status",
+    does: "Whether a status pill draws an edge round its tint.",
+    presets: ["plain", "edged"],
+    about: {
+      plain: {
+        for: "The default: a soft fill and nothing round it, so a column of pills stays quieter than the names and amounts beside it.",
+        promises:
+          "The word keeps 4.5:1 on its tint and every tone keeps its mark; on a tinted row the tint is close to the ground, and word and mark tell the state.",
+      },
+      edged: {
+        for: "Pills on tinted rows or on a coloured ground, where the shape has to hold by itself.",
+        promises:
+          "A hairline in the tone round every status pill; what `prefers-contrast: more` takes.",
+      },
+    },
+    default: "plain",
+    moreContrast: "edged",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

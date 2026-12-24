@@ -82,6 +82,16 @@ the shapes and cuts the sign out, for a page with few pills. A pill with an
 
 <Canvas of={Stories.Marks} sourceState="none" withToolbar={false} />
 
+**The edge.** A status is a soft fill with nothing round it, so a column of
+pills stays quieter than the names and amounts beside it.
+`data-aurora-status="edged"`, on the root or on a part of a page, draws a
+hairline in the tone, for pills on tinted rows or on a coloured ground;
+`custom` sets the share itself (`--au-status-edge`, a percentage). Whoever asks
+the system for more contrast gets the edge, and forced colours draw one too.
+The pill has the same size either way.
+
+<Canvas of={Stories.Edge} sourceState="none" withToolbar={false} />
+
 ### Intents
 
 <Canvas of={Stories.Intents} sourceState="none" withToolbar={false} />

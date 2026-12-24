@@ -365,6 +365,26 @@
 	{/snippet}
 </Story>
 
+<!-- With and without the tone's edge, on the grounds a list has: the card, a row
+     under the pointer and a chosen row. -->
+<Story name="Edge" exportName="Edge">
+	{#snippet template()}
+		{@const states = [["success", "Bezahlt"], ["critical", "Abgelehnt"], ["warn", "Überfällig"], ["info", "Korrektur"], ["open", "In Prüfung"], ["neutral", "Entwurf"]] as const}
+		<div class="grid gap-4 md:grid-cols-2">
+			{#each ["plain", "edged"] as edge (edge)}
+				<section data-aurora-status={edge} class="grid content-start gap-3 bg-card p-4 {CARD_SURFACE}">
+					<h3 class="m-0 text-body font-semibold"><code>{edge}</code></h3>
+					{#each ["", "bg-(--au-surface-hover)", "bg-(--au-selected-tint)"] as ground (ground)}
+						<div class={["-mx-2 flex flex-wrap items-center gap-2 rounded-inner px-2 py-2", ground]}>
+							{#each states as [tone, word] (tone)}<StatusPill {tone}>{word}</StatusPill>{/each}
+						</div>
+					{/each}
+				</section>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Sizes in context" exportName="SizeSpecimens" asChild>
 	<div class="flex flex-col gap-3">
 		<div class="flex flex-wrap items-center gap-2">

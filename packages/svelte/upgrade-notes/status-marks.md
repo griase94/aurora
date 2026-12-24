@@ -18,7 +18,7 @@
 {
   "changes": [
     {
-      "components": ["status-pill"],
+      "components": ["status-pill", "_shared"],
       "look": "changed",
       "was": "A status pill drew a check in a circle for success and an exclamation mark in an octagon for critical.",
       "now": "The check and a cross stand alone, so every state has an outline of its own.",

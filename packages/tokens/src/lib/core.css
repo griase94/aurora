@@ -899,6 +899,37 @@
     --au-marks-fill: 1;
   }
 
+  /* Look axis status, outside every scope of it and on the outermost one: the
+     plain preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-status] *)),
+  :where([data-aurora-status]):where(:not([data-aurora-status] *)) {
+    /* status: the share of its tone's edge a status pill draws */
+    --au-status-edge: 0%;
+  }
+
+  /* Look axis status, plain: the values this scope restates. */
+  :where([data-aurora-status="plain"]) {
+    --au-status-edge: 0%;
+  }
+
+  /* Look axis status, edged: the values this scope restates. */
+  :where([data-aurora-status="edged"]) {
+    --au-status-edge: 100%;
+  }
+
+  /* More contrast asked for: every scope takes the preset the axis names
+     for it, a `custom` one too, whose own values are often inline (hence
+     !important). */
+  @media (prefers-contrast: more) {
+    :where([data-aurora-brand], [data-theme]):where(
+      :not([data-aurora-status] *)
+    ),
+    :where([data-aurora-status]) {
+      --au-status-edge: 100% !important;
+    }
+  }
+
   /* The sizes a density restates, outside every density scope: the
      comfortable values. Inside one, the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(

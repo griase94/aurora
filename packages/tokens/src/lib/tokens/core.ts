@@ -344,6 +344,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     { plain: "0", outline: "0", solid: "1" },
     "marks: 1 fills the shape of a status pill's mark and cuts the sign out, 0 draws lines",
   ),
+  knob(
+    "status",
+    "au-status-edge",
+    "percentage",
+    { plain: "0%", edged: "100%" },
+    "status: the share of its tone's edge a status pill draws",
+  ),
   core(
     "Edges",
     "au-edge-rule",

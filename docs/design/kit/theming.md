@@ -454,6 +454,22 @@ has an outline of its own. The axis reaches the StatusPill and what is built on
 it; a Callout, a toast and a medallion are larger and keep their glyphs, and a
 pill with an `icon` of its own keeps that.
 
+### `status`: whether a status pill has an edge
+
+| `data-aurora-status` | What it is for |
+| --- | --- |
+| `plain` | the default: a soft fill and nothing round it, quieter than the names and amounts beside it |
+| `edged` | a hairline in the tone, for pills on tinted rows or on a coloured ground; also what `prefers-contrast: more` takes |
+| `custom` | nothing is set: the element sets the knob itself |
+
+| Knob | plain | edged | What it is |
+| --- | --- | --- | --- |
+| `--au-status-edge` | 0% | 100% | the share of its tone's edge a status pill draws |
+
+The edge is drawn in the pill's border, which is there in both, so the choice
+moves nothing. A filter pill is not on this axis: its edge is all that makes it
+a shape at rest.
+
 ### `readonly`: what a read-only field keeps of the editable one
 
 | `data-aurora-readonly` | What it is for |

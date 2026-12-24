@@ -753,3 +753,39 @@ test("each preset of data-aurora-marks shows its parts of the mark, a filled one
   );
   expect(await marksUnder(page, SCOPE("plain"))).toEqual(plain);
 });
+
+/** The opacity of the edge each status pill of a scope draws, one entry per distinct value. */
+const edgesUnder = (page: Page, scope: string) =>
+  page.locator(`${scope} [data-slot="status-pill"]`).evaluateAll((pills) => {
+    const ctx = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true })!;
+    const alpha = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return Math.round((ctx.getImageData(0, 0, 1, 1).data[3]! / 255) * 100);
+    };
+    return [
+      ...new Set(pills.map((p) => alpha(getComputedStyle(p).borderTopColor))),
+    ];
+  });
+
+test("a status pill has no edge, draws one under edged and for more contrast, and keeps its size", async ({
+  page,
+}) => {
+  const PLAIN = 'section[data-aurora-status="plain"]';
+  const EDGED = 'section[data-aurora-status="edged"]';
+  await open(page, "components-status-identity-statuspill--edge");
+  expect(await edgesUnder(page, PLAIN)).toEqual([0]);
+  expect(await edgesUnder(page, EDGED)).toEqual([100]);
+  const height = (scope: string) =>
+    page
+      .locator(`${scope} [data-slot="status-pill"]`)
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().height);
+  expect(await height(PLAIN)).toBe(await height(EDGED));
+
+  await page.emulateMedia({ contrast: "more" });
+  expect(await edgesUnder(page, PLAIN)).toEqual([100]);
+});

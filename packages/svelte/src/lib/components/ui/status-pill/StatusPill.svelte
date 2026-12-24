@@ -129,7 +129,9 @@
 	 * tone needs no edit here.
 	 */
 	const INTENT: Record<StatusPillIntent, string> = {
-		status: 'rounded-full border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint)',
+		// The share of the tone's edge is the look axis `data-aurora-status`: none by default.
+		status:
+			'rounded-full border-[color-mix(in_srgb,var(--tone-edge)_var(--au-status-edge,0%),transparent)] bg-(--tone-tint) text-(--tone-on-tint)',
 		classification: 'rounded-inner border-transparent bg-(--neutral-tint) text-ink-700',
 		// text-meta: `text-id` sets no size, so md's text-body would survive;
 		// a Kennung is 12/500 at every size.

@@ -550,6 +550,9 @@
     "--au-state-press-mix": {
       "source": "core.css"
     },
+    "--au-status-edge": {
+      "source": "core.css"
+    },
     "--au-success-edge": {
       "source": "core.css"
     },
