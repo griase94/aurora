@@ -41,6 +41,7 @@ export const NO_KEEP = ["defect", "removed", "accessibility"];
  *   root?: Record<string, string>,
  *   prop?: { component: string, name: string, value: string, unless?: string[] },
  *   manual?: string,
+ *   find?: string,
  *   none?: string,
  *   why?: string,
  * }} Keep
@@ -220,6 +221,7 @@ function keepProblems(keep) {
     "root",
     "prop",
     "manual",
+    "find",
     "none",
     "why",
   ]);
@@ -283,6 +285,18 @@ function keepProblems(keep) {
     out.push('keep.prop is { "component", "name", "value", "unless"? }');
   if ("manual" in keep && !isText(keep["manual"]))
     out.push("keep.manual is a sentence that says what to do");
+  if ("find" in keep) {
+    let fits = isText(keep["find"]) && "manual" in keep;
+    try {
+      new RegExp(String(keep["find"]));
+    } catch {
+      fits = false;
+    }
+    if (!fits)
+      out.push(
+        "keep.find goes with keep.manual: a regular expression that finds the places in an app",
+      );
+  }
   return out;
 }
 

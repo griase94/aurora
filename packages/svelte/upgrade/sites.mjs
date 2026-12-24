@@ -206,9 +206,9 @@ export function createSites(files, parse, packages = new Set()) {
         text
           .replace(/^\uFEFF/, " ")
           .replace(
-            /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g,
-            (_, open, css, close) =>
-              open + css.replace(/[^\r\n]/g, " ") + close,
+            /<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>|(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g,
+            (all, open, css, close) =>
+              open ? open + css.replace(/[^\r\n]/g, " ") + close : all,
           ),
         { modern: true },
       );
@@ -338,7 +338,10 @@ export function createSites(files, parse, packages = new Set()) {
     if ("error" in r)
       return {
         sites: [],
-        unclear: [`${file} cannot be read (${r.error}): look for ${component}`],
+        // Nobody has to look for what the file does not even name.
+        unclear: text.includes(String(component.split(".")[0]))
+          ? [`${file} cannot be read (${r.error}): look for ${component}`]
+          : [],
       };
     /** @type {Site[]} */
     const sites = [];

@@ -49,7 +49,8 @@
       "was": "A checkbox stood in the middle of a label with several lines.",
       "now": "It stands on the first line.",
       "keep": {
-        "manual": "Give each Checkbox whose label is taller than one line `labelClass=\"items-center\"`; one that already sets `items-start` needs nothing."
+        "manual": "Give each Checkbox whose label is taller than one line `labelClass=\"items-center\"`; one that already sets `items-start` needs nothing.",
+        "find": "\\bCheckbox\\b"
       },
       "design": ["fields"]
     },
@@ -71,7 +72,8 @@
       "was": "The box of a CheckboxRow stood in the middle of its label, and at the very top with a description, whose lines were 16 px high.",
       "now": "The box is centred on the label's first line, and the description's lines are 0.8 px higher.",
       "keep": {
-        "manual": "Give a CheckboxRow without a description `class=\"[&_[data-slot=checkbox]]:items-center [&_[data-slot=checkbox]>span:first-child]:mt-0\"`, and one with a description `class=\"[&_[data-slot=checkbox]>span:first-child]:mt-0 [&_[data-slot=checkbox-row-description]]:text-xs\"`."
+        "manual": "Give a CheckboxRow without a description `class=\"[&_[data-slot=checkbox]]:items-center [&_[data-slot=checkbox]>span:first-child]:mt-0\"`, and one with a description `class=\"[&_[data-slot=checkbox]>span:first-child]:mt-0 [&_[data-slot=checkbox-row-description]]:text-xs\"`.",
+        "find": "\\bCheckboxRow\\b"
       },
       "design": ["fields"]
     },

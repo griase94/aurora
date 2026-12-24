@@ -781,6 +781,46 @@ describe("what a command cannot reach", () => {
   });
 });
 
+describe("what is asked of a person", () => {
+  it("is only what the app has a place for", () => {
+    const notes = [
+      {
+        slug: "box",
+        title: "Boxes",
+        version: "0.33.0",
+        changes: [
+          look({ manual: "Centre each row.", find: "\\bCheckboxRow\\b" }),
+          look({ manual: "Set the padding.", find: "\\bToggletip\\b" }),
+        ],
+      },
+    ];
+    expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain("shows none of these parts: box.1\n");
+    expect(said()).toContain(
+      "box.2: Set the padding.\n    Look at: src/Page.svelte",
+    );
+    expect(said()).not.toContain("Centre each row.");
+  });
+
+  it("leaves a file alone that a comment speaks of a style in", () => {
+    put(
+      "src/A.svelte",
+      `<!-- the <style> below -->\n${PAGE}<style lang="x">\n  $a: 1;\n</style>\n`,
+    );
+    run("apply", "--from", "0.31.0");
+    expect(said()).not.toContain("cannot be read");
+    expect(file("src/A.svelte")).toContain('<Toggletip touchTarget="box"');
+  });
+
+  it("is no component that a file nobody can read does not name", () => {
+    put("src/A.svelte", "<p>{#if}</p>\n<Toggletip />");
+    put("src/B.svelte", "<p>{#if}</p>");
+    run("apply", "--from", "0.31.0");
+    expect(said()).toContain("src/A.svelte cannot be read");
+    expect(said()).not.toContain("src/B.svelte");
+  });
+});
+
 describe("a setting of AuroraRoot", () => {
   const picks = [
     {

@@ -637,9 +637,27 @@ function run(
       : []);
   /** @type {((part: string) => boolean) | null} */
   let reached = null;
-  /** Whether the app may show a look, by itself or inside another part. @param {Look} l */
+  /** All of the app's code, read once. @type {{ file: string, text: string }[] | null} */
+  let whole = null;
+  /** The files that hold what a person has to change. @param {string} find */
+  const holding = (find) => {
+    whole ??= codeOf(pkg, cwd)
+      .files.filter((f) => !ASIDE.test(f) && !/\.mdx?$/.test(f))
+      .map((f) => ({
+        file: relative(cwd, f).split(sep).join("/"),
+        text: readFileSync(f, "utf8"),
+      }));
+    const some = new RegExp(find);
+    return whole.filter((s) => some.test(s.text)).map((s) => s.file);
+  };
+  /**
+   * Whether the app may show a look, by itself or inside another part, and
+   * has a place where a person could keep it.
+   * @param {Look} l
+   */
   const mayShow = (l) =>
-    l.components.some((reached ??= reach(pkg, { cwd, src })));
+    l.components.some((reached ??= reach(pkg, { cwd, src }))) &&
+    (!l.keep?.find || holding(l.keep.find).length > 0);
 
   /** The files that import a part of Aurora. @param {string[]} parts */
   const importers = (parts) => {
@@ -654,10 +672,13 @@ function run(
   };
   /** Where a look that a person keeps may show. @param {Look} l */
   const where = (l) => {
-    const files = importers(l.components);
+    const { find } = l.keep ?? {};
+    const files = find
+      ? holding(find)
+      : importers(l.components).filter((f) => !ASIDE.test(f));
     const some = files.slice(0, 5).join(", ");
     return files.length
-      ? `\n    ${l.components.join(", ")} in: ${some}${files.length > 5 ? " and more" : ""}`
+      ? `\n    ${find ? "Look at" : `${l.components.join(", ")} in`}: ${some}${files.length > 5 ? " and more" : ""}`
       : `\n    No file here imports ${l.components.join(" or ")} itself; another component may show it.`;
   };
 
