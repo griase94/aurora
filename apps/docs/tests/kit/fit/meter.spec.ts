@@ -89,9 +89,7 @@ test("past a limit its caption stands at the cut, and ends with the bar", async 
     .evaluateAll((meters) =>
       meters.map((meter) => {
         const box = (slot: string) =>
-          meter
-            .querySelector(`[data-slot="${slot}"]`)!
-            .getBoundingClientRect();
+          meter.querySelector(`[data-slot="${slot}"]`)!.getBoundingClientRect();
         return {
           cut: box("meter-over").left,
           left: box("meter-limit").left,
