@@ -8,6 +8,9 @@ prints one line per finding: `path:line: <level> <id>: <what it found>. Do: <wha
 - `review` never fails the run, but each one needs an answer in the code: a change, or a waiver.
 - Exit 2: a wrong call, a missing path, or a rule that does not work (it is named in the last line).
 
+`check-screen --json <paths…>` gives a script the same: one object with `findings` (`path`, `line`, `level`,
+`id`, `message`), `scanned`, `leftOut` (rules that do not work) and `oldTokens`. The exit codes stay.
+
 `check-screen --rules` prints every rule with what it finds, what to do about it and where it is
 explained. That list is complete; no page repeats it.
 

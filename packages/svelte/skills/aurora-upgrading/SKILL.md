@@ -24,10 +24,10 @@ the screens it touches, and the pull request says all of it.
    ```sh
    pnpm exec aurora-skills notes <from> <to> > aurora-notes.md
    ```
-   It prints every release after `<from>` up to `<to>`, oldest first, and ends with the
-   lines to act on: `Codemods:` that are not `none`, `Visible in apps: fix | improvement`,
-   breaking notes, and `not stated` (the notes did not say: read that pull request's
-   Changelog yourself). Read every entry, not only that list. The command comes with the
+   It prints every release after `<from>` up to `<to>`, oldest first, and ends with what to act
+   on: one line per pull request that shows in an app, brings a codemod, breaks something or
+   left one of these open (`not stated`: read that pull request's Changelog yourself), and one
+   per upgrade note. Read every entry, not only that list. The command comes with the
    installed package from 0.24.0 on; an app on an older version reads each release with
    `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
 3. **Read the known changes before you pin.** The installed skills describe your current

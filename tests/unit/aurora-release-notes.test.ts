@@ -25,8 +25,7 @@ describe("the lines to act on", () => {
       ),
     );
     expect(act).toEqual([
-      "Visible in apps: not stated -> read pull request #217's Changelog yourself",
-      "Codemods: not stated -> read pull request #217's Changelog yourself",
+      "#217 Sheets join the overlay foundation (visible not stated, read pull request #217's Changelog yourself; codemods not stated, read pull request #217's Changelog yourself)",
     ]);
   });
 
@@ -49,9 +48,9 @@ describe("the lines to act on", () => {
       ),
     );
     expect(act).toEqual([
-      "Codemods: not stated -> read pull request #11's Changelog yourself",
-      "Codemods: not stated -> read pull request #12's Changelog yourself",
-      "Codemods: not stated -> read that pull request's Changelog yourself",
+      "#11 One thing (codemods not stated, read pull request #11's Changelog yourself)",
+      "#12 Another thing (codemods not stated, read pull request #12's Changelog yourself)",
+      "A third, written by hand (codemods not stated, read that pull request's Changelog yourself)",
     ]);
   });
 
@@ -82,9 +81,8 @@ describe("the lines to act on", () => {
       ),
     );
     expect(act).toEqual([
-      "Visible in apps: not stated -> read pull request #40's Changelog yourself",
-      "Codemods: not stated -> read pull request #40's Changelog yourself",
-      "Codemods: not stated -> read pull request #41's Changelog yourself",
+      "#40 Dialogs close by one set of rules (visible not stated, read pull request #40's Changelog yourself; codemods not stated, read pull request #40's Changelog yourself)",
+      "#41 The next entry (codemods not stated, read pull request #41's Changelog yourself)",
     ]);
   });
 
@@ -104,14 +102,36 @@ describe("the lines to act on", () => {
           "",
           "### A note's title",
           "",
+          "This is breaking for a wrapper of your own.",
+          "",
           "Codemods: not stated",
         ].join("\n"),
       ),
     );
-    // Under the notes no pull request is in reach any more.
-    expect(act).toEqual([
-      "Codemods: not stated -> read that pull request's Changelog yourself",
+    // A note is one thing to read: its own sentences are not listed again.
+    expect(act).toEqual(["upgrade note: A note's title"]);
+  });
+
+  it("takes a sentence that says a change is breaking, not one about words that break", () => {
+    const list = (sentence: string) =>
+      summarise(
+        body(
+          `### Rows (#60)\n\n${sentence}\n\nVisible in apps: none\n\nCodemods: none`,
+        ),
+      ).act;
+    for (const sentence of [
+      "Names break between words only.",
+      "The label wraps instead of breaking at 200 % text.",
+      "A line breaks after the unit. Nothing breaks.",
+      "```md\nBreaking: an example\n```",
+    ])
+      expect(list(sentence), sentence).toEqual([]);
+    expect(list("- **Breaking:** `size` is gone.")).toEqual([
+      "#60 Rows (**Breaking:** `size` is gone)",
     ]);
+    expect(
+      list("The pack grows. Breaking for a typed pack: add the letters."),
+    ).toEqual(["#60 Rows (Breaking for a typed pack: add the letters)"]);
   });
 
   it("lists a named codemod, a visible change and a breaking note, and no line that says none", () => {
@@ -135,9 +155,7 @@ describe("the lines to act on", () => {
       ),
     );
     expect(act).toEqual([
-      "- `loading` is `pending` now; this is breaking for a wrapper of your own.",
-      "Visible in apps: improvement",
-      "Codemods: button-variant-tone",
+      "#30 Buttons (`loading` is `pending` now; this is breaking for a wrapper of your own; visible: improvement; codemods: button-variant-tone)",
     ]);
     expect(changes).not.toContain("## Install");
   });

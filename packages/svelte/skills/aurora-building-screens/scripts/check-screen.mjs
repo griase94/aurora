@@ -9,7 +9,7 @@
  *
  * Paths are files or folders (node_modules, build output, .git, .svelte-kit and
  * test files are skipped). Output: `path:line: <error|review> <id>: <message>`,
- * then a summary. Exit 0 with no `error` finding, 1 with one, 2 on a usage
+ * then a summary; `--json` gives the same to a script. Exit 0 with no `error` finding, 1 with one, 2 on a usage
  * error, a missing path or a rule that does not work. A finding is waived by a
  * comment on the line before it: `aurora-check-ignore <id>: <reason>`.
  *
@@ -51,6 +51,7 @@ const EXT = /\.(svelte|ts|js|mjs|css)$/;
 const TEST = /\.(test|spec)\.[cm]?[jt]s$|\.test\.svelte$/;
 
 const USAGE = `Usage: check-screen.mjs <files or folders…>   exit 1 on an error finding
+       check-screen.mjs --json <paths…>        the same, as one JSON object
        check-screen.mjs --rules                every rule: what it finds, what to do
        check-screen.mjs --prove                runs each rule over its own examples
 
@@ -141,11 +142,18 @@ export async function main(argv, cwd = process.cwd()) {
     return argv.length === 0 ? 2 : 0;
   }
   const command = argv[0] === "--rules" || argv[0] === "--prove" ? argv[0] : "";
-  const unknown = argv.find((a, i) => a.startsWith("-") && (i > 0 || !command));
-  if (unknown || (command && argv.length > 1)) {
-    console.error(
-      `check-screen: ${unknown ? `unknown option ${unknown}` : `${command} takes no paths`}\n\n${USAGE}`,
-    );
+  const json = !command && argv.includes("--json");
+  const paths = argv.filter((a) => a !== command && !(json && a === "--json"));
+  const unknown = paths.find((a) => a.startsWith("-"));
+  const wrong = unknown
+    ? `unknown option ${unknown}`
+    : command && paths.length
+      ? `${command} takes no paths`
+      : !command && !paths.length
+        ? "--json needs a file or folder"
+        : "";
+  if (wrong) {
+    console.error(`check-screen: ${wrong}\n\n${USAGE}`);
     return 2;
   }
 
@@ -177,11 +185,11 @@ export async function main(argv, cwd = process.cwd()) {
     return end(0);
   }
 
-  let errors = 0;
-  let reviews = 0;
+  /** @type {({ path: string } & import("./screen-rules.mjs").Finding)[]} */
+  const all = [];
   let scanned = 0;
   let unread = false;
-  for (const arg of argv) {
+  for (const arg of paths) {
     const p = resolve(cwd, arg);
     if (!existsSync(p)) {
       console.error(`check-screen: ${arg}: no such file or folder`);
@@ -199,14 +207,25 @@ export async function main(argv, cwd = process.cwd()) {
         broken.add(`${rule.id} at ${shown}: ${e.message}`),
       );
       for (const f of found) {
-        console.log(`${shown}:${f.line}: ${f.level} ${f.id}: ${f.message}`);
-        if (f.level === "error") errors++;
-        else reviews++;
+        all.push({ path: shown, ...f });
+        if (!json)
+          console.log(`${shown}:${f.line}: ${f.level} ${f.id}: ${f.message}`);
       }
     }
   }
+  const errors = all.filter((f) => f.level === "error").length;
+  if (json) {
+    const said = {
+      findings: all,
+      scanned,
+      leftOut: [...broken],
+      oldTokens: unread ? "not checked" : "checked",
+    };
+    console.log(JSON.stringify(said, null, 2));
+    return end(errors ? 1 : 0);
+  }
   console.log(
-    `check-screen: ${errors} error(s), ${reviews} to review, ${scanned} file(s) scanned`,
+    `check-screen: ${errors} error(s), ${all.length - errors} to review, ${scanned} file(s) scanned`,
   );
   if (unread)
     console.log(

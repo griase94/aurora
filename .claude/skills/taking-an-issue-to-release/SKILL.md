@@ -47,12 +47,12 @@ repository goes back to triage; guessing a use case builds the wrong part.
 
 Write the parts (name, role, optional or not) and the states the change touches. The state list
 is in [references/bar.md](references/bar.md); read it now, it is short. For a defect, name the
-one state that fails and reproduce it in a story or a test first. When the look is new or mostly
-new, take the order of [references/designing-a-part.md](references/designing-a-part.md); its first
-sentence says when.
+one state that fails and reproduce it in a story or a test first. A new or mostly new look takes
+the order of [references/designing-a-part.md](references/designing-a-part.md).
 
-**Proof:** the part list and the state list in the pull request's **What**, for a new look with
-the page of shape and the chosen direction; for a defect, the failing story or test, red.
+**Proof**, in the pull request's **What**: the parts, and every state of that file as touched,
+untouched or impossible; for a new look also the page of shape and the chosen direction; for a
+defect the failing story or test, red.
 
 ## 3. The API, in the charter's words
 

@@ -37,7 +37,8 @@ Take the records the maintainer picked, or all of them when asked to maintain th
    stand in another skill than the record names: search both sets for its words.
 2. **Reproduce it cold.** Take the nearest case in the skill's `evals/`, or write the case from
    the record first, with invented content: nothing of the reporter's project goes into a
-   case. Give a fresh agent the prompt and the skill as it is. Wrong outcome: reproduced. Right
+   case. Give a fresh agent the prompt and the skill as it is, and note its model and effort: step
+   6 uses the same, or a better reader passes for a better text. Wrong outcome: reproduced. Right
    outcome twice: it does not reproduce; draft a comment for the issue with what the two
    runs did and propose closing it. The maintainer posts it or tells you to. A record about what
    a command did needs no cold run: run the command as the record says. The skill was right and
@@ -56,8 +57,9 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 5. **Guard it.** Sharpen or add the eval case so that the old text fails its graders and the
    new text passes. Where a script can decide (a path, a command, a format), write a test
    instead: it runs on every pull request, an eval only when someone runs it.
-6. **Run it cold again**, same prompt, fresh agent, fixed skill. Right outcome: done. Wrong
-   again: the cause is another one; go back to step 3, twice at most, then hand the record to
+6. **Run it cold again**, same prompt, same model and effort, fresh agent, fixed skill. Right
+   outcome: done. A small model that still trips where the one that does this work in practice does
+   not is no reason for another rewrite: ask that one first. Wrong again: the cause is another one; go back to step 3, twice at most, then hand the record to
    the maintainer with what both attempts showed.
 
 ## One pull request per run

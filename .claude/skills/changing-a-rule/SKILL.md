@@ -12,18 +12,27 @@ or say in the pull request which part is left and why.
 
 ## The five parts
 
-| Part              | Where                                                                                                                                                                                                                                                                                                           | Done when                                                                                                                                                                         |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Text           | `packages/svelte/CHARTER.md`: a `C-` rule (checked by a script) or an `R-` rule (checked in review), under its section, with a stable id, a Do and a Don't                                                                                                                                                      | the id is new and unique; the text says what to write, not only what to avoid                                                                                                     |
-| 2. Check          | `C-` rules: `apps/docs/scripts/kit-api.ts` (with its test `tests/unit/kit-api-rules.test.ts`); source-wide rules: a unit guard in `tests/unit/` that scans the sources (model: `tests/unit/kit-no-dir-pseudo.test.ts`, whose failure message says what to write instead); lint-shaped rules: `eslint.config.js` | the check fails on a planted violation and passes on the fixed code; existing violations are counted (the kit:api baseline, a guard's PENDING list) and that count only goes down |
-| 3. Handbook       | the page or block that teaches the area (`writing-handbook-pages`), and the generated agent docs if the rule changes an API (`writing-agent-ready-docs`)                                                                                                                                                        | a person reading the component's page learns the rule without opening the charter                                                                                                 |
-| 4. Codemod        | only when apps must change their code: `packages/svelte/codemods/rules/<name>.mjs` with fixtures under `packages/svelte/codemods/fixtures/<id>/` (AGENTS.md "Codemods, fit specs and size budgets")                                                                                                             | `tests/unit/svelte-codemods.test.ts` passes, idempotence included; what it cannot rewrite is a `manual` note                                                                      |
-| 5. Migration note | the pull request's `## Changelog`, with `Visible in apps:` and `Codemods:` as the template's plain lines                                                                                                                                                                                                        | the release notes will tell an app what to do; `scripts/release.mjs` quotes that section                                                                                          |
+| Part              | Where                                                                                                                                                                                                                                                                                                                                                               | Done when                                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Text           | `packages/svelte/CHARTER.md`: a `C-` rule (`kit-api.ts` checks it) or an `R-` rule (review checks it, or a guard or browser spec the text names), under its section, with a stable id, a Do and a Don't                                                                                                                                                             | the id is new and unique; the text says what to write, not only what to avoid                                                                                                                                 |
+| 2. Check          | `C-` rules: `apps/docs/scripts/kit-api.ts` (with its test `tests/unit/kit-api-rules.test.ts`); source-wide rules: a unit guard in `tests/unit/` that scans the sources (model: `tests/unit/kit-no-dir-pseudo.test.ts`, whose failure message says what to write instead); lint-shaped rules: `eslint.config.js`; what only the screen shows: a browser spec (below) | the check fails on a planted violation and passes on the fixed code; existing violations are counted (the kit:api baseline, a guard's PENDING list, a spec's `.allowlist.json`) and that count only goes down |
+| 3. Handbook       | the page or block that teaches the area (`writing-handbook-pages`), and the generated agent docs if the rule changes an API (`writing-agent-ready-docs`)                                                                                                                                                                                                            | a person reading the component's page learns the rule without opening the charter                                                                                                                             |
+| 4. Codemod        | only when apps must change their code: `packages/svelte/codemods/rules/<name>.mjs` with fixtures under `packages/svelte/codemods/fixtures/<id>/` (AGENTS.md "Codemods, fit specs and size budgets")                                                                                                                                                                 | `tests/unit/svelte-codemods.test.ts` passes, idempotence included; what it cannot rewrite is a `manual` note                                                                                                  |
+| 5. Migration note | the pull request's `## Changelog`, with `Visible in apps:` and `Codemods:` as the template's plain lines                                                                                                                                                                                                                                                            | the release notes will tell an app what to do; `scripts/release.mjs` quotes that section                                                                                                                      |
 
 ## Start with the check
 
 "This must not happen again" is kept by the check, not by the text, so find the check before you
-write the rule. Ask where a machine meets the break first:
+write the rule.
+
+The report names the case somebody saw; the rule is about the shape. So do not wait to learn
+which component it was: say the shape in a line ("an icon alone in a box of a fixed size"), search
+the sources for every part that has it, and let the check cover all of them. The check finds the
+faulty ones; you need not know them to write it. Where you cannot run it, write it all the same
+and name the run as open in the pull request: a finished check that waits for its first run is
+worth more than a report that nothing could be decided.
+
+Ask where a machine meets the break first:
 
 1. **In a type or a default.** A shape that cannot be written wrong needs no rule: a prop that
    takes the icon and centres it beats a sentence about centring.
@@ -33,7 +42,7 @@ write the rule. Ask where a machine meets the break first:
    `apps/docs/tests/kit/target-size.spec.ts` walks every All variants story, with a list of known
    cases that only shrinks; `apps/docs/tests/kit/pinned-regions.spec.ts` measures named stories. Mark
    what to measure with a `data-*` attribute the component sets, and state the tolerance in px.
-4. **Only in a person's eye** (is it calm, does it convince): an `R-` rule, and the moment somebody
+4. **Only in a person's eye** (is it calm, does it convince; what a ruler can tell belongs to 3): an `R-` rule, and the moment somebody
    looks at it, named in the critique
    (`.claude/skills/taking-an-issue-to-release/references/design-critique.md`).
 
@@ -80,6 +89,7 @@ With 4 the wish is not kept, only made more likely: say so to whoever asked, bef
 pnpm test:fast tests/unit/kit-api-rules.test.ts tests/unit/kit-api-charter.test.ts
 pnpm test:fast tests/unit/svelte-codemods.test.ts tests/unit/aurora-skills.test.ts tests/unit/aurora-screen-rules.test.ts scripts/skills.test.ts
 pnpm -C apps/docs kit:api
+pnpm kit:build && pnpm kit:test <name>.spec.ts --workers=2   # a browser spec
 pnpm test:fast && pnpm lint && pnpm check
 ```
 

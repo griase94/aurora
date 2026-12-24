@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as screen from "../../packages/svelte/skills/aurora-building-screens/scripts/check-screen.mjs";
+import { readScreen } from "../../packages/svelte/skills/aurora-building-screens/scripts/screen-file.mjs";
 import * as rules from "../../packages/svelte/skills/aurora-building-screens/scripts/screen-rules.mjs";
 
 const SKILL = resolve("packages/svelte/skills/aurora-building-screens");
@@ -84,6 +85,38 @@ describe("the shipped screen rules", () => {
       const text = readFileSync(join(SKILL, "scripts/rules", f), "utf8");
       expect(text, f).not.toMatch(/^import /m);
     }
+  });
+});
+
+describe("the file a rule reads", () => {
+  const read = (text: string) =>
+    readScreen(text, "Page.svelte")
+      .tags()
+      .map(({ name, tag, index }) => ({ name, tag, index }));
+
+  it.each([
+    ["a line comment", "// The sheet's guard: dragToDismiss={false}\n"],
+    ["a block comment", '/* it\'s dragToDismiss="false" */'],
+  ])("%s in an expression opens no string and is no prop", (_, comment) => {
+    const page = `<Sheet open={() => { ${comment} go(); }}>\n<Input class="w-40" />`;
+    const [sheet, input] = read(page);
+    expect(sheet!.tag).toMatch(/go\(\); \}\}>$/);
+    expect(sheet!.tag).not.toContain("dragToDismiss");
+    expect(input).toEqual({
+      name: "Input",
+      tag: '<Input class="w-40" />',
+      index: page.indexOf("<Input"),
+    });
+  });
+
+  it.each([
+    'url={"https://example.org/a"}',
+    "text={`it's // here`}",
+    "test={/\\/\\//.test(path)}",
+    "half={total / 2}",
+    "word={'it\\'s'}",
+  ])("%s is no comment", (prop) => {
+    expect(read(`<A ${prop} last><B />`)[0]!.tag).toBe(`<A ${prop} last>`);
   });
 });
 
@@ -178,6 +211,31 @@ describe("an app's own screen rules", () => {
       expect(said.at(-1)).toContain(why);
     },
   );
+
+  it("--json says the same to a script, and nothing else on the way", async () => {
+    const root = app("<h1></h1>\n<table></table>\n", {
+      "plain-table.mjs": rule("plain-table"),
+      "torn.mjs": "export default {",
+    });
+    expect(await screen.main(["--json", "src"], root)).toBe(2);
+    const out = said.filter((l) => !l.startsWith("check-screen: left out"));
+    expect(out).toHaveLength(1);
+    const { findings, scanned, leftOut } = JSON.parse(out[0]!);
+    expect(findings).toMatchObject([
+      { path: "src/Page.svelte", line: 1, level: "error", id: "empty-heading" },
+      { path: "src/Page.svelte", line: 2, level: "error", id: "plain-table" },
+    ]);
+    expect(findings[1].message).toBe(
+      "a plain table on a page. Do: use the app's own list",
+    );
+    expect(scanned).toBe(1);
+    expect(leftOut).toHaveLength(1);
+    expect(leftOut[0]).toContain("torn.mjs");
+  });
+
+  it("--json without a path is a usage error", async () => {
+    expect(await screen.main(["--json"], app("", {}))).toBe(2);
+  });
 
   it("an unknown option is a usage error, not a path", async () => {
     const root = app("", {});
