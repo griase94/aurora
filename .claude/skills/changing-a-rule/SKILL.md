@@ -23,7 +23,14 @@ or say in the pull request which part is left and why.
 ## Start with the check
 
 "This must not happen again" is kept by the check, not by the text, so find the check before you
-write the rule. Ask where a machine meets the break first:
+write the rule.
+
+The report names the case somebody saw; the rule is about the shape. So do not wait to learn
+which component it was: say the shape in a line ("an icon alone in a box of a fixed size"), search
+the sources for every part that has it, and let the check cover all of them. The case that was
+reported is then one of them, or the list shows it is already fixed.
+
+Ask where a machine meets the break first:
 
 1. **In a type or a default.** A shape that cannot be written wrong needs no rule: a prop that
    takes the icon and centres it beats a sentence about centring.

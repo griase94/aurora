@@ -8,7 +8,8 @@ description: >-
 
 The contract is `packages/svelte/CHARTER.md`. Read the rules your change touches there; this
 skill does not restate them. It says where a component's files go, how the checker reports,
-and when a component pull request is done. Is the look new or mostly new? Then design comes first, step by step:
+and when a component pull request is done. A component is its code, page, specimen, tests and note
+together: "only this component" in a task leaves out the other components, none of these. Is the look new or mostly new? Then design comes first, step by step:
 `.claude/skills/taking-an-issue-to-release/references/designing-a-part.md`. A new component's code starts from the
 charter's **Reference component** section: a whole component that keeps every `C-` rule, under test.
 
@@ -91,8 +92,7 @@ bindables, rest, root facts, waivers). Both exit 0: use them to read, not to gat
 
 ## Definition of done
 
-A component pull request is done when every line holds. "Only this component" in a task says
-which component changes, never which lines you may skip: its page, specimen, tests and note are part of it.
+A component pull request is done when every line holds, however small the task sounded.
 
 1. `kit:api` exits 0 and the baseline did not grow; the `R-` rules the change touches were
    checked by hand (keyboard model, variant, disabled, handlers, theme hooks, motion).

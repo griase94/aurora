@@ -51,8 +51,9 @@ one state that fails and reproduce it in a story or a test first. When the look 
 new, take the order of [references/designing-a-part.md](references/designing-a-part.md); its first
 sentence says when.
 
-**Proof:** the part list and the state list in the pull request's **What**, for a new look with
-the page of shape and the chosen direction; for a defect, the failing story or test, red.
+**Proof**, in the pull request's **What**: the parts, and every state of that file as touched,
+untouched or impossible; for a new look also the page of shape and the chosen direction; for a
+defect the failing story or test, red.
 
 ## 3. The API, in the charter's words
 
