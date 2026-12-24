@@ -108,6 +108,8 @@
 	/** Each story keeps its own page, so a tap on a cell moves the current cell. */
 	const pages = $state<Record<string, URL>>({});
 	const pageOf = (key: string, start: string) => pages[key] ?? fieldUrl(start);
+	/** What a stage measures: a window narrower than its bar leaves it less, and the caption says so. */
+	const drawn = $state<Record<string, number>>({});
 	let moreOpen = $state(false);
 	const follow = (key: string) => (e: MouseEvent) => {
 		const a = (e.target as Element).closest("a[href]");
@@ -133,6 +135,7 @@
 	<div
 		data-bar-frame={key}
 		data-width={width}
+		bind:clientWidth={drawn[key]}
 		class="max-w-full overflow-hidden rounded-xl bg-(--au-surface)"
 		style="inline-size: {width}px; {opts.hooks ?? ''}"
 	>
@@ -155,7 +158,7 @@
 {#snippet figure(caption: string, key: string, start: string, width: number, opts: BarOptions = {})}
 	<figure class="m-0 flex min-w-0 max-w-full flex-col gap-1.5">
 		{@render bar(key, start, width, opts)}
-		<figcaption class="text-meta text-ink-500">{caption}</figcaption>
+		<figcaption class="text-meta text-ink-500">{caption}{#if drawn[key] && drawn[key] < width}{` (drawn at ${drawn[key]} px)`}{/if}</figcaption>
 	</figure>
 {/snippet}
 

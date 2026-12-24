@@ -141,7 +141,9 @@ width; main has no inline padding.
   `ghost` button), because the title is louder than its scope. It is no action, so
   it does not count for `actionsMax`. `--au-app-shell-scope-inset` (12px) is the
   control's own inline padding, which then stands outside the column. On a phone
-  the brand shows its mark beside it.
+  the brand shows its mark beside it. When the page's title comes into the bar the
+  scope moves behind it. Where it has to stand still, keep the title out of the
+  bar with `titleInBar="never"`; `phone` holds it still below a 40rem shell only.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
   component and opens from the top.
