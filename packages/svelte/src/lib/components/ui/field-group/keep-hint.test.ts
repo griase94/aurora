@@ -103,7 +103,7 @@ describe("the line under a field", () => {
   });
 
   it("an answer that is no problem takes the hint's place", () => {
-    const echo = line({ key: "e", tone: "echo", text: "Twelve euros", grow: true });
+    const echo = line({ key: "e", tone: "success", text: "Twelve euros", grow: true });
     expect(echo.hasAttribute("data-beside")).toBe(false);
   });
 });

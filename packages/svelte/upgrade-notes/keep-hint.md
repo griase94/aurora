@@ -14,15 +14,16 @@
   "changes": [
     {
       "components": [
-        "FieldGroup",
-        "Field",
-        "SmartField",
-        "MoneyField",
-        "DateField",
-        "EmailField",
-        "IbanField",
-        "PostcodeCity",
-        "AuroraRoot"
+        "_shared",
+        "aurora-root",
+        "date-field",
+        "email-field",
+        "field",
+        "field-group",
+        "iban-field",
+        "money-field",
+        "postcode-city",
+        "smart-field"
       ],
       "look": "same",
       "why": "A new prop and an app-wide setting, both unset by default."
