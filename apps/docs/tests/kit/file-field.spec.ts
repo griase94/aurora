@@ -88,12 +88,19 @@ const broken = (page: Page) =>
         const own = el.dataset;
         if (own["say"] && el.scrollWidth > el.clientWidth + 1 && el.clientWidth)
           out.push(`${name} is cut`);
+        // The start of a name may be cut, its ending never.
+        if (
+          el.matches("[data-slot=file-field-name] > span:last-child") &&
+          el.previousElementSibling &&
+          el.scrollWidth > el.clientWidth + 1
+        )
+          out.push(`${name} has lost its ending`);
       }
       const words = frame
         .querySelector('[data-slot="file-field-words"]')!
         .getBoundingClientRect();
       for (const act of frame.querySelectorAll(
-        "[data-slot=file-field-actions], [data-slot=file-field-photo], [data-slot=file-field-photo-button], [data-slot=file-field-choose-button]",
+        "[data-slot=file-field-actions], [data-slot=file-field-mark], [data-slot=file-field-photo], [data-slot=file-field-photo-button], [data-slot=file-field-choose-button]",
       )) {
         const a = act.getBoundingClientRect();
         if (
@@ -207,6 +214,7 @@ test.describe("the look answers to the field's width and the pointer", () => {
       expect(Math.abs(half.width - other.width)).toBeLessThanOrEqual(1);
       expect(half.height).toBeGreaterThanOrEqual(88);
       await expect(page.getByText("or drop it here")).toBeHidden();
+      await expect(page.getByText("Drop a file here")).toBeHidden();
     });
 
     test("the halves open the camera and the picker", async ({ page }) => {
@@ -293,6 +301,66 @@ for (const [width, stage] of [
       }
     });
   });
+
+/** From the mark to what follows it: the first button, else the frame's edge; and off the middle. */
+const markAt = (page: Page, field: string) =>
+  page.locator(field).evaluate((el) => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const body = el.querySelector('[data-slot="file-field-body"]')!;
+    const mark = box(el.querySelector('[data-slot="file-field-mark"] svg')!);
+    const next = [
+      ...body.querySelectorAll(
+        '[data-slot="file-field-actions"] button, [data-slot="file-field-photo-button"] button, [data-slot="file-field-choose-button"] > span',
+      ),
+    ].find((e) => box(e).width);
+    const middle = (r: DOMRect) => (r.top + r.bottom) / 2;
+    return {
+      before: next ? "button" : "edge",
+      gap: Math.round((next ? box(next).left : box(body).right) - mark.right),
+      off: Math.round(middle(mark) - middle(next ? box(next) : box(body))),
+    };
+  });
+const fieldOf = (id: string) =>
+  `[data-slot="file-field"]:has([id$="${id}"][type="file"])`;
+
+for (const [width, gap] of [
+  [320, 0],
+  [390, 4],
+] as const)
+  test.describe(`the mark of a line at ${width}`, () => {
+    test.use({ viewport: { width, height: 900 }, ...FINGER });
+    test("stands at the end, or before the buttons", async ({ page }) => {
+      await open(page, "layouts");
+      expect(await markAt(page, fieldOf("-row-n"))).toEqual({
+        before: "edge",
+        gap: 12,
+        off: 0,
+      });
+      await open(page, "states");
+      expect(await markAt(page, fieldOf("-kept"))).toEqual({
+        before: "button",
+        gap,
+        off: 0,
+      });
+    });
+  });
+
+test("the mark of a wide line stands before its button", async ({ page }) => {
+  await open(page, "in-a-form");
+  const ticket = fieldOf("-ticket");
+  expect(await markAt(page, ticket)).toEqual({
+    before: "button",
+    gap: 12,
+    off: 0,
+  });
+  await page.getByLabel("Ticket", { exact: true }).setInputFiles(PDF);
+  await expect(page.locator(ticket)).toHaveAttribute("data-state", "filled");
+  expect(await markAt(page, ticket)).toEqual({
+    before: "button",
+    gap: 4,
+    off: 0,
+  });
+});
 
 for (const [width, word] of [
   [390, false],

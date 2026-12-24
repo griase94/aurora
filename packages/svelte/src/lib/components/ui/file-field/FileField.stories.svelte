@@ -171,6 +171,7 @@
 						<Demo id="{ctx.id}-{w}-en" capture />
 						<Demo id="{ctx.id}-{w}-de" lang="de" label="Beleg" capture />
 						<Demo id="{ctx.id}-{w}-long" label="Agreement" stored={LONG} />
+						<Demo id="{ctx.id}-{w}-bad" label="Agreement, not readable" stored={LONG} error="Add a sharper scan." />
 					</div>
 				</figure>
 			{/each}

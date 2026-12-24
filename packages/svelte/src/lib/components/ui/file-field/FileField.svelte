@@ -183,6 +183,8 @@ browser's validation reach. Joins the nearest Field.
 	/** What the row shows: `empty` invites, `none` is an empty field nobody can fill. */
 	const view = $derived(job ? "busy" : held ? "file" : locked ? "none" : "empty");
 	const status = $derived(over ? "over" : job ? "busy" : refusal ? "refused" : held ? "filled" : "empty");
+	/** The buttons of a file somebody can still change. */
+	const acts = $derived(!!shown && !off && !locked);
 	const facts = $derived(
 		held
 			? [held.size !== undefined && sizeText(held.size, aurora.locale), typeName(held)].filter(Boolean).join(" · ")
@@ -445,6 +447,9 @@ browser's validation reach. Joins the nearest Field.
 	{/key}
 {/snippet}
 
+<!-- Where every field has it: at the end, before the buttons that stand there. -->
+{#snippet mark()}<span data-slot="file-field-mark"><CircleAlertIcon aria-hidden="true" /></span>{/snippet}
+
 <div
 	bind:this={root}
 	data-slot="file-field"
@@ -490,7 +495,6 @@ browser's validation reach. Joins the nearest Field.
 					{:else}
 						<FileUpIcon aria-hidden="true" />
 					{/if}
-					{#if bad}<span data-slot="file-field-mark"><CircleAlertIcon aria-hidden="true" /></span>{/if}
 				</span>
 				{#if view === "empty"}
 					<!-- For the eye only: the input that lies over it has the field's name and description. -->
@@ -526,6 +530,7 @@ browser's validation reach. Joins the nearest Field.
 					</span>
 				{/if}
 			</div>
+			{#if bad && !acts}{@render mark()}{/if}
 			{#if view === "empty"}
 				{#if capture}
 					<span data-slot="file-field-photo-button">
@@ -558,8 +563,9 @@ browser's validation reach. Joins the nearest Field.
 			/>
 			{#if locked}
 				{#if !bad && !off}<span data-slot="file-field-lock"><FieldLock /></span>{/if}
-			{:else if shown && !off}
+			{:else if acts}
 				<span data-slot="file-field-actions">
+					{#if bad}{@render mark()}{/if}
 					{#if job}
 						<IconButton icon={XIcon} class={BESIDE} aria-label={t.cancel({ name: shown.name })} onclick={cancel} />
 					{:else}
