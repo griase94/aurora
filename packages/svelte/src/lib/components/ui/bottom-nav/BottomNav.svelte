@@ -289,7 +289,7 @@
 		.bottom-nav[data-nav-mark="ink"] {
 			--_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-sunken), color-mix(in oklab, var(--au-surface-sunken), var(--au-ink-1) 5%)));
 			--_active-ink: var(--au-app-shell-nav-active-ink, var(--_ink-strong));
-			--_active-icon: var(--_mark);
+			--_active-icon: var(--au-app-shell-nav-indicator, var(--au-selected-text));
 		}
 		.bottom-nav[data-nav-mark="bar"] {
 			--_active: var(--au-app-shell-nav-active-fill, transparent);
