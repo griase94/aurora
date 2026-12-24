@@ -40,17 +40,17 @@ source. The anatomy stays in prose; no attribute is added for this page.
 
 **Yes**
 
-- When something is missing that **holds someone up**: no IBAN, no Beleg, no
+- When something is missing that **holds someone up**: no IBAN, no receipt, no
   address.
 - With `href`, as soon as there is a place where the gap gets closed: the
-  Ausgabe for an external payer, the Mitglied for a member.
+  form with the missing value, or the record of the person who can give it.
 - `crit` for the hard block (no IBAN, no reimbursement), `warn` for
   something that needs attention but does not stop the flow.
 
 **No**
 
-- In neutral grey. Grey reads as „inactive“, not as „you cannot get past this“.
-- For a state. „In Prüfung“ is not a problem.
+- In neutral grey. Grey reads as “inactive”, not as “you cannot get past this”.
+- For a state. “In review” is not a problem.
 - For several gaps at once.
 
 **Instead**
@@ -59,6 +59,10 @@ source. The anatomy stays in prose; no attribute is added for this page.
   list, or its own claim status chip on the member's screens.
 - Several gaps → `ui/checklist`, which names and links each row on its own.
 - A notice with running text and actions → `ui/callout`.
+
+**Also called**
+
+- missing data, blocker, incomplete record, needs attention, no receipt
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
