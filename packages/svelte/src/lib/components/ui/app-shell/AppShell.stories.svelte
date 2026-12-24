@@ -11,6 +11,7 @@
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
 	import { Input } from "@aurora/svelte/input";
+	import { PageShell } from "@aurora/svelte/page-shell";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import type { NavItem } from "@aurora/svelte/nav";
@@ -207,24 +208,28 @@
 	{/if}
 {/snippet}
 
-<!-- An app's own page frame: it reads the names the root lifts for it (styles/surfaces-chrome.css). -->
+{#snippet jobs(title: string, field: boolean)}
+	<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
+	{#if field}
+		<label class="flex flex-col gap-1 text-sm text-(--au-ink-2) sm:max-w-80">
+			Find a job
+			<Input data-stand-in-field type="search" name="job" autocomplete="off" />
+		</label>
+	{/if}
+	<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+		{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
+			<div class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
+				<p class="font-medium text-(--au-ink-1)">Job {1040 + n}</p>
+				<p>Boiler service, unit {n}. A made-up job of the field-service sample.</p>
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
+<!-- An app's own page frame: it reads the names the root lifts for it (styles/surfaces-chrome.css) and centres itself. -->
 {#snippet standIn(title: string, field = true)}
 	<div data-page-shell data-width="list" data-stand-in class="mx-auto flex max-w-(--page-max,1200px) flex-col gap-4 px-(--page-pad,1rem) py-6">
-		<h2 class="text-xl font-semibold text-(--au-ink-1)">{title}</h2>
-		{#if field}
-			<label class="flex flex-col gap-1 text-sm text-(--au-ink-2) sm:max-w-80">
-				Find a job
-				<Input data-stand-in-field type="search" name="job" autocomplete="off" />
-			</label>
-		{/if}
-		<div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
-			{#each Array.from({ length: 30 }, (_, i) => i + 1) as n (n)}
-				<div class="rounded-xl bg-(--au-surface-raised) p-4 text-sm text-(--au-ink-2) shadow-(--au-elev-1)">
-					<p class="font-medium text-(--au-ink-1)">Job {1040 + n}</p>
-					<p>Boiler service, unit {n}. A made-up job of the field-service sample.</p>
-				</div>
-			{/each}
-		</div>
+		{@render jobs(title, field)}
 	</div>
 {/snippet}
 
@@ -265,7 +270,7 @@
 	{#if s.layout !== "rail"}<p class="text-xs text-(--au-ink-3)">North depot</p>{/if}
 {/snippet}
 
-{#snippet app(key: string, start: string, opts: { scroll?: "document" | "main"; pending?: boolean; field?: boolean } = {})}
+{#snippet app(key: string, start: string, opts: { scroll?: "document" | "main"; pending?: boolean; field?: boolean; shell?: boolean } = {})}
 	<AppShell
 		items={FIELD_NAV}
 		bottomItems={BOTTOM}
@@ -280,7 +285,11 @@
 		navFoot={foot}
 		workspace={depot}
 	>
-		{@render standIn("Open jobs", opts.field ?? true)}
+		{#if opts.shell}
+			<PageShell><div class="flex flex-col gap-4">{@render jobs("Open jobs", opts.field ?? true)}</div></PageShell>
+		{:else}
+			{@render standIn("Open jobs", opts.field ?? true)}
+		{/if}
 	</AppShell>
 {/snippet}
 
@@ -567,7 +576,7 @@
 
 <Story name="Ultrawide" exportName="Ultrawide" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
-		{#snippet body()}{@render app("ultrawide", "/invoices")}{/snippet}
+		{#snippet body()}{@render app("ultrawide", "/jobs/open", { shell: true })}{/snippet}
 		{@render box(ctx.viewMode, 2560, body)}
 	{/snippet}
 </Story>
@@ -587,9 +596,12 @@
 				{@render standIn("Edit job 1041", false)}
 				<!-- Positioned text at the end of main: the scroller must hold it, or the document scrolls too. -->
 				<p class="sr-only" data-scroll-end>End of job 1041.</p>
-				<StickyActionBar>
-					<Button variant="outline" class="flex-1">Cancel</Button>
-					<Button class="flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+				<!-- One pair of buttons: a phone's foot, and from md the end of the page. -->
+				<StickyActionBar desktop="static">
+					<div class="flex gap-2 md:mx-auto md:max-w-(--page-max,1200px) md:justify-end md:px-(--page-pad,1rem) md:pb-6">
+						<Button variant="outline" class="max-md:flex-1">Cancel</Button>
+						<Button class="max-md:flex-1" onclick={() => (saved = true)}>{saved ? "Saved" : "Save job"}</Button>
+					</div>
 				</StickyActionBar>
 			</AppShell>
 		{/snippet}
