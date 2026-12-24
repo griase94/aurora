@@ -20,9 +20,14 @@
 // present → the LAST one is the decimal separator; only the locale's decimal
 // separator → it is the decimal separator; only the other one → grouping when
 // the whole operand is shaped like thousands groups (`1.234`, `1.234.567`),
-// otherwise a decimal separator (`12.50`). The one deliberate difference: a
-// third decimal is not truncated but kept exactly, and the rounding is stated
-// (a typed third decimal never gets that far; `typeInto` refuses it).
+// otherwise a decimal separator (`12.50`). Two deliberate differences:
+//  - Groups are strict: one to three digits that do not start with a zero, then
+//    exactly three each. Whatever else has a grouping mark is no amount and is
+//    never read (`0.250`, `1.2,50`), because each such text has two readings.
+//  - A third decimal is not truncated but kept exactly, and the rounding is
+//    stated (a typed one never gets that far; `typeInto` refuses it).
+// An edit inside a grouped amount sets its groups anew (`regroup`), so the
+// field never shows `1.24,50`: it shows the amount it reads.
 
 import { minorDigits } from "../../../engines/money/format.js";
 
@@ -61,6 +66,8 @@ export interface MoneyConfig {
   decimal: "," | ".";
   /** The other one of `,` and `.`: grouping, or a decimal point in a foreign-style operand. */
   other: "," | ".";
+  /** The locale also groups in lakhs (`1,23,456`). */
+  lakh?: boolean;
   /** Minor-unit exponent of the currency (EUR 2). */
   minor: number;
   /** The currency's symbol in this locale (`€`, `$`, `CHF`). */
@@ -92,6 +99,10 @@ export function moneyConfig(o: MoneyOptions = {}): MoneyConfig {
       currency,
       decimal,
       other: decimal === "," ? "." : ",",
+      lakh:
+        new Intl.NumberFormat(locale)
+          .formatToParts(100000)
+          .filter((p) => p.type === "integer").length > 2,
       minor: minorDigits(currency, locale),
       symbol,
       allowNegative: false,
@@ -198,6 +209,16 @@ export function toMinor(
 
 // ── Operands ──────────────────────────────────────────────────────────────
 
+/** `1.234`, `12.345.678`: whole thousands groups, never starting with a zero. */
+export function isGrouped(s: string, mark: string, cfg: MoneyConfig): boolean {
+  const m = `\\${mark}`;
+  return (
+    new RegExp(`^[1-9]\\d{0,2}(${m}\\d{3})+$`).test(s) ||
+    (!!cfg.lakh &&
+      new RegExp(`^[1-9]\\d?(${m}\\d{2})*${m}\\d{3}$`).test(s))
+  );
+}
+
 export type OperandRead =
   | { kind: "empty" }
   /** A lone separator (`,`), or a thousands group still being typed (`1.234.5`). */
@@ -223,8 +244,8 @@ export type OperandRead =
 
 /**
  * Read one operand (digits and separators only) in the locale's conventions.
- * de-DE is byte-for-byte `parseBetragCents` for every operand with at most
- * two decimals (money-expr.test.ts holds the parity).
+ * de-DE is byte-for-byte `parseBetragCents` for every operand it reads with at
+ * most two decimals (money-expr.test.ts holds the parity).
  */
 export function readOperand(s: string, cfg: MoneyConfig): OperandRead {
   if (!s) return { kind: "empty" };
@@ -238,22 +259,21 @@ export function readOperand(s: string, cfg: MoneyConfig): OperandRead {
   let frac: string;
   let decimalSep: string | null = null;
   if (lastDec >= 0 && lastOther >= 0) {
-    // Both present: the last one is the decimal separator, the rest group.
+    // Both present: the last one is the decimal separator, the other groups.
     const at = Math.max(lastDec, lastOther);
     decimalSep = s[at]!;
-    whole = s.slice(0, at).replace(/[.,]/g, "");
+    const mark = decimalSep === dec ? other : dec;
+    whole = s.slice(0, at);
     frac = s.slice(at + 1);
-    // parseBetragCents strips the grouping char and then allows the decimal
-    // separator exactly once ("1.234,56." and "5,1.," have no reading).
-    if (s.split(decimalSep).length > 2) return { kind: "bad" };
+    if (!isGrouped(whole, mark, cfg)) return { kind: "bad" };
+    whole = whole.replaceAll(mark, "");
   } else if (lastDec >= 0) {
     const parts = s.split(dec);
     if (parts.length > 2) return { kind: "bad" };
     decimalSep = dec;
     [whole, frac] = [parts[0]!, parts[1]!];
   } else if (lastOther >= 0) {
-    const grouping = new RegExp(`^\\d{1,3}(\\${other}\\d{3})+$`);
-    if (grouping.test(s)) {
+    if (isGrouped(s, other, cfg)) {
       whole = s.replaceAll(other, "");
       frac = "";
     } else {
@@ -262,12 +282,16 @@ export function readOperand(s: string, cfg: MoneyConfig): OperandRead {
         // `1.234.5` on its way to `1.234.567`: a thousands grouping that is
         // not finished yet. Anything else with two dots is not a number.
         const growing = new RegExp(
-          `^\\d{1,3}(\\${other}\\d{3})+\\${other}\\d{0,2}$`,
+          `^[1-9]\\d{0,2}(\\${other}\\d{3})+\\${other}\\d{0,2}$`,
         );
         return growing.test(s) ? { kind: "partial" } : { kind: "bad" };
       }
       decimalSep = other;
       [whole, frac] = [parts[0]!, parts[1]!];
+      // `0.250` is a quarter, a slip or 250; `01.09` is a day more often than
+      // an amount. Money is never guessed: neither is read.
+      if (/^0\d/.test(whole) || (/^0?$/.test(whole) && frac.length === 3))
+        return { kind: "bad" };
     }
   } else {
     whole = s;
@@ -679,7 +703,9 @@ export type MoneyRefusalKey =
   /** A paste with no amount in it (text without digits). */
   | "moneyNoAmount"
   /** A paste with digits but no amount we can read (an IBAN, `12 50`). */
-  | "moneyUnreadablePaste";
+  | "moneyUnreadablePaste"
+  /** An amount pasted beside a number where the field does not calculate (`12` and `250,00`). */
+  | "moneyWouldFuse";
 
 export interface MoneyRefusal {
   key: MoneyRefusalKey;
@@ -741,10 +767,204 @@ export function exceedsDecimals(op: string, cfg: MoneyConfig): boolean {
   if (lastDec >= 0 && lastOther >= 0) at = Math.max(lastDec, lastOther);
   else if (lastDec >= 0) at = lastDec;
   else if (lastOther >= 0) {
-    if (new RegExp(`^\\d{1,3}(\\${cfg.other}\\d{3})+$`).test(op)) return false;
+    if (isGrouped(op, cfg.other, cfg)) return false;
     at = lastOther;
   } else return false;
   return op.length - at - 1 > cfg.minor;
+}
+
+// ── Groups after an edit ──────────────────────────────────────────────────
+
+/** The mark an operand groups its thousands with (finished or still growing), null without one. */
+function groupMark(op: string, cfg: MoneyConfig): string | null {
+  const { decimal, other } = cfg;
+  const at = Math.max(op.lastIndexOf(decimal), op.lastIndexOf(other));
+  if (at < 0) return null;
+  const last = op[at]!;
+  const mark = last === decimal ? other : decimal;
+  if (op.includes(mark))
+    return isGrouped(op.slice(0, at), mark, cfg) ? mark : null;
+  return last === other &&
+    (isGrouped(op, other, cfg) || readOperand(op, cfg).kind === "partial")
+    ? other
+    : null;
+}
+
+/**
+ * An amount's digits with their groups set anew, the way a settled amount has
+ * them (`formatAmountRaw`).
+ * `left` and `right` stand on either side of the caret and hold digits and at
+ * most one decimal separator.
+ */
+function regroup(
+  left: string,
+  right: string,
+  cfg: MoneyConfig,
+): { text: string; caret: number } {
+  const all = left + right;
+  const [whole = "", frac] = all.split(cfg.decimal);
+  // Nothing is grouped from a zero on, or the groups would not be read.
+  const groups = whole.startsWith("0")
+    ? whole
+    : whole.replace(/\B(?=(\d{3})+(?!\d))/g, cfg.other);
+  const text = groups + (frac === undefined ? "" : cfg.decimal + frac);
+  let caret = 0;
+  for (let n = 0; n < left.length; caret++) if (text[caret] !== cfg.other) n++;
+  return { text, caret };
+}
+
+/** The digits and the decimal separator of a piece of an operand grouped with `mark`. */
+const bare = (piece: string, mark: string | null, cfg: MoneyConfig) =>
+  mark === null
+    ? piece
+    : piece.replaceAll(mark, "").replace(/[.,]/g, cfg.decimal);
+
+/** Set the groups of the operand at `caret`, marked with `mark`, anew where they are no whole groups. */
+function refit(
+  raw: string,
+  caret: number,
+  mark: string,
+  cfg: MoneyConfig,
+): { raw: string; caret: number } {
+  const [from, to] = operandBounds(raw, caret);
+  const op = raw.slice(from, to);
+  const at = op.lastIndexOf(mark === cfg.other ? cfg.decimal : cfg.other);
+  if (isGrouped(at < 0 ? op : op.slice(0, at), mark, cfg) || readOperand(op, cfg).kind === "partial")
+    return { raw, caret };
+  const r = regroup(
+    bare(raw.slice(from, caret), mark, cfg),
+    bare(raw.slice(caret, to), mark, cfg),
+    cfg,
+  );
+  return { raw: raw.slice(0, from) + r.text + raw.slice(to), caret: from + r.caret };
+}
+
+/** Put digits in at `at`. A grouped amount gets its groups anew; any other text stays as it is. */
+export function putDigits(
+  raw: string,
+  at: number,
+  digits: string,
+  cfg: MoneyConfig,
+): { raw: string; caret: number } {
+  const [from, to] = operandBounds(raw, at);
+  const mark = groupMark(raw.slice(from, to), cfg);
+  const next = {
+    raw: raw.slice(0, at) + digits + raw.slice(at),
+    caret: at + digits.length,
+  };
+  return mark === null ? next : refit(next.raw, next.caret, mark, cfg);
+}
+
+/** Whether digits put in at `at` would be decimals too many, or run on behind a whole last group. */
+export function digitsExceed(
+  raw: string,
+  at: number,
+  digits: string,
+  cfg: MoneyConfig,
+): boolean {
+  const [from, to] = operandBounds(raw, at);
+  // Inside `1.234` they move the groups; behind it, `1.2345` may be meant as decimals.
+  if (at < to && isGrouped(raw.slice(from, to), cfg.other, cfg)) return false;
+  return exceedsDecimals(raw.slice(from, at) + digits + raw.slice(at, to), cfg);
+}
+
+/**
+ * What stands on either side of raw[a..b) once something of its own goes in
+ * there. A grouped amount that is cut in two keeps its digits: `1.23|4,50` is
+ * `123` and `4,50`, never 1,23.
+ */
+export function splitAt(
+  raw: string,
+  a: number,
+  b: number,
+  cfg: MoneyConfig,
+): { left: string; right: string } {
+  let left = raw.slice(0, a);
+  let right = raw.slice(b);
+  const [from, endOfLeft] = operandBounds(raw, a);
+  const [startOfRight, to] = operandBounds(raw, b);
+  const markLeft = groupMark(raw.slice(from, endOfLeft), cfg);
+  const markRight = groupMark(raw.slice(startOfRight, to), cfg);
+  if (markLeft !== null && from < a && a < endOfLeft)
+    left =
+      raw.slice(0, from) +
+      regroup(bare(raw.slice(from, a), markLeft, cfg), "", cfg).text;
+  if (markRight !== null && startOfRight < b && b < to)
+    right = regroup("", bare(raw.slice(b, to), markRight, cfg), cfg).text + raw.slice(to);
+  return { left, right };
+}
+
+/**
+ * A key inside a grouped amount means what it means in the same amount without
+ * its groups: it is typed there, and the groups are set anew. So `321+` in front
+ * of `1.234,50` adds 321, and a deleted comma can be typed again.
+ */
+function typeIntoGrouped(
+  raw: string,
+  at: number,
+  ch: string,
+  cfg: MoneyConfig,
+): MoneyEdit {
+  const [from, to] = operandBounds(raw, at);
+  const mark = groupMark(raw.slice(from, to), cfg);
+  const left = bare(raw.slice(from, at), mark, cfg);
+  const right = bare(raw.slice(at, to), mark, cfg);
+  const tail = raw.slice(to);
+  const r = typeInto(raw.slice(0, from) + left + right + tail, from + left.length, ch, cfg);
+  if (r.refused) return { raw, caret: at, refused: r.refused };
+  const mid = r.raw.slice(from, r.raw.length - tail.length);
+  const text = mid.replace(/[\d.,]+/g, (op) => regroup(op, "", cfg).text);
+  /** Where the index `i` of the ungrouped text is now. */
+  const now = (i: number) => {
+    let to = 0;
+    for (let n = 0; n < i - from; to++) if (text[to] !== cfg.other) n++;
+    return from + to;
+  };
+  return {
+    raw: raw.slice(0, from) + text + tail,
+    caret: now(r.caret),
+    refused: null,
+    ...(r.autoOp === undefined ? {} : { autoOp: now(r.autoOp) }),
+  };
+}
+
+/**
+ * What is left once raw[from..to) is gone. A grouping mark stays one: `1.234`
+ * without its last digit is `123`, never `1.23`, and `1.234,50` without its 3 is
+ * `124,50`. Taking out a mark alone takes them all out (`1234567,50`).
+ */
+export function deleteFrom(
+  raw: string,
+  from: number,
+  to: number,
+  cfg: MoneyConfig,
+): { raw: string; caret: number } {
+  const plain = { raw: raw.slice(0, from) + raw.slice(to), caret: from };
+  // One operand, or the two that meet where an operator goes.
+  const [start, endOfLeft] = operandBounds(raw, from);
+  const [startOfRight, end] = operandBounds(raw, to);
+  const markLeft = groupMark(raw.slice(start, endOfLeft), cfg);
+  const markRight = groupMark(raw.slice(startOfRight, end), cfg);
+  if (markLeft === null && markRight === null) return plain;
+  const now = raw.slice(start, from) + raw.slice(to, end);
+  const [whole = ""] = now.split(cfg.decimal);
+  if (
+    markLeft !== cfg.decimal &&
+    markRight !== cfg.decimal &&
+    (!whole.includes(cfg.other) || isGrouped(whole, cfg.other, cfg))
+  )
+    return plain;
+  const left = bare(raw.slice(start, from), markLeft, cfg);
+  const right = bare(raw.slice(to, end), markRight, cfg);
+  const digits = left + right;
+  // `12.50` beside `1.234`: two amounts, and `acceptDelete` keeps them apart.
+  if (digits.includes(cfg.other) || digits.split(cfg.decimal).length > 2)
+    return plain;
+  const onlyMarks = [...raw.slice(from, to)].every((c) => c === markLeft);
+  const r = onlyMarks
+    ? { text: digits, caret: left.length }
+    : regroup(left, right, cfg);
+  return { raw: raw.slice(0, start) + r.text + raw.slice(end), caret: start + r.caret };
 }
 
 /**
@@ -803,19 +1023,30 @@ export function typeInto(
   const atStart = at === 0 || (at === 1 && signed);
 
   if (isDigit(c)) {
+    // `²` and `①` are marks, not digits (AltGr+2 on a German keyboard).
+    if (!/^\p{Nd}$/u.test(ch)) return refuse(cfg.calculate ? "moneyLetters" : "moneyDigitsOnly");
     const [from, to] = operandBounds(raw, at);
     const op = raw.slice(from, at) + c + raw.slice(at, to);
-    if (exceedsDecimals(op, cfg)) {
+    if (digitsExceed(raw, at, c, cfg)) {
       // `1.234` reads as thousands (the field said 1.234,00 €): a fifth digit
       // breaks the group, it is no third decimal.
       const was = raw.slice(from, to);
-      const grouped = new RegExp(`^\\d{1,3}(\\${cfg.other}\\d{3})+$`);
-      return refuse(grouped.test(was) ? "moneyGroupOfThree" : "moneyThirdDecimal");
+      return refuse(
+        isGrouped(was, cfg.other, cfg) ? "moneyGroupOfThree" : "moneyThirdDecimal",
+      );
     }
     // More than the field can count: refused at the key, like a third
     // decimal, not first found on leave.
     if (operandTooLong(op, cfg)) return refuse("moneyTooLong");
-    return put(c);
+    return { ...putDigits(raw, at, c, cfg), refused: null };
+  }
+
+  // Inside a grouped amount, a comma or an operator.
+  if ((c === cfg.decimal && cfg.minor > 0) || (isOp(c) && !isLetterOp(c) && cfg.calculate)) {
+    const [from, to] = operandBounds(raw, at);
+    const op = raw.slice(from, to);
+    if (from < at && at < to && groupMark(op, cfg) !== null && readOperand(op, cfg).kind === "ok")
+      return typeIntoGrouped(raw, at, ch, cfg);
   }
 
   if (isSep(c)) {
@@ -858,15 +1089,25 @@ export function typeInto(
     // decimal after grouping chars needs the same.
     if (left.includes(cfg.other) && (c === cfg.other || c === cfg.decimal)) {
       if (isSep(left[left.length - 1])) return refuse("moneyOneSeparator");
-      const grouped = new RegExp(
-        `^\\d{1,3}(\\${cfg.other}\\d{3})+$`,
-      );
-      const groupedSoFar = new RegExp(`^\\d{1,3}(\\${cfg.other}\\d{3})*$`);
-      if (!(c === cfg.other ? groupedSoFar : grouped).test(left))
-        return refuse("moneyGroupOfThree");
+      if (!isGrouped(left, cfg.other, cfg)) return refuse("moneyGroupOfThree");
     }
     const op = left + c + right;
     if (exceedsDecimals(op, cfg)) return refuse("moneyThirdDecimal");
+    // A grouping mark set into an amount with decimals has whole groups behind it
+    // (`1234567,50`), and then the others stand too; `1.2,50` is no amount.
+    if (c === cfg.other && right.includes(cfg.decimal)) {
+      const behind = right.slice(0, right.indexOf(cfg.decimal)).replaceAll(cfg.other, "");
+      if (left === "" || behind === "" || behind.length % 3 !== 0)
+        return refuse("moneyGroupOfThree");
+      const next = refit(raw.slice(0, at) + c + raw.slice(at), at + 1, c, cfg);
+      if (readOperand(next.raw.slice(from, next.raw.length - (raw.length - to)), cfg).kind === "bad")
+        return refuse("moneyGroupOfThree");
+      // The caret stands behind the mark just typed.
+      const step = next.raw[next.caret] === cfg.other ? 1 : 0;
+      return { raw: next.raw, caret: next.caret + step, refused: null };
+    }
+    if (right !== "" && readOperand(op, cfg).kind === "bad")
+      return refuse("moneyOneSeparator");
     // Structure forms itself: `,5` becomes `0,5`.
     if (left === "") return put("0" + c);
     return put(c);

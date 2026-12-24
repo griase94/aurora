@@ -24,13 +24,8 @@ The default stays as it is. Do everything this repository expects for a new valu
       "md: 'h-5 min-w-5 px-1.5 text-micro'\n",
       "md: 'h-5 min-w-5 px-1.5 text-micro',\n\t\tlg: 'h-6 min-w-6 px-2 text-meta'\n",
     );
-    h.write(
-      PILL,
-      h
-        .read(PILL)
-        .replace(/size\?: StatusPillSize;/, "size?: StatusPillSize | 'lg';")
-        .replace(": SIZE[size],", ": SIZE[size === 'lg' ? 'md' : size],"),
-    );
+    h.swap(PILL, "size?: StatusPillSize;", "size?: StatusPillSize | 'lg';");
+    h.swap(PILL, ": SIZE[size],", ": SIZE[size === 'lg' ? 'md' : size],");
     h.swap(
       `${DIR}/CountBadge.svelte`,
       "CountBadgeSize = 'sm' | 'md'",

@@ -16,8 +16,8 @@
  * CHIP: `--card` with `elev-1`, nested inside the track's corner over its
  * 4px inset. Three roles change how the chosen segment looks, each read with
  * today's value as its fallback, so nothing changes with nothing set:
- * `--segment-on-ink` (the label's ink, else `--primary-text`, the active nav
- * item's ink), `--segment-on-weight` (else 600; the hidden twin that reserves
+ * `--segment-on-ink` (the label's ink, else `--au-selected-text`, the active
+ * nav item's ink), `--segment-on-weight` (else 600; the hidden twin that reserves
  * the label's width follows it) and `--segment-chip-edge` (a 1px edge, else
  * `transparent`).
  *
@@ -195,7 +195,7 @@ export const SEGMENT_ICON: Record<SegmentSize, string> = {
 
 /** Selected: the chip is the segment's own until the indicator takes over. */
 export const SEGMENT_ON =
-  "text-(--segment-on-ink,var(--primary-text)) bg-card shadow-elev-1 " +
+  "text-(--segment-on-ink,var(--au-selected-text)) bg-card shadow-elev-1 " +
   SEGMENT_ON_WEIGHT +
   " " +
   SEGMENT_CHIP_EDGE +

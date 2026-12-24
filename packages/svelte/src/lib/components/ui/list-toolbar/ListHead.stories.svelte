@@ -15,6 +15,8 @@
 	import { Button } from "../button/index.js";
 	import { StatCard, StatCardStrip } from "../stat-card/index.js";
 	import { EntityList, EntityRow } from "../entity-row/index.js";
+	import { AppShell } from "../app-shell/index.js";
+	import { FIELD_NAV } from "../side-nav/demo-field-service-nav.js";
 	import { StatusPill } from "../status-pill/index.js";
 	import { MultiselectChip } from "../multiselect-chip/index.js";
 	import FilterChips from "../FilterChips.svelte";
@@ -251,6 +253,9 @@
 			parts: ALL_PARTS,
 		},
 	});
+
+	/** The page the shell's navigation marks as current. */
+	const SHELL_URL = new URL("https://example.com/jobs/open");
 </script>
 
 <!-- The building blocks every story composes from. Snippets rather than wrapper
@@ -363,6 +368,20 @@
 {#snippet listBody()}
 	<EntityList label="Mitgliederliste">
 		{#each [MEMBERS[1], MEMBERS[4], MEMBERS[6]] as member (member.id)}
+			<EntityRow
+				role="listitem"
+				title="{member.nachname}, {member.vorname}"
+				href="/app/mitglieder/{member.id}"
+				meta={rowMeta}
+				trailing={rowTrailing}
+			/>
+		{/each}
+	</EntityList>
+{/snippet}
+
+{#snippet longBody()}
+	<EntityList label="Mitgliederliste">
+		{#each Array.from({ length: 40 }, (_, i) => MEMBERS[i % MEMBERS.length]!) as member, i (i)}
 			<EntityRow
 				role="listitem"
 				title="{member.nachname}, {member.vorname}"
@@ -623,6 +642,26 @@
 			/>
 		</div>
 	</div>
+</Story>
+
+<!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
+<Story name="In a shell" exportName="InShell" parameters={{ layout: "fullscreen" }} asChild>
+	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
+		<div class="px-4 py-6 sm:px-6">
+			<ListHead title="Mitglieder" meta={metaLine} primary={primaryAction} search={SEARCH} lens={lensChips} children={longBody} />
+		</div>
+	</AppShell>
+</Story>
+
+<!-- The same head in a box that scrolls by itself: the shell's bar is not over that box, so the head pins at its top. -->
+<Story name="Scrolling box" exportName="InScrollingBox" parameters={{ layout: "fullscreen" }} asChild>
+	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
+		<div class="px-4 py-6">
+			<div data-testid="scrolling-box" class="relative h-96 overflow-y-auto rounded-surface bg-wash px-4">
+				<ListHead title="Mitglieder" meta={metaLine} search={SEARCH} lens={lensChips} children={longBody} />
+			</div>
+		</div>
+	</AppShell>
 </Story>
 
 <!--
