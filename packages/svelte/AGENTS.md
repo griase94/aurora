@@ -74,12 +74,12 @@ for Aurora (the entry scans the package itself):
 
 plus `data-aurora-brand="aurora"` on the root element, and beside it
 `data-aurora-mode="dark"` for Dark or `"system"` to follow the device (an older
-app has `data-theme="aurora"` and `class="dark"` there; both still count). Aurora comes BEFORE Tailwind: its first line fixes the cascade
-layers, and a layer keeps the place of its first mention, so after
-Tailwind's own statement every `aurora.*` layer would land behind
-`utilities`. A brand of the app's own is a stylesheet under
-`[data-aurora-brand="<id>"]` that `createBrand` writes from its colours: the
-skill `aurora-theming` has the steps.
+app has `data-theme="aurora"` and `class="dark"` there; both still count).
+Aurora comes BEFORE Tailwind: its first line fixes the cascade layers, and a
+layer keeps the place of its first mention, so after Tailwind's own statement
+every `aurora.*` layer would land behind `utilities`. A brand of the app's own
+is a stylesheet under `[data-aurora-brand="<id>"]` that `createBrand` writes
+from its colours: the skill `aurora-theming` has the steps.
 
 - `@aurora/tokens/tailwind.css`: the tokens as a Tailwind theme (the Aurora
   theme's values and the bridge onto Tailwind's namespaces). The CSS entry
