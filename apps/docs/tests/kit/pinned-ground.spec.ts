@@ -9,7 +9,7 @@
  * are one white: those runs hold that a fade leaves no trace.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import sharp from "sharp";
+import { apart, column } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -45,8 +45,6 @@ const SURFACES = [
   },
 ] as const;
 
-type Rgb = [number, number, number];
-
 async function openSurface(
   page: Page,
   story: string,
@@ -62,35 +60,6 @@ async function openSurface(
     Promise.allSettled(el.getAnimations().map((a) => a.finished)),
   );
   return surface;
-}
-
-/** The painted colours of a 1px wide column, top to bottom. */
-async function column(
-  page: Page,
-  x: number,
-  y: number,
-  height: number,
-): Promise<Rgb[]> {
-  const png = await page.screenshot({
-    clip: { x: Math.round(x), y: Math.round(y), width: 1, height },
-    animations: "disabled",
-  });
-  const { data, info } = await sharp(png)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  return Array.from({ length: info.height }, (_, row) => {
-    const at = row * info.width * info.channels;
-    return [data[at]!, data[at + 1]!, data[at + 2]!];
-  });
-}
-
-/** The largest difference of one channel anywhere in two columns. */
-function apart(a: Rgb[], b: Rgb[]): number {
-  expect(a.length).toBe(b.length);
-  return Math.max(
-    ...a.flatMap((rgb, row) => rgb.map((c, i) => Math.abs(c - b[row]![i]!))),
-  );
 }
 
 /**

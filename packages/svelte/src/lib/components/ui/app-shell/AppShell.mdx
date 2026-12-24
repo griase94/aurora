@@ -115,6 +115,10 @@ width; main has no inline padding.
 - Is there one thing people create all day? It becomes the bar's centre `action`.
 - Does a page need its own scroll area, such as a board? Then `scroll="main"`.
 
+**Also called**
+
+- app layout, scaffold, top bar, app frame, responsive navigation
+
 ### Rules
 
 - **The header always stays.** The top bar is sticky and never hides on
@@ -164,6 +168,8 @@ and the links of `navigation="top"`.
 No value draws a line or a shadow between a bar and the page: content dissolves
 under the bar. The panel has a hairline only where it has the page's own tone,
 in `blend` in Light; `--au-app-shell-nav-edge` draws one everywhere. The bar's surface is therefore a flat colour, not a gradient.
+What the page pins itself, a list head or an action bar, wears `--au-app-shell-bar-surface` as well, so name a colour there that
+the page's text reads on. `--au-app-shell-nav-surface` stays with the navigation and the shell's bars, which have an ink of their own (`--au-app-shell-nav-ink`).
 `sheet` needs `scroll="main"`, because the sheet stands still while its content
 moves; with a scrolling document and below a 40rem shell it is `blend`.
 
