@@ -51,6 +51,7 @@ type Entry = {
   name: string;
   type: string;
   importPath: string;
+  tags?: string[];
 };
 const STORIES = Object.values(
   (
@@ -90,7 +91,7 @@ const FREEZE =
   "*,*::before,*::after{transition:none !important;animation:none !important;}";
 
 /** The story on the page is drawn, its play has run, nothing moves. */
-async function settled(page: Page, id: string): Promise<void> {
+async function settled(page: Page, { id, tags }: Entry): Promise<void> {
   await page.waitForFunction(
     `(() => {
       if (document.body.classList.contains("sb-show-errordisplay")) return true;
@@ -122,7 +123,9 @@ async function settled(page: Page, id: string): Promise<void> {
   expect(drawn.phase, `the play of ${id} failed`).not.toMatch(
     /errored|aborted/,
   );
-  expect(drawn.parts, `story ${id} drew nothing`).toBeGreaterThan(0);
+  // A play may end on an empty page: a chip whose own key removed it.
+  if (!tags?.includes("play-fn"))
+    expect(drawn.parts, `story ${id} drew nothing`).toBeGreaterThan(0);
   expect(drawn.theme, `story ${id} lost Aurora's tokens`).toBe("aurora");
   await page.evaluate(`document.fonts.ready.then(() => {
     const style = document.createElement("style");
@@ -212,7 +215,7 @@ test.describe("Geometry of every story", { tag: "@geometry" }, () => {
         const [first] = widthsHere();
         await open.setViewportSize({ width: first![0], height: first![1] });
         await nav.show(story.id, story.importPath, "Light", "fresh");
-        await settled(open, story.id);
+        await settled(open, story);
         return lintStory(open, story, say);
       };
       for (const story of stories) {
