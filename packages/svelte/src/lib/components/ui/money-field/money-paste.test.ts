@@ -104,12 +104,16 @@ describe("text with an amount in it", () => {
     });
   });
 
-  it("takes the one amount with cents over an invoice number, a date or an IBAN", () => {
-    expect(paste("Rechnung 4711 über 24,60 €").raw).toBe("24,60");
-    expect(paste("01.09.2026 Bäcker 12,50").raw).toBe("12,50");
-    expect(paste("IBAN DE89 3704 0044 0532 0130 00 Betrag 12,00").raw).toBe(
-      "12,00",
-    );
+  it.each([
+    ["Rechnung 4711 über 24,60 €", "24,60"],
+    ["01.09.2026 Bäcker 12,50", "12,50"],
+    ["IBAN DE89 3704 0044 0532 0130 00 Betrag 12,00", "12,00"],
+    ["Tel. 089 123456 – 25 €", "25,00"],
+  ])("another number beside the one amount: %j asks with %s, never glues", (text, raw) => {
+    const r = paste(text);
+    expect(r.raw).toBe("");
+    expect(r.refused).toBeNull();
+    expect(r.notes).toMatchObject([{ key: "moneyPastePick", choices: [{ raw }] }]);
   });
 
   it("several amounts in a line of text: asks, the total first, never picks", () => {
@@ -199,12 +203,6 @@ describe("text with an amount in it", () => {
     expect(r.raw).toBe("");
     const n = r.notes.find((x) => x.key === "moneyPastePick");
     expect(n).toMatchObject({ letter, choices: [{ raw }] });
-  });
-
-  it("a currency marks the one amount: „Tel. 089 123456 – 25 €“ takes 25,00", () => {
-    const r = paste("Tel. 089 123456 – 25 €");
-    expect(r.raw).toBe("25,00");
-    expect(r.notes[0]).toMatchObject({ key: "moneyPasteLeftOut" });
   });
 
   it("bidi controls are removed and said (foundation rule)", () => {

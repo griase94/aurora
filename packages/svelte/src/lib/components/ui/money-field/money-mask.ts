@@ -19,6 +19,7 @@ import {
 } from "../smart-field/edit-model.js";
 import { graphemeCount } from "../smart-field/normalize-text.js";
 import {
+  deleteFrom,
   displayMoney,
   formatAmountRaw,
   evaluateMoney,
@@ -97,6 +98,10 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
   // valid only while the value is still exactly that (undo, a paste or a
   // selection edit all end it).
   let auto: { raw: string; idx: number } | null = null;
+  // The last typed key: taking it back brings the text that stood there before.
+  // `1.23` typed on to `1.234` is `1.23` again, though a dot in `1.234` that the
+  // field wrote is a thousands mark (`deleteFrom`).
+  let typed: { before: string; after: string } | null = null;
 
   return defineMask({
     mode: "structural",
@@ -108,6 +113,7 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
         const standing = auto && auto.raw === raw ? auto.idx : undefined;
         const r = typeInto(raw, at, chars, cfg, standing);
         auto = null;
+        typed = r.refused ? null : { before: raw, after: r.raw };
         if (r.refused) {
           const no = refusal(r.refused.key, r.refused.glyph, at, undefined, r.refused.say);
           // A minus typed before the amount, where none is taken: „-5" becomes
@@ -128,6 +134,7 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
         };
       }
       auto = null;
+      typed = null;
       const p = pasteInto(raw, at, at, chars, cfg);
       const m = h.messages();
       // „Minus und „Summe“ weggelassen“: one sentence, not two (one line at 390).
@@ -194,9 +201,15 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
       const cfg = h.config();
       const unreadable = (r: string) =>
         evaluateMoney(r, cfg).issue?.key === "moneyUnreadable";
-      const next = raw.slice(0, from) + raw.slice(to);
+      const next = deleteFrom(raw, from, to, cfg).raw;
       if (!unreadable(next) || unreadable(raw)) return null;
       return { key: "moneyWouldFuse", text: h.messages().moneyWouldFuse, glyph: gone, at: from };
+    },
+    deleteFrom(raw, from, to) {
+      const plain = raw.slice(0, from) + raw.slice(to);
+      const back = typed?.after === raw && typed.before === plain;
+      typed = null;
+      return back ? { raw: plain, caret: from } : deleteFrom(raw, from, to, h.config());
     },
     display: (raw) => displayMoney(raw, { glyphs: h.glyphs?.() ?? "typed" }),
     settle(raw) {
