@@ -113,6 +113,24 @@ describe("FilterChips", () => {
     expect(visual).toContain("text-ink-900");
   });
 
+  it("the counter of a quiet „Alle“ is ink too, and its zero can be seen", () => {
+    for (const count of [118, 0]) {
+      const { container } = render(FilterChips, {
+        props: {
+          options: [{ value: "", label: "Alle", count, selectedLook: "quiet" }, ...OPTIONS.filter((o) => o.value !== "")],
+          active: "",
+          onSelect: () => {},
+        },
+      });
+      const badge = container.querySelector('[data-testid$="-alle"] > span > span:last-child')!;
+      expect(badge.textContent).toBe(String(count));
+      expect(badge.className).toContain(count ? "text-ink-900" : "text-ink-700");
+      expect(badge.className).not.toContain("primary-foreground");
+      expect(badge.className).not.toContain("--pill-count-on");
+      cleanup();
+    }
+  });
+
   it("active chip: brand fill, white label, aria-checked", () => {
     render(FilterChips, {
       props: { options: OPTIONS, active: "ausgaben", paramName: "typ" },
