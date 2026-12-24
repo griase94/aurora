@@ -44,7 +44,7 @@ Blockers:
    invented people in sample data are fine.
 2. **Label.** Exactly one of `aurora:{major,minor,patch,skip}`; `skip` only without changes
    under `packages/`; `minor` for a feature or any break while 0.x (the `release` skill).
-   The merge releases by the label, so a wrong one ships a wrong version.
+   The highest label of the day sets the version, so a wrong one ships a wrong version.
 3. **A break without a migration note.** A removed or renamed prop, entry, export, token,
    default or behaviour is in `## Changelog` with what an app does, and a codemod when the
    change is mechanical. The release notes are the only place an app learns what to do.
@@ -102,22 +102,24 @@ Majors:
     "Skill feedback" form's sections and the labels `kind:skill` and `area:skills`, and put the draft in your
     review for the maintainer to file. The line is evidence that a skill misled someone;
     dropped, the next agent is misled the same way.
+16. **Names are English** (R-NAMES-2). Read every added name: value, variant, token, attribute, slot,
+    id, story, file, sample data. `tests/unit/names-in-english.test.ts` knows a few German words and
+    proves nothing about the rest. In what ships it is a major (apps copy it, and a rename takes a
+    codemod), in a test or a story a minor.
 
 Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
 
 ## The gates CI would otherwise find
 
-Before approving, the author ran (or you run), one suite at a time:
+Before approving, the author ran (or you run):
 
 ```sh
-pnpm test:fast                     # the whole fast lane: budgets, coverage lists, source guards
-pnpm -C apps/docs kit:api
-pnpm check && pnpm lint
-pnpm test:fast tests/unit/svelte-codemods.test.ts   # when the pull request adds or changes a codemod rule
+pnpm verify --browser   # unit lane with its guards, charter, pages, types, lint, look rule, and the
+                        # changed pages in a browser; without `--browser` when no page changed
 ```
 
-A pull request that adds or renames an entry also runs `pnpm aurora:pack`, the Atlas specs of
-the pages it touches and the fit specs of its family. Guards on `main` apply to files the
+A pull request that adds or renames an entry also runs `pnpm aurora:pack` and the Atlas specs of
+the pages it touches. Guards on `main` apply to files the
 pull request adds even where nothing overlaps: merge `main` in before the last run.
 
 ## Verdict

@@ -1,14 +1,15 @@
 ---
 name: release
 description: >-
-  Releases Aurora: the aurora:major, minor, patch and skip labels and the 0.x policy, what a merge to main releases, merging one pull request or a tested batch, where release notes come from, the release assets and the optional npm publish, rolling back a bad release, deprecations and cleanup releases. Use when labelling or merging a pull request, when a release run is pending, failed or missing, when asked to "release", "cut a version", "roll back" or "unpublish", or when a pull request deprecates or removes a public name.
+  Releases Aurora: the aurora:major, minor, patch and skip labels and the 0.x policy, the one release a day and the release "now", merging one pull request or a tested batch, where release notes come from, the release assets and the optional npm publish, rolling back a bad release, deprecations and cleanup releases. Use when labelling or merging a pull request, when the day's release is missing or its run failed, when an app waits for a merged change, when asked to "release", "cut a version", "roll back" or "unpublish", or when a pull request deprecates or removes a public name.
 ---
 
 # Releasing Aurora
 
-A merge to `main` releases by itself: `.github/workflows/release.yml` runs on every push, and
-`scripts/release.mjs` decides what it does. A human never tags, bumps a version or creates a
-release. The version, `private: false` and the repository field are set in the CI runner only
+Merges collect on `main`, and once a day one release carries them all: when the scheduled kit
+nightly ends green, `.github/workflows/release.yml` releases the commit that night tested, and
+`scripts/release.mjs` decides the version and writes the notes. A human never tags, bumps a
+version or creates a release. The version, `private: false` and the repository field are set in the CI runner only
 and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
 [CONTRIBUTING.md](../../../CONTRIBUTING.md).
 
@@ -20,30 +21,35 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   improvement (0.3.4 to 0.3.5). `major` is refused until the maintainer declares 1.0. A new
   feature is `minor`.
 - **`aurora:skip` only when nothing under `packages/` changed.** A change under `packages/`
-  always releases, so `skip` is refused there. Docs, Atlas, Handbook and CI changes are `skip`.
-- **What a merge releases.** The workflow takes the latest `vX.Y.Z` tag, collects the pull
+  is always released, so `skip` is refused there. Docs, Atlas, Handbook and CI changes are `skip`.
+- **What a release carries.** The workflow takes the latest `vX.Y.Z` tag, collects the pull
   requests merged since, takes the highest label among them (`major`, then `minor`, then
   `patch`) and releases that version of every package (one lockstep version). Nothing under
   `packages/` changed since the tag: no release. Packages changed but no merged pull request
   carries a release label: the run fails loudly. Fix the label, then re-run the workflow, or
-  run it by hand from `main` with a `level`.
+  run it by hand from `main` with a `level`. Labels and texts are read when the release runs, so
+  a wrong label or Changelog can still be corrected on a merged pull request until then.
 - **Never tag, bump `package.json` versions or create a release by hand.** The release job
   creates the tag with the release.
-- **Merges close together share one release.** A push's release run waits two minutes and then
-  releases `main`'s tip as it is by then: every pull request merged since the latest tag, at the
-  highest label among them, with every Changelog in the notes. The runs of the other merges find
-  that commit tagged, release nothing and end green, or end cancelled when a newer run replaced
-  them while they waited: neither says that a release was lost, or that one was made. Check the
-  release instead: `gh release view` shows a new tag whose notes list your pull request. The
-  run's notice says when it released a later commit than its own. Attestations name the run's own commit, which is then an ancestor of the
-  tag; the documented `gh attestation verify` command checks the workflow and the branch and
-  passes.
+- **A red night releases nothing.** Its issue (`kit-nightly-red`) says so. Fix or revert the
+  cause; then the next green night releases, or the button below. Where the red was no fault of
+  `main` (a runner, a flake with an issue), re-run the night's failed jobs: once green, that
+  night's commit is released.
+- **Now, not tonight:** `gh workflow run release.yml` releases `main`'s tip with everything merged
+  since the last release. Two reasons count: a fix of a fault that is in a release already, and an
+  app that waits for a change. All of `main` goes with it, so look first that nothing on it is
+  half done or red. The night after carries what came later.
+- **Merged is not released.** `gh release view` shows the latest tag; its notes list your pull
+  request, or it is still to come. An attestation names the commit the release run started on,
+  main's tip at that moment, which can be later than the tag; the documented
+  `gh attestation verify` command checks the workflow and the branch and passes.
 - **Merge a batch only when the whole batch was tested as one tree:** the pull requests merged
   together on a branch from `main`, in a pull request that is not a draft, with a green `ci-ok`
   on that head, then squash-merged in the same order while `main` stands still. Each of them also
-  passed the merge gate on its own head. Otherwise merge one pull request, wait for its release,
-  then merge the next: that is also the way to give a pull request a version of its own.
-- **Release notes are the pull requests' own text.** `scripts/release.mjs notes` quotes each
+  passed the merge gate on its own head. Otherwise merge them one by one.
+- **Release notes are the pull requests' own text.** "At a glance" comes first: what was wrong and
+  is fixed, what differs on purpose (their titles), and what no app sees. Then
+  `scripts/release.mjs notes` quotes each
   merged pull request's `## Changelog` section and its `Visible in apps: fix | improvement |
 none` line. CI refuses a text the notes could not quote (`scripts/ci/release-lines.mjs`): they
   would say `not stated`. A change of behaviour is a `fix` or an `improvement` too. Write the
@@ -79,7 +85,7 @@ nothing is lost by waiting: the next run releases every merge since the latest t
 
 ## Rolling back a bad release
 
-- **Fix forward: merge a fix with `aurora:patch`.** Its release supersedes the bad one.
+- **Fix forward: merge a fix with `aurora:patch` and release it now.** It supersedes the bad one.
   Apps move to the new version by pinning it.
 - **Never delete or move a tag, and never delete a release's assets.** The next release run
   plans from the latest tag, and apps pin tarball URLs and recorded checksums. A deleted draft
@@ -125,13 +131,13 @@ marked deprecated and go the same way (R-LIFETIME-1 in `packages/svelte/CHARTER.
 ```sh
 pnpm test:fast scripts/release.test.ts          # the release logic: labels, versions, notes
 node scripts/release.mjs plan --head <sha> --prs prs.json --dry-run   # what a merge would release
-gh run list --workflow release.yml --limit 3    # the runs of the latest merges
+gh run list --workflow release.yml --limit 3    # the latest release runs; skipped after a red night
 gh release view <tag>                           # the notes list your pull request, the assets are attached
 ```
 
-Green is the test passing, no failed release run, and, when the merge changed `packages/`,
-`gh release view` listing your pull request in the notes and every tarball and `SHA256SUMS` in the
-assets.
+Green is the test passing, no failed release run, and, after the first green night since a merge
+that changed `packages/`, `gh release view` listing your pull request in the notes and every tarball and
+`SHA256SUMS` in the assets.
 
 ## Sources
 

@@ -11,12 +11,14 @@ pnpm install --frozen-lockfile
 pnpm lint                 # eslint . && prettier --check .  (before every push)
 pnpm check                # tsc for scripts, `check` in every package
 pnpm test:fast [files]    # vitest unit lane; pass files while iterating
+pnpm verify               # every check that needs no browser, one line each; --browser adds the
+                          # browser specs of the changed pages, --only <names> repeats some
 pnpm aurora:pack          # build + pack + publint + attw per package; tarballs removed
 pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack
                           # keep the tarballs and install them in a throwaway project
 pnpm scope:check          # every @<scope>/aurora-<name> agrees with package.json
 pnpm scope:set <scope>    # move all packages to another npm scope
-node scripts/release.mjs  # release logic (CI runs it on main; you never release by hand)
+node scripts/release.mjs  # release logic (CI runs it once a day; you never release by hand)
 pnpm train:budgets <ref>… # size budgets of origin/main plus these heads (--atlas for Atlas's)
 ```
 
@@ -113,7 +115,8 @@ issue; without the line the next agent is misled the same way.
 
 Before and after you change what agents read (a skill, this file, `packages/*/AGENTS.md`, a command or
 its error message) to fix how they work, run the task it is about with `scripts/agent-tasks.mjs` and
-put both pass rates in the pull request.
+put both pass rates in the pull request. For a skill, `scripts/skill-evals.mjs` runs its cases and tasks
+in one round (`tests/skill-evals/README.md`).
 
 ## What belongs here
 
@@ -205,8 +208,9 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   before you merge: after `gh pr ready` the checks of the draft run are green until the new run
   starts. A pull request whose base changed needs a new run too. A run cancelled as a whole (a twin
   run of the same head, a run a new push replaced) gives no verdict (its check ends skipped or
-  cancelled, never failed): the verdict is the run that finished. Never an admin override. The merge releases by
-  itself; never tag or create releases by hand, never commit a version bump.
+  cancelled, never failed): the verdict is the run that finished. Never an admin override. Merges collect, and one
+  release a day carries them after a green nightly (the `release` skill); never tag or create
+  releases by hand, never commit a version bump.
 - **Merging on a selected run:** allowed, when the summary of the job `changes` shows the kit run,
   its units, its shards and its reason; without that it does not count as green. It proves the pages
   that load a changed file. It does not see a style of one component that changes another one with no
@@ -214,10 +218,9 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   merges asks for `ci:full` on a risky change (shared styles, anything a second family renders), and
   an `aurora:minor` pull request that changes a default others inherit gets it once, on its ready
   head.
-- **A red nightly stops the merges.** `kit-nightly.yml` runs the whole kit on `main` every night; when
+- **A red nightly stops the merges and the day's release.** `kit-nightly.yml` runs the whole kit on `main` every night; when
   it is red, nothing merges until the cause is fixed or reverted. Its summary and its issue list the
-  merges since the last green one. A job that ran out of time is red too (the advisory screenshots
-  aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
+  merges since the last green one. A job that ran out of time is red too (the advisory screenshots aside); a night cancelled as a whole is no verdict. The summary of `changes` in a selected run says
   how old the last green night is, and warns after 48 hours.
 - **Public repo, forever:** every commit, commit message and pull request text is published, and
   history cannot be taken back. What never belongs here is listed under "What belongs here". English
@@ -258,8 +261,8 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 ## Machine limits and cleanup
 
-- Run only the tests your change touches while you work, and the whole unit lane
-  (`pnpm test:fast`) once before a push: some of its guards read every file of the repository.
+- Run only the tests your change touches while you work, and `pnpm verify` once before a push: it
+  runs the whole unit lane, and some of its guards read every file of the repository.
   The PR's CI runs the browser suites. Playwright uses at most two workers. The build and test
   scripts queue for a share of the machine (`scripts/slot.mjs`); do not start several suites side
   by side.
