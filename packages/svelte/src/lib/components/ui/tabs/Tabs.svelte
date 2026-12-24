@@ -477,6 +477,16 @@
 	/** The frame's hairline. The strip lies over it (`-mb-px`), so the active rule covers it instead of standing on it. */
 	const LINE = 'border-b border-(--au-edge-hairline)';
 
+	/**
+	 * The rule stands on the strip's edge. While its own tab holds the focus it
+	 * moves inside the ring, which would lie on it: the ring says where the focus
+	 * is, the rule which tab is open, and on a strip of links the two differ.
+	 * The strip says it through a property: a `group-has-*` on the rule would be
+	 * checked again for everything in the strip.
+	 */
+	const RULE = 'bottom-(--rule-lift,0px) h-0.5 rounded-full';
+	const RULE_LIFT = 'has-[[data-active=true]:focus-visible]:[--rule-lift:0.25rem]';
+
 	/** A press answers on the tab itself: on touch there is no hover before it. */
 	const UNDERLINE_PRESS =
 		'active:bg-[color-mix(in_oklab,currentColor_8%,transparent)] active:duration-(--dur-instant)';
@@ -576,7 +586,7 @@
 		data-slot="tabs"
 		data-variant={look}
 		data-testid={testId}
-		class={cn('group/track scroll-x-quiet relative isolate flex min-w-0', soft ? 'gap-0' : 'gap-2', FADE)}
+		class={cn('group/track scroll-x-quiet relative isolate flex min-w-0', soft ? 'gap-0' : ['gap-2', RULE_LIFT], FADE)}
 	>
 		<span
 			data-slot="tab-indicator"
@@ -585,7 +595,7 @@
 				INDICATOR,
 				soft
 					? 'inset-y-1 start-1 -z-10 w-[calc(var(--ind-w)-0.5rem)] rounded-inner bg-(--au-selected-tint)'
-					: ['start-2 bottom-0 h-0.5 w-[calc(var(--ind-w)-1rem)] rounded-full', rule]
+					: ['start-2 w-[calc(var(--ind-w)-1rem)]', RULE, rule]
 			)}
 		></span>
 		{#each tabs as tab, i (tab.id)}
@@ -634,7 +644,7 @@
 							'absolute group-data-[indicator]/track:opacity-0 forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:group-data-[indicator]/track:opacity-100',
 							soft
 								? 'inset-1 -z-10 rounded-inner bg-(--au-selected-tint)'
-								: ['inset-x-2 bottom-0 h-0.5 rounded-full', rule]
+								: ['inset-x-2', RULE, rule]
 						)}
 					></span>
 				{/if}

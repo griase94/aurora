@@ -337,6 +337,44 @@ Stacked, the stretch track takes the card. -->
 	{/snippet}
 </Story>
 
+<!-- Off in three amounts: one segment, all of it, and a fieldset that is off around it. -->
+<Story name="Off" exportName="Off" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-[21rem] max-w-full flex-col gap-4">
+			{#each [
+				{ was: "Ein Segment", off: false, gruppe: false },
+				{ was: "Alles", off: true, gruppe: false },
+				{ was: "Alles, durch das Formular", off: false, gruppe: true },
+			] as fall (fall.was)}
+				<fieldset disabled={fall.gruppe} class="flex min-w-0 flex-col gap-2 rounded-card bg-card p-4" data-testid="off-{fall.gruppe ? "fieldset" : fall.off ? "all" : "one"}">
+					<p class="text-meta text-ink-500">{fall.was}</p>
+					<SegmentedControl
+						stretch
+						disabled={fall.off}
+						aria-label="Bezahlt von, {fall.was}"
+						options={[
+							{ value: "privat", label: "Privat" },
+							{ value: "verein", label: "Vereinskonto", disabled: !fall.off && !fall.gruppe },
+						]}
+						value="privat"
+					/>
+					<SegmentedControl
+						stretch
+						disabled={fall.off}
+						aria-label="Turnus, {fall.was}"
+						options={[
+							{ value: "monat", label: "Monatlich" },
+							{ value: "quartal", label: "Vierteljährlich", disabled: !fall.off && !fall.gruppe },
+							{ value: "jahr", label: "Jährlich" },
+						]}
+						value="monat"
+					/>
+				</fieldset>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Keyboard" exportName="Keyboard" play={async ({ canvas, userEvent }) => {
 	// Every row of the keymap table is proved here, in order. Failures name the
 	// contract they broke rather than a selector.

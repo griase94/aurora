@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import SegmentedControl from "./segmented-control.svelte";
 
 afterEach(() => cleanup());
@@ -499,5 +499,71 @@ describe("SegmentedControl — the chosen segment", () => {
         expect.arrayContaining(["after:font-(weight:--segment-on-weight,600)", "after:invisible", "after:h-0"]),
       );
     }
+  });
+});
+
+describe("the look of off", () => {
+  const lock = (name: string) => screen.getByRole("radio", { name }).querySelector('[data-slot="segment-lock"]');
+  const icon = createRawSnippet<[string]>(() => ({ render: () => `<i data-own-icon></i>` }));
+
+  it("a segment that is off draws the lock, with a reason or without, and the others none", () => {
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        options: [
+          { value: "a", label: "Option A" },
+          { value: "b", label: "Option B", disabled: true },
+          { value: "c", label: "Option C", disabled: "Closed since March" },
+        ],
+        value: "a",
+      },
+    });
+    expect(lock("Option A")).toBeNull();
+    expect(lock("Option B")?.getAttribute("aria-hidden")).toBe("true");
+    expect(lock("Option C")).not.toBeNull();
+  });
+
+  it("an icon of the option's own stands in for the lock, and a glyph alone gets none", () => {
+    const off = [
+      { value: "a", label: "Option A", icon },
+      { value: "b", label: "Option B", icon, disabled: true },
+    ];
+    const { unmount } = render(SegmentedControl, { props: { "aria-label": "Auswahl", options: off, value: "a" } });
+    expect(lock("Option B")).toBeNull();
+    unmount();
+    render(SegmentedControl, {
+      props: { "aria-label": "Auswahl", options: off.map(({ icon: _, ...o }) => o), value: "a", iconOnly: true },
+    });
+    expect(lock("Option B")).toBeNull();
+  });
+
+  it("`disabled` takes every segment out of reach, keeps the value and repeats no lock", async () => {
+    const onValueChange = vi.fn();
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        options: [
+          { value: "a", label: "Option A" },
+          { value: "b", label: "Option B", disabled: "Closed since March" },
+        ],
+        value: "a",
+        disabled: true,
+        onValueChange,
+      },
+    });
+    expect(screen.getByRole("radiogroup").getAttribute("aria-disabled")).toBe("true");
+    for (const name of ["Option A", "Option B"]) {
+      expect(screen.getByRole("radio", { name }).hasAttribute("disabled")).toBe(true);
+      expect(lock(name)).toBeNull();
+    }
+    expect(screen.getByRole("radio", { name: "Option A" }).getAttribute("aria-checked")).toBe("true");
+    await fireEvent.click(screen.getByRole("radio", { name: "Option B" }));
+    await fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowRight" });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("a control with one segment left to choose does not say that it is off", () => {
+    render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a" } });
+    expect(screen.getByRole("radiogroup").hasAttribute("aria-disabled")).toBe(false);
   });
 });

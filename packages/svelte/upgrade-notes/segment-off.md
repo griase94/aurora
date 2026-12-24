@@ -1,0 +1,61 @@
+# A segment that is off looks off
+
+- A segment that is off has a lock before its label. It differed from a free one by one step of
+  grey. An option with an `icon` of its own keeps that one.
+- `disabled` on SegmentedControl takes all of it out of reach. Its track then loses its ground, and
+  the chosen value stays readable in grey. All options off, or a `<fieldset disabled>` around the
+  control, look the same.
+- Two lines in a stretched segment keep 6px to its edge.
+- The active tab of an `underline` strip keeps its rule while it has the focus.
+- Find: `grep -rnE "<SegmentedControl" -A12 src | grep -E "disabled|icon"`.
+- Do: take out a lock an app draws into a disabled option itself, or leave it: it stands in for the
+  component's.
+- Check: a switch with an option that is off, on a phone, and a form while it is being sent.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["segmented-control"],
+      "look": "changed",
+      "was": "A segment that is off was one step of grey lighter than a free one.",
+      "now": "It also has a lock before its label, where the word leaves the room.",
+      "keep": { "css": "[data-slot=\"segment-lock\"] { display: none; }" },
+      "story": "components-choice-segmentedcontrol--off",
+      "design": ["forms", "status"]
+    },
+    {
+      "components": ["segmented-control"],
+      "look": "changed",
+      "was": "A control with nothing to choose kept its filled track and raised chip, and its chosen label was as pale as the others.",
+      "now": "The track has a hairline and no ground, the chip lies flat, and the chosen label is one step darker than the rest.",
+      "keep": {
+        "css": "[data-slot=\"segmented-control\"] { --segment-track: inherit; --segment-track-edge: inherit; --segment-chip: inherit; --segment-chip-shadow: inherit; }"
+      },
+      "story": "components-choice-segmentedcontrol--off",
+      "design": ["forms", "status"]
+    },
+    {
+      "components": ["segmented-control", "gate-line"],
+      "look": "changed",
+      "was": "Two lines in a stretched segment stood 1 to 3px from its edge, under the focus ring.",
+      "now": "They keep 6px, and the track grows with them.",
+      "keep": { "none": "defect", "why": "The ring lay on the letters." },
+      "story": "components-choice-segmentedcontrol--states",
+      "design": ["forms"]
+    },
+    {
+      "components": ["tabs"],
+      "look": "changed",
+      "was": "The focus ring lay on the rule of the active `underline` tab.",
+      "now": "The rule moves 4px up, inside the ring, while its tab has the focus.",
+      "keep": {
+        "none": "accessibility",
+        "why": "On a strip of links the focused tab and the open one differ, and the open one lost its mark."
+      },
+      "story": "components-choice-tabs--looks-compared",
+      "design": ["navigation"]
+    }
+  ]
+}
+```

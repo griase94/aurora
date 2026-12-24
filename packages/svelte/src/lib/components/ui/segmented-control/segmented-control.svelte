@@ -18,13 +18,15 @@
 		type SegmentSize
 	} from "./segment-class.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
+	import LockIcon from "@lucide/svelte/icons/lock";
 
 	export type SegmentedOption = {
 		value: string;
 		label: string;
 		/**
 		 * Off. A string is the reason: the segment then stays within reach of the arrow keys, so a
-		 * keyboard or a screen reader can find out why, and shows it as its tooltip.
+		 * keyboard or a screen reader can find out why, and shows it as its tooltip. Either way the
+		 * segment draws a lock before its label, unless it has an `icon` or shows a glyph only.
 		 */
 		disabled?: boolean | string;
 		/**
@@ -64,6 +66,11 @@
 		options: SegmentedOption[];
 		/** The selected option's value; bindable. */
 		value: string;
+		/**
+		 * The whole control is off: nothing can be chosen, the value stays readable. The track
+		 * loses its ground, so it does not look like one that waits for a choice.
+		 */
+		disabled?: boolean;
 		/** Fires with the newly selected value (the kit's one value API). */
 		onValueChange?: (value: string) => void;
 		/** @deprecated Use `onValueChange`. */
@@ -110,8 +117,9 @@
 	let {
 		ref = $bindable(null),
 		class: className,
-		options,
+		options: optionsProp,
 		value = $bindable(),
+		disabled = false,
 		onValueChange,
 		onChange,
 		ariaLabel,
@@ -131,6 +139,10 @@
 	const iconOnly = $derived(iconOnlyProp ?? variant === "icons");
 	const stretch = $derived(stretchProp ?? (variant === "field" || variant === "gate"));
 	const isTabs = $derived(variant === "lens");
+
+	const options = $derived(disabled ? optionsProp.map((o) => ({ ...o, disabled: true })) : optionsProp);
+	/** Nothing to choose: the look of the track says it, and no lock repeats it on every segment. */
+	const allOff = $derived(options.every((o) => o.disabled));
 
 	function emit(next: string) {
 		value = next;
@@ -243,6 +255,8 @@
 	data-slot="segmented-control"
 	data-size={size}
 	data-variant={variant}
+	data-stretch={stretch ? "" : undefined}
+	aria-disabled={allOff ? "true" : undefined}
 	role={isTabs ? "tablist" : "radiogroup"}
 	aria-label={ariaLabel}
 	onkeydown={handleKeydown}
@@ -293,7 +307,11 @@
 				selected ? SEGMENT_ON : SEGMENT_OFF
 			)}
 		>
-			{#if opt.icon}{@render opt.icon(opt.value)}{/if}
+			{#if opt.icon}{@render opt.icon(opt.value)}{:else if opt.disabled && !iconOnly && !allOff}<LockIcon
+					data-slot="segment-lock"
+					class="size-3.5"
+					aria-hidden="true"
+				/>{/if}
 			<!-- `iconOnly` shows the glyph alone; the label is the button's
 			     accessible name and its `title`, so it still reads and hovers. -->
 			{#if !iconOnly}<span data-slot="segment-label" data-label={opt.label} class={SEGMENT_LABEL}>{opt.label}</span>{/if}

@@ -250,3 +250,26 @@ test("forced colours: the active soft tab wears the Highlight pair, and the trav
     travelling: "none",
   });
 });
+
+test("the rule of a focused tab stands inside the ring, and on the edge again after it", async ({
+  page,
+}) => {
+  await open(page, LTR, "underline");
+  const room = () =>
+    page.locator(PAGE).evaluate((scene) => {
+      const strip = scene.querySelector('[role="tablist"]')!;
+      const rule = strip.querySelector('[data-slot="tab-indicator"]')!;
+      return Math.round(
+        strip.getBoundingClientRect().bottom -
+          rule.getBoundingClientRect().bottom,
+      );
+    });
+  expect(await room()).toBe(0);
+  const active = page.locator(`${PAGE} [role="tab"][aria-selected="true"]`);
+  await active.focus();
+  // A focus set by a script shows its ring once a key was used.
+  await page.keyboard.press("Shift");
+  await expect.poll(room).toBe(4);
+  await active.blur();
+  await expect.poll(room).toBe(0);
+});
