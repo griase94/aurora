@@ -886,6 +886,9 @@
 					form,
 					() => ({ cents, text }),
 					(before) => {
+						// A question and a working belong to what stood there before.
+						ask = null;
+						settled = null;
 						// Both or neither: they are one amount, and the page may have written one of them.
 						if (!gone || cents !== before.cents || text !== before.text) return;
 						cents = start.cents;

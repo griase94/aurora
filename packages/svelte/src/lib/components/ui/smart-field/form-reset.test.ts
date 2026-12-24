@@ -193,6 +193,49 @@ describe("a form reset", () => {
   });
 });
 
+describe("what the amount field said goes with its reset", () => {
+  /** One edit where the caret stands. */
+  const put = (inputType: string, text: string) => {
+    field("money").focus();
+    for (const data of inputType === "insertText" ? text : [text]) {
+      field("money").dispatchEvent(
+        new InputEvent("beforeinput", { inputType, data, cancelable: true, bubbles: true }),
+      );
+      flushSync();
+    }
+  };
+  const chips = () => document.querySelectorAll("[data-slot=money-ask] [data-smart-chip]").length;
+
+  it.each([{}, { start: START }])("a question about a paste (%j)", async (props) => {
+    render(Harness, { props });
+    await settle();
+    const before = { texts: texts(), held: held() };
+    put("insertFromPaste", "Rechnung 4711 250,00 €");
+    expect(chips()).toBe(1);
+    form().reset();
+    await settle();
+    await vi.waitFor(() => expect(chips()).toBe(0));
+    expect(document.querySelector("[data-pending]")).toBe(null);
+    expect(texts()).toEqual(before.texts);
+    expect(held()).toEqual(before.held);
+  });
+
+  it("the working of an old sum, also when its result is typed again", async () => {
+    render(Harness, { props: {} });
+    await settle();
+    put("insertText", "12,50+3,20");
+    field("money").blur();
+    await settle();
+    expect(document.querySelector("[data-slot=money-working]")).not.toBe(null);
+    form().reset();
+    await settle();
+    put("insertText", "15,70");
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-slot=money-working]")).toBe(null),
+    );
+  });
+});
+
 describe("what a field was given, and not what it made of it", () => {
   it("a town the postcode brought is there again", async () => {
     render(Harness, {
