@@ -288,6 +288,34 @@ for (const [id, slot] of [
   });
 }
 
+test("components-data-display-entitylist--playground: a width of the caller's own keeps its place at 3440", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.goto(storyUrl("components-data-display-entitylist--playground"), {
+    waitUntil: "load",
+  });
+  const list = page.locator('[data-slot="entity-list"]').first();
+  await list.waitFor();
+  const start = () => list.evaluate((el) => el.getBoundingClientRect().left);
+  const centred = await start();
+  // The class as an app writes it; its declaration, should no page use it.
+  await list.evaluate((el) => {
+    el.classList.add("max-w-3xl");
+    el.style.maxInlineSize = "48rem";
+  });
+  const own = await list.evaluate((el) => {
+    const parent = el.parentElement!;
+    return (
+      el.getBoundingClientRect().left -
+      parent.getBoundingClientRect().left -
+      parseFloat(getComputedStyle(parent).paddingInlineStart)
+    );
+  });
+  expect(own).toBeCloseTo(0, 0);
+  expect(await start()).toBeLessThan(centred - 500);
+});
+
 test("components-data-display-listhead--rail: the head has one cap with its rail docked and without", async ({
   page,
 }) => {

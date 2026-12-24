@@ -1,10 +1,10 @@
 # Lists and figure strips stop at 105rem outside a page frame, in the middle
 
 - ListHead, EntityList and StatCardStrip no longer grow with the window. Outside a page frame each stops at the wide page's width (`--au-page-width-wide`, 105rem) and stands in the middle of its room. Inside a PageShell, or an app's own frame that carries `data-page-shell`, nothing changes, and parts inside a ListHead fill it.
-- Kept as values, on `:root`, on a frame or on one part: `--au-list-max-width: var(--au-page-width-list)` stops them at the list page's 75rem, `none` leaves the width to the page, and `--au-list-center: 0` keeps them to the start edge.
+- Kept as values, on `:root`, on a frame or on one part: `--au-list-max-width: 75rem` stops them at the list page's width, `none` leaves the width to the page, and `--au-list-center: 0` keeps them to the start edge.
 - Only these three are capped. A page header or a table beside them still fills its box, so its edges part from the list's: put it in a PageShell or in ListHead's children.
 - Find: `grep -rnE "<(ListHead|EntityList|StatCardStrip)" src` for the lists, and `grep -rn -e "data-page-shell" -e "--page-max" -e "--page-pad" src` for a page frame of the app's own.
-- Decide/Do: a frame without `data-page-shell` that is wider than 105rem sets `--au-list-max-width: none`, or a length of its own. A narrower frame needs nothing.
+- Decide/Do: a frame without `data-page-shell` that is wider than 105rem sets `--au-list-max-width: none`, or a length of its own. A narrower frame needs nothing, and neither does a part with a `max-w-*` class of its own: it stays where it was. A part you narrow in a style sheet of your own, and lists side by side in a flex row wider than 105rem, set `--au-list-center: 0` (a grid needs nothing).
 - Check: a list page with figures at 1920 px and wider. The title line, the figures and the rows share both edges.
 
 ```json aurora-entry

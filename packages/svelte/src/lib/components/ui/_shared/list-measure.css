@@ -23,6 +23,12 @@
     );
   }
 
+  /* A width of the caller's own (`max-w-3xl`) beats the cap, and its place is the
+     caller's too: the sum above would push it by half of a cap it never meets. */
+  [data-list-measure][class*="max-w-"] {
+    margin-inline-start: 0;
+  }
+
   /* What stands inside a measure fills it: a page frame (PageShell's root, or an
      app's own frame that carries data-page-shell) and a ListHead. The head's
      value goes on its children, so one set on the head still caps the head; a
