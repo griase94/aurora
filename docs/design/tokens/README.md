@@ -138,7 +138,8 @@ mixed with transparency, not the old literal violet `rgb(168 85 247)`. In Light
 the drop carries the depth, and each level's key shadow is further and softer
 than the one below (guarded). In Dark a drop on a near-black page barely
 shows, so each level also lifts its own surface with an inset white fill
-(`--elev-N-surface`: card L 0.21 / 0.235 / 0.26 / 0.285, ΔL ≥ 0.02 guarded)
+(`--elev-N-surface`: card L 0.21 / 0.244 / 0.269, ΔL ≥ 0.02 guarded; level 4
+keeps the step of level 3, so muted text on a dialog holds 4.5:1)
 and grades its lip (`--elev-N-lip`, 5 / 7 / 9 / 11 % white). A surface that
 already sits on `--popover` and wears `--elev-3` therefore reads a step
 lighter than the popover ground. Every level has the same five-part shape, so

@@ -37,7 +37,11 @@ import {
   BRAND_SLOT_NAMES,
   DEFAULT_BRAND_VALUES,
 } from "../tokens/index.js";
-import type { BrandValue, BrandValues } from "../tokens/types.js";
+import {
+  LOOK_AXES,
+  type BrandValue,
+  type BrandValues,
+} from "../tokens/types.js";
 import {
   alphaOf,
   contrast,
@@ -54,11 +58,11 @@ import {
   type Lch,
 } from "./color.js";
 import {
-  CONTRAST_PAIRS,
   MINIMUM,
   brandTokenMaps,
+  checkContrast,
   colorStops,
-  measurePair,
+  groundName,
   type PairResult,
 } from "./contract.js";
 import { flatten, resolveColor, toHex, type Mode } from "./resolve.js";
@@ -260,6 +264,19 @@ export const INK_LADDER = 1.3;
 const ACHROMATIC = 0.02;
 
 /**
+ * Below this chroma an ink does not carry a label by its hue. A chosen label
+ * in it reads as a paler grey than the ones beside it, so as switched off: it
+ * takes the strongest ink instead. Read off the solved ink of each mode, not
+ * off the seed: a pale pink seed has a vivid ink in Light.
+ */
+const FAINT_HUE = 0.06;
+const chosenInk = (p: { primaryText: Lch }): "ink1" | "primaryText" =>
+  p.primaryText.c < FAINT_HUE ? "ink1" : "primaryText";
+
+/** Closer than this (OKLab) a chosen ground and a row under a pointer look the same. */
+const CHOSEN_STEP = 0.016;
+
+/**
  * A yellow's hue at a darker lightness: it turns toward amber (70°) the
  * further it darkens, all the way after a drop of 0.45, because a yellow
  * held at its own hue goes olive in the dark. Only hues near yellow turn
@@ -391,6 +408,9 @@ const away = (ground: string): "darker" | "lighter" =>
 
 // ── the model ──────────────────────────────────────────────────────────────
 
+/** The lightness of the overlay surface in Dark, at most. */
+const OVERLAY_DARK_L = 0.255;
+
 /** The colours the solver may still move, per mode. */
 interface Palette {
   surface: Lch;
@@ -433,12 +453,17 @@ const RADII: Record<BrandRadius, [string, string, string, string]> = {
   round: ["10px", "14px", "20px", "32px"],
 };
 
-const STATUS_HUES: Array<[string, Lch]> = [
-  ["critical", parseColor("#dc2626")],
-  ["warn", parseColor("#f59e0b")],
-  ["success", parseColor("#0d7654")],
-  ["info", parseColor("oklch(0.52 0.13 250)")],
-];
+/** The Light fill of every status tone, per set of status tones. */
+const STATUS_HUES = LOOK_AXES.tones.presets.map((tones) => {
+  const { light } = brandTokenMaps({}, AURORA_TOKENS, { tones });
+  return {
+    tones,
+    hues: ["critical", "warn", "success", "info"].map((tone): [string, Lch] => [
+      tone,
+      parseColor(toHex(resolveColor(`var(--au-${tone}-fill)`, light, "light"))),
+    ]),
+  };
+});
 
 const FNV64_OFFSET = 0xcbf29ce484222325n;
 const FNV64_PRIME = 0x100000001b3n;
@@ -797,7 +822,9 @@ export function createBrand(input: BrandInput): Brand {
       : {
           surface: n[0]!,
           raised: n[1]!,
-          overlay: n[3]!,
+          // Not lighter than the default brand's: a menu and a dialog lay their
+          // white step on it, and muted text has to read on that.
+          overlay: { ...n[3]!, l: Math.min(n[3]!.l, OVERLAY_DARK_L) },
           sunken: n[2]!,
           hover: n[2]!,
           hero: n[2]!,
@@ -895,10 +922,8 @@ export function createBrand(input: BrandInput): Brand {
    * a tint that shows. Two seeds mix 30 % primary into the accent, as the
    * default brand's duo does.
    */
-  const tintSource = (p: Palette): Lch =>
-    duo
-      ? mixOklab(tone(seed, p.tintL), tone(accent, p.tintL), 0.3)
-      : tone(seed, p.tintL);
+  const tintSource = (p: Palette, l = p.tintL): Lch =>
+    duo ? mixOklab(tone(seed, l), tone(accent, l), 0.3) : tone(seed, l);
   /** The edge and highlight source: the seed where it shows on the card. */
   const mixSource = (mode: Mode): Lch =>
     deltaE(seed, palette[mode].raised) >= 0.2
@@ -910,6 +935,8 @@ export function createBrand(input: BrandInput): Brand {
     const D = palette.dark;
     const edgeL = L.ink1;
     const white: Lch = { l: 1, c: 0, h: 0 };
+    const chosenRole = (p: Palette) =>
+      chosenInk(p) === "ink1" ? "var(--au-ink-1)" : "var(--au-primary-text)";
     const pair = (pick: (p: Palette) => Lch): BrandValue =>
       ld(hex(pick(L)), hex(pick(D)));
     const gradient = (
@@ -1024,6 +1051,11 @@ export function createBrand(input: BrandInput): Brand {
         hex(mixSource("light")),
         hex(mixSource("dark")),
       ),
+      // The chosen tint shares the brand tint's solved source: mixed from the
+      // fill itself, it is a shade deeper, and mid-tone seeds left the chosen
+      // label just under 4.5:1 on it. `withChosenGround` measures the result.
+      "au-selected-tint-source": { light: "var(--au-primary-tint-source)" },
+      "au-selected-text": ld(chosenRole(L), chosenRole(D)),
       "au-focus-ring": { light: "var(--au-primary-text)" },
       "au-selection": pair((p) => p.selection),
       "au-gradient-brand": {
@@ -1135,34 +1167,82 @@ export function createBrand(input: BrandInput): Brand {
     "au-control-edge": "controlEdge",
   };
 
-  let values = valuesOf();
-  const measureAll = (): PairResult[] => {
-    const maps = brandTokenMaps(values);
-    return (["light", "dark"] as const).flatMap((mode) =>
-      CONTRAST_PAIRS.map((pair) => measurePair(pair, maps[mode], mode)),
-    );
-  };
+  /** The modes whose chosen ground is a deeper step than the brand tint. */
+  const deeper = new Set<Mode>();
+  /**
+   * The brand tint of a muted colour is nearly the grey a row takes under a
+   * pointer, and of a grey exactly that: the chosen row and the pointed one
+   * looked the same. There the chosen ground takes a stronger source, the
+   * brand's own ramp further on until the two are told apart, so the ground
+   * keeps the brand's hue. A brand with hardly any takes the muted ink.
+   */
+  function withChosenGround(
+    all: Record<string, BrandValue>,
+  ): Record<string, BrandValue> {
+    const maps = brandTokenMaps(all);
+    deeper.clear();
+    const source = (mode: Mode): string => {
+      const p = palette[mode];
+      const ground = (name: string, from: string) => {
+        const map = { ...maps[mode], "--au-selected-tint-source": from };
+        const role = (n: string) => resolveColor(`var(--${n})`, map, mode);
+        return parseColor(flatten(role(name), role("au-surface-raised")));
+      };
+      const pointed = ground("au-state-hover", "var(--au-primary-tint-source)");
+      const apart = (from: string) =>
+        deltaE(ground("au-selected-tint", from), pointed) >= CHOSEN_STEP;
+      if (apart("var(--au-primary-tint-source)"))
+        return "var(--au-primary-tint-source)";
+      deeper.add(mode);
+      if (tintSource(p).c >= FAINT_HUE)
+        for (let n = 1; n <= 10; n++) {
+          const l = p.tintL + n * (mode === "light" ? -0.02 : 0.02);
+          const from = hex(tintSource(p, l));
+          if (apart(from)) return from;
+        }
+      return "var(--au-ink-3)";
+    };
+    return {
+      ...all,
+      "au-selected-tint-source": ld(source("light"), source("dark")),
+    };
+  }
+
+  let values = withChosenGround(valuesOf());
+  const measureAll = (): PairResult[] =>
+    checkContrast(values, { tones: LOOK_AXES.tones.presets });
   /** The modes whose muted ink sits too close to the secondary ink. */
   const flatLadders = () =>
     (["light", "dark"] as const).filter(
       (mode) =>
         contrast(hex(palette[mode].ink2), hex(palette[mode].ink3)) < INK_LADDER,
     );
-  const TINTS = new Set(["au-primary-tint", "au-primary-tint-hover"]);
+  const TINTS = new Set([
+    "au-primary-tint",
+    "au-primary-tint-hover",
+    "au-selected-tint",
+  ]);
   for (let round_ = 0; round_ < 12; round_++) {
-    const failing = measureAll().filter((r) => !r.pass);
+    // The default status tones first: another set asks for a move only where
+    // it still misses a pair once they hold.
+    const missed = measureAll().filter((r) => !r.pass);
+    const standard = missed.filter((r) => r.tones === undefined);
+    const failing = standard.length > 0 ? standard : missed;
     const flat = flatLadders();
     if (failing.length === 0 && flat.length === 0) break;
     const tintMoved = new Set<Mode>();
     for (const f of failing) {
       const p = palette[f.mode];
-      const movable = MOVABLE[f.fg];
+      const movable =
+        f.fg === "au-selected-text" ? chosenInk(p) : MOVABLE[f.fg];
       const edge = EDGE[f.fg];
       const tintRoom =
         f.mode === "light"
           ? p.tintL < TINT_L_LIMIT.light - 1e-6
           : p.tintL > TINT_L_LIMIT.dark + 1e-6;
-      if (TINTS.has(f.bg) && tintRoom) {
+      // A deeper chosen ground does not follow the brand tint: there the ink moves.
+      const follows = f.bg !== "au-selected-tint" || !deeper.has(f.mode);
+      if (TINTS.has(f.bg) && tintRoom && follows) {
         // Ink on the brand tint: the tint gives way, not the ink tier, so
         // muted text stays muted everywhere else.
         if (tintMoved.has(f.mode)) continue;
@@ -1180,7 +1260,7 @@ export function createBrand(input: BrandInput): Brand {
           message: "",
           from: hex(before),
           finish: (to) =>
-            `The brand tint's source was ${f.mode === "light" ? "lightened" : "darkened"} from lightness ${round(before.l, 2)} to ${lightnessOf(to)}: --${f.fg} measured ${f.ratio}:1 on --${f.bg}, under ${f.min}:1, and the ink tier stays where it is.`,
+            `The brand tint's source was ${f.mode === "light" ? "lightened" : "darkened"} from lightness ${round(before.l, 2)} to ${lightnessOf(to)}: --${f.fg} measured ${f.ratio}:1 on ${groundName(f)}, under ${f.min}:1, and the ink tier stays where it is.`,
         });
       } else if (movable) {
         const before = p[movable] as Lch;
@@ -1202,7 +1282,7 @@ export function createBrand(input: BrandInput): Brand {
           message: "",
           from: hex(before),
           finish: (to) =>
-            `--${f.fg} was ${lightnessOf(to) < before.l ? "darkened" : "lightened"} (lightness ${round(before.l, 2)} to ${lightnessOf(to)}): it measured ${f.ratio}:1 on --${f.bg}, under ${f.min}:1.`,
+            `--${f.fg} was ${lightnessOf(to) < before.l ? "darkened" : "lightened"} (lightness ${round(before.l, 2)} to ${lightnessOf(to)}): it measured ${f.ratio}:1 on ${groundName(f)}, under ${f.min}:1.`,
         });
       } else if (edge) {
         const before = p[edge];
@@ -1219,7 +1299,7 @@ export function createBrand(input: BrandInput): Brand {
           mode: f.mode,
           message: "",
           finish: (to) =>
-            `--${f.fg} was strengthened (alpha ${round(before, 2)} to ${round(alphaOf(to), 2)}): the edge measured ${f.ratio}:1 on --${f.bg}, under 3:1.`,
+            `--${f.fg} was strengthened (alpha ${round(before, 2)} to ${round(alphaOf(to), 2)}): the edge measured ${f.ratio}:1 on ${groundName(f)}, under 3:1.`,
         });
       } else if (f.bg === "au-shell-ground") {
         // A fixed tone (a status text) on the page ground: the wash stops
@@ -1255,7 +1335,7 @@ export function createBrand(input: BrandInput): Brand {
           message: "",
           from: hex(before),
           finish: (to) =>
-            `--${f.bg} was ${f.mode === "light" ? "lightened" : "darkened"} (lightness ${round(before.l, 3)} to ${round(parseColor(to).l, 3)}): --${f.fg}, which no brand may change, measured ${f.ratio}:1 on it, under ${f.min}:1.`,
+            `--${f.bg} was ${f.mode === "light" ? "lightened" : "darkened"} (lightness ${round(before.l, 3)} to ${round(parseColor(to).l, 3)}): --${f.fg}, which no brand may change, measured ${f.ratio}:1 on ${f.film ? groundName(f) : "it"}, under ${f.min}:1.`,
         });
       } else if (f.fg === "au-primary-on" || f.fg === "au-pill-count-on-ink") {
         // The label on a fill, the partner or a stop of the strong ramp.
@@ -1307,7 +1387,7 @@ export function createBrand(input: BrandInput): Brand {
           `--au-ink-2 was ${mode === "light" ? "darkened" : "lightened"} (lightness ${round(before.l, 2)} to ${lightnessOf(to)}) so it stays at least ${INK_LADDER}:1 apart from --au-ink-3: muted text must read as muted.`,
       });
     }
-    values = valuesOf();
+    values = withChosenGround(valuesOf());
   }
   const results = measureAll();
   // The solver gave up: say so, loudly, for every pair that still fails.
@@ -1317,7 +1397,7 @@ export function createBrand(input: BrandInput): Brand {
       level: "error",
       role: `--${f.fg}`,
       mode: f.mode,
-      message: `--${f.fg} (${f.fgHex}) on --${f.bg} (${f.bgHex}) measures ${f.ratio}:1, under ${f.min}:1, after the solver's last round: do not ship this brand.`,
+      message: `--${f.fg} (${f.fgHex}) on ${groundName(f)} (${f.bgHex}) measures ${f.ratio}:1, under ${f.min}:1, after the solver's last round: do not ship this brand.`,
     });
   // ── advisories ──
   for (const mode of ["light", "dark"] as const) {
@@ -1332,15 +1412,26 @@ export function createBrand(input: BrandInput): Brand {
         message: `The identity colour measures ${round(ratio, 2)}:1 on the card in ${mode === "light" ? "Light" : "Dark"}: use it for marks beside a label, never as the only cue.`,
       });
   }
-  for (const [tone, colour] of STATUS_HUES) {
-    const d = deltaE(palette.light.fill, colour);
-    if (d < 0.1)
-      note({
+  // One per set of status tones: the first tone the primary sits too close to.
+  for (const { tones, hues } of STATUS_HUES) {
+    const near = hues
+      .map(([tone, colour]) => ({
+        tone,
+        d: deltaE(palette.light.fill, colour),
+      }))
+      .find(({ d }) => d < 0.1);
+    const set =
+      tones === LOOK_AXES.tones.default
+        ? ""
+        : ` of data-aurora-tones="${tones}"`;
+    // Info is in no set: the default's report names it once.
+    if (near && !(set && near.tone === "info"))
+      diagnostics.push({
         code: "status-collision",
         level: "advisory",
         role: "--au-primary-fill",
         mode: "both",
-        message: `The primary is ΔEok ${round(d, 2)} from the ${tone} tone: a primary button may read as a ${tone} one.`,
+        message: `The primary is ΔEok ${round(near.d, 2)} from the ${near.tone} tone${set}: a primary button may read as a ${near.tone} one.`,
       });
   }
 

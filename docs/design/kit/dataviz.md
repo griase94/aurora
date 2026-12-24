@@ -91,7 +91,7 @@ Light and Dark are the values `packages/tokens/src/lib/aurora.css` resolves to (
 | **Approaching a limit (Achtung)** | `--sev-warn` · `--sev-warn-text` | `#f59e0b` · `#b45309` | `#f59e0b` · `#fbbf24` | gauge warn-zone, the open-rest gap |
 | ↳ warn mark on card | `--sev-warn-accent` | `#ba7c16` | `#f59e0b` | a warn dot or tick (≥ 3:1 on card and on the `--muted` hover ground) |
 | **Over a limit / overdue-hard** | `--sev-critical` · `--sev-critical-text` | `#dc2626` · `#b91c1c` | `#d32f2f` · `#ff7777` | § 64 AO over-zone „Steuerpflichtig", overdue rows |
-| **Deficit / Fehlbetrag / Überfällig** | `--dataviz-deficit` (alias of `--sev-critical`) · `--dataviz-deficit-strong` | `#dc2626` · `#be123c` | `#d32f2f` · `#ff6b8f` | a minus result strip, Rückstand, Fehlbetrag |
+| **Deficit / Fehlbetrag / Überfällig** | `--au-chart-negative` (old name `--dataviz-deficit`) · `--au-chart-negative-strong` | `#e11d48` · `#be123c` | `#ef5077` · `#ff6b8f` | a minus result strip, Rückstand, Fehlbetrag |
 | **Paid / erlassen / Sonstige** | `--dataviz-paid` | `#9b7fbe` | `#b9a3e0` | the muted lilac — **used sparingly**, only for a settled/out-of-competition class |
 
 ### The four Sphären (the one true categorical set)

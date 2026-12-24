@@ -45,5 +45,12 @@
     "role": "--au-primary-fill",
     "mode": "both",
     "message": "The primary is ΔEok 0.03 from the critical tone: a primary button may read as a critical one."
+  },
+  {
+    "code": "status-collision",
+    "level": "advisory",
+    "role": "--au-primary-fill",
+    "mode": "both",
+    "message": "The primary is ΔEok 0.04 from the critical tone of data-aurora-tones=\"pop\": a primary button may read as a critical one."
   }
 ]

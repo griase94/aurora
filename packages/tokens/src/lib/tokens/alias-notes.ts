@@ -13,7 +13,6 @@ export const ALIAS_NOTES: Readonly<Record<string, string>> = {
   "einnahme-strong": "@deprecated alias of --positive-text",
   "cta-einnahme": "@deprecated alias of --positive",
   "open-ink": "@deprecated alias of --ink-500",
-  "dataviz-deficit": "@deprecated alias of --sev-critical",
   "shadow-card": "@deprecated alias of --elev-1-drop",
   "shadow-lift": "@deprecated alias of --elev-2-drop",
   "shadow-card-edge": "@deprecated alias of --elev-1",

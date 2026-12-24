@@ -9,12 +9,13 @@ axis works in every brand, in Light and Dark.
 
 - **The nearest one wins.** The attribute goes on any element; everything below follows it
   until an element further in carries the attribute again.
-- **A preset is a set of knobs**, plain numbers (`--au-<axis>-…`). Components read roles
+- **A preset is a set of knobs** (`--au-<axis>-…`): plain numbers, and in `tones` literal
+  colours and one keyword. Components read roles
   (`--au-field-edge`), and a role is a formula over the knobs and the brand's slots. Set the
   preset or the knobs; never the role.
 - **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
   everything below inherits them. A knob it leaves out keeps the value of the scope around
-  it, or the default preset's where there is none. Write a plain number, never a `var()`.
+  it, or the default preset's where there is none. Write a plain value, never a `var()`.
 - **More contrast overrides.** Where an axis names a preset for `prefers-contrast: more`
   (`edges` does), every scope of it takes that preset then, a custom scope too, and over
   inline knobs. The person asked their system for it; an app does not undo it.
@@ -36,8 +37,8 @@ grep -o -h -E 'data-aurora-[a-z-]+="[a-z0-9-]+"' node_modules/@aurora/tokens/dis
 The knobs of one axis and their value in one preset (here `edges` and `quiet`):
 
 ```sh
-grep -o -h -E -- '--au-edges-[a-z-]+' node_modules/@aurora/tokens/dist/aurora.css | sort -u
-grep -A7 'data-aurora-edges="quiet"' node_modules/@aurora/tokens/dist/aurora.css
+grep -o -h -E -- '--au-edges-[a-z0-9-]+' node_modules/@aurora/tokens/dist/aurora.css | sort -u
+sed -n '/data-aurora-edges="quiet"/,/}/p' node_modules/@aurora/tokens/dist/aurora.css
 ```
 
 In code, the table of axes is `LOOK_AXES` from `@aurora/tokens/tokens`: per axis its
@@ -116,6 +117,88 @@ by the outline alone sets `strong` on its root.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
 
+## `tones`: which red, amber and green the status tones wear
+
+`data-aurora-tones`
+
+| Preset    | What it is for                                                                           | What it promises                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `classic` | the default: a sober red, amber and green that sit back behind the brand                 | every status role passes the contrast contract in Light and Dark on the default brand, except warn text on its Light page ground (4.42:1) |
+| `pop`     | a livelier traffic light: a rose red in text and marks, a sunnier amber, a fresher green | every status role passes the contrast contract in Light and Dark on the default brand                                                     |
+| `custom`  | a set of tones no preset reaches                                                         | nothing: the element sets the knobs itself, and the app checks the contrast of what it set                                                |
+
+| Knob                             | What it is                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `--au-tones-critical-8`          | the tone the critical tint and tile are drawn from, in Light the edge too                   |
+| `--au-tones-critical-9`          | the critical fill, behind white                                                             |
+| `--au-tones-critical-10`         | the critical fill under a pointer                                                           |
+| `--au-tones-critical-11`         | critical text; in Dark the edge is drawn from it                                            |
+| `--au-tones-critical-mark`       | the critical mark: a dot, an icon                                                           |
+| `--au-tones-warn-9`              | the warn fill, and the tone its tint, edge and tile are drawn from                          |
+| `--au-tones-warn-10`             | the warn mark in Light; Dark takes the fill                                                 |
+| `--au-tones-warn-11`             | warn text                                                                                   |
+| `--au-tones-warn-12`             | the dark ink on the warn fill                                                               |
+| `--au-tones-success-8`           | the tone the success tint, edge and tile are drawn from                                     |
+| `--au-tones-success-9`           | the success fill, behind white, and the mark in Light                                       |
+| `--au-tones-success-11`          | success text, and the mark in Dark                                                          |
+| `--au-tones-critical-tint`       | the share of the tone in the critical tint, in Light                                        |
+| `--au-tones-critical-tint-hover` | the same under a pointer                                                                    |
+| `--au-tones-critical-edge`       | the share in the edge of a critical surface, in Light                                       |
+| `--au-tones-critical-tile`       | the share in a critical icon tile, in Light                                                 |
+| `--au-tones-warn-tint`           | the share in the warn tint, in Light                                                        |
+| `--au-tones-warn-edge`           | the share in the edge of a warn surface, in Light                                           |
+| `--au-tones-warn-tile`           | the share in a warn icon tile, in Light                                                     |
+| `--au-tones-success-tint`        | the share in the success tint, in Light                                                     |
+| `--au-tones-success-edge`        | the share in the edge of a success surface, in Light                                        |
+| `--au-tones-success-tile`        | the share in a success icon tile, in Light                                                  |
+| `--au-tones-mix`                 | the colour space of those mixes: `srgb` keeps the hue of the tone, `oklab` is the default's |
+
+- A colour knob is a literal colour, or `light-dark(a, b)` where Light and Dark differ.
+- Info, the neutrals and the brand's colours are not on the axis. Neither is data: the chart
+  roles and `--au-figure-negative`, `--au-figure-positive` and their `-mark` and `-tint`, which
+  colour a balance that stands as a figure, have one value in every preset.
+- Leave `pop` out where the app has to stay sober, and under a brand whose primary is itself a
+  rose, a crimson or a leaf green: `createBrand` warns with `status-collision` per preset. The
+  default brand's magenta is close to that. Leave it out too where a loss and an error stand on
+  one page: in Light the critical text of `pop` and `--au-figure-negative` look the same.
+- A mode island of the other mode inside a custom scope (a Dark panel on a Light page): a
+  production build lowers `light-dark()` on the element that declares a colour, so the island
+  inherits the outer half of every colour pair of the axis, not only of those the app changed.
+  Give the island a named preset, or restate all colour knobs of the axis on it;
+  `data-aurora-tones="custom"` on the island alone does not help.
+- `prefers-contrast: more` changes nothing here. A status keeps its icon, word or sign in every
+  preset; colour is never the only one.
+- On the root it goes on `<html>` or `<body>`, so that toasts and dialogs get it too.
+
+```css
+.control-room {
+  /* <section class="control-room" data-aurora-tones="custom"> */
+  --au-tones-warn-9: #ffb000;
+  --au-tones-warn-11: light-dark(#8f4a00, #ffc94d);
+  --au-tones-warn-tint: 18%;
+}
+```
+
+## `gated`: how a filled button looks while it still waits
+
+`data-aurora-gated`
+
+| Preset    | What it is for                                                                          | What it promises                                                                                   |
+| --------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tint`    | the default: a pale ground and a label in the act's own colour                          | the label keeps 4.5:1 in Light and Dark; the solid button of a view is the one that can be pressed |
+| `outline` | a step where the waiting button is a place still to be filled: a dashed edge, no ground | the label keeps 4.5:1 on the card, the muted ground and an overlay                                 |
+| `custom`  | a look no preset reaches                                                                | nothing: the element sets the knobs itself                                                         |
+
+| Knob                | What it is                                              |
+| ------------------- | ------------------------------------------------------- |
+| `--au-gated-ground` | the share of the pale ground a filled button waits on   |
+| `--au-gated-edge`   | the share of the dashed edge a filled button waits with |
+
+- It is the look of `<Button gated>` with a fill: primary, critical, success and a fill of
+  the app's own. A bordered or ghost button keeps its ground, and its label turns quiet.
+- A dashed edge is also the sign of a drop zone: in a form with an upload field keep `tint`.
+- Neither look replaces the reason. A waiting button always has a `GateReason` beside it.
+
 ## `readonly`: what a field that cannot be changed keeps of the editable one
 
 `data-aurora-readonly`
@@ -153,5 +236,39 @@ look when it opens moves everything below.
   /* <section class="quiet-lock" data-aurora-readonly="custom">: the box without a lock */
   --au-readonly-box: 1;
   --au-readonly-lock: 0;
+}
+```
+
+## `chosen`: how a chosen filter pill is marked
+
+`data-aurora-chosen`
+
+| Preset   | What it is for                                                                           | What it promises                                                                     |
+| -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `tint`   | several filters on at once, or a view whose primary button should stay the one lit thing | brand ink on the chosen tint at 4.5:1, a ring at 3:1 against the card, the same size |
+| `fill`   | the default: one row of filters, where the chosen one is found from across the room      | the brand's fill with its on-colour at 4.5:1, and the brand glow                     |
+| `custom` | a look no preset reaches, such as a firmer ring on the tint                              | nothing: the element sets the knobs itself, and the app checks what it set           |
+
+| Knob               | What it is                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `--au-chosen-fill` | `100%` paints the brand's fill and its glow, `0%` leaves the tint and the ring; use nothing in between |
+| `--au-chosen-ring` | the ring of a chosen pill without the fill, and of a chosen "All" that narrows nothing                 |
+
+- It reaches FilterChips in both modes, TogglePill, and a set filter trigger: tone `a` in both looks,
+  tone `b` under `tint`, where every set filter looks alike. A segment, an option card, a navigation
+  entry and a calendar day are not on it.
+- Decide for the whole app: a pill that is lit on one list and quiet on the next reads as two
+  different states.
+- The colour of the fill is a brand slot, `--au-pill-fill-on`; the glow is `--au-glow-brand`.
+
+```html
+<html data-aurora-brand="my-app" data-aurora-chosen="tint"></html>
+```
+
+```css
+.firm-filters {
+  /* <section class="firm-filters" data-aurora-chosen="custom">: the tint with a firmer ring */
+  --au-chosen-fill: 0%;
+  --au-chosen-ring: 2px;
 }
 ```

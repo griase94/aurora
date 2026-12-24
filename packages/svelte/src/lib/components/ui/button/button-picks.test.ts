@@ -185,64 +185,52 @@ describe("Completion moment: „Dawn bloom“", () => {
   });
 });
 
-describe("each act faded while it waits", () => {
+describe("a filled button waits in a hint of its own colour", () => {
   const GATED = "[data-button-size]:is([data-gate], .btn-gated)";
-  /** The --gate-* tokens a variant ends with, rule by rule in source order. */
+  /** The --gate-* tokens a look ends with, rule by rule in source order. */
   const gateTokens = (variant: string) => {
     const out: Record<string, string> = {};
     for (const r of rules(button)) {
       if (r.sel.includes("data-gate")) continue;
       const names = [...r.sel.matchAll(/\[data-look="([\w-]+)"\]/g)].map((m) => m[1]);
-      // `fill`: a primary with its own --au-button-fill (style or .btn-fill).
-      if (variant === "fill" ? !r.sel.includes(".btn-fill") : !names.includes(variant) || r.sel.includes(".btn-fill")) continue;
-      for (const [k, v] of Object.entries(declsOf(r.body))) if (k.startsWith("--gate-")) out[k] = v;
+      if (!names.includes(variant) || r.sel.includes(".btn-fill")) continue;
+      for (const [k, v] of Object.entries(declsOf(r.body))) if (/^--(gate-|_act)/.test(k)) out[k] = v;
     }
     return out;
   };
 
-  it("the gated surface is the variant's three gate tokens, without glow, hover or press", () => {
+  it("the gated surface is the look's four gate tokens, without glow, hover or press", () => {
     const g = topDecls(button, GATED);
     expect(g["background-image"]).toBe("none");
     expect(g["background-color"]).toBe("var(--gate-ground)");
     expect(g["color"]).toBe("var(--gate-ink)");
     expect(g["border-color"]).toBe("var(--gate-edge)");
+    expect(g["border-style"]).toBe("var(--gate-line, solid)");
     expect(g["opacity"]).toBe("1");
     expect(g["box-shadow"]).toBe("none");
     expect(g["cursor"]).toBe("default");
     expect(topDecls(button, `${GATED}:is(:hover, :active)`)["scale"]).toBe("none");
-  });
-
-  it("primary: --primary-strong at 70 % behind the white label", () => {
-    expect(gateTokens("primary")).toEqual({
-      "--gate-ground": "color-mix(in oklab, var(--primary-strong) 70%, transparent)",
-      "--gate-ink": "var(--primary-foreground)",
-      "--gate-edge": "transparent",
-    });
-  });
-
-  it("success: the secondary fill, an ink-500 label, the hairline ring", () => {
-    expect(gateTokens("success")).toEqual({
-      "--gate-ground": "var(--secondary)",
-      "--gate-ink": "var(--ink-500)",
-      "--gate-edge": "var(--border)",
-    });
-  });
-
-  it("critical: its red at 50 % behind the white label, the ground faded and never the button (the focus ring keeps full strength)", () => {
-    expect(gateTokens("critical")).toEqual({
-      "--gate-ground": "color-mix(in oklab, var(--sev-critical) 50%, transparent)",
-      "--gate-ink": "var(--sev-critical-foreground)",
-      "--gate-edge": "transparent",
-    });
     expect(button).not.toMatch(/--gate-opacity/);
   });
 
-  it("fill: the caller's fill at 70 % behind the white label (own colour, quieter)", () => {
-    expect(gateTokens("fill")).toEqual({
-      "--gate-ground": "color-mix(in oklab, var(--au-button-fill, var(--primary-strong)) 70%, transparent)",
-      "--gate-ink": "var(--primary-foreground)",
-      "--gate-edge": "transparent",
+  it.each([
+    ["primary", "var(--au-button-fill, var(--primary-strong))"],
+    ["success", "var(--cta-success)"],
+    ["critical", "var(--sev-critical)"],
+  ])("%s waits in its own colour by the one recipe, ground and edge at the axis's shares", (look, act) => {
+    const { "--_act": own, ...rest } = gateTokens(look);
+    expect(own).toBe(act);
+    expect(rest).toEqual({
+      "--gate-ground": "color-mix(in srgb, var(--_gate-tint) var(--au-gated-ground, 100%), transparent)",
+      "--gate-ink":
+        "light-dark( color-mix(in oklab, var(--_act) 78%, var(--ink-900)), color-mix(in oklab, var(--_act) 45%, var(--ink-900)) )",
+      "--gate-edge": "color-mix(in srgb, var(--_gate-dash) var(--au-gated-edge, 0%), transparent)",
+      "--gate-line": "dashed",
     });
+  });
+
+  it("a fill of the caller's changes no gate token of its own: the recipe reads its colour", () => {
+    for (const r of rules(button)) if (r.sel.includes(".btn-fill")) expect(r.body, r.sel).not.toMatch(/--gate-/);
   });
 
   it("fill: no brand glow, a hover that brightens (the old fill's look), in the components layer", () => {
@@ -265,8 +253,7 @@ describe("each act faded while it waits", () => {
     expect(Object.keys(t)).toEqual(expect.arrayContaining(["--gate-ground", "--gate-ink", "--gate-edge"]));
   });
 
-  it("no dashed waiting slab any more, except as the forced-colours cue", () => {
-    expect(button.replace(/@media \(forced-colors: active\)[\s\S]*$/, "")).not.toMatch(/dashed/);
+  it("forced colours draw every waiting button dashed", () => {
     const fc = blocks(button, "@media (forced-colors: active)");
     expect(fc).toHaveLength(1);
     expect(declsOf(blocks(fc[0]!, GATED)[0]!)["border-style"]).toBe("dashed");

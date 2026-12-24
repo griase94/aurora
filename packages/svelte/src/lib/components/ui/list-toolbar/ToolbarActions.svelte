@@ -62,7 +62,7 @@
 		{:else}
 			<button
 				type="button"
-				class="{TOOLBAR_BUTTON} disabled:cursor-not-allowed disabled:text-ink-500 disabled:hover:bg-card"
+				class="{TOOLBAR_BUTTON} disabled:cursor-not-allowed disabled:text-ink-500 disabled:border-(--au-button-secondary-edge-off) disabled:bg-(--au-button-secondary-ground-off) disabled:hover:bg-(--au-button-secondary-ground-off)"
 				data-testid={action.id}
 				aria-label={action.ariaLabel}
 				title={action.title}
