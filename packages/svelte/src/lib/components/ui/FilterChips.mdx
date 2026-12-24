@@ -105,6 +105,15 @@ aktiv“).
 
 <Canvas of={Stories.Removable} sourceState="none" withToolbar={false} />
 
+### Long labels
+
+A chip never grows past the row it stands in. In every mode the label ends in
+„…“ where the space runs out, the counter and the × stay whole, and the chip's
+`title` holds the full words. On a removable chip the label takes at most half
+the chip, so the value keeps the rest.
+
+<Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />

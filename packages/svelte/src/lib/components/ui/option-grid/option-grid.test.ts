@@ -157,6 +157,32 @@ describe("OptionGrid — sub line and one column", () => {
     { value: "member", label: "Vereinsmitglied", sub: "Wer hat für den Verein ausgelegt?" },
   ];
 
+  it("a word may break inside its option, with and without a sub line", () => {
+    const { container } = render(OptionGrid, {
+      props: {
+        options: [
+          { value: "a", label: "Mitgliedschaftsbestätigung" },
+          { value: "b", label: "Beleg", sub: "Aufwandsentschädigungsantrag" },
+        ],
+        value: "a",
+        legend: "Grund",
+      },
+    });
+    for (const card of container.querySelectorAll("label")) {
+      const text = card.lastElementChild!;
+      expect(text.classList).toContain("min-w-0");
+      expect(text.classList).toContain("[overflow-wrap:anywhere]");
+    }
+  });
+
+  it("pairs by its own width: no viewport prefix, and no size container that could collapse", () => {
+    const { container } = render(OptionGrid, {
+      props: { options, value: "a", legend: "Grund" },
+    });
+    expect(container.innerHTML).not.toMatch(/\b(sm|md|lg):(grid-cols|col-span)/);
+    expect(container.innerHTML).not.toMatch(/@container/);
+  });
+
   it("draws the sub line under the label", () => {
     render(OptionGrid, { props: { options: payers, value: "verein", legend: "Wer hat bezahlt?", columns: 1 } });
     expect(screen.getByText("Direkt aus der Vereinskasse gezahlt")).toBeTruthy();
