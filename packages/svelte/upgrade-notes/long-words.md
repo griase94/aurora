@@ -63,6 +63,11 @@
       },
       "story": "components-choice-filterchips--long-labels",
       "design": ["lists"]
+    },
+    {
+      "components": ["_shared"],
+      "look": "same",
+      "why": "A helper sets the tooltip of a label that is cut; the chips' entry above says what is seen."
     }
   ]
 }
