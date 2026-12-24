@@ -647,7 +647,7 @@
 <!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
 <Story name="In a shell" exportName="InShell" parameters={{ layout: "fullscreen" }} asChild>
 	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
-		<div class="px-4 py-6">
+		<div class="px-4 py-6 sm:px-6">
 			<ListHead title="Mitglieder" meta={metaLine} primary={primaryAction} search={SEARCH} lens={lensChips} children={longBody} />
 		</div>
 	</AppShell>

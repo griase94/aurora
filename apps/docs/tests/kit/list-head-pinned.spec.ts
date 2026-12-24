@@ -55,7 +55,8 @@ const box = (page: Page, selector: string) =>
       return { top: r.top, bottom: r.bottom };
     });
 
-for (const width of [320, 390]) {
+// At 700 the page is a sheet under a higher bar, and the head still pins.
+for (const width of [320, 390, 700]) {
   test(`${IN_SHELL}: the head rests under the shell's bar at ${width}`, async ({
     page,
   }) => {
@@ -100,16 +101,18 @@ test(`${IN_SHELL}: a row focused backwards is not behind the head at 390`, async
   expect(kept).toBeGreaterThanOrEqual(head.bottom);
 });
 
-test(`${IN_SHELL}: from 768 the head scrolls away and no row stands behind the bar`, async ({
-  page,
-}) => {
-  await open(page, IN_SHELL, 768);
-  await page.evaluate(() => window.scrollTo(0, 640));
-  const shell = await box(page, '[data-slot="app-shell-topbar"]');
-  const head = await box(page, '[data-slot="list-head-bar"]');
-  expect(head.bottom).toBeLessThan(shell.bottom);
-  expect(await rowTextIn(page, 0, shell.bottom)).toEqual([]);
-});
+for (const width of [768, 1440, 3440]) {
+  test(`${IN_SHELL}: the head scrolls away and no row stands behind the bar at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, IN_SHELL, width);
+    await page.evaluate(() => window.scrollTo(0, 640));
+    const shell = await box(page, '[data-slot="app-shell-topbar"]');
+    const head = await box(page, '[data-slot="list-head-bar"]');
+    expect(head.bottom).toBeLessThan(shell.bottom);
+    expect(await rowTextIn(page, 0, shell.bottom)).toEqual([]);
+  });
+}
 
 test(`${IN_BOX}: the head rests at the top of its own box at 390`, async ({
   page,
