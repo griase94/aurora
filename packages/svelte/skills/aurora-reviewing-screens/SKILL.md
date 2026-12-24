@@ -32,24 +32,25 @@ at the root or a global style, and not reviewed as one.
 
 Go through the screen part by part: every control, list, message and overlay.
 
-- **Hand-rolled?** Markup with its own classes where a component would stand:
-  `pnpm exec aurora-skills choose "<what the part does>"`. A component fits: a finding, with
-  the component. Nothing fits after you read the decision table it prints: no finding against
-  the screen; a gap candidate (step 5).
+- **Hand-made?** The basic parts are the library's: the app's frame and navigation, the page's
+  frame, lists, tables, fields, buttons, overlays, feedback, status, cards, meters, pickers. One
+  the app draws itself is a finding, also when it looks right:
+  `pnpm exec aurora-skills choose "<what the part does>"` names what replaces it. Nothing fits
+  after you read the decision table it prints: also a gap candidate (step 5).
+- **The app's own?** Such a part puts Aurora's parts together for the app's subject, and its file
+  says in one line why it is the app's. Anything else under that name is a finding.
 - **The right one?** `pnpm exec aurora-skills component <Name>`: hold the use against "not
   for" and against the rows of its decision table. A component doing a job its card rules out
   is a finding; quote the line.
-- **Bent?** Classes that fight the component (a colour, height or radius forced over it), a
-  copy of its markup, a wrapper that changes what it does. A finding; when the reason is a
-  real shortfall of the component, also a gap candidate. A look forced this way that a
-  setting would give (a quieter outline, a denser table, another colour) names the setting
-  in the finding: the skill `aurora-theming` has them.
+- **Bent?** Classes or CSS that fight the component (a colour, height or radius forced over it), a
+  copy of its markup, a wrapper that changes what it does. A finding; a real shortfall of the
+  component behind it is also a gap candidate. A look forced this way that a setting would give (a
+  quieter outline, a denser table) names the setting: the skill `aurora-theming` has them.
 - **Chosen?** Before you call a look a defect, read the app's own record of design
   decisions where it keeps one (a decisions folder, an ADR, a design log). A look the owner
   picked is no finding; say that it is a pick, and name the record.
-- **Deprecated?** A component or a prop the installed version marks deprecated is a finding,
-  with what replaces it. The card says both: a deprecated component in its head, deprecated
-  props in one line under the ones in use.
+- **Deprecated?** A component or a prop its card marks deprecated is a finding, with what replaces
+  it.
 - **Workarounds.** Every `aurora-workaround` comment names a gap or an issue; one whose fix
   the installed version already ships is a finding.
 - **From a template?** A file whose first line says `aurora-template: <id>@<version>` is a

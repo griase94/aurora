@@ -1,0 +1,146 @@
+/**
+ * A part of the library that an app paints over looks right on the day it is
+ * written. The next version moves the part and the paint stays: one screen
+ * then differs from every other, and nobody finds out why. What a setting does
+ * not reach belongs in the library, where every app gets it.
+ */
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+/** Classes that say how a part looks. Where it stands (margin, width, grid, order) is the screen's. */
+const LOOK =
+  /^(?:bg-|from-|to-|via-|border(?:-|$)|rounded(?:-|$)|shadow(?:-|$)|ring(?:-|$)|outline(?:-|$)|(?:min-|max-)?h-(?!full|screen|dvh|svh|auto|fit)|size-|p[xytbse]?-|font-|leading-|tracking-|text-(?!left|right|center|start|end|justify|wrap|nowrap|balance|pretty))/;
+/** A placeholder has the size of what it stands for: only its class can say it. */
+const SIZED_BY_CLASS = "Skeleton";
+/** `!h-10`, `h-10!`: written to win against the part. */
+const FORCED = /^!|!$/;
+/** A name in a selector: `[data-slot="table-row"]`. */
+const SLOT = /\[data-slot[~|^$*]?=\s*["']?([\w-]+)["']?\]/g;
+const SETS_SLOT = /[\s"']data-slot["']?\s*[=:]\s*\{?\s*["'`]([\w-]+)["'`]/g;
+
+/** @type {Map<string, Set<string> | null>} */
+const known = new Map();
+/**
+ * The slots of the installed package, from the folder of `path` upwards; null
+ * when none is installed there.
+ * @param {string} path
+ * @returns {Set<string> | null}
+ */
+function librarySlots(path) {
+  for (let dir = dirname(resolve(path)); ; dir = dirname(dir)) {
+    const cwd = join(dir, "node_modules/@aurora/svelte/dist");
+    const seen = known.get(cwd);
+    if (seen) return seen;
+    if (existsSync(cwd)) {
+      const slots = new Set(
+        globSync("**/*.{svelte,js}", { cwd }).flatMap((file) =>
+          [...readFileSync(join(cwd, file), "utf8").matchAll(SETS_SLOT)].map(
+            (m) => m[1] ?? "",
+          ),
+        ),
+      );
+      known.set(cwd, slots);
+      return slots;
+    }
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/** The names a file imports from Aurora's component entries: `Dialog` stands for `Dialog.Content`. */
+const partsOf = (/** @type {string} */ code) =>
+  new Set(
+    [
+      ...code.matchAll(
+        /import\s+(?:\*\s+as\s+(\w+)|\{([^}]*)\})\s+from\s+["']@aurora\/svelte\/[^"']+["']/g,
+      ),
+    ].flatMap((m) =>
+      m[1]
+        ? [m[1]]
+        : (m[2] ?? "")
+            .split(",")
+            .map((name) => (name.split(/\sas\s/).pop() ?? "").trim())
+            .filter((name) => /^[A-Z]/.test(name)),
+    ),
+  );
+
+/** @type {import("../screen-rules.mjs").ScreenRule} */
+export default {
+  id: "part-restyled",
+  level: "review",
+  files: "any",
+  finds: "a part of Aurora's gets another look from outside",
+  todo: "take the prop, density or look axis that gives it (`aurora-theming`); when none does, that is a gap, and the part keeps its look until the library has it",
+  from: "When the library falls short (SKILL.md): a screen painted over a part stood apart from the others after the next version.",
+  examples: {
+    bad: [
+      `<script>import { Button } from "@aurora/svelte/button";</script><Button class="mt-4 h-12 rounded-full">Pay</Button>`,
+      `<script>import { Button } from "@aurora/svelte/button";</script><Button class="w-20!">Pay</Button>`,
+      `<script>import * as Dialog from "@aurora/svelte/dialog";</script><Dialog.Content class={cn("p-0", extra)} />`,
+      `<div class="[&_[data-slot=table-row]]:border-0">{@render children()}</div>`,
+      `<style>.year :global([data-slot='table-head']) { background: none; }</style>`,
+      {
+        path: "app.css",
+        text: `[data-slot="list-head-bar"] { box-shadow: none; }`,
+      },
+    ],
+    good: [
+      `<script>import { Button } from "@aurora/svelte/button";</script><Button size="lg" class="mt-4 w-full md:col-span-2">Pay</Button>`,
+      `<script>import { Skeleton } from "@aurora/svelte/skeleton";</script><Skeleton class="h-11 rounded-md" />`,
+      `<script>import { Total } from "$lib/Total.svelte";</script><Total class="rounded-md p-4" />`,
+      // where a part stands, or whether it is there, is the screen's to ask
+      `<div class="has-[[data-slot=table-row]]:mt-4"></div>`,
+      `<button onclick={() => root.querySelector('[data-slot="field"] input')?.focus()}>Fix it</button>`,
+      // a slot of the app's own
+      `<div data-slot="gate-row"></div><style>[data-slot="gate-row"] { padding: 0; }</style>`,
+    ],
+  },
+  check: (file) => {
+    if (file.kind === "script") return [];
+    const own = new Set(
+      [...file.text.matchAll(SETS_SLOT)].map((m) => m[1] ?? ""),
+    );
+    const inside = (/** @type {string} */ text, /** @type {number} */ at) =>
+      [...text.matchAll(SLOT)].flatMap((m) => {
+        const slot = m[1] ?? "";
+        if (own.has(slot) || librarySlots(file.path)?.has(slot) === false)
+          return [];
+        return [
+          {
+            index: at + m.index,
+            message: `the inside of a part gets another look, by its slot ${slot}`,
+          },
+        ];
+      });
+    const parts = partsOf(file.code);
+    const tags = file.kind === "css" ? [] : file.tags();
+    return [
+      ...tags.flatMap(({ index, name, classes }) => {
+        const look =
+          name !== SIZED_BY_CLASS && parts.has(name.split(".")[0] ?? "")
+            ? classes.filter((c) => LOOK.test(c) || FORCED.test(c))
+            : [];
+        return look.length
+          ? [
+              {
+                index,
+                message: `<${name}> gets another look by ${look.join(" ")}`,
+              },
+            ]
+          : [];
+      }),
+      ...tags.flatMap(({ index, tag }) =>
+        [...tag.matchAll(/\[&[^\s"'`]*\[data-slot[^\s"'`]*/g)].flatMap((m) =>
+          inside(m[0], index + m.index),
+        ),
+      ),
+      // a selector stands in front of its block, behind the end of what came before
+      ...file.styles.flatMap(({ index }) => {
+        const before = file.markup.slice(0, index);
+        const from =
+          Math.max(...["{", "}", ";", ">"].map((c) => before.lastIndexOf(c))) +
+          1;
+        return inside(before.slice(from), from);
+      }),
+    ];
+  },
+};
