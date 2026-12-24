@@ -179,7 +179,9 @@
       row-gap: 0.125rem;
       justify-content: flex-start;
       margin-inline-start: calc(-1 * var(--meta-sep));
-      clip-path: inset(-0.5rem -0.5rem -0.5rem calc(var(--meta-sep) - 4px));
+      /* The start edge only: the hairline between two rows reaches over the
+       * body's other edges. */
+      clip-path: inset(-100vh -100vw -100vh calc(var(--meta-sep) - 4px));
 
       > [data-slot="entity-row-title"] {
         margin-inline-start: var(--meta-sep);

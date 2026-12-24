@@ -608,6 +608,31 @@ for (const { width, text } of [
           },
         ),
       );
+    // The hairline between two rows is drawn as in a compact row: the pixels
+    // just above a row, at its middle, differ from the ground above them.
+    const lines = async (layout: string) => {
+      const row = page
+        .getByTestId(`status-${layout}`)
+        .locator('[data-slot="entity-row"]')
+        .nth(1);
+      const box = (await row.boundingBox())!;
+      const strip = (y: number) =>
+        page.screenshot({
+          clip: {
+            x: Math.round(box.x + box.width / 2),
+            y,
+            width: 24,
+            height: 4,
+          },
+        });
+      const [edge, ground] = [
+        await strip(Math.round(box.y) - 2),
+        await strip(Math.round(box.y) - 8),
+      ];
+      return !edge.equals(ground);
+    };
+    expect(await lines("compact")).toBe(true);
+    expect(await lines("status-first")).toBe(true);
     const first = await read("status-first");
     const compact = await read("compact");
     expect(first.length).toBe(7);
