@@ -49,7 +49,8 @@
           ":where(:root, [data-aurora-brand], [data-theme]):where(:not([data-aurora-density=\"compact\"], [data-aurora-density] *)), :where([data-aurora-density]:not([data-aurora-density=\"compact\"])) { --au-form-row-gap: 2rem; }",
           "[data-slot=\"fieldset\"][data-variant=\"section\"] + [data-slot=\"fieldset\"][data-variant=\"section\"][data-variant] { margin-block-start: 2rem; }",
           ":is([data-slot=\"fieldset\"], .form-rows):not(:is([data-slot=\"fieldset\"], .form-rows) *):has(+ [data-slot=\"fieldset\"]) > [data-line=\"empty\"][data-line]:last-child { padding-block-end: 0; }"
-        ]
+        ],
+        "hooks": ["--au-form-row-gap"]
       },
       "design": ["forms", "fields"]
     },
