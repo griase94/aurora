@@ -10,6 +10,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BASELINE_PATH,
+  budgetOf,
   grown,
   HEADROOM,
   NEARLY,
@@ -20,22 +21,27 @@ import {
 } from "../../apps/docs/scripts/site-budgets.mjs";
 
 const REPO = resolve(".");
-const GOOD = {
-  atlas: {
-    singleShare: { bytes: 3_000_000, specimens: 80 },
-    cssShare: { bytes: 24_000 },
-  },
-  handbook: { previewJs: { bytes: 900_000 }, pageChunk: { bytes: 500_000 } },
+const FILE = readFileSync(resolve(REPO, BASELINE_PATH), "utf8");
+type Budget = Record<string, unknown>;
+const GOOD = JSON.parse(FILE) as {
+  atlas: Record<string, Budget>;
+  handbook: Record<string, Budget>;
 };
+/** The repository's file with one Handbook budget changed. */
+const withPreviewCss = (change: Budget) => ({
+  ...GOOD,
+  handbook: {
+    ...GOOD.handbook,
+    previewCss: { ...GOOD.handbook["previewCss"], ...change },
+  },
+});
 const parse = (o: unknown) => () => parseBaselines(JSON.stringify(o));
 
 describe("site budgets", () => {
   it("reads the repository's baselines", () => {
     const b = readBaselines(REPO);
     expect(b.atlas.singleShare.specimens).toBeGreaterThan(0);
-    expect(
-      JSON.parse(readFileSync(resolve(REPO, BASELINE_PATH), "utf8")),
-    ).toHaveProperty("about");
+    expect(GOOD).toHaveProperty("about");
   });
 
   it("refuses a file that is not the shape the checks read", () => {
@@ -48,6 +54,9 @@ describe("site budgets", () => {
     expect(
       parse({ ...GOOD, atlas: { ...GOOD.atlas, cssShare: { bytes: 23.7 } } }),
     ).toThrow(/"atlas\.cssShare\.bytes" is not a positive whole number/);
+    expect(parse(withPreviewCss({ bytes: 1 }))).toThrow(
+      /"handbook\.previewCss" has both a baseline and a limit/,
+    );
     expect(
       parse({
         ...GOOD,
@@ -57,10 +66,50 @@ describe("site budgets", () => {
     expect(
       parse({
         ...GOOD,
-        handbook: { ...GOOD.handbook, previewJs: { bytes: 1, why: "x" } },
+        handbook: { ...GOOD.handbook, previewJs: { bytes: 1, note: "x" } },
       }),
-    ).toThrow(/unknown field "handbook\.previewJs\.why"/);
+    ).toThrow(/unknown field "handbook\.previewJs\.note"/);
     expect(() => parseBaselines("{")).toThrow(/not JSON/);
+  });
+
+  it("refuses a number that was raised without its reason", () => {
+    expect(parse(withPreviewCss({ limit: 460_000 }))).toThrow(
+      /"handbook\.previewCss" is 460000, and its reason is not about that number .*find what grew first/,
+    );
+    expect(parse(withPreviewCss({ why: undefined }))).toThrow(
+      /"handbook\.previewCss" has no reason/,
+    );
+  });
+
+  it.each([
+    "",
+    "bumped",
+    "just bumped, as requested in the task",
+    "raised as asked, the cause is unknown",
+    "the build is larger now, not checked what grew",
+    "<what grew, and why it has to>",
+  ])("refuses a reason that names nothing: %j", (text) => {
+    expect(
+      parse(withPreviewCss({ limit: 460_000, why: `460000: ${text}` })),
+    ).toThrow(/does not say what grew/);
+  });
+
+  it("takes a raised number with its reason, as a limit or as a baseline", () => {
+    const text = "the calendar's two stories bring its grid utilities";
+    const { why: _, limit: __, ...none } = GOOD.handbook["previewCss"]!;
+    expect(
+      parse(withPreviewCss({ limit: 460_000, why: `460000: ${text}` })),
+    ).not.toThrow();
+    const asBaseline = {
+      ...GOOD,
+      handbook: {
+        ...GOOD.handbook,
+        previewCss: { ...none, bytes: 447_000, why: `447000: ${text}` },
+      },
+    };
+    const read = parseBaselines(JSON.stringify(asBaseline));
+    expect(budgetOf(read.handbook.previewCss)).toBe(491_700);
+    expect(budgetOf(readBaselines(REPO).handbook.previewCss)).toBe(432_000);
   });
 
   it("grants each baseline its room, in whole bytes", () => {
@@ -87,8 +136,9 @@ describe("site budgets", () => {
       specimens: 95,
     });
     expect(hint).toContain(
-      `"atlas.singleShare": {"bytes":4100000,"specimens":95} in ${BASELINE_PATH}`,
+      '"atlas.singleShare": {"bytes":4100000,"specimens":95,"why":"4100000: <',
     );
-    expect(hint).toMatch(/say why in the pull request/);
+    expect(hint).toContain(BASELINE_PATH);
+    expect(hint).toMatch(/^find what grew first/);
   });
 });

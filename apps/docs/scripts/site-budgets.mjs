@@ -1,5 +1,5 @@
 /**
- * The docs site's growing budgets: a recorded baseline plus fixed room.
+ * The docs site's size budgets: a recorded baseline plus fixed room, or a fixed limit.
  *
  * Atlas's single file and CSS share and the Handbook's preview entry and
  * largest page chunk grow with every page, story and specimen, and they
@@ -11,9 +11,15 @@
  * nearly used up.
  *
  * When a change uses the room up, that change records a new baseline: the
- * failing line prints the value to write (CI's measure), and the
- * pull request says why. One re-baselining change, not a raise per pull
- * request.
+ * failing line prints the entry to write (CI's measure). One re-baselining
+ * change, not a raise per pull request. The other budgets are fixed limits in the
+ * same file, with more room; one that fails gets a baseline the same way
+ * (`bytes` in place of `limit`).
+ *
+ * Every entry carries its reason: `why` begins with the number it stands for and
+ * says what grew. So a number changed alone fails both checks at once, and so
+ * does a reason that names nothing. Rules in prose did not hold: a budget
+ * someone asked to "just bump" was raised with nobody knowing what had grown.
  *
  * Read by check-atlas-budgets.mjs and check-handbook-budgets.mjs; the file's
  * shape is checked here.
@@ -32,17 +38,53 @@ export const NEARLY = 0.25;
 
 const KB = 1000;
 
-/** The budgets the file holds, and the fields each one has besides `bytes`. */
+/** The budgets the file holds, and the fields each one has besides its number and `why`. */
 const SHAPE = /** @type {const} */ ({
-  atlas: { singleShare: ["specimens"], cssShare: [] },
-  handbook: { previewJs: [], pageChunk: [] },
+  atlas: {
+    singleShare: ["specimens"],
+    cssShare: [],
+    initialJs: [],
+    frameJs: [],
+    frameFiles: [],
+    frameCss: [],
+  },
+  handbook: {
+    managerCss: [],
+    previewCss: [],
+    previewJs: [],
+    pageChunk: [],
+    dataChunk: [],
+  },
 });
 const TOP = ["about", ...Object.keys(SHAPE)];
 
+/** What stands in a printed entry where the reason belongs. */
+const PLACEHOLDER = "<what grew, and why it has to>";
+/** Fewer characters than this name nothing. */
+const SHORTEST = 20;
+const NO_REASON =
+  /\b(unknown|unclear|not (yet )?(known|checked|investigated)|tbd|todo|n\/a|as (asked|requested)|just (bump|rais)\w*)\b/i;
+
 /**
- * @typedef {{ bytes: number, specimens?: number }} Baseline
- * @typedef {{ atlas: { singleShare: Baseline & { specimens: number }, cssShare: Baseline }, handbook: { previewJs: Baseline, pageChunk: Baseline } }} Baselines
+ * @typedef {{ bytes?: number, limit?: number, specimens?: number, why: string }} Budget
+ *   either `bytes`, a baseline, or `limit`, a fixed number
+ * @typedef {{ atlas: Record<keyof typeof SHAPE.atlas, Budget>, handbook: Record<keyof typeof SHAPE.handbook, Budget> }} Baselines
  */
+
+/**
+ * What is wrong with a budget's reason, or null.
+ * @param {unknown} why
+ * @param {unknown} number the one it stands for
+ */
+function reasonProblem(why, number) {
+  if (typeof why !== "string") return "has no reason";
+  if (!why.startsWith(`${number}: `))
+    return `is ${number}, and its reason is not about that number (it begins "${why.slice(0, 24)}")`;
+  const text = why.slice(`${number}: `.length).trim();
+  if (text.length < SHORTEST || /[<>]/.test(text) || NO_REASON.test(text))
+    return `has a reason that does not say what grew ("${text.slice(0, 60)}")`;
+  return null;
+}
 
 /** @param {unknown} v */
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -50,8 +92,8 @@ const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isCount = (n) => typeof n === "number" && Number.isInteger(n) && n > 0;
 
 /**
- * The baselines, checked: every budget of SHAPE with a positive whole `bytes`
- * (and `specimens` where it has one), no other key.
+ * The budgets, checked: every one of SHAPE with a positive whole `bytes` or
+ * `limit` (and `specimens` where it has one) and the reason for it, no other key.
  * @param {string} text the file's content
  * @returns {Baselines}
  */
@@ -83,20 +125,32 @@ export function parseBaselines(text) {
       if (!(k in budgets)) problems.push(`unknown budget "${group}.${k}"`);
     for (const [name, extra] of Object.entries(budgets)) {
       const b = gv[name];
-      const fields = ["bytes", ...extra];
       if (!isObject(b)) {
         problems.push(`"${group}.${name}" is missing or not an object`);
         continue;
       }
       const bv = /** @type {Record<string, unknown>} */ (b);
+      if ("bytes" in bv && "limit" in bv) {
+        problems.push(`"${group}.${name}" has both a baseline and a limit`);
+        continue;
+      }
+      const number = "limit" in bv ? "limit" : "bytes";
+      const fields = [number, ...extra];
       for (const k of Object.keys(bv))
-        if (!fields.includes(k))
+        if (k !== "why" && !fields.includes(k))
           problems.push(`unknown field "${group}.${name}.${k}"`);
       for (const f of fields)
         if (!isCount(bv[f]))
           problems.push(
             `"${group}.${name}.${f}" is not a positive whole number`,
           );
+      const reason = isCount(bv[number])
+        ? reasonProblem(bv["why"], bv[number])
+        : null;
+      if (reason)
+        problems.push(
+          `"${group}.${name}" ${reason}: find what grew first, then write "why": "${bv[number]}: ${PLACEHOLDER}"`,
+        );
     }
   }
   if (problems.length)
@@ -132,6 +186,12 @@ export function baselinesOrExit(repo) {
  */
 export const grown = (bytes) => Math.floor(bytes * (1 + HEADROOM));
 
+/**
+ * The number a build is held to: a fixed limit, or a baseline plus its room.
+ * @param {Budget} budget
+ */
+export const budgetOf = (budget) => budget.limit ?? grown(budget.bytes ?? 0);
+
 /** @param {number} bytes */
 const kb = (bytes) => (bytes / KB).toFixed(1);
 
@@ -154,9 +214,9 @@ export function roomNote(bytes, budget, baseline) {
 }
 
 /**
- * What a failing line with a baseline adds: the value to record and where.
+ * What a failing line adds: first the question, then the entry to record.
  * @param {string} key e.g. `atlas.singleShare`
- * @param {Baseline} value the measure of the build that ran the check
+ * @param {{ bytes: number, specimens?: number }} value the measure of the build that ran the check
  */
 export const rebaselineHint = (key, value) =>
-  `the room over the baseline is used up: record CI's measure as the new baseline (this line in CI's log; a local build measures a full clone's git data too), "${key}": ${JSON.stringify(value)} in ${BASELINE_PATH}, and say why in the pull request`;
+  `find what grew first: compare the built files with main's. If the growth has to be, record CI's measure (this line in CI's log; a local build measures a full clone's git data too) in ${BASELINE_PATH}, "${key}": ${JSON.stringify({ ...value, why: `${value.bytes}: ${PLACEHOLDER}` })}. Without that reason the check stays red`;
