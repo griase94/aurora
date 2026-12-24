@@ -81,7 +81,7 @@
 		invalid?: boolean;
 		/** Control height on the size map; default `md`. */
 		size?: ControlSize;
-		/** Caps the width by content type. Default: the column's width under a label (`Field`, `FieldGroup`), else the number's own. On a phone a field with a label fills its column either way. */
+		/** Caps the width by content type. Default: the column's width in a `Field` or `FieldGroup`, else the number's own. On a phone a number in one of them fills its column either way. */
 		width?: FieldWidth;
 		/** Content before the number: an icon or a short label. Not focusable. */
 		leading?: Snippet;

@@ -138,20 +138,30 @@ test("a labelled number fills its column on every screen, one that stands alone 
   }
 });
 
-test("a labelled number keeps a width the app gives it", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 900 });
-  await open(page, "components-fields-numberfield--kinds");
-  const width = await page
-    .locator('[data-slot="number-field"]')
-    .first()
-    .evaluate((frame) => {
-      // What `class="w-24"` leaves of the field's own classes.
-      frame.classList.remove("w-(--_own)");
-      (frame as HTMLElement).style.width = "96px";
-      return frame.getBoundingClientRect().width;
-    });
-  expect(width).toBeCloseTo(96, 0);
-});
+for (const width of [390, 1440])
+  test(`a labelled number keeps a width the app gives it, at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "components-fields-numberfield--kinds");
+    const [own, field] = await page
+      .locator('[data-slot="number-field"]')
+      .first()
+      .evaluate((frame) => {
+        const wide = () => frame.getBoundingClientRect().width;
+        const column = frame.parentElement!;
+        column.style.width = "100%";
+        // One the field or the form names, as an Input there takes it.
+        column.style.setProperty("--au-field-width", "15rem");
+        const named = wide();
+        // What `class="w-24"` leaves of the field's own classes.
+        frame.classList.remove("w-(--_own)");
+        (frame as HTMLElement).style.width = "96px";
+        return [wide(), named];
+      });
+    expect(own).toBeCloseTo(96, 0);
+    expect(field).toBeCloseTo(240, 0);
+  });
 
 for (const by of ["prop", "knob"])
   test(`a message keeps the column under a narrowed frame, by the ${by}`, async ({
