@@ -175,6 +175,19 @@ export const withoutTasks = (text) =>
       "",
     );
 
+/**
+ * A skill's text without the sentences about the agent tasks: the copy lacks
+ * the files they name, and its own test of the skills would fail on them.
+ * @param {string} text
+ */
+export const withoutTaskSentences = (text) =>
+  text.includes("agent-tasks")
+    ? text
+        .split(/(?<=[.!?][)"`*_]*\s+|\n\n\s*)(?=\S)/)
+        .filter((sentence) => !sentence.includes("agent-tasks"))
+        .join("")
+    : text;
+
 /** @param {string} dir @param {string} ref */
 function copyToolkit(dir, ref) {
   const archive = join(mkdtempSync(join(tmpdir(), "agent-task-")), "repo.tar");
@@ -190,6 +203,14 @@ function copyToolkit(dir, ref) {
     rmSync(join(dir, p), { recursive: true, force: true });
   const notes = join(dir, "AGENTS.md");
   writeFileSync(notes, withoutTasks(readFileSync(notes, "utf8")));
+  const skills = join(dir, ".claude/skills");
+  if (!existsSync(skills)) return;
+  for (const f of readdirSync(skills, { recursive: true, encoding: "utf8" })) {
+    if (!f.endsWith(".md")) continue;
+    const text = readFileSync(join(skills, f), "utf8");
+    const left = withoutTaskSentences(text);
+    if (left !== text) writeFileSync(join(skills, f), left);
+  }
 }
 
 /** The version the next release would carry: what an app would install. */

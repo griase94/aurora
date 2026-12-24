@@ -21,7 +21,13 @@ import {
   namesSource,
   privateConfig,
 } from "../apps/docs/scripts/private-names.mjs";
-import { isCopy, loadTasks, rates, withoutTasks } from "./agent-tasks.mjs";
+import {
+  isCopy,
+  loadTasks,
+  rates,
+  withoutTasks,
+  withoutTaskSentences,
+} from "./agent-tasks.mjs";
 import { REPO } from "./lib/packages.mjs";
 
 const TASKS = join(REPO, "tests/agent-tasks");
@@ -88,6 +94,39 @@ describe("a copy", () => {
     const gone = lines(notes).filter((l) => !kept.includes(l));
     expect(lines(notes).filter((l) => kept.includes(l))).toEqual(kept);
     expect(gone.length).toBeLessThan(10);
+  });
+
+  it("leaves no sentence in a skill that names a file it lacks", () => {
+    const step = [
+      "5. **Guard it.** Write a test.",
+      "6. **Run it again**, same prompt. Where",
+      "   a task of `scripts/agent-tasks.mjs` covers it, use that one: a",
+      "   script says whether it is right (`tests/agent-tasks/README.md`). Right",
+      "   outcome: done.",
+      "",
+      "## Next",
+      "",
+      "- One more thing",
+      "",
+    ].join("\n");
+    expect(withoutTaskSentences(step)).toBe(
+      [
+        "5. **Guard it.** Write a test.",
+        "6. **Run it again**, same prompt. Right",
+        "   outcome: done.",
+        "",
+        "## Next",
+        "",
+        "- One more thing",
+        "",
+      ].join("\n"),
+    );
+    // a paragraph of its own goes whole and takes no heading with it
+    expect(
+      withoutTaskSentences("## A\n\nSee scripts/agent-tasks.mjs\n\n## B\n"),
+    ).toBe("## A\n\n## B\n");
+    const other = "Read e.g. `a.md`. Then go on.\n";
+    expect(withoutTaskSentences(other)).toBe(other);
   });
 
   it("is told from every other folder", () => {
