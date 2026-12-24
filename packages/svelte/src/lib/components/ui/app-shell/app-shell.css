@@ -1732,6 +1732,8 @@
        (--_pinned-edge). Until the shell has measured itself nobody knows where the panel ends. */
     [data-slot="app-shell"][data-measured][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="sticky-action-bar"]:not([data-keyboard]) {
       --_pinned-edge: 1px;
+      /* The sheet's own colour: in Dark the raised surface it wears elsewhere would be a band on the page. */
+      --au-pinned-fill: var(--_sheet);
       inset-inline: calc(var(--au-app-shell-inset-start, 0px) + var(--_sheet-lead)) var(--_sheet-gap) !important;
       inset-block-end: var(--_sheet-gap) !important;
       border-end-start-radius: var(--au-radius-stage);

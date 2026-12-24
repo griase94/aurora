@@ -253,8 +253,15 @@ test.describe("in an app shell", () => {
         const story = "components-page-frames-stickyactionbar--in-app-shell";
         await page.goto(`${storyUrl(story, theme)}&args=desktop:inset`);
         await page.locator('[data-slot="app-shell"][data-measured]').waitFor();
-        const shows = await beneath(page);
         const bar = page.locator('[data-slot="sticky-action-bar"]');
+        if (width > 640) {
+          const fill = (el: Element) => getComputedStyle(el).backgroundColor;
+          const sheet = page.locator('[data-slot="app-shell-main"]');
+          expect(await bar.evaluate(fill), "no band on the sheet").toBe(
+            await sheet.evaluate(fill),
+          );
+        }
+        const shows = await beneath(page);
         const top = Math.ceil((await bar.boundingBox())!.y);
         const above = await shows(top - 80, top - 40);
         expect(above.flat, "above it the page shows").toBeGreaterThan(200);
