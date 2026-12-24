@@ -56,8 +56,8 @@
    `form-rows` on the element that stacks the fields, beside `flex flex-col` or `grid`, and
    no `gap-*`: the class sets the gap the pitch counts on. Without one of the two, each
    field keeps its own height and the rows drift. The pitch has a name and the app chooses
-   it once. `auto`, the default, follows the screen: `tight` on a phone, `snug` from 768 px
-   on; inside a Dialog or Sheet it is `dense` on a phone and `tight` from 640 px on, so
+   it once. `auto`, the default, follows the screen: `dense` (12 px) on a phone, `snug` from
+   768 px on; inside a Dialog or Sheet it is `dense` on a phone and `tight` from there, so
    leave the rhythm out there. All of these keep little room, and a sentence under a field,
    a hint or an error, moves the rows below it. At `regular` and `roomy` that line fits
    inside the pitch, so nothing moves when it appears. An app that wants another pitch than

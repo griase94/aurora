@@ -140,7 +140,7 @@ inside it, so nothing below moves when a field speaks.
 
 A hint is there from the start, so it is part of the field: 6 px under the
 frame, and the container's whole gap to the next label, 16 px at every pitch
-(10 at `dense`).
+(5 and 12 at `dense`).
 What takes its place later finds that room and moves nothing either. A hint
 that comes and goes by itself moves the fields under it, below `roomy`: keep it
 set, and let an error or the field's own answer take its place. A sentence that
@@ -148,17 +148,17 @@ opens its own row keeps the same gap to the next label as a hint.
 
 | `formRhythm` | Frame to next label | What a sentence does |
 |---|---|---|
-| `auto` | 16 px, from 768 px on 20 px | as `tight` and `snug`; the default |
-| `auto` in a `Dialog` or `Sheet` | 10 px, from 640 px on 16 px | as `dense` and `tight` |
-| `dense` | 10 px, the label 4 px over its control | opens its own row, the form moves |
-| `tight` | 16 px | opens its own row, the form moves; the default in a `compact` scope of a page |
+| `auto` | 12 px, from 768 px on 20 px | as `dense` and `snug`; the default |
+| `auto` in a `Dialog` or `Sheet` | 12 px, from 768 px on 16 px | as `dense` and `tight` |
+| `dense` | 12 px, the label 5 px over its control | opens its own row, the form moves |
+| `tight` | 16 px | opens its own row, the form moves; what a `compact` scope of a page has from 768 px on |
 | `snug` | 20 px | moves the fields below by 19 px, up to one line |
 | `regular` | 32 px | fits, up to one line: for a form that must keep its height |
 | `roomy` | 40 px | fits, with room for a full row of chips |
 
 - Fields inside a `Fieldset` share the pitch by themselves. A form without one
   takes the class `form-rows` on the element that stacks the fields (a flex
-  column or a grid); it also sets their gap (16 px, 10 at `dense`), which the
+  column or a grid); it also sets their gap (16 px, 12 at `dense`), which the
   pitch counts on, so leave out a `gap-*` of your own.
 - A row of fields inside the form takes `form-rows` as well
   (`class="form-rows grid gap-x-4 sm:grid-cols-2"`), so it stacks at the form's
@@ -174,8 +174,8 @@ opens its own row keeps the same gap to the next label as a hint.
 - Where a button stands beside a field, give that row
   `{...formRhythmAttrs("tight")}`, so the two end on one line.
 - A form in a `Dialog` or `Sheet` follows the app's `formRhythm` too. Where
-  that is `auto` or unset it stands closer than on a page: the column is no
-  wider on a large screen, and more of the form is in view. A length of your
+  that is `auto` or unset it stands closer than on a page from 768 px on: the
+  column is no wider on a large screen, and more of the form is in view. A length of your
   own (`--au-form-row-gap`) goes on the form there, not on the page. In a
   popover a `Fieldset` does; a hand-made `form-rows` there names its rhythm
   itself, because the popover stands outside the element that carries it.

@@ -71,7 +71,7 @@ test("the only button fills the footer up to a form's width in a wide window, an
 });
 
 for (const [width, distance] of [
-  [390, 28],
+  [390, 24],
   [1440, 32],
 ] as const)
   test(`at ${width} the footer stands ${distance} px under the last field of a form`, async ({
