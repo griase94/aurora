@@ -33,6 +33,11 @@
       "design": ["buttons", "forms"]
     },
     {
+      "components": ["bottom-nav"],
+      "look": "same",
+      "why": "Its centre action is an icon on a fixed ground: it keeps that ground under both looks."
+    },
+    {
       "components": ["tokens"],
       "look": "same",
       "why": "Two new knobs that only a waiting button reads."
