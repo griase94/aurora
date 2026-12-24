@@ -516,11 +516,11 @@ test("the overview leads with the work, and no block leaves a hole above another
     follows(wide.work, wide.latest);
   }
 
-  // Three columns from 96rem of page width, figures and payout still the last.
+  // Three columns from 96rem of page width, in the order of the document.
   const widest = await overviewBlocks(page, "default", 1920);
   expect(Math.abs(widest.latest.top - widest.work.top)).toBeLessThan(2);
-  expect(widest.latest.x).toBeGreaterThan(widest.work.right);
-  expect(widest.figures.x).toBeGreaterThan(widest.latest.right);
+  expect(widest.figures.x).toBeGreaterThan(widest.work.right);
+  expect(widest.latest.x).toBeGreaterThan(widest.figures.right);
   follows(widest.figures, widest.payout);
 });
 

@@ -47,7 +47,14 @@
 		claims: number;
 		cents: number;
 		/** What has to be true before it can go out, each with the way to put it right. */
-		checks: { ok: boolean; label: string; sub?: string; fixHref?: string; fixLabel?: string }[];
+		checks: {
+			ok: boolean;
+			label: string;
+			sub?: string;
+			fixHref?: string;
+			/** The first one is a button of its own: words that stand alone, "Add the IBAN", not "Add it". */
+			fixLabel?: string;
+		}[];
 		href: string;
 	};
 
@@ -130,12 +137,13 @@
 	} as const;
 
 	/**
-	 * Two columns from 60rem of page width, three from 96rem. The figures and the payout are the last column at both, as
-	 * tall as they are: the latest claims follow right under the work, however much or little of it there is.
+	 * Two columns from 60rem of page width, three from 96rem. The figures and the payout are the second at both. In two,
+	 * the latest claims follow right under the work, however much or little of it there is; in three they are the last,
+	 * so the columns read, and the Tab key goes, in the order of the document.
 	 */
 	const COLUMNS =
-		"grid gap-x-8 gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[96rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_22rem] @[96rem]:grid-rows-none";
-	const SIDE = "flex min-w-0 flex-col gap-section @[60rem]:col-start-2 @[60rem]:row-span-2 @[60rem]:row-start-1 @[96rem]:col-start-3 @[96rem]:row-span-1 @[96rem]:row-start-1";
+		"grid gap-x-8 gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[96rem]:grid-cols-[minmax(0,1fr)_22rem_minmax(0,1fr)] @[96rem]:grid-rows-none";
+	const SIDE = "flex min-w-0 flex-col gap-section @[60rem]:col-start-2 @[60rem]:row-span-2 @[60rem]:row-start-1 @[96rem]:row-span-1";
 	/** Without figures and a payout there is no side column: the two lists share the width. */
 	const PAIR = "grid items-start gap-x-8 gap-y-section @[60rem]:grid-cols-2";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
@@ -151,13 +159,13 @@
 	const NAMES: BlockName[] = ["tasks", "figures", "payout", "latest"];
 	/** Nothing came at all: that is said once, not four times. */
 	const down = $derived([tasks, figures, payout, latest].every((block) => block === "failed"));
-	/** Before the first claim there is nothing to count and nothing to pay: a block that is still on its way is not announced. */
+	/**
+	 * Before the first claim there is nothing to count and nothing to pay: a block that is still on its way is not
+	 * announced then, unless the reader has just asked for it.
+	 */
 	const none = $derived(Array.isArray(latest) && latest.length === 0);
 	/** The first day's work is to set things up. */
 	const first = $derived(none && Array.isArray(tasks) && tasks.length > 0);
-	const showFigures = $derived(figures === "loading" ? !none : figures === "failed" || figures.length > 0);
-	const showPayout = $derived(payout === "loading" ? !none : payout !== null);
-	const side = $derived(showFigures || showPayout);
 	/** One lit button on the page: the first task's, and the payout's on a day without one. */
 	const quiet = $derived(Array.isArray(tasks) && tasks.length === 0);
 
@@ -168,12 +176,22 @@
 	 */
 	const fix = $derived(planned?.checks.find((check) => !check.ok && check.fixHref));
 	const checks = $derived((planned?.checks ?? []).map((check) => (check === fix ? { ...check, fixHref: "" } : check)));
+	/** There is something to do about it: it can go out, or what keeps it back can be put right. */
+	const actionable = $derived(fix !== undefined || (planned?.checks ?? []).every((check) => check.ok));
 
 	// What became of the reader's own tries. A failure the page arrived with is not spoken, and neither is the one the
 	// reader has just pressed "Try again" on: the one that comes after it is news.
 	let tries = $state<Partial<Record<BlockName, "asked" | "away">>>({});
+	const shown = (name: "figures" | "payout") => !none || tries[name] !== undefined;
+	const showFigures = $derived(figures === "loading" ? shown("figures") : figures === "failed" || figures.length > 0);
+	const showPayout = $derived(payout === "loading" ? shown("payout") : payout !== null);
+	const side = $derived(showFigures || showPayout);
+
 	let pressed: BlockName | "page" | undefined;
+	/** The heading that took the focus last: it can go with its block, or with the page when everything fails again. */
+	let holder: HTMLElement | undefined;
 	let head = $state<HTMLElement | null>(null);
+	let outage = $state<HTMLElement | null>(null);
 	function again(blocks: BlockName[]) {
 		pressed = blocks.length > 1 ? "page" : blocks[0];
 		for (const name of blocks) tries[name] = "asked";
@@ -183,21 +201,28 @@
 	$effect(() => {
 		const now = { tasks, figures, payout, latest };
 		untrack(() => {
+			let lost = holder !== undefined && !holder.isConnected;
 			for (const name of NAMES) {
 				if (!tries[name] || now[name] === "failed") continue;
-				if (tries[name] === "asked") settle();
+				if (tries[name] === "asked") lost = true;
 				if (now[name] === "loading") tries[name] = "away";
 				else delete tries[name];
 			}
+			if (lost) settle();
 		});
 	});
-	/** The pressed button went with the failure it stood under: the heading above that place takes the focus. */
+	/**
+	 * The pressed button went with the failure it stood under: the heading above that place takes the focus, and the
+	 * page's own where the block has gone too.
+	 */
 	function settle() {
+		holder = undefined;
 		if (document.activeElement && document.activeElement !== document.body) return;
-		const title = pressed === "page" ? head?.querySelector<HTMLElement>("h1") : document.getElementById(`${uid}-${pressed}`);
+		const title = (pressed !== "page" && document.getElementById(`${uid}-${pressed}`)) || (head ?? outage)?.querySelector<HTMLElement>("h1");
 		if (!title) return;
 		title.tabIndex = -1;
 		title.focus();
+		holder = title;
 	}
 </script>
 
@@ -211,15 +236,17 @@
 
 <PageShell width="wide">
 	{#if down}
-		<EmptyState
-			character="words"
-			headingLevel={1}
-			live={NAMES.some((name) => tries[name] === "away")}
-			title="The overview did not load"
-			description="Check your connection and try again."
-		>
-			{#snippet action()}<Button onclick={() => again(NAMES)}>Try again</Button>{/snippet}
-		</EmptyState>
+		<div bind:this={outage}>
+			<EmptyState
+				character="words"
+				headingLevel={1}
+				live={NAMES.some((name) => tries[name] === "away")}
+				title="The overview did not load"
+				description="Check your connection and try again."
+			>
+				{#snippet action()}<Button onclick={() => again(NAMES)}>Try again</Button>{/snippet}
+			</EmptyState>
+		</div>
 	{:else}
 		<PageHeader bind:ref={head} title="Overview">
 			{#snippet meta()}<span>{date(today, "full")}</span>{/snippet}
@@ -234,7 +261,7 @@
 						<div class="flex min-w-0 flex-col gap-1">
 							<Skeleton lineRole="lead" class="w-44" label={null} />
 							<Skeleton lineRole="meta" class="w-52" label={null} />
-							<Skeleton shape="block" class="mt-2 h-8 w-40" label={null} />
+							<Skeleton shape="block" class="mt-2 h-8 w-40 @[40rem]:h-9" label={null} />
 						</div>
 						<Skeleton shape="block" class="h-11 w-full @[40rem]:w-44" label={null} />
 					</div>
@@ -326,7 +353,9 @@
 											<p class="text-meta text-ink-500 tabular-nums">{payout.claims === 1 ? "1 claim" : `${payout.claims} claims`}</p>
 										</div>
 										{#if checks.length > 0}<Checklist items={checks} />{/if}
-										<Button variant={quiet ? "primary" : "secondary"} href={fix?.fixHref ?? payout.href}>{fix ? (fix.fixLabel ?? "Put it right") : "Check the payout"}</Button>
+										<Button variant={quiet && actionable ? "primary" : "secondary"} href={fix?.fixHref ?? payout.href} aria-label={fix && !fix.fixLabel ? `Put it right: ${fix.label}` : undefined}>
+											{fix ? (fix.fixLabel ?? "Put it right") : "Check the payout"}
+										</Button>
 									{/if}
 								</div>
 							{/if}
@@ -335,7 +364,7 @@
 				</div>
 			{/if}
 
-			<section class="{BLOCK} {side ? '@[60rem]:col-start-1 @[96rem]:col-start-2 @[96rem]:row-start-1' : ''}" aria-labelledby="{uid}-latest">
+			<section class="{BLOCK} {side ? '@[60rem]:col-start-1 @[96rem]:col-start-3 @[96rem]:row-start-1' : ''}" aria-labelledby="{uid}-latest">
 				<div class="flex items-baseline justify-between gap-4">
 					<h2 id="{uid}-latest" class={HEADING}>Latest claims</h2>
 					{#if !none}<DrillLink href={claimsHref}>All claims</DrillLink>{/if}

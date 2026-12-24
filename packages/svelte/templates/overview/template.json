@@ -47,7 +47,7 @@
     },
     {
       "place": "PageShell's `width`, and COLUMNS in the script",
-      "change": "The page is `wide`, two columns from 60rem and three from 96rem; figures and payout are the last one at both. The classes that start with `@[60rem]` and `@[96rem]` name the same two widths, so change them together."
+      "change": "The page is `wide`, two columns from 60rem and three from 96rem; figures and payout are the second at both, and the latest records move from under the work to the third. The classes that start with `@[60rem]` and `@[96rem]` name the same two widths, so change them together."
     }
   ],
   "notFor": [
@@ -203,7 +203,7 @@
     {
       "id": "primary",
       "question": "What is the one main button?",
-      "default": "The first task's: it leads the page with the one large figure. The other tasks are rows. On a day without work the payout's button takes its place. An app in which people mostly start something new puts that action into PageHeader's `actions` and makes the first task's button a secondary one.",
+      "default": "The first task's: it leads the page with the one large figure. The other tasks are rows. On a day without work the payout's button takes its place, unless the payout is held up by something nobody here can put right. While the work did not load there is none: the page does not guess. An app in which people mostly start something new puts that action into PageHeader's `actions` and makes the first task's button a secondary one.",
       "options": ["The first task", "Starting something new"]
     }
   ],
@@ -225,7 +225,7 @@
       "standIn": "The first day's steps are rows like any other work."
     },
     {
-      "what": "Each part speaks its own loading, and EntityList and StatCard cannot be told to stay silent: where several blocks load at once, only the last sentence is heard.",
+      "what": "Each part speaks its own loading, and EntityList and StatCard cannot be told to stay silent: where several blocks load, or fail again, at once, only the last sentence is heard.",
       "standIn": "The payout's outline stays silent; the lists and the figures speak theirs."
     },
     {

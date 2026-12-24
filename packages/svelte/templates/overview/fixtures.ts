@@ -39,10 +39,10 @@ const tasks: Task[] = [
     kind: "payment",
     title: "Send one payment again",
     reason:
-      "The bank returned the money for “Hall hire for the autumn workshop”: that account is closed.",
-    href: "#CL-2026-0384",
+      "The bank returned the money for “Overnight stay for the guest speaker”: that account is closed.",
+    href: "#CL-2026-0380",
     act: "Open the claim",
-    amountCents: 16_900,
+    amountCents: 16_180,
   },
 ];
 

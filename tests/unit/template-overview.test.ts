@@ -76,6 +76,21 @@ describe("overview: what leads", () => {
     expect(link("Check the payout").dataset.variant).toBe("primary");
   });
 
+  it("does not light the way to a payout that nobody here can put right", () => {
+    const props = sample().quiet!;
+    const payout = props.payout as Extract<Props["payout"], { on: string }>;
+    render(Overview, {
+      props: {
+        ...props,
+        payout: {
+          ...payout,
+          checks: [{ ok: false, label: "The bank is closed that day" }],
+        },
+      },
+    });
+    expect(link("Check the payout").dataset.variant).toBe("secondary");
+  });
+
   it("offers what puts a blocked payout right, once, and the payout itself as a way in", () => {
     render(Overview, { props: sample().default! });
     expect(link("Add the IBAN").getAttribute("href")).toBe(
@@ -155,6 +170,29 @@ describe("overview: what did not load", () => {
     again().focus();
     await fireEvent.click(again());
     await rerender(sample().loading!);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 1, name: "Overview" }),
+    );
+    // Still down: that heading is gone, and the one that says so takes its place.
+    await rerender(sample().error!);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "The overview did not load",
+      }),
+    );
+  });
+
+  it("keeps a block the reader asked for on a day without claims, and the focus when it has nothing", async () => {
+    const { rerender } = render(Overview, {
+      props: { ...sample().first!, payout: "failed", onretry: () => {} },
+    });
+    again().focus();
+    await fireEvent.click(again());
+    await rerender({ payout: "loading" });
+    expect(document.activeElement?.textContent).toBe("Next payout");
+    await rerender({ payout: null });
+    expect(heads()).toEqual(["Start here", "Latest claims"]);
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { level: 1, name: "Overview" }),
     );
