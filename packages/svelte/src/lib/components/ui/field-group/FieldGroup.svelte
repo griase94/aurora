@@ -222,10 +222,13 @@
 
 	// A plain control with `use:refusable` refused a character: its reason
 	// takes the hint's place until the next keystroke (or 3 s), like a smart
-	// field's; a changed number's stands until the next edit (`stays`). A native control the submit guard stopped: its sentence stands
-	// in the line until the person changes it.
+	// field's; a changed number's stands until the next edit (`stays`). A
+	// native control the submit guard stopped: its sentence stands in the line
+	// until the person changes it.
 	let refusalText = $state<string | null>(null);
 	let refusalTimer: ReturnType<typeof setTimeout> | undefined;
+	/** The control that reason is about: another one in the group takes nothing back. */
+	let refusalOf: EventTarget | null = null;
 	let nativeProblem = $state<string | null>(null);
 	// A plain control with a refusal registered: the group reserves the line's
 	// row from the start and describes the control by it, so a refused key
@@ -237,11 +240,14 @@
 		const detail = (e as CustomEvent<Partial<FieldRefuseDetail>>).detail;
 		refusalText = detail?.reason ?? null;
 		clearTimeout(refusalTimer);
-		if (!detail?.stays) refusalTimer = setTimeout(onRefusalOver, 3000);
+		refusalOf = e.target;
+		if (!detail?.stays) refusalTimer = setTimeout(() => (refusalText = null), 3000);
 	}
-	const onRefusalOver = () => (refusalText = null);
-	function onFieldInput() { // in the capture phase: a control may refuse part of a text in this very event
-		if (refusalText) refusalText = null;
+	function onRefusalOver(e: Event) {
+		if ((e as CustomEvent<EventTarget>).detail === refusalOf) refusalText = null;
+	}
+	function onFieldInput(e: Event) { // in the capture phase: a control may refuse part of a text in this very event
+		if (refusalText && e.target === refusalOf) refusalText = null;
 		if (nativeProblem) nativeProblem = null;
 	}
 	function onFieldProblem(e: Event) {

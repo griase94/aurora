@@ -11,10 +11,18 @@
 	let {
 		kind = "input",
 		hours = $bindable(null),
+		max = 24,
+		commitBehavior,
+		present = true,
 		...root
-	}: { kind?: "input" | "number" | "number-group" | "group" | "grouped"; hours?: number | null } & Partial<
-		Omit<FieldRootProps, "children">
-	> = $props();
+	}: {
+		kind?: "input" | "number" | "number-group" | "group" | "grouped";
+		hours?: number | null;
+		max?: number;
+		commitBehavior?: "clamp" | "validate";
+		/** The number field is there; without it the field around it stays. */
+		present?: boolean;
+	} & Partial<Omit<FieldRootProps, "children">> = $props();
 
 	const digits = (ch: string) => (/\d/.test(ch) ? null : "Digits only.");
 </script>
@@ -30,13 +38,16 @@
 	{:else if kind === "number-group"}
 		<FieldGroup label="Number" for="inner">
 			{#snippet children({ describedBy })}
-				<NumberField id="inner" aria-describedby={describedBy} bind:value={hours} max={24} />
+				{#if present}
+					<NumberField id="inner" aria-describedby={describedBy} bind:value={hours} {max} {commitBehavior} />
+				{/if}
+				<Input id="other" aria-label="Other" {@attach refusal(digits)} />
 			{/snippet}
 		</FieldGroup>
 	{:else}
 		<Field.Label>Number</Field.Label>
 		{#if kind === "number"}
-			<NumberField bind:value={hours} max={24} />
+			{#if present}<NumberField bind:value={hours} {max} {commitBehavior} />{/if}
 		{:else}
 			<Input {@attach refusal(digits)} />
 		{/if}

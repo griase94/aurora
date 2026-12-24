@@ -163,6 +163,7 @@ describe("a key the control refuses", () => {
 
 describe("a number the control changes", () => {
   const SET = "Set to 24, the nearest value allowed.";
+  const ONLY = "Only numbers fit here.";
   async function typed(kind = "number") {
     const f = setup({ kind, description: HELP });
     f.input.focus();
@@ -180,38 +181,102 @@ describe("a number the control changes", () => {
 
   // Whoever tabs on looks at the next field: three seconds would pass unseen.
   describe.each(["number", "number-group"])("stands (%s)", (kind) => {
-    async function changed() {
-      const f = await typed(kind);
-      await fireEvent.blur(f.input);
-      vi.advanceTimersByTime(60_000);
+    const later = (ms = 60_000) => {
+      vi.advanceTimersByTime(ms);
       flushSync();
-      expect(f.field.textContent).toContain(SET);
+    };
+    async function left(text: string, sentence: string, props: Record<string, unknown> = {}) {
+      const f = setup({ kind, description: HELP, ...props });
+      f.input.focus();
+      await tick();
+      await fireEvent.input(f.input, { target: { value: text } });
+      await fireEvent.blur(f.input);
+      later();
+      expect(f.field.textContent).toContain(sentence);
       return f;
     }
 
     it("until the next edit, typed or a step", async () => {
-      const f = await changed();
+      const f = await left("30", SET);
       await fireEvent.input(f.input, { target: { value: "2" } });
       expect(f.field.textContent).not.toContain(SET);
       cleanup();
-      const g = await changed();
+      const g = await left("30", SET);
       await fireEvent.keyDown(g.input, { key: "ArrowDown" });
       expect(g.input.value).toBe("23");
       expect(g.field.textContent).not.toContain(SET);
     });
 
-    it("until the value moves on by itself: a new one from outside, a reset", async () => {
-      const f = await changed();
+    it("for a text that was no number too", async () => {
+      const f = await left("2,,5", ONLY, { hours: 5 });
+      expect(f.input.value).toBe("5");
+      await f.rerender({ hours: 6 });
+      expect(f.field.textContent).not.toContain(ONLY);
+    });
+
+    it("until the value moves on by itself: a new one from outside, a reset, another limit", async () => {
+      const f = await left("30", SET);
       await f.rerender({ hours: 5 });
       expect(f.field.textContent).not.toContain(SET);
       cleanup();
-      const g = await changed();
+      const g = await left("30", SET);
       g.input.form!.reset();
-      vi.advanceTimersByTime(0);
-      flushSync();
+      later(0);
       expect(g.input.value).toBe("");
       expect(g.field.textContent).not.toContain(SET);
+      cleanup();
+      const h = await left("30", SET);
+      await h.rerender({ max: 48 });
+      expect(h.field.textContent).not.toContain(SET);
     });
+
+    it("until a valid value comes, where the number is kept and marked", async () => {
+      const f = await left("30", "At most 24.", { commitBehavior: "validate" });
+      expect(f.input.getAttribute("aria-invalid")).toBe("true");
+      await f.rerender({ hours: 5 });
+      expect(f.field.textContent).not.toContain("At most 24.");
+      expect(f.input.getAttribute("aria-invalid")).toBeNull();
+    });
+
+    it("not longer than the number field itself", async () => {
+      const f = await left("30", SET);
+      await f.rerender({ present: false });
+      expect(f.field.textContent).not.toContain(SET);
+    });
+  });
+
+  it("another control in the group takes nothing back, and its own refused key ends after three seconds", async () => {
+    const f = setup({ kind: "number-group" });
+    f.input.focus();
+    await tick();
+    await fireEvent.input(f.input, { target: { value: "30" } });
+    await fireEvent.blur(f.input);
+    const other = f.field.querySelector<HTMLInputElement>("#other")!;
+    await fireEvent.input(other, { target: { value: "4" } });
+    expect(f.field.textContent).toContain(SET);
+
+    other.focus();
+    const refused = new InputEvent("beforeinput", { inputType: "insertText", data: "x", cancelable: true, bubbles: true });
+    other.dispatchEvent(refused);
+    flushSync();
+    expect(f.field.textContent).toContain(REASON);
+    await f.rerender({ hours: 5 });
+    expect(f.field.textContent).toContain(REASON);
+    vi.advanceTimersByTime(3000);
+    flushSync();
+    expect(f.field.textContent).not.toContain(REASON);
+  });
+
+  it("a refused key's three seconds do not end the sentence that follows it", async () => {
+    const f = setup({ kind: "number" });
+    f.key("x");
+    vi.advanceTimersByTime(1000);
+    await fireEvent.input(f.input, { target: { value: "30" } });
+    await fireEvent.blur(f.input);
+    expect(f.reason()).toBe(SET);
+    vi.advanceTimersByTime(5000);
+    flushSync();
+    expect(f.reason()).toBe(SET);
   });
 
   it("waits for the press that left the field, so nothing moves under the pointer", async () => {
