@@ -607,7 +607,7 @@
 <!--
 	The rail: the strip docks beside the list from 2240 px. The frame is wider than
 	any laptop on purpose — the rail only exists above the `rail` breakpoint
-	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:140).
+	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:141).
 -->
 <Story name="Rail from 2240" exportName="Rail" asChild>
 	<div class="overflow-x-auto">

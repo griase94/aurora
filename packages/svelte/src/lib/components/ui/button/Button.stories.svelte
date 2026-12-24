@@ -153,7 +153,7 @@
 				date: "2026-09-14",
 				ruling:
 					"brand takes --gradient-brand-strong: white on the soft ramp fell below AA, on the strong one it measures 4.80:1 and up. (The `brand` variant itself was removed.)",
-				ref: "aurora.css:955-960",
+				ref: "aurora.css:1000-1005",
 			},
 			{
 				date: "2026-08-26",
