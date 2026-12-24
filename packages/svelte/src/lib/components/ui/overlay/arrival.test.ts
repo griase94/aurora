@@ -46,9 +46,11 @@ describe.each([
     expect(said).toEqual([true, false, true, false]);
   });
 
-  it("stands when its motion is over, one that was redirected included; a pulse is no motion in", async () => {
+  it("stands when its motion is over, one that was redirected included; a pulse, a paused and a scroll-driven one are no motion in", async () => {
     const timing = (endTime: number) => ({ getComputedTiming: () => ({ endTime }) });
     const pulse = { playState: "running", effect: timing(Infinity), finished: new Promise(() => {}) };
+    const paused = { ...pulse, playState: "paused", effect: timing(250) };
+    const scrolled = { ...pulse, timeline: {}, effect: timing(250) };
     const running: { playState: string; effect: unknown; finished: Promise<void>; end: () => void }[] = [];
     const move = () => {
       let end = () => {};
@@ -60,7 +62,7 @@ describe.each([
     const first = move();
     Object.defineProperty(HTMLElement.prototype, "getAnimations", {
       configurable: true,
-      value: () => [pulse, ...running],
+      value: () => [pulse, paused, scrolled, ...running],
     });
     const said = mount();
     await open();

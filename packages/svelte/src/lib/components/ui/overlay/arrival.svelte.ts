@@ -17,10 +17,17 @@ export function createCompletion(open: () => boolean, say: (open: boolean) => vo
   };
 }
 
-/** The motion of the surface itself that comes to an end: a pulse that never stops is not on its way in. */
+/**
+ * The motion of the surface itself that comes to an end by itself: a pulse that
+ * never stops, a paused one and one that follows the scroll are not its way in.
+ */
 const motions = (node: HTMLElement) =>
   (node.getAnimations?.() ?? []).filter(
-    ({ playState, effect }) => playState !== "finished" && effect?.getComputedTiming().endTime !== Infinity,
+    ({ playState, playbackRate, timeline, effect }) =>
+      playState === "running" &&
+      playbackRate !== 0 &&
+      timeline === document.timeline &&
+      effect?.getComputedTiming().endTime !== Infinity,
   );
 
 /** For a Content: calls `arrived` when the surface's motion in is over. Call during component initialisation. */

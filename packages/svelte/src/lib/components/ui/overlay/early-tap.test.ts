@@ -25,8 +25,16 @@ function press(el: Element) {
   el.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType: "touch" }));
   return () => {
     el.dispatchEvent(new PointerEvent("pointerup", { ...at, pointerType: "touch" }));
-    el.dispatchEvent(new MouseEvent("click", { ...at, detail: 1 }));
+    return el.dispatchEvent(clickOn(el, at));
   };
+}
+/** A click with the path it set out on: the DOM of these tests walks it anew at each question. */
+function clickOn(el: Element, at: MouseEventInit): MouseEvent {
+  const click = new MouseEvent("click", { ...at, detail: 1 });
+  const path: EventTarget[] = [];
+  for (let node: Node | null = el; node; node = node.parentNode) path.push(node);
+  click.composedPath = () => [...path, window];
+  return click;
 }
 const tap = (el: Element) => press(el)();
 
@@ -122,12 +130,10 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
     toaster.dataset["slot"] = "toaster";
     const undo = toaster.appendChild(document.createElement("button"));
     document.body.append(toaster);
-    const at = { bubbles: true, cancelable: true, clientX: 600, clientY: (y += 100) };
-    undo.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType: "touch" }));
+    const lift = press(undo);
     if (held) await settle(held);
-    undo.dispatchEvent(new PointerEvent("pointerup", { ...at, pointerType: "touch" }));
     // False for a click somebody has cancelled: a link would lead nowhere then.
-    expect(undo.dispatchEvent(new MouseEvent("click", { ...at, detail: 1 }))).toBe(true);
+    expect(lift()).toBe(true);
     await settle();
     toaster.remove();
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -159,6 +165,20 @@ it.each([{ content: { dismissible: false } }, { content: { pending: true } }, { 
     expect(find('[data-slot="dialog-content"]')!.dataset["state"]).toBe("open");
   },
 );
+
+it.each([0, 30])("a tap beside a dialog that stays keeps its own effect (the finger lifts after %i ms)", async (held) => {
+  render(DialogHost, { props: { content: { interactOutsideBehavior: "ignore" } } });
+  await fireEvent.click(find('[data-testid="dialog-opener"]')!);
+  await waitFor(() => expect(find('[data-slot="dialog-content"]')).toBeTruthy());
+  await settle();
+  const link = document.body.appendChild(document.createElement("a"));
+  const lift = press(link);
+  if (held) await settle(held);
+  expect(lift()).toBe(true);
+  await settle();
+  link.remove();
+  expect(find('[data-slot="dialog-content"]')).toBeTruthy();
+});
 
 it("a tap on the popover's own trigger is the trigger's: it closes once", async () => {
   const onOpenChange = vi.fn();

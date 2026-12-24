@@ -4,6 +4,8 @@
   Sheet or Popover could do nothing, and the next tap, wherever it landed, closed it instead. Now
   the first tap closes it, `onInteractOutside` hears each tap once, and a tap in the surface after
   one that did not close it keeps its own effect (before, it could close the surface).
+- With a mouse, a press on the trigger of a menu or a Select closes a Popover that stands open beside
+  it. Before, the press ended in an uncaught "Illegal invocation" and the Popover stayed.
 - `onOpenChangeComplete` of Dialog, Sheet and Popover now says `true` once the surface stands, as
   its description always promised. Before, only `false` ever came.
 - Find: `grep -rn "onOpenChangeComplete" src`.
