@@ -20,15 +20,15 @@ import {
 
 ## 02 The parts
 
-| Part                           | Role                                                        |
-| ------------------------------ | ----------------------------------------------------------- |
-| `undoToast`                    | no confirm at all: act at once, offer „Rückgängig“ for 8 s  |
-| `InlineConfirm`                | the confirmation in the row, for a small act on one item    |
-| `ConfirmDialog`                | the dialog, for what you cannot undo                        |
+| Part                           | Role                                                           |
+| ------------------------------ | -------------------------------------------------------------- |
+| `undoToast`                    | no confirm at all: act at once, offer „Rückgängig“ for 8 s     |
+| `InlineConfirm`                | the confirmation in the row, for a small act on one item       |
+| `ConfirmDialog`                | the dialog, for what you cannot undo                           |
 | `requireTyped`                 | the typed phrase, only for irreversible bulk acts and erasures |
-| `FactsTable`                   | the facts in the dialog: exactly what the act touches       |
-| `Button variant="critical"`    | the act, as verb plus object                                |
-| `Button variant="warn-subtle"` | the act of a recoverable confirm (`severity="warn"`)        |
+| `FactsTable`                   | the facts in the dialog: exactly what the act touches          |
+| `Button variant="critical"`    | the act, as verb plus object                                   |
+| `Button variant="warn-subtle"` | the act of a recoverable confirm (`severity="warn"`)           |
 
 The anatomy overlay pins the dialog, its subtitle and the confirm button by the
 `data-testid` values `ConfirmDialog` writes.

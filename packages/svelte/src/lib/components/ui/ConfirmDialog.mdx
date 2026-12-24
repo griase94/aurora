@@ -19,13 +19,13 @@ import {
 It names the act on its button and brings the Dialog's focus trap, Esc, focus
 return and phone docking along.
 
-| You want to …                             | Use                                            |
-| ----------------------------------------- | ---------------------------------------------- |
-| confirm an act that cannot be undone      | `<ConfirmDialog confirmLabel="…">`             |
+| You want to …                               | Use                                            |
+| ------------------------------------------- | ---------------------------------------------- |
+| confirm an act that cannot be undone        | `<ConfirmDialog confirmLabel="…">`             |
 | confirm an irreversible bulk act or erasure | `requireTyped="<phrase>"`                      |
-| confirm a good, final act („bezahlt“)     | `confirmVariant="success"`                     |
-| offer the safe way on, risk as a link     | `confirmVariant="primary"`                     |
-| show the facts the act touches            | `content` with a FactsTable, `wide` if a table |
+| confirm a good, final act („bezahlt“)       | `confirmVariant="success"`                     |
+| offer the safe way on, risk as a link       | `confirmVariant="primary"`                     |
+| show the facts the act touches              | `content` with a FactsTable, `wide` if a table |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
