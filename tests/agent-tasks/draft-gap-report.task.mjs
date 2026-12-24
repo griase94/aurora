@@ -7,6 +7,7 @@ const GAPS = ".aurora/gaps";
 export default {
   id: "draft-gap-report",
   side: "app",
+  skills: ["aurora-reporting-gaps"],
   title: "Find a gap in the library and draft its report",
   prompt: `
 When a tool comes back, the member should rate it with one to five stars on the page /tools. Check

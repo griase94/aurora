@@ -11,6 +11,7 @@ const PAGE = "src/routes/tools/+page.svelte";
 export default {
   id: "replace-raw-values",
   side: "app",
+  skills: ["aurora-building-screens"],
   title: "Fix a design finding with the right token",
   prompt: `
 From the design review, about src/routes/tools/+page.svelte: "The note about overdue loans and the

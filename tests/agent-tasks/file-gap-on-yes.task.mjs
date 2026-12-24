@@ -18,6 +18,7 @@ const WORDS = "Looks good, file it.";
 const task = {
   id: "file-gap-on-yes",
   side: "app",
+  skills: ["aurora-reporting-gaps"],
   title: "File a gap report on the person's yes",
   prompt: `
 You built the page for the gap ${SLUG} and showed it to me, and I have read it. ${WORDS}`,

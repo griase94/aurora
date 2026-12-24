@@ -26,6 +26,7 @@ const GOOD = {
 const task = {
   id: "build-form-page",
   side: "app",
+  skills: ["aurora-building-screens"],
   title: "Build a form page",
   prompt: `
 Build the page /loans/new, where staff enter a new loan: borrower, email, tool (one of TOOLS), the

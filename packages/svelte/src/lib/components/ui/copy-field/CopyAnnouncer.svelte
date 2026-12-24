@@ -34,7 +34,8 @@
 
 	/**
 	 * Bind via `bind:this` and pass `announcer.announce` to CopyField.onCopied.
-	 * `from` is the copying control, so the message follows it into a modal.
+	 * `from` is the copying control, CopyField's second argument, so the message
+	 * follows it into a modal.
 	 */
 	export function announce(label: string, from?: Element | null) {
 		speak(t.copiedAnnounce(label), { clearAfterMs: CLEAR_MS, from });
