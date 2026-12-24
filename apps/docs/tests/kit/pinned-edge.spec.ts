@@ -242,7 +242,11 @@ test("a Table's stuck head ends with the line", async ({ page }) => {
     content:
       '[data-slot="table"] tbody > * { visibility: hidden !important } [data-slot="table"] tbody :is(tr, td, th)::after { content: none !important }',
   });
-  const box = (await table.locator("thead").boundingBox())!;
+  // The cells stick, not the head around them.
+  const box = (await table
+    .locator("thead tr:last-child > th")
+    .first()
+    .boundingBox())!;
   const read = () => rows(page, box.x + 24, box.y + box.height - 4, 200, 30);
   expect(await lineRows(page, read)).toBe(1);
 });
