@@ -37,15 +37,18 @@ parts reaches for it.
 
 ## 03 When to use
 
-**Yes** — for every list of things you can open: Mitglieder (members),
-customers, projects, invoices, Auslagen (expense claims members hand in),
-files.
+**Yes** — for every list of things you can open: members, customers, projects,
+invoices, expense claims, files.
 
-**No** — for a dense booking feed. That has its own row (the reference app's transaction row),
-because there the amount and the date carry the identity.
+**No** — for a dense booking feed: there the amount and the date carry the identity, and a
+`Table` shows them in columns.
 
 **Instead** — the [Form](?path=/docs/patterns-form--docs) pattern, when something is
 created rather than found.
+
+**Also called**
+
+- index page, overview list, directory, search and filter page, inbox
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

@@ -18,11 +18,15 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, K
 
 ## 03 When to use
 
-**Yes** — the phone's filter surface, opened by „Filter (n)“. Every facet but the quick one is a section; changes collect in a draft until „N Treffer anzeigen“.
+**Yes** — the phone's filter surface, opened by “Filter (n)”. Every facet but the quick one is a section; changes collect in a draft until “Show N results”.
 
 **Why it batches** — on a phone each tap would reshuffle the list under the thumb; the quick row outside the sheet still applies at once (decided by craft: Baymard, Carbon, NSW).
 
 **Instead** — FacetPopover from md; the FacetRail from 2240px.
+
+**Also called**
+
+- mobile refinement, phone filtering, apply changes, show results button
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

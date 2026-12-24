@@ -48,7 +48,7 @@
 		/** Fires when `copied` changes (the click's copied state and its end). */
 		onCopiedChange?: (copied: boolean) => void;
 		/**
-		 * Bindable: true while the copied state shows (check and „Kopiert“).
+		 * Bindable: true while the copied state shows (check and “Copied”).
 		 * A click sets it for MORPH_MS; a caller that sets it holds it, the way
 		 * Button's `loading` is held (the Handbook's Copied specimen).
 		 */

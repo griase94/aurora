@@ -154,7 +154,7 @@
 		/** The active filters, each with its ×. */
 		mode: 'removable';
 		bleed?: never;
-		/** The active filters: `key` for `onRemove`, the chip reads `label` and `value` („Kategorie: Saatgut"). */
+		/** The active filters: `key` for `onRemove`, the chip reads `label` and `value` (“Category: Seeds”). */
 		items: FilterChipItem[];
 		/** Called with a chip's key when its × is pressed. */
 		onRemove: (key: string) => void;

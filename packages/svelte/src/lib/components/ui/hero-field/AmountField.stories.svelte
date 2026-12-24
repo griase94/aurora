@@ -25,7 +25,7 @@
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
 		status: "unverified",
-		purpose: "Take the Betrag of a booking as the figure of its form: MoneyField's hero (or its 44px size), German input, two decimals at most, integer cents out.",
+		purpose: "Take the amount of a booking as the figure of its form: MoneyField's hero (or its 44px size), German input, two decimals at most, integer cents out.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte",
 		anatomy: [
