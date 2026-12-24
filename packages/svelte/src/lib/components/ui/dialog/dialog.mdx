@@ -284,14 +284,15 @@ level; the corner is the overlay corner knob. ConfirmDialog's `wide` is
 **An icon beside the title.** `Dialog.Header` takes an `icon`, a component
 reference, and draws it in a 40px tile at the leading edge, for an app where the
 kind of thing (a customer, a project, a payment) has a mark of its own. `tone`
-colours the tile, `brand` by default; `--au-head-tile` and `--au-head-tile-ink`
-on the header set a colour of your own. `leading` puts a part of yours there
+colours the tile, `brand` by default; `--au-overlay-head-tile` and
+`--au-overlay-head-tile-ink` on the header set a colour of your own. `leading` puts a part of yours there
 instead, such as an avatar up to 40px. The icon is decorative, the title names
 the dialog. One line runs through the tile, the title and the X: beside a title
 alone the title's first line stands on the tile's middle, beside a title and a
 description the tile stands on the middle of the two, and a long text never pulls
 it down. In a low window the tile is 32px. Where larger text leaves the title
-less than 10rem, the text goes under the tile. `Sheet.Header` and `BottomSheet`
+less than 10rem, the text goes under the tile and the X stands on the tile's
+line. `Sheet.Header` and `BottomSheet`
 take the same three props.
 
 <Canvas of={Stories.IconTile} sourceState="none" withToolbar={false} />
@@ -397,6 +398,8 @@ Custom properties a host may set on or above the dialog:
 | `--dialog-pad`                    | 1.5rem (1.25rem docked)  | padding; the footer and body bleed to the edges by it |
 | `--overlay-radius`                | the surface radius       | corner of a centred dialog                          |
 | `--overlay-radius-docked`         | the surface radius       | top corners of a docked dialog                      |
+| `--au-overlay-head-tile`          | the tone's tint          | ground of the icon's tile in a header               |
+| `--au-overlay-head-tile-ink`      | the tone's ink on it     | its icon                                            |
 | `--au-overlay-scrim`              | 55 % of `--au-scrim`     | the scrim colour, for overlays alone                |
 | `--au-overlay-scrim-blur`         | 6px (8px Dark)           | the scrim's blur; 0 under reduced transparency      |
 | `--au-overlay-behind-scale`       | 0.98                     | how far a parent steps back while a nested one is open |

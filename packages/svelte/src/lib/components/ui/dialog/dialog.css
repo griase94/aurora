@@ -117,9 +117,10 @@
     min-height: calc(3.5rem - var(--_dialog-top));
     padding-block-start: calc(0.25rem - var(--_head-rise, 0px));
   }
-  /* A tile beside a title alone fills the bar: the 4px above it go. */
-  [data-slot="dialog-content"][data-presentation="fullscreen"]:not([data-short]):has([data-slot="overlay-head-lead"]):not(
-      :has([data-slot="dialog-description"])
+  /* A tile that shares its line with nothing taller fills the bar: the 4px above it go. */
+  [data-slot="dialog-content"][data-presentation="fullscreen"]:not([data-short]):is(
+      [data-head-lead="alone"],
+      [data-head-lead="under"]
     ) {
     --_head-rise: 0.25rem;
   }

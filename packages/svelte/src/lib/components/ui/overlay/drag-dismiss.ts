@@ -58,6 +58,11 @@ export function dragResistance(travel: number): number {
   return (DRAG_RESIST_PX * t) / (t + 2 * DRAG_RESIST_PX);
 }
 
+/** The travel that gives a surface way by `offset` px (below `DRAG_RESIST_PX`): dragResistance the other way round. */
+function resistedTravel(offset: number): number {
+  return (2 * DRAG_RESIST_PX * offset) / (DRAG_RESIST_PX - offset);
+}
+
 /** One sampled move: when (ms) and where (clientY). */
 export interface DragSample {
   t: number;
@@ -299,6 +304,12 @@ export function dragDismiss(options: DragDismissOptions): Attachment<HTMLElement
       zone = z;
       dragY = grabFrom;
       startY = e.clientY - grabFrom;
+      if (resisting && grabFrom < DRAG_RESIST_PX) {
+        // Taken on its way back: the pull goes on from there, so one pull after
+        // another never adds up.
+        startY = e.clientY - resistedTravel(grabFrom);
+        grabFrom = 0;
+      }
       // No move sampled yet: the press alone never makes a flick.
       samples = [];
       surface.setAttribute("data-dragging", "");

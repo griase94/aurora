@@ -11,7 +11,7 @@
 		icon?: Component;
 		/**
 		 * The colour of the icon's tile; default `brand`. A colour of your own:
-		 * `--au-head-tile` and `--au-head-tile-ink` on the header.
+		 * `--au-overlay-head-tile` and `--au-overlay-head-tile-ink` on the header.
 		 */
 		tone?: Tone;
 		/** Your own part in the tile's place, such as an avatar; up to 40px. Wins over `icon`. */
@@ -26,6 +26,7 @@
 -->
 <script lang="ts">
 	import { toneStyle } from "../../../styles/tone.js";
+	import { headLead } from "./head-lead.js";
 
 	let { icon: Icon, tone = "brand", leading, children }: HeadLeadProps & { children?: Snippet } = $props();
 </script>
@@ -38,7 +39,7 @@
 			<span data-slot="overlay-head-tile" style={toneStyle(tone)} aria-hidden="true"><Icon /></span>
 		{/if}
 	</div>
-	<div data-slot="overlay-head-text" class="flex min-w-[min(100%,10rem)] flex-1 basis-0 flex-col gap-1.5">
+	<div {@attach headLead} data-slot="overlay-head-text" class="flex min-w-[min(100%,10rem)] flex-1 basis-0 flex-col gap-1.5">
 		{@render children?.()}
 	</div>
 {:else}

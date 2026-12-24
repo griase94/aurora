@@ -58,7 +58,7 @@
 			description?: string;
 			/** Title level; default 2. */
 			titleLevel?: HeadingLevel;
-			/** Title and description for screen readers only. */
+			/** Title and description for screen readers only; `icon` and `leading` are not drawn then. */
 			srOnlyHeader?: boolean;
 			/** The named close X: `always` visible (default) or shown on keyboard `focus`. */
 			closeButton?: BottomSheetCloseButton;

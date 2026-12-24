@@ -241,11 +241,19 @@ test.describe("Icon tile beside the title", () => {
           return {
             name: surface.textContent!.trim().slice(0, 40),
             short: surface.hasAttribute("data-short"),
+            look: [
+              surface.getAttribute("data-side"),
+              surface.getAttribute("data-presentation"),
+              surface.hasAttribute("data-short") ? "short" : "tall",
+              text ? "described" : "alone",
+            ]
+              .filter(Boolean)
+              .join(" "),
+            own: !surface.querySelector('[data-slot="overlay-head-tile"]'),
             described: !!text,
             size: lead.height,
             x: middle("[data-overlay-close]") - title.middle,
             tile: lead.top + lead.height / 2 - title.middle,
-            toText: text ? text.bottom - title.middle : 0,
             gap: Math.max(words.left - lead.right, lead.left - words.right),
             wide: surface.scrollWidth - surface.clientWidth,
           };
@@ -256,6 +264,7 @@ test.describe("Icon tile beside the title", () => {
     test(`tile, title and X stand on one line at ${width}`, async ({
       page,
     }) => {
+      const looks = new Set<string>();
       for (const story of ICON_TILES) {
         await open(page, storyUrl(story), width, 900);
         await expect(
@@ -266,20 +275,38 @@ test.describe("Icon tile beside the title", () => {
         expect(all.some((l) => l.described)).toBe(true);
         expect(all.some((l) => !l.described)).toBe(true);
         for (const l of all) {
-          const at = `${story}: ${l.name}`;
-          expect(l.size, `${at}: size`).toBeCloseTo(l.short ? 32 : 40, 0);
+          looks.add(l.look);
+          const at = `${story}: ${l.look} ${l.name}`;
+          if (!l.own)
+            expect(l.size, `${at}: size`).toBeCloseTo(l.short ? 32 : 40, 0);
           expect(Math.abs(l.x), `${at}: X`).toBeLessThanOrEqual(1);
           expect(l.gap, `${at}: gap`).toBeCloseTo(12, 0);
           expect(l.wide, `${at}: overflow`).toBeLessThanOrEqual(0);
           if (!l.described)
             expect(Math.abs(l.tile), `${at}: tile`).toBeLessThanOrEqual(1);
-          else {
-            // Below the title's line, never below the description's first.
-            expect(l.tile, `${at}: tile`).toBeGreaterThan(0);
-            expect(l.tile, `${at}: tile`).toBeLessThan(l.toText);
-          }
+          // The middle of the title's line, 6px and one line of the description.
+          else
+            expect(Math.abs(l.tile - 14), `${at}: tile`).toBeLessThanOrEqual(
+              1.5,
+            );
         }
       }
+      const phone = width < 640;
+      expect([...looks]).toEqual(
+        expect.arrayContaining([
+          "centered tall alone",
+          "docked tall alone",
+          "docked tall described",
+          "docked short alone",
+          "docked short described",
+          "fullscreen tall alone",
+          "fullscreen short alone",
+          "bottom docked short described",
+          ...["start", "end", "top"].map(
+            (side) => `${side} ${phone ? "docked" : "sheet"} tall alone`,
+          ),
+        ]),
+      );
     });
 
   test("at twice the text size the title goes under the tile and keeps the full measure", async ({
@@ -300,6 +327,10 @@ test.describe("Icon tile beside the title", () => {
       .boundingBox())!;
     expect(words.y).toBeGreaterThanOrEqual(lead.y + lead.height);
     expect(words.x).toBeCloseTo(lead.x, 0);
+    const x = (await surface.locator("[data-overlay-close]").boundingBox())!;
+    expect(
+      Math.abs(x.y + x.height / 2 - (lead.y + lead.height / 2)),
+    ).toBeLessThanOrEqual(1);
   });
 });
 

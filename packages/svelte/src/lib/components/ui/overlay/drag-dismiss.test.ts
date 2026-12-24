@@ -213,6 +213,23 @@ describe("dragDismiss", () => {
     expect(surface.style.getPropertyValue("transition")).toContain("--ease-out-expo");
   });
 
+  it("resisting, a grab on the way back goes on from there and never adds up", () => {
+    const { surface, handle } = rig({ resists: () => true });
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      translate: "0px 18px",
+      transform: "none",
+      transition: "",
+      getPropertyValue: () => "",
+    } as unknown as CSSStyleDeclaration);
+    const at = () => parseFloat(surface.style.getPropertyValue("translate").slice(2));
+    fire(handle, "pointerdown", 100, 1);
+    expect(at()).toBe(18);
+    fire(handle, "pointermove", 101, 10);
+    expect(at()).toBeGreaterThan(18);
+    fire(handle, "pointermove", 900, 20);
+    expect(at()).toBeLessThan(24);
+  });
+
   it("resisting under reduced motion, a pull moves nothing", () => {
     const { surface, handle, opts } = rig({ resists: () => true });
     reduceMotion(surface);

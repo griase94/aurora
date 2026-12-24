@@ -5,9 +5,9 @@
   the description, on one line with the title and the X. Without them nothing changes.
 - `dragToDismiss="resist"` on `Dialog.Content` and `Sheet.Content`: the grabber stays, a pull gives
   way by less than 24px and springs back, and nothing closes. `true` and `false` do what they did.
-- Find: `grep -rnlE "(Dialog|Sheet)\.Header" src | xargs grep -nE "size-(9|10|11)|grabber"`.
-- Do: hand a tile you drew yourself to `icon`, with `tone` or with `--au-head-tile` and
-  `--au-head-tile-ink` for a colour of your own, and take out the drawn one. Take out a grabber you
+- Find: `grep -rlE "(Dialog|Sheet)\.?Header|<BottomSheet" src | xargs grep -nE "(size|h)-(8|9|10|11)|[Gg]rabber"`.
+- Do: hand a tile you drew yourself to `icon`, with `tone` or with `--au-overlay-head-tile` and
+  `--au-overlay-head-tile-ink` for a colour of your own, and take out the drawn one. Take out a grabber you
   drew yourself; use `dragToDismiss="resist"` where the surface should show one.
 - Check: one such dialog at 390px and in a low window, the X on the title's line.
 

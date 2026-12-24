@@ -23,15 +23,19 @@
 	const GRABBERS: OverlayGrabber[] = ["all", "bottom-sheet", "none"];
 
 	/** The header with a tile, case by case. */
-	const LEADS: { label: string; title: string; description?: string; icon?: Component; tone?: Tone; style?: string; width?: string; short?: boolean }[] = [
+	const LEADS: { label: string; title: string; description?: string; icon?: Component; tone?: Tone; style?: string; width?: string; short?: boolean; presentation?: "centered" | "fullscreen" }[] = [
 		{ label: "No icon · the header as it is", title: "New customer", description: "The name is enough for now." },
 		{ label: "icon · title and description", icon: Building, title: "New customer", description: "The name is enough for now." },
 		{ label: "icon · a title alone", icon: FolderKanban, title: "New project" },
 		{ label: 'tone="success" · a long description', icon: Receipt, tone: "success", title: "Record a payment", description: "The amount is booked on the day it arrived. An open invoice of the same amount is suggested, and you decide whether the two belong together." },
 		{ label: "20rem box · a title on two lines", icon: Building, title: "Customer with a different billing address", width: "20rem" },
 		{ label: "20rem box · two lines and a description", icon: Building, title: "Customer with a different billing address", description: "Both addresses stand on the invoice.", width: "20rem" },
-		{ label: "--au-head-tile · a colour of your own", icon: FolderKanban, title: "New project", description: "The same tile stands in the list of projects.", style: "--au-head-tile: var(--color-ink-900); --au-head-tile-ink: var(--card)" },
+		{ label: "--au-overlay-head-tile · a colour of your own", icon: FolderKanban, title: "New project", description: "The same tile stands in the list of projects.", style: "--au-overlay-head-tile: var(--color-ink-900); --au-overlay-head-tile-ink: var(--card)" },
+		{ label: "Centred · a title alone", icon: FolderKanban, title: "New project", presentation: "centered" },
+		{ label: "Fullscreen · a title alone", icon: FolderKanban, title: "New project", width: "24rem", presentation: "fullscreen" },
 		{ label: "A low window · a smaller tile", icon: Building, title: "New customer", description: "The name is enough for now.", short: true },
+		{ label: "A low window · a title alone", icon: FolderKanban, title: "New project", short: true },
+		{ label: "A low window, fullscreen", icon: FolderKanban, title: "New project", width: "24rem", short: true, presentation: "fullscreen" },
 	];
 
 	/** What a pull on a docked dialog does. */
@@ -542,7 +546,7 @@
 					<OverlayFrame page fit={!row.short} short={row.short} height={row.short ? "14rem" : "15rem"} label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root open>
-								<Dialog.Content portal={to}>
+								<Dialog.Content portal={to} presentation={row.presentation}>
 									<Dialog.Header icon={row.icon} tone={row.tone} style={row.style}>
 										<Dialog.Title>{row.title}</Dialog.Title>
 										{#if row.description}<Dialog.Description>{row.description}</Dialog.Description>{/if}
@@ -580,9 +584,8 @@
 					<Dialog.Root open>
 						<Dialog.Content portal={to}>
 							<Dialog.Header>
-								{#snippet leading()}<span class="grid size-10 place-items-center rounded-full bg-secondary text-body font-semibold text-ink-900" aria-hidden="true">MK</span>{/snippet}
+								{#snippet leading()}<span class="grid size-8 place-items-center rounded-full bg-secondary text-meta font-semibold text-ink-900" aria-hidden="true">MK</span>{/snippet}
 								<Dialog.Title>Mara Klein</Dialog.Title>
-								<Dialog.Description>Member since 2024</Dialog.Description>
 							</Dialog.Header>
 							<Dialog.Footer>
 								<Button variant="ghost" size="cta">Cancel</Button>

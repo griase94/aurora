@@ -113,9 +113,11 @@
 
 	const GRABBERS: OverlayGrabber[] = ["all", "bottom-sheet", "none"];
 	/** The header with a tile, side by side. */
-	const LEADS: { label: string; side: "end" | "bottom"; tone?: Tone; description?: string; short?: boolean }[] = [
+	const LEADS: { label: string; side: "start" | "end" | "top" | "bottom"; body?: false; tone?: Tone; description?: string; short?: boolean }[] = [
 		{ label: 'side="end" · title and description', side: "end", description: "Status, customer and period." },
 		{ label: 'side="end" · a title alone', side: "end" },
+		{ label: 'side="start" · no Sheet.Body, the sheet scrolls', side: "start", body: false },
+		{ label: 'side="top" · a title alone', side: "top" },
 		{ label: 'side="bottom" · tone="neutral"', side: "bottom", tone: "neutral", description: "Status, customer and period." },
 		{ label: "A low window · a smaller tile", side: "bottom", description: "Status, customer and period.", short: true },
 	];
@@ -281,7 +283,7 @@
 									<Sheet.Title>Filter invoices</Sheet.Title>
 									{#if row.description}<Sheet.Description>{row.description}</Sheet.Description>{/if}
 								</Sheet.Header>
-								<Sheet.Body class="text-body text-ink-700">Status: open</Sheet.Body>
+								{#if row.body !== false}<Sheet.Body class="text-body text-ink-700">Status: open</Sheet.Body>{/if}
 								<Sheet.Footer>
 									<Button size="cta" variant="ghost">Reset</Button>
 									<Button size="cta">Apply</Button>
