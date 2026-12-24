@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main, rootOf } from "../../packages/svelte/upgrade/context.mjs";
 import {
   breakpoints,
+  inParts,
   resolver,
   toSrgb,
 } from "../../packages/svelte/upgrade/resolve.mjs";
@@ -295,6 +296,28 @@ describe("the edge of a field, from the shipped tokens", () => {
     expect(alpha(edge("quiet", false)("--au-field-edge"))).toBeLessThan(
       alpha(edge(null, false)("--au-field-edge")),
     );
+  });
+});
+
+describe("inParts", () => {
+  it("leaves out the root, other brands and what is no part at rest", () => {
+    const root = {
+      attributes: { "data-aurora-brand": "a", "data-density": "" },
+      classes: [],
+    };
+    const css = [
+      `:root { --x: 1 } [data-aurora-brand="a"] { --x: 2 }
+       [data-aurora-brand="b"] { --x: 3 } [data-aurora-brand="b"] .y { --x: 4 }
+       :where([data-aurora-brand]):where(:not([data-density] *)) { --x: 5 }
+       @keyframes k { from { --x: 6 } }
+       @layer l { .p { --x: 7; &:hover { --x: 8 } } .q { --x: 7 } }
+       @utility u { --x: 9 }
+       @container (width < 20rem) { .r { --y: 1 } }`,
+    ];
+    expect(Object.fromEntries(inParts(css, [root]))).toEqual({
+      "--x": ["7", "8", "9"],
+      "--y": ["@container (width < 20rem) 1"],
+    });
   });
 });
 
@@ -588,6 +611,7 @@ spacing:
           "--field-*": expect.any(String),
           "data-edges": expect.any(String),
         },
+        parts: {},
       },
       Components: "1.0.0",
     });
@@ -616,6 +640,50 @@ spacing:
     );
     expect(run("check")).toBe(1);
     expect(said()).toContain("--field-* has other values");
+  });
+
+  it("sees a value that only a part of the page has", () => {
+    const part = (value: string) =>
+      put(
+        "src/brand.css",
+        `[data-slot="dialog"], .sheet { @media (width < 40rem) { --field-gap: ${value} } }`,
+      );
+    run("read", "Colors");
+    part("10px");
+    expect(run("check")).toBe(1);
+    expect(said()).toContain(
+      "--field-* has other values in a part of the page; now --field-gap: @media (width < 40rem) 10px",
+    );
+    run("read", "Colors");
+    part("12px");
+    expect(run("check")).toBe(1);
+    run("read", "Colors");
+    // Another way to write the selector, and a brand that is not this one.
+    put(
+      "src/brand.css",
+      `:is([data-slot="dialog"], .sheet) { @media (width < 40rem) { --field-gap: 12px } }`,
+    );
+    expect(run("check"), said()).toBe(0);
+    put("src/brand.css", "");
+    expect(run("check")).toBe(1);
+    // A record from before the parts were read is not asked for them.
+    run("read", "Colors");
+    const map = JSON.parse(get("design/design-context.json"));
+    delete map.reviewed.Colors.parts;
+    put("design/design-context.json", JSON.stringify(map, null, 2));
+    part("10px");
+    expect(run("check"), said()).toBe(0);
+  });
+
+  it("takes a pattern for the stylesheets, and says when it finds none", () => {
+    put("src/parts/a.css", ".a { --field-gap: 1px }");
+    const css = ["--css", "src/app.css", "--css", "src/parts/*.css"];
+    run("read", "Colors", ...css);
+    expect(run("check", ...css), said()).toBe(0);
+    put("src/parts/b.css", ".b { --field-gap: 2px }");
+    expect(run("check", ...css)).toBe(1);
+    expect(run("check", "--css", "src/none/*.css")).toBe(2);
+    expect(said()).toContain("no such file");
   });
 
   it("asks when a component looks different in a later version, unless the old look is kept", () => {
@@ -662,7 +730,7 @@ spacing:
     expect(run("check"), said()).toBe(0);
     expect(run("read", "Colors")).toBe(0);
     const { reviewed } = JSON.parse(get("design/design-context.json"));
-    expect(Object.keys(reviewed.Colors)).toEqual(["hash"]);
+    expect(Object.keys(reviewed.Colors)).toEqual(["hash", "parts"]);
     expect(run("check"), said()).toBe(0);
   });
 

@@ -155,6 +155,10 @@ sources changed since somebody read them (`read <heading>` says they still hold)
 where stands in `design/design-context.json`; the comment at the head of
 `node_modules/@aurora/svelte/upgrade/context.mjs` explains that file.
 
+Some components bring their own stylesheet, which `src/app.css` does not import. To hear also of
+values that hold only inside a dialog or a form, name both in all three commands:
+`--css src/app.css --css 'node_modules/@aurora/svelte/dist/components/ui/*/*.css'`.
+
 ## Agent skills
 
 Each version ships agent skills for the app's coding agents: how to build screens the

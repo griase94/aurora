@@ -10,18 +10,18 @@ import { expect, it } from "vitest";
 import { main } from "../../packages/svelte/upgrade/context.mjs";
 
 const CSS = [
-  "packages/tokens/src/lib/tailwind.css",
-  "packages/svelte/src/lib/styles/foundations.css",
-  "packages/svelte/src/lib/styles/motion.css",
-  "packages/svelte/src/lib/styles/form-fields.css",
-].flatMap((file) => ["--css", file]);
+  "--css",
+  "packages/svelte/src/lib/styles/index.css",
+  "--css",
+  "packages/svelte/src/lib/components/ui/*/!(*.stories).css",
+];
 
 it("DESIGN.md says what the tokens say", () => {
   const out: string[] = [];
   const code = main(["check", ...CSS], { log: (l: string) => out.push(l) });
   const said = out.join("\n");
   const run = (words: string) =>
-    `  node packages/svelte/upgrade/context.mjs ${words} ${CSS.join(" ")}`;
+    `  node packages/svelte/upgrade/context.mjs ${words} ${CSS.map((a) => (a.includes("*") ? `'${a}'` : a)).join(" ")}`;
   const headings = [...said.matchAll(/aurora-context read (".+")/g)];
   const help = [
     "Values in the generated blocks are written by:",

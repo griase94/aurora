@@ -102,7 +102,8 @@
     "Overview": {
       "hash": {
         "data-aurora-*": "17c33136"
-      }
+      },
+      "parts": {}
     },
     "Colors": {
       "hash": {
@@ -119,13 +120,22 @@
         "--au-field-edge": "9769930c",
         "--au-identity": "bb713465",
         "--au-primary-partner": "e6287e69"
+      },
+      "parts": {
+        "--au-*-fill": "4fd943fe",
+        "--au-tint-*": "81597799",
+        "--au-ink-*": "99f3b2da",
+        "--au-surface*": "7139f115",
+        "--au-button-edge": "b47c05b7",
+        "--au-field-edge": "3283b8af"
       }
     },
     "Typography": {
       "hash": {
         "--text-*": "996461f4",
         "--au-font-*": "a325b0e2"
-      }
+      },
+      "parts": {}
     },
     "Layout": {
       "hash": {
@@ -134,6 +144,13 @@
         "--au-control-h*": "2551a997",
         "--segment-*": "a6cebf56",
         "--au-card-pad": "2d088d11"
+      },
+      "parts": {
+        "--space-*": "615ec622",
+        "--au-form-row-gap": "40911d65",
+        "--au-control-h*": "0184fa70",
+        "--segment-*": "a875c202",
+        "--au-card-pad": "168c01cd"
       }
     },
     "Elevation & Depth": {
@@ -141,28 +158,41 @@
         "--au-elev-*": "efd1e759",
         "--au-button-primary-*": "77f412a6",
         "--au-pinned-*": "09b5e893"
+      },
+      "parts": {
+        "--au-elev-*": "fd274b83",
+        "--au-button-primary-*": "ad226edc",
+        "--au-pinned-*": "6da7b960"
       }
     },
     "Shapes": {
       "hash": {
         "--au-radius*": "99ca4183"
-      }
+      },
+      "parts": {}
     },
     "Components": {
       "hash": {
-        "--au-field-*": "a205782b",
+        "--au-field-*": "591156e6",
         "--au-selected-*": "e16c017d",
         "--au-current-*": "0c060e80",
         "--press-scale": "4141515a",
-        "--dur-*": "8593a924",
+        "--dur-*": "80f8b7b2",
         "--au-dur-*": "0cc08e3f",
-        "--ease-*": "9370f930",
+        "--ease-*": "c07d32f1",
         "--au-focus-ring": "5817b908",
         "--au-pill-fill-on": "94b17761"
+      },
+      "parts": {
+        "--au-field-*": "664257f4",
+        "--press-scale": "c1902f89",
+        "--dur-*": "1cd508ff",
+        "--ease-*": "d1e2a164"
       }
     },
     "Do's and Don'ts": {
-      "hash": {}
+      "hash": {},
+      "parts": {}
     }
   }
 }

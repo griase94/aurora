@@ -373,6 +373,88 @@ export function breakpoints(css) {
   return [...out].sort((a, b) => a - b);
 }
 
+/**
+ * What the sheets set on a part of the page and not on its root: a dialog, a
+ * denser scope, a utility. Per name each value as written, once, with its
+ * media and container conditions; the selectors are left out, so that a rule
+ * written in another way is no change. A rule for a brand the roots do not
+ * have does not count.
+ * @param {string[]} css
+ * @param {Root[]} roots
+ * @returns {Map<string, string[]>}
+ */
+export function inParts(css, roots) {
+  /** @type {Map<string, Set<string>>} */
+  const out = new Map();
+  const foreign = (/** @type {string} */ selector) =>
+    [
+      ...selector
+        .replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "")
+        .matchAll(/\[\s*(data-aurora-brand|data-theme)\s*=\s*["']?([\w-]+)/g),
+    ].some(([, name, id]) =>
+      roots.every(({ attributes }) => {
+        const own = attributes[String(name)];
+        return own !== undefined && own !== id;
+      }),
+    );
+  /**
+   * @param {Item[]} items
+   * @param {string | null} selector
+   * @param {boolean} part whether the selector leaves every root out
+   * @param {string[]} conditions
+   */
+  const walk = (items, selector, part, conditions) => {
+    for (const item of items) {
+      if ("name" in item) {
+        if (!part || !item.name.startsWith("--") || item.name.includes("*"))
+          continue;
+        const known = out.get(item.name) ?? new Set();
+        out.set(item.name, known.add([...conditions, item.value].join(" ")));
+        continue;
+      }
+      const { prelude, body } = item;
+      if (!body) continue;
+      const at = /^@([\w-]+)/.exec(prelude)?.[1];
+      if (at === "utility") walk(body, prelude, true, conditions);
+      else if (at === "media" || at === "container" || at === "supports")
+        walk(body, selector, part, [...conditions, prelude]);
+      else if (at) {
+        if (!DEFINES.test(at) && at !== "theme" && at !== "property")
+          walk(body, selector, part, conditions);
+      } else {
+        const own = nested(selector, prelude);
+        const list = split(own, /,/).filter((s) => !foreign(s));
+        if (list.length)
+          walk(
+            body,
+            own,
+            !list.some((s) => roots.some((root) => test(s, root).match)),
+            conditions,
+          );
+      }
+    }
+  };
+  for (const items of sheets(css)) walk(items, null, false, []);
+  return new Map([...out].map(([name, values]) => [name, [...values].sort()]));
+}
+
+/**
+ * The selector of a rule inside another. `&` is the parent; without one a
+ * nested rule is about descendants.
+ * @param {string | null} parent
+ * @param {string} prelude
+ */
+const nested = (parent, prelude) =>
+  parent === null
+    ? prelude
+    : split(prelude, /,/)
+        .map((s) =>
+          s.includes("&")
+            ? s.replaceAll("&", () => `:is(${parent})`)
+            : `:is(${parent}) ${s}`,
+        )
+        .join(", ");
+
 /** At-rules that define something and set nothing on the root at rest. */
 const DEFINES =
   /^(?:(?:-\w+-)?keyframes|utility|custom-variant|font-face|font-feature-values|font-palette-values|page|counter-style|view-transition|position-try|function|starting-style|container)$/;
@@ -496,17 +578,7 @@ function cascade(css, root, screen) {
       const at = /^@([\w-]+)\s*([\s\S]*)$/.exec(prelude);
       if (!at) {
         if (!body) continue;
-        // `&` is the parent; without one a nested rule is about descendants.
-        const own =
-          selector === null
-            ? prelude
-            : split(prelude, /,/)
-                .map((s) =>
-                  s.includes("&")
-                    ? s.replaceAll("&", () => `:is(${selector})`)
-                    : `:is(${selector}) ${s}`,
-                )
-                .join(", ");
+        const own = nested(selector, prelude);
         const list = split(own, /,/).map((s) => test(s, root));
         walk(body, layer, own, list, false, unless);
         continue;
