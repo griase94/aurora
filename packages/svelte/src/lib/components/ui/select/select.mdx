@@ -16,7 +16,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 A native `<select>` inside a `relative` wrapper, with our chevron drawn over it.
 
-`appearance-none` plus `pr-9` is the whole trick, and it has two reasons. On some
+`appearance-none` plus the room at the end is the whole trick, and it has two reasons. On some
 platforms a native select needs room for its **own** arrow, and on all of them
 for ours; and without `appearance-none` Safari renders the field taller than the
 rest of the form row (`select.svelte`, doc block).
@@ -27,10 +27,10 @@ desktop.
 
 The field is pinned as `select[data-slot]`, not `[data-slot="select"]`. The
 component does render `data-slot="select"`, but as the default of an
-overridable prop (`"data-slot": dataSlot = "select"`, `select.svelte:24`), so a
+overridable prop (`"data-slot": dataSlot = "select"`, `select.svelte:68`), so a
 caller may rename it; every rendered select carries _a_ `data-slot`, which is
 what the pin says. The chevron is Lucide's `ChevronDown`, `aria-hidden`
-(`select.svelte:66-70`); an invalid select puts the alert icon just inside it.
+(`select.svelte:116-120`); an invalid select puts the alert icon just inside it.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -59,6 +59,7 @@ what the pin says. The chevron is Lucide's `ChevronDown`, `aria-hidden`
 
 **Ask first**
 
+- How long are the options? Then `width`: a year needs less room than a category.
 - Is no answer a valid answer? Then the first option says so in words, with an empty value.
 - Do the options fall into groups? Then a native `<optgroup>`.
 
@@ -85,8 +86,13 @@ fixed choice as a read-only `Combobox`, or as an `Input` with the option's words
 
 ## 06 Sizes & canon
 
-Flat `h-11`, like every form field. Pinned through `FIELD_CLASS` in
-`control-height-canon.test.ts`.
+`size` and `width` are Input's: the heights of the size map (`md`, 44 px, is the
+default and the size of a form field) and the named widths, `full` by default.
+The chevron stays at the field's edge at every width and grows with `lg` and `xl`.
+The native `size`, the rows of an open list, is not available: this is the closed,
+one-line select.
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 
 <KitCanon />
 
@@ -125,7 +131,8 @@ beside it. The chevron is `aria-hidden`.
 
 ## 10 API
 
-`HTMLSelectAttributes` plus `ref` and an overridable `data-slot`. The options
+`HTMLSelectAttributes` without the native `size`, plus `size`, `width`, `ref` and an
+overridable `data-slot`. The options
 come in as `children` — the component has no `options` prop, because an
 `<option>` can carry attributes a prop list cannot express.
 
@@ -139,9 +146,9 @@ come in as `children` — the component has no `options` prop, because an
 
 <KitMaintainer>
 
-The known gap belongs here, not at the end of a list: **many callers, no render
-test.** Of all the field primitives this is the largest uncovered surface.
-`field-primitives-guard.test.ts` names this file as a path string, to check that
-nobody puts a raw `<select>` next to it — it never renders it.
+The known gap belongs here, not at the end of a list: **many callers, little
+render cover.** `select.test.ts` renders the sizes and the widths; nothing pins the
+invalid or the disabled look. `field-primitives-guard.test.ts` names this file as a
+path string, to check that nobody puts a raw `<select>` next to it.
 
 </KitMaintainer>

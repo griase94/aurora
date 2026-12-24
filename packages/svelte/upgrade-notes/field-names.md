@@ -16,6 +16,10 @@
   `caption({ direction, type, sign })`; `type` is deprecated.
 - `GateLine` reports a choice through `onValueChange`, as every other control. `onChange` still
   fires and is deprecated. Find: `grep -rn -A12 "<GateLine" src | grep onChange`.
+- `Select` and `Combobox` take the `size` and `width` that `Input` has; without them they look as
+  before. The native `size` of a `<select>`, a number of rows, no longer reaches the element.
+  Find: `grep -rnE "<Select[^>]* size=" src`. Do: use a RadioGroup or a Combobox for a list that
+  stays open.
 - Check: a form with an amount going out, one coming in and one that is neither.
 
 ```json aurora-entry
@@ -41,6 +45,11 @@
       "components": ["gate-line"],
       "look": "same",
       "why": "The callback has the name every control uses; nothing drawn changed."
+    },
+    {
+      "components": ["select", "combobox"],
+      "look": "same",
+      "why": "size and width are new; the default size has the classes both had."
     }
   ],
   "codemods": ["amount-direction"]
