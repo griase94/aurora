@@ -80,11 +80,20 @@ strength, draws the other indicators dashed, and stays one tab stop.
 
 <Canvas of={Stories.InField} sourceState="none" withToolbar={false} />
 
+A form reset brings the first answer back, as it does for a Switch and a
+Combobox. A `value` you write in your own `onreset` stays.
+
+<Canvas of={Stories.Reset} sourceState="none" withToolbar={false} />
+
 <Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+
+Under a coarse pointer a choice of a list is at least 44px high, with its text in the middle; a
+choice whose text is higher than that adds nothing. Choices side by side keep their first lines on
+one height.
 
 <KitCanon />
 

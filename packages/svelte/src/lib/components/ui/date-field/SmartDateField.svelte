@@ -51,7 +51,8 @@
 		/**
 		 * Shows the date as a value to read and copy: the calendar, the quick
 		 * chips and the arrow steps are off; the field wears `FIELD_SURFACE`'s
-		 * read-only look (hairline, card, ink).
+		 * read-only look of every field (`data-aurora-readonly`): the box with
+		 * a lock, or the value alone.
 		 */
 		readonly?: boolean;
 		id?: string;
@@ -62,7 +63,7 @@
 		maxError?: BoundMessage;
 		/** The quick picks (the phone path to words): named days and picks of the app's own. */
 		quick?: DateQuick[];
-		/** Where they stand. Default: the app's `dateQuickAt`, else `line`. */
+		/** Where they stand. Default: the app's `dateQuickAt`, else `auto`. */
 		quickAt?: DateQuickAt;
 		/**
 		 * Inclusive year range: the calendar's year select, and the years the
@@ -129,7 +130,9 @@
 		 */
 		statusAt?: DateStatusAt;
 		/**
-		 * A stored value wears the quiet check at rest (default `DATE_SEEDED_CHECK`).
+		 * A stored value wears the quiet check at rest, and one outside
+		 * `plausible` is asked about (default `DATE_SEEDED_CHECK`). Off: the field
+		 * says neither until the person edits the date.
 		 * @studio
 		 */
 		seededCheck?: boolean;
@@ -290,11 +293,13 @@
 			const raw = field?.getRaw() ?? '';
 			// A date still being typed is dropped for the committed value: its
 			// groups mean something else in the new order.
-			const rewritten = convertDateText(raw, prev, next) ?? isoToDisplay(lastIso, next);
-			// A prefill, never an edit: no undo step back to the old order's text.
+			const same = convertDateText(raw, prev, next);
+			const rewritten = same ?? isoToDisplay(lastIso, next);
+			// Never an edit: no undo step back to the old order's text. The same
+			// day in the new order stays whose it was, a typed one with its check.
 			if (rewritten === raw) return;
 			if (ownText !== null) ownText = rewritten;
-			field?.reseed(rewritten);
+			field?.reseed(rewritten, { keep: same !== null });
 		});
 	});
 	/** A quick pick that says what the line's word chip already offers („Gestern" / „gestern"). */
@@ -867,7 +872,30 @@
 	);
 	/** Nothing typed: the picks are an offer. */
 	const blank = $derived((reading ? reading.raw : normalisedProp) === '');
-	const askedQuickAt = $derived(quickAtProp ?? aurora.dateQuickAt ?? DATE_QUICK_AT);
+	/**
+	 * From 48rem on `auto` stands the picks in the frame. The server does not know the screen
+	 * and draws them in the line; until the field is awake that row is marked (`quickPending`),
+	 * and the stylesheet keeps no room for it where the frame is wide enough to take it.
+	 */
+	const WIDE = '(min-width: 48rem)';
+	let wide = $state(typeof matchMedia === 'function' && matchMedia(WIDE).matches);
+	$effect(() => {
+		const mq = window.matchMedia?.(WIDE);
+		if (!mq) return;
+		const read = () => (wide = mq.matches);
+		read();
+		mq.addEventListener?.('change', read);
+		return () => mq.removeEventListener?.('change', read);
+	});
+	const namedQuickAt = $derived(quickAtProp ?? aurora.dateQuickAt ?? DATE_QUICK_AT);
+	const askedQuickAt = $derived(
+		namedQuickAt !== 'auto' ? namedQuickAt : wide ? 'inside' : 'line'
+	);
+	let awake = $state(false);
+	onMount(() => {
+		awake = true;
+	});
+	const quickPending = $derived(namedQuickAt === 'auto' && !awake);
 	/** `inside` and `label` need room (measured below); without it the picks stand in the line. */
 	let quickFits = $state(true);
 	const quickAt = $derived(
@@ -876,6 +904,18 @@
 			? 'line'
 			: askedQuickAt
 	);
+	/** Read-only and nothing else to show: a refused or a disabled field keeps that look. */
+	const locked = $derived(readonly && !disabled && !error && !invalid && ariaInvalid !== true);
+	// The row changes its place while one of its picks has focus (a tablet
+	// turned, a window made narrow): that pick is gone, and the calendar's
+	// button beside the date takes the focus.
+	$effect.pre(() => {
+		void quickAt;
+		const active = document.activeElement;
+		const own = active?.closest('[data-quick-for]')?.getAttribute('data-quick-for');
+		if (own === undefined || own !== untrack(() => fieldId)) return;
+		void tick().then(() => !active?.isConnected && triggerEl?.focus());
+	});
 	const quickOn = $derived(picks.length > 0 && !readonly);
 	const quickInside = $derived(quickOn && quickAt === 'inside' && blank);
 	/** The date the field wrote itself (stored, picked, set from outside); null once the person types. */
@@ -956,7 +996,10 @@
 			quickFits = box.clientWidth - taken - QUICK_GAP >= picksWidth;
 		};
 		let live = true;
-		if (list !== measuredPicks) {
+		if (list !== measuredPicks && at === 'inside' && !blank) {
+			// Another list in a field that holds a date: nothing stands in the frame
+			// to measure, so the answer stays until the field is empty again.
+		} else if (list !== measuredPicks) {
 			// Another list (or language): its width is unknown until it stood in
 			// the place that was asked for.
 			measuredPicks = list;
@@ -999,7 +1042,8 @@
 		// Full only once the field itself has bloomed (its check, or the „?"
 		// of an unusual value): the action completes once, with the field,
 		// never at every intermediate reading (`15.03.`, `15.03.20`, `mo`).
-		const bloomed = s.status === 'check' || s.status === 'q';
+		// A stored date the field says nothing about is done as it stands.
+		const bloomed = s.status === 'check' || s.status === 'q' || !!s.stored;
 		const counted = Number.isNaN(s.progress) ? 0 : Math.min(0.9, s.progress);
 		if (s.verdict === 'valid') return bloomed ? 1 : counted;
 		if (s.verdict === 'unusual') {
@@ -1148,8 +1192,8 @@
 {/snippet}
 
 {#snippet staticGlyph()}
-	<!-- Read-only has no calendar to open: the glyph stays as a static mark in
-	     the figure's anatomy, as DateFieldCore's hero keeps it. -->
+	<!-- Refused or disabled, a read-only figure keeps the calendar glyph as a
+	     static mark; otherwise the lock stands in its place (the status slot). -->
 	<span
 		class="ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2"
 		aria-hidden="true"
@@ -1163,6 +1207,8 @@
 		value={normalisedProp}
 		{look}
 		{disabled}
+		pending={look === 'line' && quickPending && (variant === 'hero' ? 'hero' : 'field')}
+		forId={fieldId}
 		label={m.quickGroup}
 		testIdPrefix={quickTestIdPrefix}
 		testIdKey={(key) => quickTestIdKeys?.[key] ?? key}
@@ -1254,7 +1300,7 @@
 				: undefined}
 		messages={takenMessages}
 		softStop={reading?.verdict === 'unusual' && !!choices}
-		lead={variant === 'hero' ? (readonly ? staticGlyph : frameLead) : undefined}
+		lead={variant !== 'hero' || locked ? undefined : readonly ? staticGlyph : frameLead}
 		leadInteractive={variant === 'hero' && !readonly}
 		trail={variant !== 'hero' && !readonly ? frameTrail : undefined}
 		atRest={quickOn && quickAt === 'line' ? quickLine : undefined}
@@ -1284,7 +1330,7 @@
 	@layer aurora.components {
 		/* The figure twin of a Betrag (DateField heroAnatomy="figure", as
 		   DateFieldCore's hero): HERO_INPUT's bold, right-aligned, tabular figure
-		   in ink-900 on the amount surface, the calendar glyph leading in ink-500. */
+		   in ink-900 on the hero ground, the calendar glyph leading in ink-500. */
 		[data-variant='hero'] :global(.date-shell) {
 			container-type: inline-size;
 			contain-intrinsic-inline-size: 9.5rem;
@@ -1296,6 +1342,16 @@
 		@media (min-width: 40rem) {
 			[data-variant='hero'] :global(.date-shell > :last-child) {
 				margin-inline-end: 1rem;
+			}
+		}
+		/* Read-only the last part is the lock, which stands first: the figure
+		   keeps the inset at its own end, and gives it up with the box. */
+		[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
+			margin-inline-end: calc(0.625rem * var(--field-box, 1));
+		}
+		@media (min-width: 40rem) {
+			[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
+				margin-inline-end: calc(1rem * var(--field-box, 1));
 			}
 		}
 		/* The calendar zone is the mask's (DatePicker compact): a 44 px box, as
@@ -1442,9 +1498,16 @@
 			padding-inline: 0;
 		}
 		[data-variant='hero'] :global(.date-shell:not(:has(input:disabled))) {
-			background: var(--amount-surface);
 			/* The badge's halo takes the figure's own surface. */
-			--field-bg: var(--amount-surface);
+			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			background: var(--field-bg);
+		}
+		[data-variant='hero'] :global(.date-shell:not([data-tone]):has(input[readonly]:enabled)) {
+			background: color-mix(
+				in srgb,
+				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised))) calc(var(--au-readonly-box, 1) * 100%),
+				transparent
+			);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
 		   (the 24 px glyph box of HERO_PREFIX; the hit area stays 44 px), so

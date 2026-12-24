@@ -93,13 +93,13 @@
 			{
 				date: "2026-10-08",
 				ruling:
-					"Built to the IBAN-field spec with the recommended option as default: (ghost DE, number pad on touch plus an ABC key) and (regular space at word-spacing -0.12em). is numericKeypad={false}, is countryMode=\"prefill\".",
+					"Built to the IBAN-field spec with the recommended option as default: (ghost DE, number pad on touch plus an ABC key) and (regular space at word-spacing -0.12em, `tightGroups` today). is numericKeypad={false}, is countryMode=\"prefill\".",
 				ref: "The field rulings of 08.10",
 			},
 			{
 				date: "2026-10-29",
 				ruling:
-					"Lands in Aurora on main's field grammar: FIELD_SHELL_CLASS (field edge, hover step, focus-ring outline, read-only hairline, disabled well), FieldGroup's meta line, and the shown-problem look (`PROBLEM_LOOK`). The IBAN is an identifier: the text-id figures (slashed zero, serifed I). The SWIFT registry is a lazy chunk; until it arrives the field runs a stand-in that refuses nothing a registry could allow.",
+					"Lands in Aurora on main's field grammar: FIELD_SHELL_CLASS (field edge, hover step, focus-ring outline, read-only edge and lock, disabled well), FieldGroup's meta line, and the shown-problem look (`PROBLEM_LOOK`). The IBAN is an identifier: the text-id figures (slashed zero, serifed I). The SWIFT registry is a lazy chunk; until it arrives the field runs a stand-in that refuses nothing a registry could allow.",
 			},
 		],
 	};
@@ -119,7 +119,7 @@
 			countryMode: { control: "inline-radio", options: ["ghost", "prefill"], description: "Germany as a ghost or prefilled. Init-only.", table: { defaultValue: { summary: '"ghost"' } } },
 			numericKeypad: { control: "boolean", description: "The number pad while the account part is digits, with an ABC key on touch.", table: { defaultValue: { summary: "true" } } },
 			restFit: { control: "inline-radio", options: ["fit", "fade", "wrap"], description: "A long IBAN at rest: step down to show whole, fade its tail, or step down then take two rows. Default fit.", table: { defaultValue: { summary: "IBAN_REST_FIT" } } },
-			tightGroups: { control: "boolean", description: "The paper format's regular space drawn a little tighter (−0.12em). `false`: plain paper spacing.", table: { defaultValue: { summary: "true" } } },
+			tightGroups: { control: "boolean", description: "The space between the groups drawn a little tighter (−0.12em). `false`, the default: the plain word space.", table: { defaultValue: { summary: "false" } } },
 			problemLook: { control: "inline-radio", options: ["red", "amber"], description: "How a shown problem looks. Default red.", table: { defaultValue: { summary: "PROBLEM_LOOK" } } },
 			heroRestFit: { control: "boolean", description: "The hero size joins the rest-fit step-down (option B2). Default true.", table: { defaultValue: { summary: "IBAN_HERO_REST_FIT" } } },
 			doubtCharge: { control: "inline-radio", options: ["hold", "full", "drain"], description: "What the action shows beside a value with a question. Default hold.", table: { defaultValue: { summary: "IBAN_DOUBT_LOOK" } } },
@@ -131,7 +131,7 @@
 			enterkeyhint: SMART_NATIVE_ARG_TYPES.enterkeyhint,
 			autocomplete: { ...SMART_NATIVE_ARG_TYPES.autocomplete, description: "Deliberately `off`: HTML has no IBAN token, so a browser could only offer its own field history (an account number on a shared Verein device).", table: { type: { summary: "FullAutoFill" }, defaultValue: { summary: '"off"' } } },
 		},
-		args: { id: "ibanfield-playground", name: "iban", size: "default", countryMode: "ghost", numericKeypad: true, restFit: "fit", tightGroups: true, problemLook: "red", heroRestFit: true, doubtCharge: "hold", fieldCharge: "ring", refusal: "escalate", disabled: false, readonly: false },
+		args: { id: "ibanfield-playground", name: "iban", size: "default", countryMode: "ghost", numericKeypad: true, restFit: "fit", tightGroups: false, problemLook: "red", heroRestFit: true, doubtCharge: "hold", fieldCharge: "ring", refusal: "escalate", disabled: false, readonly: false },
 	});
 
 	const shell = (root: HTMLElement) =>
@@ -416,8 +416,8 @@
 	{#snippet template()}<Demo countryMode="prefill" />{/snippet}
 </Story>
 
-<Story name="Plain spacing" exportName="PlainSpacing">
-	{#snippet template()}<Demo tightGroups={false} initial={DEMO_IBANS.commerzbank} />{/snippet}
+<Story name="Tight groups" exportName="TightGroups">
+	{#snippet template()}<Demo tightGroups initial={DEMO_IBANS.commerzbank} />{/snippet}
 </Story>
 
 <Story
@@ -581,11 +581,11 @@
 			<SmartMoment title="Country prefilled" how="countryMode=&quot;prefill&quot;: DE is a value in the field." ready={loadIbanRegistry}>
 				<FieldGroup label="IBAN" for="opt-{t}-prefill">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-prefill" name="opt-{t}-prefill" countryMode="prefill" {describedBy} {invalid} />{/snippet}</FieldGroup>
 			</SmartMoment>
-			<SmartMoment title="Groups a little tighter (default)" how="The paper format's space at −0.12em." focused={false} ready={loadIbanRegistry}>
-				<FieldGroup label="IBAN" for="opt-{t}-tight">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-tight" name="opt-{t}-tight" value={DEMO_IBANS.commerzbank} {describedBy} {invalid} />{/snippet}</FieldGroup>
+			<SmartMoment title="Groups a little tighter" how="tightGroups: the space at −0.12em." focused={false} ready={loadIbanRegistry}>
+				<FieldGroup label="IBAN" for="opt-{t}-tight">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-tight" name="opt-{t}-tight" value={DEMO_IBANS.commerzbank} tightGroups {describedBy} {invalid} />{/snippet}</FieldGroup>
 			</SmartMoment>
-			<SmartMoment title="Plain paper spacing" how="tightGroups={false}." focused={false} ready={loadIbanRegistry}>
-				<FieldGroup label="IBAN" for="opt-{t}-plain">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-plain" name="opt-{t}-plain" value={DEMO_IBANS.commerzbank} tightGroups={false} {describedBy} {invalid} />{/snippet}</FieldGroup>
+			<SmartMoment title="A word space between the groups (default)" how="As the number is printed on a card." focused={false} ready={loadIbanRegistry}>
+				<FieldGroup label="IBAN" for="opt-{t}-plain">{#snippet children({ describedBy, invalid })}<IbanField id="opt-{t}-plain" name="opt-{t}-plain" value={DEMO_IBANS.commerzbank} {describedBy} {invalid} />{/snippet}</FieldGroup>
 			</SmartMoment>
 			{#each REST_OPTIONS as o (o.fit + o.iban)}
 				<SmartMoment title={o.t} how={o.h} focused={false} ready={loadIbanRegistry}>
@@ -627,7 +627,7 @@
 	{#snippet template()}
 		<StatesRow captionFirst
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="FIELD_SHELL_CLASS speaks FIELD_SURFACE's grammar on the shell: the field edge with its hover step, the `focus-ring` outline while the input has focus, the critical edge and the alert in the status slot for the server's word, read-only on a hairline, disabled in the well. A problem the field finds itself takes the `PROBLEM_LOOK`."
+			rule="FIELD_SHELL_CLASS speaks FIELD_SURFACE's grammar on the shell: the field edge with its hover step, the `focus-ring` outline while the input has focus, the critical edge and the alert in the status slot for the server's word, read-only in the same box with a lock, disabled in the well. A problem the field finds itself takes the `PROBLEM_LOOK`."
 			ruleSource="ui/field-class/index.ts"
 		>
 			{#snippet specimen(state)}

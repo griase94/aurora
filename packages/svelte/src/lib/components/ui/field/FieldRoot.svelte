@@ -65,6 +65,8 @@ the server HTML is already wired.
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
 	import { cn } from "../../../utils.js";
 	import { FIELD_WIDTHS } from "../_shared/control-size.js";
+	import { fieldRefusal } from "../_shared/field-refusal.svelte.js";
+	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { formHasSummary } from "../field-messages/jump.js";
 	import {
 		errorState,
@@ -103,6 +105,7 @@ the server HTML is already wired.
 	const labelId = `${uid}-label`;
 	const descriptionId = `${uid}-description`;
 	const errorId = `${uid}-error`;
+	const refusalId = `${uid}-refusal`;
 
 	const defaults = readDefaults();
 	const errors = errorState(
@@ -110,12 +113,22 @@ the server HTML is already wired.
 		() => errorKey,
 	);
 
+	/** The submit guard's word about the native control inside; the caller's error goes first. */
+	const guard = guardProblem(() => ref);
+	/** Why the control inside refused a key, or changed a value. */
+	const refusal = fieldRefusal(() => ref);
+
 	const resolvedOrientation = $derived(orientation ?? defaults().orientation ?? "vertical");
 	// A disabled Fieldset disables every control natively, so it wins over `disabled={false}`.
 	const resolvedDisabled = $derived(!!(disabled || defaults().disabled));
 	const errorShown = $derived(errors.messages.length > 0);
-	const invalid = $derived(invalidProp || errorShown);
-	const descriptionShown = $derived(!!description && (!errorShown || keepDescription));
+	const problem = $derived(errorShown ? null : guard.message);
+	const failing = $derived(errorShown || problem !== null);
+	const invalid = $derived(invalidProp || failing);
+	// No error: the field stays valid, and what makes it invalid goes first.
+	const refused = $derived(failing ? null : refusal.reason);
+	const descriptionShown = $derived(!!description && ((!failing && refused === null) || keepDescription));
+	const lineEmpty = $derived(!descriptionShown && !failing && refused === null);
 
 	// The controls that joined, in order; the first holds the slot. A later
 	// one (an outro swap) takes it when the holder is destroyed.
@@ -133,7 +146,9 @@ the server HTML is already wired.
 		readonly: readonly || undefined,
 		"aria-invalid": invalid ? "true" : undefined,
 		"aria-describedby":
-			[descriptionShown && descriptionId, errorShown && errorId].filter(Boolean).join(" ") || undefined,
+			[descriptionShown && descriptionId, failing && errorId, refused !== null && refusalId]
+				.filter(Boolean)
+				.join(" ") || undefined,
 		"aria-labelledby": named ? undefined : labelId,
 	});
 
@@ -234,10 +249,18 @@ the server HTML is already wired.
 	);
 </script>
 
+{#snippet sentence(message: string)}
+	<p data-slot="field-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
+		<CircleAlertIcon data-slot="field-error-icon" class="mt-px size-3.5 flex-none" aria-hidden="true" /><span
+			class="text-balance">{message}</span
+		>
+	</p>
+{/snippet}
+
 <div
 	bind:this={ref}
 	data-slot="field"
-	data-line={descriptionShown || errorShown ? "text" : "empty"}
+	data-line={lineEmpty ? "empty" : "text"}
 	data-orientation={resolvedOrientation}
 	data-width={width ?? "full"}
 	data-invalid={invalid ? "" : undefined}
@@ -254,7 +277,7 @@ the server HTML is already wired.
 	}}
 >
 	{@render children()}
-	<div data-slot="field-line" data-empty={descriptionShown || errorShown ? undefined : ""}>
+	<div data-slot="field-line" data-empty={lineEmpty ? "" : undefined}>
 		{#if descriptionShown && typeof description === "string"}
 			<p
 				id={descriptionId}
@@ -276,12 +299,16 @@ the server HTML is already wired.
 			data-slot="field-error-live"
 		>
 			{#each errors.messages as message, i (i)}
-				<p data-slot="field-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
-					<CircleAlertIcon data-slot="field-error-icon" class="mt-px size-3.5 flex-none" aria-hidden="true" /><span
-						class="text-balance">{message}</span
-					>
-				</p>
+				{@render sentence(message)}
 			{/each}
 		</div>
+		<!-- Outside the live region: the guard, or the control, has already spoken this sentence. -->
+		{#if problem !== null}
+			<div id={errorId} data-slot="field-problem">{@render sentence(problem)}</div>
+		{:else if refused !== null}
+			<p id={refusalId} data-slot="field-refusal" class="max-w-[70ch] text-meta text-balance text-ink-700">
+				{refused}
+			</p>
+		{/if}
 	</div>
 </div>

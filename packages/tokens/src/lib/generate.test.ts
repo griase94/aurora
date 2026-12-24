@@ -19,6 +19,7 @@ import {
   axisRoles,
   CONTROL_ROW_RULE,
   COARSE_POINTER,
+  WIDE_SCREEN,
   MORE_CONTRAST,
   cssValue,
   aliasTable,
@@ -309,7 +310,7 @@ describe("deprecated names", () => {
 
   it("aliases.css declares each as a var() of its token, and nothing else", () => {
     const css = read("aliases.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    const lines = [...css.matchAll(/--([\w-]+):\s*var\(--([\w-]+)\);/g)];
+    const lines = [...css.matchAll(/--([\w-]+): var\(--([\w-]+)\);/g)];
     expect(Object.fromEntries(lines.map((m) => [m[1], m[2]]))).toEqual(
       DEPRECATED_ALIASES,
     );
@@ -318,6 +319,24 @@ describe("deprecated names", () => {
   it("an alias note names a deprecated name that exists", () => {
     for (const alias of Object.keys(ALIAS_NOTES))
       expect(DEPRECATED_ALIASES[alias], alias).toBeDefined();
+  });
+});
+
+describe("AGENTS.md, the tokens by purpose", () => {
+  it("names only properties that exist, and says which are old", () => {
+    const text = read("../../AGENTS.md");
+    const { names } = JSON.parse(read("custom-properties.json"));
+    const old = JSON.parse(read("deprecated.json")).names;
+    // `--dur-*` stands for a group, not for a name
+    const said = [...text.matchAll(/--[a-z][\w-]*(?![\w*-])/g)]
+      .map(([name]) => name)
+      .filter((name) => !name.endsWith("-"));
+    expect(said.length).toBeGreaterThan(20);
+    expect(said.filter((name) => !names[name])).toEqual([]);
+    expect([...new Set(said.filter((name) => old[name]))].sort()).toEqual([
+      "--muted-foreground",
+      "--sev-warn-tint",
+    ]);
   });
 });
 
@@ -607,6 +626,49 @@ describe("pointer and density scopes", () => {
     expect(coarse).not.toContain("au-probe-plain");
   });
 
+  it("writes a wide-screen block for a scope with a wide value, never in a density that has one value", () => {
+    const wide: TokenDef = {
+      ...plain,
+      name: "au-probe-gap",
+      light: "1rem",
+      wide: "1.25rem",
+      density: { compact: { value: "1rem" } },
+    };
+    const sheet = renderTokensCss({ tokens: [wide], selector: ".s" });
+    expect(block(sheet, WIDE_SCREEN)).toContain("--au-probe-gap: 1.25rem;");
+    const scopes = sheet.slice(sheet.indexOf(densityScope("comfortable")));
+    const rule = (d: string, next: string) =>
+      scopes.slice(
+        scopes.indexOf(densityScope(d)),
+        scopes.indexOf(`/* Density ${next}`),
+      );
+    expect(rule("comfortable", "compact")).toContain(WIDE_SCREEN);
+    expect(rule("compact", "touch")).not.toContain(WIDE_SCREEN);
+    // A density the map leaves out restates both.
+    expect(rule("touch", "kiosk")).toContain("--au-probe-gap: 1.25rem;");
+    // One density may have a wide value of its own.
+    const own = renderTokensCss({
+      tokens: [
+        {
+          ...wide,
+          wide: undefined,
+          density: { touch: { value: "1rem", wide: "3rem" } },
+        },
+      ],
+      selector: ".s",
+    });
+    expect(own.match(/3rem/g)).toHaveLength(1);
+    expect(own.slice(own.indexOf(densityScope("touch")))).toContain(
+      "--au-probe-gap: 3rem;",
+    );
+  });
+
+  it("refuses a wide value it would not write", () => {
+    expect(() =>
+      renderTokensCss({ tokens: [{ ...plain, wide: "2rem" }], selector: ".s" }),
+    ).toThrow(/wide/);
+  });
+
   it("writes one block per density the token restates, after the base", () => {
     const base = css.indexOf(".s {");
     const compact = css.indexOf(densityScope("compact"));
@@ -796,6 +858,11 @@ describe("look axes", () => {
     return out;
   }
   const SHEETS = ["core.css", "aurora.css"] as const;
+  /** The scopes of every axis a role reads. */
+  const scopesOf = (role: string) =>
+    axisRoles(TOKENS)
+      .filter((r) => r.token.name === role)
+      .map((r) => attributeScope(r.attribute));
 
   it.each(AXES)(
     "%s: the default names a preset, and so does the high-contrast one",
@@ -904,27 +971,31 @@ describe("look axes", () => {
       expect(roles.map((r) => r.token.name)).toEqual(
         expect.arrayContaining(Object.keys(RENAMED_SLOTS)),
       );
-      for (const { token: role, attribute } of roles) {
-        const declaring = rules.filter((r) => `--${role.name}` in r.decls);
-        expect(
-          declaring.map((r) => r.selector),
-          role.name,
-        ).toEqual([BRAND_SCOPE, attributeScope(attribute)]);
-        expect(declaring[0]!.decls).toMatchObject(declaring[1]!.decls);
+      for (const { token: role } of roles) {
+        const name = `--${role.name}`;
+        const declaring = rules.filter((r) => name in r.decls);
+        // One formula everywhere, and a role that reads two axes stands on
+        // the scopes of both.
+        expect(new Set(declaring.map((r) => r.selector)), role.name).toEqual(
+          new Set([BRAND_SCOPE, ...scopesOf(role.name)]),
+        );
+        expect(declaring).toHaveLength(1 + scopesOf(role.name).length);
+        expect(new Set(declaring.map((r) => r.decls[name])).size).toBe(1);
       }
     });
   });
 
   it("restates the old names of those roles too", () => {
     for (const file of ["aliases.css", "aurora.css"])
-      for (const { token: role, attribute } of axisRoles(TOKENS))
+      for (const { token: role } of axisRoles(TOKENS))
         for (const alias of role.aliases ?? [])
           expect(
             rulesOf(read(file))
               .filter((r) => r.decls[`--${alias}`] === `var(--${role.name})`)
-              .map((r) => r.selector),
+              .map((r) => r.selector)
+              .sort(),
             `${file} --${alias}`,
-          ).toEqual([BRAND_SCOPE, attributeScope(attribute)]);
+          ).toEqual([BRAND_SCOPE, ...scopesOf(role.name)].sort());
   });
 
   it("a role that reads a knob has one formula for every mode, screen and density", () => {
@@ -1031,6 +1102,85 @@ describe("look axes", () => {
         "au-control-edge",
       );
     });
+  });
+});
+
+describe("the read-only look", () => {
+  const { presets } = LOOK_AXES.readonly;
+  const ROLES = ["au-field-edge-readonly", "au-field-readonly-ground"];
+  /** A role with both axes at a preset. */
+  const at = (role: string, look: string, edges: string, mode: Mode) => {
+    const picked: Record<string, string> = { readonly: look, edges };
+    const map = {
+      ...brandTokenMaps()[mode],
+      ...Object.fromEntries(
+        TOKENS.filter((t) => t.look).map((t) => [
+          `--${t.name}`,
+          (t.look!.presets as Readonly<Record<string, string>>)[
+            picked[t.look!.axis]!
+          ]!,
+        ]),
+      ),
+    };
+    return resolveColor(`var(--${role})`, map, mode);
+  };
+  type Mode = "light" | "dark";
+  const CASES = (["light", "dark"] as const).flatMap((mode) =>
+    LOOK_AXES.edges.presets.map((edges) => [mode, edges] as const),
+  );
+
+  it("is boxed by default, and no contrast setting changes it", () => {
+    expect(presets).toEqual(["plain", "boxed"]);
+    expect(LOOK_AXES.readonly.default).toBe("boxed");
+    expect((LOOK_AXES.readonly as LookAxis).moreContrast).toBeUndefined();
+  });
+
+  it.each(CASES)(
+    "plain has no edge and no ground (%s, edges %s)",
+    (mode, edges) => {
+      for (const role of ROLES)
+        expect(at(role, "plain", edges, mode).alpha, role).toBe(0);
+    },
+  );
+
+  it.each(CASES)(
+    "boxed has the card, and the edge at the share the edges preset picks (%s, edges %s)",
+    (mode, edges) => {
+      const map = brandTokenMaps()[mode];
+      const share =
+        Number.parseFloat(
+          (
+            token("au-edges-readonly")!.look!.presets as Readonly<
+              Record<string, string>
+            >
+          )[edges]!,
+        ) / 100;
+      const full = resolveColor(
+        "var(--au-field-edge-readonly-strong)",
+        map,
+        mode,
+      );
+      expect(at(ROLES[0]!, "boxed", edges, mode).alpha).toBeCloseTo(
+        (full.alpha ?? 1) * share,
+        5,
+      );
+      expect(toHex(at(ROLES[1]!, "boxed", edges, mode))).toBe(
+        toHex(resolveColor("var(--au-surface-raised)", map, mode)),
+      );
+    },
+  );
+
+  it("the edge follows both axes, the ground this one alone", () => {
+    const axes = (name: string) =>
+      axisRoles(TOKENS)
+        .filter((r) => r.token.name === name)
+        .map((r) => r.attribute)
+        .sort();
+    expect(axes(ROLES[0]!)).toEqual([
+      "data-aurora-edges",
+      "data-aurora-readonly",
+    ]);
+    expect(axes(ROLES[1]!)).toEqual(["data-aurora-readonly"]);
   });
 });
 

@@ -168,6 +168,9 @@ export default [
       "test-results/",
       ".claude/",
       "packages/svelte/skills/*/evals/",
+      // files of apps outside this workspace, linted by no config of ours
+      "tests/agent-tasks/app/",
+      "tests/agent-tasks/solutions/",
       "*.local.mjs",
       "*.local.mts",
       // A design tool's local cache.

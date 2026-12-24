@@ -28,7 +28,7 @@ the package:
   components, for server code and plain Node.
 - `@aurora/svelte/utils`, `/a11y`, `/motion`, `/actions`: `cn`, the
   announcer, the motion helpers and the Svelte actions.
-- `@aurora/svelte/locales/<lang>`: a message pack (`de`).
+- `@aurora/svelte/locales/<lang>`: a message pack (`en`, `de`).
 - `@aurora/svelte/sveltekit`: the router adapter for SvelteKit apps. It is
   the only entry that needs the optional peer `@sveltejs/kit`: 2.21 or
   later (the adapter needs `$app/state`, from 2.12; `bits-ui`'s `runed`
@@ -61,6 +61,9 @@ Resolve `svelte`, `bits-ui`, `@lucide/svelte`,
 app (Vite `resolve.dedupe`): a second copy splits their contexts.
 
 ## Styles
+
+To find a token or its utility class by what you need ("muted text", "warning background"), read
+`node_modules/@aurora/tokens/AGENTS.md`; searching the stylesheets also turns up old names.
 
 The components are written in Tailwind 4 utilities against Aurora's tokens.
 One import brings everything they need, with no `@source` of the app's own

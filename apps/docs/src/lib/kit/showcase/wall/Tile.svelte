@@ -38,7 +38,7 @@
   import StatusBadge from "../shell/StatusBadge.svelte";
   import { tileGround } from "../ws";
   import { ui } from "../route.svelte";
-  import { keep, schedule, scheduleMount } from "./work";
+  import { keep, loading, schedule, scheduleMount } from "./work";
   import { truncatedText, spill, clippedBelow, paintedSpan, midWordBreak } from "./overflow";
 
   let {
@@ -407,7 +407,7 @@
             mounting = () => {};
             // A failed chunk load clears the claim, so the next time the tile
             // meets the observer it asks again instead of staying empty.
-            loadEntry(item.id).then(
+            loading(loadEntry(item.id)).then(
               (e) => ((entry = e), mount()),
               () => (mounting = undefined),
             );

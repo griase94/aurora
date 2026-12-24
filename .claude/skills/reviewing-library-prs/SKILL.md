@@ -46,6 +46,9 @@ Majors:
 7. **Skills follow conventions.** A changed convention updates the skill that states it, in
    `.claude/skills/` for Aurora work and in `packages/svelte/skills/` for apps (a screen rule;
    an upgrade trap as `packages/svelte/upgrade-notes/<slug>.md`, never a version heading).
+   `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the base
+   shows, the `keep` recipe brings it back, a `same` look has no visible difference, and
+   `none` stands only for a defect, a removed part or accessibility.
 8. **Budgets.** An entry budget (what an app loads) is raised by this pull request's own file
    `apps/docs/budget-raises/<slug>.json` with its `why`, not an edit of a base budget; the body
    lists old bytes, new bytes and the reason, and the growth is this pull request's own. A docs
@@ -59,6 +62,13 @@ Majors:
     plus a custom one, settable per app and per use.
 11. **Pinned regions** added or changed are opaque, flush and never move at the scroll end
     (the rule in `packages/svelte/skills/aurora-building-screens/references/pinned-regions.md`).
+    **A page-level part** (an app frame, a page shell or header, a screen template, a list or
+    detail page, a table, the place a dialog or sheet stands) has a rendering in a very wide
+    window (3440 px) beside the phone and the desktop one, and it shows what the extra room
+    does. A field-level component needs it only where width changes it.
+    **A default works untouched.** "The app can set it" does not answer a default that looks
+    wrong at one of the three widths: that is a finding. The maintainer picks the new
+    default, and the old value stays a named one.
 12. **Direction.** Logical properties only; no `:dir(` (the guard
     `tests/unit/kit-no-dir-pseudo.test.ts`).
 13. **Someone can choose it.** A new or changed component has its "When to use" blocks

@@ -1227,7 +1227,7 @@
 		   with a real box: it is the origin a Button's `fly` completion flies
 		   from, and `display: none` would give it none. Asked for
 		   (`fieldCharge` ring), it is the shell's own slot again. */
-		.money-field[data-charge='none'] :global(.smart-status:not([data-s='alert'])) {
+		.money-field[data-charge='none'] :global(.smart-status:not([data-s='alert'], [data-s='lock'])) {
 			position: absolute;
 			inset-inline-end: 0.75rem;
 			top: 50%;
@@ -1466,8 +1466,8 @@
 		/* ── hero: the AmountField anatomy (ui/hero-field/hero-field-class.ts) ─────
 		   ONE money anatomy: the hero MoneyField is the Betrag field. The shell is
 		   the field (FIELD_SHELL_CLASS: the field edge, never an accent mix; focus
-		   and the critical edge are its own) at the hero's 56px on the amount
-		   surface, an inline-size container with HERO_WRAP's declared intrinsic
+		   and the critical edge are its own) at the hero's 56px on the hero
+		   ground, an inline-size container with HERO_WRAP's declared intrinsic
 		   width; the sign sits in HERO_PREFIX's 24px box; the figure is
 		   HERO_INPUT's (700, right-aligned, tabular, 8cqi between 18 and 24px,
 		   stepping down a role in a narrow cell); the € is HERO_SUFFIX's
@@ -1478,7 +1478,7 @@
 		}
 	}
 
-	/* The hero's gap, padding and amount surface override the shell's own
+	/* The hero's gap, padding and ground override the shell's own
 	   utilities (FIELD_SHELL_CLASS), so in `utilities` with a heavier selector
 	   (packages/svelte/src/lib/styles/layers.ts). */
 	@layer utilities {
@@ -1487,7 +1487,14 @@
 			padding-inline: 0;
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not(:has(input:disabled))) {
-			background: var(--amount-surface);
+			background: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+		}
+		.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) {
+			background: color-mix(
+				in srgb,
+				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised))) calc(var(--au-readonly-box, 1) * 100%),
+				transparent
+			);
 		}
 	}
 
@@ -1573,7 +1580,7 @@
 		}
 		/* No sign: the figure keeps HERO_INPUT's 16px inset. */
 		.money-field[data-size='hero']:not([data-signed]) :global(.smart-slot) {
-			padding-left: 1rem;
+			padding-left: calc(1rem * var(--field-box, 1));
 		}
 		/* The € and the alert after it, at HERO_SUFFIX's insets. */
 		.money-field[data-size='hero'] :global(.smart-trail) {
@@ -1596,6 +1603,16 @@
 			.money-field[data-size='hero'] :global(.smart-shell:has(.smart-status[data-s='alert']) .smart-trail) {
 				padding-right: 0.5rem;
 			}
+		}
+		/* Read-only without a box the € at the edge follows the amount. */
+		.money-field[data-currency='edge']:not([data-size='hero'])
+			:global(.smart-shell:not([data-tone]):has(input[readonly]:enabled) .smart-slot) {
+			flex: var(--au-readonly-box, 1) 1 auto;
+		}
+		.money-field[data-currency='edge']:not([data-size='hero'])
+			:global(.smart-shell:not([data-tone]) .smart-input:read-only:enabled) {
+			width: auto;
+			field-sizing: content;
 		}
 		/* Room for one refused glyph at the trailing edge: the value stops
 		   a glyph short of the slot's edge, input and overlay alike, and the € sits
@@ -1667,14 +1684,14 @@
 		.money-field[data-size='hero'] .money-sign {
 			display: grid;
 			place-items: center;
-			width: 1.5rem;
+			min-width: calc(1.5rem * var(--field-box, 1));
 			height: 1.5rem;
-			margin-left: 0.375rem;
+			margin-left: calc(0.375rem * var(--field-box, 1));
 			margin-right: 0.125rem;
 		}
 		@media (min-width: 40rem) {
 			.money-field[data-size='hero'] .money-sign {
-				margin-left: 0.875rem;
+				margin-left: calc(0.875rem * var(--field-box, 1));
 				margin-right: 0.5rem;
 			}
 		}

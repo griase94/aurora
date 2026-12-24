@@ -18,7 +18,8 @@
 		holderName,
 		verifyPayee,
 		timing,
-		initial = ''
+		initial = '',
+		seededCheck
 	}: {
 		countryMode?: 'ghost' | 'prefill';
 		countries?: readonly string[];
@@ -28,6 +29,7 @@
 		verifyPayee?: VerifyPayee;
 		timing?: Partial<TimingOptions>;
 		initial?: string;
+		seededCheck?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -56,6 +58,7 @@
 				{holderName}
 				{verifyPayee}
 				{timing}
+				{seededCheck}
 				required
 				{describedBy}
 				{invalid}
@@ -65,6 +68,7 @@
 	</FieldGroup>
 	<Button type="submit" data-testid="go" chargeFor="iban">Weiter</Button>
 	<button type="button" data-testid="elsewhere">anderswo</button>
+	<button type="button" data-testid="restore" onclick={() => (value = initial)}>zurück auf den Stand</button>
 </form>
 <output data-testid="value">{value}</output>
 <output data-testid="verdict">{s?.verdict ?? ''}</output>
