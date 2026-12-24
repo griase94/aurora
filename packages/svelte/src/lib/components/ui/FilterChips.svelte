@@ -633,11 +633,13 @@
 				data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
 				onclick={() => select(opt.value)}
 				onkeydown={(event) => onKeydown(event, i)}
-				class={PILL_HULL}
+				title={opt.label}
+				class={[PILL_HULL, 'max-w-full']}
 			>
 				<span
 					class={[
 						PILL_CAP,
+						'min-w-0',
 						isActive && opt.selectedLook !== 'rest'
 							? opt.selectedLook === 'quiet'
 								? PILL_ON_QUIET
@@ -648,8 +650,8 @@
 						opt.count === undefined ? 'pe-[13px]' : 'pe-1.5',
 						opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
 					]}
-					>{opt.label}{#if opt.count !== undefined}<span
-							class={[PILL_COUNT, pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}
+					><span class="min-w-0 truncate">{opt.label}</span>{#if opt.count !== undefined}<span
+							class={[PILL_COUNT, 'flex-none', pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}
 							>{opt.count.toLocaleString(aurora.locale)}</span
 						>{/if}</span
 				>

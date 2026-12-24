@@ -15,7 +15,7 @@
 </script>
 
 <script lang="ts">
-	import { OPTION_CLASS } from './option-class.js';
+	import { OPTION_CLASS, OPTION_PAIRS, OPTION_TEXT } from './option-class.js';
 
 	/**
 	 * OptionGrid — a compact radio grid of mutually exclusive presets.
@@ -60,7 +60,7 @@
 		legend: string | Snippet;
 		/** The test id of the group. */
 		testid?: string;
-		/** `2` (default) pairs the options from sm; `1` stacks them (options with a sub line). */
+		/** `2` (default) pairs the options where the grid is wide enough for both; `1` stacks them (options with a sub line). */
 		columns?: 1 | 2;
 		/** Overrides the legend's look where the form has its own section heads. */
 		legendClass?: string;
@@ -84,7 +84,7 @@
 	<legend class={legendClass ?? 'mb-2 text-meta font-bold text-ink-700'}
 		>{#if typeof legend === 'string'}{legend}{:else}{@render legend()}{/if}</legend
 	>
-	<div class={['grid grid-cols-1 gap-2', columns === 2 && 'sm:grid-cols-2']}>
+	<div class={columns === 2 ? OPTION_PAIRS : 'grid gap-2'}>
 		{#each options as option (option.value)}
 			<label
 				data-testid="{testid}-{option.value}"
@@ -99,7 +99,7 @@
 					'forced-colors:has-[:checked]:border-[Highlight]',
 					// The label draws the focus: the radio inside is visually hidden.
 					'has-[:focus-visible]:focus-ring',
-					option.full && columns === 2 && 'sm:col-span-2'
+					option.full && columns === 2 && 'col-span-full'
 				]}
 			>
 				<input
@@ -120,16 +120,16 @@
 					></span>
 				</span>
 				{#if option.sub}
-					<span class="min-w-0">
+					<span class={OPTION_TEXT}>
 						<span class="block text-body leading-tight font-semibold text-ink-900">{option.label}</span>
 						<span class="mt-0.5 block text-meta leading-snug text-ink-500">{option.sub}</span>
 					</span>
 				{:else}
-					<span class="text-body leading-tight font-semibold text-ink-700">{option.label}</span>
+					<span class={[OPTION_TEXT, 'text-body leading-tight font-semibold text-ink-700']}>{option.label}</span>
 				{/if}
 			</label>
 			{#if branch && value === option.value}
-				<div class={['border-s-2 border-hairline ps-3.5', columns === 2 && 'sm:col-span-2']} data-slot="option-branch">
+				<div class={['border-s-2 border-hairline ps-3.5', columns === 2 && 'col-span-full']} data-slot="option-branch">
 					{@render branch(option.value)}
 				</div>
 			{/if}

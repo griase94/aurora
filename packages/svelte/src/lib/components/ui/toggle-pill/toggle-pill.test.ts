@@ -23,6 +23,15 @@ describe("TogglePill (deprecated wrapper)", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it("a long label is cut inside the chip and stays readable in its title", () => {
+    const label = "Aufwandsentschädigungsanträge";
+    render(TogglePill, { props: { label, pressed: false, count: 1234, onToggle: vi.fn() } });
+    const chip = screen.getByRole("button", { name: new RegExp(label) });
+    expect(chip.getAttribute("title")).toBe(label);
+    expect(chip.classList).toContain("max-w-full");
+    expect(screen.getByText(label).classList).toContain("truncate");
+  });
+
   it("a disabled pill stays reachable, refuses, and shows a lock announced once", async () => {
     const onToggle = vi.fn();
     render(TogglePill, { props: { label: "Festgeschrieben", pressed: true, disabled: true, onToggle } });

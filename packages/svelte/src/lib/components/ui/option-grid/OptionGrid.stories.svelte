@@ -37,7 +37,7 @@
 			{ keys: "↑ ↓ ← →", effect: "Moves the selection. Comes from the native radio group.", provenBy: "Keyboard" },
 			{ keys: "Tab", effect: "ONE stop for the whole group — the browser sets the roving tab stop.", provenBy: "Keyboard" },
 		],
-		canon: [{ size: "only", classes: "OPTION_CLASS — min-h-11 at every width (no md step), grid-cols-1 sm:grid-cols-2", guard: "tests/unit/control-height-canon.test.ts" }],
+		canon: [{ size: "only", classes: "OPTION_CLASS — min-h-11 at every width (no md step), two columns from 22.5rem of its own width", guard: "tests/unit/control-height-canon.test.ts" }],
 		tokens: ["--hairline", "--card", "--secondary", "--primary", "--control-border", "--ink-700", "--ring"],
 		related: ["Components/Choice/RadioGroup", "Components/Fields/Select", "Components/Choice/Checkbox", "Components/Choice/FilterChips"],
 		guards: ["packages/svelte/src/lib/components/ui/option-grid/option-grid.test.ts", "tests/unit/control-height-canon.test.ts"],
@@ -177,6 +177,30 @@
 				</div>
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="Long words" exportName="LongWords" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- One grid in three widths of its own, in one window: the pair needs
+		     22.5rem, and a word longer than its option breaks inside it. -->
+		<div class="grid gap-6" lang="de">
+			{#each ["28rem", "20rem", "13rem"] as width (width)}
+				<div style:width="min(100%, {width})">
+					<OptionGrid
+						legend="Grund der Ablehnung"
+						name="lange-woerter-{width}"
+						value="b"
+						options={[
+							{ value: "a", label: "Mitgliedschaftsbestätigung fehlt" },
+							{ value: "b", label: "Aufwandsentschädigungsantrag" },
+							{ value: "c", label: "Rechnungsempfängeranschrift", sub: "Straßenverkehrsordnungswidrigkeiten zählen nicht dazu" },
+							{ value: "z", label: "Sonstiges", full: true },
+						]}
+					/>
+				</div>
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 

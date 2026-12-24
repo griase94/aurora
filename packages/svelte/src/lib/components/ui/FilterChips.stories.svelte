@@ -266,6 +266,41 @@
 	{/snippet}
 </Story>
 
+<Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A chip never grows past its row: the label ends in "…", the counter and
+		     the × stay whole, and the title holds the full words. -->
+		<div class="grid w-[min(100%,14rem)] gap-6" lang="de">
+			<FilterChips
+				paramName="art"
+				active="aufwand"
+				ariaLabel="Art"
+				options={[
+					{ value: "", label: "Alle", count: 1701 },
+					{ value: "aufwand", label: "Aufwandsentschädigungsanträge", count: 1234 },
+				]}
+			/>
+			<FilterChips
+				mode="multiple"
+				layout="grid"
+				columns={3}
+				ariaLabel="Monate"
+				options={["Januar", "September", "November"].map((label) => ({ value: label, label }))}
+				value={["September"]}
+			/>
+			<FilterChips
+				mode="removable"
+				ariaLabel="Aktive Filter"
+				items={[
+					{ key: "a", label: "Mitgliedschaftsart", value: "Fördermitgliedschaft auf Lebenszeit" },
+					{ key: "b", label: "Rechnungsempfängeranschrift" },
+				]}
+				onRemove={() => {}}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<StatesRow
