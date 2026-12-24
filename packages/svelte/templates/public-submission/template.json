@@ -99,7 +99,7 @@
     "@aurora/svelte/input",
     "@aurora/svelte/money-display",
     "@aurora/svelte/money-field",
-    "@aurora/svelte/timeline"
+    "@aurora/svelte/stepper"
   ],
   "data": [
     {

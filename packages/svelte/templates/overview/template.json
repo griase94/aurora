@@ -31,7 +31,7 @@
     },
     {
       "place": "Figure, in the route's `load`",
-      "change": "Two or four amounts that no task and no payout on the page says already, each with its period or what it is compared with, and a link to the records behind it. Counts and percentages take another `format` on StatCard."
+      "change": "Two or four amounts that no task and no payout on the page says already, each with what it is part of, its period or the same amount at another time, and a link to the records behind it. Counts and percentages take another `format` on StatCard."
     },
     {
       "place": "Payout and its section",
@@ -76,6 +76,7 @@
     "@aurora/svelte/classes",
     "@aurora/svelte/context",
     "@aurora/svelte/date",
+    "@aurora/svelte/delta",
     "@aurora/svelte/drill-link",
     "@aurora/svelte/empty-state",
     "@aurora/svelte/entity-row",
@@ -103,7 +104,7 @@
       "prop": "figures",
       "type": "Block<Figure[]>",
       "required": true,
-      "meaning": "Two or four amounts in cents, each with its period or comparison. An empty array keeps the block away."
+      "meaning": "Two or four amounts in cents, each with what it is part of or the same amount at another time (`before`, over a period just as long: half a year against a whole one always falls). An empty array keeps the block away."
     },
     {
       "prop": "payout",
@@ -208,10 +209,6 @@
     }
   ],
   "gaps": [
-    {
-      "what": "StatCard shows no trend: its own text sends a figure that moves to a tile the library does not have.",
-      "standIn": "The comparison is a sentence under the figure."
-    },
     {
       "what": "Money draws an amount in one size. The one large figure of a page has quieter cents; only StatCard sets them so.",
       "standIn": "The screen splits the leading amount with moneyParts and sets its cents in the class text-figure-cents. Written as text, it takes euros where the app names no currency on AuroraRoot; Money prints a plain number there."

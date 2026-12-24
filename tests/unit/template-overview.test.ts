@@ -225,3 +225,13 @@ describe("overview: what did not load", () => {
     );
   });
 });
+
+describe("overview: a figure beside the same amount at another time", () => {
+  it("says the change in words, and only where there is one to compare with", () => {
+    render(Overview, { props: sample().default! });
+    expect(
+      screen.getAllByText("8% more than this time last year"),
+    ).toHaveLength(1);
+    expect(document.querySelectorAll('[data-slot="delta"]')).toHaveLength(1);
+  });
+});

@@ -51,14 +51,14 @@ const figures: Figure[] = [
     id: "paid",
     label: "Paid this year",
     cents: 3_194_620,
-    against: "€2,310 more than a year ago",
+    before: { cents: 2_963_620, period: "this time last year" },
     href: "#claims?status=paid",
   },
   {
     id: "left",
     label: "Left in the budget",
     cents: 1_005_380,
-    against: "Of €42,000 for 2026",
+    of: "Of €42,000 for 2026",
     href: "#budget",
   },
 ];
@@ -226,11 +226,15 @@ export function states(demo: {
         },
       ],
       figures: [
-        { ...figures[0]!, cents: 984_120_015 },
+        {
+          ...figures[0]!,
+          cents: 984_120_015,
+          before: { cents: 1_031_470_260, period: "this time last year" },
+        },
         {
           ...figures[1]!,
           cents: -4_120_015,
-          against: "More was spent than the €9,800,000 planned for 2026",
+          of: "More was spent than the €9,800,000 planned for 2026",
         },
       ],
       payout: {

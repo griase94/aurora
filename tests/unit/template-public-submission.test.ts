@@ -148,3 +148,17 @@ describe("public-submission: a press on the button", () => {
     expect(file().validationMessage).toBe(line.textContent!.trim());
   });
 });
+
+describe("public-submission: what happens next", () => {
+  it("has begun no step before the claim is sent, and stands at the check afterwards", () => {
+    const { unmount } = render(PublicSubmission, { props: filled() });
+    expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(0);
+    unmount();
+    render(PublicSubmission, {
+      props: states({ go: () => {} }).submitted,
+    });
+    const now = document.querySelectorAll('[aria-current="step"]');
+    expect(now).toHaveLength(1);
+    expect(now[0]!.textContent).toContain("We check it");
+  });
+});

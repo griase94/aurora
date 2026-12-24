@@ -30,13 +30,15 @@
 		late?: string;
 	};
 
-	/** One amount that no task and no payout on the page says already, with the period it covers or what it is compared with. */
+	/** One amount that no task and no payout on the page says already, with the period it covers or the same amount at another time. */
 	export type Figure = {
 		id: string;
 		label: string;
 		cents: number;
-		/** The period or the comparison: "Of €42,000 for 2026". */
-		against: string;
+		/** What the amount is part of, or the period it covers: "Of €42,000 for 2026". */
+		of?: string;
+		/** The same amount at another time, over a period just as long. */
+		before?: { cents: number; /** Fits after "vs" and "than": "this time last year". */ period: string };
 		/** The records behind the amount. */
 		href?: string;
 	};
@@ -81,6 +83,7 @@
 	import { CARD_SURFACE } from "@aurora/svelte/classes";
 	import { useAurora } from "@aurora/svelte/context";
 	import { formatInstant } from "@aurora/svelte/date";
+	import { Delta } from "@aurora/svelte/delta";
 	import { DrillLink } from "@aurora/svelte/drill-link";
 	import { EmptyState } from "@aurora/svelte/empty-state";
 	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
@@ -337,7 +340,9 @@
 										{#each [1, 2] as i (i)}<StatCard label="the figures" value="" format="money" loading />{/each}
 									{:else}
 										{#each figures as figure (figure.id)}
-											<StatCard label={figure.label} value={money(figure.cents)} format="money" sub={figure.against} href={figure.href} empty={figure.cents === 0} />
+											{@const before = figure.before}
+											{#snippet moved()}{#if before}<Delta value={figure.cents} previous={before.cents} period={before.period} format={money} size="sm" />{/if}{/snippet}
+											<StatCard label={figure.label} value={money(figure.cents)} format="money" sub={figure.of} meta={before ? moved : undefined} href={figure.href} empty={figure.cents === 0} />
 										{/each}
 									{/if}
 								</StatCardStrip>
