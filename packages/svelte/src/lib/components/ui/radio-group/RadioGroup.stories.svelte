@@ -112,7 +112,7 @@
 	{/snippet}
 </Story>
 
-<!-- The owner question on the chosen mark: switch `indicator` and compare. -->
+<!-- The looks of the chosen mark: switch `indicator` and compare. -->
 <Story name="Layouts" exportName="Layouts" args={{ indicator: RADIO_INDICATOR }}>
 	{#snippet template(args, ctx)}
 		{@const indicator = args.indicator as RadioIndicator}

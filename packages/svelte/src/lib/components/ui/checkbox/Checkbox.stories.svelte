@@ -130,8 +130,8 @@
 				<span class="text-sm text-ink-900">Marlene Haberl</span>
 			</Checkbox>
 			<ul class="m-0 list-none p-0">
-				<li><strong>label</strong> — the wrapper; carries the cursor and the disabled opacity</li>
-				<li><strong>input.peer.sr-only</strong> — semantics, keyboard, form</li>
+				<li><strong>label</strong> — the wrapper; carries the cursor and, when disabled, the quieter ink</li>
+				<li><strong>input</strong> — transparent over the whole label: semantics, keyboard, form</li>
 				<li><strong>span</strong> — the drawn box, aria-hidden</li>
 				<li><strong>span[contentClass]</strong> — the label BODY, named by `contentClass`</li>
 			</ul>

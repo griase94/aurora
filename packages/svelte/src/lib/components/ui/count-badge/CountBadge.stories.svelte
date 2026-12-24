@@ -102,8 +102,8 @@
 		-->
 		<StatesRow
 			states={["ruhe"]}
-			rule="active ? 'bg-primary/10 text-primary-text' : 'bg-secondary text-ink-500'"
-			ruleSource="CountBadge.svelte, toneClass"
+			rule="tone = solid or active ? brand : neutral"
+			ruleSource="CountBadge.svelte, tone"
 		>
 			{#snippet specimen()}
 				<span class="flex items-center gap-6">
