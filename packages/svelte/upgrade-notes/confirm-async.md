@@ -15,3 +15,34 @@
 - `loading` still works; rename it to `pending`. A message pack that defines the whole `confirm`
   family needs `failed`.
 - Check: refuse one confirmed act on the server and see the reason in the dialog.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["ConfirmDialog"],
+      "look": "changed",
+      "was": "The X stood 20px from the top, from 40rem screen width on 24px.",
+      "now": "It stands as far from the top as the dialog's own padding.",
+      "keep": {
+        "css": [
+          "[data-slot=\"dialog-content\"][data-confirm-variant] [data-overlay-close] { --dialog-pad: 1.25rem; }",
+          "@media (min-width: 40rem) { [data-slot=\"dialog-content\"][data-confirm-variant] [data-overlay-close] { --dialog-pad: 1.5rem; } }"
+        ]
+      },
+      "design": ["overlays"]
+    },
+    {
+      "components": ["ConfirmDialog"],
+      "look": "changed",
+      "was": "The dialog closed at once, also when its act returned a promise.",
+      "now": "It stays open with a spinner until the promise settles, and shows the reason when it fails.",
+      "keep": {
+        "manual": "Where the dialog should close at once, do not return the promise: onConfirm={() => void run()}."
+      },
+      "design": ["overlays", "status"]
+    }
+  ],
+  "regenerate": ["message-pack"]
+}
+```

@@ -66,6 +66,29 @@ describe("BottomNav on the server", () => {
     expect(out).toContain("data-has-action");
   });
 
+  it("marks the current cell with a soft surface unless navMark says otherwise, and draws a line for bar alone", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-nav-mark="tint"/);
+    for (const navMark of ["ink", "bar"]) expect(html({ url: at("/"), navMark })).toMatch(new RegExp(`<nav[^>]*data-nav-mark="${navMark}"`));
+    const source = readFileSync(new URL("./BottomNav.svelte", import.meta.url), "utf8");
+    // The line of a server-rendered bar hangs on the mark; a tint never gets one.
+    for (const [rule] of source.matchAll(/^.*:not\(\[data-indicator\]\).*$/gm)) expect(rule).toContain('[data-nav-mark="bar"]');
+  });
+
+  it("stamps the action's look, raised by default, and none without an action", () => {
+    expect(html({ url: at("/"), action })).toMatch(/<nav[^>]*data-action-look="raised"/);
+    for (const actionLook of ["seated", "tint"])
+      expect(html({ url: at("/"), action, actionLook })).toMatch(new RegExp(`<nav[^>]*data-action-look="${actionLook}"`));
+    expect(html({ url: at("/"), actionLook: "tint" })).not.toContain("data-action-look");
+  });
+
+  it("shows a short label and keeps the full one as the cell's name", () => {
+    const items = ITEMS.map((it) => (it.id === "schedule" ? { ...it, label: "Work schedule", shortLabel: "Schedule" } : it));
+    const out = html({ url: at("/"), items });
+    expect(out).toMatch(/data-slot="bottom-nav-label"[^>]*aria-hidden="true"[^>]*>Schedule<\/span>\s*<span class="sr-only[^"]*">Work schedule<\/span>/);
+    // Without one the label is said once, by itself.
+    expect(out).toMatch(/data-slot="bottom-nav-label"(?![^>]*aria-hidden)[^>]*>Home<\/span>/);
+  });
+
   it("shares the width equally without an action", () => {
     const out = html({ url: at("/"), bottomItems: ["home", "jobs", "schedule", "invoices", "reports"], items: ITEMS.slice(0, 5) });
     expect(out).not.toContain('data-cell="more"');

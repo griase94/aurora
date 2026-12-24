@@ -422,6 +422,31 @@ describe("IbanField", () => {
     expect(container.querySelector("[data-slot=smart-mark]")).toBe(null);
   });
 
+  it("`seededCheck` off: a stored IBAN the form puts back after an edit is not confirmed", async () => {
+    const { container } = render(Harness, {
+      props: { resolveBank, initial: DEMO_IBANS.sparkasse, seededCheck: false },
+    });
+    const status = () => container.querySelector("[data-slot=smart-status]")?.getAttribute("data-s");
+    const confirms = () => line(container).textContent?.includes("Commerzbank");
+    await settle();
+    await settle();
+    field().focus();
+    field().select();
+    paste(DEMO_IBANS.commerzbank);
+    await settle();
+    await settle();
+    expect(status()).toBe("check");
+    expect(confirms()).toBe(true);
+    screen.getByTestId("elsewhere").focus();
+    screen.getByTestId("restore").click();
+    await settle();
+    await settle();
+    expect(out("value")).toBe(DEMO_IBANS.sparkasse);
+    expect(status()).toBe("none");
+    // The hint is back: the field says neither „Passt." nor a bank of its own accord.
+    expect(line(container).textContent).toContain("Für die Erstattung deiner Auslage.");
+  });
+
   it("`seededCheck` off: a stored IBAN at an unknown bank is not asked about until it is edited", async () => {
     const { container } = render(Harness, {
       props: { resolveBank, initial: DEMO_IBANS.unknownBank, seededCheck: false },

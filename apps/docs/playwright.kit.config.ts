@@ -103,7 +103,7 @@ export default defineConfig({
   // (with its own shrink-only list, apps/docs/tests/kit/axe-390-known.json), axe over
   // every docs page outside its stories (docs-axe, both projects), every docs
   // page's scrollWidth, and the 44x44 target-size check. docs-pages runs in
-  // both: under KIT_MECHANICS it carries the docs-axe, docs-390 and links
+  // both: with the default mechanics it carries the docs-axe, docs-390 and links
   // passes on shared page loads (apps/docs/tests/kit/_helpers/mechanics.ts).
   projects: [
     {
