@@ -530,7 +530,7 @@ FormFooter), plus the on-screen keyboard on a coarse pointer.
 	}
 	/*
 	 * The panel face: the raised surface with no border, its ring inside the
-	 * complete elevation step, and the icon as a panel of the tone's tint at
+	 * complete elevation step, and the icon as a panel of the tone's tile at
 	 * the inline start, one hairline inside the ring. The panel is the icon's
 	 * own box, so a waiting deck, which hides its toasts' content, hides it
 	 * too. It stands out of the flow: an action that drops under the text
