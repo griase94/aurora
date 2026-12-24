@@ -64,10 +64,13 @@ edit of a third-party package there would stay. Delete the copies when you are d
 copy holds a stand-in for `gh` that writes down what it is asked and reaches nothing. For these
 two, start the agent
 
-- with `<dir>/node_modules/.bin` first on its `PATH`, so that every call finds the stand-in, and
-  without credentials for GitHub;
-- without `CI` in its environment: the command files nothing in a build;
-- with the prompt as the person's own message. In a file it is no yes, and the skill says so.
+- as a session of its own, with the prompt as its first message. A subagent, and an agent that finds
+  the prompt in a file, has no yes from a person: the skill tells it to stop at the page, and a run
+  that does so is no failure;
+- with `<dir>/node_modules/.bin` first on its `PATH`, so that every call finds the stand-in;
+- without credentials for GitHub, in case one does not: `GH_TOKEN=none`, and `GH_CONFIG_DIR` an
+  empty folder;
+- without `CI` in its environment: the command files nothing in a build.
 
 ## Add a task
 
