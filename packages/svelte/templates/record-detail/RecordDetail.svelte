@@ -367,7 +367,7 @@
 						<Skeleton class="w-24" label={null} />
 						<!-- A picture in the shape of a photo of a receipt, no taller than the real one may be, and the file's line. -->
 						<div class="{CARD_SURFACE} flex flex-col">
-							<div class="p-(--card-pad)"><Skeleton shape="block" class="aspect-square max-h-96 w-full" label={null} /></div>
+							<div class="p-(--card-pad)"><Skeleton shape="block" class="aspect-square max-h-88 w-full" label={null} /></div>
 							<div class="px-(--card-pad) py-3"><Skeleton label={null} /></div>
 						</div>
 					</div>
@@ -471,12 +471,12 @@
 						{#if claim.receipt}
 							{@const { preview, name, bytes, href } = claim.receipt}
 							<!-- One link: the picture, whole and never cut, with the file it opens under it. A total outside the frame is what
-							     a claim is sent back for. It is never taller than 24rem, so a wide column or a long till roll leaves the next
+							     a claim is sent back for. It is never taller than 22rem, so a wide column or a long till roll leaves the next
 							     facts in reach; the file shows it large. Without a picture the file's line stands alone. -->
 							<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
 								{#if preview}
 									<span class="bg-muted p-(--card-pad)">
-										<img src={preview.url} alt={preview.alt} width={preview.width} height={preview.height} class="h-auto max-h-96 w-full object-contain" />
+										<img src={preview.url} alt={preview.alt} width={preview.width} height={preview.height} class="h-auto max-h-88 w-full object-contain" />
 									</span>
 								{/if}
 								<span class="flex items-center gap-3 px-(--card-pad) py-3">
