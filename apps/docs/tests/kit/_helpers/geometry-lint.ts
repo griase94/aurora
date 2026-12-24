@@ -1019,7 +1019,8 @@ export const lintGeometry = async ({
       ] as Rgba);
     };
     for (const { el } of lines) {
-      if (disabled(el) || el.closest("[aria-hidden=true]")) continue;
+      if (!el.isConnected || disabled(el)) continue;
+      if (el.closest("[aria-hidden=true]")) continue;
       const under = ground(el);
       if (!under) continue;
       const s = css(el);
@@ -1069,6 +1070,8 @@ export const lintGeometry = async ({
         .replace(/^["']|["']$/g, "");
     const own = face(document.body);
     for (const { el } of lines) {
+      // A message that came and went while the rules above were looking.
+      if (!el.isConnected) continue;
       const got = face(el);
       if (got !== own && !/mono|menlo|courier/i.test(css(el).fontFamily))
         report("typeface", el, `${got}, the page is set in ${own}`);
