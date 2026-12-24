@@ -141,7 +141,7 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 		if (!preset) return;
 		// Under a finger the keypad has nothing left to do.
 		const active = document.activeElement;
-		if (active instanceof HTMLInputElement && ref?.contains(active) && matchMedia('(pointer: coarse)').matches)
+		if (active instanceof HTMLInputElement && ref?.contains(active) && window.matchMedia?.('(pointer: coarse)').matches)
 			active.blur();
 		const before = interval({ from, to });
 		value = { from: preset.from, to: preset.to };
