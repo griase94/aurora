@@ -47,6 +47,10 @@
   }
   [data-slot="field-label"] {
     color: var(--ink-700);
+    /* As tall as FieldGroup's label row, the words in its middle: a Field
+       beside a FieldGroup starts its frame on the same line. */
+    min-block-size: 1.25rem;
+    align-content: center;
   }
   [data-slot="field"][data-disabled] > [data-slot="field-label"] {
     color: var(--ink-500);

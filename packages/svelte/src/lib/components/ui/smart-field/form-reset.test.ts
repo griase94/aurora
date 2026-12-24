@@ -5,6 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
+import { loadIanaTlds } from "../email-field/iana-tlds.js";
 import { loadIbanRegistry } from "../iban-field/iban.js";
 import type { ResolvePostcode } from "../postcode-city/index.js";
 import { fixtureResolver } from "../postcode-city/postcode-fixture.js";
@@ -106,9 +107,10 @@ async function editAll() {
     await type(key, EDITS[key]);
 }
 
-// The list of countries comes as a chunk of its own: on a busy machine it could land between a
-// reset and what follows it. IbanFieldLateRegistry.test.ts covers a list that is late.
-beforeAll(() => loadIbanRegistry());
+// The lists of countries and of mail endings come as chunks of their own: on a busy machine one
+// could land between a reset and what follows it. IbanFieldLateRegistry.test.ts covers a list that
+// is late.
+beforeAll(() => Promise.all([loadIbanRegistry(), loadIanaTlds()]));
 afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
