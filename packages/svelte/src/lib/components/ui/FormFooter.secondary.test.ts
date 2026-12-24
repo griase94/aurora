@@ -65,7 +65,7 @@ describe("FormFooter secondary", () => {
     );
     expect(reasonFirst).toBe(expected === "fill");
     expect(row.className.includes("@md:flex-row")).toBe(expected === "label");
-    expect(submit.classList.contains("@min-[40.0625rem]:min-w-48")).toBe(expected === "fill");
+    expect(submit.className.includes("var(--_fill)")).toBe(expected === "fill");
   });
 
   it("with a secondary `submitWidth` changes nothing", () => {

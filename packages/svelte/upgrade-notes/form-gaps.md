@@ -22,13 +22,14 @@
   `onJump` (`onjump` before; the old name still works). The type `FormGateLineCountProps` is a union now,
   no interface. Find: `grep -rn "extends FormGateLineCountProps" src`.
 - The submit of a `FormFooter` without a `secondary` fills the footer while that is 40rem wide or
-  narrower: pinned, in the flow, in a dialog and in a panel on a wide screen. In a wider footer it is as
+  narrower (`--au-page-width-form`): pinned, in the flow, in a dialog and in a panel on a wide screen. In a wider footer it is as
   wide as its label, at least 12rem, at the end. What is missing stands on a line of its own above it.
   Before, it followed the window: from 640 px on it was as wide as its label, at the start, with the
   reason beside it, under fields that fill the form.
   - Find: `grep -rn "<FormFooter" src`. Do: drop a width of your own that made the button fill the form.
   - Keep: `submitWidth="label"`. In a footer narrower than 28rem the submit fills it with this value too;
-    there it stayed short on a wide screen, which was a fault.
+    there it stayed short on a wide screen, which was a fault. In a window under 640 px a footer of 28rem
+    or more was filled before, and with this value it is not.
 - `FormFooter` takes `ref`, `class` and every other attribute. `class="mt-0"` drops its own distance
   of 24 px in a form that spaces its rows with `gap`.
 - Check: the form with the most kinds of fields, sent empty.

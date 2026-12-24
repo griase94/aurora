@@ -70,6 +70,61 @@ test("the only button fills the footer up to a form's width in a wide window, an
   expect(await share("48rem")).toBeLessThan(0.6);
 });
 
+test("the only button follows the app's own form width", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.goto(storyUrl("components-page-frames-formfooter--one-button"), {
+    waitUntil: "load",
+  });
+  const share = (width: string) =>
+    page.getByTestId("one-button-860").evaluate((el, width) => {
+      el.style.setProperty("--au-page-width-form", width);
+      return (
+        el.querySelector("button")!.getBoundingClientRect().width /
+        el.querySelector('[data-slot="form-footer"]')!.clientWidth
+      );
+    }, width);
+  expect(await share("60rem")).toBeCloseTo(1, 2);
+  expect(await share("30rem")).toBeLessThan(0.6);
+});
+
+test("a press that closes the last gap on its way is sent: the button stays under the pointer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.goto(
+    storyUrl("components-page-frames-formfooter--gaps-of-every-kind"),
+    { waitUntil: "load" },
+  );
+  const field = (name: string) => page.locator(`[id$="-${name}"]`).first();
+  await field("amount").fill("12");
+  await field("purpose").fill("Saatgut");
+  await field("iban").fill("DE89 3704 0044 0532 0130 00");
+  await field("receipts").check();
+  // The date takes a typed text when it loses the focus: with the press.
+  await field("date").fill("4/12/2026");
+  const reason = page.getByTestId("form-footer-missing");
+  await expect(reason).toContainText("Paid on");
+  await expect(reason).not.toContainText("IBAN");
+
+  const button = page.getByRole("button", { name: "Send" });
+  await page.evaluate(() => {
+    document.querySelector("form")!.addEventListener("submit", () => {
+      document.body.dataset["sent"] = "true";
+    });
+  });
+  const at = (await button.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height - 4);
+  await page.mouse.down();
+  await expect(reason).toHaveCount(0);
+  expect((await button.boundingBox())!.y).toBeCloseTo(at.y, 0);
+  await page.mouse.up();
+  await expect(page.locator("body")).toHaveAttribute("data-sent", "true");
+  // Then the empty line goes.
+  await expect
+    .poll(async () => (await button.boundingBox())!.y)
+    .toBeLessThan(at.y - 8);
+});
+
 test("the only button ends on the fields' line, and what is missing stands above it", async ({
   page,
 }) => {
