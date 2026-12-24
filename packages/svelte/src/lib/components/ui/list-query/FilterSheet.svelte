@@ -268,15 +268,16 @@
 	initialFocus="none"
 	{...contentProps}
 >
+	<!-- In a low window the whole sheet scrolls, so nothing in it does. -->
 	<div
 		bind:this={rootEl}
-		class="flex max-h-[min(78dvh,44rem)] min-h-0 flex-col"
+		class="flex max-h-[min(78dvh,44rem)] min-h-0 flex-col in-[[data-slot=sheet-content][data-short]]:max-h-none"
 		style:min-height={drilled && paneMin ? `${paneMin}px` : undefined}
 	>
 		<!-- The header's edge, once the sections scroll under it (chips slid under the subtitle with nothing between them). -->
 		<div aria-hidden="true" class={cn('h-px shrink-0 transition-colors duration-(--dur-fast)', scrolled ? 'bg-hairline' : 'bg-transparent')} data-testid="list-query-sheet-edge"></div>
 		{#if current}
-			<div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=sheet-content][data-short]]:overflow-visible px-5 pt-3 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				<button
 					bind:this={backEl}
 					type="button"
@@ -300,7 +301,7 @@
 				/>
 			</div>
 		{:else}
-			<div bind:this={sectionsEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+			<div bind:this={sectionsEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain in-[[data-slot=sheet-content][data-short]]:overflow-visible px-5 pt-2 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
 				{#each facets as facet, i (facet.key)}
 					{@const v = draft[facet.key]}
 					<!-- A flag's own row already says its words („Beleg fehlt“): it

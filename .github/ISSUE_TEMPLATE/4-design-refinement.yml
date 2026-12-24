@@ -42,7 +42,7 @@ body:
       description: Does the recommended look replace the default, or is it a preset beside it?
       options:
         - A new preset or prop; the default stays
-        - The default changes; the old look stays selectable
+        - The default changes
         - A token changes for every component that uses it
         - Not sure
     validations:

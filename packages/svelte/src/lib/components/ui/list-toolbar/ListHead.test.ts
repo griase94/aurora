@@ -329,6 +329,46 @@ describe("ListHead — the view switch", () => {
   });
 });
 
+describe("ListHead — what is pinned over it", () => {
+  const scope = () => screen.getByTestId("list-head-scope").className;
+
+  it("keeps the app shell's bar free when it scrolls with the page", () => {
+    render(Harness, { props: {} });
+    expect(scope()).toContain("--au-app-shell-inset-top");
+  });
+
+  it.each(["auto", "scroll", "hidden"])(
+    "keeps nothing free in a box of its own (overflow: %s)",
+    async (overflow) => {
+      const box = document.createElement("div");
+      box.style.overflowY = overflow;
+      document.body.append(box);
+      render(Harness, { target: box, props: {} });
+      await tick();
+      expect(scope()).toContain("[--list-head-top:0px]");
+      expect(scope()).not.toContain("--au-app-shell-inset-top");
+      box.remove();
+    },
+  );
+
+  it("asks again on resize: a pane that scrolls from a wider window on only", async () => {
+    const box = document.createElement("div");
+    document.body.append(box);
+    render(Harness, { target: box, props: {} });
+    await tick();
+    expect(scope()).toContain("--au-app-shell-inset-top");
+    box.style.overflowY = "auto";
+    window.dispatchEvent(new Event("resize"));
+    await tick();
+    expect(scope()).toContain("[--list-head-top:0px]");
+    box.style.overflowY = "";
+    window.dispatchEvent(new Event("resize"));
+    await tick();
+    expect(scope()).toContain("--au-app-shell-inset-top");
+    box.remove();
+  });
+});
+
 describe("ListHead — the selection mode", () => {
   it("renders no bar at all while the mode is off", () => {
     render(Harness, { props: { selection: null } });
