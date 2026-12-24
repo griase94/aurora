@@ -3,7 +3,8 @@
  * double tap on a button at the bottom of a phone, where the docked dialog
  * puts its act, leaves the question open and unanswered; a double click on
  * the opener does not close the dialog again through the scrim; an Enter held
- * down does not press the button that took the focus.
+ * down does not press the button that took the focus; a tap on a button of a
+ * dialog that still rises presses nothing.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -18,9 +19,13 @@ interface Taps {
   taps: { at: number; act: boolean }[];
 }
 
-async function open(page: Page, story: string) {
+async function open(
+  page: Page,
+  story: string,
   // Without the travel the surface is in place as soon as it is there.
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  reducedMotion: "reduce" | "no-preference" = "reduce",
+) {
+  await page.emulateMedia({ reducedMotion });
   await page.goto(storyUrl(story), { waitUntil: "load" });
   await page.locator("#storybook-root button").first().waitFor();
 }
@@ -98,6 +103,45 @@ test.describe("with a finger", () => {
     // One tap, once the question has been read, answers it.
     await page.touchscreen.tap(x, y);
     await expect(surface).toHaveAttribute("data-pending");
+  });
+
+  test("a dialog that still rises takes no tap; once in place it does", async ({
+    page,
+  }) => {
+    await open(page, CONFIRM, "no-preference");
+    // Slow enough to hold it on its way.
+    await page.addStyleTag({
+      content: `${SURFACE} { transition-duration: 20s !important }`,
+    });
+    await page.getByRole("button", { name: "Delete invoice…" }).tap();
+    const surface = page.locator(SURFACE);
+    await surface.waitFor({ state: "attached" });
+    const left = await surface.evaluate((el) => {
+      const rise = el
+        .getAnimations()
+        .find((a) => (a as CSSTransition).transitionProperty === "translate")!;
+      rise.pause();
+      // Under way, with its buttons already in sight.
+      rise.currentTime = 20_000 * 0.45;
+      const now = el.getBoundingClientRect().bottom;
+      return now - innerHeight;
+    });
+    expect(left).toBeGreaterThan(8);
+    const back = surface.locator('[data-slot="dialog-footer"] button').first();
+    const tapBack = async () => {
+      const box = (await back.boundingBox())!;
+      expect(box.y + box.height / 2).toBeLessThan(844);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    await tapBack();
+    await page.waitForTimeout(400);
+    await expect(surface).toHaveAttribute("data-state", "open");
+
+    await surface.evaluate((el) =>
+      el.getAnimations().forEach((a) => a.finish()),
+    );
+    await tapBack();
+    await expect(surface).toHaveAttribute("data-state", "closed");
   });
 });
 

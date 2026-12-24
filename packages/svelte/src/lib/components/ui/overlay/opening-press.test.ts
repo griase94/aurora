@@ -1,8 +1,10 @@
 /**
  * The press that opened a surface, and the rest of it: a counted double click,
- * a double tap that Safari on iOS reports as two single taps, a held key.
- * And what always works: a press elsewhere, a press after a pause, a click
- * without a pointer, a double click that began inside the open surface.
+ * a double tap that Safari on iOS reports as two single taps, a held key, a
+ * tap from before the surface was there that a busy page hears late, a tap
+ * while the surface still travels. And what always works: a press elsewhere,
+ * a press after a pause, a click without a pointer, a double click that began
+ * inside the open surface.
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { createOpeningPress, type OpeningPress } from "./opening-press.js";
@@ -18,16 +20,29 @@ let clock = 0;
 const at = (el: Element, type: string, init: Record<string, unknown>) => {
   const e = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
   if (init.pointerType) Object.defineProperty(e, "pointerType", { value: init.pointerType });
+  // The time of a real press, which the page may hear of later.
+  if (init.timeStamp) {
+    Object.defineProperty(e, "timeStamp", { value: init.timeStamp });
+    Object.defineProperty(e, "isTrusted", { value: true });
+  }
   return el.dispatchEvent(e);
 };
 
+interface Press {
+  /** When the finger or the button went down. */
+  ms: number;
+  /** When the page hears of it; at once by default. */
+  heard?: number;
+  type?: string;
+  x?: number;
+  y?: number;
+  detail?: number;
+}
+
 /** One press as a browser sends it. */
-function press(
-  el: Element,
-  { ms, type = "touch", x = 100, y = 700, detail = 1 }: { ms: number; type?: string; x?: number; y?: number; detail?: number },
-) {
-  vi.spyOn(performance, "now").mockReturnValue(clock + ms);
-  const spot = { clientX: x, clientY: y };
+function press(el: Element, { ms, heard = ms, type = "touch", x = 100, y = 700, detail = 1 }: Press) {
+  vi.spyOn(performance, "now").mockReturnValue(clock + heard);
+  const spot = { clientX: x, clientY: y, timeStamp: clock + ms };
   at(el, "pointerdown", { ...spot, pointerType: type });
   at(el, "pointerup", { ...spot, pointerType: type });
   at(el, "mousedown", { ...spot, detail });
@@ -67,9 +82,31 @@ describe("the press that opened a surface", () => {
     // A third tap of the same run neither; one after a pause does.
     press(act, { ms: 480 });
     expect(acted).not.toHaveBeenCalled();
-    press(act, { ms: 1000 });
+    press(act, { ms: 1200 });
     expect(acted).toHaveBeenCalledOnce();
     expect(guard.goesOn()).toBe(false);
+  });
+
+  it.each([
+    [600, 0],
+    [750, 1],
+  ])("a second tap %i ms after the first: a slow double tap up to 700", (ms, times) => {
+    press(opener, { ms: 0 });
+    open(20);
+    press(act, { ms });
+    expect(acted).toHaveBeenCalledTimes(times);
+  });
+
+  it("a finger that was down before the surface was there never meant it", () => {
+    press(opener, { ms: 0 });
+    // A slow phone: the surface takes its time, and the tap waits in the queue.
+    open(900);
+    press(act, { ms: 850, heard: 950, y: 600 });
+    expect(acted).not.toHaveBeenCalled();
+    press(act, { ms: 1000, heard: 1010, y: 600 });
+    expect(acted).not.toHaveBeenCalled();
+    press(act, { ms: 1100, y: 300 });
+    expect(acted).toHaveBeenCalledOnce();
   });
 
   it("a tap elsewhere is a new press, however soon it comes", () => {
@@ -120,7 +157,7 @@ describe("the press that opened a surface", () => {
     open(20);
     press(act, { ms: 250 });
     expect(down).not.toHaveBeenCalled();
-    press(act, { ms: 1000 });
+    press(act, { ms: 1200 });
     expect(down).toHaveBeenCalled();
   });
 
@@ -135,7 +172,7 @@ describe("the press that opened a surface", () => {
     press(opener, { ms: 0, type: "mouse" });
     open(20);
     vi.spyOn(performance, "now").mockReturnValue(clock + 200);
-    at(act, "pointerdown", { pointerType: "mouse" });
+    at(act, "pointerdown", { pointerType: "mouse", timeStamp: clock + 200 });
     at(act, "click", { detail: 2 });
     expect(acted).not.toHaveBeenCalled();
   });
@@ -155,5 +192,69 @@ describe("the press that opened a surface", () => {
     release();
     press(act, { ms: 200 });
     expect(acted).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a surface on its way in", () => {
+  /** `offset` px from its place, in a running transition of `property`. */
+  function travelling(offset: string, property = "translate") {
+    surface.getAnimations = () => [{ transitionProperty: property } as unknown as Animation];
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ translate: offset } as CSSStyleDeclaration);
+  }
+  function arrived() {
+    surface.getAnimations = () => [];
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ translate: "none" } as CSSStyleDeclaration);
+  }
+  beforeEach(() => {
+    press(opener, { ms: 0 });
+    open(20);
+  });
+
+  it.each(["0px 120px", "-90px", "90px 0px"])("takes no tap from a finger at %s", (offset) => {
+    travelling(offset);
+    press(act, { ms: 140, y: 500 });
+    expect(acted).not.toHaveBeenCalled();
+    // Neither does the tap close it.
+    expect(guard.goesOn()).toBe(true);
+    arrived();
+    press(act, { ms: 400, y: 300 });
+    expect(acted).toHaveBeenCalledOnce();
+    expect(guard.goesOn()).toBe(false);
+  });
+
+  it("a finger that comes down beside it does not press what slides under it", () => {
+    travelling("0px 120px");
+    const spot = { clientX: 100, clientY: 400, timeStamp: clock + 140, pointerType: "touch" };
+    vi.spyOn(performance, "now").mockReturnValue(clock + 140);
+    at(document.body, "pointerdown", spot);
+    arrived();
+    vi.spyOn(performance, "now").mockReturnValue(clock + 1500);
+    at(act, "click", { ...spot, detail: 1 });
+    expect(acted).not.toHaveBeenCalled();
+  });
+
+  it("takes a tap over the last few pixels, and a mouse at any time", () => {
+    travelling("0px 6px");
+    press(act, { ms: 240, y: 500 });
+    expect(acted).toHaveBeenCalledOnce();
+    travelling("0px 120px");
+    press(act, { ms: 300, y: 300, type: "mouse" });
+    expect(acted).toHaveBeenCalledTimes(2);
+  });
+
+  it("a surface that an app moves for good, or that only fades, is at rest", () => {
+    travelling("0px 120px", "opacity");
+    press(act, { ms: 140, y: 500 });
+    expect(acted).toHaveBeenCalledOnce();
+  });
+
+  it("its grabber takes hold of it on the way", () => {
+    const grabber = surface.appendChild(document.createElement("div"));
+    grabber.dataset.slot = "sheet-grabber";
+    const grabbed = vi.fn();
+    grabber.addEventListener("pointerdown", grabbed);
+    travelling("0px 120px");
+    press(grabber, { ms: 140, y: 400 });
+    expect(grabbed).toHaveBeenCalledOnce();
   });
 });
