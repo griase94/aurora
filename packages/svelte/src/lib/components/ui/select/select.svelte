@@ -49,6 +49,9 @@
 			// select whose empty option is a real choice („— kein —") is valid,
 			// so it keeps the full ink.
 			"[&:required:invalid]:text-placeholder [&_option]:text-ink-900",
+			// The field's ground can be a see-through layer, which some browsers hand on
+			// to the open list.
+			"[&_:is(option,optgroup)]:bg-popover",
 			// In a read-only Field a select takes the attribute, which does nothing to
 			// it: it can still be changed. So it keeps box and chevron in every
 			// data-aurora-readonly scope and only quiets its edge.

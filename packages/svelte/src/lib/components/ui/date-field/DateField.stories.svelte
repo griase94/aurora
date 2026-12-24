@@ -847,7 +847,7 @@
 								type="text"
 								placeholder="mm/dd/yyyy"
 								aria-describedby={describedBy}
-								class="h-11 w-full rounded-control border border-field-edge bg-card px-3 text-base md:pointer-fine:text-lead"
+								class="h-11 w-full rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-base md:pointer-fine:text-lead"
 							/>
 						{/snippet}
 					</FieldGroup>
