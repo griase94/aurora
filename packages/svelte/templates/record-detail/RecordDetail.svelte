@@ -205,7 +205,7 @@
 
 	// Whether the reader sent something from this page since it last changed: only then is the change theirs.
 	let acted = false;
-	function send(handler?: (event: SubmitEvent) => void) {
+	function send(handler: ((event: SubmitEvent) => void) | undefined) {
 		return (event: SubmitEvent) => {
 			acted = true;
 			handler?.(event);
