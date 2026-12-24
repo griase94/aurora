@@ -43,7 +43,8 @@ from `md`, the height of the field and the toolbar control beside it.
 The spinner costs nothing at rest: `loading={false}` and no prop render the
 same geometry. While busy it takes the first icon's place, or, on a button
 without one, steps in before the label and takes its room from the padding on
-both sides; the width stays the rest width either way. Every Button stamps `data-button-size` and
+both sides; the width stays the rest width either way. With a padding or a gap of
+your own (`px-0` on a link) there is no such room: give that button an icon. Every Button stamps `data-button-size` and
 `data-variant` with its canonical names after the rest props, so a render pass
 can count the sizes on a screen whatever names the call site used.
 
@@ -277,7 +278,7 @@ compete for one edge; a press still shows its own. Under a coarse pointer every 
 
 <KitControls
   of={Stories.Playground}
-  include={["variant", "size", "disabled", "gated", "loading", "href"]}
+  include={["variant", "size", "disabled", "gated", "pending", "done", "doneLabel", "href"]}
 />
 
 ## 10 API
