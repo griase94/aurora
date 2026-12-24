@@ -144,6 +144,7 @@
 	import { createRestRow } from './rest-row.svelte.js';
 	import './form-rhythm.css';
 	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
+	import type { FieldRefuseDetail } from '../smart-field/refusable.js';
 
 	let {
 		label,
@@ -221,7 +222,7 @@
 
 	// A plain control with `use:refusable` refused a character: its reason
 	// takes the hint's place until the next keystroke (or 3 s), like a smart
-	// field's. A native control the submit guard stopped: its sentence stands
+	// field's; a changed number's stands until the next edit (`stays`). A native control the submit guard stopped: its sentence stands
 	// in the line until the person changes it.
 	let refusalText = $state<string | null>(null);
 	let refusalTimer: ReturnType<typeof setTimeout> | undefined;
@@ -233,10 +234,12 @@
 	function onFieldRefuse(e: Event) {
 		if (smartClaims > 0 || (e.target as Element).closest('[data-slot="field"], [data-slot="field-group"]') !== groupEl) return; // a smart field or an inner Field says it itself
 		plainRefusal = true;
-		refusalText = (e as CustomEvent<{ reason: string }>).detail?.reason ?? null;
+		const detail = (e as CustomEvent<Partial<FieldRefuseDetail>>).detail;
+		refusalText = detail?.reason ?? null;
 		clearTimeout(refusalTimer);
-		refusalTimer = setTimeout(() => (refusalText = null), 3000);
+		if (!detail?.stays) refusalTimer = setTimeout(onRefusalOver, 3000);
 	}
+	const onRefusalOver = () => (refusalText = null);
 	function onFieldInput() { // in the capture phase: a control may refuse part of a text in this very event
 		if (refusalText) refusalText = null;
 		if (nativeProblem) nativeProblem = null;
@@ -353,6 +356,7 @@
 		const el = groupEl;
 		if (!el) return;
 		el.addEventListener('fieldrefuse', onFieldRefuse);
+		el.addEventListener('fieldrefuse-over', onRefusalOver);
 		el.addEventListener('fieldrefuse-ready', onRefusalReady);
 		el.addEventListener('fieldproblem', onFieldProblem);
 		el.addEventListener('change', onFieldInput, true);
@@ -367,6 +371,7 @@
 		return () => {
 			form?.removeEventListener('submit', rearm);
 			el.removeEventListener('fieldrefuse', onFieldRefuse);
+			el.removeEventListener('fieldrefuse-over', onRefusalOver);
 			el.removeEventListener('fieldrefuse-ready', onRefusalReady);
 			el.removeEventListener('fieldproblem', onFieldProblem);
 			el.removeEventListener('change', onFieldInput, true);
