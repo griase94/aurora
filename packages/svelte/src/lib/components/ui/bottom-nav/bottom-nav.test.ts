@@ -53,7 +53,7 @@ describe("BottomNav on the server", () => {
   it("shows the first letter of an item without an icon instead of dropping it", () => {
     const items = ITEMS.map((item) => (item.id === "jobs" ? { ...item, icon: undefined } : item));
     const out = html({ url: at("/"), items });
-    expect(out).toMatch(/href="\/jobs".*?data-slot="bottom-nav-initial">J</s);
+    expect(out).toMatch(/href="\/jobs".*?data-slot="bottom-nav-initial"[^>]*>J</s);
     expect(out.match(/bottom-nav-initial/g)).toHaveLength(1);
   });
 
