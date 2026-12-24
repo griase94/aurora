@@ -105,7 +105,7 @@
 	const refusedAt = (rule: Rule) => (refusal?.rule === rule && refusal !== past && !busy(rule) ? refusal.message : undefined);
 
 	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
-	const days = (count: number | null) => `${(count ?? 0).toLocaleString(aurora.locale)} days`;
+	const days = (count: number | null) => `${(count ?? 0).toLocaleString(aurora.locale)} ${count === 1 ? "day" : "days"}`;
 	/** The rules with a value: their name, what the dialog asks, and how the value reads in its row. */
 	const VALUE: { [R in ValueRule]: { name: string; question: string; reads: (rules: ClaimRules) => string } } = {
 		latestAfterDays: {
@@ -178,15 +178,16 @@
 
 	// Before the parts are drawn: a switch shows by a small shake that its save was refused, when it turns back in the
 	// same moment in which the save ends.
-	let wasSaving = untrack(() => saving);
+	// A copy, for an app that adds to its list and takes away from it instead of handing over a new one.
+	let wasSaving = untrack(() => [...saving]);
 	$effect.pre(() => {
 		const before = wasSaving;
-		wasSaving = saving;
+		wasSaving = [...saving];
 		const waits = (rule: SwitchRule) => busy(rule) || (!before.includes(rule) && rules?.[rule] !== turned[rule] && !refusedAt(rule));
 		const left = Object.entries(turned).filter(([rule]) => waits(rule as SwitchRule));
 		if (left.length < Object.keys(turned).length) turned = Object.fromEntries(left);
 		// Refused, or no answer at all: the dialog stays, with everything that was typed.
-		if (editing && posted !== null && !busy(editing) && stored(editing) === posted) {
+		if (editing && posted !== null && !busy(editing) && !refusedAt(editing) && stored(editing) === posted) {
 			posted = null;
 			editOpen = false;
 		}
@@ -225,9 +226,15 @@
 	});
 	function again() {
 		tried = problem;
-		if (onretry) onretry();
-		// Not a reload, which after a post would offer to send it again.
-		else location.assign(location.origin + location.pathname);
+		if (onretry) {
+			onretry();
+			return;
+		}
+		// The page's own address, fetched afresh, without the mark a form action left in its query. Not a reload, which after
+		// a post would offer to send it again.
+		const kept = [...new URLSearchParams(location.search)].filter(([key]) => !key.startsWith("/"));
+		const query = new URLSearchParams(kept).toString();
+		location.assign(location.origin + location.pathname + (query ? `?${query}` : ""));
 	}
 </script>
 

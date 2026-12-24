@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick, type ComponentProps } from "svelte";
 import { posted } from "../../packages/svelte/src/lib/test-support/posted.test.helpers";
 import Settings from "../../packages/svelte/templates/settings/Settings.svelte";
+import type { Rule } from "../../packages/svelte/templates/settings/claim-rules";
 import { states } from "../../packages/svelte/templates/settings/fixtures";
 
 type Props = ComponentProps<typeof Settings>;
@@ -83,6 +84,18 @@ describe("settings: a switch", () => {
     expect(screen.queryByText("Not today.")).not.toBeNull();
   });
 
+  it("turns back without a word when no answer came, also where the app changes one list in place", async () => {
+    const saving = $state<Rule[]>([]);
+    open("default", { saving });
+    await turn(/^A receipt/);
+    saving.push("receiptRequired");
+    await tick();
+    expect(rule(/^A receipt/).checked).toBe(true);
+    saving.splice(0);
+    await tick();
+    expect(rule(/^A receipt/).checked).toBe(false);
+  });
+
   it("drops the reason once it is turned again, although the app still holds it", async () => {
     const { props, rerender } = open("refused");
     expect(screen.queryByText(/^This was not saved/)).not.toBeNull();
@@ -149,6 +162,19 @@ describe("settings: a value", () => {
     expect(screen.queryByText("A payout runs.")).not.toBeNull();
   });
 
+  it("stays open when a value that was not changed is refused", async () => {
+    const { rerender } = open("default");
+    await press("Change: Payout day");
+    await press("Save");
+    await rerender({ saving: ["payoutDay"] });
+    await rerender({
+      saving: [],
+      refusal: { ok: false, rule: "payoutDay", message: "A payout runs." },
+    });
+    await tick();
+    expect(dialog()!.textContent).toContain("A payout runs.");
+  });
+
   it("is not taken for saved by the answer to another rule", async () => {
     const { props, rerender } = open("default");
     await turn(/^A receipt/);
@@ -182,6 +208,13 @@ describe("settings: a value", () => {
     expect(
       screen.getByRole<HTMLInputElement>("textbox", { name: /^Amount/ }).value,
     ).toMatch(/^1.?000/);
+  });
+
+  it("counts one day as one", () => {
+    open("default", {
+      rules: { ...sample().default!.rules!, latestAfterDays: 1 },
+    });
+    expect(screen.queryByText("1 day")).not.toBeNull();
   });
 
   it("keeps one that was set elsewhere among the choices", async () => {
@@ -288,6 +321,19 @@ describe("settings: a failure", () => {
     await tick();
     expect(document.activeElement).toBe(head());
     expect(spoken).toEqual([problem().description]);
+  });
+
+  it("asks for the page's own address when the app loads nothing itself, without the mark of a post", async () => {
+    const before = location.href;
+    history.replaceState(null, "", "/settings/claims?edit=payoutDay&/save");
+    const assign = vi.spyOn(location, "assign").mockImplementation(() => {});
+    open("error", { onretry: undefined });
+    await press("Try again");
+    expect(assign).toHaveBeenCalledExactlyOnceWith(
+      `${location.origin}/settings/claims?edit=payoutDay`,
+    );
+    assign.mockRestore();
+    history.replaceState(null, "", before);
   });
 
   it("speaks the same failure again when a load stood in between", async () => {

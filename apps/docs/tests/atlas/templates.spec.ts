@@ -740,6 +740,10 @@ test("a switch saves by itself, and closing the form asks first", async ({
   const settings = await openSettings(page, "default", 1440);
   const receipt = settings.getByRole("switch", { name: /^A receipt/ });
   await receipt.press("Space");
+  // The answer has come: the page shows the state it leads to, with the rule as it was posted.
+  await expect(
+    settings.locator('[data-template-state="loose"]'),
+  ).toBeAttached();
   await expect(receipt).toBeChecked();
   await expect(receipt).toBeFocused();
   await settings.getByRole("button", { name: /^Close the form/ }).click();

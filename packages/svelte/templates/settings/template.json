@@ -93,7 +93,7 @@
     {
       "prop": "rules",
       "type": "ClaimRules | undefined",
-      "meaning": "The rules as they stand; `undefined` while they load. Every answer brings a new object: by that the screen knows a save went through."
+      "meaning": "The rules as they stand; `undefined` while they load. A value has been saved once this says what was posted, and its dialog closes then: the route stores a value as it was sent, or refuses it, and changes none on the way."
     },
     {
       "prop": "areas",
@@ -170,7 +170,7 @@
     {
       "id": "loose",
       "title": "Few rules",
-      "note": "The same page with every rule at its other end: Never, No limit, switches off."
+      "note": "The same page with the most open answers: Never, No limit, every switch off."
     },
     {
       "id": "saving",
