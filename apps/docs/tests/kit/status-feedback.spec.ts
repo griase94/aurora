@@ -692,21 +692,22 @@ for (const width of [390, 1440]) {
   });
 }
 
-/** What of a pill's mark can be seen: each part's opacity, and whether the shape is filled. */
+/** What of a pill's mark can be seen, per tone in the scope: each part's opacity, and whether the shape is filled. */
 const marksUnder = (page: Page, scope: string) =>
   page.locator(scope).evaluate((el) =>
     Object.fromEntries(
-      ["success", "critical", "info", "warn"].map((tone) => {
+      ["success", "critical", "info", "warn"].flatMap((tone) => {
         const svg = el.querySelector(
           `svg[data-glyph="status-sign"][data-tone="${tone}"]`,
-        )!;
+        );
+        if (!svg) return [];
         const parts = [...svg.querySelectorAll<SVGElement>("[data-part]")];
         const shown = parts
           .filter((p) => Number(getComputedStyle(p).opacity) > 0)
           .map((p) => p.dataset.part);
         const frame = getComputedStyle(parts[0]!);
         const filled = Number(frame.fillOpacity) === 1;
-        return [tone, `${shown.join("+")}${filled ? ", filled" : ""}`];
+        return [[tone, `${shown.join("+")}${filled ? ", filled" : ""}`]];
       }),
     ),
   );
@@ -765,6 +766,23 @@ test("each preset of data-aurora-marks shows its parts of the mark, a filled one
     .locator("[data-unset]")
     .evaluate((el) => el.removeAttribute("data-aurora-marks"));
   expect(await marksUnder(page, "[data-unset]")).toEqual(plain);
+});
+
+test("a ProblemFlag shows its octagon in every preset, filled under solid", async ({
+  page,
+}) => {
+  await open(page, "components-feedback-problemflag--states");
+  const under = async (look: string | null) => {
+    await page.evaluate((v) => {
+      if (v) document.documentElement.setAttribute("data-aurora-marks", v);
+      else document.documentElement.removeAttribute("data-aurora-marks");
+    }, look);
+    return (await marksUnder(page, "body"))["critical"];
+  };
+  expect(await under(null)).toBe("frame+sign");
+  expect(await under("outline")).toBe("frame+sign");
+  // The sign inside the octagon is its exclamation mark, never the cross.
+  expect(await under("solid")).toBe("frame+sign, filled");
 });
 
 /** The opacity of the edge each status pill of a scope draws, one entry per distinct value. */

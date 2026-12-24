@@ -6,7 +6,8 @@
   draw what they drew.
 - `data-aurora-marks="outline"` on the root (`<html>` or `<body>`) or on a part of a page keeps the
   previous marks. `solid` fills the shapes and cuts the sign out.
-- A ProblemFlag keeps its octagon: something is missing, nothing was refused.
+- A ProblemFlag keeps its octagon: something is missing, nothing was refused. It hands the octagon to
+  the pill as an icon of its own, so its mark carries `data-mark="custom"`, no longer `"critical"`.
 - The cross says rejected, failed, error. A `critical` pill that says something else, such as
   overdue, names a glyph of its own: `<StatusPill tone="critical" icon={…}>`.
 - Find: `grep -rnE "tone=.?.?critical" src | grep -i pill`, and `grep -rnE "['\"]critical['\"]" src`
