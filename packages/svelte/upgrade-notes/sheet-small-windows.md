@@ -6,14 +6,17 @@
   and the X no longer scroll away. The choices sit in a `Sheet.Body` now.
 - With a phone's keyboard open, a sheet from the side or the top ends where the keyboard starts.
 - Where a dialog or a sheet scrolls as a whole, text no longer shows through the X.
+- A sticky `FormFooter` in a sheet or a docked dialog stands on the keyboard once, not twice, and
+  is not pinned in a low window.
 - `Sheet.Body` and `Dialog.Body` notice text that arrives later, so a keyboard can scroll it in
   Safari too.
 - Find: `grep -rnE "(BottomSheet|Sheet\.?Content)" src`, and look at the classes on it, also on a
   later line.
 - Do: a selector that counts on the choices being direct children of the surface
   (`[&>nav]:…`, `[data-slot="sheet-content"] > …`) goes one level deeper. On a `Sheet.Content` with
-  a `Sheet.Header` and no `Sheet.Body`, a `gap-*` class now also counts above the title: put the
-  gap on the content instead.
+  a `Sheet.Header`, a `gap-*` or a `grid` of your own now also counts the X's row, which is 0px
+  high, above the title: put it on an element inside instead. A `pb-*` on a `BottomSheet` adds to
+  the 1rem its choices keep below them.
 - Check: open the longest sheet and the longest action list on a phone, scroll them, and turn the
   phone on its side.
 
@@ -72,7 +75,7 @@
       "components": ["dialog", "sheet"],
       "look": "changed",
       "was": "Text that scrolled past the X showed through it.",
-      "now": "The X stands on the surface's colour, and stays in a sheet that scrolls as a whole.",
+      "now": "Once the surface is scrolled, the X stands on its colour; in a sheet that scrolls as a whole it stays.",
       "keep": {
         "none": "defect",
         "why": "Two texts lay over each other."
@@ -100,7 +103,7 @@
       "keep": {
         "css": [
           "[data-slot=\"sheet-content\"][data-slot][data-slot][data-presentation=\"sheet\"]:is([data-side=\"start\"], [data-side=\"end\"])[data-size=\"sm\"] [data-slot=\"sheet-footer\"] { flex-wrap: wrap-reverse; }",
-          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-presentation=\"sheet\"]:is([data-side=\"start\"], [data-side=\"end\"])[data-size=\"sm\"] [data-slot=\"sheet-footer\"] > [data-button-size] { flex: 0 1 auto; }",
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-presentation=\"sheet\"]:is([data-side=\"start\"], [data-side=\"end\"])[data-size=\"sm\"] [data-slot=\"sheet-footer\"]:not([data-equal]) > [data-button-size] { flex: 0 1 auto; }",
           "[data-slot=\"sheet-content\"][data-slot][data-slot][data-presentation=\"sheet\"]:is([data-side=\"start\"], [data-side=\"end\"])[data-size=\"sm\"] [data-slot=\"sheet-footer\"] > [data-button-size][data-variant=\"ghost\"] { background-color: transparent; }"
         ]
       },
@@ -114,7 +117,9 @@
       "now": "The body scrolls to the sheet's edge.",
       "keep": {
         "css": [
-          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-side=\"bottom\"]:not(:has([data-slot=\"sheet-footer\"])) { padding-block-end: max(env(safe-area-inset-bottom), 1rem); }"
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-side=\"bottom\"]:not([data-preset=\"bottom-sheet\"]):not(:has([data-slot=\"sheet-footer\"])) { padding-block-end: max(env(safe-area-inset-bottom), 1rem); }",
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-side=\"bottom\"]:not([data-preset=\"bottom-sheet\"]):not(:has([data-slot=\"sheet-footer\"])) [data-slot=\"sheet-body\"] { padding-block-end: var(--sheet-pad); }",
+          "[data-popover-content][data-slot=\"sheet-content\"][data-slot][data-slot]:not([data-has-footer]) { padding-block-end: max(env(safe-area-inset-bottom), 1rem) !important; }"
         ]
       },
       "design": ["overlays"]
@@ -132,9 +137,20 @@
       "design": ["overlays"]
     },
     {
+      "components": ["form-footer", "sticky-action-bar"],
+      "look": "changed",
+      "was": "With a phone's keyboard open, a sticky form footer in a sheet or a docked dialog was lifted twice and stood in the middle of the form; in a window lower than 30rem it stayed pinned.",
+      "now": "It stands on the keyboard once, and at the end of the content in a low window.",
+      "keep": {
+        "none": "defect",
+        "why": "It covered the fields."
+      },
+      "design": ["overlays", "forms"]
+    },
+    {
       "components": ["overlay"],
       "look": "same",
-      "why": "A helper the bodies share: it notices content that arrives later."
+      "why": "Two helpers the surfaces share: one notices content that arrives later, one marks a surface that is scrolled."
     }
   ]
 }

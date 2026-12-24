@@ -78,6 +78,58 @@ describe("aboveKeyboard", () => {
     expect(node.style.getPropertyValue("--kb-inset")).toBe("300px");
   });
 
+  describe("inside a surface that ends where the keyboard starts", () => {
+    afterEach(() => {
+      document.body.innerHTML = "";
+    });
+
+    function inside(slot: string, presentation: string) {
+      const surface = document.createElement("div");
+      surface.dataset.slot = slot;
+      surface.dataset.presentation = presentation;
+      const node = document.createElement("form");
+      surface.append(node);
+      document.body.append(surface);
+      vi.stubGlobal("innerHeight", INNER);
+      const v = mockViewport({ height: INNER - 340 });
+      aboveKeyboard(node);
+      v.fire();
+      return node;
+    }
+
+    it("is not lifted a second time", () => {
+      for (const [slot, presentation] of [
+        ["sheet-content", "sheet"],
+        ["sheet-content", "docked"],
+        ["dialog-content", "docked"],
+      ] as const) {
+        const node = inside(slot, presentation);
+        expect(node.hasAttribute("data-keyboard"), `${slot} ${presentation}`).toBe(false);
+        expect(node.style.getPropertyValue("--kb-inset")).toBe("0px");
+      }
+    });
+
+    it("is lifted in a fullscreen dialog, which keeps its height", () => {
+      expect(inside("dialog-content", "fullscreen").hasAttribute("data-keyboard")).toBe(true);
+    });
+  });
+
+  it("brings the field that opened the keyboard back into sight, once", () => {
+    const { v, node } = setup({ height: INNER });
+    const field = document.createElement("input");
+    const scrollIntoView = vi.fn();
+    field.scrollIntoView = scrollIntoView;
+    node.append(field);
+    document.body.append(node);
+    field.focus();
+    v.height = INNER - 340;
+    v.fire();
+    v.fire("scroll");
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    node.remove();
+  });
+
   it("stops listening on destroy", () => {
     const { v, node, action } = setup({ height: INNER });
     action.destroy?.();

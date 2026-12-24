@@ -7,7 +7,8 @@
  * - a list longer than a BottomSheet scrolls under its title: the title, the
  *   grabber and the X stay, and the last row can be reached;
  * - a BottomSheet's title stands over its choices at every width;
- * - the software keyboard: a side sheet ends where the keyboard starts;
+ * - the software keyboard: a side sheet ends where the keyboard starts, and
+ *   a form's own footer pinned in it is not lifted a second time;
  * - a small side sheet: its buttons fill the row, the act last.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -16,6 +17,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 const PLAYGROUND = "components-overlays-sheet--playground";
 const SIZES = "components-overlays-sheet--sizes";
+const PINNED_FORM = "components-overlays-sheet--pinned-form-footer";
 const SHORT_WINDOW = "components-overlays-sheet--short-window";
 const ACTION_SHEET = "components-overlays-bottomsheet--playground";
 const LONG_LIST = "components-overlays-bottomsheet--long-list";
@@ -89,44 +91,59 @@ test.describe("Sheet in a short window", () => {
     });
   }
 
-  test("the X stays while the sheet scrolls, and nothing shows through it", async ({
-    page,
-  }) => {
-    await open(page, storyUrl(SHORT_WINDOW), 1440, 1100);
-    const surfaces = page.locator(SURFACE);
-    await expect(surfaces).toHaveCount(3);
-    for (const surface of await surfaces.all()) {
-      const side = await surface.getAttribute("data-side");
-      const anchor = surface.locator('[data-slot="sheet-close-anchor"]');
-      const x = anchor.locator("button");
-      const before = (await x.boundingBox())!;
-      const moved = await surface.evaluate((el) => {
-        el.scrollTop = 80;
-        return el.scrollTop;
-      });
-      expect(moved, `${side}: scrolls`).toBeGreaterThan(20);
-      const after = (await x.boundingBox())!;
-      expect(
-        Math.abs(after.y - before.y),
-        `${side}: X stays`,
-      ).toBeLessThanOrEqual(0.5);
-      const plate = await anchor.evaluate((el) => {
-        const own = getComputedStyle(el, "::before");
-        const button = el.querySelector("button")!.getBoundingClientRect();
-        return {
-          ground: own.backgroundColor,
-          sheet: getComputedStyle(el.parentElement!).backgroundColor,
-          covers:
-            parseFloat(own.width) >= button.width &&
-            parseFloat(own.height) >= button.height,
-        };
-      });
-      expect(plate.covers, `${side}: the plate is as large as the X`).toBe(
-        true,
-      );
-      expect(plate.ground).toBe(plate.sheet);
-    }
-  });
+  /** The ground the X stands on, beside what the sheet itself paints. */
+  const plateOf = (surface: Locator) =>
+    surface.locator('[data-slot="sheet-close-anchor"]').evaluate((el) => {
+      const own = getComputedStyle(el, "::before");
+      const sheet = getComputedStyle(el.parentElement!);
+      const button = el.querySelector("button")!.getBoundingClientRect();
+      return {
+        drawn: own.content !== "none",
+        ground: own.backgroundColor,
+        sheetGround: sheet.backgroundColor,
+        step: own.boxShadow,
+        sheetSteps: sheet.boxShadow,
+        covers:
+          parseFloat(own.width) >= button.width &&
+          parseFloat(own.height) >= button.height,
+      };
+    });
+
+  for (const theme of ["Light", "Dark"] as const)
+    test(`the X stays while the sheet scrolls, and nothing shows through it, ${theme}`, async ({
+      page,
+    }) => {
+      await open(page, storyUrl(SHORT_WINDOW, theme), 1440, 1100);
+      const surfaces = page.locator(SURFACE);
+      await expect(surfaces).toHaveCount(3);
+      for (const surface of await surfaces.all()) {
+        const side = await surface.getAttribute("data-side");
+        const x = surface.locator('[data-slot="sheet-close-anchor"] button');
+        const before = (await x.boundingBox())!;
+        expect((await plateOf(surface)).drawn, `${side}: bare at rest`).toBe(
+          false,
+        );
+        const moved = await surface.evaluate((el) => {
+          el.scrollTop = 80;
+          return el.scrollTop;
+        });
+        expect(moved, `${side}: scrolls`).toBeGreaterThan(20);
+        await expect(surface).toHaveAttribute("data-scrolled", "");
+        const after = (await x.boundingBox())!;
+        expect(
+          Math.abs(after.y - before.y),
+          `${side}: X stays`,
+        ).toBeLessThanOrEqual(0.5);
+        const plate = await plateOf(surface);
+        expect(plate.drawn, `${side}: a plate`).toBe(true);
+        expect(plate.covers, `${side}: the plate is as large as the X`).toBe(
+          true,
+        );
+        // The colour and, in Dark, the step the sheet lays over it.
+        expect(plate.ground).toBe(plate.sheetGround);
+        expect(plate.sheetSteps).toContain(plate.step);
+      }
+    });
 });
 
 test("a list longer than a BottomSheet scrolls under its title", async ({
@@ -195,18 +212,36 @@ test("a side sheet ends where the software keyboard starts", async ({
   expect(footer.y + footer.height).toBeLessThanOrEqual(844 - KEYBOARD + 0.5);
 });
 
+test("a form's own footer in a sheet stands on the keyboard once", async ({
+  page,
+}) => {
+  await openKeyboard(page, 336);
+  await open(page, storyUrl(PINNED_FORM), 390, 844);
+  const surface = page.locator(SURFACE);
+  const footer = surface.locator('[data-testid="form-footer"]');
+  await expect(footer).toBeVisible();
+  const [bar, sheet] = [
+    (await footer.boundingBox())!,
+    (await surface.boundingBox())!,
+  ];
+  // The sheet ends at the keyboard by itself: its footer stays on its edge.
+  expect(
+    Math.abs(bar.y + bar.height - (sheet.y + sheet.height)),
+  ).toBeLessThanOrEqual(1);
+});
+
 test("the buttons of a small side sheet fill its row, the act last", async ({
   page,
 }) => {
   await open(page, storyUrl(SIZES), 1440, 1000);
   const surface = page.locator(`${SURFACE}[data-side="end"][data-size="sm"]`);
   await expect(surface).toHaveAttribute("data-presentation", "sheet");
-  const row = await surface
-    .locator('[data-slot="sheet-footer"]')
-    .evaluate((footer) => {
-      const cs = getComputedStyle(footer);
-      const box = footer.getBoundingClientRect();
-      const buttons = [...footer.querySelectorAll("button")].map((b) =>
+  const footer = surface.locator('[data-slot="sheet-footer"]');
+  const measure = () =>
+    footer.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const buttons = [...el.querySelectorAll("button")].map((b) =>
         b.getBoundingClientRect(),
       );
       return {
@@ -215,9 +250,22 @@ test("the buttons of a small side sheet fill its row, the act last", async ({
         first: Math.min(...buttons.map((b) => b.left)),
         last: Math.max(...buttons.map((b) => b.right)),
         tops: buttons.map((b) => b.top),
+        bottoms: buttons.map((b) => b.bottom),
       };
     });
-  expect(Math.abs(row.first - row.start)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(row.last - row.end)).toBeLessThanOrEqual(0.5);
-  expect(row.tops[1]).toBeGreaterThanOrEqual(row.tops[0]!);
+  const fills = (row: Awaited<ReturnType<typeof measure>>) => {
+    expect(Math.abs(row.first - row.start)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(row.last - row.end)).toBeLessThanOrEqual(0.5);
+  };
+  fills(await measure());
+  // Two labels that do not share a row stack, and the act stands last.
+  await footer
+    .locator("button")
+    .last()
+    .evaluate((el) => {
+      el.textContent = "Show the 12 overdue invoices of this year";
+    });
+  const stacked = await measure();
+  fills(stacked);
+  expect(stacked.tops[1]).toBeGreaterThanOrEqual(stacked.bottoms[0]!);
 });

@@ -150,6 +150,7 @@ and returns focus to the trigger.
 	import { pushOpenModal } from "../overlay/modal-stack.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
+	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
 	import { getDialogContext, warnOnce } from "../dialog/context.js";
 	import SheetOverlay from "./sheet-overlay.svelte";
 	import { getSheetPreset } from "./preset.js";
@@ -419,7 +420,8 @@ and returns focus to the trigger.
 		{#snippet child({ props })}
 			<div
 				{...props}
-				{@attach keyboardEdge}
+				{@attach scoped || framed ? undefined : keyboardEdge}
+				{@attach surfaceScrolled}
 				{@attach drag}
 				aria-modal={scoped || framed ? "false" : "true"}
 				data-slot="sheet-content"

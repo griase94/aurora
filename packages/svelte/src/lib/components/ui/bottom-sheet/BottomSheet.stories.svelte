@@ -111,7 +111,7 @@
 		] as row (row.label)}
 			{@const Icon = row.icon}
 			<li>
-				<button type="button" class="flex min-h-12 w-full items-center gap-3 px-5 text-start text-body {row.tone} hover:bg-secondary focus-visible:focus-ring">
+				<button type="button" class="flex min-h-12 w-full items-center gap-3 px-5 text-start text-body {row.tone} hover:bg-secondary focus-visible:focus-ring-inset">
 					<Icon size={20} strokeWidth={2} aria-hidden="true" />
 					<span>{row.label}</span>
 				</button>

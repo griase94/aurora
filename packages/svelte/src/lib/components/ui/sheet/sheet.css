@@ -20,6 +20,9 @@
     --_sheet-dir: 1;
     --_sheet-inline: 24rem;
     --_sheet-block: 85%;
+    /* Where the surface scrolls itself, a field that takes focus stops below
+       the X. */
+    scroll-padding-block-start: 3.5rem;
     /* What the surface leaves free above its header; the X follows it. */
     --_sheet-top: 0px;
     /* The edge a footer repeats where it covers this surface's own. */
@@ -212,7 +215,7 @@
     flex-wrap: wrap;
   }
   [data-slot="sheet-content"][data-presentation="sheet"]:is([data-side="start"], [data-side="end"])[data-size="sm"]
-    [data-slot="sheet-footer"]
+    [data-slot="sheet-footer"]:not([data-equal])
     > [data-button-size] {
     flex: 1 1 auto;
   }
@@ -239,14 +242,14 @@
     [data-slot="sheet-close-anchor"] {
     --_sheet-close-end: 0px;
   }
-  /* Where the surface itself scrolls (no Body, or a short window) the X stays
-     while the title leaves: sticky at its own resting place, on a plate of the
-     surface's colour, so no line shows through it. Only where the parts bring
-     the padding; a surface the caller pads by hand keeps the X in its corner. */
+  /* Where the surface itself scrolls (a header and no Body, or a short window)
+     the X stays while the title leaves: sticky at its own resting place. Only
+     where the parts bring the padding, at any depth (a form may hold them); a
+     surface the caller pads by hand keeps the X in its corner. */
   [data-slot="sheet-content"]:is(
-      [data-short],
-      :not(:has(> [data-slot="sheet-body"], > .contents > [data-slot="sheet-body"]))
-    ):has(> [data-slot="sheet-header"], > .contents > [data-slot="sheet-header"])
+      [data-short]:has([data-slot="sheet-header"], [data-slot="sheet-body"]),
+      :has([data-slot="sheet-header"]):not(:has([data-slot="sheet-body"]))
+    )
     > [data-slot="sheet-close-anchor"] {
     position: sticky;
     flex-shrink: 0;
@@ -256,11 +259,9 @@
     translate: 0 0.25rem;
     background-color: inherit;
   }
-  [data-slot="sheet-content"]:is(
-      [data-short],
-      :not(:has(> [data-slot="sheet-body"], > .contents > [data-slot="sheet-body"]))
-    ):has(> [data-slot="sheet-header"], > .contents > [data-slot="sheet-header"])
-    > [data-slot="sheet-close-anchor"]::before {
+  /* Once text passes under it, it stands on a plate of the surface's colour,
+     its step in Dark included. */
+  [data-slot="sheet-content"][data-scrolled] > [data-slot="sheet-close-anchor"]::before {
     content: "";
     position: absolute;
     inset-block-start: 0.75rem;
@@ -269,6 +270,7 @@
     block-size: 2.5rem;
     border-radius: var(--radius-control);
     background-color: inherit;
+    box-shadow: var(--au-pinned-lift);
   }
 
   /* ── grabber: bottom side only, the drag zone across the top ────────────
@@ -320,10 +322,7 @@
      a caller that clips the surface around its own scroll region would leave
      what the Body no longer scrolls out of reach. The sizes are caps for a
      tall box; here a top or bottom sheet may take all but 1rem. */
-  [data-slot="sheet-content"][data-short]:has(
-      > [data-slot="sheet-body"],
-      > .contents > [data-slot="sheet-body"]
-    ) {
+  [data-slot="sheet-content"][data-short]:has([data-slot="sheet-body"]) {
     overflow-y: auto !important;
   }
   [data-slot="sheet-content"][data-short]:is([data-side="top"], [data-side="bottom"]) {

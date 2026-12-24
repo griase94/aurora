@@ -220,7 +220,8 @@ use `Sheet side="bottom"`.
 		closeOnBack={legacy ? false : closeOnBack}
 		historyEntry={legacy ? undefined : historyEntry}
 		class={cn(
-			closeMode === 'focus' && '[&_[data-overlay-close]:not(:focus-visible)]:sr-only',
+			closeMode === 'focus' &&
+				'[&_[data-overlay-close]:not(:focus-visible)]:sr-only [&>[data-slot=sheet-close-anchor]:not(:has(:focus-visible))]:before:hidden',
 			className
 		)}
 		{...contentProps}

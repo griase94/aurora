@@ -24,6 +24,9 @@
     padding: var(--dialog-pad);
     box-shadow: var(--elev-4);
     overflow-y: auto;
+    /* Where the surface scrolls itself, a field that takes focus stops below
+       the X. */
+    scroll-padding-block-start: 3.5rem;
     overscroll-behavior: contain;
   }
   [data-slot="dialog-content"][data-size="sm"] {
@@ -191,20 +194,12 @@
   }
 
   /* Where the surface itself scrolls (no Body, or a short window) text passes
-     under the X: it stands on a plate of the surface's colour, so no line
-     shows through it. */
-  [data-slot="dialog-content"]:is(
-      [data-short],
-      :not(:has(> [data-slot="dialog-body"], > .contents > [data-slot="dialog-body"]))
-    )
-    > [data-slot="dialog-close-anchor"] {
+     under the X: from then on it stands on a plate of the surface's colour,
+     its step in Dark included, so no line shows through it. */
+  [data-slot="dialog-content"][data-scrolled] > [data-slot="dialog-close-anchor"] {
     background-color: inherit;
   }
-  [data-slot="dialog-content"]:is(
-      [data-short],
-      :not(:has(> [data-slot="dialog-body"], > .contents > [data-slot="dialog-body"]))
-    )
-    > [data-slot="dialog-close-anchor"]::before {
+  [data-slot="dialog-content"][data-scrolled] > [data-slot="dialog-close-anchor"]::before {
     content: "";
     position: absolute;
     inset-block-start: 0.75rem;
@@ -213,6 +208,7 @@
     block-size: 2.5rem;
     border-radius: var(--radius-control);
     background-color: inherit;
+    box-shadow: var(--au-pinned-lift);
   }
   [data-slot="dialog-content"][data-presentation="centered"]
     > [data-slot="dialog-close-anchor"]::before {

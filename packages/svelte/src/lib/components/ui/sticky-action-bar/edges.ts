@@ -12,6 +12,8 @@
  * anything under 120px is ignored). A pinch-zoom also shrinks the visual
  * viewport (height = innerHeight / scale) without any keyboard, so while the
  * page is zoomed the last state is kept instead of read as a keyboard.
+ * Inside a sheet or a docked dialog the surface ends at the keyboard already,
+ * so a footer pinned in one is not lifted again.
  *
  * `scrollEdge` (the bars, the Dialog and Sheet footers, `stickyFooter`):
  * `data-scrolled` (a fade or a raised edge, by the surface's classes) is set
@@ -31,17 +33,25 @@ import { DEV } from "esm-env";
 
 const KEYBOARD_MIN_PX = 120;
 
+/** Surfaces that end where the keyboard starts: what is pinned inside one stands above it already. */
+const ON_KEYBOARD = '[data-slot="sheet-content"], [data-slot="dialog-content"]:not([data-presentation="fullscreen"])';
+
 export function aboveKeyboard(node: HTMLElement) {
   const vv = typeof window !== "undefined" ? window.visualViewport : null;
   if (!vv) return {};
   const update = () => {
     if (vv.scale > 1.01) return;
     const inset = window.innerHeight - vv.height * vv.scale - vv.offsetTop;
-    const open = inset > KEYBOARD_MIN_PX;
+    const open = inset > KEYBOARD_MIN_PX && !node.parentElement?.closest(ON_KEYBOARD);
+    const opens = open && !node.hasAttribute("data-keyboard");
     node.style.setProperty("--kb-inset", open ? `${Math.round(inset)}px` : "0px");
     if (open) node.style.setProperty("--vv-h", `${Math.round(vv.height)}px`);
     else node.style.removeProperty("--vv-h");
     node.toggleAttribute("data-keyboard", open);
+    // The node is lower from here on: the field that opened the keyboard may
+    // stand behind its footer now.
+    const field = document.activeElement;
+    if (opens && node.contains(field)) field?.scrollIntoView?.({ block: "nearest" });
   };
   vv.addEventListener("resize", update);
   vv.addEventListener("scroll", update);
