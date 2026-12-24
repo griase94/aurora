@@ -3,8 +3,9 @@
  * loader is a stand-in the test answers by hand.
  */
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import Harness from "./popover.test.svelte";
+import { loadPopoverSurface } from "./load-surface.svelte.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
 vi.mock("../../../a11y/announce.js", () => ({ announce: () => {} }));
@@ -47,6 +48,8 @@ vi.mock("./sheet-surface.svelte.js", async () => {
 });
 
 const real = window.matchMedia;
+// The surface itself is there; the sheet's code is what is on its way.
+beforeAll(() => loadPopoverSurface());
 beforeEach(() => {
   loader.asked = 0;
   loader.surface = null;
