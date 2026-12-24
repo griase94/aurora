@@ -191,6 +191,21 @@
 		return () => cancelAnimationFrame(frame);
 	});
 
+	// A tap elsewhere closes the bubble by its click. bits-ui adds its own click
+	// listener from a timer that starts as the finger goes down; while the page
+	// is busy the click comes first, and the bubble stayed open over a page that
+	// had moved on. So this one listens from the opening on. Where bits-ui was in
+	// time, or a mouse was pressed, the bubble is closed already.
+	$effect(() => {
+		if (!open || framed) return;
+		const elsewhere = ({ target }: MouseEvent) => {
+			if (!(target instanceof Node) || triggerEl?.contains(target) || contentEl?.contains(target)) return;
+			setOpen(false);
+		};
+		document.addEventListener("click", elsewhere, true);
+		return () => document.removeEventListener("click", elsewhere, true);
+	});
+
 	/** Tab leaves the trigger: into the link when there is one, else on, closing the bubble. */
 	function onTriggerKeydown(event: KeyboardEvent) {
 		if (event.key !== "Tab" || event.shiftKey || !open) return;
@@ -207,6 +222,14 @@
 		if (event.shiftKey) event.preventDefault();
 		triggerEl?.focus();
 		if (!event.shiftKey) setOpen(false);
+	}
+
+	/** Focus goes back to the trigger, unless the press that closed the bubble put it elsewhere. */
+	function returnFocus(event: Event) {
+		const active = document.activeElement;
+		const elsewhere =
+			active && active !== document.body && active !== triggerEl && !contentEl?.contains(active);
+		if (framed || elsewhere) event.preventDefault();
 	}
 
 	function triggerProps(props: Record<string, unknown>) {
@@ -254,7 +277,7 @@
 				trapFocus={false}
 				interactOutsideBehavior={framed ? "ignore" : "close"}
 				escapeKeydownBehavior={framed ? "ignore" : "close"}
-				onCloseAutoFocus={(event) => framed && event.preventDefault()}
+				onCloseAutoFocus={returnFocus}
 				onOpenAutoFocus={(event) => event.preventDefault()}
 			>
 				{#snippet child({ wrapperProps, props, open: shown })}

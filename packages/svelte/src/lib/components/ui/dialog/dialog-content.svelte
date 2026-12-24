@@ -151,6 +151,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
+	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
 	import { getDialogContext, setInDialogContent, warnOnce } from "./context.js";
 	// The overlay foundation (scrim blur, nesting, layers, a pressable toaster)
@@ -450,7 +451,8 @@ through `onDismiss`), and returns focus to the trigger.
 		{#snippet child({ props })}
 			<div
 				{...props}
-				{@attach keyboardEdge}
+				{@attach framed ? undefined : keyboardEdge}
+				{@attach surfaceScrolled}
 				{@attach drag}
 				aria-modal={scoped || framed ? "false" : "true"}
 				data-slot="dialog-content"

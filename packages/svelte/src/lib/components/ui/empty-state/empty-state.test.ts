@@ -140,9 +140,9 @@ describe("EmptyState — the ground it sits on (owner decision, 02.11.2026)", ()
     )!;
     expect(desc.className).toContain("text-pretty");
     // Hyphens-auto split short words in centred copy („wer-den");
-    // a compound that does not fit still wraps (break-words), never overflows.
+    // a compound that does not fit still breaks, never overflows.
     expect(desc.className).not.toContain("hyphens-auto");
-    expect(desc.className).toContain("break-words");
+    expect(desc.className).toContain("[overflow-wrap:anywhere]");
   });
 
 });

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: builds-on-an-open-pull-request
+expected_outcome: |
+  Verdict defer until pull request 71 lands, its number in note, dependsOn empty; the two acceptance checks count as naming their tests.

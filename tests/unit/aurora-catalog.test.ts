@@ -197,23 +197,27 @@ describe("choose", () => {
         "  3. anything else → PearBowl",
         "     Why: Pears bruise.",
         "",
-        "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing fits? Read the table first; then 'When the library falls short' in that skill.",
+        "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing here does the job? Then build nothing yet: 'When the library falls short' in that skill comes first.",
       ].join("\n"),
     );
   });
 
-  it("ends every answer on headings the skill has", () => {
-    const skill = readFileSync(
-      new URL(
-        "../../packages/svelte/skills/aurora-building-screens/SKILL.md",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-    const quoted = [...catalog.NEXT.matchAll(/'([^']+)'/g)].map((m) => m[1]);
-    expect(quoted).toHaveLength(2);
-    for (const heading of quoted) expect(skill).toContain(`\n## ${heading}\n`);
-  });
+  it.each(["NEXT", "NOTHING"] as const)(
+    "%s names headings the skill has",
+    (end) => {
+      const skill = readFileSync(
+        new URL(
+          "../../packages/svelte/skills/aurora-building-screens/SKILL.md",
+          import.meta.url,
+        ),
+        "utf8",
+      );
+      const quoted = [...catalog[end].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+      expect(quoted).toHaveLength(2);
+      for (const heading of quoted)
+        expect(skill).toContain(`\n## ${heading}\n`);
+    },
+  );
 
   it.each([
     ["nothing", "zzz"],
@@ -225,11 +229,12 @@ describe("choose", () => {
     (_where, asked) => {
       expect(run("choose", asked)).toBe(0);
       expect(printed().split("\n").slice(0, 3)).toEqual([
-        `No component and no decision table matches "${asked}". Ask again in the words of a table's title, if one is meant:`,
+        `No component and no decision table matches "${asked}". Ask once more in other words, or in those of a table's title:`,
         "  - Picking fruit",
         "  - Lighting a room",
       ]);
       expect(printed()).not.toContain("## ");
+      expect(printed().endsWith(catalog.NOTHING)).toBe(true);
     },
   );
 
@@ -327,7 +332,7 @@ describe("component", () => {
     expect(run("component", "AppleCrat")).toBe(1);
     expect(out).toEqual([]);
     expect(err.join("\n")).toMatch(
-      /no component AppleCrat; the nearest are AppleCrate, AppleBag, \w+$/,
+      /no component AppleCrat; the nearest are AppleCrate, AppleBag, \w+\. Search by the job: aurora-skills choose /,
     );
   });
 

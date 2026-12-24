@@ -210,6 +210,7 @@ use `Sheet side="bottom"`.
 		bind:ref
 		side="bottom"
 		size="md"
+		data-preset="bottom-sheet"
 		{onDismiss}
 		{messages}
 		{portal}
@@ -219,7 +220,8 @@ use `Sheet side="bottom"`.
 		closeOnBack={legacy ? false : closeOnBack}
 		historyEntry={legacy ? undefined : historyEntry}
 		class={cn(
-			closeMode === 'focus' && '[&_[data-overlay-close]:not(:focus-visible)]:sr-only',
+			closeMode === 'focus' &&
+				'[&_[data-overlay-close]:not(:focus-visible)]:sr-only [&>[data-slot=sheet-close-anchor]:not(:has(:focus-visible))]:before:hidden',
 			className
 		)}
 		{...contentProps}
@@ -235,6 +237,11 @@ use `Sheet side="bottom"`.
 			<!-- The X keeps its row when the header is for screen readers only. -->
 			<div aria-hidden="true" class="h-13 shrink-0"></div>
 		{/if}
-		{@render children()}
+		<!-- A list longer than the sheet scrolls under the title, so the title,
+		     the grabber and the X stay. The choices bring their own padding; the
+		     4px at the top are room for the focus ring of the first one. -->
+		<Sheet.Body class="-mt-1 gap-0 p-0 pt-1 pb-[max(env(safe-area-inset-bottom),1rem)]">
+			{@render children()}
+		</Sheet.Body>
 	</SheetContent>
 </Sheet.Root>

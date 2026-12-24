@@ -187,7 +187,7 @@
 		>
 			<h2 id={headingId} class="flex items-start gap-2 text-body font-semibold">
 				<CircleAlertIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
-				<span class="text-balance">{heading}</span>
+				<span class="min-w-0 text-balance">{heading}</span>
 			</h2>
 			<!-- Each row is a BLOCK link holding two inline spans: an
 			     inline-flex wrap kept a short row on one line and stacked a long
@@ -197,7 +197,8 @@
 			     short sentence in its middle; a sentence that wraps is tall
 			     enough by itself and takes 6px above and below, so the rows
 			     read as one list. -->
-			<ul class="mt-2 flex flex-col gap-1 pl-6 pointer-coarse:gap-0">
+			<!-- `role="list"`: Safari drops the list semantics of a `<ul>` without markers. -->
+			<ul role="list" class="mt-2 flex flex-col gap-1 ps-6 pointer-coarse:gap-0">
 				{#each items as item (item.key)}
 					<li>
 						<a
