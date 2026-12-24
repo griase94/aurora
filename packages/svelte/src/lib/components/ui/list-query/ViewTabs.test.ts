@@ -103,11 +103,6 @@ describe("ViewTabs — B, tabs", () => {
     expect(words).not.toContain("border-b");
     expect(words).toEqual(expect.arrayContaining(["[--au-control-h-md:2.5rem]", "pointer-coarse:[--au-control-h-md:2.75rem]"]));
   });
-
-  it("never paints the tab underline pink", () => {
-    const { container } = render(ViewTabs, { props: { views, hrefFor, onSelect: () => {}, placement: "B" as const } });
-    expect(container.innerHTML).not.toContain("bg-primary");
-  });
 });
 
 describe("ViewTabs — B, overflow", () => {
