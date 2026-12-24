@@ -370,7 +370,7 @@ test("Dark: the fade of a low menu has the menu's own colour", async ({
   const png = await page.screenshot({
     clip: {
       x: box.x + 2,
-      y: box.y + box.height - 8,
+      y: box.y + box.height - 3,
       width: box.width - 4,
       height: 1,
     },
