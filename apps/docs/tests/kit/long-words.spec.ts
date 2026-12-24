@@ -179,3 +179,40 @@ test("a popover without parts ends in the room beside its anchor and scrolls", a
   expect(bottom).toBeLessThanOrEqual(end + 1);
   expect(scrolls).toBe(true);
 });
+
+test("the fix links of one checklist all stand under their texts, or all beside", async ({
+  page,
+}) => {
+  await open(page, `${FEEDBACK}-checklist--states`, 1440);
+  // The list with two gaps, whose links differ in length.
+  const list = page.locator('[data-slot="checklist"]').last();
+  const at = (style: string) =>
+    list.evaluate((el, css) => {
+      const parent = el.parentElement!;
+      parent.style.cssText = `max-width: none; ${css}`;
+      const below = [...el.querySelectorAll(".ck-fix")].map(
+        (a) =>
+          a.getBoundingClientRect().top >=
+          a.parentElement!.querySelector(".ck-body")!.getBoundingClientRect()
+            .bottom,
+      );
+      return { below, width: el.getBoundingClientRect().width };
+    }, style);
+  for (const width of [288, 358, 408])
+    expect((await at(`width: ${width}px`)).below, `${width}px`).toEqual([
+      true,
+      true,
+    ]);
+  for (const width of [600, 640])
+    expect((await at(`width: ${width}px`)).below, `${width}px`).toEqual([
+      false,
+      false,
+    ]);
+  // As wide as its content: no collapse, no blow-up, still one layout.
+  for (const display of ["inline-flex", "table-cell"]) {
+    const { below, width } = await at(`display: ${display}`);
+    expect(new Set(below).size, display).toBe(1);
+    expect(width, display).toBeGreaterThan(200);
+    expect(width, display).toBeLessThan(700);
+  }
+});

@@ -55,11 +55,11 @@
 
 <!-- Long German compounds (Zuwendungsbestätigung) hyphenate at a syllable
      only where even the whole row is too narrow, never break mid-syllable.
-     The text and the fix link share a wrapping row: the text keeps at least
-     14rem, so where the link does not fit beside it (a phone, a narrow
-     card, a tile) the link drops under the text instead of squeezing the
-     label into a ~160px column ("Freistellungsbe-scheid"). Intrinsic, so no
-     query at all: `@container`'s inline-size containment collapsed the list
+     The text and the fix link share a wrapping row. Under 25rem (a phone, a
+     narrow card, a tile) the text's basis is more than the row, so every link
+     stands under its text, whatever its length; from 25rem the text keeps at
+     least 14rem and the links stand beside it. Without this the rows of one
+     list switched each by its own link. Intrinsic, so no query at all: `@container`'s inline-size containment collapsed the list
      to zero width wherever it is sized by its content (a table cell, an auto
      flex item), and a viewport query missed narrow cards on wide screens. -->
 <!-- `role="list"`: Safari drops the list semantics of a `<ul>` without
@@ -89,7 +89,7 @@
         {/if}
       </span>
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div class="ck-body min-w-0 flex-[1_1_14rem]">
+        <div class="ck-body min-w-0 flex-[1_1_max(14rem,calc((25rem_-_100%)*999))]">
           <span
             id="{uid}-{i}"
             class={cn(
