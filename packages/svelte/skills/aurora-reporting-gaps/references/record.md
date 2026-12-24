@@ -173,4 +173,4 @@ question that waits for an answer, closed as done, or closed without a change (d
 duplicate of another issue). A closed issue is not yet a release: read the release notes
 (`aurora-skills notes <from> <to>`), move to the version that carries the change, remove the
 workaround, then delete the record's folder. The issue keeps the history. What to do with a
-declined gap or a duplicate is step 9 of `aurora-upgrading`.
+declined gap or a duplicate is step 10 of `aurora-upgrading`.
