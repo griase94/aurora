@@ -322,7 +322,7 @@
 	import { formatListAmount } from '../list-query/labels.js';
 	import { formatCount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
-	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
+	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import ToolbarActions from './ToolbarActions.svelte';
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
@@ -558,9 +558,7 @@
 		// that entry, Back would leave the page.
 		close: () => {
 			if (router.state.listQuerySheet !== true) return;
-			closeOverRouterEntry(router, () =>
-				router.replaceState('', { ...router.state, listQuerySheet: undefined })
-			);
+			closeRouterFlag(router, 'listQuerySheet');
 		}
 	};
 

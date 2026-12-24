@@ -31,7 +31,7 @@
 	import { Button } from '../button/index.js';
 	import { CountBadge } from '../count-badge/index.js';
 	import { BottomSheet, useNavigateFromSheet } from '../bottom-sheet/index.js';
-	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
+	import { closeRouterFlag } from '../bottom-sheet/legacy.js';
 	import * as DropdownMenu from '../dropdown-menu/index.js';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import {
@@ -87,7 +87,7 @@
 	 * old one.
 	 */
 	function runFromSheet(action: ToolbarAction): void {
-		closeOverRouterEntry(router);
+		closeRouterFlag(router, 'listHeadOverflow');
 		setTimeout(() => action.onclick?.(), 0);
 	}
 
@@ -102,7 +102,7 @@
 		if (downloadName(action) !== undefined) {
 			const { origin } = new URL(action.href!, location.href);
 			if (origin !== location.origin) return;
-			setTimeout(() => closeOverRouterEntry(router), 0);
+			setTimeout(() => closeRouterFlag(router, 'listHeadOverflow'), 0);
 			return;
 		}
 		e.preventDefault();
@@ -204,7 +204,7 @@
 		<BottomSheet
 			open={sheetOpen}
 			onOpenChange={(next) => {
-				if (!next && sheetOpen) closeOverRouterEntry(router);
+				if (!next && sheetOpen) closeRouterFlag(router, 'listHeadOverflow');
 			}}
 			closeOnBack={false}
 			title={label}

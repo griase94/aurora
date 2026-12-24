@@ -181,8 +181,8 @@
 	const sheetOpen = $derived(mounted && router.state?.datePicker === pickerId);
 	const expanded = $derived(popoverOpen || sheetOpen);
 
-	/** The history entry this picker's open pushed (see openPicker), while it is on top. */
-	let ownEntry: unknown = null;
+	/** The router's index of the entry this picker's open pushed; null when none. */
+	let ownEntry: number | null = null;
 
 	function openPicker() {
 		void loadCalendar();
@@ -192,16 +192,12 @@
 		if (container === 'sheet') {
 			// The open state IS a history entry, so Android Back and the iOS edge
 			// swipe close the calendar instead of the page (BottomSheet contract).
-			const before = history.length;
-			const top = history.state;
 			// With the state that is there: a dialog around the field may have its own
 			// entry in it, and would take a state without its key for a Back.
 			router.pushState('', { ...router.state, datePicker: pickerId });
-			// Remember whether the open really pushed an entry (a router stand-in
-			// may only write its shallow state), and which one: the close goes Back
-			// only over the entry it pushed itself, never by reading the
-			// router's private history key.
-			ownEntry = history.length > before || history.state !== top ? history.state : null;
+			// The close goes Back only over the entry this open pushed. A router
+			// that keeps its state in memory has none.
+			ownEntry = router.historyIndex();
 		} else {
 			popoverOpen = true;
 		}
@@ -209,14 +205,14 @@
 
 	/**
 	 * Close the sheet. Its open state is a history entry ONLY when the router
-	 * really pushed one that is still on top (`history.state` carries this
-	 * picker's marker): then Back is the close, as the BottomSheet contract
-	 * wants. Anything else (a router stand-in that writes its state without
-	 * an entry, an entry already popped) must never call `history.back()`: on
-	 * a phone that navigated the whole window away and the form was gone.
+	 * really pushed one that is there (SvelteKit 3 adds it later) and still on
+	 * top: then Back is the close, as the BottomSheet contract wants. Anything
+	 * else (a router that writes its state without an entry, an entry already
+	 * popped) must never call `history.back()`: on a phone that navigated the
+	 * whole window away and the form was gone.
 	 */
 	function closeSheet() {
-		const mine = ownEntry !== null && history.state === ownEntry;
+		const mine = ownEntry !== null && router.historyIndex() === ownEntry && router.hasShallowEntry();
 		ownEntry = null;
 		if (mine) history.back();
 		else router.replaceState('', { ...router.state, datePicker: undefined });
