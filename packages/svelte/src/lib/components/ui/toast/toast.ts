@@ -10,7 +10,8 @@
  *
  * Every toast is announced once, by svelte-sonner's own live region (the
  * toast list): critical and `important` toasts assertively, the rest
- * politely. The facade announces nothing of its own.
+ * politely. Over an open modal the Toaster speaks for the list, from inside
+ * the modal (modal-speech.ts). The facade announces nothing of its own.
  *
  * Lifetimes (WCAG 2.2.1): neutral, info and success stay `short`, warn
  * `long`; critical and any toast with an action stay until closed (a toast
@@ -23,6 +24,7 @@ import type { Component } from "svelte";
 import { toast as sonner } from "svelte-sonner";
 import type { Tone } from "../../../styles/tone.js";
 import { withProps } from "./bind.js";
+import { leave } from "./leave.js";
 import { currentToastLifetimes, resolveToastLifetime, type ToastLifetime } from "./lifetime.js";
 import ToastActionButton from "./ToastAction.svelte";
 
@@ -190,7 +192,7 @@ function show(message: string, tone: ToastTone, options: ToastOptions, pending =
             void Promise.resolve()
               .then(action.onAction)
               .catch(() => {});
-            deliver(() => sonner.dismiss(id));
+            deliver(() => leave(id));
           },
         })
       : undefined,
@@ -225,11 +227,11 @@ function update(id: string, options: ToastOptions & { message?: string; tone?: T
 function dismiss(id?: string) {
   if (id === undefined) {
     for (const key of live.keys()) noteLeaving(key, "programmatic");
-    deliver(() => sonner.dismiss());
+    deliver(() => leave());
     return;
   }
-  if (!leaving.has(id)) noteLeaving(id, "programmatic");
-  deliver(() => sonner.dismiss(id));
+  if (live.has(id) && !leaving.has(id)) noteLeaving(id, "programmatic");
+  deliver(() => leave(id));
 }
 
 const api = ((message: string, options: ToastOptions = {}) => show(message, "neutral", options)) as ToastApi;
