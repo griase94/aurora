@@ -3,7 +3,7 @@
  * opened over another without nesting.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { openModals, pushOpenModal, topModal, UNNESTED_MODAL_WARNING } from "./modal-stack.js";
+import { openModals, pushOpenModal, topModal, UNNESTED_MODAL_WARNING, watchModals } from "./modal-stack.js";
 
 const surface = (attrs: Record<string, string> = {}) => {
   const el = document.createElement("div");
@@ -32,6 +32,18 @@ describe("the open-modal stack", () => {
     offA();
     expect(topModal()).toBeNull();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("tells a watcher when a modal opens and when it closes, until it stops watching", () => {
+    const seen: (Element | null)[] = [];
+    const stop = watchModals(() => seen.push(topModal()));
+    const a = surface();
+    const off = pushOpenModal(a);
+    off();
+    expect(seen).toEqual([a, null]);
+    stop();
+    pushOpenModal(a)();
+    expect(seen).toHaveLength(2);
   });
 
   it("warns in dev when a modal opens over another without nesting", () => {

@@ -146,7 +146,9 @@ describe("a dialog is never widened by its own content", () => {
       join(KIT, "lib/components/ui/dialog/dialog.css"),
       "utf-8",
     );
-    expect(css).toContain("flex-wrap: wrap-reverse;");
+    expect(css).toMatch(
+      /\[data-slot="dialog-content"\] \[data-slot="dialog-footer"\] \{[^}]*flex-wrap: wrap;/,
+    );
   });
 });
 
@@ -318,7 +320,7 @@ describe("Motion canon: anchored overlays fade on the ladder, modal surfaces run
         "OVERLAY_SCRIM_MOTION",
       ],
       [
-        "packages/svelte/src/lib/components/ui/popover/popover-content.svelte",
+        "packages/svelte/src/lib/components/ui/popover/popover-surface.svelte",
         "OVERLAY_ANCHORED",
       ],
       [

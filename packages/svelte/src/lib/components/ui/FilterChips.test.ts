@@ -194,7 +194,8 @@ describe("FilterChips", () => {
     const cap = container.querySelector('[role="radio"] > span')!;
     expect(cap.className).toContain("pe-1.5");
     expect(cap.className).toContain("max-md:pe-[13px]");
-    expect(cap.querySelector("span")!.className).toContain("max-md:hidden");
+    // The label, then the counter.
+    expect(cap.lastElementChild!.className).toContain("max-md:hidden");
   });
 
   it("a zero counter renders as an outline, active and inactive", () => {
@@ -220,7 +221,7 @@ describe("FilterChips", () => {
     });
 
     const badgeOf = (testId: string) =>
-      container.querySelector(`[data-testid="${testId}"] > span > span`);
+      container.querySelector(`[data-testid="${testId}"] > span > span:last-child`);
 
     // Active + zero: no shield, white digit on the fill, hairline ring.
     const active = badgeOf("filter-chip-abgelehnt");
@@ -248,7 +249,7 @@ describe("FilterChips", () => {
       },
     });
     const quiet = second.container.querySelector(
-      '[data-testid="filter-chip-abgelehnt"] > span > span',
+      '[data-testid="filter-chip-abgelehnt"] > span > span:last-child',
     );
     expect(quiet, "the inactive zero chip rendered a badge").toBeTruthy();
     expect(quiet!.textContent).toBe("0");
@@ -503,6 +504,42 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
     });
     const group = container.querySelector('[role="group"]') as HTMLElement;
     expect(group.style.gridTemplateColumns).toBe("repeat(4, minmax(0, 1fr))");
+  });
+
+  it("a held Enter on the reset does not press what takes the focus", async () => {
+    const next = document.createElement("button");
+    document.body.append(next);
+    render(FilterChips, {
+      props: {
+        mode: "removable",
+        items: [
+          { key: "a", label: "Status", value: "Offen" },
+          { key: "b", label: "Jahr", value: "2026" },
+        ],
+        onRemove: () => {},
+        onReset: () => {},
+        ariaLabel: "Aktive Filter",
+        testIdPrefix: "f",
+      },
+    });
+    const press = (el: Element, type: string, repeat = false) => {
+      const e = new KeyboardEvent(type, { key: "Enter", repeat, bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    // A menu's trigger opens on the keydown, prevented or not.
+    const heard = vi.fn();
+    next.addEventListener("keydown", heard);
+    expect(press(screen.getByTestId("f-reset"), "keydown")).toBe(false);
+    expect(press(next, "keydown", true)).toBe(true);
+    // Another key that goes up ends nothing.
+    next.dispatchEvent(new KeyboardEvent("keyup", { key: "Tab", bubbles: true }));
+    expect(press(next, "keydown", true)).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+    press(next, "keyup");
+    expect(press(next, "keydown", true)).toBe(false);
+    expect(heard).toHaveBeenCalledOnce();
+    next.remove();
   });
 
   it("removable: one chip per active filter; reset from two chips on", async () => {

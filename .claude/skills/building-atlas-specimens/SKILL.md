@@ -115,8 +115,8 @@ long task starts at 50 ms) and CLS at most 0.1 (a Core Web Vitals threshold, whi
 defines on field data at the 75th percentile). A new specimen needs no
 raise file: Atlas's single file and CSS share are a baseline in `apps/docs/site-budgets.json`
 plus 10 % room (and 25 KB per specimen past the baseline's count), and
-`check-atlas-budgets.mjs` prints the room left. When your change uses the room up, record the
-value CI's failing line prints as the new baseline and give the reason in the pull request.
+`check-atlas-budgets.mjs` prints the room left. When your change uses the room up, find what
+grew, then record the entry CI's failing line prints, with a `why` that names its file or folder.
 
 ## Check your work
 

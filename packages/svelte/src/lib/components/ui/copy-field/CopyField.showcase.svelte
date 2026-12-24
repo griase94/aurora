@@ -41,7 +41,7 @@
     },
     playground,
     code: (a) =>
-      `<CopyAnnouncer bind:this={announcer} />\n<CopyField field="iban" label="${a["ibanMissing"] ? "IBAN fehlt" : "DE02 7001 0080 0001 2345 67"}" value="${a["ibanMissing"] ? "" : "DE02700100800001234567"}"${a["ibanMissing"] ? " disabled" : ""} onCopied={(l) => announcer?.announce(l)} />`,
+      `<CopyAnnouncer bind:this={announcer} />\n<CopyField field="iban" label="${a["ibanMissing"] ? "IBAN fehlt" : "DE02 7001 0080 0001 2345 67"}" value="${a["ibanMissing"] ? "" : "DE02700100800001234567"}"${a["ibanMissing"] ? " disabled" : ""} onCopied={(l, button) => announcer?.announce(l, button)} />`,
     codeScript: () => `import { CopyAnnouncer } from "@aurora/svelte/copy-field";\nlet announcer = $state<CopyAnnouncer | undefined>();`,
     demos: [
       {

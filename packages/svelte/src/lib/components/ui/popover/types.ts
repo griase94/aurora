@@ -108,7 +108,7 @@ export type PopoverContentProps = WithElementRef<
     side?: PopoverSide | PopoverLegacySide;
     /** Where it lines up along that side; default `start`. */
     align?: OverlayAlign;
-    /** Gap to the anchor in px; default 4, or 8 with a Popover.Title. */
+    /** Gap to the anchor in px; default 4, as a DropdownMenu. */
     sideOffset?: number;
     /** Anchored width: sm 16rem, md 18rem (default), lg 24rem. Exact: `--au-popover-width`. */
     size?: PopoverSize;

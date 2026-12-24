@@ -176,7 +176,7 @@
 				{@render pinned("Copy link")}
 				<figcaption class="text-meta text-ink-500">open</figcaption>
 			</figure>
-			<figure class="m-0 flex flex-col items-center gap-2">
+			<figure class="m-0 ms-6 flex flex-col items-center gap-2">
 				{@render pinned("Save", "top", { shortcut: ["mod", "S"] })}
 				<figcaption class="text-meta text-ink-500">with a shortcut</figcaption>
 			</figure>

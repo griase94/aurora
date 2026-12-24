@@ -151,7 +151,7 @@
       initialFocus="title"
       returnFocus={openerTile}
     >
-      <div class="flex flex-col gap-2 border-b border-(--sc-chrome-edge) px-5 pt-5 pb-4 pr-14">
+      <div class="flex flex-col gap-2 border-b border-(--sc-chrome-edge) ps-5 pe-[calc(2rem+max(1.5rem,env(safe-area-inset-right,0px)))] pt-5 pb-4">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Sheet.Title id="ql-title" tabindex={-1} class="text-title font-semibold tracking-[-0.02em] text-ink-900 outline-none">{entry.title}</Sheet.Title>
           <StatusBadge mark={s.mark} reason={s.reason} />

@@ -18,7 +18,7 @@
 	and no glow. How the one container is drawn is the prop
 	`CALLOUT_CONTAINER`: `tile`, the shipped look, is the
 	tone's tint without any edge, the icon on a 32px tile one step deeper and
-	centred on the text block. How an action inside it is drawn is
+	centred on the text's first two lines. How an action inside it is drawn is
 	`CALLOUT_ACTION`.
 
 	Tones are severity/brand tokens only: brand pink never carries a warning,
@@ -41,7 +41,7 @@
 	 *    critical add the 1px tone edge so they stay loud, open its lilac
 	 *    edge so it never reads as neutral (the first look shipped);
 	 *  - `tile`: the tint without any edge, the icon on a 32px tile one step
-	 *    deeper, centred on the text block (the shipped look);
+	 *    deeper, centred on the text's first two lines (the shipped look);
 	 *  - `edge`: the card's own ground with the 1px tone edge and a bare icon.
 	 */
 	export type CalloutContainer = 'tint' | 'tile' | 'edge';
@@ -96,7 +96,7 @@
 		actions?: Snippet;
 		/**
 		 * One line instead of three: title and subtitle run as one sentence, the
-		 * actions sit at the row's end. For a quiet status the person should
+		 * actions stand beside it. For a quiet status the person should
 		 * notice but not stop at (a restored draft) — never for warn/critical,
 		 * which have to stay loud.
 		 */
@@ -122,8 +122,8 @@
 		 */
 		container?: CalloutContainer;
 		/**
-		 * Where the icon tile stands beside a long text; not in `compact` or
-		 * `slim`. Overrides {@link CALLOUT_TILE_PLACE} (the specimen shows both).
+		 * Where the icon stands beside a long text; not in `slim`. `lead`: by
+		 * the title. `middle`, the place before, goes in a later minor.
 		 * @studio
 		 */
 		tilePlace?: CalloutTilePlace;
@@ -139,9 +139,8 @@
 
 	/**
 	 * Fill + edge per tone, as the callout drew them before the role tones: a frozen
-	 * copy for the two surfaces that still import it (ResultBalance's green
-	 * section, WirkungsKarte's tiles). The callout itself no longer reads it:
-	 * it paints through `toneStyle()` and {@link CALLOUT_CONTAINER}.
+	 * copy for apps that still import it. No part of the library reads it: the
+	 * callout paints through `toneStyle()` and {@link CALLOUT_CONTAINER}.
 	 *
 	 * @deprecated Use `toneStyle()`.
 	 */
@@ -207,11 +206,16 @@
 		if (container === 'tile') return 'border-transparent bg-(--tone-tint)';
 		return cn('bg-(--tone-tint)', EDGED.has(tone) ? 'border-(--tone-edge)' : 'border-transparent');
 	}
+
+	const WORDS = `${HYPHENATE} [overflow-wrap:break-word]`;
+	/** The words keep a readable line; the box may be as wide as its place. */
+	const MEASURE = 'max-w-[65ch]';
 </script>
 
 <script lang="ts">
 	import { ALERT_TONES, toneIcon, toneStyle } from '../_shared/tone.js';
 	import { BUTTON_FIT_ANY_SIZE } from '../button/fit-any-size.js';
+	import { HYPHENATE } from '../_shared/hyphenate.js';
 
 	let {
 		tone = 'info',
@@ -243,6 +247,12 @@
 	/** A title alone (no sentence under it) centres on the icon. */
 	const oneLine = $derived(!subtitle && !children);
 	const tiled = $derived(container === 'tile' && !slim);
+	/**
+	 * Acts that do not fit on one line fill their lines, so two under each
+	 * other show one width; on one line there is nothing left to fill, since
+	 * their row is no wider than they are.
+	 */
+	const fills = $derived(actionStyle === 'tinted' || actionStyle === 'outline');
 	/** A bare glyph reads on the tint (on-tint ink) or, edge-only, on the card. */
 	const glyphInk = $derived(container === 'edge' ? 'text-(--tone-text)' : 'text-(--tone-on-tint)');
 	const toneVars = $derived(`${toneStyle(resolved)}; --callout-tile: ${TILE[resolved]}`);
@@ -285,7 +295,7 @@
 			</span>
 		{/if}
 		<!-- One paragraph: the lead-in and the rest are one sentence pair. -->
-		<p class="text-pretty">
+		<p class={cn('text-pretty', WORDS, MEASURE)}>
 			{#if title}<b class={cn('font-semibold text-ink-900', titleBreak && 'block')}>{title}</b>{/if}
 			{#if subtitle}{subtitle}{/if}
 			{#if children}{@render children()}{/if}
@@ -294,7 +304,7 @@
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('mt-1.5 flex flex-wrap gap-2', BUTTON_FIT_ANY_SIZE, hasIcon && 'col-start-2')}
+				class={cn('mt-1.5 flex flex-wrap gap-2', fills && 'max-w-full justify-self-start *:grow', BUTTON_FIT_ANY_SIZE, hasIcon && 'col-start-2')}
 			>
 				{@render actions()}
 			</div>
@@ -304,6 +314,8 @@
 	<div
 		class={cn(
 			'flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-surface border py-2 ps-3 pe-2',
+			// The glyph and the gap behind it: where the sentence starts.
+			hasIcon ? (tiled ? '[--_callout-indent:2.375rem]' : '[--_callout-indent:1.625rem]') : '[--_callout-indent:0rem]',
 			shell(container, resolved),
 			className
 		)}
@@ -316,20 +328,37 @@
 		data-compact="true"
 		{...restProps}
 	>
-		{#if hasIcon}{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}{/if}
-		<!-- The sentence keeps 8rem, else the actions wrap under it. In a box too
-		     narrow for that it takes what the glyph (1.75rem) and the gap leave,
-		     so the glyph never stands on a line of its own. -->
-		<p class="min-w-[min(calc(100%-2.375rem),8rem)] flex-1 text-body text-ink-700">
-			{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
-			{#if subtitle}<span>{subtitle}</span>{/if}
-			{#if children}<span>{@render children()}</span>{/if}
-		</p>
+		<!-- The sentence keeps 10rem, else the actions wrap under it and start on
+		     its edge, not on the glyph's: they carry the indent always, and the
+		     head gives it back at its own end, so beside the sentence it costs
+		     nothing. The factor stands last: Tailwind keeps the underscore of a
+		     name only where `var(` begins the term, and makes it a space
+		     after `-1*`. The head is no wider than the box, nor than its glyph
+		     and the measure (in the sentence's own type size), so in a wide box
+		     the actions follow the words instead of the box's far end. -->
+		<div
+			data-slot="callout-head"
+			class="me-[calc(var(--_callout-indent)*-1)] flex max-w-[min(100%,65ch_+_var(--_callout-indent))] text-body min-w-[min(100%,10rem_+_var(--_callout-indent))] flex-1 basis-0 items-center gap-x-2.5"
+		>
+			{#if hasIcon && tilePlace === 'lead'}
+				<!-- Centred on the sentence's first two lines, as in the default density. -->
+				<span data-slot="callout-tile-place" class="grid max-h-[2lh] flex-none place-items-center self-stretch text-body">
+					{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}
+				</span>
+			{:else if hasIcon}
+				{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}
+			{/if}
+			<p class={cn('min-w-0 flex-1 text-body text-ink-700', WORDS, MEASURE)}>
+				{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
+				{#if subtitle}<span>{subtitle}</span>{/if}
+				{#if children}<span>{@render children()}</span>{/if}
+			</p>
+		</div>
 		{#if actions}
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('ms-auto flex max-w-full flex-none flex-wrap items-center justify-end gap-1', BUTTON_FIT_ANY_SIZE)}
+				class={cn('ms-[calc(var(--_callout-indent)_-_var(--_callout-well,0px))] flex max-w-[calc(100%_-_var(--_callout-indent)_+_var(--_callout-well,0px))] flex-none flex-wrap items-center gap-2', fills && '*:grow', BUTTON_FIT_ANY_SIZE)}
 			>
 				{@render actions()}
 			</div>
@@ -346,8 +375,8 @@
 		data-slot="callout"
 		{...restProps}
 	>
-		<!-- The head: glyph and text. A tile centres on the whole text block
-		     (title, subtitle, sentence), at one line as at four (an owner decision); a bare glyph sits on the first line's
+		<!-- The head: glyph and text. A tile centres on the text's first two
+		     lines, so a long notice starts with it; a bare glyph sits on the first line's
 		     centre (a 1lh box), so a title alone centres on it too. The text
 		     keeps 10rem beside the glyph, else it wraps under it: at 200 % text on a phone the column beside the glyph
 		     held nine letters and „eingereicht" broke as „eingereich / t". -->
@@ -358,19 +387,23 @@
 			{#if hasIcon && tiled && tilePlace === 'lead'}
 				<!-- As tall as the text, but two lines at most: the tile is centred
 				     in that, so it moves up without a jump as the text grows. -->
-				<span data-slot="callout-tile-place" class="grid max-h-[2lh] flex-none place-items-center self-stretch text-body">
+				<span data-slot="callout-tile-place" class="grid max-h-[calc(2lh+0.125rem)] flex-none place-items-center self-stretch text-body">
 					{@render glyph('[&_svg]:size-4.5')}
 				</span>
 			{:else if hasIcon}
 				{@render glyph(tiled ? '[&_svg]:size-4.5' : 'h-[1lh] text-body [&_svg]:size-5')}
 			{/if}
 			<!-- Long German compounds hyphenate rather than push the callout past a
-			     phone's edge at 200 % text (/portal/profil at 320). Only words
+			     phone's edge at 200 % text (at 320). Only words
 			     of 12+ letters break, with 5 on each side („Steu-erberatung",
 			     „Zah-lung" and „im-mer" hyphenated four lines of six); Safari reads
 			     the -webkit pair. -->
 			<div
-				class="min-w-[min(100%,10rem)] flex-1 basis-0 text-body hyphens-auto [hyphenate-limit-chars:12_5_5] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:5] [overflow-wrap:break-word]"
+				class={cn(
+					'min-w-[min(100%,10rem)] flex-1 basis-0 text-body',
+					WORDS,
+					MEASURE
+				)}
 			>
 				{#if title}
 					<div class="font-semibold text-ink-900 text-pretty">{title}</div>
@@ -395,7 +428,13 @@
 				{#if hasIcon}
 					<span data-slot="callout-actions-indent" aria-hidden="true" class={cn('h-0 flex-none', tiled ? 'w-8' : 'w-5')}></span>
 				{/if}
-				<div class="flex min-w-[min(100%,10rem)] flex-1 basis-0 flex-wrap gap-2">{@render actions()}</div>
+				<div class="flex min-w-[min(100%,10rem)] flex-1 basis-0 flex-wrap gap-2">
+					{#if fills}
+						<div class="flex max-w-full flex-wrap gap-2 *:grow">{@render actions()}</div>
+					{:else}
+						{@render actions()}
+					{/if}
+				</div>
 			</div>
 		{/if}
 	</div>
@@ -473,6 +512,61 @@
 		) {
 			background-image: linear-gradient(color-mix(in oklab, currentColor 14%, transparent) 0 0);
 		}
+		/* ghost: at rest the first label stands on the text's edge, and its
+		   invisible well reaches out by the button's padding and border. The
+		   row moves, not the button, so a second line of actions lines up with
+		   the first. The row's floor grows by the same amount, so it
+		   still wraps where the head does. A locked secondary act has its own
+		   box back, so its row stays. In a callout without a glyph the well ends
+		   at the callout's own edge. */
+		:global(
+			:is(
+					[data-slot='callout-actions'][data-action-style='ghost'] > div,
+					[data-slim] > [data-slot='callout-actions'][data-action-style='ghost']
+				):has(
+					> [data-slot='button'][data-button-size='sm']:first-child:is(
+							[data-variant='ghost'],
+							[data-variant='secondary']:not(:disabled, [aria-disabled='true'], [data-gate])
+						)
+				)
+		) {
+			--_callout-well: calc(0.75rem + 1px);
+			margin-inline-start: calc(-1 * var(--_callout-well));
+			min-inline-size: min(100%, 10rem + var(--_callout-well));
+		}
+		:global(
+			:is(
+					[data-slot='callout-actions'][data-action-style='ghost'] > div,
+					[data-slim] > [data-slot='callout-actions'][data-action-style='ghost']
+				):has(
+					> [data-slot='button'][data-button-size='md']:first-child:is(
+							[data-variant='ghost'],
+							[data-variant='secondary']:not(:disabled, [aria-disabled='true'], [data-gate])
+						)
+				)
+		) {
+			--_callout-well: calc(1rem + 1px);
+			margin-inline-start: calc(-1 * var(--_callout-well));
+			min-inline-size: min(100%, 10rem + var(--_callout-well));
+		}
+		/* The same in a compact callout, whose row takes the well off its indent. */
+		:global(
+			[data-compact] > [data-slot='callout-actions'][data-action-style='ghost']:has(
+					> [data-slot='button']:first-child:is(
+							[data-variant='ghost'],
+							[data-variant='secondary']:not(:disabled, [aria-disabled='true'], [data-gate])
+						)
+				)
+		) {
+			--_callout-well: calc(0.75rem + 1px);
+		}
+		:global(
+			[data-compact] > [data-slot='callout-actions'][data-action-style='ghost']:has(
+					> [data-slot='button'][data-button-size='md']:first-child
+				)
+		) {
+			--_callout-well: calc(1rem + 1px);
+		}
 		/* link: no box at all; the label in the on-tint ink with a trailing
 		   arrow (Lucide's arrow-right, drawn through a mask in currentColor).
 		   The arrow is the button's ::before, put last by `order`: ::after is
@@ -488,6 +582,7 @@
 		) {
 			padding-inline: 0;
 			gap: 0.25rem;
+			text-align: start;
 			text-decoration-line: none;
 			text-underline-offset: 0.25em;
 			text-decoration-thickness: 1px;

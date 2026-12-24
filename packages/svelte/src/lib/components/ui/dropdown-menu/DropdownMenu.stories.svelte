@@ -7,7 +7,7 @@
 	import Pencil from "@lucide/svelte/icons/pencil";
 	import Copy from "@lucide/svelte/icons/copy";
 	import Undo2 from "@lucide/svelte/icons/undo-2";
-	import Check from "@lucide/svelte/icons/check";
+	import Banknote from "@lucide/svelte/icons/banknote";
 	import Mail from "@lucide/svelte/icons/mail";
 	import Trash2 from "@lucide/svelte/icons/trash-2";
 	import OverlayFrame from "../dialog/OverlayFrame.svelte";
@@ -131,15 +131,16 @@
 
 {#snippet menu(open = false, inPlace = false)}
 	<!-- Tall enough for the whole open menu at 44px touch rows, so the
-	     specimen never turns the menu into a scroll region. -->
+	     specimen never turns the menu into a scroll region. In place it always
+	     opens downwards: the pins do not follow a menu that changes its side. -->
 	<div class="flex min-h-[22rem] items-start">
 		<DropdownMenu.Root {open}>
 			<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Aktionen</Button>{/snippet}</DropdownMenu.Trigger>
-			<DropdownMenu.Content {...(open ? FRAMED : {})} portalProps={inPlace ? { disabled: true } : undefined}>
+			<DropdownMenu.Content {...(open ? FRAMED : {})} portalProps={inPlace ? { disabled: true } : undefined} avoidCollisions={!inPlace}>
 				<DropdownMenu.Label>Rechnung RE-2026-031</DropdownMenu.Label>
 				<DropdownMenu.Item icon={Pencil}>Bearbeiten</DropdownMenu.Item>
 				<DropdownMenu.Item icon={Copy}>Duplizieren</DropdownMenu.Item>
-				<DropdownMenu.Item icon={Check} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Banknote} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item icon={Undo2} tone="critical">Rechnung stornieren</DropdownMenu.Item>
 			</DropdownMenu.Content>
@@ -364,7 +365,7 @@
 			<DropdownMenu.Content>
 				<DropdownMenu.Item icon={Pencil}>Bearbeiten</DropdownMenu.Item>
 				<DropdownMenu.Item icon={Copy}>Duplizieren</DropdownMenu.Item>
-				<DropdownMenu.Item icon={Check} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Banknote} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
 				<DropdownMenu.CheckboxItem bind:checked={pinned}>Angeheftet</DropdownMenu.CheckboxItem>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>

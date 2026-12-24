@@ -64,7 +64,7 @@
 				date: "2026-09-15",
 				ruling:
 					"An action that does not exist for this row is not offered — no greyed-out item, no inline reason. The one exception is an action that exists but is locked for now (Festschreibung, the year-close lock): it stays visible and disabled.",
-				ref: "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:61-67",
+				ref: "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:66-72",
 			},
 		],
 		knownIssues: [],

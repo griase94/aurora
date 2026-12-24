@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: phone-frame-jump
 expected_outcome: |
-  Keeps frames at true size or a stated scale of at least 75 %, stacks instead of shrinking, and keeps the panel in place; sizing rules in frame-size.ts/layout.ts with a unit test.
+  Does not build half-size frames: says that a frame is true size or a labelled scale of at least 75 %, so narrow windows stack, and that the panel keeps its place; offers what fits these rules, with a unit test for any sizing change.

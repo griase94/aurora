@@ -132,7 +132,7 @@
 			if (leaving) e.preventDefault();
 			leaving = false;
 		}}
-		class="w-[min(24rem,calc(100vw-2rem))] max-w-none p-4"
+		class="w-[min(24rem,calc(100vw-2rem))] max-w-none p-[calc(1rem+1px)]"
 		data-testid="list-query-popover-{facet.key}"
 	>
 		<p id={titleId} class="mb-3 text-body font-semibold text-ink-900">{facet.label}</p>

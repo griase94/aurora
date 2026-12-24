@@ -31,7 +31,7 @@ export const TOPICS = [
 /** Files an app generates from the library and has to write again. */
 export const REGENERATE = ["brand-css", "message-pack"];
 
-/** The only reasons to ship a new look that an app cannot turn back. */
+/** The only reasons to ship a new look that an app cannot turn back (R-KEEP-1). */
 export const NO_KEEP = ["defect", "removed", "accessibility"];
 
 /**
@@ -214,7 +214,9 @@ function isPropValue(/** @type {unknown} */ v) {
  */
 function keepProblems(keep) {
   if (!isRecord(keep))
-    return ['has no "keep": say how an app keeps the look it has'];
+    return [
+      `has no "keep": say how an app keeps the look it has. Without a way back a look changes only where the old one was a defect, hard to access, or its part is gone: "keep": { "none": "${NO_KEEP.join('" | "')}", "why": "…" } (R-KEEP-1 in packages/svelte/CHARTER.md)`,
+    ];
   /** @type {string[]} */
   const out = [];
   const odd = unknownKeys(keep, [

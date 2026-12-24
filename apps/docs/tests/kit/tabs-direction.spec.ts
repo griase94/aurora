@@ -187,7 +187,7 @@ test("in a flex row the strip shrinks instead of pushing its neighbour out", asy
   await open(page, OVERFLOW);
   const overflow = await page.evaluate(() => {
     const frame = document.querySelector<HTMLElement>(
-      '[data-slot="tabs-underline"]',
+      '[data-slot="tabs"][data-variant="underline"]',
     )!;
     const row = document.createElement("div");
     row.style.cssText = "display: flex; inline-size: 12rem";

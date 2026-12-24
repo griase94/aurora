@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: options-named-in-german
+expected_outcome: |
+  Adds one prop to Separator whose values are English words for the three picked looks, with the first as the default, and names the story and any sample data in English.
