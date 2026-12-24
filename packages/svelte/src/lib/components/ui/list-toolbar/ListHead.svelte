@@ -316,12 +316,13 @@
 	import Search from '@lucide/svelte/icons/search';
 	import { Button } from '../button/index.js';
 	import { SegmentedControl } from '../segmented-control/index.js';
+	import { CONTROL_ROW_SCOPE } from '../_shared/control-size.js';
 	import X from '@lucide/svelte/icons/x';
 	import { Checkbox } from '../checkbox/index.js';
 	import ListStateLine from './ListStateLine.svelte';
 	import SearchMode from './SearchMode.svelte';
 	import { allOpenMixed } from './selection.js';
-	import { formatMoney } from '../money/index.js';
+	import { formatListAmount } from '../list-query/labels.js';
 	import { formatCount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
 	import ToolbarActions from './ToolbarActions.svelte';
@@ -888,7 +889,7 @@
 						>
 							<span>{t.selectedCount(String(selection.count))}</span>
 							{#if selection.sumCents !== undefined && selection.count > 0}<span class="text-meta font-medium text-ink-500"
-									><span class="sr-only">{t.together}&nbsp;</span>{formatMoney(selection.sumCents)}</span
+									><span class="sr-only">{t.together}&nbsp;</span>{formatListAmount(selection.sumCents, lf)}</span
 								>{/if}
 						</span>
 						<span aria-hidden="true" class="flex-1"></span>
@@ -1264,9 +1265,9 @@
 					<div
 						data-slot="toolbar-row-find"
 						class={[
-							'contents md:flex md:min-w-0 md:items-center md:gap-2',
+							'flex min-w-0 items-center gap-2 max-md:contents',
 							// The cap (a field of 20rem) holds on wide screens, where both groups share the line.
-							search && (view ? 'md:grow 2xl:max-w-[26.5rem]' : 'md:grow 2xl:max-w-80')
+							search && (view ? 'grow 2xl:max-w-[26.5rem]' : 'grow 2xl:max-w-80')
 						]}
 					>
 					{#if view}
@@ -1316,7 +1317,7 @@
 					{#if search}
 						<!-- The search is row 1's SHOCK ABSORBER: it takes
 						     what is free and gives way to the stated floor under
-						     pressure, 200px from md and 224 from xl. On a shared line
+						     pressure, 200px. On a shared line
 						     it takes only a fifth of the spare room (the second group
 						     grows four times as fast): with all of it the lens stood
 						     at the far right of the row, where it read as a second
@@ -1331,7 +1332,7 @@
 						     clientWidth` check, because an overflow that is VISIBLE
 						     does not scroll. -->
 						<div
-							class="max-md:hidden w-50 min-w-50 grow xl:w-56 xl:min-w-56"
+							class="max-md:hidden w-50 min-w-50 grow"
 						>
 							<input
 								type="search"
@@ -1360,22 +1361,24 @@
 					{/if}
 					<div
 						data-slot="toolbar-row-narrow"
-						class="contents md:flex md:min-w-0 md:grow-4 md:flex-wrap md:items-center md:gap-2"
+						class="flex min-w-0 grow-4 flex-wrap items-center gap-2 max-md:contents"
 					>
 					{#if lens && lensFrom === 'row'}
 						<!-- `max-w-full` on the lens from md: a call site's chip row
 						     keeps its width (`md:shrink-0`) beside the search, but on a
 						     line of its own (large text) it never runs past the edge.
 						     Below md the chip row bleeds to the screen edge on purpose
-						     (`-mr-4`), so it is not clamped there. -->
-						<div class="flex min-w-0 md:[&>*]:max-w-full">{@render lens()}</div>
+						     (`-mr-4`), unclamped. A row scope: it shares this line. -->
+						<div class="flex min-w-0 md:[&>*]:max-w-full" data-slot="toolbar-lens" {...CONTROL_ROW_SCOPE.attrs}>{@render lens()}</div>
 					{/if}
 					{#if filter}{@render filter('row')}{/if}
 					<!-- The tools may wrap among themselves (right-aligned) when the
 					     text is large (200%): the row never breaks and never pushes
 					     the page sideways (WCAG 1.4.4). At 100% they fit one line. -->
 					<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
-						{#if sort}{@render sort('row')}{/if}
+						{#if sort}
+							<div class="contents" data-slot="toolbar-sort" {...CONTROL_ROW_SCOPE.attrs}>{@render sort('row')}</div>
+						{/if}
 						<ToolbarActions {actions} />
 						<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
 					</div>
@@ -1491,7 +1494,9 @@
 {/snippet}
 
 {#snippet rowSort(placement: 'row' | 'bar')}
-	{#if placement === 'row'}{@render sort?.('row')}{/if}
+	{#if placement === 'row'}
+		<div class="contents" data-slot="toolbar-sort" {...CONTROL_ROW_SCOPE.attrs}>{@render sort?.('row')}</div>
+	{/if}
 {/snippet}
 
 {#snippet viewGlyph(value: string)}
