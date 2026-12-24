@@ -6,8 +6,10 @@
 	import type { ComponentProps } from "svelte";
 	import { getMenuContext } from "./context.js";
 
+	const uid = $props.id();
 	let {
 		ref = $bindable(null),
+		id = `${uid}-menu`,
 		sideOffset = 4,
 		align = "start",
 		portalProps,
@@ -18,11 +20,20 @@
 	} = $props();
 
 	const menu = getMenuContext();
+
+	/**
+	 * bits-ui (2.18) looks its menu up by `id` and does not render that id: a
+	 * letter moved to no row, and the trigger's `aria-controls` led nowhere.
+	 */
+	const named = (menu: Element) => {
+		menu.id = id;
+	};
 </script>
 
 <DropdownMenuPortal {...portalProps}>
 	<DropdownMenuPrimitive.Content
 		bind:ref
+		{id}
 		data-slot="dropdown-menu-content"
 		{sideOffset}
 		{align}
@@ -39,5 +50,6 @@
 			className
 		)}
 		{...restProps}
+		{@attach named}
 	/>
 </DropdownMenuPortal>
