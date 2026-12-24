@@ -83,6 +83,7 @@
 		messages: ownMessages,
 		secondary,
 		layout: layoutProp,
+		submitWidth = 'fill',
 		ref = $bindable(null),
 		class: className,
 		...rest
@@ -111,10 +112,18 @@
 		 * sit on one line, secondary then submit, end-aligned: `stack` full width, submit on
 		 * top; `stack-reverse` full width, secondary on top; `inline` side by side, the submit
 		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons
-		 * pinned over a phone take too much of it), else `stack`. Without `secondary` the submit
-		 * fills the form's width up to 40rem; `inline` keeps it as wide as its label from 28rem on.
+		 * pinned over a phone take too much of it), else `stack`. Without `secondary` it has
+		 * no effect.
 		 */
 		layout?: 'inline' | 'stack' | 'stack-reverse';
+		/**
+		 * How wide a submit without a `secondary` is. `fill`: the whole footer while that is no
+		 * wider than a form (40rem), so it ends on the fields' line; in a wider one its label's
+		 * width, at least 12rem, at the end. What is missing stands on a line of its own above
+		 * it. `label`: from ~28rem of footer width as wide as its label, at the start, with the
+		 * reason beside it.
+		 */
+		submitWidth?: 'fill' | 'label';
 	} = $props();
 	const t = useMessages(formMessages, () => ownMessages);
 	const submitLabel = $derived(submitLabelProp ?? t.submit);
@@ -239,21 +248,28 @@
 				)}
 			</div>
 		</div>
+	{:else if submitWidth === 'fill'}
+		<!-- The commit alone: it fills the footer up to a form's width (40rem,
+		     PageShell's `form`), so it ends on the fields' line; on a wider page it
+		     stands at the end. Its reason is a line of its own above it. The live
+		     region stays mounted and only its text comes and goes, so screen
+		     readers announce the change. -->
+		<div class="@container">
+			<div class={cn(BUTTON_FIT_CONTAINER, 'flex flex-col items-stretch gap-2 @min-[40.0625rem]:items-end')} data-submit-width="fill">
+				{@render reason()}
+				{@render submitButton('@min-[40.0625rem]:min-w-48')}
+			</div>
+		</div>
 	{:else}
-		<!-- The gated commit and its reason: under it while the footer is no wider
-		     than a form (40rem, PageShell's `form`), where the submit ends on the
-		     fields' line; beside it on a wider page, or from @md with
-		     `layout="inline"`. The live region stays mounted and only its text
-		     comes and goes, so screen readers announce the change. -->
+		<!-- `submitWidth="label"`: the reason beside the commit from @md, under it in
+		     a narrower form, where the submit is as wide as the fields. -->
 		<div class="@container">
 			<div
 				class={cn(
 					BUTTON_FIT_CONTAINER,
-					'flex flex-col items-stretch gap-1.5',
-					layoutProp === 'inline'
-						? '@md:flex-row @md:flex-wrap @md:items-center @md:gap-x-3'
-						: '@min-[40.0625rem]:flex-row @min-[40.0625rem]:flex-wrap @min-[40.0625rem]:items-center @min-[40.0625rem]:gap-x-3'
+					'flex flex-col items-stretch gap-1.5 @md:flex-row @md:flex-wrap @md:items-center @md:gap-x-3'
 				)}
+				data-submit-width="label"
 			>
 				{@render submitButton()}
 				{@render reason()}
