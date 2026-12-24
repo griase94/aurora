@@ -111,7 +111,8 @@
 		/**
 		 * A paste with other numbers beside its one amount (`Invoice 4711 250.00`): `ask` (default)
 		 * takes nothing and offers the amount as a chip; `take` takes the amount and says in the line
-		 * what it left out. A text with two readings (`48.90 of which 7.81`) is asked about either way.
+		 * what it left out, where every other number is a date or a reference (`Invoice 4711`, `#12`).
+		 * Every other text (`48.90 of which 7.81`, `Room 214 $80.00`) is asked about either way.
 		 */
 		pasteBeside?: MoneyPasteBeside;
 		/**

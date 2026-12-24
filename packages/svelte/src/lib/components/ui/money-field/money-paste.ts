@@ -471,23 +471,32 @@ function pasteLine(text: string, cfg: MoneyConfig): Normalized {
         amounts.push(readPastedAmount(text.slice(gap + 1), cfg));
     // `-$250.00`: the sign of a number stands before its currency as well.
     const sign = new RegExp(`(?:^|[\\s:(])(-${CUR}\\s?)$`).exec(before);
+    // `250,00 € -` at the end of the text: the sign behind it.
+    const signBehind = new RegExp(`^\\s?(?:${CUR}\\s?)?-\\s*$`).exec(after);
+    // `(250,00 €)`, `($250.00)`: brackets around the amount and its currency
+    // alone are a minus, as around the bare number.
+    const open = new RegExp(`\\(\\s?(?:-?${CUR}\\s?)?$`).exec(before);
+    const close = new RegExp(`^\\s?(?:${CUR}\\s?)?\\)`).exec(after);
+    const booked = open && close;
     const read = amounts
       .filter((a) => a !== null)
-      .map((a) => (sign ? { ...a, negative: true } : a));
+      .map((a) => (sign || signBehind || booked ? { ...a, negative: true } : a));
     if (read.length === 0) {
       doubt = true;
       continue;
     }
     candidates.push({
-      at: sign ? at - sign[1]!.length : at,
-      end,
+      at: at - (booked ? open[0].length : (sign?.[1]!.length ?? 0)),
+      end: end + (booked ? close[0].length : (signBehind?.[0].length ?? 0)),
       amounts: read,
       sure:
         read.length === 1 &&
         !read[0]!.ambiguous &&
         (nextToCurrency || ownCents.test(text)) &&
         !PART_WORDS.test(before) &&
-        !PART_BEHIND.test(after),
+        !PART_BEHIND.test(after) &&
+        !FOREIGN_BEFORE.test(before) &&
+        !FOREIGN_BEHIND.test(after),
     });
   }
   if (sum) {
@@ -513,12 +522,17 @@ function pasteLine(text: string, cfg: MoneyConfig): Normalized {
     .replace(/(\()\s|\s(?=\))/g, "$1")
     .replace(/^[\s:=,.;-]+|[\s:=,;-]+$/g, "")
     .trim();
-  // `take`: the one amount of the text, where nothing else in it may be the
-  // amount and the note can name every number that stays out.
+  // `take`: the one amount of the text, where every other number in it says
+  // what it is (a date, the number of an invoice) and the note can name them all.
   const numbered = /\d/.test(rest);
   const left = numbered ? quoteNumbers(rest) : quote(rest);
   const taken =
-    cfg.pasteBeside === "take" && pick.sure && !doubt && !COUNT.test(rest) && left !== null;
+    cfg.pasteBeside === "take" &&
+    pick.sure &&
+    !doubt &&
+    !COUNT.test(rest) &&
+    left !== null &&
+    !/\d/.test(unnumbered(rest));
   if (candidates.length > 1 || pick.amounts.length > 1 || (numbered && !taken)) {
     const choices = rankChoices(stripped, candidates, cfg);
     return choices.length ? question(choices) : unreadable();
@@ -560,7 +574,7 @@ const SCALE_WORD = new RegExp(
 );
 /** What follows a number that counts something else: `7,5 %`, `2,5 h`. */
 const UNIT =
-  /^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu;
+  /^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kwh|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu;
 const PART_WORDS =
   /(mwst|ust|steuer|davon|netto|vat|tax|rabatt|skonto)[^\p{L}\d]*$/iu;
 /** The same right behind the number: `19,00 MwSt`. */
@@ -568,6 +582,31 @@ const PART_BEHIND =
   /^[^\p{L}\d]*(mwst|ust|steuer|netto|vat|tax|rabatt|skonto)(?!\p{L})/iu;
 /** A count beside an amount, or a price for one: `3 x`, `x 3`, `3 Brezen à`. */
 const COUNT = /\d\s?[x×*](?!\p{L})|(?<!\p{L})[x×*]\s?\d|(?<!\p{L})[à@](?!\p{L})/iu;
+
+/** Another currency beside an amount: `250,00 USD`, `£250.00`. */
+const FOREIGN = "[A-Z]{3}(?!\\p{L})|\\p{Sc}|(?:kr|fr|zł|kč|ft)(?!\\p{L})";
+const FOREIGN_BEHIND = new RegExp(`^\\s?(?:${FOREIGN})`, "u");
+const FOREIGN_BEFORE = new RegExp(`(?<!\\p{L})(?:${FOREIGN})\\s?$`, "u");
+/** What carries a number of its own. */
+const PAPER =
+  "(?:rechnung|rechn|re|rg|invoice|inv|beleg|quittung|receipt|bestellung|auftrag|order|kunde|kd|customer|ref|referenz|reference|vorgang)";
+/**
+ * A number that says it is no amount: `Rechnung 4711`, `Invoice no. 12`, `#12`,
+ * `RE-2026-17`. Without `Nr.` or `#` it has four digits or parts, so that
+ * `Rechnung 3 Karten` stays a count.
+ */
+const REFERENCE = new RegExp(
+  `(?:(?<!\\p{L})(?:${PAPER}(?:s?-?|\\s))?(?:no\\.|nr\\.?|nummer:?|number:?)\\s?#?\\d+` +
+    `|#\\s?\\d+|(?<!\\p{L})${PAPER}[.:]?[\\s-]?(?:\\d{4,}|\\d+[/-]\\d))[\\d/-]*(?![.,]?\\d)`,
+  "giu",
+);
+
+/** A text without its days, bank accounts and references: what still has a digit may be an amount. */
+const unnumbered = (text: string) =>
+  text
+    .replace(DAY_OR_TIME, (d) => (isDay(d) ? " " : d))
+    .replace(IBAN_RUN, " ")
+    .replace(REFERENCE, " ");
 
 /** A single amount as an answer: both of its readings where it has two (`1,234`). */
 function choicesOf(a: PastedAmount, cfg: MoneyConfig): MoneyChoice[] {

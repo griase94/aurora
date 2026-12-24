@@ -2,9 +2,9 @@
 
 - `MoneyField` and `AmountField` have two new props. Both defaults are what the fields do today.
   - `pasteBeside`: a paste with other numbers beside its one amount (`Invoice 4711 250.00`). `ask` (default) offers
-    the amount as a chip; `take` takes it and says in the line what it left out. A text with two readings
-    (`48.90 of which 7.81`) is asked about either way, and so is an amount that may not be the one meant
-    (`3 x 12.50`, `Pos. 1.2 fitting 800`).
+    the amount as a chip; `take` takes it and says in the line what it left out, where every other number is a date or
+    a reference (`Invoice 4711`, `No. 12`, `#12`). Everything else (`48.90 of which 7.81`, `Room 214 $80.00`,
+    `3 x 12.50`) is asked about either way.
   - `groupCut`: a grouped amount cut by a deletion (`1,234.00` without its last four characters). `digits` (default)
     keeps the digits (`123`); `ask` leaves the text (`1,23`) and offers 123.00 and 1.23 as chips. Until one is taken
     there is no amount, and a submit waits. The bound `text` and a post past the submit guard then say `1,23?`: a
@@ -14,6 +14,8 @@
   same field with `parseMoneyText` then passes `moneyConfig({ pasteBeside: "take" })`.
 - A pasted `Invoice 4711 €250.00` offers 250.00 alone. It offered 4711 as well: a currency belongs to the number it
   touches now.
+- Brackets around an amount and its currency are a minus in a text too: `Refund (250.00 €)` is -250.00 with
+  `allowNegative`, and 250.00 with a word about the minus without it. It was refused.
 - A disabled `MoneyField` that holds a text with two readings (`1,234` in German) no longer shows chips nobody can press.
 - The pill of a question and of a suggestion under a smart field ("Did you mean [€250.00]?") is drawn anew, for amounts,
   dates, e-mail addresses and towns. It began at the edge of the field's focus ring and had more air below than above.

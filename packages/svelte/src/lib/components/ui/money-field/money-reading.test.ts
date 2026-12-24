@@ -659,19 +659,22 @@ describe("pasteBeside take", () => {
   it.each<[keyof typeof TAKE, string, string, string]>([
     ["de", "Rechnung 4711 250,00 €", "250,00", "Rechnung 4711"],
     ["de", "01.09.2026 Bäcker 12,50", "12,50", "01.09.2026 Bäcker"],
-    ["de", "4711\t250,00", "250,00", "4711"],
-    ["de", "4711\nBäcker 250,00", "250,00", "4711 Bäcker"],
     ["de", "Rechnung 4711\n250,00 €", "250,00", "Rechnung 4711"],
-    ["plain", "4711\n250,00 €", "250,00", "4711"],
     ["en", "Invoice 4711 250.00", "250.00", "Invoice 4711"],
     ["en", "Invoice 4711 €250.00", "250.00", "Invoice 4711"],
-    ["de", "250,00€ 4711", "250,00", "4711"],
+    ["plain", "Rechnung 4711\n250,00 €", "250,00", "Rechnung 4711"],
+    ["de", "250,00€ Rechnung 4711", "250,00", "Rechnung 4711"],
+    ["de", "RE-2026-1234 250,00 €", "250,00", "RE-2026-1234"],
+    ["de", "Rechnungs-Nr. 12: 250,00 €", "250,00", "Rechnungs-Nr. 12"],
+    ["en", "Invoice #4711 250.00", "250.00", "Invoice #4711"],
     ["en", "09/01/2026 12.50", "12.50", "09/01/2026"],
     ["de", "Rechnung 4711 250 €", "250,00", "Rechnung 4711"],
     ["de", "Rechnung 4711 (250,00 €", "250,00", "Rechnung 4711 ("],
     ["usdNeg", "Invoice 4711 -$250.00", "-250.00", "Invoice 4711"],
     ["usdNeg", "Invoice 4711 −$250.00 paid", "-250.00", "Invoice 4711 paid"],
     ["usdNeg", "Refund -$250.00", "-250.00", "Refund"],
+    ["usdNeg", "Refund invoice 4711 ($250.00)", "-250.00", "Refund invoice 4711"],
+    ["usdNeg", "Refund (-$250.00)", "-250.00", "Refund"],
     // The words give way in the note, never a number.
     ["de", "Rechnung Nr. 4711 vom 01.09.2026: 250,00 €", "250,00", "4711 … 01.09.2026"],
   ])("%s %j holds %s and names %j", (c, text, raw, left) => {
@@ -708,6 +711,28 @@ describe("pasteBeside take", () => {
     ["de", "Rechnung 4711 0.250 € 12,50"],
     ["de", "USD48,90 Nr. 3 12,50"],
     ["de", "Betrag 250 €19% MwSt"],
+    // `12 250` may be one number.
+    ["en", "Invoice #12 250.00"],
+    // Nothing says that the other number is no amount.
+    ["de", "4711\t250,00"],
+    ["de", "4711\nBäcker 250,00"],
+    ["plain", "4711\n250,00 €"],
+    ["de", "250,00€ 4711"],
+    ["de", "Menge 5 Einzelpreis 12,50 €"],
+    ["de", "5 T-Shirts je 19,90 €"],
+    ["de", "Verbrauch 250 kWh 0,32 €"],
+    ["de", "Rechnung 2000 kWh 0,32 €"],
+    ["de", "1,50 €/Stück 200"],
+    ["usd", "2 nights $80.00 each"],
+    ["de", "Rechnung 4711 Mahngebühr 5,00 € offen 250"],
+    ["de", "statt 89,90 € nur 69"],
+    ["de", "Miete 1200 Nebenkosten 150,00 €"],
+    ["de", "Rechnung 3 Karten 12,50 €"],
+    ["de", "Pos 1 Kabel\n12,50\nPos 2 Stecker\n8"],
+    // The amount is in another currency.
+    ["de", "Rechnung 4711 250,00 USD"],
+    ["de", "Rechnung 4711 CHF 250,00"],
+    ["usd", "Invoice 4711 £250.00"],
     // The note has no room to name every number it would leave out.
     ["de", "Rechnung 4711 vom 01.09.2026 Kunde 123456 250,00 €"],
   ])("%s %j has two readings: asked all the same", (c, text) => {
@@ -718,7 +743,7 @@ describe("pasteBeside take", () => {
   });
 
   it("a negative amount where none is taken goes in without its sign, and says so", () => {
-    for (const text of ["Invoice 4711 -$250.00", "-$250.00"]) {
+    for (const text of ["Invoice 4711 -$250.00", "-$250.00", "Refund ($250.00)", "Refund $250.00 -"]) {
       const r = pasteInto("", 0, 0, text, TAKE.usd);
       expect(r.raw, text).toBe("250.00");
       expect(r.notes, text).toContainEqual({ key: "moneySignDropped" });
@@ -738,6 +763,27 @@ describe("pasteBeside take", () => {
     expect(r.notes).toMatchObject([
       { key: "moneyPastePick", choices: picks.map((raw) => ({ raw })) },
     ]);
+  });
+});
+
+describe("brackets around an amount are a minus", () => {
+  const de = moneyConfig({ allowNegative: true });
+  const usd = moneyConfig({ locale: "en-US", currency: "USD", allowNegative: true });
+  it.each([
+    [usd, "($250.00)", "-250.00"],
+    [usd, "Refund ($250.00)", "-250.00"],
+    [usd, "Refund (250.00)", "-250.00"],
+    [usd, "Refund (250.00 $)", "-250.00"],
+    [de, "Gutschrift (250,00 €)", "-250,00"],
+    [de, "Gutschrift ( € 250,00 ) erhalten", "-250,00"],
+    [de, "Gutschrift 250,00 € -", "-250,00"],
+    // Words in the brackets: an aside.
+    [de, "Bäcker (Summe 48,90 €)", "48,90"],
+    [de, "Bäcker (48,90 € bar)", "48,90"],
+    [de, "Bäcker 48,90 € - bar", "48,90"],
+  ] as const)("case %#", (cfg, text, raw) => {
+    expect(pasteInto("", 0, 0, text, cfg).raw).toBe(raw);
+    expect(parseMoneyText(text, cfg).raw).toBe(raw);
   });
 });
 

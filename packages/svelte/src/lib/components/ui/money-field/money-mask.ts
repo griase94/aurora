@@ -268,11 +268,12 @@ export function validateMoney(
 ): Validation<MoneyParsed> {
   const ev = evaluateMoney(raw, cfg);
   const valid = ev.verdict === "valid" && ev.minor !== null;
+  const marked = ev.ambiguous ? markCuts(raw, cfg) : raw;
   return {
     verdict: ev.verdict,
     progress: NaN,
     canonical: valid ? String(ev.minor) : undefined,
-    draft: ev.ambiguous ? markCuts(raw, cfg) : undefined,
+    draft: marked === raw ? undefined : marked,
     parsed: valid
       ? {
           cents: ev.minor!,
