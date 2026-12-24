@@ -268,3 +268,42 @@ test("components-data-display-factstable--all-variants: in a 16rem box no value 
     expect(value).toEqual({ want: value.want, split: 0, cut: false });
   }
 });
+
+for (const width of ["max-content", "auto", "7.5rem", "40%"]) {
+  test(`components-data-display-factstable--label-width: a narrow card keeps two columns with ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(
+      storyUrl("components-data-display-factstable--label-width"),
+      { waitUntil: "load" },
+    );
+    const table = page.getByTestId("keyword-width");
+    await table.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const rows = await table.evaluate((el, value) => {
+      el.style.setProperty("--facts-lbl", value);
+      const edge = el.getBoundingClientRect();
+      return [...el.querySelectorAll('[data-slot="kv"]')].map((row) => {
+        const label = row.querySelector("dt")!.getBoundingClientRect();
+        const fact = row.querySelector("dd")!.getBoundingClientRect();
+        return {
+          columns: getComputedStyle(row).gridTemplateColumns.split(" ").length,
+          beside: fact.top < label.bottom && fact.left >= label.right,
+          onRuler: Math.abs(fact.right - edge.right) < 1,
+          // At least 6rem, and not the whole row for a short label.
+          label: label.width >= 96 && label.width < edge.width / 2,
+        };
+      });
+    }, width);
+    // Rows of `rows` and a FactsRow, in the band between 15 and 20rem.
+    expect(rows).toHaveLength(3);
+    for (const row of rows)
+      expect(row).toEqual({
+        columns: 2,
+        beside: true,
+        onRuler: true,
+        label: true,
+      });
+  });
+}

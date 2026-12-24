@@ -73,7 +73,7 @@
 	export interface FactsTableProps {
 		/** The rows to show, each a label with its value. */
 		rows?: FactRow[];
-		/** Label-column width (kit default 150px). */
+		/** Label-column width (kit default 150px): a length, a percentage, or `max-content` for as wide as each label. */
 		labelWidth?: string;
 		class?: string;
 		'data-testid'?: string;
@@ -175,8 +175,9 @@
 					ibanStacks(row) && '@max-[26rem]:gap-1 @max-[26rem]:[--kv-cols:minmax(0,1fr)]',
 					row.block === 'auto' && '@max-[32rem]:gap-1 @max-[32rem]:[--kv-cols:minmax(0,1fr)]',
 					// A narrow table (a 320 phone): the label takes what it needs up to its
-					// share, and only this row's value competes with it.
-					narrow && '@min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-lbl))_minmax(min-content,1fr)]',
+					// share, and only this row's value competes with it. The share is a
+					// registered copy (see the style below).
+					narrow && '@min-[15rem]:@max-[20rem]:[--facts-lbl-most:var(--facts-lbl)] @min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-lbl-most))_minmax(min-content,1fr)]',
 					// Too narrow for label and value side by side (a phone at a
 					// raised text size; the threshold is in rem, so it moves with
 					// the text): every row stacks, the value under its label. Not
@@ -252,6 +253,16 @@
 
 <style>
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	/* The most a label takes in a narrow table. Registered as a length, because
+	   `fit-content()` takes nothing else: a `labelWidth` that is a keyword
+	   (`max-content`, `auto`) falls back to the whole row, so the label takes what it
+	   needs, and the row keeps its two columns. */
+	@property --facts-lbl-most {
+		syntax: "<length-percentage>";
+		inherits: false;
+		initial-value: 100%;
+	}
 
 	/* A composition, in `utilities` (packages/svelte/src/lib/styles/layers.ts): the ID face
 	   sets 500; an IBAN on the ruler takes the ruler's weight, and the scoped

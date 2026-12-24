@@ -84,7 +84,8 @@ Rows whose value is markup go in as `FactsRow` children. Keep one alignment per 
 <Canvas of={Stories.RichRows} sourceState="none" withToolbar={false} />
 `labelWidth` is the only size knob. It sits on the list as a CSS variable
 (`--facts-lbl`, `FactsTable.svelte:150`), so rows you add through the `children`
-slot can use the same grid.
+slot can use the same grid. It takes a length, a percentage or `max-content`: each
+label is then as wide as its words.
 
 ## 07 Accessibility
 
