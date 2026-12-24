@@ -192,6 +192,18 @@ describe("the press that opened a surface", () => {
     expect(acted).not.toHaveBeenCalled();
   });
 
+  it("a tap that begins in the first second and ends after it still belongs to the opening press", () => {
+    press(opener, { ms: 0 });
+    open(20);
+    press(act, { ms: 400 });
+    vi.spyOn(performance, "now").mockReturnValue(clock + 950);
+    const spot = { clientX: 100, clientY: 700, pointerType: "touch", timeStamp: clock + 950 };
+    at(act, "pointerdown", spot);
+    vi.spyOn(performance, "now").mockReturnValue(clock + 1080);
+    at(act, "click", { ...spot, detail: 1 });
+    expect(acted).not.toHaveBeenCalled();
+  });
+
   it("a quick row of taps at one place works after the surface's first second", () => {
     press(opener, { ms: 0 });
     open(20);
@@ -310,6 +322,21 @@ describe("a surface on its way in", () => {
       // Still over the button: the browser's own click does it.
       edge(2640, { over: act });
       expect(acted).toHaveBeenCalledTimes(4);
+    });
+
+    it("a menu's trigger, which acts on the lift itself and on a key's click, acts once", () => {
+      const toggled = vi.fn();
+      act.addEventListener("pointerup", () => toggled());
+      act.addEventListener("click", (e) => e.detail === 0 && toggled());
+      edge(240);
+      expect(toggled).toHaveBeenCalledOnce();
+    });
+
+    it("a tap at the edge of a text field takes the focus there", () => {
+      const field = surface.appendChild(document.createElement("input"));
+      edge(240, { on: field });
+      expect(document.activeElement).toBe(field);
+      expect(other).not.toHaveBeenCalled();
     });
 
     it("the browser's click that follows presses nothing in a surface the tap has closed", () => {

@@ -99,6 +99,16 @@ const swallow = (e: Event) => {
   e.preventDefault();
   e.stopPropagation();
 };
+/**
+ * Click `control` as a pointer does (`detail` 1): a menu's trigger that has
+ * acted on the press itself takes a click without a count for a key's.
+ */
+function tap(control: HTMLElement, { clientX, clientY }: MouseEvent): void {
+  if (control.matches("input, select, textarea")) control.focus();
+  control.dispatchEvent(
+    new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, detail: 1, clientX, clientY }),
+  );
+}
 /** When it happened, also when a busy page hears of it late. An event that a script made carries no such time. */
 const timeOf = (e: Event) => (e.isTrusted ? e.timeStamp : performance.now());
 
@@ -166,8 +176,9 @@ export function createOpeningPress(): OpeningPress {
         aimed = null;
         if (!press.finger || on?.closest?.('[data-slot$="-grabber"]')) return;
         const left = wayLeft(node);
-        if (press.at < Math.max(opened, stood) || left > ARRIVED_PX) early = press;
-        else if (left > 0 && !goesOn()) aimed = { control: pressable(on) };
+        // Judged as it begins: it may end after the opening press is over.
+        if (goesOn() || press.at < Math.max(opened, stood) || left > ARRIVED_PX) early = press;
+        else if (left > 0) aimed = { control: pressable(on) };
       };
       // Something else stands under the finger as it lifts: the control has its
       // click from here, and the browser's own, which may follow, counts no more.
@@ -176,8 +187,8 @@ export function createOpeningPress(): OpeningPress {
         if (!control || !node.contains(control) || !stayed(e) || timeOf(e) - press.at > TAP_MS) return;
         if (control.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
         aimed = null;
+        tap(control, e);
         spent = press;
-        control.click();
       };
       // Or as the browser looks for the target of its click, a moment later.
       const lands = (e: MouseEvent) => {
@@ -188,7 +199,7 @@ export function createOpeningPress(): OpeningPress {
         const mine = node.contains(control);
         if (!stayed(e) || pressable(on) === control || !(mine || node.contains(on))) return;
         swallow(e);
-        if (mine) control?.click();
+        if (mine) tap(control!, e);
       };
       document.addEventListener("pointerdown", down, true);
       document.addEventListener("pointerup", up, true);
