@@ -111,9 +111,15 @@
     > :not([data-slot^="sheet-"]:not([data-slot="sheet-title"]), .contents) {
     margin-inline: var(--sheet-pad);
   }
-  /* A small button of the anchored footer is a full target under a thumb. */
+  /* A small button of the anchored footer is a full target under a thumb, and
+     its label the one a Dialog's footer has (the Button's md). */
   [data-popover-content][data-slot="sheet-content"] [data-slot="sheet-footer"] > [data-button-size] {
     min-block-size: var(--au-hit-min, 44px) !important;
+  }
+  [data-popover-content][data-slot="sheet-content"] [data-slot="sheet-footer"] > [data-button-size="sm"] {
+    font-size: var(--text-sm) !important;
+    line-height: var(--text-sm--line-height) !important;
+    font-weight: 600 !important;
   }
 
   /* ── a flip while open: the other surface stands at once ────────────── */
