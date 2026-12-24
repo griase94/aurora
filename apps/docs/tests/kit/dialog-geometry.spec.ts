@@ -119,6 +119,17 @@ test.describe("ConfirmDialog short viewport", () => {
         if (height < 480) await answer.scrollIntoViewIfNeeded();
         await expect(answer).toBeInViewport({ ratio: 1 });
       }
+      // The subtitle belongs to the title, not to the sentence under it.
+      const [title, subtitle, sentence] = await Promise.all(
+        [
+          dialog.locator('[data-slot="dialog-title"]'),
+          dialog.getByTestId("confirm-dialog-subtitle"),
+          dialog.locator('[data-slot="dialog-description"]'),
+        ].map(async (part) => (await part.boundingBox())!),
+      );
+      const above = subtitle!.y - (title!.y + title!.height);
+      const below = sentence!.y - (subtitle!.y + subtitle!.height);
+      expect(below - above).toBeGreaterThanOrEqual(8);
     });
   }
 });

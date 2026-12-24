@@ -17,6 +17,17 @@
 {
   "changes": [
     {
+      "components": ["ConfirmDialog"],
+      "look": "changed",
+      "was": "Under a subtitle the consequence stood 6px away, so title, subtitle and sentence read as one block.",
+      "now": "It stands 12px away; without a subtitle nothing changed.",
+      "keep": {
+        "css": "[data-slot=\"dialog-header\"]:has([data-slot=\"confirm-dialog-badge\"]) > [data-slot=\"dialog-description\"] { margin-top: 0; }"
+      },
+      "story": "components-overlays-confirmdialog--playground",
+      "design": ["overlays"]
+    },
+    {
       "components": ["dialog"],
       "look": "changed",
       "was": "In a window lower than 30rem the X of a ConfirmDialog stood 5 to 9px above the line of its badge and title.",

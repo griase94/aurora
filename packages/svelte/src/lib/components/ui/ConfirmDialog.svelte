@@ -358,7 +358,9 @@
 					{/if}
 				</div>
 			</div>
-			<Dialog.Description>{shownConsequence}</Dialog.Description>
+			<!-- Under a subtitle the consequence keeps a clear step away: 2px bind the
+			     subtitle to its title, and at the header's 6px the three read as one block. -->
+			<Dialog.Description class={shownSubtitle ? 'mt-1.5' : undefined}>{shownConsequence}</Dialog.Description>
 		</Dialog.Header>
 
 		{@render content?.()}
