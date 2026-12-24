@@ -202,12 +202,12 @@
 	);
 </script>
 
-<!-- Before sending, no step has begun; afterwards the claim stands at the second. -->
+<!-- Whoever fills in the form is at the first step; afterwards the claim stands at the second. -->
 {#snippet steps(done: boolean)}
 	<Stepper
 		aria-label="What happens next"
 		orientation="vertical"
-		value={done ? "check" : null}
+		value={done ? "check" : "send"}
 		items={[
 			{
 				value: "send",

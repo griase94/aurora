@@ -150,15 +150,16 @@ describe("public-submission: a press on the button", () => {
 });
 
 describe("public-submission: what happens next", () => {
-  it("has begun no step before the claim is sent, and stands at the check afterwards", () => {
+  it("stands at sending while the form is open, and at the check afterwards", () => {
+    const steps = () => [...document.querySelectorAll('[aria-current="step"]')];
     const { unmount } = render(PublicSubmission, { props: filled() });
-    expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(0);
+    expect(steps()).toHaveLength(1);
+    expect(steps()[0]!.textContent).toContain("You send the claim");
     unmount();
     render(PublicSubmission, {
       props: states({ go: () => {} }).submitted,
     });
-    const now = document.querySelectorAll('[aria-current="step"]');
-    expect(now).toHaveLength(1);
-    expect(now[0]!.textContent).toContain("We check it");
+    expect(steps()).toHaveLength(1);
+    expect(steps()[0]!.textContent).toContain("We check it");
   });
 });
