@@ -57,6 +57,7 @@ import {
   stamp,
 } from "./agent-tasks.mjs";
 import { REPO } from "./lib/packages.mjs";
+import { isSilent } from "./upgrade-entries.mjs";
 import {
   KNOWN_CHANGES,
   NOTES_DIR,
@@ -956,7 +957,8 @@ async function main() {
     if (
       fillRegion(packed, "") !== fillRegion(source, "") ||
       readFragments(join(REPO, NOTES_DIR)).fragments.some(
-        (f) => !packed.includes(`### ${f.title}\n\n${f.body}`),
+        (f) =>
+          !isSilent(f.entry) && !packed.includes(`### ${f.title}\n\n${f.body}`),
       )
     )
       throw new UsageError(
