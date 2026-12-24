@@ -21,7 +21,7 @@
 - On screen, nothing to do: the error line of a `RadioGroup` starts with the alert icon, as a
   Checkbox's does, and its own sentence ends with a full stop ("Choose one option."), as does a
   `Textarea`'s over its limit ("15 characters too many."); a test that compares these texts needs
-  the stop.
+  the stop. A word longer than its column breaks inside the label of a Checkbox and a CheckboxRow.
 
 ```json aurora-entry
 {
@@ -37,8 +37,18 @@
       "design": ["fields", "forms"]
     },
     {
+      "components": ["checkbox"],
+      "look": "changed",
+      "was": "A word longer than its column ran out of the label.",
+      "now": "It breaks inside the label.",
+      "keep": {
+        "none": "defect",
+        "why": "The end of the word lay on what stands beside it."
+      },
+      "design": ["fields"]
+    },
+    {
       "components": [
-        "checkbox",
         "field",
         "list-query",
         "list-toolbar",
@@ -46,7 +56,7 @@
         "textarea"
       ],
       "look": "same",
-      "why": "The parts of a Checkbox have new names for their classes, and what is built from it uses them. Two sentences end with a full stop."
+      "why": "They use the new class names of the Checkbox. Two sentences end with a full stop."
     }
   ],
   "codemods": ["choice-controls"]

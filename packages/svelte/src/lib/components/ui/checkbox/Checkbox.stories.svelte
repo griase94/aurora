@@ -133,8 +133,8 @@
 				<span class="text-sm text-ink-900">Marlene Haberl</span>
 			</Checkbox>
 			<ul class="m-0 list-none p-0">
-				<li><strong>label</strong> — the wrapper; carries the cursor and the disabled opacity</li>
-				<li><strong>input.peer.sr-only</strong> — semantics, keyboard, form</li>
+				<li><strong>label</strong> — the wrapper; carries the cursor and, when disabled, the quieter ink</li>
+				<li><strong>input</strong> — transparent over the whole label: semantics, keyboard, form</li>
 				<li><strong>span</strong> — the drawn box, aria-hidden</li>
 				<li><strong>span</strong> — the label BODY, reached through `labelProps`</li>
 			</ul>
@@ -359,6 +359,33 @@
 					<div style:width="{width}px" class="max-w-full">{@render rowList4(args.touchHeight, rowWidths)}</div>
 				</div>
 			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Error" exportName="Error" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-80 max-w-full">
+			<Field.Root error="Please accept the statutes to continue.">
+				<Checkbox>I accept the statutes</Checkbox>
+			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Long content" exportName="LongContent" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="w-[13rem] max-w-full" lang="de">
+			<CheckboxRow label="Rechnungsempfängeranschrift" />
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex w-80 max-w-full flex-col">
+			<CheckboxRow checked label="أرسل لي النشرة الشهرية" description="رسالة واحدة في أول كل شهر." />
+			<CheckboxRow label="ذكّرني قبل موعد الدفع" />
 		</div>
 	{/snippet}
 </Story>
