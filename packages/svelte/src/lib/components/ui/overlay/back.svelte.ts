@@ -14,8 +14,10 @@
  *
  * Mixed in a nested stack, Back has one handler too: while a surface higher
  * up owns a history entry, the surfaces below it hold no armed CloseWatcher
- * (Chromium would hand Back to the lowest watcher first). They re-arm when
- * that surface closes.
+ * (Chromium would hand Back to the lowest watcher first). The same holds for a
+ * surface with `closeOnBack: false` whose caller pushed the entry it opens by (a
+ * calendar, a sort list): Back is that entry's. They re-arm when the surface
+ * closes.
  *
  * One Back closes one layer: Chromium groups watchers created without a user
  * activation in between and closes the whole group, top first, for one Back.
@@ -85,8 +87,12 @@ function closeWatcher(): CloseWatcherCtor | undefined {
 
 /** One running open cycle, in the order the cycles started (bottom first). */
 interface Cycle {
-  /** The surface owns an entry in browser history. */
-  readonly history: boolean;
+  /** The router's history index the surface opened at; null where Back reaches no entry. */
+  readonly index: number | null;
+  /** A traversal has landed: see `landAll`. */
+  land(): void;
+  /** Back is for an entry this surface opened with, on top of the open surface `below`. */
+  overrides(below: Cycle): boolean;
   /**
    * Arm or disarm for the cycles above; `reorder` re-creates an armed
    * watcher, so watchers stay in stack order. Returns whether a later cycle
@@ -96,14 +102,23 @@ interface Cycle {
 }
 const cycles: Cycle[] = [];
 
-/** Whether a cycle above `cycle` owns a history entry. */
+/** Whether Back is for the history entry of a cycle above `cycle`. */
 function historyAbove(cycle: Cycle): boolean {
   const i = cycles.indexOf(cycle);
-  return i >= 0 && cycles.slice(i + 1).some((c) => c.history);
+  return i >= 0 && cycles.slice(i + 1).some((c) => c.overrides(cycle));
 }
 function syncCycles(): void {
   let reorder = false;
   for (const c of [...cycles]) reorder = c.sync(reorder);
+}
+
+/**
+ * A surface may open while a Back from before is still on its way (a row of a
+ * sheet closes the sheet and opens a dialog): it counts from where that lands.
+ */
+function landAll(): void {
+  for (const c of cycles) c.land();
+  syncCycles();
 }
 
 /** Watchers are numbered in the order they were created. */
@@ -142,6 +157,11 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   let pushedIndex: number | null = null;
   let pushed = false;
   /**
+   * Whether that entry has been in browser history. A host may add it after
+   * `pushState` returned (SvelteKit 3), or refuse it.
+   */
+  let landed = false;
+  /**
    * A dismissal called `history.back()` over the entry at index `from`, which
    * lands later (popstate) or, when the host cancels the traversal, never.
    * Until it lands the router still shows our entry: not one to restore.
@@ -150,9 +170,12 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
 
   /**
    * The index of our entry when the surface closed with other entries on top
-   * of it (a child's). Reached again, it is gone over, not restored.
+   * of it (a child's), or before the host had added it. Reached, it is gone
+   * over, not restored.
    */
   let stale: number | null = null;
+  /** Destroyed while the host had yet to add the entry: stop once it is left. */
+  let finishing = false;
 
   const present = () => !!key && router.state[key] === true;
   const ours = () => !popping && present();
@@ -163,10 +186,19 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   /** Whether the surface owns an entry the browser's Back can reach. */
   const inHistory = () => !!key && router.historyIndex() !== null;
 
+  let startedAt: number | null = null;
   const cycle: Cycle = {
-    get history() {
-      return inHistory();
+    get index() {
+      return startedAt;
     },
+    land() {
+      const here = router.historyIndex();
+      if (startedAt !== null && here !== null) startedAt = Math.min(startedAt, here);
+    },
+    overrides: (below) =>
+      inHistory() ||
+      // The caller's entry: pushed after the surface below had opened.
+      (!closeOnBack && startedAt !== null && below.index !== null && startedAt > below.index),
     sync(reorder) {
       if (historyAbove(cycle)) {
         disarm();
@@ -200,8 +232,13 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   function push(): void {
     if (!key) return;
     router.pushState("", { ...router.state, [key]: true });
-    pushedIndex = router.historyIndex();
+    own();
+  }
+  /** The router's current entry, there or coming, is ours. */
+  function own(): void {
     pushed = true;
+    pushedIndex = router.historyIndex();
+    landed = pushedIndex === null || router.hasShallowEntry();
   }
   function pop(): void {
     if (!key || !pushed) return;
@@ -209,9 +246,11 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     // Reopened and closed again before the last pop landed: that one does it.
     if (landing() || !present()) return;
     const index = router.historyIndex();
-    if (index !== null && index === pushedIndex && router.hasShallowEntry()) {
-      popping = { from: index, at: performance.now() };
-      history.back();
+    if (index !== null && index === pushedIndex) {
+      if (router.hasShallowEntry()) {
+        popping = { from: index, at: performance.now() };
+        history.back();
+      } else stale = index; // Not there yet: Back now would leave the page.
     } else {
       // Another entry is on top: only that one can be cleared now, ours below
       // still carries the key.
@@ -231,12 +270,12 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     const index = router.historyIndex();
     if (index !== null && index > stale) return true;
     const reached = index === stale && here;
+    // Closed before the host had added it: wait until it is there.
+    if (reached && !router.hasShallowEntry()) return true;
     stale = null;
     if (!reached) return false;
-    if (router.hasShallowEntry()) {
-      popping = { from: index!, at: performance.now() };
-      history.back();
-    }
+    popping = { from: index!, at: performance.now() };
+    history.back();
     return true;
   }
 
@@ -263,6 +302,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     const i = cycles.indexOf(cycle);
     if (i < 0) return;
     cycles.splice(i, 1);
+    if (cycles.length === 0) window.removeEventListener("popstate", landAll);
     syncCycles();
   }
 
@@ -272,6 +312,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     stop = $effect.root(() => {
       $effect(() => {
         const here = present();
+        if (here && router.hasShallowEntry()) landed = true;
         if (popping) {
           // Our own `history.back()`: wait until it has landed.
           if (!left(popping.from)) return;
@@ -287,8 +328,10 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
         }
         if (open && !dismissed && pushed && !here) {
           pushed = false;
-          dismiss("back");
-        } else if (!open && !skipStale(here) && here) options.onRestore?.();
+          // An entry the host refused was never there to go Back from.
+          if (landed) dismiss("back");
+        } else if (!open && !skipStale(here) && here && !finishing) options.onRestore?.();
+        if (finishing && stale === null) queueMicrotask(() => stop?.());
       });
     });
 
@@ -300,17 +343,18 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       if (open) return;
       open = true;
       dismissed = false;
+      startedAt = router.historyIndex();
+      if (cycles.length === 0) window.addEventListener("popstate", landAll);
       cycles.push(cycle);
+      if (key || !closeOnBack) syncCycles();
       if (key) {
-        syncCycles();
         stale = null;
         // Landed, or cancelled by the host (the entry stayed ours).
         if (popping && (left(popping.from) || !landing())) popping = null;
         if (!present()) push();
         else {
           // Restored on mount or by Forward, or not left yet: already ours.
-          pushed = true;
-          pushedIndex = router.historyIndex();
+          own();
         }
       }
       arm();
@@ -328,7 +372,8 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     restored: ours,
     destroy() {
       disarm();
-      stop?.();
+      finishing = stale !== null && stale === router.historyIndex() && !router.hasShallowEntry();
+      if (!finishing) stop?.();
       open = false;
       leave();
     },
