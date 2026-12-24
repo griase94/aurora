@@ -302,6 +302,8 @@ function pastedSum(marked: string, cfg: MoneyConfig): { raw: string; sure: boole
  * The likely reading is asked, never settled silently as 1.250,00 or 62,00.
  */
 function gapQuestion(line: string, cfg: MoneyConfig): MoneyChoice[] | null {
+  // `12 € 13 €` are two amounts and no gap.
+  if ((line.match(currencyPattern(cfg)) ?? []).length > 1) return null;
   const m = line
     .replace(currencyPattern(cfg), " ")
     .replace(/\s+/g, " ")
@@ -420,9 +422,11 @@ function pasteLine(text: string, cfg: MoneyConfig): Normalized {
     // `1,5 Mio. €` is not 1,50, and nothing else in the text is the amount.
     if (SCALE_WORD.test(marked.slice(end))) return unreadable();
     const before = marked.slice(Math.max(0, at - 24), at);
+    // A currency that touches one number and stands a space from the other
+    // belongs to the one it touches: `4711 €250.00`, `250,00€ 4711`.
     const nextToCurrency =
-      new RegExp(`${CUR}\\s?$`).test(before) ||
-      new RegExp(`^\\s?${CUR}`).test(marked.slice(end));
+      new RegExp(`(?:^|\\D)${CUR}\\s$|${CUR}$`).test(before) ||
+      new RegExp(`^${CUR}|^\\s${CUR}(?!\\d)`).test(marked.slice(end));
     const total = TOTAL_WORDS.test(before);
     const money =
       new RegExp(`[.,]\\d{1,${Math.max(1, cfg.minor)}}\\)?-?$`).test(text) ||

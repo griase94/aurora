@@ -646,6 +646,8 @@ describe("pasteBeside take", () => {
     ["de", "Rechnung 4711\n250,00 €", "250,00", "Rechnung 4711"],
     ["plain", "4711\n250,00 €", "250,00", "4711"],
     ["en", "Invoice 4711 250.00", "250.00", "Invoice 4711"],
+    ["en", "Invoice 4711 €250.00", "250.00", "Invoice 4711"],
+    ["de", "250,00€ 4711", "250,00", "4711"],
     ["en", "09/01/2026 12.50", "12.50", "09/01/2026"],
   ])("%s %j holds %s and names %j", (c, text, raw, left) => {
     const r = pasteInto("", 0, 0, text, TAKE[c]);
@@ -658,6 +660,7 @@ describe("pasteBeside take", () => {
 
   it.each<[keyof typeof TAKE, string]>([
     ["de", "48,90 davon 7,81"],
+    ["de", "12 € 13 €"],
     ["de", "Pos 3 250,00 €"],
     ["de", "4711 -250,00"],
     ["de", "4711\n250,00"],

@@ -291,7 +291,7 @@
 </Story>
 
 <Story
-	name="A number beside the amount"
+	name="Number beside amount"
 	exportName="PasteBeside"
 	globals={{ locale: "en" }}
 	args={{ pasteBeside: "ask" }}
