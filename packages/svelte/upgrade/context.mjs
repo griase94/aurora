@@ -17,11 +17,14 @@
  *                 shell is then not needed
  *   --warn        check: print the sections to read again, but do not fail for them
  *
- * In Aurora's own repository the sources are named:
+ * In Aurora's own repository the sources are named (`tests/unit/design-document.test.ts`
+ * runs this):
  *
  *   node packages/svelte/upgrade/context.mjs check \
  *     --css packages/tokens/src/lib/tailwind.css \
- *     --css packages/svelte/src/lib/styles/foundations.css
+ *     --css packages/svelte/src/lib/styles/foundations.css \
+ *     --css packages/svelte/src/lib/styles/motion.css \
+ *     --css packages/svelte/src/lib/styles/form-fields.css
  *
  * The map lists `blocks` (the text between `generated:start <name>` and
  * `generated:end <name>`) and `sections` (a level 2 heading and what it
