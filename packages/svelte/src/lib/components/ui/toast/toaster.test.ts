@@ -156,8 +156,8 @@ describe("<Toaster>", () => {
       () => ({ x: 0, y: 0, top: 0, left: 0, right: width, bottom: height(), width, height: height() }) as DOMRect,
     );
     render(Toaster);
-    toast.error("First");
-    toast.error("Second");
+    toast.critical("First");
+    toast.critical("Second");
     await settle();
     const behind = () =>
       document

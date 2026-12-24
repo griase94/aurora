@@ -81,7 +81,9 @@ export function roomOver(
   }
   if (edge === "start") return frame.width - width >= far ? null : aboveFooter;
   if (edge === "all") return aboveFooter;
-  if (place.top || (frame.width + width) / 2 <= near) return null;
+  // A bottom sheet stands in the middle: the stack may pass it on either side.
+  const beside = (frame.width - width) / 2;
+  if (place.top || far <= beside || near >= frame.width - beside) return null;
   return frame.height - height >= TOAST_ROOM ? { bottom: height, end: 0 } : aboveFooter;
 }
 
