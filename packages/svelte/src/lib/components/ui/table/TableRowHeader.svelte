@@ -111,6 +111,7 @@
 	bind:this={ref}
 	scope="row"
 	data-slot="table-row-header"
+	data-row-cell
 	data-align={align ?? facts?.align}
 	data-wrap={how}
 	data-pin={pinned}

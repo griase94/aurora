@@ -936,8 +936,10 @@
 		}
 		@media (hover: hover) and (pointer: fine) {
 			/* The band promises that a press does something (`rowHover` asks for it
-			   on every row); a row that is one cell across, a form say, has none. */
-			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
+			   on every row); a row that is one cell across, a form say, has none.
+			   The cells go by an attribute of their own: behind a `:has()` a tag or a
+			   `data-slot` makes the browser restyle every row when one changes. */
+			.au-table :global(tbody tr:where([data-slot="table-row"]):where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > [data-row-cell]) {
 				background-image:
 					linear-gradient(var(--au-state-hover), var(--au-state-hover)),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));

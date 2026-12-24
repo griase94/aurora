@@ -709,6 +709,12 @@ test.describe("table rows, the band and the air", () => {
     const form = page.locator('[data-testid="form-row"]');
     await form.hover();
     expect((await form.evaluate(layers))[0]!.tints).toBe(0);
+    // A switch acts on its own, not on the row.
+    const settings = page.locator('[data-testid="switch-row"]');
+    await expect(settings.getByRole("switch")).toBeVisible();
+    await settings.hover();
+    for (const cell of await settings.evaluate(layers))
+      expect(cell.tints, "a row with a switch").toBe(0);
   });
 
   test("two lines keep 8 px to the hairlines, and none with a zero", async ({
@@ -758,7 +764,7 @@ const KEEP = [
   ":root { --au-table-pad: 0.75rem; --au-table-pad-block: 0rem; --au-table-pin-max: 100vw; }",
   '.au-table.au-table.au-table.au-table.au-table.au-table [data-slot="table-pin-text"] { display: contents; overflow-wrap: inherit; white-space: inherit; }',
   '.au-table.au-table[data-variant="plain"]:not([data-justify]) { margin-inline: auto; }',
-  '@media (hover: hover) and (pointer: fine) { .au-table tbody tr[data-slot="table-row"]:not([aria-disabled], [data-tone]):hover > :is(th, td) { background-image: linear-gradient(var(--au-state-hover), var(--au-state-hover)); } }',
+  '@media (hover: hover) and (pointer: fine) { .au-table tbody tr[data-slot="table-row"]:not([aria-disabled], [data-tone]):hover > :is(th, td) { background-image: linear-gradient(var(--au-state-hover), var(--au-state-hover)); background-color: var(--au-table-ground); } }',
 ];
 
 test.describe("table names with room, and the kept look", () => {
@@ -810,11 +816,20 @@ test.describe("table names with room, and the kept look", () => {
     const keep = `@layer aurora.components { ${KEEP.join("\n")} }`;
 
     await page.goto(storyUrl(`${TITLE}--row-hover`), { waitUntil: "load" });
-    await page.addStyleTag({ content: keep });
+    await page.addStyleTag({
+      content: `@layer aurora.components { [data-testid="own-ground"] td { background-color: rgb(1, 2, 3); } }\n${keep}`,
+    });
     const row = page.locator('[data-slot="table"]').nth(1).locator("tbody tr");
+    await row
+      .first()
+      .evaluate((el) => el.setAttribute("data-testid", "own-ground"));
+    const painted = (await row.first().evaluate(layers)).at(-1)!.ground;
+    expect(painted).toBe("rgb(1, 2, 3)");
     await row.first().hover();
-    for (const cell of await row.first().evaluate(layers))
-      expect(cell.tints).toBe(1);
+    const kept = await row.first().evaluate(layers);
+    for (const cell of kept) expect(cell.tints).toBe(1);
+    // As before, the band lies on the table's ground, not on a cell's own.
+    expect(kept.at(-1)!.ground).not.toBe(painted);
 
     await page.goto(storyUrl(`${TITLE}--few-columns`), { waitUntil: "load" });
     await page.addStyleTag({ content: keep });

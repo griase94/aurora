@@ -61,6 +61,7 @@
 <td
 	bind:this={ref}
 	data-slot="table-cell"
+	data-row-cell
 	data-align={at}
 	data-numeric={isNumeric ? "" : undefined}
 	data-wrap={how}

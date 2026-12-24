@@ -5,6 +5,7 @@
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { Button } from "@aurora/svelte/button";
 	import { Checkbox } from "@aurora/svelte/checkbox";
+	import { Switch } from "@aurora/svelte/switch";
 	import { CONTROL_ROW_SCOPE } from "@aurora/svelte/density";
 	import type { Density } from "@aurora/svelte/density";
 	import type { TableBodyState, TableRowHover, TableRowTone, TableSort, TableVariant } from "@aurora/svelte/table";
@@ -620,6 +621,17 @@
 							<Table.RowHeader>{row.name}</Table.RowHeader>
 						</Table.Row>
 					{/each}
+				</Table.Body>
+			</Table.Root>
+			<Table.Root aria-label="Rows with a switch">
+				<Table.Header>
+					<Table.Row><Table.Head label="Name" /><Table.Head label="Active" /></Table.Row>
+				</Table.Header>
+				<Table.Body>
+					<Table.Row data-testid="switch-row">
+						<Table.RowHeader>Ada Brook</Table.RowHeader>
+						<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}><Switch aria-label="Ada Brook is active" checked /></Table.Cell>
+					</Table.Row>
 				</Table.Body>
 			</Table.Root>
 		</div>
