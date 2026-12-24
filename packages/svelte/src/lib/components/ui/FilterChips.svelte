@@ -233,6 +233,8 @@
 	 */
 	import { tick, untrack } from 'svelte';
 	import { useAurora, useMessages } from './_shared/aurora-context.js';
+	import { cutTitle } from './_shared/cut-title.js';
+	import { untilKeyup } from './_shared/until-keyup.js';
 	import FilterChipToggle from './toggle-pill/FilterChipToggle.svelte';
 	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
 	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
@@ -377,6 +379,9 @@
 	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-me-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
 	const rowClass = $derived(
 		[
+			// In a grid or a flex row too, the row gives way and its chips cut
+			// their labels; without it the longest label set the column's width.
+			'min-w-0',
 			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`,
 			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : CHIP_ROW_BLEED) : '',
 			// A scroll comes to rest on a chip's start, so its word is whole.
@@ -552,7 +557,7 @@
 
 {#if mode === 'multiple'}
 	<div
-		class={['flex flex-col gap-1', layout === 'scroll' ? 'min-w-0 items-stretch' : 'items-start']}
+		class={['flex min-w-0 flex-col gap-1', layout === 'scroll' ? 'items-stretch' : 'items-start']}
 		data-slot="filter-chips"
 		data-mode="multiple"
 	>
@@ -594,7 +599,7 @@
 		role="group"
 		aria-label={ariaLabel}
 		tabindex="-1"
-		class="flex flex-wrap items-center gap-2 rounded-control focus-visible:focus-ring"
+		class="flex min-w-0 flex-wrap items-center gap-2 rounded-control focus-visible:focus-ring"
 		data-slot="filter-chips"
 		data-mode="removable"
 	>
@@ -633,11 +638,12 @@
 				data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
 				onclick={() => select(opt.value)}
 				onkeydown={(event) => onKeydown(event, i)}
-				class={PILL_HULL}
+				class={[PILL_HULL, 'max-w-full']}
 			>
 				<span
 					class={[
 						PILL_CAP,
+						'min-w-0',
 						isActive && opt.selectedLook !== 'rest'
 							? opt.selectedLook === 'quiet'
 								? PILL_ON_QUIET
@@ -648,8 +654,8 @@
 						opt.count === undefined ? 'pe-[13px]' : 'pe-1.5',
 						opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
 					]}
-					>{opt.label}{#if opt.count !== undefined}<span
-							class={[PILL_COUNT, pillCountClass(isActive && opt.selectedLook !== 'rest', isZero, opt.selectedLook === 'quiet'), countHidden && 'max-md:hidden']}
+					><span class="min-w-0 truncate" {@attach cutTitle(opt.label)}>{opt.label}</span>{#if opt.count !== undefined}<span
+							class={[PILL_COUNT, 'flex-none', pillCountClass(isActive && opt.selectedLook !== 'rest', isZero, opt.selectedLook === 'quiet'), countHidden && 'max-md:hidden']}
 							>{opt.count.toLocaleString(aurora.locale)}</span
 						>{/if}</span
 				>
@@ -664,6 +670,10 @@
 	<button
 		type="button"
 		{onclick}
+		onkeydown={(e) => {
+			// Focus moves to a chip or the filter button while the key is down.
+			if (e.key === 'Enter' && !e.repeat) untilKeyup('Enter');
+		}}
 		data-slot="filter-chips-reset"
 		data-testid={`${testIdPrefix}-reset`}
 		class="hit-area inline-flex h-[34px] flex-none items-center rounded-full px-2 text-body font-medium text-ink-700 underline decoration-1 underline-offset-2 transition-colors duration-(--dur-fast) hover:text-ink-900 hover:decoration-2 focus-visible:focus-ring md:h-[30px] {extra}"

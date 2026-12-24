@@ -67,7 +67,7 @@
 				kind: "note",
 				date: "2026-09-15",
 				what: "The counter has no hook of its own in the DOM — the anatomy can only show it through the capsule. The component gets no attribute for it: a data-slot just for this page would be documentation in production code.",
-				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:650-653",
+				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:656-659",
 			},
 			{
 				date: "2026-09-15",
@@ -287,6 +287,44 @@
 	{/snippet}
 </Story>
 
+<Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A chip never grows past its row: the label ends in "…", the counter and
+		     the × stay whole, and a tooltip holds the words of a cut label. A chip that
+		     fits is never cut, whatever the share of its label (the last row). -->
+		<div class="grid w-[min(100%,14rem)] gap-6" lang="de">
+			<FilterChips
+				paramName="art"
+				active="aufwand"
+				ariaLabel="Art"
+				options={[
+					{ value: "", label: "Alle", count: 1701 },
+					{ value: "aufwand", label: "Aufwandsentschädigungsanträge", count: 1234 },
+				]}
+			/>
+			<FilterChips
+				mode="multiple"
+				layout="grid"
+				columns={3}
+				ariaLabel="Monate"
+				options={["Januar", "September", "November"].map((label) => ({ value: label, label }))}
+				value={["September"]}
+			/>
+			<FilterChips
+				mode="removable"
+				ariaLabel="Aktive Filter"
+				items={[
+					{ key: "a", label: "Mitgliedschaftsart", value: "Fördermitgliedschaft auf Lebenszeit" },
+					{ key: "b", label: "Rechnungsempfängeranschrift" },
+					{ key: "c", label: "Zahlungsart", value: "Bar" },
+					{ key: "d", label: "Suche", value: "Protokoll der Mitgliederversammlung" },
+				]}
+				onRemove={() => {}}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<StatesRow
@@ -398,5 +436,35 @@
 				/>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex w-80 max-w-full flex-col gap-4">
+			<FilterChips
+				ariaLabel="الحالة"
+				testIdPrefix="rtl-chip"
+				active="open"
+				onSelect={() => {}}
+				options={[
+					{ value: "", label: "الكل", count: 42 },
+					{ value: "open", label: "مفتوحة", count: 12 },
+					{ value: "paid", label: "مدفوعة", count: 30 },
+				]}
+			/>
+			<FilterChips
+				mode="removable"
+				ariaLabel="عوامل التصفية"
+				testIdPrefix="rtl-removable-chip"
+				resetLabel="إعادة ضبط الكل"
+				items={[
+					{ key: "status", label: "الحالة", value: "مفتوحة" },
+					{ key: "month", label: "الشهر", value: "آذار" },
+				]}
+				onRemove={() => {}}
+				onReset={() => {}}
+			/>
+		</div>
 	{/snippet}
 </Story>

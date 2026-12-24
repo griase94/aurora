@@ -107,6 +107,15 @@
 	</div>
 </Story>
 
+<Story name="Long words" exportName="LongWords" asChild>
+	<!-- A word longer than its column breaks inside the label; the chevron stays. -->
+	<div class="grid w-[min(100%,10rem)] grid-cols-1 gap-4" lang="de">
+		<DrillLink href="#antrag">Aufwandsentschädigungsantrag</DrillLink>
+		<DrillLink href="#zurueck" back tone="ink">Mitgliedschaftsbestätigungen</DrillLink>
+		<DrillLink onclick={() => (open = !open)} {open} tone="ink">Rechnungsempfängeranschrift ändern</DrillLink>
+	</div>
+</Story>
+
 <!-- The element follows the props: href → <a>, onclick → <button> with
      aria-expanded from `open`, neither → a decorative <span> inside a row that
      is itself the link (the row is the chevron host, so hovering the row
@@ -181,4 +190,13 @@
 		chevron no longer slides and colours switch without a fade; focus still shows its ring.
 	</p>
 	{@render matrix()}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}
+		<div dir="rtl" lang="ar" class="flex flex-col items-start gap-4">
+			<DrillLink href="#liste" tone="quiet" back>العودة إلى القائمة</DrillLink>
+			<DrillLink href="#ausgaben">كل المصروفات</DrillLink>
+		</div>
+	{/snippet}
 </Story>
