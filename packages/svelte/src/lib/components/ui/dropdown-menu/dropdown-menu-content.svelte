@@ -29,9 +29,10 @@
 			OVERLAY_ANCHORED,
 			// As wide as its longest item, at least 10rem and the trigger's width,
 			// at most 20rem and never wider than the screen minus its gutters.
-			// The transparent border is the edge forced colours paints (the
-			// shadow is dropped there); the nested inset counts it.
-			"origin-(--bits-dropdown-menu-content-transform-origin) bg-popover text-popover-foreground z-50 w-max min-w-[max(10rem,var(--bits-dropdown-menu-anchor-width))] max-w-[min(20rem,calc(100vw-2rem))] max-h-(--bits-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto rounded-surface border border-transparent p-1 shadow-elev-3 focus-visible:outline-hidden data-closed:overflow-hidden [--nest-outer:var(--radius-surface)] [--nest-pad:calc(0.25rem+1px)]",
+			// The transparent outline is the edge forced colours paints (the
+			// shadow is dropped there); a border would put the shadow's hairline
+			// 1px inside the edge. The inset counts that hairline.
+			"origin-(--bits-dropdown-menu-content-transform-origin) bg-popover text-popover-foreground z-50 w-max min-w-[max(10rem,var(--bits-dropdown-menu-anchor-width))] max-w-[min(20rem,calc(100vw-2rem))] max-h-(--bits-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto rounded-surface p-[calc(0.25rem+1px)] shadow-elev-3 outline! outline-transparent! outline-offset-0! data-closed:overflow-hidden [--nest-outer:var(--radius-surface)] [--nest-pad:calc(0.25rem+1px)]",
 			className
 		)}
 		{...restProps}

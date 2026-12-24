@@ -396,7 +396,7 @@
 		presentation="anchored"
 		data-slot="combobox-content"
 		aria-label={ariaLabel ?? placeholder}
-		class="w-(--bits-popover-anchor-width) min-w-72 rounded-surface p-0 shadow-elev-3 forced-colors:border forced-colors:border-[CanvasText]"
+		class="w-(--bits-popover-anchor-width) min-w-72 rounded-surface p-0 shadow-elev-3"
 		onOpenAutoFocus={(e) => {
 			// Keep focus on our search input instead of the first option.
 			e.preventDefault();

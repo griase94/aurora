@@ -490,11 +490,12 @@ closes it and moves on.
 			class={cn(
 				// Fades and scales out of its trigger (--elev-3, the menu level); the
 				// nested radius role reads this surface's corner and padding.
-				// The transparent border is the edge forced colours paints (the
-				// shadow is dropped there); the nested inset counts it. Width,
-				// padding and the pinned parts live in popover.css.
+				// The transparent outline is the edge forced colours paints (the
+				// shadow is dropped there). Not a border: the shadow's hairline
+				// lies inside one, and the ground beyond it reads as a second
+				// rim. Width, padding and the pinned parts live in popover.css.
 				OVERLAY_ANCHORED,
-				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface border border-transparent shadow-elev-3 focus-visible:outline-hidden [--nest-outer:var(--radius-surface)] [--nest-pad:calc(var(--popover-pad)+1px)]",
+				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface shadow-elev-3 outline! outline-transparent! outline-offset-0! [--nest-outer:var(--radius-surface)] [--nest-pad:var(--popover-pad)]",
 				className
 			)}
 			{...restProps as AnchoredRest}

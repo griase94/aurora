@@ -29,3 +29,22 @@ describe("overlay.css", () => {
     expect(rule).toMatch(/transition-duration: var\(--dur-base\);/);
   });
 });
+
+describe("the edge of an anchored surface", () => {
+  // The shadow's hairline lies inside a border, and the ground outside it is a second rim.
+  const UI = join(__dirname, "..");
+  it.each(["popover/popover-content.svelte", "dropdown-menu/dropdown-menu-content.svelte"])(
+    "%s keeps an outline for forced colours, and no border",
+    (file) => {
+      const classes = /"(origin-[^"]*shadow-elev-3[^"]*)"/.exec(readFileSync(join(UI, file), "utf8"))?.[1]?.split(" ") ?? [];
+      expect(classes).toEqual(expect.arrayContaining(["outline!", "outline-transparent!", "outline-offset-0!"]));
+      expect(classes.filter((c) => /^border/.test(c))).toEqual([]);
+    }
+  );
+
+  it("the tooltip's bubble does the same", () => {
+    const bubble = /\[data-slot="tooltip-content"\] \{([^}]*)\}/.exec(readFileSync(join(UI, "tooltip/tooltip.css"), "utf8"))?.[1];
+    expect(bubble).toContain("outline: 1px solid transparent;");
+    expect(bubble).not.toMatch(/\n\s*border:/);
+  });
+});

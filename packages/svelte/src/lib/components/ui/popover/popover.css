@@ -17,7 +17,8 @@
 @layer aurora.components {
   /* ── anchored ───────────────────────────────────────────────────────── */
   [data-popover-content][data-presentation="anchored"] {
-    --popover-pad: 1rem;
+    /* 1px of it is the surface's own edge, the hairline in its shadow. */
+    --popover-pad: calc(1rem + 1px);
     --_popover-size: 18rem;
     box-sizing: border-box;
     inline-size: var(--au-popover-width, var(--_popover-size));
