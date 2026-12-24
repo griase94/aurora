@@ -494,6 +494,27 @@ describe("a nested pair with mixed Back mechanisms", () => {
     child.destroy();
   });
 
+  it("a child that opened while a Back was on its way gives it back to the parent once that lands", () => {
+    stubWatcher();
+    const { router, goBack } = historyLikeRouter();
+    const parentReasons: OverlayDismissReason[] = [];
+    const parent = createOverlayBack({ router, onDismiss: (d) => void parentReasons.push(d.reason) });
+    parent.start();
+    // A sheet over the parent is closed, and what it opens comes before its entry is left.
+    router.pushState("", { more: true });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(0);
+    goBack();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    // No entry is left above the parent: Back is its own again.
+    expect(FakeWatcher.live).toHaveLength(1);
+    FakeWatcher.back();
+    expect(parentReasons).toEqual(["back"]);
+    child.destroy();
+    parent.destroy();
+  });
+
   it("a child that takes no Back and has no entry leaves the parent its own", () => {
     stubWatcher();
     const { router } = historyLikeRouter();
