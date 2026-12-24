@@ -270,7 +270,7 @@ const FAINT_HUE = 0.06;
 const chosenInk = (p: { primaryText: Lch }): "ink1" | "primaryText" =>
   p.primaryText.c < FAINT_HUE ? "ink1" : "primaryText";
 
-/** How far (OKLab) the chosen ground stands off a row under a pointer. */
+/** Closer than this (OKLab) a chosen ground and a row under a pointer look the same. */
 const CHOSEN_STEP = 0.016;
 
 /**
@@ -914,10 +914,8 @@ export function createBrand(input: BrandInput): Brand {
    * a tint that shows. Two seeds mix 30 % primary into the accent, as the
    * default brand's duo does.
    */
-  const tintSource = (p: Palette): Lch =>
-    duo
-      ? mixOklab(tone(seed, p.tintL), tone(accent, p.tintL), 0.3)
-      : tone(seed, p.tintL);
+  const tintSource = (p: Palette, l = p.tintL): Lch =>
+    duo ? mixOklab(tone(seed, l), tone(accent, l), 0.3) : tone(seed, l);
   /** The edge and highlight source: the seed where it shows on the card. */
   const mixSource = (mode: Mode): Lch =>
     deltaE(seed, palette[mode].raised) >= 0.2
@@ -1161,24 +1159,40 @@ export function createBrand(input: BrandInput): Brand {
     "au-control-edge": "controlEdge",
   };
 
+  /** The modes whose chosen ground is a deeper step than the brand tint. */
+  const deeper = new Set<Mode>();
   /**
    * The brand tint of a muted colour is nearly the grey a row takes under a
    * pointer, and of a grey exactly that: the chosen row and the pointed one
-   * looked the same. There the chosen ground is mixed from the muted ink,
-   * which is a step beyond both.
+   * looked the same. There the chosen ground takes a stronger source, the
+   * brand's own ramp further on until the two are told apart, so the ground
+   * keeps the brand's hue. A brand without one takes the muted ink.
    */
   function withChosenGround(
     all: Record<string, BrandValue>,
   ): Record<string, BrandValue> {
     const maps = brandTokenMaps(all);
-    const source = (mode: Mode) => {
-      const role = (name: string) =>
-        resolveColor(`var(--${name})`, maps[mode], mode);
-      const card = role("au-surface-raised");
-      const on = (name: string) => parseColor(flatten(role(name), card));
-      return deltaE(on("au-selected-tint"), on("au-state-hover")) < CHOSEN_STEP
-        ? "var(--au-ink-3)"
-        : "var(--au-primary-tint-source)";
+    deeper.clear();
+    const source = (mode: Mode): string => {
+      const p = palette[mode];
+      const ground = (name: string, from: string) => {
+        const map = { ...maps[mode], "--au-selected-tint-source": from };
+        const role = (n: string) => resolveColor(`var(--${n})`, map, mode);
+        return parseColor(flatten(role(name), role("au-surface-raised")));
+      };
+      const pointed = ground("au-state-hover", "var(--au-primary-tint-source)");
+      const apart = (from: string) =>
+        deltaE(ground("au-selected-tint", from), pointed) >= CHOSEN_STEP;
+      if (apart("var(--au-primary-tint-source)"))
+        return "var(--au-primary-tint-source)";
+      deeper.add(mode);
+      if (tintSource(p).c >= FAINT_HUE)
+        for (let n = 1; n <= 10; n++) {
+          const l = p.tintL + n * (mode === "light" ? -0.02 : 0.02);
+          const from = hex(tintSource(p, l));
+          if (apart(from)) return from;
+        }
+      return "var(--au-ink-3)";
     };
     return {
       ...all,
@@ -1218,7 +1232,9 @@ export function createBrand(input: BrandInput): Brand {
         f.mode === "light"
           ? p.tintL < TINT_L_LIMIT.light - 1e-6
           : p.tintL > TINT_L_LIMIT.dark + 1e-6;
-      if (TINTS.has(f.bg) && tintRoom) {
+      // A deeper chosen ground does not follow the brand tint: there the ink moves.
+      const follows = f.bg !== "au-selected-tint" || !deeper.has(f.mode);
+      if (TINTS.has(f.bg) && tintRoom && follows) {
         // Ink on the brand tint: the tint gives way, not the ink tier, so
         // muted text stays muted everywhere else.
         if (tintMoved.has(f.mode)) continue;

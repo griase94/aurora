@@ -580,7 +580,7 @@
     );
     /* the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card */
     --au-primary-mix-source: var(--au-identity);
-    /* the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it */
+    /* the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it (a stronger one where that tint is as pale as a row under a pointer) */
     --au-selected-tint-source: light-dark(
       var(--au-selected),
       var(--au-primary-tint-source)

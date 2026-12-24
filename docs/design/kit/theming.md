@@ -55,9 +55,9 @@ Roles, by family:
   has a source of its own, `--au-selected-tint-source`: by default the chosen
   fill in Light and the brand tint's source in Dark, where a pink fill mixed
   that dark turns brown; in a generated brand the brand tint's source in both,
-  because that one is solved until the ink on it holds 4.5:1, and `--au-ink-3`
-  in a mode where that tint is hardly told apart from a row under a pointer (a
-  grey or muted brand). Its label is
+  because that one is solved until the ink on it holds 4.5:1. In a mode where
+  that tint is hardly told apart from a row under a pointer the source is a step
+  further on the brand's ramp, in a grey brand `--au-ink-3`. Its label is
   `--au-selected-text`: the brand's text ink, or `--au-ink-1` in a generated
   brand where that ink is nearly grey and would be paler than the labels that
   are not chosen.

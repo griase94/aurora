@@ -22,7 +22,7 @@ import {
   LOOK_AXES,
   RENAMED_SLOTS,
 } from "../tokens/index.js";
-import { contrast, deltaE, parseColor } from "./color.js";
+import { contrast, deltaE, hueDistance, parseColor } from "./color.js";
 import {
   brandTokenMaps,
   checkContrast,
@@ -516,8 +516,8 @@ describe("the chosen tint", () => {
   // as the chosen one.
   it.each([
     ...["#737373", "#111111", "#ffffff", "#64748b", "#78716c", "#a3b18a"],
-    ...["#e0ffff", "oklch(0.5 0.08 270)", "oklch(0.7 0.06 195)"],
-    ...["#0f7a4d", "#2563eb", "#facc15"],
+    ...["#e0ffff", "#5b6ea8", "oklch(0.7 0.06 195)"],
+    ...["#0f7a4d", "#3b82f6", "#14b8a6", "#facc15"],
   ])("%s: the chosen ground is a step off a row under a pointer", (primary) => {
     const { values } = createBrand({ id: "chosen", primary });
     const maps = brandTokenMaps(values);
@@ -531,6 +531,29 @@ describe("the chosen tint", () => {
         mode,
       ).toBeGreaterThan(0.0155);
     }
+  });
+
+  it("a brand with a hue keeps it in the ground that is a step further on", () => {
+    // A vivid blue in Light, a teal in Dark, a dusty blue in both.
+    for (const [primary, mode] of [
+      ["#3b82f6", "light"],
+      ["#14b8a6", "dark"],
+      ["#5b6ea8", "light"],
+      ["#5b6ea8", "dark"],
+    ] as const) {
+      const { values } = createBrand({ id: "chosen", primary });
+      const source = values["au-selected-tint-source"]!;
+      const colour = source[mode] ?? source.light;
+      expect(colour, `${primary} ${mode}`).toMatch(/^#/);
+      const from = parseColor(primary);
+      expect(hueDistance(parseColor(colour).h, from.h)).toBeLessThan(12);
+      expect(parseColor(colour).c).toBeGreaterThan(0.06);
+    }
+    expect(
+      createBrand({ id: "chosen", primary: "#0f7a4d" }).values[
+        "au-selected-tint-source"
+      ],
+    ).toEqual({ light: "var(--au-primary-tint-source)" });
   });
 
   it("an ink with a hue stays on the chosen label, in the mode that has it", () => {
