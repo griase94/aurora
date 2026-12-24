@@ -26,8 +26,8 @@ import {
 import { commonMessagesDe } from "./common.js";
 import { textareaMessagesDe } from "./textarea.js";
 import { dateChromeMessagesDe, dateMessagesDe } from "./date.js";
-import { disclosureMessagesDe } from "./disclosure.js";
 import { emailMessagesDe } from "./email.js";
+import { disclosureMessagesDe } from "./disclosure.js";
 import { fieldMessagesDe } from "./field-messages.js";
 import { ibanMessagesDe } from "./iban.js";
 import { kbdMessagesDe } from "./kbd.js";
@@ -59,8 +59,8 @@ export { commonMessagesDe } from "./common.js";
 export { dateChromeDe, dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 export { dateEngineMessagesDe } from "./date-engine.js";
 export { DATE_PHRASES_DE } from "./date-phrases.js";
-export { disclosureMessagesDe } from "./disclosure.js";
 export { emailMessagesDe } from "./email.js";
+export { disclosureMessagesDe } from "./disclosure.js";
 export { fieldMessagesDe } from "./field-messages.js";
 export { GATE_WORDS_DE } from "./gate.js";
 export { ibanMessagesDe } from "./iban.js";
@@ -99,8 +99,8 @@ export const de: CompletePack = {
   copy: copyMessagesDe,
   date: dateMessagesDe,
   dateChrome: dateChromeMessagesDe,
-  disclosure: disclosureMessagesDe,
   email: emailMessagesDe,
+  disclosure: disclosureMessagesDe,
   entityRow: entityRowMessagesDe,
   field: fieldMessagesDe,
   form: formMessagesDe,

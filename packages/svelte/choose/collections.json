@@ -23,11 +23,11 @@
       "ask": "What is shown?",
       "answers": {
         "records": "records of one kind: members, invoices, projects",
+        "more": "detail behind a row that already says enough",
         "facts": "labelled values about one record",
         "history": "what happened, in order of time",
         "needed": "what is still needed before an act, each with a place to fix it",
-        "figures": "a few figures that together describe a situation",
-        "more": "detail behind a row that already says enough"
+        "figures": "a few figures that together describe a situation"
       }
     },
     {
@@ -53,6 +53,12 @@
       "why": "A thing with a name and actions is found by its row, on any width."
     },
     {
+      "when": { "shows": "more" },
+      "use": "Disclosure",
+      "note": "Several under each other go into a `DisclosureGroup`.",
+      "why": "Most people have their answer in the closed row; content everybody needs stays visible."
+    },
+    {
       "when": { "shows": "facts" },
       "use": "FactsTable",
       "why": "Key and value on one ruler; it shows and does not change. Editable values are fields."
@@ -61,12 +67,6 @@
       "when": { "shows": "history" },
       "use": "Timeline",
       "why": "A timeline claims an order; the dots carry state."
-    },
-    {
-      "when": { "shows": "more" },
-      "use": "Disclosure",
-      "note": "Several under each other go into a `DisclosureGroup`.",
-      "why": "Most people have their answer in the closed row; content everybody needs stays visible."
     },
     {
       "when": { "shows": "needed" },
