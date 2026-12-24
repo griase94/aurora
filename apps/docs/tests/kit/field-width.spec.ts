@@ -204,11 +204,14 @@ for (const size of ["default", "hero"])
           frame: shell.getBoundingClientRect().width,
         };
       });
+    // The type is set again once the face is in.
     await expect
-      .poll(async () => (await read()).clipped)
-      .toBeLessThanOrEqual(0);
+      .poll(async () => {
+        const { clipped, type, own } = await read();
+        return { whole: clipped <= 0, steppedDown: type < own };
+      })
+      .toEqual({ whole: true, steppedDown: false });
     const at = await read();
-    expect(at.type).toBeGreaterThanOrEqual(at.own);
     expect(at.frame).toBeLessThanOrEqual(321);
   });
 
