@@ -526,10 +526,12 @@ describe("the chosen tint", () => {
         resolveColor(`var(--${name})`, maps[mode], mode);
       const on = (name: string) =>
         parseColor(flatten(role(name), role("au-surface-raised")));
-      expect(
-        deltaE(on("au-selected-tint"), on("au-state-hover")),
-        mode,
-      ).toBeGreaterThan(0.0155);
+      // The current row of a table wears the same ground.
+      for (const ground of ["au-selected-tint", "au-current-fill"])
+        expect(
+          deltaE(on(ground), on("au-state-hover")),
+          `${mode} ${ground}`,
+        ).toBeGreaterThan(0.0155);
     }
   });
 

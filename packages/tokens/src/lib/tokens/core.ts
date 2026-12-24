@@ -365,19 +365,20 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
 
   // ── Current: where the user is ──
-  // Nav item, tab, breadcrumb, current step, current table row. A soft brand
-  // ground with the brand's text colour; the indicator (pill or underline)
+  // Nav item, tab, breadcrumb, current step, current table row. The ground and
+  // the ink of a chosen thing, so a brand that needs a stronger one than its
+  // tint (a grey one) gets it here too; the indicator (pill or underline)
   // carries the state without colour.
   core(
     "Current",
     "au-current-fill",
-    "var(--au-primary-tint)",
-    "ground of the current nav item or step: a soft brand tint",
+    "var(--au-selected-tint)",
+    "ground of the current table row, nav item or step: the quiet ground of a chosen thing",
   ),
   core(
     "Current",
     "au-current-ink",
-    "var(--au-primary-on-tint)",
+    "var(--au-selected-text)",
     "text of the current item on its ground (>= 4.5:1)",
   ),
   core(
