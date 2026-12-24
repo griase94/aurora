@@ -2,8 +2,8 @@
  * Workflow guards. No job enables a package-manager cache (setup-node or
  * pnpm/action-setup) while its install step can be skipped. The failure it prevents: a push to main
  * that plans no release skipped the install, the pnpm store never existed, and
- * setup-node's post step failed the run. And a release run of a push releases
- * main's tip itself.
+ * setup-node's post step failed the run. And the day's release starts after a
+ * green night only, and releases the commit that night tested.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -48,8 +48,6 @@ describe("the repository's workflows", () => {
   });
 });
 
-// The release of a batch of merges: a push's run releases main's tip as it is
-// after the wait, so no commit depends on the run of a later push.
 describe("the commit a release run releases", () => {
   type Step = {
     id?: string;
@@ -63,8 +61,14 @@ describe("the commit a release run releases", () => {
   const steps = build.jobs.build.steps as Step[];
   const head = steps.find((s) => s.id === "head")!;
 
-  /** A clone of a repository whose main has moved on since, and the step run in it. */
-  const inClone = (mainTip: string, moved: boolean) => {
+  /**
+   * The step run in a clone whose main moved on after the night began: the
+   * checkout stands on main's tip, as GitHub starts a `workflow_run`.
+   */
+  const inClone = (
+    ask: "night" | "nothing" | "a branch",
+    env: Record<string, string> = {},
+  ) => {
     const dir = mkdtempSync(join(tmpdir(), "release-head-"));
     const git = (cwd: string, ...args: string[]) => {
       const r = spawnSync(
@@ -75,35 +79,40 @@ describe("the commit a release run releases", () => {
       expect(r.status, r.stderr).toBe(0);
       return r.stdout.trim();
     };
+    const commit = (cwd: string, name: string) => {
+      git(cwd, "commit", "--quiet", "--allow-empty", "-m", name);
+      return git(cwd, "rev-parse", "HEAD");
+    };
     try {
       const origin = join(dir, "origin");
       const clone = join(dir, "clone");
       const output = join(dir, "output");
       mkdirSync(origin);
       git(origin, "init", "--quiet", "--initial-branch=main");
-      git(origin, "commit", "--quiet", "--allow-empty", "-m", "first");
-      const first = git(origin, "rev-parse", "HEAD");
+      const night = commit(origin, "the night's commit");
+      const tip = commit(origin, "merged since");
+      git(origin, "checkout", "--quiet", "-b", "side");
+      const side = commit(origin, "never merged");
+      git(origin, "checkout", "--quiet", "main");
       git(dir, "clone", "--quiet", origin, clone);
-      git(clone, "checkout", "--quiet", "--detach", first);
-      if (moved)
-        git(origin, "commit", "--quiet", "--allow-empty", "-m", "second");
-      const tip = git(origin, "rev-parse", "HEAD");
       writeFileSync(output, "");
       const r = spawnSync("bash", ["-e", "-c", head.run!], {
         cwd: clone,
         env: {
           ...process.env,
-          HEAD_SHA: first,
-          MAIN_TIP: mainTip,
-          WAIT_SECONDS: "0",
+          RUN_SHA: tip,
+          SHA: { night, nothing: "", "a branch": side }[ask],
+          DRY_RUN: "false",
           GITHUB_OUTPUT: output,
+          ...env,
         },
         encoding: "utf8",
       });
-      expect(r.status, r.stderr).toBe(0);
       return {
-        first,
+        night,
         tip,
+        status: r.status,
+        said: r.stdout,
         output: readFileSync(output, "utf8"),
         checkedOut: git(clone, "rev-parse", "HEAD"),
       };
@@ -112,26 +121,25 @@ describe("the commit a release run releases", () => {
     }
   };
 
-  it("is main's tip after the wait when main moved on, and that tree is checked out", () => {
-    const r = inClone("true", true);
-    expect(r.tip).not.toBe(r.first);
+  it("is the one the night tested, and that tree is checked out, when main moved on since", () => {
+    const r = inClone("night");
+    expect(r.night).not.toBe(r.tip);
+    expect(r.output).toBe(`sha=${r.night}\n`);
+    expect(r.checkedOut).toBe(r.night);
+  });
+
+  it("is main's tip for a run by hand", () => {
+    const r = inClone("nothing");
     expect(r.output).toBe(`sha=${r.tip}\n`);
     expect(r.checkedOut).toBe(r.tip);
   });
 
-  it("is the push's own commit when main stands still", () => {
-    const r = inClone("true", false);
-    expect(r.output).toBe(`sha=${r.first}\n`);
-    expect(r.checkedOut).toBe(r.first);
-  });
-
-  it("is the run's own commit for a dry run or a run by hand", () => {
-    const r = inClone("false", true);
-    expect(r.output).toBe(`sha=${r.first}\n`);
-    expect(r.checkedOut).toBe(r.first);
-    expect(head.env?.["MAIN_TIP"]).toBe(
-      "${{ !inputs.dry_run && github.event_name == 'push' }}",
-    );
+  it("is refused when it is not on main, but for a pull request's dry run", () => {
+    const refused = inClone("a branch");
+    expect(refused.status).toBe(1);
+    expect(refused.said).toContain("is not on main");
+    expect(refused.output).toBe("");
+    expect(inClone("a branch", { DRY_RUN: "true" }).status).toBe(0);
   });
 
   it("is the one the plan, the pull request list and the tag use", () => {
@@ -154,17 +162,126 @@ describe("the commit a release run releases", () => {
     expect(create.env?.["HEAD_SHA"]).toBe("${{ needs.build.outputs.sha }}");
     expect(create.run).toContain('--target "$HEAD_SHA"');
   });
+});
 
-  it("waits before it reads main's tip", () => {
-    expect(Number(head.env?.["WAIT_SECONDS"])).toBeGreaterThanOrEqual(60);
+// One release a day, once everything is green, and none for a night that is no
+// verdict on main.
+describe("the day's release", () => {
+  const read = (file: string) =>
+    parseYaml(readFileSync(join(REPO, ".github/workflows", file), "utf8"));
+  const release = read("release.yml");
+  const nightly = read("kit-nightly.yml");
+
+  /** What a GitHub expression comes to, given the contexts it reads. */
+  const evaluate = (expression: string, contexts: Record<string, unknown>) =>
+    new Function(
+      ...Object.keys(contexts),
+      `return (${expression.replace(/^\$\{\{|\}\}$/g, "").replace(/\s+/g, " ")});`,
+    )(...Object.values(contexts));
+  const started = (by: {
+    event: "workflow_run" | "workflow_dispatch";
+    nightly?: { event: string; conclusion: string; from?: string };
+    ref?: string;
+    npmTag?: string;
+  }) => {
+    const contexts = {
+      github: {
+        ref: by.ref ?? "refs/heads/main",
+        event_name: by.event,
+        sha: "tip",
+        repository: "someone/aurora",
+        event: {
+          workflow_run: {
+            ...by.nightly,
+            head_sha: "night",
+            head_repository: {
+              full_name: by.nightly?.from ?? "someone/aurora",
+            },
+          },
+        },
+      },
+      inputs: { npm_tag: by.npmTag ?? "" },
+    };
+    const build = release.jobs.build;
+    return {
+      releases: evaluate(build.if, contexts) as boolean,
+      sha: evaluate(build.with.sha, contexts) as string,
+      group: evaluate(release.concurrency.group, contexts) as string,
+    };
+  };
+
+  it("starts when the nightly ends, by the nightly's own name, and by hand; never on a push", () => {
+    expect(Object.keys(release.on)).toEqual([
+      "workflow_run",
+      "workflow_dispatch",
+    ]);
+    expect(release.on.workflow_run).toEqual({
+      workflows: [nightly.name],
+      types: ["completed"],
+      branches: ["main"],
+    });
   });
 
-  it("keeps a run that releases nothing out of the release runs' group, where it would replace a pending one", () => {
-    expect(load("release.yml").concurrency).toEqual({
-      group:
-        "${{ inputs.npm_tag && 'release-npm' || github.ref != 'refs/heads/main' && 'release-refused' || 'release' }}",
-      "cancel-in-progress": false,
+  it("releases the commit of a green scheduled night", () => {
+    const night = { event: "schedule", conclusion: "success" };
+    expect(started({ event: "workflow_run", nightly: night })).toEqual({
+      releases: true,
+      sha: "night",
+      group: "release",
     });
+  });
+
+  it.each([
+    ["a red night", { event: "schedule", conclusion: "failure" }],
+    ["a stopped night", { event: "schedule", conclusion: "cancelled" }],
+    [
+      "a nightly started by hand",
+      { event: "workflow_dispatch", conclusion: "success" },
+    ],
+    [
+      "a pull request's run of that name",
+      { event: "pull_request", conclusion: "success" },
+    ],
+    [
+      "a fork's own schedule",
+      { event: "schedule", conclusion: "success", from: "stranger/aurora" },
+    ],
+  ])(
+    "releases nothing after %s, and cannot replace a waiting release",
+    (_, night) => {
+      const r = started({ event: "workflow_run", nightly: night });
+      expect(r.releases).toBe(false);
+      expect(r.group).toBe("release-refused");
+    },
+  );
+
+  it("lets every waiting release run have its turn", () => {
+    // A night's older commit must not replace a run that waits to release main's tip.
+    expect(release.concurrency.queue).toBe("max");
+    expect(release.concurrency["cancel-in-progress"]).toBe(false);
+  });
+
+  it("releases main's tip by hand, from main only", () => {
+    expect(started({ event: "workflow_dispatch" })).toEqual({
+      releases: true,
+      sha: "tip",
+      group: "release",
+    });
+    const branch = started({
+      event: "workflow_dispatch",
+      ref: "refs/heads/side",
+    });
+    expect(branch).toMatchObject({ releases: false, group: "release-refused" });
+    const npm = started({ event: "workflow_dispatch", npmTag: "v0.1.0" });
+    expect(npm).toMatchObject({ releases: false, group: "release-npm" });
+  });
+
+  it("waits for a night that ran the fast lane too", () => {
+    expect(nightly.jobs.verdict.needs).toContain("fast");
+    const runs = nightly.jobs.fast.steps.map((s: { run?: string }) => s.run);
+    expect(runs).toEqual(
+      expect.arrayContaining(["pnpm lint", "pnpm check", "pnpm test:fast"]),
+    );
   });
 });
 

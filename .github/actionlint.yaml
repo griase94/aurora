@@ -1,0 +1,7 @@
+# actionlint reads this file by itself.
+paths:
+  .github/workflows/release.yml:
+    ignore:
+      # GitHub's `queue: max` for a concurrency group; actionlint 1.7.12 does not
+      # know the key yet. Remove this with the version that does.
+      - 'unexpected key "queue" for "concurrency" section'
