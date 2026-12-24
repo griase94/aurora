@@ -527,7 +527,7 @@ closes it and moves on.
 				{@const stamped = {
 					...props,
 					id: contentId,
-					tabindex: scrollStop ? 0 : props["tabindex"],
+					...(scrollStop ? { tabindex: 0 } : {}),
 					...densityAttrs(density),
 					"data-overlay-surface": "",
 					"data-presentation": "anchored",
