@@ -177,7 +177,7 @@
 				href="/jobs/open/{row.id}"
 				ariaLabel={open ? `${row.title}, open beside the list` : undefined}
 				data-open-beside={open ? "" : undefined}
-				class={open ? "bg-[color-mix(in_oklab,var(--au-selected-tint)_55%,transparent)]" : undefined}
+				class={open ? "bg-[color-mix(in_oklab,var(--au-identity)_6%,transparent)]" : undefined}
 				meta={facts}
 				trailing={figures}
 			/>
