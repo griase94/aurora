@@ -401,13 +401,13 @@
 				     the same at every width), and the size takes a line of its
 				     own where the two do not fit. -->
 				<div
-					class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 @min-[66rem]/pg:grid @min-[66rem]/pg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]"
+					class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1"
 					data-slot="list-page-bar"
 				>
 					<p
 						bind:this={rangeEl}
 						tabindex="-1"
-						class="rounded-control text-meta text-ink-500 tabular-nums focus-visible:focus-ring @min-[66rem]/pg:col-start-1 @min-[66rem]/pg:row-start-1 @min-[66rem]/pg:justify-self-start @min-[66rem]/pg:whitespace-nowrap"
+						class="rounded-control text-meta text-ink-500 tabular-nums focus-visible:focus-ring @min-[66rem]/pg:flex-1 @min-[66rem]/pg:whitespace-nowrap"
 						data-testid="list-query-range"
 					>
 						{rangeText}
@@ -415,7 +415,7 @@
 					{#if pages > 1}
 						<nav
 							aria-label={pagerLabel}
-							class="order-first flex basis-full flex-wrap items-center justify-center gap-1 @min-[66rem]/pg:order-none @min-[66rem]/pg:col-start-2 @min-[66rem]/pg:row-start-1 @min-[66rem]/pg:justify-self-center"
+							class="order-first flex basis-full flex-wrap items-center justify-center gap-1 @min-[66rem]/pg:order-none @min-[66rem]/pg:basis-auto"
 							data-testid="list-query-pager"
 						>
 							<!-- eslint-disable svelte/no-navigation-without-resolve -->
@@ -474,11 +474,10 @@
 							<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						</nav>
 					{/if}
-					{#if setterShown}
-						<div class="@min-[66rem]/pg:col-start-3 @min-[66rem]/pg:row-start-1 @min-[66rem]/pg:justify-self-end">
-							{@render sizeControl()}
-						</div>
-					{/if}
+					<!-- Always there: as wide as the range's side, it keeps the pager in the middle. -->
+					<div class="flex justify-end @min-[66rem]/pg:flex-1">
+						{#if setterShown}{@render sizeControl()}{/if}
+					</div>
 				</div>
 			{/if}
 		</div>

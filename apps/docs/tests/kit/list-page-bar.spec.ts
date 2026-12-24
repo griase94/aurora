@@ -43,3 +43,29 @@ for (const width of [320, 360, 390]) {
       expect(bar).toEqual({ range: bar.range, clear: true, inside: true });
   });
 }
+
+test("components-data-display-list-query-listcontinuation--forms: on a wide page the pager stands in the middle at 1440", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-list-query-listcontinuation--forms"),
+    { waitUntil: "load" },
+  );
+  await page.locator('[data-slot="list-page-bar"]').first().waitFor();
+  const off = await page
+    .locator('[data-slot="list-page-bar"]')
+    .evaluateAll((els) =>
+      els.flatMap((bar) => {
+        const pager = bar.querySelector('[data-testid="list-query-pager"]');
+        const box = bar.getBoundingClientRect();
+        // One line from a 66rem box on; under it the pager leads.
+        if (!pager || box.width < 1056) return [];
+        const p = pager.getBoundingClientRect();
+        const middle = (r: DOMRect) => r.left + r.width / 2;
+        return [Math.abs(middle(p) - middle(box))];
+      }),
+    );
+  expect(off.length).toBeGreaterThan(0);
+  for (const d of off) expect(d).toBeLessThanOrEqual(1);
+});
