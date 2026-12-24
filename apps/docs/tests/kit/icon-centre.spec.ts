@@ -49,7 +49,7 @@ const TILES: Record<string, string[]> = {
   "components-feedback-toast--faces": ["data-icon", "toaster"],
   "components-fields-datefield--states": ["date-field-glyph"],
   "components-fields-emailfield--states-sheet": ["field-hint"],
-  "components-fields-moneyfield--moments": ["money-plus", "smart-trail"],
+  "components-fields-moneyfield--moments": ["money-plus", "smart-status"],
   "components-fields-numberfield--sizes": [
     "number-field-decrease",
     "number-field-increase",
@@ -184,7 +184,10 @@ const off = (icons: Boxed[]) =>
 const measure = async (page: Page, id: string, css?: string) => {
   await watchSettle(page);
   await page.goto(storyUrl(id), { waitUntil: "load" });
-  await page.waitForSelector("#storybook-root > *", { timeout: 15_000 });
+  // The first one that shows: a story may open with a line for phones only.
+  await page.waitForSelector("#storybook-root > *:visible", {
+    timeout: 15_000,
+  });
   await finishWebAnimations(page, true);
   if (css) await page.addStyleTag({ content: css });
   return page.evaluate(boxedIcons);
