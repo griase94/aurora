@@ -86,6 +86,16 @@ describe("record-detail: a decision refused because the claim moved on", () => {
     expect(screen.queryByText("This claim has changed")).toBeNull();
     expect(button("Approve")).toBeTruthy();
   });
+
+  it("offers no way back from an approval that has moved on either", () => {
+    const { approved, refused } = sample();
+    render(RecordDetail, { props: { ...approved, form: refused.form } });
+    expect(screen.getByText("This claim has changed")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Take back approval" }),
+    ).toBeNull();
+    expect(screen.queryByText(/take the approval back/)).toBeNull();
+  });
 });
 
 describe("record-detail: where the focus is after the page changed in place", () => {
@@ -224,6 +234,24 @@ describe("record-detail: the evidence", () => {
     await fireEvent.click(button("Cancel"));
     await fireEvent.click(button("Ask for the receipt"));
     expect(note().value).toBe("Which car park?");
+  });
+
+  it("does not carry the request over into a return for another reason", async () => {
+    const { claim } = sample().default;
+    render(RecordDetail, {
+      props: { ...sample().default, claim: { ...claim!, receipt: null } },
+    });
+    await fireEvent.click(button("Ask for the receipt"));
+    await fireEvent.click(button("Cancel"));
+    // The dialog has a button of the same name; the page's stands first.
+    await fireEvent.click(
+      screen.getAllByRole("button", { name: "Return claim" })[0]!,
+    );
+    expect(
+      screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: /What needs to change/,
+      }).value,
+    ).toBe("");
   });
 
   it("offers nothing to ask for once the claim is settled", () => {

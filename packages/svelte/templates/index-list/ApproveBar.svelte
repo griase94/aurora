@@ -59,13 +59,18 @@
 	const wide = new MediaQuery("width >= 48rem", true);
 
 	const amount = $derived(formatMoney(pickedCents, "auto", { locale: aurora.locale, currency: aurora.currency }));
-	const commitLabel = $derived(count === 0 ? "Approve claims" : `Approve ${formatCount(count, aurora.locale)} ${count === 1 ? "claim" : "claims"}`);
+	const noun = $derived(count === 1 ? "claim" : "claims");
+	const commitLabel = $derived(count === 0 ? "Approve claims" : `Approve ${formatCount(count, aurora.locale)} ${noun}`);
 
-	/** Escape leaves the selection, as at SelectionBar: not from a field that is typed in, nor from something open above the page. */
+	/** Whose Escape is their own, as SelectionBar has it: what is open above the page, and a field that is typed in. */
+	const ESCAPE_OWNERS =
+		'[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"], ' +
+		'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"], [type="image"]), ' +
+		'textarea, select, [contenteditable]:not([contenteditable="false"])';
+	/** Escape leaves the selection. From medium widths SelectionBar hears it itself. */
 	function onkeydown(event: KeyboardEvent) {
 		if (wide.current || approving || event.key !== "Escape" || event.defaultPrevented) return;
-		const from = event.target instanceof Element ? event.target : null;
-		if (from?.closest('input:not([type="checkbox"]), textarea, select, [role="dialog"], [role="menu"], [role="listbox"]')) return;
+		if (event.target instanceof Element && event.target.closest(ESCAPE_OWNERS)) return;
 		onExit();
 	}
 </script>
@@ -81,10 +86,11 @@
 		</StatusPill>
 	{/if}
 	<!-- Beside the button that tries again, and heard as it appears. -->
-	<span role="alert" class="flex empty:hidden">{#if refused}<StatusPill tone="critical">Not approved, try again</StatusPill>{/if}</span>
+	<span role="alert" class="flex empty:hidden">{#if refused}<StatusPill tone="critical">Not approved</StatusPill>{/if}</span>
 {/snippet}
 
-<div class="min-w-0">
+<!-- The dock is wider than its default 48rem, so that both notes and the commit share one line. -->
+<div class="min-w-0 [--au-selection-bar-dock-max:54rem]">
 	<p class="text-meta text-ink-500">Only New and Checking claims can be approved.</p>
 	{#if wide.current}
 		<!-- The dock's height is reserved at the end of the list, not up here. Its "all" box cannot be
@@ -110,19 +116,23 @@
 		>
 			{#snippet gate()}Pick the claims to approve{/snippet}
 		</SelectionBar>
-	{:else}
-		<StickyActionBar>
-			<div class="flex items-center justify-between gap-4">
-				<div class="flex min-w-0 flex-col items-start gap-1">
-					{#if count > 0}
-						<p class="text-lead font-semibold text-ink-900 tabular-nums">{amount}</p>
-						{@render notes()}
-					{:else}
-						<p class="text-body text-pretty text-ink-500">Pick the claims to approve</p>
-					{/if}
-				</div>
-				<Button pending={approving} disabled={count === 0} onclick={onApprove}>{commitLabel}</Button>
-			</div>
-		</StickyActionBar>
 	{/if}
+	<!-- Always there, and out of sight from medium widths: ListHead looks for the foot once, when picking starts, and
+	     reserves its height from then on, also after a tablet is turned. -->
+	<StickyActionBar desktop="hidden">
+		<div class="flex items-center justify-between gap-4">
+			<div class="flex min-w-0 flex-col items-start gap-1">
+				{#if count > 0}
+					<p class="text-lead font-semibold text-ink-900 tabular-nums">{amount}</p>
+					{@render notes()}
+				{:else}
+					<p class="text-body text-pretty text-ink-500">Pick the claims to approve</p>
+				{/if}
+			</div>
+			<!-- On the narrowest phones the sum's side needs the room: the head says what is counted. -->
+			<Button pending={approving} disabled={count === 0} onclick={onApprove}>
+				{#if count === 0}{commitLabel}{:else}<span>Approve {formatCount(count, aurora.locale)}<span class="max-[22rem]:sr-only"> {noun}</span></span>{/if}
+			</Button>
+		</div>
+	</StickyActionBar>
 </div>

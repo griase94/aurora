@@ -249,9 +249,12 @@ test("a refused approval keeps the selection and says so beside the button, unti
 }) => {
   const list = await openList(page, "approve-failed");
   const commit = list.locator('[data-slot="selection-commit"]');
-  const refused = list.getByRole("alert").getByText("Not approved, try again");
+  const refused = list.getByRole("alert").getByText("Not approved");
   await commit.click();
   await expect(refused).toBeVisible();
+  // Both notes and the button stay on one line where the list is wide enough.
+  const bar = await list.locator('[data-slot="selection-bar"]').boundingBox();
+  expect(bar!.height).toBeLessThan(72);
   // The same three claims, ready for another try.
   await expect(commit).toHaveText("Approve 3 claims");
   await expect(commit).not.toHaveAttribute("aria-busy", "true");
@@ -279,7 +282,7 @@ test("on a phone the selection has one exit, one count and one foot", async ({
   await expect(foot.getByText("1 without a receipt")).toBeVisible();
   const approve = foot.getByRole("button", { name: "Approve 3 claims" });
   await approve.click();
-  await expect(foot.getByText("Not approved, try again")).toBeVisible();
+  await expect(foot.getByText("Not approved")).toBeVisible();
   // The last claim scrolls clear of the foot.
   const last = list.locator('[data-slot="entity-row"]').last();
   await page.evaluate(() => {
@@ -291,6 +294,27 @@ test("on a phone the selection has one exit, one count and one foot", async ({
   expect(row.y + row.height).toBeLessThanOrEqual(bar.y + 1);
   await approve.click();
   await expect(foot).toHaveCount(0);
+});
+
+test("a tablet turned to a phone's width while picking keeps the list's end clear of the foot", async ({
+  page,
+}) => {
+  const list = await openList(page, "selecting", 1024);
+  const foot = list.locator('[data-slot="sticky-action-bar"]');
+  await expect(foot).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(foot).toBeVisible();
+  await expect(list.locator('[data-slot="selection-bar"]')).toHaveCount(0);
+  const last = list.locator('[data-slot="entity-row"]').last();
+  await expect(async () => {
+    await page.evaluate(() => {
+      document.scrollingElement?.scrollTo(0, 1e6);
+      document.querySelector('[data-slot="app-shell-main"]')?.scrollTo(0, 1e6);
+    });
+    const row = (await last.boundingBox())!;
+    const bar = (await foot.boundingBox())!;
+    expect(row.y + row.height).toBeLessThanOrEqual(bar.y + 1);
+  }).toPass({ timeout: 5_000 });
 });
 
 /** The record page as the frame's own document, on a phone unless a width is given. */

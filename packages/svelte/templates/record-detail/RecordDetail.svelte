@@ -225,10 +225,15 @@
 	});
 
 	/** Asking for a receipt is a return with its note already written; the reviewer can still change it. */
+	const ASK_FOR_RECEIPT = "Please add the receipt. If there is none, tell us why.";
 	function askForReceipt() {
-		if (!reason.trim()) reason = "Please add the receipt. If there is none, tell us why.";
+		if (!reason.trim()) reason = ASK_FOR_RECEIPT;
 		returnOpen = true;
 	}
+	$effect(() => {
+		// Left as it was written: a return for another reason must not start with it.
+		if (!returnOpen && untrack(() => reason) === ASK_FOR_RECEIPT) reason = "";
+	});
 
 	// Whether the reader sent something from this page since it last changed: only then is the change theirs.
 	let acted = false;
@@ -407,7 +412,9 @@
 								{/if}
 							</div>
 						{/if}
-						{#if claim.status === "returned"}
+						{#if refusal?.stale}
+							<!-- How the claim stands now is not known here, so nothing is said about it and nothing offered. -->
+						{:else if claim.status === "returned"}
 							<Callout
 								tone="warn"
 								role="status"
