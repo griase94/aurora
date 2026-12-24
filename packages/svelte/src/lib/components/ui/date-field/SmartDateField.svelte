@@ -1425,6 +1425,10 @@
 		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-overlay > :first-child) {
 			margin-inline: auto 0;
 		}
+		/* An alert at the edge moves out to it; before the button it stays in its slot. */
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='alert']) {
+			translate: none;
+		}
 		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='lock']) {
 			order: 0;
 			margin-inline: calc(max(-0.5rem, -8px) * (1 - var(--au-readonly-lock, 1)))

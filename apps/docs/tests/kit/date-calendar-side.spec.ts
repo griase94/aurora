@@ -21,7 +21,7 @@ async function open(page: Page, dir: "ltr" | "rtl" = "ltr") {
 /** Middle of the calendar's glyph, from the frame's end edge, and what stands between it and the value. */
 const measure = (page: Page, side: "start" | "end", state: string) =>
   page
-    .locator(`[data-side="${side}"] [data-state="${state}"]`)
+    .locator(`[data-side="${side}"] .form-rows > [data-state="${state}"]`)
     .evaluate((el) => {
       const rtl = getComputedStyle(el).direction === "rtl";
       const frame = el
@@ -96,6 +96,12 @@ for (const dir of ["ltr", "rtl"] as const)
     const large = await measure(page, "end", "readonly");
     const plain = await measure(page, "end", "plain-readonly");
     expect(large.lock!.to).toBeCloseTo(plain.lock!.to, 0);
+    // The figure keeps its distance from the lock at either side.
+    for (const side of ["start", "end"] as const) {
+      const { lock, input } = await measure(page, side, "readonly");
+      const gap = Math.max(input!.to - lock!.from, lock!.to - input!.from);
+      expect(gap, `${side}: value and lock apart`).toBeGreaterThanOrEqual(6);
+    }
   });
 
 test("at the start it stays in line with the amount's sign, and both sides are one height", async ({

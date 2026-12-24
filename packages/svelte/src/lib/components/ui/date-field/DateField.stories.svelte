@@ -283,7 +283,7 @@
 </Story>
 
 <!-- The large date over a plain one: its calendar at either side, in every state. -->
-<Story name="Large date, calendar at either side" exportName="HeroDateSides">
+<Story name="Calendar sides" exportName="HeroDateSides">
 	{#snippet template()}
 		<HeroDateSides />
 	{/snippet}
