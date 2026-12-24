@@ -100,6 +100,22 @@ function walk(dir) {
   );
 }
 
+/** The attributes of an AuroraRoot, under whatever namespace. */
+const ROOT_TAG =
+  /<(?:[\w$]+\.)?AuroraRoot\b((?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^>"'{])*)>/g;
+/** A prop's value as a script writes it. @param {string} value */
+const inScript = (value) =>
+  value.startsWith("{") ? value.slice(1, -1).trim() : JSON.stringify(value);
+/** Code without spaces, every string in the same quotes. @param {string} code */
+const plainly = (code) => code.replace(/\s+/g, "").replace(/['`]/g, '"');
+/**
+ * A setting as a key of what a call is given: `name: …`, `name` or a getter.
+ * @param {string} name
+ */
+const keyOf = (name) =>
+  new RegExp(
+    `(?<![\\w$.-])${name}["']?\\s*:|[{,]\\s*(${name}\\s*[,}]|get\\s+${name}\\s*\\()`,
+  );
 /**
  * What each call of a function is given, under the name the text imports it.
  * @param {string} code without comments
@@ -622,13 +638,8 @@ function run(
       return args.length ? [{ file, args }] : [];
     });
     if (calls.length) {
-      const js = value.startsWith("{")
-        ? value.slice(1, -1).trim()
-        : JSON.stringify(value);
-      // As a key of what the call is given, `name: …`, `name` or a getter.
-      const key = new RegExp(
-        `(?<![\\w$.-])${name}["']?\\s*:|[{,]\\s*(${name}\\s*[,}]|get\\s+${name}\\s*\\()`,
-      );
+      const js = inScript(value);
+      const key = keyOf(name);
       const open = calls.filter(
         (c) =>
           !c.args.every((a) => key.test(a)) &&
@@ -657,30 +668,55 @@ function run(
   };
 
   /**
-   * A setting a person wrote into `provideAurora` to keep a look. It still
-   * keeps it once the look is taken, and only a person can take it out.
+   * A setting a person wrote to keep a look, in `provideAurora` or on an
+   * AuroraRoot. It still keeps it once the look is taken, and only a person
+   * can take it out. A value that is not plainly another one may be the old.
    * @param {Look} l
    */
   const stillSet = ({ id, keep }) => {
     if (keep?.prop?.component !== "AuroraRoot") return [];
     const { name, value } = keep.prop;
-    const js = /^\{[\s\S]*\}$/.test(value)
-      ? value.slice(1, -1).trim()
-      : JSON.stringify(value);
-    const quoted = js.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const key = new RegExp(
-      `(?<![\\w$.-])${name}["']?\\s*:\\s*${quoted.replace(/^"|"$/g, "[\"'`]")}(?![\\w.])`,
+    const old = plainly(inScript(value));
+    const key = keyOf(name);
+    const literal = new RegExp(
+      `(?<![\\w$.-])${name}["']?\\s*:\\s*("[^"\\n]*"|'[^'\\n]*'|\`[^\`$\\n]*\`|true|false|-?[\\d.]+)\\s*(?=[,}\\n]|$)`,
     );
-    return sources()
-      .filter(
-        ({ file, text }) =>
-          !ASIDE.test(file) &&
-          callsOf(bare(text), "provideAurora").some((args) => key.test(args)),
-      )
-      .map(
-        ({ file }) =>
-          `${id}: ${file} still sets \`${name}: ${js}\` in provideAurora: take it out there, or the old look stays`,
+    /** @param {string} code @returns {"still sets" | "may still set" | null} */
+    const says = (code) => {
+      const plain = literal.exec(code)?.[1];
+      if (plain) return plainly(plain) === old ? "still sets" : null;
+      if (!key.test(code)) return null;
+      return plainly(code).includes(`${name}:${old}`)
+        ? "still sets"
+        : "may still set";
+    };
+    // Read anew: the command may have just taken its own prop out.
+    const files = sources()
+      .filter(({ file }) => !ASIDE.test(file))
+      .map(({ file }) => ({ file, text: bare(textOf(at(file))) }));
+    const calls = files.map(({ file, text }) => ({
+      file,
+      args: callsOf(text, "provideAurora"),
+    }));
+    // The settings may stand in a variable, in this file or another.
+    const apart = calls.some(({ args }) =>
+      args.some((a) => a.trim() && (!a.includes("{") || a.includes("..."))),
+    );
+    return files.flatMap(({ file, text }, i) => {
+      const tags = [...text.matchAll(ROOT_TAG)].map(([, attributes = ""]) =>
+        attributes
+          .replace(/([\w$]+)\s*=\s*\{([^{}]*)\}/g, "{ $1: $2 }")
+          .replace(/([\w$]+)\s*=\s*("[^"]*"|'[^']*')/g, "{ $1: $2 }"),
       );
+      const found =
+        [...(calls[i]?.args ?? []), ...tags].map(says).find(Boolean) ??
+        (apart && says(text) ? "may still set" : null);
+      return found
+        ? [
+            `${id}: ${file} ${found} \`${name}: ${inScript(value)}\`: take it out there, or the old look stays`,
+          ]
+        : [];
+    });
   };
 
   /** Writes what `reconcile` found. @param {ReturnType<typeof reconcile>} r */
@@ -736,23 +772,17 @@ function run(
    * @param {Look} l
    */
   const mayShow = (l) =>
-    (wayToKeep(l) === "none" || l.keep?.css || l.keep?.root
-      ? shows(l.components)
-      : draws(l.components)) &&
+    (l.keep?.prop ? draws : shows)(l.components) &&
     (!l.keep?.find ||
       reaching().unread === true ||
       holding(l.keep.find).length > 0);
   const shows = (/** @type {string[]} */ parts) => parts.some(reaching());
   /**
-   * The same for a look that is kept where a component is used: a part that
-   * only lends a class or a text to another has no such place, and `styles`
-   * beside a named part is where that part's own rules lie.
+   * The same for a look that a prop keeps: a part that only lends a class or
+   * a text to another has no tag to put it on.
    * @param {string[]} parts
    */
-  const draws = (parts) => {
-    const named = parts.filter((p) => p !== "styles");
-    return (named.length ? named : parts).some(reaching().draws ?? reaching());
-  };
+  const draws = (parts) => parts.some(reaching().draws ?? reaching());
   /**
    * Whether another look, kept, leaves nothing to do for this one. A place of
    * the app that goes its own way (`settledUnless`) still has to be looked at.
@@ -766,17 +796,24 @@ function run(
       (!reaching().unread && !holding(keep.settledUnless).length));
 
   /**
-   * The notes a person reads: those of parts the app may show, the ones that
-   * ask nothing of its code in a line each, and the command that prints all.
+   * The notes a person reads and the command that prints them. Those about
+   * parts the app does not show stand apart, with a command of their own.
    * @param {Entry[]} prose
    */
   const reading = (prose) => {
     const GENERAL = new Set(["styles", "tokens", "_shared"]);
     const near = (/** @type {Entry} */ n) =>
-      n.changes?.some(({ components }) => {
-        const named = components.filter((c) => !GENERAL.has(c));
-        return shows(named.length ? named : components);
+      n.changes?.some((c) => {
+        const named = c.components.filter((name) => !GENERAL.has(name));
+        // A changed look is never far where it is asked about.
+        return (
+          shows(named.length ? named : c.components) ||
+          (c.look === "changed" &&
+            mayShow(/** @type {Look} */ (/** @type {unknown} */ (c))))
+        );
       }) ?? true;
+    const show = (/** @type {Entry[]} */ notes) =>
+      `pnpm exec aurora-upgrade show ${notes.map((n) => n.slug).join(" ")}`;
     const slugs = (/** @type {Entry[]} */ notes) =>
       notes.map((n) => n.slug).join(", ");
     const skills = prose.filter((n) => n.skills);
@@ -785,16 +822,19 @@ function run(
     const far = code.filter((n) => !here.includes(n));
     return [
       ...here.map((n) => `  ${n.slug}: ${n.title}`),
-      ...(far.length
-        ? [`  About parts this app does not show: ${slugs(far)}`]
-        : []),
       ...(skills.length
-        ? [`  About the installed skills only: ${slugs(skills)}`]
+        ? [`  About the installed skills: ${slugs(skills)}`]
         : []),
-      ...(here.length
+      ...(here.length || skills.length
         ? [
-            "Read them all; the file is long, and nothing to commit:",
-            `  pnpm exec aurora-upgrade show ${here.map((n) => n.slug).join(" ")} > aurora-changes.md`,
+            "Read all of these; the file is long, and nothing to commit:",
+            `  ${show([...here, ...skills])} > aurora-changes.md`,
+          ]
+        : []),
+      ...(far.length
+        ? [
+            "About parts this app does not show, not in that file. Read one when you use its part:",
+            `  ${show(far)}`,
           ]
         : []),
     ];

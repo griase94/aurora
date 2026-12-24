@@ -336,7 +336,7 @@ export function entryProblems(entry, known = {}) {
   if ("skills" in entry) {
     if (entry["skills"] !== true || Object.keys(entry).length > 1)
       out.push(
-        '"skills" is true and stands alone: the note is about the installed skills only',
+        '"skills" is true and stands alone: no part of the library changes, the note is about the installed skills',
       );
     return out;
   }

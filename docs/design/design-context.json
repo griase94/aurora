@@ -51,7 +51,13 @@
       "--au-tint-*",
       "--au-ink-*",
       "--au-surface*",
-      "--au-edge-*"
+      "--au-edge-*",
+      "--au-button-edge",
+      "--au-control-edge",
+      "--au-critical-*",
+      "--au-field-edge",
+      "--au-identity",
+      "--au-primary-partner"
     ],
     "Typography": [
       "--text-*",
@@ -86,7 +92,9 @@
       "--press-scale",
       "--dur-*",
       "--au-dur-*",
-      "--ease-*"
+      "--ease-*",
+      "--au-focus-ring",
+      "--au-pill-fill-on"
     ],
     "Do's and Don'ts": []
   },
@@ -104,7 +112,13 @@
         "--au-tint-*": "b0437ca5",
         "--au-ink-*": "970a72ce",
         "--au-surface*": "5f28af19",
-        "--au-edge-*": "1fd4c12f"
+        "--au-edge-*": "1fd4c12f",
+        "--au-button-edge": "84d4e119",
+        "--au-control-edge": "5e47732f",
+        "--au-critical-*": "61fcaf38",
+        "--au-field-edge": "9769930c",
+        "--au-identity": "bb713465",
+        "--au-primary-partner": "e6287e69"
       }
     },
     "Typography": {
@@ -142,7 +156,9 @@
         "--press-scale": "4141515a",
         "--dur-*": "8593a924",
         "--au-dur-*": "0cc08e3f",
-        "--ease-*": "9370f930"
+        "--ease-*": "9370f930",
+        "--au-focus-ring": "5817b908",
+        "--au-pill-fill-on": "94b17761"
       }
     },
     "Do's and Don'ts": {

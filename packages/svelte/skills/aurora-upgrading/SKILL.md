@@ -70,8 +70,11 @@ the screens it touches, and the pull request says all of it.
    by one. How each command works and what to commit: [keep-the-look.md](references/keep-the-look.md).
    This step says nothing about behaviour: the next one is as much part of the upgrade.
 7. **Triage the behaviour changes**, the notes `plan` lists under "What else changed". The list
-   ends with the command that writes all of them into a file: run it and read that file to its
-   end, every note and not a choice of them. They are the sections of [known-changes.md](references/known-changes.md) after 0.30.1,
+   gives the command that writes those of your app's parts and of the installed skills into a
+   file: run it and read that file to its end, every note and not a choice of them. A note on
+   the skills can ask something of the app too, such as an instruction to reword. The notes on
+   parts the app does not show are named after it, with a command of their own; read one of
+   them when its name is something the app has built itself. They are the sections of [known-changes.md](references/known-changes.md) after 0.30.1,
    so read that file only for the versions up to 0.30.1 in your range.
    - Take the notes one after the other, then your list from step 2. For each, find the app's
      call sites (`grep`), decide per site, and fix. Type checks find renamed props; they do not
@@ -83,7 +86,7 @@ the screens it touches, and the pull request says all of it.
      decision for whoever owns the app's look, with the file and the entry named.
    - This step is done when the pull request has a line for each note that touches the app
      ("`<file:line>`, did …"), one line that names the notes without a hit and what you searched
-     for, and one for what the app built itself.
+     for, one that names those you left unread as about other parts, and one for what the app built itself.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
    CSS, a source string or a DOM detail the app does not own breaks on every bump without
    any user-visible change. Rewrite it to test the app's behaviour (what a person sees or

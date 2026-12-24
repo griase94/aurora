@@ -1109,29 +1109,31 @@ describe("what is asked of a person", () => {
     expect(said()).toContain("tabs.1: Set it.");
   });
 
-  it("is not asked for a part that only lends a class or a text", () => {
-    const notes = (components: string[]) => [
+  it("puts no prop on a part that only lends a class or a text", () => {
+    const notes = (keep: object, components = ["toggletip"]) => [
       {
         slug: "rows",
         title: "Rows",
         version: "0.33.0",
-        changes: [look({ manual: "Set it." }, components)],
+        changes: [look(keep, components)],
       },
     ];
+    const prop = { prop: box };
     // Toggletip is there as a module, and its component is drawn nowhere.
     const lends = { "toggletip/Toggletip.svelte": "" };
-    expect(installed(notes(["toggletip"]), lends)).toBe(0);
-    // `styles` beside a named part is where that part's own rules lie.
-    expect(installed(notes(["toggletip", "styles"]), lends)).toBe(0);
-    expect(installed(notes(["styles"]), lends)).toBe(1);
+    expect(installed(notes(prop), lends)).toBe(0);
+    expect(said()).toContain("Nothing in this app to change for: rows.1");
+    // What a person does may stand around the part that wears the class.
+    expect(installed(notes({ manual: "Set it." }), lends)).toBe(1);
     const draws = {
       ...lends,
       "toggletip/index.js": 'export * from "./Toggletip.svelte";',
     };
-    expect(installed(notes(["toggletip"]), draws)).toBe(1);
+    installed(notes(prop), draws);
+    expect(said()).not.toContain("Nothing in this app to change for");
   });
 
-  it("ends the reading list with the command that prints it", () => {
+  it("lists the notes to read with the command that prints them", () => {
     const text = (slug: string, more: object) => ({
       slug,
       title: `T ${slug}`,
@@ -1142,22 +1144,29 @@ describe("what is asked of a person", () => {
     const same = (components: string[]) => ({
       changes: [{ components, look: "same", why: "x" }],
     });
+    const why = { none: "defect", why: "It was wrong." };
     installed([
       text("a", same(["field", "styles"])),
       text("b", {}),
       text("far", same(["tabs", "styles"])),
+      // A changed look the app is told of is not about parts it does not show.
+      text("bar", { changes: [look(why, ["tabs", "styles"])] }),
       text("skill", { skills: true }),
     ]);
     expect(said()).toContain(
       [
         "  a: T a",
         "  b: T b",
-        "  About parts this app does not show: far",
-        "  About the installed skills only: skill",
-        "Read them all; the file is long, and nothing to commit:",
-        "  pnpm exec aurora-upgrade show a b > aurora-changes.md",
+        "  bar: T bar",
+        "  About the installed skills: skill",
+        "Read all of these; the file is long, and nothing to commit:",
+        "  pnpm exec aurora-upgrade show a b bar skill > aurora-changes.md",
+        "About parts this app does not show, not in that file. Read one when you use its part:",
+        "  pnpm exec aurora-upgrade show far",
       ].join("\n"),
     );
+    installed([text("skill", { skills: true })]);
+    expect(said()).toContain("upgrade show skill > aurora-changes.md");
   });
 
   it("needs a copy that was packed", () => {
@@ -1376,17 +1385,44 @@ describe("a setting of AuroraRoot", () => {
     expect(open()).toBe(true);
   });
 
-  it("is named once its look is taken, until it is out of the call", () => {
-    put("src/Root.svelte", context("dateQuickAt: 'line'"));
-    upgrade();
-    expect(runWith(picks, "take", "picks.1")).toBe(1);
-    expect(said()).toContain(
-      'picks.1: src/Root.svelte still sets `dateQuickAt: "line"` in provideAurora: take it out there',
-    );
-    // Another value is the app's own.
-    put("src/Root.svelte", context("dateQuickAt: 'auto'"));
-    expect(runWith(picks, "take", "picks.1")).toBe(0);
-    expect(said()).not.toContain("still sets");
+  it("is named once its look is taken, until it is taken out", () => {
+    const root = (attribute: string) =>
+      `<script>\n  import { AuroraRoot } from "@aurora/svelte/aurora-root";\n</script>\n<AuroraRoot ${attribute}>x</AuroraRoot>\n`;
+    const apart = (settings: string) =>
+      `<script>\n  import { provideAurora } from "@aurora/svelte/context";\n  const st = { ${settings} };\n  provideAurora(() => st);\n</script>\n`;
+    const still = "still sets";
+    const may = "may still set";
+    for (const [text, says] of [
+      [context("dateQuickAt: 'line'"), still],
+      [context("mode, dateQuickAt: ('line')"), may],
+      [context("dateQuickAt"), may],
+      [context("get dateQuickAt() { return 'line'; }"), may],
+      [context("dateQuickAt: LINE, mode"), may],
+      [context("dateQuickAt: x ? 'line' : 'auto'"), may],
+      [apart("dateQuickAt: 'line'"), may],
+      [root('dateQuickAt="line"'), still],
+      [root("mode={a} dateQuickAt={'line'}"), still],
+      [root("{dateQuickAt}"), may],
+      // Plainly another value is the app's own.
+      [context("dateQuickAt: 'auto'"), null],
+      [context("mode"), null],
+      [apart("dateQuickAt: 'auto'"), null],
+      [root('dateQuickAt="auto"'), null],
+    ] as const) {
+      put("src/Root.svelte", text);
+      upgrade();
+      // Written by hand: the record knows nothing of it.
+      put("src/Root.svelte", text);
+      const code = runWith(picks, "take", "picks.1");
+      const line = `picks.1: src/Root.svelte ${says} \`dateQuickAt: "line"\`: take it out there`;
+      expect([text, code, said().includes("still set")]).toEqual([
+        text,
+        says ? 1 : 0,
+        says !== null,
+      ]);
+      if (says) expect(said()).toContain(line);
+      rmSync(join(app, ".aurora"), { recursive: true });
+    }
   });
 
   it("stays open in an app that has neither, or an AuroraRoot in a story", () => {
