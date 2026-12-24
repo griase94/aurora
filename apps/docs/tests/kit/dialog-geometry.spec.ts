@@ -24,6 +24,10 @@
  * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes
  *   the dialog with reason drag, a slow 40 px pull settles it back, and the
  *   grabber policy `none` takes the grabber away;
+ * - the footer on a phone: Cancel and the act share a row and fill it, stand
+ *   under each other where the words do not fit, and always under `stacked`;
+ * - more below: the Body fades towards the header and the footer while its
+ *   contents go on there and nowhere else, or a line says it;
  * - closing early: a centred dialog closed while it still rises leaves on the
  *   exit's timing, every property of it.
  */
@@ -39,6 +43,8 @@ const ICON_TILES = [
   "components-overlays-dialog--icon-tile",
   "components-overlays-sheet--icon-tile",
 ];
+const PHONE_FOOTER = "components-overlays-dialog--phone-footer";
+const SCROLL_EDGES = "components-overlays-dialog--scroll-edges";
 const PRESENTATIONS = "components-overlays-dialog--presentations";
 const SHORT_VIEWPORT = "components-overlays-dialog--short-viewport";
 const CONFIRM = "components-overlays-confirmdialog--playground";
@@ -160,6 +166,95 @@ test("a docked dialog in a short window keeps the act after Cancel when they sta
     (await buttons.last().boundingBox())!,
   ];
   expect(act.y).toBeGreaterThanOrEqual(cancel.y + cancel.height);
+});
+
+test("on a phone Cancel and the act share a row and fill it, or stand under each other", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
+  const footers = page.locator(`${SURFACE} [data-slot="dialog-footer"]`);
+  await expect(footers).toHaveCount(3);
+  await expect(footers.nth(1)).toHaveAttribute("data-stacked", "");
+  const rows = await footers.evaluateAll((all) =>
+    all.map((el) => {
+      const cs = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const [cancel, act] = [...el.querySelectorAll("button")].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      return {
+        start: box.left + parseFloat(cs.paddingLeft),
+        end: box.right - parseFloat(cs.paddingRight),
+        cancel: { ...cancel!.toJSON() } as DOMRect,
+        act: { ...act!.toJSON() } as DOMRect,
+      };
+    }),
+  );
+  const [inline, broken, stacked] = rows;
+  expect(inline!.act.top).toBe(inline!.cancel.top);
+  expect(Math.abs(inline!.cancel.left - inline!.start)).toBeLessThanOrEqual(1);
+  expect(Math.abs(inline!.act.right - inline!.end)).toBeLessThanOrEqual(1);
+  for (const row of [broken!, stacked!]) {
+    expect(row.act.top).toBeGreaterThanOrEqual(row.cancel.bottom);
+    for (const button of [row.cancel, row.act]) {
+      expect(Math.abs(button.left - row.start)).toBeLessThanOrEqual(1);
+      expect(Math.abs(button.right - row.end)).toBeLessThanOrEqual(1);
+    }
+  }
+  for (const row of rows)
+    for (const button of [row.cancel, row.act])
+      expect(button.height).toBeGreaterThanOrEqual(44);
+});
+
+test("a long dialog fades where its fields go on, or draws a line there", async ({
+  page,
+}) => {
+  await open(page, storyUrl(SCROLL_EDGES), 1440, 900);
+  const look = (edge: string) =>
+    page.locator(`${SURFACE}[data-scroll-edge="${edge}"]`).evaluate((el) => {
+      const body = el.querySelector('[data-slot="dialog-body"]')!;
+      const header = el.querySelector('[data-slot="dialog-header"]')!;
+      const footer = el.querySelector('[data-slot="dialog-footer"]')!;
+      const cs = getComputedStyle(body);
+      const clear = "rgba(0, 0, 0, 0)";
+      return {
+        mask: cs.maskImage !== "none",
+        above: cs.getPropertyValue("--_fade-above"),
+        below: cs.getPropertyValue("--_fade-below"),
+        headLine: getComputedStyle(header, "::after").backgroundColor !== clear,
+        footLine: !/^(rgba\(0, 0, 0, 0\)|transparent)/.test(
+          getComputedStyle(footer).boxShadow,
+        ),
+      };
+    });
+  const body = page.locator(`${SURFACE} [data-slot="dialog-body"]`);
+  for (const i of [0, 1, 2]) {
+    await expect(body.nth(i)).toHaveAttribute("data-more", "");
+    await expect(body.nth(i)).toHaveAttribute("data-more-above", "");
+  }
+  // The footer's line comes in on a transition.
+  await expect
+    .poll(() => look("fade"))
+    .toMatchObject({ mask: true, headLine: false, footLine: false });
+  await expect
+    .poll(() => look("line"))
+    .toMatchObject({
+      above: "0px",
+      below: "0px",
+      headLine: true,
+      footLine: true,
+    });
+  await expect
+    .poll(() => look("both"))
+    .toMatchObject({ mask: true, headLine: true, footLine: true });
+  // At its end nothing is faded below, at its start nothing above.
+  const first = body.first();
+  await first.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(first).not.toHaveAttribute("data-more");
+  expect((await look("fade")).below).toMatch(/^min\(0px|^0px/);
+  await first.evaluate((el) => el.scrollTo(0, 0));
+  await expect(first).not.toHaveAttribute("data-more-above");
+  expect((await look("fade")).above).toMatch(/^min\(0px|^0px/);
 });
 
 test.describe("Dialog focus not obscured", () => {
