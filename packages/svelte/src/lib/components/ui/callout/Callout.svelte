@@ -334,11 +334,13 @@
 			<!-- At the row's end while the box is no wider than the measure, the
 			     glyph and the actions need: 48rem with one action, 8rem more with
 			     each of two others. In a wider box they stay there, beside the
-			     sentence, and the sentence keeps its measure. -->
+			     sentence, and the sentence keeps its measure. Two that do not fit
+			     on one line fill their lines, so a tint or an edge shows one width
+			     and not two; on one line there is nothing left to fill. -->
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('ms-auto me-[max(0px,100%_-_var(--_callout-row))] flex max-w-full flex-none flex-wrap items-center justify-end gap-x-1 gap-y-2 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:56rem] has-[>:nth-child(3)]:[--_callout-row:64rem]', BUTTON_FIT_ANY_SIZE)}
+				class={cn('ms-auto me-[max(0px,100%_-_var(--_callout-row))] flex max-w-full flex-none flex-wrap items-center justify-end gap-x-1 gap-y-2 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:56rem] has-[>:nth-child(3)]:[--_callout-row:64rem]', (actionStyle === 'tinted' || actionStyle === 'outline') && '*:grow', BUTTON_FIT_ANY_SIZE)}
 			>
 				{@render actions()}
 			</div>

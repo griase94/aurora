@@ -161,6 +161,19 @@ test("one short action stays on the compact callout's line at 390", async ({
   expect(act.y).toBeLessThan(text.y + text.height);
 });
 
+test("two actions of a compact callout that wrap have one width at 320", async ({
+  page,
+}) => {
+  await open(page, CALLOUT, 320);
+  const [first, second] = await page
+    .getByTestId("compact-two")
+    .getByRole("button")
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+  expect(second.top, "they wrap").toBeGreaterThanOrEqual(first.bottom);
+  expect(second.left).toBeCloseTo(first.left, 0);
+  expect(second.width).toBeCloseTo(first.width, 0);
+});
+
 test("a callout hyphenates in every density, and a wrapped link label starts on the text's edge", async ({
   page,
 }) => {
