@@ -9,7 +9,7 @@
 
 <main class="p-4">
   <h1 class="text-title">New plant</h1>
-  <form method="POST" class="form-rows">
+  <form method="POST" class="form-rows flex flex-col">
     <Field.Root name="name" required>
       <Field.Label>Name</Field.Label>
       <Input bind:value={name} />
