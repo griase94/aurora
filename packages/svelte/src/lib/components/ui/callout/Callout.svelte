@@ -96,7 +96,7 @@
 		actions?: Snippet;
 		/**
 		 * One line instead of three: title and subtitle run as one sentence, the
-		 * actions sit at the row's end. For a quiet status the person should
+		 * actions stand beside it. For a quiet status the person should
 		 * notice but not stop at (a restored draft) — never for warn/critical,
 		 * which have to stay loud.
 		 */
@@ -331,8 +331,9 @@
 		<!-- The sentence keeps 10rem, else the actions wrap under it and start on
 		     its edge, not on the glyph's: they carry the indent always, and the
 		     head gives it back at its own end, so beside the sentence it costs
-		     nothing. The factor stands last: Tailwind reads `-1*var(` as one name
-		     and drops it. The head is no wider than the box, nor than its glyph
+		     nothing. The factor stands last: Tailwind keeps the underscore of a
+		     name only where `var(` begins the term, and makes it a space
+		     after `-1*`. The head is no wider than the box, nor than its glyph
 		     and the measure (in the sentence's own type size), so in a wide box
 		     the actions follow the words instead of the box's far end. -->
 		<div
