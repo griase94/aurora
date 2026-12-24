@@ -10,7 +10,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 const EDGE = "foundations-pinned-regions--edge";
 const SHELL = "components-page-frames-appshell--playground";
-const TABLE = "components-data-display-table--stickyheadstuck";
+const TABLE = "components-data-display-table--sticky-head-stuck";
 
 const frame = (page: Page, edge: string) =>
   page.locator(`[data-edge-frame="${edge}"]`);
