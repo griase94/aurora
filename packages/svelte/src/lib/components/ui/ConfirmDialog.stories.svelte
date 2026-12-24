@@ -160,7 +160,7 @@
 			{#snippet specimen()}
 				<!-- Framed and fitted: the frame is the surface's height plus the
 				     scrim, so the whole confirm shows at every width. -->
-				<OverlayFrame fit height="12rem">
+				<OverlayFrame page fit height="12rem">
 					{#snippet children(to)}{@render storno(to)}{/snippet}
 				</OverlayFrame>
 			{/snippet}
@@ -173,7 +173,7 @@
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
 				<!-- Room for the pins, from the viewport, so 200 % text does not double it. -->
-				<div class="px-[clamp(0.5rem,6vw,2.5rem)]"><OverlayFrame fit height="27rem">
+				<div class="px-[clamp(0.5rem,6vw,2.5rem)]"><OverlayFrame page fit height="27rem">
 					{#snippet children(to)}
 						<ConfirmDialog
 							open
@@ -198,10 +198,10 @@
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<div class="grid max-w-5xl gap-6 lg:grid-cols-2">
-			<OverlayFrame label="critical · cannot be undone" fit height="20rem">
+			<OverlayFrame page label="critical · cannot be undone" fit height="20rem">
 				{#snippet children(to)}{@render storno(to)}{/snippet}
 			</OverlayFrame>
-			<OverlayFrame label="warn · recoverable, still worth a beat" fit height="20rem">
+			<OverlayFrame page label="warn · recoverable, still worth a beat" fit height="20rem">
 				{#snippet children(to)}
 					<ConfirmDialog
 						open
@@ -215,7 +215,7 @@
 					/>
 				{/snippet}
 			</OverlayFrame>
-			<OverlayFrame label="success · good and final" fit height="20rem">
+			<OverlayFrame page label="success · good and final" fit height="20rem">
 				{#snippet children(to)}
 					<ConfirmDialog
 						open
@@ -232,7 +232,7 @@
 			</OverlayFrame>
 			<!-- `wide` because it carries the year's four figures, as the app's
 			     Festschreibung does (jahresabschluss/+page.svelte). -->
-			<OverlayFrame label="requireTyped · gated until the phrase matches" fit height="28rem">
+			<OverlayFrame page label="requireTyped · gated until the phrase matches" fit height="28rem">
 				{#snippet children(to)}
 					<ConfirmDialog
 						open

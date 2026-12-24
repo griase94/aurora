@@ -116,7 +116,7 @@
 				{#each [0.55, 0.4, 0.62, 0.48] as w, i (i)}
 					<div class="flex h-12 items-center gap-3 rounded-control bg-card px-4 shadow-elev-1">
 						<div class="h-2.5 rounded-full bg-ink-500" style:width="{w * 60}%"></div>
-						<div class="ml-auto h-2.5 rounded-full" style:width="3.5rem" style:background-color="var(--color-ink-700)"></div>
+						<div class="ms-auto h-2.5 rounded-full" style:width="3.5rem" style:background-color="var(--color-ink-700)"></div>
 					</div>
 				{/each}
 			</div>

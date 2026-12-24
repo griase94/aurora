@@ -125,10 +125,10 @@
 	</BottomSheet>
 {/snippet}
 {#snippet overview()}
-	<OverlayFrame fit height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
+	<OverlayFrame page fit height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
 {/snippet}
 {#snippet anatomy()}
-	<OverlayFrame fit height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
+	<OverlayFrame page fit height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
 {/snippet}
 {#snippet dodont()}
 	<DoDont
@@ -152,8 +152,8 @@
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<div class="grid max-w-3xl gap-6 sm:grid-cols-2">
-			<OverlayFrame label="Open" height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
-			<OverlayFrame label="Title for screen readers only (srOnlyHeader)" height="24rem">
+			<OverlayFrame page label="Open" height="24rem">{#snippet children(to)}{@render framed(to)}{/snippet}</OverlayFrame>
+			<OverlayFrame page label="Title for screen readers only (srOnlyHeader)" height="24rem">
 				{#snippet children(to)}
 					<BottomSheet open title="Mehr" srOnlyHeader portal={to}>
 						{@render choices()}
@@ -169,7 +169,7 @@
 <Story name="Action list" exportName="ActionList">
 	{#snippet template()}
 		<div class="max-w-[390px]">
-			<OverlayFrame fit height="22rem" label="Actions on invoice INV-2026-1004">
+			<OverlayFrame page fit height="22rem" label="Actions on invoice INV-2026-1004">
 				{#snippet children(to)}
 					<BottomSheet open title="Invoice INV-2026-1004" description="Draft, issued today" portal={to}>
 						{@render actions()}
@@ -185,7 +185,7 @@
 <Story name="Long list" exportName="LongList">
 	{#snippet template()}
 		<div class="max-w-[390px]">
-			<OverlayFrame height="32rem" label="Move INV-2026-1004 to another folder">
+			<OverlayFrame page height="32rem" label="Move INV-2026-1004 to another folder">
 				{#snippet children(to)}
 					<BottomSheet open title="Move to a folder" description="INV-2026-1004" portal={to}>
 						<ul class="m-0 flex list-none flex-col p-0" aria-label="Folders">
@@ -211,7 +211,7 @@
 <Story name="Tiles" exportName="Tiles">
 	{#snippet template()}
 		<div class="max-w-[390px]">
-			<OverlayFrame fit height="20rem" label="SheetTile in a two-column grid">
+			<OverlayFrame page fit height="20rem" label="SheetTile in a two-column grid">
 				{#snippet children(to)}
 					<BottomSheet open title="Neu anlegen" portal={to}>
 						<div class="grid grid-cols-2 gap-2 px-5 pt-3 pb-2">

@@ -7,7 +7,7 @@
 	import Pencil from "@lucide/svelte/icons/pencil";
 	import Copy from "@lucide/svelte/icons/copy";
 	import Undo2 from "@lucide/svelte/icons/undo-2";
-	import Check from "@lucide/svelte/icons/check";
+	import Banknote from "@lucide/svelte/icons/banknote";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -104,7 +104,7 @@
 				<!-- Disabled keeps its icon (the label column stays aligned) and
 				     says why on a second line, never a bare greyed row. -->
 				<DropdownMenu.Item disabled>
-					<Check />
+					<Banknote />
 					<span class="flex min-w-0 flex-col">
 						Als bezahlt markieren
 						<!-- The reason is the information: readable ink, while the label stays disabled. -->

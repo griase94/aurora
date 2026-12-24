@@ -206,7 +206,7 @@
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
 				<!-- Framed and fitted, so the whole dialog shows at every width. -->
-				<OverlayFrame fit height="12rem">
+				<OverlayFrame page fit height="12rem">
 					{#snippet children(to)}
 						<Dialog.Root bind:open={overviewOpen}>
 							<Dialog.Content portal={to}>
@@ -235,7 +235,7 @@
 			{#snippet specimen()}
 				<!-- Room for the pins, from the viewport, so 200 % text does not double it. -->
 				<div class="px-[clamp(0.5rem,6vw,2.5rem)]">
-					<OverlayFrame fit height="22rem">
+					<OverlayFrame page fit height="22rem">
 						{#snippet children(to)}
 							<Dialog.Root bind:open={anatomyOpen}>
 								<Dialog.Content portal={to}>
@@ -485,7 +485,7 @@
 		<div class="flex max-w-5xl flex-col gap-6">
 			<p class="text-meta text-ink-500 sm:hidden">The widths apply from 40rem. Below it every size docks full width, so the three frames below look alike on purpose.</p>
 			{#each [["sm", "sm · 25rem · a short task, one or two fields"], ["md", "md · 32.5rem · the default"], ["lg", "lg · 40rem · a table or a list"]] as [size, label] (size)}
-				<OverlayFrame fit height="22rem" {label}>
+				<OverlayFrame page fit height="22rem" {label}>
 					{#snippet children(to)}
 						<Dialog.Root bind:open={widthsOpen}>
 							<Dialog.Content size={size as "sm" | "md" | "lg"} portal={to}>
@@ -509,7 +509,7 @@
 			{/each}
 			<!-- placement="top": the command palette's dialog. It never docks, so
 			     it looks the same in a phone's frame. -->
-			<OverlayFrame fit height="22rem" label='placement="top" · lg · a command palette, hung from 12vh'>
+			<OverlayFrame page fit height="22rem" label='placement="top" · lg · a command palette, hung from 12vh'>
 				{#snippet children(to)}
 					<Dialog.Root bind:open={widthsOpen}>
 						<Dialog.Content size="lg" placement="top" showCloseButton={false} portal={to}>
@@ -528,7 +528,7 @@
 <Story name="RTL" exportName="RTL">
 	{#snippet template()}
 		<div dir="rtl" class="flex max-w-5xl flex-col gap-6">
-			<OverlayFrame fit height="18rem" label="dir=rtl · the X sits in the inline-end corner">
+			<OverlayFrame page fit height="18rem" label="dir=rtl · the X sits in the inline-end corner">
 				{#snippet children(to)}
 					<Dialog.Root bind:open={rtlOpen}>
 						<Dialog.Content portal={to}>
@@ -642,7 +642,7 @@
 <Story name="Long form" exportName="LongForm">
 	{#snippet template()}
 		<!-- Never taller than the window, so a short window shows short mode. -->
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
+		<OverlayFrame page height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
 			{#snippet children(to)}
 				<Dialog.Root bind:open={longOpen}>
 					<Dialog.Content portal={to} size="lg" class="max-h-[calc(100%-2rem)] data-short:max-h-[calc(100%-1rem)]">
@@ -682,7 +682,7 @@
 				{ label: "21rem x 16rem box: fullscreen, short", width: "21rem", presentation: "fullscreen" },
 			] as row (row.label)}
 				<div style:width="min(100%, {row.width})">
-					<OverlayFrame short height="16rem" label={row.label}>
+					<OverlayFrame page short height="16rem" label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={shortOpen}>
 								<Dialog.Content
@@ -790,7 +790,7 @@
 				{ label: 'presentation="docked" · 44rem box: docked even when wide', width: "44rem", presentation: "docked" },
 			] as row (row.label)}
 				<div style:width="min(100%, {row.width})">
-					<OverlayFrame fit height="20rem" label={row.label}>
+					<OverlayFrame page fit height="20rem" label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={presentationsOpen}>
 								<Dialog.Content portal={to} presentation={row.presentation as "auto" | "centered" | "docked"}>
@@ -811,7 +811,7 @@
 			<!-- fullscreen fills the box, so it cannot size the frame (fit): fixed
 			     height, tall enough that the header does not compact. -->
 			<div style:width="min(100%, 22rem)">
-				<OverlayFrame height="36rem" label='presentation="fullscreen" · 22rem box: fills it (a long phone form)'>
+				<OverlayFrame page height="36rem" label='presentation="fullscreen" · 22rem box: fills it (a long phone form)'>
 					{#snippet children(to)}
 						<Dialog.Root bind:open={presentationsOpen}>
 							<Dialog.Content portal={to} presentation="fullscreen">
@@ -848,7 +848,7 @@
 		<div class="flex max-w-5xl flex-wrap items-start gap-6">
 			{#each [["comfortable", "density=comfortable · 22rem box: docked"], ["kiosk", "density=kiosk · 22rem box: centred, no blur"]] as [density, label] (density)}
 				<div style:width="min(100%, 22rem)">
-					<OverlayFrame fit height="22rem" {label}>
+					<OverlayFrame page fit height="22rem" {label}>
 						{#snippet children(to)}
 							<Dialog.Root bind:open={kioskOpen}>
 								<Dialog.Content portal={to} density={density as "comfortable" | "kiosk"}>

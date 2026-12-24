@@ -168,10 +168,10 @@
 
 <!-- Framed: the sheet opens inside its frame, as tall as a short phone. -->
 {#snippet overview()}
-	<OverlayFrame height="26rem">{#snippet children(to)}{@render panel(to, "end")}{/snippet}</OverlayFrame>
+	<OverlayFrame page height="26rem">{#snippet children(to)}{@render panel(to, "end")}{/snippet}</OverlayFrame>
 {/snippet}
 {#snippet anatomy()}
-	<OverlayFrame height="26rem">{#snippet children(to)}{@render panel(to, "start")}{/snippet}</OverlayFrame>
+	<OverlayFrame page height="26rem">{#snippet children(to)}{@render panel(to, "start")}{/snippet}</OverlayFrame>
 {/snippet}
 {#snippet dodont()}
 	<DoDont
@@ -221,7 +221,7 @@
 	{#snippet template()}
 		<div class="grid max-w-5xl gap-6 md:grid-cols-2">
 			{#each SIDES as side (side)}
-				<OverlayFrame label={`side="${side}"`} height="22rem">
+				<OverlayFrame page label={`side="${side}"`} height="22rem">
 					{#snippet children(to)}{@render panel(to, side, "md", `Filter (${side})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
@@ -235,7 +235,7 @@
 	{#snippet template()}
 		<div dir="rtl" class="grid max-w-5xl gap-6 md:grid-cols-2">
 			{#each ["start", "end"] as const as side (side)}
-				<OverlayFrame label={`dir=rtl · side="${side}"`} height="22rem">
+				<OverlayFrame page label={`dir=rtl · side="${side}"`} height="22rem">
 					{#snippet children(to)}
 						<Sheet.Root open>
 							<Sheet.Content {side} portal={to}>
@@ -267,12 +267,12 @@
 	{#snippet template()}
 		<div class="flex max-w-5xl flex-col gap-6">
 			{#each SIZES as size (size)}
-				<OverlayFrame label={`side="end" size="${size}"`} height="26rem">
+				<OverlayFrame page label={`side="end" size="${size}"`} height="26rem">
 					{#snippet children(to)}{@render panel(to, "end", size, `Filter (end, ${size})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
 			{#each SIZES as size (size)}
-				<OverlayFrame label={`side="bottom" size="${size}"`} height="32rem">
+				<OverlayFrame page label={`side="bottom" size="${size}"`} height="32rem">
 					{#snippet children(to)}{@render panel(to, "bottom", size, `Filter (bottom, ${size})`)}{/snippet}
 				</OverlayFrame>
 			{/each}
@@ -284,7 +284,7 @@
      pinned. -->
 <Story name="Long form" exportName="LongForm">
 	{#snippet template()}
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="Sheet.Body scrolls; header, X and footer stay in place">
+		<OverlayFrame page height="min(32rem, calc(100dvh - 4rem))" label="Sheet.Body scrolls; header, X and footer stay in place">
 			{#snippet children(to)}
 				<Sheet.Root open>
 					<Sheet.Content side="end" size="lg" portal={to}>
@@ -324,7 +324,7 @@
 				{ label: "44rem x 16rem box: side=end", width: "44rem", side: "end" },
 			] as const as row (row.label)}
 				<div style:width="min(100%, {row.width})">
-					<OverlayFrame short height="16rem" label={row.label}>
+					<OverlayFrame page short height="16rem" label={row.label}>
 						{#snippet children(to)}
 							<Sheet.Root open>
 								<Sheet.Content side={row.side} portal={to}>
@@ -359,7 +359,7 @@
      colour, and the fields dissolve into it. -->
 <Story name="Pinned form footer" exportName="PinnedFormFooter">
 	{#snippet template()}
-		<OverlayFrame height="min(32rem, calc(100dvh - 4rem))" label="FormFooter sticky inside Sheet.Body">
+		<OverlayFrame page height="min(32rem, calc(100dvh - 4rem))" label="FormFooter sticky inside Sheet.Body">
 			{#snippet children(to)}
 				<Sheet.Root open>
 					<Sheet.Content side="end" size="lg" portal={to}>
@@ -396,7 +396,7 @@
 				{ label: "pending · the X is aria-disabled, the grabber hidden", pending: true, dismissible: true },
 				{ label: "dismissible={false} · no X, no grabber", pending: false, dismissible: false },
 			] as row (row.label)}
-				<OverlayFrame label={row.label} height="22rem">
+				<OverlayFrame page label={row.label} height="22rem">
 					{#snippet children(to)}
 						<Sheet.Root open>
 							<Sheet.Content side="bottom" pending={row.pending} dismissible={row.dismissible} portal={to}>
