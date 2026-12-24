@@ -49,6 +49,7 @@
 		{ label: "inline (default) · 24rem", width: "24rem", layout: "inline", act: "Create customer" },
 		{ label: "inline · 20rem: the words need two lines", width: "20rem", layout: "inline", act: "Create customer and send" },
 		{ label: 'layout="stacked"', width: "24rem", layout: "stacked", act: "Create customer" },
+		{ label: "equal · 20rem: two peers of one width", width: "20rem", layout: "inline", act: "Approve", peer: "Decline" },
 	] as const;
 	const EDGES = ["fade", "line", "both"] as const;
 	/** Scrolls the region an element lies in to the middle of its contents. */
@@ -332,7 +333,7 @@
 				</tr>
 				<tr class="border-b border-hairline">
 					<td class="py-2 pr-4">The body is taller than the screen</td>
-					<td class="py-2 pr-4">Only <code>Dialog.Body</code> scrolls; header, X and footer stay pinned, and the footer draws its hairline only while content continues under it</td>
+					<td class="py-2 pr-4">Only <code>Dialog.Body</code> scrolls; header, X and footer stay pinned, and the body fades towards them while it continues there (<code>scrollEdge</code>: or a hairline)</td>
 					<td class="py-2 text-ink-500"><code>Dialog.Body</code></td>
 				</tr>
 				<tr class="border-b border-hairline">
@@ -1058,7 +1059,7 @@
 	{/snippet}
 </Story>
 
-<!-- Two actions on a phone: a row, the row that breaks, and a line each. -->
+<!-- Two actions on a phone: a row, the row that breaks, a line each, and two peers. -->
 <Story name="Phone footer" exportName="PhoneFooter" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex flex-wrap items-start gap-6">
@@ -1072,8 +1073,8 @@
 										<Dialog.Title>New customer</Dialog.Title>
 										<Dialog.Description>A name is enough for now.</Dialog.Description>
 									</Dialog.Header>
-									<Dialog.Footer layout={row.layout}>
-										<Button variant="ghost" size="cta">Cancel</Button>
+									<Dialog.Footer layout={row.layout} equal={"peer" in row}>
+										<Button variant={"peer" in row ? "secondary" : "ghost"} size="cta">{"peer" in row ? row.peer : "Cancel"}</Button>
 										<Button size="cta">{row.act}</Button>
 									</Dialog.Footer>
 								</Dialog.Content>

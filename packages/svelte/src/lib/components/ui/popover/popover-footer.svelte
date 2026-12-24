@@ -2,15 +2,22 @@
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
 
-	export type PopoverFooterProps = WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLDivElement>;
+	import type { OverlayActions } from "../overlay/footer-looks.js";
+
+	export type PopoverFooterProps = WithElementRef<HTMLAttributes<HTMLDivElement>, HTMLDivElement> & {
+		/**
+		 * How the actions stand in the sheet: `inline` side by side, broken where the words do not
+		 * fit, or `stacked`, a line each. Default: the app's `overlayActions`, else `inline`.
+		 */
+		layout?: OverlayActions;
+	};
 </script>
 
 <!--
 @component
 The actions in reading order: Cancel first, the act last. Anchored they
 stand in one row at the inline end; where they do not fit, the act wraps
-under the rest and they fill their lines. In the sheet they stack full width, 44px tall, the act
-nearest the thumb.
+under the rest and they fill their lines. In the sheet they fill the row, 44px tall (`layout`).
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
@@ -19,7 +26,7 @@ nearest the thumb.
 	import { countPart } from "./parts.svelte.js";
 	import { getPopoverSheetParts } from "./context.js";
 
-	let { ref = $bindable(null), class: className, children, ...restProps }: PopoverFooterProps = $props();
+	let { ref = $bindable(null), class: className, children, layout, ...restProps }: PopoverFooterProps = $props();
 
 	const Sheet = getPopoverSheetParts();
 	countPart("footer");
@@ -38,5 +45,5 @@ nearest the thumb.
 		{@render children?.()}
 	</div>
 {:else}
-	<Sheet.Footer bind:ref class={cn(BUTTON_FIT_ANY_SIZE, className)} {...restProps}>{@render children?.()}</Sheet.Footer>
+	<Sheet.Footer bind:ref {layout} class={cn(BUTTON_FIT_ANY_SIZE, className)} {...restProps}>{@render children?.()}</Sheet.Footer>
 {/if}

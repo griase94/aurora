@@ -3,7 +3,9 @@
 - `Dialog.Footer`, `Sheet.Footer`, and with them `ConfirmDialog` and a `Popover` shown as a sheet:
   docked or fullscreen, Cancel and the act share a row and fill it. Where the words do not fit, the
   act stands under Cancel. `overlayActions="stacked"` on `AuroraRoot`, or `layout="stacked"` on one
-  footer, gives each its own line as before.
+  `Dialog.Footer`, `Sheet.Footer` or `Popover.Footer`, gives each its own line as before.
+- In a window under 30rem high a docked `Sheet` has the row under either setting, as a `Dialog` had.
+- Two `equal` buttons of a docked footer share the row at one width; they stood on a line each.
 - While the contents of a `Dialog.Body` or `Sheet.Body` go on under the header or the footer, they
   fade towards it; the hairline there is gone. `overlayScrollEdge="line"` on `AuroraRoot`, or
   `scrollEdge="line"` on one `Dialog.Content` or `Sheet.Content`, draws it as before, `both` draws the two.
@@ -29,6 +31,16 @@
       },
       "story": "components-overlays-dialog--phone-footer",
       "design": ["overlays", "buttons"]
+    },
+    {
+      "components": ["sheet", "popover"],
+      "look": "changed",
+      "was": "In a low phone window the actions of a docked sheet stood on a line each.",
+      "now": "They share a row, as in a dialog there, whatever the layout.",
+      "keep": {
+        "css": "[data-slot=\"sheet-content\"][data-slot][data-short][data-presentation=\"docked\"] [data-slot=\"sheet-footer\"] { flex-flow: column nowrap; }"
+      },
+      "design": ["overlays"]
     },
     {
       "components": [

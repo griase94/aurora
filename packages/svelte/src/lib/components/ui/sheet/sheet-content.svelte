@@ -266,7 +266,7 @@ and returns focus to the trigger.
 		string,
 		OverlayTravel
 	>;
-	/** Docked in a compact box (a phone): the tighter padding and a stacked footer. */
+	/** Docked in a compact box (a phone): the tighter padding, and a footer whose buttons fill the row. */
 	const presentation = $derived(pres.compact ? "docked" : "sheet");
 
 	const portalDisabled = $derived(

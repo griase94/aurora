@@ -111,7 +111,17 @@
      itself; forced colours keep their contrast. Without a Body the surface
      scrolls itself, its footer in it: there the footer lays the pinned
      chrome's ramp over what passes. */
-  [data-scroll-edge="fade"] {
+  [data-scroll-edge] {
+    --_scroll-line: initial;
+    --_fades: 1;
+  }
+  [data-scroll-edge="line"] {
+    --_fades: 0;
+  }
+  /* A Body with the focus ring does not fade, so there the line stays. */
+  [data-scroll-edge="fade"]:not(
+      :has([data-slot="sheet-body"]:focus-visible, [data-slot="dialog-body"]:focus-visible)
+    ) {
     --_scroll-line: transparent;
   }
   :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]) {
@@ -123,12 +133,16 @@
     :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]) {
     --au-pinned-fade-shown: 1;
   }
+  /* The ramp ends at the footer's edge, where `both` draws the line. */
+  [data-scroll-edge="both"] :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])::before {
+    clip-path: inset(0 0 calc(100% - var(--au-pinned-fade, 24px)) 0);
+  }
   @media (forced-colors: none) {
     :is([data-slot="sheet-body"], [data-slot="dialog-body"]):is([data-more], [data-more-above]):not(
         :focus-visible
       ) {
-      --_fade-above: 0px;
-      --_fade-below: 0px;
+      --_fade-above: calc(var(--_fades, 0) * min(var(--_above, 0px), 1.5rem));
+      --_fade-below: calc(var(--_fades, 0) * min(var(--_more, 0px), 2.5rem));
       mask-image: linear-gradient(
         to bottom,
         transparent,
@@ -144,13 +158,6 @@
         rgb(0 0 0 / 0.04) calc(100% - 0.2 * var(--_fade-below)),
         transparent
       );
-    }
-    :is([data-scroll-edge="fade"], [data-scroll-edge="both"])
-      :is([data-slot="sheet-body"], [data-slot="dialog-body"]):is([data-more], [data-more-above]):not(
-        :focus-visible
-      ) {
-      --_fade-above: min(var(--_above, 0px), 1.5rem);
-      --_fade-below: min(var(--_more, 0px), 2.5rem);
     }
     :is([data-slot="sheet-content"], [data-slot="dialog-content"]):not(
         :has([data-slot="sheet-footer"], [data-slot="dialog-footer"])
@@ -168,8 +175,9 @@
 
   /* ── a phone's footer: docked or fullscreen ────────────────────────────
      Its actions fill the row, which breaks where the words do not fit, the
-     act last. `stacked`: a line each from the start, the act at the bottom;
-     in a short window always a row, the height belongs to the contents. */
+     act last; `equal` ones are as wide as each other. `stacked`: a line each
+     from the start, the act at the bottom; in a short window always a row,
+     the height belongs to the contents. */
   :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
       [data-presentation="docked"],
       [data-presentation="fullscreen"]
@@ -177,6 +185,15 @@
     :is([data-slot="sheet-footer"], [data-slot="dialog-footer"]):not([data-equal])
     > [data-button-size] {
     flex: 1 1 auto;
+  }
+  :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
+      [data-presentation="docked"],
+      [data-presentation="fullscreen"]
+    )
+    :is([data-slot="sheet-footer"], [data-slot="dialog-footer"])[data-equal]
+    > * {
+    flex: 1 1 0;
+    min-width: fit-content;
   }
   :is([data-slot="sheet-content"], [data-slot="dialog-content"]):is(
       [data-presentation="docked"],
@@ -203,8 +220,9 @@
      Each fills its line, as on a phone: buttons that end where their
      words do make a ragged stack. A Cancel that fills its line rests on a
      faint neutral well, so its bounds show. `data-stacked` comes from
-     stacked-actions.ts. */
-  :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]
+     stacked-actions.ts. `equal` ones fill their lines already: a rule that
+     changed their measure here would take the mark away again. */
+  :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]:not([data-equal])
     > [data-button-size] {
     flex: 1 1 auto;
   }

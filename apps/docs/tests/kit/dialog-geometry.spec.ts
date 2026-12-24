@@ -173,7 +173,7 @@ test("on a phone Cancel and the act share a row and fill it, or stand under each
 }) => {
   await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
   const footers = page.locator(`${SURFACE} [data-slot="dialog-footer"]`);
-  await expect(footers).toHaveCount(3);
+  await expect(footers).toHaveCount(4);
   await expect(footers.nth(1)).toHaveAttribute("data-stacked", "");
   const rows = await footers.evaluateAll((all) =>
     all.map((el) => {
@@ -190,10 +190,14 @@ test("on a phone Cancel and the act share a row and fill it, or stand under each
       };
     }),
   );
-  const [inline, broken, stacked] = rows;
+  const [inline, broken, stacked, peers] = rows;
   expect(inline!.act.top).toBe(inline!.cancel.top);
   expect(Math.abs(inline!.cancel.left - inline!.start)).toBeLessThanOrEqual(1);
   expect(Math.abs(inline!.act.right - inline!.end)).toBeLessThanOrEqual(1);
+  expect(peers!.act.top).toBe(peers!.cancel.top);
+  expect(Math.abs(peers!.act.width - peers!.cancel.width)).toBeLessThanOrEqual(
+    1,
+  );
   for (const row of [broken!, stacked!]) {
     expect(row.act.top).toBeGreaterThanOrEqual(row.cancel.bottom);
     for (const button of [row.cancel, row.act]) {
@@ -235,26 +239,63 @@ test("a long dialog fades where its fields go on, or draws a line there", async 
   // The footer's line comes in on a transition.
   await expect
     .poll(() => look("fade"))
-    .toMatchObject({ mask: true, headLine: false, footLine: false });
+    .toMatchObject({
+      mask: true,
+      above: "calc(1 * min(80px, 1.5rem))",
+      below: "calc(1 * min(80px, 2.5rem))",
+      headLine: false,
+      footLine: false,
+    });
   await expect
     .poll(() => look("line"))
     .toMatchObject({
-      above: "0px",
-      below: "0px",
+      above: "calc(0 * min(80px, 1.5rem))",
+      below: "calc(0 * min(80px, 2.5rem))",
       headLine: true,
       footLine: true,
     });
   await expect
     .poll(() => look("both"))
-    .toMatchObject({ mask: true, headLine: true, footLine: true });
+    .toMatchObject({
+      mask: true,
+      below: "calc(1 * min(80px, 2.5rem))",
+      headLine: true,
+      footLine: true,
+    });
   // At its end nothing is faded below, at its start nothing above.
   const first = body.first();
   await first.evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await expect(first).not.toHaveAttribute("data-more");
-  expect((await look("fade")).below).toMatch(/^min\(0px|^0px/);
+  expect((await look("fade")).below).toContain("min(0px,");
   await first.evaluate((el) => el.scrollTo(0, 0));
   await expect(first).not.toHaveAttribute("data-more-above");
-  expect((await look("fade")).above).toMatch(/^min\(0px|^0px/);
+  expect((await look("fade")).above).toContain("min(0px,");
+});
+
+test("a long dialog without a Body fades under its footer, and a line stays a line", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PLAYGROUND), 390, 640);
+  await page.getByRole("button", { name: "Create customer" }).click();
+  const surface = page.locator(SURFACE);
+  const footer = surface.locator('[data-slot="dialog-footer"]');
+  await expect(footer).toBeVisible();
+  await footer.evaluate((el) => {
+    const tall = document.createElement("div");
+    tall.style.minHeight = "1200px";
+    el.before(tall);
+  });
+  await expect(footer).toHaveAttribute("data-scrolled", "");
+  const ramp = () =>
+    footer.evaluate((el) => getComputedStyle(el, "::before").opacity);
+  await expect.poll(ramp).toBe("1");
+  await surface.evaluate((el) => {
+    el.setAttribute("data-scroll-edge", "line");
+  });
+  await expect.poll(ramp).toBe("0");
+  await expect
+    .poll(() => footer.evaluate((el) => getComputedStyle(el).boxShadow))
+    .not.toMatch(/^(rgba\(0, 0, 0, 0\)|transparent)/);
 });
 
 test.describe("Dialog focus not obscured", () => {
