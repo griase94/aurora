@@ -63,8 +63,6 @@ describe("agent skills", () => {
       .split("\0")
       .filter((f) => /\.test\.[cm]?[jt]s$/.test(f))
       .filter((f) => !f.startsWith("examples/"))
-      // the app of an eval case is what an agent works on, not a test of ours
-      .filter((f) => !/\/evals\/[^/]+\/files\//.test(f))
       .filter((f) => !(include ?? []).some((glob) => matchesGlob(f, glob)));
     expect(missed).toEqual([]);
   });

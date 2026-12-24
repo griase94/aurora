@@ -41,6 +41,7 @@ import {
   readdirSync,
   realpathSync,
   readFileSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -699,6 +700,10 @@ function prepareCase(c, dir, from) {
   } else {
     if (files && existsSync(join(files, "app")))
       cpSync(join(files, "app"), dir, { recursive: true });
+    // a test of the app is stored under a name no runner of this repository collects
+    for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }))
+      if (f.endsWith(".eval.txt"))
+        renameSync(join(dir, f), join(dir, f.slice(0, -".eval.txt".length)));
     const at = join(dir, "package.json");
     // a case that is about the installed version cannot know which one that is
     const pkg = existsSync(at)
