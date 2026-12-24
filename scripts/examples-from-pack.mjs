@@ -32,6 +32,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { packageManager } from "./lib/packages.mjs";
 
 const REPO = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const FIXTURES = ["sveltekit", "vite", "hostile"];
@@ -88,6 +89,7 @@ for (const name of FIXTURES) {
       const installed = join(from, "node_modules", dep, "package.json");
       pkg[section][dep] = JSON.parse(readFileSync(installed, "utf8")).version;
     }
+  pkg.packageManager = packageManager();
   pkg.pnpm = {
     overrides: {
       "@griase94/aurora-tokens": pkg.dependencies["@aurora/tokens"],
