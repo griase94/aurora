@@ -114,6 +114,17 @@
       "design": ["overlays"]
     },
     {
+      "components": ["dropdown-menu"],
+      "look": "changed",
+      "was": "A heading over two lines could leave one word alone on the second.",
+      "now": "Its lines are about the same length.",
+      "keep": {
+        "css": "[data-slot=\"dropdown-menu-label\"][data-slot] { text-wrap: wrap; }"
+      },
+      "story": "components-overlays-dropdownmenu--long-labels",
+      "design": ["overlays"]
+    },
+    {
       "components": ["breadcrumbs"],
       "look": "changed",
       "was": "The rows in the menu of the collapsed levels had no padding, no height for a finger and no highlight.",
