@@ -3,7 +3,7 @@
  * out of it. A dialog docked at the bottom edge, or a sheet, keeps its act
  * exactly where a toast would land.
  */
-import { topModal, watchModals } from "../overlay/modal-stack.js";
+import { openModals, watchModals } from "../overlay/modal-stack.js";
 import { TOAST_WIDTH } from "./place.js";
 
 /** What the stack leaves free at the window's edges, in px. */
@@ -34,6 +34,11 @@ export interface StackPlace {
 export const TOAST_ROOM = 136;
 /** The gap between the stack and a sheet beside it. */
 const GAP = 16;
+
+/** The open surface that shuts the page out, the top one; a preview in an OverlayScope covers nothing of the page. */
+export function pageModal(): HTMLElement | null {
+  return openModals().filter((surface) => !surface.closest("[data-overlay-scope]")).at(-1) ?? null;
+}
 
 const FOOTER = '[data-slot="dialog-footer"], [data-slot="sheet-footer"]';
 
@@ -82,30 +87,39 @@ export function roomOver(
 
 /**
  * Follows the open modal while toasts show: calls back at once, when a
- * surface opens, closes or changes size, and with the window. Returns the way
- * to stop.
+ * surface opens, closes or changes size, and with the window and the
+ * on-screen keyboard. Returns the way to stop.
  */
-export function followModal(place: StackPlace, onRoom: (room: ModalRoom | null) => void): () => void {
-  let watched: HTMLElement | null = null;
+export function followModal(
+  toaster: HTMLElement,
+  place: StackPlace,
+  onRoom: (room: ModalRoom | null) => void,
+): () => void {
+  let watched: HTMLElement[] = [];
   const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
   function measure() {
-    const top = topModal();
-    // A preview in a frame of its own covers nothing of the page.
-    const surface = top?.closest("[data-overlay-scope]") ? null : top;
-    if (surface !== watched) {
+    const surface = pageModal();
+    const footer = surface?.querySelector<HTMLElement>(FOOTER);
+    const parts = [surface, footer].filter((part) => !!part);
+    if (parts.length !== watched.length || parts.some((part, i) => part !== watched[i])) {
       sizes?.disconnect();
-      if (surface) sizes?.observe(surface);
-      watched = surface;
+      for (const part of parts) sizes?.observe(part);
+      watched = parts;
     }
-    const { clientWidth: width, clientHeight: height } = document.documentElement;
-    onRoom(surface ? roomOver(surface, place, { width, height }) : null);
+    const { clientWidth: width, clientHeight } = document.documentElement;
+    // The stack and a docked surface both stand on the keyboard, which leaves the layout viewport as tall as it was.
+    const keyboard = parseFloat(getComputedStyle(toaster).getPropertyValue("--_au-toast-kb")) || 0;
+    onRoom(surface ? roomOver(surface, place, { width, height: clientHeight - keyboard }) : null);
   }
   measure();
   const stop = watchModals(measure);
+  const viewport = window.visualViewport;
   window.addEventListener("resize", measure);
+  viewport?.addEventListener("resize", measure);
   return () => {
     stop();
     sizes?.disconnect();
     window.removeEventListener("resize", measure);
+    viewport?.removeEventListener("resize", measure);
   };
 }

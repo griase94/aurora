@@ -10,7 +10,8 @@
  *
  * Every toast is announced once, by svelte-sonner's own live region (the
  * toast list): critical and `important` toasts assertively, the rest
- * politely. The facade announces nothing of its own.
+ * politely. Over an open modal the Toaster speaks for the list, from inside
+ * the modal (modal-speech.ts). The facade announces nothing of its own.
  *
  * Lifetimes (WCAG 2.2.1): neutral, info and success stay `short`, warn
  * `long`; critical and any toast with an action stay until closed (a toast

@@ -254,14 +254,14 @@ on-screen keyboard on a coarse pointer.
 	// not travel from the place it would have had without the modal.
 	let room = $state<ModalRoom | null>(null);
 	$effect.pre(() => {
-		if (!active || specimen || !showing) return;
+		if (!active || specimen || !showing || !ref) return;
 		const place = {
 			compact,
 			end: position.endsWith("-end"),
 			top: !compact && position.startsWith("top"),
 			inset: (besideThePage ? endInset : null) ?? TOAST_EDGE,
 		};
-		return followModal(place, (next) => (room = next));
+		return followModal(ref, place, (next) => (room = next));
 	});
 	const end = $derived(room?.end || (besideThePage && endInset !== null ? endInset : 0));
 	const offset = $derived({
@@ -464,11 +464,12 @@ on-screen keyboard on a coarse pointer.
 			--_au-toast-kb: var(--kb-inset, 0px);
 		}
 	}
-	/* A modal that opens under a toast, or leaves, moves the stack: it travels
-	   with the surface instead of jumping. */
+	/* A modal that opens under a toast, or leaves, moves the stack up or
+	   aside: it travels with the surface instead of jumping. */
 	@media (prefers-reduced-motion: no-preference) {
 		:global([data-slot="toaster"] [data-sonner-toaster]) {
-			transition: bottom var(--dur-overlay) var(--ease-out-expo);
+			transition: var(--dur-overlay) var(--ease-out-expo);
+			transition-property: bottom, left, right;
 		}
 	}
 	/*
@@ -678,7 +679,6 @@ on-screen keyboard on a coarse pointer.
 		height: auto;
 		margin-block: var(--_au-toast-pull);
 		padding: 4px 10px;
-		line-height: 20px;
 		text-align: start;
 		overflow-wrap: anywhere;
 		border: 0;
@@ -686,6 +686,7 @@ on-screen keyboard on a coarse pointer.
 		font: inherit;
 		font-size: var(--text-body);
 		font-weight: 600;
+		line-height: 20px;
 		color: inherit;
 		background: transparent;
 		cursor: pointer;

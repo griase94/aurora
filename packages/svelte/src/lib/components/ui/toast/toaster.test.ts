@@ -3,7 +3,7 @@
  * compact switch and the writing direction, the inset, toasts queued before
  * it mounts, and the undo meter's stylesheet.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -18,7 +18,8 @@ import Toaster, {
 import { toast as sonnerToast } from "svelte-sonner";
 import type { ToastFace } from "./face.js";
 import { besideColumn, followColumn } from "./place.js";
-import { roomOver } from "./modal-room.js";
+import { followModal, roomOver, type ModalRoom } from "./modal-room.js";
+import { HEARD_MS } from "./modal-speech.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
 import ToasterInRoot from "./ToasterInRoot.test.svelte";
@@ -672,6 +673,14 @@ describe("over an open modal", () => {
   }
   const regions = () => [...document.querySelectorAll('[data-slot="toaster"] [aria-live]')];
   const voices = () => regions().map((r) => r.getAttribute("aria-live"));
+  /** The clock runs on by `ms`; timers stay real. */
+  let ahead = 0;
+  const later = (ms: number) => void (ahead += ms);
+  beforeEach(() => {
+    ahead = 0;
+    const now = Date.now.bind(Date);
+    vi.spyOn(Date, "now").mockImplementation(() => now() + ahead);
+  });
 
   it("a toast is spoken from inside the modal, once, and the list is silent", async () => {
     stubMatchMedia();
@@ -700,6 +709,7 @@ describe("over an open modal", () => {
     const id = toast("Uploading");
     await settle();
     announceSpy.mockClear();
+    later(HEARD_MS);
     const close = openModal();
     await settle();
     expect(announceSpy).not.toHaveBeenCalled();
@@ -707,6 +717,61 @@ describe("over an open modal", () => {
     await settle();
     expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Uploaded", { from: topModal(), politeness: "polite" });
     close();
+  });
+
+  it("a toast that turns critical is spoken once, urgently, and the list keeps the new voice", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    const close = openModal();
+    const id = toast.loading("Sending");
+    await settle();
+    announceSpy.mockClear();
+    later(HEARD_MS);
+    toast.update(id, { message: "Not sent", tone: "critical" });
+    await settle();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Not sent", { from: topModal(), politeness: "assertive" });
+    expect(new Set(voices())).toEqual(new Set(["off"]));
+    close();
+    expect(document.querySelector("[data-sonner-toast]")!.getAttribute("aria-live")).toBe("assertive");
+  });
+
+  it("toasts of one moment are one message, the urgent one first; one right after waits for its turn", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    await settle();
+    const close = openModal();
+    announceSpy.mockClear();
+    toast.success("Saved");
+    toast.critical("Not sent");
+    await settle();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Not sent. Saved", { from: topModal(), politeness: "assertive" });
+    toast("Draft kept");
+    await settle();
+    expect(announceSpy).toHaveBeenCalledOnce();
+    await vi.waitFor(() =>
+      expect(announceSpy).toHaveBeenLastCalledWith("Draft kept", { from: topModal(), politeness: "polite" }),
+    );
+    close();
+  });
+
+  it("a toast raised just before the modal closes, or opens, is said again from the new place", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    await settle();
+    const close = openModal();
+    toast.success("Saved");
+    await settle();
+    later(200);
+    announceSpy.mockClear();
+    close();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Saved", { from: document.body, politeness: "polite" });
+    later(HEARD_MS);
+    toast("Link copied");
+    await settle();
+    announceSpy.mockClear();
+    const closeNext = openModal();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Link copied", { from: topModal(), politeness: "polite" });
+    closeNext();
   });
 
   it("a toast raised as the modal closes belongs to the page: the list speaks it", async () => {
@@ -754,5 +819,29 @@ describe("over an open modal", () => {
     ["where it is, over a centred dialog", surface({ slot: "dialog-content", presentation: "centered" }, 520, 400, 80), atEnd, desktop, null],
   ] as const)("the stack stands %s", (_, el, place, frame, room) => {
     expect(roomOver(el, place, frame)).toEqual(room);
+  });
+
+  it("the room follows the top modal of the page, not a preview, and counts the keyboard", () => {
+    const dialog = surface(docked, 390, 460, 92);
+    const preview = surface(docked, 390, 200, 92);
+    const scope = document.createElement("div");
+    scope.dataset.overlayScope = "";
+    scope.append(preview);
+    const toaster = document.createElement("div");
+    document.body.append(dialog, scope, toaster);
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(390);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(844);
+    const rooms: (ModalRoom | null)[] = [];
+    const stop = followModal(toaster, onPhone, (room) => rooms.push(room));
+    const off = pushOpenModal(dialog);
+    const offPreview = pushOpenModal(preview);
+    toaster.style.setProperty("--_au-toast-kb", "336px");
+    window.dispatchEvent(new Event("resize"));
+    offPreview();
+    off();
+    stop();
+    // None open; on the dialog; the preview changes nothing; with the keyboard too little is left above it.
+    expect(rooms).toEqual([null, { bottom: 460, end: 0 }, { bottom: 460, end: 0 }, { bottom: 92, end: 0 }, { bottom: 92, end: 0 }, null]);
+    for (const el of [dialog, scope, toaster]) el.remove();
   });
 });

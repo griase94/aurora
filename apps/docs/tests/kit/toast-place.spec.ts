@@ -130,32 +130,19 @@ test.describe("while a modal is open", () => {
     await expect(toast).toBeVisible();
     return { toast, modal: page.locator(`[data-slot="${surface}-content"]`) };
   }
-  /** How far the toast's foot, or its far side, stands from the given line. */
-  const settled = async (read: () => Promise<number>) => {
-    let last = Number.NaN;
-    await expect
-      .poll(async () => {
-        const now = await read();
-        const still = now === last;
-        last = now;
-        return still;
-      })
-      .toBe(true);
-    return last;
-  };
-
   test("the toast stands on a docked dialog and drops back when it closes", async ({
     page,
   }) => {
     const { toast, modal } = await openWithToast(page, "dialog", 390);
-    const gap = await settled(async () => {
-      const [t, m] = [
-        (await toast.boundingBox())!,
-        (await modal.boundingBox())!,
-      ];
-      return Math.round(m.y - (t.y + t.height));
-    });
-    expect(gap).toBe(16);
+    await expect
+      .poll(async () => {
+        const [t, m] = [
+          (await toast.boundingBox())!,
+          (await modal.boundingBox())!,
+        ];
+        return Math.round(m.y - (t.y + t.height));
+      })
+      .toBe(16);
     await page.getByRole("button", { name: "Done" }).click();
     await expect(modal).toHaveCount(0);
     await expect
@@ -171,27 +158,29 @@ test.describe("while a modal is open", () => {
   }) => {
     const { toast, modal } = await openWithToast(page, "sheet", 390);
     const footer = modal.locator('[data-slot="sheet-footer"]');
-    const gap = await settled(async () => {
-      const [t, f] = [
-        (await toast.boundingBox())!,
-        (await footer.boundingBox())!,
-      ];
-      return Math.round(f.y - (t.y + t.height));
-    });
-    expect(gap).toBe(16);
+    await expect
+      .poll(async () => {
+        const [t, f] = [
+          (await toast.boundingBox())!,
+          (await footer.boundingBox())!,
+        ];
+        return Math.round(f.y - (t.y + t.height));
+      })
+      .toBe(16);
   });
 
   test("on a desktop the toast stands beside a side sheet", async ({
     page,
   }) => {
     const { toast, modal } = await openWithToast(page, "sheet", 1440);
-    const gap = await settled(async () => {
-      const [t, m] = [
-        (await toast.boundingBox())!,
-        (await modal.boundingBox())!,
-      ];
-      return Math.round(m.x - (t.x + t.width));
-    });
-    expect(gap).toBe(16);
+    await expect
+      .poll(async () => {
+        const [t, m] = [
+          (await toast.boundingBox())!,
+          (await modal.boundingBox())!,
+        ];
+        return Math.round(m.x - (t.x + t.width));
+      })
+      .toBe(16);
   });
 });

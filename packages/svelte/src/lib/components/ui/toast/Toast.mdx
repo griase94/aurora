@@ -130,9 +130,10 @@ does: by default a failure stays until closed. `onUndo` and `onExpire` exclude
 each other and each fire at most once.
 
 **Over a modal.** A toast stays pressable over an open Dialog or Sheet, and a
-press on it never closes the modal. It never covers the way out either: the
-stack stands on a docked dialog or bottom sheet, beside a side sheet, and above
-the footer of a surface that leaves no room.
+press on it never closes the modal. It keeps clear of the surface's buttons
+too: the stack stands on a docked dialog or bottom sheet, beside a side sheet,
+and above the `Dialog.Footer` or `Sheet.Footer` of a surface that leaves no
+room. Buttons that stand elsewhere in such a surface can be covered.
 
 <Canvas of={Stories.OverModal} sourceState="none" withToolbar={false} />
 
