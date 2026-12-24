@@ -194,10 +194,13 @@
     );
   }
 
-  [data-menu-row]:is([data-disabled], [data-locked]),
+  [data-menu-row]:is([data-disabled], [data-locked]) {
+    color: var(--ink-500);
+  }
+  /* A step under the icon of a row that is on, which has the ink of this label. */
   [data-menu-row]:is([data-disabled], [data-locked])
     > [data-slot="dropdown-menu-item-leading"] {
-    color: var(--ink-500);
+    color: var(--ink-300);
   }
   [data-menu-row][data-disabled] {
     pointer-events: none;
