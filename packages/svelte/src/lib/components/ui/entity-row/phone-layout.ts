@@ -40,7 +40,9 @@ export function setListPhoneLayout(named: Named): void {
  * EntityList's, else the app's, else `compact`. For an app's own row on the
  * row grid; call it while the component initialises and write the result as
  * `data-phone-layout` on the `data-slot="entity-row-grid"` element, whose
- * title, meta and trail stand in a `data-slot="entity-row-body"`.
+ * title, meta and trail stand in a `data-slot="entity-row-body"`. A trail with
+ * facts before it carries `data-after-facts`: under `status-first` a status in
+ * plain words has the facts' dot after it then.
  */
 export function useEntityRowPhoneLayout(
   own?: Named,
