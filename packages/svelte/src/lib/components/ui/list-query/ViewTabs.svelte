@@ -12,17 +12,17 @@
 		views: readonly ViewDef[];
 		/** Views people saved (this browser, or shared once a server store backs them). */
 		custom?: readonly CustomView[];
-		/** The active view id, or undefined for „Alle“. */
+		/** The active view id, or undefined for “All”. */
 		active?: string;
 		/** The active view's question was edited (facets or sort; a search never). */
 		dirty?: boolean;
 		/**
-		 * „Alle“ carries filters: the strip's „+“ offers „Als neue Ansicht“.
-		 * There is no „geändert“ and no „Verwerfen“ on „Alle“ (the ResultLine's
-		 * „Zurücksetzen“ is the one reset).
+		 * “All” carries filters: the strip's “+” offers “As a new view”.
+		 * There is no “changed” and no “Discard” on “All” (the ResultLine's
+		 * “Reset” is the one reset).
 		 */
 		saveable?: boolean;
-		/** A link per view id ("" for „Alle“): the tabs are real links. */
+		/** A link per view id ("" for “All”): the tabs are real links. */
 		hrefFor: (id: string) => string;
 		/** A plain click on a tab (modifier clicks keep the link's own behaviour). */
 		onSelect: (id: string | null) => void;
