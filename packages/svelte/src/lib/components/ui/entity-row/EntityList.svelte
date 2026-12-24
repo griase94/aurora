@@ -171,7 +171,7 @@
 				use:stuck={{ offset: headTop }}
 				style:--list-head-h={ownBox ? '0px' : undefined}
 				data-slot="entity-list-header"
-				class="sticky top-(--list-head-h,0px) z-10 @container border-b border-hairline chrome-pinned pinned-fade-below px-(--card-pad) py-2 text-meta font-medium text-ink-500 data-stuck:border-transparent has-[>[data-row-head]]:px-0"
+				class="sticky top-(--list-head-h,0px) z-10 @container border-b border-hairline chrome-pinned pinned-fade-below [--_pinned-border:1px] px-(--card-pad) py-2 text-meta font-medium text-ink-500 data-stuck:border-transparent has-[>[data-row-head]]:px-0"
 			>
 				{@render header()}
 			</div>

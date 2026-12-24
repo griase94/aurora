@@ -198,7 +198,10 @@
  * `data-aurora-pinned="line"` on any element around the bar, or on it, ends it
  * with a hairline instead: the fade is 0 and the mask leaves the one row of
  * the bar at its edge, where the line (`--au-pinned-edge`) is drawn. With a
- * fade that row lies at the transparent end, so the line needs no switch.
+ * fade that row lies at the transparent end, so the line needs no switch. It is
+ * a border and no shadow: the shadow list under it is invalid as a whole when the
+ * fill is a gradient. A bar with a border of its own at that edge says how high it
+ * is (`--_pinned-border`), and the line stands on it, not above it.
  *
  * The ramp shows only while content is beneath: the pseudo element is
  * transparent until its host carries `data-scrolled` (scrollEdge) or
@@ -271,7 +274,10 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    inset-block: calc(-1 * var(--au-pinned-fade, 24px)) 0;
+    inset-block: calc(
+        -1 * max(var(--au-pinned-fade, 24px), var(--_pinned-border, 0px))
+      )
+      0;
     z-index: -1;
     pointer-events: none;
     opacity: 0;
@@ -282,8 +288,9 @@
     background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
+    background-origin: border-box;
+    border-block-start: 1px solid var(--au-pinned-edge, transparent);
     box-shadow:
-      inset 0 1px 0 var(--au-pinned-edge, transparent),
       inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
       var(--au-pinned-lift, 0 0 transparent);
     mask: linear-gradient(
@@ -296,8 +303,7 @@
       )
       0 0 / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
-    /* Forced colours drop shadows: the line is a border there. A fade's mask
-       hides that row as it hides the line. */
+    /* Forced colours draw it whole; a fade's mask hides that row all the same. */
     @media (forced-colors: active) {
       border-block-start: 1px solid CanvasText;
     }
@@ -320,7 +326,8 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    inset-block: 0 calc(-1 * var(--au-pinned-fade, 24px));
+    inset-block: 0
+      calc(-1 * max(var(--au-pinned-fade, 24px), var(--_pinned-border, 0px)));
     z-index: -1;
     pointer-events: none;
     opacity: 0;
@@ -331,8 +338,9 @@
     background-position: calc(-1 * var(--au-pinned-offset-x, 0px))
       var(--_pinned-y, calc(-1 * var(--au-pinned-offset, 0px)));
     background-size: 100vw 100dvh;
+    background-origin: border-box;
+    border-block-end: 1px solid var(--au-pinned-edge, transparent);
     box-shadow:
-      inset 0 -1px 0 var(--au-pinned-edge, transparent),
       inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
       var(--au-pinned-lift, 0 0 transparent);
     mask: linear-gradient(

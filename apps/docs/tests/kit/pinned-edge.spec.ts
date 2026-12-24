@@ -10,6 +10,8 @@ import { storyUrl } from "./_helpers/story-url";
 
 const EDGE = "foundations-pinned-regions--edge";
 const SHELL = "components-page-frames-appshell--playground";
+const GRADIENT = "foundations-pinned-regions--gradient";
+const LIST_HEAD = "components-data-display-listhead--in-shell";
 const TABLE = "components-data-display-table--sticky-head-stuck";
 
 const frame = (page: Page, edge: string) =>
@@ -212,15 +214,74 @@ test("the phone's bottom bar draws the line while the page runs under it, with a
   const box = (await bar.boundingBox())!;
   // Clear of the centre action, which stands over the bar's edge.
   const read = () => rows(page, box.x + 8, box.y - 8, 90, 14);
-  expect(await lineRows(page, read)).toBe(1);
+  await setEdge(page, "line");
+  const both = await read();
+  // One row, on the bar's first: the hairline the bar has at rest stands down for it.
+  expect(both.filter((rgb) => apart([rgb], [both[0]!]) > 8)).toHaveLength(1);
+  expect(apart([both[8]!], [both[7]!])).toBeGreaterThan(8);
   await page.evaluate(() =>
     document.documentElement.style.setProperty(
       "--au-bottom-nav-edge",
       "transparent",
     ),
   );
-  expect(await lineRows(page, read)).toBe(1);
+  expect(apart(await read(), both)).toBeLessThan(1);
 });
+
+for (const theme of ["Light", "Dark"] as const)
+  for (const width of [390, 1440])
+    test(`on a page with a gradient both bars end with one line: ${theme}, ${width} px`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(storyUrl(GRADIENT, theme), { waitUntil: "load" });
+      await page.locator("[data-scroller]").evaluate((el) => {
+        el.scrollTop = 300;
+      });
+      const head = page.locator('[data-bar="head"]');
+      const foot = page.locator('[data-bar="foot"]');
+      await expect(head).toHaveAttribute("data-stuck", "");
+      await expect(foot).toHaveAttribute("data-scrolled", "");
+      await page.addStyleTag({
+        content:
+          "[data-scroller] li, [data-scroller] ul { visibility: hidden !important }",
+      });
+      const top = (await head.boundingBox())!;
+      const end = (await foot.boundingBox())!;
+      for (const [x, y] of [
+        [top.x + 160, top.y + top.height - 6],
+        [end.x + 16, end.y - 30],
+      ] as const)
+        expect(await lineRows(page, () => rows(page, x, y, 120, 36))).toBe(1);
+    });
+
+for (const theme of ["Light", "Dark"] as const)
+  test(`a list's stuck head has the line on its last row: ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(storyUrl(LIST_HEAD, theme), { waitUntil: "load" });
+    await expect(page.locator('[data-slot="app-shell"]')).toHaveAttribute(
+      "data-measured",
+      "",
+    );
+    await setEdge(page, "line");
+    await page.evaluate(() => window.scrollTo(0, 647));
+    const head = page.locator('[data-slot="list-head-bar"][data-stuck]');
+    await expect(head).toHaveCount(1);
+    const box = (await head.boundingBox())!;
+    const last = await rows(
+      page,
+      box.x + 4,
+      Math.round(box.y + box.height) - 4,
+      8,
+      4,
+    );
+    expect(apart(last.slice(0, 2), last.slice(1, 3))).toBeLessThan(1);
+    expect(apart([last[3]!], [last[2]!])).toBeGreaterThan(8);
+  });
 
 test("a Table's stuck head ends with the line", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

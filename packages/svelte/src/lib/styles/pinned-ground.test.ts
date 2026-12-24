@@ -56,15 +56,17 @@ describe("the colour of pinned chrome", () => {
   });
 
   it("draws the line of data-aurora-pinned in the row of the bar the mask leaves", () => {
-    for (const [side, row] of [
-      ["above", "1px"],
-      ["below", "-1px"],
+    for (const [side, edge] of [
+      ["above", "start"],
+      ["below", "end"],
     ]) {
       const start = css.indexOf(`@utility pinned-fade-${side} {`);
       const fade = css.slice(start, css.indexOf("transition:", start));
       expect(fade).toContain(
-        `box-shadow: inset 0 ${row} 0 var(--au-pinned-edge, transparent), inset 0 0 0 100vmax`,
+        `border-block-${edge}: 1px solid var(--au-pinned-edge, transparent);`,
       );
+      // In the shadow list a gradient as the fill would take the line with it.
+      expect(fade).not.toContain("0 var(--au-pinned-edge");
     }
   });
 
