@@ -478,7 +478,7 @@ default.
 | `--au-tones-critical-8` | `#dc2626` / `#fe135f` | `#e11d48` / `#f43f5e` | the tone the critical tint and tile are drawn from, in Light the edge too |
 | `--au-tones-critical-9` | `#dc2626` / `#d32f2f` | `#d90d14` | the fill behind white |
 | `--au-tones-critical-10` | `#b91c1c` / `#be2a2a` | `#b90a10` / `#c20b11` | the fill under a pointer |
-| `--au-tones-critical-11` | `#b91c1c` / `#ff7777` | `#be123c` / `#ff7682` | text; in Dark the edge is drawn from it |
+| `--au-tones-critical-11` | `#b91c1c` / `#ff7777` | `#b41039` / `#ff7682` | text; in Dark the edge is drawn from it |
 | `--au-tones-critical-mark` | `#dc2626` / `#ff7777` | `#e11d48` / `#f43f5e` | the mark: a dot, an icon |
 | `--au-tones-warn-9` | `#f59e0b` | `#fdb913` | the fill, and the tone the tint, edge and tile are drawn from |
 | `--au-tones-warn-10` | `#ba7c16` | `#b57209` | the mark in Light; Dark takes the fill |

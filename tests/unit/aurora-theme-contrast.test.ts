@@ -128,7 +128,7 @@ it("the pressed pairs measure the steps button.css paints", () => {
   const looks = (selector: string) =>
     [...selector.matchAll(/data-look="([\w-]+)"/g)].map(([, look]) => look!);
   for (const [, selector, mix] of css.matchAll(
-    /([^{}]+)\{\s*--_press-mix:\s*(\d+)%;\s*\}/g,
+    /([^{}]+)\{[^{}]*--_press-mix:\s*(\d+)%;\s*\}/g,
   ))
     for (const look of looks(selector!)) painted[look] = Number(mix);
   // The looks the layer leaves out press as they hover; the primary has a press of its own.
@@ -145,6 +145,15 @@ it("the pressed pairs measure the steps button.css paints", () => {
   expect(inked.flatMap(([, selector]) => looks(selector!)).sort()).toEqual([
     "critical",
     "success",
+  ]);
+  // Half a step of the label's colour in Light, a whole one of black in Dark.
+  const halved = [
+    ...css.matchAll(
+      /([^{}]+)\{\s*--_press-ink:\s*light-dark\(color-mix\(in srgb, currentColor 50%, transparent\), black\);/g,
+    ),
+  ];
+  expect(halved.flatMap(([, selector]) => looks(selector!))).toEqual([
+    "critical-subtle",
   ]);
 });
 

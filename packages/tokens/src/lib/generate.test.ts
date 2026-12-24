@@ -1382,7 +1382,7 @@ describe("the status tones axis", () => {
       success: ["#0d7654 #0d7654", "#0d7654 #4dd3a5", "#0d7654 #4dd3a5"],
     });
     expect(table("pop")).toEqual({
-      critical: ["#d90d14 #d90d14", "#e11d48 #f43f5e", "#be123c #ff7682"],
+      critical: ["#d90d14 #d90d14", "#e11d48 #f43f5e", "#b41039 #ff7682"],
       warn: ["#fdb913 #fdb913", "#b57209 #fdb913", "#a85207 #ffc933"],
       success: ["#007608 #007e47", "#007608 #3ed97b", "#007608 #3ed97b"],
     });

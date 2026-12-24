@@ -13,6 +13,8 @@
 - The CSS below keeps the old ground under `classic`, for the root and for a brand; an element that names `data-aurora-tones`
   itself keeps the new one.
 - The label of a Callout's `ghost` action is firmer under a pointer and while it is pressed: in Light it fell to 3.8:1 there.
+- In Dark a held `secondary` button with `tone="critical"` steps darker, not towards its label: on the new ground that step left the
+  label at 4.3:1.
 - Check in Dark: an error beside a warning, a declined status in a list, and an error beside a chosen option.
 
 ```json aurora-entry
@@ -37,6 +39,17 @@
       "keep": {
         "none": "accessibility",
         "why": "The label fell under 4.5:1 while hovered or pressed."
+      },
+      "design": ["buttons"]
+    },
+    {
+      "components": ["button", "icon-button"],
+      "look": "changed",
+      "was": "In Dark a held critical secondary button took a step of its label's colour.",
+      "now": "It takes a step of black, and its label keeps 5:1.",
+      "keep": {
+        "none": "accessibility",
+        "why": "On the new ground the label fell to 4.3:1 while held."
       },
       "design": ["buttons"]
     }

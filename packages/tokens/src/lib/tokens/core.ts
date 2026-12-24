@@ -442,7 +442,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   toneKnob(
     "tones",
     "au-tones-critical-11",
-    { classic: ["#b91c1c", "#ff7777"], pop: ["#be123c", "#ff7682"] },
+    { classic: ["#b91c1c", "#ff7777"], pop: ["#b41039", "#ff7682"] },
     "tones: critical, text, and in Dark the source of the edge",
   ),
   toneKnob(

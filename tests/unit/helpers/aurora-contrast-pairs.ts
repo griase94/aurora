@@ -106,7 +106,7 @@ export type Pair = {
 // press is the hover look). A pointer presses
 // over the hover ground, a finger over the resting one: both are measured.
 export const PRESS_MIX: Record<string, number> = {
-  "critical-subtle": 6,
+  "critical-subtle": 12,
   "ghost-critical": 8,
   "warn-subtle": 0,
   link: 0,
@@ -197,6 +197,8 @@ type Press = {
   ground: (m: Tokens) => string;
   /** The step's ink; the label's own colour when left out. */
   ink?: string;
+  /** In Light half a step in the label's colour, in Dark a whole one in black. */
+  darkens?: boolean;
 };
 
 const token = (name: string) => (m: Tokens) => px(name, m);
@@ -218,18 +220,24 @@ const toned = (label: string, surface: string) => (m: Tokens) =>
   );
 
 const pressPair =
-  ({ look, from, label, ground, ink = label }: Press) =>
-  (m: Tokens): Pair => ({
-    name: `pressed ${look} button, ${from}`,
-    fg: px(label, m),
-    bg: mixSrgb(
-      ink.startsWith("#") ? ink : px(ink, m),
-      PRESS_MIX[look] ?? Number.parseFloat(m["--au-state-press-mix"]!),
-      ground(m),
-    ),
-    role: "body",
-    lcPin: PRESS_LC[`${look}, ${from}`]!,
-  });
+  ({ look, from, label, ground, ink = label, darkens }: Press) =>
+  (m: Tokens): Pair => {
+    const mix =
+      PRESS_MIX[look] ?? Number.parseFloat(m["--au-state-press-mix"]!);
+    const dark = hexToOklch(px("--card", m)).L < 0.5;
+    const step = darkens && dark ? "#000000" : ink;
+    return {
+      name: `pressed ${look} button, ${from}`,
+      fg: px(label, m),
+      bg: mixSrgb(
+        step.startsWith("#") ? step : px(step, m),
+        darkens && !dark ? mix / 2 : mix,
+        ground(m),
+      ),
+      role: "body",
+      lcPin: PRESS_LC[`${look}, ${from}`]!,
+    };
+  };
 
 const PRESSED: Press[] = [
   // The neutral button is a layer in Dark, so its ground is measured on what it
@@ -280,12 +288,14 @@ const PRESSED: Press[] = [
   {
     look: "critical-subtle",
     from: "from rest",
+    darkens: true,
     label: "--au-critical-on-tint",
     ground: token("--au-critical-tint"),
   },
   {
     look: "critical-subtle",
     from: "from hover",
+    darkens: true,
     label: "--au-critical-on-tint",
     ground: token("--destructive-tint-hover"),
   },
