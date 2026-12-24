@@ -58,7 +58,7 @@ for (const padding of [24, 40]) {
       expect(read.early).toBe(false);
       expect(read.pinned).toBeGreaterThan(0);
       expect(read.marked - read.pinned).toBeGreaterThanOrEqual(0);
-      expect(read.marked - read.pinned).toBeLessThanOrEqual(4);
+      expect(read.marked - read.pinned).toBeLessThanOrEqual(2);
     });
   }
 
@@ -83,6 +83,6 @@ for (const padding of [24, 40]) {
     expect(read.early).toBe(false);
     expect(read.pinned).toBeGreaterThan(0);
     expect(read.marked - read.pinned).toBeGreaterThanOrEqual(0);
-    expect(read.marked - read.pinned).toBeLessThanOrEqual(4);
+    expect(read.marked - read.pinned).toBeLessThanOrEqual(2);
   });
 }
