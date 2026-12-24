@@ -16,6 +16,7 @@
     importName: "Meter",
     line: { en: "How much of a whole, in words and as a bar" },
     keywords: ["progress", "bar", "limit", "goal", "quota", "usage", "share", "allowance"],
+    tileShape: "tall",
     stage: { mode: "inline", width: "narrow" },
     controls: {
       value: { type: "number", default: 18, min: 0, max: 40 },

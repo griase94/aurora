@@ -23,6 +23,7 @@
     importName: "StackedMeter",
     line: { en: "One whole and its parts, with a legend" },
     keywords: ["split", "parts", "share", "breakdown", "distribution", "legend", "stacked", "bar"],
+    tileShape: "tall",
     stage: { mode: "inline", width: "narrow" },
     controls: {
       legend: { type: "select", options: ["inline", "list", "none"], default: "inline" },
