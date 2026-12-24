@@ -8,7 +8,10 @@ import { defineFamily } from "../../../locales/types.js";
 /** A change to put into words. The figure comes formatted and without a sign. */
 export interface DeltaSaid {
   figure: string;
-  /** What it is compared with, in the caller's words ("last year"). */
+  /**
+   * What it is compared with, in the caller's words ("last year"). It follows
+   * `than`, `as` and `vs`, so it is a phrase that fits all of them.
+   */
   period?: string;
   /** Set only where the caller said which direction is better. */
   judgement?: "good" | "bad";
@@ -19,35 +22,35 @@ export interface DeltaMessages {
   more: (a: DeltaSaid) => string;
   /** Read out for a fall. */
   less: (a: DeltaSaid) => string;
-  /** Read out when nothing worth naming changed. */
-  unchanged: (a: { period?: string }) => string;
-  /** Shown in place of the figure when nothing worth naming changed. */
+  /** Read out when the figure stayed; `exact` when nothing changed at all. */
+  unchanged: (a: { period?: string; exact: boolean }) => string;
+  /** Shown in place of the figure when nothing changed at all. */
+  equal: string;
+  /** Shown in place of the figure when the change is too small to name. */
   same: string;
-  /** Shown after `same`: "as last year". */
+  /** Shown after `equal` and `same`: "as last year". */
   as: (a: { period: string }) => string;
-  /** Shown after the figure: "vs last year". */
-  against: (a: { period: string }) => string;
-  /** Shown after the figure in place of `against` when the direction is the good one. */
-  better: (a: { period?: string }) => string;
-  /** Shown after the figure in place of `against` when it is the other one. */
-  worse: (a: { period?: string }) => string;
+  /** Shown after the figure: "vs last year", and with a judgement "vs last year, better". */
+  against: (a: Omit<DeltaSaid, "figure">) => string;
 }
 
 const VERDICT = { good: ", which is better", bad: ", which is worse" };
 const verdict = (judgement: DeltaSaid["judgement"]) =>
   judgement ? VERDICT[judgement] : "";
+const SHORT = { good: ", better", bad: ", worse" };
 
 export const deltaMessagesEn: DeltaMessages = {
   more: ({ figure, period = "before", judgement }) =>
     `${figure} more than ${period}${verdict(judgement)}`,
   less: ({ figure, period = "before", judgement }) =>
     `${figure} less than ${period}${verdict(judgement)}`,
-  unchanged: ({ period = "before" }) => `about the same as ${period}`,
+  unchanged: ({ period = "before", exact }) =>
+    `${exact ? "the same" : "about the same"} as ${period}`,
+  equal: "the same",
   same: "about the same",
   as: ({ period }) => `as ${period}`,
-  against: ({ period }) => `vs ${period}`,
-  better: ({ period }) => (period ? `better than ${period}` : "better"),
-  worse: ({ period }) => (period ? `worse than ${period}` : "worse"),
+  against: ({ period = "before", judgement }) =>
+    `vs ${period}${judgement ? SHORT[judgement] : ""}`,
 };
 
 /** The delta family: its name and English defaults. */

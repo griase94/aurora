@@ -10,7 +10,7 @@
 	export type DeltaProps = WithElementRef<Omit<HTMLAttributes<HTMLSpanElement>, "children">, HTMLSpanElement> &
 		(
 			| {
-					/** The figure now, in the unit `format` prints. */
+					/** The figure now, in the unit `format` prints. `NaN` or an infinite figure, here or in `previous`, renders nothing. */
 					value: number;
 					/** The figure it is compared with, in the same unit. */
 					previous: number;
@@ -21,14 +21,19 @@
 		) & {
 			/**
 			 * What the change is told in: `percent` (default), `amount` or `both`. From
-			 * zero or a negative base there is no useful percentage: the amount shows.
+			 * zero, or where a figure is negative, there is no useful percentage: the
+			 * amount shows.
 			 */
 			measure?: DeltaMeasure;
-			/** What it is compared with, as it follows "than": "last year". */
+			/** What it is compared with, a phrase that fits after "than", "as" and "vs": "last year". */
 			period?: string;
 			/** Which direction is the good one. Default `neither`: no judgement and no colour. */
 			better?: DeltaBetter;
-			/** Prints an amount; it gets the change without its sign. Default: a plain number in the context's locale. */
+			/**
+			 * Prints an amount; it gets the change without its sign. Pass it whenever
+			 * `previous` can be 0, also with `percent`. An amount that prints as 0 does is
+			 * no change. Default: a plain number in the context's locale.
+			 */
 			format?: (amount: number) => string;
 			/** `plain` (default) stands under or beside a figure, `tint` alone on a surface. */
 			variant?: DeltaVariant;
@@ -49,7 +54,7 @@
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { deltaMessages } from "./messages.js";
-	import { judge, readDelta } from "./reading.js";
+	import { judge, LEVEL_BELOW, readDelta } from "./reading.js";
 
 	let {
 		ref = $bindable(null),
@@ -70,62 +75,74 @@
 	const aurora = useAurora();
 	const t = useMessages(deltaMessages, () => messages);
 
-	const reading = $derived(readDelta({ value, previous, change }, measure));
-	const judgement = $derived(judge(reading.direction, better));
 	const numbers = $derived(new Intl.NumberFormat(aurora.locale));
 	const percents = $derived(new Intl.NumberFormat(aurora.locale, { style: "percent", maximumFractionDigits: 0 }));
 
-	const amount = $derived(format ? format(reading.amount) : numbers.format(reading.amount));
-	const percent = $derived(reading.share === null ? undefined : percents.format(reading.share));
-	/** The figure that leads, and the one in brackets behind it. */
-	const lead = $derived(measure === "percent" && percent !== undefined ? percent : amount);
-	const aside = $derived(measure === "both" ? percent : undefined);
+	const print = (n: number) => (format ? format(n) : numbers.format(n));
 
-	/** The true minus, as wide as the plus: two changes in a column line up. */
-	const sign = $derived(reading.direction === "down" ? "\u2212" : "+");
-
-	const spoken = $derived.by(() => {
-		if (reading.direction === "level") return t.unchanged({ period });
-		const figure = aside === undefined ? lead : `${lead} (${aside})`;
-		return (reading.direction === "up" ? t.more : t.less)({ figure, period, judgement });
-	});
-	const tail = $derived.by(() => {
-		if (reading.direction === "level") return period ? t.as({ period }) : undefined;
-		if (judgement) return (judgement === "good" ? t.better : t.worse)({ period });
-		return period ? t.against({ period }) : undefined;
+	/** Everything the markup shows; `null` where a figure is no number. */
+	const said = $derived.by(() => {
+		const reading = readDelta({ value, previous, change }, measure, print);
+		if (!reading) return null;
+		const { direction, exact, amount, share } = reading;
+		if (direction === "level")
+			return {
+				direction,
+				judgement: undefined,
+				number: exact ? t.equal : t.same,
+				aside: undefined,
+				tail: period ? t.as({ period }) : undefined,
+				spoken: t.unchanged({ period, exact }),
+			};
+		const judgement = judge(direction, better);
+		const lead = measure === "percent" && share !== null ? percents.format(share) : print(amount);
+		/* Beside a real amount a rounded "0 %" would deny it, so it stays away. */
+		const rounded = measure === "both" && share !== null && share >= LEVEL_BELOW ? percents.format(share) : undefined;
+		/* The true minus, as wide as the plus: two changes in a column line up. */
+		const sign = direction === "down" ? "\u2212" : "+";
+		return {
+			direction,
+			judgement,
+			number: `${sign}${lead}`,
+			aside: rounded && `(${sign}${rounded})`,
+			tail: period || judgement ? t.against({ period, judgement }) : undefined,
+			spoken: (direction === "up" ? t.more : t.less)({
+				figure: rounded ? `${lead} (${rounded})` : lead,
+				period,
+				judgement,
+			}),
+		};
 	});
 </script>
 
-<span
-	bind:this={ref}
-	data-slot="delta"
-	data-state={reading.direction}
-	data-judgement={judgement}
-	data-variant={variant}
-	data-size={size}
-	class={cn("delta", className)}
-	{...rest}
->
-	<!-- One sentence for a screen reader: signs and arrows are read badly or not at all. -->
-	<span class="sr-only">{spoken}</span>
-	<span class="delta-figure" data-slot="delta-figure" aria-hidden="true">
-		<!-- Not mirrored right to left: a chart's time runs left to right in every language, and the arrow goes with it. -->
-		<svg class="delta-arrow" data-slot="delta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-			{#if reading.direction === "up"}<path d="M6 18 18 6" /><path d="M8.5 6H18v9.5" />
-			{:else if reading.direction === "down"}<path d="m6 6 12 12" /><path d="M18 8.5V18H8.5" />
-			{:else}<path d="M5 12h14" />{/if}
-		</svg>
-		<span class="delta-number" data-slot="delta-number">
-			{#if reading.direction === "level"}
-				{t.same}
-			{:else}
-				<bdi>{sign}{lead}</bdi>
-				{#if aside !== undefined}<bdi>({sign}{aside})</bdi>{/if}
-			{/if}
+{#if said}
+	<span
+		bind:this={ref}
+		data-slot="delta"
+		data-state={said.direction}
+		data-judgement={said.judgement}
+		data-variant={variant}
+		data-size={size}
+		class={cn("delta", className)}
+		{...rest}
+	>
+		<!-- One sentence for a screen reader: signs and arrows are read badly or not at all. -->
+		<span class="sr-only">{said.spoken}</span>
+		<span class="delta-figure" data-slot="delta-figure" aria-hidden="true">
+			<!-- Not mirrored right to left: a chart's time runs left to right in every language, and the arrow goes with it. -->
+			<svg class="delta-arrow" data-slot="delta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+				{#if said.direction === "up"}<path d="M6 18 18 6" /><path d="M8.5 6H18v9.5" />
+				{:else if said.direction === "down"}<path d="m6 6 12 12" /><path d="M18 8.5V18H8.5" />
+				{:else}<path d="M5 12h14" />{/if}
+			</svg>
+			<span class="delta-number" data-slot="delta-number">
+				<bdi>{said.number}</bdi>
+				{#if said.aside}<bdi>{said.aside}</bdi>{/if}
+			</span>
 		</span>
+		{#if said.tail}<span class="delta-period" data-slot="delta-period" aria-hidden="true">{said.tail}</span>{/if}
 	</span>
-	{#if tail}<span class="delta-period" data-slot="delta-period" aria-hidden="true">{tail}</span>{/if}
-</span>
+{/if}
 
 <style>
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
@@ -203,7 +220,7 @@
 			font-weight: 500;
 		}
 		/* An amount never breaks inside; the bracket behind it may take the next line. */
-		.delta-number > bdi {
+		.delta:not([data-state="level"]) .delta-number > bdi {
 			white-space: nowrap;
 		}
 		.delta-period {

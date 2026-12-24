@@ -40,12 +40,12 @@ describe("Delta", () => {
 
   it("judges only when told which direction is better, in words too", () => {
     expect(root(html({ value: 2, previous: 1 }))).not.toContain("data-judgement");
-    const bad = html({ value: 120, previous: 100, better: "down", period: "in May" });
+    const bad = html({ value: 120, previous: 100, better: "down", period: "May" });
     expect(root(bad)).toContain('data-judgement="bad"');
-    expect(seen(bad)).toBe("+20% worse than in May");
-    expect(spoken(bad)).toBe("20% more than in May, which is worse");
+    expect(seen(bad)).toBe("+20% vs May, worse");
+    expect(spoken(bad)).toBe("20% more than May, which is worse");
     expect(seen(html({ value: 80, previous: 100, better: "down" }))).toBe(
-      "\u221220% better",
+      "\u221220% vs before, better",
     );
   });
 
@@ -71,12 +71,45 @@ describe("Delta", () => {
     expect(root(out)).not.toContain("data-judgement");
   });
 
+  it("tells the same from about the same", () => {
+    const equal = html({ value: 7, previous: 7, period: "last year" });
+    expect(seen(equal)).toBe("the same as last year");
+    expect(spoken(equal)).toBe("the same as last year");
+    expect(spoken(html({ value: 7, previous: 7 }))).toBe("the same as before");
+    const german = { locale: "de-DE", pack: de };
+    const period = "letztes Jahr";
+    expect(seen(html({ value: 7, previous: 7, period }, german))).toBe(
+      "genauso viel wie letztes Jahr",
+    );
+    expect(spoken(html({ value: 1001, previous: 1000, period }, german))).toBe(
+      "etwa so viel wie letztes Jahr",
+    );
+  });
+
+  it("leaves a rounded 0 % out beside a real amount", () => {
+    const out = html({ value: 100_400, previous: 100_000, measure: "both", format: euro });
+    expect(seen(out)).toBe("+€400");
+    expect(spoken(out)).toBe("€400 more than before");
+  });
+
+  it("gives the amount when the figure crossed zero", () => {
+    expect(seen(html({ value: -50, previous: 100, format: euro }))).toBe(
+      "\u2212€150",
+    );
+  });
+
+  it("renders nothing for a figure that is none", () => {
+    expect(html({ value: NaN, previous: 100 }).trim()).toBe("");
+    expect(html({ value: 100, previous: Infinity }).trim()).toBe("");
+    expect(html({ change: NaN }).trim()).toBe("");
+  });
+
   it("speaks the locale and the pack of the context", () => {
     const out = html(
       { value: 88, previous: 100, better: "up", period: "letztes Jahr" },
       { locale: "de-DE", pack: de },
     );
-    expect(seen(out)).toBe("\u221212 % schlechter als letztes Jahr");
+    expect(seen(out)).toBe("\u221212 % gegen letztes Jahr, schlechter");
     expect(spoken(out)).toBe(
       "12 % weniger als letztes Jahr, das ist schlechter",
     );

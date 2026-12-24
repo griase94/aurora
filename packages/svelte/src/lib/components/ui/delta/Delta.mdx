@@ -29,6 +29,7 @@ is compared with are read in one glance, and a rise is not taken for good news.
 
 - Give it the two figures, `value` and `previous`, and let it work out the change.
 - Always name the `period`. "12 %" without "last year" is half a sentence.
+- Pass `format` whenever `previous` can be 0, also for a percentage: the amount shows then, and it needs its unit.
 - Set `better` only where everyone agrees which direction is good. Spending that rises may be a good year.
 - Keep `variant="tint"` for one that stands alone on a surface. In a strip of cards three tints are three more boxes.
 
@@ -81,7 +82,7 @@ component's. The percentage is rounded to whole numbers.
 
 Without `better` the ink is neutral. With it, the good direction is green and the
 other one wears the figures' own red, which is not the red of an error. The words
-change as well, from "vs last year" to "better than last year".
+say it as well: "vs last year, better".
 
 ### On a ground of its own
 
@@ -100,14 +101,18 @@ at `size="sm"`.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
-| When                             | It shows                                   |
-| -------------------------------- | ------------------------------------------ |
-| the change is under half a percent | a dash and "about the same", no figure     |
-| `previous` is zero               | the amount: nothing is a percentage of zero |
-| `previous` is below zero         | the amount: a percentage would turn its sign |
-| only `change` is given           | the amount                                 |
+| When                                                      | It shows                                     |
+| --------------------------------------------------------- | -------------------------------------------- |
+| the figures are equal                                     | a dash and "the same"                        |
+| the percentage would round to zero                        | a dash and "about the same"                  |
+| the amount prints as zero does ("€0")                     | a dash and "about the same"                  |
+| `previous` is zero or below                               | the amount: there is no base for a percentage |
+| the figure fell below zero                                | the amount: "150 % less" is no use to anyone |
+| only `change` is given                                    | the amount                                   |
+| `value`, `previous` or `change` is `NaN` or infinite      | nothing at all                               |
 
-With `measure="amount"` every change is named, however small.
+`measure="amount"` and `"both"` name every change the format can print. With
+`"both"`, a percentage that rounds to zero is left out beside the amount.
 
 ## 06 Sizes & canon
 
@@ -126,11 +131,11 @@ right to left: like a chart, it reads time from left to right in every language.
 **Sets**: one sentence for a screen reader, "12 % more than last year", in place of
 the arrow and the sign. With `better`, the sentence ends with the verdict.
 
-**Expects**: a `period` that follows "than". In a list or a strip the name of the
+**Expects**: a `period` that fits every sentence (chapter 08). In a list or a strip the name of the
 figure stands before it.
 
-Colour is never alone: the arrow and the sign give the direction, the words "better
-than" and "worse than" the verdict.
+Colour is never alone: the arrow and the sign give the direction, the words
+"better" and "worse" the verdict.
 
 <KitKeymap />
 
@@ -138,8 +143,8 @@ than" and "worse than" the verdict.
 
 ## 08 Content & voice
 
-- Write the period as it follows "than": "last year", "the first quarter", "May".
-- In German it follows "als", "wie" and "gegen": "letztes Jahr", "letzten Monat".
+- The period stands after "than", "as" and "vs". Use a phrase that fits all three: "last year", "last month", "the first quarter", not "in May".
+- In German it stands after "als", "wie" and "gegen": "letztes Jahr", "letzten Monat", "letzte Woche", not a phrase with "im" and not a bare noun.
 - One strip compares with one period. Two different ones are read as one.
 
 ## 09 Playground

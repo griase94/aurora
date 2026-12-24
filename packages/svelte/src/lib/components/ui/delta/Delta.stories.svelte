@@ -122,7 +122,10 @@
 		<div class="flex flex-col items-start gap-3">
 			<Delta value={4120} previous={3650} period="last year" />
 			<Delta value={3180} previous={3650} period="last year" />
+			<Delta value={3650} previous={3650} period="last year" />
 			<Delta value={3655} previous={3650} period="last year" />
+			<!-- The same small change, told as an amount. -->
+			<Delta measure="both" value={3655} previous={3650} format={euro} period="last year" />
 			<!-- From zero and from below zero there is no useful percentage: the amount. -->
 			<Delta value={420} previous={0} format={euro} period="last year" />
 			<Delta value={-120} previous={-900} format={euro} period="last year" />
@@ -195,9 +198,9 @@
 					previous={9_876_543.21}
 					format={euroDe}
 					better="up"
-					period="im vergleichbaren Vorjahreszeitraum"
+					period="die ersten neun Monate des letzten Jahres"
 				/>
-				<Delta variant="tint" value={3180} previous={3650} better="up" period="im vergleichbaren Vorjahreszeitraum" />
+				<Delta variant="tint" value={3180} previous={3650} better="up" period="die ersten neun Monate des letzten Jahres" />
 			</AuroraRoot>
 		</div>
 	{/snippet}
@@ -249,7 +252,7 @@
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
-			goodWhy="The caller says which direction is good. Fewer open dues are good news, so the fall is green and the words say better."
+			goodWhy="The caller says which direction is good. Fewer open dues are good news, so the fall is green and the words end with better."
 			badWhy="Up is taken for good: more open dues in green. Leave better out where a direction has no verdict."
 		>
 			{#snippet good()}
