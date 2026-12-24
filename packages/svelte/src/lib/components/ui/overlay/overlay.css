@@ -111,7 +111,7 @@
         :has([data-slot="sheet-footer"], [data-slot="dialog-footer"], [data-sticky-footer])
       )
       :is([data-slot="sheet-body"], [data-slot="dialog-body"])[data-more]:not(:focus-visible) {
-      --_more-fade: min(var(--_more), 4rem);
+      --_more-fade: min(var(--_more, 4rem), 4rem);
       mask-image: linear-gradient(
         to top,
         transparent,
