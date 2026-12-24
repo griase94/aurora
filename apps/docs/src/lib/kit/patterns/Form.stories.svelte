@@ -92,7 +92,7 @@
 				date: "2026-09-15",
 				ruling:
 					"An amount is always positive; the sign is the accent glyph, not a typed character — and it is stored in whole cents.",
-				ref: "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte:16-19, 219",
+				ref: "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte:16-19, 225",
 			},
 		],
 		knownIssues: [],
@@ -132,7 +132,7 @@
 {/snippet}
 
 {#snippet betrag({ describedBy, invalid }: { describedBy?: string; invalid?: true })}
-	<AmountField id="f-betrag" name="betrag" value="42,80" type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
+	<AmountField id="f-betrag" name="betrag" value="42,80" direction="out" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
 {/snippet}
 
 {#snippet kategorie({ describedBy, invalid }: { describedBy?: string; invalid?: true })}
@@ -250,7 +250,7 @@
 					<div style:max-width="14rem">
 						<FieldGroup label="Betrag" for="f-betrag-x" required error={REFUSED[1]?.message}>
 							{#snippet children({ describedBy, invalid })}
-								<AmountField id="f-betrag-x" name="betrag" type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
+								<AmountField id="f-betrag-x" name="betrag" direction="out" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
 							{/snippet}
 						</FieldGroup>
 					</div>

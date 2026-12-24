@@ -126,7 +126,7 @@ import { Button } from "@aurora/svelte/button";
 		<FieldGroup label="Betrag" for="f-betrag" required hint="In Euro, ohne Vorzeichen." error={errors.betrag}>
 			{#snippet children({ describedBy, invalid })}
 				<!-- Hands the server whole cents. -->
-				<AmountField id="f-betrag" name="betrag" type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
+				<AmountField id="f-betrag" name="betrag" direction="out" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
 			{/snippet}
 		</FieldGroup>
 

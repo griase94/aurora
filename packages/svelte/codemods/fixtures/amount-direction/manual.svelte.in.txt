@@ -1,0 +1,10 @@
+<script lang="ts">
+  import { AmountField, SignCaption } from "@aurora/svelte/hero-field";
+  let { type, ...rest } = $props();
+</script>
+
+<AmountField name="a" type={booking.type} sign="minus" />
+<AmountField name="b" {type} />
+<AmountField name="c" {...rest} />
+<SignCaption {type} />
+<AmountField name="d" direction="in" {...rest} />

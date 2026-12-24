@@ -1,0 +1,41 @@
+# The field family shares one set of prop names
+
+- `AmountField` and `SignCaption` say which way the money goes with `direction`: `out`, `in` or
+  `gift`, and on `AmountField` also `neutral`. `type` with its old words keeps working and is
+  deprecated.
+- An `AmountField` that names no direction is `neutral` now: the figure in ink, without an accent
+  and without the sentence about the sign. Before, it was an expense.
+- Find: `grep -rnE "<(AmountField|SignCaption)" src`.
+- Do: run `pnpm exec aurora-codemods --rule amount-direction --write src`. It renames the words and
+  gives an `AmountField` without a `type` the `direction="out"` it had. It lists each
+  `type={…}` and each spread: map the value to the new words there. A `type` that can be
+  `undefined` was an expense then and is neutral now.
+- Decide: an amount that was an expense only by default (a price, a budget) looks better without
+  a direction.
+- A message pack of your own for the sign caption gets `direction` beside `type` in
+  `caption({ direction, type, sign })`; `type` is deprecated.
+- Check: a form with an amount going out, one coming in and one that is neither.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["hero-field"],
+      "look": "changed",
+      "was": "An AmountField without a type had the accent of an expense.",
+      "now": "Without a direction its figure is ink; out, in and gift have the accents the old types had.",
+      "why": "The default gave every amount the look of an expense.",
+      "keep": {
+        "prop": {
+          "component": "AmountField",
+          "name": "direction",
+          "value": "out",
+          "unless": ["type", "direction"]
+        }
+      },
+      "design": ["fields"]
+    }
+  ],
+  "codemods": ["amount-direction"]
+}
+```

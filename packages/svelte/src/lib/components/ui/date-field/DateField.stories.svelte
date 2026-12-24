@@ -254,7 +254,7 @@
 					<HeroPair style="width: min(28rem, 100vw - 12rem)">
 						<FieldGroup label="Betrag" for="{id}-betrag">
 							{#snippet children({ describedBy })}
-								<AmountField id="{id}-betrag" name="betrag" value="42,80" type="ausgabe" sign="minus" aria-describedby={describedBy} />
+								<AmountField id="{id}-betrag" name="betrag" value="42,80" direction="out" sign="minus" aria-describedby={describedBy} />
 							{/snippet}
 						</FieldGroup>
 						<FieldGroup label="Datum" for={id}>

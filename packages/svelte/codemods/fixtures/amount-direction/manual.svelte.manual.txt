@@ -1,0 +1,4 @@
+line 6: <AmountField> takes its type from an expression: pass direction instead and map the value (ausgabe → out, einnahme → in, spende → gift); type keeps working until then
+line 7: <AmountField> takes its type from an expression: pass direction instead and map the value (ausgabe → out, einnahme → in, spende → gift); type keeps working until then
+line 8: <AmountField> spreads its props: without a type or a direction in them it was an expense and is neutral now; add direction="out" there to keep the look
+line 9: <SignCaption> takes its type from an expression: pass direction instead and map the value (ausgabe → out, einnahme → in, spende → gift); type keeps working until then
