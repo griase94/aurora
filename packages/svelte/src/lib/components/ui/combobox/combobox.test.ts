@@ -230,4 +230,22 @@ describe("ui/combobox", () => {
     await fireEvent.input(input, { target: { value: "bez" } });
     await waitFor(() => expect(said()).toContain("Keine Kategorie gefunden"));
   });
+  it("a list opened again after such a search says nothing of it", async () => {
+    render(Combobox, {
+      props: { options, value: [], emptyText: "Nichts mit diesen Buchstaben" },
+    });
+    const regions = () =>
+      [...document.querySelectorAll('[aria-live="polite"]')];
+    const said = () => regions().map((region) => region.textContent).join("");
+    await fireEvent.click(screen.getByRole("button"));
+    await fireEvent.input(screen.getByRole("combobox"), { target: { value: "bez" } });
+    await waitFor(() => expect(said()).toContain("Nichts mit diesen Buchstaben"));
+    await fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+    regions().forEach((region) => (region.textContent = ""));
+    await fireEvent.click(screen.getByRole("button"));
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(options.length));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(said()).not.toContain("Nichts mit diesen Buchstaben");
+  });
 });

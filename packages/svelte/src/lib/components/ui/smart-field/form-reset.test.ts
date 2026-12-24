@@ -5,6 +5,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
+import { loadIbanRegistry } from "../iban-field/iban.js";
+import { fixtureResolver } from "../postcode-city/postcode-fixture.js";
 import Harness from "./FormReset.test.svelte";
 
 vi.mock("../../../a11y/announce", () => ({ announce: () => {} }));
@@ -51,7 +53,20 @@ const field = (key: keyof typeof FIELDS) =>
   document.getElementById(FIELDS[key]) as HTMLInputElement;
 const form = () => screen.getByTestId("form") as HTMLFormElement;
 const held = () => JSON.parse(screen.getByTestId("held").textContent!);
-const posted = () => Object.fromEntries(new FormData(form()).entries());
+/**
+ * What a submit sends. happy-dom fires no `formdata` (browsers do), so the
+ * event is dispatched here, on the entries a browser collects.
+ */
+const posted = () => {
+  const formData = new FormData();
+  for (const el of form().elements) {
+    if (!(el instanceof HTMLInputElement) || !el.name) continue;
+    if (el.disabled || el.closest("fieldset[disabled]")) continue;
+    formData.append(el.name, el.value);
+  }
+  form().dispatchEvent(Object.assign(new Event("formdata"), { formData }));
+  return Object.fromEntries(formData.entries());
+};
 const texts = () =>
   Object.fromEntries(
     (Object.keys(FIELDS) as (keyof typeof FIELDS)[]).map((key) => [
@@ -142,8 +157,71 @@ describe("a form reset", () => {
   });
 });
 
-it("a disabled field posts nothing, whichever engine draws it", async () => {
-  render(Harness, { props: { start: START, disabled: true } });
-  await settle();
-  expect(posted()).toEqual({});
+describe("what a field was given, and not what it made of it", () => {
+  it("a town the postcode brought is there again", async () => {
+    render(Harness, {
+      props: { start: { plz: "80331" }, resolvePostcode: fixtureResolver },
+    });
+    await settle();
+    expect(field("ort").value).toBe("München");
+    form().reset();
+    await settle();
+    expect(field("ort").value).toBe("München");
+    expect(held().ort).toBe("München");
+
+    const plz = field("plz");
+    plz.focus();
+    plz.setSelectionRange(0, plz.value.length);
+    plz.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data: "20095",
+        cancelable: true,
+        bubbles: true,
+      }),
+    );
+    plz.blur();
+    await settle();
+    expect(field("ort").value).toBe("Hamburg");
+    form().reset();
+    await settle();
+    expect(texts()).toMatchObject({ plz: "80331", ort: "München" });
+    expect(posted()).toMatchObject({ plz: "80331", ort: "München" });
+  });
+
+  it("a stored IBAN the registry would refuse stays as it was stored", async () => {
+    await loadIbanRegistry();
+    const iban = "89370400440532013000";
+    render(Harness, { props: { start: { iban } } });
+    await settle();
+    expect(held().iban).toBe(iban);
+    form().reset();
+    await settle();
+    expect(field("iban").value.replace(/\s/g, "")).toBe(iban);
+    expect(held().iban).toBe(iban);
+    expect(posted().iban).toBe(iban);
+  });
+
+  it("the page holds the first values again when the form closes with its reset", async () => {
+    render(Harness, { props: { start: START, closes: true } });
+    await settle();
+    const before = held();
+    await editAll();
+    expect(held()).not.toEqual(before);
+    form().reset();
+    await settle();
+    expect(screen.queryByTestId("form")).toBeNull();
+    expect(held()).toEqual(before);
+  });
+});
+
+describe("a disabled field posts nothing, whichever engine draws it", () => {
+  it.each([
+    ["by itself", { disabled: true }],
+    ["by the group around it", { inDisabledGroup: true }],
+  ])("%s", async (_, props) => {
+    render(Harness, { props: { start: START, ...props } });
+    await settle();
+    expect(posted()).toEqual({});
+  });
 });

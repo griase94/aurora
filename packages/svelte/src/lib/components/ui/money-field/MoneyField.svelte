@@ -258,6 +258,7 @@
 	import { getFieldLineHost } from '../field-group/field-line.js';
 	import { formatPlainAmount, joinMoneyParts, moneyParts } from '../../../engines/money/format.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	import { warnNoCurrency } from '../money/no-currency.js';
 	import { DEV } from 'esm-env';
 	import { evaluateMoney, formatAmountRaw, isOp, moneyConfig, type MoneySettled } from './money-expr.js';
@@ -431,6 +432,8 @@
 	});
 
 	let raw = $state(untrack(() => (cents != null ? formatAmountRaw(BigInt(cents), cfg) : (text ?? ''))));
+	/** What the page handed in, for a form that is gone by the time its reset is done. */
+	const start = untrack(() => ({ cents: cents ?? null, text: raw }));
 	let lastNotified: number | null | undefined = undefined;
 
 	/**
@@ -833,7 +836,24 @@
 		coarseMq = mq.matches;
 		const onMq = () => (coarseMq = mq.matches);
 		mq.addEventListener('change', onMq);
+		// The shell goes back with the form, and what the page holds follows its state. A
+		// dialog that closes with the reset has no state left: then it is written here.
+		let gone = false;
+		const form = input?.form;
+		const offReset = form
+			? onFormReset(
+					form,
+					() => ({ cents, text }),
+					(before) => {
+						if (!gone) return;
+						if (cents === before.cents) cents = start.cents;
+						if (text === before.text) text = start.text;
+					}
+				)
+			: () => {};
 		return () => {
+			gone = true;
+			offReset();
 			input?.removeEventListener('scroll', measureScroll);
 			mq.removeEventListener('change', onMq);
 			clearTimeout(landTimer);

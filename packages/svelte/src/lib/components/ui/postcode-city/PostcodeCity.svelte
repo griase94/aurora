@@ -838,19 +838,29 @@
 		const onShow = () => adoptRestoredCity();
 		window.addEventListener('pageshow', onShow);
 		// The PLZ goes back by itself and may take or fill an Ort on the way; then the Ort follows.
+		let gone = false;
 		const form = cityInput?.form;
 		const offReset = form
 			? onFormReset(
 					form,
 					() => (ownCity = city),
 					() => {
-						if (city === ownCity) {
+						const back = city === ownCity;
+						if (back) {
 							cityEdited = false;
 							city = initialCity;
 						}
-						// The browser emptied the input, and an Ort that stays the same writes nothing.
 						tick().then(() => {
-							if (cityInput) cityInput.value = deriv.city;
+							// The browser emptied the input, and an Ort that stays the same writes nothing.
+							const show = () => {
+								if (cityInput) cityInput.value = deriv.city;
+							};
+							show();
+							// An Ort that started empty had its town from the data: ask again, as at load.
+							const code = field?.getRaw() ?? '';
+							if (gone || !back || initialCity?.trim() || !isFullPostcode(code, country)) return;
+							startLookup(code);
+							show();
 						});
 					}
 				)
@@ -865,6 +875,7 @@
 			ro?.observe(row);
 		}
 		return () => {
+			gone = true;
 			cancelAnimationFrame(frame);
 			window.removeEventListener('pageshow', onShow);
 			offReset();
