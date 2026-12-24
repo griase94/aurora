@@ -184,6 +184,14 @@
   [data-slot="dialog-content"][data-short][data-presentation="docked"] [data-slot="dialog-close-anchor"] {
     translate: 0 -0.3125rem;
   }
+  /* A ConfirmDialog's line is the badge's centre: it starts at the same padding
+     and is as tall as the X, so there is nothing to move. */
+  [data-slot="dialog-content"][data-short]:not([data-presentation="fullscreen"]):has(
+      > [data-slot="dialog-header"] [data-slot="confirm-dialog-badge"]
+    )
+    > [data-slot="dialog-close-anchor"] {
+    translate: none;
+  }
   /* Sticky at the surface's top edge; its margins give back the row and the
      12px gap a flex child takes. */
   [data-slot="dialog-content"][data-short][data-presentation="fullscreen"] [data-slot="dialog-close-anchor"] {

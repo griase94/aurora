@@ -15,7 +15,8 @@
  * - edges: a Body that scrolls reaches the header's and the footer's line,
  *   with no strip of nothing where a field ends too early;
  * - the X: its centre lies on the centre of the title's first line, in the
- *   Dialog and on every side of the Sheet;
+ *   Dialog and on every side of the Sheet, and on the badge's centre in a
+ *   ConfirmDialog, in a tall window and in a low one;
  * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes
  *   the dialog with reason drag, a slow 40 px pull settles it back, and the
  *   grabber policy `none` takes the grabber away;
@@ -31,6 +32,7 @@ const PLAYGROUND = "components-overlays-dialog--playground";
 const DRAG = "components-overlays-dialog--drag";
 const PRESENTATIONS = "components-overlays-dialog--presentations";
 const SHORT_VIEWPORT = "components-overlays-dialog--short-viewport";
+const CONFIRM = "components-overlays-confirmdialog--playground";
 const SHEET_LONG_FORM = "components-overlays-sheet--long-form";
 const SHEET_SIDES = "components-overlays-sheet--states";
 const SURFACE = '[data-slot="dialog-content"]';
@@ -311,6 +313,33 @@ test.describe("Overlay edges", () => {
       ]);
       for (const { side, off } of sheets)
         expect(off, `sheet ${side}`).toBeLessThanOrEqual(1);
+    });
+  }
+
+  for (const [width, height] of [
+    [390, 844],
+    [390, 420],
+    [1440, 900],
+    [1440, 420],
+  ] as const) {
+    test(`the X of a ConfirmDialog sits on its badge's line at ${width} x ${height}`, async ({
+      page,
+    }) => {
+      await open(page, storyUrl(CONFIRM), width, height);
+      await page.getByRole("button", { name: "Delete invoice…" }).click();
+      const surface = page.locator(SURFACE);
+      if (height < 480) await expect(surface).toHaveAttribute("data-short", "");
+      const [badge, x] = [
+        (await surface
+          .locator('[data-slot="confirm-dialog-badge"]')
+          .boundingBox())!,
+        (await surface
+          .locator('[data-slot="dialog-close-anchor"] button')
+          .boundingBox())!,
+      ];
+      expect(
+        Math.abs(x.y + x.height / 2 - (badge.y + badge.height / 2)),
+      ).toBeLessThanOrEqual(1);
     });
   }
 
