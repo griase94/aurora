@@ -194,7 +194,8 @@ describe("FilterChips", () => {
     const cap = container.querySelector('[role="radio"] > span')!;
     expect(cap.className).toContain("pe-1.5");
     expect(cap.className).toContain("max-md:pe-[13px]");
-    expect(cap.querySelector("span")!.className).toContain("max-md:hidden");
+    // The label, then the counter.
+    expect(cap.lastElementChild!.className).toContain("max-md:hidden");
   });
 
   it("a zero counter renders as an outline, active and inactive", () => {
@@ -220,7 +221,7 @@ describe("FilterChips", () => {
     });
 
     const badgeOf = (testId: string) =>
-      container.querySelector(`[data-testid="${testId}"] > span > span`);
+      container.querySelector(`[data-testid="${testId}"] > span > span:last-child`);
 
     // Active + zero: no shield, white digit on the fill, hairline ring.
     const active = badgeOf("filter-chip-abgelehnt");
