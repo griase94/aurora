@@ -1414,7 +1414,7 @@
 		   it names a format and is no value, and ten bold letters were the
 		   loudest thing of an empty form. */
 		[data-variant='hero'] :global(.date-shell .smart-input::placeholder) {
-			font-weight: 400;
+			font-weight: var(--au-date-mask-weight, 400);
 			font-size: clamp(0.9375rem, 8cqi, 1.5rem);
 		}
 		@media (min-width: 40rem) {
