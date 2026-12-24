@@ -17,6 +17,7 @@
 import { DEV } from "esm-env";
 import { toast as sonner } from "svelte-sonner";
 import { withProps } from "./bind.js";
+import { leave } from "./leave.js";
 import type { ToastMessages } from "./messages.js";
 import { currentToastLifetimes, lifetimeMs, resolveToastLifetime, type ToastLifetime } from "./lifetime.js";
 import { TOAST_SHORT_MS } from "./timing.js";
@@ -114,7 +115,7 @@ export function undoToast(message: string, options: UndoToastOptions): string {
 
   const report = (outcome: void | UndoOutcome) => {
     if (!outcome) {
-      deliver(() => sonner.dismiss(id));
+      deliver(() => leave(id));
       return;
     }
     if (outcome.ok) {

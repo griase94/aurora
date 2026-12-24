@@ -22,16 +22,20 @@ on:
         type: boolean
         default: false
       dry_run_no_release:
-        description: With dry_run, plan as if nothing under packages/ had changed, and require the plan to say "no release", so the path of a push that releases nothing runs before a merge.
+        description: With dry_run, plan as if nothing under packages/ had changed, and require the plan to say "no release", so the path that releases nothing runs before a merge.
         type: boolean
         default: false
+      sha:
+        description: The commit on main to release; empty is the run's own commit.
+        type: string
+        default: ""
       level:
         description: A level (patch, minor, major) that overrides the labels; empty uses the labels.
         type: string
         default: ""
     outputs:
       sha:
-        description: The commit the plan and the build used, where the tag belongs. On a push, main's tip after the wait.
+        description: The commit the plan and the build used, where the tag belongs.
         value: ${{ jobs.build.outputs.sha }}
       release:
         description: '"true" when there is something to release'
@@ -72,44 +76,28 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
-      - name: The head is on main
-        if: ${{ !inputs.dry_run }}
-        env:
-          HEAD_SHA: ${{ github.sha }}
-        run: |
-          if ! git merge-base --is-ancestor "$HEAD_SHA" origin/main; then
-            echo "::error title=release::$HEAD_SHA is not on main; only main releases"
-            exit 1
-          fi
-
-      # One release per batch of merges. Pull requests that were tested together
-      # are squash-merged within seconds, and every push to main starts a run.
-      # A push's run waits, then releases main's tip as it is by then: the plan,
-      # the build and the tag all use that commit. It never leaves the release
-      # to the run of a later push, because that run may not exist (a commit
-      # with `[skip ci]`, a pending run replaced in the concurrency group, runs
-      # created out of order). When the later run does come it finds the tip
-      # tagged and releases nothing. A run by hand releases the commit it was
-      # started on, at the level chosen for it.
+      # The plan, the build and the tag all use this commit: the one a green
+      # night tested, or main's tip for a run by hand. Main has usually moved on
+      # since the night began; what came later goes into the next release.
       #
       # The scripts below come from the released commit; this file and the
-      # provenance attestation stay on the run's own commit, an ancestor of it.
+      # provenance attestation stay on the run's own commit, main's tip when the
+      # run started.
       - name: The commit to release
         id: head
         env:
-          HEAD_SHA: ${{ github.sha }}
-          MAIN_TIP: ${{ !inputs.dry_run && github.event_name == 'push' }}
-          WAIT_SECONDS: "120"
+          RUN_SHA: ${{ github.sha }}
+          SHA: ${{ inputs.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          sha="$HEAD_SHA"
-          if [ "$MAIN_TIP" = "true" ]; then
-            sleep "$WAIT_SECONDS"
-            git fetch --quiet --tags origin +refs/heads/main:refs/remotes/origin/main
-            sha="$(git rev-parse origin/main)"
-            if [ "$sha" != "$HEAD_SHA" ]; then
-              git checkout --quiet --detach "$sha"
-              echo "::notice title=release::main moved on from $HEAD_SHA: this run releases its tip $sha"
-            fi
+          sha="${SHA:-$RUN_SHA}"
+          if [ "$DRY_RUN" != "true" ] && ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error title=release::$sha is not on main; only main releases"
+            exit 1
+          fi
+          if [ "$sha" != "$RUN_SHA" ]; then
+            git checkout --quiet --detach "$sha"
+            echo "::notice title=release::releases $sha, the commit the night tested; main has moved on to $RUN_SHA"
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
