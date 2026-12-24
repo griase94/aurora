@@ -493,7 +493,7 @@ jobs:
             echo "::warning title=geometry::the result of the sweep could not be read; its issue stays as it is"
           elif [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
             file geometry-red "The geometry sweep is red" "$geometry" \
-              "This stops neither the merges nor a release, and the run and its jobs \`geometry (1/2)\` and \`geometry (2/2)\` show green all the same. The sweep opens every story at five widths, in Light and Dark, and checks what an eye sees at once: cut text, parts that overlap or stand off their line, small touch targets, weak contrast (all rules: \`apps/docs/tests/kit/_helpers/geometry-lint.ts\`).
+              "This stops neither the merges nor a release: a finding does not turn the run red, and the jobs \`geometry (1/2)\` and \`geometry (2/2)\` show green all the same. The sweep opens every story at five widths, in Light and Dark, and checks what an eye sees at once: cut text, parts that overlap or stand off their line, small touch targets, weak contrast (all rules: \`apps/docs/tests/kit/_helpers/geometry-lint.ts\`).
 
           The run's summary shows the end of each job's report, and the job's log names every finding with its story. Traces and pictures are kept for 7 days as the artifacts \`geometry-red-1\` and \`geometry-red-2\`.
 
