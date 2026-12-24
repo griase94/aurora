@@ -971,6 +971,7 @@
 		void metricsTick;
 		// Cleared, or a day put in: the picks are drawn again, and the text beside them is another.
 		void nobodyTypes;
+		void ownText;
 		const list = picks;
 		const at = askedQuickAt;
 		const shell = input?.closest<HTMLElement>('[data-slot="smart-shell"]');
@@ -982,9 +983,10 @@
 		const read = () => {
 			// The chips are as wide under the frame as in it, so they are measured where
 			// they stand; in the label's row they are words, and only that row will do.
-			const row = (at === 'inside' ? document : box).querySelector<HTMLElement>(
-				`[data-slot="date-field-quick"][data-quick-for="${CSS.escape(fieldId)}"]`
-			);
+			const own = `[data-slot="date-field-quick"][data-quick-for="${CSS.escape(fieldId)}"]`;
+			const row =
+				box.querySelector<HTMLElement>(own) ??
+				(at === 'inside' ? document.querySelector<HTMLElement>(own) : null);
 			const chips = row ? [...row.children].map((el) => el.getBoundingClientRect().width) : [];
 			// One by one: under the frame a row may wrap. A row that is not laid out says nothing.
 			if (row && chips.every(Boolean))
@@ -1001,10 +1003,11 @@
 					parseFloat(getComputedStyle(shell).paddingInlineStart) +
 					QUICK_GAP +
 					// A half-typed text is not measured: the picks are away, and would only move the form.
-					// The format counts beside a date too, though the input drops it then: a pick
-					// must find the room it was offered in.
+					// The format counts beside a date too, though the input drops it then, and a
+					// whole date before there is one: a pick must find the room it was offered in.
 					Math.max(
 						measureText(node, placeholder ?? datePlaceholder(m, order), '::placeholder'),
+						measureText(node, '00.00.0000'),
 						nobodyTypes ? measureText(node, node.value) : 0
 					);
 				// The keys that share the frame: the calendar's, and the letters' where it has one.

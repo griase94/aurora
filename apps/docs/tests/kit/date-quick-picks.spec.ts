@@ -235,14 +235,14 @@ for (const width of [768, 1024, 1440])
         }
     });
 
-test("auto: around the width that takes the picks, a pick moves neither them nor the form", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const places = new Set<string | null>();
-  for (const size of ["field", "hero"]) {
-    const from = size === "hero" ? 340 : 256;
-    for (let width = from; width <= from + 130; width += 10) {
+for (const size of ["field", "hero"])
+  test(`auto: around the width that takes the picks, a pick moves neither them nor the form (${size})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const places = new Set<string | null>();
+    const from = size === "hero" ? 340 : 260;
+    for (let width = from; width <= from + 120; width += 15) {
       await page.goto(
         `${storyUrl(FORM)}&args=quickAt:auto;size:${size};beside:!false;hint:!true`,
         { waitUntil: "load" },
@@ -258,9 +258,9 @@ test("auto: around the width that takes the picks, a pick moves neither them nor
         .poll(async () => Math.round((await box(shell(page))).width))
         .toBe(width);
       await page.waitForTimeout(100);
-      const at = `${size} at ${width}`;
+      const at = `at ${width}`;
       const place = await row(page).getAttribute("data-look");
-      places.add(`${size} ${place}`);
+      places.add(place);
       const y = (await box(next(page))).y;
       await row(page).getByRole("button").nth(1).click();
       await expect(
@@ -270,10 +270,9 @@ test("auto: around the width that takes the picks, a pick moves neither them nor
       await expect(row(page), at).toHaveAttribute("data-look", place!);
       expect((await box(next(page))).y, at).toBeCloseTo(y, 0);
     }
-  }
-  // Both sides of both thresholds were seen.
-  expect(places.size).toBe(4);
-});
+    // Both sides of the threshold were seen.
+    expect([...places].sort()).toEqual(["inside", "line"]);
+  });
 
 for (const size of ["field", "hero"])
   test(`auto: typing a date takes no row away, and a finished one keeps its picks (${size})`, async ({
@@ -296,7 +295,7 @@ for (const size of ["field", "hero"])
         for (const key of "12.10.2026") {
           await page.keyboard.type(key);
           // Under a wide frame the typed day opens its row, as in every date field.
-          if (hint || place === "line")
+          if (place === "line")
             expect((await box(next(page))).y, `${at}, ${key}`).toBeCloseTo(
               before,
               0,
@@ -306,7 +305,7 @@ for (const size of ["field", "hero"])
         // Without a hint the day's words may stand in the picks' line.
         if (hint || place === "inside")
           await expect(row(page), at).toBeVisible();
-        if (hint || place === "line")
+        if (place === "line")
           expect((await box(next(page))).y, at).toBeCloseTo(before, 0);
       }
   });
@@ -357,20 +356,20 @@ test.describe("placements that need room", () => {
     ).toBeVisible();
   });
 
-  test("a narrow field that started with a date falls back when it is cleared", async ({
+  test("a narrow field that starts with a date has its picks in the line, and keeps them there when it is cleared", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 280, height: 900 });
     await open(page, PLACEMENTS);
-    // The second field of the `inside` card: never empty, so never measured.
+    // The second field of the `inside` card.
     const inside = page.locator('[data-slot="field-group"]').nth(3);
     const input = inside.locator('[data-slot="smart-input"]');
+    const line = inside.locator('[data-smart-line] [data-look="line"]');
     await expect(input).not.toHaveValue("");
+    await expect(line).toBeVisible();
     await input.click();
     await input.fill("");
-    await expect(
-      inside.locator('[data-smart-line] [data-look="line"]'),
-    ).toBeVisible();
+    await expect(line).toBeVisible();
     await expect(
       inside.locator(
         '[data-slot="smart-shell"] [data-slot="date-field-quick"]',

@@ -1114,11 +1114,23 @@ describe("SmartDateField: where the quick picks stand", () => {
     expect(input().value).not.toBe("");
     expect(line()).toBe("");
     expect(row(container)?.dataset.look).toBe("inside");
+    expect(spoken.join(" ")).toContain("Mittwoch, 30. September 2026");
     input().select();
     type("14.09.2026");
     flushSync();
     await settle();
     expect(line()).toContain("Montag, 14. September 2026");
+  });
+
+  it("a pick in the frame that is unusual still asks its question", async () => {
+    const { container } = render(Harness, {
+      props: { hint: "", field: { quick: [{ key: "o", label: "Damals", date: "2024-03-12" }], quickAt: "inside" } },
+    });
+    await settle();
+    screen.getByRole("button", { name: "Damals" }).click();
+    flushSync();
+    await settle();
+    await vi.waitFor(() => expect(container.querySelector("[data-smart-line]")?.textContent?.trim()).not.toBe(""), { timeout: 4000 });
   });
 
   it("takes a pick of the app's own", async () => {
