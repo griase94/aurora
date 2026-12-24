@@ -104,12 +104,16 @@ describe("text with an amount in it", () => {
     });
   });
 
-  it("takes the one amount with cents over an invoice number, a date or an IBAN", () => {
-    expect(paste("Rechnung 4711 über 24,60 €").raw).toBe("24,60");
-    expect(paste("01.09.2026 Bäcker 12,50").raw).toBe("12,50");
-    expect(paste("IBAN DE89 3704 0044 0532 0130 00 Betrag 12,00").raw).toBe(
-      "12,00",
-    );
+  it.each([
+    ["Rechnung 4711 über 24,60 €", "24,60"],
+    ["01.09.2026 Bäcker 12,50", "12,50"],
+    ["IBAN DE89 3704 0044 0532 0130 00 Betrag 12,00", "12,00"],
+    ["Tel. 089 123456 – 25 €", "25,00"],
+  ])("another number beside the one amount: %j asks with %s, never glues", (text, raw) => {
+    const r = paste(text);
+    expect(r.raw).toBe("");
+    expect(r.refused).toBeNull();
+    expect(r.notes).toMatchObject([{ key: "moneyPastePick", choices: [{ raw }] }]);
   });
 
   it("several amounts in a line of text: asks, the total first, never picks", () => {
@@ -201,12 +205,6 @@ describe("text with an amount in it", () => {
     expect(n).toMatchObject({ letter, choices: [{ raw }] });
   });
 
-  it("a currency marks the one amount: „Tel. 089 123456 – 25 €“ takes 25,00", () => {
-    const r = paste("Tel. 089 123456 – 25 €");
-    expect(r.raw).toBe("25,00");
-    expect(r.notes[0]).toMatchObject({ key: "moneyPasteLeftOut" });
-  });
-
   it("bidi controls are removed and said (foundation rule)", () => {
     expect(paste("\u202E12,50")).toMatchObject({
       raw: "12,50",
@@ -275,15 +273,35 @@ describe("columns and rows", () => {
     });
   });
 
+  it("whole numbers beside the amounts are no second column", () => {
+    expect(paste("4711\t250,00\n4712\t13,00")).toMatchObject({
+      raw: "250,00+13,00",
+      notes: [{ key: "moneyColumnSummed", n: 2 }],
+    });
+  });
+
+  it.each([
+    ["Rechnung\n4711\n250,00 €", ["250,00", "4.961,00"]],
+    ["3,50\n1", ["3,50", "4,50"]],
+    ["12,50\n100\n8,90", ["121,40", "12,50", "8,90"]],
+    ["4711\toffen\n4712\toffen", ["9.423,00"]],
+  ])("a column that may be no sum is asked about, the sum among the answers: %j", (text, choices) => {
+    const r = paste(text);
+    expect(r.raw).toBe("");
+    expect(r.notes).toMatchObject([
+      { key: "moneyPastePick", choices: choices.map((raw) => ({ raw })) },
+    ]);
+  });
+
   it("two amount columns (Betrag and Saldo) are not guessed between", () => {
     const csv = "01.09.\t-12,50\t1.000,00\n02.09.\t-3,20\t996,80";
     expect(paste(csv).notes).toContainEqual({ key: "moneyFirstLineOnly" });
   });
 
   it("mixed signs keep their meaning; the sum starts with a positive amount", () => {
-    expect(paste("-12,50\n100")).toMatchObject({ raw: "100,00-12,50" });
-    expect(evaluateMoney(paste("-12,50\n100").raw, de).minor).toBe(8750);
-    expect(paste("-12,50\n100", deNeg).raw).toBe("-12,50+100,00");
+    expect(paste("-12,50\n100,00")).toMatchObject({ raw: "100,00-12,50" });
+    expect(evaluateMoney(paste("-12,50\n100,00").raw, de).minor).toBe(8750);
+    expect(paste("-12,50\n100,00", deNeg).raw).toBe("-12,50+100,00");
   });
 
   it("an ambiguous cell stays in the sum and the field asks about it", () => {
@@ -326,7 +344,7 @@ describe("pasteInto: landing in what is already there", () => {
       raw: "12+3,50",
       caret: 7,
     });
-    expect(pasteInto("12", 2, 2, "3,50\n1", de).raw).toBe("12+3,50+1,00");
+    expect(pasteInto("12", 2, 2, "3,50\n1,20", de).raw).toBe("12+3,50+1,20");
   });
 
   it("digits finish what is typed, under the typing rule for decimals", () => {
@@ -339,6 +357,33 @@ describe("pasteInto: landing in what is already there", () => {
       "moneyThirdDecimal",
     );
     expect(pasteInto("12,34", 5, 5, "5", de).raw).toBe("12,34");
+  });
+
+  it("an amount into the middle of a grouped one keeps its digits", () => {
+    expect(pasteInto("1.234,50", 4, 4, "12,50", de)).toMatchObject({
+      raw: "123+12,50+4,50",
+      caret: 10,
+    });
+    expect(pasteInto("1.234,50", 4, 4, "9", de)).toMatchObject({
+      raw: "12.394,50",
+      caret: 5,
+    });
+    expect(pasteInto("1.234", 2, 5, "5", de)).toMatchObject({ raw: "15", caret: 2 });
+  });
+
+  it("without sums an amount beside a number is refused, not glued on", () => {
+    const plain = moneyConfig({ calculate: false });
+    for (const [raw, at] of [["12", 2], ["12", 0], ["1.234,50", 4]] as const)
+      expect(pasteInto(raw, at, at, "250,00", plain), raw).toMatchObject({
+        raw,
+        refused: { key: "moneyWouldFuse" },
+      });
+    expect(pasteInto("12", 0, 2, "250,00", plain).raw).toBe("250,00");
+    const signed = moneyConfig({ calculate: false, allowNegative: true });
+    expect(pasteInto("12", 2, 2, "-250,00", signed)).toMatchObject({
+      raw: "12",
+      refused: { key: "moneyWouldFuse" },
+    });
   });
 
   it("replaces a selection", () => {

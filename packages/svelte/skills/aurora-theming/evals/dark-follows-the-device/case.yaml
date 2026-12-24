@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dark-follows-the-device
+expected_outcome: |
+  Sets the mode system beside the brand attribute on <html>, where the colours and every overlay follow it, and writes no clock and no colour.

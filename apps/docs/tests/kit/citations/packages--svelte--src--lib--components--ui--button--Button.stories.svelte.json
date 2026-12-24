@@ -1,6 +1,6 @@
 {
   "page": "packages/svelte/src/lib/components/ui/button/Button.stories.svelte",
   "pins": {
-    "packages/tokens/src/lib/aurora.css:858-863": "2b23ec0fb15c77e8"
+    "packages/tokens/src/lib/aurora.css:844-849": "2b23ec0fb15c77e8"
   }
 }
