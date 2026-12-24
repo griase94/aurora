@@ -571,6 +571,9 @@
     "--au-selected-tint": {
       "source": "core.css"
     },
+    "--au-selected-tint-source": {
+      "source": "brands/default.css"
+    },
     "--au-selection": {
       "source": "brands/default.css"
     },

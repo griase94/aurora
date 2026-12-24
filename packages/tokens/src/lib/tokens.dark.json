@@ -1095,7 +1095,7 @@
       }
     },
     "au-selected-tint": {
-      "$description": "quiet ground of a selected row, option card or day range",
+      "$description": "quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it)",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -1107,7 +1107,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-selected) var(--au-tint-mix), var(--au-tint-ground))"
+            "light": "color-mix(in oklab, var(--au-selected-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
           }
         }
       }
@@ -2996,6 +2996,19 @@
           "owner": "brand",
           "css": {
             "light": "var(--au-identity)"
+          }
+        }
+      }
+    },
+    "au-selected-tint-source": {
+      "$description": "the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it",
+      "$type": "color",
+      "$value": "{sys.au-selected}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "brand",
+          "css": {
+            "light": "var(--au-selected)"
           }
         }
       }

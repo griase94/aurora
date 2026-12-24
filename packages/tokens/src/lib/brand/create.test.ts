@@ -439,6 +439,31 @@ describe("tints and the ink ladder", () => {
   });
 });
 
+describe("the chosen tint", () => {
+  // Mid-tone seeds, whose chosen label sat at 4.25 to 4.47:1 while the tint
+  // was mixed from the fill itself; the last two are dark seeds, whose muted
+  // sub-label did.
+  it.each([
+    "#737373",
+    "#0f7a4d",
+    "#2563eb",
+    "#ea580c",
+    "#d97706",
+    "#65a30d",
+    "#0891b2",
+    "#1e3a8a",
+    "#111111",
+  ])("%s: the chosen label and its sub-label hold 4.5:1", (primary) => {
+    const on = createBrand({ id: "chosen", primary }).contrast.filter(
+      (p) => p.bg === "au-selected-tint" && p.kind === "text",
+    );
+    expect(on.map((p) => p.fg)).toEqual(
+      expect.arrayContaining(["au-selected-text", "au-ink-2", "au-ink-3"]),
+    );
+    expect(on.filter((p) => p.ratio < 4.5)).toEqual([]);
+  });
+});
+
 describe("the focus ring", () => {
   it("holds 3:1 on every surface for every hue and lightness of the seed", () => {
     const low: string[] = [];

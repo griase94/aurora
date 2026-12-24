@@ -307,6 +307,12 @@ export const BRAND_SLOTS: readonly TokenDef[] = [
   ),
   slot(
     "Primary",
+    "au-selected-tint-source",
+    "var(--au-selected)",
+    "the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it",
+  ),
+  slot(
+    "Primary",
     "au-focus-ring",
     "var(--au-primary-text)",
     "the focus outline (>= 3:1 on every surface)",

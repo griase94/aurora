@@ -665,8 +665,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Selected",
     "au-selected-tint",
-    tint("au-selected"),
-    "quiet ground of a selected row, option card or day range",
+    tint("au-selected-tint-source"),
+    "quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it)",
   ),
   core(
     "Selected",

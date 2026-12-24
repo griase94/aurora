@@ -148,10 +148,10 @@
     --au-selected: var(--au-primary-fill);
     /* text and marks on the selected fill (>= 4.5:1) */
     --au-on-selected: var(--au-primary-on);
-    /* quiet ground of a selected row, option card or day range */
+    /* quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it) */
     --au-selected-tint: color-mix(
       in oklab,
-      var(--au-selected) var(--au-tint-mix),
+      var(--au-selected-tint-source) var(--au-tint-mix),
       var(--au-tint-ground)
     );
     /* text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card) */
@@ -945,6 +945,8 @@
     );
     /* the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card */
     --au-primary-mix-source: var(--au-identity);
+    /* the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it */
+    --au-selected-tint-source: var(--au-selected);
     /* the focus outline (>= 3:1 on every surface) */
     --au-focus-ring: var(--au-primary-text);
     /* ink of a selected control (a checked box, the active segment) */
