@@ -20,7 +20,7 @@
 {
   "changes": [
     {
-      "components": ["field-group", "fieldset", "FormFooter"],
+      "components": ["field-group", "fieldset", "FormFooter", "tokens"],
       "look": "changed",
       "was": "On a phone two fields of a form stood 16px apart, in a Dialog or Sheet 10px and from 640px on 16px. The form rhythm `dense` was 10px.",
       "now": "On a phone they stand 12px apart, on a page and in a Dialog or Sheet alike. The form rhythm `dense` is 12px.",
