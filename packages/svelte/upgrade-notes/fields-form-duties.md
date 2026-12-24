@@ -21,6 +21,9 @@
 - A read-only `MoneyField` in a locale that writes the currency after the figure shows it ("12,50 €"); it showed "12,50".
 - An `IbanField`, a `DateField size="pair"` and a horizontal `Field` keep a width in a parent as wide as its content.
   A `FieldGroup` in a grid or flex form gives way to its column (`min-width: 0`), as `Field.Root` does.
+- A `Field.Root` beside a taller one in a grid row keeps its control under its label. The free height went between
+  them, so two controls of a row stood at different heights and a `Select` lost its chevron from its middle. Remove an
+  `items-start` that was there for this. Find: `grep -rnE "items-start" src | grep -i grid`.
 - Check: a form that is submitted with `use:enhance` and stays open, once after a successful submit.
 
 ```json aurora-entry
@@ -49,6 +52,17 @@
         "why": "The value could not be read."
       },
       "design": ["fields"]
+    },
+    {
+      "components": ["field"],
+      "look": "changed",
+      "was": "Beside a taller field in a grid row a Field spread the free height between its label, control and line.",
+      "now": "The free height stays below it, and the controls of a row stand on one line.",
+      "keep": {
+        "none": "defect",
+        "why": "A control left its label, and a Select its chevron."
+      },
+      "design": ["fields", "layout"]
     },
     {
       "components": ["smart-field"],
