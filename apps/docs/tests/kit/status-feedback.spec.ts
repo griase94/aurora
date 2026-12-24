@@ -203,7 +203,7 @@ test.describe("Toast: the undo action and the face", () => {
     expect(m.closeSize).toBeGreaterThanOrEqual(24);
   });
 
-  test("a typed toast sits on the raised surface, its panel on its tone's tint (face panel)", async ({
+  test("a typed toast sits on the raised surface, its panel is its tone's tile (face panel)", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
@@ -217,7 +217,7 @@ test.describe("Toast: the undo action and the face", () => {
       );
     expect(await bg()).toBe(await tokenColour(page, "var(--color-popover)"));
     expect(await bg("[data-icon]")).toBe(
-      await tokenColour(page, "var(--sev-critical-tint)"),
+      await tokenColour(page, "var(--sev-critical-tile)"),
     );
   });
 
@@ -404,31 +404,42 @@ for (const [width, story] of [
 test.describe("Toast at 320", () => {
   test.use({ viewport: { width: 320, height: 800 } });
 
-  test("the undo action wraps under its text, so the text keeps one line", async ({
+  test("a short text shares its line with the action, a longer one takes the width and the action drops under it", async ({
     page,
   }) => {
     await open(page, "components-feedback-toast--faces");
-    const undo = page.locator("[data-toast-specimen] [data-sonner-toast]", {
-      hasText: "Expense deleted",
-    });
-    await expect(undo).toHaveCount(1);
+    const measure = async (text: string) => {
+      const toast = page.locator("[data-toast-specimen] [data-sonner-toast]", {
+        hasText: text,
+      });
+      await expect(toast).toHaveCount(1);
+      return toast.evaluate((t) => {
+        const box = (part: string) =>
+          t.querySelector(part)!.getBoundingClientRect();
+        const [title, desc] = [box("[data-title]"), box("[data-description]")];
+        const [act, close] = [box("[data-button]"), box("[data-close-button]")];
+        const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
+        return {
+          oneLine: title.height <= line && desc.height <= line,
+          below: act.top >= desc.bottom,
+          beside: act.left >= Math.max(title.right, desc.right),
+          clear: act.right <= close.left || act.top >= close.bottom,
+        };
+      });
+    };
     await page.waitForTimeout(800);
-    const m = await undo.evaluate((t) => {
-      const title = t.querySelector("[data-title]")!.getBoundingClientRect();
-      const desc = t
-        .querySelector("[data-description]")!
-        .getBoundingClientRect();
-      const action = t.querySelector("[data-button]")!.getBoundingClientRect();
-      const line = parseFloat(getComputedStyle(t).fontSize) * 1.6;
-      return {
-        titleOneLine: title.height <= line,
-        descOneLine: desc.height <= line,
-        actionBelow: action.top >= desc.bottom,
-      };
+    expect(await measure("Expense deleted")).toEqual({
+      oneLine: true,
+      below: false,
+      beside: true,
+      clear: true,
     });
-    expect(m.titleOneLine, "the title on one line").toBe(true);
-    expect(m.descOneLine, "the description on one line").toBe(true);
-    expect(m.actionBelow, "the action on its own row").toBe(true);
+    expect(await measure("The IBAN is missing")).toEqual({
+      oneLine: false,
+      below: true,
+      beside: false,
+      clear: true,
+    });
   });
 });
 
@@ -846,4 +857,42 @@ test("a status pill has no edge, draws one under edged and for more contrast, an
     forcedColors: "active",
   });
   expect(await edgesUnder(page, PLAIN)).toEqual([100]);
+});
+
+test("a callout's icon stands by its text's first two lines at 320px, however long the text, compact too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await open(page, "components-feedback-callout--tall-notice");
+  const boxes = await page
+    .locator("#storybook-root [data-slot=callout-head]")
+    .evaluateAll((heads) =>
+      heads.map((head) => {
+        const icon = head
+          .querySelector("[data-slot=callout-icon]")!
+          .getBoundingClientRect();
+        const text = head.lastElementChild!;
+        const box = text.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(text).lineHeight);
+        const lines = Math.round(box.height / line);
+        return {
+          compact: !!head.closest("[data-compact]"),
+          lines,
+          // From the middle of the first two lines (or of the one there is).
+          off:
+            icon.top +
+            icon.height / 2 -
+            box.top -
+            (Math.min(lines, 2) * line) / 2,
+        };
+      }),
+    );
+  for (const compact of [false, true])
+    expect(
+      boxes.some((b) => b.compact === compact && b.lines > 3),
+      `a long ${compact ? "compact " : ""}notice among ${JSON.stringify(boxes)}`,
+    ).toBe(true);
+  // A pixel for the gap between a title and its text.
+  for (const b of boxes)
+    expect(Math.abs(b.off), JSON.stringify(b)).toBeLessThanOrEqual(1.5);
 });

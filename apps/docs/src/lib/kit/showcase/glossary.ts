@@ -186,10 +186,10 @@ export const GLOSSARY: Term[] = [
 ];
 
 /**
- * Aurora ships no chart component yet: the figures a dashboard shows are its
- * stat cards, so the chart words lead there.
+ * The one chart Aurora ships is the sparkline; the figures a dashboard shows
+ * are its stat cards, so the chart words lead there as well.
  */
-const CHARTS = ["stat-card", "stat-card-strip"];
+const CHARTS = ["sparkline", "stat-card", "stat-card-strip"];
 
 /**
  * Job words that point at a component, for ⌘K (English source). Every id is
@@ -229,14 +229,23 @@ export const JOB_WORDS: Record<string, string[]> = {
   history: ["timeline"],
   timeline: ["timeline"],
   steps: ["stepper"],
-  progress: ["stepper"],
   chart: CHARTS,
-  kpi: ["stat-card", "stat-card-strip"],
+  kpi: ["stat-card", "stat-card-strip", "delta"],
+  trend: ["sparkline", "delta"],
+  change: ["delta"],
   // Every chart answers to the words people type for one.
   graph: CHARTS,
   plot: CHARTS,
   viz: CHARTS,
   dataviz: CHARTS,
+  allowance: ["meter"],
+  breakdown: ["stacked-meter"],
+  gauge: ["meter"],
+  limit: ["meter"],
+  meter: ["meter", "stacked-meter"],
+  progress: ["progress", "meter", "stepper"],
+  quota: ["meter"],
+  usage: ["meter"],
   loading: ["skeleton", "button"],
   spinner: ["button"],
   busy: ["button"],

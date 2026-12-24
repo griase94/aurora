@@ -96,21 +96,34 @@ describe("Callout: the owner's picks", () => {
   const head = () => el().querySelector('[data-slot="callout-head"]')!;
   const tile = () => el().querySelector('[data-slot="callout-icon"]')!;
 
-  it("centres the tile on the whole text; `lead` holds it to the first two lines", () => {
-    expect(CALLOUT_TILE_PLACE).toBe("middle");
-    render(Callout, { props: { title: "x", subtitle: "y" } });
+  it("holds the tile to the text's first two lines; `middle` centres it on all of them", () => {
+    expect(CALLOUT_TILE_PLACE).toBe("lead");
+    render(Callout, { props: { title: "x", subtitle: "y", tilePlace: "middle" } });
     const place = () => el().querySelector('[data-slot="callout-tile-place"]');
     expect(place()).toBeNull();
     cleanup();
-    render(Callout, { props: { title: "x", subtitle: "y", tilePlace: "lead" } });
+    render(Callout, { props: { title: "x", subtitle: "y" } });
     expect(place()!.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["self-stretch", "max-h-[2lh]", "place-items-center"]),
+      expect.arrayContaining(["self-stretch", "max-h-[calc(2lh+0.125rem)]", "place-items-center"]),
     );
     expect(place()!.querySelector('[data-slot="callout-icon"]')).not.toBeNull();
     cleanup();
     // Only a tile has a place: a bare glyph sits on the first line anyway.
-    render(Callout, { props: { title: "x", container: "tint", tilePlace: "lead" } });
+    render(Callout, { props: { title: "x", container: "tint" } });
     expect(place()).toBeNull();
+    cleanup();
+    // A compact sentence wraps too, with either icon.
+    for (const container of ["tile", "tint"] as const) {
+      render(Callout, { props: { title: "x", subtitle: "y", compact: true, container } });
+      expect(place()!.className.split(/\s+/), container).toEqual(
+        expect.arrayContaining(["self-stretch", "max-h-[2lh]", "place-items-center"]),
+      );
+      expect(place()!.querySelector('[data-slot="callout-icon"]'), container).not.toBeNull();
+      cleanup();
+      render(Callout, { props: { title: "x", compact: true, container, tilePlace: "middle" } });
+      expect(place(), container).toBeNull();
+      cleanup();
+    }
   });
 
   it("ships the tile container: the tint without any edge, the icon on its tile", () => {
@@ -144,7 +157,7 @@ describe("Callout: the owner's picks", () => {
   it.each([
     ["a title alone", { title: "x" }],
     ["title and subtitle", { title: "x", subtitle: "y" }],
-  ] as const)("the tile centres on the text block in every tone: %s", (_name, text) => {
+  ] as const)("the tile centres on the text's first two lines in every tone: %s", (_name, text) => {
     for (const tone of TONES.filter((t) => t !== "neutral")) {
       render(Callout, { props: { tone, ...text } });
       expect(head().className.split(/\s+/), tone).toContain("items-center");
@@ -153,7 +166,7 @@ describe("Callout: the owner's picks", () => {
     }
   });
 
-  it("with actions, the tile still centres on the text, and the actions take their own row under it", () => {
+  it("with actions, the tile still centres on the text's first two lines, and the actions take their own row under it", () => {
     for (const tone of TONES.filter((t) => t !== "neutral")) {
       render(CalloutWithAction, { props: { tone, title: "x", subtitle: "y" } });
       const actions = el().querySelector('[data-slot="callout-actions"]')!;

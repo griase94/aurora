@@ -18,6 +18,7 @@
     "filter",
     "setting"
   ],
+  "except": ["tab bar"],
   "questions": [
     {
       "id": "does",

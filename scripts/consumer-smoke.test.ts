@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -132,6 +138,9 @@ describe("consumerManifest", () => {
       name: "aurora-consumer-smoke",
       private: true,
       type: "module",
+      // Outside the checkout nothing else says which pnpm runs.
+      packageManager: JSON.parse(readFileSync("package.json", "utf8"))
+        .packageManager,
       dependencies: { "@aurora/widgets": tgz("widgets") },
       pnpm: {
         overrides: {

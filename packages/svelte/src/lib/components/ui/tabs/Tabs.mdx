@@ -14,12 +14,14 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 ## 02 Anatomy
 
-A `tablist` with tabs. In `underline` and `soft` a frame sits around it, as
+A `tablist` with tabs, a frame around it, and the panel of the active tab right
+below. In `underline` and `soft` the frame is as
 wide as the column. It carries the continuous hairline: always in `underline`,
 in `soft` only with `line`. The tabs start outside
-the frame by one tab's padding (8 px, 14 px in `soft`), so the **first label**
-stands on the edge of the title above it. Give the strip a parent with at least
-that much padding, or one that does not clip.
+the frame, so what you see first stands on the edge of the title above it: the
+**first label** in `underline` (8 px outside), the **first tinted area** in
+`soft` (4 px outside). Give the strip a parent with at least that much padding,
+or one that does not clip.
 
 The active tab's mark is a rule as wide as its label (`underline`; at least
 28 px under a finger, where a short label has a wider target), a shape
@@ -84,7 +86,7 @@ that flips `dir` without changing any size needs a re-mount or a resize.
 
 **Also called**
 
-- tab bar, tab strip, segmented view, sections
+- tab strip, segmented view, sections
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -131,18 +133,57 @@ segments leave the words far apart.
 
 ## 05 States
 
-The state that matters here is not a visual one: **button tabs and link tabs
-behave differently on arrow keys.** Button tabs activate along the way
-(automatic activation, the default of the WAI-ARIA pattern); link tabs **only**
-move focus — otherwise you would navigate away five times on the way to the
-fourth tab.
-
-Under the pointer an inactive tab darkens its label and shows a neutral trace
+An arrow key activates the tab it reaches (automatic activation, the default of
+the WAI-ARIA pattern). Under the pointer an inactive tab darkens its label and shows a neutral trace
 of the mark: a faint rule (`underline`) or a quiet fill (`soft`). A press
 answers on the tab itself, also under a finger: a fill in `underline`, a small
 shrink in `soft` and `segmented`.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+### Icons and counts
+
+`getIcon` puts an icon before the label, never in its place. `getCount` puts a
+number after it, and `getCountLabel` says what the number means: a screen
+reader then hears "Photos 6 new" instead of "Photos 6".
+
+<Canvas of={Stories.IconsAndCounts} sourceState="none" withToolbar={false} />
+
+### Off, and why
+
+`getDisabled` returns `true` or a reason. With `true` the tab is natively
+disabled and the arrow keys pass it. A reason keeps it reachable: it takes
+focus, shows the reason in a bubble under it, and neither an arrow key nor a
+press activates it. A small lock after the label marks it at rest. The bubble comes with the pointer, with focus and with a
+tap, <kbd>Esc</kbd> closes it, and a screen reader hears it as the tab's
+description. Prefer the reason, and keep it to one short sentence.
+
+<Canvas of={Stories.DisabledWithReason} sourceState="none" withToolbar={false} />
+
+### Panels
+
+`panel` draws the content of the active tab right after the strip. Only that one
+is in the page; with `keepMounted` the others stay, hidden, and keep what a
+person typed or where they scrolled.
+
+<Canvas of={Stories.Panels} sourceState="none" withToolbar={false} />
+
+When the content stands elsewhere, such as under a pinned header, give the strip
+an `id` and use `TabPanel`:
+
+```svelte
+<Tabs id="member" aria-label="Member" {items} bind:value={section} />
+
+<TabPanel tabs="member" value={section}>…</TabPanel>
+```
+
+### Manual activation
+
+With `activation="manual"` an arrow key only moves focus, and Enter or Space
+activates. Take it when showing a panel loads something, so a person who walks
+to the fourth tab does not load the second and the third.
+
+<Canvas of={Stories.ManualActivation} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
@@ -164,16 +205,18 @@ below. The strip works from 18rem of width.
 ## 07 Accessibility
 
 **Sets** `role="tablist"` with `role="tab"` per tab, `aria-selected`, the roving
-tab stop, and `aria-controls` from the **active** tab onto its panel. The other
-tabs name no panel, because theirs is usually not in the page. Link tabs carry
-`aria-current="page"` instead: there the route decides and no panel is switched.
+tab stop, and between a tab and its panel `aria-controls` and `aria-labelledby`.
+A tab names a panel only while that panel is in the page. The panel is a Tab
+stop (`tabindex="0"`), so that the keyboard reaches a text without a control;
+pass `tabindex: undefined` in `panelProps` when it starts with a control of its own.
 
-**Expects** two things from the caller, and both are easy to forget. First, a
-telling `aria-label`: „Mitglied-Reiter“, not „Reiter“, or a list of tab strips
-shows the same word three times. Second, a panel with `id={tabPanelId(id)}`,
-`role="tabpanel"` and `aria-labelledby={tabId(id)}`; only the active tab's panel
-has to be rendered. A panel without a focusable element takes `tabindex="0"`, so
-that the keyboard reaches its text.
+**Expects** a telling `aria-label` or `aria-labelledby`: „Mitglied-Reiter“, not
+„Reiter“, or a list of tab strips shows the same word three times.
+
+**A tab opens no page.** A link in a strip would be announced as a tab that shows
+a panel, and then leave. For pages use links in a `nav` with
+`aria-current="page"`. `href` on an entry of the deprecated `tabs` still works
+and warns once in development.
 
 The count is **not** a `CountBadge`: it is plain text inside the tab and so part
 of the accessible name, „Beiträge 4“. A decorative `CountBadge` would be
@@ -210,16 +253,33 @@ left arrow go back.
 
 ## 10 API
 
-`tabs` and `value` (bindable) with an `aria-label`; `onValueChange` only for
-button tabs, because link tabs navigate. It is called when the active tab
-changes, not when the active tab is pressed again, and not when a controlled
-caller refuses the change. `active`, `ariaLabel` and `onSelect` are deprecated
-spellings of `value`, `aria-label` and `onValueChange`.
+`items` with `getKey` and `getLabel`, or items shaped `{ value, label }` without
+either, and `value` (bindable), typed by the keys. `onValueChange` is called when
+the active tab changes, not when the active tab is pressed again, and not when a
+controlled caller refuses the change.
+
+`ref`, `id`, `data-testid` and every other attribute reach the tablist, `class`
+the frame around it. `itemProps(item)` sets attributes of one tab and
+`panelProps(item)` of its panel; an `id` given there wins, and the relations
+between the two follow it. Every other id starts with the strip's `id`, or a
+generated one, so two strips may use the same keys. A `TabPanel` does not see an
+`id` from `itemProps`: give it the same one as `aria-labelledby`.
 
 Also exported: `TABS_VARIANT`, the look drawn where neither the strip nor the app
-names one, and `tabId(id)` and `tabPanelId(id)`. The caller uses them on the
-panel, so that `aria-controls` and `aria-labelledby` build the same id on both
-sides.
+names one.
+
+### Deprecated
+
+| Before | Now |
+| --- | --- |
+| `tabs` with `{ id, label, count }` | `items` with `getKey`, `getLabel`, `getCount` |
+| `active`, `onSelect` | `value`, `onValueChange` |
+| `ariaLabel` | `aria-label` |
+| `variant="pill"` | `variant="segmented"` |
+| `tabId`, `tabPanelId` on a panel of your own | `panel`, or `TabPanel` |
+
+A strip on `tabs` keeps the ids `tab-<id>` and `tab-panel-<id>`, so a panel
+wired by hand goes on working. `TabPanel` belongs to a strip on `items`.
 
 <KitProps of={Stories.Playground} />
 
@@ -227,9 +287,10 @@ sides.
 
 <KitTokens />
 
-Styling hooks: `[data-slot="tabs"]` is the tablist, with its look in
-`data-variant`; the frame around it is `tabs-underline`, `tabs-soft` or
-`tabs-track`; the travelling mark is `tab-indicator` (`segment-indicator` in
-`segmented`).
+Styling hooks: `[data-slot="tabs"]` is the frame and `[data-slot="tabs-list"]`
+the tablist, both with the look in `data-variant`; a tab has
+`data-state="active"` or `"inactive"`, and `data-disabled` while it is off; a
+panel is `tab-panel`; the bubble with the reason is `tab-reason`; the travelling mark is `tab-indicator`
+(`segment-indicator` in `segmented`).
 
 <KitMaintainer />

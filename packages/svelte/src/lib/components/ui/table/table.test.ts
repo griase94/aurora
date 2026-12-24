@@ -495,3 +495,64 @@ describe("the sticky head as pinned chrome", () => {
     ).toBe(false);
   });
 });
+
+describe("a row's look", () => {
+  it("carries its tone, and none without one", () => {
+    const toned = render(Host, { props: { tone: "warn" } });
+    expect(toned.getByTestId("row-a").dataset["tone"]).toBe("warn");
+    cleanup();
+    const plain = render(Host);
+    expect(plain.getByTestId("row-a").hasAttribute("data-tone")).toBe(false);
+  });
+
+  it("marks for the hover band what a press opens, or every row on request", () => {
+    const marks = (props: object) => {
+      const { getByTestId } = render(Host, { props });
+      const row = getByTestId("row-a");
+      const seen = [
+        row.hasAttribute("data-hover"),
+        row.querySelector("th")!.hasAttribute("data-leads"),
+      ];
+      cleanup();
+      return seen;
+    };
+    expect(marks({})).toEqual([false, false]);
+    expect(marks({ rowHover: "always" })).toEqual([true, false]);
+    expect(marks({ onRowClick: () => {} })).toEqual([true, false]);
+    expect(marks({ href: "/staff/a" })).toEqual([false, true]);
+    expect(marks({ onAction: () => {} })).toEqual([false, true]);
+    expect(marks({ href: "/staff/a", disabled: true })).toEqual([false, false]);
+  });
+});
+
+describe("where a capped table stands", () => {
+  it.each([
+    [{}, "center"],
+    [{ variant: "plain" }, undefined],
+    [{ variant: "plain", justify: "center" }, "center"],
+    [{ justify: "start" }, "start"],
+  ] as const)("%o is %s", (props, at) => {
+    const { getByTestId } = render(Host, { props });
+    expect(getByTestId("table").dataset["justify"]).toBe(at);
+  });
+});
+
+describe("a pinned name", () => {
+  const name = (c: HTMLElement) => c.querySelector("tbody th")!;
+  it("keeps its whole text in the markup, however it is cut", () => {
+    for (const nameWrap of [
+      undefined,
+      "wrap",
+      "nowrap",
+      "truncate",
+      "truncate-middle",
+    ] as const) {
+      const { container } = render(Host, { props: { nameWrap } });
+      expect(name(container).textContent?.trim()).toBe("Ada Brook");
+      expect(
+        name(container).querySelector('[data-slot="table-pin-text"]') !== null,
+      ).toBe(!nameWrap?.startsWith("truncate"));
+      cleanup();
+    }
+  });
+});

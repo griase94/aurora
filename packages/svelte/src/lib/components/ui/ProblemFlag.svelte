@@ -36,8 +36,10 @@
 </script>
 
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { StatusPill } from './status-pill/index.js';
 	import StatusSign from './_shared/StatusSign.svelte';
+	import { HYPHENATE } from './_shared/hyphenate.js';
 
 	let {
 		children,
@@ -54,7 +56,16 @@
 	// triangle of `warn` is the pill's own; `critical` brings the octagon,
 	// because the cross a critical pill draws says refused, and a gap is not
 	// a refusal. A link wraps the pill and grows its TARGET to 44 on a coarse
-	// pointer (the hit-area recipe), never its drawing.
+	// pointer (the hit-area recipe), never its drawing, and ends in the
+	// chevron a Checklist's fix link has: a finger sees no hover.
+
+	/**
+	 * Half the md pill's 28px: a pill at one line and a card's corner at two,
+	 * where a full round left a hole at its end. A length of its own, not
+	 * `rounded-surface`: a brand may change that one, and a chip stays a chip.
+	 */
+	const CORNER = 'rounded-[0.875rem]';
+	const PILL = `${CORNER} py-1 ${HYPHENATE}`;
 </script>
 
 {#snippet octagon()}<StatusSign tone="critical" framed />{/snippet}
@@ -68,12 +79,18 @@
 		data-testid={testId}
 		data-tone={resolved}
 		class={cn(
-			'hit-area relative inline-flex rounded-full underline-offset-2 focus-visible:focus-ring hover:[&_[data-slot=status-pill-label]]:underline',
+			'hit-area relative inline-flex underline-offset-2 focus-visible:focus-ring hover:[&_[data-slot=status-pill-label]]:underline',
+			CORNER,
 			className
 		)}
 	>
-		<StatusPill tone={resolved} size="md" icon={resolved === 'critical' ? octagon : undefined}>{@render children?.()}</StatusPill>
+		<StatusPill tone={resolved} size="md" icon={resolved === 'critical' ? octagon : undefined} class={cn(PILL, 'pe-2')}
+			><span class="flex items-center gap-0.5"
+				><!-- Not balanced as the pill's own label: the first of two lines
+				     fills the pill, so the chevron follows the words. --><span class="min-w-0 text-wrap">{@render children?.()}</span><ChevronRight class="shrink-0 rtl:-scale-x-100" aria-hidden="true" /></span
+			></StatusPill
+		>
 	</a>
 {:else}
-	<StatusPill tone={resolved} size="md" icon={resolved === 'critical' ? octagon : undefined} class={className} data-testid={testId}>{@render children?.()}</StatusPill>
+	<StatusPill tone={resolved} size="md" icon={resolved === 'critical' ? octagon : undefined} class={cn(PILL, className)} data-testid={testId}>{@render children?.()}</StatusPill>
 {/if}

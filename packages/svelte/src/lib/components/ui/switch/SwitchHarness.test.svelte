@@ -6,11 +6,13 @@
 		mode = "bound",
 		inField = false,
 		refuse = false,
+		description,
 		onCheckedChange,
 	}: {
 		mode?: "bound" | "oneway" | "function";
 		inField?: boolean;
 		refuse?: boolean;
+		description?: string;
 		onCheckedChange?: (c: boolean) => void;
 	} = $props();
 
@@ -33,10 +35,10 @@
 {#if inField}
 	<Field.Root for="sw" description="Sent on Mondays." error="Turn it on to continue.">
 		<Field.Label>Weekly digest</Field.Label>
-		<Switch bind:checked={on} />
+		<Switch bind:checked={on} {description} />
 	</Field.Root>
 {:else if mode === "bound"}
-	<Switch bind:checked={on} {pending} {onCheckedChange}>Weekly digest</Switch>
+	<Switch bind:checked={on} {pending} {description} {onCheckedChange}>Weekly digest</Switch>
 {:else if mode === "oneway"}
 	<Switch checked={on} {pending} {onCheckedChange}>Weekly digest</Switch>
 {:else}
