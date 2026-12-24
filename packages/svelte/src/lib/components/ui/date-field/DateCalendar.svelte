@@ -90,11 +90,13 @@
 	const RAISED = 'has-[:focus-visible]:z-1 hover:z-1';
 	/** The end the other field holds, as the calendar's own chosen day. */
 	const OTHER_END = [
-		'border-primary-strong bg-primary-strong font-bold text-primary-foreground not-data-unavailable:hover:bg-primary-strong data-cal-today:not-data-selected:border-primary-strong',
+		'border-primary-strong bg-primary-strong font-bold text-primary-foreground not-data-unavailable:not-data-selected:hover:bg-primary-strong data-cal-today:not-data-selected:border-primary-strong',
 		'forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]',
+		'forced-colors:not-data-unavailable:not-data-selected:hover:bg-[Highlight]',
 		'forced-colors:data-cal-today:not-data-selected:border-[Highlight]'
 	].join(' ');
-	const ON_BAND = 'forced-colors:border-transparent forced-colors:bg-transparent';
+	const ON_BAND =
+		'forced-colors:border-transparent forced-colors:bg-transparent forced-colors:not-data-unavailable:not-data-selected:hover:bg-transparent';
 </script>
 
 <script lang="ts">
@@ -528,6 +530,10 @@
 												'not-data-unavailable:not-data-selected:hover:bg-secondary',
 												'data-selected:border-primary-strong data-selected:bg-primary-strong data-selected:font-bold data-selected:text-primary-foreground',
 												'data-cal-today:not-data-selected:border-ink-500',
+												// Chosen and out of bounds: the fill keeps its figure. Chosen in the
+												// neighbouring month: as quiet as the days around it.
+												'data-selected:data-unavailable:text-primary-foreground',
+												'data-selected:data-[outside-month]:border-transparent data-selected:data-[outside-month]:bg-transparent data-selected:data-[outside-month]:font-normal data-selected:data-[outside-month]:text-ink-300',
 												'focus-visible:focus-ring',
 												// Forced colours replace every fill and edge, and a transparent
 												// border is still painted: all 42 days became identical boxes,
@@ -536,10 +542,12 @@
 												// Canvas edge at rest, CanvasText for today, Highlight for the
 												// selection, GrayText for days that cannot be picked.
 												'forced-colors:forced-color-adjust-none forced-colors:border-[Canvas] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]',
-												'forced-colors:not-data-unavailable:hover:border-[Highlight]',
+												'forced-colors:not-data-unavailable:hover:border-[Highlight] forced-colors:not-data-unavailable:not-data-selected:hover:bg-[Canvas]',
 												'forced-colors:data-[outside-month]:text-[GrayText] forced-colors:data-unavailable:text-[GrayText]',
 												'forced-colors:data-cal-today:not-data-selected:border-[CanvasText]',
 												'forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]',
+												'forced-colors:data-selected:data-unavailable:text-[HighlightText]',
+												'forced-colors:data-selected:data-[outside-month]:border-[Canvas] forced-colors:data-selected:data-[outside-month]:bg-[Canvas] forced-colors:data-selected:data-[outside-month]:text-[GrayText]',
 												month.value.month === date.month && dayClass(date.toString())
 											)}
 										/>

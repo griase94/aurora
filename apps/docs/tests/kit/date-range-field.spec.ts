@@ -209,3 +209,26 @@ test("forced colours keep the period readable", async ({ page }) => {
   });
   expect(look).toEqual({ line: "2px", apart: true, day: "rgba(0, 0, 0, 0)" });
 });
+
+for (const forced of [false, true])
+  test(`both ends keep their fill under the mouse${forced ? " in High Contrast" : ""}`, async ({
+    page,
+  }) => {
+    if (forced) await page.emulateMedia({ forcedColors: "active" });
+    await open(page, "calendar");
+    // Colours change in a transition; this reads where it ends.
+    await page.addStyleTag({ content: "* { transition: none !important; }" });
+    const calendar = page.locator('[data-testid="date-calendar"]').first();
+    const day = (iso: string) =>
+      calendar.locator(`[data-testid="date-calendar-day-${iso}"]`);
+    const look = (iso: string) =>
+      day(iso).evaluate((el) => {
+        const { backgroundColor, color } = getComputedStyle(el);
+        return { backgroundColor, color };
+      });
+    for (const end of ["2026-10-07", "2026-10-20"]) {
+      const rest = await look(end);
+      await day(end).hover();
+      expect(await look(end), end).toEqual(rest);
+    }
+  });

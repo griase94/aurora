@@ -12,6 +12,9 @@
 - The label of a `CheckboxRow`, a `Checkbox`, a `Switch` or a radio option no longer leaves one word alone on its last line.
 - `Field.Root` beside a `FieldGroup` in one row: their labels and frames stand on one line. The label row of a
   `Field.Root` was 1 px less tall, so its frame stood 1 px higher; a form of `Field.Root`s grows by 1 px a field.
+- The calendar: a chosen day outside `min` and `max` keeps its light figure on its fill, where it was grey on the fill and
+  could not be read. A chosen day of the month before or after is as quiet as the days around it. In High Contrast a day
+  under the mouse keeps the system's ground.
 - Check: an empty entry form, a group of cards without descriptions.
 
 ```json aurora-entry
@@ -49,6 +52,17 @@
         "why": "Two fields of one row did not line up."
       },
       "design": ["fields", "forms"]
+    },
+    {
+      "components": ["date-field"],
+      "look": "changed",
+      "was": "In the calendar a chosen day outside the bounds had a grey figure on its fill, and one of the neighbouring month a pale one.",
+      "now": "The first keeps its light figure, the second has no fill, like the days around it.",
+      "keep": {
+        "none": "defect",
+        "why": "Neither figure could be read."
+      },
+      "design": ["fields"]
     },
     {
       "components": ["checkbox", "radio-group", "switch"],
