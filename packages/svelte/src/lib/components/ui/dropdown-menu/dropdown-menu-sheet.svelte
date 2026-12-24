@@ -19,6 +19,7 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 
 	let {
 		ref = $bindable(null),
+		id,
 		name,
 		portal,
 		class: className,
@@ -33,7 +34,9 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 		"aria-label": ariaLabel,
 		"aria-labelledby": ariaLabelledby,
 		...restProps
-	}: Omit<DropdownMenuPrimitive.ContentStaticProps, "child" | "forceMount"> & {
+	}: Omit<DropdownMenuPrimitive.ContentStaticProps, "child" | "forceMount" | "id"> & {
+		/** On the menu itself: bits-ui keeps it, and the direction, to itself. */
+		id: string;
 		/** The sheet's title, and the menu's name. */
 		name: string;
 		/** The Sheet's own `portal`. */
@@ -124,6 +127,7 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 			     press elsewhere are the Sheet's, and so is where focus goes. -->
 			<DropdownMenuPrimitive.ContentStatic
 				bind:ref
+				{id}
 				forceMount
 				preventScroll={false}
 				interactOutsideBehavior="defer-otherwise-ignore"
@@ -141,6 +145,8 @@ and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<div
 						{...props}
+						{id}
+						dir={menu.dir}
 						tabindex="0"
 						data-presentation="sheet"
 						onkeydown={(e) => keydown(e, props.onkeydown)}

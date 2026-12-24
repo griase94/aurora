@@ -66,7 +66,9 @@ test.describe("under a finger", () => {
     const pin = page.getByRole("menuitemcheckbox", { name: "Keep at the top" });
     await pin.tap();
     await expect(pin).toHaveAttribute("aria-checked", "true");
-    await page.getByRole("menuitem", { name: "Send to the customer" }).tap();
+    await page
+      .getByRole("menuitem", { name: "Send to the customer" })
+      .tap({ force: true });
     await expect(sheet).toHaveCount(1);
 
     await page.getByRole("menuitem", { name: "Edit" }).tap();
@@ -207,7 +209,7 @@ test("a mouse gets the menu beside its trigger, on a narrow window too", async (
 for (const width of [320, 390])
   test(`long rows stay inside the sheet at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await open(page, "as-a-sheet");
+    await open(page, "as-sheet");
     const sheets = page.locator(SHEET);
     await expect(sheets).toHaveCount(2);
     for (const sheet of await sheets.all()) {

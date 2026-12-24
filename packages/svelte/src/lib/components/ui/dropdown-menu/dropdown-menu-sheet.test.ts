@@ -51,10 +51,13 @@ const slot = (name: string) =>
   document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
 const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
 const trigger = () => screen.getByTestId("trigger");
+let tapped = 0;
 /** A finger: it opens as it lifts. */
 async function tap(el: HTMLElement) {
-  await fireEvent.pointerDown(el, { pointerType: "touch", button: 0 });
-  await fireEvent.pointerUp(el, { pointerType: "touch", button: 0 });
+  // Not at the place of the tap before: at once at the same place is a double tap.
+  const at = { clientX: 0, clientY: (tapped += 100) };
+  await fireEvent.pointerDown(el, { pointerType: "touch", button: 0, ...at });
+  await fireEvent.pointerUp(el, { pointerType: "touch", button: 0, ...at });
   await fireEvent.click(el, { detail: 1 });
 }
 async function open(

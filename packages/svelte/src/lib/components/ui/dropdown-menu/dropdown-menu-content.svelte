@@ -22,8 +22,10 @@
 	import { nameOf } from "./name.js";
 	import { loadMenuSheet, menuSheet } from "./sheet-surface.svelte.js";
 
+	const uid = $props.id();
 	let {
 		ref = $bindable(null),
+		id = `${uid}-menu`,
 		presentation = "anchored",
 		sideOffset = 4,
 		align = "start",
@@ -108,6 +110,14 @@
 		if (menu) menu.sheet = shown === "sheet";
 	});
 
+	/**
+	 * bits-ui (2.18) looks its menu up by `id` and does not render that id: a
+	 * letter moved to no row, and the trigger's `aria-controls` led nowhere.
+	 */
+	const named = (menu: Element) => {
+		menu.id = id;
+	};
+
 	/** The menu's name: its own, else its trigger's, read again at each opening. */
 	const name = $derived.by(() => {
 		void menu?.open;
@@ -133,6 +143,7 @@
 {#if shown === "sheet" && Sheet}
 	<Sheet
 		bind:ref
+		{id}
 		data-slot="dropdown-menu-content"
 		{name}
 		{portal}
@@ -146,6 +157,7 @@
 	<DropdownMenuPortal {...portalProps}>
 		<DropdownMenuPrimitive.Content
 			bind:ref
+			{id}
 			data-slot="dropdown-menu-content"
 			{sideOffset}
 			{align}
@@ -166,6 +178,7 @@
 			{child}
 			{children}
 			{...restProps}
+			{@attach named}
 		/>
 	</DropdownMenuPortal>
 {/if}
