@@ -71,7 +71,7 @@ function currencyMarks(cfg: MoneyConfig): string[] {
   })
     .formatToParts(1)
     .find((p) => p.type === "currency")?.value;
-  // Swiss francs are written `Fr.` as often as by their code.
+  // Swiss francs are written with these two as often as by their code.
   const spoken = cfg.currency === "CHF" ? ["Fr.", "SFr."] : [];
   return [cfg.symbol, narrow ?? cfg.symbol, cfg.currency, ...spoken]
     .map((mark) => mark.normalize("NFKC").toUpperCase())
