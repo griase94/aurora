@@ -281,8 +281,15 @@
   /* A head stuck right under the bar is opaque and brings its own fade: the
      bar's would wash over it. An app marks a sticky head of its own with
      data-pinned-under. A table in its own box has its head there, not here. */
-  [data-slot="app-shell"]:has(:is([data-slot="list-head-bar"], [data-slot="entity-list-header"], [data-pinned-under], [data-takes-bar])[data-stuck], [data-head-stuck]:not([data-scroll="own"])) [data-slot="app-shell-topbar"] {
+  [data-slot="app-shell"]:has(:is([data-slot="entity-list-header"], [data-pinned-under], [data-takes-bar])[data-stuck], [data-head-stuck]:not([data-scroll="own"])) [data-slot="app-shell-topbar"] {
     --au-pinned-fade-shown: 0;
+  }
+
+  /* ListHead's bar is pinned below 48rem only; past that it says "stuck" while it scrolls away. */
+  @media (width < 48rem) {
+    [data-slot="app-shell"]:has([data-slot="list-head-bar"][data-stuck]) [data-slot="app-shell-topbar"] {
+      --au-pinned-fade-shown: 0;
+    }
   }
 
   [data-slot="app-shell-topbar-row"] {

@@ -1287,6 +1287,16 @@ test("the top bar's fade stands down while an app's own head is stuck under it, 
     el.setAttribute("data-head-stuck", "");
   });
   await expect.poll(shown).toBe("1");
+  // ListHead's bar is pinned on a phone only; past that it says "stuck" and scrolls away.
+  await page.locator("#own-head").evaluate((el) => {
+    el.removeAttribute("data-head-stuck");
+    el.setAttribute("data-slot", "list-head-bar");
+    el.setAttribute("data-stuck", "true");
+  });
+  await expect.poll(shown).toBe("0");
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(shown).toBe("1");
 });
 
 test("the drawer model with a bottom bar has one way into the drawer at every width", async ({
