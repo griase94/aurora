@@ -70,6 +70,8 @@ Ask in this order; the first yes is the outcome.
    of its own. A rule finds the fault in every app; a sentence is read and forgotten. Prove it
    twice: on the app's code before its fix it finds the place, and on every app today a person
    agrees with most of what it names. Level `review`; `error` is the maintainer's to decide.
+   Its `todo` points at a passage that shows the repair as code, with an invented example. A
+   finding without the repair sends every app looking for its own.
 2. **Did a skill or a page say it wrong, or not at all?** `maintaining-skills` for a skill,
    `writing-handbook-pages` for a page. The learning is the record it asks for.
 3. **Would an app that upgrades step into it?** An upgrade note
