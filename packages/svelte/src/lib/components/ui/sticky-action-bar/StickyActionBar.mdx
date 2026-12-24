@@ -77,7 +77,9 @@ On a phone it sits above the tab bar. With the software keyboard open (iOS does 
 
 The bar is opaque and stands on the navigation's layer. Under an `AppShell` its box starts where the navigation ends, as soon as the shell has measured itself: a rail keeps its foot, and with the links in the top bar the bar starts at the window's edge. There is nothing to set. In an app with a sidebar of its own the box runs from edge to edge, below that sidebar; set `--sidebar-w-collapsed` (from `md`) and `--sidebar-w` (from `lg`) to its widths and the bar's content clears them and the sidebar's 1px edge.
 
-Its gutter is the page column's: inside a `PageShell` it reads `--au-page-pad`, so the last action ends where the page's content ends; anywhere else it is `1rem`. A `px-*` class on the bar still wins. In a window wider than the column's cap the bar goes on across the page: there the actions belong in the page header, or in the flow with `desktop="static"`.
+### On the page's column
+
+Inside a `PageShell` the bar spans the window and its actions keep to the page's column: it reads the column's gutter (`--au-page-pad`) and the free room beside it (`--au-page-room-start`, `--au-page-room-end`). So the last action ends where the page's content ends, on a form page of 40rem and in a window 3440 px wide alike, whether the column is centred or anchored, and beside a side pane or a local navigation too. Anywhere else the gutter is `1rem` and there is no room to keep. For a gutter of your own set `--au-page-pad` on the bar; to let the actions run to the window's edge, set both rooms to `0px` on it. A `px-*` class replaces both sides on a phone, but from `md` up only the end: a bar that stays pinned keeps its start clear of the sidebar. Give the bar itself no `max-w-*` or `mx-auto`: its ground has to span the window.
 
 Where the page is a sheet (`frame="sheet"`), the bar stands on the sheet: it has the sheet's colour and lower corners, and draws the piece of the sheet's line it covers.
 
