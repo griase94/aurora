@@ -24,14 +24,14 @@ and the attribute never appears in the source as a literal.
 ## 03 When to use
 
 **Yes** — in the footer of a form or a decision bar, as the last line before
-the button: it answers „am I done?“.
+the button: it answers “am I done?”.
 
 **No** — for the error itself. Why a value is wrong belongs under its field
 (the field's message, `severity-critical`); the line only names the field:
-„Stimmt noch nicht: IBAN.“
+“Not right yet: IBAN.”
 
-**Instead** — the reference app's lock banner when a Festschreibung (the year-close lock) blocks
-the way; `Callout` when the note does not hang on submitting.
+**Instead** — `Callout` when the note does not hang on submitting, or when something
+outside the form blocks the way (a closed year, a missing permission).
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

@@ -18,9 +18,10 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, K
 
 ## 03 When to use
 
-**Yes** — the Full tier's saved views („Alle · Ohne Beleg · … · + Ansicht“) above the query row, with „geändert“ once a view's facets or sort leave it (a search never does; „Alle“ is never „geändert“, its „+“ offers „Als neue Ansicht“).
+**Yes**
 
-**Who sees a view** is saved-view-scope: shipped „b“ (everyone with admin access, kept in a server table); the kit itself keeps the browser store.
+- The Full tier's saved views (“All · No receipt · … · + View”) above the query row, with “changed” once a view's facets or sort leave it (a search never does; “All” is never “changed”, its “+” offers “As a new view”).
+- For views of one person: the component keeps a person's own views in their browser. An app that shares views keeps them on its server.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

@@ -127,12 +127,12 @@ A paste, a drop or dictation that holds a character the value cannot take is nev
 whole and never cut silently. A Mask's `accept` decides what goes in, with one default:
 
 - **Drop** (the default): keep every allowed character, report the first refused one with its
-  reason and count the rest (`„2026-07x18“` goes in as 2026 0718, and the line says
-  „‚x‘ passt nicht“). `refusePaste="drop"` does the same for a `refuse` rule.
+  reason and count the rest (`“2026-07x18”` goes in as 2026 0718, and the line says
+  “x” doesn’t fit). `refusePaste="drop"` does the same for a `refuse` rule.
 - **Cut at the first refusal** only where what follows cannot be trusted once order is broken;
   `refusePaste="stop"` for a rule.
 - **Whole or nothing** only where half a value is a different value: PostcodeCity takes a pasted
-  code whole or not at all, since half a PLZ is another town.
+  code whole or not at all, since half a postcode is another town.
 
 ## 04 Variants
 

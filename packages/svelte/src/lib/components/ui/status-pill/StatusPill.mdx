@@ -22,22 +22,21 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 - For every chip in the kit: StatusPill is the ONE chip primitive they all
   render through. Pick the `intent` by what the chip says.
-- **`status`** (default): how ONE thing stands. Bezahlt, offen, überfällig,
-  abgelehnt. Tinted ground in the tone, full radius.
-- **`classification`**: what a thing IS. A Sphäre, a category, a membership
+- **`status`** (default): how ONE thing stands. Paid, open, overdue,
+  rejected. Tinted ground in the tone, full radius.
+- **`classification`**: what a thing IS. A category, a department, a membership
   kind. Neutral ground, ink-700 label, an 8px mark in the series colour
   (`mark="var(--sphere-ideeller)"`), the inner radius. It sits beside a status
   without competing with it.
-- **`identifier`**: a Kennung (AUS-2026-0042). Plain `text-id`, no fill: the
+- **`identifier`**: a record's number (INV-2026-0042). Plain `text-id`, no fill: the
   amount next to it outranks it. `IdChip` is this intent.
 - **`count`**: a number. `CountBadge` is this intent.
 
-**No**: for the lifecycle status of a row in a list. That is the reference app's list status pill,
-which adds one rule on top of this chip: amber only for „Zu prüfen“, red
-only for „Abgelehnt“, every settled status quiet.
+**No**: in colour on every row of a list. There colour is for what still needs somebody: amber
+for “To review”, red for “Rejected”. A settled status is `tone="neutral"`, and
+`markTone="success"` keeps its check.
 
-**Instead**: the reference app's dues cell where the state of a Beitrag is meant; a `Callout`
-where the state needs a sentence.
+**Instead**: a `Callout` where the state needs a sentence.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

@@ -24,14 +24,13 @@ on the RowActionsMenu page.
 
 ## 03 When to use
 
-**Yes** — for a row that is a THING and has actions: a Mitglied, a customer, a
-project, an invoice, an Auslage (an expense claim a member hands in).
+**Yes** — for a row that is a THING and has actions: a member, a customer, a
+project, an invoice, an expense claim.
 
-**No** — for a booking row in a dense feed. That has its own anatomy
-(the reference app's transaction row), because there the amount and the date carry the identity.
+**No** — for a booking row in a dense feed. That has an anatomy of its own,
+because there the amount and the date carry the identity: use a `Table`.
 
-**Instead** — the reference app's task row for a task, its month grouping above the
-rows, `FactsTable` for key and value instead of a list.
+**Instead** — `FactsTable` for key and value instead of a list.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

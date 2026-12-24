@@ -56,17 +56,11 @@ const KNOWN: Record<string, string> = {
     OLD_PROSE,
   [`${UI}/list-query/FilterSheet.mdx: ${paragraph("Yes", "**Why it batches** — on a phone each tap would reshuffle the list under the thum")}`]:
     OLD_PROSE,
-  [`${UI}/list-query/ListContinuation.mdx: ${paragraph("Yes", "**Mehr anzeigen** — opt in with `appendMore` where people scan rather than work ")}`]:
-    OLD_PROSE,
-  [`${UI}/list-query/ListContinuation.mdx: ${paragraph("Yes", "**Hide the size** with `sizeSetter={false}` on a list whose page size is part of")}`]:
-    OLD_PROSE,
   [`${UI}/list-query/QueryRow.mdx: ${paragraph("Yes", "**One rule for every list**: OR within a facet, AND between facets; the URL is t")}`]:
     OLD_PROSE,
   [`${UI}/list-query/SearchField.mdx: ${paragraph("Yes", "**The scope hint is the contract.** The placeholder names exactly the fields the")}`]:
     OLD_PROSE,
   [`${UI}/list-query/SearchField.mdx: ${paragraph("Yes", "**Plain text only filters.** Suggestions appear only for something the field rec")}`]:
-    OLD_PROSE,
-  [`${UI}/list-query/ViewTabs.mdx: ${paragraph("Yes", "**Who sees a view** is saved-view-scope: shipped „b“ (everyone with admin access")}`]:
     OLD_PROSE,
   [`${UI}/list-toolbar/ListHead.mdx: ${paragraph("Instead", "**A page with its own header** — leave `title` out. The head then renders no `<h")}`]:
     OLD_PROSE,
@@ -86,6 +80,25 @@ const NO_BLOCKS: Record<string, string> = {
 };
 
 const components = componentFacts(kitTargets(), []);
+
+/** What a card must not say, and why. */
+const APP_WORDS: [string, RegExp][] = [
+  [
+    "a German business word",
+    /\b(?:Abfluss|Auslage|Ausgabe|Beitrag|Beleg|Betrag|Einnahme|Eintritt|Festschreibung|Geburtsdatum|Jahres|Kennung|Kunde|Mitglied|Spende|Sphäre|Zuwendung)[a-zäöüß]*|\b(?:Ort|PLZ)\b/g,
+  ],
+  ["points at one app", /\breference app\b|\bboard users?\b/g],
+  ["a German quotation mark", /„/g],
+];
+
+/** The sentences of a component's card in the catalogue. */
+const cardTexts = (c: (typeof components)[number]) => [
+  c.purpose ?? "",
+  ...c.whenToUse,
+  ...c.whenNot,
+  ...c.instead.flatMap((i) => [i.when, i.use]),
+  ...c.ask.flatMap((a) => [a.question, a.decides]),
+];
 
 const chapter = (body: string, head = "## 03 When to use") =>
   `# Thing\n\n${head}\n\n${body}\n\n## 04 Variants\n\n- Not in the chapter.\n`;
@@ -344,6 +357,21 @@ describe("the real pages", () => {
       );
     // A misspelled heading and leads written as headings land here.
     expect(none.sort()).toEqual(Object.keys(NO_BLOCKS).sort());
+  });
+
+  it("no card speaks one app's words", () => {
+    // An agent in any app reads the cards to choose a component. A word of one
+    // app's business, or in one app's language, tells it nothing: name the kind
+    // of thing ("an expense", "a member"), and quote what a component draws in
+    // English, as its default locale does.
+    const found = components.flatMap((c) =>
+      cardTexts(c).flatMap((t) =>
+        APP_WORDS.flatMap(([why, re]) =>
+          [...t.matchAll(re)].map((m) => `${c.name}: "${m[0]}" (${why})`),
+        ),
+      ),
+    );
+    expect(found).toEqual([]);
   });
 
   it("every Instead row names components the library ships", () => {

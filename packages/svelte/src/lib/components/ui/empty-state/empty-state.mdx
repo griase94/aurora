@@ -69,15 +69,15 @@ the wrapper sets `text-ink-500`, so a `currentColor` stroke gets it.
 - Wherever a list can be empty — and that is every list.
 - `variant="empty"` when nothing exists yet; `variant="no-results"` when things
   exist and a filter or a search hides them all (pass `onReset`, and the
-  component draws „Filter zurücksetzen“).
+  component draws “Reset filters”).
 - `size="page"` when the emptiness owns a whole screen; `size="inline"` in a
   detail tab or a sub-list: words and an action, but **never** a bare `<p>`.
 
 **No**
 
-- For an error. „Konnte nicht geladen werden“ is not emptiness, it is a failure.
+- For an error. “Could not be loaded” is not emptiness, it is a failure.
 - For a surface that is still loading: that is a `Skeleton`.
-- The character for „nothing found“. A smiling picture after a filter that
+- The character for “nothing found”. A smiling picture after a filter that
   matched nothing makes light of a dead end.
 
 **Instead**

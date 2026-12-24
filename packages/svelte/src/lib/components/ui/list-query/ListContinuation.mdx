@@ -18,13 +18,15 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 ## 03 When to use
 
-**Yes** — under every list that can hold more than one page of rows. page links with numbers, „151–200 von 1.482“ and „Einträge pro Seite“ (`pageSizes` from `pageSizesOf(def)`, `onPageSize` → `controller.setPageSize`). The URL holds the page (`page=4`) and the size (`pro=25`, only when it is not the def's default); the size is remembered per list in this browser when the controller has a `listKey` (call `restorePageSize()` once after hydration). Paging is 1-based everywhere.
+**Yes**
 
-**Mehr anzeigen** — opt in with `appendMore` where people scan rather than work a queue (Mitglieder does, the Inbox does not): the next page appends under the rows, the URL names the run (`page=4-6`), the pager marks every page on screen, Back and reload return to the run, and a page link shows that page alone. A month a run crosses stays one group; a page or run that starts inside a month reads „(Fortsetzung)“. One view holds at most 500 rows (`WINDOW_MAX_ROWS`): past that the earliest page leaves the run.
+- Under every list that can hold more than one page of rows: page links with numbers, “151–200 of 1,482” and “Entries per page” (`pageSizes` from `pageSizesOf(def)`, `onPageSize` → `controller.setPageSize`). The URL holds the page (`page=4`) and the size (`pro=25`, only when it is not the def's default); the size is remembered per list in this browser when the controller has a `listKey` (call `restorePageSize()` once after hydration). Paging is 1-based everywhere.
+- With `appendMore` (“Show more”) where people scan rather than work a queue (a directory does, an inbox does not): the next page appends under the rows, the URL names the run (`page=4-6`), the pager marks every page on screen, Back and reload return to the run, and a page link shows that page alone. A month a run crosses stays one group; give the head of a month that began on the page before a “(continued)”. One view holds at most 500 rows (`WINDOW_MAX_ROWS`): past that the earliest page leaves the run.
+- With `sizeSetter={false}`, which hides the size, on a list whose page size is part of its meaning.
 
-**Hide the size** with `sizeSetter={false}` on a list whose page size is part of its meaning.
+**No**
 
-**No** — infinite scroll without a button: the footer and Find in page break.
+- Infinite scroll without a button: the footer and Find in page break.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
