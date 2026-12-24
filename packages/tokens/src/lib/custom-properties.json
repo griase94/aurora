@@ -334,6 +334,12 @@
     "--au-ink-4": {
       "source": "brands/default.css"
     },
+    "--au-marks-fill": {
+      "source": "core.css"
+    },
+    "--au-marks-frame": {
+      "source": "core.css"
+    },
     "--au-neutral-edge": {
       "source": "core.css"
     },

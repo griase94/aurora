@@ -6,6 +6,7 @@
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
 	import StatusPill from "./StatusPill.svelte";
+	import { CARD_SURFACE } from "../card-class.js";
 	import { OpenRing, TONES as CORE_TONES, toneVar, type Tone } from "../_shared/tone";
 	import { STRINGS } from "$kit/handbuch/strings";
 	import Ban from "@lucide/svelte/icons/ban";
@@ -339,6 +340,29 @@
 		<span class="inline-flex w-28"><StatusPill tone="open">In Prüfung beim Vorstand</StatusPill></span>
 		<span class="inline-flex w-28"><StatusPill tone="open" overflow="truncate" title="In Prüfung beim Vorstand">In Prüfung beim Vorstand</StatusPill></span>
 	</div>
+</Story>
+
+<!-- The three ways to draw the marks, in both sizes, and once more without
+     colour: a state is told by its outline and its word, not by its hue. -->
+<Story name="Marks" exportName="Marks">
+	{#snippet template()}
+		{@const states = [["success", "Bezahlt"], ["critical", "Abgelehnt"], ["warn", "Überfällig"], ["info", "Korrektur"], ["open", "In Prüfung"], ["neutral", "Entwurf"]] as const}
+		<div class="grid gap-4 md:grid-cols-3">
+			{#each ["plain", "outline", "solid"] as marks (marks)}
+				<section data-aurora-marks={marks} class="grid content-start gap-4 bg-card p-4 {CARD_SURFACE}">
+					<h3 class="m-0 text-body font-semibold"><code>{marks}</code></h3>
+					{#each ["", "grayscale"] as look (look)}
+						<div class={["grid grid-cols-[max-content_max-content] items-center gap-x-6 gap-y-2", look]}>
+							{#each states as [tone, word] (tone)}
+								<StatusPill {tone}>{word}</StatusPill>
+								<StatusPill {tone} size="md">{word}</StatusPill>
+							{/each}
+						</div>
+					{/each}
+				</section>
+			{/each}
+		</div>
+	{/snippet}
 </Story>
 
 <Story name="Sizes in context" exportName="SizeSpecimens" asChild>

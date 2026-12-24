@@ -330,6 +330,20 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     { plain: "0", boxed: "1" },
     "readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out",
   ),
+  knob(
+    "marks",
+    "au-marks-frame",
+    "number",
+    { plain: "0", outline: "1", solid: "1" },
+    "marks: 1 frames the check and the cross of a status pill, 0 lets them stand alone",
+  ),
+  knob(
+    "marks",
+    "au-marks-fill",
+    "number",
+    { plain: "0", outline: "0", solid: "1" },
+    "marks: 1 fills the shape of a status pill's mark and cuts the sign out, 0 draws lines",
+  ),
   core(
     "Edges",
     "au-edge-rule",

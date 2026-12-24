@@ -147,6 +147,8 @@ export interface LookAxis {
  * `depth`    how far a button other than the primary is raised off its ground.
  * `readonly` what a read-only field keeps of the editable one: its box and a
  *            lock, or the value alone.
+ * `marks`    how the small mark of a status chip is drawn: the sign alone, in
+ *            an outline, or cut out of a filled shape.
  */
 export const LOOK_AXES = {
   edges: {
@@ -218,6 +220,29 @@ export const LOOK_AXES = {
       },
     },
     default: "boxed",
+  },
+  marks: {
+    attribute: "data-aurora-marks",
+    does: "How the small mark of a status pill is drawn: the sign alone, in an outline, or cut out of a filled shape.",
+    presets: ["plain", "outline", "solid"],
+    about: {
+      plain: {
+        for: "The default: the check and the cross stand alone, the pill is their frame; the i keeps its ring, the warning its triangle.",
+        promises:
+          "Every tone has an outline of its own at 12px, so the states are told apart without colour.",
+      },
+      outline: {
+        for: "Pills beside toasts and callouts that should wear the same circled glyphs.",
+        promises:
+          "The glyphs a Callout draws. At 12px the check, the i and the octagon are close to one ring; the word tells the state.",
+      },
+      solid: {
+        for: "Few pills on a page, where a state should be found from across the room.",
+        promises:
+          "Filled shapes with the sign cut out, at the contrast of the pill's text; the loudest in a long list.",
+      },
+    },
+    default: "plain",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

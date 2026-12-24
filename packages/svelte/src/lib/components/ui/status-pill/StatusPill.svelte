@@ -3,7 +3,8 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { StatusTone as DomainStatusTone } from '../../../styles/tone.js';
-	import { OpenRing, toneIcon, toneStyle, type Tone } from '../_shared/tone.js';
+	import { OpenRing, toneStyle, type Tone } from '../_shared/tone.js';
+	import StatusSign from '../_shared/StatusSign.svelte';
 
 	// Aliased on import and re-exported as an alias: with the plain
 	// `import type { StatusTone } … export type { StatusTone };` pair,
@@ -34,9 +35,9 @@
 	 * Which tones a status chip marks with their icon by default, set in
 	 * ONE place.
 	 *  - `every` (recommended, shipped): every tone that says something wears
-	 *    its own glyph (toneIcon): success the circled check, info the i,
-	 *    warn the triangle, critical the octagon, open the four-dash ring;
-	 *    neutral and brand go bare. One tone, one mark, in every wrapper.
+	 *    its own glyph (StatusSign): success the check, critical the cross,
+	 *    info the i, warn the triangle, open the four-dash ring; neutral and
+	 *    brand go bare. One tone, one mark, in every wrapper.
 	 *  - `needs-someone`: only warn and critical carry a glyph and open its
 	 *    ring; success and info are bare words (a quieter list).
 	 */
@@ -195,7 +196,7 @@
 		return asked;
 	});
 	/** The tone's own glyph when `icon` is asked for without a snippet. */
-	const ToneMark = $derived(intent === 'status' && mt !== 'neutral' && mt !== 'brand' ? toneIcon[mt] : null);
+	const sign = $derived(intent === 'status' && mt !== 'neutral' && mt !== 'brand' && mt !== 'open' ? mt : null);
 	const solidCount = $derived(intent === 'count' && solid);
 	const toneVars = $derived(toneStyle(tone));
 	const markStyle = $derived(mark ? `background: ${mark}` : undefined);
@@ -222,11 +223,11 @@
 	     and tests read it. The label is a block with its own line box, so
 	     `truncate` can clip (an inline span ignores overflow) and descenders
 	     keep their room at leading-tight. -->
-	{#if lead === 'icon' && (icon || ToneMark)}<span
+	{#if lead === 'icon' && (icon || sign)}<span
 			data-slot="status-pill-icon"
 			data-mark={icon ? 'custom' : mt}
 			class="grid shrink-0 place-items-center"
-			aria-hidden="true">{#if icon}{@render icon()}{:else if ToneMark}<ToneMark />{/if}</span
+			aria-hidden="true">{#if icon}{@render icon()}{:else if sign}<StatusSign tone={sign} />{/if}</span
 		>{:else if lead === 'dot' && ring}<span
 			data-slot="status-pill-dot"
 			data-shape="ring"

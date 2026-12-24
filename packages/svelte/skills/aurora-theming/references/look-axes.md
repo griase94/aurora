@@ -116,6 +116,25 @@ by the outline alone sets `strong` on its root.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
 
+## `marks`: how a status pill draws its sign
+
+`data-aurora-marks`
+
+| Preset    | What it is for                                                          | What it promises                                                                 |
+| --------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `plain`   | the default: the check and the cross stand alone, the pill is the frame | every tone has an outline of its own at 12px: told apart without colour          |
+| `outline` | pills that should wear the circled glyphs of a Callout                  | the check, the i and the octagon are close to one ring at 12px; the word tells   |
+| `solid`   | few pills on a page, a state found from across the room                 | filled shapes with the sign cut out, at the contrast of the text; loud in a list |
+| `custom`  | a look no preset reaches                                                | nothing: the element sets the knobs itself                                       |
+
+| Knob               | What it is                                                 |
+| ------------------ | ---------------------------------------------------------- |
+| `--au-marks-frame` | `1` frames the check and the cross, `0` leaves them alone  |
+| `--au-marks-fill`  | `1` fills the shape and cuts the sign out, `0` draws lines |
+
+- It reaches the StatusPill and what is built on it. A Callout, a toast and a medallion keep
+  their glyphs, and so does a pill with an `icon` of its own.
+
 ## `readonly`: what a field that cannot be changed keeps of the editable one
 
 `data-aurora-readonly`

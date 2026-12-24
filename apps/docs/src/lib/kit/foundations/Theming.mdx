@@ -286,6 +286,20 @@ Components/Fields/Field, chapter 05.
 <main data-aurora-readonly="plain">…</main>
 ```
 
+### Marks of a status
+
+`data-aurora-marks` sets how the small mark of a status pill is drawn. `plain`,
+the default, lets the check and the cross stand alone; `outline` circles them;
+`solid` fills the shape and cuts the sign out; `custom` sets `--au-marks-frame`
+and `--au-marks-fill` (0 or 1) itself. All three side by side: StatusPill,
+chapter 04.
+
+```html
+<html data-aurora-brand="aurora" data-aurora-marks="solid">
+  …
+</html>
+```
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

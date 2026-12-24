@@ -50,10 +50,10 @@ Every status tone at both sizes with its default mark, and with the two
 explicit overrides (`dot`, `none`).
 
 **One tone, one mark.** A status chip's leading mark comes from its tone alone
-(`statusLeading`): success the circled check, info the i, warn the triangle,
-critical the octagon, open the four-dash ring (`OpenRing`), neutral and brand
+(`statusLeading`): success the check, critical the cross, info the i in its
+ring, warn the triangle, open the four-dash ring (`OpenRing`), neutral and brand
 nothing. Every wrapper inherits it (AuslageStatusChip, ListStatusPill,
-LockChip names its own subject), so „Abgelehnt“ draws one octagon in the portal,
+LockChip names its own subject), so „Abgelehnt“ draws one cross in the portal,
 the inbox and a list; `status-kit.test.ts` walks every wrapper. A ledger keeps a
 settled word's colour neutral but still draws the mark of the word's
 own tone (`markTone`): „Erstattet“ keeps its check in grey, „Genehmigt“ its
@@ -72,6 +72,15 @@ state. A consuming app keeps its status words and their tone in one map
 chart and a list never choose two hues for one word.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
+
+**How the marks are drawn.** `data-aurora-marks`, on the root or on a part of a
+page, picks one of three drawings. `plain`, the default, lets the check and the
+cross stand alone: at 12px a circle around them fills in, and three tones look
+like one ring. `outline` draws the glyphs a Callout has, circled. `solid` fills
+the shapes and cuts the sign out, for a page with few pills. A pill with an
+`icon` of its own keeps it.
+
+<Canvas of={Stories.Marks} sourceState="none" withToolbar={false} />
 
 ### Intents
 

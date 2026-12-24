@@ -434,6 +434,26 @@ before the axis.
 axis scope cannot tell which mode it is in. A shadow layer that differs by mode
 writes the difference inside the value, as `light-dark()`.
 
+### `marks`: how a status pill draws its sign
+
+| `data-aurora-marks` | What it is for |
+| --- | --- |
+| `plain` | the default: the check and the cross stand alone, the pill is their frame; the i keeps its ring, the warning its triangle |
+| `outline` | the circled glyphs a Callout draws |
+| `solid` | filled shapes with the sign cut out: found from across the room, loud in a long list |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | plain | outline | solid | What it is |
+| --- | --- | --- | --- | --- |
+| `--au-marks-frame` | 0 | 1 | 1 | 1 frames the check and the cross |
+| `--au-marks-fill` | 0 | 0 | 1 | 1 fills the shape and cuts the sign out |
+
+At 12px a circle and the sign in it are two pixels apart, so the circled check,
+the i and the octagon look like one ring with a speck. Under `plain` every tone
+has an outline of its own. The axis reaches the StatusPill and what is built on
+it; a Callout, a toast and a medallion are larger and keep their glyphs, and a
+pill with an `icon` of its own keeps that.
+
 ### `readonly`: what a read-only field keeps of the editable one
 
 | `data-aurora-readonly` | What it is for |
