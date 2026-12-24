@@ -22,6 +22,7 @@ import type { CopyMessages } from "../components/ui/copy-field/messages.js";
 import type { TextareaMessages } from "../components/ui/textarea/messages.js";
 import type { DateChromeMessages } from "../components/ui/date-field/date-chrome.js";
 import type { DateMessages } from "../components/ui/date-field/smart-date.js";
+import type { DeltaMessages } from "../components/ui/delta/messages.js";
 import type { EmailMessages } from "../components/ui/email-field/email-messages.js";
 import type { EntityRowMessages } from "../components/ui/entity-row/messages.js";
 import type { FieldMessages } from "../components/ui/field-messages/messages.js";
@@ -45,6 +46,7 @@ import type { PageHeaderMessages } from "../components/ui/page-header/messages.j
 import type { PageShellMessages } from "../components/ui/page-shell/messages.js";
 import type { SignCaptionMessages } from "../components/ui/hero-field/messages.js";
 import type { SmartFieldMessages } from "../components/ui/smart-field/messages.js";
+import type { SparklineMessages } from "../components/ui/sparkline/messages.js";
 import type { StatusMessages } from "../components/ui/skeleton/messages.js";
 import type { StepperMessages } from "../components/ui/stepper/messages.js";
 import type { TableMessages } from "../components/ui/table/messages.js";
@@ -64,6 +66,7 @@ export interface AuroraMessages {
   copy: CopyMessages;
   date: DateMessages;
   dateChrome: DateChromeMessages;
+  delta: DeltaMessages;
   email: EmailMessages;
   entityRow: EntityRowMessages;
   field: FieldMessages;
@@ -85,6 +88,7 @@ export interface AuroraMessages {
   sideNav: SideNavMessages;
   signCaption: SignCaptionMessages;
   smartField: SmartFieldMessages;
+  sparkline: SparklineMessages;
   status: StatusMessages;
   stepper: StepperMessages;
   switch: SwitchMessages;
