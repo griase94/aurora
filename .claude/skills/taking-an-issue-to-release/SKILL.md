@@ -104,9 +104,9 @@ what changed, what to do, the issue it answers (`#<number>`: release notes print
 and the app that reported the issue finds its record by that number), the codemod when the
 change is mechanical (a rule under `packages/svelte/codemods/rules/`). What an app must act on,
 and every component `node scripts/ci/look-check.mjs` names, gets an upgrade note
-(`packages/svelte/upgrade-notes/README.md`); a new public entry its budget file under
-`apps/docs/kit-entry-budgets/`. `release` holds the labels and the deprecation form. A fix that
-changes what an existing call does is breaking, whatever its size: label it so, with the way out.
+(`packages/svelte/upgrade-notes/README.md`). `release` holds the labels and the deprecation form.
+A fix that changes what an existing call does is breaking, whatever its size: label it so, with the
+way out.
 
 **Proof:** `node scripts/ci/look-check.mjs` exits 0; `Visible in apps:` and `Codemods:` are filled,
 and the Changelog reads as an instruction without the diff beside it.

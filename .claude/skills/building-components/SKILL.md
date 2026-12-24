@@ -25,9 +25,8 @@ with nothing to do gets its reason in the pull request.
 5. **`<Name>.showcase.svelte`:** the Atlas specimen (`building-atlas-specimens`).
 6. **`## Changelog`** in the pull request's text (there is no changelog file), and
    `packages/svelte/upgrade-notes/<slug>.md` when `look-check` names the component.
-7. **A new family** has three files a command writes, and CI is red without them: the exports maps
-   (`node scripts/aurora-package.mjs`), its size budget (`node scripts/kit-entry-size.mjs --seed`), and
-   the golden text of its specimen, also when it has no words of its own
+7. **A new family** has two files a command writes, and CI is red without them: the exports maps
+   (`node scripts/aurora-package.mjs`) and the golden text of its specimen, also when it has no words of its own
    (`pnpm test:fast packages/svelte/src/lib/locales/golden-de.test.ts -u -t "words <entry id>$"`; read it). Its
    `kit.status` is `unverified`, and `kit-api.exceptions.json` never names it, `population` included.
 
