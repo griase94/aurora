@@ -1,0 +1,10 @@
+[
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "target": "a \"",
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  }
+]

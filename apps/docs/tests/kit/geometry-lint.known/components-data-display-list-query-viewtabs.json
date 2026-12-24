@@ -1,0 +1,19 @@
+[
+  {
+    "story": "components-data-display-list-query-viewtabs--*",
+    "rule": "text-centre",
+    "target": "tabs-underline > tabs · a[role=tab] \"All\"",
+    "kind": "allow",
+    "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-viewtabs--*",
+    "rule": "touch-target",
+    "target": "button[role=radio] \"All\"",
+    "kind": "known",
+    "reason": "The shortest chip is 42 px wide.",
+    "owner": "choice",
+    "widths": [320, 390]
+  }
+]

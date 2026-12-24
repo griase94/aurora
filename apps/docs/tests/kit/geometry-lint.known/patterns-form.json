@@ -1,0 +1,44 @@
+[
+  {
+    "story": "patterns-form--*",
+    "rule": "glyph-line",
+    "target": "form-gate-line",
+    "kind": "known",
+    "reason": "The glyph stands 1.5 px below the middle of its line.",
+    "owner": "fields",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "row-fill",
+    "target": "date-field > smart-shell",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "row-fill",
+    "target": "field-group > input",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "row-fill",
+    "target": "money-field > smart-shell",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "touch-target",
+    "target": "page-shell-content > segmented-control",
+    "kind": "known",
+    "reason": "The segments are 34 px high and have no hit area.",
+    "owner": "templates",
+    "widths": [320]
+  }
+]

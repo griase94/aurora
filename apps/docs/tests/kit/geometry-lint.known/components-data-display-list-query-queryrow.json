@@ -1,0 +1,37 @@
+[
+  {
+    "story": "components-data-display-list-query-queryrow--*",
+    "rule": "covered",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "At 320 px the segments of the page size lie over each other.",
+    "owner": "data",
+    "widths": [320]
+  },
+  {
+    "story": "components-data-display-list-query-queryrow--*",
+    "rule": "text-centre",
+    "target": "tabs-underline > tabs · a[role=tab] \"All\"",
+    "kind": "allow",
+    "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-queryrow--*",
+    "rule": "touch-target",
+    "target": "button[role=radio] \"All\"",
+    "kind": "known",
+    "reason": "The shortest chip is 42 px wide.",
+    "owner": "choice",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-queryrow--*",
+    "rule": "touch-target",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "The page size is chosen with segments of 30 px.",
+    "owner": "data",
+    "widths": [320, 390]
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "story": "components-fields-datefield--*",
+    "rule": "glyph-centre",
+    "target": "smart-status",
+    "kind": "known",
+    "reason": "The question mark stands 1 px below the middle of its circle.",
+    "owner": "fields"
+  },
+  {
+    "story": "components-fields-datefield--*",
+    "rule": "touch-target",
+    "target": "date-field-choices",
+    "kind": "known",
+    "reason": "The suggestions under a date are 26 px high.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield--*",
+    "rule": "touch-target",
+    "target": "smart-lead > popover-trigger",
+    "kind": "known",
+    "reason": "The calendar glyph in the field is 24 px and has no hit area.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield--anatomy",
+    "rule": "row-height",
+    "target": "smart-shell",
+    "kind": "allow",
+    "reason": "The default size stands beside the hero size to name their parts.",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-fields-datefield--calendar-keyboard",
+    "rule": "touch-target",
+    "target": "button",
+    "kind": "known",
+    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield--calendar-keyboard",
+    "rule": "touch-target",
+    "target": "select",
+    "kind": "known",
+    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield--phone-sheet",
+    "rule": "touch-target",
+    "target": "div[role=button]",
+    "kind": "allow",
+    "reason": "Seven days share the width of a 320 px phone: 34 px wide, 44 px high.",
+    "widths": [320]
+  }
+]

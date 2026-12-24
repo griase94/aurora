@@ -1,0 +1,10 @@
+[
+  {
+    "story": "components-fields-fieldset--*",
+    "rule": "row-fill",
+    "target": "field > input",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  }
+]

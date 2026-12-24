@@ -132,7 +132,7 @@ pnpm lint
 ```
 
 A geometry finding is fixed, or gets one entry with a reason in
-`apps/docs/tests/kit/geometry-lint.known.json`: `allow` when the part is right as it is, `known`
+`apps/docs/tests/kit/geometry-lint.known/<page>.json`: `allow` when the part is right as it is, `known`
 with an owner when its fix comes later. No rule is ever switched off for a story; a specimen that
 shows a mistake on purpose stands in `DoDont`, which the check skips.
 

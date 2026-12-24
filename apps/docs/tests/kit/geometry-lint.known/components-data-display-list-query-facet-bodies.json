@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-data-display-list-query-facet-bodies--*",
+    "rule": "touch-target",
+    "target": "button[role=radio] \"All\"",
+    "kind": "known",
+    "reason": "The shortest chip is 42 px wide.",
+    "owner": "choice",
+    "widths": [320, 390]
+  }
+]

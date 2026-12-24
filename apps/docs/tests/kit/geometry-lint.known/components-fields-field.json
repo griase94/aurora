@@ -1,0 +1,20 @@
+[
+  {
+    "story": "components-fields-field--states",
+    "rule": "row-height",
+    "target": "field > input",
+    "kind": "known",
+    "reason": "A field stretches to the height of its taller neighbour.",
+    "owner": "fields",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-fields-field--states",
+    "rule": "touch-target",
+    "target": "button[role=radio]",
+    "kind": "known",
+    "reason": "The sample's colour swatches are 32 px.",
+    "owner": "fields",
+    "widths": [320, 390]
+  }
+]

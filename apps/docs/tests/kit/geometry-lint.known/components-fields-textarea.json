@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-fields-textarea--playground",
+    "rule": "page-overflow",
+    "target": "textarea",
+    "kind": "known",
+    "reason": "The example is 336 px wide on a 320 px phone.",
+    "owner": "fields",
+    "widths": [320]
+  }
+]

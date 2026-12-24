@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-choice-optiongrid--all-variants",
+    "rule": "spill",
+    "target": "Frist überschritten",
+    "kind": "known",
+    "reason": "The narrow column of the table of variants is too small for the word.",
+    "owner": "choice",
+    "widths": [320]
+  }
+]

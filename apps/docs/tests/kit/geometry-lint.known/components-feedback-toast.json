@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-feedback-toast--*",
+    "rule": "text-clip",
+    "target": "toaster",
+    "kind": "known",
+    "reason": "The last line of a toast loses 1.6 px after the window grew.",
+    "owner": "overlays",
+    "widths": [390]
+  }
+]

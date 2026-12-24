@@ -1,0 +1,20 @@
+[
+  {
+    "story": "patterns-detail-page--overview",
+    "rule": "spill",
+    "target": "timeline-item",
+    "kind": "known",
+    "reason": "The address leaves the card in the narrow frame of the overview.",
+    "owner": "templates",
+    "widths": [320]
+  },
+  {
+    "story": "patterns-detail-page--overview",
+    "rule": "text-clip",
+    "target": "timeline-item",
+    "kind": "known",
+    "reason": "The address is cut in the narrow frame of the overview.",
+    "owner": "templates",
+    "widths": [320]
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "story": "components-fields-numberfield--sizes",
+    "rule": "row-height",
+    "target": "number-field",
+    "kind": "allow",
+    "reason": "The story sets the sizes side by side on purpose.",
+    "widths": [768, 1440, 3440]
+  }
+]

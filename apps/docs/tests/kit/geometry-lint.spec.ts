@@ -7,22 +7,25 @@
  * resized, and its theme is flipped on the open page: a width is a resize for
  * a person too, and loading every story ten times would cost an hour.
  *
- * THE LIST. geometry-lint.known.json names what is excused, one entry per
- * faulty part with a reason: either `allow` (right as it is) or `known` (a
+ * THE LIST. geometry-lint.known/<page>.json names what is excused, one entry
+ * per faulty part with a reason: either `allow` (right as it is) or `known` (a
  * fault with an owner, waiting for its fix). An entry whose finding is gone
- * fails on your machine with "remove it", so the list only shrinks; in CI it
- * is a warning, because a red nightly run means that a fault reached main.
- * There is no switch that turns a rule off for a story.
+ * fails with "remove it", so the list only shrinks. There is no switch that
+ * turns a rule off for a story.
  *
- * WHERE IT BLOCKS. On main (the nightly full run) and on your machine a fault
- * fails. On a pull request it is a warning on the run: two
- * open pull requests then never wait for each other over a line of the list.
+ * WHERE IT RUNS. The tag `@geometry` keeps it out of the shards of a pull
+ * request (run-kit-tests.sh): it opens every story and has a night job of its
+ * own. Name it and it runs: `pnpm kit:test geometry-lint.spec.ts -g
+ * "Components/Feedback/Toast"`. In the run of a pull request what it finds is
+ * a warning: two open pull requests then never wait for each other over a line
+ * of the list.
  *
  * GEOMETRY_DUMP=<dir> writes every finding, excused or not, as JSON.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   GEOMETRY_RULES,
   lintGeometry,
@@ -30,7 +33,7 @@ import {
 } from "./_helpers/geometry-lint";
 import {
   judgeGeometry,
-  type Excuse,
+  readExcuses,
   type Seen,
 } from "./_helpers/geometry-verdict";
 import { StoryNavigator } from "./_helpers/preview";
@@ -58,9 +61,9 @@ const BY_TITLE = new Map<string, Entry[]>();
 for (const story of STORIES)
   BY_TITLE.set(story.title, [...(BY_TITLE.get(story.title) ?? []), story]);
 
-const EXCUSES = JSON.parse(
-  readFileSync(new URL("./geometry-lint.known.json", import.meta.url), "utf8"),
-) as Excuse[];
+const EXCUSES = readExcuses(
+  fileURLToPath(new URL("./geometry-lint.known", import.meta.url)),
+);
 
 const WIDTHS: Record<string, Array<[number, number]>> = {
   chromium: [
@@ -123,7 +126,7 @@ async function lintStory(page: Page, story: Entry): Promise<Seen[]> {
   return seen;
 }
 
-test.describe("Geometry of every story", () => {
+test.describe("Geometry of every story", { tag: "@geometry" }, () => {
   test("the built index contains stories at all", () => {
     expect(STORIES.length).toBeGreaterThan(0);
   });
@@ -162,10 +165,7 @@ test.describe("Geometry of every story", () => {
         (f) =>
           `${f.story} [${f.rule}] ${GEOMETRY_RULES[f.rule]}\n    ${f.target}: ${f.detail} (${f.where})`,
       );
-      const told = [
-        ...(REPORT_ONLY ? faults : []),
-        ...(process.env["CI"] ? verdict.stale : []),
-      ];
+      const told = REPORT_ONLY ? [...faults, ...verdict.stale] : [];
       for (const line of told)
         console.log(`::warning title=Geometry::${line.replace(/\n\s*/g, " ")}`);
       // A story that never finished is no finding: that fails everywhere.

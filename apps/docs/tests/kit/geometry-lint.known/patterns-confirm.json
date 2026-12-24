@@ -1,0 +1,11 @@
+[
+  {
+    "story": "patterns-confirm--do-dont",
+    "rule": "spill",
+    "target": "Beitrag stornieren",
+    "kind": "known",
+    "reason": "The button is wider than its narrow frame at 320 px.",
+    "owner": "templates",
+    "widths": [320]
+  }
+]

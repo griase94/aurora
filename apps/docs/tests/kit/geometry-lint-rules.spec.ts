@@ -207,6 +207,13 @@ const CASES: Case[] = [
     breaks: "color:oklch(0.65 0 0)",
     keeps: "color:oklch(0.4 0 0)",
   },
+  {
+    rule: "typeface",
+    name: "a message in the system's typeface",
+    page: (part) => `<p style="${part}">Gespeichert</p>`,
+    breaks: "font-family:system-ui",
+    keeps: "font-family:ui-monospace,monospace",
+  },
 ];
 
 test.describe("The geometry lint's rules", () => {

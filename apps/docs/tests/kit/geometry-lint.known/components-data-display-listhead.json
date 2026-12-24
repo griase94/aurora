@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-data-display-listhead--overview",
+    "rule": "figure-cut",
+    "target": "stat-card-strip · span",
+    "kind": "known",
+    "reason": "The amount is cut in the narrow frame of the overview.",
+    "owner": "data",
+    "widths": [320]
+  }
+]

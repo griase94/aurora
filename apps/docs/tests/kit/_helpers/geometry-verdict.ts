@@ -2,6 +2,8 @@
  * What of the geometry lint's findings blocks, and which excuses are used up.
  * Apart from the spec, so tests/unit/kit-geometry-verdict.test.ts holds it.
  */
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import type { GeometryFinding, GeometryRule } from "./geometry-lint";
 
 /** One finding, with where it was seen. */
@@ -33,6 +35,29 @@ export type Fault = {
   /** Every width and theme it was seen at. */
   where: string;
 };
+
+/** The page a story id belongs to; it names the page's file in the list. */
+export const pageOf = (story: string) => story.split("--")[0]!;
+
+/**
+ * The list: a folder with one file per page of the Handbook, so that two open
+ * pull requests meet in it only when they change the same page. An entry in a
+ * file of another page is an error: nobody would look for it there.
+ */
+export function readExcuses(dir: string): Excuse[] {
+  return readdirSync(dir)
+    .filter((file) => file.endsWith(".json"))
+    .sort()
+    .flatMap((file) => {
+      const list = JSON.parse(
+        readFileSync(join(dir, file), "utf8"),
+      ) as Excuse[];
+      for (const e of list)
+        if (`${pageOf(e.story)}.json` !== file)
+          throw new Error(`${file} holds an entry of ${e.story}`);
+      return list;
+    });
+}
 
 const ofStory = (excuse: Excuse, story: string) =>
   excuse.story.endsWith("--*")
@@ -93,7 +118,7 @@ export function judgeGeometry(opts: {
     )
     .map(
       (e) =>
-        `${e.story}: "${e.target}" no longer breaks ${e.rule}; remove it from apps/docs/tests/kit/geometry-lint.known.json`,
+        `${e.story}: "${e.target}" no longer breaks ${e.rule}; remove it from apps/docs/tests/kit/geometry-lint.known/${pageOf(e.story)}.json`,
     );
   return { faults, stale };
 }

@@ -1,0 +1,10 @@
+[
+  {
+    "story": "foundations-cascade-layers--*",
+    "rule": "touch-target",
+    "target": "A plain button",
+    "kind": "allow",
+    "reason": "The story shows an app's own plain button.",
+    "widths": [320, 390]
+  }
+]

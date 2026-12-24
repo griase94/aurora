@@ -28,6 +28,7 @@ export const GEOMETRY_RULES = {
   "row-height": "neighbours in one row differ in height",
   "row-line": "neighbours of one height stand on different lines",
   contrast: "text or a control's glyph is too close to its ground",
+  typeface: "text stands in another typeface than its page",
 } as const;
 export type GeometryRule = keyof typeof GEOMETRY_RULES;
 
@@ -912,6 +913,23 @@ export const lintGeometry = async ({
           control,
           `its glyph ${got.toFixed(2)}:1, wanted 3:1`,
         );
+    }
+  }
+
+  // --- typeface --------------------------------------------------------------
+  if (wants("typeface")) {
+    // A library's own sheet sets a face on its root, or a native control keeps
+    // the system's. Code is monospaced on purpose.
+    const face = (el: Element) =>
+      css(el)
+        .fontFamily.split(",")[0]!
+        .trim()
+        .replace(/^["']|["']$/g, "");
+    const own = face(document.body);
+    for (const { el } of lines) {
+      const got = face(el);
+      if (got !== own && !/mono|menlo|courier/i.test(css(el).fontFamily))
+        report("typeface", el, `${got}, the page is set in ${own}`);
     }
   }
 

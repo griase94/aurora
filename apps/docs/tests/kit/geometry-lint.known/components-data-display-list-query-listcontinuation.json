@@ -1,0 +1,20 @@
+[
+  {
+    "story": "components-data-display-list-query-listcontinuation--*",
+    "rule": "covered",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "At 320 px the segments of the page size lie over each other.",
+    "owner": "data",
+    "widths": [320]
+  },
+  {
+    "story": "components-data-display-list-query-listcontinuation--*",
+    "rule": "touch-target",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "The page size is chosen with segments of 30 px.",
+    "owner": "data",
+    "widths": [320, 390]
+  }
+]

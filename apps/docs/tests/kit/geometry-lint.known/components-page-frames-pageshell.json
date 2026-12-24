@@ -1,0 +1,19 @@
+[
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "glyph-centre",
+    "target": "side-nav-toggle",
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "text-clip",
+    "target": "page-shell-content",
+    "kind": "known",
+    "reason": "The example's table is cut on a phone.",
+    "owner": "shell",
+    "widths": [320, 390]
+  }
+]

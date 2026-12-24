@@ -1,0 +1,18 @@
+[
+  {
+    "story": "components-page-frames-bottomnav--*",
+    "rule": "spill",
+    "target": "bottom-nav-action",
+    "kind": "allow",
+    "reason": "The raised action rises out of the bar by design (20 px)."
+  },
+  {
+    "story": "components-page-frames-bottomnav--*",
+    "rule": "touch-target",
+    "target": "bottom-nav-cell",
+    "kind": "known",
+    "reason": "Five cells share a frame narrower than a phone: 32 px each.",
+    "owner": "shell",
+    "widths": [320]
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-overlays-toggletip--*",
+    "rule": "touch-target",
+    "target": "toggletip-trigger",
+    "kind": "known",
+    "reason": "At the smaller sizes the target is the mark alone.",
+    "owner": "overlays",
+    "widths": [320, 390]
+  }
+]

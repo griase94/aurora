@@ -1,0 +1,10 @@
+[
+  {
+    "story": "foundations-color--*",
+    "rule": "touch-target",
+    "target": "summary",
+    "kind": "allow",
+    "reason": "A fold-out list of the documentation page.",
+    "widths": [320, 390]
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "story": "components-choice-filterchips--*",
+    "rule": "touch-target",
+    "target": "filter-chip-remove",
+    "kind": "allow",
+    "reason": "The hit area of the × is 44 px; where chips wrap, two lines stand 38 px apart and share the overlap.",
+    "widths": [320, 390]
+  }
+]

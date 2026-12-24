@@ -1,0 +1,11 @@
+[
+  {
+    "story": "components-fields-amountfield--*",
+    "rule": "touch-target",
+    "target": "smart-lead > popover-trigger",
+    "kind": "known",
+    "reason": "The calendar glyph in the field is 24 px and has no hit area.",
+    "owner": "fields",
+    "widths": [320]
+  }
+]

@@ -1,14 +1,14 @@
 // @vitest-environment node
 /**
- * The geometry lint's list (apps/docs/tests/kit/geometry-lint.known.json) and
+ * The geometry lint's list (apps/docs/tests/kit/geometry-lint.known) and
  * the verdict that reads it: an entry excuses one part, says why, and falls
  * out once its finding is gone.
  */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GEOMETRY_RULES } from "../../apps/docs/tests/kit/_helpers/geometry-lint";
 import {
   judgeGeometry,
+  readExcuses,
   type Excuse,
   type Seen,
 } from "../../apps/docs/tests/kit/_helpers/geometry-verdict";
@@ -84,10 +84,8 @@ describe("judgeGeometry", () => {
   });
 });
 
-describe("geometry-lint.known.json", () => {
-  const list = JSON.parse(
-    readFileSync("apps/docs/tests/kit/geometry-lint.known.json", "utf8"),
-  ) as Excuse[];
+describe("geometry-lint.known", () => {
+  const list = readExcuses("apps/docs/tests/kit/geometry-lint.known");
 
   it("names one part and a reason in every entry", () => {
     for (const e of list) {

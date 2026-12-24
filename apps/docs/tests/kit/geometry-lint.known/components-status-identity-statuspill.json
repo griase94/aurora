@@ -1,0 +1,10 @@
+[
+  {
+    "story": "components-status-identity-statuspill--tones",
+    "rule": "touch-target",
+    "target": "summary",
+    "kind": "allow",
+    "reason": "The fold-out list of tokens belongs to the page, not to the pill.",
+    "widths": [320, 390]
+  }
+]
