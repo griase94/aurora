@@ -309,7 +309,7 @@
 				`hit-area grid size-full place-items-center rounded-inner border-[length:var(--au-edges-mark-width,1.5px)] transition-colors duration-(--dur-fast) peer-focus-visible:focus-ring forced-colors:forced-color-adjust-none forced-colors:peer-focus-visible:outline-[CanvasText] ${disabled
 						? filled
 							? 'border-transparent bg-ink-300 forced-colors:border-[GrayText] forced-colors:bg-[GrayText]'
-							: 'border-hairline bg-secondary forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'
+							: 'border-control-border/60 bg-secondary forced-colors:border-[GrayText] forced-colors:bg-[Canvas]'
 						: filled
 							? 'border-primary bg-primary forced-colors:border-[Highlight] forced-colors:bg-[Highlight]'
 							: bad

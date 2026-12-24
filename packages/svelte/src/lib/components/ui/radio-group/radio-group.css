@@ -216,8 +216,9 @@
     > [data-slot="radio-group-indicator"] {
     border-color: var(--color-severity-critical-accent);
   }
+  /* A share of the edge at rest: still a circle on the grey card, no longer one to choose. */
   [data-slot="radio-group-item"][data-disabled] > [data-slot="radio-group-indicator"] {
-    border-color: var(--au-edge-hairline);
+    border-color: color-mix(in srgb, var(--au-control-edge) 60%, transparent);
     background: var(--secondary);
   }
   [data-slot="radio-group-item"][data-disabled][data-state="checked"] > [data-slot="radio-group-indicator"] {
