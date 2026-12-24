@@ -57,15 +57,6 @@
       "keep": { "manual": "Give the link class=\"shrink\" where it should wrap beside its title." },
       "story": "components-actions-drilllink--in-context",
       "design": ["type"]
-    },
-    {
-      "components": ["selection-bar"],
-      "look": "changed",
-      "was": "On a narrow phone the label of the select-all broke inside a word.",
-      "now": "It wraps between words, and the count gives way.",
-      "keep": { "none": "defect", "why": "A word was torn in two." },
-      "story": "components-actions-selectionbar--live-select-then-commit",
-      "design": ["lists"]
     }
   ]
 }
