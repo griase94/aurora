@@ -304,7 +304,17 @@ describe("the look rule", () => {
       [{ file: "old.md", text, older: true }],
     );
     expect(more).toEqual([]);
-    expect(says).toContain("old.md does, but it belongs to an earlier change");
+    expect(says).toContain("old.md does, but a release has it already");
+  });
+
+  it("counts a note no release has once it says what the look is now", () => {
+    const text = note({ changes: [changed] });
+    const notes = [{ file: "today.md", text }];
+    const first = note({ changes: [{ ...changed, now: "A blue edge." }] });
+    expect(lookProblems([change], notes, { unreleased: [first] })).toEqual([]);
+    expect(lookProblems([change], notes, { unreleased: [text] })).toHaveLength(
+      1,
+    );
   });
 
   it("offers a block that only misses the two sentences", () => {

@@ -4,8 +4,10 @@
  * markup, classes, styles, defaults or tokens changed is named in the
  * `aurora-entry` block of an upgrade note this pull request adds, either as
  * changed, with the way to keep the old look, or as the same, with the reason.
- * An older note does not do: it belongs to the release that added its file,
- * and an app that comes from a later one never reads it. What counts as a
+ * A note of an earlier release does not do: an app that comes from a later one
+ * never reads it. A note that no release has yet does, once this pull request
+ * makes it say what the look is now: several pull requests go into one release,
+ * and an app compares releases. What counts as a
  * change: scripts/look-diff.mjs.
  *
  *   node scripts/ci/look-check.mjs [--base <ref>] [--head <ref>] [--warn]
@@ -49,27 +51,35 @@ const subject = ({ components, look, keep = {} }) =>
  * What is missing, one text per component; empty when the rule holds.
  * @param {LookChange[]} changes
  * @param {{ file: string, text: string, older?: boolean }[]} notes the notes
- *   this pull request adds or edits; `older`: it was there before
- * @param {{ known?: Parameters<typeof parseEntry>[1], before?: string[] }} [opts]
+ *   this pull request adds or edits; `older`: a release has it already
+ * @param {{ known?: Parameters<typeof parseEntry>[1], before?: string[], unreleased?: string[] }} [opts]
  *   `before`: the texts at the base of the notes it edits, renames or
- *   removes; what they said is about an earlier change, reworded or not
+ *   removes; what they said is about an earlier change, reworded or not.
+ *   `unreleased`: the same for notes that no release has: a change they
+ *   already had word for word is the earlier one, an edited one is this one's
  * @returns {string[]}
  */
-export function lookProblems(changes, notes, { known, before = [] } = {}) {
+export function lookProblems(
+  changes,
+  notes,
+  { known, before = [], unreleased = [] } = {},
+) {
   /** @type {string[]} */
   const problems = [];
   /** @type {Set<string>} */
   const named = new Set();
   /** @type {Map<string, string>} named in a note that was there before */
   const late = new Map();
-  const old = before.flatMap(
-    (text) => parseEntry(text).entry?.changes.map(subject) ?? [],
-  );
+  /** @param {string[]} texts @param {(c: Change) => string} as */
+  const said = (texts, as) =>
+    texts.flatMap((text) => (parseEntry(text).entry?.changes ?? []).map(as));
+  const word = (/** @type {Change} */ c) => JSON.stringify(c);
+  const old = [...said(before, subject), ...said(unreleased, word)];
   for (const { file, text, older } of notes) {
     const r = parseEntry(text, known);
     problems.push(...r.problems.map((p) => `${basename(file)}: ${p}`));
     for (const c of r.entry?.changes ?? []) {
-      const at = old.indexOf(subject(c));
+      const at = old.findIndex((o) => o === subject(c) || o === word(c));
       if (at >= 0) old.splice(at, 1);
       else
         for (const p of c.components)
@@ -84,7 +94,7 @@ export function lookProblems(changes, notes, { known, before = [] } = {}) {
         `${component} may look different, and no upgrade note of this pull request names it`,
         ...(late.has(component)
           ? [
-              `    ${late.get(component)} does, but it belongs to an earlier change: write a note of your own`,
+              `    ${late.get(component)} does, but a release has it already: write a note of your own`,
             ]
           : []),
         ...files.flatMap((f) => [
@@ -148,16 +158,36 @@ function main() {
     .map((l) => l.split("\t"))
     .filter(([, f]) => f?.endsWith(".md") && basename(f) !== "README.md")
     .map(([status, f]) => ({ status, file: String(f) }));
+  let released = "";
+  try {
+    released = git("describe", "--tags", "--abbrev=0", "--match=v*", base);
+  } catch {
+    // Without a tag nobody knows: every note counts as released.
+  }
+  const inTag = new Set(
+    released &&
+      git(
+        "ls-tree",
+        "--full-tree",
+        "--name-only",
+        released.trim(),
+        `${NOTES_DIR}/`,
+      ).split("\n"),
+  );
+  /** Whether an app may have read it. @param {string | undefined} file */
+  const isOut = (file) => !released || inTag.has(String(file));
   const notes = touched
     .filter((t) => t.status !== "D")
     .map(({ file, status }) => ({
       file,
       text: git("show", `${values.head}:${file}`),
-      older: status !== "A",
+      older: status !== "A" && isOut(file),
     }));
-  const before = touched
-    .filter((t) => t.status !== "A")
-    .map(({ file }) => git("show", `${base}:${file}`));
+  const there = touched.filter((t) => t.status !== "A");
+  const textAt = (/** @type {{ file: string }} */ { file }) =>
+    git("show", `${base}:${file}`);
+  const before = there.filter((t) => isOut(t.file)).map(textAt);
+  const unreleased = there.filter((t) => !isOut(t.file)).map(textAt);
   const known = {
     // A part this pull request removes is named too.
     components: new Set([
@@ -176,7 +206,11 @@ function main() {
         .map((f) => basename(f, ".mjs")),
     ),
   };
-  const problems = lookProblems(changes, notes, { known, before });
+  const problems = lookProblems(changes, notes, {
+    known,
+    before,
+    unreleased,
+  });
   if (!problems.length) {
     console.log(
       changes.length
