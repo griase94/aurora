@@ -275,6 +275,14 @@
 		.skeleton-frame {
 			position: relative;
 			overflow: clip;
+			/* The bars are shares of the frame, so the frame brings the width: all
+			   the room there is (margins left out, which 100% would not), and in a
+			   parent as wide as its content 4rem, not nothing. */
+			inline-size: 100%;
+			inline-size: -moz-available;
+			inline-size: -webkit-fill-available;
+			contain: inline-size;
+			contain-intrinsic-inline-size: 4rem;
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			.skeleton-frame::after {
