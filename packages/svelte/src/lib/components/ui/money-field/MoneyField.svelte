@@ -1192,7 +1192,7 @@
 	style:--money-sign-dim={composingSignDim}
 	data-sign-place={size === 'hero' && sign !== 'none' ? signPlace : undefined}
 	style:--money-sign-glyph={sign === 'minus' ? '"−"' : sign === 'plus' ? '"+"' : undefined}
-	style:--money-gap-w={place === 'lead' ? (parts.gap ? '0.2em' : '0.0625em') : undefined}
+	style:--money-gap-w={place === 'lead' ? (parts.gap ? '0.2em' : size === 'hero' ? '0.0625em' : '0') : undefined}
 	style:--money-symbol={size === 'hero' && place === 'lead' ? JSON.stringify(symbol) : undefined}
 	style:--money-accent={disabled ? undefined : question ? 'var(--st-open-ink)' : accent}
 	data-pending={question ? '' : undefined}
@@ -1219,7 +1219,7 @@
 		{ghost}
 		ghostKind="struct"
 		ghostInFit
-		placeholder={place === 'edge' ? example : undefined}
+		placeholder={!readonly && (place === 'edge' || size === 'hero') ? example : undefined}
 		inputmode={phoneSums === 'text' && calcOn ? 'text' : 'decimal'}
 		autocomplete="transaction-amount"
 		autocapitalize="off"
@@ -1332,7 +1332,8 @@
 		@media (forced-colors: active) {
 			.money-field:has(:global(input:disabled)) :global(.smart-ghost[data-kind='struct']),
 			.money-field:has(:global(input:disabled)) .money-cur,
-			.money-field:has(:global(input:disabled)) .money-lead {
+			.money-field:has(:global(input:disabled)) .money-lead,
+			.money-field:has(:global(input:disabled)) :global(.smart-overlay > .smart-sizer::before) {
 				color: GrayText;
 			}
 		}
@@ -1725,24 +1726,57 @@
 		}
 		/* A symbol before the figure (£1,250.00): the two are right-aligned as one
 		   unit, on one line and in one size. The flow keeps its room (.money-lead),
-		   the overlay draws it where the text begins, over an example too. */
+		   the overlay draws it where the text begins, over an example too. That
+		   place is left of the overlay's box once a long amount fills it, so the
+		   overlay does not clip while the text fits. While the overlay cannot be
+		   trusted (the text scrolls, a composition runs) the symbol in the flow
+		   shows instead, as at the default size. */
 		.money-field[data-size='hero'] .money-lead {
-			visibility: hidden;
 			font-size: var(--money-fit, var(--money-figure));
 			font-weight: 700;
 			letter-spacing: -0.01em;
+			color: var(--money-accent, var(--ink-700));
 		}
-		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-overlay > .smart-sizer) {
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-shell[data-fits]:not([data-composing]):has(.smart-overlay) .money-lead) {
+			visibility: hidden;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell[data-fits] .smart-overlay) {
+			overflow: visible;
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-overlay:not(.smart-popline) > .smart-sizer) {
 			position: relative;
 			min-height: 1lh;
 		}
-		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-overlay > .smart-sizer::before) {
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
 			content: var(--money-symbol);
 			position: absolute;
 			right: 100%;
 			padding-right: var(--money-gap-w);
 			visibility: visible;
 			color: var(--money-accent, var(--ink-700));
+		}
+		.money-field[data-size='hero'][data-currency='lead']:has(:global(input:disabled))
+			:global(.smart-shell .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			color: var(--ink-500);
+		}
+		.money-field[data-size='hero'][data-currency='lead']
+			:global(.money-shell[data-popping] .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
+			animation: money-tint var(--money-step-dur) var(--ease-out);
+		}
+		/* Before the page wakes up there is no overlay: symbol and figure stand at
+		   the end as one unit, where they stay. */
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .money-lead) {
+			margin-left: auto;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-slot) {
+			flex: 0 1 auto;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-input) {
+			width: auto;
+			field-sizing: content;
 		}
 		.money-field[data-size='hero'] :global(.smart-ghost[data-kind='struct']) {
 			font-weight: 600;

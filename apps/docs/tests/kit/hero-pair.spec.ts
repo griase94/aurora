@@ -320,3 +320,53 @@ test("a day from the calendar and a press in the date leave the focus in the dat
   await expect(calendar).toBeHidden();
   await expect(input).toBeFocused();
 });
+
+test("a symbol before a large amount stays between the sign and the figure", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-fields-amountfield--symbol-first"), {
+    waitUntil: "load",
+  });
+  await page.evaluate(() => document.fonts.ready);
+  /** Free room between the sign and the drawn symbol, and which of the two symbols shows. */
+  const read = () =>
+    page.locator(".smart-shell").evaluateAll((shells) =>
+      shells.map((shell) => {
+        const sizer = shell.querySelector(".smart-overlay > .smart-sizer")!;
+        const drawn = getComputedStyle(sizer, "::before");
+        const flow = shell.querySelector(".money-lead")!;
+        const sign = shell.querySelector(".money-sign")!;
+        return {
+          fits: shell.hasAttribute("data-fits"),
+          drawn: drawn.content !== "none",
+          clipped:
+            getComputedStyle(sizer.parentElement!).overflowX !== "visible",
+          room:
+            sizer.getBoundingClientRect().left -
+            (parseFloat(drawn.width) + parseFloat(drawn.paddingRight)) -
+            sign.getBoundingClientRect().right,
+          flow: getComputedStyle(flow).visibility === "visible",
+        };
+      }),
+    );
+  await expect.poll(async () => (await read()).length).toBe(4);
+  for (const field of await read()) {
+    expect(field).toMatchObject({
+      fits: true,
+      drawn: true,
+      clipped: false,
+      flow: false,
+    });
+    expect(field.room).toBeGreaterThanOrEqual(-1);
+  }
+
+  // Longer than the field: the text scrolls, and the symbol waits before it.
+  const input = page.locator(".smart-input").first();
+  await input.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("1234567.89+7654321.01+1234567.89+7654321.01");
+  await expect
+    .poll(async () => (await read())[0])
+    .toMatchObject({ fits: false, drawn: false, flow: true });
+});

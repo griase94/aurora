@@ -2036,7 +2036,7 @@
 			{disabled}
 			{readonly}
 			{...ssrValue}
-			placeholder={raw || ghost ? '' : placeholder}
+			placeholder={raw || (ghost && mounted) ? '' : placeholder}
 			aria-describedby={describedBy ?? (host ? host.hintId : lineId)}
 			aria-invalid={ariaInvalidNow ? 'true' : 'false'}
 			data-slot="smart-input"

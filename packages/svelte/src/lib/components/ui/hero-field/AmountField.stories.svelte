@@ -313,6 +313,20 @@
 	{/snippet}
 </Story>
 
+<Story name="Symbol first" exportName="SymbolFirst" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-80 max-w-full flex-col" lang="en">
+			{#each [["Amount", "12.50", "en-GB", "GBP"], ["A long amount", "1,234,567.89", "en-GB", "GBP"], ["Written in Switzerland", "1250.00", "de-CH", "CHF"], ["Not filled in", "", "en-GB", "GBP"]] as [label, value, locale, currency], i (label)}
+				<FieldGroup {label} for="{ctx.id}-{i}">
+					{#snippet children({ describedBy })}
+						<AmountField id="{ctx.id}-{i}" name="amount-{i}" {value} {locale} {currency} direction="out" sign="minus" aria-describedby={describedBy} />
+					{/snippet}
+				</FieldGroup>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
