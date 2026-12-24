@@ -18,7 +18,10 @@
    carries white text keeps 4.5:1 too, a lighter one sets `--gate-ink`.
    `data-aurora-gated="outline"` takes the ground away and draws a dashed edge
    instead: its two knobs are the shares of ground and edge.
-   A bordered or ghost button keeps its ground, and its label drops to ink-500.
+   A bordered button waits on the neutral ground with the neutral edge. One
+   that has a tone keeps it in the label alone: its tint behind its edge, with
+   a grey label, read as an error notice and not as a button. A ghost has
+   nothing but its label, which drops to ink-500.
    Every look waits the same way: no glow, no hover, no press, the default
    cursor, full opacity (fading the button would fade its focus ring). Each is
    four tokens on the look (--gate-ground, --gate-ink, --gate-edge and the
@@ -85,8 +88,23 @@
   [data-button-size][data-look="success"] {
     --_act: var(--cta-success);
   }
-  [data-button-size][data-look="critical"] {
+  [data-button-size]:is([data-look="critical"], [data-look="critical-subtle"]) {
     --_act: var(--sev-critical);
+  }
+  [data-button-size][data-look="warn-subtle"] {
+    --_act: var(--sev-warn-accent);
+  }
+  [data-button-size]:is(
+    [data-look="primary"],
+    [data-look="success"],
+    [data-look="critical"],
+    [data-look="critical-subtle"],
+    [data-look="warn-subtle"]
+  ) {
+    --gate-ink: light-dark(
+      color-mix(in oklab, var(--_act) 70%, var(--ink-900)),
+      color-mix(in oklab, var(--_act) 45%, var(--ink-900))
+    );
   }
   [data-button-size]:is([data-look="primary"], [data-look="success"], [data-look="critical"]) {
     --_gate-tint: light-dark(
@@ -98,10 +116,6 @@
       color-mix(in oklab, var(--_act) 60%, var(--card))
     );
     --gate-ground: color-mix(in srgb, var(--_gate-tint) var(--au-gated-ground, 100%), transparent);
-    --gate-ink: light-dark(
-      color-mix(in oklab, var(--_act) 70%, var(--ink-900)),
-      color-mix(in oklab, var(--_act) 45%, var(--ink-900))
-    );
     --gate-edge: color-mix(in srgb, var(--_gate-dash) var(--au-gated-edge, 0%), transparent);
     --gate-line: dashed;
   }
@@ -127,18 +141,10 @@
       filter: brightness(0.95);
     }
   }
-  /* A bordered or ghost button keeps its ground, with ink-500. */
-  [data-button-size][data-look="secondary"] {
+  /* Every bordered button waits as the neutral one does. */
+  [data-button-size]:is([data-look="secondary"], [data-look="critical-subtle"], [data-look="warn-subtle"]) {
     --gate-ground: var(--au-button-secondary-ground);
     --gate-edge: var(--au-button-edge);
-  }
-  [data-button-size][data-look="critical-subtle"] {
-    --gate-ground: var(--sev-critical-tint);
-    --gate-edge: var(--sev-critical-edge);
-  }
-  [data-button-size][data-look="warn-subtle"] {
-    --gate-ground: var(--sev-warn-tint);
-    --gate-edge: var(--sev-warn-edge);
   }
   [data-button-size]:is([data-look="ghost"], [data-look="link"], [data-look="ghost-critical"], [data-look="link-critical"]) {
     --gate-ground: transparent;
@@ -146,8 +152,6 @@
   }
   [data-button-size]:is(
     [data-look="secondary"],
-    [data-look="critical-subtle"],
-    [data-look="warn-subtle"],
     [data-look="ghost"],
     [data-look="link"],
     [data-look="ghost-critical"],
