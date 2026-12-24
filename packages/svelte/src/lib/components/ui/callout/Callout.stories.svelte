@@ -82,7 +82,7 @@
 		keymap: [],
 		canon: [
 			{ size: "default", classes: "rounded-surface border px-4 py-3.5 gap-3, text-body; tile size-8 centred on the text block (bare glyph size-5 on the first line); actions in their own row, indented by the glyph", guard: "status-kit.test.ts, callout.test.ts" },
-			{ size: "compact", classes: "rounded-surface border py-2 ps-3 pe-2, text-body on one line, at least 10rem of it; actions that do not fit beside it wrap under it; glyph size-4", guard: "callout.test.ts" },
+			{ size: "compact", classes: "rounded-surface border py-2 ps-3 pe-2, text-body on one line, at least 8rem of it; actions that do not fit beside it wrap under it; glyph size-4", guard: "callout.test.ts" },
 			{ size: "slim", classes: "rounded-surface border py-2.5 ps-3 pe-3.5, one paragraph; glyph size-4", guard: "callout.test.ts" },
 			{ size: "stage", classes: "deprecated: the default shape (one radius at every density)", guard: "callout.test.ts" },
 		],

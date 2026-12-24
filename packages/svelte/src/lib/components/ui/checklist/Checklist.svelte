@@ -55,13 +55,16 @@
 
 <!-- Long German compounds (Zuwendungsbestätigung) hyphenate at a syllable
      only where even the whole row is too narrow, never break mid-syllable.
-     The text and the fix link share a wrapping row. Under 25rem (a phone, a
-     narrow card, a tile) the text's basis is more than the row, so every link
-     stands under its text, whatever its length; from 25rem the text keeps at
-     least 14rem and the links stand beside it. Without this the rows of one
-     list switched each by its own link. Intrinsic, so no query at all: `@container`'s inline-size containment collapsed the list
-     to zero width wherever it is sized by its content (a table cell, an auto
-     flex item), and a viewport query missed narrow cards on wide screens. -->
+     The text and the fix link share a wrapping row. In a row under 25rem (a
+     phone, a narrow card, a tile) the text's basis is more than the row, so
+     every link stands under its text, whatever its length. From 25rem the text
+     keeps at least 14rem and the link at most the rest (14.8rem is the text
+     and the gap), so every link stands beside its text and a long one wraps
+     there. Without this the rows of one list switched each by its own link.
+     Intrinsic, so no query at all: `@container`'s inline-size containment
+     collapsed the list to zero width wherever it is sized by its content (a
+     table cell, an auto flex item), and a viewport query missed narrow cards
+     on wide screens. -->
 <!-- `role="list"`: Safari drops the list semantics of a `<ul>` without
      markers. Keyed by place: two rows may carry one label. -->
 <ul role="list" class={cn("checklist flex flex-col", className)} data-testid={testId} data-slot="checklist">
@@ -103,7 +106,7 @@
         {#if !row.ok && row.fixHref}
           <!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied fix href -->
           <a
-            class="ck-fix hit-area inline-flex min-h-6 max-w-full shrink-0 items-center gap-0.5 rounded-inner text-meta font-semibold [overflow-wrap:anywhere] text-primary-text underline-offset-2 hover:underline focus-visible:focus-ring"
+            class="ck-fix hit-area inline-flex min-h-6 max-w-[max(calc(100%_-_14.8rem),min(100%,calc((25rem_-_100%)*999)))] shrink-0 items-center gap-0.5 rounded-inner text-meta font-semibold [overflow-wrap:anywhere] text-primary-text underline-offset-2 hover:underline focus-visible:focus-ring"
             href={row.fixHref}
             aria-describedby="{uid}-{i}"
             >{row.fixLabel ?? t.fix}<ChevronRight class="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" /></a
