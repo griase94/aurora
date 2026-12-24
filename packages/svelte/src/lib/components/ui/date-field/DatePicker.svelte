@@ -82,9 +82,9 @@
 		onselect: (iso: string) => void;
 		/** Called after the calendar closes, so the field can take focus back. */
 		onclose?: () => void;
-		/** The date message pack (labels, the bounds hint, the calendar's). Default German. */
+		/** The date message pack (labels, the bounds hint, the calendar's). Default English. */
 		messages?: Partial<DateChromeMessages>;
-		/** The field's own today, ISO (default Berlin's): the calendar's ring and quick picks. */
+		/** The field's own today, ISO (default: the app's, from AuroraContext): the calendar's ring and quick picks. */
 		today?: string;
 	}
 </script>

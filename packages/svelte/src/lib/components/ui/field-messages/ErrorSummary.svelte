@@ -2,7 +2,7 @@
 	export interface ErrorSummaryItem {
 		/** Stable key (a field id, or `block:field`). */
 		key: string;
-		/** What the field is called on screen, „Betrag", „Auslage 2 · Beleg". */
+		/** What the field is called on screen: “Amount”, “Claim 2 · Receipt”. */
 		label: string;
 		/** The sentence the field shows: what is wrong and how to fix it. */
 		message: string;

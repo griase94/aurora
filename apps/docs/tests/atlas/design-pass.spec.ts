@@ -10,6 +10,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { go, trackRequests } from "./_helpers/route";
+import { pageHeight, scrollStep } from "./_helpers/scroll";
 import { privateConfig } from "../../scripts/private-names.mjs";
 
 const PUBLIC = process.env["ATLAS_PUBLIC"] === "1";
@@ -135,12 +136,10 @@ test.describe("design pass", () => {
     // 1/18.
     await page.goto("/#/all");
     await page.waitForSelector("[data-tile]");
-    await page.evaluate(async () => {
-      for (let y = 0; y < document.documentElement.scrollHeight; y += 500) {
-        window.scrollTo(0, y);
-        await new Promise((r) => setTimeout(r, 120));
-      }
-    });
+    for (let y = 0; y < (await pageHeight(page)); y += 500) {
+      await scrollStep(page, y);
+      await page.waitForTimeout(120);
+    }
     await page.waitForTimeout(1500);
     const tiles = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("main [data-tile]")].map(

@@ -44,7 +44,7 @@
 		onRemoveToken?: (key: string) => void;
 		/**
 		 * `/` focuses the field. Off by default: WCAG 2.1.4 wants a way to turn
-		 * a one-key shortcut off, and that switch (Einstellungen,
+		 * a one-key shortcut off, and that switch (a setting,
 		 * `setSlashShortcut`) ships with the first route that turns it on.
 		 */
 		shortcut?: boolean;

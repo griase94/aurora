@@ -68,7 +68,7 @@
 	export type EmptyStateProps = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		/** Overrides of this instance's words (the list family). */
 		messages?: Partial<ListMessages>;
-		/** What is empty, in a few words; `no-results` falls back to „Nichts gefunden". */
+		/** What is empty, in a few words; `no-results` falls back to “Nothing found”. */
 		title?: string;
 		/** One sentence: what goes here, or why nothing shows. */
 		description?: string;
