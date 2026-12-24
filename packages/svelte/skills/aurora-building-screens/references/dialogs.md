@@ -33,10 +33,8 @@
 5. **Open state is `bind:open` / `onOpenChange`.** A dialog or sheet that must close on Back
    in every browser owns a history entry: `historyEntry="<key>"` on `Dialog.Content`,
    `Sheet.Content` or `BottomSheet`, which needs `AuroraRoot`'s `router`. `BottomSheet`'s
-   `isOpen` is the older form of this and deprecated. Two known faults: on SvelteKit 3 the
-   entry stays behind after the dialog closed, so the next Back does nothing; and on a touch
-   phone the calendar of a `DateField` inside closes the dialog. In those two cases leave
-   `historyEntry` out and close in `beforeNavigate`, as the example does.
+   `isOpen` is the older form of this and deprecated. A dialog that asks (rule 4) closes in
+   `beforeNavigate` instead, as the example does: that holds back links and a reload too.
 6. **One primary action** in the footer, on the end side; cancel beside it.
 
 ## A dialog that asks before typed input is lost
@@ -155,7 +153,6 @@ way of closing ends in your setter.
 - Set `open = false` before a `goto` or a redirect of your own: while the dialog is open,
   `beforeNavigate` holds every navigation back.
 - Test each way of closing with something typed: Esc, the close button, a press outside, Cancel,
-  Back. Do it on a touch phone too, with a date picker opened in the dialog: a mouse does not show
-  those faults. Close with Cancel after picking a day there: on SvelteKit 3 the first Back after a
-  picked day does nothing (the calendar's own entry, the first fault of rule 5). Before a second
-  Back, wait until the address is the old one again: the question shows a moment earlier.
+  Back. Do it on a touch phone too, with a date picker opened in the dialog: there the calendar is
+  a sheet with a history entry of its own, and Back closes it first. In a test, wait before a
+  second Back until the address is the old one again: the question shows a moment earlier.

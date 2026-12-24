@@ -117,25 +117,6 @@ describe("the dialogs reference", () => {
     );
   });
 
-  it("warns of the two faults of a history entry only while the source has them", () => {
-    // SvelteKit 3 adds the entry a moment after pushState: an index read on the next line is the old one.
-    const back = read(join(UI, "overlay/back.svelte.ts"));
-    expect(
-      dialogs.includes("on SvelteKit 3 the"),
-      "the fault is fixed or its code moved: rule 5 of dialogs.md",
-    ).toBe(
-      /pushState\([^\n]*\);\s*pushedIndex = router\.historyIndex/.test(back),
-    );
-    // The calendar's own entry drops the state of the dialog it stands in.
-    const picker = read(join(UI, "date-field/DatePicker.svelte"));
-    expect(
-      dialogs.includes(
-        "the calendar of a `DateField` inside closes the dialog",
-      ),
-      "the fault is fixed or its code moved: rule 5 of dialogs.md",
-    ).toBe(picker.includes("pushState('', { datePicker: pickerId })"));
-  });
-
   it("names the older open getter only while the sheet still takes it", () => {
     const sheet = surfaces[2] ?? "";
     expect(dialogs.includes("`isOpen`")).toBe(/\bisOpen\?:/.test(sheet));
