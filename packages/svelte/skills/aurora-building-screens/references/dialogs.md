@@ -93,6 +93,12 @@ way of closing ends in your setter.
   });
   // The question closes first: closed together, neither gives the focus back.
   const discard = () => void tick().then(() => (open = false));
+  // "Keep editing" goes on in the field, not on the button that was pressed.
+  function backToField(event: Event) {
+    if (!lastField) return;
+    event.preventDefault();
+    lastField.focus();
+  }
 
   function save(event: SubmitEvent) {
     event.preventDefault();
@@ -104,7 +110,6 @@ way of closing ends in your setter.
 <Dialog.Root bind:open={() => open, setOpen}>
   <Dialog.Content dragToDismiss={false}>
     <Dialog.Header><Dialog.Title>Entry</Dialog.Title></Dialog.Header>
-    <!-- A press outside takes the focus away before the question opens. -->
     <form
       id="entry-form"
       bind:this={form}
@@ -131,7 +136,7 @@ way of closing ends in your setter.
       confirmLabel="Discard"
       messages={{ cancel: "Keep editing" }}
       onConfirm={discard}
-      contentProps={{ returnFocus: () => lastField }}
+      contentProps={{ onCloseAutoFocus: backToField }}
     />
   </Dialog.Content>
 </Dialog.Root>
@@ -141,4 +146,5 @@ way of closing ends in your setter.
   `beforeNavigate` holds every navigation back.
 - Test each way of closing with something typed: Esc, the close button, a press outside, Cancel,
   Back. Do it on a touch phone too, with a date picker opened in the dialog: a mouse does not show
-  those faults.
+  those faults. Close with Cancel after picking a day there: on SvelteKit 3 the first Back after a
+  picked day does nothing (the calendar's own entry, the first fault of rule 5).

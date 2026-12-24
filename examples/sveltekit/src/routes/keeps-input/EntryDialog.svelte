@@ -46,6 +46,12 @@
 	});
 	// The question closes first: closed together, neither gives the focus back.
 	const discard = () => void tick().then(() => (open = false));
+	// "Keep editing" goes on in the field, not on the button that was pressed.
+	function backToField(event: Event) {
+		if (!lastField) return;
+		event.preventDefault();
+		lastField.focus();
+	}
 
 	function save(event: SubmitEvent) {
 		event.preventDefault();
@@ -57,7 +63,6 @@
 <Dialog.Root bind:open={() => open, setOpen}>
 	<Dialog.Content dragToDismiss={false}>
 		<Dialog.Header><Dialog.Title>Entry</Dialog.Title></Dialog.Header>
-		<!-- A press outside takes the focus away before the question opens. -->
 		<form
 			id="entry-form"
 			bind:this={form}
@@ -84,7 +89,7 @@
 			confirmLabel="Discard"
 			messages={{ cancel: "Keep editing" }}
 			onConfirm={discard}
-			contentProps={{ returnFocus: () => lastField }}
+			contentProps={{ onCloseAutoFocus: backToField }}
 		/>
 	</Dialog.Content>
 </Dialog.Root>

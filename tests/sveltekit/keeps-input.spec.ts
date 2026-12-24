@@ -139,7 +139,9 @@ test.describe("on a touch phone", () => {
     await day.tap();
     await expect(calendar).toBeHidden();
     await expect(page.locator("#entry-date")).not.toHaveValue("");
-    await page.evaluate(() => history.back());
+    // Cancel, not Back: on SvelteKit 3 the calendar's own history entry stays
+    // after a picked day, and the first Back only takes that one.
+    await dialog(page).getByRole("button", { name: "Cancel" }).tap();
     await expect(question(page)).toBeVisible();
     await stays(page);
   });
