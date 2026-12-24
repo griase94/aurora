@@ -527,7 +527,7 @@ export const lintGeometry = async ({
       const moved = rect(target);
       if (moved.top !== r.top || moved.left !== r.left) await frames();
       r = rect(target);
-      const c = centre(r);
+      let c = centre(r);
       const mine = (hit: Element | null) =>
         !!hit &&
         (target.contains(hit) ||
@@ -543,7 +543,20 @@ export const lintGeometry = async ({
           c.x < b.left || c.x > b.right || c.y < b.top || c.y > b.bottom;
       }
       if (clipped) continue;
-      const hit = document.elementFromPoint(c.x, c.y);
+      let hit = document.elementFromPoint(c.x, c.y);
+      // Under a pinned bar where it happens to stand: scrolled away from it,
+      // a control is free. Covered is what no scrolling brings out.
+      if (hit && !mine(hit) && !hit.contains(target)) {
+        target.scrollIntoView({
+          block: "center",
+          inline: "nearest",
+          behavior: "instant",
+        });
+        await frames();
+        r = rect(target);
+        c = centre(r);
+        hit = document.elementFromPoint(c.x, c.y);
+      }
       if (wants("covered") && hit && !mine(hit) && !hit.contains(target)) {
         // The middle of a control may hold a control of its own (a row link).
         const inner = hit.closest(CONTROL);
@@ -739,6 +752,10 @@ export const lintGeometry = async ({
       for (const { b, r } of rects) {
         const others = [
           ...rects.filter((x) => x.b !== b).map((x) => x.r),
+          // A field whose frame is not one of the known ones still fills the row.
+          ...controls
+            .filter((c) => form.contains(c) && !b.contains(c))
+            .map((c) => rect(c)),
           ...lines
             .filter(
               (l) =>

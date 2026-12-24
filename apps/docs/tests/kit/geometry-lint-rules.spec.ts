@@ -120,6 +120,14 @@ const CASES: Case[] = [
     keeps: "pointer-events:none",
   },
   {
+    rule: "covered",
+    name: "the last row under a bar no scrolling clears",
+    page: (part) =>
+      `<div style="${part}">${'<a href="#r" style="display:block;height:60px">Zeile</a>'.repeat(30)}</div><div style="position:fixed;inset:auto 0 0;height:80px;background:#fff"></div>`,
+    breaks: "",
+    keeps: "padding-bottom:80px",
+  },
+  {
     rule: "pinned-ground",
     name: "a bar one can read through",
     page: (part) =>
@@ -134,6 +142,14 @@ const CASES: Case[] = [
       `<form style="display:grid;gap:16px"><input data-slot="input" style="height:44px;width:100%;border:1px solid #888"><input data-slot="date-field" style="height:44px;border:1px solid #888;${part}"></form>`,
     breaks: "width:60%",
     keeps: "width:100%",
+  },
+  {
+    rule: "row-fill",
+    name: "a postcode with, and without, its town beside it",
+    page: (part) =>
+      `<form style="display:grid;gap:16px"><input data-slot="input" style="height:44px;width:100%"><div style="display:flex;gap:8px"><input data-slot="date-field" style="height:44px;width:112px"><input aria-label="Ort" style="height:44px;flex:1;${part}"></div></form>`,
+    breaks: "display:none",
+    keeps: "",
   },
   {
     rule: "row-height",
