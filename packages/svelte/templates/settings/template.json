@@ -75,6 +75,7 @@
     "@aurora/svelte/confirm-dialog",
     "@aurora/svelte/context",
     "@aurora/svelte/dialog",
+    "@aurora/svelte/drill-link",
     "@aurora/svelte/empty-state",
     "@aurora/svelte/field",
     "@aurora/svelte/field-group",

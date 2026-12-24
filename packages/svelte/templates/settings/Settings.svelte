@@ -16,6 +16,7 @@
 	import { ConfirmDialog } from "@aurora/svelte/confirm-dialog";
 	import { useAurora } from "@aurora/svelte/context";
 	import * as Dialog from "@aurora/svelte/dialog";
+	import { DrillLink } from "@aurora/svelte/drill-link";
 	import { EmptyState } from "@aurora/svelte/empty-state";
 	import * as Field from "@aurora/svelte/field";
 	import { FieldGroup } from "@aurora/svelte/field-group";
@@ -104,12 +105,13 @@
 	const refusedAt = (rule: Rule) => (refusal?.rule === rule && refusal !== past && !busy(rule) ? refusal.message : undefined);
 
 	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
+	const days = (count: number | null) => `${(count ?? 0).toLocaleString(aurora.locale)} days`;
 	/** The rules with a value: their name, what the dialog asks, and how the value reads in its row. */
 	const VALUE: { [R in ValueRule]: { name: string; question: string; reads: (rules: ClaimRules) => string } } = {
 		latestAfterDays: {
 			name: "Time to claim",
 			question: "How long after the expense is a claim still taken?",
-			reads: (r) => TIME_TO_CLAIM.find((o) => o.value === String(r.latestAfterDays ?? "none"))?.label ?? `${r.latestAfterDays} days`,
+			reads: (r) => TIME_TO_CLAIM.find((o) => o.value === String(r.latestAfterDays ?? "none"))?.label ?? days(r.latestAfterDays),
 		},
 		secondApprovalFromCents: {
 			name: "Second approval",
@@ -146,7 +148,7 @@
 	/** The choices, with the value in force among them also when it was set elsewhere. */
 	const times = $derived.by(() => {
 		const now = rules ? stored("latestAfterDays") : "none";
-		return TIME_TO_CLAIM.some((o) => o.value === now) ? TIME_TO_CLAIM : [{ value: now, label: `${now} days` }, ...TIME_TO_CLAIM];
+		return TIME_TO_CLAIM.some((o) => o.value === now) ? TIME_TO_CLAIM : [{ value: now, label: days(Number(now)) }, ...TIME_TO_CLAIM];
 	});
 	function change(rule: ValueRule, refused?: RuleRefusal) {
 		if (!rules || locked) return;
@@ -263,13 +265,19 @@
      its rule on a phone and beside it where there is room. -->
 {#snippet value(name: string, description: string, reads: string, rule?: ValueRule)}
 	{@const id = `${uid}-${rule ?? "fixed"}`}
-	<div class="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 @[40rem]:grid-cols-[minmax(0,1fr)_auto_auto]">
-		<div class="col-start-1 row-start-1 min-w-0">
+	{@const changes = rule !== undefined && !locked}
+	<div
+		class={[
+			"grid min-h-11 items-center gap-x-4 py-2.5",
+			changes ? "grid-cols-[minmax(0,1fr)_auto] @[40rem]:grid-cols-[minmax(0,1fr)_auto_auto]" : "@[40rem]:grid-cols-[minmax(0,1fr)_auto]",
+		]}
+	>
+		<div class="col-start-1 row-start-1 flex min-w-0 flex-col gap-0.5">
 			<p class="text-lead text-ink-900">{name}</p>
 			<p class="text-meta text-pretty text-ink-500">{description}</p>
 		</div>
 		<p id="{id}-value" class="col-start-1 row-start-2 mt-1 text-body font-medium text-ink-900 tabular-nums @[40rem]:col-start-2 @[40rem]:row-start-1 @[40rem]:mt-0 @[40rem]:max-w-44 @[40rem]:text-end @[40rem]:text-balance">{reads}</p>
-		{#if rule && !locked}
+		{#if rule && changes}
 			<Button id="{id}-change" class="col-start-2 row-span-2 row-start-1 @[40rem]:col-start-3 @[40rem]:row-span-1" size="sm" variant="secondary" aria-label="Change: {name}" aria-describedby="{id}-value" onclick={() => change(rule)}>Change</Button>
 		{/if}
 	</div>
@@ -282,7 +290,7 @@
 		</EmptyState>
 	{:else}
 		<PageHeader title="Claims">
-			{#snippet meta()}<span>The rules for everyone in {organisation}. A change counts at once.</span>{/snippet}
+			{#snippet meta()}<span>The rules for everyone in {organisation}.{locked ? "" : " A change counts at once."}</span>{/snippet}
 		</PageHeader>
 
 		{#if !rules}
@@ -304,7 +312,7 @@
 		{:else}
 			<div class="flex flex-col gap-stack-loose">
 				{#if changedBy}
-					<Callout tone="neutral" title="You see these rules, others change them" subtitle={changedBy.length > 0 ? `${new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(changedBy)} can do that for you.` : undefined} />
+					<Callout tone="neutral" title="You can see these rules, but not change them" subtitle={changedBy.length > 0 ? `${new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(changedBy)} can do that for you.` : undefined} />
 				{/if}
 
 				<section class={SECTION} aria-labelledby="{uid}-needs">
@@ -321,7 +329,7 @@
 					<div class={CARD}>
 						{@render value(VALUE.secondApprovalFromCents.name, "When a claim needs two people instead of one.", VALUE.secondApprovalFromCents.reads(rules), "secondApprovalFromCents")}
 						<!-- A rule nobody can change is still one people look for here: it says how it stands, and offers nothing. -->
-						{@render value("Approving one's own claim", "Somebody else decides, whatever the amount.", "Never")}
+						{@render value("Approving one’s own claim", "Somebody else decides, whatever the amount.", "Never")}
 					</div>
 				</section>
 
@@ -336,7 +344,7 @@
 				<section class={SECTION} aria-labelledby="{uid}-form">
 					<div class="flex items-baseline justify-between gap-4">
 						<h2 id="{uid}-form" class={HEADING}>The claim form</h2>
-						<Button variant="link" size="sm" href={formHref}>See the form</Button>
+						<DrillLink href={formHref}>See the form</DrillLink>
 					</div>
 					<div class="{CARD_SURFACE} flex flex-col gap-4 p-(--card-pad) sm:flex-row sm:items-center sm:justify-between">
 						<div class="min-w-0">
