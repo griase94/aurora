@@ -9,6 +9,8 @@
     there is no amount, and a submit waits.
 - Decide: `pasteBeside="take"` in a form people fill from invoices or statements all day. A server action that reads the
   same field with `parseMoneyText` then passes `moneyConfig({ pasteBeside: "take" })`.
+- A pasted `Invoice 4711 €250.00` offers 250.00 alone. It offered 4711 as well: a currency belongs to the number it
+  touches now.
 - A disabled `MoneyField` that holds a text with two readings (`1,234` in German) no longer shows chips nobody can press.
 - The pill of a question and of a suggestion under a smart field ("Did you mean [€250.00]?") is drawn anew, for amounts,
   dates, e-mail addresses and towns. It began at the edge of the field's focus ring and had more air below than above.
