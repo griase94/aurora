@@ -1269,7 +1269,7 @@ describe("the read-only look", () => {
     const map = {
       ...brandTokenMaps()[mode],
       ...Object.fromEntries(
-        TOKENS.filter((t) => t.look).map((t) => [
+        TOKENS.filter((t) => t.look && t.look.axis in picked).map((t) => [
           `--${t.name}`,
           (t.look!.presets as Readonly<Record<string, string>>)[
             picked[t.look!.axis]!
@@ -1326,7 +1326,7 @@ describe("the read-only look", () => {
     },
   );
 
-  it("the edge follows both axes, the ground this one alone", () => {
+  it("the edge follows the edges too, the ground which way a field leaves its surface", () => {
     const axes = (name: string) =>
       axisRoles(TOKENS)
         .filter((r) => r.token.name === name)
@@ -1336,7 +1336,10 @@ describe("the read-only look", () => {
       "data-aurora-edges",
       "data-aurora-readonly",
     ]);
-    expect(axes(ROLES[1]!)).toEqual(["data-aurora-readonly"]);
+    expect(axes(ROLES[1]!)).toEqual([
+      "data-aurora-fields",
+      "data-aurora-readonly",
+    ]);
   });
 });
 
