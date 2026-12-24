@@ -6,9 +6,10 @@
 - The padding at the sides of a cell is 12 px, in a table under 30rem 8 px and under 22rem 6 px. The inset at the edge stays.
   `--au-table-pad` can now be set on any ancestor.
 - In a table that would scroll, a pinned `Table.RowHeader` asks for 45 % of it at most, on two lines, then an ellipsis with
-  the whole name as title. Before, it wrapped down to its longest word. Give a pinned header that holds a control or a detail line `wrap="wrap"`: it is never cut.
+  the whole name as title. While the table fits, the name is never cut and takes as many lines as it needs. Before, it wrapped down to its longest word. Give a pinned header that holds a control or a detail line `wrap="wrap"`: it is never cut.
   `wrap="truncate-middle"` is new, for a code whose end tells it apart.
 - The hover band is drawn on rows with a link, an action, an `onclick` or a selection. `rowHover="always"` draws it on every row.
+  It lies on the library's cells: a plain `<td>` in a `Table.Row` has none, so make it a `Table.Cell`.
 - A `plain` table with `--au-table-max-width` stands at the start of its box. `justify="center"` centres it.
 - A cell whose text is cut has the whole text as its `title`, in every column with `wrap="truncate"` too; a `title` of your own
   stays. A test that looks a cell up by its title may find more than before.

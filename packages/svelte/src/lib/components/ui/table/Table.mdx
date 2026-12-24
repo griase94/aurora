@@ -222,8 +222,8 @@ A table wider than its box scrolls sideways inside its region, which becomes a
 named tab stop. A pinned first column (`pin="start"`) stays in view and draws
 its edge only while content passes under it; a side without a pin fades.
 
-A pinned `Table.RowHeader` keeps its width and its full name while the table
-fits, on as many lines as it needs. In a table that would scroll it takes 45 % of the box at most (`--au-table-pin-max`, a
+A pinned `Table.RowHeader` is never cut while the table fits: it takes as many
+lines as it needs. In a table that would scroll it takes 45 % of the box at most (`--au-table-pin-max`, a
 length, changes that): a longer name takes a second line and then an ellipsis,
 with the whole name as its title. Room left over goes to all columns, and the
 name uses its share of it. The
