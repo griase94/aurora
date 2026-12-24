@@ -74,7 +74,7 @@
 			"--segment-chip-edge",
 			"--card",
 			"--elev-1",
-			"--primary-text",
+			"--au-selected-text",
 			"--ring",
 			"--ink-500",
 			"--ink-900",

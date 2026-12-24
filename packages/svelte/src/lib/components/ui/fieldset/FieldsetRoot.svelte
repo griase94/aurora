@@ -43,7 +43,7 @@
 		/**
 		 * The pitch of the fields inside, frame to next label: `auto`, `dense`, `tight`,
 		 * `snug`, `regular` or `roomy`. Default: the nearest scope's, the app's `formRhythm`
-		 * or a density's (`compact` starts at tight, every other at `auto`).
+		 * else `auto` (at most tight in a `compact` density).
 		 */
 		rhythm?: FormRhythm;
 		/** The `Fieldset.Legend` and the Fields. */

@@ -86,6 +86,8 @@
 		invalid?: boolean;
 		/** Static hint, only when the field stands alone. */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** The field's name for "suggestion below" (default: the text of its `<label>`). */
 		label?: string;
 		/** Extra domains, merged over the core list; weight defaults to "above every provider". */
@@ -293,6 +295,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		domains = [],
 		remembered = [],
@@ -1043,6 +1046,7 @@
 	{describedBy}
 	{invalid}
 	{hint}
+	{keepHint}
 	{label}
 	{seededCheck}
 	inputmode="email"

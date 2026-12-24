@@ -11,7 +11,7 @@
 	import { Select } from "./select/index.js";
 	import { Button } from "./button/index.js";
 
-	type Layout = "inline" | "stack" | "stack-reverse";
+	type Layout = "inline" | "stack";
 
 	// One id per rendered specimen: a docs page renders the form several times.
 	let idSeq = 0;
@@ -86,7 +86,7 @@
 		tags: ["status:stable"],
 		parameters: { kit },
 		argTypes: {
-			layout: { control: "inline-radio", options: ["inline", "stack", "stack-reverse"] },
+			layout: { control: "inline-radio", options: ["inline", "stack"] },
 			submitWidth: { control: "inline-radio", options: ["fill", "label"] },
 			missing: { control: "object" },
 			submitting: { control: "boolean" },
@@ -206,7 +206,7 @@
 <!-- A secondary action before the submit, at the four widths the footer is
      checked at. The frames keep their real widths (scrolling inside this
      block on a phone), so the footer answers to its own width, not the
-     window's. Switch `layout` in the controls to compare the three. -->
+     window's. Switch `layout` in the controls to compare the two. -->
 <Story name="Widths" exportName="Widths">
 	{#snippet template(args)}
 		<div class="flex max-w-full flex-col gap-6 overflow-x-auto p-1">

@@ -134,7 +134,7 @@ test("in a form a stacked pair keeps the form's gap", async ({ page }) => {
   expect(await gap(null)).toBe("12px");
   expect(await gap("tight")).toBe("16px");
   expect(await gap("regular")).toBe("16px");
-  expect(await gap("dense")).toBe("10px");
+  expect(await gap("dense")).toBe("12px");
 });
 
 test("the date follows the Betrag when a long sum makes the Betrag step down", async ({

@@ -270,6 +270,8 @@
 		invalid?: boolean;
 		/** Static hint, only when the field stands alone (inside a FieldGroup, the group's hint). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** The field's name for gaps and "suggestion below" (default: the text of its `<label>`). */
 		label?: string;
 		/** A fixed affix before the value (`AUS-`, a sign). Never part of the value. It is where the refusal tint plays. */
@@ -418,7 +420,7 @@
 </script>
 
 <script lang="ts" generics="V = unknown">
-	import { useMessages } from '../_shared/aurora-context.js';
+	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { onFormReset } from '../_shared/form-reset.js';
 	/**
 	 * SmartField — the shell every smart input is built from. A field (email, IBAN, amount, date, postcode) brings a `Mask`
@@ -510,6 +512,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		lead,
 		leadInteractive = false,
@@ -554,6 +557,7 @@
 
 	const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 	const host = getFieldLineHost();
+	const aurora = useAurora();
 	// A docs-page still (SmartStill): the field acts focused without the
 	// document's focus, and a frozen still never ends its typing pause.
 	const still = getSmartStill();
@@ -2145,6 +2149,7 @@
 		forId={id}
 		content={lineContent ?? (restAt === 'line' && atRest ? restContent(atRest) : null)}
 		hinted={!!hint}
+		kept={(keepHint ?? aurora.keepHint) ? hint : undefined}
 		hold={focused}
 		reserve={!disabled && !readonly && lineRows}
 		roomBelow={!!atRest && restRow.open}

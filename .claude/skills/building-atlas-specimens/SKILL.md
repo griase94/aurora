@@ -93,7 +93,8 @@ or provenance.
 - Keep broad `:has()` selectors (`html:has(…)`, `.a .b:has(…) > *`) out of component and site
   CSS: the browser re-checks a `:has()` on DOM changes inside its anchor, so a broad one
   turns each insertion into a restyle of the whole document. Use a data attribute the
-  component sets. Measure before relying on `content-visibility: auto`.
+  component sets. `kit:handbook:check` fails on the second form and on Tailwind's
+  `group-has-*`. Measure before relying on `content-visibility: auto`.
 - Read layout once and write in `requestAnimationFrame`; never read layout in a pointer or
   scroll handler.
 - React to the event that means "ready" (`ResizeObserver`, `document.fonts.ready`,

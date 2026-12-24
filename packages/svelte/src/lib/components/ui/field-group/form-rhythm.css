@@ -11,8 +11,8 @@
    field's, and what takes its place later finds that room and moves nothing.
 
      --au-form-row-gap  the pitch of a scope (a token: 0.625rem or more; it
-                        starts as `auto`, and at 1rem in a compact scope; from
-                        2rem on a one-line sentence moves nothing)
+                        starts as `auto`, and from 48rem at 1rem in a compact
+                        scope; from 2rem on a one-line sentence moves nothing)
      --_form-rows       the pitch in effect: set on the form and on a part that
                         names a rhythm; 1rem outside a form
      --_form-gap        what the form's container gives of it
@@ -62,7 +62,7 @@
      Dialog and Sheet carry the attribute themselves, beside their density. */
   [data-aurora-form-rhythm="auto"],
   [data-app-form-rhythm="auto"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
   @media (width >= 48rem) {
     [data-aurora-form-rhythm="auto"],
@@ -72,7 +72,7 @@
   }
   [data-aurora-form-rhythm="dense"],
   [data-app-form-rhythm="dense"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
-    --au-form-row-gap: 0.625rem;
+    --au-form-row-gap: 0.75rem;
   }
   [data-aurora-form-rhythm="tight"],
   [data-app-form-rhythm="tight"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) {
@@ -93,7 +93,7 @@
 
   /* `auto` in a Dialog or Sheet, named or as what a form starts from: a column
      of its own, no wider on a large screen, and the whole form should be in
-     view. Tight at every width, dense where the overlay is a phone's sheet.
+     view. Dense on a phone, as on a page, and no wider than tight from 48rem.
      The overlay itself, unless an element around it names another rhythm; a
      part of it that names `auto`; a density of its own in there. */
   :is([data-slot="dialog-content"], [data-slot="sheet-content"]):is(
@@ -106,9 +106,9 @@
       [data-aurora-form-rhythm="auto"],
       [data-aurora-density]:not([data-aurora-form-rhythm], [data-app-form-rhythm]:not([data-app-form-rhythm="auto"]))
     ) {
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
-  @media (width < 40rem) {
+  @media (width >= 48rem) {
     :is([data-slot="dialog-content"], [data-slot="sheet-content"]):is(
         [data-aurora-form-rhythm="auto"],
         [data-aurora-density]:not([data-aurora-form-rhythm]),
@@ -119,7 +119,7 @@
         [data-aurora-form-rhythm="auto"],
         [data-aurora-density]:not([data-aurora-form-rhythm], [data-app-form-rhythm]:not([data-app-form-rhythm="auto"]))
       ) {
-      --au-form-row-gap: 0.625rem;
+      --au-form-row-gap: 1rem;
     }
   }
 
@@ -229,11 +229,13 @@
   }
   /* A chip row is taller than a sentence. It stands close under its own field
      and draws over the free room, so a question that comes while someone
-     types moves nothing and is never nearer to the next label. Outside a form
-     nobody knows the gap that follows, so it reaches into none. */
+     types moves nothing and is never nearer to the next label. Its whole box,
+     2 px of padding and a chip, comes to one text row, whatever way the label
+     keeps. Outside a form nobody knows the gap that follows, so it reaches
+     into none. */
   [data-chips]:has(.smart-chip) {
     margin-block: calc(0.0625rem - var(--_form-label))
-      max(-1 * var(--_form-gap, 0rem), 1.2375rem - var(--_chip-h));
+      max(-1 * var(--_form-gap, 0rem), 0.8625rem + var(--_form-label) - var(--_chip-h));
   }
   [data-chips]:not(:has(.smart-chip)) {
     margin-block-end: max(-1 * var(--_form-gap, 0rem), -0.625rem);
@@ -265,7 +267,7 @@
     > [data-line="empty"]:last-child {
     padding-block-end: 0;
   }
-  /* What sends the form stands one step further off than the next field: 28 px
+  /* What sends the form stands one step further off than the next field: 24 px
      on a phone, 32 from 48rem. Outside a form a FormFooter brings 1.5rem, for a
      parent that gives no gap. */
   :is([data-slot="fieldset"], .form-rows) > [data-slot="form-footer"] {

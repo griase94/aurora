@@ -26,10 +26,7 @@ the way this repository writes them.`,
   seed(h) {
     PAGE.forEach((p) => h.remove(p));
     // the old page's allowance for maintainer jargon goes with it
-    h.write(
-      VOICE,
-      h.read(VOICE).replace(/^.*ConnectionStatus\.mdx": \d+,\n/m, ""),
-    );
+    h.swap(VOICE, /^.*ConnectionStatus\.mdx": \d+,\n/m, "");
   },
   solve: (h) =>
     PAGE.forEach((p) =>

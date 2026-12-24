@@ -15,7 +15,8 @@
   `engine="mask"` its calendar button is 24 px wide there again (it had grown to 44 px and cut the year).
 - `MoneyField size="hero"` and `AmountField`: the € is never larger than its figure.
 - The calendar on a 320 px phone shows the month's whole name.
-- `IbanField` on a 320 px phone: a whole German IBAN shows, its groups stand a little closer.
+- `IbanField` on a 320 px phone: the groups of an IBAN stand a little closer, so a German one is larger at rest,
+  and less of its start is out of view while someone types at its end.
 - `GateLine`: where an option's label does not fit on one line, the options wrap, two of them each to a full row;
   the label broke into two lines inside its chip. In a gate narrower than 22rem the options' icons are left out.
 - An `Input`, a `Textarea` or any other text field that is disabled or read-only does not show its placeholder: an example
@@ -84,8 +85,8 @@
     {
       "components": ["iban-field"],
       "look": "changed",
-      "was": "On a 320 px phone a whole German IBAN lost its country and check digits under the edge.",
-      "now": "Its groups stand a little closer there and all of it shows.",
+      "was": "On a 320 px phone a German IBAN lost its country under the edge while the caret stood at its end.",
+      "now": "Its groups stand a little closer there: about half as much of it is out of view, and at rest it is a little larger.",
       "keep": {
         "none": "defect",
         "why": "The part that was cut is the part a person compares."

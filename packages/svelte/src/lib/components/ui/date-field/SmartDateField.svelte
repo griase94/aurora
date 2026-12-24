@@ -145,6 +145,8 @@
 		timing?: Partial<TimingOptions>;
 		/** Static hint when the field stands alone (inside a FieldGroup, the group's). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		placeholder?: string;
 		/** Server / form error: shown at once, gone on the next edit. */
 		error?: string;
@@ -255,6 +257,7 @@
 		seededCheck = DATE_SEEDED_CHECK,
 		timing,
 		hint,
+		keepHint,
 		placeholder,
 		error,
 		messages,
@@ -1322,6 +1325,7 @@
 		{error}
 		placeholder={placeholder ?? datePlaceholder(m, order)}
 		{hint}
+		{keepHint}
 		label={label ?? ariaLabel}
 		size={variant === 'hero' ? 'hero' : size === 'pair' ? 'pair' : 'default'}
 		{width}

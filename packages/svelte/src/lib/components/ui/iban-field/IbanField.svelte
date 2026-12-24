@@ -84,6 +84,8 @@
 		invalid?: boolean;
 		/** Standalone only (inside a FieldGroup, the group's hint). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** Names the field when it stands on its own, outside a FieldGroup. */
 		label?: string;
 		/**
@@ -264,6 +266,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		defaultCountry = 'DE',
 		countryMode = 'ghost',
@@ -1155,6 +1158,7 @@
 	{describedBy}
 	{invalid}
 	{hint}
+	{keepHint}
 	{label}
 	{seededCheck}
 	{ghost}
@@ -1248,9 +1252,10 @@
 		:global(.iban-shell:not(.iban-dots):not(.iban-tight) [data-slot='smart-ghost'][data-kind='struct']) {
 			word-spacing: 0.095em;
 		}
-		/* A field of a 320 px phone is a few pixels short of a whole DE IBAN at
-		   16 px: the groups take the tighter gap there, so its country and check
-		   digits stay in view when it is compared with the paper. */
+		/* A field of a 320 px phone is short of a whole DE IBAN at 16 px. The
+		   groups take the tighter gap there: at rest the value steps down less to
+		   show whole, and with the caret at its end less of its start is out of
+		   view (12 px in a field of 288, where it was 22). */
 		@container (max-width: 16.75rem) {
 			:global(.smart-shell.iban-shell:not([data-size='hero']) .smart-slot) {
 				word-spacing: -0.12em;
