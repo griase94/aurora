@@ -15,6 +15,7 @@
 	import { useDensity } from "../density/index.js";
 	import { warnOnce } from "../dialog/context.js";
 	import { watchArrival } from "../overlay/arrival.svelte.js";
+	import { createFocusOnce } from "../overlay/focus-once.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
@@ -32,6 +33,8 @@
 		align = "start",
 		portalProps,
 		class: className,
+		onOpenAutoFocus,
+		onCloseAutoFocus,
 		child,
 		children,
 		"aria-label": ariaLabel,
@@ -98,6 +101,8 @@
 		menu.id = id;
 	};
 
+	const once = createFocusOnce(() => !!menu?.open, () => ref);
+
 	/** The menu's name: its own, else its trigger's, read again at each opening. */
 	const name = $derived.by(() => {
 		void menu?.open;
@@ -127,6 +132,8 @@
 		data-slot="dropdown-menu-content"
 		{name}
 		{portal}
+		{onOpenAutoFocus}
+		{onCloseAutoFocus}
 		class={className}
 		aria-label={ariaLabel}
 		aria-labelledby={ariaLabelledby}
@@ -142,6 +149,8 @@
 			{sideOffset}
 			{align}
 			dir={menu?.dir}
+			onOpenAutoFocus={(e) => void (once.hadIt(e) || onOpenAutoFocus?.(e))}
+			onCloseAutoFocus={(e) => void (once.stays(e) || onCloseAutoFocus?.(e))}
 			aria-label={ariaLabel}
 			aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : menu?.trigger?.id || undefined)}
 			class={cn(
