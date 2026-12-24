@@ -74,6 +74,45 @@ describe("FormFooter secondary", () => {
     expect(actions().getAttribute("data-layout")).toBe("stack");
   });
 
+  it.each([
+    [undefined, "inline"],
+    ["stack", "stack"],
+    ["stack-reverse", "stack-reverse"],
+  ] as const)("sticky with layout=%s lays out %s", (layout, attr) => {
+    render(Harness, { props: { sticky: true, layout } });
+    expect(actions().getAttribute("data-layout")).toBe(attr);
+  });
+
+  it("grows the submit, and a lone secondary, on a narrow footer in inline only", () => {
+    const secondary = () =>
+      actions().querySelector("[data-slot='form-footer-secondary']")!.classList;
+    render(Harness, { props: { sticky: true } });
+    const submit = screen.getByRole("button", { name: "Speichern" });
+    expect(submit.classList.contains("grow-[999]")).toBe(true);
+    expect(submit.classList.contains("@md:grow-0")).toBe(true);
+    for (const cls of ["grow", "flex-wrap", "*:grow", "@md:grow-0"])
+      expect(secondary().contains(cls)).toBe(true);
+    cleanup();
+    render(Harness);
+    expect(
+      screen
+        .getByRole("button", { name: "Speichern" })
+        .classList.contains("grow-[999]"),
+    ).toBe(false);
+    expect(secondary().contains("grow")).toBe(false);
+  });
+
+  it("drops the busy label out of the inline row's line breaking", () => {
+    render(Harness, { props: { sticky: true, submitting: true } });
+    const submit = actions().querySelector('button[type="submit"]')!;
+    expect(submit.classList.contains("basis-0")).toBe(true);
+    cleanup();
+    render(Harness, { props: { sticky: true } });
+    expect(
+      screen.getByRole("button", { name: "Speichern" }).classList.contains("basis-0"),
+    ).toBe(false);
+  });
+
   it("leaves the secondary enabled while submitting and while gaps are open", () => {
     render(Harness, { props: { submitting: true, missing: ["Betrag"] } });
     const cancel = screen.getByRole("button", { name: "Abbrechen" }) as HTMLButtonElement;
