@@ -419,6 +419,11 @@
       "svelte": "./src/lib/components/ui/problem-flag/index.ts",
       "default": "./src/lib/components/ui/problem-flag/index.ts"
     },
+    "./progress": {
+      "types": "./src/lib/components/ui/progress/index.ts",
+      "svelte": "./src/lib/components/ui/progress/index.ts",
+      "default": "./src/lib/components/ui/progress/index.ts"
+    },
     "./query": {
       "types": "./src/lib/engines/query/index.ts",
       "svelte": "./src/lib/engines/query/index.ts",
@@ -971,6 +976,11 @@
         "types": "./dist/components/ui/problem-flag/index.d.ts",
         "svelte": "./dist/components/ui/problem-flag/index.js",
         "default": "./dist/components/ui/problem-flag/index.js"
+      },
+      "./progress": {
+        "types": "./dist/components/ui/progress/index.d.ts",
+        "svelte": "./dist/components/ui/progress/index.js",
+        "default": "./dist/components/ui/progress/index.js"
       },
       "./query": {
         "types": "./dist/engines/query/index.d.ts",

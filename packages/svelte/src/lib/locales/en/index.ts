@@ -22,6 +22,7 @@ import { ibanMessagesEn } from "../../components/ui/iban-field/iban-messages.js"
 import { kbdMessagesEn } from "../../components/ui/kbd/messages.js";
 import { listMessagesEn } from "../../components/ui/list-query/messages.js";
 import { meterMessagesEn } from "../../components/ui/meter/messages.js";
+import { progressMessagesEn } from "../../components/ui/progress/messages.js";
 import { moneyMessagesEn } from "../../components/ui/money-field/money-messages.js";
 import { numberMessagesEn } from "../../components/ui/number-field/messages.js";
 import { overlayMessagesEn } from "../../components/ui/close-button/messages.js";
@@ -64,6 +65,7 @@ export const en: CompletePack = {
   kbd: kbdMessagesEn,
   list: listMessagesEn,
   meter: meterMessagesEn,
+  progress: progressMessagesEn,
   money: moneyMessagesEn,
   number: numberMessagesEn,
   overlay: overlayMessagesEn,
