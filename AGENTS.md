@@ -195,7 +195,8 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 - **Pull requests only**; never push to `main`. Draft until ready. Exactly one label of
   `aurora:{major,minor,patch,skip}`: `skip` only without `packages/**` changes, no `major` while 0.x
-  (`minor` is breaking then). Fill the template's Changelog, Visible in apps and Not checked by CI.
+  (`minor` is breaking then). Fill the template's Changelog, Visible in apps, Codemods and Not
+  checked by CI.
 - **Merge gate:** an independent review of the whole pull request with no blocker and no major
   open, plus a green `ci-ok` on the final head commit. A draft reports `ci-draft`, which is not
   `ci-ok`: the full run a pull request is judged by is the one on its head after it was marked
