@@ -429,7 +429,7 @@
 				<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span class="font-medium text-ink-900 tabular-nums">{number(position)} of {number(total)}</span>
 					<IdChip value={claim.reference} />
-					<span>{claim.claimant.name} · sent {day(claim.sentAt)}</span>
+					<span>{claim.claimant.name} · <span class="whitespace-nowrap">sent {day(claim.sentAt)}</span></span>
 				</span>
 			{/snippet}
 		</PageHeader>
