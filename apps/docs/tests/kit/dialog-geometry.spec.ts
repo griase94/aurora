@@ -249,6 +249,7 @@ test.describe("Icon tile beside the title", () => {
             ]
               .filter(Boolean)
               .join(" "),
+            under: surface.getAttribute("data-head-lead") === "under",
             own: !surface.querySelector('[data-slot="overlay-head-tile"]'),
             described: !!text,
             size: lead.height,
@@ -279,9 +280,15 @@ test.describe("Icon tile beside the title", () => {
           const at = `${story}: ${l.look} ${l.name}`;
           if (!l.own)
             expect(l.size, `${at}: size`).toBeCloseTo(l.short ? 32 : 40, 0);
+          expect(l.wide, `${at}: overflow`).toBeLessThanOrEqual(0);
+          if (l.under) {
+            // Less than 10rem beside the tile: the X keeps to the tile's line.
+            expect(width, `${at}: under`).toBe(320);
+            expect(Math.abs(l.x - l.tile), `${at}: X`).toBeLessThanOrEqual(1);
+            continue;
+          }
           expect(Math.abs(l.x), `${at}: X`).toBeLessThanOrEqual(1);
           expect(l.gap, `${at}: gap`).toBeCloseTo(12, 0);
-          expect(l.wide, `${at}: overflow`).toBeLessThanOrEqual(0);
           if (!l.described)
             expect(Math.abs(l.tile), `${at}: tile`).toBeLessThanOrEqual(1);
           // The middle of the title's line, 6px and one line of the description.
@@ -291,7 +298,6 @@ test.describe("Icon tile beside the title", () => {
             );
         }
       }
-      const phone = width < 640;
       expect([...looks]).toEqual(
         expect.arrayContaining([
           "centered tall alone",
@@ -302,9 +308,10 @@ test.describe("Icon tile beside the title", () => {
           "fullscreen tall alone",
           "fullscreen short alone",
           "bottom docked short described",
-          ...["start", "end", "top"].map(
-            (side) => `${side} ${phone ? "docked" : "sheet"} tall alone`,
-          ),
+          // A frame is narrower than 40rem at every width.
+          "start docked tall alone",
+          "end docked tall alone",
+          "top docked tall alone",
         ]),
       );
     });
@@ -335,7 +342,12 @@ test.describe("Icon tile beside the title", () => {
 });
 
 test.describe("A grabber that only gives way", () => {
-  const start = async (page: Page) => {
+  const start = async (
+    page: Page,
+    reducedMotion: "reduce" | "no-preference" = "no-preference",
+  ) => {
+    // The suite runs under reduced motion, where the pull is ignored.
+    await page.emulateMedia({ reducedMotion });
     await open(page, storyUrl(DRAG_CHOICES), 390, 844);
     await page.getByRole("button", { name: 'dragToDismiss="resist"' }).click();
     const dialog = page.getByRole("dialog", { name: "New customer" }).last();
@@ -373,8 +385,7 @@ test.describe("A grabber that only gives way", () => {
   });
 
   test("under reduced motion a pull moves nothing", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    const { dialog, rest, x, y } = await start(page);
+    const { dialog, rest, x, y } = await start(page, "reduce");
     const before = await rest();
     await page.mouse.move(x, y);
     await page.mouse.down();

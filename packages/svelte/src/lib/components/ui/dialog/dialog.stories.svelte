@@ -543,7 +543,8 @@
 		<div class="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
 			{#each LEADS as row (row.label)}
 				<div style:width="min(100%, {row.width ?? '100%'})">
-					<OverlayFrame page fit={!row.short} short={row.short} height={row.short ? "14rem" : "15rem"} label={row.label}>
+					<!-- A fullscreen dialog is as tall as its frame, so the frame cannot fit it. -->
+					<OverlayFrame page fit={!row.short && row.presentation !== "fullscreen"} short={row.short} height={row.short ? "14rem" : "15rem"} label={row.label}>
 						{#snippet children(to)}
 							<Dialog.Root open>
 								<Dialog.Content portal={to} presentation={row.presentation}>
