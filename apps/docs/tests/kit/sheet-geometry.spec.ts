@@ -367,26 +367,26 @@ for (const [what, story, slot] of [
     page,
   }) => {
     await open(page, storyUrl(story), 1440, 900);
-    const buttons = page
-      .locator(`[data-slot="${slot}"]`)
-      .first()
-      .locator("button");
+    const footer = page.locator(`[data-slot="${slot}"]`).first();
+    const buttons = footer.locator("button");
     await expect(buttons).toHaveCount(2);
-    const boxes = async () => [
-      (await buttons.first().boundingBox())!,
-      (await buttons.last().boundingBox())!,
-    ];
+    // Both at once: a popover may move as its footer grows.
+    const boxes = () =>
+      footer.evaluate((el) =>
+        [...el.querySelectorAll("button")].map((b) => {
+          const { top, bottom, right } = b.getBoundingClientRect();
+          return { top, bottom, right };
+        }),
+      );
     const [cancel, act] = await boxes();
-    expect(Math.abs(cancel!.y - act!.y)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(cancel!.top - act!.top)).toBeLessThanOrEqual(0.5);
     await buttons.last().evaluate((el) => {
       el.textContent = "Create the customer and send the invoices. ".repeat(3);
     });
     const [above, under] = await boxes();
-    expect(under!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
+    expect(under!.top).toBeGreaterThanOrEqual(above!.bottom);
     // Both end on the footer's end edge.
-    expect(
-      Math.abs(under!.x + under!.width - (above!.x + above!.width)),
-    ).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(under!.right - above!.right)).toBeLessThanOrEqual(0.5);
   });
 }
 
