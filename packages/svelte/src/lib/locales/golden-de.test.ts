@@ -109,7 +109,7 @@ describe("German golden: the reference configuration renders unchanged words", (
         expect.getState().snapshotState.snapshotUpdateState !== "all"
       )
         throw new Error(
-          `No golden text for the specimen "${entry.id}". Write it, read it and commit it: pnpm test:fast packages/svelte/src/lib/locales/golden-de.test.ts -u`,
+          `No golden text for the specimen "${entry.id}". Write it, read it and commit it: pnpm test:fast packages/svelte/src/lib/locales/golden-de.test.ts -u -t ${entry.id}`,
         );
       await expect(out).toMatchFileSnapshot(file);
     });
