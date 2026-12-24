@@ -395,29 +395,29 @@
     --_after: 0rem;
   }
 
-  /* Rows at the edge of a padded card (CARD_PAD): their words keep the card's
+  /* Rows at the edge of a padded card (CARD_PAD, or the content of a Card): their words keep the card's
      inset, and the room above and below them, still pressable, reaches into
      it. The last row's content takes that room back, so opening moves nothing. */
-  .p-\(--card-pad\) > .disclosure[data-variant="row"]:first-child,
-  .p-\(--card-pad\)
+  :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure[data-variant="row"]:first-child,
+  :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"])
     > .disclosure-group:first-child
     > .disclosure[data-variant="row"]:first-child {
     margin-block-start: calc(-1 * var(--_block));
   }
-  :is(.p-\(--card-pad\), .p-\(--card-pad\) > .disclosure-group:last-child)
+  :is(:is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]), :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure-group:last-child)
     > .disclosure[data-variant="row"]:last-child {
     --_after: 0rem;
   }
-  :is(.p-\(--card-pad\), .p-\(--card-pad\) > .disclosure-group:last-child)
+  :is(:is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]), :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure-group:last-child)
     > .disclosure[data-variant="row"]:last-child
     > [data-slot="disclosure-actions"],
-  :is(.p-\(--card-pad\), .p-\(--card-pad\) > .disclosure-group:last-child)
+  :is(:is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]), :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure-group:last-child)
     > .disclosure[data-variant="row"]:last-child
     > [data-slot="disclosure-details"]
     > [data-slot="disclosure-summary"] {
     margin-block-end: calc(-1 * var(--_block));
   }
-  :is(.p-\(--card-pad\), .p-\(--card-pad\) > .disclosure-group:last-child)
+  :is(:is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]), :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure-group:last-child)
     > .disclosure[data-variant="row"]:last-child
     > [data-slot="disclosure-details"]
     > [data-slot="disclosure-content"] {
