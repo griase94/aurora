@@ -354,8 +354,9 @@
 				'hit-area absolute inset-y-0 end-0 grid w-[min(2.75rem,44px)] place-items-center rounded-e-control focus-visible:focus-ring',
 			// Under a finger the glyph carries more ink. Typing is the first way in,
 			// so the second way has to stay VISIBLE on the device where the calendar
-			// matters most; on a mouse, hover already advertises it.
-			'text-ink-500 pointer-coarse:text-ink-700',
+			// matters most; on a mouse, hover already advertises it. A caller's own
+			// trigger keeps the ink its `class` names.
+			trigger ? 'text-ink-500' : 'text-ink-500 pointer-coarse:text-ink-700',
 			className
 		)
 	);
@@ -450,7 +451,7 @@
 				bottom inset. A second one of each cost the height that the calendar's
 				last row needs in a phone browser with its bars showing.
 			-->
-			<div class="px-[18px]">
+			<div class="px-5">
 				{@render calendar(44)}
 			</div>
 		</BottomSheet>

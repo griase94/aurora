@@ -361,6 +361,23 @@ test("a symbol before a large amount stays between the sign and the figure", asy
     expect(field.room).toBeGreaterThanOrEqual(-1);
   }
 
+  // The sign beside the figure instead of at the start: both are drawn, the sign first.
+  const beside = await page
+    .locator(".money-field")
+    .first()
+    .evaluate((el) => {
+      const place = el.getAttribute("data-sign-place");
+      el.setAttribute("data-sign-place", "hug");
+      const drawn = getComputedStyle(
+        el.querySelector(".smart-overlay > .smart-sizer")!,
+        "::before",
+      ).content;
+      if (place) el.setAttribute("data-sign-place", place);
+      else el.removeAttribute("data-sign-place");
+      return drawn;
+    });
+  expect(beside).toMatch(/^"−"\s*"£"$/);
+
   // Longer than the field: the text scrolls, and the symbol waits before it.
   const input = page.locator(".smart-input").first();
   await input.click();

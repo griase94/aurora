@@ -1314,7 +1314,7 @@
 			margin-left: 0.5rem;
 		}
 		.money-lead {
-			padding-right: var(--money-gap-w, 0);
+			padding-inline-end: var(--money-gap-w, 0);
 			color: var(--ink-700);
 		}
 		/* Disabled: the symbol dims with the amount (the shell paints the figure
@@ -1724,6 +1724,10 @@
 		.money-field[data-size='hero'] .money-plus {
 			margin-left: 0.25rem;
 		}
+		/* No € behind the figure to dip out of its way: the refused glyph's room stays free. */
+		.money-field[data-size='hero'][data-currency='lead'] .money-plus {
+			margin-inline-start: var(--money-room);
+		}
 		/* A symbol before the figure (£1,250.00): the two are right-aligned as one
 		   unit, on one line and in one size. The flow keeps its room (.money-lead),
 		   the overlay draws it where the text begins, over an example too. That
@@ -2052,16 +2056,19 @@
 			font-weight: 600;
 			color: var(--money-accent, var(--ink-700));
 		}
-		.money-field[data-sign-place='hug'][data-currency='lead']:not([data-empty])
-			:global(.smart-overlay > .smart-sizer::before) {
+		/* As specific as the rule that draws a leading symbol (above), which says no sign. */
+		.money-field[data-sign-place='hug'][data-size='hero'][data-currency='lead']:not([data-empty])
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
 			content: var(--money-sign-glyph) var(--money-symbol);
 		}
 		.money-field[data-sign-place='hug'][data-composing-now][data-composing-look^='edge']
 			:global(.smart-overlay > .smart-sizer::before) {
 			opacity: var(--money-sign-dim, 0.75);
 		}
-		.money-field:is([data-sign-place='hug'], [data-currency='lead'])[data-composing-now][data-composing-look='line']
-			:global(.smart-overlay > .smart-sizer::before) {
+		.money-field[data-sign-place='hug'][data-composing-now][data-composing-look='line']
+			:global(.smart-overlay > .smart-sizer::before),
+		.money-field[data-size='hero'][data-currency='lead'][data-composing-now][data-composing-look='line']
+			:global(.smart-shell[data-fits]:not([data-composing]) .smart-overlay:not(.smart-popline) > .smart-sizer::before) {
 			content: none;
 		}
 	}

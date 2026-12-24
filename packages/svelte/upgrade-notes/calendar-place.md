@@ -42,7 +42,7 @@
       "was": "Under a finger the calendar button of a large date was lighter than that of any other date.",
       "now": "All of them have the darker ink.",
       "keep": {
-        "manual": "In a stylesheet of the app, outside its layers: @media (pointer: coarse) { [data-variant=\"hero\"] [data-testid=\"date-field-trigger\"]:enabled { color: var(--ink-500); } }"
+        "manual": "In a stylesheet of the app, outside its layers: @media (pointer: coarse) { :is([data-variant=\"hero\"], [data-hero-shell]) [data-testid=\"date-field-trigger\"]:enabled { color: var(--ink-500); } }"
       },
       "design": ["fields"]
     }

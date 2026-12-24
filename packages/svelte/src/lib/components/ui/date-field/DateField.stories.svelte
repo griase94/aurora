@@ -436,7 +436,7 @@
 			frame holds the same sheet and calendar open, in a phone-sized frame.
 		-->
 		<div class="max-w-[390px]">
-			<OverlayFrame fit height="38rem">
+			<OverlayFrame fit height="41rem">
 				{#snippet children(to)}
 					<BottomSheet
 						open
@@ -444,7 +444,7 @@
 						description={dateChromeMessagesDe.selectable(undefined, `${YEAR}-10-14`, `${YEAR}-10-14`)}
 						portal={to}
 					>
-						<div class="px-[18px]">
+						<div class="px-5">
 							<DateCalendar value={BELEG} max={`${YEAR}-10-14`} label="Belegdatum" quick={["heute", "gestern"]} cellPx={44} onselect={() => {}} />
 						</div>
 					</BottomSheet>

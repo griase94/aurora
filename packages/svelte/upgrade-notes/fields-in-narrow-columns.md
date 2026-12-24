@@ -44,7 +44,7 @@
       "now": "It stands at the end, before the step buttons.",
       "why": "Every field has its mark at the end.",
       "keep": {
-        "manual": "In a stylesheet of the app, outside its layers: [data-slot=\"number-field\"] > [data-slot=\"input-status\"]:not([data-status=\"readonly\"]) { margin-inline: 0 auto; }"
+        "manual": "In a stylesheet of the app, outside its layers: [data-slot=\"number-field\"] > [data-slot=\"input-status\"]:not([data-status=\"readonly\"]) { margin-inline: 0 auto; } Not on a field with align=\"end\": there the number would move to the start."
       },
       "design": ["fields"]
     },

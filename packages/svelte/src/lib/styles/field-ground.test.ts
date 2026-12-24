@@ -66,6 +66,12 @@ describe("a field's ground", () => {
       );
       if (!disabled) expect(line).toMatch(GROUND);
     }
+    const option = lines("option-grid/OptionGrid.svelte").filter((l) =>
+      l.includes("border-control-border"),
+    );
+    expect(option).toHaveLength(1);
+    expect(option[0]).toMatch(GROUND);
+    expect(option[0]).toContain(CLIP);
     const css = read("radio-group/radio-group.css");
     const rules = css.match(/background: var\(--au-field-ground\);[^}]*/g)!;
     expect(rules).toHaveLength(2); // at rest, and the ring look when chosen
