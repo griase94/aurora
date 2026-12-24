@@ -1,17 +1,21 @@
-# The whole kit over main, every night: every kit shard, the Atlas build and
-# sweep, the router adapter in a SvelteKit app on each major, the kit's visual
-# baselines in the pinned container (advisory), the
-# licences of what the packages install, and a secret scan of the whole
+# The whole of main, every night: lint, types and the unit lane, every kit shard, the Atlas build and
+# sweep, the router adapter in a SvelteKit app on each major, the geometry of
+# every story, the kit's visual baselines in the pinned container (advisory),
+# the licences of what the packages install, and a secret scan of the whole
 # history. Pull requests run only what their diff reaches (ci.yml), so this is
 # where two changes that break each other show up, and a style of one component
 # that changes another one with no import between them.
 #
 # A red scheduled run files one `kit-nightly-red` issue (or comments on the
 # open one) with the merges since the last green one: nothing merges until its
-# cause is fixed or reverted (AGENTS.md). The next green scheduled run closes it. A run started by hand
+# cause is fixed or reverted (AGENTS.md); a finding of the geometry sweep alone
+# files `geometry-red` and stops nothing. The next green scheduled run, or sweep, closes its issue. A run started by hand
 # files nothing. Public-repo safety as in ci.yml: read-only token for every
 # job but the verdict, which may only write issues; actions pinned by commit
 # SHA; no secrets.
+#
+# A green scheduled run is what the day's release waits for: release.yml starts
+# when this ends and releases the commit it ran on. A red one releases nothing.
 name: Kit nightly
 
 on:
@@ -21,19 +25,50 @@ on:
     # both on time and the usual delay are night.
     - cron: "17 21 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "The jobs to run (geometry: that sweep alone, for a branch that changes its rules or its list)"
+        type: choice
+        options: [everything, geometry]
+        default: everything
 
 permissions:
   contents: read
 
 # One run per commit; a second start on the same commit waits instead of
-# cancelling the first.
+# cancelling the first. A geometry sweep on its own never takes the place of a
+# waiting night.
 concurrency:
-  group: kit-nightly-${{ github.sha }}
+  group: kit-nightly-${{ github.sha }}-${{ inputs.only == 'geometry' && 'geometry' || 'all' }}
   cancel-in-progress: false
 
 jobs:
+  # What a pull request's `static` and `unit` run, on main itself: two pull
+  # requests that were green apart can break each other here too.
+  fast:
+    name: static and unit
+    if: ${{ inputs.only != 'geometry' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # As deep as ci.yml's `unit` job, so the tests find the same history.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test:fast
+
   kit:
     name: kit (${{ matrix.shard }}/10)
+    if: ${{ inputs.only != 'geometry' }}
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -79,6 +114,7 @@ jobs:
 
   atlas:
     name: atlas (${{ matrix.shard }}/2)
+    if: ${{ inputs.only != 'geometry' }}
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -139,6 +175,7 @@ jobs:
   # router differently shows here.
   sveltekit:
     name: sveltekit ${{ matrix.kit }}
+    if: ${{ inputs.only != 'geometry' }}
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -178,11 +215,96 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # Every story at five widths in both themes, against the rules of
+  # apps/docs/tests/kit/_helpers/geometry-lint.ts and the list of excused parts
+  # beside the spec. It opens every story, so pull requests do not run it, and
+  # nobody saw a finding coming: at night one does not make the run red. The
+  # verdict files it in an issue of its own. Started by hand, it is red.
+  geometry:
+    name: geometry (${{ matrix.shard }}/2)
+    # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium (cached)
+        uses: ./.github/actions/playwright-chromium
+      - name: Build the Handbook
+        run: pnpm kit:build
+      - name: Geometry of every story
+        id: sweep
+        continue-on-error: ${{ github.event_name == 'schedule' }}
+        # Below the job's limit: a step that runs out of time fails, and the
+        # uploads still run; a job that does is cancelled, and they do not.
+        timeout-minutes: 45
+        env:
+          SHARD: ${{ matrix.shard }}/2
+          GEOMETRY_DUMP: ${{ github.workspace }}/test-results/geometry
+        run: |
+          set -o pipefail
+          bash apps/docs/tests/kit/run-kit-tests.sh geometry-lint.spec.ts --shard="$SHARD" | tee "$RUNNER_TEMP/geometry.log"
+      - name: The result in the run's summary
+        if: ${{ !cancelled() }}
+        env:
+          SHARD: ${{ matrix.shard }}/2
+        run: |
+          log="$RUNNER_TEMP/geometry.log"
+          [ -f "$log" ] || echo "The sweep did not start." > "$log"
+          {
+            echo "### Geometry of every story, shard $SHARD"
+            echo '```text'
+            # The runner's closing lines: which tests are red, and the counts.
+            sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -n 40 | cut -c1-300 | sed "s/\`/'/g"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      # On a green run too: the list is corrected from it.
+      - name: Keep every finding, excused ones included
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: geometry-findings-${{ matrix.shard }}
+          path: test-results/geometry/
+          retention-days: 7
+          if-no-files-found: ignore
+      # The verdict looks for the artifact below by its name, and a sweep that
+      # died before its first page leaves no trace to put into it.
+      - name: Mark a red shard
+        if: ${{ !cancelled() && steps.sweep.outcome == 'failure' }}
+        run: |
+          mkdir -p test-results/kit
+          echo "This shard found something, or it did not get to its first page: the log of the job says which." > test-results/kit/geometry-red.txt
+      - name: Keep the traces and screenshots of a red shard
+        if: ${{ !cancelled() && steps.sweep.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geometry-red-${{ matrix.shard }}
+          path: |
+            test-results/kit/
+            test-results/kit-shard-*.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Advisory until the baselines have held for a while: the verdict reports
   # the outcome and files nothing for it. Baselines are rewritten with
   # baselines.yml.
   visual:
     name: kit visual (advisory)
+    if: ${{ inputs.only != 'geometry' }}
     # 24.04, the host of ci.yml's kit job, whose shard 1 runs the same comparison; unpin together with it.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -222,6 +344,7 @@ jobs:
   # ships the material itself.
   licenses:
     name: licences
+    if: ${{ inputs.only != 'geometry' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -256,6 +379,7 @@ jobs:
   # against the checksum database, so the version tag pins the bytes.
   gitleaks:
     name: gitleaks (full history)
+    if: ${{ inputs.only != 'geometry' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -268,7 +392,7 @@ jobs:
 
   verdict:
     name: nightly verdict
-    needs: [kit, atlas, sveltekit, visual, licenses, gitleaks]
+    needs: [fast, kit, atlas, sveltekit, geometry, visual, licenses, gitleaks]
     # After any result of those jobs, but not in a night that someone stopped:
     # that is no verdict on main either way. A job that ran into its time limit
     # ends "cancelled" too, and there this job runs, because the condition asks
@@ -291,6 +415,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
@@ -322,32 +447,61 @@ jobs:
             range="Merges since the last green nightly (\`${green:0:9}\`), to \`${SHA:0:9}\`:"$'\n\n'"$merges"
           fi
           printf '\n%s\n' "$range" >>"$GITHUB_STEP_SUMMARY"
+          geometry=""
+          if [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
+            geometry="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" \
+              --jq '[.artifacts[].name | select(startswith("geometry-red-")) | "shard " + ltrimstr("geometry-red-")] | sort | join(", ")')" ||
+              geometry=unread
+            echo "- geometry sweep (an issue of its own): ${geometry:-green}" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           # Only a scheduled run on main is a verdict on main.
           if [ "$EVENT" != "schedule" ] || [ "$REF" != "refs/heads/main" ]; then
             echo "A ${EVENT} on ${REF}: files nothing."
             [ -z "$bad" ] || exit 1
             exit 0
           fi
-          LABEL=kit-nightly-red
-          open="$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')"
-          if [ -z "$bad" ]; then
-            if [ -n "$open" ]; then
-              gh issue close "$open" --comment "The kit nightly is green again on \`${SHA:0:9}\`: ${RUN_URL}"
+          # file <label> <title> <what is red, or empty> <what to do> [<merges>]:
+          # one open issue per label, closed when what it is about is green.
+          file() {
+            local open
+            open="$(gh issue list --label "$1" --state open --json number --jq '.[0].number // empty')" || return 1
+            if [ -z "$3" ]; then
+              [ -z "$open" ] || gh issue close "$open" --comment "${2% is red} is green again on \`${SHA:0:9}\`: ${RUN_URL}" || return 1
+              return 0
             fi
-            exit 0
+            gh label create "$1" --color B60205 --description "$2 (kit-nightly.yml)" --force
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($3): ${RUN_URL}${5:+
+
+          $5}"
+            else
+              gh issue create --title "$2" --label "$1" --body "$2 on \`${SHA:0:9}\` ($3): ${RUN_URL}
+
+          $4${5:+
+
+          $5}"
+            fi
+          }
+          file kit-nightly-red "The kit nightly is red" "$bad" \
+            "Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it. The next green nightly closes this issue." "$range"
+          # After it, and failing nothing: this issue is advice. It lists no
+          # merges: they count from the last green night, and a night is green
+          # with a red sweep in it, so the cause would be missing. A sweep that
+          # did not run, or whose result could not be read, says nothing about
+          # the geometry: the open issue stays as it is.
+          if [ "$geometry" = unread ]; then
+            echo "::warning title=geometry::the result of the sweep could not be read; its issue stays as it is"
+          elif [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
+            file geometry-red "The geometry sweep is red" "$geometry" \
+              "This stops neither the merges nor a release: a finding does not turn the run red, and the jobs \`geometry (1/2)\` and \`geometry (2/2)\` show green all the same. The sweep opens every story at five widths, in Light and Dark, and checks what an eye sees at once: cut text, parts that overlap or stand off their line, small touch targets, weak contrast (all rules: \`apps/docs/tests/kit/_helpers/geometry-lint.ts\`).
+
+          The run's summary shows the end of each job's report, and the job's log names every finding with its story. Traces and pictures are kept for 7 days as the artifacts \`geometry-red-1\` and \`geometry-red-2\`.
+
+          - A part breaks a rule: fix it, or give it an entry with a reason beside the others in \`apps/docs/tests/kit/geometry-lint.known/\`.
+          - An entry is no longer needed: remove it.
+          - A story did not finish, or the shard never got to its first page: the log names the fault; no entry excuses it.
+
+          To check a fix before it lands: \`gh workflow run kit-nightly.yml --ref <branch> -f only=geometry\`. The next night whose sweep is green closes this issue." ||
+              echo "::warning title=geometry::the sweep's issue could not be written (${geometry:-green})"
           fi
-          gh label create "$LABEL" --color B60205 \
-            --description "The kit nightly (kit-nightly.yml) is red" --force
-          if [ -n "$open" ]; then
-            gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
-
-          $range"
-          else
-            gh issue create --title "The kit nightly is red" --label "$LABEL" \
-              --body "The kit nightly is red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
-
-          Nothing merges until the cause is fixed or reverted. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it; the next green nightly closes this issue.
-
-          $range"
-          fi
-          exit 1
+          [ -z "$bad" ] || exit 1

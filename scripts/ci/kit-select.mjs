@@ -22,8 +22,8 @@
  *  - `site` runs on the shared inputs and on the docs app outside its tests.
  *  - A package file starts the Atlas and the site, except in the folders no
  *    docs build reads (UNREAD_BY_DOCS in kit-units.mjs). Releases do not ask
- *    this script: they build and pack everything, and every merge builds the
- *    site it deploys.
+ *    this script: they build and pack everything after a night that ran it all,
+ *    and every merge builds the site it deploys.
  *  - The label `ci:full` forces all three in full, whatever the diff, on a
  *    pull request that is ready for review.
  *  - A draft pull request runs none of the three (its author is still
