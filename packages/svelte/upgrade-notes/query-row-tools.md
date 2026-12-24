@@ -8,6 +8,7 @@
 - A `selectionBar` of your own that is higher than 40 px moves the list by the difference when it
   opens, with a mouse. Do: put `data-control-scope="row"` on the box around its buttons and give
   them the size `md`: they are 40 px there with a mouse and 44 under a finger.
+  A bar of your own around the library's inline `SelectionBar` stays higher: its button is 44 px. Dock the bar instead.
 - `SortButton` has `look="box"`: it shows the sort like `look="pill"`, in a box like the actions
   beside it. `"pill"` stays and draws as before, now 8 px from the actions; the `index-list` template and the examples use
   `"box"`. Find: `grep -rnE 'look=("pill"|\{)|data-look' src`. Do: write `look="box"` where the button stands in a

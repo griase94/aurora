@@ -3,7 +3,7 @@
  * the tabs stay one row however many views there are, and the strip scrolls
  * instead of wrapping or widening the page).
  *
- * The ViewTabs Overflow story holds twelve long German view names. At 390,
+ * The ViewTabs Overflow story holds twelve long view names. At 390,
  * 768 and 1440: the strip never wraps and never widens the page, the active
  * view rests whole between the edge fades, the actions („+ Ansicht“, the
  * bin, „geändert“) stand outside the scroller, and the arrow keys walk the
@@ -149,7 +149,7 @@ for (const width of [390, 768, 1440]) {
         const focusedId = await page.evaluate(
           () => (document.activeElement as HTMLElement).dataset["tabId"],
         );
-        expect(focusedId).toBe(`lang-${i}`);
+        expect(focusedId).toBe(`long-${i}`);
         // Whole in the strip, and never under a chevron's run, once the
         // strip has come to rest (a glide takes a few frames).
         await expect
@@ -158,7 +158,7 @@ for (const width of [390, 768, 1440]) {
               const c = await clearance(
                 page,
                 "start",
-                `[data-tab-id="lang-${i}"]`,
+                `[data-tab-id="long-${i}"]`,
               );
               const shown = await frame.evaluate((f) => ({
                 start: !f.querySelector<HTMLElement>(
@@ -173,7 +173,7 @@ for (const width of [390, 768, 1440]) {
                 c.end >= (shown.end ? 28 : 0)
               );
             },
-            { message: `lang-${i} whole in view`, timeout: 3000 },
+            { message: `long-${i} whole in view`, timeout: 3000 },
           )
           .toBe(true);
       }
