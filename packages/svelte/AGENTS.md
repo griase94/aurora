@@ -62,6 +62,9 @@ app (Vite `resolve.dedupe`): a second copy splits their contexts.
 
 ## Styles
 
+To find a token or its utility class by what you need ("muted text", "warning background"), read
+`node_modules/@aurora/tokens/AGENTS.md`; searching the stylesheets also turns up old names.
+
 The components are written in Tailwind 4 utilities against Aurora's tokens.
 One import brings everything they need, with no `@source` of the app's own
 for Aurora (the entry scans the package itself):
