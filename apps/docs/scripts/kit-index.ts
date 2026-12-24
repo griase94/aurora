@@ -3547,10 +3547,10 @@ export interface KitIndex {
 /** The few rules an agent must know before it builds with Aurora. */
 export const AGENT_RULES = [
   "Reuse a kit component unchanged; compose kit components before anything custom.",
-  "Product UI copy is German, du-form; code, comments, props and docs are English.",
+  "Visible words are the app's own, in its language and voice; Aurora's words come from the message pack set at the app's root.",
   "Money is integer cents, rendered only through formatMoney / Money with tabular numerals.",
   "Touch targets are at least 44x44 px on phones; focus is always visible.",
-  "Brand pink marks identity and the one primary action, never a number, status or chart series.",
+  "The brand colour marks identity and the one primary action, never a number, a status or a chart series.",
 ];
 
 /** The rules for working in the repo that builds Aurora: an internal build only. */

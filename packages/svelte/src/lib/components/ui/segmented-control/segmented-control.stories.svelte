@@ -1,9 +1,13 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import SegmentedControl from "./segmented-control.svelte";
+	import Tabs, { tabId, tabPanelId } from "../tabs/Tabs.svelte";
 	import ListIcon from "@lucide/svelte/icons/list";
 	import LayoutGridIcon from "@lucide/svelte/icons/layout-grid";
 	import LockIcon from "@lucide/svelte/icons/lock";
+	import { Button } from "../button/index.js";
+	import { Input } from "../input/index.js";
+	import { CONTROL_ROW_SCOPE } from "../_shared/control-size.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -11,10 +15,22 @@
 	import StatesRow from "$kit/handbuch/StatesRow.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
 
-	// One track in three sizes, plus glyph-only and stretched
+	// One track in four sizes, plus glyph-only and stretched
 	// layouts. The old `variant` union is a deprecated alias that maps onto
 	// these (segmented-control.svelte), so the matrix shows the new knobs.
-	const LAYOUTS = ["md", "sm", "field", "md stretch", "md iconOnly"] as const;
+	const LAYOUTS = ["md", "row", "sm", "field", "md stretch", "md iconOnly"] as const;
+
+	const REITER = [
+		{ id: "offen", label: "Offene" },
+		{ id: "alle", label: "Alle" },
+	];
+	/** The same two tabs under ids of their own: a page draws a strip more than once. */
+	const reiter = (place: string) => REITER.map((t) => ({ ...t, id: `${t.id}-${place}` }));
+
+	const ANSICHT = [
+		{ value: "offen", label: "Offene" },
+		{ value: "alle", label: "Alle" },
+	];
 
 	// 2024 is festgeschrieben, so it is a REAL disabled option rather than a
 	// decorative one — the roving tab stop has to skip it, which is what the
@@ -46,9 +62,10 @@
 			{ keys: "Tab", effect: "ONE stop for the whole group (roving tabindex).", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "md (default)", classes: "track min-h-11 md:min-h-10 p-1; chip min-h-9 md:min-h-8 + hit-area (44 under a coarse pointer)", guard: "segmented-control.test.ts" },
+			{ size: "md (default)", classes: "segment min-h-control-row + hit-area; the track grows round it (p-1)", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "row", classes: "track min-h-control-row p-1; segments stretch + hit-area", guard: "tests/unit/control-height-canon.test.ts" },
 			{ size: "sm", classes: "track min-h-9 p-0.5; chip min-h-8 + hit-area", guard: "segmented-control.test.ts" },
-			{ size: "field", classes: "track min-h-11 p-1, a flat 44 at every width like the inputs beside it; chip fills it + hit-area", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "field", classes: "track min-h-11 p-1, a flat 44 like the input beside it; segments stretch + hit-area", guard: "tests/unit/control-height-canon.test.ts" },
 			{ size: "iconOnly", classes: "square chips, label as aria-label and title", guard: "segmented-control.test.ts" },
 		],
 		tokens: [
@@ -90,7 +107,7 @@
 		tags: ["status:gap"],
 		parameters: { kit },
 		argTypes: {
-			size: { control: "inline-radio", options: ["md", "sm"], description: "md: 44/40 track (the row canon). sm: 36px, dense inline." },
+			size: { control: "inline-radio", options: ["md", "row", "sm", "field"], description: "md: stands alone. row: beside buttons. sm: dense inline. field: beside an input." },
 			iconOnly: { control: "boolean" },
 			stretch: { control: "boolean", description: "Segments share the full width (a form row)." },
 			"aria-label": { control: "text" },
@@ -161,11 +178,10 @@ Stacked, the stretch track takes the card. -->
 					     viewport less the matrix's furniture (gutters, card, row header:
 					     11.25rem), since a percentage width in a table cell caps nothing
 					     (384px in a 358px card at 390); below sm the rows stack
-					     and it takes the card's width. `field` is the form-field height,
-					     a flat 44 where md steps to 40. -->
+					     and it takes the card's width. -->
 					<div class={["min-w-0", layout === "md stretch" && "w-full sm:w-[min(24rem,calc(100vw-11.25rem))]"]}>
 						<SegmentedControl
-							size={layout === "sm" ? "sm" : layout === "field" ? "field" : "md"}
+							size={layout === "row" || layout === "sm" || layout === "field" ? layout : "md"}
 							stretch={layout === "md stretch"}
 							aria-label="Beitragsjahr ({layout})"
 							options={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
@@ -175,6 +191,110 @@ Stacked, the stretch track takes the card. -->
 				{/if}
 			{/snippet}
 		</VariantMatrix>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- These stories draw the strip only. Its panels exist, hidden, so the active
+     tab's aria-controls names a real element whichever tab is chosen. -->
+{#snippet panels(place: string)}
+	{#each reiter(place) as tab (tab.id)}
+		<div role="tabpanel" id={tabPanelId(tab.id)} aria-labelledby={tabId(tab.id)} hidden></div>
+	{/each}
+{/snippet}
+
+<Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-full max-w-(--au-page-width-list) flex-col items-start gap-6">
+			<SegmentedControl aria-label="Ansicht, md" options={ANSICHT} value="offen" />
+			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
+				<SegmentedControl size="row" aria-label="Ansicht, row" options={ANSICHT} value="offen" />
+				<Button variant="outline">Exportieren</Button>
+				<Input class="w-48" type="search" aria-label="Suchen" placeholder="Suchen" />
+			</div>
+			<!-- With nothing said, the row scope does it. -->
+			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
+				<SegmentedControl aria-label="Ansicht, in einer Zeile" options={ANSICHT} value="offen" />
+				<Tabs variant="segmented" layout="hug" aria-label="Reiter, in einer Zeile" tabs={reiter("zeile")} value="offen-zeile" />
+				{@render panels("zeile")}
+				<Button variant="outline">Exportieren</Button>
+			</div>
+			<SegmentedControl size="sm" aria-label="Ansicht, sm" options={ANSICHT} value="offen" />
+			<div class="flex w-full flex-wrap items-center gap-2">
+				<SegmentedControl size="field" aria-label="Ansicht, field" options={ANSICHT} value="offen" />
+				<Input class="w-48" aria-label="Betrag" placeholder="Betrag" />
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="The chosen segment" exportName="TheChosenSegment" tags={["!dev"]} args={{ look: "kit" } as never} argTypes={{ look: { control: "inline-radio", options: ["kit", "ink"] } } as never}>
+	{#snippet template(args)}
+		<!-- `ink` sets the three roles: strong ink, 500 and a hairline edge. -->
+		<div
+			class={[
+				"flex w-full max-w-(--au-page-width-list) flex-col items-start gap-4",
+				(args as { look?: string }).look === "ink" &&
+					"[--segment-chip-edge:var(--hairline)] [--segment-on-ink:var(--foreground)] [--segment-on-weight:500]",
+			]}
+		>
+			<SegmentedControl aria-label="Ansicht, so breit wie ihre Wörter" options={ANSICHT} value="offen" />
+			<div class="w-full max-w-md">
+				<SegmentedControl stretch aria-label="Ansicht, über die Breite" options={ANSICHT} value="offen" />
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The deprecated spelling an app writes for a view switch above a list:
+     full width on a phone, hugging from sm. Three words stay on one line. -->
+<Story name="View switch" exportName="ViewSwitch" tags={["!dev"]}>
+	{#snippet template()}
+		<div data-view-switch class="grid w-full max-w-(--au-page-width-list) justify-items-start gap-4">
+			<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht über der Liste" options={ANSICHT} value="offen" />
+			<SegmentedControl
+				variant="lens"
+				class="w-full sm:w-auto"
+				aria-label="Drei Ansichten"
+				options={[
+					{ value: "offen", label: "Noch zu prüfen" },
+					{ value: "fertig", label: "Überwiesen" },
+					{ value: "nein", label: "Abgelehnt" },
+				]}
+				value="offen"
+			/>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The six size hooks set back to the look of a segmented control that does
+     not stand alone: a comparison picture, not a specimen. -->
+<Story name="The look before" exportName="TheLookBefore" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="look-before flex w-full max-w-(--au-page-width-list) flex-col items-start gap-4">
+			<SegmentedControl aria-label="Ansicht" options={ANSICHT} value="offen" />
+			<div class="w-full max-w-md">
+				<SegmentedControl stretch aria-label="Ansicht, gestreckt" options={ANSICHT} value="offen" />
+			</div>
+			<div class="w-full max-w-md">
+				<SegmentedControl variant="field" aria-label="Ansicht, Feld" options={ANSICHT} value="offen" />
+			</div>
+			<div class="w-full max-w-md">
+				<SegmentedControl variant="gate" aria-label="Ansicht, Weiche" options={ANSICHT} value="offen" />
+			</div>
+			<div class="w-full max-w-md">
+				<Tabs variant="segmented" aria-label="Ansicht, Reiter" tabs={reiter("voll")} value="offen-voll" />
+				{@render panels("voll")}
+			</div>
+			<Tabs variant="segmented" layout="hug" aria-label="Ansicht, schmale Reiter" tabs={reiter("hug")} value="offen-hug" />
+			{@render panels("hug")}
+			<div class="w-full">
+				<SegmentedControl variant="lens" class="w-full sm:w-auto" aria-label="Ansicht, über der Liste" options={ANSICHT} value="offen" />
+			</div>
+			<div class="flex w-full flex-wrap items-center gap-2" {...CONTROL_ROW_SCOPE.attrs}>
+				<SegmentedControl aria-label="Ansicht, in einer Zeile" options={ANSICHT} value="offen" />
+				<Button variant="outline">Exportieren</Button>
+			</div>
 		</div>
 	{/snippet}
 </Story>
@@ -284,3 +404,33 @@ Stacked, the stretch track takes the card. -->
 {#snippet lockGlyph(value: string)}<LockIcon class="size-3.5" aria-hidden="true" data-for={value} />{/snippet}
 {#snippet listGlyph(value: string)}<ListIcon aria-hidden="true" data-for={value} />{/snippet}
 {#snippet kartenGlyph(value: string)}<LayoutGridIcon aria-hidden="true" data-for={value} />{/snippet}
+
+<style>
+	:global(.look-before) {
+		--segment-h: 0px;
+		--segment-track-h: 2.75rem;
+		--segment-track-radius: var(--au-radius-control);
+		--segment-radius: var(--au-radius-inner);
+		--segment-px: 0.75rem;
+		--segment-text: 0.8125rem;
+	}
+	@media (min-width: 48rem) and (not (pointer: coarse)) {
+		:global(.look-before) {
+			--segment-track-h: 2.5rem;
+		}
+	}
+	:global(.look-before :is([data-slot="tabs-track"], [data-slot="tabs"], [data-slot="segmented-control"][data-variant="field"])) {
+		--segment-track-h: 2.75rem;
+	}
+	:global(.look-before [data-slot="tabs"]) {
+		--segment-px: 1rem;
+	}
+	:global(.look-before [data-control-scope="row"] [data-slot="segmented-control"]) {
+		--au-control-h-row: 2.75rem;
+	}
+	@media (min-width: 48rem) and (not (pointer: coarse)) {
+		:global(.look-before [data-control-scope="row"] [data-slot="segmented-control"]) {
+			--au-control-h-row: 2.5rem;
+		}
+	}
+</style>

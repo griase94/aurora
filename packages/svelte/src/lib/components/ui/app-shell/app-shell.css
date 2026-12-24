@@ -705,7 +705,7 @@
     inset: 0;
     z-index: var(--_z-drawer);
     display: none;
-    background: var(--au-overlay-scrim);
+    background: var(--au-overlay-scrim, color-mix(in oklab, var(--au-scrim) 55%, transparent));
     backdrop-filter: var(--au-overlay-scrim-filter);
     opacity: 0;
   }
