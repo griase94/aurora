@@ -1025,6 +1025,11 @@
     transition: translate var(--dur-fast) var(--ease-out);
   }
 
+  /* BottomNav covers the row the line of `data-aurora-pinned="line"` lies in, so it draws the line itself. */
+  [data-slot="app-shell-bottom-bar"][data-scrolled] {
+    --_nav-pinned-line: var(--au-pinned-edge, transparent);
+  }
+
   [data-slot="app-shell-bottom-bar"][data-hidden] {
     translate: 0 100%;
   }
@@ -1044,6 +1049,7 @@
      opaque: the bar's fade would wash over its buttons. */
   [data-slot="app-shell"]:has([data-slot="app-shell-main"] :is([data-slot="sticky-action-bar"], [data-sticky-footer], [data-slot="selection-dock"][data-open])) [data-slot="app-shell-bottom-bar"] {
     --_nav-line: transparent;
+    --_nav-pinned-line: transparent;
     --au-pinned-fade-shown: 0;
   }
 

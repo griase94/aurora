@@ -1,10 +1,11 @@
 # A pinned bar may end with a line (`data-aurora-pinned`)
 
 - Every bar that stays while content runs under it fades as before. `data-aurora-pinned="line"` on the root, or on any element around a bar, ends it with a hairline instead, drawn only while something is beneath. `custom` takes your own `--au-pinned-fade` and `--au-pinned-line`.
-- `--au-pinned-fade` has a value on the root now (24px). A value of your own on any element wins as before; one you read with a fallback (`var(--au-pinned-fade, …)`) finds the root's value instead of the fallback.
+- `--au-pinned-fade` is a registered length now. A value of your own wins as before, and a bare `0` counts as `0px`.
+- An app that has set it to `0px` itself loses two fades that ignored it: the short one under the top bar in `frame="sheet"` and `"tone"`, and the one round the raised centre action over the bottom bar.
 - Find: `grep -rnE "au-pinned-fade|pinned-fade-(above|below)" src`.
-- Do: nothing. A bar of yours that draws a line of its own on top of these classes can take `line` and drop it.
-- Check: nothing changes until the attribute is set.
+- Do: nothing, unless you set `--au-pinned-fade` to 0: then put `data-aurora-pinned="line"` on the root in its place, or set `--au-app-shell-edge-fade` and a fade again. A bar of yours that draws a line of its own on top of these classes can take `line` and drop it.
+- Check: nothing changes until the attribute is set. In forced colours a Table's stuck head has an edge instead of a fade.
 
 ```json aurora-entry
 {

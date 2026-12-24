@@ -981,6 +981,11 @@
 
 	@layer aurora-states {
 		@media (forced-colors: active) {
+			/* No fade on system colours: the stuck head has an edge. */
+			.au-table[data-head-stuck] :global(thead tr:last-child > th::before) {
+				background: none;
+				border-block-start: 1px solid CanvasText;
+			}
 			.au-table :global([data-slot="table-row-action"]:focus-visible) {
 				outline: 2px solid CanvasText;
 				outline-offset: -2px;

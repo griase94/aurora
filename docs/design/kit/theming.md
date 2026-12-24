@@ -497,7 +497,10 @@ The bar is opaque in both, and an edge shows only while something is beneath it.
 The line lies in the one row of the bar that the fade's mask always leaves: with
 a fade that row is at the transparent end, so a line is seen without a fade
 only. In the app frame the bars follow the attribute as well; on a sheet the
-line runs along the sheet's upper edge.
+line runs along the sheet's upper edge. Two fades are no bar's and stay in every
+preset: where the sheet ends at its round lower corners, and over a page's line
+(`data-takes-bar`) on its way into the top bar's place. In forced colours the
+line is a border in the system's text colour.
 
 **Forced colours.** Every scope is `boxed` with its lock, a custom one too
 (`packages/svelte/src/lib/styles/form-fields.css`). `prefers-contrast: more`

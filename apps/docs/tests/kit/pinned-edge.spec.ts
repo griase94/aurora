@@ -10,6 +10,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 const EDGE = "foundations-pinned-regions--edge";
 const SHELL = "components-page-frames-appshell--playground";
+const TABLE = "components-data-display-table--stickyheadstuck";
 
 const frame = (page: Page, edge: string) =>
   page.locator(`[data-edge-frame="${edge}"]`);
@@ -138,3 +139,155 @@ for (const width of [390, 1440, 3440])
         expect((await shows(Math.ceil(foot.y))).flat).toBeLessThanOrEqual(1);
       }
     });
+
+const setEdge = (page: Page, edge: string) =>
+  page.evaluate(
+    (value) => (document.documentElement.dataset["auroraPinned"] = value),
+    edge,
+  );
+
+/** How many rows of a band the line changes, against the same band with a fade. */
+async function lineRows(
+  page: Page,
+  read: () => Promise<Rgb[]>,
+): Promise<number> {
+  await setEdge(page, "fade");
+  const fade = await read();
+  await setEdge(page, "line");
+  const line = await read();
+  return line.filter((rgb, i) => apart([rgb], [fade[i]!]) > 4).length;
+}
+
+// The page itself is hidden, so the ground under the bar is one colour and a
+// fade over it cannot be seen: what differs is the line, one row and no more.
+for (const [frame, theme] of [
+  ["sheet", "Light"],
+  ["sheet", "Dark"],
+  ["tone", "Light"],
+  ["blend", "Light"],
+] as const)
+  test(`the app frame's top bar ends with one line: ${frame}, ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${storyUrl(SHELL, theme)}&args=frame:${frame}`, {
+      waitUntil: "load",
+    });
+    const bar = page.locator('[data-slot="app-shell-topbar"]');
+    await page.evaluate(() => window.scrollTo(0, 160));
+    await expect(bar).toHaveAttribute("data-scrolled", "");
+    await page.addStyleTag({
+      content:
+        '[data-slot="app-shell-main"] > * { visibility: hidden !important }',
+    });
+    const box = (await bar.boundingBox())!;
+    const read = () =>
+      rows(
+        page,
+        box.x + box.width * 0.4,
+        box.y + box.height - 6,
+        Math.round(box.width * 0.2),
+        36,
+      );
+    expect(await lineRows(page, read)).toBe(1);
+  });
+
+test("the phone's bottom bar draws the line while the page runs under it, with and without a hairline of its own", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(storyUrl(SHELL), { waitUntil: "load" });
+  const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
+  await expect(bar).toHaveAttribute("data-scrolled", "");
+  await page.addStyleTag({
+    content:
+      '[data-slot="app-shell-main"] > * { visibility: hidden !important }',
+  });
+  const box = (await bar.boundingBox())!;
+  // Clear of the centre action, which stands over the bar's edge.
+  const read = () => rows(page, box.x + 8, box.y - 8, 90, 14);
+  expect(await lineRows(page, read)).toBe(1);
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty(
+      "--au-bottom-nav-edge",
+      "transparent",
+    ),
+  );
+  expect(await lineRows(page, read)).toBe(1);
+});
+
+test("a Table's stuck head ends with the line", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(TABLE), { waitUntil: "load" });
+  const table = page.locator('[data-slot="table"][data-head-stuck]').first();
+  await expect(table).toBeVisible();
+  await setEdge(page, "line");
+  const edge = await table
+    .locator("thead tr:last-child > th")
+    .first()
+    .evaluate((el) => {
+      const own = getComputedStyle(el, "::before");
+      return { height: own.blockSize, opacity: own.opacity };
+    });
+  expect(edge).toEqual({ height: "1px", opacity: "1" });
+  await page.addStyleTag({
+    content:
+      '[data-slot="table"] tbody > * { visibility: hidden !important } [data-slot="table"] tbody :is(tr, td, th)::after { content: none !important }',
+  });
+  const box = (await table.locator("thead").boundingBox())!;
+  const read = () => rows(page, box.x + 24, box.y + box.height - 4, 200, 30);
+  expect(await lineRows(page, read)).toBe(1);
+});
+
+test("custom takes a bare 0 as no fade, and a firmer line", async ({
+  page,
+}) => {
+  await openEdges(page, "Light", 210);
+  await showRows(page, false);
+  const line = await edgeOf(page, "line", "head");
+  await frame(page, "line").evaluate((el) => {
+    el.dataset["auroraPinned"] = "custom";
+    el.style.setProperty("--au-pinned-fade", "0");
+    el.style.setProperty("--au-pinned-line", "40%");
+  });
+  const own = await edgeOf(page, "line", "head");
+  expect(apart(own.slice(0, 5), line.slice(0, 5))).toBeLessThan(1);
+  expect(line[5]![0] - own[5]![0]).toBeGreaterThan(20);
+  expect(apart(own.slice(6), line.slice(6))).toBeLessThan(1);
+});
+
+test("a theme island inside a line scope keeps the line", async ({ page }) => {
+  await page.goto(storyUrl(EDGE), { waitUntil: "load" });
+  await setEdge(page, "line");
+  const fade = await page.evaluate(() => {
+    const brand =
+      document
+        .querySelector("[data-aurora-brand]")
+        ?.getAttribute("data-aurora-brand") ?? "aurora";
+    const island = document.createElement("div");
+    island.setAttribute("data-aurora-brand", brand);
+    island.setAttribute("data-aurora-mode", "dark");
+    document.body.append(island);
+    return getComputedStyle(island).getPropertyValue("--au-pinned-fade");
+  });
+  expect(fade.trim()).toBe("0px");
+});
+
+test("forced colours: the line is drawn, and a fade draws none", async ({
+  page,
+}) => {
+  await openEdges(page, "Light", 210);
+  await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+  await showRows(page, false);
+  for (const bar of ["head", "foot"] as const) {
+    const line = await edgeOf(page, "line", bar);
+    expect(apart([line[5]!], [line[4]!]), bar).toBeGreaterThan(100);
+    const fade = await edgeOf(page, "fade", bar);
+    expect(apart(fade.slice(0, 5), fade.slice(1, 6)), bar).toBeLessThan(1);
+    // The fade's far end stays as good as nothing.
+    expect(apart(fade.slice(6, 35), fade.slice(7, 36)), bar).toBeLessThan(16);
+  }
+});

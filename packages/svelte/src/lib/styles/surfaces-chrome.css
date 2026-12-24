@@ -190,8 +190,8 @@
 /* ── chrome-pinned, pinned-fade-above, pinned-fade-below ────────────────
  * Chrome that stays put while content runs under it (a bottom action bar,
  * the selection dock, a stuck list head or column head). Nothing is ever
- * readable through it: the fill is opaque, with no blur, no hairline and no
- * shadow. Instead the content dissolves into the chrome's colour over its
+ * readable through it: the fill is opaque, with no blur and no shadow. The
+ * content dissolves into the chrome's colour over its
  * last stretch (`--au-pinned-fade`, 24px), on a ramp with eased stops so the
  * edge reads as a dissolve and not as a band.
  *
@@ -232,6 +232,13 @@
  * bar pins, for one that stands above or below another bar, and
  * `--au-pinned-offset-x` how far from its left edge the bar starts, for one
  * beside a rail. */
+
+/* A length wherever it is set: an app's bare 0 counts as 0px. */
+@property --au-pinned-fade {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 24px;
+}
 @utility chrome-pinned {
   /* Sorted like a colour: an app's own `bg-*` class still wins. */
   --tw-sort: background-color;
@@ -289,6 +296,11 @@
       )
       0 0 / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+    /* Forced colours drop shadows: the line is a border there. A fade's mask
+       hides that row as it hides the line. */
+    @media (forced-colors: active) {
+      border-block-start: 1px solid CanvasText;
+    }
     @media (width >= 48rem) {
       @supports not (-webkit-touch-callout: none) {
         background-attachment: fixed;
@@ -333,6 +345,9 @@
       )
       0 100% / 100% calc(var(--au-pinned-fade, 24px) + 1px) no-repeat;
     transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+    @media (forced-colors: active) {
+      border-block-end: 1px solid CanvasText;
+    }
     @media (width >= 48rem) {
       @supports not (-webkit-touch-callout: none) {
         background-attachment: fixed;
