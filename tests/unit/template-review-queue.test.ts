@@ -485,6 +485,32 @@ describe("review queue: returning", () => {
     expect(note().value).toBe("The total is cut.");
   });
 
+  it("keeps it through a load that failed, for the same claim", async () => {
+    const { claim } = sample().default!;
+    const { rerender } = open("default");
+    await press("Return");
+    await fireEvent.input(note(), { target: { value: "The total is cut." } });
+    await press("Cancel");
+    await vi.waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await rerender({ claim: null, problem: sample().error!.problem });
+    await rerender({ claim, problem: null });
+    await press("Return");
+    await tick();
+    expect(note().value).toBe("The total is cut.");
+  });
+
+  it("does not carry a request for the receipt into a return for another reason", async () => {
+    open("no-receipt");
+    await press("Ask for the receipt");
+    await tick();
+    expect(note().value).toMatch(/receipt/);
+    await press("Cancel");
+    await vi.waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await press("Return");
+    await tick();
+    expect(note().value).toBe("");
+  });
+
   it("says in the dialog why the return was refused, and keeps the note", async () => {
     const { rerender } = open("returning");
     await fireEvent.input(note(), { target: { value: "The total is cut." } });
