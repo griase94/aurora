@@ -35,8 +35,12 @@ const WAYS: Record<string, (page: Page, touch: boolean) => Promise<unknown>> = {
   Esc: (page) => page.keyboard.press("Escape"),
   "the close button": (page) =>
     dialog(page).getByRole("button", { name: "Schließen" }).click(),
-  "a press outside": (page, touch) =>
-    touch ? page.touchscreen.tap(20, 20) : page.mouse.click(5, 5),
+  "a press outside": async (page, touch) => {
+    if (!touch) return page.mouse.click(5, 5);
+    // A finger counts for nothing until the dialog stands: `trial` waits for that.
+    await title(page).tap({ trial: true });
+    return page.touchscreen.tap(20, 20);
+  },
   Cancel: (page) =>
     dialog(page).getByRole("button", { name: "Cancel" }).click(),
   Back: (page) => page.evaluate(() => history.back()),
