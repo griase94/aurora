@@ -584,68 +584,103 @@ test.describe("table rows of records", () => {
 });
 
 test.describe("table pinned names on a phone", () => {
-  test.use({ viewport: { width: 390, height: 900 } });
-  const open = async (page: import("@playwright/test").Page) => {
+  const open = async (
+    page: import("@playwright/test").Page,
+    { width, columns }: { width: number; columns: 2 | 4 },
+  ) => {
+    await page.setViewportSize({ width, height: 900 });
     await page.goto(storyUrl(`${TITLE}--pinned-long-names`), {
       waitUntil: "load",
     });
     const table = page.locator('[data-slot="table"]').first();
     await expect(table.locator("[data-pin-cap]")).toHaveCount(1);
+    if (columns === 2)
+      await table.evaluate((root) => {
+        for (const row of root.querySelectorAll("tr")) {
+          row.children[2]!.remove();
+          row.children[1]!.remove();
+        }
+      });
     return table;
   };
 
-  test("a name uses the room the other columns leave", async ({ page }) => {
-    const table = await open(page);
-    await table.evaluate((root) => {
-      for (const row of root.querySelectorAll("tr")) {
-        row.children[2]!.remove();
-        row.children[1]!.remove();
-      }
-    });
-    await expect(table).toHaveAttribute("data-scroll", "fit");
-    const [text, cell] = await table
-      .locator('[data-testid="i3"] th')
-      .evaluate((th) => {
-        const s = getComputedStyle(th);
-        return [
-          th
-            .querySelector('[data-slot="table-pin-text"]')!
-            .getBoundingClientRect().width,
-          th.clientWidth -
-            parseFloat(s.paddingLeft) -
-            parseFloat(s.paddingRight),
-        ];
-      });
-    expect(text!).toBeGreaterThanOrEqual(cell! - 1);
-  });
-
-  test("a cap at the content does not shrink the box round by round", async ({
+  test("a name uses the room the other columns leave, in a button too", async ({
     page,
   }) => {
-    const table = await open(page);
-    const before = (await table.boundingBox())!.width;
+    const table = await open(page, { width: 320, columns: 2 });
+    await expect(table).toHaveAttribute("data-scroll", "fit");
+    await expect(table.locator("[data-pin-cap]")).toHaveCount(1);
+    for (const inButton of [false, true]) {
+      const [text, cell] = await table
+        .locator('[data-testid="i3"] th')
+        .evaluate((th: HTMLElement, wrap) => {
+          const name = th.querySelector('[data-slot="table-pin-text"]')!;
+          const s = getComputedStyle(th);
+          const room =
+            th.clientWidth -
+            parseFloat(s.paddingLeft) -
+            parseFloat(s.paddingRight);
+          if (wrap) {
+            const button = document.createElement("button");
+            button.dataset["slot"] = "table-row-action";
+            th.dataset["leads"] = "";
+            name.replaceWith(button);
+            button.append(name);
+          }
+          return [name.getBoundingClientRect().width, room];
+        }, inButton);
+      expect(text!, `in a button: ${inButton}`).toBeGreaterThanOrEqual(
+        cell! - 1,
+      );
+    }
+  });
+
+  test("a cap at the content does not feed on its own width", async ({
+    page,
+  }) => {
+    const table = await open(page, { width: 320, columns: 2 });
+    const box = () =>
+      table
+        .locator('[data-slot="table-scroll"]')
+        .evaluate((el: HTMLElement) =>
+          el.style.getPropertyValue("--au-table-box"),
+        );
+    const before = await box();
     await table.evaluate((el: HTMLElement) =>
       el.style.setProperty("--au-table-max-width", "max-content"),
     );
     await page.waitForTimeout(200);
-    expect((await table.boundingBox())!.width).toBeCloseTo(before, 0);
+    expect(await box()).toBe(before);
   });
 
   test("a row that grows leaves the place scrolled to", async ({ page }) => {
-    const table = await open(page);
-    const [before, after] = await table.evaluate(async (root) => {
+    const table = await open(page, { width: 390, columns: 4 });
+    const seen = await table.evaluate(async (root) => {
+      const frames = async () => {
+        for (let i = 0; i < 4; i++)
+          await new Promise((done) => requestAnimationFrame(done));
+      };
+      // Short words: without the cap the column, and the table, is narrower.
+      for (const name of root.querySelectorAll('[data-slot="table-pin-text"]'))
+        name.textContent = "Ada Bea Cleo Dora Edda Finn Gia Hal Ida";
+      await frames();
       const scroller = root.querySelector<HTMLElement>(
         '[data-slot="table-scroll"]',
       )!;
       scroller.scrollLeft = scroller.scrollWidth;
-      const at = scroller.scrollLeft;
+      const before = scroller.scrollLeft;
+      scroller.removeAttribute("data-pin-cap");
+      const uncapped = scroller.scrollWidth - scroller.clientWidth;
+      scroller.setAttribute("data-pin-cap", "");
+      scroller.scrollLeft = before;
       root.querySelector<HTMLElement>("tbody td")!.style.height = "120px";
-      for (let i = 0; i < 4; i++)
-        await new Promise((done) => requestAnimationFrame(done));
-      return [at, scroller.scrollLeft];
+      await frames();
+      return { before, uncapped, after: scroller.scrollLeft };
     });
-    expect(before!).toBeGreaterThan(20);
-    expect(after!).toBeCloseTo(before!, 0);
+    // Else nothing would move the place, and the test would prove nothing.
+    expect(seen.uncapped).toBeGreaterThan(0);
+    expect(seen.uncapped).toBeLessThan(seen.before - 5);
+    expect(seen.after).toBeCloseTo(seen.before, 0);
   });
 });
 

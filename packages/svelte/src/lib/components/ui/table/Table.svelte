@@ -272,7 +272,7 @@
 		let mode: "fit" | "own" | "viewport" | "sideways" = "fit";
 		let frame = 0;
 		// A local beside the state: reading the state here would rebuild the observers.
-		let step: typeof gutter;
+		let step = untrack(() => gutter);
 		let alive = true;
 		const readStuck = () => {
 			const th = sticky || mode === "own" ? track.querySelector<HTMLElement>("thead th") : null;
@@ -661,7 +661,10 @@
 			content: attr(data-tail);
 			content: attr(data-tail) / "";
 			flex: none;
-			font-family: var(--au-table-tail-font, inherit);
+			font-family: var(--au-table-tail-family, inherit);
+			font-size: var(--au-table-tail-size, inherit);
+			font-style: var(--au-table-tail-style, inherit);
+			font-weight: var(--au-table-tail-weight, inherit);
 			white-space: pre;
 		}
 		/* A pinned name is plain text until the table would scroll: then its
@@ -804,6 +807,13 @@
 			text-decoration: none;
 			outline: none;
 		}
+		/* A button is as wide as its text unless told; it fills the cell like a link. */
+		.au-table :global(button[data-slot="table-row-action"]) {
+			inline-size: calc(100% + 2 * var(--au-table-gutter));
+		}
+		.au-table :global(th:first-child > button[data-slot="table-row-action"]) {
+			inline-size: calc(100% + var(--au-table-edge) + var(--au-table-gutter));
+		}
 		.au-table :global(th:first-child > [data-slot="table-row-action"]) {
 			margin-inline-start: calc(-1 * var(--au-table-edge));
 			padding-inline-start: var(--au-table-edge);
@@ -927,7 +937,7 @@
 		@media (hover: hover) and (pointer: fine) {
 			/* The band promises that a press does something (`rowHover` asks for it
 			   on every row); a row that is one cell across, a form say, has none. */
-			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
+			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"]:not([role="switch"]), [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
 				background-image:
 					linear-gradient(var(--au-state-hover), var(--au-state-hover)),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));

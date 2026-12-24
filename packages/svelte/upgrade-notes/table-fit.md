@@ -5,7 +5,7 @@
   row taller now: mark the cell of a control with `CONTROL_ROW_SCOPE`.
 - The padding at the sides of a cell is 12 px, in a table under 30rem 8 px and under 22rem 6 px. The inset at the edge stays.
   `--au-table-pad` can now be set on any ancestor.
-- In a table that would scroll, a pinned `Table.RowHeader` takes 45 % of it at most, on two lines, then an ellipsis with
+- In a table that would scroll, a pinned `Table.RowHeader` asks for 45 % of it at most, on two lines, then an ellipsis with
   the whole name as title. Before, it wrapped down to its longest word. Give a pinned header that holds a control or a detail line `wrap="wrap"`: it is never cut.
   `wrap="truncate-middle"` is new, for a code whose end tells it apart.
 - The hover band is drawn on rows with a link, an action, an `onclick` or a selection. `rowHover="always"` draws it on every row.
