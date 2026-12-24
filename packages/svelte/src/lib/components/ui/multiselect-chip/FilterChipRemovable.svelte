@@ -41,11 +41,29 @@
 	function onKeyDown(e: KeyboardEvent) {
 		// The row moves focus to the next chip: a held key would clear them all.
 		// A held Enter clicks the button again and again.
-		if (e.key === "Enter" && e.repeat) return e.preventDefault();
+		if (e.key === "Enter") return e.repeat ? e.preventDefault() : untilKeyup("Enter");
 		if (e.key === "Backspace" || e.key === "Delete") {
 			e.preventDefault();
 			if (!e.repeat) onRemove();
 		}
+	}
+
+	/**
+	 * With the last chip gone, focus stands on whatever comes next (the filter
+	 * button): the key that is still down must not press that.
+	 */
+	function untilKeyup(key: string) {
+		const swallow = (e: KeyboardEvent) => {
+			if (e.key === key && e.repeat) e.preventDefault();
+		};
+		const done = () => {
+			removeEventListener("keydown", swallow, true);
+			removeEventListener("keyup", done, true);
+			removeEventListener("blur", done);
+		};
+		addEventListener("keydown", swallow, true);
+		addEventListener("keyup", done, true);
+		addEventListener("blur", done);
 	}
 </script>
 
@@ -73,7 +91,12 @@
 >
 	{#if value}
 		<span class="min-w-0 truncate text-ink-500">{label}</span>
-		<span class="min-w-0 truncate font-medium text-ink-900 tabular-nums">{value}</span>
+		<!-- The value gives way first, down to a few letters: a short label beside
+		     a long value stays whole, and a short value is never cut. -->
+		<span
+			class={["truncate font-medium text-ink-900 tabular-nums", value.length > 6 ? "min-w-[6ch] shrink-[9999]" : "shrink-0"]}
+			>{value}</span
+		>
 	{:else}
 		<span class="min-w-0 truncate font-medium text-ink-900">{label}</span>
 	{/if}
