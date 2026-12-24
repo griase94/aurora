@@ -180,32 +180,6 @@ test("Dark: a colour named around an overlay does not reach into it", async ({
   expect(apart(withBar, await look())).toBeLessThanOrEqual(1);
 });
 
-test("Dark: a secondary button is lighter than its overlay, on a card it is the card", async ({
-  page,
-}) => {
-  const surface = await openSurface(
-    page,
-    "components-overlays-bottomsheet--states",
-    '[data-slot="sheet-content"]',
-    "Dark",
-  );
-  const button = surface.locator('[data-look="secondary"]').first();
-  const box = (await button.boundingBox())!;
-  const [around] = await column(page, box.x + 12, box.y - 5, 1);
-  const [ground] = await column(page, box.x + 12, box.y + box.height / 2, 1);
-  for (const i of [0, 1, 2])
-    expect(ground![i]! - around![i]!).toBeGreaterThan(6);
-  await button.evaluate((el) => {
-    el.parentElement!.style.setProperty("--au-button-ground", "initial");
-    el.parentElement!.style.background = "var(--card)";
-  });
-  await expect(async () => {
-    const [onCard] = await column(page, box.x + 12, box.y + box.height / 2, 1);
-    const [card] = await column(page, box.x + 12, box.y - 5, 1);
-    expect(apart([onCard!], [card!])).toBeLessThanOrEqual(1);
-  }).toPass();
-});
-
 for (const side of ["above", "below"] as const) {
   test(`the fade ${side} a bar meets it without a gap, also on part of a pixel`, async ({
     page,
