@@ -14,8 +14,8 @@
 - Decide: a button of your own that paints `bg-card` on an overlay takes
   `bg-(--au-button-ground,var(--card))`. On a card of your own inside an overlay, `CARD_SURFACE`
   gives the page's button back; a card written by hand sets `[--au-button-ground:initial]`. A
-  Popover or menu with a padding of your own, `p-0` too, is 2px smaller each way than before: add
-  1px where that matters.
+  Popover or menu with a padding of your own, `p-0` too, is 2px less high than before: add 1px
+  of padding where that matters.
 - Check: a dialog with a secondary button in Dark, and one form in a sheet from 640px.
 
 ```json aurora-entry
@@ -32,7 +32,7 @@
         ]
       },
       "story": "components-overlays-bottomsheet--states",
-      "design": ["overlays"]
+      "design": ["overlays", "buttons"]
     },
     {
       "components": ["dialog"],
@@ -59,7 +59,13 @@
       "design": ["overlays"]
     },
     {
-      "components": ["popover", "dropdown-menu", "combobox", "date-field", "tooltip"],
+      "components": [
+        "popover",
+        "dropdown-menu",
+        "combobox",
+        "date-field",
+        "tooltip"
+      ],
       "look": "changed",
       "was": "A transparent border stood round the hairline, so the surface had a second rim: a pixel of its own colour outside the line.",
       "now": "The hairline is the edge.",
