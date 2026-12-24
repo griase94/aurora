@@ -46,14 +46,11 @@ their own match a task against each skill's `description`; any other agent reads
   relative links, this index and the Skills list in `AGENTS.md`, and every repository path
   and package script a skill names
   (`pnpm test:fast scripts/skills.test.ts`).
-- Each skill's `evals/` folder holds test prompts with an expected outcome and grading
-  criteria, written in the case format of Claude Code's plugin evals (`case.yaml`,
-  `prompt.md`, `graders/*.md`). They are not wired to run: the skills are not packaged as a
-  plugin, and the cases need this repository's tree, not the empty workspace an eval run
-  starts in. Until they are, use them by hand: when a rule changes, give a fresh agent the
-  prompt in this repository with and without the skill, and hold both answers against the
-  graders. A record of a skill that misled an agent is reproduced with the skill as it is
-  (`maintaining-skills`).
+
+`node scripts/skill-evals.mjs round` gives the prompts in each skill's `evals/` folder to a fresh
+agent, and another model judges the outcome (`tests/skill-evals/README.md`). They are written in the
+case format of Claude Code's plugin evals, which `scripts/skill-evals.mjs` reads. A pull request that
+changes a skill runs that skill's cases with `scripts/skill-evals.mjs` and says what they showed.
 
 ## When a skill misleads
 
