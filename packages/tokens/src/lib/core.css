@@ -632,7 +632,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 28%,
+        var(--au-critical-text) 18%,
         transparent
       )
     );
@@ -1416,7 +1416,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 28%,
+        var(--au-critical-text) 18%,
         transparent
       )
     );

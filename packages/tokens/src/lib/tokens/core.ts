@@ -133,8 +133,19 @@ const statusEdge = (
     "var(--au-surface-raised)",
     darkSource,
   );
-const statusTile = (tone: string, source: string, dark: string) =>
-  statusMix(source, `var(--au-tones-${tone}-tile)`, dark, "transparent");
+const statusTile = (
+  tone: string,
+  source: string,
+  dark: string,
+  darkSource = source,
+) =>
+  statusMix(
+    source,
+    `var(--au-tones-${tone}-tile)`,
+    dark,
+    "transparent",
+    darkSource,
+  );
 
 /** A size row: a dimension, with its coarse-pointer, wide-screen and density values. */
 const size = (
@@ -1184,12 +1195,12 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "hover of the critical tint; the critical text holds 4.5:1 on it",
     { aliases: ["destructive-tint-hover"] },
   ),
-  // Dark takes more of the tone: its ground is the deepest of the tints, so at
-  // the others' share the loudest tile stepped the least.
+  // Dark mixes the text's lighter red, as the edge does: it stays in the hue of
+  // its ground and steps as far from it as the other tones' tiles do.
   core(
     "Critical",
     "au-critical-tile",
-    statusTile("critical", "au-ref-critical-8", "28%"),
+    statusTile("critical", "au-ref-critical-8", "18%", "au-critical-text"),
     "critical icon tile, one step deeper than its ground",
     { aliases: ["sev-critical-tile"] },
   ),

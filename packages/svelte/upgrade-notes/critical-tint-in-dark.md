@@ -1,8 +1,9 @@
 # In Dark the ground of an error is a red, not a brown one
 
-- In Dark the quiet ground of critical (a callout, a status pill, a critical-subtle button, an icon tile) was a share of the
+- In Dark the quiet ground of critical (a callout, a status pill, a critical-subtle button) was a share of the
   fill's red over a dark grey. That turns brown, next to the ground of a warning. It is a larger share of a cooler red now, in
-  every set of the tones axis. Light does not change, nor do the critical text, the mark and the filled button.
+  every set of the tones axis. The icon tile on it is mixed from the lighter red of the text. Light does not change, nor do the
+  critical text, the mark and the filled button.
 - Text on it keeps its contrast: critical text 5.2:1, muted text 4.7:1.
 - The old data name `--dataviz-deficit-tint` (`bg-dataviz-deficit-tint`) is this ground too, so a loss in Dark looks more like an
   error. Do: a chart takes `--au-chart-negative-tint`, the chip of a balance `--au-figure-negative-tint`.
