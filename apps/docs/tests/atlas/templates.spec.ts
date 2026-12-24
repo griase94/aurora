@@ -534,6 +534,12 @@ async function openQueue(page: Page, state: string, width = 390) {
   return queue;
 }
 
+/** The one line about the decision before this claim. */
+const queueLine = (page: Page) =>
+  page
+    .getByRole("note")
+    .filter({ hasText: /^(Approved|Returned|Left for later)/ });
+
 test("a decision in the review queue brings the next claim, read from its top", async ({
   page,
 }) => {
@@ -543,7 +549,10 @@ test("a decision in the review queue brings the next claim, read from its top", 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(approve).toBeInViewport({ ratio: 1 });
   await approve.click();
-  const next = page.getByRole("heading", { level: 1, name: /^Coffee and tea/ });
+  const next = page.getByRole("heading", {
+    level: 1,
+    name: "Sound desk repair",
+  });
   await expect(next).toBeFocused();
   await expect(next).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("The receipt adds up to less")).toBeVisible();
@@ -556,10 +565,10 @@ test("Control and Enter approves the claim in front, and leaves a link its own E
   const now = page.getByRole("heading", { level: 1 });
   await queue.getByRole("link", { name: "History" }).focus();
   await page.keyboard.press("Control+Enter");
-  await expect(now).toHaveText("Sound desk repair");
+  await expect(now).toHaveText("Moss trays and potting soil");
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await page.keyboard.press("Control+Enter");
-  await expect(now).toHaveText(/^Coffee and tea/);
+  await expect(now).toHaveText("Sound desk repair");
   await expect(now).toBeFocused();
 });
 
@@ -592,7 +601,7 @@ test("the review queue's decision stands beside the receipt, and the next claims
   expect(next.x).toBeGreaterThan(wide.approve.x + wide.approve.width);
 });
 
-test("a return without a reason stays in its dialog and says what is missing", async ({
+test("a return needs its reason, and then lands on the next claim's name", async ({
   page,
 }) => {
   const queue = await openQueue(page, "default");
@@ -605,9 +614,56 @@ test("a return without a reason stays in its dialog and says what is missing", a
   await reason.fill("The total is cut off.");
   await dialog.getByRole("button", { name: "Return and go on" }).click();
   await expect(dialog).toHaveCount(0);
+  const next = page.getByRole("heading", {
+    level: 1,
+    name: "Sound desk repair",
+  });
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  // The line under it says what became of the last one, and a note on its way cannot be taken back.
+  await expect(queueLine(page)).toContainText(
+    "Moss trays and potting soil, to Zeynep",
+  );
+  await expect(page.getByRole("button", { name: /^Take back/ })).toHaveCount(0);
+});
+
+test("two quick presses approve one claim, not two", async ({ page }) => {
+  await openQueue(page, "first", 1440);
+  await page
+    .getByRole("button", { name: "Approve", exact: true })
+    .evaluate((approve: HTMLElement) => {
+      const { x, y, width, height } = approve.getBoundingClientRect();
+      approve.click();
+      // Whatever stands there once the next claim has come takes the second press.
+      return new Promise<void>((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            document
+              .elementFromPoint(x + width / 2, y + height / 2)
+              ?.closest("button")
+              ?.click();
+            done();
+          }),
+        ),
+      );
+    });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Moss trays and potting soil",
+  );
+});
+
+test("a decision refused after the fact is said above the next claim, which can be decided", async ({
+  page,
+}) => {
+  const queue = await openQueue(page, "overtaken");
+  const refusal = queue.getByText("That did not go through");
+  await expect(refusal).toBeVisible();
+  await expect(queue.getByText("This claim already has an answer")).toHaveCount(
+    0,
+  );
   await expect(
-    page.getByRole("heading", { level: 1, name: /^Coffee and tea/ }),
-  ).toBeVisible();
+    queue.getByRole("button", { name: "Approve", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 /** The sectioned form as the frame's own document. */

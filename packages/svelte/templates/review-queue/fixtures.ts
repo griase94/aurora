@@ -24,59 +24,144 @@ function receipt(
 }
 
 // The queue is the claims list's own on the same day: the 17 claims that wait, the oldest first.
-const claim: QueueClaim = {
-  reference: "CL-2026-0365",
-  what: "Sound desk repair",
-  amountCents: 15_070,
+const waiting: [
+  number: string,
+  what: string,
+  amountCents: number,
+  person: string,
+][] = [
+  ["0360", "First-aid course for two helpers", 23_890, "Ikenna Brackwater"],
+  ["0364", "Moss trays and potting soil", 7_380, "Zeynep Tallowmere"],
+  ["0365", "Sound desk repair", 15_070, "Priyanka Marlstone"],
+  ["0387", "Van hire for the stage platform", 18_200, "Leopold Ashgrove"],
+  ["0390", "Hall hire for the autumn workshop", 21_870, "Tobiah Fenwright"],
+  ["0391", "Train tickets to the regional meeting", 10_800, "Linh Harrowgate"],
+  ["0401", "Van hire for the stage platform", 19_800, "Linh Harrowgate"],
+  ["0402", "Moss trays and potting soil", 7_560, "Ikenna Brackwater"],
+  ["0403", "Postage for the spring newsletter", 570, "Saoirse Vantongeren"],
+  ["0404", "Coffee and tea for the volunteers", 4_630, "Ayumi Hollowell"],
+  ["0405", "Train tickets to the regional meeting", 5_220, "Tobiah Fenwright"],
+  ["0406", "Tablecloths and candle holders", 3_960, "Ikenna Brackwater"],
+  [
+    "0407",
+    "Second-hand kiln for the pottery group",
+    234_860,
+    "Linh Harrowgate",
+  ],
+  ["0408", "Van hire for the stage platform", 23_270, "Priyanka Marlstone"],
+  ["0409", "Printing of the exhibition guide", 6_680, "Linh Harrowgate"],
+  ["0411", "Sound desk repair", 38_240, "Tobiah Fenwright"],
+  ["0412", "Paint and brushes for the open day", 4_860, "Noor Castellan"],
+];
+const queue = waiting.map(([number, what, amountCents, person]) => ({
+  reference: `CL-2026-${number}`,
+  what,
+  amountCents,
+  person,
+  href: `#CL-2026-${number}`,
+}));
+
+type Rest = Omit<
+  QueueClaim,
+  "reference" | "what" | "amountCents" | "claimant" | "href"
+> & { iban: string };
+/** The claim at a place in the queue, from 1, with everything the list does not say about it. */
+function at(position: number, { iban, ...rest }: Rest): Partial<Props> {
+  const { person, ...row } = queue[position - 1]!;
+  return {
+    claim: { ...row, ...rest, claimant: { name: person, iban } },
+    position,
+    next: queue.slice(position, position + 4),
+  };
+}
+/** The decision on the claim at a place in the queue. */
+function said(position: number, kind: LastDecision["kind"]): LastDecision {
+  const { reference, what, person, href } = queue[position - 1]!;
+  const to = kind === "returned" ? person.split(" ")[0] : undefined;
+  return { reference, what, kind, to, href };
+}
+
+const course: Rest = {
+  date: "2026-07-18",
+  sentAt: "2026-07-23T07:55:00Z",
+  category: "Training",
+  note: "The course on 18 July, for Mateus and me. The certificate is the second page.",
+  iban: "GB33BUKB20201555555555",
+  receipt: { name: "first-aid-course-invoice.pdf", href: "#receipt" },
+};
+
+const soil: Rest = {
+  date: "2026-07-27",
+  sentAt: "2026-07-29T16:05:00Z",
+  category: "Workshops",
+  note: "For the children's workshop in August. The trays go back into the store and can be used again.",
+  iban: "DE89370400440532013000",
+  receipt: {
+    name: "moss-trays.jpg",
+    href: "#receipt",
+    alt: "Receipt of Fernway Garden Supply, 27 July 2026: six moss trays 41.40, two bags of potting soil 22.40, delivery 10.00, total 73.80 euros, paid by card",
+    previewUrl: receipt(
+      "FERNWAY GARDEN SUPPLY",
+      "4 Foundry Yard",
+      "27/07/2026 15:20",
+      [
+        ["Moss tray x 6", "41.40"],
+        ["Potting soil 40 l x 2", "22.40"],
+        ["Delivery", "10.00"],
+      ],
+      "73.80",
+    ),
+  },
+};
+
+const repair: Rest = {
   date: "2026-07-28",
-  sentAt: "2026-07-30T16:05:00Z",
+  sentAt: "2026-07-30T09:40:00Z",
   category: "Equipment and repairs",
   note: "Two faders on the left side crackled. The desk is ten years old, so I asked for the smallest repair that lasts.",
-  claimant: { name: "Priyanka Marlstone", iban: "DE89370400440532013000" },
+  iban: "NL91ABNA0417164300",
   receipt: {
     name: "sound-desk-repair.jpg",
     href: "#receipt",
-    alt: "Receipt of Northlight Audio, 28 July 2026: finding the fault 65.00, two faders 37.20, labour 48.50, total 150.70 euros, paid by card",
+    alt: "Receipt of Northlight Audio, 28 July 2026: finding the fault 65.00, two faders 37.20, labour 28.50, total 130.70 euros, paid by card",
     previewUrl: receipt(
       "NORTHLIGHT AUDIO",
-      "4 Foundry Yard",
-      "28/07/2026 15:20",
+      "17 Signal Street",
+      "28/07/2026 11:05",
       [
         ["Finding the fault", "65.00"],
         ["Fader x 2", "37.20"],
-        ["Labour 45 min", "48.50"],
+        ["Labour 30 min", "28.50"],
       ],
-      "150.70",
+      "130.70",
     ),
   },
-  href: "#CL-2026-0365",
+  notices: [
+    {
+      title: "The receipt adds up to less",
+      detail: "It says €130.70, the claim €150.70.",
+    },
+  ],
 };
 
-const postage: QueueClaim = {
-  reference: "CL-2026-0403",
-  what: "Postage for the spring newsletter",
-  amountCents: 570,
+const postage: Rest = {
   date: "2026-09-04",
   sentAt: "2026-09-06T09:40:00Z",
   category: "Communication",
   note: "Six stamps from the machine at the station. It prints no receipt.",
-  claimant: { name: "Saoirse Vantongeren", iban: "NL91ABNA0417164300" },
+  iban: "NL91ABNA0417164300",
   receipt: null,
-  href: "#CL-2026-0403",
 };
 
-const coffee: QueueClaim = {
-  reference: "CL-2026-0404",
-  what: "Coffee and tea for the volunteers",
-  amountCents: 4_630,
+const coffee: Rest = {
   date: "2026-09-05",
   sentAt: "2026-09-07T18:12:00Z",
   category: "Events",
-  claimant: { name: "Ayumi Hollowell", iban: "FR1420041010050500013M02606" },
+  iban: "FR1420041010050500013M02606",
   receipt: {
     name: "groceries.jpg",
     href: "#receipt",
-    alt: "Receipt of Quayside Grocers, 5 September 2026: coffee 27.80, tea 9.90, milk 5.90, total 43.60 euros, paid by card",
+    alt: "Receipt of Quayside Grocers, 5 September 2026: coffee 27.80, tea 9.90, oat milk 8.60, total 46.30 euros, paid by card",
     previewUrl: receipt(
       "QUAYSIDE GROCERS",
       "31 Harbour Row",
@@ -84,52 +169,15 @@ const coffee: QueueClaim = {
       [
         ["Coffee 1 kg x 2", "27.80"],
         ["Tea assorted", "9.90"],
-        ["Oat milk x 3", "5.90"],
+        ["Oat milk x 4", "8.60"],
       ],
-      "43.60",
+      "46.30",
     ),
   },
-  notices: [
-    {
-      title: "The receipt adds up to less",
-      detail: "It says €43.60, the claim €46.30.",
-    },
-  ],
-  href: "#CL-2026-0404",
 };
 
-const next: Props["next"] = [
-  {
-    reference: "CL-2026-0387",
-    what: "Van hire for the stage platform",
-    amountCents: 18_200,
-    person: "Leopold Ashgrove",
-    href: "#CL-2026-0387",
-  },
-  {
-    reference: "CL-2026-0391",
-    what: "Train tickets to the regional meeting",
-    amountCents: 10_800,
-    person: "Linh Harrowgate",
-    href: "#CL-2026-0391",
-  },
-  {
-    reference: "CL-2026-0390",
-    what: "Hall hire for the autumn workshop",
-    amountCents: 21_870,
-    person: "Tobiah Fenwright",
-    href: "#CL-2026-0390",
-  },
-  {
-    reference: "CL-2026-0402",
-    what: "Moss trays and potting soil",
-    amountCents: 7_560,
-    person: "Ikenna Brackwater",
-    href: "#CL-2026-0402",
-  },
-];
-
 const none: Tally = { approved: 0, approvedCents: 0, returned: 0, later: 0 };
+const eight: Tally = { ...none, approved: 8, approvedCents: 124_570 };
 
 /**
  * Props for every state the manifest lists. `demo.go` shows another state in
@@ -138,114 +186,110 @@ const none: Tally = { approved: 0, approvedCents: 0, returned: 0, later: 0 };
 export function states(demo: {
   go: (state: string) => void;
 }): Record<string, Props> {
+  /** What was decided in `default`: the claim after it says so, as the route's answer would. */
+  let taken: LastDecision["kind"] = "approved";
+  const took = {
+    approve: "approved",
+    return: "returned",
+    later: "later",
+  } as const;
+  const lasts = {
+    approved: said(2, "approved"),
+    returned: said(2, "returned"),
+    later: said(2, "later"),
+  };
   /** Where a decision goes on to, and where taking the last one back leads. */
   const decided =
     (on: string, back: string): Props["ondecide"] =>
     (kind, event) => {
       event.preventDefault();
+      if (kind !== "undo") taken = took[kind];
       demo.go(kind === "undo" ? back : on);
     };
   const base: Props = {
-    claim,
-    position: 3,
-    total: 17,
-    next,
-    last: {
-      reference: "CL-2026-0364",
-      what: "Toner and paper for the office",
-      kind: "approved",
-      href: "#CL-2026-0364",
-    },
-    tally: { approved: 2, approvedCents: 31_270, returned: 0, later: 0 },
+    claim: null,
+    position: 2,
+    ...at(2, soil),
+    total: queue.length,
+    last: said(1, "approved"),
+    tally: { ...none, approved: 1, approvedCents: 23_890 },
     laterHref: "#review?round=later",
     ondecide: decided("noticed", "first"),
     onretry: () => demo.go("default"),
   };
-  const last: LastDecision = {
-    reference: "CL-2026-0412",
-    what: "Paint and brushes for the open day",
-    kind: "approved",
-    href: "#CL-2026-0412",
+  const through: Props = {
+    ...base,
+    claim: null,
+    position: queue.length,
+    next: [],
+    last: said(17, "approved"),
+    ondecide: decided("done", "noticed"),
   };
   return {
     default: base,
     first: {
       ...base,
-      claim: {
-        ...claim,
-        reference: "CL-2026-0360",
-        what: "First-aid course for two helpers",
-        amountCents: 23_890,
-        date: "2026-07-18",
-        sentAt: "2026-07-23T07:55:00Z",
-        category: "Training",
-        note: "The course on 18 July, for Mateus and me. The certificate is the second page.",
-        claimant: { name: "Ikenna Brackwater", iban: "GB33BUKB20201555555555" },
-        receipt: { name: "first-aid-course-invoice.pdf", href: "#receipt" },
-        href: "#CL-2026-0360",
-      },
-      position: 1,
+      ...at(1, course),
       last: null,
       tally: none,
       ondecide: decided("default", "first"),
     },
-    "no-receipt": {
-      ...base,
-      claim: postage,
-      position: 9,
-      last: {
-        reference: "CL-2026-0401",
-        what: "Van hire for the stage platform",
-        kind: "approved",
-        href: "#CL-2026-0401",
-      },
-    },
     noticed: {
       ...base,
-      claim: coffee,
-      position: 10,
-      last: {
-        reference: postage.reference,
-        what: postage.what,
-        kind: "returned",
-        to: "Saoirse",
-        href: postage.href,
+      ...at(3, repair),
+      get last() {
+        return lasts[taken];
       },
+      tally: { ...none, approved: 2, approvedCents: 31_270 },
+      ondecide: decided("done", "default"),
+    },
+    "no-receipt": {
+      ...base,
+      ...at(9, postage),
+      last: said(8, "approved"),
+      tally: eight,
       ondecide: decided("done", "no-receipt"),
     },
     returning: { ...base, returning: true },
     refused: {
       ...base,
+      ...at(10, coffee),
+      last: said(9, "returned"),
+      tally: { ...eight, returned: 1 },
       form: {
         ok: false,
+        reference: queue[9]!.reference,
         stale: true,
         message: "Mateus Quillfeather approved it a moment ago.",
       },
+      ondecide: decided("done", "refused"),
+    },
+    overtaken: {
+      ...base,
+      ...at(10, coffee),
+      last: said(8, "approved"),
+      tally: eight,
+      form: {
+        ok: false,
+        reference: queue[8]!.reference,
+        message:
+          "Mateus Quillfeather returned “Postage for the spring newsletter” a moment ago.",
+      },
+      ondecide: decided("done", "no-receipt"),
     },
     done: {
-      ...base,
-      claim: null,
-      position: 17,
-      next: [],
-      last,
-      ondecide: decided("done", "noticed"),
+      ...through,
       tally: { approved: 14, approvedCents: 404_090, returned: 3, later: 0 },
     },
+    // Without the kiln and the hall hire: those two were left for later.
     "done-later": {
-      ...base,
-      claim: null,
-      position: 17,
-      next: [],
-      last,
-      ondecide: decided("done", "noticed"),
+      ...through,
       tally: { approved: 12, approvedCents: 147_360, returned: 3, later: 2 },
     },
     empty: {
-      ...base,
-      claim: null,
+      ...through,
       position: 0,
       total: 0,
-      next: [],
       last: null,
       tally: none,
     },
@@ -270,10 +314,12 @@ export function states(demo: {
         href: "#CL-2026-1391",
       },
       claim: {
-        ...claim,
         reference: "CL-2026-1392",
         what: "Replacement glazing for the workshop skylight after the storm, including delivery, fitting and disposal of the broken panes",
         amountCents: 128_499_000,
+        date: "2026-09-10",
+        sentAt: "2026-09-12T08:20:00Z",
+        category: "Equipment and repairs",
         claimant: {
           name: "Maximiliane Ottilie Hohenfels-Wintersteiger",
           iban: "GB33BUKB20201555555555",
@@ -287,7 +333,7 @@ export function states(demo: {
           {
             title: "Two people have to approve this amount",
             detail:
-              "From €1,000,000.00 on, a claim needs a second approval. It is asked for as soon as you approve.",
+              "From €1,000.00 on, a claim needs a second approval. It is asked for as soon as you approve.",
           },
           {
             title: "The invoice names a different organisation",

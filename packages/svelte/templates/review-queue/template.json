@@ -32,6 +32,10 @@
       "change": "The app's own words and posts: one primary, one that needs words, and one to leave the record for later. A queue nobody can postpone in drops `later` and its count."
     },
     {
+      "place": "The route behind `formActions`",
+      "change": "Each post carries `reference`, a return also `reason`. The route decides on that record and answers with the page again: after approving, returning and leaving for later with the next record in `claim`, one more in `position`, the decision in `last` and counted in `tally`; after taking back with that record in front again and everything as it was. `total` stays what the round began with, so the route keeps the round (its records in order, what was left for later) and does not ask the list anew. A second post for the same record is refused, not counted twice."
+    },
+    {
       "place": "The fact rows (`facts`)",
       "change": "Only what the decision needs, about five rows. Everything else stays on the record's own page, one link away."
     },
@@ -40,8 +44,8 @@
       "change": "A picture of the file, whatever kind it is, shown whole and never cut; the link opens the file. A queue without evidence gives its place to the text somebody decides on."
     },
     {
-      "place": "PageShell around the page, and COLUMNS in the script",
-      "change": "The side column appears at 60rem of page width, what comes next at 96rem: the classes in COLUMNS, the ones that start with `@[60rem]` and StickyActionBar's `staticFrom` name the same first width, so change them together (`@45rem` and `@64rem` are the other two the bar knows)."
+      "place": "PageShell around the page, and `columns`, DECISION, FACTS and NEXT in the script",
+      "change": "The side column appears at 60rem of page width, what comes next at 96rem: these classes, the others that start with `@[60rem]` and StickyActionBar's `staticFrom` name the same first width, so change them together (`@45rem` and `@64rem` are the other two the bar knows)."
     }
   ],
   "notFor": [
@@ -96,7 +100,7 @@
     {
       "prop": "total",
       "type": "number",
-      "meaning": "How many records the round began with. It does not shrink while somebody works, so \"3 of 17\" only ever counts up."
+      "meaning": "How many records the round began with. It stays that number until the round ends, whatever comes in or is decided meanwhile."
     },
     {
       "prop": "next",
@@ -121,22 +125,22 @@
     {
       "prop": "problem",
       "type": "{ title: string; description: string } | null",
-      "meaning": "The queue did not load; the screen says so in words and offers to try again."
+      "meaning": "The queue did not load; the screen says so in words and offers to try again. Give each failure an object of its own: by that the screen knows a second one from the first."
     },
     {
       "prop": "form",
       "type": "QueueRefusal | null",
-      "meaning": "A decision the server refused, with its reason in words, and the note typed so far for a refused return. `stale: true` says somebody else decided meanwhile: only going on to the next record is left."
+      "meaning": "A decision the server refused, with the `reference` it was about and its reason in words; a refused return also with the note typed so far in `reason`, which opens the dialog again. `stale: true` says somebody else decided meanwhile: only going on to the next record is left. A refusal about any other record than the one in front is said above it and stops nothing; its message names that record."
     },
     {
       "prop": "pending",
       "type": "\"approve\" | \"return\" | \"later\" | \"undo\" | null",
-      "meaning": "The decision on its way. While one is, no other starts: a second press must not reach the next record."
+      "meaning": "The decision on its way. While one is, no other starts. Keep it until the answer stands on the page: whatever changes after it is not taken for the answer, and the focus stays where it is."
     },
     {
       "prop": "returning",
       "type": "boolean",
-      "meaning": "The refusal in `form` is a return's: the page opens with the dialog showing. A refusal that carries `reason` is taken as a return's also without this."
+      "meaning": "The page opens with the dialog that asks for the note: for a link that leads there. A refusal that carries `reason` opens it as well."
     },
     {
       "prop": "listHref",
@@ -151,12 +155,12 @@
     {
       "prop": "formActions",
       "type": "{ approve: string; return: string; later: string; undo: string }",
-      "meaning": "Where each decision posts, always with the `reference` it is about: the route decides on that record and no other. The answer is the page with the next record. Going on from a record somebody else decided posts to `later` too; the route sees that it has an answer and only moves on. All but returning are plain forms that post with or without JavaScript; returning asks for its reason in a dialog, which needs it."
+      "meaning": "Where each decision posts, always with the `reference` it is about: the route decides on that record and no other. The answer is the page with the next record. Going on from a record somebody else decided posts to `later` too; the route sees that it has an answer and only moves on. All but returning are plain forms that post with or without JavaScript; returning asks for its reason in a dialog, which needs it. An action like `?/approve` replaces the address's own query: in a round that lives there, name it in each action too (`?round=later&/approve`)."
     },
     {
       "prop": "onretry",
       "type": "() => void",
-      "meaning": "Loads the queue again after it failed. Without it the page is loaded again."
+      "meaning": "Loads the queue again after it failed. Without it the page's address is fetched afresh, which never sends a decision a second time."
     },
     {
       "prop": "ondecide",
@@ -168,7 +172,7 @@
     {
       "id": "default",
       "title": "In the middle of a round",
-      "note": "The third of seventeen: the receipt beside the facts, the decision pinned on a phone, the last decision in one line with the way to take it back."
+      "note": "The second of seventeen: the receipt beside the facts, the decision pinned on a phone, the last decision in one line with the way to take it back."
     },
     {
       "id": "first",
@@ -183,7 +187,7 @@
     {
       "id": "noticed",
       "title": "Something to weigh",
-      "note": "What the app noticed stands above the evidence it is about. A returned claim cannot be taken back, only looked at: the note is on its way."
+      "note": "What the app noticed stands above the evidence it is about, under the line with the last decision."
     },
     {
       "id": "returning",
@@ -193,17 +197,22 @@
     {
       "id": "refused",
       "title": "Decided elsewhere",
-      "note": "Somebody else was faster: the decision is no longer offered, only the way on."
+      "note": "Somebody else was faster: the decision is no longer offered, only the way on. The claim before it was returned, which cannot be taken back, only looked at: the note is on its way."
+    },
+    {
+      "id": "overtaken",
+      "title": "The one before was refused",
+      "note": "The page is already on the next claim when the answer to the last decision is no: it says so above, by name, and the claim in front can be decided as ever."
     },
     {
       "id": "done",
       "title": "Through",
-      "note": "The end of a round says what it came to, and the last decision can still be taken back."
+      "note": "The end of a round says what it came to, takes the focus, and the last decision can still be taken back."
     },
     {
       "id": "done-later",
       "title": "Through, some left",
-      "note": "What was left for later is offered as a round of its own."
+      "note": "What was left for later is the heading, and a round of its own is the way on."
     },
     {
       "id": "empty",
@@ -250,14 +259,28 @@
     {
       "id": "key",
       "question": "Is there a key for the main decision?",
-      "default": "Yes: Command or Ctrl with Enter approves, and the button's tooltip says so. It leaves Enter alone on a link, a button and in a field.",
+      "default": "Yes: Command or Ctrl with Enter approves, and the button's tooltip says so. It leaves Enter alone on a link, on any other button and in a field.",
       "options": ["The main decision only", "None"]
+    },
+    {
+      "id": "guard",
+      "question": "What keeps a hasty second press from deciding on the next record?",
+      "default": "Half a second after a record has come nothing can be decided on it, and nothing while a decision is on its way.",
+      "options": [
+        "Half a second",
+        "A longer pause",
+        "A question before each decision"
+      ]
     },
     {
       "id": "order",
       "question": "In which order do the records come?",
       "default": "The oldest first, whatever order the list has.",
-      "options": ["Oldest first", "The list's own order", "The largest amount first"]
+      "options": [
+        "Oldest first",
+        "The list's own order",
+        "The largest amount first"
+      ]
     }
   ],
   "gaps": [
@@ -272,7 +295,7 @@
     },
     {
       "what": "PageHeader does not hand out its heading: a page that moves the focus there after a change in place has to look it up inside the header and make it focusable.",
-      "standIn": "The screen finds the `h1` in the header it holds and gives it `tabindex=\"-1\"` when it needs it."
+      "standIn": "The screen finds the `h1` in the page it holds and gives it `tabindex=\"-1\"` when it needs it."
     }
   ]
 }
