@@ -18,8 +18,8 @@
 	 * MatchNote: the one meta line a row gets when it matched in a field it
 	 * does not show („Treffer in E-Mail: anna.mueller@example.net“). Without
 	 * it, a row that „does not contain“ the search term reads like a bug. It
-	 * generalises ⌘K's `matched_payer`. The value truncates to the row width;
-	 * the first hidden field wins, so the line stays one line.
+	 * generalises ⌘K's `matched_payer`. A long value wraps once;
+	 * the first hidden field wins, so there is never more than one note.
 	 */
 	import Highlight from './Highlight.svelte';
 	import { useMessages } from '../_shared/aurora-context.js';
@@ -31,7 +31,7 @@
 </script>
 
 {#if hit}
-	<span class="block min-w-0 truncate text-meta text-ink-500" data-slot="match-note" data-testid="list-query-match-note">
+	<span class="line-clamp-2 min-w-0 break-words text-meta text-ink-500" data-slot="match-note" data-testid="list-query-match-note">
 		{t.matchIn(hit.label)} <Highlight text={hit.value} {tokens} {mark} class="text-ink-700" />
 	</span>
 {/if}

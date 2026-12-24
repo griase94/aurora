@@ -175,7 +175,7 @@
 	}
 </script>
 
-{#snippet submitButton(cls?: string)}
+{#snippet submitButton(cls = '')}
 	<!-- Never disabled for an incomplete form. Gated while something is
 	     missing (the reason says what), the click jumps to the gap;
 	     `submitting` is the request in flight. -->
@@ -193,7 +193,7 @@
 	</Button>
 {/snippet}
 
-{#snippet reason(cls?: string)}
+{#snippet reason(cls = '')}
 	<!-- An empty (still mounted) live region leaves the flex flow: no blank line, no
 	     row gap beside the buttons (a negative margin cannot cancel a wrapped line's gap). -->
 	<div

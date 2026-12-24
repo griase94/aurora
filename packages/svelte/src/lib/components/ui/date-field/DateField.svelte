@@ -192,7 +192,7 @@
 
 </script>
 
-{#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId?: string)}
+{#snippet smartField(variant: 'compact' | 'hero', smartSize: 'field' | 'row' | 'pair', inputTestId: string, wrapperTestId: string | undefined = undefined)}
 	<SmartDateField
 		name={props.name}
 		bind:value
