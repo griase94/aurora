@@ -63,7 +63,7 @@ describe("overview: what leads", () => {
       "#claims?status=waiting",
     );
     expect(link("Start with the oldest").dataset.variant).toBe("primary");
-    expect(link("Check the payout").dataset.variant).toBe("secondary");
+    expect(link("Add the IBAN").dataset.variant).toBe("secondary");
     // The others are rows; the leading task is not there a second time.
     expect(
       screen.queryByRole("link", { name: "Ask for 4 receipts" }),
@@ -74,6 +74,20 @@ describe("overview: what leads", () => {
   it("hands the main button to the payout on a day without work", () => {
     render(Overview, { props: sample().quiet! });
     expect(link("Check the payout").dataset.variant).toBe("primary");
+  });
+
+  it("offers what puts a blocked payout right, once, and the payout itself as a way in", () => {
+    render(Overview, { props: sample().default! });
+    expect(link("Add the IBAN").getAttribute("href")).toBe(
+      "#people/leopold-ashgrove",
+    );
+    expect(link("Check the payout").dataset.variant).toBeUndefined();
+  });
+
+  it("keeps the second thing to put right beside its own line", () => {
+    render(Overview, { props: sample().long! });
+    expect(link("Ask for the IBANs").dataset.variant).toBe("secondary");
+    expect(link("Split the payout").dataset.variant).toBeUndefined();
   });
 
   it("says no amount twice", () => {

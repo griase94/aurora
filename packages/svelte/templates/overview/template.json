@@ -109,7 +109,7 @@
       "prop": "payout",
       "type": "Block<Payout | null>",
       "required": true,
-      "meaning": "The next payout with what has to be true before it goes out; `null` when none is planned."
+      "meaning": "The next payout with what has to be true before it goes out; `null` when none is planned. While a check is open, the first one with a `fixHref` is the block's button, so its `fixLabel` has to stand alone (\"Add the IBAN\", not \"Add it\"), and the payout itself is a link beside the heading."
     },
     {
       "prop": "latest",

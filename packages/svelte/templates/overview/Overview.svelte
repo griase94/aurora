@@ -139,6 +139,8 @@
 	/** Without figures and a payout there is no side column: the two lists share the width. */
 	const PAIR = "grid items-start gap-x-8 gap-y-section @[60rem]:grid-cols-2";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
+	/** The task that leads: its sum and its button at the two ends where there is room. */
+	const LEAD = `${CARD_SURFACE} flex flex-col gap-4 p-(--card-pad) @[40rem]:flex-row @[40rem]:items-end @[40rem]:justify-between @[40rem]:gap-8`;
 	/** A block's heading also takes the focus when the button under it goes. */
 	const HEADING = "text-title-s font-semibold text-ink-900";
 
@@ -158,6 +160,14 @@
 	const side = $derived(showFigures || showPayout);
 	/** One lit button on the page: the first task's, and the payout's on a day without one. */
 	const quiet = $derived(Array.isArray(tasks) && tasks.length === 0);
+
+	const planned = $derived(payout && typeof payout === "object" ? payout : null);
+	/**
+	 * What keeps the payout back and can be put right: the first of it is the block's button, since a payout that cannot
+	 * go out yet has nothing to offer. The others keep their link beside them.
+	 */
+	const fix = $derived(planned?.checks.find((check) => !check.ok && check.fixHref));
+	const checks = $derived((planned?.checks ?? []).map((check) => (check === fix ? { ...check, fixHref: "" } : check)));
 
 	// What became of the reader's own tries. A failure the page arrived with is not spoken, and neither is the one the
 	// reader has just pressed "Try again" on: the one that comes after it is news.
@@ -219,7 +229,15 @@
 			<section class={BLOCK} aria-labelledby="{uid}-tasks">
 				<h2 id="{uid}-tasks" class={HEADING}>{first ? "Start here" : "Waiting for you"}</h2>
 				{#if tasks === "loading"}
-					<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton lines={4} label={null} /></div>
+					<!-- As tall as the task that will lead, so nothing below it moves. -->
+					<div class={LEAD}>
+						<div class="flex min-w-0 flex-col gap-1">
+							<Skeleton lineRole="lead" class="w-44" label={null} />
+							<Skeleton lineRole="meta" class="w-52" label={null} />
+							<Skeleton shape="block" class="mt-2 h-8 w-40" label={null} />
+						</div>
+						<Skeleton shape="block" class="h-11 w-full @[40rem]:w-44" label={null} />
+					</div>
 					<EntityList label="Waiting for you" loading loadingRows={2} />
 				{:else if tasks === "failed"}
 					{@render failed("tasks", "What waits for you did not load")}
@@ -231,7 +249,7 @@
 					</EntityRow>
 				{:else}
 					{@const lead = tasks[0]!}
-					<div class="{CARD_SURFACE} flex flex-col gap-4 p-(--card-pad) @[40rem]:flex-row @[40rem]:items-end @[40rem]:justify-between @[40rem]:gap-8">
+					<div class={LEAD}>
 						<div class="flex min-w-0 flex-col gap-1">
 							<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 								<h3 class="text-lead font-semibold text-pretty wrap-anywhere text-ink-900">{lead.title}</h3>
@@ -283,7 +301,10 @@
 
 					{#if payout && showPayout}
 						<section class={BLOCK} aria-labelledby="{uid}-payout">
-							<h2 id="{uid}-payout" class={HEADING}>Next payout</h2>
+							<div class="flex items-baseline justify-between gap-4">
+								<h2 id="{uid}-payout" class={HEADING}>Next payout</h2>
+								{#if planned && fix}<DrillLink href={planned.href}>Check the payout</DrillLink>{/if}
+							</div>
 							{#if payout === "failed"}
 								{@render failed("payout", "The next payout did not load")}
 							{:else}
@@ -291,7 +312,11 @@
 									{#if payout === "loading"}
 										<!-- Silent: of several loading sentences at once only the last is heard, and the other blocks bring theirs. -->
 										<Skeleton lines={2} label={null} />
-										<Skeleton lines={3} label={null} />
+										<div>
+											<div class="py-2.5"><Skeleton label={null} /></div>
+											<div class="py-2.5"><Skeleton lines={2} label={null} /></div>
+										</div>
+										<Skeleton shape="block" class="h-11 w-full" label={null} />
 									{:else}
 										<div class="flex flex-col gap-1">
 											<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -300,8 +325,8 @@
 											</div>
 											<p class="text-meta text-ink-500 tabular-nums">{payout.claims === 1 ? "1 claim" : `${payout.claims} claims`}</p>
 										</div>
-										{#if payout.checks.length > 0}<Checklist items={payout.checks} />{/if}
-										<Button variant={quiet ? "primary" : "secondary"} href={payout.href}>Check the payout</Button>
+										{#if checks.length > 0}<Checklist items={checks} />{/if}
+										<Button variant={quiet ? "primary" : "secondary"} href={fix?.fixHref ?? payout.href}>{fix ? (fix.fixLabel ?? "Put it right") : "Check the payout"}</Button>
 									{/if}
 								</div>
 							{/if}
