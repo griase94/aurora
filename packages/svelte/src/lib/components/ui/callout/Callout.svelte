@@ -308,6 +308,8 @@
 	<div
 		class={cn(
 			'flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-surface border py-2 ps-3 pe-2',
+			// The glyph and the gap behind it: where the sentence starts.
+			hasIcon ? (tiled ? '[--_callout-indent:2.375rem]' : '[--_callout-indent:1.625rem]') : '[--_callout-indent:0rem]',
 			shell(container, resolved),
 			className
 		)}
@@ -320,15 +322,21 @@
 		data-compact="true"
 		{...restProps}
 	>
-		{#if hasIcon}{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}{/if}
-		<!-- The sentence keeps 8rem, else the actions wrap under it. In a box too
-		     narrow for that it takes what the glyph (1.75rem) and the gap leave,
-		     so the glyph never stands on a line of its own. -->
-		<p class={cn('min-w-[min(calc(100%-2.375rem),8rem)] flex-1 text-body text-ink-700', WORDS, MEASURE)}>
-			{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
-			{#if subtitle}<span>{subtitle}</span>{/if}
-			{#if children}<span>{@render children()}</span>{/if}
-		</p>
+		<!-- The sentence keeps 10rem, else the actions wrap under it and start on
+		     its edge, not on the glyph's: they carry the indent always, and the
+		     head gives it back at its own end, so beside the sentence it costs
+		     nothing (alone on its line the head is never wider than the box). -->
+		<div
+			data-slot="callout-head"
+			class="me-[calc(-1*var(--_callout-indent))] flex max-w-full min-w-[min(100%,10rem_+_var(--_callout-indent))] flex-1 basis-0 items-center gap-x-2.5"
+		>
+			{#if hasIcon}{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}{/if}
+			<p class={cn('min-w-0 flex-1 text-body text-ink-700', WORDS, MEASURE)}>
+				{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
+				{#if subtitle}<span>{subtitle}</span>{/if}
+				{#if children}<span>{@render children()}</span>{/if}
+			</p>
+		</div>
 		{#if actions}
 			<!-- At the row's end while the box is no wider than the measure, the
 			     glyph and the actions need: 48rem with one action, 8rem more with
@@ -339,7 +347,7 @@
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('ms-auto me-[max(0px,100%_-_var(--_callout-row))] flex max-w-full flex-none flex-wrap items-center justify-end gap-x-1 gap-y-2 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:56rem] has-[>:nth-child(3)]:[--_callout-row:64rem]', (actionStyle === 'tinted' || actionStyle === 'outline') && '*:grow', BUTTON_FIT_ANY_SIZE)}
+				class={cn('ms-[calc(var(--_callout-indent)_-_var(--_callout-well,0px))] me-[max(0px,100%_-_var(--_callout-row))] flex max-w-[calc(100%_-_var(--_callout-indent)_+_var(--_callout-well,0px))] flex-none flex-wrap items-center gap-2 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:56rem] has-[>:nth-child(3)]:[--_callout-row:64rem]', (actionStyle === 'tinted' || actionStyle === 'outline') && '*:grow', BUTTON_FIT_ANY_SIZE)}
 			>
 				{@render actions()}
 			</div>
@@ -490,8 +498,7 @@
 		/* ghost: at rest the first label stands on the text's edge, and its
 		   invisible well reaches out by the button's padding and border. The
 		   row moves, not the button, so a second line of actions lines up with
-		   the first. Not in a compact callout, where the row stands at the end
-		   beside the sentence. The row's floor grows by the same amount, so it
+		   the first. The row's floor grows by the same amount, so it
 		   still wraps where the head does. A locked secondary act has its own
 		   box back, so its row stays. In a callout without a glyph the well ends
 		   at the callout's own edge. */
@@ -524,6 +531,24 @@
 			--_callout-well: calc(1rem + 1px);
 			margin-inline-start: calc(-1 * var(--_callout-well));
 			min-inline-size: min(100%, 10rem + var(--_callout-well));
+		}
+		/* The same in a compact callout, whose row takes the well off its indent. */
+		:global(
+			[data-compact] > [data-slot='callout-actions'][data-action-style='ghost']:has(
+					> [data-slot='button']:first-child:is(
+							[data-variant='ghost'],
+							[data-variant='secondary']:not(:disabled, [aria-disabled='true'], [data-gate])
+						)
+				)
+		) {
+			--_callout-well: calc(0.75rem + 1px);
+		}
+		:global(
+			[data-compact] > [data-slot='callout-actions'][data-action-style='ghost']:has(
+					> [data-slot='button'][data-button-size='md']:first-child
+				)
+		) {
+			--_callout-well: calc(1rem + 1px);
 		}
 		/* link: no box at all; the label in the on-tint ink with a trailing
 		   arrow (Lucide's arrow-right, drawn through a mask in currentColor).

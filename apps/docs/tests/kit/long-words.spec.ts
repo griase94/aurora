@@ -130,7 +130,7 @@ for (const width of [320, 390]) {
     expect(mine).toBeCloseTo(inside, 0);
   });
 
-  test(`a compact callout keeps 8rem for its sentence at ${width}`, async ({
+  test(`a compact callout keeps 10rem for its sentence at ${width}`, async ({
     page,
   }) => {
     await open(page, CALLOUT, width);
@@ -144,7 +144,7 @@ for (const width of [320, 390]) {
           sameLine: i.top < p.bottom && p.top < i.bottom,
         };
       });
-      expect(text, id).toBeGreaterThanOrEqual(128);
+      expect(text, id).toBeGreaterThanOrEqual(160);
       expect(sameLine, `${id}: the icon stands beside its sentence`).toBe(true);
     }
   });
@@ -172,6 +172,41 @@ test("two actions of a compact callout that wrap have one width at 320", async (
   expect(second.top, "they wrap").toBeGreaterThanOrEqual(first.bottom);
   expect(second.left).toBeCloseTo(first.left, 0);
   expect(second.width).toBeCloseTo(first.width, 0);
+  const text = (await page
+    .getByTestId("compact-two")
+    .locator("p")
+    .boundingBox())!;
+  expect(first.left, "they start with the sentence").toBeCloseTo(text.x, 0);
+});
+
+test("an action that leaves a compact callout's sentence too little room stands under it, on its edge", async ({
+  page,
+}) => {
+  await open(page, "components-feedback-callout--full-width", 390);
+  const one = page.getByTestId("wide-compact");
+  const text = (await one.locator("p").boundingBox())!;
+  const act = (await one.getByRole("button").boundingBox())!;
+  expect(act.y).toBeGreaterThanOrEqual(text.y + text.height);
+  expect(act.x).toBeCloseTo(text.x, 0);
+  // Chromium counts the full stop: "eingegangen." is a word of eleven letters.
+  const lines = await page
+    .getByTestId("wide-default")
+    .getByText("eingegangen.")
+    .evaluate((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const at = node.textContent!.indexOf("eingegangen.");
+        if (at < 0) continue;
+        range.setStart(node, at);
+        range.setEnd(node, at + 12);
+        return new Set(
+          [...range.getClientRects()].map((r) => Math.round(r.top)),
+        ).size;
+      }
+      return 0;
+    });
+  expect(lines, "the word stays whole").toBe(1);
 });
 
 test("a callout hyphenates in every density, and a wrapped link label starts on the text's edge", async ({

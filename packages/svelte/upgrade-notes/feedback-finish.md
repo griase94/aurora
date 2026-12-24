@@ -32,7 +32,7 @@
       "components": ["ProblemFlag"],
       "look": "changed",
       "was": "On two lines the flag stayed fully round, with a hole at its end and no room above and below, and a long word broke without a hyphen.",
-      "now": "Its corner is 14px, a pill's at one line and a card's at two, with 4px above and below; words of 12 letters and more hyphenate.",
+      "now": "Its corner is 14px, a pill's at one line and a card's at two, with 4px above and below; words of 14 letters and more hyphenate.",
       "keep": {
         "none": "defect",
         "why": "The round end cut into the room of the words; at one line nothing changed."
@@ -63,11 +63,11 @@
     {
       "components": ["callout"],
       "look": "changed",
-      "was": "A link action's label of two lines stood centred, a slim or compact callout broke a long word without a hyphen, and two actions of a compact callout that wrapped stood 4px apart in two widths.",
-      "now": "The label starts on the text's edge, all three densities hyphenate words of 12 letters and more, and wrapped actions stand 8px apart and fill the row.",
+      "was": "A link action's label of two lines stood centred, a slim or compact callout broke a long word without a hyphen, and the actions of a compact callout left its sentence 8rem at least and, wrapped, stood at the far end, 4px apart and in two widths.",
+      "now": "The label starts on the text's edge, all three densities hyphenate words of 14 letters and more, and a compact callout keeps 10rem for its sentence; its actions stand 8px apart and, wrapped, start on the sentence's edge in one width.",
       "keep": {
         "none": "defect",
-        "why": "The default density hyphenated already, a centred label stood on no edge, and two targets for a finger need room between them."
+        "why": "The default density hyphenated already, a centred label and wrapped actions stood on no edge, and two targets for a finger need room between them."
       },
       "story": "components-feedback-callout--long-words"
     },
