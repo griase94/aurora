@@ -8,9 +8,11 @@
 	- "Open" and "Close" keep a panel in a shallow history entry
 	  (`pushState`), as the bottom sheet does; "Measure" writes what the
 	  adapter reads from the history entry.
+	- "Open dialog" opens a Dialog that owns a history entry (`historyEntry`).
 -->
 <script lang="ts">
 	import { useAurora } from "@aurora/svelte/context";
+	import * as Dialog from "@aurora/svelte/dialog";
 
 	const { router } = useAurora();
 	const query = $derived(router.url.searchParams.get("q") ?? "");
@@ -59,4 +61,11 @@
 	<button type="button" data-router="measure" onclick={measure}>Measure</button>
 	<output data-router="index">{measured.index}</output>
 	<output data-router="shallow">{measured.shallow}</output>
+	<Dialog.Root>
+		<Dialog.Trigger data-router="open-dialog">Open dialog</Dialog.Trigger>
+		<Dialog.Content historyEntry="dialog">
+			<Dialog.Title>Dialog</Dialog.Title>
+			<Dialog.Description>It owns a history entry.</Dialog.Description>
+		</Dialog.Content>
+	</Dialog.Root>
 </main>

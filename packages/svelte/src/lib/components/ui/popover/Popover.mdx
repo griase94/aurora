@@ -102,6 +102,10 @@ Every part is optional. With a `Popover.Body` the header and footer stay pinned 
 
 <Canvas of={Stories.CellEditor} sourceState="none" withToolbar={false} />
 
+**Inside another surface.** Tab past the last control of a popover goes back to its trigger and on from there. In a dialog it goes round to the dialog's first control; an outer popover closes in turn.
+
+<Canvas of={Stories.Nested} sourceState="none" withToolbar={false} />
+
 **Refusing a close.** Bind `open` with a function that keeps it `true`: Esc, a press outside, Tab and the sheet's gestures all respect it. `onDismiss` says which one was tried.
 
 **Motion.** Anchored it fades and scales from .97 out of its trigger: 150 ms in, 90 ms out. The sheet moves like every Sheet.
