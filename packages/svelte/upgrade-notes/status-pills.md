@@ -78,7 +78,7 @@
         "why": "A glyph between two lines belongs to neither."
       },
       "story": "components-actions-copyfield--long-content",
-      "design": ["actions"]
+      "design": ["buttons"]
     },
     {
       "components": ["copy-field"],
@@ -90,7 +90,7 @@
         "why": "The gap it stands for could not be seen."
       },
       "story": "components-actions-copyfield--states",
-      "design": ["actions"]
+      "design": ["buttons"]
     },
     {
       "components": ["brand-mark", "styles"],
