@@ -2,8 +2,11 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import type { Component } from "svelte";
+	import Ban from "@lucide/svelte/icons/ban";
 	import Building from "@lucide/svelte/icons/building-2";
+	import CalendarDays from "@lucide/svelte/icons/calendar-days";
 	import FolderKanban from "@lucide/svelte/icons/folder-kanban";
+	import Hourglass from "@lucide/svelte/icons/hourglass";
 	import Receipt from "@lucide/svelte/icons/receipt-euro";
 	import type { Tone } from "../../../styles/tone.js";
 	import * as Dialog from "./index.js";
@@ -28,8 +31,11 @@
 		{ label: "icon · title and description", icon: Building, title: "New customer", description: "The name is enough for now." },
 		{ label: "icon · a title alone", icon: FolderKanban, title: "New project" },
 		{ label: 'tone="success" · a long description', icon: Receipt, tone: "success", title: "Record a payment", description: "The amount is booked on the day it arrived. An open invoice of the same amount is suggested, and you decide whether the two belong together." },
-		{ label: "20rem box · a title on two lines", icon: Building, title: "Customer with a different billing address", width: "20rem" },
-		{ label: "20rem box · two lines and a description", icon: Building, title: "Customer with a different billing address", description: "Both addresses stand on the invoice.", width: "20rem" },
+		{ label: 'tone="info"', icon: CalendarDays, tone: "info", title: "Plan a meeting", description: "Everyone invited gets a mail." },
+		{ label: 'tone="warn"', icon: Hourglass, tone: "warn", title: "Overdue invoices", description: "Pick the ones that get a reminder." },
+		{ label: 'tone="critical"', icon: Ban, tone: "critical", title: "Blocked customers", description: "Nobody here can order at the moment." },
+		{ label: "20rem box · a title on several lines", icon: Building, title: "Customer with a different billing address", width: "20rem" },
+		{ label: "20rem box · a long title and a description", icon: Building, title: "Customer with a different billing address", description: "Both addresses stand on the invoice.", width: "20rem" },
 		{ label: "--au-overlay-head-tile · a colour of your own", icon: FolderKanban, title: "New project", description: "The same tile stands in the list of projects.", style: "--au-overlay-head-tile: var(--color-ink-900); --au-overlay-head-tile-ink: var(--card)" },
 		{ label: "Centred · a title alone", icon: FolderKanban, title: "New project", presentation: "centered" },
 		{ label: "Fullscreen · a title alone", icon: FolderKanban, title: "New project", width: "24rem", presentation: "fullscreen" },

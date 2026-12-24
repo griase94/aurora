@@ -304,7 +304,10 @@ level; the corner is the overlay corner knob. ConfirmDialog's `wide` is
 reference, and draws it in a 40px tile at the leading edge, for an app where the
 kind of thing (a customer, a project, a payment) has a mark of its own. `tone`
 colours the tile, `brand` by default; `--au-overlay-head-tile` and
-`--au-overlay-head-tile-ink` on the header set a colour of your own. `leading` puts a part of yours there
+`--au-overlay-head-tile-ink` on the header set a colour of your own. The square
+tile says what kind of thing this is; the round badge of a `ConfirmDialog` says
+how serious the question is. So a form's dialog takes no `warn` or `critical`
+for the colour alone. `leading` puts a part of yours there
 instead, such as an avatar up to 40px. The icon is decorative, the title names
 the dialog. One line runs through the tile, the title and the X: beside a title
 alone the title's first line stands on the tile's middle, beside a title and a
