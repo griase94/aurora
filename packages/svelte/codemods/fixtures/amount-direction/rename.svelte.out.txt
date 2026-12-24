@@ -1,0 +1,18 @@
+<script lang="ts">
+  import { AmountField, SignCaption } from "@aurora/svelte/hero-field";
+</script>
+
+<span class="sr-only">{signCaptionText("in", words)}</span>
+{#snippet caption()}<SignCaption direction="gift" />{/snippet}
+
+<AmountField name="a" direction="out" sign="minus" />
+<AmountField name="b" direction="in" sign="plus" />
+<AmountField name="c" direction="gift" />
+<AmountField name="d" direction="neutral" />
+<AmountField
+  id="e"
+  name="e"
+  direction="out"
+  onchange={(cents) => (total = cents > 0 ? { type: "ausgabe", cents } : null)}
+/>
+<input type="text" name="ausgabe" />

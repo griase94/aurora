@@ -16,6 +16,9 @@
 		{ value: "wirtschaftlich", label: "Wirtschaftlicher Geschäftsbetrieb" },
 	];
 
+	const SIZES = ["sm", "md", "lg", "xl"] as const;
+	const WIDTHS = ["xs", "sm", "md", "lg", "full"] as const;
+
 	const IMPORT_LINE = 'import { Select } from "@aurora/svelte/select";';
 
 	const kit: KitParameters = {
@@ -32,15 +35,20 @@
 			{ keys: "↑ / ↓", effect: "Changes the value. The browser does this, not us.", provenBy: "Keyboard" },
 			{ keys: "Letter", effect: "Jumps to the first option that starts with it.", provenBy: "Keyboard" },
 		],
-		canon: [{ size: "only", classes: "h-11 min-h-11 appearance-none pr-9 — flat, no md: step", guard: "control-height-canon.test.ts" }],
+		canon: [
+			{ size: "sm", classes: "h-control-sm, 10px inset, text-body (16px on touch), chevron 16px", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "md", classes: "FIELD_CLASS: h-control-md, 12px inset, chevron 16px — flat, no md: step", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "lg", classes: "h-control-lg, 16px inset, rounded-surface, chevron 20px", guard: "tests/unit/control-height-canon.test.ts" },
+			{ size: "xl", classes: "h-control-xl, 20px inset, rounded-surface, chevron 24px", guard: "tests/unit/control-height-canon.test.ts" },
+		],
 		tokens: ["--hairline", "--card", "--ring", "--sev-critical", "--ink-500"],
 		related: ["Components/Fields/Combobox", "Components/Choice/SegmentedControl", "Components/Choice/OptionGrid", "Components/Fields/Input"],
-		guards: ["tests/unit/field-primitives-guard.test.ts", "tests/unit/control-height-canon.test.ts"],
+		guards: ["packages/svelte/src/lib/components/ui/select/select.test.ts", "tests/unit/field-primitives-guard.test.ts", "tests/unit/control-height-canon.test.ts"],
 		knownIssues: [
 			{
 				date: "2026-10-30",
-				what: "`class` lands on the <select>, while the chevron sits in the wrapper around it: `<Select class=\"w-56\">` draws a 224 px field with its chevron at the wrapper's far edge. Size a Select by its parent or with `--au-field-width`, which the wrapper follows.",
-				where: "packages/svelte/src/lib/components/ui/select/select.svelte:90",
+				what: "`class` lands on the <select>, while the chevron sits in the wrapper around it: `<Select class=\"w-56\">` draws a 224 px field with its chevron at the wrapper's far edge. Size a Select with `width`, by its parent or with `--au-field-width`; the wrapper follows all three.",
+				where: "packages/svelte/src/lib/components/ui/select/select.svelte:143",
 			},
 		],
 		history: [
@@ -57,8 +65,13 @@
 		component: Select,
 		tags: ["status:unverified"],
 		parameters: { kit },
-		argTypes: { disabled: { control: "boolean" }, "aria-invalid": { control: "boolean" } },
-		args: { disabled: false },
+		argTypes: {
+			size: { control: "inline-radio", options: [...SIZES], description: "The control height on the size map. Default `md`." },
+			width: { control: "inline-radio", options: [...WIDTHS], description: "The width by content type. Default `full`, the column's." },
+			disabled: { control: "boolean" },
+			"aria-invalid": { control: "boolean" },
+		},
+		args: { size: "md", width: "full", disabled: false },
 	});
 </script>
 
@@ -111,6 +124,26 @@
 				</div>
 			{/snippet}
 		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<Story name="Sizes" exportName="Sizes" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- The four heights of the size map at one width, then the named widths. -->
+		<div class="flex flex-col gap-4">
+			{#each SIZES as size (size)}
+				<div class="flex flex-col gap-1">
+					<span class="text-meta text-ink-500">size="{size}"</span>
+					<Select {size} width="md" aria-label="Sphäre, {size}">{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}</Select>
+				</div>
+			{/each}
+			{#each WIDTHS as width (width)}
+				<div class="flex flex-col gap-1">
+					<span class="text-meta text-ink-500">width="{width}"</span>
+					<Select {width} aria-label="Sphäre, width {width}">{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}</Select>
+				</div>
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 

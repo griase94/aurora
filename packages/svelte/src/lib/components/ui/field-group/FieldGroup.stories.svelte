@@ -199,7 +199,7 @@
 							<AmountField
 								id="hero-{state}"
 								name="betrag-{state}"
-								type="ausgabe"
+								direction="out"
 								sign="minus"
 								aria-describedby={describedBy}
 								aria-invalid={invalid}

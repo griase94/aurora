@@ -10,8 +10,8 @@ import {
   waitFor,
 } from "@testing-library/svelte";
 import { typeInto } from "../smart-field/still.js";
-import AmountField from "./AmountField.svelte";
-import SignCaption from "./SignCaption.svelte";
+import AmountField, { type AmountFieldProps } from "./AmountField.svelte";
+import SignCaption, { type SignCaptionProps } from "./SignCaption.svelte";
 import { signCaptionText } from "./index.js";
 import DateField from "./DateField.svelte";
 import UnifiedDateField, { HERO_DATE_ANATOMY } from "../date-field/DateField.svelte";
@@ -138,7 +138,7 @@ describe("Hero-Field-Familie", () => {
 
   it("the Betrag is MoneyField's hero, in its money accent", () => {
     render(AmountField, {
-      props: { name: "cents", type: "einnahme", sign: "plus" },
+      props: { name: "cents", direction: "in", sign: "plus" },
     });
     const field = document.querySelector(
       '[data-slot="money-field"]',
@@ -148,6 +148,59 @@ describe("Hero-Field-Familie", () => {
     expect(field.getAttribute("style")).toContain(
       "--money-accent: var(--einnahme-ink-aa)",
     );
+  });
+
+  const accentOf = (props: Partial<AmountFieldProps>) => {
+    cleanup();
+    render(AmountField, { props: { name: "cents", ...props } });
+    return document
+      .querySelector<HTMLElement>('[data-slot="money-field"]')!
+      .style.getPropertyValue("--money-accent");
+  };
+
+  it("an amount without a direction is neutral: ink, no sign, nothing said about one", () => {
+    expect(accentOf({})).toBe("var(--ink-900)");
+    const field = document.querySelector('[data-slot="money-field"]')!;
+    expect(field.hasAttribute("data-signed")).toBe(false);
+    expect(document.body.textContent).not.toContain("gebucht");
+  });
+
+  it("direction picks the accent, and the old words of `type` still do", () => {
+    const accents = {
+      out: "var(--type-ausgabe)",
+      in: "var(--einnahme-ink-aa)",
+      gift: "var(--type-spende)",
+      neutral: "var(--ink-900)",
+    } as const;
+    const words = { ausgabe: "out", einnahme: "in", spende: "gift", neutral: "neutral" } as const;
+    for (const type of ["ausgabe", "einnahme", "spende", "neutral"] as const) {
+      const direction = words[type];
+      expect(accentOf({ direction }), direction).toBe(accents[direction]);
+      expect(accentOf({ type }), type).toBe(accents[direction]);
+    }
+    expect(accentOf({ direction: "gift", type: "ausgabe" }), "direction wins").toBe(accents.gift);
+  });
+
+  it("the sign caption takes the same words, old and new", () => {
+    const caption = (props: SignCaptionProps) => {
+      cleanup();
+      const { container } = render(SignCaption, { props });
+      const el = container.querySelector<HTMLElement>('[data-slot="sign-caption"]')!;
+      return [el.dataset["direction"], el.dataset["type"], el.textContent?.trim()];
+    };
+    const out = ["out", "ausgabe", "Wird als Ausgabe mit Minus gebucht."];
+    expect(caption({ direction: "out" })).toEqual(out);
+    expect(caption({ type: "ausgabe" })).toEqual(out);
+    expect(caption({ direction: "gift" })[2]).toBe("Wird als Spende mit Plus gebucht.");
+    for (const [old, word] of [["ausgabe", "out"], ["einnahme", "in"], ["spende", "gift"]] as const)
+      expect(signCaptionText(old), old).toBe(signCaptionText(word));
+  });
+
+  it("a message pack that still reads `type` keeps its words", () => {
+    const { container } = render(SignCaption, {
+      props: { direction: "in", messages: { caption: ({ type }) => ["", type, ""] } },
+    });
+    expect(container.textContent?.trim()).toBe("einnahme");
   });
 
   it("a disabled Betrag drops its accent (sign, figure and € in the disabled ink)", () => {
@@ -344,28 +397,28 @@ describe("Hero-Field-Familie", () => {
 });
 
 describe("SignCaption", () => {
-  const caption = (props: { type: "ausgabe"; indicator?: "none" | "dot" }) =>
+  const caption = (props: { direction: "out"; indicator?: "none" | "dot" }) =>
     render(SignCaption, { props }).container.querySelector<HTMLElement>(
       '[data-slot="sign-caption"]',
     )!;
 
   it("is an ordinary sentence with nothing set: no dot, no bold word", () => {
-    const el = caption({ type: "ausgabe" });
+    const el = caption({ direction: "out" });
     expect(el.querySelector("b")).toBeNull();
     expect(el.querySelector('[aria-hidden="true"]')).toBeNull();
     expect(el.textContent?.trim()).toBe(
-      signCaptionText("ausgabe", signCaptionMessagesDe),
+      signCaptionText("out", signCaptionMessagesDe),
     );
   });
 
   it('indicator="dot" sets the kind in bold with the money dot before it', () => {
-    const el = caption({ type: "ausgabe", indicator: "dot" });
+    const el = caption({ direction: "out", indicator: "dot" });
     const bold = el.querySelector("b")!;
     expect(bold.querySelector('[aria-hidden="true"]')!.className).toContain(
       "bg-money-expense",
     );
     expect(el.textContent?.trim()).toBe(
-      signCaptionText("ausgabe", signCaptionMessagesDe),
+      signCaptionText("out", signCaptionMessagesDe),
     );
   });
 });

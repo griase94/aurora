@@ -33,9 +33,9 @@ describe("GateLine", () => {
   });
 
   it("ArrowRight moves selection AND focus to the next option", async () => {
-    const onChange = vi.fn();
+    const onValueChange = vi.fn();
     render(GateLine, {
-      props: { label: "Beleg", value: "beleg", options: OPTIONS, onChange },
+      props: { label: "Beleg", value: "beleg", options: OPTIONS, onValueChange },
     });
     await fireEvent.keyDown(screen.getByRole("radiogroup"), {
       key: "ArrowRight",
@@ -101,15 +101,29 @@ describe("GateLine", () => {
     expect(document.activeElement).toBe(beleg);
   });
 
-  it("marks the active segment and fires onChange on switch", async () => {
-    const onChange = vi.fn();
+  it("marks the active segment and fires onValueChange on switch", async () => {
+    const onValueChange = vi.fn();
     render(GateLine, {
-      props: { label: "Beleg", value: "beleg", options: OPTIONS, onChange },
+      props: { label: "Beleg", value: "beleg", options: OPTIONS, onValueChange },
     });
     const verzicht = screen.getByText("Verzicht begründen").closest("button")!;
     expect(verzicht.getAttribute("aria-checked")).toBe("false");
     await fireEvent.click(verzicht);
-    expect(onChange).toHaveBeenCalledWith("verzicht");
+    expect(onValueChange).toHaveBeenCalledWith("verzicht");
+  });
+
+  it("the deprecated onChange still hears a switch, and neither fires for the chosen option", async () => {
+    const onValueChange = vi.fn();
+    const onChange = vi.fn();
+    render(GateLine, {
+      props: { label: "Beleg", value: "beleg", options: OPTIONS, onValueChange, onChange },
+    });
+    await fireEvent.click(screen.getByRole("radio", { name: "Beleg hochladen" }));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    await fireEvent.click(screen.getByRole("radio", { name: "Verzicht begründen" }));
+    expect(onValueChange.mock.calls).toEqual([["verzicht"]]);
+    expect(onChange.mock.calls).toEqual([["verzicht"]]);
   });
 
   it("invariant: the unsatisfied readout speaks the shared gate grammar", () => {

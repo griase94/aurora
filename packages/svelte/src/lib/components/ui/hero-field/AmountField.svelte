@@ -32,12 +32,8 @@
 	import { signCaptionMessages, type SignCaptionMessages } from './messages.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import type { Verdict } from '../smart-field/index.js';
+	import { directionOf, type AmountDirection, type AmountType } from './direction.js';
 
-	/**
-	 * `neutral`: an amount that is no money role of the Verein's books, such as
-	 * a member's own Auslage on the submit form (it comes back to them): ink,
-	 * no plum edge or sign.
-	 */
 	/**
 	 * The default upper bound in cents, inclusive: 9.999.999,99 €, the widest
 	 * figure the hero is set for. Core owns it (no domain import); the
@@ -46,7 +42,6 @@
 	 */
 	export const HERO_AMOUNT_MAX_CENTS = 999_999_999;
 
-	export type AmountType = 'ausgabe' | 'einnahme' | 'spende' | 'neutral';
 	export type AmountSign = 'minus' | 'plus' | 'none';
 	/**
 	 * `hero` (default): the 56px Betrag of an entry form, the figure in its
@@ -82,11 +77,19 @@
 		currency?: string;
 		/** BCP 47. Default: AuroraContext's locale. */
 		locale?: string;
-		/** Transaction-type accent (default ausgabe/plum). */
+		/**
+		 * Which way the money goes: `out` (an expense), `in` (income) and `gift` (a donation)
+		 * colour the hero's figure, sign and currency. `neutral` (default) is ink, for any other amount.
+		 */
+		direction?: AmountDirection;
+		/**
+		 * The old name of `direction`, which wins where both are set.
+		 * @deprecated Use `direction`: `ausgabe` is `out`, `einnahme` is `in`, `spende` is `gift`.
+		 */
 		type?: AmountType;
 		/** Optional leading sign glyph. */
 		sign?: AmountSign;
-		/** `field` (default) is a regular form field; `hero` is the large Betrag figure of a booking form. */
+		/** `hero` (default) is the large figure of an entry form; `field` is a regular 44px form field. */
 		size?: AmountFieldSize;
 		/** Upper bound in cents, inclusive. Default `HERO_AMOUNT_MAX_CENTS` (9.999.999,99 €). */
 		max?: number;
@@ -130,10 +133,10 @@
 	// The accent colours the sign, the € glyph and the amount itself. The green
 	// takes its AA rung (5.4:1 plum, 5.7:1 violet; the green fill is 3.18:1, and
 	// the figure sits under the large-text threshold on a phone).
-	const accentVar: Record<AmountType, string> = {
-		ausgabe: 'var(--type-ausgabe)',
-		einnahme: 'var(--einnahme-ink-aa)',
-		spende: 'var(--type-spende)',
+	const accentVar: Record<AmountDirection, string> = {
+		out: 'var(--type-ausgabe)',
+		in: 'var(--einnahme-ink-aa)',
+		gift: 'var(--type-spende)',
 		neutral: 'var(--ink-900)'
 	};
 
@@ -155,7 +158,8 @@
 		currency,
 		locale,
 		messages: ownMessages,
-		type = 'ausgabe',
+		direction: directionProp,
+		type,
 		sign = 'none',
 		size = 'hero',
 		max = HERO_AMOUNT_MAX_CENTS,
@@ -176,6 +180,7 @@
 	const signT = useMessages(signCaptionMessages, () => ownMessages);
 	const aurora = useAurora();
 
+	const direction = $derived(directionOf(directionProp ?? type ?? 'neutral'));
 	const signed = $derived(size === 'hero' && sign !== 'none');
 	const phoneSums = $derived(signed ? (phoneSumsProp ?? HERO_PHONE_SUMS) : 'key');
 
@@ -199,7 +204,7 @@
 		{currency}
 		{locale}
 		size={size === 'hero' ? 'hero' : 'default'}
-		accent={size === 'hero' ? accentVar[type] : undefined}
+		accent={size === 'hero' ? accentVar[direction] : undefined}
 		sign={size === 'hero' ? sign : 'none'}
 		{max}
 		{required}
@@ -213,7 +218,7 @@
 		{touch}
 		heroTouchSize={touchSize}
 		{invalidFigure}
-		signSentence={signed && type !== 'neutral' ? signCaptionText(type, signT) : undefined}
+		signSentence={signed && direction !== 'neutral' ? signCaptionText(direction, signT) : undefined}
 		class={className}
 		data-testid="amount-field-input"
 	/>

@@ -110,13 +110,13 @@
 				date: "2026-09-08",
 				ruling:
 					"The track is the shared SegmentedControl. Before, it was a hand-rolled radiogroup with no onkeydown and no tabindex: every option was its own tab stop and no arrow key did anything.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:102",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:106",
 			},
 			{
 				date: "2026-09-08",
 				ruling:
 					"One readout, not two: the copy in the same barrel had the same colours, 1 px less radius, 4 px more height and no state icon at all.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:119",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:123",
 			},
 		],
 		knownIssues: [],
@@ -144,7 +144,7 @@
 			pending: "Pflicht",
 			value: "beleg",
 			options: OPTIONS,
-			onChange: fn(),
+			onValueChange: fn(),
 		},
 	});
 </script>
@@ -200,7 +200,7 @@
 			pending="Pflicht"
 			value="beleg"
 			options={OPTIONS}
-			onChange={fn()}
+			onValueChange={fn()}
 			body={gateBody}
 			status={{ ok: false, text: "Fehlt noch: Beleg oder Begründung." }}
 		/>
@@ -208,7 +208,7 @@
 			label="Nachweis"
 			value="verzicht"
 			options={OPTIONS}
-			onChange={fn()}
+			onValueChange={fn()}
 			body={gateBodyFilled}
 			status={{ ok: true, text: "Begründung steht – alles da." }}
 		/>
@@ -219,7 +219,7 @@
 				{ value: "beleg", label: "Beleg hochladen", icon: uploadIcon },
 				{ value: "verzicht", label: "Verzicht begründen", icon: talkIcon },
 			]}
-			onChange={fn()}
+			onValueChange={fn()}
 			body={iconOptionsBody}
 		/>
 	</div>
@@ -238,7 +238,7 @@
 				pending="Pflicht"
 				value="beleg"
 				options={OPTIONS}
-				onChange={fn()}
+				onValueChange={fn()}
 				body={gateBody}
 				status={{ ok: false, text: "Fehlt noch: Beleg oder Begründung." }}
 			/>
@@ -249,14 +249,14 @@
 				label="Nachweis"
 				value="beleg"
 				options={OPTIONS}
-				onChange={fn()}
+				onValueChange={fn()}
 				body={gateBodyFilled}
 				status={{ ok: true, text: "Beleg liegt bei – alles da." }}
 			/>
 		</div>
 		<div>
 			<p class="text-meta mb-2 text-ink-500">No readout: a gate with nothing to report shows no empty line</p>
-			<GateLine label="Nachweis" value="beleg" options={OPTIONS} onChange={fn()} body={gateBody} />
+			<GateLine label="Nachweis" value="beleg" options={OPTIONS} onValueChange={fn()} body={gateBody} />
 		</div>
 	</div>
 </Story>
@@ -277,7 +277,7 @@
 		label="Nachweis"
 		value="beleg"
 		options={OPTIONS}
-		onChange={switched}
+		onValueChange={switched}
 		body={gateBody}
 		status={{ ok: false, text: "Fehlt noch: Beleg oder Begründung." }}
 	/>
@@ -299,7 +299,7 @@
 					pending="Pflicht"
 					value="beleg"
 					options={OPTIONS}
-					onChange={fn()}
+					onValueChange={fn()}
 					body={gateBody}
 					status={{ ok: false, text: "Fehlt noch: Beleg oder Begründung." }}
 				/>
@@ -318,7 +318,7 @@
 					pending="Pflicht"
 					value="beleg"
 					options={OPTIONS}
-					onChange={fn()}
+					onValueChange={fn()}
 					body={gateBody}
 					status={{ ok: false, text: "Fehlt noch: Beleg oder Begründung." }}
 				/>
@@ -344,7 +344,7 @@
 		required
 		value="beleg"
 		options={OPTIONS}
-		onChange={fn()}
+		onValueChange={fn()}
 		body={gateBody}
 		status={{ ok: false, text: "Fehlt noch: Beleg oder Begründung." }}
 	/>
@@ -356,7 +356,7 @@
 		required
 		value="beleg"
 		options={OPTIONS}
-		onChange={fn()}
+		onValueChange={fn()}
 		body={gateBody}
 		status={{ ok: false, text: "Fehlt noch: Freigabe durch den Vorstand." }}
 	/>

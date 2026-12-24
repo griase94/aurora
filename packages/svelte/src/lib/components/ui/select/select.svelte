@@ -1,3 +1,57 @@
+<script lang="ts" module>
+	import type { HTMLSelectAttributes } from "svelte/elements";
+	import type { WithElementRef } from "../../../utils.js";
+	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
+
+	/** The native `size` (rows of an open list) is not here: this is the closed, one-line select. */
+	export type SelectProps = WithElementRef<Omit<HTMLSelectAttributes, "size">> & {
+		/** Control height on the size map; default `md`. */
+		size?: ControlSize;
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
+		/** Shows the choice, cannot be changed, stays focusable and is submitted. */
+		readonly?: boolean;
+		/** Overrides the element's `data-slot` hook, for styling and tests. */
+		"data-slot"?: string;
+	};
+
+	/** Height, type, inset and radius per size, as Input's; `md` is FIELD_CLASS's own. */
+	const SIZE: Record<ControlSize, string> = {
+		sm: "h-control-sm min-h-[calc(var(--au-control-h-sm)*var(--field-box,1))] px-[calc(0.625rem*var(--field-box,1))] text-base pointer-fine:text-body",
+		md: "h-control-md min-h-[calc(var(--au-control-h-md)*var(--field-box,1))]",
+		lg: "h-control-lg min-h-[calc(var(--au-control-h-lg)*var(--field-box,1))] px-[calc(1rem*var(--field-box,1))] rounded-surface text-[1.0625rem] pointer-fine:text-[1.0625rem]",
+		xl: "h-control-xl min-h-[calc(var(--au-control-h-xl)*var(--field-box,1))] px-[calc(1.25rem*var(--field-box,1))] rounded-surface text-xl pointer-fine:text-xl",
+	};
+
+	/**
+	 * The room at the end: the inset, the chevron and a gap. The chevron and its room keep their
+	 * size when someone enlarges the text, so the choice gets the space; one that is still too
+	 * long ends in "…".
+	 */
+	const END: Record<ControlSize, string> = {
+		sm: "pe-[min(2.125rem,34px)]",
+		md: "pe-[min(2.25rem,36px)]",
+		lg: "pe-[min(2.75rem,44px)]",
+		xl: "pe-[min(3.25rem,52px)]",
+	};
+
+	/** Invalid: the alert icon sits just inside the chevron, never on it. */
+	const END_INVALID: Record<ControlSize, string> = {
+		sm: "aria-invalid:bg-position-[right_min(2.125rem,34px)_center] rtl:aria-invalid:bg-position-[left_min(2.125rem,34px)_center] aria-invalid:pe-[calc(min(2.125rem,34px)+1.5rem)]",
+		md: "aria-invalid:bg-position-[right_min(2.25rem,36px)_center] rtl:aria-invalid:bg-position-[left_min(2.25rem,36px)_center] aria-invalid:pe-[calc(min(2.25rem,36px)+1.5rem)]",
+		lg: "aria-invalid:bg-position-[right_min(2.75rem,44px)_center] rtl:aria-invalid:bg-position-[left_min(2.75rem,44px)_center] aria-invalid:pe-[calc(min(2.75rem,44px)+1.5rem)]",
+		xl: "aria-invalid:bg-position-[right_min(3.25rem,52px)_center] rtl:aria-invalid:bg-position-[left_min(3.25rem,52px)_center] aria-invalid:pe-[calc(min(3.25rem,52px)+1.5rem)]",
+	};
+
+	/** The chevron: at the size's inset, at the size's icon size. */
+	const CHEVRON: Record<ControlSize, string> = {
+		sm: "end-[min(0.625rem,10px)] size-[min(1rem,16px)]",
+		md: "end-[min(0.75rem,12px)] size-[min(1rem,16px)]",
+		lg: "end-[min(1rem,16px)] size-[min(1.25rem,20px)]",
+		xl: "end-[min(1.25rem,20px)] size-[min(1.5rem,24px)]",
+	};
+</script>
+
 <script lang="ts">
 	/**
 	 * Select — the Kit dropdown. Wears FIELD_CLASS, the ONE field baseline.
@@ -10,9 +64,9 @@
 	 * some platforms and ours on all of them; `appearance-none` makes the
 	 * rendering identical across browsers instead of Safari-tall.
 	 */
-	import type { HTMLSelectAttributes } from "svelte/elements";
-	import { cn, type WithElementRef } from "../../../utils.js";
+	import { cn } from "../../../utils.js";
 	import { FIELD_CLASS } from "../field-class/index.js";
+	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { joinField } from "../field/join.js";
 	import FieldLock from "../_shared/FieldLock.svelte";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -20,17 +74,14 @@
 	let {
 		ref = $bindable(null),
 		value = $bindable(),
+		size,
+		width,
 		class: className,
-		/** Overrides the element's `data-slot` hook, for styling and tests. */
 		"data-slot": dataSlot = "select",
 		readonly,
 		children,
 		...restProps
-	}: WithElementRef<HTMLSelectAttributes> & {
-		"data-slot"?: string;
-		/** Shows the choice, cannot be changed, stays focusable and is submitted. */
-		readonly?: boolean;
-	} = $props();
+	}: SelectProps = $props();
 
 	// Inside a Field: id, name, required, disabled, readonly and the describedby
 	// and invalid wiring come from the field; a prop set here wins, false too.
@@ -82,12 +133,15 @@
 		if (locked && value !== undefined) queueMicrotask(() => refused++);
 		else value = next;
 	}
+
+	const sz = $derived(resolveControlSize(size));
 </script>
 
 <!-- The wrapper takes the field's width, so the chevron stays on the field
-     when `--au-field-width` narrows it. -->
+     when `width` or `--au-field-width` narrows it. -->
 <div
 	class="relative w-[min(100%,var(--au-field-width,100%))]"
+	style:--au-field-width={fieldWidthKnob(width)}
 	onkeydowncapture={refuseKey}
 	oninputcapture={refuseChange}
 	onchangecapture={refuseChange}
@@ -95,17 +149,16 @@
 	<select
 		bind:this={ref}
 		data-slot={dataSlot}
+		data-size={sz}
 		data-readonly={locked ? "" : undefined}
 		aria-readonly={locked ? "true" : undefined}
 		class={cn(
 			"peer",
 			FIELD_CLASS,
-			// The chevron and its room keep their size when someone enlarges the
-			// text, so the choice gets the space; one that is still too long ends in "…".
-			"w-full appearance-none text-ellipsis pe-[min(2.25rem,36px)]",
-			// Invalid: the alert icon sits just inside the chevron, never on it.
-			chevron &&
-				"aria-invalid:bg-position-[right_min(2.25rem,36px)_center] rtl:aria-invalid:bg-position-[left_min(2.25rem,36px)_center] aria-invalid:pe-[calc(min(2.25rem,36px)+1.5rem)]",
+			SIZE[sz],
+			"w-full appearance-none text-ellipsis",
+			END[sz],
+			chevron && END_INVALID[sz],
 			// A required select still on its empty prompt („Kategorie wählen")
 			// has no answer yet, so the prompt reads in the placeholder ink, as
 			// an Input's or the Combobox's does (it rendered in full ink and looked answered). The open list keeps its ink. An optional
@@ -141,7 +194,7 @@
 		<FieldLock class="pointer-events-none absolute end-[calc(0.75rem+1px)] top-1/2 -translate-y-1/2" />
 	{:else if chevron}
 		<ChevronDown
-			class="pointer-events-none absolute end-[min(0.75rem,12px)] top-1/2 size-[min(1rem,16px)] -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300"
+			class={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-500 peer-disabled:text-ink-300", CHEVRON[sz])}
 			aria-hidden="true"
 			strokeWidth={1.75}
 		/>

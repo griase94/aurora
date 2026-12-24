@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import { describe, it, expect, vi } from "vitest";
 import Combobox from "./combobox.svelte";
+import { fieldWidthKnob } from "../_shared/control-size.js";
 
 const options = [
   { value: "a", label: "Alpha" },
@@ -247,5 +248,39 @@ describe("ui/combobox", () => {
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(options.length));
     await new Promise((r) => setTimeout(r, 200));
     expect(said()).not.toContain("Nichts mit diesen Buchstaben");
+  });
+});
+
+describe("ui/combobox size and width", () => {
+  const trigger = (props: Record<string, unknown> = {}) => {
+    const { container } = render(Combobox, { props: { options, value: ["a"], ...props } });
+    return container.querySelector<HTMLButtonElement>('[data-slot="combobox-trigger"]')!;
+  };
+  const classes = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/);
+
+  it("is md without a size, as every field", () => {
+    const button = trigger();
+    expect(button.dataset["size"]).toBe("md");
+    expect(classes(button)).toContain("min-h-[calc(var(--au-control-h-md)*var(--field-box,1))]");
+    expect(classes(button.querySelector("svg")!)).toContain("size-4");
+    expect(button.style.getPropertyValue("--au-field-width")).toBe("");
+  });
+
+  it.each([
+    ["sm", "size-4"],
+    ["lg", "size-5"],
+    ["xl", "size-6"],
+  ] as const)("%s sets the least height and the chevron", (size, icon) => {
+    const button = trigger({ size });
+    expect(button.dataset["size"]).toBe(size);
+    expect(classes(button)).toContain(`min-h-[calc(var(--au-control-h-${size})*var(--field-box,1))]`);
+    // Neither the default's height nor its padding is left beside it.
+    expect(button.className).not.toMatch(/control-h-md|h-control-md|text-lead/);
+    expect(classes(button.querySelector("svg")!)).toContain(icon);
+  });
+
+  it("width sets --au-field-width on the trigger, which holds the chevron; full sets nothing", () => {
+    expect(trigger({ width: "sm" }).style.getPropertyValue("--au-field-width")).toBe(fieldWidthKnob("sm"));
+    expect(trigger({ width: "full" }).style.getPropertyValue("--au-field-width")).toBe("");
   });
 });

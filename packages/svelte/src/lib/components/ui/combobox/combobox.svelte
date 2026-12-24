@@ -1,3 +1,40 @@
+<script lang="ts" module>
+	import type { ControlSize, FieldWidth } from "../_shared/control-size.js";
+
+	/** Height, type, inset and radius per size, as Input's; the trigger grows past it with a wrapped pick. */
+	const SIZE: Record<ControlSize, string> = {
+		sm: "min-h-[calc(var(--au-control-h-sm)*var(--field-box,1))] px-[calc(0.625rem*var(--field-box,1))] text-base pointer-fine:text-body",
+		md: "min-h-[calc(var(--au-control-h-md)*var(--field-box,1))]",
+		lg: "min-h-[calc(var(--au-control-h-lg)*var(--field-box,1))] px-[calc(1rem*var(--field-box,1))] rounded-surface text-[1.0625rem] pointer-fine:text-[1.0625rem]",
+		xl: "min-h-[calc(var(--au-control-h-xl)*var(--field-box,1))] px-[calc(1.25rem*var(--field-box,1))] rounded-surface text-xl pointer-fine:text-xl",
+	};
+
+	/** 8px above and below, less where a compact row makes the control lower than that needs. */
+	const PAD: Record<ControlSize, string> = {
+		sm: "py-[min(0.5rem,calc((var(--au-control-h-sm)-1lh)/2-1px))]",
+		md: "py-[min(0.5rem,calc((var(--au-control-h-md)-1lh)/2-1px))]",
+		lg: "py-[min(0.5rem,calc((var(--au-control-h-lg)-1lh)/2-1px))]",
+		xl: "py-[min(0.5rem,calc((var(--au-control-h-xl)-1lh)/2-1px))]",
+	};
+	/** The same, gone with the box of a read-only field. */
+	const PAD_QUIET: Record<ControlSize, string> = {
+		sm: "py-[calc(min(0.5rem,(var(--au-control-h-sm)-1lh)/2-1px)*var(--field-box))]",
+		md: "py-[calc(min(0.5rem,(var(--au-control-h-md)-1lh)/2-1px)*var(--field-box))]",
+		lg: "py-[calc(min(0.5rem,(var(--au-control-h-lg)-1lh)/2-1px)*var(--field-box))]",
+		xl: "py-[calc(min(0.5rem,(var(--au-control-h-xl)-1lh)/2-1px)*var(--field-box))]",
+	};
+
+	/** Invalid: FIELD_CLASS's alert icon moves just inside the chevron, as on Select, instead of under it. */
+	const INVALID: Record<ControlSize, string> = {
+		sm: "aria-invalid:bg-position-[right_2.125rem_center] rtl:aria-invalid:bg-position-[left_2.125rem_center] aria-invalid:pe-2.5",
+		md: "aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
+		lg: "aria-invalid:bg-position-[right_2.75rem_center] rtl:aria-invalid:bg-position-[left_2.75rem_center] aria-invalid:pe-4",
+		xl: "aria-invalid:bg-position-[right_3.25rem_center] rtl:aria-invalid:bg-position-[left_3.25rem_center] aria-invalid:pe-5",
+	};
+
+	const CHEVRON: Record<ControlSize, string> = { sm: "size-4", md: "size-4", lg: "size-5", xl: "size-6" };
+</script>
+
 <script lang="ts">
 	import type { PickerMessages } from "./messages.js";
 	import { pickerMessages } from "./messages.js";
@@ -40,6 +77,7 @@
 	import * as Popover from "../popover/index.js";
 	import { cn } from "../../../utils.js";
 	import { FIELD_CLASS } from "../field-class/index.js";
+	import { fieldWidthKnob, resolveControlSize } from "../_shared/control-size.js";
 	import { joinField } from "../field/join.js";
 	import Check from "@lucide/svelte/icons/check";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -66,6 +104,8 @@
 		disabled: ownDisabled,
 		readonly: ownReadonly,
 		required: ownRequired,
+		size,
+		width,
 		class: className,
 		messages: ownMessages,
 	}: {
@@ -103,6 +143,10 @@
 		readonly?: boolean;
 		/** A native submit stops while nothing is chosen. */
 		required?: boolean;
+		/** Control height on the size map; default `md`. */
+		size?: ControlSize;
+		/** Caps the field's width by its content type; default `full` (the column's width). The open list keeps its own least width. */
+		width?: FieldWidth;
 		class?: string;
 		/** Overrides of this instance's words (the picker family). */
 		messages?: Partial<PickerMessages>;
@@ -111,6 +155,8 @@
 	const placeholder = $derived(placeholderProp ?? t.placeholder);
 	const searchPlaceholder = $derived(searchPlaceholderProp ?? t.search);
 	const emptyText = $derived(emptyTextProp ?? t.empty);
+
+	const sz = $derived(resolveControlSize(size));
 
 	const ariaLabel = $derived(ariaLabelAttr ?? ariaLabelAlias);
 
@@ -333,7 +379,9 @@
 	<Popover.Trigger
 		bind:ref={triggerRef}
 		data-slot="combobox-trigger"
+		data-size={sz}
 		data-readonly={locked ? "" : undefined}
+		style:--au-field-width={fieldWidthKnob(width)}
 		{id}
 		{disabled}
 		aria-invalid={invalid ? "true" : undefined}
@@ -347,24 +395,21 @@
 		title={selectedLabels.length ? triggerLabel : undefined}
 		class={cn(
 			FIELD_CLASS,
+			SIZE[sz],
 			// A field-shaped trigger: the field baseline, plus room for two
 			// lines of a long selection on a phone (it grows past 44px instead
 			// of clipping a member's name), one line with an ellipsis from sm.
 			"flex h-auto items-center justify-between gap-2 text-start",
-			// 8px, less where a compact row makes the control lower than that needs.
-			"py-[min(0.5rem,calc((var(--au-control-h-md)-1lh)/2-1px))]",
+			PAD[sz],
 			// While its list is open the trigger holds the hover edge: the focus is in the list.
 			"data-[state=open]:not-aria-invalid:border-field-edge-hover",
-			// Invalid: FIELD_CLASS's alert icon moves just inside the chevron,
-			// as on Select, instead of under it.
-			chevron &&
-				"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
+			chevron && INVALID[sz],
 			// Read-only: one look for every field, picked by data-aurora-readonly.
 			// A button has no `readonly`, so FIELD_CLASS's own rules do not reach it.
 			quiet && [
 				"[--field-box:var(--au-readonly-box,1)] border-field-edge-readonly bg-(--au-field-readonly-ground)",
 				"enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-readonly",
-				"py-[calc(min(0.5rem,(var(--au-control-h-md)-1lh)/2-1px)*var(--field-box))]",
+				PAD_QUIET[sz],
 			],
 			className
 		)}
@@ -385,7 +430,7 @@
 			<FieldLock class="ms-[calc(-0.5rem*(1_-_var(--au-readonly-lock,1)))]" />
 		{:else if chevron}
 			<ChevronDown
-				class={cn("size-4 shrink-0 text-ink-500", disabled && "text-ink-300", invalid && "ms-6")}
+				class={cn("shrink-0 text-ink-500", CHEVRON[sz], disabled && "text-ink-300", invalid && "ms-6")}
 				aria-hidden="true"
 				strokeWidth={1.75}
 			/>

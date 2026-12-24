@@ -33,7 +33,7 @@ Components/DateField.
 - **Shell**: `HERO_WRAP`, an inline-size container (`@container`) with the
   field edge. The figure is sized from the shell (`8cqi`, between 18 and
   24px), so a Betrag in a half-width cell at 390 steps down before it clips.
-- **Value**: right-aligned tabular 700 in the booking type's accent, with the
+- **Value**: right-aligned tabular 700 in the accent of its direction, with the
   optional sign glyph before it and the € after it.
 - **Ground**: the ground of every other field (`--au-field-ground`), so a Betrag
   on a tinted page is as white as the fields around it. On a card it is the brand's
@@ -67,7 +67,9 @@ Components/DateField.
 
 **Ask first**
 
-- Is money going out or coming in? Then `type` sets the colour and `sign` the mark.
+- Is money going out or coming in? Then `direction` sets the colour (`out`, `in`, or
+  `gift` for a donation) and `sign` the mark. Any other amount keeps the default,
+  `neutral`: ink, no accent.
 - Is there a highest amount? Then `max`.
 - Does a gate line under the form say what is missing? Then `onverdict` tells it whether the
   amount is empty or wrong.
@@ -80,9 +82,9 @@ Components/DateField.
 
 ## 04 Variants
 
-The booking type is the one axis. It colours the figure, the sign and the €,
-never the edge: a pink edge on an empty field read as a state before anything
-was typed.
+The direction is the one axis: `out`, `in`, `gift` and the default `neutral`,
+which is ink. It colours the figure, the sign and the €, never the edge: a pink
+edge on an empty field read as a state before anything was typed.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -94,7 +96,7 @@ sets the kind in bold.
 
 ```svelte
 <FieldGroup label="Amount" for="amount">
-  {#snippet hint()}<SignCaption type="ausgabe" />{/snippet}
+  {#snippet hint()}<SignCaption direction="out" />{/snippet}
   <!-- the AmountField, with aria-describedby={describedBy} -->
 </FieldGroup>
 ```
@@ -112,7 +114,7 @@ a screen reader the sentence: pass `signCaptionText` as the hint, visually hidde
 </script>
 
 <FieldGroup label="Amount" for="amount">
-  {#snippet hint()}<span class="sr-only">{signCaptionText("ausgabe", words)}</span>{/snippet}
+  {#snippet hint()}<span class="sr-only">{signCaptionText("out", words)}</span>{/snippet}
   <!-- the AmountField, with aria-describedby={describedBy} -->
 </FieldGroup>
 ```
