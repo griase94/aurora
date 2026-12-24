@@ -146,7 +146,7 @@ Ink on paper, one brand colour for the act, and tones that are kept for judgemen
 ### Primary
 
 - **Primary fill** (`--au-primary-fill`): the ground of the primary button. It stands 3:1 off the card and the page. A second brand colour (`--au-primary-partner`) makes the fill two-coloured; one colour gives a flat fill.
-- **Primary text** (`--au-primary-text`): links, the focus outline and the text of what is selected. The identity colour itself (`--au-identity`) is never text.
+- **Primary text** (`--au-primary-text`): links and the focus outline. The text of what is selected (`--au-selected-text`) is the same ink, and the strongest one in a grey brand. The identity colour itself (`--au-identity`) is never text.
 
 ### Tertiary
 

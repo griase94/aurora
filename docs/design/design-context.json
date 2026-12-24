@@ -119,7 +119,7 @@
         "--au-edge-*": "1fd4c12f",
         "--au-button-edge": "84d4e119",
         "--au-control-edge": "5e47732f",
-        "--au-critical-*": "61fcaf38",
+        "--au-critical-*": "34c37655",
         "--au-field-edge": "9769930c",
         "--au-identity": "bb713465",
         "--au-primary-partner": "e6287e69"
@@ -158,7 +158,7 @@
     },
     "Elevation & Depth": {
       "hash": {
-        "--au-elev-*": "efd1e759",
+        "--au-elev-*": "bae1f22c",
         "--au-button-primary-*": "77f412a6",
         "--au-button-*-elev": "84a80f81",
         "--au-button-*-press": "cfb89687",
@@ -166,7 +166,7 @@
         "--au-pinned-*": "09b5e893"
       },
       "parts": {
-        "--au-elev-*": "0c332a1e",
+        "--au-elev-*": "3697cb08",
         "--au-button-primary-*": "289b2c29",
         "--au-button-*-elev": "6ecf30b7",
         "--au-button-*-press": "e11fa723",
@@ -183,7 +183,7 @@
     "Components": {
       "hash": {
         "--au-field-*": "591156e6",
-        "--au-selected-*": "e16c017d",
+        "--au-selected-*": "f927b384",
         "--au-current-*": "0c060e80",
         "--press-scale": "4141515a",
         "--dur-*": "80f8b7b2",
