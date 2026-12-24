@@ -219,7 +219,7 @@ const DAY_OR_TIME = new RegExp(
       "\\d{4}(\\s?[-/]\\s?)\\d{1,2}\\1\\d{1,2}",
       "\\d{1,2}(\\s?[-/]\\s?)\\d{1,2}\\2\\d{4}",
       "\\d{1,2}([-/])\\d{1,2}\\3\\d{2}",
-      "\\d{4}/\\d{1,2}|\\d{1,2}/\\d{4}",
+      "\\d{1,2}/\\d{4}",
       "\\d{1,2}:\\d{2}(?::\\d{2})?",
     ].join("|") +
     ")(?![\\d.,:/])",
@@ -288,7 +288,11 @@ function pastedSum(marked: string, cfg: MoneyConfig): { raw: string; sure: boole
     const apart =
       op === "/" || op === "-" ? before || after : op === "+" ? before !== after : false;
     const other = centsMark(bare[left]!, cfg) !== centsMark(bare[right]!, cfg);
-    if (apart && isMoney(parts[right]!, cfg) && (!isMoney(parts[left]!, cfg) || other)) sure = false;
+    const label = isMoney(parts[right]!, cfg)
+      ? !isMoney(parts[left]!, cfg) || other
+      : // `250,00 € / 4711`: too long for a number to divide by.
+        parts[left]!.includes(CUR) && /^\d{3,}$/.test(bare[right]!);
+    if (apart && label) sure = false;
   }
   return { raw, sure };
 }
@@ -427,9 +431,10 @@ function pasteLine(text: string, cfg: MoneyConfig): Normalized {
       total;
     if (!money || (!nextToCurrency && UNIT.test(marked.slice(end)))) continue;
     const amounts = [readPastedAmount(text, cfg)];
-    // `Pos 3 250,00`: thousands set apart, or a number and an amount? Only
-    // a total word or the currency right before it says that it is one.
-    if (!total && !new RegExp(`${CUR}\\s?$`).test(before))
+    // `Pos 3 250,00`: thousands set apart, or a number and an amount? A total
+    // word or the currency right before it says that it is one, and so does a
+    // text that starts with it (`1 234,56 € TTC`).
+    if (!total && /\S/.test(before) && !new RegExp(`${CUR}\\s?$`).test(before))
       for (let gap = text.indexOf(" "); gap > 0; gap = text.indexOf(" ", gap + 1))
         amounts.push(readPastedAmount(text.slice(gap + 1), cfg));
     const read = amounts.filter((a) => a !== null);
@@ -494,7 +499,7 @@ const SCALE_WORD = new RegExp(
 );
 /** What follows a number that counts something else: `7,5 %`, `2,5 h`. */
 const UNIT =
-  /^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kg|g|km|cm|m|l|stk|stück|pcs?)(?!\p{L}))/iu;
+  /^\s?(?:[%‰]|(?:h|std|stunden?|hrs?|hours?|kg|g|km|cm|l|stk|stück|pcs?)(?!\p{L})|m(?![\p{L}.]))/iu;
 const PART_WORDS =
   /(mwst|ust|steuer|davon|netto|vat|tax|rabatt|skonto)[^\p{L}\d]*$/iu;
 
@@ -690,12 +695,19 @@ function normalizeRows(
   if (!column || column.length > MONEY_MAX_TERMS || !cfg.calculate) {
     const first = pasteLine(lineOf(rows[0]!), cfg);
     if (rows.length === 1) return first;
-    // A first line that is a number or works something out (`2026-1234` over
-    // `250,00 €`) is not the amount while another line holds one.
+    // `2026-1234` or `4711` over `250,00 €`: the first line is not the amount
+    // where another one holds one.
     if (!first.choices && (first.raw === "" || /^\d+$|.[-+*×xX/÷:]/.test(first.raw))) {
-      const all = pasteLine(rows.map(lineOf).join("\t"), cfg);
+      const whole = pasteLine(rows.map(lineOf).join("\t"), cfg);
+      const rest = pasteLine(rows.slice(1).map(lineOf).join("\t"), cfg);
       // `3 x` over `250,00` is one calculation in two lines.
-      if (all.choices || (/[-+*×xX/÷:]$/.test(first.raw) && all.raw !== "")) return all;
+      if (/[-+*×xX/÷:]$/.test(first.raw) && whole.raw !== "") return whole;
+      const amounts = rest.choices ?? (/^\d*$/.test(rest.raw) ? [] : sumChoice(rest.raw, cfg));
+      const result = /^\d*$/.test(first.raw) ? [] : sumChoice(first.raw, cfg);
+      if (amounts.length > 0) {
+        const choices = result.length ? distinct([...amounts, ...result]) : whole.choices;
+        if (choices) return { raw: "", notes: [], joinable: false, refused: null, choices };
+      }
     }
     first.notes.push({ key: "moneyFirstLineOnly" });
     return first;
