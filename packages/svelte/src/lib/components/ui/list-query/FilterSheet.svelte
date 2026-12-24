@@ -133,6 +133,14 @@
 	let draft = $state<Record<string, FacetValue>>({});
 	let drilled = $state<string | null>(null);
 	let wasOpen = false;
+	/** Something was typed in an amount or a date since the sheet opened or was reset. */
+	let typed = $state(false);
+	/** A text is being typed and not read yet: the draft does not know it. */
+	let unread = $state(false);
+	/** A field shows a refusal. */
+	let refused = $state(false);
+	/** Counts the resets: each one builds the sections anew, refused texts gone. */
+	let resets = $state(0);
 	$effect.pre(() => {
 		if (open && !wasOpen) {
 			draft = own(committed.filters);
@@ -219,14 +227,6 @@
 	}
 
 	// ── what a range field holds that the draft does not ───────────────────
-	/** Something was typed in an amount or a date since the sheet opened or was reset. */
-	let typed = $state(false);
-	/** A text is being typed and not read yet: the draft does not know it. */
-	let unread = $state(false);
-	/** A field shows a refusal. */
-	let refused = $state(false);
-	/** Counts the resets: each one builds the sections anew, refused texts gone. */
-	let resets = $state(0);
 	let typedIn: Element | null = null;
 	const REFUSED = '[aria-invalid="true"]';
 
