@@ -81,6 +81,8 @@
    phone the footer stacks with the submit on top (the default `layout="stack"`), and every
    control in it is as wide as the buttons. A `sticky` footer lays the two side by side
    instead (its default `layout="inline"`).
+   A submit that stands alone fills the footer up to a form's width by itself: give it no
+   width class.
 8. **Dates have a plausible window, and the common day is one tap.** `DateField`'s
    `plausible` is `"recent"` by default (about a year around today); a birth date takes
    `"past"`, a due date `"future"`, a fixed range `{ from, to }`. A date that is nearly always
