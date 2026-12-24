@@ -13,6 +13,15 @@
     "--au-blur-glass": {
       "source": "core.css"
     },
+    "--au-button-critical-elev": {
+      "source": "core.css"
+    },
+    "--au-button-critical-elev-hover": {
+      "source": "core.css"
+    },
+    "--au-button-critical-press": {
+      "source": "core.css"
+    },
     "--au-button-edge": {
       "source": "core.css"
     },
@@ -32,6 +41,24 @@
       "source": "brands/default.css"
     },
     "--au-button-primary-shift": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-elev": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-face": {
+      "source": "core.css"
+    },
+    "--au-button-secondary-press": {
+      "source": "core.css"
+    },
+    "--au-button-success-elev": {
+      "source": "core.css"
+    },
+    "--au-button-success-elev-hover": {
+      "source": "core.css"
+    },
+    "--au-button-success-press": {
       "source": "core.css"
     },
     "--au-card-pad": {
@@ -107,6 +134,15 @@
       "source": "core.css"
     },
     "--au-current-ink": {
+      "source": "core.css"
+    },
+    "--au-depth-commit": {
+      "source": "core.css"
+    },
+    "--au-depth-contact": {
+      "source": "core.css"
+    },
+    "--au-depth-key": {
       "source": "core.css"
     },
     "--au-disabled-edge": {

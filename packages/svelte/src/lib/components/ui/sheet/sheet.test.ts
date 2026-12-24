@@ -187,6 +187,19 @@ describe("ui/sheet — deprecated aliases still map", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it("a finger beside the sheet whose click was taken inside leaves nothing that closes it", async () => {
+    const onDismiss = vi.fn();
+    await openWith({ content: { onDismiss } });
+    // bits-ui waits for the click of this press, which a sheet on its way in
+    // keeps to itself; the next click it hears is one inside.
+    await fireEvent.pointerDown(screen.getByTestId("sheet-opener"), { button: 0, pointerType: "touch" });
+    await new Promise((done) => setTimeout(done, 40));
+    await fireEvent.click(screen.getByRole("heading", { name: "Filters" }));
+    await tick();
+    expect(content()).toBeTruthy();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
   it('escapeKeydownBehavior="ignore" alone keeps the sheet modal and open on Esc', async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const onEscapeKeydown = vi.fn();

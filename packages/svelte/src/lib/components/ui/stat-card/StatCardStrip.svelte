@@ -38,8 +38,8 @@
 		 */
 		meter?: Snippet;
 		/**
-		 * Fold the cells behind a 44px summary row („Summe −972,40 € · 3 Sphären
-		 * ▾"). The summary is what a phone reads first; the cells are the detail
+		 * Fold the cells behind a 44px summary row (“Total −€972.40 · 3 categories
+		 * ▾”). The summary is what a phone reads first; the cells are the detail
 		 * behind it. The open state is deliberately NOT in the URL — it is a
 		 * posture, not a view.
 		 */

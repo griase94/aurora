@@ -53,8 +53,8 @@
 		/**
 		 * Reserve the bar's own measured height (and its safe-area padding) in
 		 * the flow after it, so the page's last lines can scroll out from under
-		 * the fixed bar (the Kassenbericht's signature lines once sat behind
-		 * „Drucken"). Off by default: a shell that pads its scroller already
+		 * the fixed bar (a report's signature lines once sat behind
+		 * “Print”). Off by default: a shell that pads its scroller already
 		 * (the portal) must not get a second gap.
 		 */
 		reserve?: boolean;

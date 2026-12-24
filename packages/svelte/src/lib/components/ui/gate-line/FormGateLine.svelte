@@ -103,13 +103,13 @@
 		/**
 		 * Ready, but worth one look before the press: the warn triangle in warn
 		 * ink, while the action stays live. For a soft stop that held the first
-		 * press („Kleiner Tippfehler in der E‑Mail? …"): the line must not say
-		 * „Passt" beside a button that now reads „Trotzdem anlegen". Only with
+		 * press (“A typo in the email address? …”): the line must not say
+		 * “All set” beside a button that now reads “Create anyway”. Only with
 		 * `ok`; a missing field is never a caution.
 		 */
 		caution?: boolean;
 		/**
-		 * The line names a value that is wrong („Stimmt noch nicht: IBAN."), not
+		 * The line names a value that is wrong (“Not right yet: IBAN.”), not
 		 * only a missing one: the meta grammar wears the warn triangle instead
 		 * of the hourglass. Only without `ok`.
 		 */

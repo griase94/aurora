@@ -59,8 +59,8 @@
 		/** `b`'s strokes draw in instead of cross-fading in. */
 		draw?: boolean;
 		/**
-		 * Spoken (politely) each time `b` appears, e.g. „Kopiert". It goes to a
-		 * live region outside the host, so the host's name stays „Kopieren".
+		 * Spoken (politely) each time `b` appears, e.g. “Copied”. It goes to a
+		 * live region outside the host, so the host's name stays “Copy”.
 		 * Leave it out when the host already announces (CopyAnnouncer, a toast).
 		 */
 		label?: string;

@@ -24,7 +24,8 @@ import { moneyMessagesDe } from "../../../locales/de/index.js";
 /**
  * The parser an application used before the money field existed, frozen here
  * as an oracle: the field must read every plain amount the way that parser did
- * (it is a copy, so it never drifts when an application changes its own).
+ * (it is a copy, so it never drifts when an application changes its own). Only
+ * where a text has two readings that parser took one of them; the field does not.
  */
 function parseBetragCents(raw: string): number {
   if (!raw) return NaN;
@@ -116,31 +117,41 @@ describe("readOperand parity with parseBetragCents (de-DE)", () => {
     });
   });
 
-  it("agrees with parseBetragCents on every operand of 1–7 chars with at most two decimals", () => {
+  // One reading only: whole groups that do not start with a zero, or none.
+  const ONE_READING = [
+    /^\d*(,\d*)?$/, // 1234,5
+    /^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/, // 1.234,5
+    /^[1-9]\d{0,2}(,\d{3})+\.\d*$/, // 1,234.5
+    /^([1-9]\d*|0?(?!\.\d{3}$))\.\d*$/, // 1234.5, 0.5, but not 0.500
+  ];
+
+  it("agrees with parseBetragCents on every operand of 1–7 chars with one reading, and refuses the others", () => {
     // Exhaustive over a small alphabet: digits 0/1/5 and both separators.
     const alphabet = ["0", "1", "5", ",", "."];
     let compared = 0;
-    let lenient = 0;
+    let refused = 0;
     const walk = (s: string) => {
-      if (s.length > 0) {
+      if (/\d/.test(s)) {
         const r = readOperand(s, de);
-        const legacy = parseBetragCents(s);
-        if (r.kind === "ok" && r.decimals <= 2 && !r.ambiguous) {
-          expect(Number((r.value.n * 100n) / r.value.d), s).toBe(legacy);
-          compared++;
-        } else if (r.kind === "bad" && !Number.isNaN(legacy)) {
-          // The one deliberate difference: parseBetragCents cuts its decimals
-          // to two chars BEFORE checking them, so a repeated separator past
-          // that cut ("12,34," → 1234) slips through. We refuse it.
-          expect(/,.*,|\..*\./.test(s), s).toBe(true);
-          lenient++;
+        const oneReading = ONE_READING.some((re) => re.test(s));
+        if (r.kind === "ok") {
+          expect(oneReading, s).toBe(true);
+          if (r.decimals <= 2) {
+            expect(Number((r.value.n * 100n) / r.value.d), s).toBe(parseBetragCents(s));
+            compared++;
+          }
+        } else if (r.kind === "bad") {
+          // parseBetragCents took every group for one ("0.250", "1.5,50"): a
+          // number nobody typed.
+          expect(oneReading, s).toBe(false);
+          refused++;
         }
       }
       if (s.length < 7) for (const c of alphabet) walk(s + c);
     };
     walk("");
     expect(compared).toBeGreaterThan(10_000);
-    expect(lenient).toBeGreaterThan(0);
+    expect(refused).toBeGreaterThan(10_000);
   });
 
   it("keeps a third decimal exact instead of truncating it (the rounding is stated)", () => {
