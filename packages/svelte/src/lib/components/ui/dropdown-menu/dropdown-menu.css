@@ -36,7 +36,7 @@
       display: block;
       flex: none;
       block-size: var(--_strip);
-      /* Out over the menu's padding. */
+      /* Out over the menu's padding, whose size `--nest-pad` names. */
       margin-inline: calc(-1 * var(--nest-pad, 0rem));
       /* The menu's fill and, in Dark, the lift and the hairline of its
          shadow; the mask cuts off the drop. */
@@ -53,12 +53,14 @@
       );
       pointer-events: none;
     }
-    /* A sticky inset counts from inside the menu's padding. */
+    /* A sticky inset counts from inside the menu's padding, and at rest a
+       strip would lie inside it too, with its hairline a second line: so each
+       goes out over the padding by a margin as well. */
     [role="menu"][data-more-above]::before {
       --_strip: min(var(--_above, 2rem), 2rem);
       --_from: to bottom;
       inset-block-start: calc(-1 * var(--nest-pad, 0rem));
-      margin-block-end: calc(-1 * var(--_strip));
+      margin-block: calc(-1 * var(--nest-pad, 0rem)) calc(var(--nest-pad, 0rem) - var(--_strip));
       border-start-start-radius: inherit;
       border-start-end-radius: inherit;
     }
@@ -66,7 +68,7 @@
       --_strip: min(var(--_more, 2rem), 2rem);
       --_from: to top;
       inset-block-end: calc(-1 * var(--nest-pad, 0rem));
-      margin-block-start: calc(-1 * var(--_strip));
+      margin-block: calc(var(--nest-pad, 0rem) - var(--_strip)) calc(-1 * var(--nest-pad, 0rem));
       border-end-start-radius: inherit;
       border-end-end-radius: inherit;
     }
