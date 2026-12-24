@@ -53,8 +53,8 @@ about. The commands write files only: commit the ledger folder after each step t
 5. **Draft each one**, by the next section.
 6. **Record where it went.** `learn land <id> --to rule:<id>` (or `pr:`, `issue:`, `gap:`,
    `note:`) while it is under way, and the same with `--in <version>` once it is released. Name
-   the `pr:` alone when a component was repaired: only then the apps are told to delete their
-   workaround. A rule or a note repairs nothing.
+   the `pr:` alone when a component was repaired: only then, or with the verdict `fixed-in`, the
+   apps are told to delete their workaround. A rule or a note repairs nothing.
 7. **Send it back.** `learn news <app>` for every app. The list is the work order for whoever
    maintains that app, together with its next upgrade. They look and run `learn close`; the
    command never calls a learning solved by itself, and neither do you without having looked.

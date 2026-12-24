@@ -36,7 +36,7 @@ import { SKILL_NOTES, tracesOf } from "./scan.mjs";
 const INSTALLED = ".claude/skills/aurora-building-screens/scripts";
 
 /** @type {(open: OpenApp, rules: readonly ScreenRule[]) => { path: string, line: number, id: string, message: string }[]} */
-const findingsIn = ({ sources, oldNames }, rules) =>
+export const findingsIn = ({ sources, oldNames }, rules) =>
   [...sources].flatMap(([path, text]) =>
     findings(readScreen(text, path, oldNames), rules).map((f) => ({
       path,
@@ -45,8 +45,10 @@ const findingsIn = ({ sources, oldNames }, rules) =>
   );
 
 const NO_LIST = "the app has no list of old token names installed";
-const isBlind = (/** @type {OpenApp} */ open, /** @type {string} */ id) =>
-  id === "old-token" && !open.oldNames;
+export const isBlind = (
+  /** @type {OpenApp} */ open,
+  /** @type {string} */ id,
+) => id === "old-token" && !open.oldNames;
 
 /** @type {(open: OpenApp, rule: ScreenRule, at: string, commit?: string) => string | { line: number, from: number, to: number }[]} what the rule finds in the file of a place, with the lines of the tag around it, or why it could not look */
 export function askRule(open, rule, at, commit) {
@@ -97,7 +99,7 @@ export function askRules(ledger, record, ids) {
 }
 
 /** Whether a component was repaired, so that its workarounds can go. */
-const isRepaired = (/** @type {Learning} */ { verdict, to }) =>
+export const isRepaired = (/** @type {Learning} */ { verdict, to }) =>
   verdict === "fixed-in" ||
   (/\bpr:/.test(to.join()) && !/\b(?:rule|note):/.test(to.join()));
 
@@ -113,13 +115,18 @@ function evidenceOf(open, record, { at, from, rules: saw }, rules) {
     const rule = rules.find((r) => r.id === id);
     if (!rule) return `not checked: no rule ${id} here`;
     if (!saw?.includes(id)) return `${id} never saw this place`;
+    if (isGone) {
+      const [now] = findingsIn(open, [rule]);
+      return now ? `${id} finds it at ${now.path}:${now.line}` : "";
+    }
     const answer = askRule(open, rule, at);
     if (typeof answer === "string") return answer;
     return `${id} ${answer.length ? "still finds it" : "finds nothing there any more"}`;
   });
   return [
     ...(trace ? [`the ${kind} still stands${where}`] : []),
-    ...(isGone ? ["no such file any more"] : ofRules),
+    ...(isGone ? ["no such file any more"] : []),
+    ...ofRules.filter(Boolean),
   ].join(", ");
 }
 

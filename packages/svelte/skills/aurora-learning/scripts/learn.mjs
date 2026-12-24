@@ -69,7 +69,15 @@ import {
   VERSION,
   withPrint,
 } from "./ledger.mjs";
-import { askRule, askRules, news, rulesOf } from "./news.mjs";
+import {
+  askRule,
+  askRules,
+  findingsIn,
+  isBlind,
+  isRepaired,
+  news,
+  rulesOf,
+} from "./news.mjs";
 import { scan, tracesOf } from "./scan.mjs";
 
 /** @typedef {import("./ledger.mjs").Call} Call */
@@ -358,11 +366,14 @@ function standsAt(open, record) {
   const own = SHIPPED.filter((r) => rulesOf(record).includes(r.id));
   const hits = record.seen.flatMap(({ app, at, rules: saw }) =>
     own.flatMap((rule) => {
-      const isAsked = app === open.app.id && saw?.includes(rule.id);
-      const answer = isAsked ? askRule(open, rule, at) : "";
-      if (typeof answer === "string") return [];
+      if (app !== open.app.id || !saw?.includes(rule.id)) return [];
       const { path } = placeOf(at);
-      return answer.map(({ line }) => `${path}:${line} (${rule.id})`);
+      const answer = askRule(open, rule, at);
+      // the file may have moved with its fault
+      const places = Array.isArray(answer)
+        ? answer.map(({ line }) => ({ path, line }))
+        : findingsIn(open, [rule]);
+      return places.map((p) => `${p.path}:${p.line} (${rule.id})`);
     }),
   );
   const traces = tracesOf(open, record);
@@ -408,6 +419,11 @@ function close(call) {
       record.log.push({ at: now, did: "solved" });
     }
     save(ledger, record);
+    for (const rule of rulesOf(record))
+      if (isBlind(openApp(app), rule))
+        console.log(
+          `${record.id}: ${rule} was not checked, so your look counts`,
+        );
     console.log(
       `${record.id}: closed in ${app.id}, ${left.size ? `still open in ${[...left].join(", ")}` : "the last app, so it is solved"}.`,
     );
@@ -483,11 +499,7 @@ function land(call) {
   console.log(`${record.id}: ${did}. It has: ${record.to.join(", ")}.`);
   if (unseen.length)
     console.log(`Not proven at every place:\n  ${unseen.join("\n  ")}`);
-  if (
-    options.in &&
-    record.verdict !== "fixed-in" &&
-    !record.to.some((t) => t.startsWith("pr:"))
-  )
+  if (options.in && !isRepaired(record))
     console.log(
       "`news` will offer nothing for deletion: `--to pr:<n>`, with no rule: or note: beside it, says that a component was repaired.",
     );

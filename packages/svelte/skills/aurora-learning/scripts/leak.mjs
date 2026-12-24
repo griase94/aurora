@@ -20,12 +20,13 @@ const isBoundary = (left = " ", right = " ") =>
   !/\p{L}/u.test(right) ||
   (/\p{Ll}/u.test(left) && /\p{Lu}/u.test(right));
 
-const GAP = "[^\\p{L}\\p{N}]{0,12}";
+const GAP = "[^\\p{L}\\p{N}]*";
 /**
  * Where a term stands as a whole word, without case. `acme-ledger` is also
- * "Acme Ledger", `acme_ledger`, `acmeLedger` and `AcmeLedgerCard`: up to
- * twelve characters that are neither letter nor digit may part its words, so
- * a line break with its marks too, and no word may.
+ * "Acme Ledger", `acme_ledger`, `acmeLedger` and `AcmeLedgerCard`: whatever
+ * is neither letter nor digit may part its words, so a line break with its
+ * marks and its indent too, and no word may. A term of marks alone is found
+ * as it is.
  * @type {(text: string, term: string) => number[]}
  */
 export function findTerm(text, term) {
@@ -34,14 +35,27 @@ export function findTerm(text, term) {
     .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
-  if (!words.length) return [];
-  return [...text.matchAll(new RegExp(words.join(GAP), "giu"))]
-    .filter(
-      ({ index, 0: hit }) =>
-        isBoundary(text[index - 1], hit[0]) &&
-        isBoundary(hit.at(-1), text[index + hit.length]),
+  if (!words.length) {
+    const marks = term
+      .normalize("NFKC")
+      .replace(/\p{Cf}/gu, "")
+      .trim();
+    const index = text.indexOf(marks);
+    return index < 0 ? [] : [index];
+  }
+  const pattern = new RegExp(words.join(GAP), "giu");
+  const found = [];
+  for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
+    const { index, 0: hit } = m;
+    if (
+      isBoundary(text[index - 1], hit[0]) &&
+      isBoundary(hit.at(-1), text[index + hit.length])
     )
-    .map((m) => m.index);
+      found.push(index);
+    // the term may start inside what was no whole word
+    else pattern.lastIndex = index + 1;
+  }
+  return found;
 }
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[\\d;]*[A-Za-z]`, "g");
@@ -103,7 +117,7 @@ export function leak({ cwd, io, args, ledger, cmd }) {
     if (!listed.length) {
       missing++;
       console.log(
-        `${app.id}: this app has no list of private terms, so a pass proves nothing. Write one, a term per line: ${own}, or ${TERMS} in the app at ${app.ref}`,
+        `${app.id}: this app has no list of private terms, so a pass proves nothing. Write one, a term per line (a line that starts with # is a comment): ${own}, or ${TERMS} in the app at ${app.ref}`,
       );
     }
     const names = name.replace(/^@/, "").split("/");

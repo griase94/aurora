@@ -961,6 +961,9 @@ describe("a leak check that reads every line", () => {
       ["julia@verein.example", ["to <julia@verein.example>"]],
       ["O'Hara Club", ["the O'Hara Club", "O\u2019Hara Club"]],
       ["Foo (Bar)", ["a Foo (Bar) b", "foo_bar"]],
+      ["Sky Look", ["+      Sky\n+                    Look", "sky. Look up"]],
+      ["Sky Sky", ["whisky Sky Sky"]],
+      ["\u{1F98A}", ["the \u{1F98A} app"]],
     ] as const) {
       writeFileSync(list, `${term}\n`);
       for (const text of texts) {
@@ -970,17 +973,18 @@ describe("a leak check that reads every line", () => {
     }
   });
 
-  it("does not join short words over a distance or a word", async () => {
+  it("does not join the words of a term over another word", async () => {
     world();
     writeFileSync(join(root, "ledger/private-terms/one.txt"), "Sky Look\n");
     for (const [text, code] of [
-      ["the sky. Look up\n", 1],
-      [`sky${"-".repeat(12)}look\n`, 1],
-      [`sky${"-".repeat(13)}look\n`, 0],
       ["the sky, a look\n", 0],
       ["the sky looks grey, whisky look\n", 0],
     ] as const)
       expect(await leak(text)).toBe(code);
+    writeFileSync(join(root, "ledger/private-terms/one.txt"), "#skylook\n");
+    commit("app-one", { ".aurora/private-terms.txt": null });
+    expect(await leak("text\n")).toBe(1);
+    expect(said()).toContain("a line that starts with # is a comment");
   });
 
   it("does not pass what it cannot read, and names it", async () => {
@@ -1464,9 +1468,14 @@ describe("the proof of a rule, for each sighting", () => {
     commit("app-one", { "lib/a.svelte": rows });
     expect(await close(id)).toBe(1);
     expect(said()).toContain("lib/a.svelte:2 (field-narrow)");
-    commit("app-one", { "lib/a.svelte": null });
+    // moved with its fault: the old place is gone, the fault is not
+    commit("app-one", { "lib/a.svelte": null, "src/b.svelte": rows });
     await run("news", "one");
     expect(toLookAt()).toContain("no such file any more");
+    expect(toLookAt()).toContain("field-narrow finds it at src/b.svelte:2");
+    expect(await close(id)).toBe(1);
+    expect(said()).toContain("src/b.svelte:2 (field-narrow)");
+    commit("app-one", { "src/b.svelte": null });
     expect(await close(id)).toBe(0);
     expect(only().state).toBe("solved");
   });
@@ -1495,6 +1504,8 @@ describe("the proof of a rule, for each sighting", () => {
     expect(said()).toContain("old-token: not checked");
     expect(toLookAt()).toContain("not checked: ");
     expect(toLookAt()).not.toContain("finds nothing");
+    expect(await close(id)).toBe(0);
+    expect(said()).toContain("old-token was not checked");
   });
 });
 
@@ -1666,6 +1677,7 @@ describe("what a release made needless", () => {
     }
     const both = await land("--to", "pr:12", "--to", "note:date-row");
     expect(both.isOffered).toBe(false);
+    expect(both.hint).toContain("nothing for deletion");
     const repaired = await land("--to", "pr:12", "--to", "issue:7");
     expect(repaired.isOffered).toBe(true);
     expect(repaired.hint).not.toContain("deletion");
