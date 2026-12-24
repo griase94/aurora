@@ -14,7 +14,7 @@
 		importLine: 'import { BottomNav } from "@aurora/svelte/bottom-nav";',
 		status: "unverified",
 		purpose:
-			"Show an app's main navigation on a phone as a bar of three to five equal cells, with an optional centre action and a More button for the rest.",
+			"Show an app's main navigation on a phone as a bar of two to five equal cells, with an optional centre action and a More button for the rest.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/bottom-nav/BottomNav.svelte",
 		anatomy: [

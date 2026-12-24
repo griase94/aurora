@@ -32,7 +32,7 @@ sidebar on a desktop, from the same panel.
 | frame an app with one navigation tree         | `<AppShell {items}>{page}</AppShell>`        |
 | a bottom bar on phones, "New" in the centre   | `bottomItems` and the `action` snippet       |
 | a sidebar that never becomes a drawer         | `navigation="sidebar"`                       |
-| three to six links in the top bar             | `navigation="top"`                           |
+| two to six links in the top bar               | `navigation="top"`                           |
 | search that opens at the top on a phone       | the `command` snippet (`iconOnly` on phones) |
 | preferences or an account card under the tree | the `navFoot` snippet; a `ghost` Button in it stands as one more row |
 | an organisation name under the brand          | the `workspace` snippet                      |
@@ -119,8 +119,8 @@ width; main has no inline padding.
 
 **Ask first**
 
-- How many places does the navigation have? Three to six without children can stand in the bar: `navigation="top"`; more: `auto`.
-- Which three to five places do people open on a phone every day? They are `bottomItems`; without a clear answer leave it out and use the drawer.
+- How many places does the navigation have? Two to six without children can stand in the bar: `navigation="top"`; more: `auto`.
+- Which two to five places do people open on a phone every day? They are `bottomItems`; without a clear answer leave it out and use the drawer.
 - Is there one thing people create all day? It becomes the bar's centre `action`.
 - Does a page need its own scroll area, such as a board? Then `scroll="main"`.
 

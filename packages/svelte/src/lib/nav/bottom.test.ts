@@ -276,8 +276,20 @@ describe("splitBottomNav", () => {
     ).toEqual([
       'bottom item "group" needs an href',
       'bottom item "settings" is a footer item',
-      "a bottom bar wants 3 to 5 items, got 2",
     ]);
+  });
+
+  it("two places are enough for a bar, one is not", () => {
+    const items: NavItem[] = "ab"
+      .split("")
+      .map((id) => ({ id, label: id, href: `/${id}`, icon }));
+    const split = splitBottomNav(items, { bottomItems: ["a", "b"] });
+    expect(split.problems).toEqual([]);
+    expect(split.cells.map((item) => item.id)).toEqual(["a", "b"]);
+    expect(split.more).toBe(false);
+    expect(
+      splitBottomNav(items.slice(0, 1), { bottomItems: ["a"] }).problems,
+    ).toEqual(["a bottom bar wants 2 to 5 items, got 1"]);
   });
 
   it("warns about more than five cells", () => {
@@ -287,7 +299,7 @@ describe("splitBottomNav", () => {
     const split = splitBottomNav(items, {
       bottomItems: items.map((i) => i.id),
     });
-    expect(split.problems).toEqual(["a bottom bar wants 3 to 5 items, got 6"]);
+    expect(split.problems).toEqual(["a bottom bar wants 2 to 5 items, got 6"]);
   });
 
   it("reports no problems for a good list", () => {

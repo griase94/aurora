@@ -30,7 +30,7 @@
 	export type AppShellProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, "children">> & {
 		/** The navigation tree; one source for the sidebar, the rail, the drawer, the bottom bar and the top links. */
 		items: NavItem[];
-		/** The ids of 3 to 5 items for the phone's bottom bar; unset, the phone gets the drawer behind a menu button. */
+		/** The ids of 2 to 5 items for the phone's bottom bar; unset, the phone gets the drawer behind a menu button. */
 		bottomItems?: string[];
 		/** The page the navigation marks as current. Default: the URL of the Aurora context's router. */
 		url?: URL;
@@ -38,7 +38,7 @@
 		 * `auto` (default) follows the shell's width: below 40rem the bottom bar
 		 * (with `bottomItems`) or the drawer, then the rail, from 75rem
 		 * (`sidebarFrom`) the sidebar. `sidebar` never becomes a drawer, `drawer` always is one,
-		 * `top` shows 3 to 6 top-level links in the top bar.
+		 * `top` shows 2 to 6 top-level links in the top bar.
 		 */
 		navigation?: AppShellNavigation;
 		/** Where the brand links to. Default: the href of the first top-level item. */
@@ -53,6 +53,10 @@
 		navOpen?: boolean;
 		/** Called with the new value when the drawer opens or closes. */
 		onNavOpenChange?: (open: boolean) => void;
+		/** The system's Back closes the open drawer instead of leaving the page, where the browser has a CloseWatcher (Chromium, so Android). Default `true`. Read once. */
+		closeNavOnBack?: boolean;
+		/** The open drawer owns a history entry under this key, through the Aurora router: Back closes it in every browser, iOS included, and a link inside takes the entry over. Read once. */
+		navHistoryEntry?: string;
 		/** A navigation is in flight: after a short delay a thin line under the top bar and `aria-busy` on main. */
 		pending?: boolean;
 		/** `document` (default) scrolls the page; `main` makes main the scroll container, with the bottom bar in flow under it. */
@@ -143,6 +147,7 @@
 	import { BottomNav } from "../bottom-nav/index.js";
 	import { BrandMark } from "../brand-mark/index.js";
 	import { appShellMessages } from "./messages.js";
+	import { createOverlayBack } from "../overlay/back.svelte.js";
 	import { claimInsets, editable, keyboardHeld, keyboardOpen, type InsetClaim } from "./shell-state.js";
 	import { restoreScroll, scrollerOf, scrollMemory, watchEdges, watchEntries, type ScrollEdges } from "./scroll-state.js";
 	import { DRAWER_EXIT_MS, KEYBOARD_SETTLE_MS } from "./timing.js";
@@ -163,6 +168,8 @@
 		onSidebarCollapsedChange,
 		navOpen = $bindable(false),
 		onNavOpenChange,
+		closeNavOnBack = true,
+		navHistoryEntry,
 		pending = false,
 		scroll = "document",
 		pageAnchor,
@@ -301,8 +308,8 @@
 	$effect(() => {
 		if (!DEV || navigation !== "top") return;
 		const n = topMain.length;
-		if (n < 3 || n > 6)
-			console.warn(`AppShell: navigation="top" expects 3 to 6 top-level links, got ${n}.`);
+		if (n < 2 || n > 6)
+			console.warn(`AppShell: navigation="top" expects 2 to 6 top-level links, got ${n}.`);
 		if (items.some((it) => it.children?.length))
 			console.warn('AppShell: navigation="top" ignores children; each top-level item links by its own href.');
 	});
@@ -317,6 +324,35 @@
 		sidebarCollapsed = !sidebarCollapsed;
 		onSidebarCollapsedChange?.(sidebarCollapsed);
 	}
+
+	/* ── Back closes the open drawer, by the rules of every modal surface ── */
+	const back = createOverlayBack({
+		router: aurora.router,
+		// Read once: Back is armed per surface, not per render.
+		closeOnBack: untrack(() => closeNavOnBack),
+		historyEntry: untrack(() => navHistoryEntry),
+		// The drawer was only the way to the next page: coming back does not open it again.
+		afterLeaving: "pass",
+		onDismiss: () => setNavOpen(false),
+		onRestore: () => untrack(() => {
+			if (drawerMode) setNavOpen(true);
+		}),
+	});
+	$effect(() => {
+		if (!drawerOpen) return;
+		untrack(() => back.start());
+		return () => back.end();
+	});
+	$effect(() => () => back.destroy());
+	/** A reload on the drawer's entry finds it open again, once the shell knows it is a drawer. */
+	let asked = false;
+	$effect(() => {
+		if (asked || width === null) return;
+		asked = true;
+		untrack(() => {
+			if (drawerMode && back.restored()) setNavOpen(true);
+		});
+	});
 
 	// Leaving the drawer's widths closes it, so the binding never says "open" for a closed panel.
 	$effect(() => {
@@ -374,7 +410,10 @@
 		// A link that opens elsewhere, or a press something inside has used, leaves the drawer as it is.
 		if (!drawerOpen || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
-		if (link && /^(_self)?$/i.test(link.getAttribute("target") ?? "")) setNavOpen(false);
+		if (!link || !/^(_self)?$/i.test(link.getAttribute("target") ?? "")) return;
+		// The link replaces the drawer's history entry (data-sveltekit-replacestate on the panel).
+		back.release();
+		setNavOpen(false);
 	}
 
 	/* ── The panel's head and foot stand still: each fades while rows run beneath ── */
@@ -749,6 +788,7 @@
 				data-state={drawerOpen ? "open" : "closed"}
 				data-layout={navLayout}
 				inert={drawerMode && !drawerOpen}
+				data-sveltekit-replacestate={navHistoryEntry && drawerMode ? "" : undefined}
 				tabindex="-1"
 				role={drawerOpen ? "dialog" : undefined}
 				aria-modal={drawerOpen ? "true" : undefined}

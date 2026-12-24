@@ -50,6 +50,13 @@ export interface OverlayBackOptions extends OverlayBackProps {
   onDismiss: (details: OverlayDismissDetails) => boolean | void;
   /** The history entry came back while closed (Forward, a reload): reopen. */
   onRestore?: () => void;
+  /**
+   * What happens to the entry once the person went on to another page from the
+   * open surface. `reopen` (default): coming back to it reopens the surface, as
+   * a list's filters are found again. `pass`: the surface was only the way
+   * there (a navigation drawer), so coming back goes over its entry.
+   */
+  afterLeaving?: "reopen" | "pass";
 }
 
 export interface OverlayBack {
@@ -67,6 +74,13 @@ export interface OverlayBack {
   rearm(): void;
   /** End the cycle without a dismissal (the caller closed it): disarm and pop. */
   end(): void;
+  /**
+   * Leave the entry to the navigation that starts now (a link inside the
+   * surface that replaces the current entry): the end of the cycle then does
+   * not go Back, which would race with it. Should the navigation add an entry
+   * instead, Back passes ours.
+   */
+  release(): void;
   /** Whether the router's current entry carries this surface's key (restore on mount). */
   restored(): boolean;
   /** Stop listening for good. */
@@ -134,7 +148,7 @@ const TRAVERSAL_MS = 1000;
 
 /** Create the Back controller of one surface. */
 export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
-  const { router, historyEntry: key, closeOnBack = true } = options;
+  const { router, historyEntry: key, closeOnBack = true, afterLeaving = "reopen" } = options;
   let open = false;
   let dismissed = false;
   let watcher: CloseWatcherLike | null = null;
@@ -240,6 +254,15 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     return true;
   }
 
+  /** Forget our entry where it is; when it is reached again, it is passed. */
+  function release(): void {
+    if (!open || !pushed || pushedIndex === null) return;
+    // Below it the person went Back over it: nothing is left to pass.
+    if ((router.historyIndex() ?? -1) >= pushedIndex) stale = pushedIndex;
+    pushed = false;
+    pushedIndex = null;
+  }
+
   function dismiss(reason: OverlayDismissReason): boolean {
     if (!open || dismissed) return false;
     dismissed = true;
@@ -286,6 +309,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
           }
         }
         if (open && !dismissed && pushed && !here) {
+          if (afterLeaving === "pass") release();
           pushed = false;
           dismiss("back");
         } else if (!open && !skipStale(here) && here) options.onRestore?.();
@@ -325,6 +349,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       dismissed = false;
       leave();
     },
+    release,
     restored: ours,
     destroy() {
       disarm();

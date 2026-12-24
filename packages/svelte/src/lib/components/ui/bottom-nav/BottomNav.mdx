@@ -18,7 +18,7 @@ import * as Stories from "./BottomNav.stories.svelte";
 
 ## 01 Overview
 
-An app's main navigation on a phone: a bar of three to five equal cells,
+An app's main navigation on a phone: a bar of two to five equal cells,
 each an icon over a label, with an optional centre action and a More button
 for everything that has no cell. It reads the tree of the navigation model
 (`NavItem` from `@aurora/svelte/nav`); `bottomItems` names the items that
@@ -37,7 +37,7 @@ get a cell, and `splitBottomNav` decides the rest.
 
 ### Rules
 
-- Give the bar three to five items, each with an href and an icon. Outside
+- Give the bar two to five items, each with an href and an icon. Outside
   that range, and for an item without an icon, the bar warns in development
   (`console.warn`, once per problem); such an item shows its first letter.
 - Everything else is reached through More: other items, footer items, a
@@ -102,7 +102,7 @@ left over. The bar pads itself by the bottom safe area.
 
 **Yes**
 
-- For the three to five places people open most on a phone, inside an app shell (AppShell renders it from `bottomItems`).
+- For the two to five places people open most on a phone, inside an app shell (AppShell renders it from `bottomItems`).
 
 **No**
 

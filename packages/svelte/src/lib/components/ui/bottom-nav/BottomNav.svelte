@@ -11,7 +11,7 @@
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
 		/** The whole navigation tree; the bar shows the items named in `bottomItems`. */
 		items: NavItem[];
-		/** The ids of the items that get a cell, in order: 3 to 5, each with an href and an icon. */
+		/** The ids of the items that get a cell, in order: 2 to 5, each with an href and an icon. */
 		bottomItems: string[];
 		/** The page the bar marks as current. Default: the URL of the Aurora context's router. */
 		url?: URL;
@@ -49,7 +49,7 @@
 <script lang="ts">
 	/**
 	 * @component
-	 * BottomNav: an app's main navigation as a bar of 3 to 5 equal cells on a
+	 * BottomNav: an app's main navigation as a bar of 2 to 5 equal cells on a
 	 * phone, each an icon over a label, with an optional centre action and a
 	 * More button for everything else. A `nav` of links (it changes pages), not
 	 * a tablist. The bar is a normal block: the app shell decides whether it is

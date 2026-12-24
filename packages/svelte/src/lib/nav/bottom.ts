@@ -104,8 +104,8 @@ export function splitBottomNav(
     }
     cells.push(item);
   }
-  if (cells.length < 3 || cells.length > 5) {
-    problems.push(`a bottom bar wants 3 to 5 items, got ${cells.length}`);
+  if (cells.length < 2 || cells.length > 5) {
+    problems.push(`a bottom bar wants 2 to 5 items, got ${cells.length}`);
   }
 
   let forceMore = hasExtra;
