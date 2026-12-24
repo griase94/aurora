@@ -115,3 +115,43 @@ by the outline alone sets `strong` on its root.
   surfaces are not on the axis: a card keeps its own shadow, under `flat` too.
 - `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
 - On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
+
+## `readonly`: what a field that cannot be changed keeps of the editable one
+
+`data-aurora-readonly`
+
+| Preset   | What it is for                                                                             | What it promises                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `boxed`  | the default: one locked field among editable ones, or a form shown before it can be edited | the editable field's box with a quieter edge and a lock; every field keeps its place and size when it opens |
+| `plain`  | a detail page, where nothing is editable                                                   | the value as a line of text that starts where its label starts; no box, no lock, less height                |
+| `custom` | a look no preset reaches, such as the box without a lock                                   | nothing: the element sets the knobs itself, and the app checks what it set                                  |
+
+**Decide per page, not per field.** Is nothing on the page editable? Then `plain` goes on the
+page's container. Is one field locked among others, or does the form open for editing? Then
+leave the default: a plain line between boxes reads as a gap, and a form that changes its
+look when it opens moves everything below.
+
+| Knob                 | What it is                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `--au-readonly-box`  | `1` keeps the box: edge, ground, insets and control height; `0` leaves the line of text |
+| `--au-readonly-lock` | `1` draws the lock; `0` leaves it out                                                   |
+
+- Every field kind follows it: the plain fields, the smart fields, dates and large amounts.
+  Select has no read-only state, and a checkbox, a radio or a switch keeps its dashed mark in
+  every preset.
+- An invalid field shows its box, the red edge and the alert in every preset.
+- The axis names no preset for `prefers-contrast: more`: `edges` already gives the box its
+  full line there. Forced colours (Windows High Contrast) always show the box and the lock.
+- How firm the quieter edge is belongs to `edges` (`--au-edges-readonly`).
+
+```html
+<main data-aurora-readonly="plain">…</main>
+```
+
+```css
+.quiet-lock {
+  /* <section class="quiet-lock" data-aurora-readonly="custom">: the box without a lock */
+  --au-readonly-box: 1;
+  --au-readonly-lock: 0;
+}
+```

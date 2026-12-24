@@ -10,6 +10,7 @@
 		accept = (next: number | null) => next,
 		inField = false,
 		fieldProps = {},
+		appSteppers,
 		...props
 	}: {
 		locale?: string;
@@ -18,9 +19,11 @@
 		accept?: (next: number | null, before: number | null) => number | null;
 		inField?: boolean;
 		fieldProps?: Record<string, unknown>;
+		/** What the app names for every number field. */
+		appSteppers?: NumberFieldProps["steppers"];
 	} & Omit<NumberFieldProps, "value"> = $props();
 
-	provideAurora(() => ({ locale }));
+	provideAurora(() => ({ locale, numberSteppers: appSteppers }));
 	let value = $state(untrack(() => start));
 </script>
 
