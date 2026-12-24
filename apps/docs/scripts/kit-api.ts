@@ -1637,9 +1637,9 @@ export function analyzeComponent(
   if (coll && selects && !generic)
     add("C-COLL-1", `\`${coll.name}\` is not generic: add \`generics="T"\``);
 
-  // forms: a data-entry control submits natively. A tab list, the steps of a
-  // course and a set of page links are navigation (view state), not data
-  // entry. `aria-current="date"` is a calendar's, and a calendar enters data.
+  // forms: a data-entry control submits natively. A tab list and the steps of
+  // a course are navigation (view state), not data entry. No other
+  // `aria-current` says so: a picker marks its day, or holds a page link.
   const valueish =
     (value && (value.bindable || prop("onValueChange"))) ||
     (checked && checked.bindable);
@@ -1649,9 +1649,7 @@ export function analyzeComponent(
       const vals = a ? stringsIn(a.value).filter((v) => v.trim()) : [];
       return vals.length > 0 && vals.every((v) => words.includes(v));
     };
-    return (
-      only("role", ["tablist", "tab"]) || only("aria-current", ["step", "page"])
-    );
+    return only("role", ["tablist", "tab"]) || only("aria-current", ["step"]);
   });
   const native = elements.filter(
     (e) =>
