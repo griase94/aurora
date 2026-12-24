@@ -162,6 +162,29 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-80 max-w-full flex-col">
+			<Field.Root for="{ctx.id}-empty">
+				<Field.Label>Seed packets</Field.Label>
+				<NumberField value={null} min={0} />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-min">
+				<Field.Label>Hours, at the minimum</Field.Label>
+				<NumberField value={0} min={0} max={24} unit="h" />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-max">
+				<Field.Label>Hours, at the maximum</Field.Label>
+				<NumberField value={24} min={0} max={24} unit="h" />
+			</Field.Root>
+			<Field.Root for="{ctx.id}-negative">
+				<Field.Label>Stock correction</Field.Label>
+				<NumberField value={-12.5} unit="kg" />
+			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
