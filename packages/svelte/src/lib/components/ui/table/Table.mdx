@@ -225,7 +225,8 @@ its edge only while content passes under it; a side without a pin fades.
 A pinned `Table.RowHeader` keeps its full name while the table fits. In a table
 that would scroll it takes 45 % of the box at most (`--au-table-pin-max`, a
 length, changes that): a longer name takes a second line and then an ellipsis,
-with the whole name as its title. That is made for text: a header that holds a
+with the whole name as its title. Room the other columns leave is used first. The
+column's own head stays on one line, so keep its label short. The cap is made for text: a header that holds a
 control or a detail of its own takes `wrap="wrap"`, which cuts nothing.
 `wrap="nowrap"` keeps the name to one line. For a code
 whose end tells it apart use `wrap="truncate-middle"`: "import_…6-0001".

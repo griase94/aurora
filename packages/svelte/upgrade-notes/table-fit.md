@@ -6,7 +6,7 @@
 - The padding at the sides of a cell is 12 px, in a table under 30rem 8 px and under 22rem 6 px. The inset at the edge stays.
   `--au-table-pad` can now be set on any ancestor.
 - In a table that would scroll, a pinned `Table.RowHeader` takes 45 % of it at most, on two lines, then an ellipsis with
-  the whole name as title. Give a pinned header that holds a control or a detail line `wrap="wrap"`: it is never cut.
+  the whole name as title. Before, it wrapped down to its longest word. Give a pinned header that holds a control or a detail line `wrap="wrap"`: it is never cut.
   `wrap="truncate-middle"` is new, for a code whose end tells it apart.
 - The hover band is drawn on rows with a link, an action, an `onclick` or a selection. `rowHover="always"` draws it on every row.
 - A `plain` table with `--au-table-max-width` stands at the start of its box. `justify="center"` centres it.
@@ -21,7 +21,7 @@
     {
       "components": ["table"],
       "look": "changed",
-      "was": "Two lines in a cell touched the row's hairlines, columns stood 24 px apart on a phone too, a pinned name on one line took as much of a phone as it was long, every row had a hover band, and a capped plain table stood in the middle of its card.",
+      "was": "Two lines in a cell touched the row's hairlines, columns stood 24 px apart on a phone too, a pinned name on one line took as much of a phone as it was long and another wrapped down to its longest word, every row had a hover band, and a capped plain table stood in the middle of its card.",
       "now": "Cells have air above and below, the gutter follows the table's width, in a table that scrolls a pinned name takes 45 % at most on two lines, the hover band shows where a press does something, and a capped plain table starts under its card's title.",
       "keep": {
         "css": [

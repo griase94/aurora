@@ -271,6 +271,9 @@
 		// its own. Every other table skips the layout reads.
 		let mode: "fit" | "own" | "viewport" | "sideways" = "fit";
 		let frame = 0;
+		// A local beside the state: reading the state here would rebuild the observers.
+		let step: typeof gutter;
+		let alive = true;
 		const readStuck = () => {
 			const th = sticky || mode === "own" ? track.querySelector<HTMLElement>("thead th") : null;
 			const head = th?.closest("thead");
@@ -285,24 +288,27 @@
 			frame = requestAnimationFrame(readStuck);
 		};
 		const read = () => {
+			// The box is read without the pinned cap, so the cap never feeds on
+			// its own effect; the probe keeps the place the reader scrolled to.
+			const { scrollLeft, scrollTop } = scroller;
+			scroller.removeAttribute("data-pin-cap");
 			// The outer width: a scrollbar that comes or goes never moves the step.
 			const width = scroller.offsetWidth;
 			if (width > 0) {
 				const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
 				box = width;
-				const step = width < 22 * rem ? "tight" : width < 30 * rem ? "narrow" : undefined;
-				if (step !== gutter) {
-					gutter = step;
-					void tick().then(read);
+				const now = width < 22 * rem ? "tight" : width < 30 * rem ? "narrow" : undefined;
+				if (now !== step) {
+					gutter = step = now;
+					void tick().then(() => alive && read());
 				}
-				// Would the table scroll with its pinned names at full length? Asked
-				// without the cap each time, so its own effect never lifts it.
-				scroller.removeAttribute("data-pin-cap");
 				if (
 					track.querySelector("tbody [data-pin]") &&
 					track.offsetWidth > scroller.clientWidth + 1
 				)
 					scroller.setAttribute("data-pin-cap", "");
+				if (scroller.scrollLeft !== scrollLeft) scroller.scrollLeft = scrollLeft;
+				if (scroller.scrollTop !== scrollTop) scroller.scrollTop = scrollTop;
 			}
 			const height = getComputedStyle(scroller)
 				.getPropertyValue("--au-table-max-height")
@@ -342,6 +348,7 @@
 		window.addEventListener("scroll", onScroll, { passive: true, capture: true });
 		window.addEventListener("resize", onScroll);
 		return () => {
+			alive = false;
 			ro.disconnect();
 			io.disconnect();
 			cancelAnimationFrame(frame);
@@ -673,6 +680,8 @@
 			line-clamp: 2;
 			inline-size: max-content;
 			max-inline-size: var(--au-table-pin-text);
+			/* What the column asks for is capped; the room it gets is used. */
+			min-inline-size: 100%;
 			overflow: hidden;
 			overflow-wrap: break-word;
 			white-space: normal;
@@ -685,12 +694,6 @@
 			display: block;
 			text-overflow: ellipsis;
 			white-space: nowrap;
-		}
-		.au-table :global([data-align="end"] [data-slot="table-pin-text"]) {
-			margin-inline-start: auto;
-		}
-		.au-table :global([data-align="center"] [data-slot="table-pin-text"]) {
-			margin-inline: auto;
 		}
 		.au-table :global([data-pin-cap] > * > table > * > tr > [data-pin] [data-slot="table-cell-text"]) {
 			max-inline-size: min(var(--au-table-truncate-width, 16rem), var(--au-table-pin-text));
@@ -721,9 +724,6 @@
 		}
 		.au-table[data-variant="surface"] :global(thead tr:first-child > th:last-child) {
 			border-start-end-radius: var(--radius-surface);
-		}
-		.au-table :global([data-pin-cap] > * > table > thead > tr > th[data-pin]) {
-			white-space: normal;
 		}
 		.au-table :global(thead th[aria-sort]) {
 			color: var(--ink-900);
@@ -927,7 +927,7 @@
 		@media (hover: hover) and (pointer: fine) {
 			/* The band promises that a press does something (`rowHover` asks for it
 			   on every row); a row that is one cell across, a form say, has none. */
-			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
+			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :not([data-slot="table"], table) > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
 				background-image:
 					linear-gradient(var(--au-state-hover), var(--au-state-hover)),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));

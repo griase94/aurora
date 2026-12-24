@@ -4,6 +4,7 @@
 	import * as Table from "@aurora/svelte/table";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { Button } from "@aurora/svelte/button";
+	import { Checkbox } from "@aurora/svelte/checkbox";
 	import { CONTROL_ROW_SCOPE } from "@aurora/svelte/density";
 	import type { Density } from "@aurora/svelte/density";
 	import type { TableBodyState, TableRowHover, TableRowTone, TableSort, TableVariant } from "@aurora/svelte/table";
@@ -606,6 +607,19 @@
 					<Table.Row data-testid="form-row">
 						<Table.Cell colspan={2}><label class="flex items-center gap-2">Role <input class="min-w-0 flex-1 rounded-control border border-hairline px-3 py-2" value="Cook" /></label></Table.Cell>
 					</Table.Row>
+				</Table.Body>
+			</Table.Root>
+			<Table.Root aria-label="Rows to select">
+				<Table.Header>
+					<Table.Row><Table.Head label="Select" /><Table.Head label="Name" /></Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each STAFF.slice(0, 2) as row (row.id)}
+						<Table.Row data-testid="select-row">
+							<Table.Cell class={CONTROL_ROW_SCOPE.class} {...CONTROL_ROW_SCOPE.attrs}><Checkbox aria-label="Select {row.name}" /></Table.Cell>
+							<Table.RowHeader>{row.name}</Table.RowHeader>
+						</Table.Row>
+					{/each}
 				</Table.Body>
 			</Table.Root>
 		</div>
