@@ -19,3 +19,58 @@
     space there.
 - `forced-colors` always shows the box and the lock.
 - Check: a form with one locked field, a detail page, each in Light and Dark.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["combobox", "input", "textarea"],
+      "look": "changed",
+      "was": "A read-only Input, Textarea or Combobox showed its value without an edge or a ground, with a lock at the end.",
+      "now": "It keeps the box of the editable field with a quieter edge, as every read-only field does.",
+      "why": "Read-only fields of one form had two looks.",
+      "keep": {
+        "css": ":is([data-slot=\"input\"], [data-slot=\"textarea\"], [data-slot=\"combobox-trigger\"])[data-readonly]:not([data-invalid], [data-disabled], [aria-invalid=\"true\"], :disabled) { --au-field-edge-readonly: transparent; --au-field-readonly-ground: transparent; }"
+      },
+      "story": "components-fields-field--read-only",
+      "design": ["fields"]
+    },
+    {
+      "components": [
+        "_shared",
+        "date-field",
+        "field-class",
+        "hero-field",
+        "money-field",
+        "number-field",
+        "smart-field",
+        "styles",
+        "tokens"
+      ],
+      "look": "changed",
+      "was": "A read-only smart field, DateField or input in FIELD_CLASS had the quieter edge and nothing else.",
+      "now": "It shows a lock, at the end or before a hero figure.",
+      "why": "The edge alone did not say why nothing can be typed.",
+      "keep": {
+        "css": [
+          "[data-aurora-brand], [data-theme] { --au-readonly-lock: 0; }",
+          ":is([data-slot=\"input\"], [data-slot=\"textarea\"], [data-slot=\"combobox-trigger\"])[data-readonly] { --au-readonly-lock: 1; }"
+        ]
+      },
+      "story": "components-fields-field--read-only",
+      "design": ["fields"]
+    },
+    {
+      "components": ["date-field"],
+      "look": "changed",
+      "was": "A read-only hero DateField showed the calendar mark before its figure.",
+      "now": "The lock stands there.",
+      "keep": {
+        "none": "removed",
+        "why": "The mark promised a calendar that a read-only date does not open."
+      },
+      "design": ["fields"]
+    }
+  ]
+}
+```
