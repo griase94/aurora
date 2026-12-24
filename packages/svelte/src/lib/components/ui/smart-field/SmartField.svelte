@@ -105,8 +105,8 @@
 		 */
 		softStopped: boolean;
 		/**
-		 * A refusal reason holds the line right now (“Two decimal places at
-		 * most.”), for its hold time. A composing field that offers its
+		 * A refusal reason holds the line right now (“Two decimals only: a
+		 * cent is a cent.”), for its hold time. A composing field that offers its
 		 * own line voice (MoneyField's “+ Amount”) steps aside while it does: the
 		 * reason is why the key did nothing.
 		 */

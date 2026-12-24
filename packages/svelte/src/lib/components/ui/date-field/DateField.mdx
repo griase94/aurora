@@ -83,7 +83,8 @@ The three smart parts, on a field caught mid-date:
   window.
 - The default engine (smart) only in a form whose server action reads its
   dates with a form-date parser: a phrase posted without JavaScript arrives as
-  text ("yesterday"), and the action has to turn it into a day.
+  text ("yesterday"), and the action has to turn it into a day. `readDate` from
+  `@aurora/svelte/date-field` reads what the field reads; its `iso` is the day.
 
 **No**
 

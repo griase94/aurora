@@ -28,7 +28,7 @@
 		format: StatCardFormat;
 		/**
 		 * Identity hue of the dot, as Tailwind background classes — a type token
-		 * (`bg-type-spende`) or, for a category, SPHERE_DOT_CLASSES. Omitted ⇒ no
+		 * (`bg-type-spende`) or, for a category, the class of its colour. Omitted ⇒ no
 		 * dot (a dot that encodes nothing is decoration). The dot stands
 		 * inside the card's inset, inline before the label. NEVER a status colour: status
 		 * lives in `meta`.

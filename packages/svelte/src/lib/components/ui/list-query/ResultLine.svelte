@@ -89,9 +89,9 @@
 		 */
 		summary?: string;
 		/**
-		 * From md: the active facets the query row folded into “+ Filter”
+		 * From md: the active facets the query row folded into “Add filter”
 		 * (“Project: Website relaunch”), after the count. A folded value
-		 * stands on no trigger, and “+ Filter 1” alone does not say which.
+		 * stands on no trigger, and its number alone does not say which.
 		 */
 		foldedSummary?: string;
 		/**

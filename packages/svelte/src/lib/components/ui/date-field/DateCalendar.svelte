@@ -51,7 +51,7 @@
 		label?: string;
 		/** 36 on a mouse, 44 under a finger. */
 		cellPx?: 36 | 44;
-		/** The date message pack (labels, bound sentences, locale). Default German. */
+		/** The date message pack (labels, bound sentences, locale). Default English. */
 		messages?: Partial<DateChromeMessages>;
 		/**
 		 * The day “today” is, ISO (default: the app's, from AuroraContext). The ring and

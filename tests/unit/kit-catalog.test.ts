@@ -85,7 +85,7 @@ const components = componentFacts(kitTargets(), []);
 const APP_WORDS: [string, RegExp][] = [
   [
     "a German business word",
-    /\b(?:Abfluss|Auslage|Ausgabe|Beitrag|Beleg|Betrag|Einnahme|Eintritt|Festschreibung|Geburtsdatum|Jahres|Kennung|Kunde|Mitglied|Spende|Sphäre|Zuwendung)[a-zäöüß]*|\b(?:Ort|PLZ)\b/g,
+    /\b(?:Abfluss|Auslage|Ausgabe|Beitrag|Beleg|Betrag|Buchung|Einnahme|Einstellung|Eintritt|Festschreibung|Geburtsdatum|Jahres|Kennung|Kunde|Mitglied|Rechnung|Spende|Sphäre|Verein|Verwendungszweck|Zuwendung)[a-zäöüß]*|\b(?:Ort|PLZ)\b/g,
   ],
   ["points at one app", /\breference app\b|\bboard users?\b/g],
   ["a German quotation mark", /„/g],
@@ -98,6 +98,7 @@ const cardTexts = (c: (typeof components)[number]) => [
   ...c.whenNot,
   ...c.instead.flatMap((i) => [i.when, i.use]),
   ...c.ask.flatMap((a) => [a.question, a.decides]),
+  ...c.alsoCalled,
 ];
 
 const chapter = (body: string, head = "## 03 When to use") =>
@@ -378,8 +379,12 @@ describe("the real pages", () => {
     // `aurora-skills choose "weekly hours"` finds NumberField by these words
     // alone: people ask with the word of another library, or with the thing on
     // their screen.
+    // An engine or a shared layer has no card to choose it by, so no names.
+    const cards = components.filter(
+      (c) => c.whenToUse.length || c.whenNot.length || c.instead.length,
+    );
     expect(
-      components.filter((c) => !c.alsoCalled.length).map((c) => c.name),
+      cards.filter((c) => !c.alsoCalled.length).map((c) => c.name),
     ).toEqual([]);
   });
 
