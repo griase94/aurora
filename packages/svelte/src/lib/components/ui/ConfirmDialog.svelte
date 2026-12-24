@@ -398,7 +398,9 @@
 		{/if}
 
 		<Dialog.Footer>
-			<Button variant="ghost" class="px-5" onclick={cancel} disabled={busy}>{overlay.cancel}</Button>
+			<!-- Beside a tinted act the way back is a button too: as bare text it
+			     left the loss as the only thing that looks pressable. -->
+			<Button variant={variant === 'warn-subtle' ? 'secondary' : 'ghost'} class="px-5" onclick={cancel} disabled={busy}>{overlay.cancel}</Button>
 			<Button
 				{...ACT_BUTTON[variant]}
 				class="px-5"

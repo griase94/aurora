@@ -71,6 +71,8 @@ export const DARK_SWITCH = ':where(.dark, [data-aurora-mode="dark"])';
 export const SYSTEM_SWITCH = ':where([data-aurora-mode="system"])';
 /** A pointer whose target must be larger: a finger. */
 export const COARSE_POINTER = "@media (pointer: coarse)";
+/** A screen from `md`: a tablet and up. */
+export const WIDE_SCREEN = "@media (width >= 48rem)";
 /** A reader who asked the system for more contrast. */
 export const MORE_CONTRAST = "@media (prefers-contrast: more)";
 
@@ -212,10 +214,11 @@ interface AxisLine {
   line: string;
 }
 
-/** Declarations under a fine pointer, and those a coarse one changes. */
+/** Declarations under a fine pointer, and those a coarse one or a wide screen changes. */
 interface PointerLines {
   base: string[];
   coarse: string[];
+  wide: string[];
 }
 
 /** The lines of one attribute whose nearest scope decides: see `Nearest`. */
@@ -232,10 +235,11 @@ interface NearestLines {
   moreContrast: string[];
 }
 
-/** One value for every pointer, or one per pointer. */
+/** One value, or one of its own under a coarse pointer or on a wide screen. */
 interface PointerValue {
   value: string;
   coarse?: string | undefined;
+  wide?: string | undefined;
 }
 
 /**
@@ -258,10 +262,18 @@ interface Nearest {
 }
 
 function nearestOf(t: TokenDef): Nearest | undefined {
+  if (t.wide !== undefined && !t.density)
+    throw new Error(
+      `--${t.name}: \`wide\` needs a \`density\` map, nothing else writes the wide screen's value`,
+    );
   if (t.density) {
     // A density the map leaves out restates the comfortable value, so a
     // scope nested in another one reads its own.
-    const own: PointerValue = { value: t.light, coarse: t.coarse };
+    const own: PointerValue = {
+      value: t.light,
+      coarse: t.coarse,
+      wide: t.wide,
+    };
     return {
       attribute: DENSITY_ATTRIBUTE,
       open: false,
@@ -311,9 +323,12 @@ function nearestLines(lines: Lines, n: Nearest): NearestLines {
     out = {
       outsideNote: n.outsideNote,
       open: n.open,
-      outside: { base: [], coarse: [] },
+      outside: { base: [], coarse: [], wide: [] },
       scopes: new Map(
-        n.scopes.map((s) => [s.name, { note: s.note, base: [], coarse: [] }]),
+        n.scopes.map((s) => [
+          s.name,
+          { note: s.note, base: [], coarse: [], wide: [] },
+        ]),
       ),
       pairs: false,
       moreContrast: [],
@@ -329,6 +344,8 @@ function declareNearest(lines: Lines, t: TokenDef, n: Nearest): void {
     out.base.push(`--${t.name}: ${v.value};`);
     if (v.coarse !== undefined && v.coarse !== v.value)
       out.coarse.push(`--${t.name}: ${v.coarse};`);
+    if (v.wide !== undefined && v.wide !== v.value)
+      out.wide.push(`--${t.name}: ${v.wide};`);
   };
   to.outside.base.push(`/* ${t.description} */`);
   write(to.outside, n.outside);
@@ -437,11 +454,15 @@ function declare(lines: Lines, t: TokenDef, groups: { last?: string }): void {
  */
 function nearestRules(scope: string, lines: Lines): string[] {
   const out: string[] = [];
-  const coarse = (selector: string, decls: readonly string[]) => {
+  const within = (
+    media: string,
+    selector: string,
+    decls: readonly string[],
+  ) => {
     if (decls.length === 0) return;
     out.push(
       "",
-      `${COARSE_POINTER} {`,
+      `${media} {`,
       `  ${selector} {`,
       indent(decls, "    "),
       "  }",
@@ -450,7 +471,7 @@ function nearestRules(scope: string, lines: Lines): string[] {
   };
   if (lines.coarse?.length) {
     out.push("", "/* A coarse pointer: the touch floors. */");
-    coarse(scope, lines.coarse);
+    within(COARSE_POINTER, scope, lines.coarse);
   }
   for (const [attribute, n] of lines.nearest ?? []) {
     const any = attributeScope(attribute);
@@ -464,14 +485,16 @@ function nearestRules(scope: string, lines: Lines): string[] {
       indent(n.outside.base, "  "),
       "}",
     );
-    coarse(outside, n.outside.coarse);
+    within(COARSE_POINTER, outside, n.outside.coarse);
+    within(WIDE_SCREEN, outside, n.outside.wide);
     for (const [value, block] of n.scopes) {
       const selector = [
         attributeScope(attribute, value),
         ...(n.pairs ? [brandsInScope(attribute, value)] : []),
       ].join(", ");
       out.push("", block.note, `${selector} {`, indent(block.base, "  "), "}");
-      coarse(selector, block.coarse);
+      within(COARSE_POINTER, selector, block.coarse);
+      within(WIDE_SCREEN, selector, block.wide);
     }
     if (n.moreContrast.length > 0)
       out.push(

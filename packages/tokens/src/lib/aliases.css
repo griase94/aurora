@@ -182,9 +182,13 @@
   :where([data-aurora-edges]) {
     --field-edge: var(--au-field-edge);
     --field-edge-hover: var(--au-field-edge-hover);
-    --field-edge-readonly: var(--au-field-edge-readonly);
     --pill-edge: var(--au-pill-edge);
     --pill-edge-ring: var(--au-pill-edge-ring);
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-edges], [data-aurora-readonly]) {
+    --field-edge-readonly: var(--au-field-edge-readonly);
   }
 
   /* The old names of the roles an axis scope restates. */

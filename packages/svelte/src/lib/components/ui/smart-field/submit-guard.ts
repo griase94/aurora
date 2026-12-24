@@ -128,12 +128,26 @@ export function smartSubmitGuard(
     // not a smart field (a required consent checkbox, a plain Input with a
     // pattern) keeps its native validation through this check.
     const smart = new Set<Element>([...fields].map((f) => f.input));
-    const natives = [...form.elements].filter(
-      (el) =>
+    const all = [...form.elements] as HTMLInputElement[];
+    const natives = all.filter(
+      (el, i) =>
         !smart.has(el) &&
-        (el as HTMLInputElement).willValidate === true &&
-        !(el as HTMLInputElement).checkValidity(),
-    ) as HTMLInputElement[];
+        el.willValidate === true &&
+        !el.checkValidity() &&
+        // Every radio of an unanswered group is invalid: its first one speaks.
+        !(
+          el.type === "radio" &&
+          el.name &&
+          all
+            .slice(0, i)
+            .some(
+              (o) =>
+                o.type === "radio" && o.name === el.name && o.willValidate && !o.validity.valid,
+            )
+        ),
+    );
+    // One that was filled in without an edit (a prefill, a calendar) goes quiet.
+    for (const el of marked) if (!natives.includes(el)) unmark(el);
     // Document order, whatever order the collection keeps (a control added
     // later can sit last in `form.elements`).
     if (natives.length > 1) {
@@ -182,17 +196,31 @@ export function smartSubmitGuard(
 
   // A native control that blocks gets the same voice as a smart field: focus,
   // a sentence from the kit's message pack (never the browser's bubble in the
-  // browser's language), spoken, and shown in its FieldGroup's line through a
-  // bubbling `fieldproblem` event (detail: { message }).
+  // browser's language), spoken, and shown by the field around it (FieldGroup,
+  // Field, a CheckboxRow or RadioGroup of its own) through a bubbling
+  // `fieldproblem` event (detail: { message }).
   function nativeMessage(el: HTMLInputElement): string {
+    // The control's own words, where it has any (a RadioGroup, a caller's check).
+    if (el.validity.customError) return el.validationMessage;
     const m = guardMessages.get(form)?.() ?? smartFieldMessagesEn;
     return el.validity.valueMissing ? m.required : m.notYet;
   }
-  function markNative(el: HTMLInputElement) {
+  /** The native controls that show a sentence of this guard. */
+  const marked = new Set<HTMLInputElement>();
+  // Cancelable: the innermost field that shows the sentence takes the event.
+  const tell = (el: HTMLInputElement, message: string | null) =>
     el.dispatchEvent(
-      new CustomEvent("fieldproblem", { bubbles: true, detail: { message: nativeMessage(el) } }),
+      new CustomEvent("fieldproblem", { bubbles: true, cancelable: true, detail: { message } }),
     );
+  function markNative(el: HTMLInputElement) {
+    marked.add(el);
+    tell(el, nativeMessage(el));
   }
+  function unmark(el: HTMLInputElement) {
+    marked.delete(el);
+    tell(el, null);
+  }
+  const onReset = () => marked.forEach(unmark);
   function sayNative(el: HTMLInputElement) {
     el.focus();
     markNative(el);
@@ -205,6 +233,7 @@ export function smartSubmitGuard(
   const hadNoValidate = form.noValidate;
   form.noValidate = true;
   form.addEventListener("submit", onSubmit, { capture: true });
+  form.addEventListener("reset", onReset);
 
   const guard: SmartGuard = {
     register(field) {
@@ -213,6 +242,7 @@ export function smartSubmitGuard(
         fields.delete(field);
         if (!fields.size) {
           form.removeEventListener("submit", onSubmit, { capture: true });
+          form.removeEventListener("reset", onReset);
           // Gone with the last smart field: the form validates natively again.
           form.noValidate = hadNoValidate;
           guards.delete(form);

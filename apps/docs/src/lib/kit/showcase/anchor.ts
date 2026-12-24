@@ -5,12 +5,19 @@
  * position that moves: the tiles above the target mount and change height
  * after the jump (a wall at 390 px grows by thousands of pixels as its
  * specimens arrive). Two timed scrolls at 0.4 s and 1.6 s (the first attempt) landed 2,500 to 6,300 px off. This holds the target instead: it scrolls
- * once, then re-places it whenever its position in the document changes,
- * until the reader acts (wheel, touch, key, pointer) or the page has been
- * still for about a second. Frame by frame (requestAnimationFrame), no timers
- * decide where the scroll goes. Focus moves only once the target is in view
- * and the scroll has stopped, so a keyboard reader's focus is never left on
- * something off screen.
+ * once, then re-places it whenever its position in the document changes.
+ *
+ * It lets go when the reader acts: wheel, touch, key or pointer, or, once the
+ * target has landed, a scroll the hold did not cause (a scrollbar drag sends
+ * none of those events). It lets go when the page has been still for about a
+ * second and has nothing left to settle (`settling`), and after HOLD_MAX
+ * frames in any case. Without `settling`, a tile whose code was still loading
+ * mounted after that second of quiet and pushed a family head down, off its
+ * place under the bar, at 390.
+ *
+ * Frame by frame (requestAnimationFrame): no timer decides where the scroll
+ * goes. Focus moves only once the target is in view and the scroll has
+ * stopped, so a keyboard reader's focus is never left on something off screen.
  *
  * Returns a function that stops the hold (call it from an effect's cleanup).
  */
@@ -19,21 +26,31 @@ export interface Hold {
   smooth?: boolean;
   /** Called once, when the target is in place and the scroll has stopped. */
   onLanded?: (el: HTMLElement) => void;
+  /**
+   * True while the page around the target may still change height (the
+   * wall's work.ts `settling`): the hold does not let go while it is, so a
+   * tile above that mounts late is put right too. Reader input still ends the
+   * hold at once, and HOLD_MAX ends it in any case.
+   */
+  settling?: () => boolean;
 }
 
 /** Frames without movement that count as "the scroll has stopped" (about 0.2 s). */
-const STILL = 12;
+export const STILL = 12;
 /** Frames without movement after which the hold lets go (about 1 s). */
-const IDLE = 60;
+export const IDLE = 60;
 /** Frames to wait for a target that does not exist yet. */
 const WAIT = 180;
+/** Frames after which the hold lets go however busy the page is (about 10 s). */
+export const HOLD_MAX = 600;
 
 export function holdAnchor(
   target: () => HTMLElement | null,
-  { smooth = false, onLanded }: Hold = {},
+  { smooth = false, onLanded, settling }: Hold = {},
 ): () => void {
   if (typeof window === "undefined") return () => {};
   let raf = 0;
+  let frames = 0;
   let stopped = false;
   let placedAt: number | null = null;
   let lastY = window.scrollY;
@@ -50,6 +67,7 @@ export function holdAnchor(
   for (const e of events) window.addEventListener(e, stop, { passive: true });
   const frame = () => {
     if (stopped) return;
+    if (++frames > HOLD_MAX) return stop();
     const el = target();
     if (!el) {
       if (++missing > WAIT) return stop();
@@ -67,6 +85,13 @@ export function holdAnchor(
         placedAt = el.getBoundingClientRect().top + window.scrollY;
         landed = false;
         still = 0;
+      } else if (landed && Math.abs(window.scrollY - lastY) > 1) {
+        // The page scrolled and the target kept its place in the document:
+        // nothing above it changed, so the reader scrolled (a scrollbar drag
+        // sends no event the hold listens to). The browser's own scroll
+        // anchoring moves the document under the target instead, which the
+        // branch above takes.
+        return stop();
       }
       if (window.scrollY === lastY) still++;
       else {
@@ -77,7 +102,7 @@ export function holdAnchor(
         landed = true;
         onLanded?.(el);
       }
-      if (still > IDLE) return stop();
+      if (still > IDLE && !settling?.()) return stop();
     }
     raf = requestAnimationFrame(frame);
   };

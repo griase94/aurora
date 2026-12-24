@@ -80,10 +80,17 @@
       var(--au-field-edge-hover-strong) var(--au-edges-hover),
       transparent
     );
-    /* read-only field edge: quieter than the field at rest in every preset */
+    /* read-only field edge: quieter than the field at rest in every edges preset, none without the box */
     --au-field-edge-readonly: color-mix(
       in srgb,
-      var(--au-field-edge-readonly-strong) var(--au-edges-readonly),
+      var(--au-field-edge-readonly-strong)
+        calc(var(--au-edges-readonly) * var(--au-readonly-box)),
+      transparent
+    );
+    /* read-only field ground: the card of an editable field, none without the box */
+    --au-field-readonly-ground: color-mix(
+      in srgb,
+      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
       transparent
     );
 
@@ -1739,6 +1746,31 @@
     --au-tones-mix: srgb;
   }
 
+  /* Look axis readonly, outside every scope of it and on the outermost one: the
+     boxed preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(
+    :not([data-aurora-readonly] *)
+  ),
+  :where([data-aurora-readonly]):where(:not([data-aurora-readonly] *)) {
+    /* readonly: 1 keeps the field's box (edge, ground, insets, control height), 0 leaves the line of text */
+    --au-readonly-box: 1;
+    /* readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out */
+    --au-readonly-lock: 1;
+  }
+
+  /* Look axis readonly, plain: the values this scope restates. */
+  :where([data-aurora-readonly="plain"]) {
+    --au-readonly-box: 0;
+    --au-readonly-lock: 0;
+  }
+
+  /* Look axis readonly, boxed: the values this scope restates. */
+  :where([data-aurora-readonly="boxed"]) {
+    --au-readonly-box: 1;
+    --au-readonly-lock: 1;
+  }
+
   /* The sizes a density restates, outside every density scope: the
      comfortable values. Inside one, the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(
@@ -1760,8 +1792,8 @@
     --au-card-pad: 1.5rem;
     /* the gap between the sections of a page or form */
     --au-section-gap: 1.5rem;
-    /* the gap between two fields of one form group; a field's own line (hint, status, error) lives inside it */
-    --au-form-row-gap: 2rem;
+    /* the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on */
+    --au-form-row-gap: 1rem;
   }
 
   @media (pointer: coarse) {
@@ -1776,6 +1808,14 @@
     }
   }
 
+  @media (width >= 48rem) {
+    :where([data-aurora-brand], [data-theme]):where(
+      :not([data-aurora-density] *)
+    ) {
+      --au-form-row-gap: 1.25rem;
+    }
+  }
+
   /* Density comfortable: the values this scope restates. */
   :where([data-aurora-density="comfortable"]) {
     --au-control-h-sm: 2rem;
@@ -1786,7 +1826,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 2rem;
+    --au-form-row-gap: 1rem;
   }
 
   @media (pointer: coarse) {
@@ -1796,6 +1836,12 @@
       --au-row-h: 2.75rem;
       --au-option-h: 2.75rem;
       --au-row-floor: 3.25rem;
+    }
+  }
+
+  @media (width >= 48rem) {
+    :where([data-aurora-density="comfortable"]) {
+      --au-form-row-gap: 1.25rem;
     }
   }
 
@@ -1832,7 +1878,13 @@
     --au-row-pad-y: 0.625rem;
     --au-card-pad: 1rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 2rem;
+    --au-form-row-gap: 1rem;
+  }
+
+  @media (width >= 48rem) {
+    :where([data-aurora-density="touch"]) {
+      --au-form-row-gap: 1.25rem;
+    }
   }
 
   /* Density kiosk: the values this scope restates. */
@@ -1845,7 +1897,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 2rem;
+    --au-form-row-gap: 1rem;
   }
 
   @media (pointer: coarse) {
@@ -1855,6 +1907,12 @@
       --au-row-h: 2.75rem;
       --au-option-h: 2.75rem;
       --au-row-floor: 3.25rem;
+    }
+  }
+
+  @media (width >= 48rem) {
+    :where([data-aurora-density="kiosk"]) {
+      --au-form-row-gap: 1.25rem;
     }
   }
 
@@ -2029,11 +2087,6 @@
       var(--au-field-edge-hover-strong) var(--au-edges-hover),
       transparent
     );
-    --au-field-edge-readonly: color-mix(
-      in srgb,
-      var(--au-field-edge-readonly-strong) var(--au-edges-readonly),
-      transparent
-    );
     --au-button-edge: color-mix(
       in srgb,
       var(--au-field-edge-strong) var(--au-edges-action),
@@ -2041,6 +2094,27 @@
     );
     --au-pill-edge: var(--au-button-edge);
     --au-pill-edge-ring: inset 0 0 0 1px var(--au-pill-edge);
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-edges], [data-aurora-readonly]) {
+    --au-field-edge-readonly: color-mix(
+      in srgb,
+      var(--au-field-edge-readonly-strong)
+        calc(var(--au-edges-readonly) * var(--au-readonly-box)),
+      transparent
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-readonly]) {
+    --au-field-readonly-ground: color-mix(
+      in srgb,
+      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      transparent
+    );
   }
 
   /* The roles that read a look axis, on every scope of it: a formula
@@ -2295,9 +2369,13 @@
   :where([data-aurora-edges]) {
     --field-edge: var(--au-field-edge);
     --field-edge-hover: var(--au-field-edge-hover);
-    --field-edge-readonly: var(--au-field-edge-readonly);
     --pill-edge: var(--au-pill-edge);
     --pill-edge-ring: var(--au-pill-edge-ring);
+  }
+
+  /* The old names of the roles an axis scope restates. */
+  :where([data-aurora-edges], [data-aurora-readonly]) {
+    --field-edge-readonly: var(--au-field-edge-readonly);
   }
 
   /* The old names of the roles an axis scope restates. */

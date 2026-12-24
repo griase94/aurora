@@ -349,6 +349,18 @@ error. Its text reads `--au-figure-negative` or `--au-figure-positive`
 of a chip or an area the `-tint` role. Above zero the text is the strong ink.
 A brand's stylesheet may set the six roles.
 
+### Read-only fields
+
+`data-aurora-readonly` sets what a read-only field keeps of the editable one.
+`boxed`, the default, is the same box with a quieter edge and a lock; `plain` is
+the value as a line of text; `custom` sets `--au-readonly-box` and
+`--au-readonly-lock` (1 or 0) itself. When to use which, with every field kind:
+Components/Fields/Field, chapter 05.
+
+```html
+<main data-aurora-readonly="plain">…</main>
+```
+
 ## Make a brand
 
 A brand is custom properties only, under `[data-aurora-brand="<id>"]`. The

@@ -54,6 +54,22 @@ describe("SideNav on the server", () => {
     expect(out).toMatch(/data-slot="side-nav-panel" data-state="open"[^>]*><ul data-slot="side-nav-children" id="[^"]+-children-reports"/);
   });
 
+  it("names its mark, and keeps the semibold room of every label so no row moves", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-nav-mark="tint"/);
+    const out = html({ url: at("/invoices"), navMark: "bar" });
+    expect(out).toMatch(/<nav[^>]*data-nav-mark="bar"/);
+    expect(out).toMatch(/data-slot="side-nav-label" data-label="Invoices"[^>]*><span[^>]*>Invoices</);
+  });
+
+  it("names the height of its sub-items, and takes a length of its own", () => {
+    expect(html({ url: at("/") })).toMatch(/<nav[^>]*data-subitem-height="compact"/);
+    expect(html({ url: at("/"), subitemHeight: "row" })).toMatch(/<nav[^>]*data-subitem-height="row"/);
+    const own = html({ url: at("/"), subitemHeight: "1.875rem" }).match(/<nav[^>]*>/)?.[0] ?? "";
+    expect(own).toContain('data-subitem-height="custom"');
+    expect(own).toContain("--_sub-custom: 1.875rem");
+    expect(html({ url: at("/"), subitemHeight: "" })).toMatch(/<nav[^>]*data-subitem-height="compact"/);
+  });
+
   it("labels a section's list by its label", () => {
     const out = html({ url: at("/") });
     const id = out.match(/data-slot="side-nav-section-label" id="([^"]+)"/)?.[1];

@@ -135,8 +135,9 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...["au-figure-negative-mark", "au-figure-positive-mark"].flatMap((fg) =>
     ui(fg, "au-surface-raised", "au-surface"),
   ),
-  // The placeholder of the amount field on the hero ground.
-  ...text("au-field-placeholder", "au-surface-hero"),
+  // The placeholder on the ground of every field, and in the hero fields'
+  // well on a card.
+  ...text("au-field-placeholder", "au-surface-raised", "au-surface-hero"),
   ...ui("au-open-mark", "au-surface-raised", "au-surface-hover"),
 ];
 

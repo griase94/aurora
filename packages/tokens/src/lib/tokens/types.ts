@@ -77,6 +77,11 @@ export interface TokenDef {
    */
   coarse?: string;
   /**
+   * The value on a screen from 48rem (`md`), where it differs. Only for a
+   * token with a `density` map. Dimensions only.
+   */
+  wide?: string;
+  /**
    * The value inside a density scope (`data-aurora-density`), where it
    * differs from the comfortable value. A density the map leaves out
    * restates the comfortable value, so the nearest scope always decides.
@@ -109,6 +114,8 @@ export interface DensityValue {
   value: string;
   /** Under a coarse pointer. */
   coarse?: string;
+  /** On a screen from 48rem. */
+  wide?: string;
 }
 
 /**
@@ -138,9 +145,11 @@ export interface LookAxis {
  * The look axes. A new axis is one row here and its knobs in the token list
  * (`core.ts`); the generator needs no change.
  *
- * `edges` how firmly a field and a secondary button draw their outline.
- * `depth` how far a button other than the primary is raised off its ground.
- * `tones` how lively critical, warn and success are.
+ * `edges`    how firmly a field and a secondary button draw their outline.
+ * `depth`    how far a button other than the primary is raised off its ground.
+ * `tones`    how lively critical, warn and success are.
+ * `readonly` what a read-only field keeps of the editable one: its box and a
+ *            lock, or the value alone.
  */
 export const LOOK_AXES = {
   edges: {
@@ -212,6 +221,24 @@ export const LOOK_AXES = {
       },
     },
     default: "classic",
+  },
+  readonly: {
+    attribute: "data-aurora-readonly",
+    does: "What a read-only field keeps of the editable one: its box and a lock, or the value alone.",
+    presets: ["plain", "boxed"],
+    about: {
+      plain: {
+        for: "A detail page, where nothing is editable: the value as a line of text that starts where its label starts.",
+        promises:
+          "No box, no lock, less height; an invalid field shows its box, the red edge and the alert.",
+      },
+      boxed: {
+        for: "The default: one locked field among editable ones, or a form shown before it can be edited.",
+        promises:
+          "The editable field's box with a quieter edge and a lock; every field keeps its place and size when it opens.",
+      },
+    },
+    default: "boxed",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 
