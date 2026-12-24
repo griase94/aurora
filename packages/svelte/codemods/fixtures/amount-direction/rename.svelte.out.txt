@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AmountField, SignCaption } from "@aurora/svelte/hero-field";
+  import { AmountField, SignCaption, signCaptionText } from "@aurora/svelte/hero-field";
 </script>
 
 <span class="sr-only">{signCaptionText("in", words)}</span>
