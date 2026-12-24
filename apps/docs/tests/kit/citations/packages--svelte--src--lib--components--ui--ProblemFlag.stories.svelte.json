@@ -1,0 +1,8 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/ProblemFlag.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:46": "c437f3a51cb8bfb8",
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:64": "bad0834159290299",
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:74": "4bdffcd570dc15f8"
+  }
+}
