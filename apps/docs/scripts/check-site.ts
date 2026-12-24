@@ -37,6 +37,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { AGENT_FILES } from "./agent-files.mjs";
 
 const DOCS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -237,13 +238,9 @@ export function checkSite(
     "index.html",
     "favicon.svg",
     "robots.txt",
-    "llms.txt",
-    "llms-full.txt",
-    "kit.json",
     "handbook/index.html",
     "handbook/index.json",
-    "handbook/llms.txt",
-    "handbook/kit.json",
+    ...AGENT_FILES.flatMap((f) => [f, `handbook/${f}`]),
   ])
     if (!has(f)) bad(`missing /${f}`);
   if (problems.length) return problems;
@@ -263,7 +260,7 @@ export function checkSite(
     if (!/property="og:title"/.test(read(rel))) bad(`/${rel} has no og:title`);
 
   // The agent index at the root is the Handbook's own.
-  for (const f of ["llms.txt", "llms-full.txt", "kit.json"])
+  for (const f of AGENT_FILES)
     if (read(f) !== read(`handbook/${f}`))
       bad(`/${f} differs from /handbook/${f}`);
   // It indexes both sites, so its H1 names the project, not one site.

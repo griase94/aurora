@@ -1,8 +1,8 @@
 // Finishes the composed site after `vite build` (Atlas at /) and `storybook
 // build` (the Handbook under /handbook/) have written storybook-static/atlas-site:
 //
-//   1. The agent index at the root. `llms.txt`, `llms-full.txt` and `kit.json`
-//      are written for the Handbook (kit:gen, KIT_SITE_URL=/handbook), so their
+//   1. The agent index at the root. `llms.txt`, `llms-full.txt`, `kit.json`
+//      and `catalog.json` (agent-files.mjs) are written for the Handbook (kit:gen, KIT_SITE_URL=/handbook), so their
 //      links already say `/handbook/…`; copied to the root they are where
 //      llmstxt.org looks, and where the Welcome page and the Atlas say they are
 //. The Handbook keeps its own copies.
@@ -27,6 +27,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { AGENT_FILES } from "./agent-files.mjs";
 import {
   esc,
   ATLAS_DESCRIPTION,
@@ -164,7 +165,7 @@ function siteUrl(): string | null {
 }
 
 function main() {
-  for (const f of ["llms.txt", "llms-full.txt", "kit.json"]) {
+  for (const f of AGENT_FILES) {
     const from = join(HB, f);
     if (!existsSync(from))
       throw new Error(

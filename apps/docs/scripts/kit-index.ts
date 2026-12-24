@@ -4182,6 +4182,34 @@ function pageLines(base: string, publicBuild = false): string[] {
   ];
 }
 
+/** What llms.txt says of a screen template's `template.json`. */
+interface ScreenTemplate {
+  id: string;
+  title: string;
+  purpose: string;
+}
+
+/**
+ * The whole screens an app copies and makes its own. They are source, not
+ * components, so no component line leads to them.
+ */
+function screenLines(): string[] {
+  const root = join(REPO, "packages/svelte/templates");
+  const screens = readdirSync(root)
+    .map((id) => join(root, id, "template.json"))
+    .filter((f) => existsSync(f))
+    .map((f) => JSON.parse(readFileSync(f, "utf8")) as ScreenTemplate)
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  return [
+    "## Screens",
+    "",
+    "Whole screens to start from: look here before you build a page from parts. In an app with the package installed, `pnpm exec aurora-templates show <id>` prints when to use one and what to change first, and `pnpm exec aurora-templates add <id>` copies it into the app, where it is the app's own code.",
+    "",
+    ...screens.map((s) => `- ${s.title} (\`${s.id}\`): ${s.purpose}`),
+    "",
+  ];
+}
+
 /**
  * llms.txt: the index, then one line per component (llmstxt.org shape).
  *
@@ -4237,9 +4265,11 @@ export function llmsTxt(
     `- [API charter](${base}/p/start-api-charter.md): the rules every component's API follows, by stable id (C- rules checked, R- rules reviewed). [docs](${link(base, "start-api-charter--docs")})`,
     `- [Context and languages](${base}/p/start-context-and-languages.md): AuroraContext (locale, currency, time zone, router, direction, brand, density, mode), the message packs and their override layer, a runtime switch, SSR. [docs](${link(base, "start-context-and-languages--docs")})`,
     `- [kit.json](${base}/kit.json): the machine-readable index.`,
+    `- [catalog.json](${base}/catalog.json): the short one, for choosing: per component when to use it, when not and what to use instead, and the tables that decide between look-alikes.`,
     `- [llms-full.txt](${base}/llms-full.txt): every page's prose in one file.`,
     "",
     ...pageLines(base, pub),
+    ...screenLines(),
   ];
   const groups = [...new Set(components.map((c) => c.group))];
   const slugs = componentSlugs(components);

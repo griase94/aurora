@@ -197,6 +197,21 @@ describe("kit index", () => {
     expect(composed).toContain("(/handbook/c/");
   });
 
+  it("llms.txt leads to the screens an app can copy and to the catalogue, on the site and in the package", () => {
+    const root = join(REPO, "packages/svelte/templates");
+    const ids = readdirSync(root).filter((id) =>
+      existsSync(join(root, id, "template.json")),
+    );
+    expect(ids.length).toBeGreaterThan(0);
+    const site = llmsTxt(components, "/handbook", { publicBuild: true });
+    expect(site).toContain("(/handbook/catalog.json)");
+    for (const text of [site, packagedIndex(llmsTxt(components))]) {
+      const screens = /^## Screens\n([\s\S]*?)(?=^## )/m.exec(text)?.[1] ?? "";
+      expect(screens).toContain("aurora-templates add <id>");
+      for (const id of ids) expect(screens, id).toContain(`(\`${id}\`): `);
+    }
+  });
+
   it("the package's llms.txt keeps every component and no link to a page of the site", () => {
     const site = llmsTxt(components, "", { publicBuild: true });
     const text = packagedIndex(site);
