@@ -382,7 +382,7 @@ closes it and moves on.
 		if (ctx.open) return e.preventDefault();
 		focusMoved = true;
 		returnFocusTo(home);
-		if (e.shiftKey || tabGoesOn(home)) e.preventDefault();
+		if (e.shiftKey || tabGoesOn(home, box)) e.preventDefault();
 	}
 
 	function openAnchored(e: Event): void {
@@ -510,6 +510,7 @@ closes it and moves on.
 					"data-size": size,
 					"data-side": stampedSide(props["data-side"]),
 					"data-match-trigger": matchTriggerWidth ? "" : undefined,
+					"data-traps-focus": trapFocus ? "" : undefined,
 					"data-has-parts": hasParts ? "" : undefined,
 					"data-has-body": parts.body > 0 ? "" : undefined,
 					"data-has-footer": parts.footer > 0 ? "" : undefined,

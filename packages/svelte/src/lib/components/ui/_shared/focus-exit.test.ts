@@ -132,25 +132,44 @@ describe("tabGoesOn", () => {
 
   it("on the page, and before another control, the browser moves on", () => {
     mount(`<button id="trigger">trigger</button>`);
-    expect(tabGoesOn(el("trigger"))).toBe(false);
+    expect(tabGoesOn(el("trigger"), null)).toBe(false);
     document.body.replaceChildren();
     const heard = around(`aria-modal="true"`, false);
-    expect(tabGoesOn(el("trigger"))).toBe(false);
+    expect(tabGoesOn(el("trigger"), null)).toBe(false);
     expect(heard).toEqual([]);
   });
 
   it("a modal goes round to its first control", () => {
     around(`aria-modal="true"`);
-    expect(tabGoesOn(el("trigger"))).toBe(true);
+    expect(tabGoesOn(el("trigger"), null)).toBe(true);
+    expect(document.activeElement).toBe(el("x"));
+  });
+
+  it("so does a popover that keeps Tab inside, and a modal of an app's own", () => {
+    around("data-traps-focus");
+    expect(tabGoesOn(el("trigger"), null)).toBe(true);
+    expect(document.activeElement).toBe(el("x"));
+    document.body.replaceChildren();
+    mount(`<div aria-modal="true"><button id="x">x</button><button id="trigger">trigger</button></div>`);
+    expect(tabGoesOn(el("trigger"), null)).toBe(true);
+    expect(document.activeElement).toBe(el("x"));
+  });
+
+  it("a surface that leaves from inside the modal has no stops any more", () => {
+    mount(`<div aria-modal="true">
+      <button id="x">x</button><button id="trigger">trigger</button>
+      <div id="leaving"><button id="inside">inside</button></div>
+    </div>`);
+    expect(tabGoesOn(el("trigger"), el("leaving"))).toBe(true);
     expect(document.activeElement).toBe(el("x"));
   });
 
   it("another surface hears the Tab, and says whether the browser moves on", () => {
     const heard = around("");
-    expect(tabGoesOn(el("trigger"))).toBe(false);
+    expect(tabGoesOn(el("trigger"), null)).toBe(false);
     expect(heard).toEqual(["Tab"]);
     document.body.replaceChildren();
     around("data-keeps");
-    expect(tabGoesOn(el("trigger"))).toBe(true);
+    expect(tabGoesOn(el("trigger"), null)).toBe(true);
   });
 });

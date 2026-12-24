@@ -63,14 +63,16 @@ export function tabbables(root: HTMLElement): HTMLElement[] {
  * when no stop follows `active` in the document (none precedes it, with
  * `back`). `active` need not be a stop itself: a title focused by script and
  * the content box count by where they stand, and the other radios of a
- * focused one's group are no stops of their own.
+ * focused one's group are no stops of their own. Nor are the controls of
+ * `leaving`, a surface inside `root` that is on its way out.
  */
 export function tabLeaves(
   root: HTMLElement,
   active: Element | null,
   back: boolean,
+  leaving?: HTMLElement | null,
 ): boolean {
-  const stops = tabbables(root);
+  const stops = tabbables(root).filter((stop) => !leaving?.contains(stop));
   if (!active) return stops.length === 0;
   const wanted = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
   return !stops.some(
@@ -82,17 +84,20 @@ export function tabLeaves(
 }
 
 /**
- * A forward Tab that goes on from `trigger`, told to the overlay around it: the
- * browser would move on without that overlay hearing a key, out of a dialog or
- * past a popover that stays open. A modal keeps the Tab inside (its own trap
- * rests until the inner surface is gone); any other surface hears the Tab on
- * the trigger and may close in turn. True when the browser must stay.
+ * A forward Tab that goes on from `trigger` as the surface `leaving` closes,
+ * told to the overlay around it: the browser would move on without that overlay
+ * hearing a key, out of a dialog or past a popover that stays open. One that
+ * keeps Tab inside goes round to its first stop (its own trap rests until the
+ * inner surface is gone); any other surface hears the Tab on the trigger and
+ * may close in turn. True when the browser must stay.
  */
-export function tabGoesOn(trigger: HTMLElement): boolean {
-  const around = trigger.closest<HTMLElement>("[data-overlay-surface]");
-  if (!around || !tabLeaves(around, trigger, false)) return false;
-  if (around.getAttribute("aria-modal") === "true") {
-    tabbables(around)[0]?.focus();
+export function tabGoesOn(trigger: HTMLElement, leaving: HTMLElement | null): boolean {
+  const around = trigger.closest<HTMLElement>('[data-overlay-surface], [aria-modal="true"]');
+  if (!around || !tabLeaves(around, trigger, false, leaving)) return false;
+  if (around.matches('[aria-modal="true"], [data-traps-focus]')) {
+    tabbables(around)
+      .find((stop) => !leaving?.contains(stop))
+      ?.focus();
     return true;
   }
   return !trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
