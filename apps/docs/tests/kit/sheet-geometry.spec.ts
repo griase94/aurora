@@ -9,7 +9,9 @@
  * - a BottomSheet's title stands over its choices at every width;
  * - the software keyboard: a side sheet ends where the keyboard starts, and
  *   a form's own footer pinned in it is not lifted a second time;
- * - a small side sheet: its buttons fill the row, the act last.
+ * - a small side sheet: its buttons fill the row, the act last;
+ * - one family with the Dialog: fields stand as far apart, a form's own submit
+ *   stands at the end edge, and a popover's docked buttons wear one label.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openKeyboard } from "./_helpers/software-keyboard";
@@ -21,6 +23,9 @@ const PINNED_FORM = "components-overlays-sheet--pinned-form-footer";
 const SHORT_WINDOW = "components-overlays-sheet--short-window";
 const ACTION_SHEET = "components-overlays-bottomsheet--playground";
 const LONG_LIST = "components-overlays-bottomsheet--long-list";
+const LONG_FORM = "components-overlays-sheet--long-form";
+const DIALOG_LONG_FORM = "components-overlays-dialog--long-form";
+const POPOVER_SHEET = "components-overlays-popover--as-sheet";
 const SURFACE = '[data-slot="sheet-content"]';
 
 async function open(page: Page, url: string, width: number, height: number) {
@@ -268,4 +273,68 @@ test("the buttons of a small side sheet fill its row, the act last", async ({
   const stacked = await measure();
   fills(stacked);
   expect(stacked.tops[1]).toBeGreaterThanOrEqual(stacked.bottoms[0]!);
+});
+
+for (const width of [390, 1440]) {
+  test(`the fields of a sheet stand as far apart as those of a dialog at ${width}`, async ({
+    page,
+  }) => {
+    const pitch = async (story: string) => {
+      await open(page, storyUrl(story), width, 900);
+      const labels = page.locator("[data-scroll-region] label");
+      await expect(labels.first()).toBeVisible();
+      return (
+        (await labels.nth(1).boundingBox())!.y -
+        (await labels.first().boundingBox())!.y
+      );
+    };
+    expect(
+      Math.abs((await pitch(LONG_FORM)) - (await pitch(DIALOG_LONG_FORM))),
+    ).toBeLessThanOrEqual(0.5);
+  });
+}
+
+test("a form's own submit stands at the end edge of a sheet, its reason at the start", async ({
+  page,
+}) => {
+  await open(page, storyUrl(PINNED_FORM), 1440, 900);
+  const footer = page.locator(`${SURFACE} [data-testid="form-footer"]`);
+  const submit = footer.locator('button[type="submit"]');
+  const [bar, act] = [
+    (await footer.boundingBox())!,
+    (await submit.boundingBox())!,
+  ];
+  expect(Math.abs(bar.x + bar.width - (act.x + act.width))).toBeLessThanOrEqual(
+    0.5,
+  );
+  // A reason beside it takes the start edge and leaves the act where it is.
+  const live = footer.locator('[aria-live="polite"]');
+  await live.evaluate((el) => {
+    el.textContent = "Customer is missing";
+  });
+  expect(Math.abs((await live.boundingBox())!.x - bar.x)).toBeLessThanOrEqual(
+    0.5,
+  );
+  expect(Math.abs((await submit.boundingBox())!.x - act.x)).toBeLessThanOrEqual(
+    0.5,
+  );
+});
+
+test("a popover's docked buttons wear the label of a dialog's footer", async ({
+  page,
+}) => {
+  const label = async (story: string, footer: string) => {
+    await open(page, storyUrl(story), 390, 844);
+    const buttons = page.locator(`[data-slot="${footer}"] button`);
+    await expect(buttons.first()).toBeVisible();
+    return buttons.evaluateAll((all) =>
+      all.map((el) => {
+        const cs = getComputedStyle(el);
+        return [cs.fontSize, cs.lineHeight, cs.fontWeight].join(" ");
+      }),
+    );
+  };
+  const popover = await label(POPOVER_SHEET, "sheet-footer");
+  const dialog = await label(DIALOG_LONG_FORM, "dialog-footer");
+  expect(new Set([...popover, ...dialog]).size).toBe(1);
 });

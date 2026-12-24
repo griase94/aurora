@@ -159,8 +159,8 @@
 
   /* ── header, body, footer: one inline padding ────────────────────────
      Header 24px above, 16px below; the body starts with no padding of its
-     own and spaces its groups 20px apart. The header is a layer of its own,
-     so a field that passes never covers its line. */
+     own and spaces its groups 16px apart, as a Dialog does. The header is a
+     layer of its own, so a field that passes never covers its line. */
   [data-slot="sheet-content"] [data-slot="sheet-header"] {
     position: relative;
     z-index: 1;
@@ -172,7 +172,7 @@
   }
   [data-slot="sheet-content"] [data-slot="sheet-body"] {
     padding: 0 var(--sheet-pad) var(--sheet-pad);
-    gap: 1.25rem;
+    gap: 1rem;
   }
   [data-slot="sheet-content"][data-side="bottom"]:not(:has([data-slot="sheet-footer"])) [data-slot="sheet-body"] {
     padding-block-end: max(var(--sheet-pad), env(safe-area-inset-bottom));

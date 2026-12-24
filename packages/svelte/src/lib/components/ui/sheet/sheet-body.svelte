@@ -12,8 +12,8 @@
 <!--
 @component
 The sheet's one scroll region, on the sheet's inline padding, its groups
-20px apart. When it overflows and holds nothing focusable, it takes focus
-itself (a named region), so a keyboard can scroll it.
+16px apart, as in a Dialog. When it overflows and holds nothing focusable, it
+takes focus itself (a named region), so a keyboard can scroll it.
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";

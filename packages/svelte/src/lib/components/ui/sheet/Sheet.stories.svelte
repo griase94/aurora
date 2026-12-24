@@ -368,7 +368,7 @@
 							<Sheet.Description>The form keeps its own submit in view.</Sheet.Description>
 						</Sheet.Header>
 						<Sheet.Body>
-							<form class="flex flex-col gap-5" onsubmit={(event) => event.preventDefault()}>
+							<form class="flex flex-col gap-4" onsubmit={(event) => event.preventDefault()}>
 								{#each FIELDS as label, i (label)}
 									<FieldGroup {label} for="sheet-form-{i}">
 										{#snippet children({ describedBy })}
