@@ -31,8 +31,10 @@
     overscroll-behavior: contain;
   }
   /* Docked (a phone): the inset stops at 20px, so at 200 % text the
-     footer's buttons keep the room for a word per line. */
-  [data-slot="sheet-content"][data-presentation="docked"] {
+     footer's buttons keep the room for a word per line. A BottomSheet keeps
+     it at every width: its choices bring their own padding (`px-5`), and the
+     title stands over them. */
+  [data-slot="sheet-content"]:is([data-presentation="docked"], [data-preset="bottom-sheet"]) {
     --sheet-pad: min(1.25rem, 20px);
   }
   [dir="rtl"] [data-slot="sheet-content"],
@@ -226,14 +228,15 @@
      content's ───────────────────────────────────────────────────────────
      CLOSE_PLACEMENT counts from a surface that pads 20px. A sheet starts its
      title 24px below its own inset and pads 24px at the sides unless it is
-     docked. */
+     docked or a BottomSheet. */
   [data-slot="sheet-content"] [data-slot="sheet-close-anchor"] {
     --_sheet-close-end: 0.25rem;
     position: absolute;
     inset-block-start: calc(var(--_sheet-top) + 0.25rem);
     inset-inline: 0 var(--_sheet-close-end);
   }
-  [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-close-anchor"] {
+  [data-slot="sheet-content"]:is([data-presentation="docked"], [data-preset="bottom-sheet"])
+    [data-slot="sheet-close-anchor"] {
     --_sheet-close-end: 0px;
   }
   /* Where the surface itself scrolls (no Body, or a short window) the X stays

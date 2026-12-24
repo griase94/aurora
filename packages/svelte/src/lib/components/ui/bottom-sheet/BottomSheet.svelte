@@ -210,6 +210,7 @@ use `Sheet side="bottom"`.
 		bind:ref
 		side="bottom"
 		size="md"
+		data-preset="bottom-sheet"
 		{onDismiss}
 		{messages}
 		{portal}

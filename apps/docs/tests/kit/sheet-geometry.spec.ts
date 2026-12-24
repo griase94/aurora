@@ -6,6 +6,7 @@
  *   scrolled clear, and the X stays in reach on a ground of its own;
  * - a list longer than a BottomSheet scrolls under its title: the title, the
  *   grabber and the X stay, and the last row can be reached;
+ * - a BottomSheet's title stands over its choices at every width;
  * - the software keyboard: a side sheet ends where the keyboard starts;
  * - a small side sheet: its buttons fill the row, the act last.
  */
@@ -16,6 +17,7 @@ import { storyUrl } from "./_helpers/story-url";
 const PLAYGROUND = "components-overlays-sheet--playground";
 const SIZES = "components-overlays-sheet--sizes";
 const SHORT_WINDOW = "components-overlays-sheet--short-window";
+const ACTION_SHEET = "components-overlays-bottomsheet--playground";
 const LONG_LIST = "components-overlays-bottomsheet--long-list";
 const SURFACE = '[data-slot="sheet-content"]';
 
@@ -160,6 +162,23 @@ test("a list longer than a BottomSheet scrolls under its title", async ({
     Math.abs(body.y + body.height - (sheet.y + sheet.height)),
   ).toBeLessThanOrEqual(0.5);
 });
+
+for (const width of [390, 768, 1440])
+  test(`a BottomSheet's title stands over its choices at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, storyUrl(ACTION_SHEET), width, 900);
+    await page.getByRole("button", { name: "Neu anlegen" }).click();
+    const surface = page.locator(SURFACE);
+    await expect(surface).toBeVisible();
+    const title = (await surface
+      .locator('[data-slot="sheet-title"]')
+      .boundingBox())!;
+    const choice = (await surface
+      .getByRole("button", { name: "Auslage" })
+      .boundingBox())!;
+    expect(Math.abs(title.x - choice.x)).toBeLessThanOrEqual(0.5);
+  });
 
 test("a side sheet ends where the software keyboard starts", async ({
   page,

@@ -45,6 +45,19 @@
       "design": ["overlays"]
     },
     {
+      "components": ["bottom-sheet"],
+      "look": "changed",
+      "was": "From 640px of width the title and the X of a bottom sheet stood 4px further in than its choices.",
+      "now": "They share the choices' inset, 20px, at every width.",
+      "keep": {
+        "css": [
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-preset=\"bottom-sheet\"][data-presentation=\"sheet\"] { --sheet-pad: 1.5rem; }",
+          "[data-slot=\"sheet-content\"][data-slot][data-slot][data-preset=\"bottom-sheet\"][data-presentation=\"sheet\"] [data-slot=\"sheet-close-anchor\"] { --_sheet-close-end: 0.25rem; }"
+        ]
+      },
+      "design": ["overlays"]
+    },
+    {
       "components": ["sheet"],
       "look": "changed",
       "was": "A phone's keyboard covered the footer and the last field of a sheet from the side.",
