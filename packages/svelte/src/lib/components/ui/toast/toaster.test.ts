@@ -614,6 +614,24 @@ describe("stylesheet", () => {
     expect(close.body).toMatch(/transform: none/);
   });
 
+  it("outweighs svelte-sonner's close button, so the order of the stylesheets decides nothing", () => {
+    const close = stylesheet()
+      .rules.flatMap((r) => r.selectors)
+      .filter((s) => /\[data-close-button\](:[a-z-]+)?$/.test(s));
+    expect(close.length).toBeGreaterThan(0);
+    for (const selector of close) expect(selector).toMatch(/^\[data-sonner-toaster\]\[data-face\] /);
+  });
+
+  it("takes the page's typeface back from svelte-sonner", () => {
+    const list = stylesheet().rules.find((r) => r.body.includes("--au-toast-layer"))!;
+    expect(list.body).toMatch(/font-family: inherit/);
+  });
+
+  it("drains the undo meter towards the start in a right-to-left page", () => {
+    const rtl = stylesheet().rules.find((r) => r.selectors.some((s) => s.includes('[dir="rtl"]') && s.includes("toast-undo-meter")))!;
+    expect(rtl.body).toMatch(/background-position: right bottom/);
+  });
+
   it("the undo meter uses longhands only, pauses with sonner's timer and hides under reduced motion", () => {
     const { css, rules } = stylesheet();
     const base = rules.find((r) => r.body.includes("animation-name: toast-undo-drain"))!;

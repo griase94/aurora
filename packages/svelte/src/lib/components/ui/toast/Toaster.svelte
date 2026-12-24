@@ -386,7 +386,7 @@ on-screen keyboard on a coarse pointer.
 			{dir}
 			duration={TOASTER_DURATION}
 			gap={TOAST_GAP}
-			visibleToasts={specimen ? 6 : limit}
+			visibleToasts={specimen ? 7 : limit}
 			closeButton
 			pauseWhenPageIsHidden
 			containerAriaLabel={t.region}
@@ -427,13 +427,15 @@ on-screen keyboard on a coarse pointer.
 
 <style>
 	/*
-	 * The stack's layer and its keyboard lift. The toasts' layer is the top
-	 * step of the overlay ladder (--au-toast-layer), not sonner's literal. The
-	 * on-screen keyboard (aboveKeyboard writes --kb-inset on the wrapper)
-	 * lifts a bottom stack on a coarse pointer only.
+	 * The stack's layer, its typeface and its keyboard lift. The toasts' layer
+	 * is the top step of the overlay ladder (--au-toast-layer), not sonner's
+	 * literal; sonner also sets the system font on its list, so the page's own
+	 * is taken back here. The on-screen keyboard (aboveKeyboard writes
+	 * --kb-inset on the wrapper) lifts a bottom stack on a coarse pointer only.
 	 */
 	:global([data-slot="toaster"] [data-sonner-toaster]) {
 		z-index: var(--au-toast-layer, 60);
+		font-family: inherit;
 	}
 	@media (pointer: coarse) {
 		:global([data-slot="toaster"]) {
@@ -461,15 +463,22 @@ on-screen keyboard on a coarse pointer.
 	 * The surface: the surface radius, 16px padding, the elevation step of
 	 * every overlay (--elev-3-drop, which deepens in Dark). Room at the
 	 * inline end for the inset close X. (0,3,0) and up over sonner's (0,2,0).
+	 *
+	 * A toast of one line is as tall as that line: the icon's tile and the
+	 * action are taller than it and reach into the padding instead
+	 * (--_au-toast-pull), so the title stays level with the close X.
 	 */
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]) {
+		--_au-toast-line: calc(1.5 * var(--text-body));
+		--_au-toast-pull: clamp(-8px, (var(--_au-toast-line) - 28px) / 2, 0px);
 		border-radius: var(--radius-surface);
 		padding: 16px;
 		padding-inline-end: calc(16px + 24px + 4px);
 		gap: 12px;
 		box-shadow: var(--elev-3-drop);
 		flex-wrap: wrap;
-		row-gap: 8px;
+		/* 8px between the text and an action that drops under it. */
+		row-gap: calc(8px - var(--_au-toast-pull));
 		align-items: center;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]:focus-visible) {
@@ -558,6 +567,7 @@ on-screen keyboard on a coarse pointer.
 		width: var(--_au-toast-icon);
 		height: var(--_au-toast-icon);
 		margin: 0;
+		margin-block: clamp(-8px, (var(--_au-toast-line) - var(--_au-toast-icon)) / 2, 0px);
 		align-self: var(--au-toast-icon-align, center);
 		border-radius: var(--radius-control);
 		background: var(--neutral-tile);
@@ -592,6 +602,7 @@ on-screen keyboard on a coarse pointer.
 		inset-inline-start: 1px;
 		width: var(--_au-toast-panel);
 		height: auto;
+		margin-block: 0;
 		/* `center` would shrink an out-of-flow box to its glyph. */
 		align-self: stretch;
 		padding-block: 15px;
@@ -628,6 +639,7 @@ on-screen keyboard on a coarse pointer.
 		position: relative;
 		flex: none;
 		height: 28px;
+		margin-block: var(--_au-toast-pull);
 		padding-inline: 10px;
 		border: 0;
 		border-radius: var(--radius-control);
@@ -670,13 +682,15 @@ on-screen keyboard on a coarse pointer.
 	 * The close X, inset at the inline end on the title line: 24px drawn,
 	 * the glyph in the face's ink at 70 %, hover and press as the action,
 	 * the focus ring, and a 44px target on a coarse pointer. Logical sides,
-	 * so it sits at the left in RTL. (0,4,0) over sonner's (0,3,0).
+	 * so it sits at the left in RTL. (0,5,0) with data-face: sonner's rules
+	 * for a typed toast and for Dark weigh (0,4,0), and a tie would leave the
+	 * look to the order of the stylesheets.
 	 */
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]) {
 		left: auto;
 		right: auto;
 		inset-inline-end: 12px;
-		top: 14px;
+		top: calc(16px + (var(--_au-toast-line) - 24px) / 2);
 		transform: none;
 		width: 24px;
 		height: 24px;
@@ -688,25 +702,25 @@ on-screen keyboard on a coarse pointer.
 			background-color var(--dur-fast) var(--ease-out),
 			color var(--dur-fast) var(--ease-out);
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]:hover) {
 		color: inherit;
 		background: color-mix(in oklab, currentColor 8%, transparent);
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:active) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]:active) {
 		background: color-mix(in oklab, currentColor 12%, transparent);
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible) {
 		box-shadow: none;
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
-	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] svg) {
+	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button] svg) {
 		width: 14px;
 		height: 14px;
 	}
 	@media (any-pointer: coarse) {
 		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]::after),
-		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]::after) {
+		:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"] [data-close-button]::after) {
 			content: "";
 			position: absolute;
 			left: 50%;
@@ -745,6 +759,10 @@ on-screen keyboard on a coarse pointer.
 		animation-duration: var(--undo-ms);
 		animation-timing-function: linear;
 		animation-fill-mode: forwards;
+	}
+	/* It drains towards the start: the right edge in RTL. */
+	:global([data-sonner-toaster][dir="rtl"] [data-sonner-toast].toast-undo-meter:not([data-swipe-out="true"])) {
+		background-position: right bottom;
 	}
 	/*
 	 * Pause exactly when sonner 1.1.1 pauses its timer: `expanded` (pointer

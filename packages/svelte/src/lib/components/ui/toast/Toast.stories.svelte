@@ -117,12 +117,13 @@
 <Story
 	name="Playground"
 	exportName="Playground"
-	args={{ tone: "success", lifetime: "default", lifetimeMs: 3000, withAction: false, face: "panel", panelSize: "48px", iconSize: "28px", iconAlign: "center" }}
+	args={{ tone: "success", lifetime: "default", lifetimeMs: 3000, withAction: false, countdown: "none", face: "panel", panelSize: "48px", iconSize: "28px", iconAlign: "center" }}
 	argTypes={{
 		tone: { control: "select", options: TONES },
 		lifetime: { control: "inline-radio", options: ["default", "off", "short", "long", "custom"] },
 		lifetimeMs: { control: { type: "number", min: 500, step: 500 }, if: { arg: "lifetime", eq: "custom" } },
 		withAction: { control: "boolean" },
+		countdown: { control: "inline-radio", options: ["none", "meter"], description: "How the undo toast shows its window." },
 	}}
 >
 	{#snippet template(args)}
@@ -143,6 +144,7 @@
 					undoToast("Expense deleted", {
 						onUndo: () => ({ ok: true }),
 						description: toastFacts("EXP-0031", "48.60"),
+						countdown: args.countdown as "none" | "meter",
 					})}
 			>
 				With undo

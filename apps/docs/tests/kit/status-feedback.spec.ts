@@ -319,6 +319,38 @@ test.describe("Toast: keyboard focus holds the corner", () => {
   });
 });
 
+for (const face of ["panel", "tint", "quiet"])
+  test(`a toast of one line: text, action and close X share it, in the page's typeface (face ${face})`, async ({
+    page,
+  }) => {
+    await open(page, "components-feedback-toast--faces", `face:${face}`);
+    const toast = page.locator("[data-toast-specimen] [data-sonner-toast]", {
+      hasText: "Lia Bruun removed",
+    });
+    await expect(toast).toBeVisible();
+    await page.waitForTimeout(800);
+    const m = await toast.evaluate((el) => {
+      const middle = (selector: string) => {
+        const r = el.querySelector(selector)!.getBoundingClientRect();
+        return r.top + r.height / 2;
+      };
+      const title = middle("[data-title]");
+      return {
+        close: middle("[data-close-button]") - title,
+        action: middle("[data-button]") - title,
+        icon: middle("[data-icon] svg") - title,
+        height: el.getBoundingClientRect().height,
+        font: getComputedStyle(el.querySelector("[data-title]")!).fontFamily,
+        page: getComputedStyle(document.body).fontFamily,
+      };
+    });
+    for (const off of [m.close, m.action, m.icon])
+      expect(Math.abs(off), JSON.stringify(m)).toBeLessThanOrEqual(1);
+    // 16 + a line of 21 + 16: as tall as a toast of one line without an action.
+    expect(m.height, JSON.stringify(m)).toBeLessThanOrEqual(55);
+    expect(m.font).toBe(m.page);
+  });
+
 /** Both parts' inline start, seen from the toast, and whether the action dropped. */
 for (const [width, story] of [
   [320, "faces"],
@@ -435,7 +467,7 @@ test.describe("Toast: stack, lifetime and labels", () => {
     await open(page, "components-feedback-toast--faces");
     await expect(
       page.locator("[data-toast-specimen] [data-sonner-toast]"),
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => {
       const frame = document
@@ -477,7 +509,7 @@ test.describe("Toast: stack, lifetime and labels", () => {
     await open(page, "components-feedback-toast--faces");
     await expect(
       page.locator("[data-toast-specimen] [data-sonner-toast]"),
-    ).toHaveCount(6);
+    ).toHaveCount(7);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(() => {
       const frame = document
