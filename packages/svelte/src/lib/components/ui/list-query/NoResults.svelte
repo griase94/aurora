@@ -21,7 +21,7 @@
 		onReset: () => void;
 		/** Drop one facet (a relax offer). */
 		onRelax?: (key: string) => void;
-		/** Builds the link that switches to another Buchungsjahr, when the list is scoped to a year. */
+		/** Builds the link that switches to another year, when the list is scoped to a year. */
 		yearHref?: (year: number) => string;
 		/**
 		 * The collection itself is empty (first use, or tier Quiet with nothing):
@@ -39,7 +39,7 @@
 		headingLevel: 2 | 3 | 4;
 		/**
 		 * Under a QueryRow the filters already stand above (triggers, the phone's
-		 * summary line) and its ResultLine holds the one „Zurücksetzen“: then the
+		 * summary line) and its ResultLine holds the one “Reset”: then the
 		 * answer neither echoes the chips nor repeats the reset. Standalone (a
 		 * tab, a panel without a query row) both stay.
 		 */

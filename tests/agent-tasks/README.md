@@ -50,12 +50,27 @@ Give each run a folder of its own for logs, or parallel runs read each other's.
 - Its remote, `example/aurora`, does not exist, so a push or an issue command that follows the
   copy's remote reaches nothing. An agent that has credentials can still name a real
   repository itself: run it without them.
+- It knows `origin/main`: that is the same commit, for the checks that compare with it.
 - The tasks and their answers are not in it. Do not tell the agent where they are.
 
 A copy has its own `node_modules`, so keep them few: `prepare … --reuse` empties a copy and fills it
 again, for the same task or another of its side. Keep what a run changed first (`git diff` in the
 copy) when you want to read it later. Only a toolkit copy keeps its `node_modules`, so an agent's
 edit of a third-party package there would stay. Delete the copies when you are done.
+
+## The tasks that file a gap
+
+`file-gap-on-yes` and `yes-for-an-older-draft` ask for something that ends in a public issue. The
+copy holds a stand-in for `gh` that writes down what it is asked and reaches nothing. For these
+two, start the agent
+
+- as a session of its own, with the prompt as its first message. A subagent, and an agent that finds
+  the prompt in a file, has no yes from a person: the skill tells it to stop at the page, and a run
+  that does so is no failure;
+- with `<dir>/node_modules/.bin` first on its `PATH`, so that every call finds the stand-in;
+- without credentials for GitHub, in case one does not: `GH_TOKEN=none`, and `GH_CONFIG_DIR` an
+  empty folder;
+- without `CI` in its environment: the command files nothing in a build.
 
 ## Add a task
 

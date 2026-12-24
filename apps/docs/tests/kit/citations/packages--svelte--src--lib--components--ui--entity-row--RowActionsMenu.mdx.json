@@ -1,7 +1,7 @@
 {
   "page": "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.mdx",
   "pins": {
-    "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:263-267": "5fadaee856a380b8",
+    "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:281-285": "5fadaee856a380b8",
     "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:141-153": "689467f01c6087ab",
     "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:28-29": "7589477738466c3c",
     "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:61-67": "4ee2cef5dc2b9c74",

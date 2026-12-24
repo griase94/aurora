@@ -12,7 +12,7 @@
 	export interface EntityListProps {
 		/** Overrides of this instance's words (the status family). */
 		messages?: Partial<StatusMessages>;
-		/** The accessible name of the list ("Kundenliste"). */
+		/** The accessible name of the list (“Customer list”). */
 		label: string;
 		/**
 		 * `ledger` (the default): one card, rows separated by hairlines
