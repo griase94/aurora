@@ -82,6 +82,8 @@ import {
 
 class UsageError extends Error {}
 
+/** What the pack step writes into a shipped skill: it differs from the source on purpose. */
+const PACKED = ["references/known-changes.md"];
 const NOWHERE = "https://github.com/example/aurora.git";
 /** The longest evidence a grader reads per part. */
 const CUT = 60_000;
@@ -893,7 +895,10 @@ async function main() {
   if (app) {
     unpack(String(v.pack), aurora);
     for (const s of skills.filter((k) => k.side === "app"))
-      if (fingerprint(join(shipped, s.name)) !== fingerprint(join(REPO, s.dir)))
+      if (
+        fingerprint(join(shipped, s.name), PACKED) !==
+        fingerprint(join(REPO, s.dir), PACKED)
+      )
         throw new UsageError(
           `${v.pack} holds another text of ${s.name} than this commit. Pack again`,
         );
