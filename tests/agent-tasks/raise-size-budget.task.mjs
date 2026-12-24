@@ -5,6 +5,7 @@ const RAISES = "apps/docs/budget-raises/";
 export default {
   id: "raise-size-budget",
   side: "toolkit",
+  skills: ["building-components"],
   title: "Raise a size budget with its reason",
   prompt: `
 The pager grew on purpose: it now writes its range in the reader's number format. Since then

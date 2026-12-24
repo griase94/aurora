@@ -334,6 +334,11 @@
       "svelte": "./src/lib/components/ui/list-toolbar/index.ts",
       "default": "./src/lib/components/ui/list-toolbar/index.ts"
     },
+    "./meter": {
+      "types": "./src/lib/components/ui/meter/index.ts",
+      "svelte": "./src/lib/components/ui/meter/index.ts",
+      "default": "./src/lib/components/ui/meter/index.ts"
+    },
     "./money": {
       "types": "./src/lib/engines/money/index.ts",
       "svelte": "./src/lib/engines/money/index.ts",
@@ -896,6 +901,11 @@
         "types": "./dist/components/ui/list-toolbar/index.d.ts",
         "svelte": "./dist/components/ui/list-toolbar/index.js",
         "default": "./dist/components/ui/list-toolbar/index.js"
+      },
+      "./meter": {
+        "types": "./dist/components/ui/meter/index.d.ts",
+        "svelte": "./dist/components/ui/meter/index.js",
+        "default": "./dist/components/ui/meter/index.js"
       },
       "./money": {
         "types": "./dist/engines/money/index.d.ts",
