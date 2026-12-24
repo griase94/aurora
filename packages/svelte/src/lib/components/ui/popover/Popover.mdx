@@ -99,7 +99,7 @@ Every part is optional. With a `Popover.Body` the header and footer stay pinned 
 
 ## 06 Sizes & layout
 
-`size` is the anchored width: `sm` 16rem, `md` 18rem (default), `lg` 24rem, never wider than the screen minus 2rem. For an exact width set `--au-popover-width`; `matchTriggerWidth` makes it at least as wide as its anchor. With parts it is never taller than the room beside its anchor. The sheet spans the screen up to 40rem and ignores both.
+`size` is the anchored width: `sm` 16rem, `md` 18rem (default), `lg` 24rem, never wider than the screen minus 2rem. For an exact width set `--au-popover-width`; `matchTriggerWidth` makes it at least as wide as its anchor. It is never taller than the room beside its anchor and scrolls instead; a `max-h-*` class of yours wins. The sheet spans the screen up to 40rem and ignores both.
 
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
 

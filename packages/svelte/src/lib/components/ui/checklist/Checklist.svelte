@@ -103,10 +103,10 @@
         {#if !row.ok && row.fixHref}
           <!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied fix href -->
           <a
-            class="ck-fix hit-area inline-flex min-h-6 shrink-0 items-center gap-0.5 rounded-inner text-meta font-semibold whitespace-nowrap text-primary-text underline-offset-2 hover:underline focus-visible:focus-ring"
+            class="ck-fix hit-area inline-flex min-h-6 max-w-full shrink-0 items-center gap-0.5 rounded-inner text-meta font-semibold [overflow-wrap:anywhere] text-primary-text underline-offset-2 hover:underline focus-visible:focus-ring"
             href={row.fixHref}
             aria-describedby="{uid}-{i}"
-            >{row.fixLabel ?? t.fix}<ChevronRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" /></a
+            >{row.fixLabel ?? t.fix}<ChevronRight class="size-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" /></a
           >
           <!-- eslint-enable svelte/no-navigation-without-resolve -->
         {/if}
