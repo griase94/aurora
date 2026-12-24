@@ -36,7 +36,9 @@ describe("sizeReasons", () => {
   });
 
   it("takes the printed line for no reason until it is filled in, and reads no comment", () => {
-    expect(reasons("Size: popover: <why>")).toEqual({});
+    const printed =
+      "Size: popover: <what grew, with a file this pull request changes, and why it has to>";
+    expect(reasons(printed)).toEqual({});
     expect(reasons("Size: popover:   \nNext line")).toEqual({});
     expect(reasons("<!-- Size: popover: a reason -->")).toEqual({});
   });
