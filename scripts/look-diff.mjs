@@ -598,14 +598,13 @@ function untold(files) {
       )
         out.add(file);
   }
-  // A new file may pass on what another new one holds.
-  const added = new Map(
-    files.flatMap(({ path, before, after }) =>
-      before === null && after !== null ? [[path, after]] : [],
-    ),
+  // Such a file may pass on what a new one holds, a barrel that exists too.
+  const added = new Set(
+    files.filter((f) => f.before === null).map(({ path }) => path),
   );
+  const texts = new Map(files.map(({ path, after }) => [path, after ?? ""]));
   for (const path of out)
-    for (const { file } of taken(path, added.get(path) ?? ""))
+    for (const { file } of taken(path, texts.get(path) ?? ""))
       if (added.has(file)) out.add(file);
   return out;
 }

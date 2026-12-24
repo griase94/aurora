@@ -326,6 +326,19 @@ describe("lookChanges sees", () => {
         pad,
       ),
     ).toEqual(["pad.ts"]);
+    // Through a barrel that exists.
+    for (const line of [
+      'export { fade } from "./pad.js";',
+      'export * from "./pad.js";',
+    ])
+      expect(
+        paths(
+          "<p>x</p>",
+          `${script('import { fade } from "./index.js";')}<p {@attach fade()}>x</p>`,
+          { path: `${UI}/card/index.ts`, before: "", after: line },
+          pad,
+        ),
+      ).toEqual(["pad.ts"]);
     // A type draws nothing.
     expect(
       paths(
