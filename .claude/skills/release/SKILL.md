@@ -64,6 +64,18 @@ none` line (`not stated` when missing). Write the Changelog for an app owner: wh
   with the `npm_tag` input keeps its release-asset text. Never turn the variable on, or add a
   secret, without the maintainer.
 
+## When a release run is red
+
+Read the failed step first (`gh run view <id> --log-failed`). Nothing below touches a tag, and
+nothing is lost by waiting: the next run releases every merge since the latest tag.
+
+- **`build` failed:** nothing was released. The cause is on `main`: merge a fix with its label.
+- **`publish` failed at the release step** (creating it or uploading its files): look whether `gh release view <tag>` shows a draft.
+  A draft is what an upload that broke off left behind: delete that draft, only that
+  (`gh release delete <tag> --yes`), then `gh run rerun <id> --failed`. No draft: re-run the
+  same way; a release that is already published and matches its sums ends green.
+- **A job after `publish` failed** (npm, telling consumers): the release stands. Re-run that job.
+
 ## Rolling back a bad release
 
 - **Fix forward: merge a fix with `aurora:patch`.** Its release supersedes the bad one.
@@ -82,8 +94,11 @@ none` line (`not stated` when missing). Write the Changelog for an app owner: wh
 - A pull request that deprecates a public name adds the tag `@deprecated Use <replacement>.`
   (`C-DEPRECATED-1` and `R-SEMVER-1` in `packages/svelte/CHARTER.md`), with a short reason where
   it helps, and keeps the old name working as an alias. The tag names no version: the release
-  notes record when a name was deprecated. Its label follows the CONTRIBUTING table: a new
-  feature is `aurora:minor`.
+  notes record when a name was deprecated. The label is `aurora:minor`: the new name is a feature.
+- A rename a script can do ships its codemod now (`packages/svelte/codemods/rules/`), and the
+  Changelog names it under `Codemods:` with the command. Apps move while both names work, and the
+  cleanup release has to wait for the last of them. The Changelog says old name, new name and that the
+  old one still works. `Visible in apps:` speaks of what a person sees on the screen: a rename is `none`.
 - A deprecated alias stays until every consuming app's pinned Aurora version has the new name.
   It never goes in the pull request that deprecates it, nor one by one.
 
