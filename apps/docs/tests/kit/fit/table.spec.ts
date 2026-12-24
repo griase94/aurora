@@ -371,6 +371,37 @@ for (const [look, rowHeight, height, gap] of [
   });
 }
 
+// A caller's own padding wins over the row's, and a finger's controls keep theirs.
+for (const [pointer, use, height, inline] of [
+  ["fine", {}, 32, 12],
+  ["coarse", { hasTouch: true, isMobile: true }, 44, 16],
+] as const) {
+  test.describe(`a row's default button, ${pointer} pointer`, () => {
+    test.use({ viewport: { width: 1440, height: 900 }, ...use });
+    test(`is ${height} px high with ${inline} px of padding, ${pointer} pointer`, async ({
+      page,
+    }) => {
+      await page.goto(storyUrl(`${TITLE}--row-controls`), {
+        waitUntil: "load",
+      });
+      const button = page
+        .locator('tbody [data-control-scope="row"] button')
+        .first();
+      await button.waitFor();
+      const box = () =>
+        button.evaluate((el) => [
+          el.getBoundingClientRect().height,
+          parseFloat(getComputedStyle(el).paddingInlineStart),
+        ]);
+      const [h, pad] = await box();
+      expect(h).toBeCloseTo(height, 0);
+      expect(pad).toBeCloseTo(inline, 0);
+      await button.evaluate((el) => (el.style.paddingInline = "0"));
+      expect((await box())[1]).toBe(0);
+    });
+  });
+}
+
 // Which rows a control raises.
 test.describe("table rows with a control, scope", () => {
   test.use({ viewport: { width: 1440, height: 900 } });

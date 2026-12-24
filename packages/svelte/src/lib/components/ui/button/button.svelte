@@ -146,13 +146,14 @@
 
 	/**
 	 * Heights read the control tokens (`--au-control-h-sm|md|lg|xl`): `md` is 44px, and 40px
-	 * inside a row scope (`CONTROL_ROW_SCOPE`), which re-points the token.
+	 * inside a row scope (`CONTROL_ROW_SCOPE`), which re-points the token. A table row sets
+	 * `md`'s padding with its height (`--au-button-pad-inline`, `--au-button-pad-block`).
 	 */
 	const SIZE = {
 		// Dense inline only (a row's own action, a chip-row tool): 32 visible,
 		// grown to 44 under a coarse pointer by the token and the hit area.
 		sm: "[font-size:var(--text-body)] [line-height:var(--text-body--line-height)] h-control-sm gap-1.5 px-3 hit-area has-data-[icon=inline-start]:ps-2.5 has-data-[icon=inline-end]:pe-2.5",
-		md: "h-auto min-h-control-md gap-2 px-4 py-2 font-semibold " + WRAP,
+		md: "h-auto min-h-control-md gap-2 px-(--au-button-pad-inline,1rem) py-(--au-button-pad-block,0.5rem) font-semibold " + WRAP,
 		lg: "h-auto min-h-control-lg gap-2 px-5 py-2 text-[1.0625rem] font-semibold rounded-xl [&_svg:not([class*='size-'])]:size-5 " + WRAP,
 		xl: "h-auto min-h-control-xl gap-2.5 px-7 py-2 text-xl font-semibold rounded-[0.875rem] [&_svg:not([class*='size-'])]:size-6 " + WRAP,
 		// Deprecated, kept at their old look: `cta` is 44 at every width with 20px padding;

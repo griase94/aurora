@@ -370,7 +370,8 @@
 			/*   --au-table-max-height: a height of its own (`none`: never the screen's) */
 			/*   --au-table-max-width: a cap, the table centred in the room left */
 			/*   --au-table-control-h: the height of a row's controls
-			     (`--au-control-h-sm`, the small step; `--au-control-h-row` for the full one) */
+			     (`--au-control-h-sm`, the small step; `--au-control-h-row` for the full one);
+			     on the table or further out, never on a cell */
 			/*   --au-table-control-gap: the air above and below a row's control
 			     (0.25rem); a length, so zero is `0rem` */
 			/*   --au-table-inset: the edge to the first and last column's content; read from
@@ -414,18 +415,18 @@
 		)) {
 			--au-table-row-height: round(max(var(--au-row-h), calc(var(--au-table-control-h, var(--au-control-h-sm)) + 2 * var(--au-table-control-gap, 0.25rem))), 1px);
 		}
-		/* The controls of a row take the table's height for them, so a row with a
-		   button is as high as one without. A failure's retry keeps its size. */
-		:global(.au-table:not([data-kiosk]) > [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > tbody > tr:not([data-slot="table-error-row"]) > *) {
+		/* A marked control takes the table's height for it, at the depths above, so
+		   a row with a button is as high as one without. A default button gives up
+		   padding for it, down to the small button's; at 2.5rem and up it has its
+		   own. A failure's retry keeps its size. `:where`, so any rule of an app wins. */
+		:global(:where(
+			.au-table:not([data-kiosk]) > [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > :is(tbody, tfoot) > tr:not([data-slot="table-error-row"]) > [data-control-scope="row"],
+			.au-table:not([data-kiosk]) > [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > :is(tbody, tfoot) > tr:not([data-slot="table-error-row"]) > * > [data-control-scope="row"],
+			.au-table:not([data-kiosk]) > [data-slot="table-frame"] > [data-slot="table-scroll"] > * > table > :is(tbody, tfoot) > tr:not([data-slot="table-error-row"]) > * > :not([data-slot="table"], table) > [data-control-scope="row"]
+		)) {
 			--au-control-h-row: var(--au-table-control-h, var(--au-control-h-sm));
-		}
-		/* A default button there gives up padding for it, down to the small
-		   button's; at 2.5rem and up it has its own. `!important`: the padding is
-		   a utility. */
-		:global(.au-table:not([data-kiosk]) tbody [data-control-scope="row"]:not([data-button-size]) [data-button-size="md"]),
-		:global(.au-table:not([data-kiosk]) tbody [data-control-scope="row"][data-button-size="md"]) {
-			padding-block: clamp(0.25rem, calc((var(--au-control-h-md) - 1.25rem - 2px) / 2), 0.5rem) !important;
-			padding-inline: clamp(0.75rem, calc((var(--au-control-h-md) - 0.5rem) / 2), 1rem) !important;
+			--au-button-pad-block: clamp(0.25rem, calc((var(--au-control-h-row) - 1.25rem - 2px) / 2), 0.5rem);
+			--au-button-pad-inline: clamp(0.75rem, calc((var(--au-control-h-row) - 0.5rem) / 2), 1rem);
 		}
 		.au-table[data-kiosk] {
 			--au-table-row-height: 4rem;
