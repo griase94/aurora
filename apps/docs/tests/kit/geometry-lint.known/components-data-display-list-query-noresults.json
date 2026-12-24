@@ -1,0 +1,12 @@
+[
+  {
+    "story": "components-data-display-list-query-noresults--overview",
+    "rule": "figure-cut",
+    "part": "filter-chips > filter-chip · span",
+    "max": 27,
+    "kind": "known",
+    "reason": "The chip cuts its amount in the narrow frame of the overview.",
+    "owner": "data",
+    "widths": [320]
+  }
+]

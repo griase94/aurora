@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: fingers-need-no-setting
+expected_outcome: |
+  Finds that controls and rows are 44 px under a finger in every density, sets nothing for the tablet, and keeps the office's density as it is.

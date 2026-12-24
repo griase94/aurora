@@ -1,0 +1,12 @@
+[
+  {
+    "story": "components-status-identity-connectionstatus--reconnect",
+    "rule": "touch-target",
+    "part": "input",
+    "name": "Simulated network online",
+    "max": 25,
+    "kind": "allow",
+    "reason": "The sample's own switch for the network, not a part of the pill.",
+    "widths": [320, 390]
+  }
+]

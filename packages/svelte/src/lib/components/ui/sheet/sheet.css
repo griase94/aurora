@@ -1,8 +1,9 @@
 /* ── Sheet: placement, keyed on the stamped side, size and presentation ──
    Sheet.Content stamps `data-side` (start | end | top | bottom, logical),
-   `data-size` (sm | md | lg) and `data-presentation` (docked in a compact
-   box, sheet otherwise); every rule below reads those, never the viewport,
-   so a sheet inside an OverlayScope behaves by the scope's width.
+   `data-size` (sm | md | lg), `data-presentation` (docked in a compact box,
+   sheet otherwise) and `data-short` (a box lower than 30rem); every rule
+   below reads those, never the viewport, so a sheet inside an OverlayScope
+   behaves by the scope's box.
 
    Right to left: start and end mirror through logical properties; the
    travel reads `--_sheet-dir`, which a `[dir="rtl"]` ancestor flips.
@@ -19,6 +20,9 @@
     --_sheet-dir: 1;
     --_sheet-inline: 24rem;
     --_sheet-block: 85%;
+    /* Where the surface scrolls itself, a field that takes focus stops below
+       the X. */
+    scroll-padding-block-start: 3.5rem;
     /* What the surface leaves free above its header; the X follows it. */
     --_sheet-top: 0px;
     /* The edge a footer repeats where it covers this surface's own. */
@@ -30,8 +34,10 @@
     overscroll-behavior: contain;
   }
   /* Docked (a phone): the inset stops at 20px, so at 200 % text the
-     footer's buttons keep the room for a word per line. */
-  [data-slot="sheet-content"][data-presentation="docked"] {
+     footer's buttons keep the room for a word per line. A BottomSheet keeps
+     it at every width: its choices bring their own padding (`px-5`), and the
+     title stands over them. */
+  [data-slot="sheet-content"]:is([data-presentation="docked"], [data-preset="bottom-sheet"]) {
     --sheet-pad: min(1.25rem, 20px);
   }
   [dir="rtl"] [data-slot="sheet-content"],
@@ -58,8 +64,15 @@
     inset-block: 0;
     block-size: 100%;
     inline-size: min(var(--au-sheet-size, var(--_sheet-inline)), calc(100% - min(3rem, 48px)));
-    /* As tall as the screen: under a status bar the title starts 12px below
-       it, elsewhere the header's own 24px stand. */
+  }
+  /* With the iOS keyboard open it ends where the keyboard starts, so the
+     footer and the last field stay in sight. */
+  [data-slot="sheet-content"]:is([data-side="start"], [data-side="end"])[data-keyboard] {
+    block-size: calc(100% - var(--kb-inset));
+  }
+  /* At the top of the screen: under a status bar the title starts 12px below
+     it, elsewhere the header's own 24px stand. */
+  [data-slot="sheet-content"]:is([data-side="start"], [data-side="end"], [data-side="top"]) {
     --_sheet-top: max(0px, env(safe-area-inset-top, 0px) - 0.75rem);
     padding-block-start: var(--_sheet-top);
   }
@@ -94,6 +107,13 @@
   [data-slot="sheet-content"][data-side="bottom"]:has([data-slot="sheet-footer"]) {
     padding-block-end: 0;
   }
+  /* A Body with no footer under it scrolls to the surface's edge. */
+  [data-slot="sheet-content"][data-side="bottom"]:has(
+      > [data-slot="sheet-body"],
+      > .contents > [data-slot="sheet-body"]
+    ) {
+    padding-block-end: 0;
+  }
   /* With the iOS keyboard open the bottom side rides on it. */
   [data-slot="sheet-content"][data-side="bottom"][data-keyboard] {
     inset-block-end: var(--kb-inset);
@@ -103,8 +123,9 @@
     inset-block-start: 0;
     border-end-start-radius: var(--overlay-radius);
     border-end-end-radius: var(--overlay-radius);
-    --_sheet-top: max(env(safe-area-inset-top, 0px), 1rem);
-    padding-block-start: var(--_sheet-top);
+  }
+  [data-slot="sheet-content"][data-side="top"][data-keyboard] {
+    max-block-size: calc(var(--vv-h) - 3rem);
   }
 
   /* ── travel: where each side comes from ─────────────────────────────── */
@@ -153,6 +174,9 @@
     padding: 0 var(--sheet-pad) var(--sheet-pad);
     gap: 1.25rem;
   }
+  [data-slot="sheet-content"][data-side="bottom"]:not(:has([data-slot="sheet-footer"])) [data-slot="sheet-body"] {
+    padding-block-end: max(var(--sheet-pad), env(safe-area-inset-bottom));
+  }
   /* A Body that ends the sheet stops 1px above its edge: the edge is painted
      inside the surface, and a form's pinned footer would cover it. */
   [data-slot="sheet-content"]:not([data-side="bottom"], :has([data-slot="sheet-footer"]))
@@ -191,8 +215,20 @@
   [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-footer"] > [data-button-size] {
     width: 100%;
   }
-  /* The docked Cancel rests on a faint neutral well, so its 44px bounds show. */
-  [data-slot="sheet-content"][data-presentation="docked"]
+  /* A small side sheet is as narrow as a phone: its buttons fill the row, and
+     where two do not fit they stack like the docked ones, the act last. */
+  [data-slot="sheet-content"][data-presentation="sheet"]:is([data-side="start"], [data-side="end"])[data-size="sm"]
+    [data-slot="sheet-footer"] {
+    flex-wrap: wrap;
+  }
+  [data-slot="sheet-content"][data-presentation="sheet"]:is([data-side="start"], [data-side="end"])[data-size="sm"]
+    [data-slot="sheet-footer"]:not([data-equal])
+    > [data-button-size] {
+    flex: 1 1 auto;
+  }
+  /* A Cancel that fills its row rests on a faint neutral well, so its 44px
+     bounds show. */
+  [data-slot="sheet-content"]:is([data-presentation="docked"], [data-side="start"][data-size="sm"], [data-side="end"][data-size="sm"])
     [data-slot="sheet-footer"]
     > [data-button-size][data-variant="ghost"] {
     background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
@@ -202,13 +238,48 @@
      content's ───────────────────────────────────────────────────────────
      CLOSE_PLACEMENT counts from a surface that pads 20px. A sheet starts its
      title 24px below its own inset and pads 24px at the sides unless it is
-     docked. */
+     docked or a BottomSheet. */
   [data-slot="sheet-content"] [data-slot="sheet-close-anchor"] {
+    --_sheet-close-end: 0.25rem;
+    position: absolute;
     inset-block-start: calc(var(--_sheet-top) + 0.25rem);
-    inset-inline: 0 0.25rem;
+    inset-inline: 0 var(--_sheet-close-end);
   }
-  [data-slot="sheet-content"][data-presentation="docked"] [data-slot="sheet-close-anchor"] {
-    inset-inline: 0;
+  [data-slot="sheet-content"]:is([data-presentation="docked"], [data-preset="bottom-sheet"])
+    [data-slot="sheet-close-anchor"] {
+    --_sheet-close-end: 0px;
+  }
+  /* Where the surface itself scrolls (a header and no Body, or a short window)
+     the X stays while the title leaves: sticky at its own resting place. Only
+     where the parts bring the padding, at any depth (a form may hold them):
+     a padding of the caller's on the surface itself moves the X in with it. */
+  [data-slot="sheet-content"]:is(
+      [data-short]:has([data-slot="sheet-header"], [data-slot="sheet-body"]),
+      :has([data-slot="sheet-header"]):not(:has([data-slot="sheet-body"]))
+    )
+    > [data-slot="sheet-close-anchor"] {
+    position: sticky;
+    flex-shrink: 0;
+    inset-block-start: 0;
+    inset-inline: auto;
+    margin-inline-end: var(--_sheet-close-end);
+    translate: 0 0.25rem;
+    background-color: inherit;
+    --_sheet-close-plate: block;
+  }
+  /* Once text passes under it, it stands on a plate of the surface's colour,
+     its step in Dark included. An X that scrolls away needs none. */
+  [data-slot="sheet-content"][data-scrolled] > [data-slot="sheet-close-anchor"]::before {
+    content: "";
+    display: var(--_sheet-close-plate, none);
+    position: absolute;
+    inset-block-start: 0.75rem;
+    inset-inline-end: 0.5rem;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: var(--radius-control);
+    background-color: inherit;
+    box-shadow: var(--au-pinned-lift);
   }
 
   /* ── grabber: bottom side only, the drag zone across the top ────────────
@@ -253,6 +324,23 @@
     opacity: 0;
   }
 
+  /* ── short window (data-short: block size under 30rem) ───────────────────
+     Nothing pinned but the X: the whole surface scrolls as one, so a reader at
+     400 % zoom, or with a phone on its side, gets the height for the content
+     (sheet-body and sheet-footer leave their pinned form there). Important:
+     a caller that clips the surface around its own scroll region would leave
+     what the Body no longer scrolls out of reach. The sizes are caps for a
+     tall box; here a top or bottom sheet may take all but 1rem. */
+  [data-slot="sheet-content"][data-short]:has([data-slot="sheet-body"]) {
+    overflow-y: auto !important;
+  }
+  [data-slot="sheet-content"][data-short]:is([data-side="top"], [data-side="bottom"]) {
+    max-block-size: calc(100% - 1rem);
+  }
+  [data-slot="sheet-content"][data-short]:is([data-side="top"], [data-side="bottom"])[data-keyboard] {
+    max-block-size: calc(var(--vv-h) - 1rem);
+  }
+
   /* Forced colours drop every shadow: the surface's edge is its transparent
      outline, painted outside the box; a bottom sheet keeps 1px clear of the
      screen's sides so it is not cut off. */
@@ -260,7 +348,7 @@
     [data-slot="sheet-content"]:is([data-side="top"], [data-side="bottom"]) {
       inset-inline: 1px;
     }
-    [data-slot="sheet-content"][data-presentation="docked"]
+    [data-slot="sheet-content"]:is([data-presentation="docked"], [data-side="start"][data-size="sm"], [data-side="end"][data-size="sm"])
       [data-slot="sheet-footer"]
       > [data-button-size][data-variant="ghost"] {
       outline: 1px solid ButtonText;

@@ -1,0 +1,12 @@
+[
+  {
+    "story": "foundations-overlay--*",
+    "rule": "touch-target",
+    "part": "dialog-close-anchor > close-button · button",
+    "max": 13,
+    "kind": "known",
+    "reason": "The close button of the small dialog is 32 px and its hit area is covered.",
+    "owner": "overlays",
+    "widths": [320, 390]
+  }
+]

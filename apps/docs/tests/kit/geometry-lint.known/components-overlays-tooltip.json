@@ -1,0 +1,12 @@
+[
+  {
+    "story": "components-overlays-tooltip--keyboard",
+    "rule": "row-height",
+    "part": "button · button",
+    "max": 5,
+    "kind": "known",
+    "reason": "The two triggers side by side differ in height, 40 and 44 px.",
+    "owner": "overlays",
+    "widths": [768, 1440, 3440]
+  }
+]

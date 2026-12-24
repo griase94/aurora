@@ -33,7 +33,8 @@ pnpm exec aurora-skills --check    # CI: exit 1 when they are not this version's
   `tests/unit/aurora-skills.test.ts` tests the installer and the scripts.
 - The same bin carries the skills' commands: `aurora-skills choose` and `component` (the
   catalogue), `check-screen`, `notes`, `gap`. A command lives in its skill's `scripts/` and is
-  wired in `install.mjs`.
+  wired in `install.mjs`. A screen rule is a file of its own in
+  `aurora-building-screens/scripts/rules/`, proven on the examples it carries.
 - A skill that posts nothing by itself stays that way: whatever leaves an app for this public
   repository goes through `aurora-reporting-gaps`, on a person's yes for the text they saw.
 - Nothing private: these files are published with every release.

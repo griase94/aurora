@@ -1,0 +1,1 @@
+line 7: Tabs has a panel wired with tabId and tabPanelId: move its content into the panel snippet or a TabPanel, then tabs to items with getKey, getLabel and getCount

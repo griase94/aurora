@@ -87,7 +87,7 @@ Scrim, surface, header, body, footer and the close button, framed so the page is
 
 <Canvas of={Stories.RTL} sourceState="none" withToolbar={false} />
 
-**Body.** With a `Sheet.Body`, only the body scrolls; header (with the X) and footer stay in place. Without one, the whole content scrolls.
+**Body.** With a `Sheet.Body`, only the body scrolls; header (with the X) and footer stay in place. With a `Sheet.Header` and no body, the whole content scrolls and only the X stays.
 
 <Canvas of={Stories.LongForm} sourceState="none" withToolbar={false} />
 
@@ -95,6 +95,12 @@ A form that already ends in a `FormFooter` keeps it: `sticky` pins it inside `Sh
 sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place for its action.
 
 <Canvas of={Stories.PinnedFormFooter} sourceState="none" withToolbar={false} />
+
+**Short window.** In a box lower than 30rem (400 % zoom, a phone on its side) the sheet stamps `data-short` and pins nothing but the X: the whole surface scrolls as one and the footer stands at the end of the content, so a form keeps the height. A `top` or `bottom` sheet may take all but 1rem there, whatever its `size`.
+
+<Canvas of={Stories.ShortWindow} sourceState="none" withToolbar={false} />
+
+**Software keyboard.** With a phone's keyboard open every side ends where the keyboard starts, so the footer stands above it, and the focused field is scrolled back into the part that is left.
 
 **Grabber and drag.** The bottom side wears a grabber across the top of its header, and a pull down on it (96 px or a flick) dismisses with `onDismiss({ reason: "drag" })`. No other side has one. `dragToDismiss={false}` removes it; so do `dismissible={false}`, `pending` and kiosk density. The overlay policy's `grabber` decides which bottom surfaces wear one (`all`, `bottom-sheet` for the BottomSheet preset only, or `none`); the story's control compares them.
 
@@ -130,7 +136,8 @@ An exact size goes through `--au-sheet-size`.
 Header and footer pad 20px, 24px from `sm`. The footer sticks to the sheet's
 bottom edge, actions in reading order with the act last (stacked full width on
 a phone, one right-aligned row from `sm`), and raises its hairline only while
-content continues under it.
+content continues under it. In a side sheet of size `sm`, as narrow as a phone,
+the buttons fill the row and stack where two do not fit.
 
 ## 07 Accessibility
 
