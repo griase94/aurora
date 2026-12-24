@@ -100,7 +100,7 @@
     padding-inline: 0 !important;
     padding-block: 0 max(env(safe-area-inset-bottom), 1rem) !important;
   }
-  [data-popover-content][data-slot="sheet-content"][data-has-footer] {
+  [data-popover-content][data-slot="sheet-content"]:is([data-has-footer], [data-has-body]) {
     padding-block-end: 0 !important;
   }
   /* No parts: the sheet's own inset, clear of the X (16px down, 32px tall). */

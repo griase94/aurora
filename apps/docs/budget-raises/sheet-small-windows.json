@@ -1,0 +1,6 @@
+{
+  "why": "A sheet or a dialog knows that it is scrolled, watches for content that arrives later, and keeps a footer pinned inside it on the keyboard.",
+  "entries": {
+    "dialog": 1313
+  }
+}

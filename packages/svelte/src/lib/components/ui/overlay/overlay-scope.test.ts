@@ -3,7 +3,7 @@
  * rest of the page portals to body. Also the framed marker and the policy
  * override, both read through context.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import Harness from "./overlay-scope.test.svelte";
@@ -40,5 +40,21 @@ describe("OverlayScope", () => {
     expect(inside!.framed).toBe(true);
     expect(inside!.menuForm).toBe("sheet");
     expect(OVERLAY_POLICY.menuForm).toBe("drill");
+  });
+
+  it("is short under 30rem of height, but a frame's height is only its cut", () => {
+    const rect = { width: 600, height: 300, top: 0, left: 0, right: 600, bottom: 300, x: 0, y: 0 } as DOMRect;
+    const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(rect);
+    const short = (framed?: boolean | { short?: boolean }) => {
+      render(Harness, { framed, inside: () => {}, outside: () => {} });
+      flushSync();
+      const is = screen.getByTestId("scope").hasAttribute("data-short");
+      cleanup();
+      return is;
+    };
+    expect(short()).toBe(true);
+    expect(short(true)).toBe(false);
+    expect(short({ short: true })).toBe(true);
+    box.mockRestore();
   });
 });
