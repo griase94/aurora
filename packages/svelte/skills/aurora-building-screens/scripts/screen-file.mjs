@@ -75,6 +75,8 @@ export function bareTokens(tag) {
 /**
  * The text of the tag that starts at `start` (`<Name …>`), skipping quoted
  * strings and `{…}` expressions, so `=>` inside an attribute does not end it.
+ * A comment inside an expression is blanked: an apostrophe in it opens no
+ * string, and a rule does not read a prop that is only written about.
  * @param {string} text
  * @param {number} start
  */
@@ -82,19 +84,33 @@ export function tagText(text, start) {
   let depth = 0;
   /** @type {string | null} */
   let quote = null;
+  let out = "";
+  let kept = start;
   for (let i = start + 1; i < text.length; i++) {
     const c = text[i] ?? "";
     if (quote) {
-      if (c === quote) quote = null;
+      if (c === "\\" && depth > 0) i++;
+      else if (c === quote) quote = null;
     } else if (depth > 0) {
       if (c === "{") depth++;
       else if (c === "}") depth--;
       else if (c === '"' || c === "'" || c === "`") quote = c;
+      else if (c === "/" && text[i - 1] !== "\\") {
+        const close =
+          text[i + 1] === "/" ? "\n" : text[i + 1] === "*" ? "*/" : "";
+        if (!close) continue;
+        const found = text.indexOf(close, i + 2);
+        const end =
+          found < 0 ? text.length : found + (close === "*/" ? close.length : 0);
+        out += text.slice(kept, i) + blank(text.slice(i, end));
+        kept = end;
+        i = end - 1;
+      }
     } else if (c === "{") depth++;
     else if (c === '"' || c === "'") quote = c;
-    else if (c === ">") return text.slice(start, i + 1);
+    else if (c === ">") return out + text.slice(kept, i + 1);
   }
-  return text.slice(start);
+  return out + text.slice(kept);
 }
 
 /** The innermost rule blocks `{ … }` of plain CSS text that starts at `offset`. */
