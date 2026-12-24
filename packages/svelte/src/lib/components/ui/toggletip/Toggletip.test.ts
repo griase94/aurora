@@ -81,14 +81,51 @@ describe("Toggletip", () => {
     expect(document.activeElement).toBe(trigger());
   });
 
-  it("closes on a press outside", async () => {
+  it("closes on a press outside and leaves focus where the press put it", async () => {
     render(Host);
+    trigger().focus();
     await open();
     const after = screen.getByTestId("after");
     await new Promise((r) => setTimeout(r, 30));
+    // The browser focuses what was pressed before the bubble closes.
+    after.focus();
     // The layer listens a tick after it mounts; happy-dom lays nothing out, so say where the press landed.
     await fireEvent.pointerDown(after, { clientX: 600, clientY: 600, button: 0, pointerType: "mouse" });
     await waitFor(() => expect(bubble()).toBeNull());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.activeElement).toBe(after);
+  });
+
+  it("closes on a tap elsewhere whose click comes before any timer has run", async () => {
+    const onOpenChange = vi.fn();
+    render(Host, { props: { onOpenChange } });
+    await open();
+    const after = screen.getByTestId("after");
+    await new Promise((r) => setTimeout(r, 30));
+    // A busy page: the finger is down and up again within one task.
+    after.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 600, clientY: 600, pointerType: "touch" }));
+    after.focus();
+    after.click();
+    await waitFor(() => expect(bubble()).toBeNull());
+    expect(document.activeElement).toBe(after);
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("stays open on a click in the bubble", async () => {
+    render(Host);
+    await open();
+    bubble()!.click();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(bubble()).toBeTruthy();
+  });
+
+  it("a press on the trigger closes it and keeps focus there", async () => {
+    render(Host);
+    trigger().focus();
+    await open();
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(bubble()).toBeNull());
+    expect(document.activeElement).toBe(trigger());
   });
 
   it("closes when Tab moves on from the trigger", async () => {
