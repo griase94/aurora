@@ -64,7 +64,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<div class="w-72">
+		<div class="w-72 max-w-full">
 			<Select {...args} aria-label="Sphäre">
 				{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
 			</Select>

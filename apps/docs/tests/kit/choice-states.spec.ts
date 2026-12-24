@@ -266,3 +266,24 @@ test.describe("forced colours", () => {
     expect(await style(card, "border-top-style")).toBe("solid");
   });
 });
+
+test("a card of one line keeps its text and its mark in its middle", async ({
+  page,
+}) => {
+  await open(page, "components-choice-radiogroup--layouts");
+  const off = await page
+    .locator('[data-layout="cards"] [data-slot="radio-group-item"]')
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const box = card.getBoundingClientRect();
+        const text = card
+          .querySelector('[data-slot="radio-group-text"]')!
+          .getBoundingClientRect();
+        return Math.abs(
+          (box.top + box.bottom) / 2 - (text.top + text.bottom) / 2,
+        );
+      }),
+    );
+  expect(off.length).toBeGreaterThan(4);
+  expect(Math.max(...off)).toBeLessThan(1);
+});

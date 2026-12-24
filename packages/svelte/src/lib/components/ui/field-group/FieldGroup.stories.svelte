@@ -79,7 +79,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<div class="w-80">
+		<div class="w-80 max-w-full">
 			<FieldGroup {...args} error={args.error || undefined}>
 				{#snippet children({ describedBy, invalid })}
 					<Input id="vz" placeholder="Beitrag 2026, Marlene Haberl" aria-describedby={describedBy} aria-invalid={invalid} />
@@ -93,7 +93,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<div class="w-72">
+				<div class="w-72 max-w-full">
 					<FieldGroup label="Verwendungszweck" for="buehne-vz" hint="Steht später auf dem Kontoauszug.">
 						{#snippet children({ describedBy, invalid })}
 							<Input id="buehne-vz" placeholder="Beitrag 2026" aria-describedby={describedBy} aria-invalid={invalid} />

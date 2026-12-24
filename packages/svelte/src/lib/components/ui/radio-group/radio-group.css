@@ -245,6 +245,10 @@
     grid-column: 1 / -1;
   }
   [data-layout="cards"] [data-slot="radio-group-item"] {
+    /* A card of one line is higher than its text, which stands in its middle. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
     min-block-size: 3.5rem;
     padding: 0.75rem 0.875rem;
     border-radius: var(--radius-control, 0.625rem);

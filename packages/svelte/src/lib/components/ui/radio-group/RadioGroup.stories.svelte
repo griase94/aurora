@@ -106,7 +106,7 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<div class="w-72"><RadioGroup label="Membership plan" items={plans.slice(0, 2)} value="monthly" /></div>
+				<div class="w-72 max-w-full"><RadioGroup label="Membership plan" items={plans.slice(0, 2)} value="monthly" /></div>
 			{/snippet}
 		</Anatomy>
 	{/snippet}

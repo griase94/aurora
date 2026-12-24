@@ -169,7 +169,7 @@
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
-			{#snippet specimen()}<div class="w-72">{@render amount(`${ctx.id}-a`)}</div>{/snippet}
+			{#snippet specimen()}<div class="w-72 max-w-full">{@render amount(`${ctx.id}-a`)}</div>{/snippet}
 		</Anatomy>
 	{/snippet}
 </Story>
@@ -215,8 +215,8 @@
 				<Field.Control>
 					{#snippet children({ props })}
 						<div role="radiogroup" class="flex gap-2" {...props}>
-							<button type="button" role="radio" aria-checked="true" class="size-8 rounded-full bg-primary" aria-label="Pink"></button>
-							<button type="button" role="radio" aria-checked="false" tabindex={-1} class="size-8 rounded-full bg-ink-500" aria-label="Grey"></button>
+							<button type="button" role="radio" aria-checked="true" class="size-8 rounded-full bg-primary pointer-coarse:size-11" aria-label="Pink"></button>
+							<button type="button" role="radio" aria-checked="false" tabindex={-1} class="size-8 rounded-full bg-ink-500 pointer-coarse:size-11" aria-label="Grey"></button>
 						</div>
 					{/snippet}
 				</Field.Control>

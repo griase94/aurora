@@ -68,7 +68,7 @@
 </script>
 
 <Story name="Playground" exportName="Playground">
-	{#snippet template(args)}<div class="w-72"><Input {...args} /></div>{/snippet}
+	{#snippet template(args)}<div class="w-72 max-w-full"><Input {...args} /></div>{/snippet}
 </Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>

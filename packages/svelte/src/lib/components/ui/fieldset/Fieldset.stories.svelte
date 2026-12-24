@@ -85,7 +85,7 @@
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
-			{#snippet specimen()}<div class="w-80">{@render address(ctx.id)}</div>{/snippet}
+			{#snippet specimen()}<div class="w-80 max-w-full">{@render address(ctx.id)}</div>{/snippet}
 		</Anatomy>
 	{/snippet}
 </Story>
