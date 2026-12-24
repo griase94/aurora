@@ -100,8 +100,10 @@ A brand is done when it passes the contract in Light and Dark.
   `isPaletteGap` names the pairs the default palette itself misses today. A brand that
   leaves those slots alone inherits them, and they are the library's to close, so the test
   holds the brand against everything else. Each failing entry names its two slots, the
-  mode and the measured ratio. The status pairs are walked under the default preset of the
-  `tones` axis. An app that offers `pop` passes both,
+  mode and the measured ratio. One with a `film` was measured on a menu
+  (`au-elev-3-surface`) or a dialog (`au-elev-4-surface`), which lay a white step on the
+  overlay surface in Dark: darken the overlay there or lower that step. The status pairs are
+  walked under the default preset of the `tones` axis. An app that offers `pop` passes both,
   `checkContrast(values, { tones: ["classic", "pop"] })`; `tones` on an entry says which one,
   where it is not the default. `createBrand` solves and measures both either way.
 

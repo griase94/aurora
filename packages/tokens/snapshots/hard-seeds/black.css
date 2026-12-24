@@ -70,7 +70,7 @@
 [data-aurora-brand="black"]:where(.dark, [data-aurora-mode="dark"]) {
   --au-surface: #0e0e0e;
   --au-surface-raised: #181818;
-  --au-surface-overlay: #282828;
+  --au-surface-overlay: #232323;
   --au-surface-sunken: #202020;
   --au-surface-hover: #202020;
   --au-surface-hero: #202020;
@@ -115,7 +115,7 @@
   --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
   --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
   --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-  --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+  --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
   --au-elev-1-drop: 0 1px 2px rgb(3 3 3 / 0.55), 0 14px 32px -12px rgb(3 3 3 / 0.7);
   --au-elev-2-drop: 0 2px 4px rgb(3 3 3 / 0.55), 0 20px 44px -16px rgb(3 3 3 / 0.78);
   --au-elev-3-drop: 0 2px 6px rgb(3 3 3 / 0.6), 0 22px 48px -14px rgb(3 3 3 / 0.8);
@@ -126,7 +126,7 @@
   [data-aurora-brand="black"]:where([data-aurora-mode="system"]) {
     --au-surface: #0e0e0e;
     --au-surface-raised: #181818;
-    --au-surface-overlay: #282828;
+    --au-surface-overlay: #232323;
     --au-surface-sunken: #202020;
     --au-surface-hover: #202020;
     --au-surface-hero: #202020;
@@ -171,7 +171,7 @@
     --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
     --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
     --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
     --au-elev-1-drop: 0 1px 2px rgb(3 3 3 / 0.55), 0 14px 32px -12px rgb(3 3 3 / 0.7);
     --au-elev-2-drop: 0 2px 4px rgb(3 3 3 / 0.55), 0 20px 44px -16px rgb(3 3 3 / 0.78);
     --au-elev-3-drop: 0 2px 6px rgb(3 3 3 / 0.6), 0 22px 48px -14px rgb(3 3 3 / 0.8);

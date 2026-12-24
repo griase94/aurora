@@ -6,9 +6,8 @@
  * the tests walk it for every brand the package ships. A pair names roles,
  * never colours, so it measures whatever a brand puts into them.
  *
- * The app's annotated pair table (component names, APCA pins, product pairs)
- * is the richer list; tests/unit/aurora-contract-drift.test.ts fails when it
- * measures a pair of two Aurora roles this contract does not hold.
+ * The annotated pair table of the tests (component names, APCA pins) is
+ * the richer list: tests/unit/helpers/aurora-contrast-pairs.ts.
  */
 import { AURORA_TOKENS, withRenamedSlots } from "../tokens/index.js";
 import { axisRoles, cssValue, splitLightDark } from "../generate.js";
@@ -23,6 +22,7 @@ import { apca, contrast } from "./color.js";
 import {
   flatten,
   resolveColor,
+  splitArgs,
   substitute,
   toHex,
   type Mode,
@@ -37,6 +37,11 @@ export interface ContrastPair {
   /** Background role. A gradient role is measured at each of its stops. */
   bg: string;
   kind: PairKind;
+  /**
+   * A role that lays a film over the ground, `au-elev-4-surface`: the white
+   * step of a lifted plane in Dark. The pair is measured on the film.
+   */
+  film?: string;
 }
 
 /** The ratio a pair must reach. */
@@ -57,6 +62,11 @@ const text = (fg: string, ...bgs: string[]): ContrastPair[] =>
   bgs.map((bg) => ({ fg, bg, kind: "text" }));
 const ui = (fg: string, ...bgs: string[]): ContrastPair[] =>
   bgs.map((bg) => ({ fg, bg, kind: "ui" }));
+/** The same pairs on a menu and on a dialog, which lift the overlay surface. */
+const lifted = (pairs: ContrastPair[]): ContrastPair[] =>
+  ["au-elev-3-surface", "au-elev-4-surface"].flatMap((film) =>
+    pairs.map((p) => ({ ...p, film })),
+  );
 
 export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // Ink on every surface and on the page ground.
@@ -110,7 +120,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // choice, not the brand's.
   ...ui("au-field-edge-strong", "au-surface-raised", ...GROUNDS),
   ...ui("au-control-edge", "au-surface-raised"),
-  // The primary button stands off whatever it sits on, not only the card.
+  // The primary button stands off the page grounds, not only the card.
   ...ui("au-primary-fill", ...GROUNDS),
 
   // Status tones on the brand's surfaces, on the page ground and on their
@@ -143,7 +153,37 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   // well on a card.
   ...text("au-field-placeholder", "au-surface-raised", "au-surface-hero"),
   ...ui("au-open-mark", "au-surface-raised", "au-surface-hover"),
+  // What a menu, a popover and a dialog write on their lifted ground. Two
+  // roles miss 3:1 there in Dark and are not held to it: the primary fill,
+  // whose label names the button without its edge, and the strong field edge,
+  // a known gap of the page ground too.
+  ...lifted([
+    ...[
+      "au-ink-1",
+      "au-ink-2",
+      "au-ink-3",
+      "au-primary-text",
+      "au-critical-text",
+      "au-warn-text",
+      "au-info-text",
+      "au-success-text",
+    ].flatMap((ink) => text(ink, "au-surface-overlay")),
+    ...[
+      "au-ink-4",
+      "au-focus-ring",
+      "au-control-edge",
+      "au-critical-mark",
+      "au-warn-mark",
+      "au-info-mark",
+      "au-success-mark",
+      "au-open-mark",
+    ].flatMap((mark) => ui(mark, "au-surface-overlay")),
+  ]),
 ];
+
+/** The ground of a pair in words, its film included: `--a under --b`. */
+export const groundName = (p: Pick<ContrastPair, "bg" | "film">): string =>
+  p.film ? `--${p.bg} under --${p.film}` : `--${p.bg}`;
 
 /**
  * Pairs of the contract that today's palette (the default brand, and the
@@ -170,10 +210,13 @@ export const PALETTE_GAPS: ReadonlyArray<ContrastPair & { mode: Mode }> = [
  * gaps of the default status tones: no other set may have one.
  */
 export const isPaletteGap = (
-  r: Pick<PairResult, "fg" | "bg" | "mode" | "tones">,
+  r: Pick<PairResult, "fg" | "bg" | "film" | "mode" | "tones">,
 ) =>
   r.tones === undefined &&
-  PALETTE_GAPS.some((g) => g.fg === r.fg && g.bg === r.bg && g.mode === r.mode);
+  PALETTE_GAPS.some(
+    (g) =>
+      g.fg === r.fg && g.bg === r.bg && g.film === r.film && g.mode === r.mode,
+  );
 
 export interface PairResult extends ContrastPair {
   mode: Mode;
@@ -251,6 +294,33 @@ export function colorStops(
     .map((p) => p.replace(/\s+-?[\d.]+%$/, ""));
 }
 
+/** An inset layer of a spread from here on fills its box; below it is a ring. */
+const FILLS = 50;
+
+/**
+ * The colours a film role lays over a ground, the lowest first: the inset
+ * layers of its shadow that fill the box. A ring (a small spread) and a drop
+ * lie beside the text, not under it. A layer that cannot be read is an error:
+ * left out, a brand would pass on a ground nobody sees.
+ */
+function filmColors(role: string, tokens: TokenMap, mode: Mode) {
+  const layers = splitArgs(substitute(`var(--${role})`, tokens, mode));
+  return layers.reverse().flatMap((layer) => {
+    const parts = splitArgs(layer.replace(/\s+/g, " "), " ");
+    if (!parts.includes("inset")) return [];
+    const isLength = (part: string) => /^[+-]?[\d.]+[a-z]*$/i.test(part);
+    const [, , , spread = "0"] = parts.filter(isLength);
+    const rest = parts.filter((p) => p !== "" && p !== "inset" && !isLength(p));
+    if (rest.length === 1 && parseFloat(spread) < FILLS) return [];
+    try {
+      if (rest.length !== 1) throw new Error("one colour expected");
+      return [resolveColor(rest[0]!, tokens, mode)];
+    } catch (cause) {
+      throw new Error(`--${role} (${mode}): cannot read "${layer}"`, { cause });
+    }
+  });
+}
+
 /** Measure one pair in one mode. A gradient ground yields its weakest stop. */
 export function measurePair(
   pair: ContrastPair,
@@ -262,7 +332,12 @@ export function measurePair(
   for (const stop of colorStops(`var(--${pair.bg})`, tokens, mode)) {
     const bg = resolveColor(stop, tokens, mode);
     // A translucent ground sits on the card; a translucent mark on its ground.
-    const bgHex = (bg.alpha ?? 1) < 1 ? flatten(bg, raised) : toHex(bg);
+    const bare = (bg.alpha ?? 1) < 1 ? flatten(bg, raised) : toHex(bg);
+    const films = pair.film ? filmColors(pair.film, tokens, mode) : [];
+    const bgHex = films.reduce(
+      (under, film) => flatten(film, resolveColor(under, {}, mode)),
+      bare,
+    );
     const fg = resolveColor(`var(--${pair.fg})`, tokens, mode);
     const fgHex =
       (fg.alpha ?? 1) < 1

@@ -160,7 +160,10 @@ describe("the brands the reference shows", () => {
   const failing = (values: Parameters<typeof checkContrast>[0]) =>
     checkContrast(values, { tones: LOOK_AXES.tones.presets })
       .filter((r) => !r.pass && !isPaletteGap(r))
-      .map((r) => `${r.mode} ${r.fg} on ${r.bg}: ${r.ratio}`);
+      .map(
+        (r) =>
+          `${r.mode} ${r.fg} on ${r.bg}${r.film ? ` under ${r.film}` : ""}: ${r.ratio}`,
+      );
 
   it("gives the check that leaves the default palette's own gaps out", () => {
     expect(brandPage).toContain("!r.pass && !isPaletteGap(r)");
