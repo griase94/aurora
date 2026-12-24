@@ -116,6 +116,24 @@ describe.each(SURFACES)("$name", ({ host, opener, surface, beside }) => {
     expect(find(surface)).toBeTruthy();
   });
 
+  it.each([0, 30])("stays on a tap on a toast, whose act is not cancelled (the finger lifts after %i ms)", async (held) => {
+    const { onOpenChange } = await open();
+    const toaster = document.createElement("section");
+    toaster.dataset["slot"] = "toaster";
+    const undo = toaster.appendChild(document.createElement("button"));
+    document.body.append(toaster);
+    const at = { bubbles: true, cancelable: true, clientX: 600, clientY: (y += 100) };
+    undo.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType: "touch" }));
+    if (held) await settle(held);
+    undo.dispatchEvent(new PointerEvent("pointerup", { ...at, pointerType: "touch" }));
+    // False for a click somebody has cancelled: a link would lead nowhere then.
+    expect(undo.dispatchEvent(new MouseEvent("click", { ...at, detail: 1 }))).toBe(true);
+    await settle();
+    toaster.remove();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(find(surface)).toBeTruthy();
+  });
+
   it("stays on a tap in it, on a scroll that began beside it, and on a click without a finger", async () => {
     const { onDismiss } = await open();
     tap(find(surface)!);
