@@ -118,10 +118,16 @@ for (const width of [320, 390]) {
       el.parentElement!.getBoundingClientRect().width,
     ]);
     expect(mine).toBeCloseTo(row!, 0);
-    const act = await page
-      .getByTestId("confirm-dialog-confirm")
-      .evaluate((el) => el.getBoundingClientRect().width);
-    expect(mine).toBeCloseTo(act, 0);
+    // The row itself is as wide as the dialog's content.
+    const inside = await page
+      .locator('[data-slot="dialog-content"]')
+      .evaluate((el) => {
+        const { paddingLeft, paddingRight } = getComputedStyle(el);
+        return (
+          el.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)
+        );
+      });
+    expect(mine).toBeCloseTo(inside, 0);
   });
 
   test(`a compact callout keeps 8rem for its sentence at ${width}`, async ({
