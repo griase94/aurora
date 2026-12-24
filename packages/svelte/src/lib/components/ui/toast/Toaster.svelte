@@ -4,6 +4,7 @@
 	import type { ToastMessages } from "./messages.js";
 	import { toneVar } from "../_shared/tone.js";
 	import { TOAST_SHORT_MS } from "./timing.js";
+	import type { ToastFace } from "./face.js";
 	import type { ToastTone } from "./toast.js";
 
 	/** Where the stack sits: a logical corner, mapped by the writing direction. */
@@ -23,6 +24,12 @@
 		stacking?: ToasterStacking;
 		/** Toasts visible at once; extras wait behind them. Default 3. */
 		limit?: number;
+		/**
+		 * How a toast is drawn: `panel` (the tone in a panel at the start),
+		 * `tint` (the whole toast on its tone's tint) or `quiet` (the tone only
+		 * in the icon). Unset, the context's `toastFace` applies, else `panel`.
+		 */
+		face?: ToastFace;
 		/** Overrides of this instance's words (the toast family). */
 		messages?: Partial<ToastMessages>;
 	};
@@ -33,19 +40,6 @@
 	 * its hover bridge, so passing the same number keeps the two in agreement.
 	 */
 	export const TOAST_GAP = 14;
-
-	/**
-	 * How a typed toast is drawn. Every face speaks the core Tone through
-	 * toneVar(); none uses sonner's own palette.
-	 *  - `tint` (shipped): every typed toast on its tone's tint, edge and
-	 *    on-tint ink; the description in the tone's ink; a neutral toast on
-	 *    the raised popover.
-	 *  - `quiet`: every toast on the popover, the tone only in the icon tile.
-	 */
-	export type ToastFace = "tint" | "quiet";
-
-	/** The shipped toast face, in ONE place. */
-	export const TOAST_FACE: ToastFace = "tint";
 
 	/** The typed tones and the svelte-sonner type each one is drawn as. */
 	export const TOAST_TYPE_TONE = {
@@ -58,9 +52,9 @@
 	/**
 	 * The custom properties sonner's rich-colour rules read (`--success-bg`,
 	 * …), plus the icon tile and mark and the description ink per type, for
-	 * one face. Pure, so a face is testable. The description reads the tone's
-	 * on-tint ink, guarded at 4.5:1 on the tint in both themes
-	 * (aurora-theme-contrast.test.ts).
+	 * one face. Every face speaks the core Tone through toneVar(); none uses
+	 * sonner's own palette. Pure, so a face is testable: feedback-tokens.test.ts
+	 * holds title and description at 4.5:1 and the icon at 3:1 in every face.
 	 */
 	export function toastFaceStyle(face: ToastFace): string {
 		const parts: string[] = [];
@@ -71,8 +65,8 @@
 				`--${type}-border: ${tinted ? toneVar(tone, "edge") : "var(--color-border)"}`,
 				`--${type}-text: ${tinted ? toneVar(tone, "onTint") : "var(--color-popover-foreground)"}`,
 				`--${type}-mark: ${toneVar(tone, "onTint")}`,
-				`--${type}-tile: var(--sev-${tone}-tile)`,
-				`--${type}-desc: ${tinted ? toneVar(tone, "onTint") : "var(--ink-700)"}`,
+				`--${type}-tile: ${face === "panel" ? toneVar(tone, "tint") : `var(--sev-${tone}-tile)`}`,
+				`--${type}-desc: ${face === "quiet" ? "var(--ink-700)" : toneVar(tone, "onTint")}`,
 			);
 		}
 		return parts.join("; ");
@@ -157,6 +151,7 @@ on-screen keyboard on a coarse pointer.
 	import { toastMessages } from "./messages.js";
 	import { lendToastMessages } from "./words.svelte.js";
 	import { lendToastLifetimes } from "./lifetime.js";
+	import { TOAST_FACE } from "./face.js";
 	import { attachToaster, markClosePress } from "./toast.js";
 	import Loader2Icon from "@lucide/svelte/icons/loader-2";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
@@ -171,16 +166,11 @@ on-screen keyboard on a coarse pointer.
 		stacking = "deck",
 		limit = 3,
 		messages: ownMessages,
-		face = TOAST_FACE,
+		face: ownFace,
 		specimen = false,
 		clearTabBar = false,
 		...restProps
 	}: ToasterProps & {
-		/**
-		 * Overrides {@link TOAST_FACE} (the specimens show both).
-		 * @studio
-		 */
-		face?: ToastFace;
 		/**
 		 * A docs specimen: draws in its frame beside the page's Toaster,
 		 * every toast expanded, and claims nothing.
@@ -204,8 +194,9 @@ on-screen keyboard on a coarse pointer.
 		});
 	}
 
-	// The colour mode, the words and the toast lifetimes come from AuroraContext.
+	// The colour mode, the words, the face and the toast lifetimes come from AuroraContext.
 	const aurora = useAurora();
+	const face = $derived(ownFace ?? aurora.toastFace ?? TOAST_FACE);
 
 	// One Toaster per document draws the toasts; a second warns and renders
 	// nothing. Decided once, at init, so the second never flashes.
@@ -459,6 +450,28 @@ on-screen keyboard on a coarse pointer.
 		box-shadow: var(--elev-3-drop);
 	}
 	/*
+	 * The panel face: the raised surface with no border, its ring inside the
+	 * complete elevation step, and the icon as a panel of the tone's tint at
+	 * the inline start, one hairline inside the ring. The panel is the icon's
+	 * own box, so a waiting deck, which hides its toasts' content, hides it
+	 * too. It stands out of the flow: an action that drops under the text
+	 * lines up with the text. A neutral toast has a panel only when it brings an
+	 * icon of its own; a loading one holds its spinner in a neutral panel.
+	 *   --au-toast-panel-size   the panel's width (default 48px; the glyph is
+	 *                           24px smaller, at least 16px, so 48 → 24)
+	 */
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]) {
+		--_au-toast-panel: var(--au-toast-panel-size, 48px);
+		border: 0;
+		box-shadow: var(--elev-3);
+	}
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]:focus-visible) {
+		box-shadow: var(--elev-3);
+	}
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]:has(> [data-icon])) {
+		padding-inline-start: calc(var(--_au-toast-panel) + 14px);
+	}
+	/*
 	 * Title 600 and description 400, both in text-body. The description
 	 * reads the face's description ink: on a typed toast the tone's on-tint
 	 * ink (4.5:1 on the tint, both themes), on a neutral toast ink-700.
@@ -467,6 +480,13 @@ on-screen keyboard on a coarse pointer.
 		flex: 1 1 11rem;
 		min-width: 0;
 		gap: 2px;
+	}
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-content]) {
+		overflow-wrap: anywhere;
+	}
+	/* Beside a panel the text keeps 13rem; with less room the action drops under it. */
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]:has(> [data-icon]) [data-content]) {
+		flex-basis: 13rem;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title]) {
 		font-size: var(--text-body);
@@ -504,6 +524,8 @@ on-screen keyboard on a coarse pointer.
 		--_au-toast-icon: var(--au-toast-icon-size, 28px);
 		display: grid;
 		place-items: center;
+		/* svelte-sonner packs the icon at its box's start. */
+		justify-content: center;
 		flex: none;
 		width: var(--_au-toast-icon);
 		height: var(--_au-toast-icon);
@@ -535,6 +557,33 @@ on-screen keyboard on a coarse pointer.
 		background: var(--error-tile);
 		color: var(--error-mark);
 	}
+	/* The panel face's icon box: 1px in, so the toast's ring runs round it. */
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon]) {
+		position: absolute;
+		inset-block: 1px;
+		inset-inline-start: 1px;
+		width: var(--_au-toast-panel);
+		height: auto;
+		/* `center` would shrink an out-of-flow box to its glyph. */
+		align-self: stretch;
+		padding-block: 15px;
+		align-items: var(--au-toast-icon-align, center);
+		border-radius: 0;
+		border-start-start-radius: calc(var(--radius-surface) - 1px);
+		border-end-start-radius: calc(var(--radius-surface) - 1px);
+		background: var(--neutral-tint);
+		/* The panel fades with the toast's text as the deck opens: the overlay
+		   duration, next to svelte-sonner's own 400ms. */
+		transition:
+			opacity var(--dur-overlay),
+			background-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out);
+	}
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon] > *),
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-icon] svg) {
+		width: max(1rem, calc(var(--_au-toast-panel) - 24px));
+		height: max(1rem, calc(var(--_au-toast-panel) - 24px));
+	}
 	/* The loading face: the spinner in ink-500 on the neutral tile. */
 	:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"][data-type="loading"] [data-icon]) {
 		color: var(--ink-500);
@@ -542,8 +591,10 @@ on-screen keyboard on a coarse pointer.
 	/*
 	 * The action: the kit's ghost Button at sm, 28 tall, the control radius,
 	 * 600 in the toast's own ink, a wash of that ink on hover (8 %) and press
-	 * (12 %, scale .96), the focus ring, and a 44px target on a coarse
+	 * (12 %, with press-scale), the focus ring, and a 44px target on a coarse
 	 * pointer. Drawn by the facade (ToastAction.svelte), before the close X.
+	 * On the panel face it rests on a wash of 7 %, one step under hover and
+	 * press, so it reads as a button beside plain text.
 	 */
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
 		position: relative;
@@ -567,7 +618,20 @@ on-screen keyboard on a coarse pointer.
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:active) {
 		background: color-mix(in oklab, currentColor 12%, transparent);
-		scale: 0.96;
+		/* In at once, back on the rule above: press-scale's timing. */
+		transition-duration: var(--dur-instant);
+	}
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
+		/* Under the text it starts where the text does; sonner's auto margin would
+		   push it to the end. Beside the text the growing text holds it there. */
+		margin-inline: 0;
+		background: color-mix(in oklab, currentColor 7%, transparent);
+	}
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:hover) {
+		background: color-mix(in oklab, currentColor 11%, transparent);
+	}
+	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:active) {
+		background: color-mix(in oklab, currentColor 15%, transparent);
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]:focus-visible) {
 		box-shadow: none;
@@ -624,10 +688,13 @@ on-screen keyboard on a coarse pointer.
 			translate: -50% -50%;
 		}
 	}
-	/* Forced colours: the toast keeps an edge, the focus ring stays visible. */
+	/* Forced colours: the toast and its action keep an edge, the focus ring stays visible. */
 	@media (forced-colors: active) {
-		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"]) {
+		:global([data-sonner-toaster][data-face] [data-sonner-toast][data-styled="true"]) {
 			border: 1px solid CanvasText;
+		}
+		:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
+			border: 1px solid ButtonText;
 		}
 	}
 	/*
