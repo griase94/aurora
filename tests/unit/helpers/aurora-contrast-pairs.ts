@@ -115,10 +115,10 @@ export const PRESS_MIX: Record<string, number> = {
 
 /** The measured APCA ratchet of each pressed pair, [light, Nacht]. */
 const PRESS_LC: Record<string, [number, number]> = {
-  "secondary, from rest on card": [92, 92],
-  "secondary, from hover on card": [84, 90],
-  "secondary, from rest on popover": [92, 89],
-  "secondary, from hover on popover": [84, 87],
+  "secondary, from rest on card": [92, 88],
+  "secondary, from hover on card": [84, 86],
+  "secondary, from rest on popover": [92, 85],
+  "secondary, from hover on popover": [84, 83],
   "critical, from rest": [82, 84],
   "critical, from hover": [89, 88],
   "success, from rest": [87, 88],
@@ -149,7 +149,7 @@ const PRESS_LC: Record<string, [number, number]> = {
  * act's colour in the card (its ground) and in ink-900 (its label), as
  * [Light, Dark]. Held equal to button.css by the contrast test.
  */
-export const WAITING = { ground: [14, 26], ink: [70, 45] } as const;
+export const WAITING = { ground: [14, 26], ink: [70, 45], hint: 40 } as const;
 
 /** The measured APCA ratchet of a waiting label, [Light, Dark]. */
 const WAITING_LC: Record<string, [number, number]> = {
@@ -165,10 +165,10 @@ const WAITING_LC: Record<string, [number, number]> = {
   "primary, dashed on popover": [85, 60],
   "success, dashed on popover": [89, 57],
   "critical, dashed on popover": [85, 60],
-  "critical, bordered on card": [85, 60],
-  "critical, bordered on popover": [85, 58],
-  "warn, bordered on card": [79, 78],
-  "warn, bordered on popover": [79, 76],
+  "critical, bordered on card": [78, 46],
+  "critical, bordered on popover": [78, 45],
+  "warn, bordered on card": [76, 55],
+  "warn, bordered on popover": [76, 53],
 };
 
 function waitingPairs(): Array<(m: Tokens) => Pair> {
@@ -194,17 +194,16 @@ function waitingPairs(): Array<(m: Tokens) => Pair> {
   );
 }
 
-/** A bordered button with a tone waits on the neutral ground: its label alone has the colour. */
+/** A bordered button with a tone waits on the neutral ground: a hint of the colour in the quiet label. */
 function waitingBorderedPairs(): Array<(m: Tokens) => Pair> {
-  const acts = { critical: "--sev-critical", warn: "--sev-warn-accent" };
-  return Object.entries(acts).flatMap(([look, act]) =>
+  const tones = { critical: "--au-critical-text", warn: "--au-warn-text" };
+  return Object.entries(tones).flatMap(([look, tone]) =>
     ["--card", "--popover"].map((surface) => (m: Tokens) => {
-      const i = hexToOklch(px("--card", m)).L < 0.5 ? 1 : 0;
       const on = `bordered on ${surface.slice(2)}`;
       return {
         name: `waiting ${look} button, ${on}`,
-        fg: mixOklab(px(act, m), WAITING.ink[i], px("--ink-900", m)),
-        bg: layered("--au-button-secondary-ground", surface)(m),
+        fg: mixOklab(px(tone, m), WAITING.hint, px("--ink-500", m)),
+        bg: layered("--au-button-secondary-ground", surface, 50)(m),
         role: "body",
         lcPin: WAITING_LC[`${look}, ${on}`]!,
       };
@@ -223,14 +222,20 @@ type Press = {
 
 const token = (name: string) => (m: Tokens) => px(name, m);
 /** A ground that may be a see-through layer of one colour, on the surface under it. */
-const layered = (name: string, surface: string) => (m: Tokens) => {
-  const layer = m[name]!.match(
-    /^color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, transparent\)$/,
-  );
-  return layer
-    ? mixSrgb(px(layer[1]!, m), Number(layer[2]), px(surface, m))
-    : px(name, m);
-};
+const layered =
+  (name: string, surface: string, share = 100) =>
+  (m: Tokens) => {
+    const layer = m[name]!.match(
+      /^color-mix\(in srgb, var\((--[\w-]+)\) ([\d.]+)%, transparent\)$/,
+    );
+    return layer
+      ? mixSrgb(
+          px(layer[1]!, m),
+          (Number(layer[2]) * share) / 100,
+          px(surface, m),
+        )
+      : mixSrgb(px(name, m), share, px(surface, m));
+  };
 /** A hover fill in the label's own colour (`--au-state-hover-mix`). */
 const toned = (label: string, surface: string) => (m: Tokens) =>
   mixSrgb(

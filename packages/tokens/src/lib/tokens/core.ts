@@ -657,14 +657,14 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "au-button-secondary-ground",
     "var(--au-surface-raised)",
     "ground of a neutral button (the secondary Button, a toolbar button): the card's white in Light, in Dark a layer one step above any surface",
-    { tier: "comp", dark: white(4.5) },
+    { tier: "comp", dark: white(9) },
   ),
   core(
     "Button",
     "au-button-secondary-ground-hover",
     "color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%)",
     "the same button under a pointer; a Button with its menu open wears it too",
-    { tier: "comp", dark: white(7.5) },
+    { tier: "comp", dark: white(12) },
   ),
   core(
     "Button",

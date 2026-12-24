@@ -199,6 +199,20 @@ it("a waiting button keeps 4.5:1 for every hue createBrand takes", () => {
           weak.push(
             `${primary} ${mode} on ${name}: ${wcag(label, ground).toFixed(2)}`,
           );
+      // The quiet ink moves with the brand, and a bordered act waits in it. In
+      // Dark its ground is half the neutral button's layer of white.
+      for (const tone of ["critical", "warn"])
+        for (const surface of ["raised", "overlay"]) {
+          const under = role(`au-surface-${surface}`);
+          const ratio = wcag(
+            mixOklab(role(`au-${tone}-text`), WAITING.hint, role("au-ink-3")),
+            i ? mixSrgb("#ffffff", 4.5, under) : under,
+          );
+          if (ratio < 4.5)
+            weak.push(
+              `${primary} ${mode} ${tone} on ${surface}: ${ratio.toFixed(2)}`,
+            );
+        }
     }
   }
   expect(weak).toEqual([]);

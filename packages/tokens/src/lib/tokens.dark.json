@@ -2680,7 +2680,7 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [1, 1, 1],
-        "alpha": 0.045,
+        "alpha": 0.09,
         "hex": "#ffffff"
       },
       "$extensions": {
@@ -2688,7 +2688,7 @@
           "owner": "core",
           "css": {
             "light": "var(--au-surface-raised)",
-            "dark": "color-mix(in srgb, var(--au-ref-white) 4.5%, transparent)"
+            "dark": "color-mix(in srgb, var(--au-ref-white) 9%, transparent)"
           }
         }
       }
@@ -2699,7 +2699,7 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [1, 1, 1],
-        "alpha": 0.075,
+        "alpha": 0.12,
         "hex": "#ffffff"
       },
       "$extensions": {
@@ -2707,7 +2707,7 @@
           "owner": "core",
           "css": {
             "light": "color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%)",
-            "dark": "color-mix(in srgb, var(--au-ref-white) 7.5%, transparent)"
+            "dark": "color-mix(in srgb, var(--au-ref-white) 12%, transparent)"
           }
         }
       }

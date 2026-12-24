@@ -82,7 +82,7 @@ test("tint is a ground without an edge, outline a dashed edge without a ground",
   expect(outline.map((b) => b.label)).toEqual(tint.map((b) => b.label));
   expect(new Set(filled(tint).map((b) => b.ground)).size).toBe(4);
   // A bordered button is not on the axis. One with a tone waits on the ground
-  // and edge of the neutral one, never on its tint: only its label has a colour.
+  // and edge of the neutral one, never on its tint: a hint in its label tells it.
   const bordered = (all: Painted[]) =>
     all.filter((b) => BORDERED.includes(b.look));
   expect(bordered(outline)).toEqual(bordered(tint));
@@ -94,7 +94,6 @@ test("tint is a ground without an edge, outline a dashed edge without a ground",
       look: "",
       label: "",
     });
-  expect(critical!.label).toBe(filled(tint)[2]!.label);
   expect(
     new Set([neutral, critical, warn].map((b) => b!.label)).size,
     "each has a label of its own",

@@ -211,12 +211,12 @@
     /* ground of a neutral button (the secondary Button, a toolbar button): the card's white in Light, in Dark a layer one step above any surface */
     --au-button-secondary-ground: light-dark(
       var(--au-surface-raised),
-      color-mix(in srgb, var(--au-ref-white) 4.5%, transparent)
+      color-mix(in srgb, var(--au-ref-white) 9%, transparent)
     );
     /* the same button under a pointer; a Button with its menu open wears it too */
     --au-button-secondary-ground-hover: light-dark(
       color-mix(in oklch, var(--au-surface-raised), var(--au-ink-1) 6%),
-      color-mix(in srgb, var(--au-ref-white) 7.5%, transparent)
+      color-mix(in srgb, var(--au-ref-white) 12%, transparent)
     );
     /* ground of a secondary button that is disabled, a toned one too: none, so it does not read as one under a pointer */
     --au-button-secondary-ground-off: transparent;

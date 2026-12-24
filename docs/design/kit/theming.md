@@ -462,8 +462,8 @@ The recipe is in `button.css`, not in a role, because the act's colour can be
 the caller's (`--au-button-fill`): 14 % of it in the card in Light, 26 % in
 Dark, and a label of 70 % and 45 % of it in the ink. The label keeps 4.5:1 in
 both looks on the card, the muted ground and an overlay. A bordered button is
-not on the axis: it waits on the neutral ground with the neutral edge, and one
-with a tone keeps its colour in the label. A ghost waits with a quiet label.
+not on the axis: it waits on half the neutral ground with the neutral edge, and one
+with a tone keeps 40 % of it in its quiet label. A ghost waits with a quiet label.
 
 A dashed edge is also the sign of a drop zone. In a form with an upload field
 keep `tint`.

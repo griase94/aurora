@@ -230,14 +230,13 @@ describe("a filled button waits in a hint of its own colour", () => {
   });
 
   it.each([
-    ["critical-subtle", "critical"],
-    ["warn-subtle", null],
-  ])("%s waits as the neutral bordered button does, with its colour in the label alone", (look, act) => {
-    const { "--gate-ground": ground, "--gate-edge": edge, "--gate-ink": ink, "--_act": own, ...rest } = gateTokens(look);
+    ["critical-subtle", "--au-critical-text"],
+    ["warn-subtle", "--au-warn-text"],
+  ])("%s waits as the neutral bordered button does, with a hint of its colour in the quiet label", (look, tone) => {
+    const { "--gate-ground": ground, "--gate-edge": edge, "--gate-ink": ink, ...rest } = gateTokens(look);
     const neutral = gateTokens("secondary");
     expect([ground, edge]).toEqual([neutral["--gate-ground"], neutral["--gate-edge"]]);
-    expect(ink).toBe(gateTokens("primary")["--gate-ink"]);
-    expect(own).toBe(act ? gateTokens(act)["--_act"] : "var(--sev-warn-accent)");
+    expect(ink).toBe(`color-mix(in oklab, var(${tone}) 40%, var(--ink-500))`);
     expect(rest).toEqual({});
     expect(neutral["--gate-ink"]).toBe("var(--ink-500)");
   });
