@@ -38,8 +38,8 @@ const GLYPH = 1.375;
 
 /** From how many letters on the page's language may divide a word (`hyphenate-limit-chars` in SEGMENT_STRETCH). */
 const DIVIDED_FROM = 14;
-/** What such a word needs at least, as a share of its width: about the longer half and its hyphen. */
-const HALF = 0.55;
+/** The part of such a word that its longer half takes with its hyphen, about: "Mitglied-schaft". */
+const HALF = 0.6;
 
 const width = (word: string) =>
   Array.from(word).reduce(
@@ -47,47 +47,62 @@ const width = (word: string) =>
     0,
   );
 
-const longest = (label: string) =>
-  label.split(SPACE).reduce((a, b) => (width(b) > width(a) ? b : a));
+/**
+ * What a word needs at least, its widest piece: a line may end after a hyphen
+ * or a slash, at a soft hyphen, and in a long piece where the language allows.
+ */
+const least = (word: string) =>
+  Math.max(
+    ...word
+      .replace(/[-/](?=\p{L})/gu, "$&\u00ad")
+      .split("\u00ad")
+      .map(
+        (piece) =>
+          width(piece) * (piece.replace(/\P{L}/gu, "").length < DIVIDED_FROM ? 1 : HALF),
+      ),
+  );
+
+const widest = (label: string, of: (word: string) => number) =>
+  Math.max(...label.split(SPACE).map(of));
 
 /** About how wide the longest word of a label is, in em of its text. */
-export const wordRoom = (label: string): number => width(longest(label));
+export const wordRoom = (label: string): number => widest(label, width);
 
 const sum = (some: readonly number[]) => some.reduce((a, b) => a + b, 0);
+const hundredths = (em: number) => Math.ceil(em * 100) / 100;
 
 /**
  * The smallest width of every segment of a stretched track, as CSS: what
  * stands beside its longest word, and that word. Where the track is too narrow
- * for all words, those that no language rule divides come first: "Monatlich"
- * stays whole and "Vierteljährlich" becomes "Viertel-jährlich". Words of one
- * kind share what there is fairly: each has at most an equal part of what the
- * shorter ones leave. All of them together always fit.
+ * for all words, each first gets the least it needs, so "Monatlich" stays whole
+ * and "Vierteljährlich" becomes "Viertel-jährlich"; what is left goes to the
+ * words that could use more. Both are shared fairly: nobody has more than an
+ * equal part of what those with a smaller need leave. All of them together
+ * always fit.
  */
 export function segmentRooms(segments: readonly { label: string; glyph: boolean }[]): string[] {
   const words = segments.map(({ label }) => {
-    const word = longest(label);
-    return {
-      em: Math.ceil(width(word) * 100) / 100,
-      divides: Array.from(word).length >= DIVIDED_FROM || word.includes("\u00ad"),
-    };
+    const need = hundredths(widest(label, least));
+    return { need, more: hundredths(wordRoom(label)) - need };
   });
   const glyphs = segments.filter((s) => s.glyph).length;
   const beside = (segments.length - 1) * GAP + glyphs * GLYPH;
   const forWords = `100% - ${beside}rem - ${segments.length * 2} * var(--_segment-pad)`;
-  const wholes = words.filter((w) => !w.divides).map((w) => w.em);
-  const divided = words.filter((w) => w.divides).map((w) => w.em);
-  /** The most one of `some` may have beside `others` em, whoever of them needs less: the largest of these parts. */
-  const share = (some: number[], others: number) =>
-    [...some]
+  /** The most each of `some` may have once `taken` em are given away: the largest of these parts, whoever needs less. */
+  const fair = (some: number[], taken: number) =>
+    some
       .sort((a, b) => a - b)
-      .map((_, i, all) => {
-        const taken = others + sum(all.slice(0, i));
-        return `(${forWords} - ${taken.toFixed(2)}em) / ${all.length - i}`;
+      .map((_, i) => {
+        const given = (taken + sum(some.slice(0, i))).toFixed(2);
+        return `(${forWords} - ${given}em) / ${some.length - i}`;
       })
       .join(", ");
-  const most = { whole: share(wholes, HALF * sum(divided)), divided: share(divided, sum(wholes)) };
-  return words.map(({ em, divides }, i) => {
+  const needs = words.map((w) => w.need);
+  const first = fair([...needs], 0);
+  const then = fair(words.map((w) => w.more).filter((more) => more > 0), sum(needs));
+  return words.map(({ need, more }, i) => {
     const own = `2 * var(--_segment-pad)${segments[i]!.glyph ? ` + ${GLYPH}rem` : ""}`;
-    return `calc(${own} + min(${em.toFixed(2)}em, max(0px, ${divides ? most.divided : most.whole})))`;
+    const rest = more > 0 ? ` + min(${more.toFixed(2)}em, max(0px, ${then}))` : "";
+    return `calc(${own} + min(${need.toFixed(2)}em, max(0px, ${first}))${rest})`;
   });
 }

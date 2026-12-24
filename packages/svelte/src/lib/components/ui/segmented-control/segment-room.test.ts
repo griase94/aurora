@@ -106,7 +106,7 @@ describe("the room of a stretched segment", () => {
       if (label.length < 14) return expect(has, label).toBeGreaterThanOrEqual(need - 0.01);
       expect(has, label).toBeLessThan(need);
       // Room for its longer half: "Viertel-jährlich".
-      expect(has, label).toBeGreaterThanOrEqual(need * 0.55);
+      expect(has, label).toBeGreaterThanOrEqual(need * 0.58);
     });
   });
 
@@ -124,15 +124,35 @@ describe("the room of a stretched segment", () => {
     expect(transfer).toBeCloseTo(debit!, 6);
   });
 
-  it("a soft hyphen divides a word of any length", () => {
-    const [plain] = segmentRooms(segments("Mitgliedschaft", "Beitragsfrei"));
-    const [, soft] = segmentRooms(segments("Mitgliedschaft", "Beitrags\u00adfrei"));
-    expect(plain).not.toBe(soft);
-    const [, free] = resolve(segmentRooms(segments("Bar", "Beitrags\u00adfrei", "Lastschrift")), {
-      inner: 230,
-      pad: 8,
-    });
-    expect(free! - 16).toBeLessThan(wordRoom("Beitragsfrei") * 14);
+  it("a short word beside a long one in the same label stays whole", () => {
+    const labels = segments("Vierteljährliche Lastschrift", "Monatliche Überweisung");
+    const [quarter] = resolve(segmentRooms(labels), { inner: 200, pad: 8 });
+    expect(quarter! - 16).toBeGreaterThanOrEqual(wordRoom("Lastschrift") * 14 - 0.01);
+  });
+
+  it("each of two long words keeps room for its longer half", () => {
+    const labels = ["Mitgliedschaft", "Freundschaftsmitgliedschaft"];
+    const widths = resolve(segmentRooms(segments(...labels)), { inner: 225, pad: 8 });
+    labels.forEach((label, i) =>
+      expect(widths[i]! - 16, label).toBeGreaterThanOrEqual(wordRoom(label) * 14 * 0.6 - 0.01),
+    );
+  });
+
+  it.each([
+    ["a soft hyphen", "Beitrags\u00adfreiheit"],
+    ["a hyphen", "Beitrags-Freiheit"],
+    ["a slash", "Beitrag/Freiheit"],
+  ])("%s divides a word", (_, divided) => {
+    const beside = (word: string) =>
+      resolve(segmentRooms(segments("Bar", word, "Überweisung")), { inner: 250, pad: 8 })[2]! - 16;
+    const need = wordRoom("Überweisung") * 14;
+    expect(beside(divided)).toBeGreaterThanOrEqual(need - 0.01);
+    expect(beside("Beitragsfrei1")).toBeLessThan(need);
+  });
+
+  it("a figure after a slash is no place to end a line", () => {
+    const [year] = segmentRooms(segments("2025/26"));
+    expect(px(year!, { inner: 60, pad: 0 })).toBeCloseTo(wordRoom("2025/26") * 14, 0);
   });
 
   it("a glyph asks for its own place", () => {
