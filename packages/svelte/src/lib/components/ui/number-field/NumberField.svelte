@@ -128,7 +128,7 @@
 
 	const BUTTON = [
 		"relative inline-flex shrink-0 cursor-default touch-manipulation select-none items-center justify-center text-ink-500",
-		"transition-colors duration-(--dur-fast) hover:not-aria-disabled:bg-secondary hover:not-aria-disabled:text-ink-900 active:not-aria-disabled:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)]",
+		"transition-colors duration-(--dur-fast) hover:not-aria-disabled:bg-(--_field-plate) hover:not-aria-disabled:text-ink-900 active:not-aria-disabled:bg-[color-mix(in_oklch,currentColor_var(--au-state-press-mix,14%),transparent)]",
 		"group-data-readonly/input:hidden aria-disabled:text-ink-300 forced-colors:aria-disabled:text-[GrayText]",
 	].join(" ");
 	/** `--_h` is the control's height at this size, so a row or density scope moves the buttons with the field. */
@@ -136,7 +136,7 @@
 		trailing:
 			"h-[calc(var(--_h)-0.5rem)] w-7 rounded-md after:absolute after:inset-x-0 after:-inset-y-1 pointer-coarse:w-11 [&_svg]:size-4",
 		split:
-			"size-[calc(var(--_h)-0.5rem)] rounded-md bg-secondary text-ink-700 after:absolute after:-inset-1 [&_svg]:size-4",
+			"size-[calc(var(--_h)-0.5rem)] rounded-md bg-(--_field-plate) text-ink-700 after:absolute after:-inset-1 [&_svg]:size-4",
 		stacked: "h-[calc((var(--_h)-0.5rem)/2)] w-6 rounded-sm [&_svg]:size-3.5",
 	};
 </script>

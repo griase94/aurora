@@ -224,7 +224,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Fields",
     "au-field-placeholder",
     "var(--au-ink-3)",
-    "placeholder, ghost and quiet words in a field (>= 4.5:1 on its ground, in a dialog too)",
+    "placeholder, ghost and quiet words in a field (>= 4.5:1 on a card; a little lighter in Dark, for a field in a dialog)",
     {
       dark: "color-mix(in srgb, var(--au-ink-3) 75%, var(--au-ink-2))",
       aliases: ["placeholder"],
