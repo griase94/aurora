@@ -197,7 +197,7 @@ describe("Tabs", () => {
       const frame = list.closest<HTMLElement>('[data-slot="tabs"]')!;
       expect(frame.className.split(/\s+/)).toContain("bg-(--segment-track)");
       const on = screen.getByRole("tab", { selected: true }).className.split(/\s+/);
-      expect(on).toContain("text-(--segment-on-ink)");
+      expect(on).toContain("text-(--segment-on-ink,var(--primary-text))");
       expect(on).toContain("hit-area");
       cleanup();
     }
@@ -219,7 +219,7 @@ describe("Tabs", () => {
       expect(label?.textContent).toBe(name);
       expect(label?.getAttribute("data-label")).toBe(name);
       expect(label?.className.split(/\s+/)).toEqual(
-        expect.arrayContaining(["after:font-semibold", "after:invisible", "after:h-0"]),
+        expect.arrayContaining(["after:font-(weight:--segment-on-weight,600)", "after:invisible", "after:h-0"]),
       );
     }
     expect(screen.getByRole("tab", { name: "Belege 3" })).toBeTruthy();

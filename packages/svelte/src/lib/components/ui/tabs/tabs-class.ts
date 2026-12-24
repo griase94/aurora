@@ -3,11 +3,13 @@ import { cn } from "../../../utils.js";
 import {
   OVERFLOW_FADE,
   SEGMENT_BASE,
+  SEGMENT_CORNER,
   SEGMENT_INDICATOR,
   SEGMENT_OFF,
   SEGMENT_ON,
   SEGMENT_SIZE,
   SEGMENT_TRACK_GROUP,
+  SEGMENT_TRACK_SHAPE,
   SEGMENT_TRACK_SURFACE,
 } from "../segmented-control/segment-class.js";
 import { OVERFLOW_FADE_RTL } from "../segmented-control/sliding-indicator.js";
@@ -26,14 +28,16 @@ const LINE = "border-b border-(--au-edge-hairline)";
 
 /**
  * The frame: what stays whole while the strip scrolls. `segmented`: the well
- * (edge, fill, radius), the control height border-box, so a strip that
- * overflows at 390 fades its segments and keeps its own right edge.
+ * (edge, fill, radius), so a strip that overflows at 390 fades its segments
+ * and keeps its own right edge. It grows round the segments; in a row scope it
+ * is the row height border-box and the segments stretch into it.
  */
 export const frameClass = (look: TabsLook, line: boolean, hug: boolean) =>
   look === "segmented"
     ? cn(
         SEGMENT_TRACK_SURFACE,
-        "flex min-h-control-md min-w-0 px-1",
+        SEGMENT_TRACK_SHAPE.md,
+        "flex min-w-0 px-1",
         hug && "w-fit max-w-full",
       )
     : cn("flex min-w-0", line && LINE);
@@ -60,8 +64,8 @@ export const stripClass = (look: TabsLook) =>
     ? cn(
         SEGMENT_TRACK_GROUP,
         // -my-px lays the scroller over the frame's 1px border, so it is the
-        // frame's full 44px tall and clips no segment's touch region on a
-        // phone (42, the border ate a pixel each side); py-[5px]
+        // frame's full height and clips no segment's touch region on a
+        // phone (the border would eat a pixel each side); py-[5px]
         // keeps the segments exactly where py-1 inside the border had them.
         // `overflow-y-hidden`: a segment's 44px touch region (hit-area) is
         // taller than the strip, and an overflow-x scroller would otherwise
@@ -89,6 +93,7 @@ export function indicatorClass(look: TabsLook, rule: string): string {
     // A chip that travels the strip takes the ladder's longer step.
     return cn(
       SEGMENT_INDICATOR,
+      SEGMENT_CORNER.md,
       "duration-(--dur-base) ease-(--ease-out-expo)",
     );
   return look === "soft"
@@ -158,7 +163,9 @@ export function tabClass(
       // past that the TRACK scrolls (scroll-x-quiet + the edge fade),
       // never the page. `shrink-0` keeps a label whole.
       "shrink-0 transition-[color,background-color,box-shadow,scale]",
-      tab.hug ? "px-4" : "flex-1 px-2",
+      tab.hug
+        ? "in-data-[control-scope=row]:px-4"
+        : "flex-1 px-2 in-data-[control-scope=row]:px-2",
       tab.active ? SEGMENT_ON : !tab.disabled && [SEGMENT_OFF, "press-scale"],
       off,
     );

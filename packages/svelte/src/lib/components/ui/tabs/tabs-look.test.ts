@@ -78,7 +78,25 @@ describe("soft", () => {
 describe("every look", () => {
   it.each(["underline", "soft", "segmented"] as const)("%s: height from the control role, travel from the ladder", (variant) => {
     const { on, frame, indicator, strip } = draw({ variant });
-    expect(words(variant === "segmented" ? frame : on)).toContain("min-h-control-md");
+    // Segmented: the segment is the control and the well grows round it.
+    const height =
+      variant === "segmented" ? "min-h-(--segment-h,var(--au-control-h-row))" : "min-h-control-md";
+    expect(words(on)).toContain(height);
+    if (variant === "segmented") {
+      expect(words(frame)).toEqual(
+        expect.arrayContaining([
+          "min-h-(--segment-track-h,var(--au-control-h-row))",
+          "rounded-(--segment-track-radius,var(--au-radius-surface))",
+          "in-data-[control-scope=row]:min-h-control-row",
+        ]),
+      );
+      expect(words(on)).toEqual(
+        expect.arrayContaining([
+          "rounded-(--segment-radius,var(--au-radius-control))",
+          "text-(length:--segment-text,0.875rem)",
+        ]),
+      );
+    }
     // One duration: the merged class list drops the shorter step.
     expect(words(indicator).filter((c) => c.startsWith("duration-"))).toEqual(["duration-(--dur-base)"]);
     expect(words(indicator).filter((c) => c.startsWith("ease-"))).toEqual(["ease-(--ease-out-expo)"]);
@@ -122,7 +140,7 @@ describe("layout", () => {
     cleanup();
     const hug = draw({ variant: "segmented", layout: "hug" });
     expect(words(hug.on)).not.toContain("flex-1");
-    expect(words(hug.on)).toContain("px-4");
+    expect(words(hug.on)).toContain("px-(--segment-px,1rem)");
     expect(words(hug.frame)).toEqual(expect.arrayContaining(["w-fit", "max-w-full"]));
   });
 });

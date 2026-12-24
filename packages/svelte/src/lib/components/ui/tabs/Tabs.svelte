@@ -682,7 +682,7 @@
 		<span
 			data-slot="segment-label"
 			data-label={tab.label}
-			class={cn(SEGMENT_LABEL, look === 'soft' ? 'items-start' : 'items-center', LABEL_CAP, 'after:max-w-full')}
+			class={cn(SEGMENT_LABEL, look === 'soft' ? 'items-start after:font-semibold' : 'items-center', LABEL_CAP, 'after:max-w-full')}
 			><span class="max-w-full truncate">{tab.label}</span></span
 		>
 	{/if}
