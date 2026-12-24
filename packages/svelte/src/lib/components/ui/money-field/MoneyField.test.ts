@@ -475,10 +475,59 @@ describe("paste lines, rounding and the summing line", () => {
     expect(out("value")).toBe("4890");
   });
 
+  it("a number beside the amount is never glued to it: the field asks, the chip answers", async () => {
+    const { container } = render(Harness);
+    paste("Rechnung 4711 250,00 €");
+    expect(field().value).toBe("");
+    expect(out("value")).toBe("");
+    const chips = [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        "[data-slot=money-ask] [data-smart-chip]",
+      ),
+    ];
+    expect(chips.map((c) => c.textContent?.trim())).toEqual([`250,00${EUR}`]);
+    await fireEvent.click(chips[0]!);
+    await settle();
+    expect(field().value).toBe("250,00");
+    expect(out("value")).toBe("25000");
+  });
+
+  it("a text with two readings is refused with its reason and changes nothing", () => {
+    const { container } = render(Harness);
+    typeChars("12");
+    field().setSelectionRange(0, 2);
+    paste("0.250");
+    expect(field().value).toBe("12");
+    expect(out("value")).toBe("1200");
+    expect(line(container).textContent).toContain("„0.250“");
+  });
+
+  it("an amount cut with backspace keeps its value on screen and in the form", async () => {
+    render(Harness);
+    typeChars("1234");
+    await leave();
+    expect(field().value).toBe("1.234,00");
+    field().focus();
+    field().setSelectionRange(8, 8);
+    for (let i = 0; i < 4; i++) {
+      field().dispatchEvent(
+        new InputEvent("beforeinput", {
+          inputType: "deleteContentBackward",
+          cancelable: true,
+        }),
+      );
+      flushSync();
+    }
+    expect(field().value).toBe("123");
+    expect(out("value")).toBe("12300");
+    await leave();
+    expect(field().value).toBe("123,00");
+  });
+
   it("a second paste in the same visit says what it left out too", () => {
     const { container } = render(Harness);
-    paste("Rechnung 4711 über 24,60 €");
-    expect(line(container).textContent).toContain("„Rechnung 4711 über“ haben wir weggelassen.");
+    paste("Summe: 24,60 €");
+    expect(line(container).textContent).toContain("„Summe“ haben wir weggelassen.");
     field().setSelectionRange(0, field().value.length);
     paste("Bäcker 3,20");
     expect(field().value).toBe("3,20");

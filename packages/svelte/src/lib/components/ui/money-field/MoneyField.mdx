@@ -13,8 +13,9 @@ Three receipts, one field. Type `12,50 + 3,20 + 8,90` and the line keeps the sum
 „Aus 12,50 + 3,20 + 8,90 gerechnet · Rechenweg zeigen“. `3 × 4,50` just works, `10 : 3` says it
 rounded, and a third decimal, a letter or a leading minus is refused with its reason, never
 dropped. Paste from anywhere: a bank statement, a spreadsheet column, a list in one line
-(summed); when a pasted `1,234` could mean two amounts, the field asks instead of picking.
-Built on SmartField.
+(summed). The field never guesses: where a pasted `1,234` could mean two amounts, or a number
+stands beside the amount (`Rechnung 4711 250,00 €`), it asks; `0.250` could be 0,25 or 250 and is
+refused. Built on SmartField.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -167,7 +168,9 @@ Money is integer cents. `cents` (number or null) is the only money channel: seed
 with it, read it back from it. `text` is what the person typed, for drafts. A digits-only text
 is never read as minor units (`"12"` is 12,00). Forms receive integer cents under `name`
 through `formdata`; without JS the typed text is posted and the server reads it with
-`parseMoneyText` from `money-paste.ts`: same rules, same module.
+`parseMoneyText` from `money-paste.ts`: same rules, same module. A text without one clear reading
+comes back with `minor: null`, the verdict `malformed` and the text itself in `raw`; only a blank
+one is `empty`.
 
 <KitProps of={Stories} />
 
