@@ -296,6 +296,7 @@
 					{ key: "a", label: "Mitgliedschaftsart", value: "Fördermitgliedschaft auf Lebenszeit" },
 					{ key: "b", label: "Rechnungsempfängeranschrift" },
 					{ key: "c", label: "Zahlungsart", value: "Bar" },
+					{ key: "d", label: "Suche", value: "Protokoll der Mitgliederversammlung" },
 				]}
 				onRemove={() => {}}
 			/>

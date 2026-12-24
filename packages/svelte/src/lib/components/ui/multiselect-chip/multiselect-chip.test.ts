@@ -70,14 +70,35 @@ describe("ui/multiselect-chip", () => {
     expect(press(true)).toBe(false);
   });
 
-  it("label and value share the room: neither has a cap of its own", () => {
+  it("label and value share the room without a cap; a long value gives way first, a short one never", () => {
     render(MultiselectChip, { props: { label: "Zahlungsart", value: "Bar", onRemove: vi.fn() } });
-    for (const text of ["Zahlungsart", "Bar"]) {
+    render(MultiselectChip, { props: { label: "Suche", value: "Mitgliederversammlung", onRemove: vi.fn() } });
+    for (const text of ["Zahlungsart", "Bar", "Suche", "Mitgliederversammlung"]) {
       const half = screen.getByText(text);
       expect(half.classList).toContain("truncate");
-      expect(half.classList).toContain("min-w-0");
-      expect(half.className).not.toMatch(/max-w-|shrink-0/);
+      expect(half.className).not.toMatch(/max-w-/);
     }
+    expect(screen.getByText("Suche").classList).toContain("min-w-0");
+    expect(screen.getByText("Bar").classList).toContain("shrink-0");
+    expect(screen.getByText("Mitgliederversammlung").className).toContain("shrink-[9999]");
+  });
+
+  it("a held Enter does not press what takes the focus after the chip", () => {
+    const onRemove = vi.fn();
+    render(MultiselectChip, { props: { label: "Status", value: "Offen", onRemove } });
+    const next = document.createElement("button");
+    document.body.append(next);
+    const press = (el: Element, type: string, repeat = false) => {
+      const e = new KeyboardEvent(type, { key: "Enter", repeat, bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(press(screen.getByRole("button", { name: /entfernen/i }), "keydown")).toBe(false);
+    expect(press(next, "keydown", true)).toBe(true);
+    press(next, "keyup");
+    expect(press(next, "keydown")).toBe(false);
+    expect(press(next, "keydown", true)).toBe(false);
+    next.remove();
   });
 
   it("has an accessible aria-label on the remove button", () => {

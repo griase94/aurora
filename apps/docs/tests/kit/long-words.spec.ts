@@ -62,14 +62,18 @@ for (const width of [320, 1440]) {
         .map((chip) => chip.textContent!.trim());
     }, chips);
     expect(out).toEqual([]);
-    // A chip that fits is not cut, although its label is most of it.
-    const short = page
-      .locator("[data-slot=filter-chip]", { hasText: "Zahlungsart" })
-      .locator("span")
-      .first();
-    expect(await short.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-      true,
-    );
+    // A chip that fits is not cut, although its label is most of it; a short
+    // label stays whole beside a value that does not fit.
+    for (const text of ["Zahlungsart", "Suche"]) {
+      const label = page
+        .locator("[data-slot=filter-chip]", { hasText: text })
+        .locator("span")
+        .first();
+      expect(
+        await label.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        text,
+      ).toBe(true);
+    }
   });
 
   test(`Components/Actions/DrillLink · a long word breaks inside the label at ${width}`, async ({
