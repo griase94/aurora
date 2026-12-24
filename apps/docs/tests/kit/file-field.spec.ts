@@ -90,13 +90,19 @@ const broken = (page: Page) =>
           out.push(`${name} is cut`);
       }
       const words = frame
-        .querySelector('[data-slot="file-field-main"]')!
+        .querySelector('[data-slot="file-field-words"]')!
         .getBoundingClientRect();
       for (const act of frame.querySelectorAll(
         "[data-slot=file-field-actions], [data-slot=file-field-photo], [data-slot=file-field-photo-button], [data-slot=file-field-choose-button]",
       )) {
         const a = act.getBoundingClientRect();
-        if (a.width && a.left < words.right - 0.5 && a.right > words.left + 0.5)
+        if (
+          a.width &&
+          a.left < words.right - 0.5 &&
+          a.right > words.left + 0.5 &&
+          a.top < words.bottom - 0.5 &&
+          a.bottom > words.top + 0.5
+        )
           out.push(
             `${label}: ${(act as HTMLElement).dataset["slot"]} on words`,
           );
@@ -134,7 +140,7 @@ for (const [width, finger] of [
         await expect.poll(() => gaps(page)).toEqual([]);
       });
 
-    test("an empty, a busy and a filled field are equally high", async ({
+    test("equally high empty, busy and filled; read-only is one line", async ({
       page,
     }) => {
       await open(page, "layouts");
@@ -150,7 +156,7 @@ for (const [width, finger] of [
           .evaluateAll((els) =>
             els.map((el) => el.getBoundingClientRect().height),
           );
-        expect(heights, layout).toEqual([height, height, height, height]);
+        expect(heights, layout).toEqual([...Array(5).fill(height), 64]);
       }
     });
 
@@ -236,6 +242,120 @@ test.describe("the look answers to the field's width and the pointer", () => {
       await expect(photo).toBeHidden();
     });
   });
+});
+
+for (const [width, stage] of [
+  [390, 174],
+  [320, 128],
+] as const)
+  test.describe(`the place at ${width}`, () => {
+    test.use({ viewport: { width, height: 900 }, ...FINGER });
+    test("fills the height of its layout", async ({ page }) => {
+      await open(page, "layouts");
+      for (const [layout, side] of [
+        ["row", 44],
+        ["split", 72],
+        ["stage", stage],
+      ] as const) {
+        const places = page.locator(
+          `[data-layout="${layout}"]:not([data-view="empty"], [data-readonly]) [data-slot="file-field-place"]`,
+        );
+        expect(
+          await places.evaluateAll((els) =>
+            els.map((el) => {
+              const r = el.getBoundingClientRect();
+              return [r.width, r.height];
+            }),
+          ),
+          layout,
+        ).toEqual(Array(3).fill([side, side]));
+      }
+    });
+
+    test("an empty split carries its mark where every field does", async ({
+      page,
+    }) => {
+      await open(page, "layouts");
+      for (const layout of ["split", "stage"]) {
+        const at = await page
+          .locator(
+            `[data-layout="${layout}"][data-invalid] [data-slot="file-field-frame"]`,
+          )
+          .evaluate((frame) => {
+            const box = frame.getBoundingClientRect();
+            const mark = frame
+              .querySelector('[data-slot="file-field-mark"] svg')!
+              .getBoundingClientRect();
+            return [mark.width, mark.top - box.top, box.right - mark.right];
+          });
+        // 12 px inside the frame's 1 px edge.
+        expect(at, layout).toEqual([16, 13, 13]);
+      }
+    });
+  });
+
+for (const [width, word] of [
+  [390, false],
+  [1280, true],
+] as const)
+  test.describe(`replacing at ${width}`, () => {
+    test.use({ viewport: { width, height: 900 } });
+    test(word ? "says the word" : "is a glyph", async ({ page }) => {
+      await open(page, "playground");
+      await page.locator('input[type="file"]').setInputFiles(PDF);
+      const replace = page.getByRole("button", {
+        name: "Replace receipt-march.pdf",
+      });
+      await expect(replace).toBeVisible();
+      await expect(replace.getByText("Replace")).toBeVisible({ visible: word });
+      await expect(replace.locator("svg")).toBeVisible({ visible: !word });
+      const [a, b] = [
+        (await replace.boundingBox())!,
+        (await page.getByRole("button", { name: /^Remove/ }).boundingBox())!,
+      ];
+      expect(a.height).toBe(b.height);
+    });
+  });
+
+test("read-only wears the look of every read-only field, `plain` too", async ({
+  page,
+}) => {
+  await open(page, "layouts");
+  const look = () =>
+    page
+      .locator('[data-layout="stage"][data-readonly]')
+      .evaluate((field: HTMLElement) => {
+        const frame = field.querySelector<HTMLElement>(
+          '[data-slot="file-field-frame"]',
+        )!;
+        const probe = document.createElement("i");
+        probe.style.cssText =
+          "border: 1px solid var(--au-field-edge-readonly); background: var(--au-field-readonly-ground)";
+        frame.append(probe);
+        const own = getComputedStyle(frame);
+        const family = getComputedStyle(probe);
+        const out = {
+          edge: own.borderTopColor === family.borderTopColor,
+          ground: own.backgroundColor === family.backgroundColor,
+          line: own.borderTopWidth,
+          lock: frame.querySelector("svg.lucide-lock")!.getBoundingClientRect()
+            .width,
+        };
+        probe.remove();
+        return out;
+      });
+  expect(await look()).toEqual({
+    edge: true,
+    ground: true,
+    line: "1px",
+    lock: 14,
+  });
+  await page
+    .locator('[data-layout-frame="stage"]')
+    .evaluate((el) => el.setAttribute("data-aurora-readonly", "plain"));
+  await expect
+    .poll(look)
+    .toEqual({ edge: true, ground: true, line: "0px", lock: 0 });
 });
 
 test("a chosen file and a dropped one are what the form posts", async ({

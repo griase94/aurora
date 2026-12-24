@@ -19,7 +19,8 @@ file input posts the file, so the form works like any other.
 ### Rules
 
 - Put it in a `FieldGroup` or a `Field.Root`: they bring the label, the hint and the error.
-- Say what fits in the hint. `accept` and `maxBytes` hold it, for a dropped file too.
+- Set `accept` and `maxBytes`: a dropped file is held to them too, and a row names them itself. A `split` has no room for that line; where it matters, say it in the hint.
+- Give the hint what no limit can say: "The date and the amount must be readable."
 - Check the file again on the server: `accept` and `maxBytes` help a person, they protect nothing.
 - Show a file the server already has as `stored`, and save its removal in `onStoredChange`.
 - Compress or scan in `prepare`; the field shows the progress and the form waits.
@@ -70,7 +71,10 @@ answers to the field's own width, `split` under 24rem and `row` from there.
 - `split`: whole parts to press, with no button inside. With `capture`, a finger gets two halves: the camera and the picker.
 - `stage`: the same, tall, for a column of its own.
 
-A file, once there, is the row in every layout, and the frame keeps the layout's height.
+A file, once there, is a row in every layout: its picture or glyph fills the frame's
+height, 44 px in `row`, 72 in `split` and 174 in `stage`, and the frame stays as high as
+it was. A `stage` under 22rem puts the picture above the name. From 28rem of its own
+width the field says "Replace"; below that a glyph stands for the word.
 
 <Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
 
@@ -80,6 +84,8 @@ A file, once there, is the row in every layout, and the frame keeps the layout's
 fit is turned away with its reason: the wrong type, too large, empty or not
 readable, more than one at once, or what `prepare` could not do. The file held
 before stays, and the sentence says so. The reason stands where the field's error stands.
+
+Read-only is one line of 64 px in every layout, in the read-only look of every field.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -116,7 +122,7 @@ file, or a button that goes with its state, gives the focus back to the input.
 ## 08 Content & voice
 
 - The label names the document ("Receipt"), never the act ("Upload").
-- The hint says what fits in a person's words; the field derives its own short line from `accept` and `maxBytes`.
+- The hint says in a person's words what makes the file useful; a row derives its own short line from `accept` and `maxBytes`.
 - A refusal names the file and what would fit. "Try it again" stands only where that can help.
 
 ## 09 Playground
@@ -136,7 +142,8 @@ took and for a removal, never for one it refused. Replacing a `stored` file sets
 ## 11 Tokens
 
 The frame wears the fields' own edge and ground: `--au-field-edge`, and `--au-field-ground`
-where it is set, else the card's own.
+where it is set, else the card's own. Read-only takes `--au-field-edge-readonly` and
+`--au-field-readonly-ground`, and `data-aurora-readonly` picks its look here too.
 
 <KitTokens />
 

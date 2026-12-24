@@ -31,6 +31,8 @@ export interface FileFieldMessages {
   chosen: (o: { name: string }) => string;
   /** The button that chooses another file. */
   replace: (o: { name: string }) => string;
+  /** The same button's visible word, where the field has room for it; part of `replace`. */
+  replaceShort: string;
   /** The button that takes the file out. */
   remove: (o: { name: string }) => string;
   /** The button that stops `prepare`. */
@@ -69,6 +71,7 @@ export const fileFieldMessagesEn: FileFieldMessages = {
   wait: "Wait until the file is ready, or cancel it.",
   chosen: ({ name }) => `${name} chosen`,
   replace: ({ name }) => `Replace ${name}`,
+  replaceShort: "Replace",
   remove: ({ name }) => `Remove ${name}`,
   cancel: ({ name }) => `Cancel ${name}`,
   open: ({ name }) => `Open ${name} in a new tab`,

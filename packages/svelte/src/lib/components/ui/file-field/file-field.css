@@ -7,7 +7,8 @@
    default, `split` and `stage` write theirs over them, and `auto` takes the
    split's while the field is narrower than 24rem. The height is one of them, so
    an empty, a busy and a filled field are equally high; only what fills the
-   frame changes. Whatever holds a file is drawn as the row in every layout.
+   frame changes. A field that holds a file is a row again, with a place that
+   fills the layout's height. Read-only is the row's height in every layout.
 
    Hooks: --au-field-ground (the ground of every field) and --au-field-width.
    Everything sits in aurora.components, so a utility on the host still wins.
@@ -24,25 +25,28 @@
   [data-slot="file-field-frame"] {
     /* The row. */
     --_ground: var(--au-field-ground, var(--card));
+    --_box: 1;
     --_h: 4rem;
     --_flow: row;
     --_align: start;
+    --_cross: center;
     --_gap: 0.75rem;
     --_pad: 0.625rem;
+    --_pad-end: var(--_pad);
+    --_pad-block: 0.5625rem;
     --_place: 2.75rem;
     --_glyph: 1.25rem;
     --_place-ground: var(--au-surface-sunken);
     --_or: none;
     --_allowed: block;
     --_photo-part: none;
-    --_photo-button: none;
 
     position: relative;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     overflow: clip;
-    border: 1px solid var(--au-field-edge);
+    border: calc(1px * var(--_box)) solid var(--au-field-edge);
     border-radius: var(--au-radius-control);
     background: var(--_ground);
     color: var(--au-ink-1);
@@ -55,7 +59,7 @@
   /* ── The parts, whatever the look ── */
   [data-slot="file-field-head"] {
     border-block-end: 1px solid var(--au-edge-hairline);
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem calc(0.75rem * var(--_box));
     font-size: var(--text-body, 0.8125rem);
     line-height: var(--text-body--line-height, 1.45);
   }
@@ -72,11 +76,12 @@
     display: flex;
     flex: 1 1 0;
     flex-direction: var(--_flow);
-    align-items: center;
+    align-items: var(--_cross);
     justify-content: var(--_align);
     gap: var(--_gap);
     min-inline-size: 0;
-    padding: 0.5625rem var(--_pad);
+    padding-block: var(--_pad-block);
+    padding-inline: var(--_pad) var(--_pad-end);
     text-align: var(--_align);
   }
   [data-slot="file-field-place"] {
@@ -205,12 +210,7 @@
     display: none;
   }
   [data-slot="file-field-lock"] {
-    padding-inline-end: 0.875rem;
-    color: var(--au-ink-3);
-  }
-  [data-slot="file-field-lock"] > svg {
-    inline-size: 0.875rem;
-    block-size: 0.875rem;
+    padding-inline-end: calc(0.75rem * var(--_box));
   }
   [data-slot="file-field-problem"] {
     margin: 0.375rem 0 0;
@@ -358,7 +358,33 @@
     }
   }
 
-  /* ── Whatever holds a file, or can hold none, is the row at the layout's height ── */
+  /* An empty split has no tile for the mark: it stands where every field's does. */
+  [data-slot="file-field"]:is([data-layout="split"], [data-layout="stage"])[data-view="empty"] [data-slot="file-field-place"] {
+    position: static;
+  }
+  [data-slot="file-field"]:is([data-layout="split"], [data-layout="stage"])[data-view="empty"] [data-slot="file-field-mark"] {
+    inset-block: 0.75rem auto;
+    inset-inline-end: 0.75rem;
+  }
+  [data-slot="file-field"]:is([data-layout="split"], [data-layout="stage"])[data-view="empty"] [data-slot="file-field-mark"] > svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  @container file-field (width < 24rem) {
+    [data-slot="file-field"][data-layout="auto"][data-view="empty"] [data-slot="file-field-place"] {
+      position: static;
+    }
+    [data-slot="file-field"][data-layout="auto"][data-view="empty"] [data-slot="file-field-mark"] {
+      inset-block: 0.75rem auto;
+      inset-inline-end: 0.75rem;
+    }
+    [data-slot="file-field"][data-layout="auto"][data-view="empty"] [data-slot="file-field-mark"] > svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
+
+  /* ── Whatever holds a file, or can hold none, is a row at the layout's height ── */
   [data-slot="file-field"][data-view]:not([data-view="empty"]) > [data-slot="file-field-frame"] {
     --_flow: row;
     --_align: start;
@@ -370,6 +396,54 @@
   }
   [data-slot="file-field"]:not([data-view="empty"]) [data-slot="file-field-words"] {
     flex: 1 1 0;
+    inline-size: 100%;
+  }
+  /* The place fills the height, with one margin on its three sides. */
+  [data-slot="file-field"][data-layout="split"]:not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+    --_pad: 0.6875rem;
+    --_pad-end: 0.25rem;
+    --_pad-block: 0.6875rem;
+    --_place: 4.5rem;
+    --_glyph: 1.5rem;
+  }
+  @container file-field (width < 24rem) {
+    [data-slot="file-field"][data-layout="auto"]:not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+      --_pad: 0.6875rem;
+      --_pad-end: 0.25rem;
+      --_pad-block: 0.6875rem;
+      --_place: 4.5rem;
+      --_glyph: 1.5rem;
+    }
+  }
+  [data-slot="file-field"][data-layout="stage"]:not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+    --_pad: 0.75rem;
+    --_pad-block: 0.75rem;
+    --_place: calc(var(--_h) - 2px - 1.5rem);
+    --_glyph: 3.5rem;
+  }
+  [data-slot="file-field"][data-layout="stage"][data-view="busy"]:not([data-readonly]) > [data-slot="file-field-frame"] {
+    --_glyph: 2rem;
+  }
+  [data-slot="file-field"][data-layout="stage"]:not([data-view="empty"]) [data-slot="file-field-place"] > svg {
+    stroke-width: 1.25;
+  }
+  /* The buttons take a corner, so the name has the width beside the picture. */
+  [data-slot="file-field"][data-layout="stage"] [data-slot="file-field-actions"] {
+    position: absolute;
+    inset-block-end: 0.5rem;
+    inset-inline-end: 0;
+  }
+  @container file-field (width < 22rem) {
+    /* The words are 38 px high, the gap above them 8: the rest is the picture. */
+    [data-slot="file-field"][data-layout="stage"][data-view]:not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+      --_flow: column;
+      --_cross: start;
+      --_gap: 0.5rem;
+      --_place: 8rem;
+    }
+    [data-slot="file-field"][data-layout="stage"] [data-slot="file-field-actions"] {
+      inset-block: 0.5rem auto;
+    }
   }
 
   /* ── Under a finger: nothing to drop, a camera at hand ── */
@@ -431,9 +505,18 @@
   [data-slot="file-field"][data-invalid] > [data-slot="file-field-frame"] {
     border-color: var(--au-critical-mark);
   }
-  [data-slot="file-field"][data-readonly]:not([data-invalid]) > [data-slot="file-field-frame"] {
-    border-color: transparent;
-    background: transparent;
+  /* Nobody can change it, so it needs no tall target. */
+  [data-slot="file-field"][data-view][data-readonly] > [data-slot="file-field-frame"] {
+    --_h: 4rem;
+  }
+  /* The read-only look of every field; `plain` drops the box (field-class/index.ts). */
+  [data-slot="file-field"][data-view][data-readonly]:not([data-invalid], [data-disabled]) > [data-slot="file-field-frame"] {
+    --_box: var(--au-readonly-box, 1);
+    --_h: calc(4rem * var(--_box));
+    --_pad: calc(0.625rem * var(--_box));
+    --_pad-block: calc(0.5625rem * var(--_box));
+    border-color: var(--au-field-edge-readonly);
+    background: var(--au-field-readonly-ground);
   }
   [data-slot="file-field"][data-disabled] > [data-slot="file-field-frame"] {
     border-color: var(--au-edge-hairline);
@@ -505,9 +588,6 @@
   @media (forced-colors: active) {
     [data-slot="file-field"][data-invalid] > [data-slot="file-field-frame"] {
       border-width: 2px;
-    }
-    [data-slot="file-field"][data-readonly] > [data-slot="file-field-frame"] {
-      border: 1px dotted ButtonBorder;
     }
     [data-slot="file-field"][data-disabled] > [data-slot="file-field-frame"] {
       border-color: GrayText;

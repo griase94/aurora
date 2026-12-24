@@ -53,7 +53,7 @@
 		layout?: FileFieldLayout;
 		/** Marks the field wrong: `aria-invalid`, the critical edge and mark. */
 		invalid?: boolean;
-		/** Replaces the picture or the type's glyph at the start of the row; it has 44 by 44 px. */
+		/** Replaces the picture or the type's glyph. Its square follows the layout: 44 px in a row, 72 in `split`, up to 174 in `stage`. */
 		preview?: Snippet<[FileFieldFile]>;
 		/** A line of its own above the row, inside the frame. A file dropped on it counts too. */
 		head?: Snippet;
@@ -78,11 +78,11 @@ browser's validation reach. Joins the nearest Field.
 	import FileUpIcon from "@lucide/svelte/icons/file-up";
 	import ImageIcon from "@lucide/svelte/icons/image";
 	import LoaderCircleIcon from "@lucide/svelte/icons/loader-circle";
-	import LockIcon from "@lucide/svelte/icons/lock";
 	import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
 	import XIcon from "@lucide/svelte/icons/x";
 	import { announce } from "../../../a11y/announce.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import FieldLock from "../_shared/FieldLock.svelte";
 	import { onFormReset } from "../_shared/form-reset.js";
 	import { guardProblem } from "../_shared/guard-problem.svelte.js";
 	import { Button, buttonVariants } from "../button/index.js";
@@ -142,6 +142,8 @@ browser's validation reach. Joins the nearest Field.
 	let gone: FileFieldFile | null = null;
 
 	const flag = (v: unknown) => v === true || v === "true" || v === "";
+	/** Beside the word a glyph's square is as high as the word's button. */
+	const BESIDE = "@md/file-field:size-control-sm @md/file-field:hit-area";
 	const about = `${uid}-about`;
 	const problemId = `${uid}-problem`;
 	const ownDescribedBy = $derived(
@@ -555,14 +557,25 @@ browser's validation reach. Joins the nearest Field.
 				}}
 			/>
 			{#if locked}
-				<span data-slot="file-field-lock"><LockIcon aria-hidden="true" /></span>
+				{#if !bad && !off}<span data-slot="file-field-lock"><FieldLock /></span>{/if}
 			{:else if shown && !off}
 				<span data-slot="file-field-actions">
 					{#if job}
-						<IconButton icon={XIcon} aria-label={t.cancel({ name: shown.name })} onclick={cancel} />
+						<IconButton icon={XIcon} class={BESIDE} aria-label={t.cancel({ name: shown.name })} onclick={cancel} />
 					{:else}
-						<IconButton icon={RefreshIcon} aria-label={t.replace({ name: shown.name })} onclick={() => ref?.click()} />
-						<IconButton icon={XIcon} aria-label={t.remove({ name: shown.name })} onclick={remove} />
+						<!-- The word where the field has room for it, else the glyph; one button, one name. -->
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							class="@max-md/file-field:size-control-md @max-md/file-field:p-0 @max-md/file-field:[&_svg]:size-5 @max-md/file-field:[&_svg]:[stroke-width:1.75]"
+							aria-label={t.replace({ name: shown.name })}
+							onclick={() => ref?.click()}
+							><RefreshIcon class="@md/file-field:hidden" aria-hidden="true" /><span class="hidden @md/file-field:inline"
+								>{t.replaceShort}</span
+							></Button
+						>
+						<IconButton icon={XIcon} class={BESIDE} aria-label={t.remove({ name: shown.name })} onclick={remove} />
 					{/if}
 				</span>
 			{/if}

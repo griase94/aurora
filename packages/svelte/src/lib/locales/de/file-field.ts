@@ -16,6 +16,7 @@ export const fileFieldMessagesDe: FileFieldMessages = {
   wait: "Warte, bis die Datei fertig ist, oder brich ab.",
   chosen: ({ name }) => `${name} ausgewählt`,
   replace: ({ name }) => `${name} ersetzen`,
+  replaceShort: "Ersetzen",
   remove: ({ name }) => `${name} entfernen`,
   cancel: ({ name }) => `${name} abbrechen`,
   open: ({ name }) => `${name} in neuem Tab öffnen`,

@@ -21,7 +21,7 @@
 		source: "packages/svelte/src/lib/components/ui/file-field/FileField.svelte",
 		anatomy: [
 			{ n: 1, label: "Frame: the field's edge and ground, and the place to drop a file", selector: '[data-slot="file-field-frame"]' },
-			{ n: 2, label: "Place, 44 px: the picture, the type's glyph or the spinner", selector: '[data-slot="file-field-place"]' },
+			{ n: 2, label: "Place, 44 px in a row: the picture, the type's glyph or the spinner", selector: '[data-slot="file-field-place"]' },
 			{ n: 3, label: "Words: the name, cut in its middle, over size and type", selector: '[data-slot="file-field-words"]' },
 			{ n: 4, label: "Actions: replace and remove, or cancel", selector: '[data-slot="file-field-actions"]' },
 		],
@@ -37,6 +37,8 @@
 		tokens: [
 			"--au-field-ground",
 			"--au-field-edge",
+			"--au-field-edge-readonly",
+			"--au-field-readonly-ground",
 			"--au-field-width",
 			"--au-surface-sunken",
 			"--au-primary-tint",
@@ -149,7 +151,9 @@
 						<Demo id="{ctx.id}-{layout}-e" label="Empty" {layout} capture />
 						<Demo id="{ctx.id}-{layout}-b" label="Being prepared" {layout} show="busy" />
 						<Demo id="{ctx.id}-{layout}-f" label="Filled" {layout} stored={PHOTO} />
-						<Demo id="{ctx.id}-{layout}-n" label="Without the camera" {layout} />
+						<Demo id="{ctx.id}-{layout}-d" label="Filled with a document" {layout} stored={{ ...RECEIPT, href: "#file" }} />
+						<Demo id="{ctx.id}-{layout}-n" label="Without the camera" error="Add the receipt." {layout} />
+						<Demo id="{ctx.id}-{layout}-r" label="Read-only" {layout} stored={PHOTO} readonly />
 					</div>
 				</figure>
 			{/each}
@@ -182,7 +186,7 @@
 					<Input id="{ctx.id}-title" name="title" value="Ferry to the island" aria-describedby={describedBy} {invalid} />
 				{/snippet}
 			</FieldGroup>
-			<FieldGroup label="Receipt" for="{ctx.id}-receipt" hint="A photo or a PDF, up to 10 MB.">
+			<FieldGroup label="Receipt" for="{ctx.id}-receipt" hint="The date and the amount must be readable.">
 				{#snippet children({ describedBy, invalid })}
 					<FileField {...TAKES} id="{ctx.id}-receipt" name="receipt" required capture aria-describedby={describedBy} {invalid} />
 				{/snippet}
