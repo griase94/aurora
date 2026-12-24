@@ -470,7 +470,7 @@ pill with an `icon` of its own keeps that.
 | `data-aurora-status` | What it is for |
 | --- | --- |
 | `plain` | the default: a soft fill and nothing round it, quieter than the names and amounts beside it |
-| `edged` | a hairline in the tone, for pills on tinted rows or on a coloured ground; also what `prefers-contrast: more` takes |
+| `edged` | a hairline in the tone, for pills on a card or a row with a colour of its own; also what `prefers-contrast: more` takes |
 | `custom` | nothing is set: the element sets the knob itself |
 
 | Knob | plain | edged | What it is |

@@ -7,8 +7,9 @@
 - `data-aurora-status="edged"` on the root (`<html>` or `<body>`, so that dialogs get it too) or on a
   part of a page draws the edge. `custom` takes a share: `--au-status-edge: 50%`.
 - Whoever asks the system for more contrast (`prefers-contrast: more`) gets the edge in every setting.
-- Find: `grep -rnE "\b(StatusPill|ProblemFlag)\b" src`. Do: on a tinted row or a coloured ground, where the tint comes
-  close to what is under it, set `edged` on that part.
+- Find: `grep -rnE "\b(StatusPill|ProblemFlag)\b" src`. Do: on a card or a row with a colour of its
+  own, where the tint comes close to what is under it, set `edged` on that part. A chosen row of a list
+  (`row-interactive`) is pale enough as it is.
 - Check in Light and Dark: a list with a chosen row, and a pill on a hero or a tinted card.
 
 ```json aurora-entry

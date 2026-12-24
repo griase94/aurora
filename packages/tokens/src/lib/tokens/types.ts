@@ -253,10 +253,10 @@ export const LOOK_AXES = {
       plain: {
         for: "The default: a soft fill and nothing round it, so a column of pills stays quieter than the names and amounts beside it.",
         promises:
-          "The word keeps 4.5:1 on its tint and every tone keeps its mark; on a tinted row the tint is close to the ground, and word and mark tell the state.",
+          "The word keeps 4.5:1 on its tint and every tone keeps its mark; on a ground of a strong colour the tint can vanish, and word and mark tell the state.",
       },
       edged: {
-        for: "Pills on tinted rows or on a coloured ground, where the shape has to hold by itself.",
+        for: "Pills on a card or a row with a colour of its own, where the shape has to hold by itself.",
         promises:
           "A hairline in the tone round every status pill; what `prefers-contrast: more` takes.",
       },
