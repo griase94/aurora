@@ -45,6 +45,9 @@ export default defineConfig({
     ],
   },
   test: {
+    // A missing snapshot fails here as it does in CI, instead of writing itself
+    // and passing. `-u` on the command line writes it.
+    update: "none",
     // Every test file of the workspace, spelled without braces so the
     // scripts' skills guard (scripts/lib/skills.mjs) can read the list.
     // The kit project inherits it; the scripts project has its own.
