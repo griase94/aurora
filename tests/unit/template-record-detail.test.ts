@@ -288,6 +288,22 @@ describe("record-detail: the evidence", () => {
     expect(complaint()).toBeNull();
   });
 
+  it("does not complain about an empty note once the claim is returned", async () => {
+    const { rerender } = render(RecordDetail, { props: sample().default });
+    await fireEvent.click(
+      screen.getAllByRole("button", { name: "Return claim" })[0]!,
+    );
+    const note = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: /What needs to change/,
+    });
+    await fireEvent.submit(note.form!);
+    await fireEvent.input(note, { target: { value: "The total is cut." } });
+    await rerender({ claim: sample().returned.claim });
+    // The dialog is still there on its way out, and its lines are live.
+    expect(note.isConnected).toBe(true);
+    expect(screen.queryByText("Say what needs to change.")).toBeNull();
+  });
+
   it("offers nothing to ask for once the claim is settled", () => {
     const { claim } = sample().approved;
     render(RecordDetail, {
