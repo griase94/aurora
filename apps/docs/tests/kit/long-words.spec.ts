@@ -164,6 +164,27 @@ test("one short action stays on the compact callout's line at 390", async ({
   expect(act.x - text.x - text.width).toBeLessThanOrEqual(12);
 });
 
+test("in a wide box a compact callout's actions follow the measure of its sentence, not the box's end", async ({
+  page,
+}) => {
+  await open(page, WIDE, 1440);
+  const lefts: number[] = [];
+  for (const id of ["wide-compact", "wide-compact-two"]) {
+    const text = (await page.getByTestId(id).locator("p").boundingBox())!;
+    const act = (await page
+      .getByTestId(id)
+      .getByRole("button")
+      .first()
+      .boundingBox())!;
+    expect(act.y, `${id}: one line`).toBeLessThan(text.y + text.height);
+    const gap = act.x - text.x - text.width;
+    expect(gap, id).toBeGreaterThanOrEqual(8);
+    expect(gap, id).toBeLessThanOrEqual(12);
+    lefts.push(act.x);
+  }
+  expect(lefts[1], "one edge").toBeCloseTo(lefts[0]!, 0);
+});
+
 test("two actions of a compact callout that wrap have one width at 320", async ({
   page,
 }) => {

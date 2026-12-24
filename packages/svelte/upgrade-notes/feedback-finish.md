@@ -48,7 +48,7 @@
       "was": "The words ran as wide as the box, in one line across a wide screen, and a compact callout's actions stood at the far edge.",
       "now": "The words are at most 65 characters wide and the actions stay with them; the box is as wide as before.",
       "keep": {
-        "manual": "In your own stylesheet, outside a layer: `[data-slot=\"callout\"] > p, [data-slot=\"callout-head\"] > :last-child { max-width: none; }` and `[data-compact] > [data-slot=\"callout-actions\"] { margin-inline-end: 0; }`."
+        "manual": "In your own stylesheet, outside a layer: `[data-slot=\"callout\"] > p, [data-slot=\"callout-head\"] > :last-child { max-width: none; }` and `[data-compact] > [data-slot=\"callout-head\"] { max-width: 100%; }`."
       },
       "story": "components-feedback-callout--full-width"
     },
