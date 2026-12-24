@@ -404,6 +404,7 @@
 
 <script lang="ts" generics="V = unknown">
 	import { useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	/**
 	 * SmartField — the shell every smart input is built from. A field (email, IBAN, amount, date, postcode) brings a `Mask`
 	 * (what the value IS) and a `validate` (what it says about a value); this
@@ -556,6 +557,8 @@
 	// `value` is canonical (cents, ISO); the mask turns it back into text.
 	const textOf = (v: string | undefined) => (v ? (mask.fromCanonical?.(v) ?? v) : '');
 	// svelte-ignore state_referenced_locally
+	const initial = value;
+	// svelte-ignore state_referenced_locally
 	const seed = applyWhole(mask, '', textOf(value));
 	let raw = $state(seed.raw);
 	// Plain (non-reactive) bookkeeping for the re-seed rule below.
@@ -571,16 +574,17 @@
 
 	// svelte-ignore state_referenced_locally
 	const seedResult = validate(seed.raw);
-	let tstate = $state<TimingState>(
-		seed.raw
+	/** How a field starts with this text: a value is a prefill, an empty field waits. */
+	const startTiming = (r: string, v: Validation<V>): TimingState =>
+		r
 			? reduceTiming(initialTiming(timingInit), {
 					type: 'edit',
-					snap: snapOf(seed.raw, seedResult),
+					snap: snapOf(r, v),
 					source: 'prefill',
 					now: 0
 				})
-			: initialTiming(timingInit, snapOf('', seedResult))
-	);
+			: initialTiming(timingInit, snapOf('', v));
+	let tstate = $state<TimingState>(startTiming(seed.raw, seedResult));
 	let progress = $state(seedResult.progress ?? NaN);
 	let clock = $state(0);
 
@@ -1718,6 +1722,21 @@
 			return { name, payload: result.verdict === 'empty' ? '' : (value ?? raw) };
 		});
 		const form = el.form;
+		const offReset = form
+			? onFormReset(
+					form,
+					() => value,
+					(before) => {
+						// A caller that wrote the value in its own reset listener keeps it; the browser has
+						// emptied the input by then either way.
+						if (value !== before) return void binding?.write(raw);
+						transient = null;
+						reseed(textOf(initial));
+						// As at load: what was said about the old value is gone with it.
+						tstate = { ...startTiming(raw, validate(raw)), focused: tstate.focused };
+					}
+				)
+			: () => {};
 		guardApi = form ? smartSubmitGuard(form, () => m) : null;
 		// The server's word re-arms on every submit that reaches the server: an
 		// action that fails again with the same sentence shows it again.
@@ -1778,6 +1797,7 @@
 			mo?.disconnect();
 			ro?.disconnect();
 			offFormData();
+			offReset();
 			offGuard();
 			form?.removeEventListener('submit', rearm);
 			binding?.destroy();
@@ -1884,6 +1904,9 @@
 	// Server-render the value attribute only; the client never writes it
 	// (the AusIdField rule: a hydrating browser would reset what was typed).
 	const ssrValue = BROWSER ? {} : { value: seed.display };
+	// A completion is an offer, so a read-only field has none; the unit after a
+	// value belongs to it and stays („12,50 €").
+	const ghostShown = $derived(!!ghost && !composing && (!readonly || (ghostInFit && raw !== '')));
 	const ringC = 2 * Math.PI * 7.5;
 	// What the ring and the edge show: the honest progress, else the field's own
 	// `chargeOf` (a field with no countable progress, e.g. an amount, still
@@ -2036,7 +2059,7 @@
 		/>
 		{#if mounted}
 			<span class="smart-overlay" aria-hidden="true" bind:this={overlay}
-				><span class="smart-sizer">{disp.text}</span>{#if ghost && !composing && !readonly}<span
+				><span class="smart-sizer">{disp.text}</span>{#if ghostShown}<span
 						class="smart-ghost"
 						data-slot="smart-ghost"
 						data-kind={ghostKind}>{ghost}</span

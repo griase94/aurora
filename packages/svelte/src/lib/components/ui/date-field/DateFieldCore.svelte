@@ -53,6 +53,7 @@
 	import { dateChromeMessages, datePlaceholder } from './date-chrome.js';
 	import { dateOrderOf } from '../../../engines/date/order.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 
 	export interface DateFieldCoreProps {
 		/** Overrides of this instance's words (the dateChrome family). */
@@ -366,6 +367,27 @@
 		}
 	});
 
+	// A form reset empties the typed text and leaves the hidden mirror as it was.
+	// svelte-ignore state_referenced_locally
+	const initial = value;
+	$effect(() => {
+		const el = inputEl;
+		const form = el?.form;
+		if (!el || !form) return;
+		return onFormReset(
+			form,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
+				lastSynced = iso = normalisedProp;
+				display = isoToDisplay(iso, order);
+				el.value = display;
+				errorMessage = null;
+				revalidate();
+			}
+		);
+	});
+
 	const ariaInvalid = $derived(errorMessage !== null || ariaInvalidProp === true);
 
 	// While the field shows its own error, that error replaces the caller's
@@ -541,7 +563,7 @@
 					data-slot="hero-invalid-icon"
 				/>
 			{/if}
-			<input type="hidden" {name} value={iso} />
+			<input type="hidden" {name} value={iso} {disabled} />
 		</div>
 	{:else}
 		<!-- The pair's wrapper is the container its steps answer to. Inline-size
@@ -579,7 +601,7 @@
 				data-component="date-field"
 				class={compactInput}
 			/>
-			<input type="hidden" {name} value={iso} />
+			<input type="hidden" {name} value={iso} {disabled} />
 			{#if !readonly}
 				<DatePicker
 					bind:triggerEl

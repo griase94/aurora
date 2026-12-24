@@ -21,6 +21,7 @@ export interface FieldsetContext extends FieldsetState {
   readonly invalid: boolean;
   /** The line shows an error, with an icon of its own. */
   readonly saysError: boolean;
+  readonly required: boolean;
   /** The group's own line (description and error): the Legend renders it after itself, else the Root after its children. */
   readonly line: Snippet;
   /** A Legend says it is there (it renders the line); call during its initialisation. */

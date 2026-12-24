@@ -130,12 +130,13 @@
 	 * (the zero-shift ruling); only problems on submit may add a row. The
 	 * Ort's quiet source („aus der PLZ") sits under the Ort column.
 	 */
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import { cn } from '../../../utils.js';
 	import { fieldWidthKnob } from '../_shared/control-size.js';
 	import { FieldGroup } from '../field-group/index.js';
 	import FieldLine from '../field-group/FieldLine.svelte';
+	import { onFormReset } from '../_shared/form-reset.js';
 	import { registerChargeSource } from '../button/index.js';
 	import type { FieldLineContent, FieldLineHost } from '../field-group/field-line.js';
 	import {
@@ -232,6 +233,8 @@
 
 	// ── the derivation (who owns the Ort) ─────────────────────────────────
 	// svelte-ignore state_referenced_locally
+	const initialCity = city;
+	// svelte-ignore state_referenced_locally
 	let deriv = $state(initialDerivation(country, postcode ?? '', city ?? ''));
 	let plzState = $state<SmartFieldState<string> | null>(null);
 	/** The person wrote the Ort since it was last handed in. */
@@ -293,11 +296,13 @@
 	 * prefilled PLZ fills its Ort quietly (a page load never flashes), and a
 	 * town the person picked flashes without being read back to them.
 	 */
+	/** The Ort this field wrote last, so a reset can tell it from one the page wrote. */
+	let ownCity: string | undefined;
 	function step(ev: DerivationEvent, opts: { loud?: boolean; announce?: boolean } = {}) {
 		const before = deriv.city;
 		const r = reduceDerivation(deriv, ev, derivation);
 		deriv = r.state;
-		if (city !== r.state.city) city = r.state.city;
+		if (city !== r.state.city) city = ownCity = r.state.city;
 		if (ev.type === 'city') {
 			undoTo = null;
 			pasteUndo = null;
@@ -832,6 +837,24 @@
 		const frame = requestAnimationFrame(() => adoptRestoredCity());
 		const onShow = () => adoptRestoredCity();
 		window.addEventListener('pageshow', onShow);
+		// The PLZ goes back by itself and may take or fill an Ort on the way; then the Ort follows.
+		const form = cityInput?.form;
+		const offReset = form
+			? onFormReset(
+					form,
+					() => (ownCity = city),
+					() => {
+						if (city === ownCity) {
+							cityEdited = false;
+							city = initialCity;
+						}
+						// The browser emptied the input, and an Ort that stays the same writes nothing.
+						tick().then(() => {
+							if (cityInput) cityInput.value = deriv.city;
+						});
+					}
+				)
+			: () => {};
 		const row = lineRow;
 		const ro =
 			row && typeof ResizeObserver !== 'undefined'
@@ -844,6 +867,7 @@
 		return () => {
 			cancelAnimationFrame(frame);
 			window.removeEventListener('pageshow', onShow);
+			offReset();
 			ro?.disconnect();
 			lookup?.cancel();
 		};

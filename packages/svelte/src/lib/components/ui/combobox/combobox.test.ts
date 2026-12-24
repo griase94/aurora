@@ -203,4 +203,31 @@ describe("ui/combobox", () => {
     const content = document.querySelector("[data-slot=combobox-content]")!;
     expect(content.className).toContain("forced-colors:border-[CanvasText]");
   });
+
+  it("the open list carries the field's name, not the placeholder's", async () => {
+    const label = document.body.appendChild(document.createElement("label"));
+    label.htmlFor = "category";
+    label.textContent = "Kategorie";
+    render(Combobox, { props: { options, value: [], id: "category" } });
+    await fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("combobox", { name: "Kategorie" })).toBeTruthy();
+    expect(screen.getByRole("listbox", { name: "Kategorie" })).toBeTruthy();
+    label.remove();
+  });
+
+  it("a search that finds nothing is said, once per time it happens", async () => {
+    const said = () =>
+      [...document.querySelectorAll('[aria-live="polite"]')]
+        .map((region) => region.textContent)
+        .join("");
+    render(Combobox, {
+      props: { options, value: [], emptyText: "Keine Kategorie gefunden" },
+    });
+    await fireEvent.click(screen.getByRole("button"));
+    const input = screen.getByRole("combobox");
+    await fireEvent.input(input, { target: { value: "be" } });
+    expect(said()).not.toContain("Keine Kategorie gefunden");
+    await fireEvent.input(input, { target: { value: "bez" } });
+    await waitFor(() => expect(said()).toContain("Keine Kategorie gefunden"));
+  });
 });

@@ -333,7 +333,7 @@
 			>{#each items as item, k (k)}{SPACE}{#if 'word' in item}<span
 						class="pointer-events-auto font-medium"
 						data-slot="form-gate-word">{item.word}</span
-					>{:else}<span class="pointer-events-none whitespace-nowrap font-medium"
+					>{:else}<span class="pointer-events-none max-w-full min-w-0 font-medium [overflow-wrap:anywhere] hyphens-auto"
 						><button
 							type="button"
 							data-slot="form-gate-gap"

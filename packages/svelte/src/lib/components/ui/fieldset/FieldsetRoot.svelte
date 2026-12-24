@@ -29,6 +29,7 @@
 		orientation?: FieldOrientation;
 		/** Native: disables every native control inside; non-native controls read it through the field context. */
 		disabled?: boolean;
+		/** The group needs an answer: said after the legend, not drawn (a form marks what is optional). The Fields inside keep their own `required`. */
 		required?: boolean;
 		invalid?: boolean;
 		/** Quiet help under the legend; a snippet for rich content. */
@@ -140,6 +141,9 @@ inside; its description and error sit under the Legend and describe the group.
 		},
 		get saysError() {
 			return errorShown;
+		},
+		get required() {
+			return required;
 		},
 		line,
 		legend() {

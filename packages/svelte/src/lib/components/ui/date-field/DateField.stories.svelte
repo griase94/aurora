@@ -301,49 +301,30 @@
 						{#snippet specimen(state)}
 							{@const id = nextId()}
 							{@const invalid = state === "ungueltig" || state === "fokus-ungueltig"}
-							<!-- The FieldGroup spans the row and only the FIELD is narrow, so
-							     the message uses the row instead of wrapping inside the field
-							     (165px in a 363px row; the compact group was still pinned to 13rem). The compact field's 13rem box holds its
-							     calendar trigger, which is anchored to it. -->
-							<FieldGroup
-								label="Belegdatum"
-								for={id}
-								hint={invalid ? undefined : "Das Datum auf dem Kassenzettel."}
-								error={invalid ? "Das liegt in der Zukunft. Spätestens heute." : undefined}
-							>
-								{#snippet children({ describedBy, invalid: inv })}
-									{#if size === "hero"}
+							<!-- The width of a phone's column; the field and its sentence both fill it. -->
+							<div class="w-72 max-w-full">
+								<FieldGroup
+									label="Belegdatum"
+									for={id}
+									hint={invalid ? undefined : "Das Datum auf dem Kassenzettel."}
+									error={invalid ? "Das liegt in der Zukunft. Spätestens heute." : undefined}
+								>
+									{#snippet children({ describedBy, invalid: inv })}
 										<DateField
 											{id}
 											{engine}
-											size="hero"
-											heroAnatomy="figure"
+											size={size === "field" ? "field" : "hero"}
+											heroAnatomy={size === "hero" ? "figure" : "field"}
 											name="datum"
-											class="w-56 max-w-full"
 											value={state === "ruhe" || state === "hover" ? "" : invalid ? FUTURE : BELEG}
 											disabled={state === "gesperrt"}
 											readonly={state === "lesen"}
 											aria-invalid={inv}
 											aria-describedby={describedBy}
 										/>
-									{:else}
-										<div class="w-52 max-w-full">
-											<DateField
-												{id}
-												{engine}
-												size={size === "hero field" ? "hero" : "field"}
-												heroAnatomy="field"
-												name="datum"
-												value={state === "ruhe" || state === "hover" ? "" : invalid ? FUTURE : BELEG}
-												disabled={state === "gesperrt"}
-												readonly={state === "lesen"}
-												aria-invalid={inv}
-												aria-describedby={describedBy}
-											/>
-										</div>
-									{/if}
-								{/snippet}
-							</FieldGroup>
+									{/snippet}
+								</FieldGroup>
+							</div>
 						{/snippet}
 					</StatesRow>
 				</div>

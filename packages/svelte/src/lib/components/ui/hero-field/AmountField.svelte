@@ -217,5 +217,5 @@
 		class={className}
 		data-testid="amount-field-input"
 	/>
-	<input type="hidden" {name} value={cents ?? ''} />
+	<input type="hidden" {name} value={cents ?? ''} {disabled} />
 </div>

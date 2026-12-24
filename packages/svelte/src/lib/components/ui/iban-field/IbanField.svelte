@@ -1189,6 +1189,8 @@
 		   16 px (a phone zooms into a smaller focused input). */
 		:global(.smart-shell.iban-shell) {
 			container-type: inline-size;
+			/* What a DE IBAN needs with its status, for a parent as wide as its content. */
+			contain-intrinsic-inline-size: 18rem;
 			/* The least width `--au-field-width` can give the frame: a 22-character
 			   IBAN whole at the field's own type. 25.5ch is its 22 characters and the
 			   five spaces between the groups (a space is under half a figure, and

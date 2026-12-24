@@ -205,15 +205,11 @@
 			{#snippet specimen(state)}
 				{@const id = nextId()}
 				{@const invalid = state === "ungueltig" || state === "fokus-ungueltig"}
-				<!-- The shell is w-56; the FieldGroup around it is as wide as its
-				     sentence, so the message uses the row instead of wrapping
-				     inside the field's width. -->
-				<div class="max-w-full">
+				<div class="w-72 max-w-full">
 					<FieldGroup label="Betrag" for={id} error={invalid ? "Gib einen Betrag über 0,00 € ein." : undefined}>
 						{#snippet children({ describedBy, invalid: inv })}
 							<AmountField
 								{id}
-								class="w-56 max-w-full"
 								name="betrag"
 								value={state === "ruhe" || state === "hover" || invalid ? "" : "42,80"}
 								sign="minus"
