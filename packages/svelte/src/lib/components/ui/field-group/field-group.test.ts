@@ -84,6 +84,27 @@ describe("FieldGroup", () => {
     );
   });
 
+  it("marks a field with a hint, also while an error or the line speaks for it", () => {
+    const mark = (props: Record<string, unknown>) => {
+      const { container } = render(Harness, { props });
+      const group = container.querySelector('[data-slot="field-group"]')!;
+      const line = container.querySelector("[data-smart-line]");
+      cleanup();
+      return [group, line].map((el) => el && [el.hasAttribute("data-hint"), el.hasAttribute("data-silent")]);
+    };
+    expect(mark({ hint: "So steht es" })).toEqual([[true, false], null]);
+    expect(mark({ hint: "So steht es", error: "Fehler" })).toEqual([[true, false], null]);
+    expect(mark({ error: "Fehler" })).toEqual([[false, false], null]);
+    expect(mark({ hint: "So steht es", error: "Fehler", lineRows: 1 })).toEqual([
+      [true, false],
+      [true, false],
+    ]);
+    expect(mark({ lineRows: 1 })).toEqual([
+      [false, false],
+      [false, true],
+    ]);
+  });
+
   it("renders no reserved line without `lineRows`", () => {
     const { container } = render(Harness, { props: { hint: "So steht es" } });
     expect(container.querySelector("[data-smart-line]")).toBeNull();

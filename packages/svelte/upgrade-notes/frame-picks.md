@@ -107,7 +107,8 @@
       "was": "With `frame=\"sheet\"` the ground around the page was 8 px wide and the top bar 3.5rem high.",
       "now": "The ground is 12 px wide and the bar 4.25rem high, so the search in it has the same room.",
       "keep": {
-        "css": "[data-slot=\"app-shell\"][data-frame=\"sheet\"] { --au-app-shell-sheet-gap: 0.5rem; --au-app-shell-topbar-height: 3.5rem; }"
+        "css": "[data-slot=\"app-shell\"][data-frame=\"sheet\"] { --au-app-shell-sheet-gap: 0.5rem; --au-app-shell-topbar-height: 3.5rem; }",
+        "hooks": ["--au-app-shell-topbar-height"]
       },
       "story": "components-page-frames-appshell--frame",
       "design": ["navigation", "layout"]
@@ -129,7 +130,8 @@
       "was": "With `frame=\"sheet\"` the ground around the page had the page's own colour in Dark, so only a line drew the sheet.",
       "now": "In Dark the ground is a step deeper, as it is in Light.",
       "keep": {
-        "css": ":root { --au-app-shell-ground: light-dark(var(--au-surface-sunken), var(--au-surface)); }"
+        "css": ":root { --au-app-shell-ground: light-dark(var(--au-surface-sunken), var(--au-surface)); }",
+        "hooks": ["--au-app-shell-ground"]
       },
       "story": "components-page-frames-appshell--frame",
       "design": ["navigation", "colour"]
@@ -151,7 +153,8 @@
       "was": "With `actionLook=\"tint\"` the centre action stood 16 px above the bar.",
       "now": "It stands 6 px above it, its icon on the line of the other icons.",
       "keep": {
-        "css": "[data-slot=\"bottom-nav\"][data-action-look=\"tint\"] { --au-bottom-nav-action-lift: 18px; }"
+        "css": "[data-slot=\"bottom-nav\"][data-action-look=\"tint\"] { --au-bottom-nav-action-lift: 18px; }",
+        "hooks": ["--au-bottom-nav-action-lift"]
       },
       "story": "components-page-frames-appshell--centre-action",
       "design": ["navigation", "buttons"]
