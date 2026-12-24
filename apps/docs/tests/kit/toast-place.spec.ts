@@ -111,13 +111,17 @@ test("open toasts keep their gap when the window gets another width", async ({
         .slice(1)
         .map((box, i) => Math.round(box.top - boxes[i]!.bottom));
     });
-  const even = async () => new Set(await gaps()).size === 1;
+  // A toast's height has fractions, its place has not: a gap rounds either way.
+  const even = async () => {
+    const all = await gaps();
+    return Math.max(...all) - Math.min(...all) <= 1;
+  };
   await expect.poll(even).toBe(true);
   const gap = (await gaps())[0];
   for (const width of [600, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect.poll(even, `at ${width}: ${await gaps()}`).toBe(true);
-    expect((await gaps())[0]).toBe(gap);
+    expect(Math.abs((await gaps())[0]! - gap!)).toBeLessThanOrEqual(1);
   }
 });
 

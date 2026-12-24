@@ -378,6 +378,13 @@ describe("<Toaster>", () => {
     const ids = raise(["Five", "Six", "Seven"]);
     await settle();
     ids.forEach((id) => toast.dismiss(id));
+    // One that was not on show does not close the toast raised with its id next.
+    toast.dismiss("upload");
+    toast.critical("Upload failed", { id: "upload" });
+    await settle();
+    await new Promise((r) => setTimeout(r, 250));
+    expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
+    toast.dismiss("upload");
     expect(await left()).toEqual(["Five", "Seven", "Six"]);
     window.removeEventListener("error", thrown);
     expect(thrown).not.toHaveBeenCalled();

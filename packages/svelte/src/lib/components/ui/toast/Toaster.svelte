@@ -150,8 +150,9 @@ layout; raise toasts with `toast()` and `undoToast()` from
 `@aurora/svelte/toast`. Bottom centre and full width in a compact box,
 `position` (default bottom end) otherwise, beside the page column where the
 window is much wider than the page (`anchor`); the bottom offset reads
-`--au-toast-inset`, which defaults to the shell's bottom inset, plus the
-on-screen keyboard on a coarse pointer.
+`--au-toast-inset`, which defaults to what stands at the window's foot (the
+shell's bottom inset, a SelectionBar's dock, a StickyActionBar or a sticky
+FormFooter), plus the on-screen keyboard on a coarse pointer.
 -->
 <script lang="ts">
 	import { Toaster as Sonner, toast as sonner } from "svelte-sonner";

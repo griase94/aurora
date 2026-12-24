@@ -12,6 +12,9 @@ const { sonnerMock, announceMock } = vi.hoisted(() => {
   for (const k of ["success", "info", "warning", "error", "loading", "dismiss"]) {
     fn[k] = vi.fn((_m: unknown, d?: { id?: string }) => d?.id ?? "x");
   }
+  // Every toast raised since the last test is on show.
+  const raising = [fn, ...["success", "info", "warning", "error", "loading"].map((k) => fn[k]!)];
+  fn.getActiveToasts = vi.fn(() => raising.flatMap((m) => m.mock.calls.map(([, d]) => ({ id: d?.id }))));
   return { sonnerMock: fn, announceMock: vi.fn() };
 });
 

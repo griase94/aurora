@@ -4,7 +4,7 @@
   now stands on the docked surface, or above its footer where the surface leaves no room; on a
   wide window it stands beside a sheet at the same side. When the surface closes it drops back.
 - The same for a page's own act: the stack stands above a StickyActionBar and a sticky FormFooter
-  (also a footer of your own with `use:stickyFooter`) while that is pinned at the window's foot.
+  (also a footer of your own with `use:stickyFooter`) while that stands at the window's foot.
 - Over an open modal a toast is spoken from inside the modal: VoiceOver ignores the toast list
   there.
 - The label of a toast's action wraps inside the toast, and a short text without an icon shares

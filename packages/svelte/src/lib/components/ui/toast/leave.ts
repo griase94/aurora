@@ -30,11 +30,15 @@ async function send(): Promise<void> {
   }
 }
 
-/** Close one toast, or every toast on show without an id. */
+/**
+ * Close one toast, or every toast on show without an id. Only one on show can
+ * leave: an id that waited here would close a toast raised with it afterwards.
+ */
 export function leave(id?: Id): void {
-  if (id !== undefined) going.add(id);
   // Called in an effect it must not follow the list of toasts.
-  else untrack(() => sonner.getActiveToasts().forEach((shown) => going.add(shown.id)));
+  untrack(() => {
+    for (const shown of sonner.getActiveToasts()) if (id === undefined || shown.id === id) going.add(shown.id);
+  });
   if (sending) return;
   sending = true;
   void send();
