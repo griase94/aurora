@@ -25,15 +25,15 @@ interface Drawn {
 }
 
 const ROOM =
-  /^calc\(2 \* var\(--_segment-pad\)(?: \+ ([\d.]+)rem)? \+ min\(([\d.]+)em, max\(0px, 100% - ([\d.]+)rem - (\d+) \* var\(--_segment-pad\)\) \* ([\d.]+)\)\)$/;
+  /^calc\(2 \* var\(--_segment-pad\)(?: \+ ([\d.]+)rem)? \+ min\(([\d.]+)em, max\(0px, 100% - ([\d.]+)rem - (\d+) \* var\(--_segment-pad\) - ([\d.]+)em\) \/ (\d+)\)\)$/;
 
 /** The px a value of `segmentRooms` comes to, as a browser would work it out. */
 function px(value: string, { inner, pad, text = 14 }: Drawn): number {
-  const [glyph, word, beside, pads, part] = ROOM.exec(value)!
+  const [glyph, word, beside, pads, shorter, parts] = ROOM.exec(value)!
     .slice(1)
     .map((n) => Number(n ?? 0));
-  const forWords = Math.max(0, inner - beside! * 16 - pads! * pad);
-  return 2 * pad + glyph! * 16 + Math.min(word! * text, forWords * part!);
+  const left = Math.max(0, inner - beside! * 16 - pads! * pad - shorter! * text);
+  return 2 * pad + glyph! * 16 + Math.min(word! * text, left / parts!);
 }
 
 /** The width each segment ends up with. */
@@ -90,6 +90,21 @@ describe("the room of a stretched segment", () => {
     const widths = resolve(segmentRooms(turnus), drawing);
     widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(need[i]!));
     expect(total(widths)).toBeLessThanOrEqual(drawing.inner - 8 + 0.01);
+  });
+
+  it.each([
+    ["two words of twenty letters", ["Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner"], 340, 14],
+    ["dense, on the narrowest phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 278, 13],
+    ["one after the other", ["Keiner", "Zuwendungsbestätigung", "Monatlich", "Alle"], 340, 14],
+  ])("only the longest words are divided: %s", (_, labels, inner, text) => {
+    const drawing = { inner, pad: text === 13 ? 12 : 8, text };
+    const widths = resolve(segmentRooms(segments(...labels)), drawing);
+    const longest = Math.max(...labels.map((label) => label.length));
+    labels.forEach((label, i) => {
+      const need = wordRoom(label) * text + 2 * drawing.pad;
+      if (label.length === longest) expect(widths[i], label).toBeLessThan(need);
+      else expect(widths[i], label).toBeGreaterThanOrEqual(need);
+    });
   });
 
   it("a glyph asks for its own place", () => {
