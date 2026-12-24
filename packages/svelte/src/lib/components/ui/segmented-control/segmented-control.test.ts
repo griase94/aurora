@@ -318,7 +318,7 @@ describe("SegmentedControl", () => {
         props: { "aria-label": "Auswahl", options, value: "a", onChange: () => {}, variant },
       });
       const on = screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/);
-      expect(on, variant).toContain("text-(--segment-on-ink,var(--primary-text))");
+      expect(on, variant).toContain("text-(--segment-on-ink,var(--au-selected-text))");
       expect(on, variant).toContain("bg-card");
       cleanup();
     }
@@ -490,7 +490,7 @@ describe("SegmentedControl — the chosen segment", () => {
 
   it("reads the ink role with the brand's text colour as its fallback, and sets none", () => {
     const { track, on } = draw();
-    expect(on).toContain("text-(--segment-on-ink,var(--primary-text))");
+    expect(on).toContain("text-(--segment-on-ink,var(--au-selected-text))");
     expect(track.join(" ")).not.toContain("--segment-on-ink");
   });
 

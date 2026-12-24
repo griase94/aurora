@@ -39,13 +39,12 @@ import type {
   ListQueryDef,
   ListQueryState,
 } from "./types.js";
+import { CENTS_LIMIT } from "./limits.js";
 
 export const VIEW_PARAM = "ansicht";
 /** `?pro=25`: rows per page. */
 export const SIZE_PARAM = "pro";
 export const PAGE_MAX = 1000;
-/** Amounts beyond ±10 bn € are not amounts. */
-const CENTS_LIMIT = 1_000_000_000_000;
 const VALUE_MAX = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VIEW_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
