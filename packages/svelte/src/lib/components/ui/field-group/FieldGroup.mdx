@@ -17,7 +17,7 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 Label, control, then **either** hint **or** error — never both.
 
 The contract lives in the source and is not reinvented here
-(`FieldGroup.svelte:106-122`, the doc block):
+(`FieldGroup.svelte:108-124`, the doc block):
 
 - label `text-body font-medium text-ink-700`, `ink-500` while its control is
   disabled (from the group, so it holds with the label on top)
@@ -37,7 +37,7 @@ The contract lives in the source and is not reinvented here
 - `optional` ⇒ the word „optional“ beside the label, inside the `<label>`
 
 The interesting part is what the child receives. `children` is not a plain
-snippet but one with parameters (`FieldGroup.svelte:83`):
+snippet but one with parameters (`FieldGroup.svelte:85`):
 
 ```svelte
 {#snippet children({ describedBy, invalid })}
@@ -47,7 +47,7 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 
 `describedBy` points at whichever line is showing — hint or error — and
 `invalid` is `true` as soon as an error or a native refusal is showing
-(`FieldGroup.svelte:274-280`, `439`). No callsite has to rebuild the wiring, and none can forget it.
+(`FieldGroup.svelte:277-283`, `439`). No callsite has to rebuild the wiring, and none can forget it.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -81,6 +81,8 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
   mark.
 - Does the person need to know something before they type? Then `hint`; what went wrong goes
   in `error`.
+- Does the shared sentence for an empty required field say too little? Then `requiredMessage`, in
+  the form's own words.
 - Does the server check the value? Then `errorKey`, so an old error does not flash back while
   the next answer is on its way.
 
@@ -105,7 +107,7 @@ different reds for the same problem on one screen.
 Two, and the rule between them is why there are not three: the error
 **replaces** the hint rather than stacking under it. Two lines of small print
 under a red-bordered field is where people stop reading
-(`FieldGroup.svelte:124-125`, `106-123`).
+(`FieldGroup.svelte:126-127`, `106-123`).
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -190,7 +192,7 @@ form renders is not announced; focus on the first invalid field reads it.
 **Draws no asterisk.** The requirement is announced through the control's own
 `required`; the one optional field is the news, so it carries the word
 „optional“ beside its label, inside the `<label>` so it is heard with the name
-(`FieldGroup.svelte:425`).
+(`FieldGroup.svelte:432`).
 
 **Expects** the child to actually apply `describedBy` and `invalid`. The group
 hands them over; the snippet has to wire them.
@@ -231,7 +233,7 @@ anywhere.
 misread on first sight; chapter 02 explains why it looks like this.
 
 `for` is called `for` in the interface and renamed to `forId` inside
-(`FieldGroup.svelte:152`), because `for` is a reserved word.
+(`FieldGroup.svelte:154`), because `for` is a reserved word.
 
 `lineRows` is for a plain control that stands in for a smart field loaded
 later, behind a lazy import: the group keeps the smart line and the rows it

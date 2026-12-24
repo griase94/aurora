@@ -71,6 +71,8 @@
 		 */
 		value?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		/**
 		 * Shows the date as a value to read and copy: the text stays selectable,
@@ -144,6 +146,7 @@
 		name,
 		value = $bindable(''),
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		id,
@@ -547,6 +550,7 @@
 				onblur={onBlur}
 				onkeydown={onKeydown}
 				{required}
+				data-required-message={requiredMessage}
 				{disabled}
 				{readonly}
 				aria-invalid={ariaInvalid ? 'true' : undefined}
@@ -592,6 +596,7 @@
 				onblur={onBlur}
 				onkeydown={onKeydown}
 				{required}
+				data-required-message={requiredMessage}
 				{disabled}
 				{readonly}
 				aria-invalid={ariaInvalid ? 'true' : undefined}

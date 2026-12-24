@@ -95,6 +95,8 @@ export interface FieldJoin {
   readonly disabled: boolean;
   readonly readonly: boolean;
   readonly required: boolean;
+  /** The Field's sentence for an empty press, for a control that brings one of its own. */
+  readonly requiredMessage: string | undefined;
   /** The id of the Field's label, while one is rendered: a control that names itself by ids puts it first. */
   readonly labelId: string | undefined;
 }

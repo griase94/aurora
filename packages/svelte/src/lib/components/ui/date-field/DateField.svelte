@@ -197,6 +197,7 @@
 		name={props.name}
 		bind:value
 		required={props.required}
+		requiredMessage={props.requiredMessage}
 		disabled={props.disabled}
 		readonly={props.readonly}
 		id={props.id}

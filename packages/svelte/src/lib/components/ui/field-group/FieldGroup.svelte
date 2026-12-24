@@ -14,6 +14,8 @@
 		 * one optional field is the news (see `optional`).
 		 */
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"), of a plain control and of a smart field that has none of its own. Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		/**
 		 * Marks the field optional with a quiet word beside the label
 		 * (FieldMessages `optional`, default "optional"), inside the label so a
@@ -150,6 +152,7 @@
 	let {
 		label,
 		for: forId,
+		requiredMessage,
 		optional = false,
 		hint,
 		error,
@@ -289,6 +292,9 @@
 		get errorId() {
 			return errorId;
 		},
+		get requiredMessage() {
+			return requiredMessage;
+		},
 		claim() {
 			smartClaims = ++claims;
 			return () => {
@@ -395,6 +401,7 @@
 <div
 	bind:this={groupEl}
 	data-slot="field-group"
+	data-required-message={requiredMessage}
 	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
 	data-hint={hint ? '' : undefined}
 	class={[

@@ -14,6 +14,11 @@
 - A press on a gated `FormFooter` whose `missing` turns out empty at the press (a list fed by the guard,
   everything filled in since) now sends the form; before, that press was lost.
 - A native control named by its Field or by an `aria-label` alone has that name in `gaps()`.
+- A field says in the form's own words what an empty press misses: `requiredMessage`, on `Field.Root`,
+  `FieldGroup`, `MoneyField`, `DateField`, `IbanField`, `EmailField` and `SmartField`. The same words stand in
+  `gaps()`. Without it the shared sentence stays (`smartFieldMessages.required`). A control in none of them
+  takes `data-required-message`. Find: `grep -rn "setCustomValidity" src`. Do: where it only words an empty
+  field, use the prop.
 - An `ErrorSummary` row that leads to a group of controls puts focus on its first one, and opens a
   closed `<details>` around its field. `onJump` is the name of `onjump`; the old one still works.
 - On a phone the rows of an `ErrorSummary` stand closer: a sentence that wraps has 6 px above and below
@@ -105,6 +110,11 @@
         "manual": "In a stylesheet of the app, outside its layers: @media (pointer: coarse) { [data-slot=\"error-summary-link\"] { padding-block: 0.625rem; } }"
       },
       "design": ["forms"]
+    },
+    {
+      "components": ["sticky-action-bar"],
+      "look": "same",
+      "why": "The helper of a pinned FormFooter lives in its folder. The bar itself did not change."
     },
     {
       "components": ["combobox", "form-footer", "gate-line", "smart-field"],

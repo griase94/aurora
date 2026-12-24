@@ -261,7 +261,10 @@ export function smartSubmitGuard(
     // The control's own words, where it has any (a RadioGroup, a NumberField, a caller's check).
     if (el.validity.customError) return el.validationMessage;
     const m = guardMessages.get(form)?.() ?? smartFieldMessagesEn;
-    return el.validity.valueMissing ? m.required : m.notYet;
+    if (!el.validity.valueMissing) return m.notYet;
+    // The words of the control, or of the field around it.
+    const words = el.closest<HTMLElement>("[data-required-message]");
+    return words?.dataset["requiredMessage"] || m.required;
   }
   /** The native controls that show a sentence of this guard. */
   const marked = new Set<HTMLInputElement>();

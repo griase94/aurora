@@ -210,6 +210,8 @@
 		 */
 		onValueChange?: (value: string, validation: Validation<V>) => void;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server / form error: shown at once (critical), gone on the next edit. */
@@ -477,6 +479,7 @@
 		value = $bindable(''),
 		onValueChange,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
@@ -1084,8 +1087,12 @@
 
 	// ── the line ───────────────────────────────────────────────────────────
 	const serverShown = $derived(!!error && error !== errorCleared);
+	// The field's own words go first, then those of the group around it.
+	const emptyText = $derived(
+		requiredMessage || messages?.required || host?.requiredMessage || m.required
+	);
 	const ownProblem = $derived(
-		result.problem || (result.verdict === 'empty' && required ? m.required : '')
+		result.problem || (result.verdict === 'empty' && required ? emptyText : '')
 	);
 	// Never refused silently: a problem the person asked for (leave, submit)
 	// with no sentence and no chip of its own says the generic floor.
@@ -1488,7 +1495,7 @@
 	// Native validity mirrors the verdict (`:invalid`, checkValidity()); the
 	// guard makes the form novalidate, so the browser bubble never shows.
 	$effect(() => {
-		input?.setCustomValidity(view.blocking ? problemText || m.required : '');
+		input?.setCustomValidity(view.blocking ? problemText || emptyText : '');
 	});
 
 	$effect(() => {
