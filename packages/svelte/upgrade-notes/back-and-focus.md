@@ -12,6 +12,9 @@
 - Tab past the last control of a Popover or Toggletip whose trigger is the last control of a dialog goes round
   to the dialog's first control; inside another Popover, both close. Before, the focus left the
   outer surface.
+- In a DropdownMenu a letter goes to the next row that starts with it, as the page of the menu
+  always said, and the trigger's `aria-controls` names the open menu. An `id` on the Content is
+  now on the menu.
 - Check: open and close such a surface twice, then press Back once: the page is left.
 
 ```json aurora-entry
@@ -37,6 +40,11 @@
       "components": ["popover", "toggletip", "_shared"],
       "look": "same",
       "why": "Only where a Tab goes on after the popover has closed."
+    },
+    {
+      "components": ["dropdown-menu"],
+      "look": "same",
+      "why": "The menu carries the id its keys and its trigger look for; no style changed."
     }
   ]
 }
