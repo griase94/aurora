@@ -2086,7 +2086,7 @@ Do:
 <FormField label="IBAN" description="Without spaces">
 	<IbanField />
 </FormField>
-<PageHeader title="Payouts" headingLevel={2} />
+<Card.Title headingLevel={3}>Payouts</Card.Title>
 ```
 
 Don't:
@@ -2095,7 +2095,7 @@ Don't:
 <FormField label="IBAN" hint="Without spaces">
 	<IbanField />
 </FormField>
-<PageHeader title="Payouts" level={2} as="h2" />
+<Card.Title level={3} as="h3">Payouts</Card.Title>
 ```
 
 ### R-PRESET-1: A range gets named values and a custom one
