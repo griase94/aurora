@@ -23,7 +23,7 @@ import {
   realpathSync,
   statSync,
 } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readScreen } from "./screen-file.mjs";
 import {
@@ -46,6 +46,8 @@ const SKIP = new Set([
   ".svelte-kit",
   ".vercel",
   "coverage",
+  // What aurora-upgrade writes, and nobody edits.
+  "aurora-keep.css",
   // rules and their bad examples, not screens
   ".aurora",
   ".claude",
@@ -111,7 +113,8 @@ function walk(p, /** @type {string[]} */ out = []) {
   if (s.isDirectory()) {
     for (const name of readdirSync(p).sort())
       if (!SKIP.has(name)) walk(join(p, name), out);
-  } else if (EXT.test(p) && !TEST.test(p)) out.push(p);
+  } else if (EXT.test(p) && !TEST.test(p) && !SKIP.has(basename(p)))
+    out.push(p);
   return out;
 }
 
