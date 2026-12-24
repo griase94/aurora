@@ -14,6 +14,8 @@ export interface DialogContext {
   readonly alert: boolean;
   /** Open or close it, as a dismissal by Back or a restored history entry does. */
   setOpen(open: boolean): void;
+  /** The Content has arrived (`onOpenChangeComplete`). */
+  complete(open: boolean): void;
   /** The Trigger's element, when one is rendered. */
   trigger: HTMLElement | null;
   /** The Body's element, when one is rendered (the scroll region). */
