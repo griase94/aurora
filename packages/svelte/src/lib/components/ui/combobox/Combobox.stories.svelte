@@ -290,7 +290,7 @@
 <Story name="Open list" exportName="OpenList">
 	{#snippet template(_args, ctx)}
 		<!-- The frame keeps room for the list, which opens in a layer of its own. -->
-		<div class="form-rows flex min-h-[28rem] w-80 max-w-full flex-col">
+		<div class="form-rows flex min-h-[28rem] w-full sm:w-80 flex-col">
 			<FieldGroup label="Kategorie" for="{ctx.id}-open">
 				{#snippet children({ describedBy })}
 					<Combobox id="{ctx.id}-open" open options={KATEGORIEN} value={["k-2"]} aria-describedby={describedBy} aria-label="Kategorie" />

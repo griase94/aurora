@@ -3,6 +3,9 @@
 - `NumberField`: a number is no longer cut in a narrow column ("1,2…" for 1,234,567.891). The step buttons go first
   (the arrow keys still step), then number and unit are set smaller, down to 12 px, then the unit goes. On its own width
   a long number with a unit is a few pixels wider, so an invalid one is not cut by its mark.
+- `NumberField` with a unit: the alert of an invalid number stands at the end of the field, before the step buttons, as in
+  every other field; it stood beside the unit. With short limits (0 to 24) the buttons stay in a narrow column.
+  A right-aligned number that is read-only stays at the right, beside its lock.
 - `DateField engine="smart"` in half a column: a status (alert, question, ring) stands where the calendar's glyph stands,
   in full size and on the text's line; it was small, on the glyph's corner. The calendar's button is still there and
   opens as before; its glyph is back under a pointer, with the keyboard's focus and while the calendar is open. A check
@@ -30,6 +33,17 @@
       "keep": {
         "none": "defect",
         "why": "A cut number reads as another number."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["number-field"],
+      "look": "changed",
+      "was": "The alert of an invalid number with a unit stood beside the unit, in the middle of a wide field.",
+      "now": "It stands at the end, before the step buttons.",
+      "why": "Every field has its mark at the end.",
+      "keep": {
+        "manual": "In a stylesheet of the app, outside its layers: [data-slot=\"number-field\"] > [data-slot=\"input-status\"]:not([data-status=\"readonly\"]) { margin-inline: 0 auto; }"
       },
       "design": ["fields"]
     },

@@ -140,7 +140,7 @@
 
 <Story name="More states" exportName="MoreStates" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
-		<div class="form-rows flex w-80 max-w-full flex-col">
+		<div class="form-rows flex w-full sm:w-80 flex-col">
 			<FieldGroup label="Begründung" for="{ctx.id}-near">
 				{#snippet children({ describedBy })}
 					<Textarea id="{ctx.id}-near" rows={3} limit={120} value="Saatgut für den Vereinsgarten gekauft, die Quittung ging beim Umzug verloren, Betrag laut Kontoauszug." aria-describedby={describedBy} />

@@ -167,6 +167,41 @@ test("NumberField: what gives way in a narrow column, and in which order", async
   expect(await cut(page)).toEqual([]);
 });
 
+test("NumberField: the mark of an invalid field stands at the end, before the buttons", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "states");
+  const field = page
+    .locator('[data-slot="number-field"][data-invalid]')
+    .first();
+  const at = (width: number) =>
+    field.evaluate((el, w) => {
+      el.style.width = `${w}px`;
+      const mark = el.querySelector('[data-slot="input-status"]')!;
+      const minus = el.querySelector('[data-slot="number-field-decrease"]')!;
+      const edge = el.getBoundingClientRect().right;
+      const buttons = minus.parentElement!.getBoundingClientRect();
+      return {
+        buttons: buttons.width > 1,
+        // To the first button, or to the edge where there is none.
+        gap: Math.round(
+          (buttons.width > 1 ? buttons.left : edge) -
+            mark.getBoundingClientRect().right,
+        ),
+      };
+    }, width);
+  // The two digits of "0 to 24" leave room for both in a narrow column.
+  const narrow = await at(150);
+  expect(narrow.buttons).toBe(true);
+  expect(narrow.gap).toBeLessThanOrEqual(12);
+  const wide = await at(320);
+  expect(wide).toEqual(narrow);
+  const none = await at(112);
+  expect(none.buttons).toBe(false);
+  expect(none.gap).toBeLessThanOrEqual(16);
+});
+
 test("NumberField: an invalid field is as wide as before", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "states");

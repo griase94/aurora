@@ -164,7 +164,7 @@
 
 <Story name="More states" exportName="MoreStates" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
-		<div class="form-rows flex w-80 max-w-full flex-col">
+		<div class="form-rows flex w-full sm:w-80 flex-col">
 			<Field.Root for="{ctx.id}-empty">
 				<Field.Label>Seed packets</Field.Label>
 				<NumberField value={null} min={0} />

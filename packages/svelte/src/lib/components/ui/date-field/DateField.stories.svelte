@@ -836,7 +836,7 @@
 								{/snippet}
 							</FieldGroup>
 						</div>
-						<div class="form-rows flex w-80 max-w-full flex-col">
+						<div class="form-rows flex w-full sm:w-80 flex-col">
 							<FieldGroup label="Kaufdatum" for="{ctx.id}-{engine}-required-full" required>
 								{#snippet children({ describedBy })}
 									<DateField id="{ctx.id}-{engine}-required-full" {engine} name="required-full" required aria-describedby={describedBy} />

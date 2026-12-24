@@ -288,7 +288,7 @@
 
 <Story name="More states" exportName="MoreStates" tags={["!dev"]} globals={{ locale: "de" }}>
 	{#snippet template(_args, ctx)}
-		<div class="form-rows flex w-80 max-w-full flex-col">
+		<div class="form-rows flex w-full sm:w-80 flex-col">
 			<FieldGroup label="Betrag" for="{ctx.id}-big">
 				{#snippet children({ describedBy })}
 					<AmountField id="{ctx.id}-big" name="betrag" value="1.234.567,89" direction="out" sign="minus" aria-describedby={describedBy} />
@@ -315,7 +315,7 @@
 
 <Story name="Symbol first" exportName="SymbolFirst" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
-		<div class="form-rows flex w-80 max-w-full flex-col" lang="en">
+		<div class="form-rows flex w-full sm:w-80 flex-col" lang="en">
 			{#each [["Amount", "12.50", "en-GB", "GBP"], ["A long amount", "1,234,567.89", "en-GB", "GBP"], ["Written in Switzerland", "1250.00", "de-CH", "CHF"], ["Not filled in", "", "en-GB", "GBP"]] as [label, value, locale, currency], i (label)}
 				<FieldGroup {label} for="{ctx.id}-{i}">
 					{#snippet children({ describedBy })}

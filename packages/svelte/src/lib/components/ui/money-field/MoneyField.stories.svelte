@@ -558,7 +558,7 @@
 
 <Story name="More states" exportName="MoreStates" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
-		<div lang="de" class="form-rows flex w-80 max-w-full flex-col">
+		<div lang="de" class="form-rows flex w-full sm:w-80 flex-col">
 			<FieldGroup label="Betrag" for="{ctx.id}-big">
 				{#snippet children({ describedBy, invalid })}
 					<MoneyField id="{ctx.id}-big" name="betrag" size="hero" sign="minus" accent="var(--type-ausgabe)" cents={123456789} {describedBy} {invalid} />

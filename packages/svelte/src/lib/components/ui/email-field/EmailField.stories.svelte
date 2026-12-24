@@ -374,7 +374,7 @@
 
 <Story name="More states" exportName="MoreStates" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
-		<div lang="de" class="form-rows flex w-80 max-w-full flex-col">
+		<div lang="de" class="form-rows flex w-full sm:w-80 flex-col">
 			<FieldGroup label="E-Mail-Adresse" for="{ctx.id}-long">
 				{#snippet children({ describedBy, invalid })}
 					<EmailField id="{ctx.id}-long" name="email" value="marlene.haberl.kassenpruefung@obstbauverein-lindenplatz.example.org" {describedBy} {invalid} />

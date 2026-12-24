@@ -116,8 +116,8 @@
 
 	/**
 	 * Input's wrappers step aside, so the number, its unit, the status mark and the buttons share one
-	 * row: the unit follows its number and the mark follows the unit. A number runs left to right in
-	 * every script, its sign first.
+	 * row: the unit follows its number, the mark stands at the end as in every field, before the
+	 * buttons. A number runs left to right in every script, its sign first.
 	 *
 	 * In a column too narrow for the row the number stays whole: the step buttons go first (the arrow
 	 * keys still step), then number and unit are set smaller, down to 12 px, then the unit goes. "…"
@@ -129,8 +129,6 @@
 		"tabular-nums [&>[data-slot=input-leading]]:contents [&>[data-slot=input-trailing]]:contents",
 		"[&>[data-slot=input-status]]:order-1 [&_input]:[direction:ltr] [&_input]:text-ellipsis",
 		"has-[[data-slot=input-status]]:[--_mark:1.5rem] [--_type:var(--_fit)] pointer-coarse:focus-within:[--_type:1em] [&_input]:text-[length:var(--_type)]",
-		// The lock speaks for the field, not for the number: at the end, as in every field.
-		"[&>[data-slot=input-status][data-status=readonly]]:ms-auto",
 	].join(" ");
 
 	/** Whole, or gone at once where the room left over (`--_free`) is less than nothing: no width, no hit area. */
@@ -710,12 +708,13 @@ plain number (`1234.5`). Joins the nearest Field.
 	/** Which pointer sees a look; both are in the page, so nothing changes at hydration. */
 	const only = (look: Look) =>
 		!looks || looks[0] === looks[1] ? "" : look === looks[0] ? "pointer-coarse:hidden" : "hidden pointer-coarse:inline-flex";
-	const chars = $derived.by(() => {
-		if (min === undefined || max === undefined) return 7;
+	/** The longest number between two limits, in characters. */
+	const most = $derived.by(() => {
+		if (min === undefined || max === undefined) return undefined;
 		const digits = step === undefined ? 0 : Math.max(0, fractionDigits(step) - (percent ? 2 : 0));
-		const longest = Math.max(...[min, max].map((n) => numberParts(n, aurora.locale, format).text.length));
-		return Math.max(3, longest + (digits && digits + 1));
+		return Math.max(...[min, max].map((n) => numberParts(n, aurora.locale, format).text.length)) + (digits && digits + 1);
 	});
+	const chars = $derived(most === undefined ? 7 : Math.max(3, most));
 	const prefix = $derived(unit === undefined ? affix.prefix : "");
 	const affixChars = $derived(suffix.length + affix.prefix.length);
 	/** The room a unit takes, in digits: letters are of no one width as tabular digits are (measured in the same spec). */
@@ -730,7 +729,8 @@ plain number (`1234.5`). Joins the nearest Field.
 	);
 	/** Where the number stands: beside its unit, centred between two buttons, or where `align` says. */
 	const place = $derived.by(() => {
-		if (suffix) return cn("[&_input]:w-(--_text) [&_input]:flex-initial", align === "end" && "justify-end");
+		if (suffix)
+			return cn("[&_input]:w-(--_text) [&_input]:flex-initial", align === "end" ? "justify-end" : "[&>span[data-slot=input-status]]:ms-auto");
 		if (align === "end") return "[&_input]:text-end rtl:[&_input]:text-start";
 		const start = "rtl:[&_input]:text-end";
 		if (align || !looks) return start;
@@ -745,7 +745,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		// The type that fits is a length by a plain number: a tabular digit is 0.62 em at most.
 		const ems = (wide + affixRoom) * 0.62 + 0.25;
 		// Between two limits the longest number decides: a press on + never takes the buttons away.
-		const longest = min === undefined || max === undefined ? wide : Math.max(chars, wide);
+		const longest = Math.max(most ?? 0, wide);
 		const steps = `var(--_steps, 0rem) + var(--_tiles, 0) * (2 * ${heightVar} - 1rem)`;
 		return [
 			`--_h: ${heightVar}`,
@@ -814,7 +814,11 @@ plain number (`1234.5`). Joins the nearest Field.
 		<span data-slot="number-field-unit" aria-hidden="true" class={cn("-ms-1", UNIT)}>{suffix}</span>
 	{/if}
 	{#if looks}
-		{@const end = cn("order-2 -me-(--_in)", align !== "end" && "ms-auto", STEPS_GIVE)}
+		{@const end = cn(
+			"order-2 -me-(--_in)",
+			align !== "end" && "ms-auto [[data-slot=number-field]:has([data-slot=input-status])_&]:ms-0",
+			STEPS_GIVE,
+		)}
 		{#each new Set(looks) as look (look)}
 			{#if look === "split"}
 				{@render button(true, look, cn(end, only(look)))}

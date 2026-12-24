@@ -237,9 +237,9 @@
      line, as on a phone. In a wider footer it stands at the end. -->
 <Story name="One button" exportName="OneButton" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex max-w-full flex-col gap-8 overflow-x-auto p-1">
+		<div class="flex flex-col gap-8 p-1">
 			{#each [{ w: 320 }, { w: 640 }, { w: 640, submitWidth: "label" as const }, { w: 860 }] as { w, submitWidth } (`${w} ${submitWidth}`)}
-				<figure class="m-0 flex flex-col gap-2" style="width: {w}px" data-testid="one-button-{w}{submitWidth ? `-${submitWidth}` : ''}">
+				<figure class="m-0 flex max-w-full flex-col gap-2" style="width: {w}px" data-testid="one-button-{w}{submitWidth ? `-${submitWidth}` : ''}">
 					<figcaption class="text-meta text-ink-500">{w}px{submitWidth ? ` · submitWidth ${submitWidth}` : ""}</figcaption>
 					<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 						<FieldGroup label="Bezeichnung" for="one-{w}{submitWidth}">
