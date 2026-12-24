@@ -269,12 +269,13 @@ export interface AuroraContextInput {
    */
   toastFace?: ToastFace;
   /**
-   * How long toasts stay: `short` and `long` in ms, and a lifetime (`off`,
-   * `short`, `long` or ms) per `tone`. Merged per key over the provider above
+   * How long toasts stay: a named `pace` (`calm` 8 and 12 s, `brisk` 5 and
+   * 10 s) or `short` and `long` in ms, and a lifetime (`off`, `short`, `long`
+   * or ms) per `tone`. Merged per key over the provider above
    * and, through `update()`, over this input, so a reader's own setting names
    * only what it changes; a second `update({ toastLifetimes })` replaces the
    * first. Name it on the provider the Toaster stands in.
-   * Default: `short` 8000, `long` 12000; neutral, info and success `short`,
+   * Default: `pace: "calm"`; neutral, info and success `short`,
    * warn `long`, critical `off`.
    */
   toastLifetimes?: ToastLifetimes;
@@ -343,13 +344,22 @@ function asList(m: AuroraContextInput["messages"]): readonly (MessagePack | unde
   return Array.isArray(m) ? m : [m as MessagePack];
 }
 
-/** `own` over `base`, key by key and tone by tone; a key left undefined keeps the base's. */
+/**
+ * `own` over `base`, key by key and tone by tone; a key left undefined keeps
+ * the base's. A pace says what `short` and `long` mean, so it takes the
+ * base's own numbers for them away.
+ */
 function mergeToastLifetimes(
   base: ToastLifetimes | undefined,
   own: ToastLifetimes | undefined,
 ): ToastLifetimes | undefined {
   if (!base || !own) return own ?? base;
-  const merged = assignDefined({ ...base }, own);
+  const kept = { ...base };
+  if (own.pace) {
+    delete kept.short;
+    delete kept.long;
+  }
+  const merged = assignDefined(kept, own);
   if (base.tone && own.tone) merged.tone = assignDefined({ ...base.tone }, own.tone);
   return merged;
 }
