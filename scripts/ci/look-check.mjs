@@ -71,18 +71,17 @@ const outcome = ({ look, now, why, keep }) =>
  */
 export function isReleased(git, ref, file) {
   if (!git("tag", "--list", "v*").trim()) return true;
+  // As the pack places a note (gitVersions in scripts/upgrade-notes.mjs).
   const added = git(
     "log",
-    "--follow",
+    "-1",
+    "--no-renames",
     "--diff-filter=A",
     "--format=%H",
     ref,
     "--",
     file,
-  )
-    .trim()
-    .split("\n")
-    .at(-1);
+  ).trim();
   if (!added) return true;
   return Boolean(git("tag", "--contains", added, "--list", "v*").trim());
 }
@@ -113,20 +112,28 @@ export function lookProblems(
   const late = new Map();
   /** @param {string} text */
   const changesOf = (text) => parseEntry(text).entry?.changes ?? [];
-  /** @param {string[]} texts @param {(c: Change) => string} key */
-  const said = (texts, key) =>
-    texts
-      .flatMap(changesOf)
-      .map((c) => ({ key, is: key(c), components: c.components }));
-  const old = [...said(unreleased, outcome), ...said(before, subject)];
+  const old = before.flatMap(changesOf).map(subject);
+  /** @type {Map<string, Set<string>>} what ships, and the parts it was said of */
+  const told = new Map();
+  for (const c of unreleased.flatMap(changesOf))
+    told.set(
+      outcome(c),
+      new Set([...(told.get(outcome(c)) ?? []), ...c.components]),
+    );
+  /** @type {Map<string, string>} named as before in a note it edits */
+  const again = new Map();
   for (const { file, text, older } of notes) {
     const r = parseEntry(text, known);
     problems.push(...r.problems.map((p) => `${basename(file)}: ${p}`));
     for (const c of r.entry?.changes ?? []) {
-      const at = old.findIndex((o) => o.is === o.key(c));
-      const [was] = at < 0 ? [] : old.splice(at, 1);
+      const at = old.indexOf(subject(c));
+      if (at >= 0) {
+        old.splice(at, 1);
+        continue;
+      }
+      const same = told.get(outcome(c));
       for (const p of c.components)
-        if (was?.components.includes(p)) continue;
+        if (same?.has(p)) again.set(p, basename(file));
         else if (older) late.set(p, basename(file));
         else named.add(p);
     }
@@ -142,6 +149,11 @@ export function lookProblems(
         ...(late.has(component)
           ? [
               `    ${late.get(component)} does, but a release has it already: write a note of your own`,
+            ]
+          : []),
+        ...(again.has(component)
+          ? [
+              `    ${again.get(component)} says the same about its look as before this pull request`,
             ]
           : []),
         ...mine.map(

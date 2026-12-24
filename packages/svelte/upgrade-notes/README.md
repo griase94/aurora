@@ -10,7 +10,7 @@ releases. A pull request that changes a look again before a release had it edits
 announced it, so that `was` is the look of the last release and `now` the one that ships. A
 look that is taken back before a release had it stays in the note as `"look": "same"` with its
 `why`. No release has a note yet when `git tag --contains <the commit that added it>` prints no
-version; a new file name does not change that.
+version. Never rename a released note: the pack would list it again under the next release.
 
 ```md
 # DateField shows the locale's order

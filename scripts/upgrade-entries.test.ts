@@ -325,6 +325,7 @@ describe("the look rule", () => {
     // Another order, a line break or a new `was` is no other look.
     expect(left({ now: "A  light\nedge. " })).toHaveLength(1);
     expect(left({ was: "A darker edge." })).toHaveLength(1);
+    expect(left({})[0]).toContain("today.md says the same about its look");
   });
 
   it("counts a look that is taken back before a release had it", () => {
@@ -342,6 +343,24 @@ describe("the look rule", () => {
     const problems = lookProblems([change, table], notes, { unreleased });
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(/^button may look different/);
+  });
+
+  it("does not take one part's words for another's", () => {
+    const why = "Only a comment changed.";
+    const [a, b] = ["button", "table"].map((c) => ({
+      components: [c],
+      look: "same",
+      why,
+    }));
+    const both = [change, { ...change, component: "table" }];
+    const left = (...now: unknown[]) =>
+      lookProblems(both, [{ file: "x.md", text: note({ changes: now }) }], {
+        unreleased: [note({ changes: [a, b] })],
+      });
+    expect(left(b, a)).toHaveLength(2);
+    expect(left(b)).toHaveLength(2);
+    expect(left({ ...a, components: ["button", "table"] })).toHaveLength(2);
+    expect(left(a, { ...b, why: "Another reason." })).toHaveLength(1);
   });
 
   it("points at a note of the same part that no release has", () => {
@@ -380,9 +399,6 @@ describe("the look rule", () => {
       expect(isReleased(git, "work", "b.md")).toBe(false);
       git("tag", "docs-1");
       expect(isReleased(git, "work", "b.md")).toBe(false);
-      git("mv", "a.md", "c.md");
-      git("commit", "-q", "-m", "renamed");
-      expect(isReleased(git, "main", "c.md")).toBe(true);
       git("tag", "v0.2.0"); // after the branch left
       expect(isReleased(git, "work", "b.md")).toBe(true);
     });
