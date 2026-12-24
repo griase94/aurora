@@ -20,6 +20,7 @@ import Harness from "./MoneyField.test.svelte";
 import { HAIRLINE } from "../../../engines/money/format.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
+import { smartSubmitGuard } from "../smart-field/index.js";
 
 // These tests pin the German copy of the reference configuration.
 beforeAll(() => setAuroraFallback(deFallback));
@@ -723,6 +724,69 @@ describe("a question about a paste speaks for the field", () => {
     expect(out("posted")).toBe("1000");
   });
 
+  it.each([
+    ["at once", false],
+    ["after a leave", true],
+  ])("an amount just typed keeps the question through its settle (%s)", async (_when, leaves) => {
+    const { container } = render(Harness);
+    typeChars("100");
+    paste("Rechnung 4711 250,00 €");
+    if (leaves) await leave();
+    await send();
+    expect(field().value).toBe("100,00");
+    expect(out("posts")).toBe("0");
+    expect(chips(container)).toHaveLength(1);
+    await fireEvent.click(chips(container)[0]!);
+    await settle();
+    expect(out("value")).toBe("35000");
+    await send();
+    expect(out("posted")).toBe("35000");
+  });
+
+  it("the answer replaces what was selected, also when a leave has worked the sum out since", async () => {
+    const { container } = render(Harness);
+    typeChars("12,50+3,20");
+    field().setSelectionRange(field().value.length - 4, field().value.length);
+    paste("Rechnung 4711 250,00 €");
+    await leave();
+    expect(field().value).toBe("15,70");
+    await fireEvent.click(chips(container)[0]!);
+    await settle();
+    expect(out("text")).toBe("12,50+250,00");
+  });
+
+  it("a refused paste ends it and says its own reason", async () => {
+    const { container } = render(Harness);
+    paste("Rechnung 4711 250,00 €");
+    paste("01.09.2026");
+    await settle();
+    await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
+    expect(line(container).textContent).toContain("Betrag");
+    expect(line(container).textContent).not.toContain("250,00");
+  });
+
+  it("a second question after a held submit holds anew, and the form knows it", async () => {
+    render(Harness, { props: { required: false } });
+    const guard = smartSubmitGuard(field().form!);
+    paste("Rechnung 4711 250,00 €");
+    await send();
+    expect(guard.softStopped).toBe(true);
+    paste("Rechnung 4712 80,00 €");
+    expect(guard.softStopped).toBe(false);
+    await send();
+    expect(out("posts")).toBe("0");
+  });
+
+  it("an error of the group is what the field is described by", async () => {
+    const { rerender } = render(Harness, { props: { required: false } });
+    paste("Rechnung 4711 250,00 €");
+    await settle();
+    expect(field().getAttribute("aria-describedby")).toContain("betrag-ask");
+    await rerender({ error: "Betrag fehlt." });
+    await settle();
+    expect(field().getAttribute("aria-describedby")).toContain("betrag-error");
+  });
+
   it("the server's sentence steps back for it", async () => {
     const { container } = render(Harness, { props: { error: "Betrag fehlt." } });
     expect(line(container).textContent).toContain("Betrag fehlt.");
@@ -740,6 +804,7 @@ describe("a question about a paste speaks for the field", () => {
     await settle();
     await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
     expect(container.querySelector("[data-pending]")).toBe(null);
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("250,00"));
   });
 });
 
@@ -758,15 +823,14 @@ describe("the field's own working is no foreign paste", () => {
     expect(out("value")).toBe(cents);
   });
 
-  it("a draft with such a working comes back, a year's date does not", async () => {
-    render(Harness, { props: { initialText: "24:12" } });
-    await settle();
-    expect(out("value")).toBe("200");
-    cleanup();
-    render(Harness, { props: { initialText: "2026-09-01" } });
-    await settle();
-    expect(out("value")).toBe("");
-  });
+  it.each(["24:12", "12:30", "30-10-12", "10/2026", "089/123456", "2026-09-01"])(
+    "a text from outside that reads %s is no calculation",
+    async (initialText) => {
+      render(Harness, { props: { initialText } });
+      await settle();
+      expect(out("value")).toBe("");
+    },
+  );
 
   it("pasted, the same texts are still a time and a day", () => {
     render(Harness);

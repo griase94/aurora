@@ -239,6 +239,9 @@
 		class?: string;
 		'data-testid'?: string;
 	}
+
+	/** The questions of a page, counted: a form's guard outlives a field that is drawn anew under its old id. */
+	let asks = 0;
 </script>
 
 <script lang="ts">
@@ -270,7 +273,7 @@
 		MONEY_SUM_PLACE
 	} from './money-looks.js';
 	import { moneyMessages } from './money-messages.js';
-	import type { MoneyChoice, MoneyNote } from './money-paste.js';
+	import { pasteInto, type MoneyChoice, type MoneyNote } from './money-paste.js';
 
 	let {
 		id,
@@ -364,6 +367,9 @@
 	let landing = $state(false);
 	let landTimer: ReturnType<typeof setTimeout> | undefined;
 	function onsettle(s: MoneySettled) {
+		// Settling is no edit: a question about what stood there goes on.
+		if (ask && field?.getRaw() === ask.now)
+			ask.now = (afterLeave === 'expression' && s.expressionRaw) || s.raw;
 		if (s.expression || s.roundedFrom) {
 			settled = s;
 			announceOnLeave = true;
@@ -392,6 +398,10 @@
 		onsettle,
 		glyphs: () => glyphs,
 		afterLeave: () => afterLeave,
+		own: (t) => t === writing,
+		onpasterefused: () => {
+			if (ask) ask = null;
+		},
 		hasSign: () => size === 'hero' && (sign === 'minus' || sign === 'plus')
 	});
 
@@ -457,7 +467,7 @@
 	 */
 	function validate(r: string): Validation<MoneyParsed> {
 		const v = judge(r);
-		if (!openAsk || r !== openAsk.raw) return v;
+		if (!openAsk || r !== openAsk.now) return v;
 		return {
 			...v,
 			verdict: v.verdict === 'empty' && required ? 'partial' : v.verdict,
@@ -499,7 +509,7 @@
 	function handleState(s: SmartFieldState<MoneyParsed>) {
 		const before = raw;
 		raw = field?.getRaw() ?? raw;
-		if (raw !== before) ask = null;
+		if (ask && raw !== ask.now) ask = null;
 		// „12,50 +" (the „+ Betrag" key, a typed operator): the amount so far
 		// still stands until the next operand. As null, the gate said „Fehlt
 		// noch: Betrag" for one keystroke right after the tap; the settle
@@ -596,13 +606,24 @@
 		raw: string;
 		at: number;
 		to: number;
+		/** What it holds now: the same, or that settled by a leave. */
+		now: string;
 		letter?: string;
+		/** The spelling of the choices: another locale or currency would read them anew. */
+		format: string;
 		/** Each question holds a submit once, also the same one asked again. */
 		nr: number;
 	} | null>(null);
-	let asks = 0;
+	const format = $derived(`${locale}|${currency}`);
 	/** The question, while somebody can answer it. */
-	const openAsk = $derived(disabled || readonly ? null : ask);
+	const openAsk = $derived(disabled || readonly || ask?.format !== format ? null : ask);
+	/** A text the field puts back itself (`own` of the mask). */
+	let writing: string | null = null;
+	function write(t: string) {
+		writing = t;
+		field?.replace(t, undefined, undefined, { rest: false });
+		writing = null;
+	}
 	function onnotes(notes: Note[]): Note[] {
 		const pick = (notes as (Note & MoneyNote)[]).find((n) => n.key === 'moneyPastePick');
 		if (pick && pick.key === 'moneyPastePick') {
@@ -617,10 +638,12 @@
 				raw: r0,
 				at: Math.min(s0, s1),
 				to: Math.max(s0, s1),
+				now: r0,
 				letter: pick.letter,
+				format,
 				nr: ++asks
 			};
-			// The server's word was about the text before this act, as at an edit.
+			// What was said before was about the text before this act, as at an edit.
 			field?.dismissError();
 		}
 		return notes.filter((n) => n.key !== 'moneyPastePick');
@@ -671,7 +694,11 @@
 		const a = openAsk;
 		if (!a) return;
 		ask = null;
-		field?.replace(c.raw, a.at, a.to);
+		// A leave settled the text since: the answer goes where the paste was meant to go.
+		const p = a.now === a.raw ? null : pasteInto(a.raw, a.at, a.to, c.raw, cfg);
+		if (p && !p.refused) write(p.raw);
+		else if (p) field?.replace(c.raw, a.now.length, a.now.length);
+		else field?.replace(c.raw, a.at, a.to);
 		field?.focus();
 	}
 
@@ -680,7 +707,7 @@
 		if (!w?.expressionRaw) return;
 		settled = null;
 		// Bringing the working back is not taking a suggestion: no rest outcome.
-		field?.replace(w.expressionRaw, undefined, undefined, { rest: false });
+		write(w.expressionRaw);
 		field?.focus();
 	}
 
@@ -1044,7 +1071,8 @@
 	// The sign in words stays in the description whenever the line shows
 	// something other than its caption („+ Betrag", a live sum, the working,
 	// a question): at 1440 the sum state read only „= −19,90 €".
-	const askLine = $derived(!!question && !lineBusy);
+	// `invalid`: the group's error holds the line.
+	const askLine = $derived(!!question && !lineBusy && !invalid);
 	const workingLine = $derived(!!showSettled && !!settledSentence && !lineBusy);
 	const signRef = $derived(
 		signSentence && (plusLine || (liveSum && !lineBusy) || askLine || workingLine) ? ` ${signId}` : ''
