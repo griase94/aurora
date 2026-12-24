@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { loadIbanRegistry } from "../iban-field/iban.js";
+import type { ResolvePostcode } from "../postcode-city/index.js";
 import { fixtureResolver } from "../postcode-city/postcode-fixture.js";
 import Harness from "./FormReset.test.svelte";
 
@@ -79,27 +80,30 @@ async function settle() {
   flushSync();
 }
 
-/** Every text replaced by another, the way each engine hears it. */
+/** The whole text replaced by another, the way each engine hears it. */
+async function type(key: keyof typeof FIELDS, text: string) {
+  const el = field(key);
+  el.focus();
+  el.setSelectionRange(0, el.value.length);
+  if (key === "mask" || key === "ort")
+    await fireEvent.input(el, { target: { value: text } });
+  else
+    el.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data: text,
+        cancelable: true,
+        bubbles: true,
+      }),
+    );
+  flushSync();
+  el.blur();
+  await settle();
+}
+
 async function editAll() {
-  for (const key of Object.keys(FIELDS) as (keyof typeof FIELDS)[]) {
-    const el = field(key);
-    el.focus();
-    el.setSelectionRange(0, el.value.length);
-    if (key === "mask" || key === "ort")
-      await fireEvent.input(el, { target: { value: EDITS[key] } });
-    else
-      el.dispatchEvent(
-        new InputEvent("beforeinput", {
-          inputType: "insertText",
-          data: EDITS[key],
-          cancelable: true,
-          bubbles: true,
-        }),
-      );
-    flushSync();
-    el.blur();
-    await settle();
-  }
+  for (const key of Object.keys(FIELDS) as (keyof typeof FIELDS)[])
+    await type(key, EDITS[key]);
 }
 
 afterEach(() => {
@@ -169,19 +173,7 @@ describe("what a field was given, and not what it made of it", () => {
     expect(field("ort").value).toBe("München");
     expect(held().ort).toBe("München");
 
-    const plz = field("plz");
-    plz.focus();
-    plz.setSelectionRange(0, plz.value.length);
-    plz.dispatchEvent(
-      new InputEvent("beforeinput", {
-        inputType: "insertText",
-        data: "20095",
-        cancelable: true,
-        bubbles: true,
-      }),
-    );
-    plz.blur();
-    await settle();
+    await type("plz", "20095");
     expect(field("ort").value).toBe("Hamburg");
     form().reset();
     await settle();
@@ -189,17 +181,48 @@ describe("what a field was given, and not what it made of it", () => {
     expect(posted()).toMatchObject({ plz: "80331", ort: "München" });
   });
 
-  it("a stored IBAN the registry would refuse stays as it was stored", async () => {
-    await loadIbanRegistry();
-    const iban = "89370400440532013000";
-    render(Harness, { props: { start: { iban } } });
+  it("a town whose first lookup failed is asked for once, not twice", async () => {
+    const asked: string[] = [];
+    const resolvePostcode: ResolvePostcode = async (country, code, signal) => {
+      asked.push(code);
+      if (asked.length === 1) throw new Error("offline");
+      await new Promise((r) => setTimeout(r, 5));
+      return fixtureResolver(country, code, signal);
+    };
+    render(Harness, { props: { start: { plz: "80331" }, resolvePostcode } });
     await settle();
-    expect(held().iban).toBe(iban);
+    expect(field("ort").value).toBe("");
+    await type("plz", "20095");
+    await settle();
     form().reset();
     await settle();
-    expect(field("iban").value.replace(/\s/g, "")).toBe(iban);
-    expect(held().iban).toBe(iban);
-    expect(posted().iban).toBe(iban);
+    await settle();
+    expect(texts()).toMatchObject({ plz: "80331", ort: "München" });
+    expect(asked).toEqual(["80331", "20095", "80331"]);
+  });
+
+  it.each([
+    ["the registry would refuse", "89370400440532013000"],
+    ["longer than its country allows", "DE893704004405320130001"],
+  ])("a stored IBAN %s stays as it was stored", async (_, iban) => {
+    await loadIbanRegistry();
+    render(Harness, { props: { start: { iban } } });
+    await settle();
+    const asStored = () => {
+      expect(field("iban").value.replace(/\s/g, "")).toBe(iban);
+      expect(held().iban).toBe(iban);
+      expect(posted().iban).toBe(iban);
+    };
+    asStored();
+    form().reset();
+    await settle();
+    asStored();
+
+    await type("iban", EDITS.iban);
+    expect(held().iban).toBe(EDITS.iban);
+    form().reset();
+    await settle();
+    asStored();
   });
 
   it("the page holds the first values again when the form closes with its reset", async () => {

@@ -392,7 +392,7 @@
 	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
 	data-hint={hint ? '' : undefined}
 	class={[
-		'group/field flex min-w-0 flex-col gap-[var(--space-label,0.375rem)]', // gives way to its column in a grid, never widens it
+		'group/field flex flex-col gap-[var(--space-label,0.375rem)]',
 		// What the control inside says about the field, handed down as custom
 		// properties: each `has-` is on the group itself (a subject :has()).
 		// A `group-has-*` on the descendants was `:has() *` and made every DOM

@@ -416,7 +416,9 @@
 				urgentTimer = setTimeout(() => (urgent = r), REFUSAL_LINE_MS);
 			}
 			return a;
-		}
+		},
+		// Asked after `accept`: a stored value put in whole again is not cut to its country's length.
+		limit: (r) => (keepSeed ? null : (base.limit?.(r) ?? null))
 	});
 
 	// Values seen while a supplied country stood in front, so undo/redo of the
