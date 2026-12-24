@@ -111,12 +111,12 @@ describe("SideNav on the server", () => {
     expect(out).toContain("(opens in a new tab)");
   });
 
-  it("draws a rail badge as the capped count on the icon, and as a dot with railBadge", () => {
-    const out = html({ url: at("/"), layout: "rail" });
+  it("draws a rail badge as a dot, and as the capped count on the icon with railBadge", () => {
+    const out = html({ url: at("/"), layout: "rail", railBadge: "count" });
     expect(out).toContain('data-rail-labels="always"');
     expect(out).toMatch(/href="\/invoices"[^>]*>.*?data-variant="count" data-tone="critical"[^>]*>99\+</s);
     expect(out).toContain("140 new items");
-    const dots = html({ url: at("/"), layout: "rail", railBadge: "dot" });
+    const dots = html({ url: at("/"), layout: "rail" });
     expect(dots).toMatch(/href="\/invoices"[^>]*>.*?data-variant="dot" data-tone="critical"/s);
     expect(dots).not.toMatch(/data-variant="count"[^>]*>99\+/);
     expect(dots).toContain("140 new items");
@@ -156,7 +156,7 @@ describe("SideNav on the server", () => {
   it("keeps the rail badge when the item snippet draws the content", () => {
     const item = createRawSnippet((it: () => NavItem) => ({ render: () => `<b>${it().label}</b>` }));
     const out = html({ url: at("/"), layout: "rail", item });
-    expect(out).toMatch(/href="\/invoices"[^>]*>.*?<b>Invoices<\/b>.*?data-variant="count" data-tone="critical"/s);
+    expect(out).toMatch(/href="\/invoices"[^>]*>.*?<b>Invoices<\/b>.*?data-variant="dot" data-tone="critical"/s);
     expect(out).toContain("140 new items");
   });
 

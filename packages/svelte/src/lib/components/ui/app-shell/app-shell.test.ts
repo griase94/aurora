@@ -63,9 +63,9 @@ describe("AppShell on the server", () => {
   it("hands the navigation its open groups and the rail its badge", () => {
     expect(html({ openGroups: ["jobs"] })).toMatch(/data-slot="side-nav-panel" data-state="open"/);
     expect(html({ openGroups: [] })).not.toMatch(/data-slot="side-nav-panel" data-state="open"/);
-    const rail = html({ sidebarCollapsed: true });
+    const rail = html({ sidebarCollapsed: true, railBadge: "count" });
     expect(rail).toMatch(/data-slot="side-nav-badge" data-variant="count" data-tone="critical"[^>]*>99\+</);
-    expect(html({ sidebarCollapsed: true, railBadge: "dot" })).toMatch(/data-slot="side-nav-badge" data-variant="dot" data-tone="critical"/);
+    expect(html({ sidebarCollapsed: true })).toMatch(/data-slot="side-nav-badge" data-variant="dot" data-tone="critical"/);
   });
 
   it("renders top links instead of the panel in top mode", () => {

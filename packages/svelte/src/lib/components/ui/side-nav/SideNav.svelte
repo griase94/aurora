@@ -28,7 +28,7 @@
 		 * shows it in a tooltip.
 		 */
 		railLabels?: SideNavRailLabels;
-		/** How a rail shows an item's badge: `count` (default) the number on the icon's corner, as the bottom bar does, `dot` a dot. */
+		/** How a rail shows an item's badge: `dot` (default) a dot, `count` the number on the icon's corner, as the bottom bar does. */
 		railBadge?: SideNavRailBadge;
 		/** How the current item is marked: `tint` a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the start edge. Default `tint`; inside a PageShell `ink`, so the page's own navigation stays quieter than the app's. */
 		navMark?: NavMark;
@@ -80,7 +80,7 @@
 		url,
 		layout = "expanded",
 		railLabels = "always",
-		railBadge = "count",
+		railBadge = "dot",
 		navMark: navMarkProp,
 		subitemHeight = "compact",
 		openGroups = $bindable([]),

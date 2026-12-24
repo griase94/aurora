@@ -5,8 +5,8 @@
   on `AppShell`) keeps equal cells.
 - `BottomNav`: `actionForm="label"` draws the centre action as a pill with icon and word, for an area
   with two places.
-- `SideNav`: the rail writes an item's count on its icon, as the bottom bar does, instead of a dot.
-  `railBadge="dot"` keeps the dot.
+- `SideNav`: `railBadge="count"` (on `AppShell` too) writes an item's count on the rail's icon, as the
+  bottom bar does. The default stays the dot.
 - `SideNav`: a label that fits its row stands on one line. It took two where only its bolder, current
   form was too wide. A word that has to break in the sidebar or the drawer takes a hyphen, by the
   page's language.
@@ -16,25 +16,11 @@
 - Find: `grep -rnE "layout=\"rail\"|sidebarCollapsed|side-nav-badge|app-shell-main" src`.
 - Do: replace a query for `[data-slot="app-shell-main"]` by `mainRef` or your own `mainId`; drop code
   that reaches into the shell for its groups.
-- Check: the bottom bar at 320 px with your longest word, and the rail with a count.
+- Check: the bottom bar at 320 px with your longest word.
 
 ```json aurora-entry
 {
   "changes": [
-    {
-      "components": ["side-nav", "app-shell"],
-      "look": "changed",
-      "was": "A rail showed an item's count as a dot.",
-      "now": "The rail writes the number on the icon's corner, 99+ above 99.",
-      "keep": {
-        "prop": {
-          "component": "AppShell",
-          "name": "railBadge",
-          "value": "dot"
-        }
-      },
-      "design": ["navigation"]
-    },
     {
       "components": ["bottom-nav", "app-shell"],
       "look": "changed",

@@ -66,7 +66,7 @@
 		topbarAlign?: "split" | "column" | "window";
 		/** When the rail shows labels under its icons: `always` (default), `touch` or `never`. */
 		railLabels?: "always" | "touch" | "never";
-		/** How the rail shows an item's badge: `count` (default) the number on the icon's corner, as the bottom bar does, `dot` a dot. */
+		/** How the rail shows an item's badge: `dot` (default) a dot, `count` the number on the icon's corner, as the bottom bar does. */
 		railBadge?: SideNavRailBadge;
 		/** The ids of the navigation's groups the user opened, in the sidebar and the drawer alike. Bindable; persist it in the app if wanted. */
 		openGroups?: string[];
@@ -192,7 +192,7 @@
 		pageAnchor,
 		topbarAlign,
 		railLabels = "always",
-		railBadge = "count",
+		railBadge = "dot",
 		openGroups = $bindable([]),
 		onOpenGroupsChange,
 		navMark = "tint",
