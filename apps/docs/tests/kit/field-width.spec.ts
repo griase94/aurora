@@ -112,7 +112,7 @@ test("on a phone a named width gives way, a two-digit number's too", async ({
   expect((await hours(768)).frame).toBeCloseTo(96, 0);
 });
 
-test("on a phone a labelled number fills its column, one that stands alone does not", async ({
+test("a labelled number fills its column on every screen, one that stands alone does not", async ({
   page,
 }) => {
   const widths = async (story: string, width: number) => {
@@ -130,17 +130,15 @@ test("on a phone a labelled number fills its column, one that stands alone does 
       }),
     );
   };
-  for (const short of await widths("kinds", 390))
-    expect(Math.abs(short)).toBeLessThan(1);
-  for (const [story, width] of [
-    ["kinds", 1440],
-    ["all-variants", 390],
-  ] as const)
-    for (const short of await widths(story, width))
-      expect(short, `${story} ${width}`).toBeGreaterThan(40);
+  for (const width of [390, 1440]) {
+    for (const short of await widths("kinds", width))
+      expect(Math.abs(short), `kinds ${width}`).toBeLessThan(1);
+    for (const short of await widths("all-variants", width))
+      expect(short, `all-variants ${width}`).toBeGreaterThan(40);
+  }
 });
 
-test("on a phone a labelled number keeps a width the app gives it", async ({
+test("a labelled number keeps a width the app gives it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });

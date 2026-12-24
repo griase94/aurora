@@ -508,7 +508,7 @@ describe("what it says and posts", () => {
 });
 
 describe("its width", () => {
-  /** The two classes foundations.css asks for before it fills a phone's column. */
+  /** The two classes foundations.css asks for before it fills a column. */
   const OWN = ["w-(--_own)", "max-w-full"];
   const own = (props: object) => {
     const { frame } = setup({ inField: true, ...props });

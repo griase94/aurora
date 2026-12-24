@@ -24,11 +24,12 @@
     also right where the width around the field comes from its content: an `auto` grid track grows
     to the field's natural width, and in a wrapping flex row the field takes the whole row before
     it lets a button stand beside it.
-- A `NumberField` without a `width` was as wide as its digits on every screen. Under 768 px it now
-  fills the column when it stands directly in a `Field.Root` or a `FieldGroup`. Alone, in a
-  wrapper beside a button, or with a width class of the app, it keeps that width.
+- A `NumberField` without a `width` was as wide as its digits on every screen. It now fills the
+  column when it stands directly in a `Field.Root` or a `FieldGroup`, as every other field does.
+  Alone, in a wrapper beside a button, or with a width class of the app, it keeps that width.
   - Find: `grep -rn "<NumberField" src`.
-  - Keep a short one: a width class on it, `class="w-24"`.
+  - Keep a short one: a width class on it, `class="w-24"`, or `width="sm"` for one that is short
+    from 768 px on.
 - A `div` with a `max-width` around one of these fields can go: name the width on the field, and its
   messages get the column back. A `class` with a width of its own on `IbanField` still wins.
 - Check: a form with an IBAN and an address at 390 and 1440 px, once with an error in it.
@@ -57,8 +58,9 @@
     {
       "components": ["number-field"],
       "look": "changed",
-      "was": "A NumberField without a width was as wide as its digits on a phone too.",
-      "now": "Under 768px it fills the column when it stands directly in a Field.Root or a FieldGroup.",
+      "was": "A NumberField without a width was as wide as its digits.",
+      "now": "It fills the column when it stands directly in a Field.Root or a FieldGroup.",
+      "why": "Every control of a stacked form ends on the same line.",
       "keep": {
         "css": ":is([data-slot=\"field\"], [data-slot=\"field-group\"]) > [data-slot=\"number-field\"]:not(#_) { --_number-fill: 0px; }"
       },
