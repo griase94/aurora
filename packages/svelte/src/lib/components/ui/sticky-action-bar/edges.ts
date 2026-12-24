@@ -363,6 +363,12 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
     const { overhang: px, offset } = restOverhang(node, el);
     set("--sticky-overhang", px);
     set("--sticky-bottom", offset);
+    // A scroller of its own ends where it ends: a distance the page names for its own edge (a shell's
+    // `frame="sheet"`) is not inherited into it.
+    if (el && el !== document.scrollingElement && offset === 0)
+      node.style.setProperty("--sticky-bottom", "0px");
+    // Pinned on the lower edge of the app shell's main, the footer covers a piece of that edge.
+    node.toggleAttribute("data-on-main", el?.dataset["slot"] === "app-shell-main");
     watch(el);
   };
   // Chrome that mounts late (after the one re-read below) or a shell that
@@ -414,6 +420,7 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
       }
       node.style.removeProperty("--sticky-overhang");
       node.style.removeProperty("--sticky-bottom");
+      node.removeAttribute("data-on-main");
     },
   };
 }
