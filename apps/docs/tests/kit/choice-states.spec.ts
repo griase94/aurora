@@ -119,6 +119,13 @@ test("under the pointer, invalid stays red and a chosen card stays chosen", asyn
     .locator('[data-slot="radio-group-item"][data-state="checked"]');
   await still(chosen, chosen, ["background-color", "box-shadow"]);
 
+  // A fieldset around it switches it off, and says so on no card.
+  await open(page, "components-choice-optiongrid--looks");
+  const off = page.locator("[data-choice-card]:not(:has(:checked))").first();
+  await off.evaluate((card) => (card.closest("fieldset")!.disabled = true));
+  await still(off, off, ["background-color", "box-shadow"]);
+  expect(await style(off, "cursor")).toBe("not-allowed");
+
   await open(page, "components-choice-switch--states");
   const control = page.locator('[data-slot="switch"][data-invalid]').first();
   await still(control, control.locator('[data-slot="switch-track"]'), [

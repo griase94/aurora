@@ -3,6 +3,8 @@
  * stamp the same marks for the one stylesheet that draws both, take the same
  * `variant` and follow the same app-wide word.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
 import { AURORA_CONTEXT_KEY, createAuroraContext, setAuroraFallback } from "../_shared/aurora-context.js";
@@ -48,6 +50,19 @@ const cards = (container: HTMLElement) =>
 const looks = (container: HTMLElement) => [...new Set(cards(container).flatMap((c) => [c.card, c.mark]))];
 
 describe("the choice card", () => {
+  const css = readFileSync(resolve(import.meta.dirname, "radio-group.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("draws a hover only where a pointer hovers: after a tap it would stay", () => {
+    const hovers = css.split("@media (hover: hover) {").slice(1).map((s) => s.split("\n  }\n")[0]!);
+    expect(hovers.join("").match(/:hover/g)).toHaveLength(css.match(/:hover/g)!.length);
+  });
+
+  it("asks the radio whether it is off, as a fieldset around it stamps nothing on the card", () => {
+    const off = ':has(> [type="radio"]:disabled)';
+    expect(css).toContain(`[data-choice-card]${off} {\n    cursor: not-allowed;`);
+    expect(css.split("[data-choice-card]:not(")[1]!.split(":hover")[0]).toContain(off);
+  });
+
   it("is `dot` by default", () => {
     expect(CHOICE_CARD_VARIANT).toBe("dot");
   });

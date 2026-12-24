@@ -205,17 +205,19 @@
     scale: 1;
     opacity: 1;
   }
-  /* Hover: an editable, unanswered circle. Invalid keeps its red. */
-  label:hover
-    > :not(:checked, :disabled)
-    + [data-choice-mark="dot"]:not([data-slot="radio-group"]:is([data-readonly], [data-invalid]) *) {
-    border-color: var(--au-ink-3);
-  }
-  label:hover
-    > :checked:not(:disabled)
-    + [data-choice-mark="dot"]:not([data-slot="radio-group"][data-readonly] *) {
-    border-color: var(--au-radio-on, var(--au-selected-hover));
-    background: var(--au-radio-on, var(--au-selected-hover));
+  /* Hover: an editable, unanswered circle. Invalid keeps its red. Not after a tap, where it would stay. */
+  @media (hover: hover) {
+    label:hover
+      > :not(:checked, :disabled)
+      + [data-choice-mark="dot"]:not([data-slot="radio-group"]:is([data-readonly], [data-invalid]) *) {
+      border-color: var(--au-ink-3);
+    }
+    label:hover
+      > :checked:not(:disabled)
+      + [data-choice-mark="dot"]:not([data-slot="radio-group"][data-readonly] *) {
+      border-color: var(--au-radio-on, var(--au-selected-hover));
+      background: var(--au-radio-on, var(--au-selected-hover));
+    }
   }
   [data-slot="radio-group-input"]:focus-visible + [data-slot="radio-group-indicator"] {
     outline: 2px solid var(--au-focus-ring);
@@ -289,6 +291,10 @@
   [data-choice-card] [data-choice-part="label"] {
     font-weight: 600;
   }
+  /* Off by itself or by a fieldset around it, which stamps nothing on the card. */
+  [data-choice-card]:has(> [type="radio"]:disabled) {
+    cursor: not-allowed;
+  }
   /* `ring`: a lower card with a smaller label and one thin edge, chosen or not. */
   [data-choice-card="ring"] {
     --_block: calc(0.5rem + 1px);
@@ -314,9 +320,16 @@
   }
   /* Hover: only a card one could still choose. The chosen one keeps its tint
      and edge under the pointer, an invalid one its red. */
-  [data-choice-card]:not([data-disabled], :has(> :checked), [data-slot="radio-group"][data-readonly] *):hover {
-    background: var(--_hover);
-    box-shadow: inset 0 0 0 1px var(--au-field-edge-hover);
+  @media (hover: hover) {
+    [data-choice-card]:not(
+        [data-disabled],
+        :has(> :checked),
+        :has(> [type="radio"]:disabled),
+        [data-slot="radio-group"][data-readonly] *
+      ):hover {
+      background: var(--_hover);
+      box-shadow: inset 0 0 0 1px var(--au-field-edge-hover);
+    }
   }
   [data-choice-card]:has(> :checked) {
     background: var(--au-selected-tint);

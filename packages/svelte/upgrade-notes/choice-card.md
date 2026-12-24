@@ -14,6 +14,13 @@
   `[data-slot="option-radio"]` a ground must leave out the chosen one (`:not(:checked + *)`), or its light
   core stands on a light ground. The core is drawn by the circle itself; `[data-slot="option-dot"]` is gone.
   Find: `grep -rnE "option-(radio|dot)" src tests`.
+- `indicator="ring"` (from `studio-looks`) on a `RadioGroup` with cards does nothing any more: `variant="ring"`
+  is that look. In a list it still draws the ring, whose chosen edge is 1.5 px now, not 2.
+  Find: `grep -rnE "indicator=.{0,2}ring" src`.
+- `--au-radio-on` and `--au-radio-size` set for the whole app now reach an `OptionGrid` too: its chosen colour and
+  the size of its circle. Set them on `[data-slot="radio-group"]` to leave it out.
+  Find: `grep -rnE -- "--au-radio-(on|size)" src`.
+- A card in a disabled fieldset shows no hover and no hand any more, and no card or circle keeps its hover after a tap.
 - A long word breaks inside an OptionGrid's card instead of running out of it.
 - Names, values, `onselect`, `onValueChange`, test ids and the keyboard are as before.
 - Check: a form with an OptionGrid at 390 px, and a dialog that holds one: it needs up to 12 px more per
