@@ -71,7 +71,7 @@ for (const padding of [24, 40]) {
     await list.evaluate((el, pad) => {
       const box = document.createElement("div");
       box.setAttribute("data-padded", "");
-      box.style.cssText = `height:200px;overflow-y:auto;padding-top:${pad}px`;
+      box.style.cssText = `width:900px;height:200px;overflow-y:auto;padding-top:${pad}px`;
       const space = document.createElement("div");
       space.style.height = "60px";
       const rest = document.createElement("div");
@@ -79,6 +79,10 @@ for (const padding of [24, 40]) {
       el.replaceWith(box);
       box.append(space, el, rest);
     }, padding);
+    // A narrow list draws no column head.
+    await expect(
+      page.locator('[data-slot="entity-list-header"]'),
+    ).toBeVisible();
     const read = await pinAndMark(page, '[data-slot="entity-list-header"]');
     expect(read.early).toBe(false);
     expect(read.pinned).toBeGreaterThan(0);
