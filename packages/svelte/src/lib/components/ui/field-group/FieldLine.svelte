@@ -639,7 +639,7 @@
 			   control, level with every sibling field's hint in the same form row;
 			   the reserve (one chip row) stays below it. */
 			padding-top: var(--smart-line-pad, 0);
-			max-width: 70ch;
+			max-width: var(--au-field-line-width, 60ch);
 			color: var(--ink-500);
 			text-wrap: pretty;
 			/* A one-sentence line never needs it, and auto splits codes („IB-ANs"). */

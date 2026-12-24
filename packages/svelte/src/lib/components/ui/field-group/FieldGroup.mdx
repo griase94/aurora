@@ -183,6 +183,8 @@ opens its own row keeps the same gap to the next label as a hint.
   every field ends with its frame, a smart one too, and a sentence opens a row
   of its own. `--au-field-line-room: 1.75rem` on the root keeps a row under every
   smart field there, so nothing moves while someone types.
+- A sentence is at most 60ch wide, about 80 letters, however wide its field is.
+  `--au-field-line-width` sets another width.
 - A longer sentence takes the rows it needs and keeps the same distance to the
   next label. A container that clips (`overflow: hidden`) and ends with a field
   needs 8 px of padding: the last sentence reaches past the field's box.
