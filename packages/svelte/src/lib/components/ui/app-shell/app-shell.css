@@ -407,7 +407,7 @@
     /* As wide as a brand may be, not as the bar: the free room beside it is no link. */
     --_home-w: var(--_brand-w);
     /* It starts at its least and grows, so a 320 px phone with a menu button keeps one row: BrandMark shows its mark
-       there. A brand of the app's own that cannot shrink starts at its width, and the row breaks before it is covered. */
+       there. A brand of the app's own starts at its width; on a phone it gives way too (below). */
     flex: 1 1 min-content;
     max-inline-size: var(--_home-w);
     min-inline-size: min(6rem, var(--_brand-w));
@@ -439,8 +439,10 @@
   }
 
   /* The title beside it hides how narrow a brand of the app's own can get: it keeps the whole width. */
-  [data-slot="app-shell-lead"]:not(:has([data-slot="brand-mark"])) {
-    flex-basis: var(--_brand-w);
+  @container app-shell (min-width: 40rem) {
+    [data-slot="app-shell-lead"]:not(:has([data-slot="brand-mark"])) {
+      flex-basis: var(--_brand-w);
+    }
   }
 
   [data-slot="app-shell-lead"] > * {
@@ -574,6 +576,11 @@
     }
   }
 
+  /* A brand of the app's own is as wide as it is drawn, and the scope stands right after it. */
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:not(:has([data-slot="brand-mark"])) {
+    --_lead-w: max-content;
+  }
+
   /* Nothing before it: the control's word stands on the column's edge, its padding outside. */
   [data-slot="app-shell"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
     --_lead-w: 0px;
@@ -589,6 +596,20 @@
   /* Beside links the brand keeps its width; the links give way. */
   [data-slot="app-shell"][data-model="top"] [data-slot="app-shell-home"] {
     flex: 0 0 var(--_brand-w);
+  }
+
+  /* On a phone the bar is one row, whatever the brand: one of the app's own takes the room the controls leave, a
+     name in it that can be cut is cut, and the rest ends at the link's edge, under no neighbour. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"]:not(:has([data-slot="brand-mark"])) {
+      flex: 1 1 min(6rem, var(--_brand-w));
+      min-inline-size: 0;
+      overflow-x: clip;
+    }
+
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-home"]:not(:has([data-slot="brand-mark"])) > * {
+      min-inline-size: 0;
+    }
   }
 
   /* The trailing group (the command, the actions, the account) stands at the

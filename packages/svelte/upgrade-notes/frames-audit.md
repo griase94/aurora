@@ -6,7 +6,7 @@
 - `PageHeader` puts its leading part on the title's first line, also when the title takes several.
 - The bottom bar keeps 4 px at both ends, and its cells give up 1 px each side: at 320 px a long word is whole and stands off the edge. Narrower than 19rem, where the labels leave, a count is a dot. Under 15rem, a phone zoomed to 200 %, the centre action is 44 px wide with a ring of 2 px, and the dot of the current item stands inside its pill.
 - The fade over the bottom bar starts as much higher as the centre action stands out of it.
-- `AppShell` without a bottom bar keeps its top bar in one row on a narrow phone. Before, the account broke into a second one. Where the wordmark has less than 8rem, `BrandMark` shows the square mark, or the first letter of a brand without one. A `brand` of your own that cannot shrink keeps its width.
+- `AppShell` without a bottom bar keeps its top bar in one row on a narrow phone. Before, the account broke into a second one. Where the wordmark has less than 8rem, `BrandMark` shows the square mark, or the first letter of a brand without one. A `brand` of your own ends where the controls begin; let its name be cut with dots (`truncate`), or show its mark alone on a phone.
 - The line that shows a page is loading lies on the straight part of the page's edge, and the rail's focus ring is whole.
 - `SelectionBar` keeps 24 px beside a list without a gutter. `PageShell`'s button for the local navigation takes a second line for a long name.
 - Find: `grep -rnE "navFoot|bottomItems|leading=" src`.
