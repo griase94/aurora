@@ -171,7 +171,7 @@
 					variant: 'ghost',
 					size: 'icon-toolbar',
 					class:
-						'bg-(--au-button-secondary-ground) hover:bg-(--au-button-secondary-ground-hover) aria-expanded:bg-(--au-button-secondary-ground-hover)'
+						'border-button-edge bg-(--au-button-secondary-ground) hover:bg-(--au-button-secondary-ground-hover) aria-expanded:bg-(--au-button-secondary-ground-hover)'
 				})}
 				data-testid={testId}
 				aria-label={ariaLabel}

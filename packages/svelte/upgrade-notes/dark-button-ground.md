@@ -8,6 +8,7 @@
   darker than theirs was, and a calendar's clear button is white instead of the page's tint.
 - A disabled secondary Button, `critical`, `warn` and a ListHead's action too, has no ground and a hairline for an edge, in Light and
   Dark. Before, it wore the grey of a secondary under a pointer. A disabled primary or success button stays grey.
+- A ListHead's icon-only sort button draws the same edge as the buttons beside it, in Light and Dark.
 - The ground is see-through in Dark. Where a secondary button lies on a picture or on a bar
   without a ground of its own, look at it once.
 - Keep the previous look: set `--au-button-secondary-ground` and
@@ -51,6 +52,16 @@
       "now": "It has no ground and a hairline for an edge, like a disabled secondary button.",
       "keep": {
         "manual": "On an element around the list's head set `--au-button-secondary-ground-off: var(--au-button-secondary-ground)` and `--au-button-secondary-edge-off: var(--au-button-edge)`."
+      },
+      "design": ["buttons", "lists"]
+    },
+    {
+      "components": ["list-toolbar"],
+      "look": "changed",
+      "was": "The icon-only sort button of a ListHead had no edge in a row of buttons that have one.",
+      "now": "It draws the edge of the row's other buttons.",
+      "keep": {
+        "manual": "Name the button by the testId your SortButton has: [data-testid=\"member-sort\"] { border-color: transparent; }"
       },
       "design": ["buttons", "lists"]
     },
