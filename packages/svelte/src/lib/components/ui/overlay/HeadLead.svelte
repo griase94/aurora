@@ -1,3 +1,4 @@
+<!-- @kit-internal: a part the headers of Dialog and Sheet draw, not a kit component. -->
 <script lang="ts" module>
 	import type { Component, Snippet } from "svelte";
 	import type { Tone } from "../../../styles/tone.js";
@@ -22,7 +23,7 @@
 <!--
 	The leading part of a dialog's or a sheet's header, and the column its title
 	and description stand in. Without `icon` and `leading` it renders its
-	children alone. overlay.css holds the sizes and the lines. Internal.
+	children alone. overlay.css holds the sizes and the lines.
 -->
 <script lang="ts">
 	import { toneStyle } from "../../../styles/tone.js";
