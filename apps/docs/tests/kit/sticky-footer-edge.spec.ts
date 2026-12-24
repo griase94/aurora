@@ -106,6 +106,15 @@ test("a form further down the page finds its bar when it comes into the window",
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 });
+  await page.addInitScript(() =>
+    addEventListener("DOMContentLoaded", () =>
+      document.head.append(
+        Object.assign(document.createElement("style"), {
+          textContent: '[data-testid="sticky-frame-bar"] { margin-top: 480px }',
+        }),
+      ),
+    ),
+  );
   await page.reload({ waitUntil: "load" });
   const frame = page.getByTestId("sticky-frame-bar");
   await frame.waitFor();
