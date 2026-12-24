@@ -639,6 +639,7 @@ describe("ci.yml uses the selection fail-closed", () => {
           TOOLING: "false",
           RELEASE: "false",
           SVELTEKIT: "false",
+          SIZE: "true",
           LANE: "full",
           KIT: "full",
           ATLAS: "true",

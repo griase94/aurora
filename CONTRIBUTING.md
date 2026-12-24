@@ -72,10 +72,11 @@ formats `.svelte` files: keep their indentation (tabs) as it is.
   `packages/svelte/upgrade-notes/<slug>.md`; the release it lands in is read from the tags.
   A change that can alter a look ends its note with an `aurora-entry` block
   (`node scripts/ci/look-check.mjs` says for which components).
-  An entry's size budget is raised with a file of its own, `apps/docs/budget-raises/<slug>.json`,
-  never by editing a base budget. Both folders' READMEs give the format. The docs site's growing
-  budgets have room over a baseline (`apps/docs/site-budgets.json`): a pull request within the
-  room changes nothing, and the one that uses it up records CI's measure there with its reason.
+  An entry that grows by more than a tenth needs its reason in the pull request's text, one line
+  that starts with `Size:`; CI's job `size` measures against `main` and prints the line to fill
+  in. The docs site's growing budgets have room over a baseline (`apps/docs/site-budgets.json`):
+  a pull request within the room changes nothing, and the one that uses it up records CI's
+  measure there with its reason.
 
 ## Language and public safety
 

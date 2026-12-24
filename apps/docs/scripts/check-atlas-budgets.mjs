@@ -14,13 +14,11 @@
 // The two shares grow with every specimen and page, and they protect only
 // the docs site: each is its baseline in apps/docs/site-budgets.json plus a
 // fixed room (site-budgets.mjs holds the rule), so a pull request that adds
-// pages or specimens needs no raise file. Every line prints the room left. A
+// pages or specimens changes nothing here. Every line prints the room left. A
 // change that uses the room up records a new baseline at CI's measure (CI's
 // failing line prints the value), with its reason in the pull request. The
 // fixed budgets have more room than that and print theirs too; one that fails
-// gets a baseline the same way, and its failing line says so. Raise files' `atlas` parts
-// (apps/docs/budget-raises/) are not counted any more; the check lists any
-// that remain.
+// gets a baseline the same way, and its failing line says so.
 //
 // What the shares measure. The CSS share is Atlas's own: the sheet it
 // carries whole (the kit's, compiled as an app compiles it) is taken out, so a
@@ -58,7 +56,6 @@ import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { atlasRaises } from "../../../scripts/budget-raises.mjs";
 import { countSpecimens } from "./atlas-specimens.mjs";
 import {
   BASELINE_PATH,
@@ -95,9 +92,6 @@ const BUDGET = {
 /** How a budget with a baseline is made up, as printed after its number. */
 const fromBaseline = (bytes, specimens = 0) =>
   ` = baseline ${(bytes / KB).toFixed(1)} KB + 10 %${specimens ? ` + ${specimens} specimen${specimens === 1 ? "" : "s"} × ${PER_SPECIMEN / KB} KB` : ""}`;
-// Raise files' `atlas` parts are not counted any more: listed, so the last
-// ones can be removed once the pull requests that carry them have landed.
-const IGNORED = atlasRaises(join(REPO, "apps/docs/budget-raises"));
 
 const fail = [];
 const index = join(MULTI, "index.html");
@@ -252,10 +246,5 @@ for (const [name, bytes, budget, files, base] of rows) {
 console.log(
   `· single file total: ${(singleTotal / KB).toFixed(1)} KB (fonts ${(fontBytes / KB).toFixed(1)} KB); the budget is ${(SPEC_SINGLE / KB).toFixed(0)} KB`,
 );
-const ignored = Object.entries(IGNORED).filter(([, r]) => r.bytes);
-if (ignored.length)
-  console.log(
-    `· not counted any more (room over the baseline replaces them), raise files' atlas parts: ${ignored.map(([k, r]) => `${k} ${(r.bytes / KB).toFixed(1)} KB (${r.slugs.join(", ")})`).join("; ")}`,
-  );
 for (const f of fail) console.error(`✗ over budget: ${f}`);
 process.exit(fail.length ? 1 : 0);

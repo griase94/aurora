@@ -1,7 +1,7 @@
 ---
 name: reviewing-library-prs
 description: >-
-  Reviews an Aurora pull request before merge, against the charter and the repository's rules: charter ids for every component change, the five parts of any new rule, public-repository hygiene, the release label, Changelog lines that the release notes can parse, size budgets with a byte account, deprecation form, the local gates that CI would otherwise find, and skills updated with the convention they state. Use when asked to review, approve or "check before merge" an Aurora pull request or branch, or before marking your own Aurora pull request ready.
+  Reviews an Aurora pull request before merge, against the charter and the repository's rules: charter ids for every component change, the five parts of any new rule, public-repository hygiene, the release label, Changelog lines that the release notes can parse, entry sizes with a reason for growth, deprecation form, the local gates that CI would otherwise find, and skills updated with the convention they state. Use when asked to review, approve or "check before merge" an Aurora pull request or branch, or before marking your own Aurora pull request ready.
 ---
 
 # Reviewing a library pull request
@@ -49,12 +49,12 @@ Majors:
    `node scripts/ci/look-check.mjs` passes, and each entry is true: `was` is what the base
    shows, the `keep` recipe brings it back, a `same` look has no visible difference, and
    `none` stands only for a defect, a removed part or accessibility.
-8. **Budgets.** An entry budget (what an app loads) is raised by this pull request's own file
-   `apps/docs/budget-raises/<slug>.json` with its `why`, not an edit of a base budget; the body
-   lists old bytes, new bytes and the reason, and the growth is this pull request's own. A docs
-   site budget (Atlas, Handbook) needs nothing while it is within its room; the pull request
-   that uses the room up edits `apps/docs/site-budgets.json` to CI's measure and says what grew
-   and why. A new `atlas` part in a raise file is a finding: it is no longer counted.
+8. **Sizes.** The summary of CI's job `size` says what each entry weighs against main. A
+   `Size:` line in the text has to name the real cause: read what the growth is made of, and
+   ask whether the code could load on opening instead. A new entry has no limit there, so its
+   size is yours to judge. A docs site budget (Atlas, Handbook) needs nothing while it is
+   within its room; the pull request that uses the room up edits `apps/docs/site-budgets.json`
+   to CI's measure and says what grew and why.
 9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
    (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
    that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
@@ -91,7 +91,7 @@ Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
 Before approving, the author ran (or you run), one suite at a time:
 
 ```sh
-pnpm test:fast                     # the whole fast lane: budgets, coverage lists, source guards
+pnpm test:fast                     # the whole fast lane: coverage lists, source guards
 pnpm -C apps/docs kit:api
 pnpm check && pnpm lint
 pnpm test:fast tests/unit/svelte-codemods.test.ts   # when the pull request adds or changes a codemod rule

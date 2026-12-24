@@ -123,7 +123,7 @@ node scripts/aurora-package.mjs --check       # the exports maps match the entry
 pnpm test:fast packages/svelte/src/lib/components/ui/<family> \
   tests/unit/kit-api-charter.test.ts tests/unit/aurora-entries.test.ts \
   tests/unit/kit-story-coverage.test.ts tests/unit/kit-showcase-coverage.test.ts \
-  tests/unit/kit-story-roots.test.ts tests/unit/kit-entry-budgets.test.ts  # title's family; size
+  tests/unit/kit-story-roots.test.ts          # title's family
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
 pnpm -C apps/docs kit:build                   # kit:test serves this build: build first

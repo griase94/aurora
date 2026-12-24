@@ -103,8 +103,7 @@ a citation you removed).
 Whatever an app must do or will see goes into `## Changelog` in the words of an app developer:
 what changed, what to do, the issue it answers (`#<number>`: release notes print the Changelog,
 and the app that reported the issue finds its record by that number), the codemod when the
-change is mechanical (a rule under `packages/svelte/codemods/rules/`). A new public entry gets its budget file under
-`apps/docs/kit-entry-budgets/`. `release` holds the label rules and deprecation form. A fix
+change is mechanical (a rule under `packages/svelte/codemods/rules/`). `release` holds the label rules and deprecation form. A fix
 that changes what an existing call does in some app is breaking, whatever its size: the
 breaking label, and the way out in the Changelog.
 
