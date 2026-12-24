@@ -527,10 +527,18 @@ describe("FilterChips absorbs TogglePill and MultiselectChip", () => {
       el.dispatchEvent(e);
       return e.defaultPrevented;
     };
+    // A menu's trigger opens on the keydown, prevented or not.
+    const heard = vi.fn();
+    next.addEventListener("keydown", heard);
     expect(press(screen.getByTestId("f-reset"), "keydown")).toBe(false);
     expect(press(next, "keydown", true)).toBe(true);
+    // Another key that goes up ends nothing.
+    next.dispatchEvent(new KeyboardEvent("keyup", { key: "Tab", bubbles: true }));
+    expect(press(next, "keydown", true)).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
     press(next, "keyup");
     expect(press(next, "keydown", true)).toBe(false);
+    expect(heard).toHaveBeenCalledOnce();
     next.remove();
   });
 
