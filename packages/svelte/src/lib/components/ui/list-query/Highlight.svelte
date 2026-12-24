@@ -10,7 +10,7 @@
 		/** How a matched run is marked in the text; defaults to {@link MATCH_MARK}. */
 		mark?: MatchMark;
 		/**
-		 * `email`: the text is an address, and may break only after its „@“
+		 * `email`: the text is an address, and may break only after its “@”
 		 * and before a dot (a `<wbr>` there), so a narrow row never cuts it
 		 * mid-word.
 		 */

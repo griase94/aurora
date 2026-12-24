@@ -15,7 +15,7 @@
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
 		status: "stable",
-		purpose: "Let a list of 1,500 rows go on past its first page without losing its place, its month groups or its footer: pages, a page size, and where a list asks for it, „Mehr anzeigen“.",
+		purpose: "Let a list of 1,500 rows go on past its first page without losing its place, its month groups or its footer: pages, a page size, and where a list asks for it, “Show more”.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/list-query/ListContinuation.svelte",
 		anatomy: [
