@@ -95,8 +95,9 @@ fixed `horizontal` breaks long words where a column is too narrow.
 <Canvas of={Stories.Bar} sourceState="none" withToolbar={false} />
 
 One thin segment per step across the whole width. With room, the label stands
-under each segment, by the same rule as the rail. Without it, one line under the
-bar speaks for the current step.
+under each segment, by the same rule as the rail. Without it, and from five steps
+on, one line under the bar names the current step, or the one under the pointer or
+in focus. Below it stands every step that asks for something, with its word.
 
 ### In a card
 
@@ -161,15 +162,17 @@ the container takes its own from the content. On a very wide page a step ends at
 ## 07 Accessibility
 
 **Sets**: an ordered list, `aria-current="step"` on the current step, and the
-state of every step as a word: visible for the states that ask for something, for
-screen readers only for the others. The marks and the lines are hidden.
+state of every other step as a word: visible for the states that ask for
+something, for screen readers only for the others. The marks and the lines are hidden.
 
 **Expects**: a name, `aria-label` or `aria-labelledby`, that says what the course
 is of: "Closing March", not "Steps".
 
 Every step that can be opened is a stop of its own, as links in a list are. Its
-target is the mark and the label, at least 44 px for a finger. In forced colours
-a line behind is solid and a line ahead is dashed.
+target is the mark and the label, at least 44 px for a finger. In a bar of one line
+it is the step's part of the bar, 24 px high for a mouse and 44 px for a finger;
+keep such a bar to six steps on a phone, or a part is narrower than a finger. In
+forced colours a line behind is solid and a line ahead is dashed.
 
 <KitKeymap />
 

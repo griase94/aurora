@@ -132,10 +132,42 @@
 	const fit = $derived(fitOf(loading ? holes.map(() => "") : items.map(getLabel)));
 	const figures = $derived(new Intl.NumberFormat(aurora.locale));
 
-	const word = (step: Step<T, K>) => getStateLabel?.(step.item) || t[step.state];
+	/** The state in words. `aria-current` says "current", so that state has only a word of the caller's. */
+	const word = (step: Step<T, K>) =>
+		getStateLabel?.(step.item) || (step.state === "current" ? undefined : t[step.state]);
 
 	/** Why a step that could be opened is not; `true` without a reason. */
 	const lock = (step: Step<T, K>) => interactive && getDisabled(step.item);
+
+	/** The reason a step cannot be opened, when there is one. */
+	const reasonOf = (step: Step<T, K>) => {
+		const why = lock(step);
+		return typeof why === "string" && why ? why : undefined;
+	};
+
+	/** What asks for something, or cannot be opened for a reason: the one-line bar names each of them. */
+	const asking = $derived(steps.filter((step) => saysState(step.state) || !!reasonOf(step)));
+
+	// The one-line bar names the step under the pointer or in focus. Each is
+	// kept with the value it was pointed at under: once the course moves, the
+	// line speaks for the current step again.
+	type Pointed = { key: K; at: K | null } | null;
+	let hovered = $state.raw<Pointed>(null);
+	let focused = $state.raw<Pointed>(null);
+	const pointedAt = $derived([hovered, focused].find((p) => p?.at === value)?.key);
+	const named = $derived.by(() => {
+		const at = steps.findIndex((step) => step.key === pointedAt);
+		return at >= 0 ? at : steps.findIndex((step) => step.current);
+	});
+	const pointing = (key: K) =>
+		layout === "bar"
+			? {
+					onpointerenter: () => (hovered = { key, at: value }),
+					onpointerleave: () => (hovered = null),
+					onfocus: () => (focused = { key, at: value }),
+					onblur: () => (focused = null),
+				}
+			: {};
 
 	function open(key: K) {
 		const prev = value;
@@ -173,21 +205,19 @@
 <!-- The lines under the name: the state's word where it asks for something, the description, the reason. -->
 {#snippet lines(step: Step<T, K>)}
 	{@const description = getDescription(step.item)}
-	{@const why = lock(step)}
+	{@const reason = reasonOf(step)}
 	{#if saysState(step.state)}
 		<span class="stepper-status" data-slot="stepper-status">{word(step)}</span>
 	{/if}
 	{#if description}<span class="stepper-description" data-slot="stepper-description">{description}</span>{/if}
-	{#if typeof why === "string" && why}
-		<span class="stepper-description" data-slot="stepper-reason">{why}</span>
-	{/if}
+	{#if reason}<span class="stepper-description" data-slot="stepper-reason">{reason}</span>{/if}
 {/snippet}
 
 {#snippet face(step: Step<T, K>)}
 	{@render mark(step)}
 	<span class="stepper-text" data-slot="stepper-text">
 		<span class="stepper-label" data-slot="stepper-label" id="{uid}-{step.index}-l"
-			>{getLabel(step.item)}{#if !saysState(step.state)}<span class="sr-only">, {word(step)}</span>{/if}</span
+			>{getLabel(step.item)}{#if !saysState(step.state) && word(step)}<span class="sr-only">, {word(step)}</span>{/if}</span
 		>
 		<span class="stepper-lines" id="{uid}-{step.index}-d">{@render lines(step)}</span>
 	</span>
@@ -202,15 +232,16 @@
 	data-marks={layout === "rail" ? marks : undefined}
 	data-orientation={layout === "rail" && orientation !== "auto" ? orientation : undefined}
 	data-fit={layout === "bar" || orientation === "auto" ? fit : undefined}
+	data-interactive={interactive ? "" : undefined}
 	data-current-mark={currentMark}
 	aria-busy={loading ? "true" : undefined}
 	class={cn("stepper", className)}
 	{...rest}
-	style:--_steps={Math.max(1, count)}
+	style:--_stepper-count={Math.max(1, count)}
 >
 	{#if loading}
 		{#each holes as index (index)}
-			<li class="stepper-item" data-slot="stepper-item" data-loading="" style:--_i={index}>
+			<li class="stepper-item" data-slot="stepper-item" data-loading="" style:--_stepper-i={index}>
 				<span class="stepper-step">
 					{#if layout === "bar"}
 						<span class="stepper-segment" data-slot="stepper-segment" aria-hidden="true"></span>
@@ -246,14 +277,15 @@
 				data-disabled={why ? "" : undefined}
 				aria-current={step.current && !opens ? "step" : undefined}
 				class={cn("stepper-item", own?.class)}
-				style:--_i={step.index}
+				style:--_stepper-i={step.index}
 			>
 				{#if href}
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied href -->
 					<a
+						{...pointing(step.key)}
 						{href}
 						data-slot="stepper-step"
-						class="stepper-step stepper-opens hit-area press-sink focus-visible:focus-ring"
+						class={cn("stepper-step stepper-opens press-sink focus-visible:focus-ring", layout === "rail" && "hit-area")}
 						aria-current={step.current ? "step" : undefined}
 						aria-labelledby="{uid}-{step.index}-l"
 						aria-describedby="{uid}-{step.index}-d">{@render face(step)}</a
@@ -262,15 +294,16 @@
 				{:else if opens}
 					<button
 						type="button"
+						{...pointing(step.key)}
 						data-slot="stepper-step"
-						class="stepper-step stepper-opens hit-area press-sink focus-visible:focus-ring"
+						class={cn("stepper-step stepper-opens press-sink focus-visible:focus-ring", layout === "rail" && "hit-area")}
 						aria-current={step.current ? "step" : undefined}
 						aria-labelledby="{uid}-{step.index}-l"
 						aria-describedby="{uid}-{step.index}-d"
 						onclick={() => open(step.key)}>{@render face(step)}</button
 					>
 				{:else}
-					<span class="stepper-step" data-slot="stepper-step">{@render face(step)}</span>
+					<span {...pointing(step.key)} class="stepper-step" data-slot="stepper-step">{@render face(step)}</span>
 				{/if}
 				{#if layout === "rail" && step.index < steps.length - 1}
 					<span class="stepper-line" data-slot="stepper-line" aria-hidden="true"></span>
@@ -289,19 +322,42 @@
 				{#if layout === "bar" && step.index === spoken}
 					<!-- The list above has said all of it: this is the narrow bar's one line for the eye. -->
 					<span class="stepper-summary" data-slot="stepper-summary" aria-hidden="true">
-						<span class="stepper-headline">
-							{#if step.current}
-								<span class="stepper-position"
-									>{t.position({ step: figures.format(step.index + 1), count: figures.format(count) })}</span
+						<!-- Every name lies in the one place and one is seen, so pointing at another step moves nothing. -->
+						<span class="stepper-headlines">
+							{#each steps as each (each.key)}
+								<span
+									class="stepper-headline"
+									data-slot="stepper-headline"
+									data-current={each.current ? "" : undefined}
+									data-shown={each.index === named ? "" : undefined}
 								>
-								<span class="stepper-label">{getLabel(step.item)}</span>
-							{:else if complete}
-								<span class="stepper-label">{t.complete}</span>
-							{:else}
-								<span class="stepper-position">{t.notStarted({ count, figure: figures.format(count) })}</span>
+									<span class="stepper-position"
+										>{t.position({ step: figures.format(each.index + 1), count: figures.format(count) })}</span
+									>
+									<span class="stepper-label">{getLabel(each.item)}</span>
+								</span>
+							{/each}
+							{#if !steps.some((each) => each.current)}
+								<span class="stepper-headline" data-slot="stepper-headline" data-shown={named < 0 ? "" : undefined}>
+									{#if complete}
+										<span class="stepper-label">{t.complete}</span>
+									{:else}
+										<span class="stepper-position">{t.notStarted({ count, figure: figures.format(count) })}</span>
+									{/if}
+								</span>
 							{/if}
 						</span>
-						{#if step.current}{@render lines(step)}{/if}
+						{#if step.current && getDescription(step.item)}
+							<span class="stepper-description">{getDescription(step.item)}</span>
+						{/if}
+						{#each asking as each (each.key)}
+							{@const reason = reasonOf(each)}
+							<span class="stepper-ask" data-slot="stepper-ask" data-state={each.state}>
+								<span class="stepper-ask-name">{getLabel(each.item)}</span>
+								{#if saysState(each.state)}<span class="stepper-status">{word(each)}</span>{/if}
+								{#if reason}<span class="stepper-description">{reason}</span>{/if}
+							</span>
+						{/each}
 					</span>
 				{/if}
 			</li>
@@ -314,15 +370,15 @@
 
 	@layer aurora.components {
 		.stepper {
-			--_mark: 1.5rem;
-			--_glyph: 0.875rem;
-			--_stroke: 3.4;
-			--_label: var(--text-lead);
-			--_leading: var(--text-lead--line-height);
+			--_stepper-mark: 1.5rem;
+			--_stepper-glyph: 0.875rem;
+			--_stepper-stroke: 3.4;
+			--_stepper-label: var(--text-lead);
+			--_stepper-leading: var(--text-lead--line-height);
 			container: stepper / inline-size;
 			display: grid;
 			/* A column has a most, so four steps on a very wide page stay one course. */
-			grid-template-columns: repeat(var(--_steps), minmax(0, var(--au-stepper-step-max, 24rem)));
+			grid-template-columns: repeat(var(--_stepper-count), minmax(0, var(--au-stepper-step-max, 24rem)));
 			box-sizing: border-box;
 			inline-size: 100%;
 			min-inline-size: 0;
@@ -332,50 +388,50 @@
 		}
 		/* The stroke is 2px in every glyph: 24 units over the glyph's size. */
 		.stepper[data-size="sm"] {
-			--_mark: 1.25rem;
-			--_glyph: 0.75rem;
-			--_stroke: 4;
-			--_label: var(--text-body);
-			--_leading: var(--text-body--line-height);
+			--_stepper-mark: 1.25rem;
+			--_stepper-glyph: 0.75rem;
+			--_stepper-stroke: 4;
+			--_stepper-label: var(--text-body);
+			--_stepper-leading: var(--text-body--line-height);
 		}
 		.stepper[data-size="lg"] {
-			--_mark: 2rem;
-			--_glyph: 1.125rem;
-			--_stroke: 2.7;
+			--_stepper-mark: 2rem;
+			--_stepper-glyph: 1.125rem;
+			--_stepper-stroke: 2.7;
 		}
 		.stepper[data-marks="dot"] {
-			--_mark: 0.625rem;
+			--_stepper-mark: 0.625rem;
 		}
 		.stepper[data-marks="dot"][data-size="sm"] {
-			--_mark: 0.5rem;
+			--_stepper-mark: 0.5rem;
 		}
 		.stepper[data-marks="dot"][data-size="lg"] {
-			--_mark: 0.75rem;
+			--_stepper-mark: 0.75rem;
 		}
 		.stepper[data-orientation="vertical"],
 		.stepper[data-layout="rail"][data-fit="never"] {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.stepper[data-layout="bar"] {
-			grid-template-columns: repeat(var(--_steps), minmax(0, 1fr));
+			grid-template-columns: repeat(var(--_stepper-count), minmax(0, 1fr));
 			column-gap: 0.25rem;
 		}
 
-		/* Upright (a rail) or one line under the bar, until there is room. --_h is
+		/* Upright (a rail) or one line under the bar, until there is room. --_stepper-h is
 		   1 where the steps lie side by side: every length below is mixed from it,
 		   so the two forms share one set of rules. */
 		.stepper-item {
-			--_h: 0;
-			--_span: 1 / -1;
-			--_dir: row;
-			--_flow: hidden;
-			--_line-display: grid;
-			--_row: calc(var(--_label) * var(--_leading));
+			--_stepper-h: 0;
+			--_stepper-span: 1 / -1;
+			--_stepper-dir: row;
+			--_stepper-flow: hidden;
+			--_stepper-line-display: grid;
+			--_stepper-row: calc(var(--_stepper-label) * var(--_stepper-leading));
 			position: relative;
-			grid-column: var(--_span);
+			grid-column: var(--_stepper-span);
 			min-inline-size: 0;
-			padding-block-end: calc((1 - var(--_h)) * 1.25rem);
-			padding-inline-end: calc(var(--_h) * 1rem);
+			padding-block-end: calc((1 - var(--_stepper-h)) * 1.25rem);
+			padding-inline-end: calc(var(--_stepper-h) * 1rem);
 		}
 		.stepper-item:last-child {
 			padding-block-end: 0;
@@ -384,62 +440,62 @@
 		   label in two lines (fitOf in steps.ts). A query cannot read the number
 		   of steps, so each pair has its rule. */
 		.stepper[data-orientation="horizontal"] > .stepper-item {
-			--_h: 1;
-			--_span: auto;
-			--_dir: column;
+			--_stepper-h: 1;
+			--_stepper-span: auto;
+			--_stepper-dir: column;
 		}
 		@container stepper (min-width: 18rem) {
 			.stepper[data-fit="2-9"] > .stepper-item {
-				--_h: 1;
-				--_span: auto;
-				--_dir: column;
-				--_flow: visible;
-				--_line-display: none;
+				--_stepper-h: 1;
+				--_stepper-span: auto;
+				--_stepper-dir: column;
+				--_stepper-flow: visible;
+				--_stepper-line-display: none;
 			}
 		}
 		@container stepper (min-width: 24rem) {
 			.stepper[data-fit="2-12"] > .stepper-item {
-				--_h: 1;
-				--_span: auto;
-				--_dir: column;
-				--_flow: visible;
-				--_line-display: none;
+				--_stepper-h: 1;
+				--_stepper-span: auto;
+				--_stepper-dir: column;
+				--_stepper-flow: visible;
+				--_stepper-line-display: none;
 			}
 		}
 		@container stepper (min-width: 27rem) {
 			.stepper[data-fit="3-9"] > .stepper-item {
-				--_h: 1;
-				--_span: auto;
-				--_dir: column;
-				--_flow: visible;
-				--_line-display: none;
+				--_stepper-h: 1;
+				--_stepper-span: auto;
+				--_stepper-dir: column;
+				--_stepper-flow: visible;
+				--_stepper-line-display: none;
 			}
 		}
 		@container stepper (min-width: 36rem) {
 			.stepper:is([data-fit="3-12"], [data-fit="4-9"]) > .stepper-item {
-				--_h: 1;
-				--_span: auto;
-				--_dir: column;
-				--_flow: visible;
-				--_line-display: none;
+				--_stepper-h: 1;
+				--_stepper-span: auto;
+				--_stepper-dir: column;
+				--_stepper-flow: visible;
+				--_stepper-line-display: none;
 			}
 		}
 		@container stepper (min-width: 48rem) {
 			.stepper[data-fit="4-12"] > .stepper-item {
-				--_h: 1;
-				--_span: auto;
-				--_dir: column;
-				--_flow: visible;
-				--_line-display: none;
+				--_stepper-h: 1;
+				--_stepper-span: auto;
+				--_stepper-dir: column;
+				--_stepper-flow: visible;
+				--_stepper-line-display: none;
 			}
 		}
 
 		.stepper-step {
 			display: flex;
-			flex-direction: var(--_dir);
+			flex-direction: var(--_stepper-dir);
 			align-items: flex-start;
 			justify-content: flex-start;
-			gap: calc(0.75rem - var(--_h) * 0.25rem);
+			gap: calc(0.75rem - var(--_stepper-h) * 0.25rem);
 			box-sizing: border-box;
 			inline-size: fit-content;
 			max-inline-size: 100%;
@@ -463,9 +519,9 @@
 			flex: none;
 			place-items: center;
 			box-sizing: border-box;
-			inline-size: var(--_mark);
-			block-size: var(--_mark);
-			margin-block-start: calc((1 - var(--_h)) * max(0px, (var(--_row) - var(--_mark)) / 2));
+			inline-size: var(--_stepper-mark);
+			block-size: var(--_stepper-mark);
+			margin-block-start: calc((1 - var(--_stepper-h)) * max(0px, (var(--_stepper-row) - var(--_stepper-mark)) / 2));
 			border: 1.5px solid var(--au-ink-4);
 			border-radius: 9999px;
 			color: var(--au-ink-3);
@@ -473,9 +529,9 @@
 		}
 		.stepper-mark > svg {
 			display: block;
-			inline-size: var(--_glyph);
-			block-size: var(--_glyph);
-			stroke-width: var(--_stroke);
+			inline-size: var(--_stepper-glyph);
+			block-size: var(--_stepper-glyph);
+			stroke-width: var(--_stepper-stroke);
 		}
 		.stepper-number {
 			font-size: var(--text-meta);
@@ -499,9 +555,9 @@
 		}
 		.stepper-item[data-state="current"] .stepper-mark {
 			border-width: 2px;
-			border-color: var(--au-primary-text);
-			background-color: var(--au-primary-tint);
-			color: var(--au-primary-on-tint);
+			border-color: var(--au-current-indicator);
+			background-color: var(--au-current-fill);
+			color: var(--au-current-ink);
 		}
 		[data-current-mark="solid"] .stepper-item[data-state="current"] .stepper-mark {
 			border-color: transparent;
@@ -509,7 +565,7 @@
 			color: var(--au-primary-on);
 		}
 		[data-current-mark="halo"] .stepper-item[data-state="current"] .stepper-mark {
-			outline: 4px solid var(--au-primary-tint);
+			outline: 4px solid var(--au-current-fill);
 		}
 		.stepper-item[data-state="blocked"] .stepper-mark {
 			border-width: 2px;
@@ -543,13 +599,13 @@
 			display: flex;
 			flex-direction: column;
 			min-inline-size: 0;
-			padding-block-start: calc((1 - var(--_h)) * max(0px, (var(--_mark) - var(--_row)) / 2));
+			padding-block-start: calc((1 - var(--_stepper-h)) * max(0px, (var(--_stepper-mark) - var(--_stepper-row)) / 2));
 		}
 		.stepper-label {
 			color: var(--au-ink-2);
-			font-size: var(--_label);
+			font-size: var(--_stepper-label);
 			font-weight: 500;
-			line-height: var(--_leading);
+			line-height: var(--_stepper-leading);
 			overflow-wrap: break-word;
 			hyphens: auto;
 			text-wrap: pretty;
@@ -558,7 +614,7 @@
 			color: var(--au-ink-3);
 		}
 		.stepper-item[data-current] .stepper-label {
-			color: var(--au-ink-1);
+			color: var(--au-current-ink);
 			font-weight: 600;
 		}
 		.stepper-lines {
@@ -576,13 +632,16 @@
 		.stepper-status {
 			font-weight: 500;
 		}
-		.stepper-item[data-state="blocked"] .stepper-status {
+		.stepper-item[data-state="blocked"] > :not(.stepper-summary) .stepper-status,
+		.stepper-ask[data-state="blocked"] > .stepper-status {
 			color: var(--au-warn-text);
 		}
-		.stepper-item[data-state="failed"] .stepper-status {
+		.stepper-item[data-state="failed"] > :not(.stepper-summary) .stepper-status,
+		.stepper-ask[data-state="failed"] > .stepper-status {
 			color: var(--au-critical-text);
 		}
-		.stepper-item[data-state="stopped"] .stepper-status {
+		.stepper-item[data-state="stopped"] > :not(.stepper-summary) .stepper-status,
+		.stepper-ask[data-state="stopped"] > .stepper-status {
 			color: var(--au-ink-2);
 		}
 		@media (hover: hover) {
@@ -596,13 +655,13 @@
 		   after a done step a 2px line lies over it, and grows when that happens. */
 		.stepper-line {
 			position: absolute;
-			inset-inline-start: calc(var(--_h) * (var(--_mark) + 6px) + (1 - var(--_h)) * (var(--_mark) / 2 - 1px));
+			inset-inline-start: calc(var(--_stepper-h) * (var(--_stepper-mark) + 6px) + (1 - var(--_stepper-h)) * (var(--_stepper-mark) / 2 - 1px));
 			inset-block-start: calc(
-				var(--_h) * (var(--_mark) / 2 - 1px) + (1 - var(--_h)) *
-					(var(--_mark) + max(0px, (var(--_row) - var(--_mark)) / 2) + 6px)
+				var(--_stepper-h) * (var(--_stepper-mark) / 2 - 1px) + (1 - var(--_stepper-h)) *
+					(var(--_stepper-mark) + max(0px, (var(--_stepper-row) - var(--_stepper-mark)) / 2) + 6px)
 			);
-			inline-size: calc(var(--_h) * (100% - var(--_mark) - 12px) + (1 - var(--_h)) * 2px);
-			block-size: calc(var(--_h) * 2px + (1 - var(--_h)) * (100% - var(--_mark) - 12px));
+			inline-size: calc(var(--_stepper-h) * (100% - var(--_stepper-mark) - 12px) + (1 - var(--_stepper-h)) * 2px);
+			block-size: calc(var(--_stepper-h) * 2px + (1 - var(--_stepper-h)) * (100% - var(--_stepper-mark) - 12px));
 			pointer-events: none;
 			print-color-adjust: exact;
 		}
@@ -614,8 +673,8 @@
 			inset-inline-start: 0;
 		}
 		.stepper-line::before {
-			inline-size: calc(var(--_h) * 100% + (1 - var(--_h)) * 1px);
-			block-size: calc(var(--_h) * 1px + (1 - var(--_h)) * 100%);
+			inline-size: calc(var(--_stepper-h) * 100% + (1 - var(--_stepper-h)) * 1px);
+			block-size: calc(var(--_stepper-h) * 1px + (1 - var(--_stepper-h)) * 100%);
 			background-color: var(--au-edge-hairline);
 		}
 		/* Scaled from the start on both axes, so it grows along the line whichever way the course lies. */
@@ -635,7 +694,7 @@
 		}
 
 		.stepper-body {
-			margin-inline-start: calc((1 - var(--_h)) * (var(--_mark) + 0.75rem));
+			margin-inline-start: calc((1 - var(--_stepper-h)) * (var(--_stepper-mark) + 0.75rem));
 		}
 		/* A step without a body of its own keeps no gap for one. */
 		.stepper-body:has(> :global(*)) {
@@ -651,12 +710,12 @@
 			pointer-events: none;
 		}
 		[data-layout="bar"] .stepper-step {
-			--_part: calc((100% - (var(--_steps) - 1) * 0.25rem) / var(--_steps));
+			--_stepper-part: calc((100% - (var(--_stepper-count) - 1) * 0.25rem) / var(--_stepper-count));
 			flex-direction: column;
 			align-items: stretch;
 			gap: 0;
-			inline-size: calc(var(--_h) * 100% + (1 - var(--_h)) * var(--_part));
-			margin-inline-start: calc((1 - var(--_h)) * var(--_i) * (var(--_part) + 0.25rem));
+			inline-size: calc(var(--_stepper-h) * 100% + (1 - var(--_stepper-h)) * var(--_stepper-part));
+			margin-inline-start: calc((1 - var(--_stepper-h)) * var(--_stepper-i) * (var(--_stepper-part) + 0.25rem));
 			pointer-events: auto;
 		}
 		.stepper-segment {
@@ -682,33 +741,69 @@
 		.stepper-item[data-state="stopped"] .stepper-segment {
 			background-color: var(--au-ink-2);
 		}
+		/* Left out: dashes, the same in both directions. */
+		.stepper-item[data-state="skipped"] .stepper-segment {
+			background: repeating-linear-gradient(90deg, var(--au-ink-4) 0 4px, transparent 4px 8px);
+		}
 		.stepper-item[data-loading] .stepper-segment {
 			background-color: var(--au-skeleton);
+		}
+		/* A step to press is 24px high for a mouse and 44 for a finger, around the
+		   4px that are seen: the margin takes back what the padding adds. Never
+		   wider than its own part, so neighbours do not reach into each other. */
+		[data-layout="bar"] .stepper-opens {
+			--_stepper-reach: calc((1 - var(--_stepper-h)) * 10px);
+			margin-block: calc(-1 * var(--_stepper-reach));
+			padding-block: var(--_stepper-reach);
+		}
+		.stepper[data-layout="bar"][data-interactive] .stepper-summary {
+			padding-block-start: 10px;
 		}
 		/* Unseen but still read while the line below speaks for the current step. */
 		[data-layout="bar"] .stepper-text {
 			box-sizing: border-box;
-			max-block-size: calc(var(--_h) * 100rem + (1 - var(--_h)) * 1px);
-			padding-block-start: calc(var(--_h) * 0.5rem);
-			padding-inline-end: calc(var(--_h) * 0.75rem);
-			overflow: var(--_flow);
-			opacity: var(--_h);
+			max-block-size: calc(var(--_stepper-h) * 100rem + (1 - var(--_stepper-h)) * 1px);
+			padding-block-start: calc(var(--_stepper-h) * 0.5rem);
+			padding-inline-end: calc(var(--_stepper-h) * 0.75rem);
+			overflow: var(--_stepper-flow);
+			opacity: var(--_stepper-h);
 		}
 		.stepper-summary {
-			display: var(--_line-display);
+			display: var(--_stepper-line-display);
 			padding-block-start: 0.5rem;
 		}
+		.stepper-headlines {
+			display: grid;
+		}
 		.stepper-headline {
+			grid-area: 1 / 1;
+			visibility: hidden;
+		}
+		.stepper-headline[data-shown] {
+			visibility: visible;
+		}
+		.stepper-headline,
+		.stepper-ask {
 			display: flex;
 			flex-wrap: wrap;
 			align-items: baseline;
 			column-gap: 0.5rem;
 			min-inline-size: 0;
 		}
-		.stepper-headline > .stepper-label {
+		.stepper-item .stepper-headline > .stepper-label {
 			min-inline-size: 0;
 			color: var(--au-ink-1);
 			font-weight: 600;
+		}
+		.stepper-item .stepper-headline[data-current] > .stepper-label {
+			color: var(--au-current-ink);
+		}
+		.stepper-ask-name {
+			color: var(--au-ink-2);
+			font-size: var(--text-meta);
+			font-weight: 500;
+			line-height: var(--text-meta--line-height);
+			overflow-wrap: break-word;
 		}
 		.stepper-position {
 			color: var(--au-ink-3);
@@ -721,7 +816,7 @@
 			inline-size: 100%;
 		}
 		[data-layout="bar"] > .stepper-item[data-loading] .stepper-step {
-			inline-size: calc(var(--_h) * 100% + (1 - var(--_h)) * var(--_part));
+			inline-size: calc(var(--_stepper-h) * 100% + (1 - var(--_stepper-h)) * var(--_stepper-part));
 		}
 		.stepper-item[data-loading] :is(.stepper-text, .stepper-summary) {
 			inline-size: 100%;
@@ -732,6 +827,13 @@
 		@media (any-pointer: coarse) {
 			[data-layout="rail"] > .stepper-item:has(> .stepper-opens) {
 				min-block-size: var(--au-hit-min);
+			}
+			[data-layout="bar"] .stepper-opens {
+				--_stepper-reach: calc((1 - var(--_stepper-h)) * 20px);
+				min-block-size: var(--au-hit-min);
+			}
+			.stepper[data-layout="bar"][data-interactive] .stepper-summary {
+				padding-block-start: 20px;
 			}
 		}
 
@@ -786,8 +888,16 @@
 				border: 1px solid CanvasText;
 				background-color: Canvas;
 			}
-			.stepper-item:is([data-state="done"], [data-state="failed"], [data-state="stopped"], [data-state="blocked"]) .stepper-segment {
+			.stepper-item[data-state="done"] .stepper-segment {
 				background-color: CanvasText;
+			}
+			/* Fine bars for what ended or waits, and its word says which; wide dashes for what was left out. */
+			.stepper-item:is([data-state="blocked"], [data-state="failed"], [data-state="stopped"]) .stepper-segment {
+				background: repeating-linear-gradient(90deg, CanvasText 0 2px, Canvas 2px 4px);
+			}
+			.stepper-item[data-state="skipped"] .stepper-segment {
+				border-color: transparent;
+				background: repeating-linear-gradient(90deg, CanvasText 0 6px, Canvas 6px 12px);
 			}
 			.stepper-item[data-state="current"] .stepper-segment {
 				border-color: Highlight;

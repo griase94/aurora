@@ -32,7 +32,9 @@ describe("Stepper on the server", () => {
   it("says every state in words; marks and lines are hidden", () => {
     const [done, current, upcoming] = items(html());
     expect(done).toContain(", done</span>");
-    expect(current).toContain(", current</span>");
+    // aria-current says it; the word would say it twice.
+    expect(current).not.toContain("sr-only");
+    expect(items(html({ getStateLabel: () => "with the office" }))[1]).toContain(", with the office</span>");
     expect(upcoming).toContain(", still to come</span>");
     for (const part of html().match(/<span[^>]*data-slot="stepper-(?:mark|line)"[^>]*>/g) ?? [])
       expect(part).toContain('aria-hidden="true"');
@@ -96,6 +98,21 @@ describe("Stepper on the server", () => {
     expect(items(html({ layout: "bar", value: null }))[0]).toContain("3 steps");
     expect(items(html({ layout: "bar", complete: true }))[2]).toContain("All steps done");
     expect(out).not.toContain('data-slot="stepper-line"');
+  });
+
+  it("names every step for a pointer, shows one, and lists what asks for something", () => {
+    const shown = (out: string) => /data-shown=""[^>]*>[\s\S]*?stepper-label[^>]*>([^<]*)/.exec(out)?.[1];
+    const out = html({
+      layout: "bar",
+      getState: (s: { value: string }) => ({ check: "skipped", close: "failed" })[s.value],
+    });
+    expect(out.match(/data-slot="stepper-headline"/g)).toHaveLength(3);
+    expect(out.match(/data-shown=/g)).toHaveLength(1);
+    expect(shown(out)).toBe("Confirm");
+    const asks = out.match(/<span[^>]*data-slot="stepper-ask"[\s\S]*?stepper-status[^>]*>[^<]*/g) ?? [];
+    expect(asks).toHaveLength(2);
+    expect(asks[0]).toMatch(/Check[\s\S]*Skipped$/);
+    expect(asks[1]).toMatch(/Close[\s\S]*Failed$/);
   });
 
   it("gives a rail's step its body, and a bar's none", () => {

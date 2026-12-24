@@ -78,9 +78,10 @@
 		],
 		tokens: [
 			"--au-stepper-step-max",
+			"--au-current-indicator",
+			"--au-current-fill",
+			"--au-current-ink",
 			"--au-primary-text",
-			"--au-primary-tint",
-			"--au-primary-on-tint",
 			"--au-success-tint",
 			"--au-success-text",
 			"--au-warn-mark",
@@ -100,6 +101,7 @@
 			"packages/svelte/src/lib/components/ui/stepper/steps.test.ts",
 			"packages/svelte/src/lib/components/ui/stepper/Stepper.test.ts",
 			"packages/svelte/src/lib/components/ui/stepper/Stepper.client.test.ts",
+			"packages/svelte/src/lib/components/ui/stepper/Stepper.hydrate.test.ts",
 		],
 		knownIssues: [],
 		history: [],
@@ -394,6 +396,16 @@
 		<div class="flex flex-col gap-10">
 			<Stepper aria-label="New project, rail" interactive items={PARTS} value="budget" />
 			<Stepper aria-label="New project, bar" layout="bar" interactive items={PARTS} value="budget" />
+			<!-- From five steps on a bar keeps its one line in any width. -->
+			<Stepper
+				aria-label="A claim in trouble, bar"
+				layout="bar"
+				interactive
+				reach="all"
+				items={STATES.slice(1, 6)}
+				value="current"
+				getState={(s) => s.state}
+			/>
 		</div>
 	{/snippet}
 </Story>

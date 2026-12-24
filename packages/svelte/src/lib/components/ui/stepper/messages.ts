@@ -9,8 +9,6 @@ import { plural } from "../../../locales/plural.js";
 export interface StepperMessages {
   /** A finished step (screen readers only: the check says it). */
   done: string;
-  /** The step the course stands at (screen readers only). */
-  current: string;
   /** A step still to come (screen readers only). */
   upcoming: string;
   /** Shown under a step that cannot go on until someone acts. */
@@ -31,7 +29,6 @@ export interface StepperMessages {
 
 export const stepperMessagesEn: StepperMessages = {
   done: "done",
-  current: "current",
   upcoming: "still to come",
   blocked: "Blocked",
   failed: "Failed",

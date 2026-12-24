@@ -37,6 +37,25 @@ describe("opening a step", () => {
     const { getByRole } = render(Host, { props: { rows, value: "confirm", interactive: true } });
     const described = getByRole("button", { name: "Check" }).getAttribute("aria-describedby")!;
     expect(document.getElementById(described)?.textContent).toContain("1 receipt missing");
-    expect(getByRole("button", { name: "Confirm, current" })).toBeTruthy();
+    expect(getByRole("button", { name: "Confirm", current: "step" })).toBeTruthy();
+  });
+});
+
+describe("the line under a one-line bar", () => {
+  const shown = () => document.querySelector("[data-shown]")!.textContent!.replace(/\s+/g, " ").trim();
+  const bar = { rows: ROWS, value: "close", interactive: true, layout: "bar" as const };
+
+  it("names the step under the pointer or in focus, then the current one again", async () => {
+    const { getByRole } = render(Host, { props: bar });
+    expect(shown()).toBe("Step 3 of 3 Close");
+    const check = getByRole("button", { name: /Check/ });
+    await fireEvent.pointerEnter(check);
+    expect(shown()).toBe("Step 1 of 3 Check");
+    await fireEvent.pointerLeave(check);
+    expect(shown()).toBe("Step 3 of 3 Close");
+    await fireEvent.focus(check);
+    expect(shown()).toBe("Step 1 of 3 Check");
+    await fireEvent.blur(check);
+    expect(shown()).toBe("Step 3 of 3 Close");
   });
 });

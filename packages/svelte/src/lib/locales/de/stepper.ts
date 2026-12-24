@@ -4,7 +4,6 @@ import { plural } from "../plural.js";
 
 export const stepperMessagesDe: StepperMessages = {
   done: "erledigt",
-  current: "aktuell",
   upcoming: "steht noch aus",
   blocked: "Blockiert",
   failed: "Fehlgeschlagen",
