@@ -1,0 +1,218 @@
+/**
+ * The menu as a sheet: when it is one, its name, its keys, the ways it is
+ * left, where focus goes, and that it is still a menu.
+ */
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Host from "./dropdown-menu-sheet.test.svelte";
+import { loadMenuSheet } from "./sheet-surface.svelte.js";
+import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
+
+vi.mock("../../../a11y/announce.js", () => ({ announce: () => {} }));
+
+const real = window.matchMedia;
+/** The device: a finger on a phone, or a mouse on a wide screen. */
+function device(phone: boolean) {
+  const phoneOnly = [
+    "(pointer: coarse)",
+    "(width < 40rem)",
+    "(width < 768px)",
+  ];
+  window.matchMedia = ((query: string) => ({
+    matches: phone && phoneOnly.includes(query),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  resetPresentationQueries();
+}
+
+beforeEach(async () => {
+  device(true);
+  await loadMenuSheet();
+});
+afterEach(() => {
+  cleanup();
+  window.matchMedia = real;
+  resetPresentationQueries();
+});
+
+const slot = (name: string) =>
+  document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
+const trigger = () => screen.getByTestId("trigger");
+/** A finger: it opens as it lifts. */
+async function tap(el: HTMLElement) {
+  await fireEvent.pointerDown(el, { pointerType: "touch", button: 0 });
+  await fireEvent.pointerUp(el, { pointerType: "touch", button: 0 });
+  await fireEvent.click(el, { detail: 1 });
+}
+async function open(
+  props: Record<string, unknown> = {},
+  how: "tap" | "key" = "tap",
+) {
+  const view = render(Host, { props: { presentation: "auto", ...props } });
+  if (how === "tap") await tap(trigger());
+  else {
+    trigger().focus();
+    await fireEvent.keyDown(trigger(), { key: "Enter" });
+  }
+  await waitFor(() => expect(menu()).toBeTruthy());
+  return view;
+}
+const gone = () => waitFor(() => expect(menu()).toBeNull());
+
+describe("when it is a sheet", () => {
+  it("is one under a finger on a small screen, and only when asked", async () => {
+    await open();
+    expect(menu()!.closest('[data-slot="sheet-content"]')).toBeTruthy();
+    cleanup();
+    await open({ presentation: undefined });
+    expect(slot("sheet-content")).toBeNull();
+    expect(menu()!.dataset["slot"]).toBe("dropdown-menu-content");
+  });
+
+  it("stays beside its trigger for a mouse and in a kiosk; `sheet` forces it", async () => {
+    await open({ density: "kiosk" });
+    expect(slot("sheet-content")).toBeNull();
+    cleanup();
+    device(false);
+    await open();
+    expect(slot("sheet-content")).toBeNull();
+    cleanup();
+    await open({ presentation: "sheet" });
+    expect(slot("sheet-content")).toBeTruthy();
+  });
+});
+
+describe("its name", () => {
+  it("is the trigger's: the sheet wears it as a title and the menu carries it", async () => {
+    await open();
+    expect(slot("sheet-title")!.textContent).toBe("Actions for Anna Huber");
+    expect(menu()!.getAttribute("aria-labelledby")).toBe(
+      slot("sheet-title")!.id,
+    );
+    expect(trigger().getAttribute("aria-controls")).toBe(menu()!.id);
+  });
+
+  it("is its own where it has one", async () => {
+    await open({ label: "More" });
+    expect(slot("sheet-title")!.textContent).toBe("More");
+    expect(menu()!.getAttribute("aria-label")).toBe("More");
+    expect(menu()!.hasAttribute("aria-labelledby")).toBe(false);
+  });
+
+  it("is the trigger's beside the trigger, too", async () => {
+    await open({ presentation: "anchored" });
+    expect(menu()!.getAttribute("aria-labelledby")).toBe(trigger().id);
+  });
+});
+
+describe("the ways out", () => {
+  it.each(["Escape", "the X", "a row"])(
+    "%s closes it once, and focus is back on the trigger",
+    async (way) => {
+      const onOpenChange = vi.fn();
+      const onSelect = vi.fn();
+      await open({ onOpenChange, onSelect });
+      if (way === "Escape")
+        await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      else if (way === "the X")
+        await fireEvent.click(
+          slot("sheet-close-anchor")!.querySelector("button")!,
+        );
+      else await fireEvent.click(screen.getByText("Edit"));
+      await gone();
+      expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+      expect(onSelect).toHaveBeenCalledTimes(way === "a row" ? 1 : 0);
+      await waitFor(() => expect(document.activeElement).toBe(trigger()));
+    },
+  );
+
+  it("returns focus to the trigger, not to a field that had it before the tap", async () => {
+    const view = render(Host, { props: { presentation: "auto" } });
+    screen.getByLabelText("Search").focus();
+    await tap(trigger());
+    await waitFor(() => expect(menu()).toBeTruthy());
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await gone();
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
+    view.unmount();
+  });
+
+  it("stays while a controlled `open` refuses", async () => {
+    render(Host, { props: { presentation: "auto", open: true, refuse: true } });
+    await waitFor(() => expect(menu()).toBeTruthy());
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(menu()).toBeTruthy();
+  });
+
+  it("stays open for a checkbox row", async () => {
+    await open();
+    const row = screen.getByText("Pinned").closest<HTMLElement>("[role]")!;
+    await fireEvent.click(row);
+    expect(row.getAttribute("aria-checked")).toBe("true");
+    expect(menu()).toBeTruthy();
+  });
+});
+
+describe("its keys", () => {
+  it("opened by a key it starts on the first row; arrows and letters move, Enter picks", async () => {
+    const onSelect = vi.fn();
+    await open({ onSelect }, "key");
+    const row = (text: string) =>
+      screen.getByText(text).closest<HTMLElement>("[data-menu-row]")!;
+    await waitFor(() => expect(document.activeElement).toBe(row("Edit")));
+    await fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(row("Pinned"));
+    await fireEvent.keyDown(document.activeElement!, { key: "l" });
+    await waitFor(() => expect(document.activeElement).toBe(row("Largest")));
+    row("Edit").focus();
+    await fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    await gone();
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("Tab goes to the X and does not leave: the page behind is not reachable", async () => {
+    await open({}, "key");
+    await waitFor(() => expect(menu()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.activeElement!, { key: "Tab" });
+    expect(document.activeElement).toBe(
+      slot("sheet-close-anchor")!.querySelector("button"),
+    );
+    expect(menu()).toBeTruthy();
+    // And back: the menu is a stop of its own.
+    expect(menu()!.tabIndex).toBe(0);
+  });
+});
+
+it("takes the direction with it", async () => {
+  await open({ dir: "rtl" });
+  expect(menu()!.getAttribute("dir")).toBe("rtl");
+  expect(slot("sheet-content")!.getAttribute("dir")).toBe("rtl");
+});
+
+it("in a frame it is a picture: it takes no focus and no key closes it", async () => {
+  render(Host, {
+    props: { presentation: "sheet", open: true, framed: true },
+  });
+  await waitFor(() => expect(menu()).toBeTruthy());
+  const field = screen.getByLabelText("Search");
+  field.focus();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(document.activeElement).toBe(field);
+  await fireEvent.keyDown(field, { key: "Escape" });
+  await new Promise((done) => setTimeout(done, 50));
+  expect(menu()).toBeTruthy();
+});

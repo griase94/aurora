@@ -1,13 +1,39 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import { useAurora } from "../_shared/aurora-context.js";
+	import { framedOverlays } from "../overlay/framed.js";
 	import { setMenuContext } from "./context.js";
 
-	let { open = $bindable(false), dir, ...restProps }: DropdownMenuPrimitive.RootProps = $props();
+	let {
+		open = $bindable(false),
+		dir,
+		onOpenChange,
+		onOpenChangeComplete,
+		...restProps
+	}: DropdownMenuPrimitive.RootProps = $props();
 
 	const aurora = useAurora();
+	const framed = framedOverlays();
 	let trigger = $state<HTMLElement | null>(null);
+	let sheet = $state(false);
 	setMenuContext({
+		get open() {
+			return open;
+		},
+		setOpen(next) {
+			if (open === next) return;
+			open = next;
+			onOpenChange?.(next);
+		},
+		complete(next) {
+			onOpenChangeComplete?.(next);
+		},
+		get sheet() {
+			return sheet;
+		},
+		set sheet(on) {
+			sheet = on;
+		},
 		get trigger() {
 			return trigger;
 		},
@@ -30,4 +56,14 @@
 	});
 </script>
 
-<DropdownMenuPrimitive.Root bind:open dir={direction} {...restProps} />
+<!-- A menu in a sheet always holds focus; in a frame it is a picture, so
+     bits-ui is told that it is closed. The Sheet says when it has arrived. -->
+<DropdownMenuPrimitive.Root
+	bind:open={() => open && !(framed && sheet), (next) => (open = next)}
+	dir={direction}
+	{onOpenChange}
+	onOpenChangeComplete={(next) => {
+		if (!sheet) onOpenChangeComplete?.(next);
+	}}
+	{...restProps}
+/>

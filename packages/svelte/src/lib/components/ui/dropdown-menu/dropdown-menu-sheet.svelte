@@ -1,0 +1,129 @@
+<!--
+@component
+The menu under a thumb: its rows in the kit's bottom Sheet, driven by the
+menu's own `open`. The Sheet closes it (Esc, the X, the scrim, a drag, Back)
+and returns focus; bits-ui keeps the menu's roles and keys. Loaded on demand
+(sheet-surface.svelte.ts). Internal.
+-->
+<script lang="ts">
+	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
+	import { onMount, untrack } from "svelte";
+	import { cn } from "../../../utils.js";
+	import SheetRoot from "../sheet/sheet.svelte";
+	import SheetContent from "../sheet/sheet-content.svelte";
+	import SheetHeader from "../sheet/sheet-header.svelte";
+	import SheetTitle from "../sheet/sheet-title.svelte";
+	import SheetBody from "../sheet/sheet-body.svelte";
+	import SheetFocus from "../popover/popover-sheet-focus.svelte";
+	import { getMenuContext } from "./context.js";
+
+	let {
+		ref = $bindable(null),
+		name,
+		portal,
+		class: className,
+		children,
+		onkeydown,
+		onOpenAutoFocus,
+		onCloseAutoFocus,
+		onEscapeKeydown,
+		onInteractOutside,
+		interactOutsideBehavior = "close",
+		escapeKeydownBehavior = "close",
+		"aria-label": ariaLabel,
+		"aria-labelledby": ariaLabelledby,
+		...restProps
+	}: Omit<DropdownMenuPrimitive.ContentStaticProps, "child" | "forceMount"> & {
+		/** The sheet's title, and the menu's name. */
+		name: string;
+		/** The Sheet's own `portal`. */
+		portal?: HTMLElement | null | undefined;
+	} = $props();
+
+	const uid = $props.id();
+	const menu = getMenuContext()!;
+
+	// Mounted while already open (its code arrived after the tap): open a
+	// tick later, so it arrives and completes like any other opening.
+	let ready = $state(untrack(() => !menu.open));
+	onMount(() => {
+		ready = true;
+	});
+
+	/** Ask a caller's focus handler; true when it took over. */
+	function takenOver(handler: ((event: Event) => void) | undefined): boolean {
+		if (!handler) return false;
+		const event = new Event("focus", { cancelable: true });
+		handler(event);
+		return event.defaultPrevented;
+	}
+
+	/**
+	 * The sheet holds focus, so Tab goes from the rows to the X and back
+	 * instead of closing the menu and moving on in the page behind it.
+	 */
+	function keydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }, own: unknown): void {
+		if (event.key !== "Tab") return (own as typeof onkeydown)?.(event);
+		onkeydown?.(event);
+		if (event.defaultPrevented) return;
+		const x = ref
+			?.closest('[data-slot="sheet-content"]')
+			?.querySelector<HTMLElement>('[data-slot="sheet-close-anchor"] button');
+		event.preventDefault();
+		x?.focus();
+	}
+</script>
+
+<SheetRoot
+	bind:open={() => menu.open && ready, (next) => menu.setOpen(next)}
+	onOpenChangeComplete={(next) => menu.complete(next)}
+>
+	<!-- Focus returns to the menu's trigger, not to a field that had it before. -->
+	<SheetFocus />
+	<SheetContent
+		side="bottom"
+		dir={menu.dir}
+		{portal}
+		data-menu-sheet=""
+		initialFocus={() => (takenOver(onOpenAutoFocus) ? (document.activeElement as HTMLElement | null) : ref)}
+		returnFocus={() => (takenOver(onCloseAutoFocus) ? (document.activeElement as HTMLElement | null) : menu.trigger)}
+		onEscapeKeydown={(e) => {
+			onEscapeKeydown?.(e);
+			if (escapeKeydownBehavior === "ignore") e.preventDefault();
+		}}
+		onInteractOutside={(e) => {
+			onInteractOutside?.(e as PointerEvent);
+			if (interactOutsideBehavior === "ignore") e.preventDefault();
+		}}
+	>
+		<SheetHeader>
+			<SheetTitle id="{uid}-title">{name}</SheetTitle>
+		</SheetHeader>
+		<SheetBody>
+			<!-- Mounted as long as the Sheet: the rows leave with it. Esc and a
+			     press elsewhere are the Sheet's, and so is where focus goes. -->
+			<DropdownMenuPrimitive.ContentStatic
+				bind:ref
+				forceMount
+				preventScroll={false}
+				interactOutsideBehavior="defer-otherwise-ignore"
+				escapeKeydownBehavior="defer-otherwise-ignore"
+				onOpenAutoFocus={(e) => e.preventDefault()}
+				onCloseAutoFocus={(e) => e.preventDefault()}
+				aria-label={ariaLabel}
+				aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : `${uid}-title`)}
+				class={cn("focus-visible:outline-hidden", className)}
+				{onkeydown}
+				{...restProps}
+			>
+				{#snippet child({ props })}
+					<!-- A menu by the props' role: a stop, so Tab comes back from the X. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<div {...props} tabindex="0" data-presentation="sheet" onkeydown={(e) => keydown(e, props.onkeydown)}>
+						{@render children?.()}
+					</div>
+				{/snippet}
+			</DropdownMenuPrimitive.ContentStatic>
+		</SheetBody>
+	</SheetContent>
+</SheetRoot>
