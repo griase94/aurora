@@ -202,6 +202,14 @@ describe("the runner", () => {
     );
   });
 
+  it("leaves the stylesheet of kept looks alone", () => {
+    const root = app();
+    writeFileSync(join(root, "src", "aurora-keep.css"), "oldName {}\n");
+    const css = { ...fake, files: "**/*.css" };
+    const res = runRules({ rules: [css], paths: ["src"], cwd: root });
+    expect(res.changed.map((c) => c.path)).toEqual(["src/c.css"]);
+  });
+
   it("writes with write, and a second run changes nothing", () => {
     const root = app();
     runRules({ rules: [fake], paths: ["src"], write: true, cwd: root });

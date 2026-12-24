@@ -62,7 +62,7 @@
 		argTypes: {
 			label: { control: "text" },
 			required: { control: "boolean", description: "Mirrors the control's own `required`; draws nothing (the optional field is the one that gets marked)." },
-			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:425." },
+			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:432." },
 			hint: { control: "text" },
 			error: { control: "text", description: "Replaces the hint while it is present." },
 		},
@@ -158,7 +158,7 @@
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig"]}
 			rule="The error replaces the hint rather than stacking under it: two lines of small print under a red-bordered field is where people stop reading."
-			ruleSource="FieldGroup.svelte:124-125"
+			ruleSource="FieldGroup.svelte:126-127"
 		>
 			{#snippet specimen(state)}
 				<div class="w-60">

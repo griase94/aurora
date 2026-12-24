@@ -368,6 +368,7 @@ const preview: Preview = {
           "Overlay",
           "Overlay motion",
           "States",
+          "Pinned regions",
           "Data visualization",
           "Accessibility",
           "Voice and tone",

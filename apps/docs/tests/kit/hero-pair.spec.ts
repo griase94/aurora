@@ -321,6 +321,37 @@ test("a day from the calendar and a press in the date leave the focus in the dat
   await expect(input).toBeFocused();
 });
 
+test("before the page wakes up a leading symbol and its figure stand where they stay", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-fields-amountfield--symbol-first"), {
+    waitUntil: "load",
+  });
+  await page.evaluate(() => document.fonts.ready);
+  const shells = page.locator(".smart-shell");
+  await expect(shells).toHaveCount(5);
+  // The markup the server sends has no overlay yet.
+  const moved = await shells.evaluateAll((all) =>
+    all
+      .filter((shell) => shell.querySelector("input")!.value)
+      .map((shell) => {
+        const input = shell.querySelector("input")!;
+        const overlay = shell.querySelector(".smart-overlay")!;
+        const awake = overlay
+          .querySelector(".smart-sizer")!
+          .getBoundingClientRect().left;
+        overlay.remove();
+        const asleep =
+          input.getBoundingClientRect().left +
+          parseFloat(getComputedStyle(input).paddingLeft);
+        return Math.abs(asleep - awake);
+      }),
+  );
+  expect(moved).toHaveLength(4);
+  for (const px of moved) expect(px).toBeLessThanOrEqual(2);
+});
+
 test("a symbol before a large amount stays between the sign and the figure", async ({
   page,
 }) => {

@@ -354,9 +354,9 @@
 				'hit-area absolute inset-y-0 end-0 grid w-[min(2.75rem,44px)] place-items-center rounded-e-control focus-visible:focus-ring',
 			// Under a finger the glyph carries more ink. Typing is the first way in,
 			// so the second way has to stay VISIBLE on the device where the calendar
-			// matters most; on a mouse, hover already advertises it. A caller's own
-			// trigger keeps the ink its `class` names.
-			trigger ? 'text-ink-500' : 'text-ink-500 pointer-coarse:text-ink-700',
+			// matters most; on a mouse, hover already advertises it. One class for
+			// both, so an ink a caller's `class` names stands under a finger too.
+			'text-[color:var(--_cal-ink)] [--_cal-ink:var(--ink-500)] pointer-coarse:[--_cal-ink:var(--ink-700)]',
 			className
 		)
 	);

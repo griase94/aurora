@@ -23,16 +23,16 @@
 	 * lifts it onto the iOS keyboard, shows the fade only while the form
 	 * continues under it, and gives the scroller the clearance that
 	 * keeps a field reached with Tab out from under it (WCAG 2.4.11), and
-	 * sits it on the tab bar where the shell's bottom padding is taller than
-	 * the bar (`--sticky-overhang`), or flush on the scroller's bottom edge
-	 * where no bar is (`--sticky-bottom`; edges.ts restOverhang).
+	 * sits it on the tab bar, or flush on the scroller's bottom edge where no
+	 * bar is (`--sticky-bottom`; edges.ts restOffset). On a tab bar the home
+	 * indicator is the bar's to clear (`--sticky-safe`).
 	 * `<FormFooter sticky>` does both itself. A unit test fails a file that
 	 * uses STICKY_FOOTER without `use:stickyFooter`.
 	 */
 	import { stickyFooter as pinnedFooter } from './sticky-action-bar/edges.js';
 	export const stickyFooter = pinnedFooter;
 	export const STICKY_FOOTER =
-		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:initial] [--_pinned-page:var(--background)] pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
+		'sticky bottom-[var(--sticky-bottom,0px)] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:initial] [--_pinned-page:var(--background)] pb-[max(var(--sticky-safe,env(safe-area-inset-bottom)),1rem)] ' +
 		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
 </script>
 
@@ -111,7 +111,8 @@
 		secondary?: Snippet;
 		/**
 		 * How `secondary` and the submit sit below ~28rem of footer width, from there up both
-		 * sit on one line, secondary then submit, end-aligned: `stack` full width, submit on
+		 * sit on one line, secondary then submit, end-aligned, with what is missing before them
+		 * or, where the three do not fit, on a line of its own above: `stack` full width, submit on
 		 * top; `stack-reverse` full width, secondary on top; `inline` side by side, the submit
 		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons
 		 * pinned over a phone take too much of it), else `stack`. Without `secondary` it has
@@ -232,9 +233,10 @@
 	{#if secondary}
 		<!-- Secondary + submit + reason in one container-query row (C-RESP-1):
 		     from @md the reason takes the start edge and the buttons the end
-		     edge; below it `layout` decides. DOM order is the inline reading
-		     order; `stack` moves the submit (and its reason) above the
-		     secondary with CSS order only. -->
+		     edge; below it `layout` decides. The two buttons wrap as one, so
+		     where the three do not fit the reason has the line above them.
+		     DOM order is the inline reading order; `stack` moves the submit (and
+		     its reason) above the secondary with CSS order only. -->
 		<div class="@container">
 			<div
 				class={cn(
@@ -246,30 +248,32 @@
 				data-layout={layout}
 				data-testid="form-footer-actions"
 			>
-				<div
-					data-slot="form-footer-secondary"
-					class={cn(
-						'flex max-w-full gap-2',
-						// Alone on its line it fills it; beside the submit the 999 there
-						// leaves it next to nothing to grow by.
+				<div class="contents @md:flex @md:max-w-full @md:flex-wrap @md:items-center @md:justify-end @md:gap-x-3 @md:gap-y-2">
+					<div
+						data-slot="form-footer-secondary"
+						class={cn(
+							'flex max-w-full gap-2',
+							// Alone on its line it fills it; beside the submit the 999 there
+							// leaves it next to nothing to grow by.
+							layout === 'inline'
+								? 'grow flex-wrap justify-end *:grow @md:grow-0 @md:*:grow-0'
+								: 'flex-col items-stretch @md:flex-row',
+							layout === 'stack' && 'order-3 @md:order-none'
+						)}
+					>
+						{@render secondary()}
+					</div>
+					<!-- At rest the basis is the label, so the row wraps before a word
+					     breaks. Busy, the basis is 0 and the Button's locked width stands
+					     in: the longer busy label wraps inside it, the row stays put. -->
+					{@render submitButton(
 						layout === 'inline'
-							? 'grow flex-wrap justify-end *:grow @md:grow-0 @md:*:grow-0'
-							: 'flex-col items-stretch @md:flex-row',
-						layout === 'stack' && 'order-3 @md:order-none'
+							? cn('grow-[999] @md:grow-0', submitting && 'basis-0 @md:basis-auto')
+							: layout === 'stack'
+								? 'order-1 @md:order-none'
+								: undefined
 					)}
-				>
-					{@render secondary()}
 				</div>
-				<!-- At rest the basis is the label, so the row wraps before a word
-				     breaks. Busy, the basis is 0 and the Button's locked width stands
-				     in: the longer busy label wraps inside it, the row stays put. -->
-				{@render submitButton(
-					layout === 'inline'
-						? cn('grow-[999] @md:grow-0', submitting && 'basis-0 @md:basis-auto')
-						: layout === 'stack'
-							? 'order-1 @md:order-none'
-							: undefined
-				)}
 				{@render reason(
 					cn(
 						'@md:order-first @md:flex-1 @md:basis-48',
@@ -282,7 +286,8 @@
 	{:else if submitWidth === 'fill'}
 		<!-- The commit alone: it fills the footer up to a form's width (PageShell's
 		     `form`), so it ends on the fields' line; on a wider page it stands at the
-		     end. Its reason is a line of its own above it. The live region stays
+		     end. Its reason is a line of its own above it, no wider than a form
+		     either: there it wraps, and its lines start on one edge. The live region stays
 		     mounted and only its text comes and goes, so screen readers announce the
 		     change. --_fill: the whole line while the footer is no wider than a form,
 		     else nothing. No container query can read that width: it is the app's. -->
@@ -294,7 +299,7 @@
 				)}
 				data-submit-width="fill"
 			>
-				{@render reason('min-w-(--_fill)')}
+				{@render reason('min-w-(--_fill) max-w-[min(var(--au-page-width-form,40rem),100%)]')}
 				{@render submitButton('min-w-[max(min(12rem,100%),var(--_fill))]')}
 			</div>
 		</div>

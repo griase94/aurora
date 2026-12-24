@@ -211,6 +211,8 @@
 		/** Caps the field's width by its content type; default `full` (the column's width). */
 		width?: FieldWidth;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Server / form error: shown at once, gone on the next edit. */
@@ -311,6 +313,7 @@
 		size = 'default',
 		width,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		error,
@@ -1206,6 +1209,7 @@
 		{mask}
 		{validate}
 		{required}
+		{requiredMessage}
 		{disabled}
 		{readonly}
 		{error}
@@ -1759,7 +1763,8 @@
 			:global(.smart-shell[data-fits]:not([data-composing]):has(.smart-overlay) .money-lead) {
 			visibility: hidden;
 		}
-		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell[data-fits] .smart-overlay) {
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell[data-fits] .smart-overlay),
+		.money-field[data-size='hero'][data-sign-place='hug'] :global(.smart-shell[data-fits] .smart-overlay) {
 			overflow: visible;
 		}
 		.money-field[data-size='hero'][data-currency='lead']
@@ -1785,7 +1790,11 @@
 			animation: money-tint var(--money-step-dur) var(--ease-out);
 		}
 		/* Before the page wakes up there is no overlay: symbol and figure stand at
-		   the end as one unit, where they stay. */
+		   the end as one unit, where they stay. The room before them is the
+		   lead's, so a boxed sign keeps its place at the start. */
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .smart-lead) {
+			flex: 1 0 auto;
+		}
 		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-shell:not(:has(.smart-overlay)) .money-lead) {
 			margin-inline-start: auto;
 		}
@@ -2064,8 +2073,8 @@
 		.money-field[data-sign-place='hug']:not([data-empty]) :global(.smart-overlay > .smart-sizer::before) {
 			content: var(--money-sign-glyph);
 			position: absolute;
-			right: 100%;
-			padding-right: 0.3em;
+			inset-inline-end: 100%;
+			padding-inline-end: 0.3em;
 			visibility: visible;
 			font-weight: 600;
 			color: var(--money-accent, var(--ink-700));

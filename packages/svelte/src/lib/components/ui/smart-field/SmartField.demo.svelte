@@ -255,7 +255,7 @@
 			<SmartMoment title="Checking" how="The spinner after 300 ms; nothing is confirmed yet." focused={false}>
 				<FieldGroup label="Mitgliedsnummer" for="demo-s4">
 					{#snippet children({ describedBy })}
-						<SmartField id="demo-s4" mask={memberNoMask} validate={validateMemberNo} value="20260718" lead="M-" resolving numeric {describedBy} />
+						<SmartField id="demo-s4" mask={memberNoMask} validate={validateMemberNo} value="20260718" lead="M-" resolving check={false} numeric {describedBy} />
 					{/snippet}
 				</FieldGroup>
 			</SmartMoment>
