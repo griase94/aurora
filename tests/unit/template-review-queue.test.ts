@@ -418,6 +418,7 @@ describe("review queue: returning", () => {
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(button("Return")),
     );
+    await vi.waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
     // Read once: the next claim does not open it again.
     await rerender(answer("noticed"));
     await tick();
