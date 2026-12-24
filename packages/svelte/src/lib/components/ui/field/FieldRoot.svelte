@@ -274,7 +274,7 @@ the server HTML is already wired.
 </script>
 
 {#snippet sentence(message: string)}
-	<p data-slot="field-error" class="flex max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text">
+	<p data-slot="field-error" class="flex max-w-(--au-field-line-width,60ch) items-start gap-1.5 text-meta text-severity-critical-text">
 		<CircleAlertIcon data-slot="field-error-icon" class="mt-px size-3.5 flex-none" aria-hidden="true" /><span
 			class="text-balance">{message}</span
 		>
@@ -308,12 +308,12 @@ the server HTML is already wired.
 			<p
 				id={descriptionId}
 				data-slot="field-description"
-				class="max-w-[70ch] text-meta text-ink-500 {description.length <= 100 ? 'text-balance' : 'text-pretty'}"
+				class="max-w-(--au-field-line-width,60ch) text-meta text-ink-500 {description.length <= 100 ? 'text-balance' : 'text-pretty'}"
 			>
 				{description}
 			</p>
 		{:else if descriptionShown && typeof description === "function"}
-			<div id={descriptionId} data-slot="field-description" class="max-w-[70ch] text-meta text-ink-500 text-pretty">
+			<div id={descriptionId} data-slot="field-description" class="max-w-(--au-field-line-width,60ch) text-meta text-ink-500 text-pretty">
 				{@render description()}
 			</div>
 		{/if}
@@ -332,7 +332,7 @@ the server HTML is already wired.
 		{#if problem !== null}
 			<div id={errorId} data-slot="field-problem">{@render sentence(problem)}</div>
 		{:else if refused !== null}
-			<p id={refusalId} data-slot="field-refusal" class="max-w-[70ch] text-meta text-balance text-ink-700">
+			<p id={refusalId} data-slot="field-refusal" class="max-w-(--au-field-line-width,60ch) text-meta text-balance text-ink-700">
 				{refused}
 			</p>
 		{/if}
