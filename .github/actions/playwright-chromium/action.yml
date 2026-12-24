@@ -78,12 +78,15 @@ runs:
         set -euo pipefail
         debs="$HOME/.cache/playwright-debs/$VERSION"
         if [ "$RUNNER_OS" = Linux ] && compgen -G "$debs/*.deb" >/dev/null; then
-          if sudo DEBIAN_FRONTEND=noninteractive dpkg --install "$debs"/*.deb >"$RUNNER_TEMP/dpkg.log" 2>&1; then
+          # `--auto-deconfigure` as apt itself does it: a new package may break
+          # the image's older one of its pair until that one is replaced too
+          # (libasound2-data and libasound2t64), and dpkg refuses it without.
+          if sudo DEBIAN_FRONTEND=noninteractive dpkg --install --auto-deconfigure "$debs"/*.deb >"$RUNNER_TEMP/dpkg.log" 2>&1; then
             echo "Installed $(ls "$debs" | wc -l) cached packages."
             npx playwright install chromium
             exit 0
           fi
-          tail -n 20 "$RUNNER_TEMP/dpkg.log"
+          cat "$RUNNER_TEMP/dpkg.log"
           echo "::warning title=playwright-chromium::the cached system packages did not install; taking them from the mirror. Every browser job does until the cache entry $KEY is deleted (gh cache delete)"
           # What dpkg left half installed would stop the next apt-get install.
           sudo apt-get update
