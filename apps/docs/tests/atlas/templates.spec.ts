@@ -534,12 +534,6 @@ async function openQueue(page: Page, state: string, width = 390) {
   return queue;
 }
 
-/** The one line about the decision before this claim. */
-const queueLine = (page: Page) =>
-  page
-    .getByRole("note")
-    .filter({ hasText: /^(Approved|Returned|Left for later)/ });
-
 test("a decision in the review queue brings the next claim, read from its top", async ({
   page,
 }) => {
@@ -621,9 +615,9 @@ test("a return needs its reason, and then lands on the next claim's name", async
   await expect(next).toBeFocused();
   await expect(next).toBeInViewport({ ratio: 1 });
   // The line under it says what became of the last one, and a note on its way cannot be taken back.
-  await expect(queueLine(page)).toContainText(
-    "Moss trays and potting soil, to Zeynep",
-  );
+  await expect(
+    page.getByRole("note").filter({ hasText: "Returned" }),
+  ).toContainText("Moss trays and potting soil, to Zeynep");
   await expect(page.getByRole("button", { name: /^Take back/ })).toHaveCount(0);
 });
 
