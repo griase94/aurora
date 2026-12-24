@@ -107,7 +107,13 @@ async function bundleSize(root, file) {
         write: false,
         minify: true,
         lib: { entry: file, formats: ["es"], fileName: "e" },
-        rollupOptions: { external: [/^[^./\\]/, /^\$/] },
+        rollupOptions: {
+          external: [/^[^./\\]/, /^\$/],
+          // As an app ships it. A library build keeps whitespace and a comment
+          // with each module's path from the working directory, which made
+          // every entry of a base outside it some 75 B larger.
+          output: { minify: true, comments: false },
+        },
       },
     })
   );
