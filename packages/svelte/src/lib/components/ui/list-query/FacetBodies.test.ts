@@ -146,7 +146,59 @@ describe("MoneyRangeFacet says why a reversed range is refused", () => {
     expect(onChange).not.toHaveBeenCalled();
     const error = document.getElementById("m-max-error");
     expect(error?.textContent).toBeTruthy();
-    expect(screen.getByTestId("m-max").getAttribute("aria-describedby")).toBe("m-max-error");
+    for (const id of ["m-min", "m-max"]) {
+      expect(screen.getByTestId(id).getAttribute("aria-describedby"), id).toBe("m-max-error");
+      expect(screen.getByTestId(id).getAttribute("aria-invalid"), id).toBe("true");
+    }
+    // The next key takes it back, and a range the right way round applies.
+    await fireEvent.input(input, { target: { value: "150" } });
+    expect(document.getElementById("m-max-error")).toBeNull();
+    await fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("says nothing while the second amount is being typed", async () => {
+    render(MoneyRangeFacet, { props: { facet: money, value: undefined, onChange: () => {}, idPrefix: "m" } });
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    await fireEvent.input(min, { target: { value: "100" } });
+    await fireEvent.blur(min);
+    await fireEvent.input(screen.getByTestId("m-max"), { target: { value: "2" } });
+    expect(document.getElementById("m-max-error")).toBeNull();
+    expect(screen.getByTestId("m-max").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("names the end it cannot read when the other one is left", async () => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, {
+      props: { facet: money, value: { kind: "money-range", min: -5000 }, onChange, idPrefix: "m" },
+    });
+    const max = screen.getByTestId<HTMLInputElement>("m-max");
+    await fireEvent.input(max, { target: { value: "20" } });
+    await fireEvent.blur(max);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(document.getElementById("m-min-error")?.textContent).toBeTruthy();
+    expect(screen.getByTestId("m-min").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it.each(["0.250", "0,250", "00.500", "0 250"])("applies nothing for %s and leaves it as typed", async (text) => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, { props: { facet: money, value: undefined, onChange, idPrefix: "m" } });
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    await fireEvent.input(min, { target: { value: text } });
+    await fireEvent.blur(min);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(min.value).toBe(text);
+    expect(document.getElementById("m-min-error")?.textContent).toBeTruthy();
+  });
+
+  it("applies the amount the field shows afterwards", async () => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, { props: { facet: money, value: undefined, onChange, idPrefix: "m" } });
+    const min = screen.getByTestId<HTMLInputElement>("m-min");
+    await fireEvent.input(min, { target: { value: "1250,5" } });
+    await fireEvent.blur(min);
+    const applied = onChange.mock.calls[0]![0].min as number;
+    expect(Number(min.value.replace(/\D/g, ""))).toBe(applied);
   });
 });
 

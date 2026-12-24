@@ -3,8 +3,12 @@
 - A range of large amounts or dates wraps in the filter button, the filter menu and the chips of the
   search field. Its upper end was cut before. A long name still ends in an ellipsis.
 - A suggestion of the search and the note about a hidden match take a second line before they are cut.
-- `money-range`: "from" above "to" says so whichever end changed. Only a change of "to" did before; the
-  list kept the old filter without a word.
+- `money-range`: "from" above "to" says so whichever end changed, on both fields, and the message goes
+  with the next key. Only a change of "to" did before; the list kept the old filter without a word.
+- `money-range` fixes a wrong reading that came with the fields in the app's own currency: a group that
+  starts with a zero (`0,250` in English, `0.250` in German) was applied as 250. It is refused now, as
+  are two pasted cells (`12` tab `500`) and groups that are not threes. No amount changes that the field
+  showed as typed. Amounts over ten billion are refused instead of vanishing from the address.
 - `entity`: the option the arrow keys mark stays in view in a long list.
 - Find: `grep -rnE "facet-trigger|list-query-token" src tests`.
 - Do: a style or a test that expects a fixed height of these chips uses a minimum height.

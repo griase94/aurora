@@ -152,13 +152,15 @@ describe("facetMoney", () => {
     ["en", undefined],
     ["de-CH", "CHF"],
     ["fr-FR", "EUR"],
+    ["fr-CH", "CHF"],
+    ["de-AT", "EUR"],
     ["en-IN", "INR"],
     ["fr-TN", "TND"],
     ["ja-JP", "JPY"],
   ])("writes as the chip does and reads it back (%s)", (locale, currency) => {
     const m = facetMoney({ locale, currency });
     const amounts = [0, 5, 1250, 100000, 10000000, 123456789, 900719925474];
-    for (const minor of [...amounts, Number.MAX_SAFE_INTEGER])
+    for (const minor of [...amounts, 1_000_000_000_000])
       expect(m.read(m.write(minor))).toBe(minor);
     for (const minor of amounts)
       expect(
@@ -197,6 +199,70 @@ describe("facetMoney", () => {
     );
   });
 
+  // One table for the rule of groups; `null` is refused, never guessed.
+  const chf = facetMoney({ locale: "de-CH", currency: "CHF" });
+  it.each([
+    // text, German euros, US dollars, Swiss francs (German)
+    ["1250", 125000, 125000, 125000],
+    ["1.250", 125000, null, null],
+    ["1,250", null, 125000, 125000],
+    ["1.250,00", 125000, 125000, 125000],
+    ["1,250.00", 125000, 125000, 125000],
+    ["1.250.000", 125000000, null, null],
+    ["1,250,000", null, 125000000, 125000000],
+    ["1.25.000", null, null, null],
+    ["12,50,00", null, null, null],
+    ["0.250", null, null, null],
+    ["0,250", null, null, null],
+    ["0.050", null, null, null],
+    ["00.500", null, null, null],
+    ["0.250,00", null, null, null],
+    ["0,250.00", null, null, null],
+    ["0 250", null, null, null],
+    ["0,25", 25, 25, 25],
+    ["0.25", 25, 25, 25],
+    ["1 250", 125000, 125000, 125000],
+    ["1\u00a0250,50", 125050, 125050, 125050],
+    ["1\u202f250.50", 125050, 125050, 125050],
+    ["1'250.50", 125050, 125050, 125050],
+    ["1’250’000", 125000000, 125000000, 125000000],
+    ["-12,50", null, null, null],
+    ["\u221212,50", null, null, null],
+    ["(12.50)", null, null, null],
+    ["12,50-", null, null, null],
+    ["1250 000", null, null, null],
+    ["1 25", null, null, null],
+    ["1 250'000", null, null, null],
+    ["12\t500", null, null, null],
+    ["12\n500", null, null, null],
+    ["1250²", null, null, null],
+    ["5½", null, null, null],
+    [",", null, null, null],
+    [".", null, null, null],
+    ["zwölf", null, null, null],
+  ])("reads %j by one rule in every locale", (text, eur, usd, francs) => {
+    expect(de.read(text), "de-DE").toBe(eur);
+    expect(us.read(text), "en-US").toBe(usd);
+    expect(chf.read(text), "de-CH").toBe(francs);
+  });
+
+  it("reads what is pasted from a page of Aurora or a price list", () => {
+    expect(de.read(" 1.250,50 € ")).toBe(125050);
+    expect(de.read("1.250,50\u2009\u2060€")).toBe(125050);
+    expect(de.read("EUR 1.250,50")).toBe(125050);
+    expect(de.read("12,–")).toBe(1200);
+    expect(us.read("$1,250.50\n")).toBe(125050);
+    expect(chf.read("Fr. 12.–")).toBe(1200);
+    expect(chf.read("CHF 1’250.50")).toBe(125050);
+    const inr = facetMoney({ locale: "en-IN", currency: "INR" });
+    expect(inr.read("0,12,345")).toBeNull();
+  });
+
+  it("refuses more than the address of a list can carry", () => {
+    expect(de.read("10.000.000.000")).toBe(1_000_000_000_000);
+    expect(de.read("10.000.000.000,01")).toBeNull();
+  });
+
   it("rounds a fraction of a minor unit and leaves a non-number empty", () => {
     expect(us.write(12.5)).toBe("0.13");
     for (const bound of [NaN, Infinity, -Infinity])
@@ -209,9 +275,16 @@ describe("isFigure", () => {
     ["de-DE", "EUR"],
     ["en-US", "USD"],
     ["de-CH", "CHF"],
+    ["fr-FR", "XPF"],
   ])("holds for a range of large amounts (%s)", (locale, currency) => {
     const f = { ...LIST_FORMAT_EN, locale, currency };
     expect(isFigure(formatMoneyRange(123456789, 234567890, f))).toBe(true);
+    expect(isFigure(formatMoneyRange(123456789, undefined, f))).toBe(true);
+    expect(isFigure(formatMoneyRange(undefined, 123456789, f))).toBe(true);
+  });
+
+  it("does not hold for a pick of several years", () => {
+    expect(isFigure("2021, 2022, 2023, 2024")).toBe(false);
   });
 
   it("does not hold for names, with or without a number", () => {
