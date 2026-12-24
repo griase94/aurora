@@ -2,7 +2,8 @@
   {
     "story": "patterns-confirm--do-dont",
     "rule": "spill",
-    "target": "Beitrag stornieren",
+    "part": "button · button",
+    "max": 27,
     "kind": "known",
     "reason": "The button is wider than its narrow frame at 320 px.",
     "owner": "templates",

@@ -2,14 +2,26 @@
   {
     "story": "components-page-frames-bottomnav--*",
     "rule": "spill",
-    "target": "bottom-nav-action",
+    "part": "bottom-nav-action > button · button",
+    "max": 41,
     "kind": "allow",
     "reason": "The raised action rises out of the bar by design (20 px)."
   },
   {
     "story": "components-page-frames-bottomnav--*",
     "rule": "touch-target",
-    "target": "bottom-nav-cell",
+    "part": "bottom-nav-row > bottom-nav-cell · a",
+    "max": 13,
+    "kind": "known",
+    "reason": "Five cells share a frame narrower than a phone: 32 px each.",
+    "owner": "shell",
+    "widths": [320]
+  },
+  {
+    "story": "components-page-frames-bottomnav--*",
+    "rule": "touch-target",
+    "part": "bottom-nav-row > bottom-nav-cell · button",
+    "max": 13,
     "kind": "known",
     "reason": "Five cells share a frame narrower than a phone: 32 px each.",
     "owner": "shell",

@@ -1,16 +1,9 @@
 [
   {
-    "story": "components-data-display-list-query-noresults--*",
-    "rule": "touch-target",
-    "target": "filter-chip-remove",
-    "kind": "allow",
-    "reason": "The hit area of the × is 44 px; where chips wrap, two lines stand 38 px apart and share the overlap.",
-    "widths": [320, 390]
-  },
-  {
     "story": "components-data-display-list-query-noresults--overview",
     "rule": "figure-cut",
-    "target": "filter-chip",
+    "part": "filter-chips > filter-chip · span",
+    "max": 27,
     "kind": "known",
     "reason": "The chip cuts its amount in the narrow frame of the overview.",
     "owner": "data",

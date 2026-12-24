@@ -2,7 +2,7 @@
   {
     "story": "components-data-display-list-query-listcontinuation--*",
     "rule": "covered",
-    "target": "list-page-size > segmented-control",
+    "part": "list-page-size > segmented-control · button[role=radio]",
     "kind": "known",
     "reason": "At 320 px the segments of the page size lie over each other.",
     "owner": "data",
@@ -11,7 +11,8 @@
   {
     "story": "components-data-display-list-query-listcontinuation--*",
     "rule": "touch-target",
-    "target": "list-page-size > segmented-control",
+    "part": "list-page-size > segmented-control · button[role=radio]",
+    "max": 26,
     "kind": "known",
     "reason": "The page size is chosen with segments of 30 px.",
     "owner": "data",

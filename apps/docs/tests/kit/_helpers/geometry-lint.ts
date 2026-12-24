@@ -220,7 +220,12 @@ export const lintGeometry = async ({
   const linesIn = (el: Element) => lines.filter((l) => el.contains(l.node));
 
   const nameOf = (el: Element) =>
-    (el.getAttribute("aria-label") ?? el.textContent ?? "")
+    (
+      el.getAttribute("aria-label") ||
+      (el instanceof HTMLInputElement && el.labels?.[0]?.textContent) ||
+      el.textContent ||
+      ""
+    )
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 32);

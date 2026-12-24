@@ -2,7 +2,359 @@
   {
     "story": "start-api-charter--*",
     "rule": "touch-target",
-    "target": "a \"",
+    "part": "a",
+    "name": "C-ARIA-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-CALLBACK-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-CALLBACK-2",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-CHECKED-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-COLL-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-COLL-2",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-DENSITY-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-DEP-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-DEPRECATED-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-DOC-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-EXPORT-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-FORM-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-I18N-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-ID-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-MOTION-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-MSG-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-OPEN-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-PART-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-RESP-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-ROOT-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-ROOT-2",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-ROOT-3",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-ROOT-4",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-RTL-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-SIZE-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-SLOT-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-SLOT-2",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-SNIPPET-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-SSR-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-STATE-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-STATE-2",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-TESTID-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-TONE-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-TONE-2",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-VALUE-1",
+    "max": 29,
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "part": "a",
+    "name": "C-VALUE-2",
+    "max": 29,
     "kind": "allow",
     "reason": "Links to the rules in the text of the documentation.",
     "widths": [320, 390]

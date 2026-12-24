@@ -2,10 +2,30 @@
   {
     "story": "components-data-display-listhead--overview",
     "rule": "figure-cut",
-    "target": "stat-card-strip · span",
+    "part": "stat-card-strip · span",
+    "max": 6,
     "kind": "known",
     "reason": "The amount is cut in the narrow frame of the overview.",
     "owner": "data",
     "widths": [320]
+  },
+  {
+    "story": "components-data-display-listhead--states",
+    "rule": "pinned-ground",
+    "part": "list-head-hero > list-head-bar · div",
+    "max": 15,
+    "kind": "known",
+    "reason": "Rows go by in the 14 px above the pinned head on a phone.",
+    "owner": "data",
+    "widths": [390]
+  },
+  {
+    "story": "components-data-display-listhead--view-switch",
+    "rule": "empty-control",
+    "part": "toolbar-row > segmented-control · button[role=radio]",
+    "kind": "known",
+    "reason": "The view switch shows no glyphs: its data has none.",
+    "owner": "data",
+    "widths": [768, 1440, 3440]
   }
 ]

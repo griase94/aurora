@@ -2,14 +2,16 @@
   {
     "story": "components-page-frames-sidenav--*",
     "rule": "glyph-centre",
-    "target": "side-nav-toggle",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
     "kind": "allow",
     "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target."
   },
   {
     "story": "components-page-frames-sidenav--playground",
     "rule": "spill",
-    "target": "side-nav-label",
+    "part": "side-nav-link > side-nav-label · span",
+    "max": 13,
     "kind": "known",
     "reason": "The badge on \"Help\" stands 12 px outside the narrow frame.",
     "owner": "shell",

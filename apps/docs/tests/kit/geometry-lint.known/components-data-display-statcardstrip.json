@@ -2,7 +2,8 @@
   {
     "story": "components-data-display-statcardstrip--overview",
     "rule": "figure-cut",
-    "target": "stat-card-strip · span",
+    "part": "stat-card-strip · span",
+    "max": 6,
     "kind": "known",
     "reason": "The amount is cut in the narrow frame of the overview.",
     "owner": "data",

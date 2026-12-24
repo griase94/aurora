@@ -2,7 +2,9 @@
   {
     "story": "components-choice-optiongrid--all-variants",
     "rule": "spill",
-    "target": "Frist überschritten",
+    "part": "span",
+    "name": "Frist überschritten",
+    "max": 11,
     "kind": "known",
     "reason": "The narrow column of the table of variants is too small for the word.",
     "owner": "choice",

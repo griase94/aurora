@@ -2,7 +2,8 @@
   {
     "story": "patterns-form--*",
     "rule": "glyph-line",
-    "target": "form-gate-line",
+    "part": "sticky-action-bar > form-gate-line · div[role=status]",
+    "max": 2,
     "kind": "known",
     "reason": "The glyph stands 1.5 px below the middle of its line.",
     "owner": "fields",
@@ -11,7 +12,8 @@
   {
     "story": "patterns-form--*",
     "rule": "row-fill",
-    "target": "date-field > smart-shell",
+    "part": "date-field > smart-shell · div",
+    "max": 369,
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
     "owner": "fields"
@@ -19,7 +21,8 @@
   {
     "story": "patterns-form--*",
     "rule": "row-fill",
-    "target": "field-group > input",
+    "part": "field-group > input · div",
+    "max": 369,
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
     "owner": "fields"
@@ -27,7 +30,8 @@
   {
     "story": "patterns-form--*",
     "rule": "row-fill",
-    "target": "money-field > smart-shell",
+    "part": "money-field > smart-shell · div",
+    "max": 369,
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
     "owner": "fields"
@@ -35,7 +39,8 @@
   {
     "story": "patterns-form--*",
     "rule": "touch-target",
-    "target": "page-shell-content > segmented-control",
+    "part": "page-shell-content > segmented-control · button[role=radio]",
+    "max": 11,
     "kind": "known",
     "reason": "The segments are 34 px high and have no hit area.",
     "owner": "templates",

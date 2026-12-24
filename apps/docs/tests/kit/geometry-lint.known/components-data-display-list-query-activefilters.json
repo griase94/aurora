@@ -2,9 +2,10 @@
   {
     "story": "components-data-display-list-query-activefilters--*",
     "rule": "touch-target",
-    "target": "filter-chip-remove",
+    "part": "filter-chip > filter-chip-remove · button",
+    "max": 21,
     "kind": "allow",
-    "reason": "The hit area of the × is 44 px; where chips wrap, two lines stand 38 px apart and share the overlap.",
+    "reason": "The hit area of the × is 44 px; where chips wrap, the next line takes its last pixels.",
     "widths": [320, 390]
   }
 ]

@@ -1,8 +1,19 @@
 [
   {
     "story": "patterns-entry-page--*",
+    "rule": "figure-cut",
+    "part": "smart-shell > smart-input · input",
+    "max": 7,
+    "kind": "known",
+    "reason": "At 320 px the field cuts the last digits of a date.",
+    "owner": "fields",
+    "widths": [320]
+  },
+  {
+    "story": "patterns-entry-page--*",
     "rule": "touch-target",
-    "target": "smart-lead > popover-trigger",
+    "part": "smart-lead > popover-trigger · button",
+    "max": 21,
     "kind": "known",
     "reason": "The calendar glyph in the field is 24 px and has no hit area.",
     "owner": "fields",

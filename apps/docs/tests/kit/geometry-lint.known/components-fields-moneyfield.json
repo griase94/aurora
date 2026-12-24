@@ -2,7 +2,8 @@
   {
     "story": "components-fields-moneyfield--*",
     "rule": "glyph-line",
-    "target": "smart-status",
+    "part": "smart-shell > smart-status · span",
+    "max": 2,
     "kind": "known",
     "reason": "The status glyph stands 1.4 px above the middle of its text.",
     "owner": "fields",
@@ -11,7 +12,8 @@
   {
     "story": "components-fields-moneyfield--*",
     "rule": "row-fill",
-    "target": "money-field > smart-shell",
+    "part": "money-field > smart-shell · div",
+    "max": 225,
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
     "owner": "fields"

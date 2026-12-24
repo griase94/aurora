@@ -1,0 +1,12 @@
+[
+  {
+    "story": "components-fields-postcodecity--*",
+    "rule": "row-fill",
+    "part": "button · button",
+    "max": 228,
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields",
+    "widths": [320, 390]
+  }
+]

@@ -2,7 +2,8 @@
   {
     "story": "components-overlays-tooltip--keyboard",
     "rule": "row-height",
-    "target": "button · button",
+    "part": "button · button",
+    "max": 5,
     "kind": "known",
     "reason": "The two triggers are 40 and 44 px high on a phone.",
     "owner": "overlays",
