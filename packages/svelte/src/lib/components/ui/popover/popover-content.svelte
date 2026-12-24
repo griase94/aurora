@@ -5,7 +5,7 @@ sheet under a finger on a small screen (`presentation`). Its code loads once
 the page runs, so a page pays for it after its start.
 -->
 <script lang="ts">
-	import { untrack } from "svelte";
+	import { tick } from "svelte";
 	import { warnOnce } from "../dialog/context.js";
 	import { getPopoverContext } from "./context.js";
 	import { loadPopoverSurface, popoverSurface } from "./load-surface.svelte.js";
@@ -24,7 +24,7 @@ the page runs, so a page pays for it after its start.
 		let gone = false;
 		void loadPopoverSurface().then((ok) => {
 			failed = !ok;
-			if (ok || gone || !untrack(() => ctx.open)) return;
+			if (ok || gone || !ctx.open) return;
 			warnOnce("Aurora: a popover could not load its surface, so it closed again.");
 			ctx.setOpen(false);
 		});
@@ -32,8 +32,12 @@ the page runs, so a page pays for it after its start.
 			gone = true;
 		};
 	});
+	// Its portal mounts in an effect, so the Root may open it a tick later.
+	$effect(() => {
+		if (Surface && !ctx.arrived) void tick().then(() => (ctx.arrived = true));
+	});
 </script>
 
 {#if Surface}
-	<Surface bind:ref {...props} />
+	<Surface bind:ref data-slot="popover-content" {...props} />
 {/if}

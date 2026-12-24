@@ -5,8 +5,9 @@
  * deprecated aliases.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import Harness from "./popover.test.svelte";
+import { loadPopoverSurface } from "./load-surface.svelte.js";
 import InDialog from "./popover-in-dialog.test.svelte";
 import { ScopeBox } from "../overlay/scope.svelte.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
@@ -50,6 +51,8 @@ class FakeWatcher {
   }
 }
 
+// There from the start; popover.surface-loading.test.ts is about the way there.
+beforeAll(() => loadPopoverSurface());
 beforeEach(() => resetPresentationQueries());
 afterEach(() => {
   cleanup();

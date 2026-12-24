@@ -66,6 +66,8 @@ closes it and moves on. Loaded on demand by Popover.Content
 		historyEntry,
 		portal,
 		onkeydown,
+		// The anchored surface's; docked it is the Sheet's.
+		"data-slot": slot,
 		"aria-label": ariaLabel,
 		"aria-labelledby": ariaLabelledby,
 		"aria-describedby": ariaDescribedby,
@@ -475,7 +477,7 @@ closes it and moves on. Loaded on demand by Popover.Content
 	<PopoverPrimitive.Portal to={portalTo} disabled={portalDisabled}>
 		<PopoverPrimitive.Content
 			bind:ref={() => anchoredEl, (el) => (ref = refAfter("anchored", el))}
-			data-slot="popover-content"
+			data-slot={slot}
 			id={contentId}
 			{role}
 			side={physicalSide}

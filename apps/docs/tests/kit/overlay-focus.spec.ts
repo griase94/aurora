@@ -185,3 +185,37 @@ test.describe("leaving a Popover inside another surface by keyboard", () => {
     await expect(dialog).toBeVisible();
   });
 });
+
+test("a popover pressed before its code is there opens when it arrives, focus inside", async ({
+  page,
+}) => {
+  let late: (() => void) | undefined;
+  const arrival = new Promise<void>((resolve) => (late = resolve));
+  let asked = 0;
+  await page.route(/\/popover-surface-[^/]*\.js/, async (route) => {
+    asked++;
+    await arrival;
+    await route.continue();
+  });
+  await page.goto(storyUrl("components-overlays-popover--playground"), {
+    waitUntil: "domcontentloaded",
+  });
+  const trigger = page.locator('[data-slot="popover-trigger"]').first();
+  await trigger.click();
+  // Asked for by itself: without this the test would pass on a bundle that
+  // carries the surface with the page.
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+  late!();
+  const surface = page.locator(
+    '[data-slot="popover-content"][data-state="open"]',
+  );
+  await expect(surface).toBeVisible();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect
+    .poll(() => surface.evaluate((el) => el.contains(document.activeElement)))
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(surface).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
