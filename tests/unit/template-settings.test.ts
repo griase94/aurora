@@ -26,7 +26,10 @@ function open(state: string, more: Partial<Props> = {}) {
   const onsave: Props["onsave"] = (_rule, event) => {
     event.preventDefault();
     const post = new FormData(event.currentTarget as HTMLFormElement);
-    posts.push(`${post.get("rule")}=${post.getAll("value").join("|")}`);
+    const { rule, ...said } = Object.fromEntries(post);
+    // Nothing but the contract, and everything in it once.
+    expect([...post.keys()]).toEqual(["rule", ...Object.keys(said)]);
+    posts.push(`${rule}=${Object.values(said).join(" ")}`);
   };
   const props = { ...sample()[state]!, onsave, ...more };
   return { posts, props, ...render(Settings, { props }) };
@@ -88,17 +91,27 @@ describe("settings: a switch", () => {
     expect(screen.queryByText(/^This was not saved/)).toBeNull();
   });
 
-  it("is not turned back by the answer to another one", async () => {
-    const { props, rerender } = open("default");
-    await turn(/^A receipt/);
-    await turn(/^A category/);
-    await rerender({ saving: ["receiptRequired", "categoryRequired"] });
-    await rerender({
-      saving: ["receiptRequired"],
-      rules: { ...props.rules!, categoryRequired: false },
-    });
-    expect(rule(/^A receipt/).checked).toBe(true);
-    expect(rule(/^A category/).checked).toBe(false);
+  it("is not turned back by the answer to another one, whether the app says what it saves or not", async () => {
+    for (const says of [true, false]) {
+      const { props, rerender, unmount } = open("default");
+      await turn(/^A receipt/);
+      await turn(/^A category/);
+      if (says)
+        await rerender({ saving: ["receiptRequired", "categoryRequired"] });
+      await rerender({
+        saving: says ? ["receiptRequired"] : [],
+        rules: { ...props.rules!, categoryRequired: false },
+      });
+      expect(rule(/^A receipt/).checked).toBe(true);
+      expect(rule(/^A category/).checked).toBe(false);
+      // And a refusal alone is an answer too.
+      await rerender({
+        saving: [],
+        refusal: { ok: false, rule: "receiptRequired", message: "Not today." },
+      });
+      expect(rule(/^A receipt/).checked).toBe(false);
+      unmount();
+    }
   });
 });
 
@@ -121,6 +134,7 @@ describe("settings: a value", () => {
   it("keeps the dialog open when the value is refused, or when no answer came", async () => {
     const { rerender } = open("default");
     await press("Change: Payout day");
+    await fireEvent.click(screen.getByRole("radio", { name: /^Every second/ }));
     await press("Save");
     await rerender({ saving: ["payoutDay"] });
     await rerender({ saving: [] });
@@ -134,15 +148,64 @@ describe("settings: a value", () => {
     expect(screen.queryByText("A payout runs.")).not.toBeNull();
   });
 
-  it("asks for the amount before it posts one", async () => {
-    const { posts } = open("loose");
+  it("is not taken for saved by the answer to another rule", async () => {
+    const { props, rerender } = open("default");
+    await turn(/^A receipt/);
+    await rerender({ saving: ["receiptRequired"] });
+    await press("Change: Payout day");
+    await fireEvent.click(screen.getByRole("radio", { name: /^Every second/ }));
+    await press("Save");
+    await rerender({ saving: ["receiptRequired", "payoutDay"] });
+    await rerender({
+      saving: ["payoutDay"],
+      rules: { ...props.rules!, receiptRequired: true },
+    });
+    // Its own save ends without an answer: what was picked is still there.
+    await rerender({ saving: [] });
+    expect(dialog()).not.toBeNull();
+    expect(
+      screen.getByRole<HTMLInputElement>("radio", { name: /^Every second/ })
+        .checked,
+    ).toBe(true);
+  });
+
+  it("starts without the old reason when it is opened again", async () => {
+    open("value-refused");
+    const reason = /^Nobody else can approve yet/;
+    expect(screen.queryByText(reason)).not.toBeNull();
+    await press("Cancel");
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    await press("Change: Second approval");
+    expect(dialog()).not.toBeNull();
+    expect(screen.queryByText(reason)).toBeNull();
+    expect(
+      screen.getByRole<HTMLInputElement>("textbox", { name: /^Amount/ }).value,
+    ).toMatch(/^1.?000/);
+  });
+
+  it("keeps one that was set elsewhere among the choices", async () => {
+    const rules = { ...sample().default!.rules!, latestAfterDays: 1_095 };
+    const { posts } = open("default", { rules });
+    await press("Change: Time to claim");
+    await press("Save");
+    expect(posts).toEqual(["latestAfterDays=1095"]);
+  });
+
+  it("posts an amount as cents, and none without one", async () => {
+    const { posts, unmount } = open("default");
     await press("Change: Second approval");
     await press("Save");
-    expect(posts).toEqual(["secondApprovalFromCents=none"]);
+    expect(posts).toEqual(["secondApprovalFromCents=amount 100000"]);
+    unmount();
+    const loose = open("loose");
+    await press("Change: Second approval");
     await fireEvent.click(screen.getByRole("radio", { name: /^From an/ }));
     await press("Save");
-    expect(posts).toHaveLength(1);
-    expect(screen.queryByText("Say from which amount on.")).not.toBeNull();
+    expect(loose.posts).toEqual([]);
+    expect(dialog()).not.toBeNull();
+    await fireEvent.click(screen.getByRole("radio", { name: /^Never/ }));
+    await press("Save");
+    expect(loose.posts).toEqual(["secondApprovalFromCents=none"]);
   });
 
   it("opens where a link leads to it, also after a load, and goes back to its row", async () => {
@@ -178,6 +241,24 @@ describe("settings: closing the form", () => {
     const closed = open("closed");
     await press("Open the form");
     expect(closed.posts).toEqual(["formOpen=on"]);
+  });
+
+  it("takes the question back when somebody else closed it meanwhile", async () => {
+    const { posts, props, rerender } = open("default");
+    await press(/^Close the form/);
+    await rerender({ rules: { ...props.rules!, formOpen: false } });
+    await vi.waitFor(() =>
+      expect(screen.queryByText(/^Nobody can send a claim/)).toBeNull(),
+    );
+    expect(posts).toEqual([]);
+  });
+
+  it("says why it was refused, and still offers it", async () => {
+    open("default", {
+      refusal: { ok: false, rule: "formOpen", message: "A payout runs." },
+    });
+    expect(screen.queryByText("A payout runs.")).not.toBeNull();
+    expect(button(/^Close the form/)).not.toBeNull();
   });
 });
 

@@ -23,7 +23,7 @@ export type SwitchRule = {
 /** The rules with a value of their own, changed in a dialog. */
 export type ValueRule = Exclude<Rule, SwitchRule>;
 
-/** A save the server refused: which rule, why, in words, and the value that was posted, so nobody types it again. */
+/** A save that did not go through: which rule, why, in words, and the value as it was posted (an amount in cents), so nobody types it again. */
 export type RuleRefusal = {
   ok: false;
   rule: Rule;

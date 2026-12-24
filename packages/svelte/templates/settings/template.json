@@ -24,7 +24,7 @@
   "adapt": [
     {
       "place": "`claim-rules.ts`",
-      "change": "The app's own rules, what each one can be, and the words its values read as on the page. A rule that is on or off becomes a switch by itself, any other needs a line in VALUE."
+      "change": "The app's own rules, what each one can be, and the words its values read as on the page. A rule that is on or off gets a `{@render toggle(…)}` in its section; any other gets a line in VALUE, a `{@render value(…)}` and its choices in the dialog."
     },
     {
       "place": "The sections in the markup",
@@ -112,7 +112,7 @@
     {
       "prop": "changedBy",
       "type": "string[]",
-      "meaning": "Who may change the rules, when the person signed in may not: every rule then shows how it stands and offers nothing. Leave it out for somebody who may."
+      "meaning": "Who may change the rules, when the person signed in may not: every rule then shows how it stands and offers nothing. Leave it out for somebody who may; an empty list names nobody."
     },
     {
       "prop": "waiting",
@@ -122,12 +122,12 @@
     {
       "prop": "saving",
       "type": "Rule[]",
-      "meaning": "The rules whose save is on its way. Each saves by itself, so there can be several. Take a rule out once its answer stands on the page."
+      "meaning": "The rules whose save is on its way. Each saves by itself, so there can be several. An app that takes the posts over adds a rule in `onsave`, before anything is awaited, and takes it out once its answer stands on the page."
     },
     {
       "prop": "refusal",
       "type": "RuleRefusal | null",
-      "meaning": "The last save the server refused: the rule, the reason in words, and for a rule with a value what was posted. A switch turns back and says why under it; a value's dialog stays open or opens again. Give each refusal an object of its own; one the reader has answered with another try is no longer shown."
+      "meaning": "The last save that did not go through: the rule, the reason in words, and for a rule with a value what was posted. Hand one in as well when the connection dropped: without it a switch turns back without a word. The page holds one at a time, the latest. A switch turns back and says why under it; a value's dialog stays open or opens again. Give each refusal an object of its own; one the reader has answered with another try is no longer shown."
     },
     {
       "prop": "problem",
@@ -147,7 +147,7 @@
     {
       "prop": "formActions",
       "type": "{ save: string }",
-      "meaning": "Where every save posts, with `rule` and `value`: `on` or `off`, a choice's value, an amount in cents, or `none`. The route changes that rule and no other, checks again who is asking, and answers with all of them."
+      "meaning": "Where every save posts, with `rule` and `value`: `on` or `off`, or a choice's value. The second approval posts `none`, or `amount` with the figure in `cents`. The route changes that rule and no other, checks again who is asking, and answers with all of them."
     },
     {
       "prop": "onsave",

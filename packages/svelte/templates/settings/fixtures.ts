@@ -38,10 +38,17 @@ const loose: ClaimRules = {
 };
 
 /** What a post says about its rule, as a route would read it. */
-function read(rule: Rule, value: string): Partial<ClaimRules> {
-  if (rule === "payoutDay") return { [rule]: value };
-  if (rule === "latestAfterDays" || rule === "secondApprovalFromCents")
-    return { [rule]: value === "none" ? null : Number(value) };
+function read(rule: Rule, post: FormData): Partial<ClaimRules> {
+  const value = String(post.get("value"));
+  if (rule === "payoutDay")
+    return { payoutDay: value as ClaimRules["payoutDay"] };
+  if (rule === "latestAfterDays")
+    return { latestAfterDays: value === "none" ? null : Number(value) };
+  if (rule === "secondApprovalFromCents")
+    return {
+      secondApprovalFromCents:
+        value === "none" ? null : Number(post.get("cents")),
+    };
   return { [rule]: value === "on" };
 }
 
@@ -67,10 +74,7 @@ export function states(demo: {
     onsave: (rule, event) => {
       event.preventDefault();
       const post = new FormData(event.currentTarget as HTMLFormElement);
-      saved = {
-        ...(saved ?? own),
-        ...read(rule, String(post.get("value"))),
-      };
+      saved = { ...(saved ?? own), ...read(rule, post) };
       demo.go(on);
     },
     onretry: () => demo.go("default"),
@@ -99,14 +103,14 @@ export function states(demo: {
         rule: "secondApprovalFromCents",
         value: "500000",
         message:
-          "The statutes ask for two people from €2,500.00 on. Choose that amount or a smaller one.",
+          "Nobody else can approve yet: Mateus Quillfeather has not accepted the invitation. Try again once that is done.",
       },
     },
     closed: showing({ ...strict, formOpen: false }, "default"),
     "read-only": {
       ...base,
       rules: strict,
-      changedBy: ["Imani Rookwood", "Mateus Quillfeather"],
+      changedBy: ["Wanjiru Pettibone", "Mateus Quillfeather"],
     },
     loading: { ...base, rules: undefined },
     error: {
@@ -130,7 +134,7 @@ export function states(demo: {
         "Moss & Lantern Association for Workshops, Repairs and Neighbourhood Learning",
       changedBy: [
         "Maximiliane Ottilie Hohenfels-Wintersteiger",
-        "Imani Rookwood",
+        "Wanjiru Pettibone",
         "Mateus Quillfeather",
       ],
       refusal: {

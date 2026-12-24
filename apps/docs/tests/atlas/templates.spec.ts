@@ -724,7 +724,7 @@ test("a switch saves by itself, and closing the form asks first", async ({
   await expect(receipt).toBeFocused();
   await settings.getByRole("button", { name: /^Close the form/ }).click();
   const question = page.getByRole("alertdialog").or(page.getByRole("dialog"));
-  await expect(question).toContainText("The 17 that wait stay");
+  await expect(question).toContainText("The 17 claims that wait stay");
   await question.getByRole("button", { name: "Close the form" }).click();
   await expect(question).toHaveCount(0);
   await expect(settings.getByText("The form is closed")).toBeVisible();

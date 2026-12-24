@@ -63,13 +63,16 @@
 		url?: URL;
 		/** Whom the rules are for. */
 		organisation: string;
-		/** Who may change them, when the person signed in may not: every rule then only shows how it stands. */
+		/** Who may change them, when the person signed in may not: every rule then only shows how it stands. Empty where nobody is to be named. */
 		changedBy?: string[];
 		/** Claims that wait right now; said before the form is closed. */
 		waiting?: number;
-		/** The rules whose save is on its way: each one saves by itself. Take a rule out once its answer stands on the page. */
+		/**
+		 * The rules whose save is on its way: each one saves by itself. An app that takes the posts over adds a rule in
+		 * `onsave` and takes it out once its answer stands on the page.
+		 */
 		saving?: readonly Rule[];
-		/** The last save the server refused; `null` otherwise. */
+		/** The last save that did not go through, refused or cut off on the way; `null` otherwise. */
 		refusal?: RuleRefusal | null;
 		/** The rules could not be loaded. */
 		problem?: { title: string; description: string } | null;
@@ -77,7 +80,7 @@
 		edit?: ValueRule;
 		/** The public form these rules are for. */
 		formHref: string;
-		/** Where a save posts, with `rule` and `value`: `on` or `off`, a choice's value, an amount in cents, or `none`. */
+		/** Where a save posts, with `rule` and `value`: `on` or `off`, or a choice's value; `amount` comes with the figure in `cents`. */
 		formActions?: { save: string };
 		/** A save is about to be posted; `event.preventDefault()` takes it over. */
 		onsave?: (rule: Rule, event: SubmitEvent) => void;
@@ -95,6 +98,9 @@
 	const busy = (rule: Rule) => saving.includes(rule);
 	/** The refusal the reader has answered with another try: over, although the app may still hold it. */
 	let past = $state.raw<RuleRefusal | null>(null);
+	function answer(rule: Rule) {
+		if (refusal?.rule === rule) past = refusal;
+	}
 	const refusedAt = (rule: Rule) => (refusal?.rule === rule && refusal !== past && !busy(rule) ? refusal.message : undefined);
 
 	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
@@ -121,72 +127,87 @@
 	/** Where the reader turned a switch to, until the answer has come. After it `rules` alone say how it stands: a refused one turns back. */
 	let turned = $state.raw<Partial<Record<SwitchRule, boolean>>>({});
 	const stands = (rule: SwitchRule) => turned[rule] ?? rules?.[rule] ?? false;
+	function turn(rule: SwitchRule, next: boolean) {
+		answer(rule);
+		turned = { ...turned, [rule]: next };
+	}
 
-	// One dialog for the values: which one it changes, and what stands in it before it is saved.
+	// One dialog for the values: which one it changes, and what is picked in it.
 	let editing = $state<ValueRule>();
 	let editOpen = $state(false);
+	/** The question before the form is closed. */
+	let closing = $state(false);
 	let picked = $state<string | null>(null);
 	let cents = $state<number | null>(null);
-	let amountMissing = $state(false);
-	/** The rules as they stood when the open dialog was saved; `undefined` while nothing of it is on its way. */
-	let savedOver: ClaimRules | undefined;
-	function change(rule: ValueRule, typed?: string) {
+	/** A rule's value as a post says it. */
+	const stored = (rule: ValueRule) => String(rules?.[rule] ?? "none");
+	/** What the open dialog has posted; it closes once `rules` say the same. */
+	let posted = $state<string | null>(null);
+	/** The choices, with the value in force among them also when it was set elsewhere. */
+	const times = $derived.by(() => {
+		const now = rules ? stored("latestAfterDays") : "none";
+		return TIME_TO_CLAIM.some((o) => o.value === now) ? TIME_TO_CLAIM : [{ value: now, label: `${now} days` }, ...TIME_TO_CLAIM];
+	});
+	function change(rule: ValueRule, refused?: RuleRefusal) {
 		if (!rules || locked) return;
-		const now = typed ?? String(rules[rule] ?? "none");
+		const now = refused?.value ?? stored(rule);
 		const amount = rule === "secondApprovalFromCents" && now !== "none";
 		editing = rule;
 		picked = amount ? "amount" : now;
 		cents = amount ? Number(now) || null : null;
-		amountMissing = false;
+		posted = null;
+		// Opened by hand it starts from how things stand, without the complaint about the last try.
+		if (!refused) answer(rule);
 		editOpen = true;
 	}
-	// The page opens with a dialog where a link leads to one, or where it comes back with a refused value.
+	// The dialog opens by itself where a link leads to it, and for a refused value that nobody has in front of them.
 	let opened = false;
+	let heard: RuleRefusal | null = null;
 	$effect(() => {
-		if (opened || !rules) return;
+		if (!rules) return;
+		const first = !opened;
+		const news = refusal === heard ? null : refusal;
 		opened = true;
-		const rule = isValue(refusal?.rule) ? refusal.rule : edit;
-		if (rule) change(rule, refusal?.rule === rule ? refusal.value : undefined);
+		heard = refusal;
+		if (untrack(() => editOpen)) return;
+		if (news && isValue(news.rule)) change(news.rule, news);
+		else if (first && edit) change(edit);
 	});
 
 	// Before the parts are drawn: a switch shows by a small shake that its save was refused, when it turns back in the
 	// same moment in which the save ends.
-	let before = untrack(() => ({ saving, rules, refusal }));
+	let wasSaving = untrack(() => saving);
 	$effect.pre(() => {
-		const was = before;
-		before = { saving, rules, refusal };
-		const answered = (rule: string) =>
-			!saving.includes(rule as Rule) && (was.saving.includes(rule as Rule) || was.rules !== rules || was.refusal !== refusal);
-		untrack(() => {
-			turned = Object.fromEntries(Object.entries(turned).filter(([rule]) => !answered(rule)));
-			if (!editing || !savedOver || !answered(editing)) return;
-			// Saved: the dialog has done its work. Refused, or no answer at all: it stays, with everything that was typed.
-			if (rules !== savedOver && !refusedAt(editing)) editOpen = false;
-			savedOver = undefined;
-		});
+		const before = wasSaving;
+		wasSaving = saving;
+		const waits = (rule: SwitchRule) => busy(rule) || (!before.includes(rule) && rules?.[rule] !== turned[rule] && !refusedAt(rule));
+		const left = Object.entries(turned).filter(([rule]) => waits(rule as SwitchRule));
+		if (left.length < Object.keys(turned).length) turned = Object.fromEntries(left);
+		// Refused, or no answer at all: the dialog stays, with everything that was typed.
+		if (editing && posted !== null && !busy(editing) && stored(editing) === posted) {
+			posted = null;
+			editOpen = false;
+		}
+		// Somebody else closed the form while the question was open.
+		if (!rules?.formOpen) closing = false;
 	});
 
-	let closing = $state(false);
 	let formSwitch = $state<HTMLFormElement>();
 
-	/** Posts one rule, or stops it: a rule saves once at a time, and an amount has to be there. */
+	/** Posts one rule, or stops it: a rule saves once at a time. */
 	const save = (rule: Rule) => (event: SubmitEvent) => {
-		const unfinished = rule === "secondApprovalFromCents" && picked === "amount" && !cents;
-		if (busy(rule) || unfinished) {
+		if (busy(rule)) {
 			event.preventDefault();
-			if (!unfinished) return;
-			amountMissing = true;
-			document.getElementById(`${uid}-amount`)?.focus();
 			return;
 		}
-		if (rule === editing) savedOver = rules;
-		if (refusal?.rule === rule) past = refusal;
+		answer(rule);
 		onsave?.(rule, event);
+		if (rule === editing) posted = picked === "amount" ? String(cents) : picked;
 	};
 
 	let shell = $state<HTMLElement | null>(null);
 	/** The failure the reader has pressed "Try again" on; `undefined` while nobody has. */
-	let tried: object | null | undefined;
+	let tried = $state.raw<object | null | undefined>();
 	$effect(() => {
 		if (tried === undefined) return;
 		// It loads: whatever comes then is news, the same failure once more included.
@@ -216,6 +237,7 @@
 		method="POST"
 		action={formActions.save}
 		onsubmit={save(rule)}
+		class={refusedAt(rule) && "pb-2.5"}
 		onchange={async ({ currentTarget: form }) => {
 			// The post carries the new state once the page has it.
 			await tick();
@@ -231,7 +253,7 @@
 				uncheckedValue="off"
 				readonly={locked}
 				pending={busy(rule)}
-				bind:checked={() => stands(rule), (next) => (turned = { ...turned, [rule]: next })}
+				bind:checked={() => stands(rule), (next) => turn(rule, next)}
 			>{label}</Switch>
 		</Field.Root>
 	</form>
@@ -242,13 +264,13 @@
 {#snippet value(name: string, description: string, reads: string, rule?: ValueRule)}
 	{@const id = `${uid}-${rule ?? "fixed"}`}
 	<div class="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 @[40rem]:grid-cols-[minmax(0,1fr)_auto_auto]">
-		<div class="min-w-0">
+		<div class="col-start-1 row-start-1 min-w-0">
 			<p class="text-lead text-ink-900">{name}</p>
 			<p class="text-meta text-pretty text-ink-500">{description}</p>
 		</div>
-		<p id="{id}-value" class="row-start-2 mt-1 text-body font-medium text-ink-900 tabular-nums @[40rem]:row-start-1 @[40rem]:mt-0 @[40rem]:max-w-44 @[40rem]:text-end @[40rem]:text-balance">{reads}</p>
+		<p id="{id}-value" class="col-start-1 row-start-2 mt-1 text-body font-medium text-ink-900 tabular-nums @[40rem]:col-start-2 @[40rem]:row-start-1 @[40rem]:mt-0 @[40rem]:max-w-44 @[40rem]:text-end @[40rem]:text-balance">{reads}</p>
 		{#if rule && !locked}
-			<Button id="{id}-change" class="row-span-2 @[40rem]:row-span-1" size="sm" variant="secondary" aria-label="Change: {name}" aria-describedby="{id}-value" onclick={() => change(rule)}>Change</Button>
+			<Button id="{id}-change" class="col-start-2 row-span-2 row-start-1 @[40rem]:col-start-3 @[40rem]:row-span-1" size="sm" variant="secondary" aria-label="Change: {name}" aria-describedby="{id}-value" onclick={() => change(rule)}>Change</Button>
 		{/if}
 	</div>
 {/snippet}
@@ -265,7 +287,7 @@
 
 		{#if !rules}
 			<div class="flex flex-col gap-stack-loose">
-				{#each [3, 2, 2] as rows, i (i)}
+				{#each [3, 2, 2, 1] as rows, i (i)}
 					<div class={SECTION}>
 						<Skeleton class="w-32" label={i === 0 ? "Loading the rules" : null} />
 						<div class={CARD}>
@@ -282,7 +304,7 @@
 		{:else}
 			<div class="flex flex-col gap-stack-loose">
 				{#if changedBy}
-					<Callout tone="neutral" title="You see these rules, others change them" subtitle="{new Intl.ListFormat(aurora.locale, { type: 'disjunction' }).format(changedBy)} can do that for you." />
+					<Callout tone="neutral" title="You see these rules, others change them" subtitle={changedBy.length > 0 ? `${new Intl.ListFormat(aurora.locale, { type: "disjunction" }).format(changedBy)} can do that for you.` : undefined} />
 				{/if}
 
 				<section class={SECTION} aria-labelledby="{uid}-needs">
@@ -297,7 +319,7 @@
 				<section class={SECTION} aria-labelledby="{uid}-approval">
 					<h2 id="{uid}-approval" class={HEADING}>Approval</h2>
 					<div class={CARD}>
-						{@render value(VALUE.secondApprovalFromCents.name, "From this amount on, two people have to approve.", VALUE.secondApprovalFromCents.reads(rules), "secondApprovalFromCents")}
+						{@render value(VALUE.secondApprovalFromCents.name, "When a claim needs two people instead of one.", VALUE.secondApprovalFromCents.reads(rules), "secondApprovalFromCents")}
 						<!-- A rule nobody can change is still one people look for here: it says how it stands, and offers nothing. -->
 						{@render value("Approving one's own claim", "Somebody else decides, whatever the amount.", "Never")}
 					</div>
@@ -342,8 +364,13 @@
 </PageShell>
 
 <Dialog.Root bind:open={editOpen}>
-	<!-- Back to the row, also in a browser that does not focus a button when it is pressed. -->
-	<Dialog.Content size="sm" pending={editing !== undefined && busy(editing)} returnFocus={() => document.getElementById(`${uid}-${editing}-change`)}>
+	<!-- In at the choice that is in force, and back to the row, also in a browser that does not focus a pressed button. -->
+	<Dialog.Content
+		size="sm"
+		pending={editing !== undefined && busy(editing)}
+		initialFocus={() => document.getElementById(`${uid}-edit`)?.querySelector<HTMLElement>(":checked") ?? null}
+		returnFocus={() => document.getElementById(`${uid}-${editing}-change`)}
+	>
 		{#if editing}
 			{@const rule = editing}
 			<Dialog.Header>
@@ -356,18 +383,17 @@
 					<form id="{uid}-edit" method="POST" action={formActions.save} novalidate onsubmit={save(rule)} class="form-rows flex flex-col">
 						<input type="hidden" name="rule" value={rule} />
 						{#if rule === "secondApprovalFromCents"}
-							<!-- The amount is the value; without one the first choice is. -->
-							{#if picked === "none"}<input type="hidden" name="value" value="none" />{/if}
-							<RadioGroup items={SECOND_APPROVAL} bind:value={picked} aria-label={VALUE[rule].name} />
+							<RadioGroup items={SECOND_APPROVAL} name="value" bind:value={picked} aria-label={VALUE[rule].name} />
 							{#if picked === "amount"}
-								<FieldGroup label="Amount" for="{uid}-amount" required error={amountMissing && !cents ? "Say from which amount on." : undefined}>
+								<!-- Without an amount the field stops the post itself, and says so. -->
+								<FieldGroup label="Amount" for="{uid}-amount" required>
 									{#snippet children({ describedBy, invalid })}
-										<MoneyField id="{uid}-amount" name="value" bind:cents min={1} required {describedBy} {invalid} />
+										<MoneyField id="{uid}-amount" name="cents" bind:cents min={1} required {describedBy} {invalid} />
 									{/snippet}
 								</FieldGroup>
 							{/if}
 						{:else}
-							<RadioGroup items={rule === "payoutDay" ? PAYOUT_DAY : TIME_TO_CLAIM} name="value" bind:value={picked} aria-label={VALUE[rule].name} />
+							<RadioGroup items={rule === "payoutDay" ? PAYOUT_DAY : times} name="value" bind:value={picked} aria-label={VALUE[rule].name} />
 						{/if}
 					</form>
 				</div>
@@ -387,8 +413,9 @@
 	severity="warn"
 	title="Close the claim form?"
 	consequence={waiting > 0
-		? `Nobody can send a claim until you open it again. The ${waiting} that wait stay, and can still be decided.`
+		? `Nobody can send a claim until you open it again. ${waiting === 1 ? "The claim that waits stays" : `The ${waiting} claims that wait stay`}, and can still be decided.`
 		: "Nobody can send a claim until you open it again."}
 	confirmLabel="Close the form"
 	onConfirm={() => formSwitch?.requestSubmit()}
+	contentProps={{ returnFocus: () => formSwitch?.querySelector("button") ?? null }}
 />
