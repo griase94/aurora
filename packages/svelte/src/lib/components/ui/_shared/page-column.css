@@ -88,6 +88,12 @@
     --_page-start-max: var(--au-page-gutter-max, 8rem);
   }
 
+  /* Without a PageShell the page is a frame of the app's own, and that centres itself: the bar's start stays
+     over it, until the app names the cap its frame keeps. */
+  [data-slot="app-shell"]:is([data-page-anchor="anchored"], [data-page-anchor="rail"]):not(:has([data-slot="page-shell"])) {
+    --_page-start-max: var(--au-page-gutter-max, 100%);
+  }
+
   /* ── PageShell's column ── */
   [data-page-shell] > [data-slot="page-shell-column"] {
     box-sizing: border-box;

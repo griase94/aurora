@@ -18,7 +18,7 @@
 		importLine: IMPORT_LINE,
 		status: "gap",
 		purpose:
-			"Filter a list with chips: one value in the URL (single), independent on/off chips (multiple) or the active filters as removable chips (removable). „Alle zurücksetzen“ appears once something is set.",
+			"Filter a list with chips: one value in the URL (single), independent on/off chips (multiple) or the active filters as removable chips (removable). “Reset all” appears once something is set.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/FilterChips.svelte",
 		anatomy: [
