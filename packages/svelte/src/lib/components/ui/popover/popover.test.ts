@@ -252,8 +252,6 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
     expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
-  // bits-ui completes an opening only when the content was mounted before it
-  // opened, so a first opening reports nothing.
   it("completes a closing once", async () => {
     const onOpenChangeComplete = vi.fn();
     await open({ onOpenChangeComplete });

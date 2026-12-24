@@ -21,6 +21,7 @@ Trigger and Content share, whichever surface the Content resolves to.
 <script lang="ts">
 	import { Popover as PopoverPrimitive } from "bits-ui";
 	import { BROWSER } from "esm-env";
+	import { createCompletion } from "../overlay/arrival.svelte.js";
 	import { setPopoverContext, type PopoverContext, type PopoverEngine } from "./context.js";
 	import { popoverSurface } from "./load-surface.svelte.js";
 
@@ -35,6 +36,7 @@ Trigger and Content share, whichever surface the Content resolves to.
 	let engine = $state<PopoverEngine>("anchored");
 	let sheetId = $state<string | undefined>(undefined);
 
+	const complete = createCompletion(() => open, (next) => onOpenChangeComplete?.(next));
 	const ctx: PopoverContext = {
 		get open() {
 			return open;
@@ -44,9 +46,7 @@ Trigger and Content share, whichever surface the Content resolves to.
 			open = next;
 			onOpenChange?.(next);
 		},
-		complete(next) {
-			onOpenChangeComplete?.(next);
-		},
+		complete,
 		get trigger() {
 			return trigger;
 		},
@@ -70,13 +70,13 @@ Trigger and Content share, whichever surface the Content resolves to.
 
 	/**
 	 * bits-ui hears of an opening once the surface can be drawn, and then runs
-	 * it as any other: focus moves in, the motion runs. Not a derived: bits-ui
-	 * reads `open` once more after an unmount.
+	 * it as any other: focus moves in, the motion runs, its end is
+	 * reported. Not a derived: bits-ui reads `open` once more after an unmount.
 	 */
 	const waits = () => BROWSER && open && !popoverSurface.current;
 </script>
 
-<!-- bits-ui times the anchored surface only; the Sheet reports its own. -->
+<!-- bits-ui times the anchored surface's way out only; the Sheet reports its own. -->
 <PopoverPrimitive.Root
 	bind:open={
 		() => open && !waits(),
@@ -84,7 +84,7 @@ Trigger and Content share, whichever surface the Content resolves to.
 		(next) => ctx.setOpen(waits() ? false : next)
 	}
 	onOpenChangeComplete={(next) => {
-		if (engine === "anchored") onOpenChangeComplete?.(next);
+		if (engine === "anchored" && !next) complete(false);
 	}}
 >
 	{@render children?.()}

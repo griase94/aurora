@@ -63,19 +63,22 @@ it("is asked for before anything opens", async () => {
   expect(surface()).toBeNull();
 });
 
-it("a press that comes first opens it when it arrives, focus inside, and says so once", async () => {
+it("a press that comes first opens it when it arrives, focus and callbacks as ever", async () => {
   const onOpenChange = vi.fn();
-  render(Harness, { props: { parts: true, onOpenChange } });
+  const onOpenChangeComplete = vi.fn();
+  render(Harness, { props: { parts: true, onOpenChange, onOpenChangeComplete } });
   trigger().focus();
   await fireEvent.click(trigger());
   await settle();
   expect(surface()).toBeNull();
   // It says what is there: nothing has opened yet.
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
+  expect(onOpenChangeComplete).not.toHaveBeenCalled();
   loader.answer(true);
   await waitFor(() => expect(surface()?.dataset.state).toBe("open"));
   expect(trigger().getAttribute("aria-expanded")).toBe("true");
   await waitFor(() => expect(surface()!.contains(document.activeElement)).toBe(true));
+  await waitFor(() => expect(onOpenChangeComplete.mock.calls).toEqual([[true]]));
   expect(onOpenChange.mock.calls).toEqual([[true]]);
   await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
   await waitFor(() => expect(surface()).toBeNull());
