@@ -1968,6 +1968,36 @@ Don't:
 </div>
 ```
 
+### R-CENTRE-1: An icon alone in its box stands in the middle
+
+An icon that is the only thing in a box of its own (the tile of a notice, an
+icon button, a close button) stands in the centre of that box, on both axes, at
+every size and density. The box centres it: `grid place-items-center`, or flex
+with both axes centred. The icon carries no margin, no offset and no nudge by
+eye, which is right at one size and wrong at the next.
+
+A browser spec measures it on the All variants stories
+(`apps/docs/tests/kit/icon-centre.spec.ts`, half a pixel of tolerance). A
+component whose icon box shows in no such story adds the story that draws it to
+the spec's list.
+
+Do:
+
+```svelte
+<span class="grid size-8 place-items-center rounded-control">
+	<Icon class="size-4" aria-hidden="true" />
+</span>
+```
+
+Don't:
+
+```svelte
+<!-- Right at 32px, 2px low as soon as the box follows the density. -->
+<span class="size-8 rounded-control">
+	<Icon class="relative top-2 left-2 size-4" aria-hidden="true" />
+</span>
+```
+
 ### R-MSG-1: Messages take named arguments and plural through Intl
 
 A component reads its words from its messages (C-MSG-1): the context's pack
