@@ -192,6 +192,33 @@ test("selection mode does not shrink the rows", async ({ page }) => {
   expect(spread(heights.flat())).toBeLessThan(0.5);
 });
 
+test("entering selection mode moves no column", async ({ page }) => {
+  await open(page, `${QUERY}--playground`, 1440);
+  const list = page.getByTestId("demo-list");
+  const before = await measure(list);
+  // What the mode does to a row: the link's chevron goes, a box leads it.
+  await list.evaluate((el) => {
+    for (const grid of el.querySelectorAll('[data-slot="entity-row-grid"]')) {
+      grid.querySelector('[data-slot="entity-row-act"]')!.remove();
+      const lead = document.createElement("div");
+      lead.setAttribute("data-slot", "entity-row-lead");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      lead.append(box);
+      grid.prepend(lead);
+    }
+  });
+  // At once, and still once the list has decided again.
+  for (const wait of [0, 400]) {
+    await page.waitForTimeout(wait);
+    const after = await measure(list);
+    expect(spread(statusStarts([...before, ...after]))).toBeLessThan(0.5);
+    expect(
+      spread([...oneLineHeights(before), ...oneLineHeights(after)]),
+    ).toBeLessThan(0.5);
+  }
+});
+
 for (const width of [768, 1440, 3440]) {
   test(`statuses start and amounts end on one edge at ${width}`, async ({
     page,
@@ -435,3 +462,34 @@ for (const width of [358, 320, 288]) {
     expect(faults).toEqual([]);
   });
 }
+
+test("a list inside another one has its own trail", async ({ page }) => {
+  await open(page, `${ROW}--states`, 1440);
+  const list = page.locator('[data-slot="entity-list"]');
+  // The hosts as row-fit.ts marks them: an outer list with columns, an inner
+  // one that decided against them, then one with only a status.
+  const inner = await list.evaluate((el) => {
+    const outer = document.createElement("div");
+    outer.setAttribute("data-row-fit", "");
+    outer.setAttribute("data-row-trail", "both");
+    outer.style.setProperty("--row-trail-status", "6rem");
+    outer.style.setProperty("--row-trail-amount", "9rem");
+    el.replaceWith(outer);
+    outer.append(el);
+    const trail = el.querySelector('[data-slot="entity-row-trail"]')!;
+    el.removeAttribute("data-row-trail");
+    const own = getComputedStyle(trail).display;
+    el.setAttribute("data-row-trail", "status");
+    (el as HTMLElement).style.setProperty("--row-trail-status", "6rem");
+    trail.lastElementChild!.remove();
+    return {
+      own,
+      status: trail.getBoundingClientRect().width,
+      rem: Number.parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      ),
+    };
+  });
+  expect(inner.own).toBe("flex");
+  expect(Math.abs(inner.status - 6 * inner.rem)).toBeLessThan(0.5);
+});

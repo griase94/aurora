@@ -64,6 +64,8 @@
  * - `data-row-act`: a row of the list has an action, so every row keeps its
  *   column free. Only on a host that months share: a list, a
  *   `data-row-fit-host` and a ledger say it in CSS (rows-selection.css).
+ * - `data-row-acted`: a row of the list has had an action, so the column
+ *   stays while the list is in selection mode.
  *
  * The mode is a design knob, one custom property on the list or any
  * ancestor (`--row-fit-mode`, default `wrap`):
@@ -558,11 +560,14 @@ function longestSegment(el: Element, pattern: RegExp = SEGMENT): number {
 /**
  * What a row's trail holds, by the convention EntityRow documents: status,
  * then amount. `own` where the app lays the trail out itself: marked columns
- * (`data-row-col`), another direction or display, bare text, a pill inside
- * the last part, a control or a hidden responsive twin among the last two.
- * `laidOut`: false for a skipped row, whose styles must not be asked.
+ * (`data-row-col`), another direction or display than Aurora's flex row, bare
+ * text, a pill inside the last part, a control or a hidden responsive twin
+ * among the last two. A column head's labels may be sort buttons.
+ * Asked while the host has no `data-row-trail`, whose grid would hide the
+ * trail's own display. `laidOut`: false for a skipped row, whose styles must
+ * not be asked. Exported for its test.
  */
-function trailOf(
+export function trailOf(
   grid: HTMLElement,
   width: (part: Element) => number | null,
   laidOut: boolean,
@@ -572,7 +577,7 @@ function trailOf(
   if (laidOut) {
     const { display, flexDirection } = getComputedStyle(trail);
     if (display === "none") return undefined;
-    if (!/^(flex|grid)$/.test(display) || flexDirection !== "row") return "own";
+    if (display !== "flex" || flexDirection !== "row") return "own";
   }
   for (const n of trail.childNodes) {
     if (n.nodeType === 3 && n.textContent?.trim()) return "own";
@@ -581,6 +586,7 @@ function trailOf(
   const last = parts[parts.length - 1];
   if (!last) return undefined;
   const before = parts[parts.length - 2];
+  const head = grid.hasAttribute("data-row-head");
   if (
     parts.length > TRAIL_PARTS ||
     trail.querySelector("[data-row-col]") ||
@@ -588,8 +594,7 @@ function trailOf(
     [last, before].some(
       (p) =>
         p &&
-        (p.matches(CONTROL) ||
-          p.querySelector(CONTROL) ||
+        ((!head && (p.matches(CONTROL) || p.querySelector(CONTROL))) ||
           (laidOut && !shown(p))),
     )
   ) {
@@ -979,7 +984,10 @@ function available(grid: HTMLElement): number | null {
   }
   const cs = getComputedStyle(grid);
   const g = grid.getBoundingClientRect();
-  return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - start;
+  // The action's column kept free in a row without one (rows-selection.css).
+  const free = getComputedStyle(grid, "::after");
+  const act = free.display === "block" ? px(free.width) : 0;
+  return (rtl ? -g.left : g.right) - px(cs.paddingInlineEnd) - act - start;
 }
 
 /** A compact phone row's amount stands beside its name (row-phone.css). */
@@ -1020,6 +1028,13 @@ function readMode(el: HTMLElement): RowFitMode {
 /** The hosts whose stylesheet sees by itself that a row has an action. */
 const LISTS = '[data-slot="entity-list"], [data-row-fit-host], [data-ledger]';
 const ACT = ':scope > [data-slot="entity-row-act"]';
+/**
+ * On a host one of whose rows has ever had an action. In selection mode the
+ * chevrons go, and the rows keep the column all the same (rows-selection.css).
+ * Never taken away: entering the mode replaces every row, so the host here
+ * ends and a new one begins, and only the element outlives both.
+ */
+const ACTED = "data-row-acted";
 
 const ATTRS = [
   "data-row-fit",
@@ -1096,24 +1111,11 @@ function run(host: Host): void {
 
   // Months share this host, and no selector names it: say for them that a
   // row has an action, so that every row keeps its column free.
-  if (!el.matches(LISTS)) {
-    setAttr(el, "data-row-act", all.some((g) => g.querySelector(ACT)) ? "" : null);
-  }
+  const acts = all.some((g) => g.querySelector(ACT));
+  if (acts) setAttr(el, ACTED, "");
+  if (!el.matches(LISTS)) setAttr(el, "data-row-act", acts ? "" : null);
 
   fitColumns(host, laid, skipped.length > 0, root);
-
-  // A column head's labels count too, or its columns would drift from the
-  // rows'. Read here, before the measuring writes anything.
-  const headGrid = el.querySelector<HTMLElement>("[data-row-head]");
-  const headTrail = headGrid ? trailOf(headGrid, boxWidth, true) : undefined;
-
-  const count = measure(laid, skipped);
-  const rows: FitRow[] = [];
-  for (const g of [...laid, ...skipped]) {
-    const c = cache.get(g);
-    if (c) rows.push(c.row);
-  }
-  watchEstimated(host, skipped);
 
   const scope = el.dataset.rowFitScope;
   const earlier =
@@ -1123,6 +1125,29 @@ function run(host: Host): void {
     earlier.rowWidth === rowWidth &&
     earlier.root === root &&
     earlier.rows > all.length;
+
+  // The trails are read as the app wrote them: without the grid of the last
+  // decision, and without an outer host's, which a host that says
+  // `data-row-fit` and no `data-row-trail` keeps out (rows-selection.css).
+  setAttr(el, "data-row-trail", null);
+  setAttr(el, "data-row-fit", "");
+  // A column head's labels count too, or its columns would drift from the
+  // rows'. A stacked list hides its head; without the last decision's band it
+  // shows wherever the band may come, so that what the labels say never
+  // depends on what was decided before.
+  const band = el.getAttribute("data-row-band");
+  const headGrid = el.querySelector<HTMLElement>("[data-row-head]");
+  if (headGrid) setAttr(el, "data-row-band", null);
+  const headTrail = headGrid ? trailOf(headGrid, boxWidth, true) : undefined;
+
+  const count = measure(laid, skipped);
+  if (headGrid) setAttr(el, "data-row-band", band);
+  const rows: FitRow[] = [];
+  for (const g of [...laid, ...skipped]) {
+    const c = cache.get(g);
+    if (c) rows.push(c.row);
+  }
+  watchEstimated(host, skipped);
 
   // The trail's columns come first: what they leave is what the name and the
   // meta share. A phone row has none (row-phone.css).

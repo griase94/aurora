@@ -392,74 +392,80 @@
    * The columns before it come only with a part in them, so an amount without
    * a status leaves the name the room. `minmax(…, auto)`: a part wider than
    * its column widens its own row's, towards the start; nothing is cut. */
+  /* What differs between lists is said on the host and inherited, so a list
+   * inside another one has its own answer. */
+  [data-row-trail] {
+    --_row-trail-cols: minmax(var(--row-trail-amount, 0px), auto);
+    --_row-trail-before: auto auto minmax(var(--row-trail-status, 0px), auto);
+    --_row-trail-last: end;
+    --_row-trail-pill: -2;
+    --_row-trail-pill-2: -3;
+    --_row-trail-pill-3: -4;
+  }
+  /* `last`: the one label of a head over a list that has only a status. */
+  [data-row-trail="status"] {
+    --_row-trail-cols: minmax(var(--row-trail-status, 0px), auto);
+    --_row-trail-before: auto;
+    --_row-trail-last: start;
+  }
+  /* A row that ends in its status leaves the amount's column empty: each of
+   * its parts stands one column further to the start. */
+  [data-row-trail="both"] {
+    --_row-trail-pill: -3;
+    --_row-trail-pill-2: -4;
+    --_row-trail-pill-3: -5;
+  }
   @container (width >= 30rem) {
-    [data-row-trail] [data-slot="entity-row-trail"] {
-      display: grid;
-      grid-template-columns: minmax(var(--row-trail-amount, 0px), auto);
-      grid-auto-columns: auto auto minmax(var(--row-trail-status, 0px), auto);
-      justify-content: end;
-    }
-    [data-row-trail="status"] [data-slot="entity-row-trail"] {
-      grid-template-columns: minmax(var(--row-trail-status, 0px), auto);
-      grid-auto-columns: auto;
-    }
-    /* `!important`: a `trailingClass` of `flex items-center gap-3` is a
-     * utility. A trail the app hides keeps its own word, and one it lays out
-     * another way has no `data-row-trail` above it. */
+    /* Not in an inner host that decided against columns: its trails are the
+     * app's own. */
     [data-row-trail]
       [data-slot="entity-row-trail"]:not(
+        [data-row-trail] [data-row-fit]:not([data-row-trail]) *
+      ) {
+      display: grid;
+      grid-template-columns: var(--_row-trail-cols);
+      grid-auto-columns: var(--_row-trail-before);
+      justify-content: end;
+
+      /* `!important`: a `trailingClass` of `flex items-center gap-3` is a
+       * utility. A trail the app hides keeps its own word, and one it lays
+       * out another way has no `data-row-trail` above it. */
+      &:not(
         [class~="hidden"],
         [class~="hidden!"],
         [class*=":hidden"],
         [class*="!hidden"]
       ) {
-      display: grid !important;
-    }
-    [data-row-trail] [data-slot="entity-row-trail"] > * {
-      grid-row: 1;
-      justify-self: start;
-    }
-    [data-row-trail] [data-slot="entity-row-trail"] > :last-child {
-      grid-column: -2;
-    }
-    [data-row-trail] [data-slot="entity-row-trail"] > :nth-last-child(2) {
-      grid-column: -3;
-    }
-    [data-row-trail] [data-slot="entity-row-trail"] > :nth-last-child(3) {
-      grid-column: -4;
-    }
-    [data-row-trail]
-      [data-slot="entity-row-trail"]
-      > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
-      justify-self: end;
-    }
-    /* The last label of a head over a list that has only a status. */
-    [data-row-trail="status"]
-      [data-row-head]
-      [data-slot="entity-row-trail"]
+        display: grid !important;
+      }
+      > * {
+        grid-row: 1;
+        justify-self: start;
+      }
       > :last-child {
-      justify-self: start;
-    }
-    /* A row that ends in its status leaves the amount's column empty: each of
-     * its parts stands one column further to the start. */
-    [data-row-trail="both"]
-      [data-slot="entity-row-trail"]
+        grid-column: -2;
+        justify-self: var(--_row-trail-last);
+      }
+      > :nth-last-child(2) {
+        grid-column: -3;
+      }
+      > :nth-last-child(3) {
+        grid-column: -4;
+      }
       > :is([data-slot="status-pill"], [data-slot="badge"]):last-child {
-      grid-column: -3;
-    }
-    [data-row-trail="both"]
-      [data-slot="entity-row-trail"]
+        grid-column: var(--_row-trail-pill);
+        justify-self: start;
+      }
       > :nth-last-child(2):has(
-        + :is([data-slot="status-pill"], [data-slot="badge"])
-      ) {
-      grid-column: -4;
-    }
-    [data-row-trail="both"]
-      [data-slot="entity-row-trail"]
+          + :is([data-slot="status-pill"], [data-slot="badge"])
+        ) {
+        grid-column: var(--_row-trail-pill-2);
+      }
       > :nth-last-child(3):has(
-        + * + :is([data-slot="status-pill"], [data-slot="badge"])
-      ) {
-      grid-column: -5;
+          + * + :is([data-slot="status-pill"], [data-slot="badge"])
+        ) {
+        grid-column: var(--_row-trail-pill-3);
+      }
     }
   }
   /* The ≥48rem band: the NAME takes what is left (1fr) and the meta is a
@@ -696,12 +702,15 @@
       > [data-slot="entity-row-act"]
   ),
   [data-slot="entity-list"][data-loading],
-  [data-row-act] {
+  [data-row-act],
+  [data-row-acted]:has([data-slot="entity-row-lead"] input[type="checkbox"]) {
     --_row-act-cell: block;
     --_row-act-col: 2.5rem;
   }
   /* Selection mode: the rows are no links then, so the chevrons go and a box
-   * leads each row. The rows keep their height, the column is not kept. */
+   * leads each row. In a list that had them before, the column stays
+   * (`data-row-acted` above, which row-fit.ts leaves on it), so no amount
+   * moves. A list first shown in the mode keeps the rows' height only. */
   :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
     [data-slot="entity-row-lead"] input[type="checkbox"]
   ) {
