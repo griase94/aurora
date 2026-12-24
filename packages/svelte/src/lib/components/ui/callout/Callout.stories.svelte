@@ -509,7 +509,7 @@
 		<div class="flex w-full flex-col gap-4">
 			<div data-testid="wide-default"><Callout tone="warn" {title} {subtitle} actions={two} /></div>
 			<div data-testid="wide-ghost"><Callout tone="info" actionStyle="ghost" {title} {subtitle} actions={two} /></div>
-			<div data-testid="wide-slim"><Callout slim tone="info" title="{title}." {subtitle} /></div>
+			<div data-testid="wide-slim"><Callout slim tone="info" title="{title}." {subtitle} actions={two} /></div>
 			<div data-testid="wide-compact">
 				<Callout compact tone="info" title="Entwurf gefunden." subtitle="Er ist von gestern Abend und enthält drei Auslagen mit zusammen 1.234.567,89&nbsp;€, zwei davon noch ohne Beleg.">
 					{#snippet actions()}<Button variant="secondary" size="sm">Wiederherstellen</Button>{/snippet}

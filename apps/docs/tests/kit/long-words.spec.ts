@@ -17,6 +17,7 @@ import { storyUrl } from "./_helpers/story-url";
 const CONFIRM = "patterns-confirm--typed";
 const POPOVER = "components-overlays-popover--long-words";
 const CALLOUT = "components-feedback-callout--long-words";
+const WIDE = "components-feedback-callout--full-width";
 
 /** Each story and the boxes nothing may leave. */
 const CASES: [story: string, boxes: string][] = [
@@ -179,10 +180,33 @@ test("two actions of a compact callout that wrap have one width at 320", async (
   expect(first.left, "they start with the sentence").toBeCloseTo(text.x, 0);
 });
 
+for (const id of ["wide-default", "wide-slim", "wide-compact-two"])
+  test(`${id}: two actions fill their lines at 320 and stand at their own width at 820`, async ({
+    page,
+  }) => {
+    const boxes = async (width: number) => {
+      await open(page, WIDE, width);
+      return page
+        .getByTestId(id)
+        .getByRole("button")
+        .evaluateAll((all) =>
+          all.map((el) => el.getBoundingClientRect().toJSON()),
+        );
+    };
+    const [one, two] = await boxes(320);
+    expect(two.top, "they wrap").toBeGreaterThanOrEqual(one.bottom);
+    expect(two.left).toBeCloseTo(one.left, 0);
+    expect(two.width).toBeCloseTo(one.width, 0);
+    const [first, second] = await boxes(820);
+    expect(second.top, "one line").toBeCloseTo(first.top, 0);
+    expect(first.width).toBeLessThan(one.width);
+    expect(second.width).toBeLessThan(first.width);
+  });
+
 test("an action that leaves a compact callout's sentence too little room stands under it, on its edge", async ({
   page,
 }) => {
-  await open(page, "components-feedback-callout--full-width", 390);
+  await open(page, WIDE, 390);
   const one = page.getByTestId("wide-compact");
   const text = (await one.locator("p").boundingBox())!;
   const act = (await one.getByRole("button").boundingBox())!;
@@ -375,7 +399,7 @@ for (const width of [390, 3440])
   test(`a callout without a width keeps its words and actions together at ${width}`, async ({
     page,
   }) => {
-    await open(page, "components-feedback-callout--full-width", width);
+    await open(page, WIDE, width);
     const at = (id: string) =>
       page.getByTestId(id).evaluate((el) => {
         const box = el.querySelector('[data-slot="callout"]')!;
