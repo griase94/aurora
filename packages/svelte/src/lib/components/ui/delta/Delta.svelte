@@ -177,7 +177,7 @@
 		}
 		/* A card shares its rows with its neighbour and may be taller than its own
 		   words: the figures still start on one line, and the room is at the foot. */
-		:global([data-slot="stat-card"]) > * > .delta {
+		:global([data-slot="stat-card"] > *) > .delta {
 			align-self: flex-start;
 		}
 		.delta[data-size="sm"] {

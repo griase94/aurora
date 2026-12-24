@@ -268,7 +268,7 @@
 			min-inline-size: 0;
 		}
 		/* A card may be taller than its own words: beside its neighbour's, the line stands on the same foot. */
-		:global([data-slot="stat-card"]) > * > .sparkline {
+		:global([data-slot="stat-card"] > *) > .sparkline {
 			align-self: flex-end;
 		}
 		.sparkline[data-size="sm"] {
