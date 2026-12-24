@@ -305,6 +305,14 @@
 			</Callout>
 			<Callout tone="warn" title="Receipt missing" subtitle="Add it before Friday." tilePlace={args.tilePlace} />
 			<Callout tone="success" title="Paid out" tilePlace={args.tilePlace} />
+			<Callout
+				compact
+				tone="open"
+				title="Not sent yet."
+				subtitle="Two receipts are missing, and the bank details were changed after the last claim. Add the receipts and look over the bank details, then send the claim again: it keeps its number."
+				tilePlace={args.tilePlace}
+			/>
+			<Callout compact tone="open" title="Not sent yet." tilePlace={args.tilePlace} />
 		</div>
 	{/snippet}
 </Story>

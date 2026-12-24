@@ -111,6 +111,19 @@ describe("Callout: the owner's picks", () => {
     // Only a tile has a place: a bare glyph sits on the first line anyway.
     render(Callout, { props: { title: "x", container: "tint" } });
     expect(place()).toBeNull();
+    cleanup();
+    // A compact sentence wraps too, with either icon.
+    for (const container of ["tile", "tint"] as const) {
+      render(Callout, { props: { title: "x", subtitle: "y", compact: true, container } });
+      expect(place()!.className.split(/\s+/), container).toEqual(
+        expect.arrayContaining(["self-stretch", "max-h-[2lh]", "place-items-center"]),
+      );
+      expect(place()!.querySelector('[data-slot="callout-icon"]'), container).not.toBeNull();
+      cleanup();
+      render(Callout, { props: { title: "x", compact: true, container, tilePlace: "middle" } });
+      expect(place(), container).toBeNull();
+      cleanup();
+    }
   });
 
   it("ships the tile container: the tint without any edge, the icon on its tile", () => {

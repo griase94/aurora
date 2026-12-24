@@ -122,7 +122,7 @@
       "components": ["callout"],
       "look": "changed",
       "was": "Beside a text of more than two lines the icon tile stood in the middle of the text's height.",
-      "now": "It stands by the title, centred on the first two lines; up to two lines nothing changed.",
+      "now": "It stands by the title, centred on the first two lines, in a compact callout as well; up to two lines nothing changed.",
       "keep": {
         "prop": {
           "component": "Callout",

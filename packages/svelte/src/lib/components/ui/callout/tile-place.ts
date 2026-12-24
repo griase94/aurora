@@ -1,5 +1,6 @@
 /**
- * Where the icon tile stands beside a text of many lines. Imported from the
+ * Where the icon tile (in a `compact` callout any icon) stands beside a text of
+ * many lines. Imported from the
  * unstable `@aurora/svelte/studio-looks` entry.
  *
  *  - `lead`: centred on the first two lines, so a long notice starts with its

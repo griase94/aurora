@@ -122,9 +122,8 @@
 		 */
 		container?: CalloutContainer;
 		/**
-		 * Where the icon tile stands beside a long text; not in `compact` or
-		 * `slim`. `lead`: by the title. `middle`, the place before, goes in a
-		 * later minor.
+		 * Where the icon stands beside a long text; not in `slim`. `lead`: by
+		 * the title. `middle`, the place before, goes in a later minor.
 		 * @studio
 		 */
 		tilePlace?: CalloutTilePlace;
@@ -337,7 +336,14 @@
 			data-slot="callout-head"
 			class="me-[calc(-1*var(--_callout-indent))] flex max-w-full min-w-[min(100%,10rem_+_var(--_callout-indent))] flex-1 basis-0 items-center gap-x-2.5"
 		>
-			{#if hasIcon}{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}{/if}
+			{#if hasIcon && tilePlace === 'lead'}
+				<!-- Centred on the sentence's first two lines, as in the default density. -->
+				<span data-slot="callout-tile-place" class="grid max-h-[2lh] flex-none place-items-center self-stretch text-body">
+					{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}
+				</span>
+			{:else if hasIcon}
+				{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}
+			{/if}
 			<p class={cn('min-w-0 flex-1 text-body text-ink-700', WORDS, MEASURE)}>
 				{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
 				{#if subtitle}<span>{subtitle}</span>{/if}
