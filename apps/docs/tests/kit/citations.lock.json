@@ -224,7 +224,7 @@
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:28-40": "337fa7e0b5a6182f",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:42-44": "3cd9eb1de0282882",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:47-51": "cc270ccb534dec74",
-  "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:52-81": "f1e0bb00ea22a9d1",
+  "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/pill-class.ts:52-81": "a6f8cf4123a9e5b1",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:28-31": "c771154e684a8f55",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:80": "3243590e04304d8b",
   "packages/svelte/src/lib/components/ui/toggle-pill/TogglePill.mdx → packages/svelte/src/lib/components/ui/toggle-pill/FilterChipToggle.svelte:82-85": "a5acc590faa88d43",
