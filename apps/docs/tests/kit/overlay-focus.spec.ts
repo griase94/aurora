@@ -147,6 +147,35 @@ test.describe("leaving a Popover inside another surface by keyboard", () => {
     await expect(surfaces(page)).toHaveCount(2);
   }
 
+  test("its focus goes in once: a key right after opening is not lost", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("components-overlays-popover--nested"), {
+      waitUntil: "load",
+    });
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      document.addEventListener("focusin", (e) => {
+        const on = e.target as HTMLElement;
+        seen.push(on.textContent?.trim() ?? "");
+        // The next stop, in the very moment the first one has the focus.
+        if (on.matches("[data-popover-content] a[href]"))
+          on.closest("[data-popover-content]")
+            ?.querySelector("button")
+            ?.focus();
+      });
+    });
+    await page.getByRole("button", { name: "Rate details" }).press("Enter");
+    const inner = page.getByRole("button", { name: "Exceptions" });
+    await expect(inner).toBeFocused();
+    // Past the start of its way in, where bits-ui begins its focus again.
+    await page.waitForTimeout(300);
+    expect(
+      await page.evaluate(() => (window as unknown as { seen: string[] }).seen),
+    ).toEqual(["Rate details", "How rates are set", "Exceptions"]);
+  });
+
   test("Tab past the inner one's last control closes both and goes on after the outer trigger", async ({
     page,
   }) => {

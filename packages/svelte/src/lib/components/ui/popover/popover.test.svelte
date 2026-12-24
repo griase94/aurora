@@ -15,6 +15,7 @@
 		cell = false,
 		noTrigger = false,
 		hover = false,
+		removed = false,
 		portalWrapper,
 		onOpenChange,
 		onOpenChangeComplete,
@@ -37,6 +38,8 @@
 		noTrigger?: boolean;
 		/** The trigger opens on hover, at once. */
 		hover?: boolean;
+		/** The app takes the Content away, open or not. */
+		removed?: boolean;
 		/** Wrap the Content in the deprecated Popover.Portal. */
 		portalWrapper?: { to?: string; disabled?: boolean };
 		onOpenChange?: (open: boolean) => void;
@@ -69,7 +72,7 @@
 	>
 		{#if !noTrigger}<Popover.Trigger openOnHover={hover} openDelay={0}>open</Popover.Trigger>{/if}
 		{#snippet surface()}
-			<Popover.Content bind:ref={contentRef} anchor={cell ? cellEl : undefined} {...content}>
+			{#if !removed}<Popover.Content bind:ref={contentRef} anchor={cell ? cellEl : undefined} {...content}>
 				{#if body}
 					{@render body()}
 				{:else if parts}
@@ -89,7 +92,7 @@
 					hello
 					{#if link}<a href="#x" data-testid="link">more</a>{/if}
 				{/if}
-			</Popover.Content>
+			</Popover.Content>{/if}
 		{/snippet}
 		{#if portalWrapper}
 			<Popover.Portal {...portalWrapper}>{@render surface()}</Popover.Portal>

@@ -5,6 +5,8 @@
   details of `ConnectionStatus`. A press that comes before the code opens the popover when it arrives;
   who goes on to something else first takes it back. If the code cannot be loaded, the popover closes
   again and the next press asks once more. After that nothing looks or behaves differently.
+- Focus goes into a popover once per opening. Before, a changed prop on an open `Popover.Content` sent it
+  back to the first control, and `onOpenAutoFocus` and `onCloseAutoFocus` ran again each time.
 - Find: tests that open one in a simulated page and read it at once, directly or inside a part above:
   `grep -rlE "Popover|Combobox|Date(Picker|Field)|Facet|ViewTabs|QueryRow|ListHead|ConnectionStatus" src --include="*.test.*" --include="*.spec.*"`.
 - Do: wait for the surface there: `await screen.findByRole("dialog")` instead of `getByRole`,

@@ -278,6 +278,44 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
   });
 });
 
+describe("ui/popover: focus goes in once per opening", () => {
+  it("and stays where the person has moved it, also when a prop changes", async () => {
+    const onOpenAutoFocus = vi.fn();
+    const onCloseAutoFocus = vi.fn();
+    const content = { onOpenAutoFocus, onCloseAutoFocus };
+    const view = render(Harness, { props: { parts: true, content } });
+    trigger().focus();
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("first")));
+    // At once, as a fast Tab does: bits-ui has not marked its way in yet.
+    const seen: unknown[] = [];
+    screen.getByTestId("second").focus();
+    const log = (e: FocusEvent) => seen.push(e.target);
+    document.addEventListener("focusin", log);
+    await settle();
+    await view.rerender({ parts: true, content: { ...content, class: "w-80" } });
+    await settle();
+    document.removeEventListener("focusin", log);
+    expect(seen).toEqual([]);
+    expect(onOpenAutoFocus).toHaveBeenCalledTimes(1);
+    expect(onCloseAutoFocus).not.toHaveBeenCalled();
+
+    await fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
+    await fireEvent.click(trigger());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("first")));
+    expect(onOpenAutoFocus).toHaveBeenCalledTimes(2);
+  });
+
+  it("and back out when the app takes the open surface away", async () => {
+    const view = await open({ parts: true });
+    await view.rerender({ parts: true, removed: true });
+    await waitFor(() => expect(surface()).toBeNull());
+    await settle();
+    expect(document.activeElement).toBe(trigger());
+  });
+});
+
 describe("ui/popover: Tab leaves the anchored surface", () => {
   it("whose trigger is a dialog's last control: goes round to the dialog's first", async () => {
     render(InDialog);

@@ -18,6 +18,7 @@ closes it and moves on. Loaded on demand by Popover.Content
 	import { densityAttrs, useDensity } from "../density/index.js";
 	import { warnOnce } from "../dialog/context.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
+	import { createFocusOnce } from "../overlay/focus-once.js";
 	import { watchArrival } from "../overlay/arrival.svelte.js";
 	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
 	import { framedOverlays } from "../overlay/framed.js";
@@ -422,7 +423,9 @@ closes it and moves on. Loaded on demand by Popover.Content
 		if (e.shiftKey || tabGoesOn(home, box)) e.preventDefault();
 	}
 
+	const once = createFocusOnce(() => ctx.open, () => anchoredEl);
 	function openAnchored(e: Event): void {
+		if (once.hadIt(e)) return;
 		if (swapping) {
 			e.preventDefault();
 			if (anchoredEl) focusSwapped(anchoredEl);
@@ -442,6 +445,7 @@ closes it and moves on. Loaded on demand by Popover.Content
 		el?.focus({ preventScroll: true });
 	}
 	function closeAnchored(e: Event): void {
+		if (once.stays(e)) return;
 		if (swapping) return e.preventDefault();
 		onCloseAutoFocus?.(e);
 		if (e.defaultPrevented) return;
