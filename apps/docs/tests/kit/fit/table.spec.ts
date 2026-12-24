@@ -5,7 +5,6 @@
  * region may hold text wider than its box; the page and the story root may
  * not.
  */
-import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { storyUrl } from "../_helpers/story-url";
 import { fitCases, pickFitStories, runFitCase } from "./sweep";
@@ -641,6 +640,14 @@ test.describe("table rows, the band and the air", () => {
   });
 });
 
+// The `keep` rules of the upgrade note `table-fit`; change both together.
+const KEEP = [
+  ":root { --au-table-pad: 0.75rem; --au-table-pad-block: 0rem; --au-table-pin-max: 100vw; }",
+  '.au-table.au-table.au-table.au-table.au-table.au-table [data-slot="table-pin-text"] { display: contents; overflow-wrap: inherit; white-space: inherit; }',
+  '.au-table.au-table[data-variant="plain"]:not([data-justify]) { margin-inline: auto; }',
+  '@media (hover: hover) and (pointer: fine) { .au-table tbody tr[data-slot="table-row"]:not([aria-disabled], [data-tone]):hover > :is(th, td) { background-image: linear-gradient(var(--au-state-hover), var(--au-state-hover)); } }',
+];
+
 test.describe("table names with room, and the kept look", () => {
   test.use({ viewport: { width: 1440, height: 1000 } });
 
@@ -687,17 +694,7 @@ test.describe("table names with room, and the kept look", () => {
   test("the upgrade note's rules bring the earlier look back", async ({
     page,
   }) => {
-    const note = readFileSync(
-      new URL(
-        "../../../../../packages/svelte/upgrade-notes/table-fit.md",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-    const entry = JSON.parse(
-      /```json aurora-entry\n([\s\S]*?)```/.exec(note)![1]!,
-    );
-    const keep = `@layer aurora.components { ${entry.changes[0].keep.css.join("\n")} }`;
+    const keep = `@layer aurora.components { ${KEEP.join("\n")} }`;
 
     await page.goto(storyUrl(`${TITLE}--row-hover`), { waitUntil: "load" });
     await page.addStyleTag({ content: keep });

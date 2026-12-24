@@ -467,12 +467,6 @@
 		.au-table[data-gutter="tight"] {
 			--au-table-gutter: var(--au-table-pad, 0.375rem);
 		}
-		/* Not measured yet (server markup): a phone's table starts near its step. */
-		@media (max-width: 30rem) {
-			.au-table:not([data-scroll]) {
-				--au-table-gutter: var(--au-table-pad, 0.5rem);
-			}
-		}
 		/* A row stands clear of the control in it: at one height the buttons of
 		   neighbouring rows touched each other and the hairline between them.
 		   A marked head reserves the height while the rows load. Child
@@ -933,7 +927,7 @@
 		@media (hover: hover) and (pointer: fine) {
 			/* The band promises that a press does something (`rowHover` asks for it
 			   on every row); a row that is one cell across, a form say, has none. */
-			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
+			.au-table :global(tbody tr[data-slot="table-row"]:where([data-hover], :has(> [data-leads], > * > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]), > * > :not([data-slot="table"], table) > :is([type="checkbox"], [type="radio"], [role="checkbox"], [role^="radio"]))):where(:not(:has(> [colspan]:only-child))):not([aria-disabled]):hover > :is(th, td)) {
 				background-image:
 					linear-gradient(var(--au-state-hover), var(--au-state-hover)),
 					linear-gradient(var(--au-table-row-tint, transparent), var(--au-table-row-tint, transparent));
