@@ -133,9 +133,9 @@
 			'@max-[15rem]:gap-1 @max-[15rem]:[--kv-cols:minmax(0,1fr)]',
 			// Narrow: a value on the ruler leaves its label what it needs; values that read
 			// from the left keep one column, so they share their edge. FactsTable registers
-			// --facts-lbl-most: `fit-content()` takes no keyword such as `max-content`.
+			// --facts-fit: `fit-content()` takes no keyword such as `max-content`.
 			align === 'end'
-				? '@min-[15rem]:@max-[20rem]:[--facts-lbl-most:var(--facts-lbl)] @min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-lbl-most))_minmax(min-content,1fr)]'
+				? '[--facts-fit:var(--facts-lbl)] @min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-fit))_minmax(min-content,1fr)]'
 				: '@max-[20rem]:[--facts-lbl:6.5rem]',
 			className
 		)}

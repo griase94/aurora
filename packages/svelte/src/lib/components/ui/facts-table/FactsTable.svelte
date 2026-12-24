@@ -177,7 +177,7 @@
 					// A narrow table (a 320 phone): the label takes what it needs up to its
 					// share, and only this row's value competes with it. The share is a
 					// registered copy (see the style below).
-					narrow && '@min-[15rem]:@max-[20rem]:[--facts-lbl-most:var(--facts-lbl)] @min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-lbl-most))_minmax(min-content,1fr)]',
+					narrow && '[--facts-fit:var(--facts-lbl)] @min-[15rem]:@max-[20rem]:[--kv-cols:fit-content(var(--facts-fit))_minmax(min-content,1fr)]',
 					// Too narrow for label and value side by side (a phone at a
 					// raised text size; the threshold is in rem, so it moves with
 					// the text): every row stacks, the value under its label. Not
@@ -258,7 +258,7 @@
 	   `fit-content()` takes nothing else: a `labelWidth` that is a keyword
 	   (`max-content`, `auto`) falls back to the whole row, so the label takes what it
 	   needs, and the row keeps its two columns. */
-	@property --facts-lbl-most {
+	@property --facts-fit {
 		syntax: "<length-percentage>";
 		inherits: false;
 		initial-value: 100%;

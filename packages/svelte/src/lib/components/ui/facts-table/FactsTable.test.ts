@@ -68,7 +68,7 @@ describe("FactsTable", () => {
     const { container } = render(FactsTable, { props: { rows } });
     const [name, , iban] = [...container.querySelectorAll('[data-slot="kv"]')];
     expect(name!.className).toContain(
-      "fit-content(var(--facts-lbl-most))",
+      "fit-content(var(--facts-fit))",
     );
     expect(name!.querySelector("dd")!.className).toContain(
       "max-w-[calc(100cqi-7rem)]",
