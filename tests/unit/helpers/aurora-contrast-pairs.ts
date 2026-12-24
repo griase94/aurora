@@ -210,28 +210,28 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--placeholder", m),
     bg: heroWell(m),
     role: "body",
-    lcPin: [73, 46],
+    lcPin: [73, 47],
   }),
   (m) => ({
     name: "type-ausgabe in the hero well (hero figure on a card)",
     fg: px("--type-ausgabe", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [72, 49],
+    lcPin: [72, 51],
   }),
   (m) => ({
     name: "type-spende in the hero well (hero figure on a card)",
     fg: px("--type-spende", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [73, 47],
+    lcPin: [73, 49],
   }),
   (m) => ({
     name: "einnahme-ink-aa in the hero well (hero figure on a card)",
     fg: px("--einnahme-ink-aa", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [73, 65],
+    lcPin: [73, 67],
   }),
   (m) => ({
     // The ground of every field, and of a hero field that stands on no card.
