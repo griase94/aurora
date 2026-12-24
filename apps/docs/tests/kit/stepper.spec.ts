@@ -4,7 +4,7 @@
  * wide page, and a resting sign on the steps that can be opened.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { storyUrl } from "./_helpers/story-url";
+import { openStory } from "./_helpers/open-story";
 
 const LAYOUTS = "components-status-identity-stepper--layouts";
 const SIZES = "components-status-identity-stepper--marks-and-sizes";
@@ -14,8 +14,7 @@ const AIR = 4;
 
 const open = async (page: Page, id: string, width: number) => {
   await page.setViewportSize({ width, height: 1000 });
-  await page.goto(storyUrl(id), { waitUntil: "load" });
-  await page.evaluate(() => document.fonts.ready);
+  await openStory(page, id);
 };
 
 /** The marks and the lines of one stepper, start and end along its course. */

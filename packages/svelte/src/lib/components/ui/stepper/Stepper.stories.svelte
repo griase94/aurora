@@ -157,7 +157,7 @@
 	>
 		{#snippet item(s, { selected })}
 			{#if s.value === "confirm" && selected}
-				<Button size="sm" variant="secondary">Add receipts</Button>
+				<Button size="sm" variant="secondary">Add them</Button>
 			{/if}
 		{/snippet}
 	</Stepper>
