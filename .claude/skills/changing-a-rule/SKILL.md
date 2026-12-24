@@ -10,6 +10,9 @@ A rule that lives only in prose is a wish. In Aurora a rule is real when it has 
 and agents (in this repository and in every app) find it through the skills. Build all five,
 or say in the pull request which part is left and why.
 
+It is two changes, never one: first the rule with its check and the number of places that break
+it today, then the repairs. Touch no component in the first.
+
 ## The five parts
 
 | Part              | Where                                                                                                                                                                                                                                                                                                                                                               | Done when                                                                                                                                                                                                     |

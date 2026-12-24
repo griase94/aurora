@@ -52,7 +52,9 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
    rows that are shown: a filter that hides a selected row drops it from the selection. A
    `Checkbox` in each row's `leading` (with the row's name as its label), `SelectionBar`
    docked by `ListHead` (or `placement="dock"`), and a bulk action that submits a native
-   form with one hidden `id` input per selected row to a form action. Report the outcome
+   form with one hidden `id` input per selected row to a form action: `SelectionBar` only calls
+   `oncommit`, so that callback (`onApprove` in the `index-list` template) calls the form's
+   `requestSubmit()`, never a `fetch` of your own. Report the outcome
    with a toast, and keep the rows the action skipped visible with the reason.
 
 ## Parts

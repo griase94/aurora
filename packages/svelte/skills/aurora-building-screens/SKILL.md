@@ -91,7 +91,8 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
 2. A real gap gets the smallest workaround in ONE place: a named constant, helper or wrapper
    (`NO_DRAG_DISMISS`), never copies at every call site, under the one
    comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
-   word on every bump.
+   word on every bump. The stand-in works with the keyboard alone, has a label and posts under a
+   native `name`; what it cannot do yet stands in the gap and in your hand-back.
 3. It keeps the app's context in the app, drafts the issue in general words, shows it to the
    person and says how it is filed. Nothing about the app is ever posted.
 
@@ -142,7 +143,8 @@ did not build it looks at the pictures (390, 1440 and 3440 px, Light and Dark) w
 `aurora-reviewing-screens`: a fresh agent that gets them, the list of changed files and one
 sentence on what a person does here, not your reasons. Once per change, not after every edit, and
 not when no picture changed. When you can start no agent and nobody else is there, say in the
-hand-back that nobody else looked.
+hand-back that nobody else looked. Built from a template: list there every decision the task left
+open and what you took, one line each; the owner cannot know there was a choice.
 
 ## Sources
 
