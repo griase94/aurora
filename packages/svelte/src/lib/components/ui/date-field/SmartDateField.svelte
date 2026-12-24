@@ -1598,6 +1598,8 @@
 				--smart-pad-x: 0.625rem;
 				--smart-gap: 0.375rem;
 				--smart-glyph-zone: min(2.25rem, 36px);
+				/* Read-only the lock takes no more room than the calendar did. */
+				--_lock-gap: 0px;
 			}
 		}
 		@container (max-width: 9rem) {

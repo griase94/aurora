@@ -9,6 +9,7 @@
 - Do: replace the pair. `bind:value` holds `{ from, to }`, ISO, each `""` for none; `fromName` and
   `toName` are the names the two fields post under. The two labels come with it, so no `FieldGroup`
   goes around it.
+- Two dates side by side with `size="pair"`, read-only on a phone, show their year now; it was cut there.
 - Check: the action on the server still tests the order of the two days.
 
 ```json aurora-entry
@@ -16,8 +17,14 @@
   "changes": [
     {
       "components": ["date-field"],
-      "look": "same",
-      "why": "The calendar marks a period only inside a DateRangeField; a DateField by itself has the same markup and classes."
+      "look": "changed",
+      "was": "In half a phone's column a read-only date (`size=\"pair\"`) was cut before its lock.",
+      "now": "It shows whole: the lock takes no more room than the calendar did.",
+      "keep": {
+        "none": "defect",
+        "why": "A date without its year says something else."
+      },
+      "design": ["forms"]
     }
   ]
 }

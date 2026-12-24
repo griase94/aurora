@@ -621,7 +621,7 @@
     justify-items: end;
     width: calc(1.125rem * var(--au-readonly-lock, 1));
     margin-inline-start: calc(
-      min(0.5rem, 8px) * var(--au-readonly-lock, 1) - var(--smart-gap, 0.5rem) *
+      var(--_lock-gap, min(0.5rem, 8px)) * var(--au-readonly-lock, 1) - var(--smart-gap, 0.5rem) *
         (1 - var(--au-readonly-lock, 1))
     );
     overflow: hidden;

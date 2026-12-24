@@ -87,6 +87,17 @@ for (const pointer of ["mouse", "finger"] as const) {
       expect(await cut(phone)).toEqual([]);
     });
 
+    test("read-only both days show whole beside their locks", async ({
+      page,
+    }) => {
+      await open(page, "states");
+      const pairs = page.locator(
+        '[data-slot="date-range-field"][data-readonly]',
+      );
+      await expect(pairs.first()).toBeVisible();
+      expect(await cut(pairs)).toEqual([]);
+    });
+
     test("an empty field, an open end and a problem cut nothing", async ({
       page,
     }) => {
