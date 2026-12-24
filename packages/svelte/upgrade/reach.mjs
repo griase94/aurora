@@ -9,7 +9,8 @@
  * is unclear the answer is "may be".
  *
  * Not seen: a published package that brings the library only through another
- * published one, and a name the code puts together from pieces.
+ * published one, a name the code puts together from pieces, and an alias to
+ * the library that is set up outside of a config file.
  */
 import {
   existsSync,
@@ -18,19 +19,23 @@ import {
   realpathSync,
   statSync,
 } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { ANYWHERE } from "./compare.mjs";
 
 const NAME = "@aurora/svelte";
 /** Every module a text names: static, side-effect and dynamic imports. */
 const IMPORT = /\b(?:from|import)\s{0,9}\(?\s{0,9}["'`]([^"'`\n]+)["'`]/g;
-/** A path that starts by going up, and does not end there. */
-const UP = /["'`]((?:\.\.\/)+[^./"'`\n][^"'`\n]*)["'`]/g;
+/** A path from the file itself that names something: `../ui/row`, not `../..`. */
+const PATH = /["'`]((?:\.\/|(?:\.\.\/)+)[^./"'`\n][^"'`\n]*)["'`]/g;
 /** Code that can draw a part. Markdown can only through a preprocessor. */
-const CODE = /\.(svelte|svx|[cm]?[jt]sx?|html)$/;
+const CODE = /\.(svelte|svx|astro|vue|[cm]?[jt]sx?|html)$/;
 const MARKDOWN = /\.mdx?$/;
-/** Files that show nothing to the people who use the app. */
-const ASIDE = /\.(test|spec|stories)\./;
+const DRAWS_MARKDOWN = /^(mdsvex|astro|@astrojs\/mdx|@sveltepress\/.*)$/;
+const STYLE = /\.(css|scss|sass|less|pcss)$/;
+const CONFIG = /\.config\.[cm]?[jt]s$/;
+const TSCONFIG = /^[jt]sconfig.*\.json$/;
+/** Files that show nothing to the people who use the app, by their name. */
+export const ASIDE = /\.(test|spec|stories)\.[^/\\]*$/;
 /** Folders with no code of the app in them, wherever they are. */
 const NEVER = new Set([
   "node_modules",
@@ -45,6 +50,9 @@ const NEVER = new Set([
 const LIST = "/studio-looks";
 /** What a build writes beside a package.json. */
 const BUILT = new Set(["build", "dist", "coverage", "storybook-static"]);
+/** Settings that name packages a build treats apart; none is an alias. */
+const LISTS =
+  /^(noExternal|external|include|exclude|dedupe|name|packageName|package)$/;
 
 /**
  * A text without comments; what stands in a string stays. A `/*` inside a
@@ -63,6 +71,13 @@ const kebab = (/** @type {string} */ s) =>
   s.replace(/(?<=[a-z\d])(?=[A-Z])/g, "-").toLowerCase();
 const isFile = (/** @type {string} */ f) =>
   existsSync(f) && statSync(f).isFile();
+/** The file or folder a path means, its ending left out or not; "" for none. */
+const meant = (/** @type {string} */ path) => {
+  if (existsSync(path)) return path;
+  const names = readable(() => readdirSync(dirname(path)), []);
+  const name = names.find((n) => n.startsWith(`${basename(path)}.`));
+  return name ? join(dirname(path), name) : "";
+};
 const outside = (/** @type {string} */ root, /** @type {string} */ path) =>
   relative(root, path).split(sep)[0] === "..";
 
@@ -81,13 +96,42 @@ function rootOf(/** @type {string} */ cwd) {
 }
 
 /**
- * @typedef {{ roots: string[], files: string[], manifests: string[], seen: Set<string> }} Found
- *   `seen`: the folders that need no reading (again)
+ * @typedef {object} Found
+ * @property {string[]} roots the folders that were read
+ * @property {string[]} files code
+ * @property {string[]} styles
+ * @property {string[]} configs tsconfig.json and its like
+ * @property {string[]} manifests package.json files
+ * @property {Set<string>} seen the folders that were read, and the library's
  */
 
 /**
- * The code files under a folder and its package.json files. Links are
- * followed; another repository or worktree inside is not the app's.
+ * What the reader may not open, the app's build cannot read either.
+ * @template T
+ * @param {() => T} read
+ * @param {T} none
+ */
+const readable = (read, none) => {
+  try {
+    return read();
+  } catch {
+    return none;
+  }
+};
+const textOf = (/** @type {string} */ file) =>
+  readable(() => readFileSync(file, "utf8"), "");
+
+/**
+ * Whether a folder is another repository or worktree. A submodule is not: its
+ * code is part of the one around it.
+ * @param {string} dir
+ */
+const isOther = (dir) =>
+  !/^gitdir:.*[\\/]modules[\\/]/.test(textOf(join(dir, ".git")));
+
+/**
+ * The files under a folder that say something about the app. Links are
+ * followed.
  * @param {string} root
  * @param {Found} into
  */
@@ -95,38 +139,106 @@ function collect(root, into) {
   into.roots.push(root);
   const todo = [root];
   for (let dir = todo.pop(); dir; dir = todo.pop()) {
+    const names = readable(() => readdirSync(dir), []);
+    if (dir !== root && names.includes(".git") && isOther(dir)) continue;
     const real = realpathSync(dir);
     if (into.seen.has(real)) continue;
     into.seen.add(real);
-    const names = readdirSync(dir);
-    if (dir !== root && names.includes(".git")) continue;
     const manifest = names.includes("package.json");
     if (manifest) into.manifests.push(join(dir, "package.json"));
     for (const name of names) {
       const path = join(dir, name);
-      // A link to nowhere shows nothing.
-      if (!existsSync(path)) continue;
-      if (statSync(path).isDirectory()) {
+      const is = readable(() => statSync(path), null); // null: a link to nowhere
+      if (is?.isDirectory()) {
         if (!NEVER.has(name) && !(manifest && BUILT.has(name))) todo.push(path);
-      } else if (CODE.test(name) || MARKDOWN.test(name)) into.files.push(path);
+      } else if (!is?.isFile()) continue;
+      else if (CODE.test(name) || MARKDOWN.test(name)) into.files.push(path);
+      else if (STYLE.test(name)) into.styles.push(path);
+      else if (TSCONFIG.test(name)) into.configs.push(path);
     }
   }
 }
 
-/** @param {string} file */
-const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
+/** A package.json; null for one that is none, such as a template. @param {string} file */
+const readJson = (file) => readable(() => JSON.parse(textOf(file)), null);
 /** @param {any} json */
 const needs = (json) => [
   ...Object.keys({
-    ...json.dependencies,
-    ...json.devDependencies,
-    ...json.peerDependencies,
+    ...json?.dependencies,
+    ...json?.devDependencies,
+    ...json?.peerDependencies,
   }).map((name) => ({ name, sure: true })),
-  ...Object.keys(json.optionalDependencies ?? {}).map((name) => ({
+  ...Object.keys(json?.optionalDependencies ?? {}).map((name) => ({
     name,
     sure: false,
   })),
 ];
+
+/**
+ * All of the app's own code and styles, wherever they lie: its repository, and
+ * the packages that are linked into it.
+ * @param {string} pkg the installed package's folder
+ * @param {string} cwd the app's
+ * @returns {Found & { unsure: boolean, published: string[], names: string[], markdown: boolean }}
+ *   `unsure`: a package it needs is not where it should be. `published`: the
+ *   installed ones. `names`: the names the library goes by.
+ */
+export function codeOf(pkg, cwd) {
+  const own = readJson(join(pkg, "package.json"))?.name;
+  const names = new Set([NAME, ...(own ? [String(own)] : [])]);
+  /** @type {Found} */
+  const all = {
+    roots: [],
+    files: [],
+    styles: [],
+    configs: [],
+    manifests: [],
+    seen: new Set(existsSync(pkg) ? [realpathSync(pkg)] : []),
+  };
+  collect(rootOf(cwd), all);
+  let unsure = false;
+  let markdown = false;
+  /** @type {string[]} */
+  const published = [];
+  const asked = new Set();
+  // The list grows while linked packages are read.
+  for (const manifest of all.manifests) {
+    const json = readJson(manifest);
+    // Without its own package.json nothing is known about the app.
+    if (!json && dirname(manifest) === cwd) unsure = true;
+    for (const { name, sure } of needs(json)) {
+      if (DRAWS_MARKDOWN.test(name)) markdown = true;
+      if (names.has(name)) continue;
+      let dir = dirname(manifest);
+      while (!existsSync(join(dir, "node_modules", name, "package.json"))) {
+        if (dirname(dir) === dir) break;
+        dir = dirname(dir);
+      }
+      const at = join(dir, "node_modules", name);
+      if (!existsSync(join(at, "package.json"))) {
+        // The app itself cannot run without it, so it lies somewhere else.
+        if (sure && dirname(manifest) === cwd) unsure = true;
+        continue;
+      }
+      // The library itself, installed under a name of the app's choice.
+      if (own && readJson(join(at, "package.json"))?.name === own) {
+        names.add(name);
+        continue;
+      }
+      const home = realpathSync(at);
+      if (asked.has(home)) continue;
+      asked.add(home);
+      if (home.split(sep).includes("node_modules")) published.push(home);
+      else {
+        collect(home, all);
+        // It may be used as it was built, with no source beside it.
+        for (const name of BUILT)
+          if (existsSync(join(home, name))) collect(join(home, name), all);
+      }
+    }
+  }
+  return { ...all, unsure, published, names: [...names], markdown };
+}
 
 /**
  * @param {string} pkg the installed package's folder
@@ -139,10 +251,9 @@ export function reach(pkg, { cwd, src }) {
   const maybe = () => true;
   const dist = join(pkg, "dist");
   if (!existsSync(dist)) return maybe;
-  const json = readJson(join(pkg, "package.json"));
+  const json = readJson(join(pkg, "package.json")) ?? {};
   /** @type {Record<string, string | Record<string, string>>} */
   const exported = json.exports ?? {};
-  const names = [...new Set([NAME, String(json.name ?? NAME)])];
 
   const isPack = (/** @type {string} */ file) =>
     !outside(join(dist, "locales"), file);
@@ -164,66 +275,69 @@ export function reach(pkg, { cwd, src }) {
     return join(pkg, file ? file.replaceAll("*", star) : rest);
   };
 
-  // The app's own code, wherever it lies, linked packages included.
-  const root = rootOf(cwd);
-  /** @type {Found} */
-  const all = {
-    roots: [],
-    files: [],
-    manifests: [],
-    seen: new Set([realpathSync(pkg)]),
-  };
-  collect(root, all);
-  const asked = new Set();
-  let markdown = false;
-  for (const manifest of all.manifests) // grows while linked packages are read
-    for (const { name, sure } of needs(readJson(manifest))) {
-      if (name === "mdsvex") markdown = true;
-      if (names.includes(name)) continue;
-      let dir = dirname(manifest);
-      while (!existsSync(join(dir, "node_modules", name, "package.json"))) {
-        if (dirname(dir) === dir) break;
-        dir = dirname(dir);
-      }
-      const at = join(dir, "node_modules", name);
-      if (!existsSync(join(at, "package.json"))) {
-        // The app itself cannot run without it, so it lies somewhere else.
-        if (sure && dirname(manifest) === cwd) return maybe;
-        continue;
-      }
-      const home = realpathSync(at);
-      if (asked.has(home)) continue;
-      asked.add(home);
-      if (!home.split(sep).includes("node_modules")) collect(home, all);
-      else if (
-        needs(readJson(join(home, "package.json"))).some((n) =>
-          names.includes(n.name),
-        )
-      )
-        return maybe;
-    }
+  const all = codeOf(pkg, cwd);
+  const { names } = all;
+  if (all.unsure) return maybe;
+  const uses = (/** @type {string} */ home) =>
+    needs(readJson(join(home, "package.json"))).some((n) =>
+      names.includes(n.name),
+    );
+  if (all.published.some(uses)) return maybe;
 
+  /** A place inside the app that holds no code of its own. */
+  const plain = (/** @type {string} */ to) => {
+    const [first = ""] = relative(cwd, to).split(sep);
+    return BUILT.has(first) || to.split(sep).some((part) => NEVER.has(part));
+  };
   /** @type {string[]} */
   const next = [];
+  const any = `(?:${names.map((n) => n.replace(/[/.]/g, "\\$&")).join("|")})(?![\\w-])`;
   const named = new RegExp(
-    `(["'\`]?)(?:${names.map((n) => n.replace(/[/.]/g, "\\$&")).join("|")})(?![\\w-])([^"'\`\\s)\\]}>,;]*)(["'\`]?)`,
+    `(["'\`]?)${any}([^"'\`\\s)\\]}>,;]*)(["'\`]?)`,
     "g",
   );
+  // A name of the app's own for the library: `"$ui": "@aurora/svelte"`,
+  // `ui: resolve("node_modules/@aurora/svelte/dist/ui")`.
+  const alias = new RegExp(
+    `([\\w$#@~*/.-]+)["'\`]?\\s*:\\s*(?:[\\w$.]+\\(|new URL\\()*[^:"'\`[\\]{}]*["'\`][^"'\`\\n]*${any}`,
+    "g",
+  );
+  const isOwn = (/** @type {string} */ key) =>
+    !LISTS.test(key) &&
+    !names.some((n) => key === n || key.startsWith(`${n}/`));
+  const renames = (/** @type {string} */ text, form = alias) =>
+    [...text.matchAll(form)].some(([, key = ""]) => isOwn(key));
+  const mapped = new RegExp(`"([^"]+)"\\s*:\\s*\\[\\s*"[^"]*${any}`, "g");
+  if (
+    all.manifests.some((f) => {
+      const { imports } = readJson(f) ?? {};
+      return imports && new RegExp(any).test(JSON.stringify(imports));
+    }) ||
+    all.configs.some((f) => {
+      const paths = /"paths"\s*:\s*\{[^}]*\}/.exec(bare(textOf(f)));
+      return paths && renames(paths[0], mapped);
+    })
+  )
+    return maybe;
   for (const file of all.files) {
-    const path = relative(root, file).split(sep).join("/");
-    if (ASIDE.test(path) || (MARKDOWN.test(path) && !markdown)) continue;
-    const text = readFileSync(file, "utf8");
-    // Code outside of everything that was read.
-    for (const [, up = ""] of text.matchAll(UP)) {
-      const to = join(dirname(file), up.replace(/[*{?].*$/, ""));
-      if (all.roots.every((r) => outside(r, to)) && existsSync(to))
-        return maybe;
-    }
+    if (ASIDE.test(file) || (MARKDOWN.test(file) && !all.markdown)) continue;
+    const text = textOf(file);
     // Beside the pages, a script for Node draws nothing. It may still list
     // the package, or build paths into it: only what it names in full counts.
+    const config = CONFIG.test(basename(file));
     const script =
-      outside(join(cwd, src), file) &&
-      (/^#!|["']node:\w/.test(text) || /\.config\.[cm]?[jt]s$/.test(path));
+      outside(join(cwd, src), file) && (config || /^#!|["']node:\w/.test(text));
+    if (config && renames(bare(text))) return maybe;
+    // Code that was not read: outside, in another repository, or as built.
+    const from = new Set([file, realpathSync(file)].map(dirname));
+    for (const [, path = ""] of text.matchAll(PATH))
+      for (const dir of from) {
+        const to = meant(join(dir, path.replace(/[*{?].*$/, "")));
+        if (!to || all.seen.has(realpathSync(isFile(to) ? dirname(to) : to)))
+          continue;
+        const inside = all.roots.some((r) => !outside(r, to));
+        if (!inside || !(script || plain(to))) return maybe;
+      }
     for (const [, open, rest = "", close] of text.matchAll(named)) {
       // `"@aurora/svelte/button"`; anything else is a sentence or a path.
       const whole = open !== "" && open === close && open !== "`";

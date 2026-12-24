@@ -56,7 +56,7 @@ import {
   wanted,
   wayToKeep,
 } from "./looks.mjs";
-import { bare, reach } from "./reach.mjs";
+import { ASIDE, bare, codeOf, reach } from "./reach.mjs";
 import {
   applyEdits,
   attribute,
@@ -92,6 +92,48 @@ function walk(dir) {
       : e.isDirectory()
         ? walk(join(dir, e.name))
         : [join(dir, e.name)],
+  );
+}
+
+/**
+ * What each call of a function is given, under the name the text imports it.
+ * @param {string} code without comments
+ * @param {string} name
+ */
+function callsOf(code, name) {
+  const as = [
+    ...code.matchAll(new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`, "g")),
+  ];
+  const names = [name, ...as.map(([, own = ""]) => own.replace(/\$/g, "\\$&"))];
+  const call = new RegExp(`(?<![\\w$.])(?:${names.join("|")})\\s*\\(`, "g");
+  return [...code.matchAll(call)].map((m) => {
+    const from = m.index + m[0].length;
+    let open = 1;
+    let to = from;
+    for (; to < code.length && open; to++)
+      if (code[to] === "(") open++;
+      else if (code[to] === ")") open--;
+    return code.slice(from, to);
+  });
+}
+
+/**
+ * Whether a SvelteKit layout stands around another file: it lies above it, and
+ * no layout between them starts afresh (`+layout@.svelte`).
+ * @param {string} layout
+ * @param {string} file
+ * @param {Iterable<string>} files
+ */
+function isAbove(layout, file, files) {
+  if (!/(^|\/)\+layout\.svelte$/.test(layout)) return false;
+  const under = (/** @type {string} */ dir, /** @type {string} */ f) =>
+    f.startsWith(`${dir}/`);
+  const dir = dirname(layout);
+  if (!under(dir, file) || !/(^|\/)\+(layout|page)\.svelte$/.test(file))
+    return false;
+  return ![...files].some(
+    (f) =>
+      /\/\+layout@[^/]*$/.test(f) && under(dir, f) && under(dirname(f), file),
   );
 }
 
@@ -201,19 +243,17 @@ function run(
       (l.keep?.hooks ?? []).map((name) => ({ name, id: l.id })),
     );
     if (!asked.length) return own;
+    // A brand may lie in a package of its own, beside the app.
+    const code = codeOf(pkg, cwd);
     const files = [
       ...new Set([
-        ...[src, dirname(cssPath)]
-          .filter((d) => existsSync(at(d)))
-          .flatMap((d) => walk(at(d))),
-        ...[htmlPath].filter((f) => existsSync(at(f))).map(at),
+        ...[...code.styles, ...code.files],
+        ...[htmlPath, cssPath].filter((f) => existsSync(at(f))).map(at),
       ]),
     ]
       .filter(
         (f) =>
-          /\.(css|svelte|html|ts|js)$/.test(f) &&
-          !/\.(test|spec)\.|\.d\.ts$/.test(f) &&
-          f !== at(keepPath),
+          !/\.mdx?$|\.d\.ts$/.test(f) && !ASIDE.test(f) && f !== at(keepPath),
       )
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
@@ -537,23 +577,33 @@ function run(
   const provided = (files, name, { id, value }, sitesOf) => {
     const l = all.find((x) => x.id === id);
     if (l && !mayShow(l)) return [];
-    const calls = [...files]
-      .map(([file, text]) => ({ file, code: bare(text) }))
-      .filter(({ code }) => /\bprovideAurora\s*\(/.test(code));
-    if (calls.some(({ code }) => new RegExp(`\\b${name}\\b`).test(code)))
-      return [];
+    const shown = [...files].filter(([file]) => !ASIDE.test(file));
+    const calls = shown.flatMap(([file, text]) => {
+      const args = callsOf(bare(text), "provideAurora");
+      return args.length ? [{ file, args }] : [];
+    });
     if (calls.length) {
       const js = value.startsWith("{")
         ? value.slice(1, -1).trim()
         : JSON.stringify(value);
-      return [
-        {
-          id,
-          text: `${calls.map((c) => c.file).join(", ")} calls provideAurora: set \`${name}: ${js}\` there, in the outermost call`,
-        },
-      ];
+      // As a key of what the call is given, `name: …` or `name`.
+      const key = new RegExp(`(?<![\\w$.-])${name}["']?\\s*[:,}]`);
+      const open = calls.filter(
+        (c) =>
+          !c.args.every((a) => key.test(a)) &&
+          // A layout above it hands its settings down.
+          !calls.some((o) => o !== c && isAbove(o.file, c.file, files.keys())),
+      );
+      return open.length
+        ? [
+            {
+              id,
+              text: `${open.map((c) => c.file).join(", ")} calls provideAurora: set \`${name}: ${js}\` there`,
+            },
+          ]
+        : [];
     }
-    for (const file of files.keys()) {
+    for (const [file] of shown) {
       const { sites, unclear } = sitesOf(file, "AuroraRoot");
       if (sites.length || unclear.length) return [];
     }

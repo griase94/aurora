@@ -425,6 +425,7 @@ describe("what a command cannot reach", () => {
       "dist/locales/de/kbd.js": "export const kbd = {};",
     };
     for (const [file, text] of Object.entries(parts)) put(`pkg/${file}`, text);
+    put("package.json", "{}");
     put("src/Page.svelte", "<p>Hello</p>");
     put(
       "src/A.svelte",
@@ -568,6 +569,81 @@ describe("what a command cannot reach", () => {
     expect(asksForKbd()).toBe(true);
     put("pkg/dist/ui/checkbox/index.js", "export const Checkbox = 1;");
     expect(asksForKbd()).toBe(false);
+    // A name of the app's own for the library, wherever it is given.
+    for (const [path, text, asks] of [
+      [
+        "x.config.js",
+        'export default { a: { "$ui": "@aurora/svelte" } };',
+        true,
+      ],
+      [
+        "x.config.js",
+        'export default { a: { ui: resolve("node_modules/@aurora/svelte/dist/ui") } };',
+        true,
+      ],
+      [
+        "x.config.js",
+        'export default { a: { "@aurora/svelte": f("node_modules/@aurora/svelte/dist") } };',
+        false,
+      ],
+      [
+        "x.config.js",
+        'export default { noExternal: "@aurora/svelte" };',
+        false,
+      ],
+      [
+        "tsconfig.json",
+        '{ "compilerOptions": { "paths": { "$ui/*": ["./node_modules/@aurora/svelte/dist/ui/*"] } } }',
+        true,
+      ],
+      ["tsconfig.json", '{ "include": ["@aurora/svelte"] }', false],
+      ["package.json", '{ "imports": { "#ui/*": "@aurora/svelte/*" } }', true],
+      ["src/routes/x.astro", `---\n${kbd}\n---`, true],
+      ["src/www.test.org/x.svelte", kbd, true],
+      // A template and an empty file are no manifests of the app.
+      ["templates/a/package.json", '{ "name": "{{name}}", }', false],
+      ["templates/b/package.json", "", false],
+    ] as const) {
+      put(path, text);
+      expect([path, text, asksForKbd()]).toEqual([path, text, asks]);
+      rmSync(join(app, path));
+    }
+    // The library under a second name.
+    put("node_modules/ui/package.json", '{ "name": "@acme/aurora-svelte" }');
+    put(
+      "package.json",
+      '{ "dependencies": { "ui": "npm:@acme/aurora-svelte@1" } }',
+    );
+    put("src/B.ts", 'import { Kbd } from "ui/kbd";');
+    expect(asksForKbd()).toBe(true);
+    put("src/B.ts", "");
+    expect(asksForKbd()).toBe(false);
+    // Another repository inside is not the app's until its code reaches in.
+    put("vendor/ui/.git/HEAD", "");
+    put("vendor/ui/Row.svelte", kbd);
+    expect(asksForKbd()).toBe(false);
+    put("src/B.ts", 'import "../vendor/ui/Row.svelte";');
+    expect(asksForKbd()).toBe(true);
+    put("src/B.ts", "");
+    // A submodule is part of the app.
+    rmSync(join(app, "vendor/ui/.git"), { recursive: true });
+    put("vendor/ui/.git", "gitdir: ../../.git/modules/ui\n");
+    expect(asksForKbd()).toBe(true);
+    rmSync(join(app, "vendor"), { recursive: true });
+    // A linked package that is there only as it was built.
+    put(
+      "package.json",
+      '{ "dependencies": { "@acme/ui": "link:packages/ui" } }',
+    );
+    put("packages/ui/package.json", "{}");
+    put("packages/ui/dist/Row.svelte", kbd);
+    expect(asksForKbd()).toBe(true);
+    rmSync(join(app, "node_modules/@acme/ui"));
+    symlinkSync(join(app, "packages/ui"), join(app, "node_modules/@acme/ui"));
+    expect(asksForKbd()).toBe(true);
+    rmSync(join(app, "packages/ui/dist"), { recursive: true });
+    expect(asksForKbd()).toBe(false);
+    put("package.json", "{}");
     // Nothing found at all: the folder may be the wrong one.
     put("src/A.svelte", "<p>Hello</p>");
     expect(asksForKbd()).toBe(true);
@@ -625,6 +701,12 @@ describe("what a command cannot reach", () => {
     put("src/bar.ts", 'export const bar = "[--au-bar:navy]";');
     runWith(notes, "apply");
     put("src/bar.ts", "");
+    // A brand in a package beside the app counts, a test file does not.
+    put("packages/brand/brand.css", ":root { --au-bar: navy; }");
+    expect(runWith(notes, "apply")).toBe(1);
+    expect(said()).toContain("packages/brand/brand.css sets --au-bar itself");
+    rmSync(join(app, "packages"), { recursive: true });
+    put("src/bar.test.ts", 'export const bar = "[--au-bar:navy]";');
     expect(runWith(notes, "check")).toBe(1);
     expect(runWith(notes, "apply")).toBe(0);
     expect(file("src/aurora-keep.css")).toContain("@container");
@@ -740,7 +822,49 @@ describe("a setting of AuroraRoot", () => {
     expect(runWith(picks, "check")).toBe(0);
   });
 
-  it("stays open in an app that has neither", () => {
+  it("is asked for at every call that no other stands around", () => {
+    const at = (path: string, settings: string) =>
+      put(`src/routes/${path}`, context(settings));
+    const asked = () => {
+      upgrade();
+      return /picks\.1: (.*) calls provideAurora/.exec(said())?.[1] ?? "";
+    };
+    at("+layout.svelte", 'locale: "de"');
+    at("app/+layout.svelte", 'mode: "dark"');
+    expect(asked()).toBe("src/routes/+layout.svelte");
+    at("+layout.svelte", 'locale: "de", dateQuickAt: "line"');
+    expect(asked()).toBe("");
+    // A layout that starts afresh has nothing from above.
+    put("src/routes/app/+layout@.svelte", "<p>x</p>");
+    at("app/x/+layout.svelte", 'mode: "dark"');
+    expect(asked()).toBe("src/routes/app/x/+layout.svelte");
+    rmSync(join(app, "src/routes"), { recursive: true });
+    at("(a)/+layout.svelte", "dateQuickAt");
+    at("(b)/+layout.svelte", 'locale: "de"');
+    expect(asked()).toBe("src/routes/(b)/+layout.svelte");
+  });
+
+  it("is not taken as set by a name that stands beside the call", () => {
+    const open = () => {
+      upgrade();
+      return said().includes("picks.1: src/Root.svelte calls provideAurora");
+    };
+    put("src/Root.svelte", `${context("mode")}<Pick dateQuickAt="auto" />\n`);
+    expect(open()).toBe(true);
+    put("src/Root.test.ts", 'provideAurora(() => ({ dateQuickAt: "auto" }));');
+    expect(open()).toBe(true);
+    put(
+      "src/Root.svelte",
+      '<script>\n  import { provideAurora as give } from "@aurora/svelte/context";\n  give(() => ({ mode }));\n</script>\n',
+    );
+    expect(open()).toBe(true);
+  });
+
+  it("stays open in an app that has neither, or an AuroraRoot in a story", () => {
+    put(
+      "src/A.stories.svelte",
+      '<script>\n  import { AuroraRoot } from "@aurora/svelte/aurora-root";\n</script>\n<AuroraRoot dateQuickAt="line">x</AuroraRoot>\n',
+    );
     upgrade();
     expect(said()).toContain("no AuroraRoot and no provideAurora call");
     expect(runWith(picks, "check")).toBe(1);
