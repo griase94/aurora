@@ -122,7 +122,7 @@ describe("FilterChips", () => {
           onSelect: () => {},
         },
       });
-      const badge = container.querySelector('[data-testid$="-alle"] > span > span')!;
+      const badge = container.querySelector('[data-testid$="-alle"] > span > span:last-child')!;
       expect(badge.textContent).toBe(String(count));
       expect(badge.className).toContain(count ? "text-ink-900" : "text-ink-700");
       expect(badge.className).not.toContain("primary-foreground");
