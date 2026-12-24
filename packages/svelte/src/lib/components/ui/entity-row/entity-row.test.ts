@@ -146,12 +146,12 @@ describe("EntityRow", () => {
   it("the trail says whether facts stand before it", () => {
     const trail = () => row().querySelector('[data-slot="entity-row-trail"]')!;
     const { unmount } = render(EntityRowTest, {
-      props: { title: "Anna", withTrailing: true },
+      props: { title: "Anna", withMeta: false, withTrailing: true },
     });
     expect(trail().hasAttribute("data-after-facts")).toBe(false);
     unmount();
     render(EntityRowTest, {
-      props: { title: "Anna", withMeta: true, withTrailing: true },
+      props: { title: "Anna", withTrailing: true },
     });
     expect(trail().hasAttribute("data-after-facts")).toBe(true);
   });
