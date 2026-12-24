@@ -193,8 +193,9 @@
 	let smartRest = $state<Snippet | null>(null);
 	let smartAside = $state<Snippet | null>(null);
 	const after = $derived(smartAfter ?? afterLine ?? null);
-	// The server's word about the old value steps back on the next edit,
-	// but only for a smart field, which says so through the host.
+	// The server's word about the old value steps back on the next edit of a
+	// smart field, which says so through the host, and while a native control
+	// answers what the person just did (a refused file).
 	let dismissedError = $state<string | undefined>(undefined);
 	// The dismissal is about ONE showing of the server's word: it lapses when
 	// the error changes (also through undefined) and on every submit that
@@ -221,7 +222,7 @@
 		});
 	});
 	const errorShown = $derived(
-		smartClaims > 0 && error !== undefined && error === dismissedError ? undefined : error
+		(smartClaims > 0 || nativeProblem) && error !== undefined && error === dismissedError ? undefined : error
 	);
 
 	// A plain control with `use:refusable` refused a character: its reason
@@ -262,6 +263,7 @@
 		const of = detail?.of ?? e.target;
 		if (!detail?.message && of !== problemOf) return; // another control of the group is in order
 		nativeProblem = detail?.message ?? null;
+		dismissedError = nativeProblem && detail?.answers ? error : undefined;
 		problemOf = of;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
@@ -479,7 +481,7 @@
 	     refused), that sentence is the current one: this line hides, as the
 	     hint does, and the field already points only at its own (round 2
 	     stacked a server „Ende vor Start" over a client „gibt's nicht"). -->
-	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if error}<p
+	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if errorShown}<p
 				id={errorId}
 				data-slot="field-error"
 				class="[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text"
@@ -487,9 +489,9 @@
 					data-slot="field-error-icon"
 					class="mt-px size-3.5 flex-none [display:var(--field-icon-owned,inline)]"
 					aria-hidden="true"
-				/><span class="text-balance">{error}</span></p>{/if}</div>
+				/><span class="text-balance">{errorShown}</span></p>{/if}</div>
 
-	{#if !error && nativeProblem}
+	{#if !errorShown && nativeProblem}
 		<!-- A native control the submit guard stopped, with no refusal
 		     registered: its sentence is the field's problem until it changes. -->
 		<p
@@ -507,7 +509,7 @@
 				]}
 				aria-hidden="true"
 			/><span class="text-balance">{nativeProblem}</span></p>
-	{:else if !error && hintSnippet}
+	{:else if !errorShown && hintSnippet}
 		<!-- A hint with markup: the same slot, the same id, the same quiet type. -->
 		<div
 			id={hintId}
@@ -516,7 +518,7 @@
 		>
 			{@render hintSnippet()}
 		</div>
-	{:else if !error && hintText}
+	{:else if !errorShown && hintText}
 		<!-- text-pretty + hyphens-auto: hints are the only running text in a
 		     form, and German compounds („Verwendungszweck",
 		     „Beitragsjahr-Zuordnung") tear ugly gaps into a 320px column.

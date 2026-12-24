@@ -3,6 +3,8 @@ export interface FieldProblemDetail {
   message: string | null;
   /** The control it is about, where that is not the event's target. */
   of?: EventTarget;
+  /** The person has just acted and this is the answer: an older error of the caller steps back. */
+  answers?: boolean;
 }
 
 /**
@@ -20,10 +22,12 @@ export interface FieldProblemDetail {
  * The control is the event's target, or `detail.of` where the sentence is taken
  * back from outside it. Only the control a sentence is about can take it back:
  * another one in the same field has nothing to say about it.
+ *
+ * `answered` runs with a sentence that answers what the person just did (`detail.answers`).
  */
 export function guardProblem(
   el: () => HTMLElement | null | undefined,
-  { alone = false }: { alone?: boolean } = {},
+  { alone = false, answered }: { alone?: boolean; answered?: () => void } = {},
 ): { readonly message: string | null } {
   let message = $state<string | null>(null);
   let about: EventTarget | null = null;
@@ -40,6 +44,7 @@ export function guardProblem(
       if (!detail?.message && of !== about) return;
       message = detail?.message ?? null;
       about = of;
+      if (message && detail?.answers) answered?.();
     };
     const clear = () => (message = null);
     node.addEventListener("fieldproblem", say);
