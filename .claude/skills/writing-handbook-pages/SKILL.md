@@ -125,10 +125,16 @@ pnpm -C apps/docs docs:check                  # type-checks the blocks and the e
 pnpm -C apps/docs kit:build                   # kit:test and handbook:check read this build
 pnpm -C apps/docs handbook:check
 pnpm -C apps/docs kit:test axe-stories -g "<Title> · " --workers=2   # axe over the stories
+pnpm -C apps/docs kit:test geometry-lint -g "<Title> · " --workers=2  # centring, clipping, overflow, targets at 320 to 3440 px
 pnpm -C apps/docs kit:test docs-pages -g "<Title>" --workers=2       # axe, links and width of the MDX page
 pnpm -C apps/docs kit:test docs-blocks --workers=2                   # when a block changed
 pnpm lint
 ```
+
+A geometry finding is fixed, or gets one entry with a reason in
+`apps/docs/tests/kit/geometry-lint.known.json`: `allow` when the part is right as it is, `known`
+with an owner when its fix comes later. No rule is ever switched off for a story; a specimen that
+shows a mistake on purpose stands in `DoDont`, which the check skips.
 
 Green is every command exiting 0. A filter that matches nothing fails with "No tests found";
 `-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and 1440 px (a page-level part also at 3440 px), Light and Dark: no

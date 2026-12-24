@@ -13,6 +13,10 @@
  * fails with "remove it", so the list only shrinks. There is no switch that
  * turns a rule off for a story.
  *
+ * WHERE IT BLOCKS. On main (the nightly full run) and on your machine a fault
+ * or a used-up entry fails. On a pull request it is a warning on the run: two
+ * open pull requests then never wait for each other over a line of the list.
+ *
  * GEOMETRY_DUMP=<dir> writes every finding, excused or not, as JSON.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -33,6 +37,7 @@ import { finishWebAnimations } from "./_helpers/settle";
 
 const STATIC_DIR = process.env["KIT_STATIC_DIR"] ?? "storybook-static";
 const DUMP = process.env["GEOMETRY_DUMP"];
+const REPORT_ONLY = process.env["GITHUB_EVENT_NAME"] === "pull_request";
 
 type Entry = {
   id: string;
@@ -152,14 +157,20 @@ test.describe("Geometry of every story", () => {
         stories: broken.length ? [] : stories.map((s) => s.id),
         widths: (WIDTHS[test.info().project.name] ?? []).map(([w]) => w),
       });
-      const failures = [
-        ...broken,
+      const findings = [
         ...verdict.faults.map(
           (f) =>
             `${f.story} [${f.rule}] ${GEOMETRY_RULES[f.rule]}\n    ${f.target}: ${f.detail} (${f.where})`,
         ),
         ...verdict.stale,
       ];
+      if (REPORT_ONLY)
+        for (const line of findings)
+          console.log(
+            `::warning title=Geometry::${line.replace(/\n\s*/g, " ")}`,
+          );
+      // A story that never finished is no finding: that fails everywhere.
+      const failures = REPORT_ONLY ? broken : [...broken, ...findings];
       expect(failures, failures.join("\n")).toEqual([]);
     });
   }
