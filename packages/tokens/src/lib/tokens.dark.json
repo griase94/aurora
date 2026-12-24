@@ -3414,14 +3414,14 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [0.9961, 0.0745, 0.3725],
-        "alpha": 0.15,
+        "alpha": 0.22,
         "hex": "#fe135f"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tile), transparent), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 15%, transparent))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tile), transparent), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 22%, transparent))"
           },
           "deprecatedAliases": ["--sev-critical-tile"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -3614,7 +3614,7 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [0.9608, 0.9451, 0.9843],
-        "alpha": 0.08,
+        "alpha": 0.1,
         "hex": "#f5f1fb"
       },
       "$extensions": {
@@ -3631,13 +3631,13 @@
     "au-skeleton-mix": {
       "$description": "the ink share in the skeleton",
       "$type": "number",
-      "$value": 0.08,
+      "$value": 0.1,
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "7%",
-            "dark": "8%"
+            "light": "13%",
+            "dark": "10%"
           },
           "deprecatedAliases": ["--skeleton-mix"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."

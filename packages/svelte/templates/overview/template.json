@@ -1,0 +1,240 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "overview",
+  "title": "Overview",
+  "purpose": "The first screen after signing in: what waits for this person, how the money stands, what goes out next and what came in last.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "An app needs a home screen that says what to do next, not a menu of its areas.",
+    "Someone looks after a process with a queue, amounts and a date it all works towards: claims, invoices, orders, bookings."
+  ],
+  "keywords": [
+    "overview",
+    "dashboard",
+    "home",
+    "start page",
+    "tasks",
+    "to do",
+    "figures",
+    "kpi",
+    "totals",
+    "recent",
+    "activity",
+    "payout",
+    "setup"
+  ],
+  "adapt": [
+    {
+      "place": "Task and KIND in Overview.svelte",
+      "change": "The kinds of work that can wait, with one icon each. The route writes the sentences: a verb, the number, a link to the list already narrowed to it, and the words for its button. The most pressing comes first and leads the page; three to five are plenty."
+    },
+    {
+      "place": "Figure, in the route's `load`",
+      "change": "Two or four amounts that no task and no payout on the page says already, each with its period or what it is compared with, and a link to the records behind it. Counts and percentages take another `format` on StatCard."
+    },
+    {
+      "place": "Payout and its section",
+      "change": "The one date the work leads up to: a payout, a deadline, the end of a period. An app without one hands `null` and the block stays away."
+    },
+    {
+      "place": "LatestClaim, STATUS and the rows of \"Latest claims\"",
+      "change": "The app's own record, with the words and tones its list uses."
+    },
+    {
+      "place": "BlockName and `onretry`",
+      "change": "One name per block that loads on its own. Stream each from the route's `load`, so a slow one holds up nothing."
+    },
+    {
+      "place": "PageShell's `width`, and COLUMNS in the script",
+      "change": "The page is `wide`, two columns from 60rem and three from 96rem; figures and payout are the second at both, and the latest records move from under the work to the third. The classes that start with `@[60rem]` and `@[96rem]` name the same two widths, so change them together."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "Working through many records.",
+      "instead": "index-list"
+    },
+    {
+      "case": "Charts and figures to explore, with periods and filters to change: a report. There is no template for it yet.",
+      "instead": "index-list"
+    }
+  ],
+  "files": [
+    {
+      "path": "Overview.svelte",
+      "role": "screen"
+    },
+    {
+      "path": "fixtures.ts",
+      "role": "fixtures"
+    }
+  ],
+  "entries": [
+    "@aurora/svelte/button",
+    "@aurora/svelte/checklist",
+    "@aurora/svelte/classes",
+    "@aurora/svelte/context",
+    "@aurora/svelte/date",
+    "@aurora/svelte/drill-link",
+    "@aurora/svelte/empty-state",
+    "@aurora/svelte/entity-row",
+    "@aurora/svelte/money-display",
+    "@aurora/svelte/page-header",
+    "@aurora/svelte/page-shell",
+    "@aurora/svelte/skeleton",
+    "@aurora/svelte/stat-card",
+    "@aurora/svelte/status-pill"
+  ],
+  "data": [
+    {
+      "prop": "today",
+      "type": "string",
+      "required": true,
+      "meaning": "Today in the organisation's time zone, as YYYY-MM-DD: the line under the title."
+    },
+    {
+      "prop": "tasks",
+      "type": "Block<Task[]>",
+      "required": true,
+      "meaning": "What waits for this person, the most pressing first; `\"loading\"` before the answer, `\"failed\"` without one, an empty array when nothing waits."
+    },
+    {
+      "prop": "figures",
+      "type": "Block<Figure[]>",
+      "required": true,
+      "meaning": "Two or four amounts in cents, each with its period or comparison. An empty array keeps the block away."
+    },
+    {
+      "prop": "payout",
+      "type": "Block<Payout | null>",
+      "required": true,
+      "meaning": "The next payout with what has to be true before it goes out; `null` when none is planned. While a check is open, the first one with a `fixHref` is the block's button, so its `fixLabel` has to stand alone (\"Add the IBAN\", not \"Add it\"), and the payout itself is a link beside the heading."
+    },
+    {
+      "prop": "latest",
+      "type": "Block<LatestClaim[]>",
+      "required": true,
+      "meaning": "The claims that came in last, the newest first; an empty array before the first one, which turns the work into setting up."
+    },
+    {
+      "prop": "claimsHref",
+      "type": "string",
+      "required": true,
+      "meaning": "The whole list."
+    },
+    {
+      "prop": "onretry",
+      "type": "(blocks: BlockName[]) => void",
+      "meaning": "Load the named blocks again: one from its own place, all when none came. Set them to `\"loading\"` until the answer is there, so a second failure is spoken. Without it the page is loaded again."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "A working day",
+      "note": "Three things wait. The first leads with its amount, what is late in it and the page's one main button; two figures, a payout with one thing to put right, and the latest five claims."
+    },
+    {
+      "id": "quiet",
+      "title": "Nothing waits",
+      "note": "The block says so in the place of the work, and the latest claims follow right under it. The payout is ready to go out, and its button is the main one that day."
+    },
+    {
+      "id": "first",
+      "title": "The first day",
+      "note": "No claims yet: the work is to set things up, one step after the other, and there are no figures and no payout to show empty."
+    },
+    {
+      "id": "loading",
+      "title": "Loading",
+      "note": "Each block's outline stands where its content will."
+    },
+    {
+      "id": "partial",
+      "title": "One block failed",
+      "note": "The figures did not come: the block says so in its place and can be tried again alone, the rest stands."
+    },
+    {
+      "id": "error",
+      "title": "Nothing loaded",
+      "note": "Said once for the page, with one way to try again."
+    },
+    {
+      "id": "long",
+      "title": "Long content",
+      "note": "A leading task that runs to several lines, amounts in the millions and one below zero, long names, and a payout with two things to put right."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "order",
+      "question": "What leads: the work or the figures?",
+      "default": "The work. On a phone it fills the first screen; on a wide page the figures stand beside it, not above it.",
+      "options": ["The work", "The figures"]
+    },
+    {
+      "id": "greeting",
+      "question": "Does the page greet the person by name?",
+      "default": "No. The title names the page and the line under it says which day it is; the first words are the first task's."
+    },
+    {
+      "id": "done-work",
+      "question": "Does the list of work show what is already done?",
+      "default": "No. A task leaves the list when it is done; what happened is in the record's history."
+    },
+    {
+      "id": "count",
+      "question": "How much of the latest records belongs here?",
+      "default": "Five, and a link to the list. More would be the list again, without its search."
+    },
+    {
+      "id": "nothing-to-count",
+      "question": "What does the first day show?",
+      "default": "What to set up, in the place of the work, and no block that could only say zero.",
+      "options": ["What to set up", "Every block, empty"]
+    },
+    {
+      "id": "figures",
+      "question": "Which figures belong here?",
+      "default": "Those that say how the year goes and stand nowhere else on the page. What waits and what goes out next carry their own amounts.",
+      "options": ["Only what is said nowhere else", "Every total of the app"]
+    },
+    {
+      "id": "primary",
+      "question": "What is the one main button?",
+      "default": "The first task's: it leads the page with the one large figure. The other tasks are rows. On a day without work the payout's button takes its place, unless the payout is held up by something nobody here can put right. While the work did not load there is none: the page does not guess. An app in which people mostly start something new puts that action into PageHeader's `actions` and makes the first task's button a secondary one.",
+      "options": ["The first task", "Starting something new"]
+    }
+  ],
+  "gaps": [
+    {
+      "what": "StatCard shows no trend: its own text sends a figure that moves to a tile the library does not have.",
+      "standIn": "The comparison is a sentence under the figure."
+    },
+    {
+      "what": "Money draws an amount in one size. The one large figure of a page has quieter cents; only StatCard sets them so.",
+      "standIn": "The screen splits the leading amount with moneyParts and sets its cents in the class text-figure-cents. Written as text, it takes euros where the app names no currency on AuroraRoot; Money prints a plain number there."
+    },
+    {
+      "what": "The library has no part for a share of a whole (a budget used up, a limit coming closer).",
+      "standIn": "What is left and what it is left of are said in words."
+    },
+    {
+      "what": "Checklist shows every open point as a blocker, in red. Steps of a first day are open without being wrong.",
+      "standIn": "The first day's steps are rows like any other work."
+    },
+    {
+      "what": "Each part speaks its own loading, and EntityList and StatCard cannot be told to stay silent: where several blocks load, or fail again, at once, only the last sentence is heard.",
+      "standIn": "The payout's outline stays silent; the lists and the figures speak theirs."
+    },
+    {
+      "what": "A section with a heading, a link at its end and one block under it has no part of its own; every screen composes it.",
+      "standIn": "A heading and a DrillLink on one line."
+    },
+    {
+      "what": "A date has no display part that reads locale, time zone and hour cycle from the context, as Money does for amounts.",
+      "standIn": "A small formatter in the screen calls formatInstant with the context's values."
+    }
+  ]
+}
