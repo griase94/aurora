@@ -1,7 +1,8 @@
 /**
  * Disclosure, measured in the browser: the pressed row stands still while the
- * one above it closes, a sum inside ends under the sum in the row, a card in a
- * card draws no second frame, and paper shows what is closed.
+ * one above it closes, a sum inside ends under the sum in the row, all of a row
+ * is centred on its title's first line, a card in a card draws no second frame,
+ * and paper shows what is closed.
  *
  * Not here: that find-in-page opens a closed row. No test can start the
  * browser's own search; that the component follows a row the browser opens is
@@ -152,6 +153,143 @@ for (const width of [320, 1280]) {
       expect(Math.abs(end - ends[0]!)).toBeLessThanOrEqual(1);
   });
 }
+
+for (const story of ["with-actions", "leading-trailing", "long-german"])
+  test(`chevron, trailing part and actions are centred on the title's first line (${story})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(storyUrl(`${STORY}--${story}`), { waitUntil: "load" });
+    const offs = await page
+      .locator('[data-slot="disclosure"]')
+      .evaluateAll((rows) =>
+        rows.flatMap((row) => {
+          const middle = (el: Element) => {
+            const box = el.getBoundingClientRect();
+            return box.top + box.height / 2;
+          };
+          const title = row.querySelector('[data-slot="disclosure-title"]')!;
+          const top = title.getBoundingClientRect().top;
+          const line = parseFloat(getComputedStyle(title).lineHeight);
+          const trailing = row.querySelector(
+            '[data-slot="disclosure-trailing"]',
+          );
+          return [
+            row.querySelector('[data-slot="disclosure-chevron"]')!,
+            // Where it went under the title, it has a line of its own.
+            ...(trailing && trailing.getBoundingClientRect().top < top + line
+              ? [trailing, ...trailing.children]
+              : []),
+            ...row.querySelectorAll('[data-slot="disclosure-actions"] button'),
+          ].map((el) => Math.abs(middle(el) - (top + line / 2)));
+        }),
+      );
+    expect(offs.length).toBeGreaterThan(1);
+    for (const off of offs) expect(off).toBeLessThanOrEqual(1);
+  });
+
+test("a sum goes under the title only when that would keep less than 10rem", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  /** How far the sum stands below the title's top, per row. */
+  const drops = (part: string) =>
+    page.locator(`${part} [data-slot="disclosure-line"]`).evaluateAll((lines) =>
+      lines.map((line) => {
+        const top = (slot: string) =>
+          line
+            .querySelector(`[data-slot="disclosure-${slot}"]`)!
+            .getBoundingClientRect().top;
+        return top("trailing") - top("title");
+      }),
+    );
+  await page.goto(storyUrl(`${STORY}--containers`), { waitUntil: "load" });
+  for (const drop of await drops('[data-fit-part="container-288"]'))
+    expect(Math.abs(drop)).toBeLessThanOrEqual(1);
+  await page.goto(storyUrl(`${STORY}--long-german`), { waitUntil: "load" });
+  const [long, short] = await drops('[data-slot="disclosure-group"]');
+  expect(long).toBeGreaterThan(20);
+  expect(Math.abs(short!)).toBeLessThanOrEqual(1);
+});
+
+test("one gap from the words to the content, in a row and in a card", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(`${STORY}--variants`), { waitUntil: "load" });
+  for (const variant of ["row", "card"]) {
+    const gap = await page
+      .locator(`[data-slot="disclosure"][data-variant="${variant}"]`)
+      .first()
+      .evaluate((row) => {
+        const title = row.querySelector('[data-slot="disclosure-title"]')!;
+        const content = row.querySelector('[data-slot="disclosure-content"]')!;
+        return (
+          content.getBoundingClientRect().top +
+          parseFloat(getComputedStyle(content).paddingTop) -
+          title.getBoundingClientRect().bottom
+        );
+      });
+    expect(Math.abs(gap - 20)).toBeLessThanOrEqual(1);
+  }
+});
+
+test("rows at a card's edge keep its inset above and below", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(`${STORY}--with-actions`), { waitUntil: "load" });
+  const inset = () =>
+    page.locator('[data-slot="disclosure-group"]').evaluate((group) => {
+      const card = group.parentElement!;
+      const box = card.getBoundingClientRect();
+      const titles = group.querySelectorAll('[data-slot="disclosure-title"]');
+      const last = group.querySelector(
+        ':scope > [data-slot="disclosure"]:last-child',
+      )!;
+      const content = last.querySelector('[data-slot="disclosure-content"]')!;
+      const words = last.querySelector("details")!.open
+        ? content
+        : last.querySelector('[data-slot="disclosure-description"]')!;
+      return {
+        pad: parseFloat(getComputedStyle(card).paddingTop),
+        above: titles[0]!.getBoundingClientRect().top - box.top,
+        below: box.bottom - words.getBoundingClientRect().bottom,
+      };
+    });
+  const closed = await inset();
+  expect(Math.abs(closed.above - closed.pad)).toBeLessThanOrEqual(1);
+  expect(Math.abs(closed.below - closed.pad)).toBeLessThanOrEqual(1);
+  await page.locator("summary").last().click();
+  await expect
+    .poll(async () => {
+      const open = await inset();
+      return Math.abs(open.below - open.pad);
+    })
+    .toBeLessThanOrEqual(1);
+});
+
+test("right to left, the digits of a group's amounts end together", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(`${STORY}--rtl`), { waitUntil: "load" });
+  const groups = await page
+    .locator('[data-slot="disclosure-group"]')
+    .evaluateAll((all) =>
+      all.map((group) =>
+        [...group.querySelectorAll("details[open] [data-slot='money']")].map(
+          (el) => {
+            const text = document.createRange();
+            text.selectNodeContents(el);
+            return text.getBoundingClientRect().right;
+          },
+        ),
+      ),
+    );
+  for (const ends of groups) {
+    expect(ends.length).toBeGreaterThan(2);
+    for (const end of ends)
+      expect(Math.abs(end - ends[0]!)).toBeLessThanOrEqual(1);
+  }
+});
 
 test("Enter and Space open and close; Tab goes in only while it is open", async ({
   page,
