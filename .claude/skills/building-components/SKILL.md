@@ -36,7 +36,7 @@ the family's existing files are named (older families use lowercase, such as `bu
 | `<Name>.showcase.svelte`                  | the Atlas specimen: the `building-atlas-specimens` skill                                         |
 
 The copyable example is `apps/docs/examples/<slug>.svelte` (the `writing-agent-ready-docs`
-skill). Browser specs that cross components (axe, keyboard plays, target size, reduced
+skill). Browser specs that cross components (axe, geometry, keyboard plays, target size, reduced
 motion, forced colours) live in `apps/docs/tests/kit/`; add a spec there only for behaviour
 a story's `play` cannot prove.
 
@@ -127,7 +127,7 @@ pnpm test:fast packages/svelte/src/lib/components/ui/<family> \
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
 pnpm -C apps/docs kit:build                   # kit:test serves this build: build first
-pnpm -C apps/docs kit:test axe-stories target-size -g "<Title> · " --workers=2
+pnpm -C apps/docs kit:test axe-stories target-size geometry-lint -g "<Title> · " --workers=2
 pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
 pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
 ```
