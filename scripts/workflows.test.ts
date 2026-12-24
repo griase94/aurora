@@ -180,7 +180,7 @@ describe("the day's release", () => {
     )(...Object.values(contexts));
   const started = (by: {
     event: "workflow_run" | "workflow_dispatch";
-    nightly?: { event: string; conclusion: string };
+    nightly?: { event: string; conclusion: string; from?: string };
     ref?: string;
     npmTag?: string;
   }) => {
@@ -189,7 +189,16 @@ describe("the day's release", () => {
         ref: by.ref ?? "refs/heads/main",
         event_name: by.event,
         sha: "tip",
-        event: { workflow_run: { ...by.nightly, head_sha: "night" } },
+        repository: "someone/aurora",
+        event: {
+          workflow_run: {
+            ...by.nightly,
+            head_sha: "night",
+            head_repository: {
+              full_name: by.nightly?.from ?? "someone/aurora",
+            },
+          },
+        },
       },
       inputs: { npm_tag: by.npmTag ?? "" },
     };
@@ -229,6 +238,14 @@ describe("the day's release", () => {
       "a nightly started by hand",
       { event: "workflow_dispatch", conclusion: "success" },
     ],
+    [
+      "a pull request's run of that name",
+      { event: "pull_request", conclusion: "success" },
+    ],
+    [
+      "a fork's own schedule",
+      { event: "schedule", conclusion: "success", from: "stranger/aurora" },
+    ],
   ])(
     "releases nothing after %s, and cannot replace a waiting release",
     (_, night) => {
@@ -237,6 +254,12 @@ describe("the day's release", () => {
       expect(r.group).toBe("release-refused");
     },
   );
+
+  it("lets every waiting release run have its turn", () => {
+    // A night's older commit must not replace a run that waits to release main's tip.
+    expect(release.concurrency.queue).toBe("max");
+    expect(release.concurrency["cancel-in-progress"]).toBe(false);
+  });
 
   it("releases main's tip by hand, from main only", () => {
     expect(started({ event: "workflow_dispatch" })).toEqual({

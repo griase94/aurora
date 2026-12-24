@@ -211,7 +211,9 @@ Without the bin link: `node node_modules/@aurora/svelte/templates/cli.mjs`.
    each entry whether it is visible in apps (`fix`, `improvement`, `none`).
 4. Rolling back is the same command with the previous version.
 
-The release of the day is the latest one, so an app that takes it every morning needs one line:
+The release of the day is the latest one, so an app that looks for it on a schedule needs one
+line. The nightly run starts at 21:17 UTC and often hours later, so look late in the morning, or
+look again:
 
 ```sh
 node scripts/aurora-pin.mjs "$(gh release view --repo <owner>/aurora --json tagName --jq '.tagName[1:]')"

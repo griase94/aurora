@@ -43,9 +43,6 @@ and never committed back. Merge rules are in [AGENTS.md](../../../AGENTS.md) and
   request, or it is still to come. An attestation names the commit the release run started on,
   main's tip at that moment, which can be later than the tag; the documented
   `gh attestation verify` command checks the workflow and the branch and passes.
-- **Two pull requests of one day are one version.** The second may edit the upgrade note the first
-  one added while no tag contains it (`git tag --contains <commit>` prints nothing), so an app
-  never reads about a look that lived for an afternoon.
 - **Merge a batch only when the whole batch was tested as one tree:** the pull requests merged
   together on a branch from `main`, in a pull request that is not a draft, with a green `ci-ok`
   on that head, then squash-merged in the same order while `main` stands still. Each of them also
@@ -122,8 +119,8 @@ gh run list --workflow release.yml --limit 3    # the latest release runs; skipp
 gh release view <tag>                           # the notes list your pull request, the assets are attached
 ```
 
-Green is the test passing, no failed release run, and, on the morning after a merge that changed
-`packages/`, `gh release view` listing your pull request in the notes and every tarball and
+Green is the test passing, no failed release run, and, after the first green night since a merge
+that changed `packages/`, `gh release view` listing your pull request in the notes and every tarball and
 `SHA256SUMS` in the assets.
 
 ## Sources

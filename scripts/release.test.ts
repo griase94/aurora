@@ -1,8 +1,14 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { REPO } from "./lib/packages.mjs";
+import { NOTES_DIR } from "./upgrade-notes.mjs";
 import { summarise } from "../packages/svelte/skills/aurora-upgrading/scripts/release-notes.mjs";
 import {
   NOTES_LIMIT,
   atAGlance,
+  commitsOfRelease,
+  namesNewLook,
   highestLevel,
   latestTag,
   nextVersion,
@@ -357,6 +363,60 @@ describe("the notes of a whole day", () => {
     const unknown = write([...day, silent]);
     expect(unknown).toContain("**Does not say, read its entry:** #6");
     expect(unknown).toContain("Visible in apps: not stated");
+  });
+
+  it("keep a break and close no open code block when a Changelog is cut short", () => {
+    const long = "word ".repeat(2000).trim();
+    const cut = (changelog: string) => {
+      const prs = Array.from({ length: 14 }, (_, i) =>
+        pr(i + 1, ["aurora:minor"], says("improvement", changelog)),
+      );
+      const notes = write(prs);
+      expect(notes.length).toBeLessThanOrEqual(NOTES_LIMIT);
+      expect(notes).not.toContain(long);
+      return notes;
+    };
+    const breaking = cut(
+      `Intro.\n\nBreaking: rename \`a\` to \`b\`.\n\n${long}`,
+    );
+    expect(breaking).toContain(
+      "Intro.\n\nBreaking: rename `a` to `b`.\n\nThe rest is in #3.\n",
+    );
+    expect(summarise(breaking).act).toContain("Breaking: rename `a` to `b`.");
+    for (const opening of ["~~~sh\nrun", "```sh\nrun", "### Head"])
+      expect(cut(`${opening}\n\nmore\n\n${long}`)).not.toContain(opening);
+    // No paragraph to cut at: only the link is left.
+    expect(cut(`- ${long}\n- ${long}`)).toContain(
+      "(#3)\n\nThe rest is in #3.\n",
+    );
+  });
+
+  it("fail the build when nothing makes them fit", () => {
+    const prs = Array.from({ length: 1500 }, (_, i) =>
+      pr(i + 1, ["aurora:patch"], says("fix", "word ".repeat(60).trim())),
+    );
+    expect(() => write(prs)).toThrow(/1500 pull requests are over/);
+  });
+
+  it("look up every merge since the last release, however many", () => {
+    expect(commitsOfRelease("v0.1.0", "abc")).toEqual([
+      "rev-list",
+      "--first-parent",
+      "v0.1.0..abc",
+    ]);
+    expect(commitsOfRelease(null, "abc")).toContain("--max-count=50");
+  });
+
+  it("read from an upgrade note whether a look changed", () => {
+    const dir = join(REPO, NOTES_DIR);
+    const looks = readdirSync(dir)
+      .filter((f) => f.endsWith(".md") && f !== "README.md")
+      .map((f) => {
+        const text = readFileSync(join(dir, f), "utf8");
+        return [namesNewLook(text, f), /"look":\s*"changed"/.test(text)];
+      });
+    expect(looks.some(([names]) => names)).toBe(true);
+    for (const [names, said] of looks) expect(names).toBe(said);
   });
 
   it("stay within what GitHub takes: first the upgrade notes become links, then the Changelogs their first paragraph", () => {

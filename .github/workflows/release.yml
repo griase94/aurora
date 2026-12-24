@@ -27,8 +27,10 @@
 name: Release
 
 on:
-  # Runs from main's own copy of this file, for a run of main's own schedule:
-  # no pull request can start it.
+  # GitHub starts this from main's copy of the file, with main's rights, after
+  # any run of that name on a branch called main, a fork's included. Which one
+  # may release is decided by the condition of `build`: this repository's own
+  # schedule, green.
   workflow_run:
     workflows: [Kit nightly]
     types: [completed]
@@ -48,20 +50,23 @@ on:
 permissions:
   contents: read
 
-# Release runs go one at a time; a newer pending run replaces an older one,
-# which loses nothing but its `level`: the newer one releases everything since
-# the last release. A run that only publishes to npm, and one that releases
-# nothing (another ref, a red night, a nightly started by hand), have groups of
-# their own, so they can never replace a pending release run.
+# Release runs go one at a time, and every one that waits gets its turn
+# (`queue: max`): without it a newer run would replace a waiting one, and a
+# night's older commit does not carry what a run by hand waits to release. A run
+# that comes too late finds its commit released and does nothing. A run that
+# only publishes to npm, and one that releases nothing (another ref, a red
+# night, a nightly started by hand), have groups of their own.
 concurrency:
   group: >-
     ${{ inputs.npm_tag && 'release-npm'
     || (github.ref != 'refs/heads/main'
     || (github.event_name == 'workflow_run'
-    && (github.event.workflow_run.event != 'schedule' || github.event.workflow_run.conclusion != 'success')))
+    && (github.event.workflow_run.event != 'schedule' || github.event.workflow_run.conclusion != 'success'
+    || github.event.workflow_run.head_repository.full_name != github.repository)))
     && 'release-refused'
     || 'release' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   build:
@@ -73,7 +78,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_run' &&
         github.event.workflow_run.event == 'schedule' &&
-        github.event.workflow_run.conclusion == 'success') ||
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository) ||
        (github.event_name == 'workflow_dispatch' && inputs.npm_tag == ''))
     uses: ./.github/workflows/release-build.yml
     permissions:
@@ -126,6 +132,13 @@ jobs:
             (cd published && sha256sum -c SHA256SUMS)
             echo "::notice title=release::$TAG is published already and its assets match its SHA256SUMS; nothing to create"
             exit 0
+          fi
+          # Only this job re-run, days later: a newer version may be out by then,
+          # and this older one must not become the latest.
+          latest=$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null) || latest=""
+          if [ -n "$latest" ] && [ "$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -n 1)" != "$TAG" ]; then
+            echo "::error title=release::$latest is out already and newer than $TAG. Start a new run instead: gh workflow run release.yml"
+            exit 1
           fi
           flags=()
           if [ "$PRERELEASE" = "true" ]; then flags=(--prerelease); fi

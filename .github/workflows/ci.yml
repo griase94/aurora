@@ -329,8 +329,8 @@ jobs:
     with:
       dry_run: true
 
-  # The same workflow on the path of a push that plans no release (most merges
-  # of docs and tooling): the plan must say "no release" and the job must end
+  # The same workflow on the path that plans no release (a day whose merges
+  # were docs and tooling): the plan must say "no release" and the job must end
   # green with the install, build and pack skipped.
   release-dry-run-no-release:
     name: release dry run, no release

@@ -253,12 +253,33 @@ export function codemodsLine(/** @type {string} */ body) {
  */
 export const NOTES_LIMIT = 120_000;
 
-/** What `releaseNotes` leaves out, step by step, until the text fits. */
+/** What `releaseNotes` prints, step by step less, until the text fits. */
 const SHORTER = /** @type {const} */ ([
-  { notes: true, changelogs: true },
-  { notes: false, changelogs: true },
-  { notes: false, changelogs: false },
+  { notes: "full", changelogs: "full" },
+  { notes: "links", changelogs: "full" },
+  { notes: "links", changelogs: "first paragraph" },
+  { notes: "links", changelogs: "link" },
 ]);
+
+/**
+ * A Changelog cut short: its first paragraph where that is plain text (a cut
+ * code block would swallow the rest of the page), every line about a break,
+ * which is what an upgrade must not miss, and where the rest is.
+ * @param {string} changelog
+ * @param {number} number the pull request's
+ * @param {boolean} opening whether the first paragraph is printed
+ */
+function shortened(changelog, number, opening) {
+  const first = changelog.split(/\n\s*\n/)[0] ?? "";
+  const plain = opening && !/```|~~~|^\s*#/.test(first) ? first : "";
+  const breaks = changelog
+    .split("\n")
+    .filter((l) => /\bbreak(s|ing)?\b/i.test(l) && !plain.includes(l));
+  const short = [plain, ...breaks, `The rest is in #${number}.`]
+    .filter(Boolean)
+    .join("\n\n");
+  return short.length < changelog.length ? short : changelog;
+}
 
 /**
  * What the pull request's text answers for "Visible in apps". Without an
@@ -306,17 +327,19 @@ export function atAGlance(prs) {
 
 /**
  * The GitHub release notes. Too long for GitHub, they first give the upgrade
- * notes as links, then each Changelog's first paragraph with a link to the
- * rest; the lines an upgrade acts on stay.
+ * notes as links, then each Changelog's first paragraph, then its link; the
+ * lines an upgrade acts on stay. Throws when even that is too long: the build
+ * fails then, before anything is signed.
  * @param {Notes} input
  */
 export function releaseNotes(input) {
-  let text = "";
-  for (const full of SHORTER) {
-    text = writeNotes(input, full);
-    if (text.length <= NOTES_LIMIT) break;
+  for (const print of SHORTER) {
+    const text = writeNotes(input, print);
+    if (text.length <= NOTES_LIMIT) return text;
   }
-  return text;
+  throw new Error(
+    `the notes of ${input.prs.length} pull requests are over ${NOTES_LIMIT} characters even as links; release a part of them first (gh workflow run release.yml)`,
+  );
 }
 
 /**
@@ -329,11 +352,11 @@ export function releaseNotes(input) {
 
 /**
  * @param {Notes} input
- * @param {(typeof SHORTER)[number]} full what is printed in full
+ * @param {(typeof SHORTER)[number]} print how much of the texts
  */
 function writeNotes(
   { version, prs, repository, packages, top, upgradeNotes = [] },
-  full,
+  print,
 ) {
   const atTag = `https://github.com/${repository}/blob/v${version}`;
   /** @type {string[]} */
@@ -355,19 +378,21 @@ function writeNotes(
       .filter((l) => !/^[\s>*_-]*(Visible in apps|Codemods)\b/i.test(l))
       .join("\n")
       .trim();
-    const first = changelog.split(/\n\s*\n/)[0] ?? "";
-    out.push(
-      full.changelogs || first === changelog
-        ? changelog || "No changelog entry."
-        : `${first.includes("```") ? "" : `${first}\n\n`}The rest is in #${pr.number}.`,
-      "",
-    );
+    const said =
+      print.changelogs === "full"
+        ? changelog
+        : shortened(
+            changelog,
+            pr.number,
+            print.changelogs === "first paragraph",
+          );
+    out.push(said || "No changelog entry.", "");
     out.push(`Visible in apps: ${visibleAnswer(pr) ?? "not stated"}`, "");
     out.push(`Codemods: ${codemodsLine(pr.body) ?? "not stated"}`, "");
   }
   if (upgradeNotes.length) {
     out.push("## Upgrade notes", "");
-    if (full.notes)
+    if (print.notes === "full")
       for (const n of upgradeNotes)
         out.push(`### ${n.title}`, "", n.body.trim(), "");
     else
@@ -557,27 +582,43 @@ function mergedPulls(repo, sha) {
   return JSON.parse(json || "[]");
 }
 
-/** Whether a commit on main brings an upgrade note that names a changed look. */
+/** Whether an upgrade note names a changed look. */
+export const namesNewLook = (
+  /** @type {string} */ text,
+  /** @type {string} */ file,
+) =>
+  !!parseFragment(text, file).fragment?.entry?.changes?.some(
+    (c) => c.look === "changed",
+  );
+
+/** Whether a commit on main adds an upgrade note that names a changed look. */
 function bringsNewLook(/** @type {string} */ sha) {
   return git(
     "diff-tree",
     "-r",
     "--no-commit-id",
     "--name-only",
-    "--diff-filter=AM",
+    "--diff-filter=A",
     sha,
     "--",
     `${NOTES_DIR}/`,
   )
     .split("\n")
     .filter((f) => f.endsWith(".md") && !f.endsWith("/README.md"))
-    .some((f) =>
-      parseFragment(
-        git("show", `${sha}:${f}`) + "\n",
-        f,
-      ).fragment?.entry?.changes?.some((c) => c.look === "changed"),
-    );
+    .some((f) => namesNewLook(git("show", `${sha}:${f}`) + "\n", f));
 }
+
+/**
+ * The commits a release looks up pull requests for: every one since the latest
+ * tag. Before the first release there is no range, only a history to cut off.
+ * @param {string | null} last the latest tag
+ * @param {string} head
+ */
+export const commitsOfRelease = (last, head) => [
+  "rev-list",
+  "--first-parent",
+  ...(last ? [`${last}..${head}`] : ["--max-count=50", head]),
+];
 
 /** @param {string[]} args */
 function cmdPrs(args) {
@@ -585,14 +626,7 @@ function cmdPrs(args) {
   const repo = required(args, "--repo");
   const out = required(args, "--out");
   const last = latestTag(readTags().map((t) => t.name));
-  const range = last ? [`${last}..${head}`] : [head];
-  // Before the first release there is no range, only a history to cut off.
-  const commits = git(
-    "rev-list",
-    "--first-parent",
-    ...(last ? [] : ["--max-count=50"]),
-    ...range,
-  )
+  const commits = git(...commitsOfRelease(last, head))
     .split("\n")
     .filter(Boolean);
   /** @type {Map<number, PullRequest>} */
