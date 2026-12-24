@@ -13,6 +13,7 @@ import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { memoryRouter, type MemoryRouter } from "../_shared/aurora-router.js";
 
 import DatePicker from "./DatePicker.svelte";
+import InDialog from "./DatePickerInDialog.test.svelte";
 
 let router: MemoryRouter;
 /** `true`: the router behaves like SvelteKit's and pushes a real entry. */
@@ -20,8 +21,11 @@ let realEntry = false;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function openAndPick(onselect: (iso: string) => void) {
-  render(DatePicker, { props: { pickerId: "p1", label: "Belegdatum", onselect } });
+async function openAndPick(
+  onselect: (iso: string) => void,
+  show: () => unknown = () => render(DatePicker, { props: { pickerId: "p1", label: "Belegdatum", onselect } }),
+) {
+  await show();
   flushSync();
   screen.getByTestId("date-field-trigger").click();
   flushSync();
@@ -91,6 +95,21 @@ describe("DatePicker sheet and history", () => {
     realEntry = true;
     await openAndPick(onselect);
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("in a dialog that owns an entry: the calendar opens over it, and the dialog stays", async () => {
+    const onselect = vi.fn();
+    const onDismiss = vi.fn();
+    const iso = await openAndPick(onselect, () => {
+      render(InDialog, { props: { onselect, onDismiss } });
+      return screen.findByTestId("date-field-trigger");
+    });
+    await wait(20);
+    expect(onselect).toHaveBeenCalledWith(iso);
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeNull();
+    expect(router.state["edit"]).toBe(true);
+    expect(router.state["datePicker"]).toBeUndefined();
   });
 
   it("never reads SvelteKit's private history key: a stray one without an own entry is no reason for Back", async () => {

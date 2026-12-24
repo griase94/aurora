@@ -194,7 +194,9 @@
 			// swipe close the calendar instead of the page (BottomSheet contract).
 			const before = history.length;
 			const top = history.state;
-			router.pushState('', { datePicker: pickerId });
+			// With the state that is there: a dialog around the field may have its own
+			// entry in it, and would take a state without its key for a Back.
+			router.pushState('', { ...router.state, datePicker: pickerId });
 			// Remember whether the open really pushed an entry (a router stand-in
 			// may only write its shallow state), and which one: the close goes Back
 			// only over the entry it pushed itself, never by reading the

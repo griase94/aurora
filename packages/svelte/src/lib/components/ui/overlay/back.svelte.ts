@@ -14,8 +14,10 @@
  *
  * Mixed in a nested stack, Back has one handler too: while a surface higher
  * up owns a history entry, the surfaces below it hold no armed CloseWatcher
- * (Chromium would hand Back to the lowest watcher first). They re-arm when
- * that surface closes.
+ * (Chromium would hand Back to the lowest watcher first). The same holds for a
+ * surface with `closeOnBack: false` whose caller pushed the entry it opens by (a
+ * calendar, a sort list): Back is that entry's. They re-arm when the surface
+ * closes.
  *
  * One Back closes one layer: Chromium groups watchers created without a user
  * activation in between and closes the whole group, top first, for one Back.
@@ -85,8 +87,10 @@ function closeWatcher(): CloseWatcherCtor | undefined {
 
 /** One running open cycle, in the order the cycles started (bottom first). */
 interface Cycle {
-  /** The surface owns an entry in browser history. */
-  readonly history: boolean;
+  /** The router's history index as the cycle started; null where Back reaches no entry. */
+  readonly index: number | null;
+  /** Back is for an entry this surface opened with, on top of the open surface `below`. */
+  overrides(below: Cycle): boolean;
   /**
    * Arm or disarm for the cycles above; `reorder` re-creates an armed
    * watcher, so watchers stay in stack order. Returns whether a later cycle
@@ -96,10 +100,10 @@ interface Cycle {
 }
 const cycles: Cycle[] = [];
 
-/** Whether a cycle above `cycle` owns a history entry. */
+/** Whether Back is for the history entry of a cycle above `cycle`. */
 function historyAbove(cycle: Cycle): boolean {
   const i = cycles.indexOf(cycle);
-  return i >= 0 && cycles.slice(i + 1).some((c) => c.history);
+  return i >= 0 && cycles.slice(i + 1).some((c) => c.overrides(cycle));
 }
 function syncCycles(): void {
   let reorder = false;
@@ -171,10 +175,15 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   /** Whether the surface owns an entry the browser's Back can reach. */
   const inHistory = () => !!key && router.historyIndex() !== null;
 
+  let startedAt: number | null = null;
   const cycle: Cycle = {
-    get history() {
-      return inHistory();
+    get index() {
+      return startedAt;
     },
+    overrides: (below) =>
+      inHistory() ||
+      // The caller's entry: pushed after the surface below had opened.
+      (!closeOnBack && startedAt !== null && below.index !== null && startedAt > below.index),
     sync(reorder) {
       if (historyAbove(cycle)) {
         disarm();
@@ -318,9 +327,10 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       if (open) return;
       open = true;
       dismissed = false;
+      startedAt = router.historyIndex();
       cycles.push(cycle);
+      if (key || !closeOnBack) syncCycles();
       if (key) {
-        syncCycles();
         stale = null;
         // Landed, or cancelled by the host (the entry stayed ours).
         if (popping && (left(popping.from) || !landing())) popping = null;

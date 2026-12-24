@@ -8,6 +8,10 @@
   `pushState` adds the entry later: `state` and `historyIndex()` then answer for the coming entry
   at once, and `hasShallowEntry()` is false until it is there. If it counts its entries
   (`historyIndex()` is a number), `hasShallowEntry()` has to be true once the entry is there.
+- On a phone the calendar of a date field no longer closes the dialog it stands in: with `historyEntry`
+  on the dialog opening it did, and in Chrome on Android Back did, where it now closes the calendar.
+  The same Back holds for every sheet with `closeOnBack={false}` that opens by an entry of its
+  caller. Do: drop a `historyEntry` you left out because of a date in the form.
 - The title of a Dialog or Sheet draws no focus ring when the surface puts focus on it.
 - Tab past the last control of a Popover or Toggletip whose trigger is the last control of a dialog goes round
   to the dialog's first control; inside another Popover, both close. Before, the focus left the
@@ -36,6 +40,11 @@
       "components": ["sveltekit", "overlay"],
       "look": "same",
       "why": "The history entry of a surface is followed until the router has added it; no markup, class or style changed."
+    },
+    {
+      "components": ["date-field"],
+      "look": "same",
+      "why": "The calendar's entry keeps the state of the surface around it."
     },
     {
       "components": ["popover", "toggletip", "_shared"],
