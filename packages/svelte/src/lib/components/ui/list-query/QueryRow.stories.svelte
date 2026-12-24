@@ -37,7 +37,7 @@
 			{ size: "search", classes: "44px field, up to 400px from 1440 (basis 25rem)", guard: "ListHead.query.test.ts" },
 			{ size: "trigger", classes: "pill 34/30 with a 44px hit area", guard: "FacetTrigger.test.ts" },
 		],
-		tokens: ["--field-edge", "--brand-tint", "--brand-on-tint", "--selection", "--ink-700", "--ink-900"],
+		tokens: ["--field-edge", "--brand-tint", "--au-selected-text", "--selection", "--ink-700", "--ink-900"],
 		related: [
 			"Components/Data display/List query/Overview",
 			"Components/Data display/ListHead",
