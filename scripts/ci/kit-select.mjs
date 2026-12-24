@@ -21,8 +21,9 @@
  *    skip themselves unless ATLAS_JOB=1) and the vitest config they run with.
  *  - `site` runs on the shared inputs and on the docs app outside its tests.
  *  - A package file starts the Atlas and the site, except in the folders no
- *    docs build reads (UNREAD_BY_DOCS). Releases do not ask this script: they
- *    build and pack everything, and every merge builds the site it deploys.
+ *    docs build reads (UNREAD_BY_DOCS in kit-units.mjs). Releases do not ask
+ *    this script: they build and pack everything, and every merge builds the
+ *    site it deploys.
  *  - The label `ci:full` forces all three in full, whatever the diff, on a
  *    pull request that is ready for review.
  *  - A draft pull request runs none of the three (its author is still
@@ -49,7 +50,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { kitSelector } from "./kit-units.mjs";
+import { kitSelector, unreadByDocs } from "./kit-units.mjs";
 
 /** The label that forces the full kit, Atlas and site on a pull request. */
 export const FORCE_LABEL = "ci:full";
@@ -73,17 +74,6 @@ const SHARED = [
 ];
 /** The packages: the Atlas and the site build them, the kit asks the graph. */
 const PACKAGES = /^packages\//;
-/**
- * What the package ships beside its code and no docs build reads. The same
- * list as `UNREAD_DIRS` in apps/docs/scripts/kit-tree.ts, where both builds
- * refuse a module from there; tests/unit/kit-unread-folders.test.ts holds the
- * two together and fails when a docs build starts to read one.
- */
-export const UNREAD_BY_DOCS = [
-  "packages/svelte/codemods",
-  "packages/svelte/skills",
-  "packages/svelte/upgrade-notes",
-];
 const DOCS = /^apps\/docs\//;
 const KIT_SPEC = /^apps\/docs\/tests\/kit\/[^/]+\.spec\.ts$/;
 /** The screenshot spec and its baselines: only a full run compares them. */
@@ -178,9 +168,7 @@ export function kitSelection({
 
   const packages = paths.filter((p) => PACKAGES.test(p));
   const docs = paths.filter((p) => DOCS.test(p));
-  const built = packages.some(
-    (p) => !UNREAD_BY_DOCS.some((dir) => p.startsWith(`${dir}/`)),
-  );
+  const built = packages.some((p) => !unreadByDocs(p));
   const atlas =
     built ||
     docs.some((p) => !KIT_OWN.test(p)) ||

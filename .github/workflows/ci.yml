@@ -645,9 +645,12 @@ jobs:
           fi
           kit=true
           [ "$KIT" = none ] && kit=false
-          cheap="$(jq -r '"\(.static.result) \(.unit.result)"' <<<"$NEEDS")"
-          [ "$cheap" = "success success" ] ||
-            echo "::notice title=ci-ok::the browser jobs (kit, atlas, sveltekit) start only after a green static and unit; the label ci:full runs them after a red one too"
+          # Selected and skipped, beside a red cheap job: say why, once.
+          waited="$(jq -r --argjson selected "{\"kit\": $kit, \"atlas\": ${ATLAS:-false}, \"sveltekit\": ${SVELTEKIT:-false}}" \
+            'if .static.result == "success" and .unit.result == "success" then empty
+             else [to_entries[] | select($selected[.key] and .value.result == "skipped") | .key] | join(", ") end' <<<"$NEEDS")"
+          [ -z "$waited" ] ||
+            echo "::notice title=ci-ok::$waited did not run: these jobs start only after a green static and unit; the label ci:full runs them after a red one too"
           expect changes true
           expect static true
           expect unit true

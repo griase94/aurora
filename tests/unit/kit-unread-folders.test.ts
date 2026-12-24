@@ -2,13 +2,14 @@
 /**
  * The folders of the package that no docs build reads (`UNREAD_DIRS` in
  * apps/docs/scripts/kit-tree.ts): its codemods, its skills and its upgrade
- * notes. CI runs neither the Atlas nor the site for a pull request that only
- * changes those (scripts/ci/kit-select.mjs), so the day a docs build starts to
- * read one, that has to be red here. Then take the folder out of both lists.
+ * notes. CI runs no kit, no Atlas and no site for a pull request that only
+ * changes those (scripts/ci/kit-units.mjs, kit-select.mjs), so the day a docs
+ * build or a spec of those jobs starts to read one, that has to be red here.
+ * Then take the folder out of both lists.
  *
- * The three ways a build could come to read them: a module it loads (the
- * guard in both Vite builds), a path in the docs app's scripts and sources,
- * and a walk over the whole package that finds a file there.
+ * The three ways one could come to read them: a module a build loads (the
+ * guard in both Vite builds), a path in the sources of the builds and the
+ * specs, and a walk over the whole package that finds a file there.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -24,7 +25,7 @@ import {
   kitTreeGuard,
   UNREAD_DIRS,
 } from "../../apps/docs/scripts/kit-tree";
-import { UNREAD_BY_DOCS } from "../../scripts/ci/kit-select.mjs";
+import { UNREAD_BY_DOCS } from "../../scripts/ci/kit-units.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url)).replace(
   /\/$/,
@@ -68,21 +69,38 @@ describe("the folders no docs build reads", () => {
 
   it("fail both Vite builds when a module comes from one", () => {
     for (const dir of UNREAD_DIRS) {
-      expect(guard(`${dir}/README.md`), dir).toContain("kit-select.mjs");
+      expect(guard(`${dir}/README.md`), dir).toContain("kit-units.mjs");
       expect(insideKit(`${dir}/README.md`), dir).toBe(false);
     }
     expect(guard("packages/svelte/src/lib/index.ts")).toBeNull();
     expect(guard("packages/svelte/templates/cli.mjs")).toBeNull();
   });
 
-  it("are named by no script, config or source of the docs app", () => {
-    const sources = tracked("apps/docs", ...KIT_ROOT_FILES).filter(
+  it("are named by no source of the docs builds and of the specs that read them", () => {
+    const sources = tracked(
+      "apps/docs",
+      "packages/*/src/*",
+      "tests/_helpers",
+      "tests/unit/kit-showcase-*",
+      ...KIT_ROOT_FILES,
+    ).filter(
       (f) =>
         /\.(?:[cm]?[jt]s|svelte|mdx|css|html|json)$/.test(f) &&
-        !f.startsWith("apps/docs/tests/") &&
         // Their own list.
         f !== "apps/docs/scripts/kit-tree.ts",
     );
+    // A pattern that matches no file would pass without reading a line.
+    for (const part of [
+      "apps/docs/scripts/",
+      "apps/docs/tests/atlas/",
+      "packages/svelte/src/",
+      "packages/tokens/src/",
+      "tests/unit/kit-showcase-",
+    ])
+      expect(
+        sources.some((f) => f.startsWith(part)),
+        part,
+      ).toBe(true);
     const found = sources.flatMap((file) =>
       readFileSync(`${REPO}/${file}`, "utf8")
         .split("\n")

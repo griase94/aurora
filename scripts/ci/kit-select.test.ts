@@ -18,9 +18,8 @@ import {
   main,
   shardsFor,
   summary,
-  UNREAD_BY_DOCS,
 } from "./kit-select.mjs";
-import type { KitUnits } from "./kit-units.mjs";
+import { UNREAD_BY_DOCS, type KitUnits } from "./kit-units.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const SCRIPT = fileURLToPath(new URL("./kit-select.mjs", import.meta.url));
@@ -538,7 +537,11 @@ describe("ci.yml uses the selection fail-closed", () => {
           /contains\(fromJSON\('\["full", "units", "specs"\]'\), needs\.changes\.outputs\.kit\)/g,
           selected,
         ],
-        [/needs\.changes\.outputs\.(?:atlas|sveltekit) == 'true'/g, selected],
+        // Its own output, not another job's.
+        [
+          new RegExp(`needs\\.changes\\.outputs\\.${name} == 'true'`, "g"),
+          selected,
+        ],
       ];
       let rule = jobs[name]!.if;
       for (const [re, value] of terms) rule = rule.replace(re, String(value));
@@ -673,6 +676,11 @@ describe("ci.yml uses the selection fail-closed", () => {
       expect(r.status).toBe(1);
       expect(r.stdout).toContain("start only after a green static and unit");
       expect(ok({}, []).stdout).not.toContain("start only after");
+      // Nothing waited: a draft, or `ci:full` after a red unit test.
+      expect(
+        ok({ ...none, LANE: "draft" }, ["unit", ...browser]).stdout,
+      ).not.toContain("start only after");
+      expect(ok({}, ["unit"]).stdout).not.toContain("start only after");
     });
 
     it.skipIf(!jq)("says selected or full, the shards and the reason", () => {

@@ -240,10 +240,10 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   The jobs that drive a browser (`kit`, `atlas`, `sveltekit`) start once `static` and `unit` are
   green. After a red one they are skipped and `ci-ok` is red: push the fix, or, when the red was not
   the change's fault, re-run the failed jobs, which starts them too. With `ci:full` they run after a
-  red `static` or `unit` as well: use it when you want every fault from one run. A pull request that
-  changes only `packages/svelte/{codemods,skills,upgrade-notes}` in the packages and the docs runs no
-  `kit`, `atlas` or `site`, because no docs build reads those folders
-  (`tests/unit/kit-unread-folders.test.ts`); `pack` still does, and a release builds everything.
+  red `static` or `unit` as well: use it when you want every fault from one run. No docs build reads
+  `packages/svelte/{codemods,skills,upgrade-notes}` (`tests/unit/kit-unread-folders.test.ts` holds
+  that), so a change to those folders starts no `kit`, `atlas` or `site` by itself; `unit` and `pack`
+  still run, and a release builds everything.
   The first kit shard keeps the built Handbook as the artifact `handbook-<head sha>` for three days:
   `gh run download <run> -n handbook-<head sha> -D <dir>`,
   then serve `<dir>` with any static file server. `kit-nightly.yml` runs the whole kit on

@@ -20,8 +20,8 @@ export const KIT_DIRS = ["apps/docs", "packages", "examples", "node_modules"];
 
 /**
  * Folders of the package that no docs build reads: what it ships for upgrades
- * and for agents. CI runs neither the Atlas nor the site for a change to them
- * alone (`UNREAD_BY_DOCS` in scripts/ci/kit-select.mjs), so a build that needs
+ * and for agents. CI runs no kit, no Atlas and no site for a change to them
+ * alone (`UNREAD_BY_DOCS` in scripts/ci/kit-units.mjs), so a build that needs
  * one takes it out of both lists; tests/unit/kit-unread-folders.test.ts holds
  * that.
  */
@@ -106,8 +106,8 @@ export function kitTreeGuard(repo: string): Plugin {
       const unread = unreadDir(rel);
       if (unread)
         this.error(
-          `${rel}: no docs build reads ${unread} so far, and CI skips the Atlas and the site for a change to it. ` +
-            "To read it, take it out of UNREAD_DIRS (apps/docs/scripts/kit-tree.ts) and UNREAD_BY_DOCS (scripts/ci/kit-select.mjs)",
+          `${rel}: no docs build reads ${unread} so far, and CI skips the kit, the Atlas and the site for a change to it. ` +
+            "To read it, take it out of UNREAD_DIRS (apps/docs/scripts/kit-tree.ts) and UNREAD_BY_DOCS (scripts/ci/kit-units.mjs)",
         );
       else if (!insideKit(rel))
         this.error(
