@@ -26,8 +26,17 @@ export type MeterStatus =
 /** The share at which each named `warnAt` starts to warn. */
 export const WARN_AT = { early: 0.7, regular: 0.8, late: 0.9 } as const;
 
-/** Binary fractions fall a hair short of the decimal they stand for. */
-const HAIR = 1e-9;
+/**
+ * Binary fractions fall a hair short of the decimal they stand for, or past
+ * it. Narrow enough that one cent on ten million is still a cent.
+ */
+const HAIR = 1e-12;
+
+/** `value`, or `max` itself where only the rounding of fractions parts them. */
+export const snap = (value: number, max: number): number =>
+  Number.isFinite(max) && Math.abs(value - max) <= Math.abs(max) * HAIR
+    ? max
+    : value;
 
 /** The warning share of a `warnAt`; one outside 0 to 1 falls back to `regular`. */
 export function warnShare(warnAt: MeterWarnAt): number {
@@ -57,7 +66,7 @@ export function measure(
   warnAt: MeterWarnAt = "regular",
 ): Measure {
   const whole = Number.isFinite(max) && max > 0;
-  const amount = Number.isFinite(value) ? Math.max(0, value) : 0;
+  const amount = drawable(snap(value, max));
 
   if (!whole) {
     // An allowance of nothing is still exceeded by something.
@@ -110,7 +119,8 @@ export interface Percent {
  * Rounds down below the whole, so 99.6 % never reads as done, and to the
  * nearest above it.
  */
-export function percentOf(value: number, max: number): Percent {
+export function percentOf(given: number, max: number): Percent {
+  const value = snap(given, max);
   const exact = (value * 100) / max;
   if (value > 0 && exact < 1 - HAIR) return { percent: 0, little: true };
   if (value >= max) return { percent: Math.round(exact), little: false };

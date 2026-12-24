@@ -42,10 +42,22 @@ test("nearly full leaves a gap at the end, and full does not", async ({
         );
       }),
     );
-  // The story: nothing, a part, 99.6 %, all.
-  expect(gaps).toHaveLength(4);
-  expect(gaps[2]).toBeGreaterThanOrEqual(2);
-  expect(gaps[3]).toBeLessThan(0.5);
+  // The story: nothing, a little, a part, 99.6 %, all.
+  expect(gaps).toHaveLength(5);
+  expect(gaps[3]).toBeGreaterThanOrEqual(2);
+  expect(gaps[4]).toBeLessThan(0.5);
+});
+
+test("a little is still a dot, as wide as the bar is high", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(`${METER}--goal`));
+  const fills = page.locator('[data-slot="meter-fill"]');
+  const nothing = (await fills.nth(0).boundingBox())!;
+  const little = (await fills.nth(1).boundingBox())!;
+  expect(nothing.width).toBeLessThan(0.5);
+  expect(little.width).toBeGreaterThanOrEqual(7.99);
+  expect(Math.abs(little.width - little.height)).toBeLessThan(0.5);
 });
 
 test("a small part of a stacked bar is at least 4 px wide", async ({

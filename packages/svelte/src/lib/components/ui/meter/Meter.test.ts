@@ -68,6 +68,27 @@ describe("Meter: words", () => {
     expect(text("meter-readout")).toBe("5");
   });
 
+  it("a sum of fractions reaches its whole, with nothing over", () => {
+    const sum = { ...base, value: 0.1 + 0.2, max: 0.3 };
+    render(Meter, { ...sum, meaning: "limit" });
+    expect(spoken()).toBe("0.3 of 0.3, limit reached");
+    expect(text("meter-captions")).toBe("Limit reached");
+    cleanup();
+    render(Meter, { ...sum, meaning: "limit", readout: "remaining" });
+    expect(text("meter-readout")).toBe("0 left");
+  });
+
+  it("a missing figure is a dash, read as no value", () => {
+    for (const readout of ["of", "percent", "remaining"] as const) {
+      render(Meter, { ...base, value: Number.NaN, readout });
+      expect(text("meter-value")).toBe("\u2013");
+      expect(text("meter-readout")).toBe("No value \u2013");
+      expect(spoken()).toBe("No value");
+      expect(slot("meter-track")?.dataset["fill"]).toBe("none");
+      cleanup();
+    }
+  });
+
   it("takes an instance's own words", () => {
     render(Meter, {
       ...base,

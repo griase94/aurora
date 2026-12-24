@@ -134,7 +134,10 @@ too soon), `late` (90 %) or a share between 0 and 1.
 <Canvas of={Stories.Loading} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
 
-A `max` of 0, or one that is no number, leaves the bar empty. The words stay true.
+A `max` of 0, or one that is no number, leaves the bar empty. The words stay true. A
+`value` that is no number is a missing figure: a dash, read as "No value".
+
+<Canvas of={Stories.Missing} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 

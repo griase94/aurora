@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
-	import type { ItemState } from "../../../engines/collection/index.js";
+	import type { Accessors, ItemState, Option, OptionKey } from "../../../engines/collection/index.js";
 	import type { Tone } from "../../../styles/tone.js";
 	import type { WithElementRef } from "../../../utils.js";
 	import type { MeterMessages } from "./messages.js";
@@ -31,18 +31,20 @@
 		fill: string;
 	}
 
-	export type StackedMeterProps<T, K extends string = string> = WithElementRef<
+	export type StackedMeterProps<T, K extends string = OptionKey<T>> = WithElementRef<
 		Omit<HTMLAttributes<HTMLDivElement>, "children">
-	> & {
+	> &
+		// `getKey` and `getLabel` are required unless the parts are `Option`s.
+		Accessors<T, K> & {
 		/** The visible label; it names the bar and the legend. */
 		label: string;
 		/** The parts, in the order of the bar and the legend. */
 		items: readonly T[];
-		/** A part's identity. */
-		getKey: (item: T) => K;
-		/** A part's name in the legend. */
-		getLabel: (item: T) => string;
-		/** How much a part is, in the unit `format` reads. One of 0 stays in the legend and leaves the bar. */
+		/** A part's identity; default `item.value`. */
+		getKey?: (item: T) => K;
+		/** A part's name in the legend; default `item.label`. */
+		getLabel?: (item: T) => string;
+		/** How much a part is, in the unit `format` reads. One of 0 stays in the legend and leaves the bar; one below 0 or no number counts as 0, in the total too. */
 		getValue: (item: T) => number;
 		/** How a part stands: it takes the tone's mark. For a state only. */
 		getTone?: (item: T) => Tone | undefined;
@@ -69,7 +71,7 @@
 	};
 </script>
 
-<script lang="ts" generics="T, K extends string = string">
+<script lang="ts" generics="T, K extends string = OptionKey<T>">
 	/**
 	 * @component
 	 * StackedMeter: how one whole splits into parts, with the parts in words
@@ -84,7 +86,7 @@
 	import { statusMessages } from "../skeleton/messages.js";
 	import { meterMessages } from "./messages.js";
 	import MeterHead from "./MeterHead.svelte";
-	import { drawable, inkStep, roundShares } from "./meter-math.js";
+	import { drawable, inkStep, roundShares, snap } from "./meter-math.js";
 	import { allFigure, around, decimalOf } from "./readout.js";
 
 	let {
@@ -92,8 +94,8 @@
 		class: className,
 		label,
 		items,
-		getKey,
-		getLabel,
+		getKey = (it: T) => (it as Option<K>).value,
+		getLabel = (it: T) => (it as Option).label,
 		getValue,
 		getTone,
 		getFill,
@@ -119,14 +121,15 @@
 	const percents = $derived(new Intl.NumberFormat(aurora.locale, { style: "percent", maximumFractionDigits: 0 }));
 	const show = $derived(format ?? ((n: number) => numbers.format(n)));
 
-	const total = $derived(items.reduce((sum, it) => sum + getValue(it), 0));
-	const drawn = $derived(items.reduce((sum, it) => sum + drawable(getValue(it)), 0));
-	const whole = $derived(max !== undefined && Number.isFinite(max) ? Math.max(max, drawn) : drawn);
-	/** What the parts leave of the whole; a hair is the rounding of fractions, not room. */
-	const free = $derived(whole - drawn > whole * 1e-9 ? whole - drawn : 0);
+	/** One rule for the total, the bar and the shares: what cannot be drawn counts as 0. */
+	const amountOf = (it: T) => drawable(getValue(it));
+	const sum = $derived(items.reduce((all, it) => all + amountOf(it), 0));
+	const total = $derived(max === undefined ? sum : snap(sum, max));
+	const whole = $derived(max !== undefined && Number.isFinite(max) ? Math.max(max, total) : total);
+	const free = $derived(whole - total);
 
 	const parts = $derived.by(() => {
-		const shares = roundShares([...items.map((it) => getValue(it)), free]);
+		const shares = roundShares([...items.map(amountOf), free]);
 		const own = items.map((it) => {
 			const tone = getTone?.(it);
 			return getFill?.(it) ?? (tone ? toneVar(tone, "dot") : undefined);
@@ -135,7 +138,7 @@
 		const steps = own.filter((fill) => !fill).length;
 		let step = 0;
 		return items.map((it, index) => {
-			const amount = drawable(getValue(it));
+			const amount = amountOf(it);
 			const share = shares[index]!;
 			const little = amount > 0 && share === 0;
 			const one = percents.format(0.01);
@@ -145,7 +148,7 @@
 				key: getKey(it),
 				label: getLabel(it),
 				amount,
-				value: show(getValue(it)),
+				value: show(amount),
 				share: little ? t.underPercent({ percent: one }) : percents.format(share / 100),
 				spokenShare: little ? t.underPercentSpoken({ percent: one }) : percents.format(share / 100),
 				fill:
@@ -158,7 +161,7 @@
 	const words = $derived.by(() => {
 		if (readout === "none") return undefined;
 		if (typeof readout === "function")
-			return allFigure(readout({ total, max: whole, share: whole > 0 ? drawn / whole : 0, format: show }));
+			return allFigure(readout({ total, max: whole, share: whole > 0 ? total / whole : 0, format: show }));
 		// With room left, the bar shows a share of something: the words name it.
 		return free > 0
 			? around(show(total), (figure) => t.amountOf({ value: figure, max: show(whole) }))

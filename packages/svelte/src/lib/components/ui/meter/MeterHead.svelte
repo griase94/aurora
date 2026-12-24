@@ -12,6 +12,8 @@
 		layout: "line" | "figure";
 		/** The readout; none leaves the label alone. */
 		parts?: ReadoutParts;
+		/** Set where there is no figure: `parts` draws the dash, and this is read in its place. */
+		noValue?: string;
 		/** The decimal separator the figure was written with. */
 		decimal: string;
 		/** The sign of a state, before the readout. */
@@ -21,7 +23,7 @@
 		loadingLabel?: string;
 	}
 
-	let { labelId, label, layout, parts, decimal, glyph: Glyph, glyphClass, loadingLabel }: Props = $props();
+	let { labelId, label, layout, parts, noValue, decimal, glyph: Glyph, glyphClass, loadingLabel }: Props = $props();
 
 	const quiet = $derived(parts ? quieten(parts.figure, decimal) : undefined);
 	/** The figure's length in digits; its quieter ends count about half. */
@@ -34,6 +36,10 @@
 	const gapBefore = $derived(before !== (parts?.before ?? "") ? " " : "");
 	const gapAfter = $derived(after !== (parts?.after ?? "") ? " " : "");
 </script>
+
+{#snippet unread()}
+	{#if noValue}<span class="sr-only">{noValue}</span>{/if}
+{/snippet}
 
 {#snippet mark(size: string)}
 	{#if Glyph}
@@ -56,9 +62,10 @@
 		{:else if parts && quiet}
 			<!-- The figure's own size container: it steps down to the card's width before it would leave it. -->
 			<div class="@container min-w-0">
-				<div data-slot="meter-readout" class={cn("flex min-w-0 gap-2 text-figure-s tabular-nums text-ink-900", Glyph && "[--figure-fit-basis:calc(100cqi-1.75rem)]")}>
+				<div data-slot="meter-readout" class={cn("relative flex min-w-0 gap-2 text-figure-s tabular-nums text-ink-900", Glyph && "[--figure-fit-basis:calc(100cqi-1.75rem)]")}>
+					{@render unread()}
 					{@render mark("size-5")}
-					<span class="min-w-0"
+					<span class="min-w-0" aria-hidden={noValue ? "true" : undefined}
 						>{#if before}<span class="text-figure-ratio-of [--figure-ratio-of-size:var(--text-body)]">{before}</span>{gapBefore}{/if}<span
 							data-slot="meter-value"
 							class="text-figure-fit [--figure-fit-max:var(--text-figure-s)] [--figure-fit-min:max(var(--text-body),min(var(--text-lead),calc(100cqi/(var(--figure-chars)*0.62))))]"
@@ -79,9 +86,10 @@
 		{#if loadingLabel}
 			<Skeleton lineRole="lead" label={loadingLabel} class="w-20" />
 		{:else if parts}
-			<span data-slot="meter-readout" class="flex min-w-0 items-baseline gap-1.5 text-lead tabular-nums">
+			<span data-slot="meter-readout" class="relative flex min-w-0 items-baseline gap-1.5 text-lead tabular-nums">
+				{@render unread()}
 				{@render mark("size-4")}
-				<span class="min-w-0"
+				<span class="min-w-0" aria-hidden={noValue ? "true" : undefined}
 					>{#if before}<span class="text-body whitespace-nowrap text-ink-500">{before}</span>{gapBefore}{/if}<span
 						data-slot="meter-value"
 						class={cn("font-semibold text-ink-900", (before || after) && "whitespace-nowrap")}>{parts.figure}</span

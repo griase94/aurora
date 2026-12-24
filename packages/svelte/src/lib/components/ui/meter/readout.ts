@@ -16,15 +16,15 @@ export interface ReadoutParts {
 /** A private-use character: no message and no formatter writes it. */
 const MARK = "\uE000";
 
-/** The parts of a message around the `figure` it is given. */
+/** The parts of a message around the `figure` it is given; one that says it twice is split at the first. */
 export function around(
   figure: string,
   message: (figure: string) => string,
 ): ReadoutParts {
-  const [before = "", after] = message(MARK).split(MARK);
+  const [before = "", ...after] = message(MARK).split(MARK);
   // A message that leaves the figure out is shown as it is.
-  if (after === undefined) return { before: "", figure: before, after: "" };
-  return { before, figure, after };
+  if (!after.length) return { before: "", figure: before, after: "" };
+  return { before, figure, after: after.join(figure) };
 }
 
 /** A text that is all figure. */

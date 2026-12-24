@@ -139,6 +139,7 @@
 	{@const label = COPY[lang].receipts}
 	<div class="flex max-w-md flex-col gap-6">
 		<Meter {label} value={0} max={24} />
+		<Meter {label} value={3} max={2500} readout="percent" />
 		<Meter {label} value={18} max={24} />
 		<Meter {label} value={2490} max={2500} readout="percent" />
 		<Meter {label} value={24} max={24} />
@@ -241,6 +242,12 @@
 
 <Story name="Readouts" exportName="Readouts" tags={["!dev"]}>
 	{#snippet template()}{@render readouts("en")}{/snippet}
+</Story>
+
+<Story name="Missing figure" exportName="Missing" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="max-w-md"><Meter label="Receipts checked" value={Number.NaN} max={24} /></div>
+	{/snippet}
 </Story>
 
 <Story name="Own words" exportName="OwnWords" tags={["!dev"]}>

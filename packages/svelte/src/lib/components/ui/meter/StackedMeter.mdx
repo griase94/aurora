@@ -33,6 +33,7 @@ A sum and its parts. The legend is the answer, in the order of the bar.
 
 ### Rules
 
+- Parts of the shape `Option` (`value`, `label`) need no `getKey` and no `getLabel`.
 - Keep it to a handful of parts, in an order people know: by age, by step, or the largest first.
 - Use `getTone` only where a part is a state. A category without a colour of its own takes ink.
 - Keep a part of 0 in `items`: that there is none of it is an answer too.
@@ -103,8 +104,11 @@ the value in it: they are what a screen reader gets.
 <Canvas of={Stories.Edges} sourceState="none" withToolbar={false} />
 
 A small part stays visible, at least 4 px wide. A part of 0 leaves the bar and stays in
-the legend, quiet and with a hollow swatch. The shares are rounded so that they add up to
-100 %.
+the legend, quiet and with a hollow swatch. A value below 0, or one that is no number,
+counts as 0 in the total, the bar and the shares.
+
+The shares are rounded so that they add up to 100 %. The one exception: beside parts of
+less than 1 % the largest reads as 99 % at most, because it is not all of it.
 
 <Canvas of={Stories.Loading} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />

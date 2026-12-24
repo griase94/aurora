@@ -27,7 +27,7 @@
 	type Base = WithElementRef<
 		Omit<HTMLAttributes<HTMLDivElement>, "children" | "role" | "aria-label" | "aria-labelledby">
 	> & {
-		/** How much there is, in the unit `format` reads. */
+		/** How much there is, in the unit `format` reads. One that is no number (`NaN`) is a missing figure: a dash and an empty bar. */
 		value: number;
 		/** The whole: the goal, or the limit. */
 		max: number;
@@ -87,6 +87,7 @@
 	 * share that stands, never for a task that runs.
 	 */
 	import { cn } from "../../../utils.js";
+	import { commonMessages } from "../_shared/common-messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { toneGlyph, toneIcon, toneVar } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
@@ -94,7 +95,7 @@
 	import { meterMessages } from "./messages.js";
 	import MeterHead from "./MeterHead.svelte";
 	import { METER_FILL } from "./meter-looks.js";
-	import { drawable, measure, percentOf, warnShare } from "./meter-math.js";
+	import { drawable, measure, percentOf, snap, warnShare } from "./meter-math.js";
 	import { allFigure, around, decimalOf, textOf, type ReadoutParts } from "./readout.js";
 
 	let {
@@ -123,32 +124,37 @@
 	const aurora = useAurora();
 	const t = useMessages(meterMessages, () => messages);
 	const status = useMessages(statusMessages);
+	const common = useMessages(commonMessages);
 
 	const numbers = $derived(new Intl.NumberFormat(aurora.locale));
 	const percents = $derived(new Intl.NumberFormat(aurora.locale, { style: "percent", maximumFractionDigits: 0 }));
 	const show = $derived(format ?? ((n: number) => numbers.format(n)));
 
-	const m = $derived(measure(value, max, meaning, warnAt));
+	const missing = $derived(!Number.isFinite(value));
+	/** What the bar and the words read: `0.1 + 0.2` against `0.3` is all of it. */
+	const amount = $derived(snap(value, max));
+	const m = $derived(measure(amount, max, meaning, warnAt));
 	const bare = $derived(layout === "bare");
 
 	function percentWords(spoken: boolean): string {
-		const { percent, little } = percentOf(value, max);
+		const { percent, little } = percentOf(amount, max);
 		if (!little) return percents.format(percent / 100);
 		const one = percents.format(0.01);
 		return spoken ? t.underPercentSpoken({ percent: one }) : t.underPercent({ percent: one });
 	}
 
 	function words(spoken: boolean): ReadoutParts {
+		if (missing) return allFigure(spoken ? common.noValue : "\u2013");
 		if (typeof readout === "function")
-			return allFigure(readout({ value, max, share: m.share, state: m.status, format: show }));
+			return allFigure(readout({ value: amount, max, share: m.share, state: m.status, format: show }));
 		// Without a whole there is no share and no rest: the value itself stays true.
-		if (!Number.isFinite(max)) return allFigure(show(value));
+		if (!Number.isFinite(max)) return allFigure(show(amount));
 		if (readout === "percent" && m.whole) return allFigure(percentWords(spoken));
 		if (readout === "remaining")
-			return value > max
-				? around(show(value - max), (figure) => t.amountOver({ value: figure }))
-				: around(show(max - value), (figure) => t.amountLeft({ value: figure }));
-		return around(show(value), (figure) => t.amountOf({ value: figure, max: show(max) }));
+			return amount > max
+				? around(show(amount - max), (figure) => t.amountOver({ value: figure }))
+				: around(show(max - amount), (figure) => t.amountLeft({ value: figure }));
+		return around(show(amount), (figure) => t.amountOf({ value: figure, max: show(max) }));
 	}
 
 	const parts = $derived(words(false));
@@ -186,7 +192,7 @@
 			m.status === "over"
 				? readout === "remaining"
 					? t.captionOver
-					: t.amountOver({ value: show(value - max) })
+					: t.amountOver({ value: show(amount - max) })
 				: m.status === "reached"
 					? t.captionReached
 					: undefined;
@@ -207,7 +213,7 @@
 
 	/** What the bar tells assistive technology; over the whole the number stays at it and the text says more. */
 	const top = $derived(m.whole ? max : 1);
-	const now = $derived(m.whole ? Math.min(drawable(value), max) : 0);
+	const now = $derived(m.whole ? Math.min(drawable(amount), max) : 0);
 	/** In the bare layout the root is the bar. A bar without a figure is no meter yet. */
 	const rootRole = $derived(
 		!bare
@@ -261,6 +267,7 @@
 			label={label ?? ""}
 			layout={layout === "figure" ? "figure" : "line"}
 			{parts}
+			noValue={missing && !loading ? common.noValue : undefined}
 			decimal={decimalOf(aurora.locale)}
 			glyph={loading ? undefined : sign?.glyph}
 			glyphClass={sign?.glyphClass}

@@ -86,6 +86,36 @@ describe("StackedMeter", () => {
     expect(fill(overdue)).toContain("critical");
   });
 
+  it("a part that cannot be drawn counts as 0 everywhere", () => {
+    const amounts = [300, -50, Number.NaN];
+    render(StackedMeter, {
+      ...base,
+      items: FEES.en.map((p, i) => ({ ...p, amount: amounts[i]! })),
+    } as never);
+    expect(words(slots("meter-readout")[0])).toBe("300");
+    expect(slots("stacked-meter-item").map(words)).toEqual([
+      "Paid 300 100%",
+      "Open 0 0%",
+      "Overdue 0 0%",
+    ]);
+  });
+
+  it("reads the default shape without getKey and getLabel", () => {
+    const items = [
+      { value: "a", label: "Hall", count: 3 },
+      { value: "b", label: "Studio", count: 1 },
+    ];
+    render(StackedMeter, {
+      label: "Rooms",
+      items,
+      getValue: (it: (typeof items)[number]) => it.count,
+    } as never);
+    expect(slots("stacked-meter-item").map(words)).toEqual([
+      "Hall 3 75%",
+      "Studio 1 25%",
+    ]);
+  });
+
   it("nothing at all is an empty track", () => {
     render(StackedMeter, {
       ...base,

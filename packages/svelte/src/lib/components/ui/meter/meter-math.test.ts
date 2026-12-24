@@ -6,6 +6,7 @@ import {
   measure,
   percentOf,
   roundShares,
+  snap,
   warnShare,
 } from "./meter-math.js";
 import { around, decimalOf, quieten, textOf } from "./readout.js";
@@ -51,6 +52,25 @@ describe("measure: a limit", () => {
     expect(measure(10, 50, "limit").notch).toBe(0.8);
     expect(measure(50, 50, "limit", "late").notch).toBe(0.9);
     expect(measure(100, 50, "limit").notch).toBe(0.5);
+  });
+});
+
+describe("sums of fractions", () => {
+  it("a hair past the whole is the whole, a hair short of it too", () => {
+    expect(measure(0.1 + 0.2, 0.3, "limit").status).toBe("reached");
+    expect(measure(0.7 + 0.1, 0.8)).toMatchObject({
+      status: "full",
+      fill: "all",
+      share: 1,
+    });
+    expect(percentOf(0.7 + 0.1, 0.8)).toEqual({ percent: 100, little: false });
+    expect(snap(0.1 + 0.2, 0.3)).toBe(0.3);
+    expect(snap(5, Number.POSITIVE_INFINITY)).toBe(5);
+  });
+
+  it("one cent on ten million is still one cent", () => {
+    expect(measure(1_000_000_001, 1_000_000_000, "limit").status).toBe("over");
+    expect(measure(999_999_999, 1_000_000_000).status).toBe("partial");
   });
 });
 
@@ -141,6 +161,8 @@ describe("the words", () => {
     expect(back.before).toBe("10 \u306e\u3046\u3061 ");
     expect(textOf(back)).toBe("10 \u306e\u3046\u3061 1");
     expect(around("6", () => "enough").figure).toBe("enough");
+    const twice = around("6", (n) => `${n} left, only ${n}`);
+    expect(twice).toEqual({ before: "", figure: "6", after: " left, only 6" });
   });
 
   it.each([
