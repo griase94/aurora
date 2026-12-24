@@ -158,13 +158,13 @@ export async function news(call) {
       (r) =>
         r.verdict === "fixed-in" || r.to.some((t) => /^(?:pr|issue):/.test(t)),
     )
-    .flatMap(({ id, saw, landed, seen }) => {
+    .flatMap(({ id, saw, why, landed, seen }) => {
       const prints = new Set(
         seen.flatMap((s) => (s.app === app.id && s.print) || []),
       );
       return [...prints]
         .flatMap((print) => tracesOf(open, print))
-        .map((place) => ({ ...place, id, saw, landed }));
+        .map((place) => ({ ...place, id, saw, why, landed }));
     });
   const look = leftToAPerson(open, landed, rules);
   const solved = solve(call, rules);
@@ -190,7 +190,7 @@ export async function news(call) {
     remove
       .map(
         (r) =>
-          `- ${r.path}:${r.line} landed in ${r.landed}${upgrade(r.landed)}: ${r.saw} (${r.id})`,
+          `- ${r.path}:${r.line} landed in ${r.landed}${upgrade(r.landed)}: ${r.saw} -> ${r.why} (${r.id})`,
       )
       .join("\n") || "Nothing yet.",
     ...(look.length

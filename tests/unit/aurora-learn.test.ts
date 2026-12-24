@@ -1404,6 +1404,8 @@ describe("repeated overrides", () => {
     expect(said().split("You can delete this")[1]).toContain(
       "src/c.svelte:2 landed in 0.5.0",
     );
+    // what to take instead stands in the verdict
+    expect(said()).toContain(`-> ${WHY[1]} (${id})`);
     expect(only().state).toBe("landed");
     commit("app-one", all(PAGE));
     await run("news", "one");
