@@ -129,10 +129,10 @@
     --au-selected: var(--au-primary-fill);
     /* text and marks on the selected fill (>= 4.5:1) */
     --au-on-selected: var(--au-primary-on);
-    /* quiet ground of a selected row, option card or day range */
+    /* quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it) */
     --au-selected-tint: color-mix(
       in oklab,
-      var(--au-selected) var(--au-tint-mix),
+      var(--au-selected-tint-source) var(--au-tint-mix),
       var(--au-tint-ground)
     );
     /* text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card) */

@@ -51,7 +51,10 @@ Roles, by family:
   `--au-primary-tint-source` (the tints) and `--au-primary-mix-source` (the
   edge and the text highlight); a generated brand takes both from its ramp's
   solid step, so a white or pale seed in Light and a dark one in Dark still
-  give a tint, an edge and a highlight that show.
+  give a tint, an edge and a highlight that show. The tint of a chosen thing
+  has a source of its own, `--au-selected-tint-source`: the chosen fill by
+  default, the brand tint's source in a generated brand, because that one is
+  solved until the ink on it holds 4.5:1.
 - **Status tones**, fixed across brands: `--au-{critical|warn|info|success}`
   with `-mark`, `-text`, `-tint`, `-on-tint`, `-edge`, `-tile`, and
   `-fill`/`-on-fill` for all four (warn's on-fill is dark ink: white

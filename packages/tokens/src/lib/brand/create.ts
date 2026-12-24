@@ -1024,6 +1024,10 @@ export function createBrand(input: BrandInput): Brand {
         hex(mixSource("light")),
         hex(mixSource("dark")),
       ),
+      // The chosen tint shares the brand tint's solved source: mixed from the
+      // fill itself, it is a shade deeper, and mid-tone seeds left the chosen
+      // label just under 4.5:1 on it.
+      "au-selected-tint-source": { light: "var(--au-primary-tint-source)" },
       "au-focus-ring": { light: "var(--au-primary-text)" },
       "au-selection": pair((p) => p.selection),
       "au-gradient-brand": {
@@ -1118,6 +1122,7 @@ export function createBrand(input: BrandInput): Brand {
     "au-neutral-on-tint": "ink2",
     "au-primary-text": "primaryText",
     "au-primary-on-tint": "primaryText",
+    "au-selected-text": "primaryText",
     "au-focus-ring": "primaryText",
     "au-selection": "selection",
     "au-open-mark": "openMark",
@@ -1148,7 +1153,11 @@ export function createBrand(input: BrandInput): Brand {
       (mode) =>
         contrast(hex(palette[mode].ink2), hex(palette[mode].ink3)) < INK_LADDER,
     );
-  const TINTS = new Set(["au-primary-tint", "au-primary-tint-hover"]);
+  const TINTS = new Set([
+    "au-primary-tint",
+    "au-primary-tint-hover",
+    "au-selected-tint",
+  ]);
   for (let round_ = 0; round_ < 12; round_++) {
     const failing = measureAll().filter((r) => !r.pass);
     const flat = flatLadders();
