@@ -251,6 +251,22 @@ export function codeOf(pkg, cwd) {
 }
 
 /**
+ * Whether a text names a package: in an import or a `url()`, in settings as a
+ * word of its own, and a name with a scope anywhere.
+ * @param {string} text
+ * @param {string} name
+ * @param {boolean} isSet
+ */
+function names(text, name, isSet) {
+  if (!name || !text.includes(name)) return false;
+  if (importsOf(text).some((id) => id === name || id.startsWith(`${name}/`)))
+    return true;
+  const before = isSet || name.startsWith("@") ? "[\"'`(]" : "\\burl\\(\\s*";
+  const word = name.replace(/[^\w@/-]/g, "\\$&");
+  return new RegExp(`${before}["'\`]?${word}(?=["'\`/)])`).test(text);
+}
+
+/**
  * Whether a file belongs to another app of the repository: one that stands
  * beside this one, and that nothing of this one leads to. Where it is not
  * certain, the file counts as this app's.
@@ -288,34 +304,48 @@ export function isForeign({ files, styles, configs, manifests, linked }, cwd) {
           (p) => !outside(real(dir), p) && !outside(p, real(file)),
         ),
     );
-  // What this app's code, styles or settings lead to is no other app: by a
-  // path, by the package's name, or in its settings by the folder's. Settings
-  // beside it are the repository's, and name every app.
-  const isSet = (/** @type {string} */ file) =>
-    CONFIG.test(basename(file)) || TSCONFIG.test(basename(file));
-  const mine = [cwd, ...packages];
-  const todo = [...files, ...styles, ...configs].filter(
-    (f) => !isSet(f) || mine.some((dir) => !outside(real(dir), real(f))),
-  );
-  for (let found = true; found && apps.size; ) {
-    found = false;
-    for (const file of todo) {
-      if (homeOf(file)) continue;
+  // What this app leads to is no other app. From its own files and the packages
+  // it needs, every path is followed: a shared setting may hold the alias.
+  const here = real(cwd);
+  const roots = [here, ...packages.map(real)];
+  const todo = [...files, ...styles, ...configs, ...manifests]
+    .filter((file) => !MARKDOWN.test(file) && !ASIDE.test(file))
+    .map((file) => ({ file, at: real(file) }));
+  const read = new Set();
+  for (let more = true; more && apps.size; ) {
+    more = false;
+    for (const { file, at } of todo) {
+      if (read.has(file) || homeOf(file)) continue;
+      if (roots.every((root) => outside(root, at))) continue;
+      read.add(file);
+      more = true;
       const text = textOf(file);
-      const paths = [...text.matchAll(LED)].map(([, path = ""]) =>
-        join(dirname(file), path),
-      );
-      const ids = importsOf(text);
-      const words = isSet(file) ? text.split(/["'`/]/) : [];
-      for (const [dir, name] of apps) {
-        const led =
-          paths.some((to) => !outside(dir, to)) ||
-          (name &&
-            ids.some((id) => id === name || id.startsWith(`${name}/`))) ||
-          words.includes(basename(dir)) ||
-          (name && isSet(file) && text.includes(name));
-        if (led) found = apps.delete(dir);
+      /** @type {string[]} */
+      const led = [];
+      for (const [, path = ""] of text.matchAll(LED)) {
+        const plain = path.replace(/[*{?].*$/, "");
+        const to = meant(join(dirname(file), plain));
+        if (!to) continue;
+        // The folder around this app is no place of its own, but a pattern
+        // from there on may mean any app.
+        if (outside(real(to), here)) led.push(real(to));
+        else if (plain !== path) apps.clear();
       }
+      const isSet =
+        CONFIG.test(basename(file)) || TSCONFIG.test(basename(file));
+      const words = isSet ? text.split(/["'`/]/) : [];
+      for (const [dir, name] of apps) {
+        const home = real(dir);
+        if (
+          led.some((to) => !outside(home, to)) ||
+          words.includes(basename(dir)) ||
+          names(text, name, isSet)
+        ) {
+          apps.delete(dir);
+          led.push(home);
+        }
+      }
+      roots.push(...led);
     }
   }
   return (file) => homeOf(file) !== undefined;

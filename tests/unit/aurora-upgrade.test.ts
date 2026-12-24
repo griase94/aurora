@@ -749,7 +749,15 @@ describe("what a command cannot reach", () => {
       ["src/x.ts", 'import "b/brand.css";', true],
       ["x.config.js", 'export default { a: { $b: "./apps/b" } };', true],
       ["x.config.js", 'export default { a: { $b: f("apps", "b") } };', true],
+      ["src/x.css", '@import url("b/brand.css");', true],
+      [
+        "package.json",
+        '{ "scripts": { "x": "cp ./apps/b/brand.css ." } }',
+        true,
+      ],
       ["src/x.ts", 'export const b = "b";', false],
+      ["x.config.js", 'export default { webServer: "b.html" };', false],
+      ["README.md", "[b](./apps/b/brand.css)", false],
     ] as const) {
       put(path, text);
       const code = runWith(notes, "apply");
@@ -792,6 +800,84 @@ describe("what a command cannot reach", () => {
     expect(runWith(notes, "check")).toBe(1);
     expect(runWith(notes, "apply")).toBe(0);
     expect(file("src/aurora-keep.css")).toContain("@container");
+  });
+
+  it("follows an app's own files to a folder beside it, and no list of all apps", () => {
+    const hooks = ["--au-bar"];
+    const notes = [
+      {
+        slug: "bar",
+        title: "Bars",
+        version: "0.33.0",
+        changes: [look({ css: [".bar { --au-bar: grey; }"], hooks })],
+      },
+    ];
+    put("pnpm-workspace.yaml", "");
+    put("apps/web/src/app.html", HTML);
+    put("apps/web/src/app.css", CSS);
+    put("apps/shop/package.json", '{ "name": "web" }');
+    put("apps/shop/src/app.html", HTML);
+    put("apps/shop/src/theme.css", ":root { --au-bar: navy; }");
+    const asks = () => {
+      out = [];
+      main(["apply", "--from", "0.31.0"], {
+        cwd: join(app, "apps/web"),
+        pkg: join(app, "none"),
+        entries: notes as never,
+        version: "0.34.0",
+        log: (l: string) => out.push(l),
+        parse,
+      });
+      return said().includes("shop/src/theme.css sets --au-bar itself");
+    };
+    const all = 'export default ["./apps/shop", "./apps/web"];';
+    const cases: [Record<string, string>, boolean][] = [
+      [{}, false],
+      [{ "README.md": "[Shop](./apps/shop)" }, false],
+      [{ "vitest.config.ts": all, "eslint.config.js": all }, false],
+      [{ "vitest.workspace.ts": all }, false],
+      [{ "scripts/x.mjs": 'const all = ["../apps/shop"];' }, false],
+      [{ "apps/web/x.config.ts": "export default { webServer: 1 };" }, false],
+      [{ "apps/web/README.md": "See ../shop." }, false],
+      [
+        { "apps/web/src/x.css": "@import url(../../shop/src/theme.css);" },
+        true,
+      ],
+      [
+        {
+          "apps/web/x.config.js": 'export * from "../../shared.config.js";',
+          "shared.config.js": 'export const a = { $ui: "./apps/shop/src" };',
+        },
+        true,
+      ],
+      [
+        {
+          "apps/web/tsconfig.json": '{ "extends": "../../tsconfig.base.json" }',
+          "tsconfig.base.json": '{ "paths": { "$ui/*": ["apps/shop/src/*"] } }',
+        },
+        true,
+      ],
+      [{ "apps/web/src/x.ts": 'import.meta.glob("../../*/src/*.css");' }, true],
+    ];
+    for (const [files, is] of cases) {
+      put("apps/web/package.json", "{}");
+      for (const [path, text] of Object.entries(files)) put(path, text);
+      expect([files, asks()]).toEqual([files, is]);
+      for (const path of Object.keys(files)) rmSync(join(app, path));
+      rmSync(join(app, "apps/web/.aurora"), { recursive: true, force: true });
+    }
+  });
+
+  it("the search for an app's own row stays quick in a large file", () => {
+    const text = readFileSync(
+      join(ROOT, "packages/svelte/upgrade-notes/phone-row-status-line.md"),
+      "utf8",
+    );
+    const block = /```json aurora-entry\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
+    const find = new RegExp(JSON.parse(block).changes[2].keep.find);
+    const start = performance.now();
+    expect(find.test("a + b + c + d\n".repeat(20_000))).toBe(false);
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 
   it("does not count a type, and names a use in a script file", () => {
@@ -1108,6 +1194,13 @@ describe("the searches of the real notes", () => {
       ['.a > :is(p, [data-slot="entity-row-meta"]) { gap: 0; }', true],
       ['.a + [data-slot="entity-row-title"] { gap: 0; }', true],
       ['[data-slot="entity-row-grid"] > * { gap: 0; }', true],
+      [
+        '[data-slot="entity-row-grid"]:not([data-x="1"]) > .b { gap: 0; }',
+        true,
+      ],
+      ['[data-slot="entity-row-grid"] {\n  > div { gap: 0; }\n}', true],
+      ['class="[&_[data-slot=entity-row-grid]>span]:gap-0"', true],
+      ['<div data-slot="entity-row-grid"><p>', false],
       ['class="*:data-[slot=entity-row-title]:m-0"', true],
       ["<div data-phone-layout={layout()}>", true],
       ['.a [data-slot="entity-row-trail"] { margin: 0; }', false],
