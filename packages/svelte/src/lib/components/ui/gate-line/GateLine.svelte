@@ -116,7 +116,7 @@
 	<div class="@container mx-4 mt-1.5" style:--_share="calc(100% / {options.length} - 0.25rem)">
 		<SegmentedControl
 			variant="gate"
-			class="flex-wrap [&>button]:min-w-fit [&>button]:basis-(--_share) @max-[22rem]:[&>button>svg]:hidden"
+			class="flex-wrap [&>button]:min-h-control-row [&>button]:min-w-fit [&>button]:basis-(--_share) @max-[22rem]:[&>button>svg]:hidden"
 			ariaLabel={label}
 			{options}
 			{value}
