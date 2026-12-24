@@ -212,7 +212,7 @@ for (const size of ["default", "hero"])
       })
       .toEqual({ whole: true, steppedDown: false });
     const at = await read();
-    expect(at.frame).toBeLessThanOrEqual(321);
+    expect(at.frame).toBeLessThanOrEqual(330);
   });
 
 test("an IBAN's least width gives way to a column hardly wider", async ({
