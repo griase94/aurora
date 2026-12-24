@@ -44,7 +44,7 @@ const HAIRLINE = /^(shadow(?:-[\w[\]-]+)?|border-[bt](?:-[\w[\]-]+)?)$/;
 /** A full-cover layer (a scrim, an overlay) or an inert one is not a pinned region. */
 const NOT_A_REGION = /^(inset-0|pointer-events-none)$/;
 const TYPED_INPUT =
-  /<(input|textarea|Input|Textarea|SmartField|DateField|MoneyField|EmailField|IbanField|HeroField|Combobox|PostcodeCity)\b/g;
+  /<(input|textarea|Input|Textarea|SmartField|DateField|MoneyField|NumberField|AmountField|EmailField|IbanField|HeroField|Combobox|PostcodeCity)\b/g;
 
 /**
  * The class tokens of a tag that apply without a variant: the words of every
