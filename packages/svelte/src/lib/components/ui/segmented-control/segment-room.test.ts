@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { segmentRooms, wordRoom } from "./segment-room.js";
 
 const segments = (...labels: string[]) => labels.map((label) => ({ label, glyph: false }));
-const turnus = segments("Monatlich", "Vierteljährlich", "Jährlich");
+const intervals = segments("Monatlich", "Vierteljährlich", "Jährlich");
 
 /** Semibold in the shipped font, in em, as a browser draws it. */
 const drawn = {
@@ -14,7 +14,7 @@ const drawn = {
   Mahnung: 4.62,
   Offen: 2.68,
 };
-const TURNUS_EM = [drawn.Monatlich, drawn.Vierteljährlich, drawn.Jährlich];
+const INTERVALS_EM = [drawn.Monatlich, drawn.Vierteljährlich, drawn.Jährlich];
 
 interface Drawn {
   /** The track's inside, in px. */
@@ -72,7 +72,7 @@ describe("the room of a stretched segment", () => {
   });
 
   it("equal shares while every word fits its own", () => {
-    const [a, b, c] = resolve(segmentRooms(turnus), { inner: 420, pad: 8 });
+    const [a, b, c] = resolve(segmentRooms(intervals), { inner: 420, pad: 8 });
     expect(a).toBeCloseTo(b!, 6);
     expect(b).toBeCloseTo(c!, 6);
   });
@@ -83,11 +83,11 @@ describe("the room of a stretched segment", () => {
     ["with the room an app gives it", { inner: 342, pad: 16, text: 14 }],
   ])("a long word takes the room its neighbours leave over, %s", (_, drawing) => {
     // The words fit side by side, and an equal share would divide the middle one.
-    const need = TURNUS_EM.map((em) => em * drawing.text + 2 * drawing.pad);
+    const need = INTERVALS_EM.map((em) => em * drawing.text + 2 * drawing.pad);
     const share = (drawing.inner - 8) / 3;
     expect(total(need)).toBeLessThanOrEqual(drawing.inner - 8);
     expect(need[1]).toBeGreaterThan(share);
-    const widths = resolve(segmentRooms(turnus), drawing);
+    const widths = resolve(segmentRooms(intervals), drawing);
     widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(need[i]!));
     expect(total(widths)).toBeLessThanOrEqual(drawing.inner - 8 + 0.01);
   });
@@ -130,7 +130,7 @@ describe("the room of a stretched segment", () => {
     const whole = { Monatlich: 70, Wöchentlich: 88, Halbjährlich: 85, Jährlich: 57, Offene: 46, Ausgaben: 71, Einnahmen: 78, Mitglieder: 70 };
     for (const [word, drawn] of Object.entries(whole)) expect(wordRoom(word) * 14, word).toBeGreaterThanOrEqual(drawn);
     // The three words in a card on a 320px phone: the short ones stay whole.
-    const [month, , year] = resolve(segmentRooms(turnus), { inner: 246, pad: 8 });
+    const [month, , year] = resolve(segmentRooms(intervals), { inner: 246, pad: 8 });
     expect(month! - 16).toBeGreaterThanOrEqual(whole.Monatlich);
     expect(year! - 16).toBeGreaterThanOrEqual(whole.Jährlich);
   });
