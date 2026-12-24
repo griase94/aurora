@@ -183,7 +183,8 @@
        * body's other edges. */
       clip-path: inset(-100vh -100vw -100vh calc(var(--meta-sep) - 4px));
 
-      &:dir(rtl) {
+      /* [dir] rather than :dir(): the build lowers :dir() to a list of :lang() selectors. */
+      [dir="rtl"] & {
         clip-path: inset(-100vh calc(var(--meta-sep) - 4px) -100vh -100vw);
       }
       > [data-slot="entity-row-title"] {
