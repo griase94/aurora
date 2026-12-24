@@ -252,6 +252,24 @@ for (const [measure, width] of [
   });
 }
 
+test(`${WIDE_WINDOW}: --au-list-center stands head, figures and list in the middle at 3440`, async ({
+  page,
+}) => {
+  const box = "article:has([data-testid=list-head-scope])";
+  const url = (args: string) => `${storyUrl(WIDE_WINDOW)}&args=${args}`;
+  const m = await measureAt3440(page, url("place:center"), box);
+  expect(m.head.width).toBeCloseTo(1200, 0);
+  expect(m.head.start - m.box.start).toBeCloseTo(m.box.end - m.head.end, 0);
+  for (const part of [m.list, m.strip!]) {
+    expect(part.start).toBeCloseTo(m.head.start, 0);
+    expect(part.end).toBeCloseTo(m.head.end, 0);
+  }
+  // Without a cap there is nothing to centre.
+  const all = await measureAt3440(page, url("measure:none;place:center"), box);
+  expect(all.head.start).toBeCloseTo(all.box.start, 0);
+  expect(all.head.width).toBeCloseTo(all.box.width, 0);
+});
+
 for (const [id, slot] of [
   ["components-data-display-entitylist--playground", "entity-list"],
   ["components-data-display-statcardstrip--playground", "stat-card-strip"],

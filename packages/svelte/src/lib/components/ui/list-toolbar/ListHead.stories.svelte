@@ -53,9 +53,9 @@
 		wide: "var(--au-page-width-wide, 105rem)",
 		none: "none",
 	};
-	type Measure = keyof typeof MEASURES;
+	type Measure = keyof typeof MEASURES; type Place = "start" | "center";
 
-	type Args = ComponentProps<typeof ListHead> & { parts: Parts; measure?: Measure };
+	type Args = ComponentProps<typeof ListHead> & { parts: Parts; measure?: Measure; place?: Place };
 
 	const ALL_PARTS: Parts = {
 		kpi: true,
@@ -170,7 +170,7 @@
 				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
 			},
 		],
-		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width"],
+		tokens: ["--hairline", "--ink-900", "--ink-500", "--card", "--au-list-max-width", "--au-list-center"],
 		related: ["FilterChips", "SelectionBar", "StatCardStrip", "EntityRow", "PageHeader"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/list-toolbar/ListHead.test.ts",
@@ -651,13 +651,19 @@
 			description:
 				"Story arg, not a component prop: `--au-list-max-width` on the box around the head. `list` sets nothing, `wide` is the wide page's 105rem, `none` leaves the width to the page.",
 		},
+		place: {
+			control: "inline-radio",
+			options: ["start", "center"],
+			description: "Story arg, not a component prop: `center` sets `--au-list-center: 1` on the box around the head.",
+		},
 	}}
-	args={{ measure: "list" }}
+	args={{ measure: "list", place: "start" }}
 >
 	{#snippet template(args)}
 		<article
 			class="min-h-dvh bg-wash px-4 py-6 sm:px-6"
 			style:--au-list-max-width={MEASURES[(args as { measure?: Measure }).measure ?? "list"]}
+			style:--au-list-center={(args as { place?: Place }).place === "center" ? "1" : undefined}
 		>
 			<ListHead
 				title="Mitglieder"

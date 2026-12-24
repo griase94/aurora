@@ -4,6 +4,7 @@
 - Only these three are capped. A page header or a table beside them still fills its box, so its edges part from the list's: put it in a PageShell or in ListHead's children. A Table with its own `--au-table-max-width` centres.
 - Find: `grep -rnE "<(ListHead|EntityList|StatCardStrip)" src` for the lists, and `grep -rn -e "data-page-shell" -e "--page-max" -e "--page-pad" src` for a page frame of the app's own.
 - Decide/Do: a frame without `data-page-shell` that is wider than your list width sets `--au-list-max-width: none`, or a length of its own. A frame no wider than your list width needs nothing. For a single list, set it in the part's `class` or on the box around it. One value on `:root` replaces both defaults, 75rem and 105rem; to change them separately set `--au-page-width-list` and `--au-page-width-wide`, which PageShell reads too.
+- `--au-list-center: 1`, on `:root` or on one part, stands the capped parts in the middle instead of at the start edge.
 - Check: a list page with figures at 1920 px and wider. The title line, the figures and the rows share both edges.
 
 ```json aurora-entry
