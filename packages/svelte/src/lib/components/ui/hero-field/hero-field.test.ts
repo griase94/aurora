@@ -11,6 +11,8 @@ import {
 } from "@testing-library/svelte";
 import { typeInto } from "../smart-field/still.js";
 import AmountField from "./AmountField.svelte";
+import SignCaption from "./SignCaption.svelte";
+import { signCaptionText } from "./index.js";
 import DateField from "./DateField.svelte";
 import UnifiedDateField, { HERO_DATE_ANATOMY } from "../date-field/DateField.svelte";
 import { HERO_WRAP, HERO_WRAP_ERROR, HERO_INPUT } from "./hero-field-class.js";
@@ -18,7 +20,7 @@ import HeroPair, { HERO_PAIR_LAYOUT, HERO_PAIR_COLUMNS, HERO_PAIR_BETRAG_FIGURE 
 import HeroPairHarness from "./HeroPair.test.svelte";
 import { posted, renderInForm } from "../../../test-support/posted.test.helpers";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
-import { deFallback } from "../../../locales/de/index.js";
+import { deFallback, signCaptionMessagesDe } from "../../../locales/de/index.js";
 
 // These tests pin the German copy of the reference configuration.
 beforeAll(() => setAuroraFallback(deFallback));
@@ -324,6 +326,33 @@ describe("Hero-Field-Familie", () => {
       ) as HTMLInputElement;
       expect(hidden.value).toBe("2026-03-15");
     });
+  });
+});
+
+describe("SignCaption", () => {
+  const caption = (props: { type: "ausgabe"; indicator?: "none" | "dot" }) =>
+    render(SignCaption, { props }).container.querySelector<HTMLElement>(
+      '[data-slot="sign-caption"]',
+    )!;
+
+  it("is an ordinary sentence with nothing set: no dot, no bold word", () => {
+    const el = caption({ type: "ausgabe" });
+    expect(el.querySelector("b")).toBeNull();
+    expect(el.querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(el.textContent?.trim()).toBe(
+      signCaptionText("ausgabe", signCaptionMessagesDe),
+    );
+  });
+
+  it('indicator="dot" sets the kind in bold with the money dot before it', () => {
+    const el = caption({ type: "ausgabe", indicator: "dot" });
+    const bold = el.querySelector("b")!;
+    expect(bold.querySelector('[aria-hidden="true"]')!.className).toContain(
+      "bg-money-expense",
+    );
+    expect(el.textContent?.trim()).toBe(
+      signCaptionText("ausgabe", signCaptionMessagesDe),
+    );
   });
 });
 

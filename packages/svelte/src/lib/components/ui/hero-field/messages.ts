@@ -8,8 +8,8 @@ import type { SignCaptionType } from "./SignCaption.svelte";
 
 export interface SignCaptionMessages {
   /**
-   * The caption in three parts [before, kind, after]; the component sets the
-   * kind in bold: "Booked as | expense | with a minus."
+   * The caption in three parts [before, kind, after]; with `indicator="dot"`
+   * the component sets the kind in bold: "Booked as | expense | with a minus."
    */
   caption: (a: { type: SignCaptionType; sign: "minus" | "plus" }) => readonly [string, string, string];
 }

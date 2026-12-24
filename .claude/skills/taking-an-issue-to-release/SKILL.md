@@ -48,10 +48,12 @@ repository goes back to triage; guessing a use case builds the wrong part.
 
 Write the parts (name, role, optional or not) and the states the change touches. The state list
 is in [references/bar.md](references/bar.md); read it now, it is short. For a defect, name the
-one state that fails and reproduce it in a story or a test first.
+one state that fails and reproduce it in a story or a test first. When the look is new or mostly
+new, take the order of [references/designing-a-part.md](references/designing-a-part.md); its first
+sentence says when.
 
-**Proof:** the part list and the state list in the pull request's **What**; for a defect, the
-failing story or test, red.
+**Proof:** the part list and the state list in the pull request's **What**, for a new look with
+the page of shape and the chosen direction; for a defect, the failing story or test, red.
 
 ## 3. The API, in the charter's words
 
@@ -119,11 +121,12 @@ quotes that do not belong in a public repository before the first push.
 
 ## 9. Reviews and merge
 
-An independent reviewer runs `reviewing-library-prs` over the whole diff. A visible change also
-gets a design review: the same story before and after, at 390 and 1440 px (a page-level
-part also at 3440 px), Light and Dark, held against [references/bar.md](references/bar.md). Two fix rounds at most; what stays open
-becomes an issue of its own (draft it by the issue standard; the maintainer files or approves
-it). The merge releases by the label (`release`).
+An independent reviewer runs `reviewing-library-prs` over the whole diff, two fix rounds at
+most. A visible change also gets a design critique by someone who did not build it, before the
+pull request is marked ready: [references/design-critique.md](references/design-critique.md)
+says at which moments, with which pictures and until when. What stays open becomes an issue of
+its own (draft it by the issue standard; the maintainer files or approves it). The merge
+releases by the label (`release`).
 
 **Proof:** the review's verdict line and the release the merge produced.
 

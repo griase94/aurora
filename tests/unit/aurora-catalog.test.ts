@@ -347,6 +347,147 @@ describe("component", () => {
       "no component AppleCrates; the nearest are AppleCrate, ",
     );
   });
+
+  describe("with the package's kit.json", () => {
+    const kitFile = () =>
+      join(root, "node_modules", "@aurora", "svelte", "kit.json");
+    const prop = (name: string, more: Record<string, unknown> = {}) => ({
+      name,
+      type: "string",
+      required: false,
+      ...more,
+    });
+    const KIT = {
+      components: [
+        {
+          name: "AppleCrate",
+          importLine:
+            'import { AppleCrate } from "@aurora/svelte/apple-crate";',
+          inherits: ["button", "a"],
+          props: [
+            prop("size", {
+              type: "CrateSize",
+              values: ["sm", "md"],
+              default: '"md"',
+              description: `How much it ${"really ".repeat(30)}holds. \`sm\` is an old name of \`md\`.`,
+            }),
+            prop("ripe", { type: "Ripeness" }),
+            prop("leaf", { type: "Snippet" }),
+            prop("ref", { type: "HTMLButtonElement" }),
+            prop("url", { type: "URL" }),
+            prop("open", { type: "boolean", bindable: true }),
+            prop("fruit", { required: true, description: "What is in it." }),
+            prop("filled", { description: "Deprecated: use `fruit`." }),
+            prop("lid", {
+              description: `First. ${"Long ".repeat(40)}second. Third.`,
+            }),
+          ],
+          examples: [{ name: "Example", code: "<AppleCrate\n\n  open\n/>" }],
+        },
+        {
+          name: "PearBowl",
+          importLine: 'import * as PearBowl from "@aurora/svelte/pear-bowl";',
+          props: [prop("merged")],
+          parts: [
+            {
+              name: "PearBowl.Root",
+              source: "src/pear-bowl.svelte",
+              props: [prop("rim", { type: "number", default: "2" })],
+            },
+            {
+              name: "PearBowl.Foot",
+              props: [],
+              inherits: ["div"],
+              propsType: "PearBowlFootProps",
+            },
+            {
+              name: "PearBowl.Lid",
+              props: [prop("shut", { type: "boolean" })],
+              propsType: "Bowl.LidProps",
+              primitive: { name: "bits-ui Bowl.Lid", docs: "https://b.test" },
+            },
+            {
+              name: "PearBowl.Rim",
+              props: [],
+              propsType: "WithoutChild<Bowl.RimProps>",
+            },
+            { name: "PearBowl.Gap", props: [] },
+          ],
+        },
+      ],
+    };
+    const lines = () => printed().split("\n");
+    beforeEach(() => writeFileSync(kitFile(), JSON.stringify(KIT)));
+
+    it("prints the import, the props with their values, and the example", () => {
+      expect(run("component", "AppleCrate")).toBe(0);
+      expect(lines()).toContain(
+        'Import: import { AppleCrate } from "@aurora/svelte/apple-crate";',
+      );
+      const from = lines().indexOf(
+        "Props, besides the attributes of a native <button> or <a>:",
+      );
+      expect(lines().slice(from)).toEqual([
+        "Props, besides the attributes of a native <button> or <a>:",
+        // Required first. A long text ends after a whole sentence, but not
+        // where values are named: one of them may be an old name.
+        "  - fruit (required): string. What is in it.",
+        `  - size: "sm" | "md" = "md". How much it ${"really ".repeat(30)}holds. \`sm\` is an old name of \`md\`.`,
+        "  - ripe: Ripeness",
+        "  - leaf: Snippet",
+        "  - ref: HTMLButtonElement",
+        "  - url: URL",
+        "  - open (bindable): boolean",
+        "  - lid: string. First.",
+        "  Deprecated, not for new code: filled (use `fruit`)",
+        "Types given by name alone: Ripeness. They are declared in node_modules/@aurora/svelte/dist/**/*.d.ts; look a value up there, do not guess it.",
+        "",
+        "Example:",
+        "  <AppleCrate",
+        "",
+        "    open",
+        "  />",
+      ]);
+    });
+
+    it("prints a compound's parts, each with its own props", () => {
+      expect(run("component", "PearBowl")).toBe(0);
+      const from = lines().indexOf("The parts, each with its own props:");
+      expect(lines().slice(from + 1)).toEqual([
+        "PearBowl.Root:",
+        "  - rim: number = 2",
+        "PearBowl.Foot: the attributes of a native <div>",
+        "PearBowl.Lid, besides the props of bits-ui Bowl.Lid (https://b.test):",
+        "  - shut: boolean",
+        "PearBowl.Rim: the props of the type WithoutChild<Bowl.RimProps>",
+        "PearBowl.Gap: no props of its own",
+      ]);
+      expect(printed()).not.toContain("merged");
+    });
+
+    it("gives every description in full as JSON, and no source path", () => {
+      expect(run("component", "AppleCrate", "--json")).toBe(0);
+      const { api } = JSON.parse(printed());
+      expect(api.props.at(-1).description).toMatch(/second\. Third\.$/);
+      expect(api.example).toContain("<AppleCrate");
+      expect(run("component", "PearBowl", "--json")).toBe(0);
+      expect(printed()).not.toContain("src/pear-bowl.svelte");
+    });
+
+    it.each([
+      ["missing", undefined],
+      ["broken", "{"],
+      ["without the component", '{"components":[]}'],
+      ["of another shape", "[]"],
+    ])("still prints the card when kit.json is %s", (_, text) => {
+      if (text === undefined) rmSync(kitFile());
+      else writeFileSync(kitFile(), text);
+      expect(run("component", "AppleCrate")).toBe(0);
+      expect(printed()).toContain("Also called: punnet, wooden box");
+      expect(lines().at(-1)).toMatch(/^Props: not in the kit\.json .*d\.ts\.$/);
+      expect(err).toEqual([]);
+    });
+  });
 });
 
 it.each([

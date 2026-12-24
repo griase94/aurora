@@ -222,6 +222,29 @@
 	{/snippet}
 </Story>
 
+<!-- Before a refusal the summary is mounted and empty. In a form with a row
+     gap (flex or grid) and in a plain block flow, the first field starts where
+     it starts without one (field-states.spec.ts measures the pairs). -->
+<Story name="Before a refusal" exportName="BeforeRefusal" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="grid max-w-3xl grid-cols-2 items-start gap-6">
+			{#each [["flex", "flex flex-col gap-4"], ["grid", "grid gap-4"], ["block", "block"]] as [kind, layout] (kind)}
+				{#each [true, false] as summary (summary)}
+					{@const id = `es-empty-${kind}-${summary}`}
+					<form class={layout} data-testid="{kind}-{summary ? 'with' : 'without'}-summary" novalidate onsubmit={(e) => e.preventDefault()}>
+						{#if summary}<ErrorSummary items={[]} />{/if}
+						<FieldGroup label="Betrag" for={id}>
+							{#snippet children({ describedBy })}
+								<Input {id} aria-describedby={describedBy} />
+							{/snippet}
+						</FieldGroup>
+					</form>
+				{/each}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story
 	name="Keyboard"
 	exportName="Keyboard"

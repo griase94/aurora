@@ -11,11 +11,13 @@
  * the first that fits wins) and the nearest components with when to use them,
  * whichever match better first. Words that name no table get the tables'
  * titles, never a guess.
- * `component` prints one component's card and the table rows that lead to it;
- * the name may be a folder name (`segmented-control`), in any case.
+ * `component` prints one component's card, the table rows that lead to it, and
+ * from `kit.json` its import, its props with the values they take and one
+ * example; the name may be a folder name (`segmented-control`), in any case.
  *
  * The catalogue is the app's (`node_modules/@aurora/svelte/catalog.json`
- * under the current directory), else the one of the package this script is in.
+ * under the current directory), else the one of the package this script is in;
+ * `kit.json` is the one beside it.
  * Exit codes: 0 done, 1 no such component or no catalogue, 2 a usage error or
  * a catalogue that cannot be read.
  */
@@ -31,13 +33,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** @typedef {{ id: string, title: string, job: string, words: string[], questions: Question[], rows: Row[] }} Cluster */
 /** @typedef {{ name: string, entry: string, group: string, status: string, purpose: string, useWhen: string[], notFor: string[], instead: { when: string, use: string, targets: string[] }[], ask: { question: string, decides: string }[], alsoCalled: string[], clusters: string[], deprecated?: string, page?: string }} Component */
 /** @typedef {{ schemaVersion: number, package: { name: string, version: string }, components: Component[], clusters: Cluster[] }} Catalog */
+/** @typedef {{ name: string, type?: string, required?: boolean, bindable?: boolean, default?: string, values?: string[], description?: string }} Prop */
+/** @typedef {{ name: string, props?: Prop[], inherits?: string[], propsType?: string, primitive?: { name: string, docs: string } }} Part */
+/** @typedef {Omit<Part, "name"> & { importLine?: string, parts: Part[], example?: string }} Api */
 
 const USAGE = `Usage: aurora-skills choose <words…> [--json]
        aurora-skills component <Name> [--json]
 
   choose      the decision tables and components that match the words
-  component   one component: when to use it, when not, and the rows that lead to it
-  --json      the same as JSON`;
+  component   one component: its import, when to use it, when not, the rows that
+              lead to it, its props with their values, and an example
+  --json      the same as JSON, every description in full`;
 
 const MAX_CLUSTERS = 2;
 const MAX_COMPONENTS = 5;
@@ -386,9 +392,146 @@ function rowsTo(/** @type {Catalog} */ catalog, /** @type {Component} */ c) {
     .filter((t) => t.rows.length);
 }
 
-/** @param {Component} c @param {ReturnType<typeof rowsTo>} clusters */
-const cardLines = (c, clusters) => [
+/** How long a prop's description gets on the card, whole sentences only. */
+const BRIEF = 160;
+
+/** The first sentence, and the ones after it while they fit. */
+export function brief(/** @type {string} */ text) {
+  const sentences =
+    text.replace(/\s+/g, " ").match(/.+?[.!?](?= [A-Z`]| ?$)|.+$/g) ?? [];
+  let kept = sentences[0] ?? "";
+  for (const next of sentences.slice(1)) {
+    if (kept.length + next.length > BRIEF) break;
+    kept += next;
+  }
+  return kept.trim();
+}
+
+const OLD = /^deprecated\b[.:]?\s*/i;
+const isOld = (/** @type {Prop} */ p) => OLD.test(p.description ?? "");
+
+/** `loading (use \`pending\`)`: the name, and what the page says to do instead. */
+function oldProp(/** @type {Prop} */ p) {
+  const instead = brief((p.description ?? "").replace(OLD, ""));
+  return instead ? `${p.name} (${instead.replace(/\.$/, "")})` : p.name;
+}
+
+/**
+ * `size: "sm" | "md" = "md". What it does.` A prop with named values keeps
+ * its whole description: that is where one of them is called an old name.
+ */
+function propLine(/** @type {Prop} */ p) {
+  const marks = [p.required && "required", p.bindable && "bindable"].filter(
+    Boolean,
+  );
+  const named = p.values?.length ? p.values : null;
+  const takes = named
+    ? named.map((v) => `"${v}"`).join(" | ")
+    : (p.type ?? "unknown");
+  const said = (p.description ?? "").replace(/\s+/g, " ").trim();
+  return [
+    `  - ${p.name}${marks.length ? ` (${marks.join(", ")})` : ""}: ${takes}`,
+    p.default === undefined ? "" : ` = ${p.default}`,
+    said ? `. ${named ? said : brief(said)}` : "",
+  ].join("");
+}
+
+/**
+ * What a component or a part takes besides the props listed: the attributes
+ * of its element, the props of the bits-ui part it wraps, or a type declared
+ * elsewhere.
+ * @param {Omit<Part, "name">} of
+ */
+function passesOn({ inherits = [], primitive, propsType, props = [] }) {
+  const takes = [
+    ...(primitive
+      ? [`the props of ${primitive.name} (${primitive.docs})`]
+      : []),
+    ...(inherits.length
+      ? [
+          `the attributes of a native ${inherits.map((tag) => `<${tag}>`).join(" or ")}`,
+        ]
+      : []),
+  ];
+  if (!takes.length && !props.length && propsType)
+    takes.push(`the props of the type ${propsType}`);
+  return takes.join(" and ");
+}
+
+/**
+ * The props of a component or of one of its parts, the required ones first,
+ * the deprecated ones in one line with what replaces them.
+ * @param {string} title
+ * @param {Omit<Part, "name">} of
+ */
+function propLines(title, of) {
+  const props = of.props ?? [];
+  const old = props.filter(isOld);
+  const now = props.filter((p) => !isOld(p));
+  const more = passesOn(of);
+  return [
+    now.length
+      ? `${title}${more ? `, besides ${more}` : ""}:`
+      : `${title}: ${more || "no props of its own"}`,
+    ...[...now]
+      .sort((a, b) => Number(!!b.required) - Number(!!a.required))
+      .map(propLine),
+    ...(old.length
+      ? [`  Deprecated, not for new code: ${old.map(oldProp).join("; ")}`]
+      : []),
+  ];
+}
+
+/** A type given by its name alone, its values not listed: `HeadingLevel`. */
+const TYPE_NAME = /^[A-Z][A-Za-z]+$/;
+/** Types of Svelte and the platform: nothing of Aurora's to look up. */
+const KNOWN_TYPES =
+  /^(?:Snippet|Component|Date|File|URL|Element|(?:HTML|SVG)\w*Element)$/;
+
+/**
+ * Where to look the named types up, once per card that has some.
+ * @param {{ props?: Prop[] }[]} of
+ */
+function typeLines(of) {
+  const types = of
+    .flatMap((part) => part.props ?? [])
+    .filter((p) => !p.values?.length && !isOld(p))
+    .map((p) => p.type ?? "")
+    .filter((t) => TYPE_NAME.test(t) && !KNOWN_TYPES.test(t));
+  return types.length
+    ? [
+        `Types given by name alone: ${[...new Set(types)].join(", ")}. They are declared in ${TYPES}; look a value up there, do not guess it.`,
+      ]
+    : [];
+}
+
+/** @param {Api} api */
+const apiLines = (api) => [
+  "",
+  ...(api.parts.length
+    ? [
+        "The parts, each with its own props:",
+        ...api.parts.flatMap((part) => propLines(part.name, part)),
+      ]
+    : propLines("Props", api)),
+  ...typeLines(api.parts.length ? api.parts : [api]),
+  ...(api.example
+    ? [
+        "",
+        "Example:",
+        ...api.example.split("\n").map((l) => `  ${l}`.trimEnd()),
+      ]
+    : []),
+];
+
+/**
+ * @param {Component} c
+ * @param {ReturnType<typeof rowsTo>} clusters
+ * @param {Api | null} api
+ */
+const cardLines = (c, clusters, api) => [
   ...headLines(c),
+  ...(api?.importLine ? [`Import: ${api.importLine}`] : []),
   "",
   ...section("Use when", c.useWhen),
   ...section("Not for", c.notFor),
@@ -406,7 +549,13 @@ const cardLines = (c, clusters) => [
     `In the table "${t.title}" (an earlier row that fits wins; aurora-skills choose prints them all):`,
     ...t.rows.flatMap((row) => rowLines(row, row.number)),
   ]),
+  ...(api ? apiLines(api) : ["", NO_API]),
 ];
+
+const TYPES = "node_modules/@aurora/svelte/dist/**/*.d.ts";
+
+/** What the card says instead of the props when `kit.json` has none of them. */
+const NO_API = `Props: not in the kit.json beside the catalogue; read the types in ${TYPES}.`;
 
 // ── the commands ────────────────────────────────────────────────────────────
 
@@ -447,19 +596,60 @@ function catalogProblem(data) {
 }
 
 /**
- * The catalogue of the Aurora the app installed, else of the package the
- * script is in; null without one. Throws, with the file's name, on one that
- * is no catalogue.
+ * The folder of the Aurora the app installed, else of the package the script
+ * is in: the first that has a catalogue, null without one.
  * @param {string} cwd
  * @param {string} here the folder of this script
- * @returns {Catalog | null}
  */
-function readCatalog(cwd, here) {
-  const file = [
-    join(cwd, "node_modules", "@aurora", "svelte", "catalog.json"),
-    resolve(here, "..", "..", "..", "catalog.json"),
-  ].find((f) => existsSync(f));
-  if (!file) return null;
+const packageFolder = (cwd, here) =>
+  [
+    join(cwd, "node_modules", "@aurora", "svelte"),
+    resolve(here, "..", "..", ".."),
+  ].find((dir) => existsSync(join(dir, "catalog.json"))) ?? null;
+
+/**
+ * What `kit.json` says of a component's use in code; null when the file is
+ * missing, cannot be read or does not have the component. The card is then
+ * still worth printing, so this is no error.
+ * @param {string} dir
+ * @param {string} name
+ * @returns {Api | null}
+ */
+function readApi(dir, name) {
+  let kit;
+  try {
+    kit = JSON.parse(readFileSync(join(dir, "kit.json"), "utf8"));
+  } catch {
+    return null;
+  }
+  const c = Array.isArray(kit?.components)
+    ? kit.components.find((/** @type {any} */ k) => k?.name === name)
+    : undefined;
+  if (!Array.isArray(c?.props)) return null;
+  const takes = (/** @type {Omit<Part, "name">} */ p) => ({
+    props: p.props,
+    inherits: p.inherits,
+    propsType: p.propsType,
+    primitive: p.primitive,
+  });
+  return {
+    importLine: c.importLine,
+    ...takes(c),
+    parts: (Array.isArray(c.parts) ? c.parts : []).map(
+      (/** @type {Part} */ p) => ({ name: p.name, ...takes(p) }),
+    ),
+    example: c.examples?.[0]?.code,
+  };
+}
+
+/**
+ * The catalogue in a package's folder. Throws, with the file's name, on one
+ * that is no catalogue.
+ * @param {string} dir
+ * @returns {Catalog}
+ */
+function readCatalog(dir) {
+  const file = join(dir, "catalog.json");
   let data;
   try {
     data = JSON.parse(readFileSync(file, "utf8"));
@@ -503,20 +693,21 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
     console.error(`aurora-skills ${command}: ${why}\n\n${USAGE}`);
     return 2;
   }
+  const dir = packageFolder(cwd, here);
+  if (!dir) {
+    console.error(
+      `aurora-skills ${command}: this Aurora version has no catalog.json; read kit.json instead`,
+    );
+    return 1;
+  }
   let catalog;
   try {
-    catalog = readCatalog(cwd, here);
+    catalog = readCatalog(dir);
   } catch (e) {
     console.error(
       `aurora-skills ${command}: ${/** @type {Error} */ (e).message}`,
     );
     return 2;
-  }
-  if (!catalog) {
-    console.error(
-      `aurora-skills ${command}: this Aurora version has no catalog.json; read kit.json instead`,
-    );
-    return 1;
   }
   if (command === "choose") {
     const found = choose(catalog, text);
@@ -539,10 +730,11 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
     return 1;
   }
   const clusters = rowsTo(catalog, c);
+  const api = readApi(dir, c.name);
   console.log(
     json
-      ? JSON.stringify({ component: c, clusters }, null, 2)
-      : cardLines(c, clusters).join("\n"),
+      ? JSON.stringify({ component: c, clusters, api }, null, 2)
+      : cardLines(c, clusters, api).join("\n"),
   );
   return 0;
 }

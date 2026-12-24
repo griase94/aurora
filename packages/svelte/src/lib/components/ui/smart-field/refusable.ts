@@ -4,8 +4,8 @@
  * in, the refused GLYPH pops where the caret is (tint, rise, fade; on a repeat
  * within 2 s it wiggles), the field itself never moves. The reason is spoken
  * through the same throttled gate as a smart field (one polite announcement
- * per 2 s window, the latest wins) and shown in the FieldGroup's line until
- * the next keystroke.
+ * per 2 s window, the latest wins) and shown in the line of the FieldGroup or
+ * Field around it until the next keystroke.
  *
  *   <FieldGroup label="Mitgliedsnummer" for="nr" hint="Acht Ziffern.">
  *     {#snippet children({ describedBy })}
@@ -23,9 +23,9 @@
  * graphemes the rule refuses: the first reason and the count are said
  * („Hier gehen nur Ziffern. 2 Zeichen weggelassen."). `paste: 'stop'` cuts at the first refused
  * one instead (positional rules).
- * The reason reaches the line through a bubbling `fieldrefuse` event (detail:
- * { reason }); on attach a `fieldrefuse-ready` event lets a FieldGroup reserve
- * the line's row and describe the control by it from the start.
+ * The reason reaches the line of a FieldGroup or Field through a bubbling
+ * `fieldrefuse` event (detail: { reason }); on attach a `fieldrefuse-ready` event
+ * lets a FieldGroup reserve the row and describe the control by it from the start.
  */
 import "./refusable.css";
 import { announce } from "../../../a11y/announce.js";

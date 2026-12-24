@@ -118,7 +118,8 @@ an entry in, empty, and they stay so.
 `accessibility` (lines), `responsive`, `content`, `decisions`
 (`{ question, options: [{ key, what, why, recommended }] }`; `key` is `a`, `b`, `c` in order,
 because triage reads the options by those letters; `why` on every option, since each must be
-one a good designer could defend), `size` (`s`, `m`, `l`), `upgrade` (`{ breaking, notes }`).
+one a good designer could defend), `size` (`s`, `m`, `l`), `upgrade` (`{ breaking, notes }`: here
+`breaking` is `true` or `false`, not one of the words a `change` takes).
 
 ### change (something that exists should do more or differ)
 

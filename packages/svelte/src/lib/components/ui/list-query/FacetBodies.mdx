@@ -20,7 +20,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 
 **Yes** — the body of every facet, in each of its three hosts: the popover (FacetPopover), a FilterSheet section and the FacetRail. One body, three hosts: nothing is drawn twice.
 
-**Kinds** — `enum` (≤ 7 options as chips; more as a searchable checkbox list with counts), `entity` (an inline combobox: recent picks first, then names that match every word; an option's `detail` stands under its name, so namesakes are told apart), `date-range` (presets, an optional month grid, Von/Bis), `money-range` (Von/Bis in euros, integer cents underneath), `flag` (one statement to switch on).
+**Kinds** — `enum` (≤ 7 options as chips; more as a searchable checkbox list with counts), `entity` (an inline combobox: recent picks first, then names that match every word; an option's `detail` stands under its name, so namesakes are told apart), `date-range` (presets, an optional month grid, Von/Bis), `money-range` (Von/Bis in the app's locale and currency, integer minor units underneath), `flag` (one statement to switch on).
 
 **Instead** — a Select for a value that is not a filter.
 

@@ -116,7 +116,8 @@ check, the refusal and its line, the submit guard and a charging button.
 
 Any plain text control gets the same refusal with `{@attach refusal(rule, { mode })}` on the kit
 Input or Textarea (`use:refusable` on a native element): the refused glyph pops at the caret,
-the field never moves, the reason is spoken and stands in the FieldGroup's line.
+the field never moves, the reason is spoken and stands in the line of the FieldGroup or
+Field around it.
 
 <Canvas of={Stories.GeneralField} />
 

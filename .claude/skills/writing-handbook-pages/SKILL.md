@@ -61,8 +61,8 @@ The shape in a few lines, a story and the chapter that embeds it, is in
   build at index time. Never `!autodocs`: `autodocs` is not a global tag, so it does nothing.
 - A `Keyboard` story's `play` proves the keymap rows that cite it (`provenBy: "Keyboard"`).
   In a new play, prefer `expect` and `step` from `storybook/test`: the panel shows each step.
-  A `throw` fails too (`apps/docs/tests/kit/keyboard-plays.spec.ts` treats a logged error as
-  red), so existing plays that throw need no rewrite.
+  A `throw` fails too (`apps/docs/tests/kit/keyboard-plays.spec.ts`), so old plays stay. A
+  play's Tab can land elsewhere than a real one: [references/plays.md](references/plays.md).
 - Element ids derive from the story (`context.id`): specimens of one page share a document.
 - Data comes from the docs app's invented fixtures (`apps/docs/src/lib/kit/fixtures`), never
   from an app's server code or real records: the site is public.
@@ -117,9 +117,9 @@ The shape in a few lines, a story and the chapter that embeds it, is in
 ## Check your work
 
 ```sh
-# No legacy Svelte CSF left (exits 1 and prints the lines when some is):
+# `git add` a new file first: some of these read only what git knows. No legacy CSF left (exits 1 and prints it):
 ! git grep -nE '<Meta[ >]|export const meta|<Template|legacyTemplate|let:args|let:context|<Story[^>]* (id|autodocs|source)[ =>]' -- '*.stories.svelte'
-pnpm test:fast tests/unit/kit-doc-blocks.test.ts tests/unit/kit-parameters-staleness.test.ts \
+pnpm test:fast tests/unit/kit-doc-blocks.test.ts tests/unit/kit-parameters-staleness.test.ts tests/unit/kit-catalog.test.ts \
   tests/unit/kit-story-coverage.test.ts tests/unit/kit-public-voice.test.ts tests/unit/kit-story-roots.test.ts
 pnpm -C apps/docs docs:check                  # type-checks the blocks and the examples
 pnpm -C apps/docs kit:build                   # kit:test and handbook:check read this build
@@ -131,8 +131,10 @@ pnpm lint
 ```
 
 Green is every command exiting 0. A filter that matches nothing fails with "No tests found";
-`-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and 1440 px (a page-level part also at 3440 px), Light and Dark: no
-console error, no horizontal scroll, one props table with the component's own props first.
+`-g` is a regular expression, so escape `( ) . +` in a title. Then open the page at 390 and
+1440 px (a page-level part also at 3440 px), Light and Dark: no console error, no horizontal
+scroll, one props table with the component's own props first. A changed specimen gets its
+critique: `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 
 ## Sources
 
@@ -141,14 +143,12 @@ console error, no horizontal scroll, one props table with the component's own pr
   https://github.com/storybookjs/storybook/blob/next/MIGRATION.md
 - Tags (`dev`, `test`, `manifest` implicit; `!` removes; `autodocs` opt-in):
   https://storybook.js.org/docs/writing-stories/tags
-- Doc blocks and `useOf`: https://storybook.js.org/docs/writing-docs/doc-blocks and
-  https://storybook.js.org/docs/api/doc-blocks/doc-block-useof
+- `useOf`: https://storybook.js.org/docs/api/doc-blocks/doc-block-useof
 - MDX docs pages render with React: https://storybook.js.org/docs/writing-docs/mdx
 - Accessibility testing (`test: off | todo | error`, `todo` silent in CI, `a11y.manual`, axe
   catches part of WCAG): https://storybook.js.org/docs/writing-tests/accessibility-testing
 - Play functions, `expect` and `step`: https://storybook.js.org/docs/writing-tests/interaction-testing
-- An attached MDX page plus the `autodocs` tag is an indexing error ("You created a component
-  docs page for …, but also tagged the CSF file with 'autodocs'"):
+- An attached MDX page plus the `autodocs` tag is an indexing error:
   https://github.com/storybookjs/storybook/blob/v10.1.0/code/core/src/core-server/utils/StoryIndexGenerator.ts#L678-L682
 - Component manifest and `!manifest`: https://storybook.js.org/docs/ai/manifests
 - Naming and `storySort`: https://storybook.js.org/docs/writing-stories/naming-components-and-hierarchy
