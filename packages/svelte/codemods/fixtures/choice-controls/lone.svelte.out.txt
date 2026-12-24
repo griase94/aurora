@@ -3,7 +3,7 @@
   // aurora-codemods choice-controls/checkbox: class styles the whole control
   import {
     Checkbox, // the kit's own
-  } from "@acme/aurora-svelte/checkbox";
+  } from "@griase94/aurora-svelte/checkbox";
 </script>
 
 <Checkbox class="w-full">The whole control</Checkbox>
