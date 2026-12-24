@@ -356,10 +356,11 @@ export function isForeign({ files, styles, configs, manifests, linked }, cwd) {
  * @param {{ cwd: string, src: string, code?: ReturnType<typeof codeOf> }} app
  *   its folder, the one of its pages from there, and its code when it was read
  *   already
- * @returns {((part: string) => boolean) & { unread?: boolean, draws?: (part: string) => boolean }}
+ * @returns {((part: string) => boolean) & { unread?: boolean, files?: Set<string>, draws?: (part: string) => boolean }}
  *   whether the app may show a part, by its name in an upgrade note
  *   (`date-field`, `FilterChips`). `draws`: whether a component of it is among
  *   what the app shows, and not only a class or a text it lends to another.
+ *   `files`: those of the package it reaches, where that is certain.
  *   `unread`: it may use the library in code that was not read,
  *   or under another name, so a search through the code proves nothing.
  */
@@ -523,6 +524,7 @@ export function reach(pkg, { cwd, src, code }) {
     !known.has(kebab(part)) ||
     shown.has(kebab(part));
   return Object.assign(shows, {
+    files: seen,
     draws: (/** @type {string} */ part) =>
       shows(part) && (!has.has(kebab(part)) || drawn.has(kebab(part))),
   });

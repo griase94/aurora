@@ -44,6 +44,10 @@ and nothing is written for it; it is named in one line as nothing to change for.
 another kept look answers. Where that is not certain, it asks. The lines that name a file and a
 value come first.
 
+`check` also builds every part of Aurora the app uses, with the app's own Svelte, and names the
+one that does not build. Did the lock file move `svelte` or `esrap` beside Aurora? Put them back;
+an upgrade moves Aurora's own lines and what they require, nothing else.
+
 `apply` and `check` end with these lines when no command can do it:
 
 - **A sentence that starts with an id** (`tabs-look.2: Give each underline Tabs ...`): do

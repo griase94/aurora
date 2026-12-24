@@ -42,6 +42,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { toolsOf, unbuildable } from "./compiles.mjs";
 import {
   KEEP_HEAD,
   addImport,
@@ -68,6 +69,7 @@ import {
   without,
 } from "./sites.mjs";
 
+/** @typedef {import("./compiles.mjs").Tools} Tools */
 /** @typedef {import("./looks.mjs").Entry} Entry */
 /** @typedef {import("./looks.mjs").Look} Look */
 /** @typedef {import("./looks.mjs").Record_} Record_ */
@@ -190,8 +192,9 @@ const compilerOf = (cwd) => {
 
 /**
  * @param {string[]} argv
- * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse }} [opts]
- *   pkg: the folder of the installed package
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse, tools?: Tools }} [opts]
+ *   pkg: the folder of the installed package. tools: the app's compiler; without
+ *   it `check` builds nothing
  * @returns {number} the exit code
  */
 export function main(argv, opts = {}) {
@@ -206,7 +209,7 @@ export function main(argv, opts = {}) {
 
 /**
  * @param {string[]} argv
- * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse }} opts
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse, tools?: Tools }} opts
  */
 function run(
   argv,
@@ -218,6 +221,7 @@ function run(
       .version,
     log,
     parse,
+    tools,
   },
 ) {
   /** @type {{ values: Record<string, string | boolean | undefined>, positionals: string[] }} */
@@ -1212,11 +1216,21 @@ function run(
         log(
           `Waits for a person:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`,
         );
+      const broken = tools ? unbuildable(pkg, tools, reaching().files) : [];
+      if (broken.length)
+        log(
+          [
+            `Svelte ${tools?.version} with esrap ${tools?.printer} cannot build these parts of Aurora, so the app's build stops too:`,
+            ...broken.map((b) => `  ${b.file}: ${b.why}`),
+            "Did the lock file move svelte or esrap beside Aurora? Put them back where they were, or raise Svelte. If neither moved, the fault is the library's: report it.",
+          ].join("\n"),
+        );
       for (const id of strange)
         log(
           `${id}: Aurora ${version} knows no such look. Look at what it kept, then: pnpm exec aurora-upgrade done ${id}`,
         );
-      if (behind.length || left.length || strange.length) return 1;
+      if (behind.length || left.length || strange.length || broken.length)
+        return 1;
       log(`aurora-upgrade: the app is at ${version}, every kept look in place`);
       return 0;
     }
@@ -1231,6 +1245,10 @@ if (
   invoked &&
   statSync(invoked, { throwIfNoEntry: false }) &&
   realpathSync(invoked) === realpathSync(fileURLToPath(import.meta.url))
-)
+) {
+  const argv = process.argv.slice(2);
+  // Only `check` builds anything; the compiler loads as a module, so it waits.
+  const tools = argv.includes("check") ? await toolsOf(process.cwd()) : null;
   // Not process.exit(): it would cut off what a pipe has not read yet.
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = main(argv, tools ? { tools } : {});
+}
