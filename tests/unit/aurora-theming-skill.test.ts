@@ -103,17 +103,24 @@ describe("the theming skill reads what the token list holds", () => {
   });
 
   it("the command for one preset's values prints every knob of its axis", () => {
-    const command = /grep -A(\d+) '(data-aurora-([a-z-]+)="[a-z0-9-]+")'/.exec(
-      axesPage,
+    expect(axesPage).toMatch(
+      /sed -n '\/data-aurora-[a-z-]+="[a-z0-9-]+"\/,\/}\/p' /,
     );
-    expect(command, "the grep -A command").not.toBeNull();
-    const [, after, selector, axis] = command!;
     const lines = stylesheet.split("\n");
-    const at = lines.findIndex((line) => line.includes(selector));
-    expect(at, selector).toBeGreaterThan(-1);
-    const printed = lines.slice(at, at + Number(after) + 1).join("\n");
-    const cut = knobsOf(axis).filter((k) => !printed.includes(`--${k.name}:`));
-    expect(cut.map((k) => k.name)).toEqual([]);
+    const cut: string[] = [];
+    for (const [axis, { attribute, presets }] of Object.entries(LOOK_AXES))
+      for (const preset of presets) {
+        // What the sed range prints: from the selector to the closing brace.
+        const at = lines.findIndex((l) =>
+          l.includes(`${attribute}="${preset}"`),
+        );
+        const end = lines.findIndex((l, i) => i > at && l.includes("}"));
+        const printed = at < 0 ? "" : lines.slice(at, end + 1).join("\n");
+        for (const k of knobsOf(axis))
+          if (!printed.includes(`--${k.name}:`))
+            cut.push(`${preset}: --${k.name}`);
+      }
+    expect(cut).toEqual([]);
   });
 
   it("every custom property the three files name exists", () => {
@@ -151,7 +158,7 @@ describe("the look-axes reference", () => {
 
 describe("the brands the reference shows", () => {
   const failing = (values: Parameters<typeof checkContrast>[0]) =>
-    checkContrast(values)
+    checkContrast(values, { tones: LOOK_AXES.tones.presets })
       .filter((r) => !r.pass && !isPaletteGap(r))
       .map((r) => `${r.mode} ${r.fg} on ${r.bg}: ${r.ratio}`);
 

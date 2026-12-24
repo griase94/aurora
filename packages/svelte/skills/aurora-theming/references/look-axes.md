@@ -9,15 +9,16 @@ axis works in every brand, in Light and Dark.
 
 - **The nearest one wins.** The attribute goes on any element; everything below follows it
   until an element further in carries the attribute again.
-- **A preset is a set of knobs**, plain numbers (`--au-<axis>-…`). Components read roles
+- **A preset is a set of knobs** (`--au-<axis>-…`): plain numbers, and in `tones` literal
+  colours and one keyword. Components read roles
   (`--au-field-edge`), and a role is a formula over the knobs and the brand's slots. Set the
   preset or the knobs; never the role.
 - **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
   everything below inherits them. A knob it leaves out keeps the value of the scope around
-  it, or the default preset's where there is none. Write a plain number, never a `var()`.
-- **More contrast overrides.** Under `prefers-contrast: more` every scope of an axis takes
-  the preset the axis names for it, a custom scope too, and over inline knobs. The person
-  asked their system for it; an app does not undo it.
+  it, or the default preset's where there is none. Write a plain value, never a `var()`.
+- **More contrast overrides.** Where an axis names a preset for `prefers-contrast: more`
+  (`edges` does), every scope of it takes that preset then, a custom scope too, and over
+  inline knobs. The person asked their system for it; an app does not undo it.
 - **A brand that sets a role pins it.** A hand-written brand that sets `--au-field-edge`
   itself keeps that exact edge on its own element, whatever the axis says there. A brand
   fills the `-strong` slots ([brand.md](brand.md)) and leaves the share to the axis.
@@ -36,24 +37,24 @@ grep -o -h -E 'data-aurora-[a-z-]+="[a-z0-9-]+"' node_modules/@aurora/tokens/dis
 The knobs of one axis and their value in one preset (here `edges` and `quiet`):
 
 ```sh
-grep -o -h -E -- '--au-edges-[a-z-]+' node_modules/@aurora/tokens/dist/aurora.css | sort -u
-grep -A7 'data-aurora-edges="quiet"' node_modules/@aurora/tokens/dist/aurora.css
+grep -o -h -E -- '--au-edges-[a-z0-9-]+' node_modules/@aurora/tokens/dist/aurora.css | sort -u
+sed -n '/data-aurora-edges="quiet"/,/}/p' node_modules/@aurora/tokens/dist/aurora.css
 ```
 
 In code, the table of axes is `LOOK_AXES` from `@aurora/tokens/tokens`: per axis its
-attribute, its presets, the default and the preset `prefers-contrast: more` takes. A settings
-screen that offers the choice builds its options from it.
+attribute, its presets, the default and, if it has one, the preset `prefers-contrast: more`
+takes. A settings screen that offers the choice builds its options from it.
 
 ## `edges`: how firmly a field and the neutral button beside it draw their outline
 
 `data-aurora-edges`
 
-| Preset    | What it is for                                                                                    | What it promises                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `quiet`   | calm screens, where a field is found by its fill, its label, hover and focus                      | a hairline at rest, below 3:1 on purpose; hover firms it; focus and invalid are unchanged                |
-| `regular` | the default: an outline found at a glance that does not outshout the content                      | below 3:1 at rest; a field and a button in one row wear one edge strength                                |
-| `strong`  | public forms, bright surroundings, and apps that must meet non-text contrast by the outline alone | 3:1 against the card and the page grounds on every outline of a row; what `prefers-contrast: more` takes |
-| `custom`  | a look no preset reaches                                                                          | nothing: the element sets the knobs itself, and the app checks what it set                               |
+| Preset    | What it is for                                                                                    | What it promises                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quiet`   | calm screens, where a field is found by its fill, its label, hover and focus                      | a hairline at rest, below 3:1 on purpose; hover firms it; focus and invalid are unchanged                                                                         |
+| `regular` | the default: an outline found at a glance that does not outshout the content                      | below 3:1 at rest; a field and a button in one row wear one edge strength                                                                                         |
+| `strong`  | public forms, bright surroundings, and apps that must meet non-text contrast by the outline alone | 3:1 against the card and the page grounds on every outline of a row, except on the default brand's Dark page ground (2.98:1); what `prefers-contrast: more` takes |
+| `custom`  | a look no preset reaches                                                                          | nothing: the element sets the knobs itself, and the app checks what it set                                                                                        |
 
 **Read the promise before you pick.** Only `strong` reaches 3:1 for an outline at rest.
 `regular` and `quiet` rest below it on purpose: a field is also found by its fill, its label,
@@ -83,6 +84,98 @@ by the outline alone sets `strong` on its root.
   --au-edges-hover: 45%;
   --au-edges-readonly: 45%;
   --au-edges-action: 35%; /* the buttons and pills beside the fields: the same line */
+}
+```
+
+## `depth`: how far a button other than the primary is raised
+
+`data-aurora-depth`
+
+| Preset    | What it is for                                                                                 | What it promises                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `flat`    | a look of tone and line: of the buttons, only the primary is raised                            | secondary, critical and success buttons paint no shadow                                                       |
+| `soft`    | the default: a secondary button rests on a contact shadow                                      | only the secondary look gains a shadow; critical and success stay flat fills                                  |
+| `raised`  | every filled commit is raised the way the primary is, critical and success in their own colour | everything `soft` does; the primary no longer stands out by depth beside a critical or success button         |
+| `plastic` | a tactile look: a secondary button is a key with a top light, a face and an underside          | everything `raised` does; a secondary button is as physical as the primary, so keep one primary action a view |
+| `custom`  | a look no preset reaches                                                                       | nothing: the element sets the knobs itself                                                                    |
+
+| Knob                 | What it is                                                                 |
+| -------------------- | -------------------------------------------------------------------------- |
+| `--au-depth-commit`  | the share of its lift a critical or success button wears                   |
+| `--au-depth-contact` | the share of the contact shadow under a secondary button                   |
+| `--au-depth-key`     | the share of the key (top light, face, underside) a secondary button wears |
+
+- **The primary button is not on the axis.** It keeps its depth in every preset, because it
+  is the one action a screen is built around; only a primary that is given a fill of its own
+  has none. A brand can flatten it with `FLAT_PRIMARY` from `@aurora/tokens/tokens`; do that
+  only when the app was asked for a flat look as a whole, and set `data-aurora-depth="flat"`
+  with it: under the default a secondary button would have a shadow and the primary none.
+- `raised` looks like `soft` until a critical or success button is on the screen. `plastic`
+  suits forms and panels, not a list toolbar, whose own buttons stay outlines.
+- The tinted, ghost and link looks have no depth in any preset. Toolbar buttons, fields and
+  surfaces are not on the axis: a card keeps its own shadow, under `flat` too.
+- `prefers-contrast: more` changes nothing here: depth is never the only sign of anything.
+- On the root it goes on `<html>` or `<body>`, so that dialogs and menus get it too.
+
+## `tones`: which red, amber and green the status tones wear
+
+`data-aurora-tones`
+
+| Preset    | What it is for                                                                           | What it promises                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `classic` | the default: a sober red, amber and green that sit back behind the brand                 | every status role passes the contrast contract in Light and Dark on the default brand, except warn text on its Light page ground (4.42:1) |
+| `pop`     | a livelier traffic light: a rose red in text and marks, a sunnier amber, a fresher green | every status role passes the contrast contract in Light and Dark on the default brand                                                     |
+| `custom`  | a set of tones no preset reaches                                                         | nothing: the element sets the knobs itself, and the app checks the contrast of what it set                                                |
+
+| Knob                             | What it is                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `--au-tones-critical-8`          | the tone the critical tint, edge and tile are drawn from                                    |
+| `--au-tones-critical-9`          | the critical fill, behind white                                                             |
+| `--au-tones-critical-10`         | the critical fill under a pointer                                                           |
+| `--au-tones-critical-11`         | critical text                                                                               |
+| `--au-tones-critical-mark`       | the critical mark: a dot, an icon                                                           |
+| `--au-tones-warn-9`              | the warn fill, and the tone its tint, edge and tile are drawn from                          |
+| `--au-tones-warn-10`             | the warn mark in Light; Dark takes the fill                                                 |
+| `--au-tones-warn-11`             | warn text                                                                                   |
+| `--au-tones-warn-12`             | the dark ink on the warn fill                                                               |
+| `--au-tones-success-8`           | the tone the success tint, edge and tile are drawn from                                     |
+| `--au-tones-success-9`           | the success fill, behind white, and the mark in Light                                       |
+| `--au-tones-success-11`          | success text, and the mark in Dark                                                          |
+| `--au-tones-critical-tint`       | the share of the tone in the critical tint, in Light                                        |
+| `--au-tones-critical-tint-hover` | the same under a pointer                                                                    |
+| `--au-tones-critical-edge`       | the share in the edge of a critical surface, in Light                                       |
+| `--au-tones-critical-tile`       | the share in a critical icon tile, in Light                                                 |
+| `--au-tones-warn-tint`           | the share in the warn tint, in Light                                                        |
+| `--au-tones-warn-edge`           | the share in the edge of a warn surface, in Light                                           |
+| `--au-tones-warn-tile`           | the share in a warn icon tile, in Light                                                     |
+| `--au-tones-success-tint`        | the share in the success tint, in Light                                                     |
+| `--au-tones-success-edge`        | the share in the edge of a success surface, in Light                                        |
+| `--au-tones-success-tile`        | the share in a success icon tile, in Light                                                  |
+| `--au-tones-mix`                 | the colour space of those mixes: `srgb` keeps the hue of the tone, `oklab` is the default's |
+
+- A colour knob is a literal colour, or `light-dark(a, b)` where Light and Dark differ.
+- Info, the neutrals and the brand's colours are not on the axis. Neither is data: the chart
+  roles and `--au-figure-negative`, `--au-figure-positive` and their `-mark` and `-tint`, which
+  colour a balance that stands as a figure, have one value in every preset.
+- Leave `pop` out where the app has to stay sober, and under a brand whose primary is itself a
+  rose, a crimson or a leaf green: `createBrand` warns with `status-collision` per preset. The
+  default brand's magenta is close to that. Leave it out too where a loss and an error stand on
+  one page: in Light the critical text of `pop` and `--au-figure-negative` look the same.
+- A mode island of the other mode inside a custom scope (a Dark panel on a Light page): a
+  production build lowers `light-dark()` on the element that declares a colour, so the island
+  inherits the outer half of every colour pair of the axis, not only of those the app changed.
+  Give the island a named preset, or restate all colour knobs of the axis on it;
+  `data-aurora-tones="custom"` on the island alone does not help.
+- `prefers-contrast: more` changes nothing here. A status keeps its icon, word or sign in every
+  preset; colour is never the only one.
+- On the root it goes on `<html>` or `<body>`, so that toasts and dialogs get it too.
+
+```css
+.control-room {
+  /* <section class="control-room" data-aurora-tones="custom"> */
+  --au-tones-warn-9: #ffb000;
+  --au-tones-warn-11: light-dark(#8f4a00, #ffc94d);
+  --au-tones-warn-tint: 18%;
 }
 ```
 

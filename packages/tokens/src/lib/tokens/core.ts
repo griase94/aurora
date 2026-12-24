@@ -1,8 +1,10 @@
 /**
  * Core tokens: the same in every brand.
  *
- * Two kinds live here. Refs hold the status tones as literals: a tenant
- * cannot repaint "critical", so those primitives are the core's. Roles hold
+ * Three kinds live here. The knobs of the look axes hold a value per preset,
+ * among them the literals of the status tones: a tenant cannot repaint
+ * "critical", so those are the core's. Refs hold the other primitives, and
+ * name each status tone as the step its knob holds. Roles hold
  * no literal at all: a role is a reference to a ref or a brand slot, or a
  * formula over them (the tint formula, the elevation ladder). A test fails
  * when a core role gains a colour literal.
@@ -77,6 +79,10 @@ const ref = (name: string, light: string, description: string, dark?: string) =>
     ...(dark === undefined ? {} : { dark }),
   });
 
+/** A step of a status tone: whatever the tones axis holds for it. */
+const toneRef = (step: string, description: string) =>
+  ref(`au-ref-${step}`, `var(--au-tones-${step})`, description);
+
 /** `X` at the tint share into the tint ground, mixed in OKLab. */
 const tint = (source: string) =>
   `color-mix(in oklab, var(--${source}) var(--au-tint-mix), var(--au-tint-ground))`;
@@ -87,6 +93,42 @@ const edge = (source: string, share = 40) =>
 const tile = (source: string, share = 15) =>
   `color-mix(in oklab, var(--${source}) ${share}%, transparent)`;
 
+/**
+ * A status tone over a ground, at a share per mode, in the space the tones
+ * axis holds. The Light share is a knob; Dark has one share in every set.
+ */
+const statusMix = (
+  source: string,
+  light: string,
+  dark: string,
+  ground: string,
+) => {
+  const at = (pct: string) =>
+    `color-mix(in var(--au-tones-mix), var(--${source}) ${pct}, ${ground})`;
+  return `light-dark(${at(light)}, ${at(dark)})`;
+};
+const statusTint = (
+  tone: string,
+  source: string,
+  dark = "var(--au-tint-mix)",
+  knobName = "tint",
+) =>
+  statusMix(
+    source,
+    `var(--au-tones-${tone}-${knobName})`,
+    dark,
+    "var(--au-tint-ground)",
+  );
+const statusEdge = (tone: string, source: string, dark: string) =>
+  statusMix(
+    source,
+    `var(--au-tones-${tone}-edge)`,
+    dark,
+    "var(--au-surface-raised)",
+  );
+const statusTile = (tone: string, source: string, dark: string) =>
+  statusMix(source, `var(--au-tones-${tone}-tile)`, dark, "transparent");
+
 /** A size row: a dimension, with its coarse-pointer, wide-screen and density values. */
 const size = (
   group: string,
@@ -96,11 +138,11 @@ const size = (
   extra: Pick<Extra, "coarse" | "wide" | "density"> = {},
 ) => core(group, name, value, description, { type: "dimension", ...extra });
 
-/** A knob of a look axis: a plain number per preset, the default's as its own. */
+/** A knob of a look axis: a number or a keyword per preset, the default's as its own. */
 const knob = <A extends LookAxisName>(
   axis: A,
   name: string,
-  type: "percentage" | "dimension" | "number",
+  type: "percentage" | "dimension" | "keyword" | "number",
   presets: Readonly<Record<LookPreset<A>, string>>,
   description: string,
 ) =>
@@ -110,14 +152,92 @@ const knob = <A extends LookAxisName>(
     presets[LOOK_AXES[axis].default as LookPreset<A>],
     description,
     {
+      tier: "sys",
       type,
       look: { axis, presets } as LookValues,
     },
   );
 
+/** A colour knob: a literal colour per preset, or a Light and a Dark one. */
+const toneKnob = <A extends LookAxisName>(
+  axis: A,
+  name: string,
+  presets: Readonly<
+    Record<LookPreset<A>, readonly [light: string, dark?: string]>
+  >,
+  description: string,
+) => {
+  const [light, dark] = presets[LOOK_AXES[axis].default as LookPreset<A>];
+  const css = Object.fromEntries(
+    Object.entries<readonly [string, string?]>(presets).map(
+      ([preset, [l, d]]) => [
+        preset,
+        d === undefined ? l : `light-dark(${l}, ${d})`,
+      ],
+    ),
+  );
+  return core("Look axes", name, light, description, {
+    tier: "sys",
+    ...(dark === undefined ? {} : { dark }),
+    look: { axis, presets: css } as LookValues,
+  });
+};
+
 /** The brand's strong edge at the share an edges knob holds. */
 const share = (strong: string, of: string) =>
   `color-mix(in srgb, var(--${strong}) var(--${of}), transparent)`;
+
+// The layers of a depth role. A role that reads a knob is one value for both
+// modes, so what differs by mode is a light-dark() inside it.
+/** A token's colour at an alpha. */
+const tone = (source: string, pct: number) =>
+  `color-mix(in srgb, var(--${source}) ${pct}%, transparent)`;
+const white = (pct: number) => tone("au-ref-white", pct);
+const black = (pct: number) => tone("au-ref-black", pct);
+const ink = (pct: number) => tone("au-ink-1", pct);
+/** A depth layer's colour per mode, at the share a depth knob holds. */
+const lift = (light: string, dark: string, of: string) =>
+  `color-mix(in srgb, light-dark(${light}, ${dark}) var(--${of}), transparent)`;
+
+/** The depth of a filled button other than the primary, in its own colour. */
+const filledDepth = (name: string, fill: string): TokenDef[] => {
+  const of = "au-depth-commit";
+  const lip = `inset 0 1px 0 ${lift(white(22), white(16), of)}`;
+  return [
+    core(
+      "Button",
+      `au-button-${name}-elev`,
+      [
+        lip,
+        `0 1px 2px ${lift(tone(fill, 30), black(50), of)}`,
+        `0 5px 14px -6px ${lift(tone(fill, 36), tone(fill, 42), of)}`,
+      ].join(", "),
+      `a filled ${name} button at rest, from depth raised on: the primary's grammar in its own colour`,
+      { tier: "comp", type: "shadow" },
+    ),
+    core(
+      "Button",
+      `au-button-${name}-elev-hover`,
+      [
+        lip,
+        `0 2px 4px ${lift(tone(fill, 34), black(55), of)}`,
+        `0 10px 22px -8px ${lift(tone(fill, 46), tone(fill, 56), of)}`,
+      ].join(", "),
+      `a filled ${name} button under a pointer, from depth raised on`,
+      { tier: "comp", type: "shadow" },
+    ),
+    core(
+      "Button",
+      `au-button-${name}-press`,
+      [
+        `0 1px 1px ${lift(tone(fill, 34), black(50), of)}`,
+        `inset 0 2px 5px -1px ${lift(black(24), black(45), of)}`,
+      ].join(", "),
+      `a filled ${name} button held down, from depth raised on`,
+      { tier: "comp", type: "shadow" },
+    ),
+  ];
+};
 
 /** The ink a state layer is drawn with: ink in Light, white in Dark. */
 const LAYER_INK = "light-dark(var(--au-ink-1), var(--au-ref-white))";
@@ -126,28 +246,30 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   // ── Primitives: the status tones, fixed across brands ──
   ref("au-ref-white", "#ffffff", "white: text on a fill, the counter shield"),
   ref("au-ref-black", "#000000", "black: the partner a fill is darkened with"),
-  ref(
-    "au-ref-critical-9",
-    "#dc2626",
-    "critical, solid: the fill behind white",
-    "#d32f2f",
+  toneRef(
+    "critical-8",
+    "critical, the tone its tint, edge and tile are drawn from",
   ),
-  ref("au-ref-critical-10", "#b91c1c", "critical, solid hover", "#be2a2a"),
-  ref("au-ref-critical-11", "#b91c1c", "critical, text", "#ff7777"),
+  toneRef("critical-9", "critical, solid: the fill behind white"),
+  toneRef("critical-10", "critical, solid hover"),
+  toneRef("critical-11", "critical, text"),
+  toneRef("critical-mark", "critical, the mark: a dot, an icon"),
   ref(
     "au-ref-critical-chart",
     "#be123c",
     "critical, the stronger chart series",
     "#ff6b8f",
   ),
-  ref("au-ref-warn-9", "#f59e0b", "warn, solid: the amber fill"),
-  ref(
-    "au-ref-warn-10",
-    "#ba7c16",
+  toneRef(
+    "warn-9",
+    "warn, solid: the amber fill, and the tone its tint, edge and tile are drawn from",
+  ),
+  toneRef(
+    "warn-10",
     "warn, the mark on a light ground (>= 3:1 on card, hover ground and wash)",
   ),
-  ref("au-ref-warn-11", "#b45309", "warn, text", "#fbbf24"),
-  ref("au-ref-warn-12", "#451a03", "warn, the dark ink on the amber fill"),
+  toneRef("warn-11", "warn, text"),
+  toneRef("warn-12", "warn, the dark ink on the amber fill"),
   ref(
     "au-ref-info-8",
     "oklch(0.6 0.15 250)",
@@ -164,8 +286,36 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "oklch(0.52 0.13 250)",
     "info, solid: the fill behind white, the same in both modes",
   ),
-  ref("au-ref-success-9", "#0d7654", "success, solid: the one green"),
-  ref("au-ref-success-11", "#0d7654", "success, text", "#4dd3a5"),
+  toneRef(
+    "success-8",
+    "success, the tone its tint, edge and tile are drawn from",
+  ),
+  toneRef("success-9", "success, solid: the one green, and the mark in Light"),
+  toneRef("success-11", "success, text, and the mark in Dark"),
+
+  // ── Primitives: data tones, the same in every set of status tones ──
+  ref(
+    "au-ref-chart-negative",
+    "#e11d48",
+    "data below zero, the mark: a line, a dot, a bar",
+    "#ef5077",
+  ),
+  ref(
+    "au-ref-chart-negative-ground",
+    "#3d2836",
+    "data below zero, the Dark tint: no share of its mark over the card lands on it",
+  ),
+  ref(
+    "au-ref-chart-positive",
+    "#1f9e76",
+    "data above zero, the mark: a line, a dot, a bar",
+    "#4dd3a5",
+  ),
+  ref(
+    "au-ref-chart-positive-ground",
+    "#123a2c",
+    "data above zero, the Dark tint: no share of its mark over the card lands on it",
+  ),
 
   // ── Text on surfaces ──
   core(
@@ -242,6 +392,176 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "dimension",
     { quiet: "1.5px", regular: "1.5px", strong: "2px" },
     "edges: the edge width of a checkbox or radio mark; its colour, --au-control-edge, is no share",
+  ),
+  knob(
+    "depth",
+    "au-depth-commit",
+    "percentage",
+    { flat: "0%", soft: "0%", raised: "100%", plastic: "100%" },
+    "depth: the share of its lift a filled commit other than the primary wears",
+  ),
+  knob(
+    "depth",
+    "au-depth-contact",
+    "percentage",
+    { flat: "0%", soft: "100%", raised: "100%", plastic: "100%" },
+    "depth: the share of the contact shadow under a neutral button",
+  ),
+  knob(
+    "depth",
+    "au-depth-key",
+    "percentage",
+    { flat: "0%", soft: "0%", raised: "0%", plastic: "100%" },
+    "depth: the share of the key (top light, face, underside) a neutral button wears",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-critical-8",
+    { classic: ["#dc2626", "#d32f2f"], pop: ["#e11d48", "#f43f5e"] },
+    "tones: critical, the tone its tint, edge and tile are drawn from",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-critical-9",
+    { classic: ["#dc2626", "#d32f2f"], pop: ["#d90d14"] },
+    "tones: critical, solid: the fill behind white",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-critical-10",
+    { classic: ["#b91c1c", "#be2a2a"], pop: ["#b90a10", "#c20b11"] },
+    "tones: critical, solid hover",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-critical-11",
+    { classic: ["#b91c1c", "#ff7777"], pop: ["#be123c", "#ff7682"] },
+    "tones: critical, text",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-critical-mark",
+    { classic: ["#dc2626", "#ff7777"], pop: ["#e11d48", "#f43f5e"] },
+    "tones: critical, the mark: a dot, an icon",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-warn-9",
+    { classic: ["#f59e0b"], pop: ["#fdb913"] },
+    "tones: warn, solid: the amber fill, and the tone its tint, edge and tile are drawn from",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-warn-10",
+    { classic: ["#ba7c16"], pop: ["#b57209"] },
+    "tones: warn, the mark on a light ground (>= 3:1 on card, hover ground and wash)",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-warn-11",
+    { classic: ["#b45309", "#fbbf24"], pop: ["#a85207", "#ffc933"] },
+    "tones: warn, text",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-warn-12",
+    { classic: ["#451a03"], pop: ["#3d2200"] },
+    "tones: warn, the dark ink on the amber fill",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-success-8",
+    { classic: ["#0d7654", "#4dd3a5"], pop: ["#1acb26", "#3ed97b"] },
+    "tones: success, the tone its tint, edge and tile are drawn from",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-success-9",
+    { classic: ["#0d7654"], pop: ["#007608", "#007e47"] },
+    "tones: success, solid: the one green, and the mark in Light",
+  ),
+  toneKnob(
+    "tones",
+    "au-tones-success-11",
+    { classic: ["#0d7654", "#4dd3a5"], pop: ["#007608", "#3ed97b"] },
+    "tones: success, text, and the mark in Dark",
+  ),
+  knob(
+    "tones",
+    "au-tones-critical-tint",
+    "percentage",
+    { classic: "13%", pop: "15%" },
+    "tones: critical, the share of its tone in the tint, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-critical-tint-hover",
+    "percentage",
+    { classic: "20%", pop: "19%" },
+    "tones: critical, the share of its tone in the hovered tint, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-critical-edge",
+    "percentage",
+    { classic: "40%", pop: "42%" },
+    "tones: critical, the share of its tone in the edge of a toned surface, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-critical-tile",
+    "percentage",
+    { classic: "15%", pop: "12%" },
+    "tones: critical, the share of its tone in an icon tile, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-warn-tint",
+    "percentage",
+    { classic: "13%", pop: "22%" },
+    "tones: warn, the share of its tone in the tint, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-warn-edge",
+    "percentage",
+    { classic: "45%", pop: "60%" },
+    "tones: warn, the share of its tone in the edge of a toned surface, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-warn-tile",
+    "percentage",
+    { classic: "20%", pop: "20%" },
+    "tones: warn, the share of its tone in an icon tile, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-success-tint",
+    "percentage",
+    { classic: "13%", pop: "20%" },
+    "tones: success, the share of its tone in the tint, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-success-edge",
+    "percentage",
+    { classic: "40%", pop: "45%" },
+    "tones: success, the share of its tone in the edge of a toned surface, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-success-tile",
+    "percentage",
+    { classic: "15%", pop: "16%" },
+    "tones: success, the share of its tone in an icon tile, in Light",
+  ),
+  knob(
+    "tones",
+    "au-tones-mix",
+    "keyword",
+    { classic: "oklab", pop: "srgb" },
+    "tones: the colour space a status tint, edge and tile is mixed in; srgb keeps the hue of what it tints",
   ),
   knob(
     "readonly",
@@ -569,6 +889,36 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "edge of a neutral outline button (the secondary Button, a toolbar button): as firm as the field beside it, with a knob of its own",
     { tier: "comp" },
   ),
+  // The depth of the other buttons (data-aurora-depth). The primary is not on
+  // the axis: its light and depth are brand slots.
+  ...filledDepth("critical", "au-critical-fill"),
+  ...filledDepth("success", "au-success-fill"),
+  core(
+    "Button",
+    "au-button-secondary-elev",
+    [
+      `inset 0 1px 0 ${lift(white(90), white(10), "au-depth-key")}`,
+      `0 1px 2px ${lift(ink(7), black(45), "au-depth-contact")}`,
+      `0 1.5px 0 ${lift(ink(16), black(55), "au-depth-key")}`,
+      `0 3px 4px -1px ${lift(ink(10), black(50), "au-depth-key")}`,
+    ].join(", "),
+    "a neutral button at rest: a contact shadow, and under plastic a key",
+    { tier: "comp", type: "shadow" },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-press",
+    `inset 0 1px 2px ${lift(ink(12), black(50), "au-depth-key")}`,
+    "a neutral key held down",
+    { tier: "comp", type: "shadow" },
+  ),
+  core(
+    "Button",
+    "au-button-secondary-face",
+    `linear-gradient(180deg, ${lift("transparent", white(5), "au-depth-key")}, ${lift(ink(4), "transparent", "au-depth-key")})`,
+    "the face of a neutral key: a hint of a curve",
+    { tier: "comp", type: "gradient" },
+  ),
   core(
     "Button",
     "au-disabled-fill",
@@ -662,22 +1012,17 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Critical",
     "au-critical-fill",
     "var(--au-ref-critical-9)",
-    "failure fill behind white, and the tone the critical tint mixes from",
+    "failure fill behind white",
     {
-      aliases: [
-        "sev-critical",
-        "destructive",
-        "dataviz-deficit",
-        "color-severity-critical",
-      ],
+      aliases: ["sev-critical", "destructive", "color-severity-critical"],
     },
   ),
   core(
     "Critical",
     "au-critical-mark",
-    "var(--au-critical-fill)",
-    "the failure mark (a dot, an icon); Dark takes the text red, so it keeps 3:1 on a lifted surface",
-    { dark: "var(--au-critical-text)", aliases: ["sev-critical-accent"] },
+    "var(--au-ref-critical-mark)",
+    "the failure mark (a dot, an icon): 3:1 on a card and its hover ground",
+    { aliases: ["sev-critical-accent"] },
   ),
   core(
     "Critical",
@@ -716,7 +1061,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-tint",
-    tint("au-critical-fill"),
+    statusTint("critical", "au-ref-critical-8"),
     "critical tint",
     {
       aliases: [
@@ -736,24 +1081,21 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-edge",
-    edge("au-critical-fill"),
+    statusEdge("critical", "au-ref-critical-8", "40%"),
     "edge of a critical surface",
     { aliases: ["sev-critical-edge"] },
   ),
   core(
     "Critical",
     "au-critical-tint-hover",
-    "color-mix(in oklab, var(--au-critical-fill) 20%, var(--au-tint-ground))",
+    statusTint("critical", "au-ref-critical-8", "28%", "tint-hover"),
     "hover of the critical tint; the critical text holds 4.5:1 on it",
-    {
-      dark: "color-mix(in oklab, var(--au-critical-fill) 28%, var(--au-tint-ground))",
-      aliases: ["destructive-tint-hover"],
-    },
+    { aliases: ["destructive-tint-hover"] },
   ),
   core(
     "Critical",
     "au-critical-tile",
-    tile("au-critical-fill"),
+    statusTile("critical", "au-ref-critical-8", "15%"),
     "critical icon tile, one step deeper than its ground",
     { aliases: ["sev-critical-tile"] },
   ),
@@ -787,9 +1129,13 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       aliases: ["sev-warn-accent", "color-severity-warn-accent"],
     },
   ),
-  core("Warn", "au-warn-tint", tint("au-warn-fill"), "warn tint", {
-    aliases: ["sev-warn-tint"],
-  }),
+  core(
+    "Warn",
+    "au-warn-tint",
+    statusTint("warn", "au-warn-fill"),
+    "warn tint",
+    { aliases: ["sev-warn-tint"] },
+  ),
   core(
     "Warn",
     "au-warn-on-tint",
@@ -802,7 +1148,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Warn",
     "au-warn-edge",
-    edge("au-warn-fill", 45),
+    statusEdge("warn", "au-warn-fill", "45%"),
     "edge of a warn surface",
     {
       aliases: ["sev-warn-edge"],
@@ -811,7 +1157,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Warn",
     "au-warn-tile",
-    tile("au-warn-fill", 20),
+    statusTile("warn", "au-warn-fill", "20%"),
     "warn icon tile, one step deeper than its ground",
     { aliases: ["sev-warn-tile"] },
   ),
@@ -931,8 +1277,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Success",
     "au-success-tint",
-    tint("au-success-mark"),
-    "success tint, mixed from the mark, so the Dark tint takes the bright green",
+    statusTint("success", "au-ref-success-8"),
+    "success tint",
     { aliases: ["positive-tint", "sev-success-tint"] },
   ),
   core(
@@ -945,14 +1291,14 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Success",
     "au-success-edge",
-    edge("au-success-mark"),
+    statusEdge("success", "au-ref-success-8", "40%"),
     "edge of a success surface",
     { aliases: ["sev-success-edge"] },
   ),
   core(
     "Success",
     "au-success-tile",
-    tile("au-success-mark"),
+    statusTile("success", "au-ref-success-8", "15%"),
     "success icon tile, one step deeper than its ground",
     { aliases: ["sev-success-tile"] },
   ),
@@ -1005,12 +1351,76 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "the ring that lifts a dot off its line",
     { dark: "var(--au-surface-raised)", aliases: ["dataviz-halo"] },
   ),
+  // Data, not a judgement: these stay the same in every set of status tones.
+  core(
+    "Charts",
+    "au-chart-negative",
+    "var(--au-ref-chart-negative)",
+    "the negative series (a loss, a shortfall): its line, dot or bar (>= 3:1 on card and page)",
+    { aliases: ["dataviz-deficit"] },
+  ),
   core(
     "Charts",
     "au-chart-negative-strong",
     "var(--au-ref-critical-chart)",
     "the stronger negative series (a loss, a shortfall)",
     { aliases: ["dataviz-deficit-strong"] },
+  ),
+  core(
+    "Charts",
+    "au-chart-negative-tint",
+    "light-dark(color-mix(in srgb, var(--au-chart-negative) 10.5%, var(--au-surface-raised)), var(--au-ref-chart-negative-ground))",
+    "the ground of an area or a chip of the negative series",
+  ),
+  core(
+    "Charts",
+    "au-chart-positive",
+    "var(--au-ref-chart-positive)",
+    "the positive series (income, a surplus): its line, dot or bar (>= 3:1 on card and page)",
+  ),
+  core(
+    "Charts",
+    "au-chart-positive-tint",
+    "light-dark(color-mix(in srgb, var(--au-chart-positive) 10%, var(--au-surface-raised)), var(--au-ref-chart-positive-ground))",
+    "the ground of an area or a chip of the positive series",
+  ),
+
+  // ── Figures: a balance that stands as a figure ──
+  core(
+    "Figures",
+    "au-figure-negative",
+    "var(--au-chart-negative-strong)",
+    "text of a balance below zero (>= 4.5:1 on card, page and wash): data, not a judgement, so no error colour; a brand may set it",
+  ),
+  core(
+    "Figures",
+    "au-figure-negative-mark",
+    "var(--au-chart-negative)",
+    "the curve, dot or bar of a balance below zero; a brand may set it",
+  ),
+  core(
+    "Figures",
+    "au-figure-negative-tint",
+    "var(--au-chart-negative-tint)",
+    "the ground of a chip or an area of a balance below zero; a brand may set it",
+  ),
+  core(
+    "Figures",
+    "au-figure-positive",
+    "var(--au-ink-1)",
+    "text of a balance above zero: the strong ink, since only a level below zero is told by colour; a brand may set it",
+  ),
+  core(
+    "Figures",
+    "au-figure-positive-mark",
+    "var(--au-chart-positive)",
+    "the curve, dot or bar of a balance above zero; a brand may set it",
+  ),
+  core(
+    "Figures",
+    "au-figure-positive-tint",
+    "var(--au-chart-positive-tint)",
+    "the ground of a chip or an area of a balance above zero; a brand may set it",
   ),
 
   // ── Loading ──

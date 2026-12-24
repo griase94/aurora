@@ -131,8 +131,8 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 
 ### Who decides what
 
-- **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The library fixes** what each status tone means, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), how lively the status tones are (`data-aurora-tones`: `classic`, `pop` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -148,7 +148,8 @@ Ink on paper, one brand colour for the act, and tones that are kept for judgemen
 
 ### Tertiary
 
-- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot.
+- **Critical, warn, info, success** (`--au-critical-*` and so on): how a thing stands. Red is a failure or a refusal, amber asks a person to act, green is settled. What is merely open wears the neutral `open` tone, never amber. These four are not brandable; the open mark is a brand slot. The app's tones setting picks between two checked sets of them, `classic` (the default) and the livelier `pop`; what a tone means is the same in both.
+- **Figures and charts** (`--au-figure-*`, `--au-chart-*`): a balance below zero is a rose, and it keeps that colour in every set. It is data, so it follows neither the tones setting nor, by default, the brand: a brand may set the figure roles.
 
 ### Neutral
 
@@ -160,11 +161,11 @@ Dark is chosen, not inverted: every value that differs has a Dark half in the to
 
 ### Named Rules
 
-**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours.
+**The Judgement Rule.** A status is a judgement, a figure is a quantity. An amount below zero is not an error and does not wear the critical tone; figures and charts have their own colours (`--au-figure-*`, `--au-chart-*`). Under the `pop` tones a loss and an error look alike in Light, so an app that shows both on one page stays on `classic`.
 
 **The Never Colour Alone Rule.** A status has a word or a glyph, a selection a check, a fill or a weight, a field in error a message.
 
-**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint.
+**The One Tint Rule.** Every resting tint is one formula, `--au-tint-mix` of a colour into `--au-tint-ground`; hover tints and icon tiles are fixed steps deeper. Retune the mix or the ground, never a single tint. The status tones are the exception: in Light the tints, edges and tiles of critical, warn and success have shares of their own on the tones axis (`--au-tones-<tone>-tint`, `-edge`, `-tile`).
 
 Contrast pairs and swatches: [Foundations/Color](apps/docs/src/lib/kit/foundations/Color.mdx). Charts: [dataviz.md](docs/design/kit/dataviz.md).
 
@@ -217,7 +218,7 @@ Heights, densities and rhythm: [Size and density](apps/docs/src/lib/kit/foundati
 
 ## Elevation & Depth
 
-One light from above. Each level is the same five parts: a top lip, a 1px ring inside the surface, a surface step, and a close and a soft drop. In Light the drops carry the depth. In Dark a drop barely shows, so the lip and a lighter surface carry it. Drops on surfaces mix from the ink; only the primary action and, in this release, a chosen filter pill cast a coloured drop.
+One light from above. Each level is the same five parts: a top lip, a 1px ring inside the surface, a surface step, and a close and a soft drop. In Light the drops carry the depth. In Dark a drop barely shows, so the lip and a lighter surface carry it. Drops on surfaces mix from the ink. A coloured drop belongs to the primary action, in this release to a chosen filter pill, and from `raised` on to a critical or success button.
 
 ### Shadow Vocabulary
 
@@ -227,10 +228,11 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 - **Level 3** (`--au-elev-3`): menus, popovers, tooltips; a toast uses its drop.
 - **Level 4** (`--au-elev-4`): dialogs and sheets.
 - **Primary button** (`--au-button-primary-elev`, `-hover`, `-press`): a top light, a contact shadow and a soft drop; a press trades them for an inner shade.
+- **Buttons beside it** (`--au-button-{secondary,critical,success}-elev`, `-press`): the app's depth. `flat` has none. `soft`, the default, puts a contact shadow under the neutral button. `raised` also gives critical and success a top light and a drop in their own hue. `plastic` also makes the neutral button a key, with a lit face and a firm lower edge.
 
 ### Named Rules
 
-**The One Lit Action Rule.** A view has one primary button, and its depth is the system's signature. Secondary, critical and success buttons rest flat. A dialog is a view of its own.
+**The One Lit Action Rule.** A view has one primary button, and its depth is the system's signature, the same in every depth an app can choose. What stands beside it has the app's depth (`data-aurora-depth`), by default a contact shadow under the neutral button and nothing under critical and success. A dialog is a view of its own.
 
 **The Ring Inside The Shadow Rule.** A surface on the page is edged by the ring in its elevation, never by a border. The edge costs no box pixel, so a lift moves nothing.
 
@@ -263,8 +265,8 @@ The parts below show the grammar. Every component's page in the Handbook has its
 Pressable, and only one of them lit.
 
 - **Primary:** the brand's fill, two-coloured where the brand gives a second colour, with a top light and a drop in its own hue. On hover the fill shifts and the drop deepens.
-- **Secondary:** the card's ground with an edge as firm as the field beside it. **Ghost** and **link** have no ground.
-- **Critical, success:** a flat fill in the tone. **Warn** and the quiet critical look are a tint with an edge.
+- **Secondary:** the card's ground with an edge as firm as the field beside it, and by default a contact shadow under it. **Ghost** and **link** have no ground.
+- **Critical, success:** a fill in the tone, flat unless the app chose `raised` or `plastic`. **Warn** and the quiet critical look are a tint with an edge.
 - **Unavailable, three ways:** _disabled_ locks to a neutral fill; _gated_ stays focusable and names the reason beside it (primary and critical keep their colour, faded, success takes the grey secondary fill, the rest keep their ground with quiet ink); _busy_ keeps colour and width and shows a spinner.
 - **Done:** a finished action draws its check and blooms once in its own hue.
 
@@ -306,7 +308,7 @@ More: [States](apps/docs/src/lib/kit/foundations/States.mdx), [Motion](apps/docs
 ### Do:
 
 - **Do** read role tokens (`--au-*`) or their utilities for every colour, corner, space, height and duration.
-- **Do** change a look by its setting: the edges, the density, the mode, the brand. Look at it in a second brand before calling it done.
+- **Do** change a look by its setting: the edges, the depth, the density, the mode, the brand. Look at it in a second brand before calling it done.
 - **Do** separate siblings with space and rows of data with a hairline.
 - **Do** keep a waiting form's button pressable and say what is missing.
 - **Do** give every touch target at least 44px, even where the visible part is smaller.

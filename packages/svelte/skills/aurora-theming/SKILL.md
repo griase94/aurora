@@ -1,7 +1,7 @@
 ---
 name: aurora-theming
 description: >-
-  Sets how an app built on the Aurora design system (@aurora/svelte, @aurora/tokens) looks, for the whole app or for one part of it: Light, Dark or system mode, density, the look axes (named presets plus custom values, such as how firmly fields draw their outline) and a brand of the app's own or a tenant's, with its contrast check. Use when asked to change the app's colours, brand, dark mode, spacing or density, to make screens calmer, firmer, quieter or higher in contrast, to give one section a different look from the rest, or when a look is being forced with classes, hex values or copied component CSS.
+  Sets how an app built on the Aurora design system (@aurora/svelte, @aurora/tokens) looks, for the whole app or for one part of it: Light, Dark or system mode, density, the look axes (named presets plus custom values, such as how firmly fields draw their outline, how far buttons are raised or how lively the status colours are) and a brand of the app's own or a tenant's, with its contrast check. Use when asked to change the app's colours, brand, dark mode, spacing or density, to make screens calmer, firmer, quieter, flatter, more tactile or higher in contrast, to give one section a different look from the rest, or when a look is being forced with classes, hex values or copied component CSS.
 ---
 
 # Theming an app with Aurora
@@ -42,13 +42,13 @@ something only to look right has found a default that does not: set it, mark it 
 workaround, and report it (the skill `aurora-reporting-gaps`), so the default can move.
 
 1. **A preset on the root**, for the whole app: a mode, a density, a preset of a look axis.
-   "Calmer", "firmer", "quieter", "more contrast" name a look axis; "tighter" or "more on the
-   screen" names density; "our colours" names a brand (rung 4).
+   "Calmer", "firmer", "quieter", "flatter", "livelier status colours", "more contrast" name a look axis; "tighter" or
+   "more on the screen" names density; "our colours" names a brand (rung 4).
 2. **The same preset on one part**, where that part differs for a reason a person could
    say: a dense table inside a roomy page, firm outlines on the one form that is filled in
    on a bad screen outdoors. Write that reason beside it, in a comment of one line.
-3. **`custom` on a look axis**: the element sets the axis's knobs itself, as plain numbers.
-   For a value between two presets, or beyond them. A knob it leaves out keeps the value
+3. **`custom` on a look axis**: the element sets the axis's knobs itself, as plain numbers
+   (in `tones`, literal colours too). For a value between two presets, or beyond them. A knob it leaves out keeps the value
    around it.
 4. **A brand**: the app's own, or one per tenant, filling the brand's slots. Colours,
    the base radius and the font live here and nowhere else.
@@ -58,7 +58,8 @@ workaround, and report it (the skill `aurora-reporting-gaps`), so the default ca
    keeps the nearest preset.
 
 What stays the library's on every rung: a component's own classes and CSS, the status tones
-(critical, warning, info and success mean the same in every brand), and the roles components
+(critical, warning, info and success mean the same in every brand; the `tones` axis picks the
+set they come from), and the roles components
 read (`--au-surface`, `--au-field-edge`, …). A role is a formula over knobs and brand slots;
 set the knob or the slot and the role follows, in every brand and both modes. A role set by
 hand is pinned: it stops following the presets, and a person who asks their system for more
@@ -93,7 +94,7 @@ contrast no longer gets it there.
   ```
 
 - **Custom.** `data-aurora-<axis>="custom"` on the element, and the knobs in its own CSS.
-  A plain number, never a `var()`:
+  A plain value, never a `var()`:
 
   ```css
   .booking-form {
@@ -109,8 +110,8 @@ contrast no longer gets it there.
   switches nothing in a production build.
 - **The person's own choice wins.** A mode the person picked is stored by the app and
   stamped on the server, so the page never flashes; `resolveMode` and `shouldRenderDark`
-  from `@aurora/tokens` do that. Under `prefers-contrast: more` every look axis takes the
-  preset made for it by itself, over a custom one too: leave that alone.
+  from `@aurora/tokens` do that. Under `prefers-contrast: more` a look axis that has a preset
+  for it takes that preset by itself, over a custom one too: leave that alone.
 
 An app-wide setting is a decision about the app. Record it where the app keeps its design
 decisions, with the reason, so the next person does not read it as an accident; in an app

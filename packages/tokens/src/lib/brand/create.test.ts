@@ -41,7 +41,7 @@ import {
   type BrandInput,
 } from "./index.js";
 import { chromaIsUnimodal, INK_LADDER, warmHue } from "./create.js";
-import { flatten, resolveColor } from "./resolve.js";
+import { flatten, resolveColor, toHex } from "./resolve.js";
 
 // Outside src/lib, so the package build does not ship them.
 const SNAPSHOTS = resolve(
@@ -157,6 +157,9 @@ function shapeProblems(
   return out;
 }
 
+/** createBrand solves every set of status tones, so its tests measure them all. */
+const BOTH = { tones: LOOK_AXES.tones.presets };
+
 describe("createBrand holds the contrast contract", () => {
   it("for 500 random inputs: 0 failing pairs, measured from the outside", () => {
     const rand = mulberry32(20261116);
@@ -165,13 +168,13 @@ describe("createBrand holds the contrast contract", () => {
       const input = randomInput(rand, i);
       const brand = createBrand(input);
       // Not the generator's own report: the contract walked over its values.
-      for (const pair of checkContrast(brand.values))
+      for (const pair of checkContrast(brand.values, BOTH))
         if (!pair.pass)
           failures.push(
             `${JSON.stringify(input)} ${pair.mode} --${pair.fg} on --${pair.bg}: ${pair.ratio}:1 (${pair.fgHex} on ${pair.bgHex})`,
           );
       expect(brand.contrast.every((p) => p.pass)).toBe(
-        checkContrast(brand.values).every((p) => p.pass),
+        checkContrast(brand.values, BOTH).every((p) => p.pass),
       );
       failures.push(...shapeProblems(input, brand));
     }
@@ -181,9 +184,73 @@ describe("createBrand holds the contrast contract", () => {
 
   it("walks a contract that names text and UI pairs in both modes", () => {
     const report = createBrand({ id: "x", primary: "#3350c4" }).contrast;
-    expect(report.length).toBe(CONTRAST_PAIRS.length * 2);
+    expect(report.filter((p) => p.tones === undefined).length).toBe(
+      CONTRAST_PAIRS.length * 2,
+    );
     expect(report.some((p) => p.kind === "text" && p.min === 4.5)).toBe(true);
     expect(report.some((p) => p.kind === "ui" && p.min === 3)).toBe(true);
+  });
+
+  it("walks the default set of status tones alone unless asked for more", () => {
+    expect(checkContrast().every((p) => p.tones === undefined)).toBe(true);
+    expect(checkContrast().length).toBe(CONTRAST_PAIRS.length * 2);
+    const pop = checkContrast({}, { tones: ["pop"] });
+    expect(pop.length).toBe(CONTRAST_PAIRS.length * 2);
+  });
+
+  it("walks the status pairs again under every other set of status tones", () => {
+    const status = /^au-(?:critical|warn|success)-/;
+    const names = (rows: readonly { fg: string; bg: string }[]) =>
+      rows.map((p) => `${p.fg} on ${p.bg}`);
+    const report = checkContrast({}, BOTH);
+    for (const tones of LOOK_AXES.tones.presets) {
+      if (tones === LOOK_AXES.tones.default) continue;
+      for (const mode of ["light", "dark"])
+        expect(
+          names(report.filter((p) => p.tones === tones && p.mode === mode)),
+          `${tones} ${mode}`,
+        ).toEqual(
+          names(
+            CONTRAST_PAIRS.filter(
+              (p) => status.test(p.fg) || status.test(p.bg),
+            ),
+          ),
+        );
+    }
+    // A known gap is the default tones' own.
+    const gap = PALETTE_GAPS[0]!;
+    expect(isPaletteGap(gap)).toBe(true);
+    expect(isPaletteGap({ ...gap, tones: "pop" })).toBe(false);
+  });
+
+  it("reports a primary too close to a status fill, per set of status tones", () => {
+    const messages = (primary: string) =>
+      createBrand({ id: "x", primary })
+        .diagnostics.filter((d) => d.code === "status-collision")
+        .map((d) => d.message);
+    const pop = messages("#d90d14").filter((m) => m.includes('tones="pop"'));
+    expect(pop).toHaveLength(1);
+    expect(pop[0]).toMatch(
+      / from the critical tone of data-aurora-tones="pop": /,
+    );
+    // The teal of the examples is near the default green only.
+    expect(messages("#0f766e")).toEqual([
+      expect.stringMatching(/ from the success tone: /),
+    ]);
+  });
+
+  it("the default brand's primary fill keeps its distance to every critical fill", () => {
+    const fill = parseColor(DEFAULT_BRAND_VALUES["au-primary-fill"]!.light);
+    for (const tones of LOOK_AXES.tones.presets) {
+      const { light } = brandTokenMaps({}, undefined, { tones });
+      const critical = toHex(
+        resolveColor("var(--au-critical-fill)", light, "light"),
+      );
+      expect(
+        Math.round(deltaE(fill, parseColor(critical)) * 100) / 100,
+        tones,
+      ).toBeGreaterThanOrEqual(0.1);
+    }
   });
 
   it("the walk fails a brand that breaks a pair (the gate bites)", () => {
@@ -208,7 +275,7 @@ describe("the contrast gate, per shipped brand", () => {
   ])(
     "%s: every pair of the contract passes in Light and Dark",
     (id, values) => {
-      const results = checkContrast(values);
+      const results = checkContrast(values, BOTH);
       const failing = results
         .filter((p) => !p.pass && (id === "neutral" || !isPaletteGap(p)))
         .map((p) => `${p.mode} --${p.fg} on --${p.bg}: ${p.ratio}:1`);
@@ -217,7 +284,7 @@ describe("the contrast gate, per shipped brand", () => {
   );
 
   it("today's palette misses exactly the listed gaps (the list only shrinks)", () => {
-    const missed = checkContrast(DEFAULT_BRAND_VALUES)
+    const missed = checkContrast(DEFAULT_BRAND_VALUES, BOTH)
       .filter((p) => !p.pass)
       .map((p) => `${p.mode} ${p.fg} on ${p.bg}`);
     expect(missed).toEqual(
@@ -456,7 +523,11 @@ describe("a brand is data", () => {
     for (const mode of ["light", "dark"] as const)
       for (const t of [...BRAND_SLOTS, ...CORE_TOKENS]) {
         if (t.type !== "color" || t.tier === "ref") continue;
-        if (/^au-(critical|warn|info|success)-|^au-chart-negative/.test(t.name))
+        if (
+          /^au-(critical|warn|info|success|tones)-|^au-(chart|figure)-(negative|positive)/.test(
+            t.name,
+          )
+        )
           continue;
         const c = resolveColor(`var(--${t.name})`, maps[mode], mode);
         const chroma = parseColor(

@@ -11,8 +11,14 @@
  * measures a pair of two Aurora roles this contract does not hold.
  */
 import { AURORA_TOKENS, withRenamedSlots } from "../tokens/index.js";
-import { cssValue, splitLightDark } from "../generate.js";
-import type { BrandValues, TokenDef } from "../tokens/types.js";
+import { axisRoles, cssValue, splitLightDark } from "../generate.js";
+import {
+  LOOK_AXES,
+  type BrandValues,
+  type LookAxisName,
+  type LookPreset,
+  type TokenDef,
+} from "../tokens/types.js";
 import { apca, contrast } from "./color.js";
 import {
   flatten,
@@ -120,6 +126,15 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...text("au-neutral-on-tint", "au-neutral-tint"),
   ...text("au-open-on-tint", "au-open-tint"),
   ...text("au-ink-3", "au-open-tint"),
+  // A balance as a figure, wherever one stands; its curve, dot or bar on the
+  // card and the plain page.
+  ...["au-figure-negative", "au-figure-positive"].flatMap((fg) =>
+    text(fg, "au-surface-raised", "au-surface", "au-shell-ground"),
+  ),
+  ...text("au-figure-negative", "au-figure-negative-tint"),
+  ...["au-figure-negative-mark", "au-figure-positive-mark"].flatMap((fg) =>
+    ui(fg, "au-surface-raised", "au-surface"),
+  ),
   // The placeholder on the ground of every field, and in the hero fields'
   // well on a card.
   ...text("au-field-placeholder", "au-surface-raised", "au-surface-hero"),
@@ -146,12 +161,23 @@ export const PALETTE_GAPS: ReadonlyArray<ContrastPair & { mode: Mode }> = [
   },
 ];
 
-/** Whether a measured pair is one of today's palette's known gaps. */
-export const isPaletteGap = (r: Pick<PairResult, "fg" | "bg" | "mode">) =>
+/**
+ * Whether a measured pair is one of today's palette's known gaps. They are
+ * gaps of the default status tones: no other set may have one.
+ */
+export const isPaletteGap = (
+  r: Pick<PairResult, "fg" | "bg" | "mode" | "tones">,
+) =>
+  r.tones === undefined &&
   PALETTE_GAPS.some((g) => g.fg === r.fg && g.bg === r.bg && g.mode === r.mode);
 
 export interface PairResult extends ContrastPair {
   mode: Mode;
+  /**
+   * The set of status tones (`data-aurora-tones`) it was measured under, when
+   * that is not the default one.
+   */
+  tones?: LookPreset<"tones">;
   /** The measured colours, `#rrggbb`; a translucent one is flattened first. */
   fgHex: string;
   bgHex: string;
@@ -162,22 +188,30 @@ export interface PairResult extends ContrastPair {
   pass: boolean;
 }
 
+/** A preset per look axis; an axis left out stands at its default. */
+export type LookChoice = { readonly [A in LookAxisName]?: LookPreset<A> };
+
 /**
  * The token maps of both modes, a brand's values laid over the list. A look
- * axis stands at its default preset. A value under a slot's earlier name fills
+ * axis stands at its default preset, or at the one `looks` names. A value under a slot's earlier name fills
  * the new slot too when the brand leaves that out, as in its stylesheet
  * (withRenamedSlots), so the contract measures what the browser reads.
  */
 export function brandTokenMaps(
   values: BrandValues = {},
   tokens: readonly TokenDef[] = AURORA_TOKENS,
+  looks: LookChoice = {},
 ): Record<Mode, TokenMap> {
   const light: Record<string, string> = {};
   const dark: Record<string, string> = {};
   const own = withRenamedSlots(values);
   for (const t of tokens) {
-    const v = own[t.name] ?? t;
-    const css = cssValue(t.type, v.light, v.dark);
+    const preset = t.look && looks[t.look.axis];
+    const v =
+      t.look && preset
+        ? { light: (t.look.presets as Record<string, string>)[preset]! }
+        : (own[t.name] ?? t);
+    const css = cssValue(t.type, v.light, "dark" in v ? v.dark : undefined);
     const split = splitLightDark(css.base);
     light[`--${t.name}`] = split.light;
     dark[`--${t.name}`] =
@@ -247,10 +281,44 @@ export function measurePair(
   return worst!;
 }
 
-/** Every pair of the contract in both modes, for a brand's values. */
-export function checkContrast(values: BrandValues = {}): PairResult[] {
-  const maps = brandTokenMaps(values);
-  return (["light", "dark"] as const).flatMap((mode) =>
-    CONTRAST_PAIRS.map((pair) => measurePair(pair, maps[mode], mode)),
+/** The pairs with a role of the status tones: the ones `tones` can move. */
+const TONE_PAIRS: readonly ContrastPair[] = (() => {
+  const roles = new Set(
+    axisRoles(AURORA_TOKENS)
+      .filter((r) => r.attribute === LOOK_AXES.tones.attribute)
+      .map((r) => r.token.name),
   );
+  return CONTRAST_PAIRS.filter((p) => roles.has(p.fg) || roles.has(p.bg));
+})();
+
+/**
+ * Every pair of the contract in both modes, for a brand's values. `tones`
+ * names the sets of status tones (`data-aurora-tones`) the app uses, the
+ * default one alone if left out: the status pairs are walked under each, so an
+ * app that offers `pop` passes `["classic", "pop"]`.
+ */
+export function checkContrast(
+  values: BrandValues = {},
+  options: { readonly tones?: readonly LookPreset<"tones">[] } = {},
+): PairResult[] {
+  const walk = (pairs: readonly ContrastPair[], looks: LookChoice) => {
+    const maps = brandTokenMaps(values, AURORA_TOKENS, looks);
+    return (["light", "dark"] as const).flatMap((mode) =>
+      pairs.map((pair) => measurePair(pair, maps[mode], mode)),
+    );
+  };
+  const { presets, default: standard } = LOOK_AXES.tones;
+  const sets = options.tones ?? [standard];
+  // The pairs no set moves are walked once, whichever sets are asked for.
+  const base = sets.includes(standard)
+    ? CONTRAST_PAIRS
+    : CONTRAST_PAIRS.filter((p) => !TONE_PAIRS.includes(p));
+  return [
+    ...walk(base, {}),
+    ...presets
+      .filter((tones) => tones !== standard && sets.includes(tones))
+      .flatMap((tones) =>
+        walk(TONE_PAIRS, { tones }).map((r) => ({ ...r, tones })),
+      ),
+  ];
 }

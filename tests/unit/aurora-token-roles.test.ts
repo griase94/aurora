@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { readStripped } from "./helpers/source";
-import { MODES, px, type Tokens } from "./helpers/aurora-tokens";
+import { MODES, px, TONE_MODES, type Tokens } from "./helpers/aurora-tokens";
 import {
   deltaEok,
   deltaHue,
@@ -24,7 +24,7 @@ import { REPO, sourceRootsAbs } from "./helpers/scan-roots";
 
 const ratio = (fg: string, bg: string) => Number(wcag(fg, bg).toFixed(2));
 
-describe.each(MODES)("tone parts (%s)", (mode, tokens) => {
+describe.each(TONE_MODES)("tone parts (%s)", (mode, tokens) => {
   const card = px("--card", tokens);
 
   it.each(TONES)("%s: every part is a declared token", (tone) => {
@@ -88,7 +88,9 @@ describe.each(MODES)(
       const declared = Object.keys(tokens).filter(
         (k) =>
           /^--au-[\w-]+-edge$/.test(k) &&
-          !/^--au-(neutral|field|button|pill|disabled|control)-edge$/.test(k),
+          !/^--au-(neutral|field|button|pill|disabled|control|tones-\w+)-edge$/.test(
+            k,
+          ),
       );
       expect(declared.sort()).toEqual(EDGES.map(([e]) => e).sort());
     });
