@@ -265,6 +265,14 @@ const CASES: Case[] = [
     keeps: "",
   },
   {
+    rule: "pinned-ground",
+    name: "a bar below a caption, scrolled close to the edge and not pinned yet",
+    page: (part) =>
+      `<div style="height:300px;overflow-y:auto"><div style="height:1300px;line-height:20px"><div style="height:345px"></div><div>Zweite Liste</div><div style="position:sticky;height:48px;background:#fff;${part}"><b>Kunden</b></div>${"<div>Eine Zeile, die darunter durchläuft.</div>".repeat(40)}</div></div>`,
+    breaks: "top:15px",
+    keeps: "top:0",
+  },
+  {
     rule: "row-fill",
     name: "a short field at the end of its column",
     page: (part) =>

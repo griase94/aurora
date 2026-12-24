@@ -10,16 +10,6 @@
     "widths": [320]
   },
   {
-    "story": "components-data-display-listhead--states",
-    "rule": "pinned-ground",
-    "part": "list-head-hero > list-head-bar · div",
-    "max": 15,
-    "kind": "known",
-    "reason": "Rows go by in the 14 px above the pinned head on a phone.",
-    "owner": "data",
-    "widths": [390]
-  },
-  {
     "story": "components-data-display-listhead--view-switch",
     "rule": "empty-control",
     "part": "toolbar-row > segmented-control · button[role=radio]",

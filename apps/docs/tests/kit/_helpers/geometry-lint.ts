@@ -805,6 +805,13 @@ export const lintGeometry = async ({
         scroller.scrollTo({ top: room * at, behavior: "instant" });
         await frames();
         const b = rect(bar);
+        // A sticky bar that still travels with the page is at rest: what
+        // stands above it there is its neighbour, not a row that goes by.
+        const here = scroller.scrollTop;
+        scroller.scrollTo({ top: here + 4, behavior: "instant" });
+        const travels = Math.abs(rect(bar).top - b.top) > 1;
+        scroller.scrollTo({ top: here, behavior: "instant" });
+        if (travels) continue;
         // The strip between the scroller's upper edge and a bar pinned near it:
         // rows go by in there, cut off from the list they belong to.
         const edge =
