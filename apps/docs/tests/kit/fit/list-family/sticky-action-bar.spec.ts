@@ -108,7 +108,9 @@ test.describe("staticFrom at a container width", () => {
 /**
  * Where the bar, the navigation and the page's content stand in the window, as
  * distances from its start edge: the left one, or the right one in RTL. The
- * window is what is left beside a scrollbar: a pinned box ends there.
+ * window is the box a pinned element is laid out in, asked with a probe: the
+ * shell reserves the scrollbar's gutter, and `clientWidth` leaves a gutter
+ * without a scrollbar out.
  */
 async function inShell(
   page: Page,
@@ -133,20 +135,19 @@ async function inShell(
   return page.evaluate(() => {
     const shell = document.querySelector('[data-slot="app-shell"]')!;
     const rtl = getComputedStyle(shell).direction === "rtl";
-    const { clientLeft, clientWidth } = document.documentElement;
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;inset:0;visibility:hidden";
+    document.body.append(probe);
+    const view = probe.getBoundingClientRect();
+    probe.remove();
     const el = (sel: string) => document.querySelector<HTMLElement>(sel);
     /** An element's start and end, from the window's start edge. */
     const span = (e: Element) => {
       const box = e.getBoundingClientRect();
-      const left = box.left - clientLeft;
-      const right = box.right - clientLeft;
-      return rtl
-        ? {
-            start: clientWidth - right,
-            end: clientWidth - left,
-            bottom: box.bottom,
-          }
-        : { start: left, end: right, bottom: box.bottom };
+      const [start, end] = rtl
+        ? [view.right - box.right, view.right - box.left]
+        : [box.left - view.left, box.right - view.left];
+      return { start, end, bottom: box.bottom };
     };
     const panel = el('[data-slot="app-shell-nav-panel"]');
     const docked = !!panel?.checkVisibility();
@@ -182,7 +183,7 @@ async function inShell(
       contentStart: span(el('[data-testid="shell-content"]')!).start,
       actionsEnd: span(buttons[buttons.length - 1]!).end,
       contentEnd: span(el('[data-testid="shell-content"]')!).end,
-      window: { width: clientWidth, height: innerHeight },
+      window: { width: view.width, height: view.height },
     };
   });
 }
@@ -281,18 +282,42 @@ test.describe("in an app shell", () => {
         ).toBeGreaterThan(300);
     });
 
-  test("the bar follows a window that is drawn narrower and a sidebar that folds", async ({
+  // The frame lifts its page off the window's edges, and a main that scrolls has
+  // the scrollbar inside: the bar is pinned to the window and counts both.
+  for (const [width, args, dir] of [
+    [1440, "page:form;scroll:main"],
+    [1920, "page:list;scroll:main;anchor:anchored"],
+    [1440, "page:form;frame:sheet"],
+    [1440, "page:form;frame:sheet;navigation:top"],
+    [1920, "page:list;frame:sheet;beside:aside", "rtl"],
+    [820, "page:list;frame:sheet"],
+  ] as const)
+    test(`${width}, ${args}${dir ? `, ${dir}` : ""}: the actions stand on the column of a page that scrolls in the shell`, async ({
+      page,
+    }) => {
+      const s = await inShell(page, width, `desktop:inset;${args}`, dir);
+      expect(s.actionsFrom).toBeCloseTo(s.contentStart, 0);
+      expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+    });
+
+  test("bar and actions follow a window that is drawn narrower and a sidebar that folds", async ({
     page,
   }) => {
-    await inShell(page, 1280, "desktop:inset");
-    /** The bar's start, less the navigation's end. */
+    await inShell(page, 1280, "desktop:inset;page:form");
+    /** The bar's start less the navigation's end, the last action's end less the content's. */
     const apart = () =>
       page.evaluate(() => {
         const box = (sel: string) =>
-          document.querySelector(sel)!.getBoundingClientRect();
-        return Math.abs(
-          box('[data-slot="sticky-action-bar"]').left -
-            box('[data-slot="app-shell-nav-panel"]').right,
+          [...document.querySelectorAll(sel)].at(-1)!.getBoundingClientRect();
+        const bar = '[data-slot="sticky-action-bar"]';
+        return Math.max(
+          Math.abs(
+            box(bar).left - box('[data-slot="app-shell-nav-panel"]').right,
+          ),
+          Math.abs(
+            box(`${bar} [data-slot="button"]`).right -
+              box('[data-testid="shell-content"]').right,
+          ),
         );
       });
     const shell = page.locator('[data-slot="app-shell"]');
@@ -317,6 +342,7 @@ test.describe("in an app shell", () => {
     expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
   });
 
+  // Narrower than the page's cap, so the column ends where the page ends.
   test("1100 with the links in the top bar: no room for a sidebar", async ({
     page,
   }) => {

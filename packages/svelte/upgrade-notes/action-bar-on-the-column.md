@@ -9,8 +9,9 @@
   for a part of your own that spans the window.
 - Find: `grep -rn -A6 "<StickyActionBar" src`. Look for a wrapper inside a bar that holds its content to the page
   (`max-w-*`, `mx-auto`), and for a bar that does it on its own box (`max-w-*`, `mx-auto`, `ps-*`, `pe-*`, `px-*` in its `class`).
-- Do: take both out; the bar does it. A bar capped on its own box would add the free room to its cap, and the actions
-  would have no space left. For another gutter set `--au-page-pad` on the bar.
+- Do: take both out where the bar is pinned inside a `PageShell`; there it does it itself. A pinned bar capped on its own
+  box would add the free room to its cap, and the actions would have no space left. Keep a cap that shapes a static row, or a
+  bar in a frame of your own. For another gutter set `--au-page-pad` on the bar.
 - Check: a form page, a list page and a page with a side pane, each with a pinned bar, at 1280, 1920 and 3440 px.
 
 ```json aurora-entry

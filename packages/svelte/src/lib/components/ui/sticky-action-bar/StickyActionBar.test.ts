@@ -83,11 +83,14 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
     }
   });
 
-  it("a caller's px-* wins over the column's edges", () => {
-    const { container } = render(Harness, { props: { class: "px-6" } });
+  it("a caller's px-* replaces the column's edges, but not the start of a bar pinned from md", () => {
+    const { container } = render(Harness, {
+      props: { class: "px-6", desktop: "inset" },
+    });
     const classes = barClasses(container).split(" ");
     expect(classes).toContain("px-6");
     expect(classes).not.toContain(COLUMN);
+    expect(classes.filter((c) => c.startsWith("md:ps-["))).toHaveLength(1);
   });
 
   it("marks the slot and passes a testid through", () => {

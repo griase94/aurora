@@ -56,7 +56,9 @@ part that spans the window can keep its content on the column. In the page's
 content the rooms reach to the content itself: a local navigation or a side pane
 that stands beside it counts as room, so an act ends under what it acts on. The
 rooms are those of the nearest `PageShell`: put such a part in the page's own,
-not in a smaller one nested in it.
+not in a smaller one nested in it. A page `width` in per cent is a share of
+another box in such a part: write it in `cqi` (`width="90cqi"`), a share of the
+page frame everywhere.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 

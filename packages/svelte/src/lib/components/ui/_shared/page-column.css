@@ -20,7 +20,7 @@
    Published on the column, for a part inside it that spans the window
    (StickyActionBar):
      --au-page-room-start, --au-page-room-end: the free room beside the column,
-       from the page frame's edge; after it a scrollbar of the shell's main too.
+       from the page frame's edge; the shell's scrollbar and its sheet's margin count too.
        In the page's content they reach to the content: a navigation or a side
        pane beside it counts as room
    A custom width arrives inline as --au-page-width-custom. */
@@ -107,9 +107,10 @@
 
   /* ── PageShell's column ── */
   [data-page-shell] > [data-slot="page-shell-column"] {
-    /* The margins below as lengths: 100cqi is the page frame's width. */
-    --_room-start: min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2));
-    --_room-end: calc(max(0px, 100cqi - var(--au-page-max)) - min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_main-sb, 0px));
+    /* The margins below as lengths: 100cqi is the page frame's width. A sheet frame lifts the page off
+       the window's edges (--_sheet-lead, --_sheet-gap), and a main that scrolls holds the scrollbar. */
+    --_room-start: calc(min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_sheet-lead, 0px));
+    --_room-end: calc(max(0px, 100cqi - var(--au-page-max)) - min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_main-sb, 0px) + var(--_sheet-gap, 0px));
     --au-page-room-start: var(--_room-start);
     --au-page-room-end: var(--_room-end);
     box-sizing: border-box;

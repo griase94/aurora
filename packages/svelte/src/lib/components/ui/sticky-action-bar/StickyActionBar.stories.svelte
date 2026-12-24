@@ -233,13 +233,15 @@
 		ends: { control: "inline-radio", options: ["column", "window"] },
 		beside: { control: "inline-radio", options: ["none", "aside", "nav", "both"], description: "What stands beside the content: a side pane, a local navigation." },
 		status: { control: "boolean", description: "A line at the start of the bar." },
+		scroll: { control: "inline-radio", options: ["document", "main"] },
+		frame: { control: "inline-radio", options: ["blend", "sheet"], description: "A sheet scrolls in main." },
 	} as never}
-	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, page: "list", anchor: "centred", gutter: "page", ends: "column", beside: "none", status: false } as never}
+	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, page: "list", anchor: "centred", gutter: "page", ends: "column", beside: "none", status: false, scroll: "document", frame: "blend" } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as Record<string, unknown>}
 		<AuroraRoot brand={FIELD_BRAND} locale="en" currency="EUR">
-			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean} pageAnchor={a.anchor as never}>
+			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean} pageAnchor={a.anchor as never} frame={a.frame as never} scroll={a.frame === "sheet" ? "main" : (a.scroll as never)}>
 				<PageShell width={a.page as never} nav={a.beside === "nav" || a.beside === "both" ? visitNav : undefined} aside={a.beside === "aside" || a.beside === "both" ? visitAside : undefined}>
 					<h1 class="text-xl font-semibold text-(--au-ink-1)">Boiler service, unit 4</h1>
 					<div data-testid="shell-content" class="mt-4 flex flex-col gap-3">
