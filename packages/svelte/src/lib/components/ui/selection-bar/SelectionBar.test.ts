@@ -54,12 +54,17 @@ describe("SelectionBar", () => {
     expect(props.oncommit).not.toHaveBeenCalled();
   });
 
-  it("gates the commit at zero and says why, linked by aria-describedby", () => {
+  it("gates the commit at zero and says why, linked by aria-describedby", async () => {
     const gate = createRawSnippet(() => ({
       render: () => "<span>Erst Belege auswählen</span>",
     }));
-    render(SelectionBar, { props: { ...base(), count: 0, gate } });
-    expect(commit().disabled).toBe(true);
+    const props = { ...base(), count: 0, gate };
+    render(SelectionBar, { props });
+    // Not `disabled`: the keyboard reaches the button and hears the reason.
+    expect(commit().disabled).toBe(false);
+    expect(commit().getAttribute("aria-disabled")).toBe("true");
+    await fireEvent.click(commit());
+    expect(props.oncommit).not.toHaveBeenCalled();
     const id = commit().getAttribute("aria-describedby");
     expect(id).toBeTruthy();
     expect(document.getElementById(id!)?.textContent).toContain(
@@ -127,6 +132,18 @@ describe("SelectionBar", () => {
     expect(onchange).toHaveBeenCalledWith(true);
   });
 
+  it("select all is off while submitting", () => {
+    const selectAll = {
+      checked: false,
+      indeterminate: true,
+      label: "Alle",
+      onchange: vi.fn(),
+    };
+    render(SelectionBar, { props: { ...base(), submitting: true, selectAll } });
+    const all = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(all.disabled).toBe(true);
+  });
+
   it("inline placement also gives the commit a full-width 44px row on phones", () => {
     render(SelectionBar, { props: { ...base(), placement: "inline" } });
     expect(commit().className).toContain("max-md:w-full");
@@ -181,7 +198,10 @@ describe("SelectionBar", () => {
     expect(dock().hasAttribute("data-open")).toBe(false);
     expect(dock().inert).toBe(true);
     expect(screen.getByText("3 selected", { ignore: "x" })).toBeTruthy();
-    expect(commit().disabled, "a kept count keeps the commit as it was").toBe(false);
+    expect(
+      commit().hasAttribute("aria-disabled"),
+      "a kept count keeps the commit as it was",
+    ).toBe(false);
   });
 
   it("publishes its height on the document root while mounted", () => {

@@ -8,6 +8,9 @@
   button, and "save as a new view" in the narrow menu moves it to the name field. After a page
   change `ListContinuation` focuses the first control in the rows of a native table too, often the
   first row's checkbox.
+- `SelectionBar`: with nothing selected the commit stays in the tab order and wears the waiting look of a `gated`
+  button instead of `disabled`, so its reason in `gate` can be heard. "Select all" is off while submitting.
+  A test that asks `.disabled` of the commit asks `aria-disabled` now.
 - Find: `grep -rnE "onRetry|onReset|onDiscard|onexit|onExit|<EmptyState" src --include="*.svelte"`
   and `grep -rn "document.activeElement" src`.
 - Do: remove code that moved focus by hand after these. Focus the app has set is left alone, so
@@ -19,9 +22,21 @@
 {
   "changes": [
     {
-      "components": ["_shared", "list-query", "selection-bar"],
+      "components": ["_shared", "list-query"],
       "look": "same",
       "why": "Only where keyboard focus goes when a button leaves changed: the texts are selectors and the shared helper that finds the next control."
+    },
+    {
+      "components": ["selection-bar"],
+      "look": "changed",
+      "was": "With nothing selected the commit was a disabled button, which the keyboard skips.",
+      "now": "It wears the look of a button that waits, stays in the tab order and reads its reason.",
+      "keep": {
+        "none": "accessibility",
+        "why": "The reason beside a disabled button is never read to a person who uses the keyboard."
+      },
+      "story": "components-actions-selectionbar--gated-at-zero",
+      "design": ["lists", "actions"]
     }
   ]
 }

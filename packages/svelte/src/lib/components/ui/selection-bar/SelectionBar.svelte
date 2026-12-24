@@ -408,7 +408,7 @@
 			{#if selectAll}
 				<Checkbox
 					checked={selectAll.checked}
-					indeterminate={selectAll.indeterminate}
+					indeterminate={selectAll.indeterminate} disabled={submitting}
 					size="sm"
 					labelClass="min-h-11 md:min-h-8 ps-2 pe-1 text-(length:--selection-bar-text,0.8125rem) text-ink-700"
 					data-slot="selection-all"
@@ -429,9 +429,9 @@
 				size="cta"
 				class={s.commit()}
 				loading={submitting}
-				disabled={blocked}
+				gated={blocked}
 				aria-describedby={showGate ? gateId : undefined}
-				onclick={oncommit}
+				onclick={() => blocked || oncommit()}
 				data-slot="selection-commit"
 			>
 				{commitLabel}

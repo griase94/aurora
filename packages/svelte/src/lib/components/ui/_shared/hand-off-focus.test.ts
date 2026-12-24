@@ -65,8 +65,14 @@ describe("handOffFocus", () => {
       named("First row").dispatchEvent(e);
       return e.defaultPrevented;
     };
+    const heard = vi.fn();
+    named("First row").addEventListener("keydown", heard);
     expect(enter(true)).toBe(true);
+    named("First row").dispatchEvent(
+      new KeyboardEvent("keyup", { key: "Shift", bubbles: true }),
+    );
     expect(enter(true)).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
     named("First row").dispatchEvent(
       new KeyboardEvent("keyup", { key: "Enter", bubbles: true }),
     );

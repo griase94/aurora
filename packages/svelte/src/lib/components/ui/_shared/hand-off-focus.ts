@@ -106,11 +106,17 @@ export function ignoreHeldEnter(): void {
   const over = new AbortController();
   const on = { capture: true, signal: over.signal };
   const keydown = (e: KeyboardEvent) => {
-    if (!e.repeat) over.abort();
-    else if (e.key === "Enter") e.preventDefault();
+    if (!e.repeat) return over.abort();
+    if (e.key !== "Enter") return;
+    // Both: a menu's trigger opens on the key itself, not on its click.
+    e.preventDefault();
+    e.stopImmediatePropagation();
   };
   document.addEventListener("keydown", keydown, on);
-  document.addEventListener("keyup", () => over.abort(), on);
+  const keyup = (e: KeyboardEvent) => {
+    if (e.key === "Enter") over.abort();
+  };
+  document.addEventListener("keyup", keyup, on);
 }
 
 export function handOffFocus(
