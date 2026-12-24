@@ -32,7 +32,9 @@ with nothing to do gets its reason in the pull request.
    `kit.status` is `unverified`, and `kit-api.exceptions.json` never names it, `population` included.
 
 A family is the folder `packages/svelte/src/lib/components/ui/<family>/`; name new files as its others
-are (older families use lowercase). The copyable example is `apps/docs/examples/<slug>.svelte`
+are (older families use lowercase). Every name is English (R-NAMES-2), also when the request says it
+in another language: value, variant, token, attribute, slot, story, file, sample data. Read yours once
+more; the guard knows only a few German words. The copyable example is `apps/docs/examples/<slug>.svelte`
 (`writing-agent-ready-docs`). Browser specs that cross components (axe, geometry, keyboard plays, target size,
 reduced motion, forced colours) live in `apps/docs/tests/kit/`; add one only for what a `play` cannot prove.
 
@@ -121,35 +123,30 @@ A component pull request is done when every line holds, however small the task s
 ## Check your work
 
 ```sh
-pnpm -C apps/docs kit:api                     # exit 0: the summary line, no problem lines
-node scripts/aurora-package.mjs --check       # the exports maps match the entry table
 pnpm test:fast packages/svelte/src/lib/components/ui/<family>   # while you work
-pnpm test:fast                                # once at the end, new files under git: a picked few miss a guard
-pnpm -C apps/docs docs:check                  # blocks and example files type-check
-pnpm -C apps/docs llm:check
-pnpm -C apps/docs kit:build && pnpm -C apps/docs handbook:check  # kit:test serves it; no `:has(…) > *`
-pnpm -C apps/docs kit:test axe-stories target-size geometry-lint -g "<Title> · " --workers=2
-pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
-pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
+pnpm verify --browser                         # at the end, after the commit; takes minutes, so in the background
+pnpm verify --only <name>,<name>              # after a fix: the red ones again; then the whole run once more
 ```
 
-With a `Keyboard` story, also run `pnpm -C apps/docs kit:test keyboard-plays -g "<docs-id-prefix>--" --workers=2`.
-`<Title>` is the story title (`Components/Actions/Button`), `<docs-id-prefix>` its id form
-(`components-actions-button`). Green is every command exiting 0; a filter that matches
-nothing fails with "No tests found", and `-g` is a regular expression (escape `( ) . +`).
-Then open the Handbook page and the Atlas specimen at 390 and 1440 px, a page-level part also
-at 3440 px, Light and Dark, and use the component with the keyboard only. A changed look then gets
-its critique: `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
+`pnpm verify` finds the changed components' pages itself, goes on after a red check and says what
+is wrong with each; `--list` shows the commands behind it. Done is its last line `verify: all …
+green` from one whole run on the final commit, and your report names every check that was red. A token
+or a shared file has no page of its own: name some it is about, `--page "Components/Actions/Button"`.
+Left to CI are the other components' pages that show yours (the run names them), the packed sizes
+(`pnpm aurora:pack`, yours to run when an entry is new) and the Atlas specs.
+
+The command sees no picture, so then open the Handbook page and the Atlas specimen at 390 and
+1440 px, a page-level part also at 3440 px, Light and Dark, and use the component with the keyboard
+only. A changed look then gets its critique:
+`.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 
 ## Sources
 
 - WAI-ARIA Authoring Practices, patterns and keyboard interaction per role:
   https://www.w3.org/WAI/ARIA/apg/patterns/
-- Automated checks find only part of the WCAG failures (manual testing stays required):
-  https://www.w3.org/WAI/test-evaluate/tools/selecting/
+- Automated checks find only part of the WCAG failures (manual testing stays required): https://www.w3.org/WAI/test-evaluate/tools/selecting/
 - Targets of 44 by 44 CSS px: https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced
-- Container queries answer to an ancestor's size:
-  https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries
+- Container queries answer to an ancestor's size: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries
 - Logical properties for direction-independent layout:
   https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values
 - `prefers-reduced-motion` and `forced-colors`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media

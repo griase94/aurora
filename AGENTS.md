@@ -11,6 +11,8 @@ pnpm install --frozen-lockfile
 pnpm lint                 # eslint . && prettier --check .  (before every push)
 pnpm check                # tsc for scripts, `check` in every package
 pnpm test:fast [files]    # vitest unit lane; pass files while iterating
+pnpm verify               # every check that needs no browser, one line each; --browser adds the
+                          # browser specs of the changed pages, --only <names> repeats some
 pnpm aurora:pack          # build + pack + publint + attw per package; tarballs removed
 pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack
                           # keep the tarballs and install them in a throwaway project
@@ -103,6 +105,8 @@ that matches your task before you start:
   `taking-an-issue-to-release`
 - a skill misled an agent, an issue labelled `area:skills`, a `Skill notes:` line:
   `maintaining-skills`
+- carrying what the apps learned into the library and back to every app (the ledger, `learn`):
+  `grooming-learnings`
 
 The skills guard (`scripts/skills.test.ts`) holds every path, package script and test file a skill
 names against this repository, and this list to exactly the skills that exist. A pull request that
@@ -113,7 +117,8 @@ issue; without the line the next agent is misled the same way.
 
 Before and after you change what agents read (a skill, this file, `packages/*/AGENTS.md`, a command or
 its error message) to fix how they work, run the task it is about with `scripts/agent-tasks.mjs` and
-put both pass rates in the pull request.
+put both pass rates in the pull request. For a skill, `scripts/skill-evals.mjs` runs its cases and tasks
+in one round (`tests/skill-evals/README.md`).
 
 ## What belongs here
 
@@ -180,7 +185,8 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   and `check-handbook-budgets.mjs`): the ones that grow with every page and specimen are a
   baseline in `apps/docs/site-budgets.json` plus 10 % room, so a pull request that adds pages
   needs no raise file. Every line prints the room left. A change that uses the room up records
-  a new baseline (the value CI's failing line prints) and says why in the pull request. A raise
+  a new baseline (the entry CI's failing line prints) with a `why` that names the file or folder
+  that grew; the check fails on a number changed without it. Find what grew first. A raise
   file's `atlas` part is not counted any more; do not add one.
 - **Upgrade note** (a change an app must act on that no type check catches): add
   `packages/svelte/upgrade-notes/<slug>.md` (format in that folder's README), never a version
@@ -258,8 +264,8 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 ## Machine limits and cleanup
 
-- Run only the tests your change touches while you work, and the whole unit lane
-  (`pnpm test:fast`) once before a push: some of its guards read every file of the repository.
+- Run only the tests your change touches while you work, and `pnpm verify` once before a push: it
+  runs the whole unit lane, and some of its guards read every file of the repository.
   The PR's CI runs the browser suites. Playwright uses at most two workers. The build and test
   scripts queue for a share of the machine (`scripts/slot.mjs`); do not start several suites side
   by side.

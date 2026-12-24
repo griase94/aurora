@@ -1,7 +1,13 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds app screens with the Aurora design system (@aurora/svelte): starting a whole screen from a shipped template (`aurora-templates`), choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
+  Use when you build or change anything people see in an app on the Aurora design system
+  (@aurora/svelte), one message or one bar as much as a whole page: a list, table, form, filter,
+  search, dialog, sheet, toast, empty or no-results message, sticky or see-through bar, page
+  layout. Starts whole screens from a shipped template (`aurora-templates`), picks parts from the
+  shipped catalogue (`aurora-skills choose`) instead of drawing them by hand, keeps the state of
+  lists in the URL, and ends with the check at phone and desktop widths. A review of a finished
+  screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
@@ -64,7 +70,7 @@ for every rule your screen touches.
 | Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
 | Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
-Three rules hold everywhere:
+Four rules hold everywhere:
 
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
@@ -76,10 +82,11 @@ Three rules hold everywhere:
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
   the app's language and voice (look at its existing screens); Aurora's own words come from
   its message pack, set at the root, so a screen never mixes two languages.
+- **Names are English,** as Aurora's are, whatever language the screen speaks: ids, keys, parameters,
+  variants, files, tests. The names the app already has stay, and its own notes on naming win.
 - **Logical direction.** `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`, never
   `ml-`/`mr-`/`left-`/`right-`/`text-left`. Right-to-left languages mirror the layout only this
-  way. Direction-specific CSS uses a `[dir="rtl"]`
-  ancestor selector, never `:dir()`.
+  way. Direction-specific CSS uses a `[dir="rtl"]` ancestor selector, never `:dir()`.
 
 ## When the library falls short
 
@@ -127,9 +134,8 @@ very wide window (3440 px), Light and Dark. Without a browser in reach, the scre
 done: hand back the list below as "not verified", never as passed.
 
 - no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
-- in the very wide window the extra room does what the screen decided (a content width,
-  columns, a pane beside the content): no line of text across the window, nothing stranded
-  in a corner;
+- in the very wide window the extra room does what the screen decided (a content width, columns,
+  a pane beside the content): no line of text across the window, nothing stranded in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
   beneath or beside it, no jump at the end, the focused field never hidden under it;
 - every control reachable and operable with the keyboard alone, focus visible, Esc closes
