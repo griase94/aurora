@@ -875,10 +875,11 @@
 			position: absolute;
 			inset-inline: 0;
 			inset-block-start: 100%;
-			block-size: var(--au-pinned-fade, 24px);
+			/* `data-aurora-pinned="line"`: no fade, and the line is the one row that is left. */
+			block-size: max(1px, var(--au-pinned-fade, 24px));
 			pointer-events: none;
 			opacity: 0;
-			background: linear-gradient(
+			background: linear-gradient(var(--au-pinned-edge, transparent) 0 0) top / 100% 1px no-repeat, linear-gradient(
 				to bottom,
 				var(--au-table-ground) 0%,
 				color-mix(in oklab, var(--au-table-ground) 82%, transparent) 22%,

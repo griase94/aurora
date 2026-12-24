@@ -480,6 +480,25 @@ the sign of an amount. An amount too wide for its field shows no lock. In `plain
 the figure starts where the label starts; a browser without
 `field-sizing: content` indents it there.
 
+### `pinned`: how a pinned bar ends
+
+| `data-aurora-pinned` | What it is for |
+| --- | --- |
+| `fade` | the default: content dissolves into the bar; for calm pages, where bar and page have one colour |
+| `line` | a hairline on the bar's edge, the content whole up to it; for dense pages, and bars that read as a place of their own |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | fade | line | What it is |
+| --- | --- | --- | --- |
+| `--au-pinned-fade` | 24px | 0px | how far content dissolves before it reaches the bar |
+| `--au-pinned-line` | 0% | 12% | the share of the ink in the line, `--au-pinned-edge` |
+
+The bar is opaque in both, and an edge shows only while something is beneath it.
+The line lies in the one row of the bar that the fade's mask always leaves: with
+a fade that row is at the transparent end, so a line is seen without a fade
+only. In the app frame the bars follow the attribute as well; on a sheet the
+line runs along the sheet's upper edge.
+
 **Forced colours.** Every scope is `boxed` with its lock, a custom one too
 (`packages/svelte/src/lib/styles/form-fields.css`). `prefers-contrast: more`
 does not touch the axis.

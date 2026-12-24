@@ -56,7 +56,9 @@ The rule is `R-PINNED-1` in the package's `CHARTER.md`; this is what it means fo
 Popover the colour of that surface, on Dark too; `--au-pinned-fill` names another one, or the
 gradient of the page under it, such as `var(--au-shell-ground)`);
 `pinned-fade-above` and `pinned-fade-below` draw the fade over `--au-pinned-fade`, shown while
-the host carries `data-scrolled` or `data-stuck`. The library's own bars (`StickyActionBar`,
+the host carries `data-scrolled` or `data-stuck`. With `data-aurora-pinned="line"` on the root,
+or on any element around a bar, the same classes draw a hairline instead of the fade; add no line
+of your own. The library's own bars (`StickyActionBar`,
 the sticky `ListHead`, EntityList's column head, the Table's sticky head, the docked
 `SelectionBar`) use them; build a new pinned region of your own with them rather than a fade
 of your own.

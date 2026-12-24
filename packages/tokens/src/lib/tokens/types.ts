@@ -147,6 +147,8 @@ export interface LookAxis {
  * `depth`    how far a button other than the primary is raised off its ground.
  * `readonly` what a read-only field keeps of the editable one: its box and a
  *            lock, or the value alone.
+ * `pinned`   how a bar that stays while content runs under it ends: the
+ *            content dissolves into it, or a line cuts it.
  */
 export const LOOK_AXES = {
   edges: {
@@ -218,6 +220,24 @@ export const LOOK_AXES = {
       },
     },
     default: "boxed",
+  },
+  pinned: {
+    attribute: "data-aurora-pinned",
+    does: "How a bar that stays while content runs under it ends: the content dissolves into it, or a line cuts it.",
+    presets: ["fade", "line"],
+    about: {
+      fade: {
+        for: "The default: calm pages, where a bar has the colour of the page and its edge is felt, not seen.",
+        promises:
+          "Content dissolves over the last 24 px, only while something is beneath; no line and no shadow.",
+      },
+      line: {
+        for: "Dense pages, and bars that should read as a place of their own.",
+        promises:
+          "One hairline on the bar's edge, only while something is beneath; content is whole up to it.",
+      },
+    },
+    default: "fade",
   },
 } as const satisfies Readonly<Record<string, LookAxis>>;
 

@@ -30,7 +30,7 @@ describe("the colour of pinned chrome", () => {
     const chain =
       "background: var( --au-pinned-fill, var(--au-pinned-ground, var(--_pinned-page, var(--au-surface-raised))) )";
     const paint =
-      "box-shadow: inset 0 0 0 100vmax var(--au-pinned-fill, transparent), var(--au-pinned-lift, 0 0 transparent)";
+      "inset 0 0 0 100vmax var(--au-pinned-fill, transparent), var(--au-pinned-lift, 0 0 transparent)";
     expect(css.split(chain)).toHaveLength(4);
     expect(css.split(paint)).toHaveLength(4);
   });
@@ -51,6 +51,19 @@ describe("the colour of pinned chrome", () => {
       expect(fade).toContain("z-index: -1");
       expect(fade).toContain(
         "&:is([data-scrolled], [data-stuck]) { isolation: isolate; }",
+      );
+    }
+  });
+
+  it("draws the line of data-aurora-pinned in the row of the bar the mask leaves", () => {
+    for (const [side, row] of [
+      ["above", "1px"],
+      ["below", "-1px"],
+    ]) {
+      const start = css.indexOf(`@utility pinned-fade-${side} {`);
+      const fade = css.slice(start, css.indexOf("transition:", start));
+      expect(fade).toContain(
+        `box-shadow: inset 0 ${row} 0 var(--au-pinned-edge, transparent), inset 0 0 0 100vmax`,
       );
     }
   });

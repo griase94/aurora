@@ -27,7 +27,7 @@
      --au-app-shell-brand-width (8.25rem, 14rem for a written name): the home link in the top bar and the panel
      --au-app-shell-scope-inset (0.75rem): the inline padding of the control in the scope slot, which stands outside the page column
      --au-app-shell-command-width (24rem): the search at the end of the top bar
-     --au-pinned-fade (24px): how far content dissolves under a pinned bar
+     --au-pinned-fade (24px): how far content dissolves under a pinned bar (data-aurora-pinned="line": a line instead)
      --au-app-shell-edge-fade (0.625rem): the same under the top bar where the page has an edge of its own (sheet, tone)
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
        layer ladder (ui/overlay/overlay.css): the bars and the docked panel
@@ -50,8 +50,8 @@
   html:has([data-slot="app-shell"]) {
     --au-app-shell-inset-top: var(--au-app-shell-topbar-height, 3.5rem);
     /* Clear of the bars and of the fade beside them. */
-    scroll-padding-block: calc(var(--au-app-shell-inset-top) + var(--au-pinned-fade, 24px))
-      calc(var(--au-app-shell-inset-bottom, 0px) + var(--au-pinned-fade, 24px));
+    scroll-padding-block: calc(var(--au-app-shell-inset-top) + max(0.5rem, var(--au-pinned-fade, 24px)))
+      calc(var(--au-app-shell-inset-bottom, 0px) + max(0.5rem, var(--au-pinned-fade, 24px)));
   }
 
   html:has([data-slot="app-shell"][data-model="top"]) {
@@ -938,7 +938,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scroll-padding-block: var(--au-pinned-fade, 24px);
+    scroll-padding-block: max(0.5rem, var(--au-pinned-fade, 24px));
   }
 
   [data-slot="app-shell-nav-foot"] {
@@ -1014,7 +1014,8 @@
   /* ── The bottom bar ── */
   [data-slot="app-shell-bottom-bar"] {
     /* A raised button stands above the bar: the fade starts that much higher, or words stay readable beside it. */
-    --au-pinned-fade: calc(var(--_fade) + var(--_fab-overhang, 0px));
+    /* Without a fade (`data-aurora-pinned="line"`) nothing is added: the line stands on the bar's edge. */
+    --au-pinned-fade: calc(var(--_fade) + min(var(--_fab-overhang, 0px), var(--_fade) * 99));
     position: fixed;
     inset-inline: 0;
     inset-block-end: 0;
@@ -1610,7 +1611,7 @@
     scrollbar-gutter: stable;
     overscroll-behavior: contain;
     padding-block-end: var(--_fab-overhang, 0px);
-    scroll-padding-block: var(--au-pinned-fade, 24px) calc(var(--_fab-overhang, 0px) + var(--au-pinned-fade, 24px));
+    scroll-padding-block: max(0.5rem, var(--au-pinned-fade, 24px)) calc(var(--_fab-overhang, 0px) + max(0.5rem, var(--au-pinned-fade, 24px)));
   }
 
   /* ── A line of the page in the bar's place (data-takes-bar) ──
@@ -1640,7 +1641,7 @@
       [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-main"] {
         --au-app-shell-inset-top: var(--_safe-top);
         margin-block-start: calc(-1 * var(--_under));
-        scroll-padding-block-start: calc(var(--_under) + var(--au-pinned-fade, 24px));
+        scroll-padding-block-start: calc(var(--_under) + max(0.5rem, var(--au-pinned-fade, 24px)));
       }
 
       [data-slot="app-shell"][data-scroll="main"]:has([data-takes-bar]) [data-slot="app-shell-main"]::before {
@@ -2015,10 +2016,15 @@
        bar's edge, whole for its first row. Its box is as high as the corner, or the corner would come out smaller
        than the page's; the mask at its top is what makes it short. */
     [data-slot="app-shell"]:is([data-frame="sheet"], [data-frame="tone"]) [data-slot="app-shell-topbar"]::after {
-      --au-pinned-fade: var(--au-app-shell-edge-fade, 0.625rem);
+      --au-pinned-fade: min(var(--au-app-shell-edge-fade, 0.625rem), var(--_fade) * 99);
       inset-block: 100% auto !important;
       block-size: max(var(--au-radius-stage), var(--au-pinned-fade) + 1px);
       mask-position: 0 0 !important;
+      /* Its box starts at the bar's edge, so the line of `data-aurora-pinned="line"` is its first row. */
+      box-shadow:
+        inset 0 1px 0 var(--au-pinned-edge, transparent),
+        inset 0 0 0 100vmax var(--au-pinned-fill, transparent),
+        var(--au-pinned-lift, 0 0 transparent) !important;
     }
 
     /* At a browser zoom of 90 or 110 % the bar's last row and the fade's first are half covered. A strip of the
@@ -2044,7 +2050,9 @@
       inset-inline: var(--_sheet-lead) var(--_sheet-gap) !important;
       border-start-start-radius: var(--au-radius-stage);
       border-start-end-radius: var(--au-radius-stage);
-      box-shadow: var(--au-elev-0) !important;
+      box-shadow:
+        inset 0 1px 0 var(--au-pinned-edge, transparent),
+        var(--au-elev-0) !important;
     }
 
     [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"] {

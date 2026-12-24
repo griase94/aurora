@@ -156,6 +156,27 @@ look when it opens moves everything below.
 }
 ```
 
+## `pinned`: how a bar ends while content runs under it
+
+`data-aurora-pinned`
+
+| Preset   | What it is for                                                 | What it promises                                                                               |
+| -------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `fade`   | the default: calm pages, where bar and page have one colour    | content dissolves over the last 24 px, only while something is beneath; no line and no shadow  |
+| `line`   | dense pages, and bars that should read as a place of their own | one hairline on the bar's edge, only while something is beneath; the content is whole up to it |
+| `custom` | a shorter fade, a firmer line                                  | nothing: the element sets the knobs itself                                                     |
+
+| Knob               | What it is                                                                |
+| ------------------ | ------------------------------------------------------------------------- |
+| `--au-pinned-fade` | a length: how far content dissolves before it reaches the bar             |
+| `--au-pinned-line` | the share of the ink in the line; seen only where `--au-pinned-fade` is 0 |
+
+- Set it once, on the root. Two edges in one app read as two kinds of bar.
+- The bar stays opaque in every preset: nothing is readable under it, whatever its edge.
+- It reaches every bar of the library and every bar of your own that wears `pinned-fade-above`
+  or `pinned-fade-below`.
+- A line of your own on such a bar (`border-b`) is there at rest too. Remove it and take `line`.
+
 ## A part in another mode
 
 A light sheet of paper on a dark page is a scope of its own: the element carries its brand
