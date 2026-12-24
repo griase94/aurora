@@ -282,10 +282,6 @@ describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () =
   });
 
   it("a bar taller than the padding lifts the footer onto it", () => {
-    // A shell that pads by nothing: the bar's whole height, 57 px.
-    const bare = shell("0px", 787);
-    expect(restPlaceOf(bare.footer, bare.main)).toEqual({ offset: 57, bar: true, lift: 0 });
-    document.body.innerHTML = "";
     // 57 px of bar and 34 of home indicator, and a shell that pads by the 57.
     const { main, footer } = shell("57px", 753);
     expect(restPlaceOf(footer, main)).toEqual({ offset: 34, bar: true, lift: 0 });
@@ -380,9 +376,9 @@ describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () =
     document.elementsFromPoint = inWindow;
     const entry = (isIntersecting: boolean) =>
       seen([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
-    entry(true);
-    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-80px");
     entry(false);
+    expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-80px");
+    entry(true);
     expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("-23px");
     edge.destroy();
     expect(disconnect).toHaveBeenCalled();

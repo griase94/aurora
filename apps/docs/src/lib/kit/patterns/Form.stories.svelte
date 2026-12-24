@@ -109,11 +109,11 @@
 	<div class="flex flex-col gap-12">
 		<section>
 			<p class="mb-4 text-meta text-ink-500">With a gap open: the footer names it, and a press on the submit goes there</p>
-			<FormEntry start="gap" />
+			<FormEntry start="gap" headingLevel={2} />
 		</section>
 		<section>
 			<p class="mb-4 text-meta text-ink-500">Nothing missing: the submit is lit</p>
-			<FormEntry start="complete" />
+			<FormEntry start="complete" headingLevel={2} />
 		</section>
 	</div>
 </Story>
@@ -142,7 +142,7 @@
 		});
 	}}
 >
-	{#snippet template()}<FormEntry start="refused" />{/snippet}
+	{#snippet template()}<FormEntry start="refused" headingLevel={2} />{/snippet}
 </Story>
 
 <Story name="Long form" exportName="LongForm" parameters={{ layout: "fullscreen" }}>

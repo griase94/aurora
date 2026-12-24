@@ -30,7 +30,18 @@
 	import { Textarea } from "@aurora/svelte/textarea";
 	import { AUSGABEN_KATEGORIEN } from "../fixtures/verein.js";
 
-	let { parts = ALL, start = "empty", sticky = false }: { parts?: Parts; start?: Start; sticky?: boolean } = $props();
+	let {
+		parts = ALL,
+		start = "empty",
+		sticky = false,
+		headingLevel = 1,
+	}: {
+		parts?: Parts;
+		start?: Start;
+		sticky?: boolean;
+		/** 2 where the form stands in the middle of a Handbook page. */
+		headingLevel?: 1 | 2;
+	} = $props();
 
 	const uid = $props.id();
 	const id = (name: string) => `${uid}-${name}`;
@@ -80,7 +91,7 @@
 {#snippet cancel()}<Button type="button" variant="outline" size="cta">Abbrechen</Button>{/snippet}
 
 <PageShell width="form">
-	<PageHeader title="Neue Ausgabe" back={{ href: "#ausgaben", label: "Ausgaben" }} />
+	<PageHeader title="Neue Ausgabe" {headingLevel} back={{ href: "#ausgaben", label: "Ausgaben" }} />
 	<form bind:this={form} class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 		<ErrorSummary items={open} announceKey={refused} />
 		<HeroPair>
