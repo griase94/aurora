@@ -186,14 +186,17 @@
 			: [],
 	);
 
-	// A stale refusal is about the record this page had when it arrived. Once another record object comes in, it is
-	// answered, also where the app still holds `form` (SvelteKit resets it on a navigation, not when a load runs again).
+	// A refusal is about the record this page had when it arrived, and it is answered for good, also where the app still
+	// holds `form` (SvelteKit resets it on a navigation, not when a load runs again): a stale one once another record
+	// object comes in, any other once the claim has another status or is another claim.
 	// It binds to the first record there is: a page that mounts while loading has none yet.
-	let staleWith: { form: DecisionRefusal; claim: ClaimRecord } | undefined;
+	let refusedOn: { form: DecisionRefusal; claim: ClaimRecord; answered: boolean } | undefined;
 	const refusal = $derived.by(() => {
-		if (!form?.stale || !claim) return form;
-		if (staleWith?.form !== form) staleWith = { form, claim };
-		return staleWith.claim === claim ? form : null;
+		if (!form || !claim) return form;
+		if (refusedOn?.form !== form) refusedOn = { form, claim, answered: false };
+		const then = refusedOn.claim;
+		if (form.stale ? then !== claim : then.reference !== claim.reference || then.status !== claim.status) refusedOn.answered = true;
+		return refusedOn.answered ? null : form;
 	});
 	// A refused return is said in the dialog while it is open: the page's own notice is behind it. A refusal
 	// that brings the note back is a return's, whether or not the app also says so with `returning`.
@@ -222,6 +225,8 @@
 		if (waits && !other) return;
 		returnOpen = false;
 		reason = "";
+		// The dialog is still on its way out: an empty note is no gap in it any more.
+		reasonMissing = false;
 		noteSent = false;
 	});
 
@@ -534,6 +539,7 @@
 
 		<Dialog.Root bind:open={returnOpen}>
 			<!-- The reason is typed: a drag on a phone must not close the sheet and lose it. -->
+			<!-- aurora-check-ignore dialog-unsaved: a note given up is there again the next time this opens -->
 			<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false} returnFocus={heading}>
 				<Dialog.Header>
 					<Dialog.Title>Return this claim?</Dialog.Title>

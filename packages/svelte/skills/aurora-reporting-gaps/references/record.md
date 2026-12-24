@@ -7,6 +7,7 @@ other file is made from it.
 .aurora/
   .gitignore            written by `gap new`: shots and built pages stay out of git
   private-terms.txt     words that must never leave the app, one per line
+  settings.json         optional, set by the person, never by an agent: `"filing"`, `ask` or `reviewed`
   skill-notes.md        notes on skills that misled (see the skill's last step)
   gaps/<slug>/
     gap.json            status, the app's context, the draft
@@ -229,19 +230,21 @@ decision option's `what` 120. Longer thoughts belong in `useCase` or the API ske
 
 ## Status
 
-| Status         | Set by                  | Means                                                         |
-| -------------- | ----------------------- | ------------------------------------------------------------- |
-| `draft`        | `gap new`               | being written                                                 |
-| `presented`    | `gap present`           | the page exists for exactly this text, not for an earlier one |
-| `filed`        | `gap file`, `gap filed` | filed on the person's yes or by them; `issue` holds the URL   |
-| `kept-private` | `gap keep`              | the person decided it stays in the app                        |
+| Status         | Set by                  | Means                                                                                                    |
+| -------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `draft`        | `gap new`               | being written                                                                                            |
+| `presented`    | `gap present`           | the page exists for exactly this text, not for an earlier one                                            |
+| `filed`        | `gap file`, `gap filed` | filed on the person's yes, by them, or after a review where the setting allows it; `issue` holds the URL |
+| `kept-private` | `gap keep`              | the person decided it stays in the app                                                                   |
 
 `gap present` writes `presented`: the hash of the text the page shows, the time, and where
 the page was built. `gap file --approved '<words>' --shown <hash>` files only while that hash
 is the draft's, and writes `approval` before it posts: the person's words as quoted, the
 time, and the hash of the text they covered. An answer goes the same way, tied to the hash
 of the answer's own text, and adds an entry to `replies` (`posted` says whether GitHub took
-it). `gap keep` removes an `approval`. All of this stays in the app: no page and no issue
+it). Where `.aurora/settings.json` says `"filing": "reviewed"`,
+`gap file --verified '<how>' --reviewed '<what>' --shown <hash>` writes `review` in place of
+`approval`: both sentences, the time and the hash. `gap keep` removes either. All of this stays in the app: no page and no issue
 carries it.
 
 `gap status` shows each filed record with its issue's state and what that asks of the app: a

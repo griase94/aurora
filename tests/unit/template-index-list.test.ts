@@ -195,6 +195,20 @@ describe("index-list: a refused approval", () => {
   });
 });
 
+describe("index-list: while the first claims load", () => {
+  it("holds the place of the filter whose options come with them", () => {
+    const filter = () => screen.queryAllByRole("button", { name: /^Person/ });
+    const { unmount } = render(IndexList, {
+      props: states({ go: () => {} }).default!,
+    });
+    const there = filter().length;
+    unmount();
+    render(IndexList, { props: states({ go: () => {} }).loading! });
+    expect(there).toBeGreaterThan(0);
+    expect(filter()).toHaveLength(there);
+  });
+});
+
 describe("index-list: Escape on a phone", () => {
   const picks = () =>
     screen.queryAllByRole("checkbox", { name: /^Select / }).length;
