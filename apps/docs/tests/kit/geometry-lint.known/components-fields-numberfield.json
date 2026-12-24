@@ -1,0 +1,20 @@
+[
+  {
+    "story": "components-fields-numberfield--narrow",
+    "rule": "figure-cut",
+    "part": "number-field > input-input · input[role=spinbutton]",
+    "max": 78,
+    "kind": "known",
+    "reason": "A long number ends in an ellipsis in a narrow field.",
+    "owner": "fields"
+  },
+  {
+    "story": "components-fields-numberfield--sizes",
+    "rule": "row-height",
+    "part": "number-field · div",
+    "max": 13,
+    "kind": "allow",
+    "reason": "The story sets the sizes side by side on purpose.",
+    "widths": [768, 1440, 3440]
+  }
+]

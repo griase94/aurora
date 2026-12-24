@@ -1,0 +1,29 @@
+[
+  {
+    "story": "components-fields-field--states",
+    "rule": "empty-control",
+    "part": "field · button[role=radio]",
+    "kind": "allow",
+    "reason": "A colour swatch: its ground is what it shows, its name is read out."
+  },
+  {
+    "story": "components-fields-field--states",
+    "rule": "row-height",
+    "part": "field > input · div",
+    "max": 5,
+    "kind": "known",
+    "reason": "A field stretches to the height of its taller neighbour.",
+    "owner": "fields",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-fields-field--states",
+    "rule": "touch-target",
+    "part": "field · button[role=radio]",
+    "max": 13,
+    "kind": "known",
+    "reason": "The sample's colour swatches are 32 px.",
+    "owner": "fields",
+    "widths": [320, 390]
+  }
+]

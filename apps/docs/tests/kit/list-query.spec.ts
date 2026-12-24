@@ -476,3 +476,23 @@ for (const id of [
     });
   }
 }
+
+test("components-data-display-list-query-facettrigger--long-values: a range of large amounts stands whole at 320", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    storyUrl("components-data-display-list-query-facettrigger--long-values"),
+    { waitUntil: "load" },
+  );
+  const value = page
+    .getByTestId("list-query-trigger-betrag")
+    .locator('[data-slot="facet-trigger-value"]');
+  await expect(value).toBeVisible();
+  const m = await value.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { cut: el.scrollWidth - el.clientWidth, right: r.right };
+  });
+  expect(m.cut).toBeLessThanOrEqual(0);
+  expect(m.right).toBeLessThanOrEqual(320);
+});
