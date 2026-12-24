@@ -55,6 +55,7 @@ describe("what grew", () => {
             modules: {
               "/t/src/a.svelte?svelte&type=style": module(5),
               "/other/c.ts": module(9),
+              "\0rolldown/runtime.js": module(7),
             },
           },
         ],

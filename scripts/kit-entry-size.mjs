@@ -23,7 +23,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
@@ -142,7 +142,8 @@ export function fileShares(chunks, root) {
   for (const { modules } of chunks)
     for (const [id, { renderedLength }] of Object.entries(modules)) {
       const file = relative(root, String(id.split("?")[0]));
-      if (renderedLength && !file.startsWith(".."))
+      // Not the bundler's own helpers, whose ids are no paths.
+      if (renderedLength && isAbsolute(id) && !file.startsWith(".."))
         files[file] = (files[file] ?? 0) + renderedLength;
     }
   return files;
