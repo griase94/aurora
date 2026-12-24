@@ -452,6 +452,7 @@
 	 * `scroll-padding-top` down to the bar's lower edge, and its own value back after.
 	 */
 	$effect(() => {
+		void stickyBox; // the box may change on resize, and the scroller with it
 		if (!stickNow || !sentinel || barHeight <= 0 || typeof window === 'undefined') return;
 		const scroller = scrollerOf(sentinel);
 		const mq = window.matchMedia('(max-width: 47.99rem)');

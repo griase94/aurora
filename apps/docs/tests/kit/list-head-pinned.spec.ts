@@ -138,3 +138,54 @@ test(`${NO_SHELL}: without a shell the head rests at the window's top at 390`, a
   const head = await box(page, '[data-slot="list-head-bar"]');
   expect(Math.abs(head.top)).toBeLessThanOrEqual(1);
 });
+
+test(`${IN_SHELL}: the head pins only while it takes at most 40 % of the room under the shell's bar`, async ({
+  page,
+}) => {
+  await open(page, IN_SHELL, 390);
+  const bar = page.locator('[data-slot="list-head-bar"]');
+  const position = () => bar.evaluate((el) => getComputedStyle(el).position);
+  await expect.poll(position).toBe("sticky");
+  const head = await box(page, '[data-slot="list-head-bar"]');
+  const shell = await box(page, '[data-slot="app-shell-topbar"]');
+  const room = Math.ceil((head.bottom - head.top) / 0.4);
+  const over = Math.round(shell.bottom - shell.top);
+  // Enough for the whole window, too little once the shell's bar is off.
+  await page.setViewportSize({
+    width: 390,
+    height: room + Math.round(over / 2),
+  });
+  await expect.poll(position).not.toBe("sticky");
+  await page.setViewportSize({ width: 390, height: room + over + 10 });
+  await expect.poll(position).toBe("sticky");
+});
+
+test(`${IN_BOX}: a box that stops scrolling hands the room for focus to the page`, async ({
+  page,
+}) => {
+  await open(page, IN_BOX, 390);
+  const frame = page.getByTestId("scrolling-box");
+  const kept = () =>
+    page.evaluate(() => [
+      document.documentElement.style.scrollPaddingTop !== "",
+      document.querySelector<HTMLElement>('[data-testid="scrolling-box"]')!
+        .style.scrollPaddingTop !== "",
+    ]);
+  await expect.poll(kept).toEqual([false, true]);
+  await frame.evaluate((el) => (el.style.overflowY = "visible"));
+  await page.setViewportSize({ width: 390, height: 860 });
+  await expect.poll(kept).toEqual([true, false]);
+});
+
+test("a scrolling box that resets --list-head-h keeps a row's focus room at 390", async ({
+  page,
+}) => {
+  await open(page, IN_SHELL, 390);
+  const list = page.locator('[data-slot="entity-list"]').first();
+  await list.evaluate((el) => el.style.setProperty("--list-head-h", "0px"));
+  const margin = await list
+    .locator('[data-slot="entity-row-link"]')
+    .first()
+    .evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop));
+  expect(margin).toBeGreaterThanOrEqual(8);
+});
