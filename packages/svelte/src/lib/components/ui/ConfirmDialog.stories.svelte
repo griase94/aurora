@@ -265,7 +265,7 @@
 
 <!-- An act in flight, a safe way forward (`primary`), and the longest words of a
      title and an act. -->
-<Story name="Pending and long words" exportName="PendingAndLongWords">
+<Story name="Pending, long words" exportName="PendingAndLongWords">
 	{#snippet template()}
 		<div lang="de" class="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
 			<OverlayFrame page label="pending · nothing dismisses it until the act ends" fit height="20rem">
