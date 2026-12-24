@@ -18,6 +18,7 @@ takes focus itself (a named region), so a keyboard can scroll it.
 <script lang="ts">
 	import { cn } from "../../../utils.js";
 	import { getDialogContext } from "../dialog/context.js";
+	import { moreBelow } from "../overlay/more-below.js";
 	import { watchContent } from "../overlay/watch-content.js";
 
 	let { ref = $bindable(null), class: className, children, ...restProps }: SheetBodyProps = $props();
@@ -34,7 +35,8 @@ takes focus itself (a named region), so a keyboard can scroll it.
 		};
 	});
 
-	// The header draws its hairline while content runs under it; the body
+	// The header draws its hairline while content runs under it, and the body
+	// says that more follows (overlay.css fades it where no footer does); it
 	// becomes a focusable region while it overflows with nothing to focus.
 	$effect(() => {
 		const el = ref;
@@ -42,6 +44,7 @@ takes focus itself (a named region), so a keyboard can scroll it.
 		const update = () => {
 			const header = ctx?.header;
 			if (header) header.toggleAttribute("data-scrolled", el.scrollTop > 0);
+			moreBelow(el);
 			const overflows = el.scrollHeight > el.clientHeight + 1;
 			const focusable = el.querySelector(
 				'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]',
@@ -70,7 +73,7 @@ takes focus itself (a named region), so a keyboard can scroll it.
 	role={focusRegion ? "region" : undefined}
 	aria-labelledby={focusRegion ? titleId : undefined}
 	class={cn(
-		"isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain",
+		"isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-pb-10",
 		// Short window: the whole surface scrolls as one, the Body with it; it
 		// still fills a tall side sheet, so the footer stands at the end.
 		"in-[[data-slot=sheet-content][data-short]]:flex-[1_0_auto] in-[[data-slot=sheet-content][data-short]]:min-h-auto in-[[data-slot=sheet-content][data-short]]:overflow-visible",

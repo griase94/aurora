@@ -72,7 +72,7 @@ It arrives on the spring and leaves on `--ease-exit`; a released drag settles ba
 
 The content area has no inline padding of its own, only the safe area at the bottom. Wrap the content in a padded container, `px-5`, so it aligns with the title's start; the title keeps that inset at every width.
 
-Choices that do not fit scroll under the title: the title, the grabber and the X stay. In a box lower than 30rem (400 % zoom, a phone on its side) the whole sheet scrolls and only the X stays.
+Choices that do not fit scroll under the title: the title, the grabber and the X stay, and the last visible choice fades until the end is reached. In a box lower than 30rem (400 % zoom, a phone on its side) the whole sheet scrolls and only the X stays.
 
 <Canvas of={Stories.LongList} sourceState="none" withToolbar={false} />
 

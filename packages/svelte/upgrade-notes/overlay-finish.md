@@ -7,6 +7,8 @@
   Dialog.
 - A `FormFooter` without `secondary` puts its submit at the end edge inside a Dialog, Sheet or
   Popover, from 640px, and the reason at the start.
+- A `Sheet.Body` or `Dialog.Body` without a footer under it fades over its last 40px while more
+  follows. The X of a surface that scrolls as a whole stands on a plate with an edge.
 - A side sheet keeps its title, X, fields and buttons clear of the camera of a phone on its side.
 - Find: `grep -rnE "(Popover|DropdownMenu)\.Content[^>]*(border|p-)|--popover-pad" src`.
 - Decide: a Popover or menu with a padding of your own, `p-0` too, is 2px less high than before:
@@ -16,6 +18,29 @@
 ```json aurora-entry
 {
   "changes": [
+    {
+      "components": ["sheet", "dialog", "bottom-sheet"],
+      "look": "changed",
+      "was": "A body without a footer under it ended at the sheet's edge as if it were complete, also where more followed.",
+      "now": "Its last 40px fade while more follows, and nothing is faded at its end.",
+      "keep": {
+        "css": ":is([data-slot=\"sheet-body\"], [data-slot=\"dialog-body\"])[data-more] { mask-image: none; }"
+      },
+      "story": "components-overlays-bottomsheet--long-list",
+      "design": ["overlays"]
+    },
+    {
+      "components": ["sheet", "dialog"],
+      "look": "changed",
+      "was": "In a low window the X stood on a plate without an edge, which cut a corner out of a field that passed under it.",
+      "now": "The plate has a hairline edge and a small drop shadow.",
+      "keep": {
+        "none": "defect",
+        "why": "Over a field the X read as that field's own button to clear it, and it closes the sheet."
+      },
+      "story": "components-overlays-sheet--short-window",
+      "design": ["overlays"]
+    },
     {
       "components": ["ConfirmDialog"],
       "look": "changed",

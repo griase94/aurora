@@ -149,7 +149,12 @@ test.describe("Sheet in a short window", () => {
         );
         // The colour and, in Dark, the step the sheet lays over it.
         expect(plate.ground).toBe(plate.sheetGround);
-        expect(plate.sheetSteps).toContain(plate.step);
+        const layers = plate.step.split(/,(?![^(]*\))/).map((l) => l.trim());
+        expect(plate.sheetSteps).toContain(layers.at(-1));
+        // An edge of its own: a field behind it does not read as its box.
+        expect(layers[0], `${side}: an edge`).toMatch(
+          /^(?!rgba\(0, 0, 0, 0\)).* 0px 0px 0px 1px inset$/,
+        );
       }
     });
 });
@@ -171,6 +176,10 @@ test("a list longer than a BottomSheet scrolls under its title", async ({
       parts.map(async (p) => (await surface.locator(p).boundingBox())!.y),
     );
   const before = await tops();
+  // Without a footer the list itself says that it goes on.
+  const list = surface.locator('[data-slot="sheet-body"]');
+  const fade = () => list.evaluate((el) => getComputedStyle(el).maskImage);
+  expect(await fade()).toContain("linear-gradient");
   const last = surface.getByRole("button", { name: "Travel" });
   await last.focus();
   expect(await tops()).toEqual(before);
@@ -179,6 +188,8 @@ test("a list longer than a BottomSheet scrolls under its title", async ({
     (await surface.boundingBox())!,
   ];
   expect(row.y + row.height).toBeLessThanOrEqual(sheet.y + sheet.height + 0.5);
+  await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect.poll(fade).toBe("none");
   // The list runs to the sheet's edge; only its own padding stands below.
   const body = (await surface
     .locator('[data-slot="sheet-body"]')

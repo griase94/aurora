@@ -290,7 +290,9 @@
     --_sheet-close-plate: block;
   }
   /* Once text passes under it, it stands on a plate of the surface's colour,
-     its step in Dark included. An X that scrolls away needs none. */
+     its step in Dark included. An X that scrolls away needs none. The plate
+     has an edge and a small drop: without them it cut a corner out of a field
+     behind it, and the X read as that field's own way to clear it. */
   [data-slot="sheet-content"][data-scrolled] > [data-slot="sheet-close-anchor"]::before {
     content: "";
     display: var(--_sheet-close-plate, none);
@@ -301,7 +303,13 @@
     block-size: 2.5rem;
     border-radius: var(--radius-control);
     background-color: inherit;
-    box-shadow: var(--au-pinned-lift);
+    box-shadow:
+      inset 0 0 0 1px var(--au-edge),
+      var(--au-elev-1-drop),
+      var(--au-pinned-lift);
+    /* Forced colours drop the shadows and paint this. */
+    outline: 1px solid transparent;
+    outline-offset: -1px;
   }
 
   /* ── grabber: bottom side only, the drag zone across the top ────────────

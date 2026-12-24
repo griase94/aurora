@@ -97,6 +97,30 @@
     pointer-events: auto;
   }
 
+  /* ── a Body that ends the surface, while more follows ──────────────────
+     A footer says with its hairline that the contents go on under it. Without
+     one the Body's last stretch fades, over what is left to scroll and 2.5rem
+     at most, so nothing is faded at its end (more-below.ts). A mask needs no
+     colour and leaves the surface's own edge alone. Not over a form's pinned
+     footer, which has a fade of its own, nor over the focus ring of a Body
+     that is a region itself; forced colours keep their contrast. */
+  @media (forced-colors: none) {
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"]):not(
+        :has([data-slot="sheet-footer"], [data-slot="dialog-footer"], [data-sticky-footer])
+      )
+      :is([data-slot="sheet-body"], [data-slot="dialog-body"])[data-more]:not(:focus-visible) {
+      --_more-fade: min(var(--_more), 2.5rem);
+      mask-image: linear-gradient(
+        to top,
+        transparent,
+        rgb(0 0 0 / 0.18) calc(0.28 * var(--_more-fade)),
+        rgb(0 0 0 / 0.45) calc(0.54 * var(--_more-fade)),
+        rgb(0 0 0 / 0.76) calc(0.78 * var(--_more-fade)),
+        #000 var(--_more-fade)
+      );
+    }
+  }
+
   /* ── nesting: the parent steps back ──────────────────────────────────── */
   /* `.overlay-motion` sets its own transition-property with the same weight,
      and the order the two files load in differs per page (they arrive in
