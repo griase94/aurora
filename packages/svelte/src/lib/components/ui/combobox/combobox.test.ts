@@ -201,6 +201,7 @@ describe("ui/combobox", () => {
     expect(active.getAttribute("data-active")).toBe("key");
     expect(active.className).toContain("data-[active=key]:focus-ring-inset");
     const content = document.querySelector("[data-slot=combobox-content]")!;
-    expect(content.className).toContain("forced-colors:border-[CanvasText]");
+    // Transparent on screen; forced colours paint it.
+    expect(content.className).toContain("outline! outline-transparent!");
   });
 });
