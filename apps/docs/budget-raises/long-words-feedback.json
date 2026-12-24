@@ -2,7 +2,11 @@
   "why": "Callout keeps long words inside its box and Tooltip opens at mount; the entries that carry them grow with them.",
   "entries": {
     "callout": 388,
+    "combobox": 1993,
+    "connection-status": 1858,
+    "empty-state": 929,
     "entity-row": 1096,
+    "popover": 1826,
     "stat-card": 684,
     "table": 1483,
     "tooltip": 446
