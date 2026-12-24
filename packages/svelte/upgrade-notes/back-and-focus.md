@@ -42,9 +42,9 @@
       "why": "The history entry of a surface is followed until the router has added it; no markup, class or style changed."
     },
     {
-      "components": ["date-field"],
+      "components": ["date-field", "list-toolbar"],
       "look": "same",
-      "why": "The calendar's entry keeps the state of the surface around it."
+      "why": "The calendar and a list's sheets keep the state of the surface around them, and go Back only over an entry of their own."
     },
     {
       "components": ["popover", "toggletip", "_shared"],
