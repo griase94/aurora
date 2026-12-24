@@ -15,6 +15,7 @@ export const GEOMETRY_RULES = {
   "glyph-centre": "a glyph stands off the centre of its tile or button",
   "glyph-line": "a glyph stands off the line of the text beside it",
   "text-centre": "a short text stands off the centre of its tile",
+  "empty-control": "a control shows neither words nor a glyph",
   "touch-target": "a touch target is under 44 px",
   "page-overflow": "the page scrolls sideways",
   spill: "content sticks out of the surface it stands on",
@@ -341,6 +342,8 @@ export const lintGeometry = async ({
       const tile = painted(line.el) ? line.el : boxAround(line.el);
       if (!tile || !isTile(tile) || rect(tile).height > 64) continue;
       if (linesIn(tile).length !== 1) continue;
+      // A cell's text follows its column, not the middle of the cell.
+      if (tile.matches("td, th")) continue;
       if (glyphs.some((g) => tile.contains(g))) continue;
       const c = centre(line.rects[0]!);
       const tc = centre(rect(tile));
@@ -425,6 +428,18 @@ export const lintGeometry = async ({
         report("letter-column", el, `${text.length} letters on ${rows} lines`);
     }
   }
+  if (wants("figure-cut")) {
+    // The value of a field is no text node: an ellipsis in one is read here.
+    const typing = document.activeElement;
+    for (const el of all) {
+      if (!(el instanceof HTMLInputElement) || el === typing) continue;
+      if (css(el).textOverflow !== "ellipsis") continue;
+      if (!/^[^\p{L}]*\d[^\p{L}]*$/u.test(el.value)) continue;
+      const over = el.scrollWidth - el.clientWidth;
+      if (over > 1)
+        report("figure-cut", el, `${round(over)} px of "${el.value}" are cut`);
+    }
+  }
   if (wants("text-clip") || wants("figure-cut")) {
     for (const { el, text, rects } of lines) {
       let ends = false;
@@ -481,11 +496,50 @@ export const lintGeometry = async ({
       css(el).pointerEvents !== "none" &&
       !(el instanceof HTMLInputElement && readerOnly(el) && !el.labels?.length),
   );
+  if (wants("empty-control")) {
+    const drawn = (el: Element) =>
+      ["::before", "::after"].some((part) => {
+        const s = getComputedStyle(el, part);
+        return (
+          !["none", "normal", '""'].includes(s.content) ||
+          (s.content === '""' &&
+            (s.backgroundImage !== "none" ||
+              s.maskImage !== "none" ||
+              rgba(s.backgroundColor)[3] > 0.02))
+        );
+      });
+    for (const el of controls) {
+      if (!el.matches("button, a[href], [role=radio], [role=tab]")) continue;
+      if (el.matches("input")) continue;
+      const r = rect(el);
+      if (r.width < 20 || r.height < 20 || readerOnly(el)) continue;
+      // A link or button laid over a whole row or a scrim draws nothing itself.
+      if (!painted(el) && !el.matches("[role=radio], [role=tab]")) continue;
+      if (lines.some((l) => el.contains(l.el))) continue;
+      const parts = [el, ...el.querySelectorAll("*")];
+      if (
+        parts.some(
+          (e) =>
+            shown(e) &&
+            (e.matches("svg, img, canvas, video, picture") ||
+              css(e).backgroundImage !== "none" ||
+              css(e).maskImage !== "none" ||
+              (e !== el && painted(e)) ||
+              drawn(e)),
+        )
+      )
+        continue;
+      report("empty-control", el, `${round(r.width)}×${round(r.height)} px`);
+    }
+  }
   /** What a finger aims at: a hidden input's label, a bare field's frame. */
   const aimed = (el: HTMLElement): HTMLElement => {
     const r = rect(el);
     if (el instanceof HTMLInputElement) {
       const label = el.labels?.[0];
+      // A box with its words around it: the finger may land on the words.
+      if (label?.contains(el) && el.matches("[type=checkbox], [type=radio]"))
+        return label;
       if (label && (r.width < 4 || r.height < 4 || css(el).opacity === "0"))
         return label;
     }
@@ -721,6 +775,10 @@ export const lintGeometry = async ({
       let common: Element | null = a.parentElement;
       while (common && !common.contains(next.b)) common = common.parentElement;
       if (!common || !/flex|grid/.test(css(common).display)) continue;
+      // A field of several lines is taller than one of one line.
+      const several = (el: Element) =>
+        el.matches("textarea") || !!el.querySelector("textarea");
+      if (several(a) || several(next.b)) continue;
       const dh = next.r.height - ra.height;
       const dy = centre(next.r).y - centre(ra).y;
       if (Math.abs(dh) > 0.5) {

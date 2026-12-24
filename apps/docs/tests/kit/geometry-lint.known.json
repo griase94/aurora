@@ -1,1 +1,650 @@
-[]
+[
+  {
+    "story": "components-actions-drilllink--forms",
+    "rule": "touch-target",
+    "target": "drill-link",
+    "kind": "known",
+    "reason": "The link alone on its line is 24 px high and has no hit area.",
+    "owner": "actions",
+    "widths": [390]
+  },
+  {
+    "story": "components-actions-iconbutton--sizes",
+    "rule": "row-height",
+    "target": "icon-button",
+    "kind": "allow",
+    "reason": "The story sets the four sizes side by side on purpose."
+  },
+  {
+    "story": "components-actions-quietaction--elements-link-button-decorative",
+    "rule": "touch-target",
+    "target": "quiet-action",
+    "kind": "known",
+    "reason": "The link alone on its line is 24 px high and has no hit area.",
+    "owner": "actions",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-choice-filterchips--*",
+    "rule": "touch-target",
+    "target": "filter-chip-remove",
+    "kind": "allow",
+    "reason": "The hit area of the × is 44 px; where chips wrap, two lines stand 38 px apart and share the overlap.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-choice-optiongrid--all-variants",
+    "rule": "spill",
+    "target": "Frist überschritten",
+    "kind": "known",
+    "reason": "The narrow column of the table of variants is too small for the word.",
+    "owner": "choice",
+    "widths": [320]
+  },
+  {
+    "story": "components-choice-tabs--*",
+    "rule": "glyph-centre",
+    "target": "side-nav-toggle",
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target."
+  },
+  {
+    "story": "components-data-display-factstable--*",
+    "rule": "touch-target",
+    "target": "facts-table > kv · a",
+    "kind": "known",
+    "reason": "A link that is the whole value is 16 to 19 px high.",
+    "owner": "data",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "letter-column",
+    "target": "facts-table",
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words run letter by letter.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "spill",
+    "target": "facts-table",
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words leave their cells.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-list-query-activefilters--*",
+    "rule": "touch-target",
+    "target": "filter-chip-remove",
+    "kind": "allow",
+    "reason": "The hit area of the × is 44 px; where chips wrap, two lines stand 38 px apart and share the overlap.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-facet-bodies--*",
+    "rule": "touch-target",
+    "target": "button[role=radio] \"All\"",
+    "kind": "known",
+    "reason": "The shortest chip is 42 px wide.",
+    "owner": "choice",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-facettrigger--*",
+    "rule": "touch-target",
+    "target": "facet-trigger",
+    "kind": "known",
+    "reason": "The filter button is 34 px high and has no hit area, its × 24 px.",
+    "owner": "data",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-listcontinuation--*",
+    "rule": "covered",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "At 320 px the segments of the page size lie over each other.",
+    "owner": "data",
+    "widths": [320]
+  },
+  {
+    "story": "components-data-display-list-query-listcontinuation--*",
+    "rule": "touch-target",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "The page size is chosen with segments of 30 px.",
+    "owner": "data",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-noresults--*",
+    "rule": "touch-target",
+    "target": "filter-chip-remove",
+    "kind": "allow",
+    "reason": "The hit area of the × is 44 px; where chips wrap, two lines stand 38 px apart and share the overlap.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-noresults--overview",
+    "rule": "figure-cut",
+    "target": "filter-chip",
+    "kind": "known",
+    "reason": "The chip cuts its amount in the narrow frame of the overview.",
+    "owner": "data",
+    "widths": [320]
+  },
+  {
+    "story": "components-data-display-list-query-queryrow--*",
+    "rule": "covered",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "At 320 px the segments of the page size lie over each other.",
+    "owner": "data",
+    "widths": [320]
+  },
+  {
+    "story": "components-data-display-list-query-queryrow--*",
+    "rule": "text-centre",
+    "target": "tabs-underline > tabs · a[role=tab] \"All\"",
+    "kind": "allow",
+    "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-queryrow--*",
+    "rule": "touch-target",
+    "target": "button[role=radio] \"All\"",
+    "kind": "known",
+    "reason": "The shortest chip is 42 px wide.",
+    "owner": "choice",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-queryrow--*",
+    "rule": "touch-target",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "The page size is chosen with segments of 30 px.",
+    "owner": "data",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-resultline--*",
+    "rule": "touch-target",
+    "target": "result-line",
+    "kind": "known",
+    "reason": "\"Reset\" is 24 px high and has no hit area.",
+    "owner": "data",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-viewtabs--*",
+    "rule": "text-centre",
+    "target": "tabs-underline > tabs · a[role=tab] \"All\"",
+    "kind": "allow",
+    "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-list-query-viewtabs--*",
+    "rule": "touch-target",
+    "target": "button[role=radio] \"All\"",
+    "kind": "known",
+    "reason": "The shortest chip is 42 px wide.",
+    "owner": "choice",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-listhead--overview",
+    "rule": "figure-cut",
+    "target": "stat-card-strip · span",
+    "kind": "known",
+    "reason": "The amount is cut in the narrow frame of the overview.",
+    "owner": "data",
+    "widths": [320]
+  },
+  {
+    "story": "components-data-display-statcardstrip--overview",
+    "rule": "figure-cut",
+    "target": "stat-card-strip · span",
+    "kind": "known",
+    "reason": "The amount is cut in the narrow frame of the overview.",
+    "owner": "data",
+    "widths": [320]
+  },
+  {
+    "story": "components-feedback-formgateline--*",
+    "rule": "glyph-line",
+    "target": "form-gate-line",
+    "kind": "known",
+    "reason": "The glyph stands 1.5 px below the middle of its line.",
+    "owner": "fields"
+  },
+  {
+    "story": "components-feedback-toast--*",
+    "rule": "text-clip",
+    "target": "toaster",
+    "kind": "known",
+    "reason": "The last line of a toast loses 1.6 px after the window grew.",
+    "owner": "overlays",
+    "widths": [390]
+  },
+  {
+    "story": "components-fields-amountfield--*",
+    "rule": "touch-target",
+    "target": "smart-lead > popover-trigger",
+    "kind": "known",
+    "reason": "The calendar glyph in the field is 24 px and has no hit area.",
+    "owner": "fields",
+    "widths": [320]
+  },
+  {
+    "story": "components-fields-datefield--*",
+    "rule": "glyph-centre",
+    "target": "smart-status",
+    "kind": "known",
+    "reason": "The question mark stands 1 px below the middle of its circle.",
+    "owner": "fields"
+  },
+  {
+    "story": "components-fields-datefield--*",
+    "rule": "touch-target",
+    "target": "date-field-choices",
+    "kind": "known",
+    "reason": "The suggestions under a date are 26 px high.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield--*",
+    "rule": "touch-target",
+    "target": "smart-lead > popover-trigger",
+    "kind": "known",
+    "reason": "The calendar glyph in the field is 24 px and has no hit area.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield--anatomy",
+    "rule": "row-height",
+    "target": "smart-shell",
+    "kind": "allow",
+    "reason": "The default size stands beside the hero size to name their parts.",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-fields-datefield--calendar-keyboard",
+    "rule": "touch-target",
+    "target": "button",
+    "kind": "known",
+    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield--calendar-keyboard",
+    "rule": "touch-target",
+    "target": "select",
+    "kind": "known",
+    "reason": "The calendar in a popover keeps its 36 px rows on a phone.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield--phone-sheet",
+    "rule": "touch-target",
+    "target": "div[role=button]",
+    "kind": "allow",
+    "reason": "Seven days share the width of a 320 px phone: 34 px wide, 44 px high.",
+    "widths": [320]
+  },
+  {
+    "story": "components-fields-datefield-engine--*",
+    "rule": "glyph-centre",
+    "target": "smart-status",
+    "kind": "known",
+    "reason": "The question mark stands 1 px below the middle of its circle.",
+    "owner": "fields"
+  },
+  {
+    "story": "components-fields-datefield-engine--*",
+    "rule": "touch-target",
+    "target": "date-field-choices",
+    "kind": "known",
+    "reason": "The suggestions under a date are 26 px high.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-datefield-engine--states",
+    "rule": "row-height",
+    "target": "smart-shell",
+    "kind": "allow",
+    "reason": "A form field stands beside the smaller one of a toolbar.",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-fields-field--states",
+    "rule": "row-height",
+    "target": "field > input",
+    "kind": "known",
+    "reason": "A field stretches to the height of its taller neighbour.",
+    "owner": "fields",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-fields-field--states",
+    "rule": "touch-target",
+    "target": "button[role=radio]",
+    "kind": "known",
+    "reason": "The sample's colour swatches are 32 px.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-fieldgroup--playground",
+    "rule": "page-overflow",
+    "target": "field-group",
+    "kind": "known",
+    "reason": "The example is 336 px wide on a 320 px phone.",
+    "owner": "fields",
+    "widths": [320]
+  },
+  {
+    "story": "components-fields-fieldset--*",
+    "rule": "row-fill",
+    "target": "field > input",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  },
+  {
+    "story": "components-fields-moneyfield--*",
+    "rule": "glyph-line",
+    "target": "smart-status",
+    "kind": "known",
+    "reason": "The status glyph stands 1.4 px above the middle of its text.",
+    "owner": "fields",
+    "widths": [390, 768, 1440, 3440]
+  },
+  {
+    "story": "components-fields-moneyfield--*",
+    "rule": "row-fill",
+    "target": "money-field > smart-shell",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  },
+  {
+    "story": "components-fields-numberfield--sizes",
+    "rule": "row-height",
+    "target": "number-field",
+    "kind": "allow",
+    "reason": "The story sets the sizes side by side on purpose.",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-fields-textarea--playground",
+    "rule": "page-overflow",
+    "target": "textarea",
+    "kind": "known",
+    "reason": "The example is 336 px wide on a 320 px phone.",
+    "owner": "fields",
+    "widths": [320]
+  },
+  {
+    "story": "components-overlays-popover--as-sheet",
+    "rule": "touch-target",
+    "target": "sheet-content · a",
+    "kind": "known",
+    "reason": "The link in the sheet is 20 px high.",
+    "owner": "overlays",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-overlays-popover--overview",
+    "rule": "text-clip",
+    "target": "popover-close",
+    "kind": "known",
+    "reason": "The close button of the foot is cut at 320 px.",
+    "owner": "overlays",
+    "widths": [320]
+  },
+  {
+    "story": "components-overlays-toggletip--*",
+    "rule": "touch-target",
+    "target": "toggletip-trigger",
+    "kind": "known",
+    "reason": "At the smaller sizes the target is the mark alone.",
+    "owner": "overlays",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-overlays-tooltip--keyboard",
+    "rule": "row-height",
+    "target": "button · button",
+    "kind": "known",
+    "reason": "The two triggers are 40 and 44 px high on a phone.",
+    "owner": "overlays",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-page-frames-appshell--*",
+    "rule": "glyph-centre",
+    "target": "side-nav-toggle",
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-page-frames-appshell--*",
+    "rule": "spill",
+    "target": "bottom-nav-action",
+    "kind": "allow",
+    "reason": "The raised action rises out of the bar by design (20 px)."
+  },
+  {
+    "story": "components-page-frames-bottomnav--*",
+    "rule": "spill",
+    "target": "bottom-nav-action",
+    "kind": "allow",
+    "reason": "The raised action rises out of the bar by design (20 px)."
+  },
+  {
+    "story": "components-page-frames-bottomnav--*",
+    "rule": "touch-target",
+    "target": "bottom-nav-cell",
+    "kind": "known",
+    "reason": "Five cells share a frame narrower than a phone: 32 px each.",
+    "owner": "shell",
+    "widths": [320]
+  },
+  {
+    "story": "components-page-frames-formfooter--*",
+    "rule": "row-fill",
+    "target": "field-group > input",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "glyph-centre",
+    "target": "side-nav-toggle",
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "text-clip",
+    "target": "page-shell-content",
+    "kind": "known",
+    "reason": "The example's table is cut on a phone.",
+    "owner": "shell",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-page-frames-sidenav--*",
+    "rule": "glyph-centre",
+    "target": "side-nav-toggle",
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target."
+  },
+  {
+    "story": "components-page-frames-sidenav--playground",
+    "rule": "spill",
+    "target": "side-nav-label",
+    "kind": "known",
+    "reason": "The badge on \"Help\" stands 12 px outside the narrow frame.",
+    "owner": "shell",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-status-identity-statuspill--tones",
+    "rule": "touch-target",
+    "target": "summary",
+    "kind": "allow",
+    "reason": "The fold-out list of tokens belongs to the page, not to the pill.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "foundations-cascade-layers--*",
+    "rule": "touch-target",
+    "target": "A plain button",
+    "kind": "allow",
+    "reason": "The story shows an app's own plain button.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "foundations-color--*",
+    "rule": "touch-target",
+    "target": "summary",
+    "kind": "allow",
+    "reason": "A fold-out list of the documentation page.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "foundations-overlay--*",
+    "rule": "touch-target",
+    "target": "close-button",
+    "kind": "known",
+    "reason": "The close button of the small dialog is 32 px and its hit area is covered.",
+    "owner": "overlays",
+    "widths": [320, 390]
+  },
+  {
+    "story": "patterns-confirm--do-dont",
+    "rule": "spill",
+    "target": "Beitrag stornieren",
+    "kind": "known",
+    "reason": "The button is wider than its narrow frame at 320 px.",
+    "owner": "templates",
+    "widths": [320]
+  },
+  {
+    "story": "patterns-detail-page--overview",
+    "rule": "spill",
+    "target": "timeline-item",
+    "kind": "known",
+    "reason": "The address leaves the card in the narrow frame of the overview.",
+    "owner": "templates",
+    "widths": [320]
+  },
+  {
+    "story": "patterns-detail-page--overview",
+    "rule": "text-clip",
+    "target": "timeline-item",
+    "kind": "known",
+    "reason": "The address is cut in the narrow frame of the overview.",
+    "owner": "templates",
+    "widths": [320]
+  },
+  {
+    "story": "patterns-entry-page--*",
+    "rule": "touch-target",
+    "target": "smart-lead > popover-trigger",
+    "kind": "known",
+    "reason": "The calendar glyph in the field is 24 px and has no hit area.",
+    "owner": "fields",
+    "widths": [320]
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "glyph-line",
+    "target": "form-gate-line",
+    "kind": "known",
+    "reason": "The glyph stands 1.5 px below the middle of its line.",
+    "owner": "fields",
+    "widths": [768, 1440, 3440]
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "row-fill",
+    "target": "date-field > smart-shell",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "row-fill",
+    "target": "field-group > input",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "row-fill",
+    "target": "money-field > smart-shell",
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields"
+  },
+  {
+    "story": "patterns-form--*",
+    "rule": "touch-target",
+    "target": "page-shell-content > segmented-control",
+    "kind": "known",
+    "reason": "The segments are 34 px high and have no hit area.",
+    "owner": "templates",
+    "widths": [320]
+  },
+  {
+    "story": "patterns-list-page--*",
+    "rule": "text-centre",
+    "target": "tabs-underline > tabs · a[role=tab] \"All\"",
+    "kind": "allow",
+    "reason": "A short first tab starts on the edge of the title above it; the rest of its 44 px is hit area.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "patterns-list-page--*",
+    "rule": "touch-target",
+    "target": "button[role=radio] \"All\"",
+    "kind": "known",
+    "reason": "The shortest chip is 42 px wide.",
+    "owner": "choice",
+    "widths": [320, 390]
+  },
+  {
+    "story": "patterns-list-page--*",
+    "rule": "touch-target",
+    "target": "list-page-size > segmented-control",
+    "kind": "known",
+    "reason": "The page size is chosen with segments of 30 px.",
+    "owner": "data",
+    "widths": [320, 390]
+  },
+  {
+    "story": "start-api-charter--*",
+    "rule": "touch-target",
+    "target": "a \"",
+    "kind": "allow",
+    "reason": "Links to the rules in the text of the documentation.",
+    "widths": [320, 390]
+  }
+]

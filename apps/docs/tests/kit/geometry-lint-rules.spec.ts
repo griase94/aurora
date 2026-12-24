@@ -67,8 +67,17 @@ const CASES: Case[] = [
     name: "a 32 px button without a hit area",
     touch: true,
     page: (part) =>
-      `<style>.b{position:relative;width:32px;height:32px;padding:0}.b::before{content:"";position:absolute;inset:-7px;${part}}</style><button class="b" aria-label="Mehr"></button>`,
+      `<style>.b{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0}.b::before{content:"";position:absolute;inset:-7px;${part}}</style><button class="b" aria-label="Mehr">${GLYPH}</button>`,
     breaks: "display:none",
+    keeps: "",
+  },
+  {
+    rule: "touch-target",
+    name: "a checkbox whose words are, and are not, part of the target",
+    touch: true,
+    page: (part) =>
+      `<label style="display:flex;align-items:center;gap:8px;min-height:44px;${part}"><input type="checkbox">Als Standard</label>`,
+    breaks: "min-height:0;height:16px",
     keeps: "",
   },
   {
@@ -110,6 +119,22 @@ const CASES: Case[] = [
       `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${part}">1.234.567,89 €</div>`,
     breaks: "width:60px",
     keeps: "width:160px",
+  },
+  {
+    rule: "figure-cut",
+    name: "a field that ends its number in an ellipsis",
+    page: (part) =>
+      `<input value="1,234,567.891" aria-label="Verbrauch" style="font:inherit;height:44px;box-sizing:border-box;text-overflow:ellipsis;${part}">`,
+    breaks: "width:70px",
+    keeps: "width:200px",
+  },
+  {
+    rule: "empty-control",
+    name: "a segment whose glyph was never passed",
+    page: (part) =>
+      `<div role="radiogroup" aria-label="Ansicht"><button role="radio" aria-checked="true" aria-label="Liste" style="padding:0;width:44px"><span style="display:grid;place-items:center;${part}">${GLYPH}</span></button></div>`,
+    breaks: "display:none",
+    keeps: "",
   },
   {
     rule: "covered",
@@ -158,6 +183,14 @@ const CASES: Case[] = [
       `<div style="display:flex;gap:8px;align-items:center"><button>Suchen</button><button style="${part}">Neu</button></div>`,
     breaks: "height:40px",
     keeps: "",
+  },
+  {
+    rule: "row-height",
+    name: "two one-line fields, and a line beside a note of several",
+    page: (part) =>
+      `<div style="display:flex;gap:8px;align-items:flex-start"><button>Suchen</button><button style="height:80px;${part}">Neu</button><textarea style="height:80px"></textarea></div>`,
+    breaks: "",
+    keeps: "height:44px",
   },
   {
     rule: "row-line",
