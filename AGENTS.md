@@ -73,6 +73,8 @@ private root: use `pnpm aurora:pack`. `*.tgz` is git-ignored.
 - `docs/CONSUMING.md`: the consumer contract. Change it with any change to how apps install Aurora.
 - `PRODUCT.md` (whom Aurora serves and what it promises) and `DESIGN.md` (the rules of its look, and which
   of them an app or a brand decides): read both before you design, change or review how anything looks.
+  A pull request that changes a token `DESIGN.md` speaks of corrects its section and records the
+  reading (`tests/unit/design-document.test.ts` names the section and the command).
 
 **Keep the relative layout.** Paths between these folders are relative and written out in many
 places: `apps/docs/package.json` runs `../../scripts/slot.mjs`, `apps/docs/vercel.json` runs
