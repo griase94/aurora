@@ -21,9 +21,14 @@
 - `FormGateLine gaps` takes `{ label, target }` too, and a name then puts focus on its field without
   `onJump` (`onjump` before; the old name still works). The type `FormGateLineCountProps` is a union now,
   no interface. Find: `grep -rn "extends FormGateLineCountProps" src`.
-- The submit of a `FormFooter` without a `secondary` is as wide as the form while the form is narrower
-  than 28rem, and stands beside its reason from there up. Before, it followed the window (640 px), so it
-  stayed short in a narrow panel or dialog on a wide screen.
+- The submit of a `FormFooter` without a `secondary` fills the footer while that is 40rem wide or
+  narrower: pinned, in the flow, in a dialog and in a panel on a wide screen. In a wider footer it is as
+  wide as its label, at least 12rem, at the end. What is missing stands on a line of its own above it.
+  Before, it followed the window: from 640 px on it was as wide as its label, at the start, with the
+  reason beside it, under fields that fill the form.
+  - Find: `grep -rn "<FormFooter" src`. Do: drop a width of your own that made the button fill the form.
+  - Keep: `submitWidth="label"`. In a footer narrower than 28rem the submit fills it with this value too;
+    there it stayed short on a wide screen, which was a fault.
 - `FormFooter` takes `ref`, `class` and every other attribute. `class="mt-0"` drops its own distance
   of 24 px in a form that spaces its rows with `gap`.
 - Check: the form with the most kinds of fields, sent empty.
@@ -34,11 +39,16 @@
     {
       "components": ["FormFooter"],
       "look": "changed",
-      "was": "A submit without a second button was as wide as the form only while the window was narrower than 640px.",
-      "now": "It is as wide as the form while the form itself is narrower than 28rem, in a panel on a wide screen too.",
+      "was": "In a window from 640px on a submit without a second button was as wide as its label, at the start, with the reason beside it.",
+      "now": "It fills the footer up to 40rem, and in a wider one it stands at the end, at least 12rem wide. What is missing stands on a line of its own above it.",
+      "why": "Every control of a stacked form ends on the same line.",
       "keep": {
-        "none": "defect",
-        "why": "In a narrow panel or dialog on a wide screen the submit stayed short."
+        "prop": {
+          "component": "FormFooter",
+          "name": "submitWidth",
+          "value": "label",
+          "unless": ["secondary", "submitWidth"]
+        }
       },
       "design": ["forms"]
     },
