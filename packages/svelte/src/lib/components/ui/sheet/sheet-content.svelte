@@ -148,6 +148,7 @@ and returns focus to the trigger.
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
+	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
 	import { surfaceScrolled } from "../overlay/surface-scrolled.js";
@@ -311,6 +312,14 @@ and returns focus to the trigger.
 		if (!isOpen || !node || framed) return;
 		return pushOpenModal(node);
 	});
+	// The second tap of a double tap, or an Enter still held, belongs to the
+	// opener: it neither answers nor closes what has just opened.
+	const openingPress = createOpeningPress();
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return openingPress.hold(node);
+	});
 	// Inside a scope: lock the scope's scroll, not the page's.
 	$effect(() => {
 		const scope = ref?.closest<HTMLElement>("[data-overlay-scope]");
@@ -394,6 +403,9 @@ and returns focus to the trigger.
 		}}
 		onInteractOutside={(e) => {
 			if (ignoreToasterPress(e)) return;
+			// A press inside comes here when the click of an earlier one beside the
+			// surface never reached the document: bits-ui still waits for it.
+			if (openingPress.goesOn() || ref?.contains(e.target as Node)) return e.preventDefault();
 			onInteractOutside?.(e);
 			if (e.defaultPrevented) return;
 			if (framed || interactOutsideBehavior === "ignore") return e.preventDefault();
