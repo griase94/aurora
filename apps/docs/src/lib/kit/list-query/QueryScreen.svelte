@@ -113,19 +113,19 @@
 	import { formatMoney } from '../../../../../../packages/svelte/src/lib/components/ui/money/index.js';
 
 	const ACTIONS: ToolbarAction[] = [
-		{ id: 'demo-remind', label: 'Erinnern', icon: Send, count: 3, inlineFrom: 'lg', onclick: () => {} },
+		{ id: 'demo-remind', label: 'Remind', icon: Send, count: 3, inlineFrom: 'lg', onclick: () => {} },
 		{ id: 'demo-export', label: 'CSV', icon: Download, inlineFrom: 'never', onclick: () => {} }
 	];
 	const VIEW = {
 		options: [
-			{ value: 'liste', label: 'Liste' },
+			{ value: 'list', label: 'List' },
 			{ value: 'matrix', label: 'Matrix' }
 		],
-		value: 'liste',
+		value: 'list',
 		onChange: () => {},
-		ariaLabel: 'Ansicht',
-		glyphs: { liste: List, matrix: LayoutGrid },
-		switchLabels: { liste: 'Zur Liste wechseln', matrix: 'Zur Matrix wechseln' }
+		ariaLabel: 'View',
+		glyphs: { list: List, matrix: LayoutGrid },
+		switchLabels: { list: 'Switch to the list', matrix: 'Switch to the matrix' }
 	};
 
 	let {

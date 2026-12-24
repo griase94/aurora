@@ -49,24 +49,24 @@
 	const v = kitVerein();
 	const ctx = { scopeYear: 2026, today: "2026-10-28" };
 	const SAVED: CustomView[] = [
-		{ id: "gross", label: "Große Beträge", params: "betragMin=50000", scope: "shared" },
-		{ id: "meine-pruefung", label: "Meine Prüfliste", params: "status=offen&belegFehlt=true", scope: "personal" },
+		{ id: "large-amounts", label: "Large amounts", params: "betragMin=50000", scope: "shared" },
+		{ id: "my-review", label: "My review list", params: "status=offen&belegFehlt=true", scope: "personal" },
 	];
-	/** view-tabs's overflow case: twelve long German view names on one strip. */
+	/** view-tabs's overflow case: twelve long view names on one strip. */
 	const LONG: CustomView[] = [
-		"Beitrag offen 2026 Vorstand",
-		"Überfällige Mitgliedsbeiträge",
-		"Zuwendungsbestätigungen ausstehend",
-		"Jugendabteilung Sommerfreizeit",
-		"Ehrenamtspauschale Übungsleitung",
-		"Kassenprüfung Jahresabschluss",
-		"Sachspenden Weihnachtsbasar",
-		"Rückerstattungen Fahrtkosten",
-		"Großveranstaltung Stadtteilfest",
-		"Geschäftsstelle Büromaterial",
-		"Mitgliederversammlung Einladungen",
-		"Förderanträge Landesverband"
-	].map((label, i) => ({ id: `lang-${i + 1}`, label, params: `betragMin=${(i + 1) * 1000}`, scope: "personal" as const }));
+		"Membership fees open 2026 board",
+		"Overdue membership contributions",
+		"Donation receipts outstanding",
+		"Youth department summer camp",
+		"Volunteer allowance for coaches",
+		"Annual accounts and cash audit",
+		"Donations in kind winter bazaar",
+		"Travel expense reimbursements",
+		"Neighbourhood festival main event",
+		"Head office stationery supplies",
+		"General assembly invitations",
+		"Regional association grant requests"
+	].map((label, i) => ({ id: `long-${i + 1}`, label, params: `betragMin=${(i + 1) * 1000}`, scope: "personal" as const }));
 	const longHref = (id: string) => (id ? `#ansicht=${id}` : "#");
 </script>
 
@@ -122,8 +122,8 @@
 			{#snippet frame(id)}
 				{#if id === "view"}{@render live("?ansicht=ohne-beleg")}
 				{:else if id === "dirty"}{@render live("?ansicht=ohne-beleg&status=offen")}
-				{:else if id === "own"}{@render live("?ansicht=gross&betragMin=50000")}
-				{:else if id === "own-dirty"}{@render live("?ansicht=gross&betragMin=20000")}
+				{:else if id === "own"}{@render live("?ansicht=large-amounts&betragMin=50000")}
+				{:else if id === "own-dirty"}{@render live("?ansicht=large-amounts&betragMin=20000")}
 				{:else}{@render live("?belegFehlt=true")}{/if}
 			{/snippet}
 		</StateGrid>
@@ -162,7 +162,7 @@
 				<ViewTabs
 					views={[]}
 					custom={LONG}
-					active={id === "start" ? undefined : id === "middle" ? "lang-7" : "lang-12"}
+					active={id === "start" ? undefined : id === "middle" ? "long-7" : "long-12"}
 					dirty={id === "end"}
 					hrefFor={longHref}
 					onSelect={() => {}}

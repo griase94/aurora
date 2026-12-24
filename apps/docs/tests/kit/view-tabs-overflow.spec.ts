@@ -78,8 +78,8 @@ for (const width of [390, 768, 1440]) {
     }) => {
       await open(page);
       for (const [frame, id] of [
-        ["middle", "lang-7"],
-        ["end", "lang-12"],
+        ["middle", "long-7"],
+        ["end", "long-12"],
       ] as const) {
         const c = await clearance(page, frame, `[data-tab-id="${id}"]`);
         // 1.75rem chevron run plus the shortest gradient's start.
