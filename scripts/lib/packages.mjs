@@ -35,6 +35,17 @@ export function listPackages(root = REPO) {
     });
 }
 
+/**
+ * The pnpm this repository runs (`packageManager`). An app a script builds
+ * outside the checkout names it too: without it Corepack takes its own newest
+ * one, which may read `pnpm.overrides` no more, or not start at all.
+ * @returns {string}
+ */
+export function packageManager(root = REPO) {
+  return JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+    .packageManager;
+}
+
 /** `@<scope>/aurora-<name>` → `{ scope, name }`, or null for any other name. */
 export function parseName(/** @type {string} */ full) {
   const m = /^@([a-z0-9][a-z0-9._-]*)\/aurora-([a-z0-9][a-z0-9-]*)$/.exec(full);

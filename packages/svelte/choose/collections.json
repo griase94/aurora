@@ -8,22 +8,35 @@
     "grid",
     "rows",
     "records",
+    "card",
+    "panel",
     "history",
     "details",
     "key value",
+    "kennzahl",
+    "trend",
+    "change",
+    "growth",
     "figures",
     "kpi",
-    "feed"
+    "feed",
+    "steps",
+    "progress",
+    "wizard"
   ],
   "questions": [
     {
       "id": "shows",
       "ask": "What is shown?",
       "answers": {
+        "thing": "one thing with a head, some content and perhaps its buttons",
         "records": "records of one kind: members, invoices, projects",
         "facts": "labelled values about one record",
         "history": "what happened, in order of time",
+        "course": "where one thing stands in steps that are known from the start",
         "needed": "what is still needed before an act, each with a place to fix it",
+        "change": "how far one figure moved since another time: up 12 % on last year",
+        "trend": "the course of one figure over time, small, beside the figure",
         "figures": "a few figures that together describe a situation"
       }
     },
@@ -38,6 +51,12 @@
     { "id": "count", "ask": "How many figures?", "kind": "count" }
   ],
   "rows": [
+    {
+      "when": { "shows": "thing" },
+      "use": "Card",
+      "note": "With `href` the whole card is one link; inside a card a second surface is a well.",
+      "why": "A surface says that its parts belong to one thing; the sections of a page need no surface."
+    },
     {
       "when": { "shows": "records", "read": "compare" },
       "use": "Table",
@@ -60,9 +79,27 @@
       "why": "A timeline claims an order; the dots carry state."
     },
     {
+      "when": { "shows": "course" },
+      "use": "Stepper",
+      "note": "`layout=\"bar\"` for a form in parts; `getState` says what is blocked, failed or skipped.",
+      "why": "A course points at now and shows what is still to come; a history only knows what has been."
+    },
+    {
       "when": { "shows": "needed" },
       "use": "Checklist",
       "why": "Read-only rows that name each gap and link to where it is closed."
+    },
+    {
+      "when": { "shows": "change" },
+      "use": "Delta",
+      "note": "In the `meta` slot of a StatCard. `better` says which direction is good; without it there is no colour.",
+      "why": "Direction, size and what it is compared with in one glance; up is not taken for good."
+    },
+    {
+      "when": { "shows": "trend" },
+      "use": "Sparkline",
+      "note": "`size=\"sm\"` in the `meta` slot of a StatCard; `null` for a missing value leaves a gap.",
+      "why": "One line without axes shows the course; the figure beside it stays the first thing read."
     },
     {
       "when": { "shows": "figures", "count": { "max": 1 } },
