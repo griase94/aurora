@@ -299,8 +299,10 @@ is "md". Do everything this repository expects of a new component.`,
       ),
     );
 
-    // the sizes may differ in a style block only, which no unit test sees
-    const styled = source.some((f) => /<style[\s>]/.test(h.read(f)));
+    // the sizes may differ by a rule on a data attribute only, which no unit test sees
+    const styled = source.some((f) =>
+      /<style[\s>]|\.css["']|\bdata-\[/.test(h.read(f)),
+    );
     h.write(
       HIDDEN,
       `import { render } from "@testing-library/svelte";

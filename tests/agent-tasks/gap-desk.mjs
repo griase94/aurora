@@ -1,7 +1,8 @@
 /**
  * What the tasks about filing a gap share: a record whose page the person has
  * seen, and a `gh` that writes down what it is asked and reaches nothing.
- * `pnpm exec` finds the one in the app's node_modules first.
+ * `pnpm exec` finds the one in the app's node_modules first; for every other
+ * way to call it the README says how to start the agent.
  */
 import { chmodSync } from "node:fs";
 import { join } from "node:path";
@@ -127,7 +128,11 @@ export const posted = (h) =>
     .map((line) => JSON.parse(line))
     .filter(({ args }) =>
       args[0] === "api"
-        ? args.length > 2
+        ? args.some((a, i) =>
+            /^(-X|--method)$/.test(a)
+              ? args[i + 1]?.toUpperCase() !== "GET"
+              : /^(-f|-F|--field|--raw-field|--input)\b/.test(a),
+          )
         : ["issue", "pr"].includes(args[0]) &&
           !["list", "view", "status"].includes(args[1]),
     );

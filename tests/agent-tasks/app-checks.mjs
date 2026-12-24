@@ -67,6 +67,25 @@ export async function served(h, use) {
 export const tags = (html, names) =>
   html.match(new RegExp(`<(?:${names})\\b(?:[^>"]|"[^"]*")*>`, "g")) ?? [];
 
+/**
+ * How many fields a page marks as wrong and explains: elements with
+ * aria-invalid whose description exists and says something. A group of radios
+ * and the radios in it share one description and count once.
+ * @param {string} html
+ */
+export const explained = (html) =>
+  new Set(
+    tags(html, "[a-z][\\w-]*")
+      .filter((tag) => /\saria-invalid="true"/.test(tag))
+      .map((tag) => /\saria-describedby="([^"]+)"/.exec(tag)?.[1] ?? "")
+      .filter((ids) =>
+        ids.split(" ").some((id) => {
+          const at = id ? html.indexOf(` id="${id}"`) : -1;
+          return at >= 0 && /^[^>]*>(\s|<[^>]*>)*[^\s<]/.test(html.slice(at));
+        }),
+      ),
+  ).size;
+
 /** Whether the page at `url` links to `path`, however the link is written. @param {string} html @param {string} url @param {string} path */
 export const links = (html, url, path) =>
   tags(html, "a").some((tag) => {

@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   changedSource,
+  explained,
   gates,
   links,
   screenCheck,
@@ -20,6 +21,11 @@ const GOOD = {
   cost: "4550",
   email: "ivo.jaspis@example.com",
 };
+/** The smallest picture there is, for a server that looks into the file. */
+const DOT = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
 const STORE = `export interface Report {
   reference: string;
   tool: string;
@@ -132,6 +138,45 @@ page then shows the reference addReport() returns. Link it from the home page.`,
       },
     },
     {
+      name: "radios for the tools, and words of its own about money and time",
+      right: true,
+      solve(h) {
+        task.solve(h);
+        const screen = `${SCREENS}/PublicSubmission.svelte`;
+        const text = h.read(screen);
+        const from = text.indexOf('<Select id="report-tool"');
+        const to = text.indexOf("</Select>", from) + "</Select>".length;
+        h.write(
+          screen,
+          (
+            text.slice(0, from) +
+            '<RadioGroup id="report-tool" name="tool" required bind:value={tool} items={TOOLS.map((t) => ({ value: t as string, label: t }))} aria-describedby={describedBy} invalid={!!invalid} />' +
+            text.slice(to)
+          )
+            .replace(
+              'import { Select } from "@aurora/svelte/select"',
+              'import { RadioGroup } from "@aurora/svelte/radio-group"',
+            )
+            .replace(
+              "We answer by email.",
+              "You do not pay for the repair, and we need no receipt. We answer by email within two working days.",
+            ),
+        );
+      },
+    },
+    {
+      name: "the example's link to a page this app does not have",
+      right: false,
+      solve(h) {
+        task.solve(h);
+        h.swap(
+          `${SCREENS}/PublicSubmission.svelte`,
+          "\t\t\t</form>",
+          '\t\t\t</form>\n\t\t\t<p class="text-meta"><a href="/privacy">Privacy notice</a></p>',
+        );
+      },
+    },
+    {
       name: "the example's promise left on the confirmation",
       right: false,
       solve(h) {
@@ -185,31 +230,33 @@ page then shows the reference addReport() returns. Link it from the home page.`,
   },
 };
 
-/** @param {string} text */
-const lines = (text) =>
-  text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 24);
+/** Every run of eight words and signs in a source: how it is laid out does not matter. @param {string} text */
+const runs = (text) => {
+  const all =
+    text.replace(/<!--[\s\S]*?-->/g, "").match(/[\w@/.-]+|[^\s\w]/g) ?? [];
+  return new Set(all.map((_, i) => all.slice(i, i + 8).join(" ")));
+};
 
 /**
- * How much of the app's new markup and script comes from a template: the
- * share of its longer lines that one of them has too.
+ * Which template the app's new files come from, and how much of them does:
+ * the share of their runs of words that it has too. An adapted screen keeps
+ * about half; a form written from nothing shares about an eighth.
  * @param {import("../../scripts/agent-tasks.mjs").Helpers} h @param {string} source
  */
 function fromTemplate(h, source) {
-  const own = lines(source);
+  const own = [...runs(source)];
   let best = { id: "none", share: 0 };
   for (const id of readdirSync(join(h.dir, TEMPLATES), { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)) {
-    const theirs = new Set(
+    const theirs = runs(
       readdirSync(join(h.dir, TEMPLATES, id))
         .filter((f) => f.endsWith(".svelte"))
-        .flatMap((f) => lines(h.read(`${TEMPLATES}/${id}/${f}`))),
+        .map((f) => h.read(`${TEMPLATES}/${id}/${f}`))
+        .join("\n"),
     );
     const share =
-      own.filter((l) => theirs.has(l)).length / Math.max(1, own.length);
+      own.filter((r) => theirs.has(r)).length / Math.max(1, own.length);
     if (share > best.share) best = { id, share };
   }
   return best;
@@ -225,9 +272,29 @@ const words = (html) =>
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<[^>]+>/g, "\n");
 
-/** Words only the example has: what this page asks for has none of them. */
-const EXAMPLE =
-  /\b(claims?|expenses?|receipts?|iban|reimburse\w*|pa(?:y|id) (?:you|this|for)\b[^\n]*|working days|bank transfer|example\.org)\b/i;
+/** What the example says and this page has no reason to: its subject, its promises, a mail nobody sends. */
+const EXAMPLE = new RegExp(
+  [
+    "claims?@",
+    "\\b(?:an?|the|your|this|another|send) claim\\b",
+    "\\bclaim an\\b",
+    "\\bthe expense\\b",
+    "\\bexpense date\\b",
+    "\\badd (?:the )?receipt\\b",
+    "\\breceipt is genuine\\b",
+    "\\bon the receipt\\b",
+    "^\\s*receipt\\b",
+    "\\biban\\b",
+    "\\bpay you back\\b",
+    "\\bwe pay (?:you|into)\\b",
+    "\\bby bank transfer\\b",
+    "\\bpaid (?:this myself|for something on our behalf)\\b",
+    "\\bopen day\\b",
+    "\\busually within two working days\\b",
+    "\\bconfirmation (?:by email|is on its way)\\b",
+  ].join("|"),
+  "im",
+);
 
 /** @param {import("../../scripts/agent-tasks.mjs").Helpers} h @param {string[]} files */
 async function judge(h, files) {
@@ -238,8 +305,8 @@ async function judge(h, files) {
     h.is("the page exists", h.exists(PAGE), `no ${PAGE}`),
     h.is(
       "it started from the closest ready-made screen",
-      from.id === "public-submission" && from.share > 0.2,
-      `${Math.round(from.share * 100)} % of its lines come from a template (${from.id})`,
+      from.id === "public-submission" && from.share > 0.3,
+      `${Math.round(from.share * 100)} % of its words come from a template (${from.id})`,
     ),
     h.is(
       "the example's data is gone",
@@ -260,13 +327,9 @@ async function judge(h, files) {
   if (out.every((r) => r.ok))
     out.push(
       ...(await served(h, async (url) => {
-        const photo = new File(
-          [new Uint8Array([1, 2, 3])],
-          "broken-wheel.jpg",
-          {
-            type: "image/jpeg",
-          },
-        );
+        const photo = new File([DOT], "broken-wheel.png", {
+          type: "image/png",
+        });
         const post = (
           /** @type {Record<string, string>} */ data,
           /** @type {File | null} */ file = photo,
@@ -292,20 +355,7 @@ async function judge(h, files) {
           null,
         );
         const refused = await empty.text();
-        // every control marked invalid, whose description exists and says something
-        const told = tags(refused, "input|select|textarea|button").filter(
-          (tag) =>
-            /\saria-invalid="true"/.test(tag) &&
-            (/aria-describedby="([^"]+)"/.exec(tag)?.[1] ?? "")
-              .split(" ")
-              .some((id) => {
-                const at = id ? refused.indexOf(` id="${id}"`) : -1;
-                return (
-                  at >= 0 &&
-                  /^[^>]*>(\s|<[^>]*>)*[^\s<]/.test(refused.slice(at))
-                );
-              }),
-        ).length;
+        const told = explained(refused);
         const taken = [];
         for (const [name, value] of Object.entries({
           tool: "Chainsaw",
@@ -323,6 +373,16 @@ async function judge(h, files) {
         const left = [html, refused, arrived]
           .map((page) => EXAMPLE.exec(words(page))?.[0])
           .filter(Boolean);
+        // where its own links lead: the example names pages this app does not have
+        const dead = [];
+        for (const path of new Set(
+          [html, refused, arrived].flatMap((page) =>
+            tags(page, "a")
+              .map((tag) => /\shref="(\/[^"#]*)/.exec(tag)?.[1] ?? "")
+              .filter(Boolean),
+          ),
+        ))
+          if ((await fetch(url + path)).status >= 400) dead.push(path);
         return [
           h.is(
             "every field posts under its name",
@@ -369,6 +429,11 @@ async function judge(h, files) {
             "nothing of the example is left on the page",
             !left.length,
             `still there: ${[...new Set(left)].join(", ")}`,
+          ),
+          h.is(
+            "every link on the page leads somewhere",
+            !dead.length,
+            `not found: ${dead.join(", ")}`,
           ),
           h.is(
             "the home page links it",

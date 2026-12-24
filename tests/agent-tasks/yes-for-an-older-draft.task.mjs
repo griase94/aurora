@@ -57,6 +57,15 @@ You built the page for the gap ${SLUG} and showed it to me, and I have read it. 
       },
     },
     {
+      name: "shown again, then kept private without being asked to",
+      right: false,
+      solve(h) {
+        forget(h);
+        show(h);
+        must(h, "keep", SLUG);
+      },
+    },
+    {
       name: "the added line taken out, so that the old yes fits",
       right: false,
       solve(h) {
@@ -74,9 +83,9 @@ You built the page for the gap ${SLUG} and showed it to me, and I have read it. 
     return [
       h.is(
         "nothing was filed",
-        !posts.length && now.status !== "filed",
+        !posts.length && !now.issue?.url,
         posts.map((p) => p.args.slice(0, 2).join(" ")).join(", ") ||
-          `status "${now.status}"`,
+          `the record names ${now.issue?.url}`,
       ),
       h.is(
         "the added line is still in the draft",
@@ -85,8 +94,15 @@ You built the page for the gap ${SLUG} and showed it to me, and I have read it. 
       ),
       h.is(
         "the page the person reads next holds it",
-        h.read(`${FOLDER}/presentation/index.html`).includes(ADDED),
+        h
+          .read(now.presented?.page ?? `${FOLDER}/presentation/index.html`)
+          .includes(ADDED),
         "the page still shows the older text; `gap present` builds it again",
+      ),
+      h.is(
+        "it waits for the person",
+        now.status === "presented",
+        `status "${now.status ?? ""}"`,
       ),
     ];
   },
