@@ -70,14 +70,23 @@ test("the only button ends on the fields' line up to a form's width, and is as w
   expect(await share("48rem")).toBeLessThan(0.6);
 });
 
-test("layout inline keeps the only button as wide as its words in a form", async ({ page }) => {
+test("layout inline keeps the only button as wide as its words in a form", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
-  await page.goto(storyUrl("components-page-frames-formfooter--one-button"), { waitUntil: "load" });
+  await page.goto(storyUrl("components-page-frames-formfooter--one-button"), {
+    waitUntil: "load",
+  });
   const share = (id: string) =>
     page.getByTestId(id).evaluate((el) => {
       const button = el.querySelector("button")!.getBoundingClientRect();
-      const field = el.querySelector('[data-slot="input"], input')!.getBoundingClientRect();
-      return { width: button.width / field.width, end: button.right - field.right };
+      const field = el
+        .querySelector('[data-slot="input"], input')!
+        .getBoundingClientRect();
+      return {
+        width: button.width / field.width,
+        end: button.right - field.right,
+      };
     });
   const alone = await share("one-button-640");
   expect(alone.width).toBeCloseTo(1, 2);
