@@ -57,6 +57,7 @@
 			"packages/svelte/src/lib/components/ui/money-field/money-expr.test.ts",
 			"packages/svelte/src/lib/components/ui/money-field/money-paste.test.ts",
 			"packages/svelte/src/lib/components/ui/money-field/money-mask.test.ts",
+			"packages/svelte/src/lib/components/ui/money-field/money-reading.test.ts",
 			"packages/svelte/src/lib/components/ui/money-field/MoneyField.test.ts",
 		],
 		history: [
