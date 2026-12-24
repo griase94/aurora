@@ -78,8 +78,8 @@ account stand in the frame's corner, on the same spot on every page. With
 and a record; `"window"` puts both ends on the shell's edges. With
 `navigation="top"` nothing stands beside the page, so there the defaults are
 `centred` and `column`. Where controls stand on the column's edges, with
-`"column"` or with a menu button at the start, the bar never follows a column
-narrower than `--au-app-shell-bar-min` (the `list` width, 75rem), so they stay
+`"column"`, with `navigation="top"` or with a menu button at the start, the bar
+never follows a column narrower than `--au-app-shell-bar-min` (the `list` width, 75rem), so they stay
 where they are between a list and a form; the notice stands on the page's own
 column. An app's own page frame joins in by setting `--page-max`
 and `--page-pad` on `:root`, or by carrying `data-page-shell` and `data-width`.
@@ -155,8 +155,8 @@ custom form through the hooks, which win over the named value.
 | `subitemHeight` | `compact` (default)  | items under a parent are 32 px tall with a mouse, at least 44 under a finger                                                          | any CSS length as the value, or `--au-app-shell-nav-subitem-height`                                                            |
 |                 | `regular`            | 36 px                                                                                                                                 | the same                                                                                                                       |
 |                 | `row`                | as tall as the parent                                                                                                                 | the same                                                                                                                       |
-| `frame`         | `sheet` (default)    | the page is a raised sheet with round corners on the app's ground, 12 px clear of the window; content dissolves before its lower edge | `--au-app-shell-sheet-gap`, `--au-app-shell-main-surface`, and those of `blend`                                                                            |
-|                 | `tone`               | the bars and the panel are one frame, the page is a step off it and round where the two meet                                          | `--au-app-shell-tone-corner`, and those of `blend`                                                                                                               |
+| `frame`         | `sheet` (default)    | the page is a raised sheet with round corners on the app's ground, 12 px clear of the window; content dissolves before its lower edge | `--au-app-shell-sheet-gap`, `--au-app-shell-edge-fade`, `--au-app-shell-main-surface`, and those of `blend`                                                                            |
+|                 | `tone`               | the bars and the panel are one frame, the page is a step off it and round where the two meet                                          | `--au-app-shell-tone-corner`, `--au-app-shell-edge-fade`, and those of `blend`                                                                                                               |
 |                 | `blend`              | the bars are the page's own edge, only the side panel is a surface                                                                    | `--au-app-shell-ground`, `--au-app-shell-bar-surface`, `--au-app-shell-nav-surface`, `--au-app-shell-nav-edge`                 |
 | `actionLook`    | `tint` (default)     | a quiet brand tint, its icon on the line of the other icons                                                                           | `--au-bottom-nav-action-size`, `-lift`, `-fill`, `-ink`, `-radius`, `-elevation`                                               |
 |                 | `raised`             | the primary button's own light, 20 px above the bottom bar                                                                            | the same                                                                                                                       |
@@ -291,10 +291,11 @@ after the kit's busy delay.
 
 Content dissolves under the top bar, the bottom bar and the panel's head and
 foot over `--au-pinned-fade` (24px), only while something runs beneath
-(`data-scrolled`). On a sheet and
-in `tone` the page has an edge of its own under the top bar: there content dissolves
-over 10px, into the page's colour, so the edge and its round corners stay. The bar's fade stands down while a list's own head is stuck
-right under it, or while an action bar rests on the bottom bar. A sticky head of
+(`data-scrolled`). On a sheet and in `tone` the page has an edge of its own under
+the top bar: there content dissolves over `--au-app-shell-edge-fade` (10px), into
+the page's colour, so the edge and its round corners stay. The bar's fade stands
+down while a list's own head is stuck right under it, or while an action bar rests
+on the bottom bar. A sticky head of
 your own right under the top bar, such as a month row, says so with
 `data-pinned-under`; the `stuck` action tells when it is there:
 

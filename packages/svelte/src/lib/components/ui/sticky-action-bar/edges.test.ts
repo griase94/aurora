@@ -318,7 +318,20 @@ describe("stickyFooter and a distance the page names (--sticky-bottom)", () => {
     document.body.append(pane);
     const { footer, action } = footerIn(pane);
     expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("0px");
+    // A pane is not the shell's main, whose edge a footer covers.
+    expect(footer.hasAttribute("data-on-main")).toBe(false);
     action.destroy();
     expect(footer.style.getPropertyValue("--sticky-bottom")).toBe("");
+  });
+
+  it("says when it is pinned on the app shell's main", () => {
+    const main = document.createElement("main");
+    main.dataset["slot"] = "app-shell-main";
+    main.style.overflowY = "auto";
+    document.body.append(main);
+    const { footer, action } = footerIn(main);
+    expect(footer.hasAttribute("data-on-main")).toBe(true);
+    action.destroy();
+    expect(footer.hasAttribute("data-on-main")).toBe(false);
   });
 });

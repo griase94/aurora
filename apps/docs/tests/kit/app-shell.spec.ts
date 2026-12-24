@@ -1290,6 +1290,7 @@ test("the top bar's fade stands down while an app's own head is stuck under it, 
   // ListHead's bar is pinned on a phone only; past that it says "stuck" and scrolls away.
   await page.locator("#own-head").evaluate((el) => {
     el.removeAttribute("data-head-stuck");
+    el.removeAttribute("data-pinned-under");
     el.setAttribute("data-slot", "list-head-bar");
     el.setAttribute("data-stuck", "true");
   });
@@ -1772,7 +1773,7 @@ test("Dark: a scrolled sheet keeps its line under the bar, over what runs past i
     expect(
       apart([await pixel(page, main.x + main.width * part, top)], [side]),
       `the line at ${part} of the width`,
-    ).toBeLessThanOrEqual(6);
+    ).toBeLessThanOrEqual(2);
   // Short here; a phone has no edge under its bar and keeps the kit's length.
   const length = () =>
     slot(page, "app-shell-topbar").evaluate((el) =>
@@ -1810,6 +1811,41 @@ for (const [scale, scroll] of [
         const top = seen.map((rgb) => rgb[0]!);
         const below = seen.map((rgb) => rgb.at(-1)!);
         expect(apart(top, below)).toBeLessThanOrEqual(1);
+      });
+    }
+
+    for (const frame of ["sheet", "tone", "blend"] as const) {
+      test(`${frame}: nothing shows between the top bar and its fade`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto(storyUrl(AS_IT_COMES, "Light"), { waitUntil: "load" });
+        await expect(shell(page)).toHaveAttribute("data-measured", "");
+        await shell(page).evaluate((el, name) => {
+          el.setAttribute("data-frame", name);
+          // Black all the way under the bar.
+          const block = document.createElement("div");
+          block.style.cssText =
+            "position: absolute; inset: 0 auto auto 40%; width: 200px; height: 900px; background: #000";
+          const main = el.querySelector<HTMLElement>(
+            '[data-slot="app-shell-main"]',
+          )!;
+          main.style.position = "relative";
+          main.append(block);
+        }, frame);
+        await page.evaluate((y) => window.scrollTo(0, y), scroll);
+        const bar = slot(page, "app-shell-topbar");
+        await expect(bar).toHaveAttribute("data-scrolled", "");
+        const main = (await slot(page, "app-shell-main").boundingBox())!;
+        const { y, height } = (await bar.boundingBox())!;
+        // From the bar's last pixels to the fade's first: light, whatever runs beneath.
+        const seam = await column(
+          page,
+          main.x + main.width * 0.4 + 100,
+          y + height - 3,
+          4,
+        );
+        expect(Math.min(...seam.flat())).toBeGreaterThan(200);
       });
     }
   });
@@ -1867,6 +1903,7 @@ test("scroll=main: a form footer pinned on the sheet leaves its edge whole", asy
     const footer = document.createElement("div");
     footer.className = "chrome-pinned";
     footer.dataset["stickyFooter"] = "";
+    footer.dataset["onMain"] = "";
     footer.dataset["scrolled"] = "";
     footer.style.cssText =
       "position: sticky; bottom: 0; z-index: 10; height: 64px; margin-inline: 200px";
@@ -1884,6 +1921,13 @@ test("scroll=main: a form footer pinned on the sheet leaves its edge whole", asy
   // An edge, not the sheet's own fill.
   expect(
     apart(await column(page, footer.x + 40, 620, 1), [beside]),
+  ).toBeGreaterThan(10);
+  // The same footer in a pane that scrolls by itself stands on no edge of the sheet.
+  await page
+    .locator("[data-sticky-footer]")
+    .evaluate((el) => el.removeAttribute("data-on-main"));
+  expect(
+    apart([await edge(footer.x + footer.width / 2)], [beside]),
   ).toBeGreaterThan(10);
 });
 

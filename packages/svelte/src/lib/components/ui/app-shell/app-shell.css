@@ -15,7 +15,7 @@
      --au-app-shell-topbar-height (3.5rem; over a sheet a 44px control and its gap twice)
      --au-app-shell-sidebar-width (15rem)
      --au-app-shell-sheet-gap (0.75rem): the ground beside and under the page of frame="sheet"
-     --au-app-shell-tone-corner (the stage's radius): the page's upper corner in frame="tone"
+     --au-app-shell-tone-corner (the stage's radius, a square one is 0px): the page's upper corner in frame="tone"
      --au-app-shell-rail-width (4rem; 6rem with labels)
      --au-bottom-nav-height (3.5rem)        --au-app-shell-nav-surface
      --au-app-shell-bar-min (the list width, 75rem): the narrowest column the top bar follows
@@ -27,6 +27,7 @@
      --au-app-shell-brand-width (8.25rem, 14rem for a written name): the home link in the top bar and the panel
      --au-app-shell-command-width (24rem): the search at the end of the top bar
      --au-pinned-fade (24px): how far content dissolves under a pinned bar
+     --au-app-shell-edge-fade (0.625rem): the same under the top bar where the page has an edge of its own (sheet, tone)
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
        layer ladder (ui/overlay/overlay.css): the bars and the docked panel
        on --au-sticky-layer (40), the drawer, its scrim and the skip link on
@@ -204,6 +205,8 @@
     grid-column: 1 / -1;
     grid-row: banner;
     z-index: var(--_z-sticky);
+    /* Banner and bar meet between two pixels at some zooms: the bar's ground goes on under that seam. */
+    box-shadow: 0 1px 0 0 var(--_bar);
   }
 
   /* Once measured, the banner spans every row so it can stick, and the rows
@@ -268,7 +271,7 @@
     background: var(--_bar);
     padding-block-start: var(--_safe-top);
     /* At a browser zoom of 90 or 110 % the bar's first row of pixels is half covered: its ground begins 1px
-       further up, or the page shows above the bar. Under a banner there is no such edge. */
+       further up, or the page shows above the bar. Under a banner the banner closes that row (below). */
     box-shadow: 0 calc(-1 * max(0px, 1px - var(--_banner-h, 0px))) 0 0 var(--_bar);
   }
 
@@ -1547,8 +1550,9 @@
       --sticky-bottom: var(--_sheet-gap);
     }
 
-    /* Main's own edge lies under its content: a form footer pinned on it draws the piece it covers. */
-    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-main"] [data-sticky-footer][data-scrolled]::after {
+    /* Main's own edge lies under its content: a form footer pinned on it draws the piece it covers. One in a
+       pane that scrolls by itself stands on no edge of the sheet. */
+    [data-slot="app-shell"][data-frame="sheet"][data-scroll="main"] [data-slot="app-shell-main"] [data-sticky-footer][data-on-main][data-scrolled]::after {
       content: "";
       position: absolute;
       inset-inline: 0;
@@ -1708,7 +1712,8 @@
       box-shadow: none !important;
     }
 
-    /* Two selectors: a pseudo-element inside :is() matches nothing. */
+    /* One selector each: a pseudo-element inside :is() matches nothing. */
+    [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"] [data-on-main]::after,
     [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"]::before,
     [data-slot="app-shell"][data-scroll] [data-slot="app-shell-main"]::after {
       content: none !important;
@@ -1735,11 +1740,8 @@
        colour: a long fade in the bar's would take the edge and its round corners with it. The fade starts at the
        bar's edge, whole for its first row. Its box is as high as the corner, or the corner would come out smaller
        than the page's; the mask at its top is what makes it short. */
-    [data-slot="app-shell"]:is([data-frame="sheet"], [data-frame="tone"]) [data-slot="app-shell-topbar"] {
-      --au-pinned-fade: 0.625rem;
-    }
-
     [data-slot="app-shell"]:is([data-frame="sheet"], [data-frame="tone"]) [data-slot="app-shell-topbar"]::after {
+      --au-pinned-fade: var(--au-app-shell-edge-fade, 0.625rem);
       inset-block: 100% auto !important;
       block-size: max(var(--au-radius-stage), var(--au-pinned-fade) + 1px);
       mask-position: 0 0 !important;
@@ -1754,7 +1756,7 @@
     }
 
     [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"] {
-      --au-pinned-fill: var(--_ground);
+      --au-pinned-fill: var(--au-app-shell-main-surface, var(--_ground));
     }
 
     [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar"]::after {

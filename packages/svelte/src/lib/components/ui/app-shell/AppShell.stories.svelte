@@ -72,6 +72,7 @@
 			"--au-app-shell-bar-min",
 			"--au-app-shell-sheet-gap",
 			"--au-app-shell-tone-corner",
+			"--au-app-shell-edge-fade",
 			"--au-app-shell-brand-width",
 			"--au-app-shell-command-width",
 			"--au-app-shell-safe-top",
