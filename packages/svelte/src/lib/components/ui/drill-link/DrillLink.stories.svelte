@@ -111,6 +111,15 @@
      aria-expanded from `open`, neither → a decorative <span> inside a row that
      is itself the link (the row is the chevron host, so hovering the row
      nudges the chevron). -->
+<Story name="Long words" exportName="LongWords" asChild>
+	<!-- A word longer than its column breaks inside the label; the chevron stays. -->
+	<div class="grid w-[min(100%,10rem)] gap-4" lang="de">
+		<DrillLink href="#antrag">Aufwandsentschädigungsantrag</DrillLink>
+		<DrillLink href="#zurueck" back tone="ink">Mitgliedschaftsbestätigungen</DrillLink>
+		<DrillLink onclick={() => (open = !open)} {open} tone="ink">Rechnungsempfängeranschrift ändern</DrillLink>
+	</div>
+</Story>
+
 <Story name="Element forms" exportName="Forms" asChild>
 	<div class="flex max-w-[560px] flex-col gap-6">
 		<div class="{CARD_SURFACE} {CARD_PAD} flex flex-col gap-4">

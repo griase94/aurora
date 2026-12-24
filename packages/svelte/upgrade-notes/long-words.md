@@ -1,8 +1,9 @@
-# Choice controls: long words stay inside their option, and OptionGrid pairs by its own width
+# Long words stay inside options, chips and links, and OptionGrid pairs by its own width
 
 - An OptionGrid's option breaks a word that is too long for it. Before, the word ran out of its
   card. A filter chip cuts its label with "…" at the end of its row and shows the whole label as
-  its `title`; before, a long chip ran out of a narrow row.
+  its `title`; before, a long chip ran out of a narrow row. The label of a DrillLink or a
+  QuietAction breaks a word that is longer than its column.
 - An OptionGrid stands in two columns once the grid itself is 22.5rem wide. Before, the window
   decided (two from 640 px), so a grid in a narrow dialog or side panel on a large screen was
   squeezed into two columns, and a wide one on a small screen stayed in one.
@@ -35,6 +36,18 @@
       },
       "story": "components-choice-optiongrid--long-words",
       "design": ["fields"]
+    },
+    {
+      "components": ["drill-link"],
+      "look": "changed",
+      "was": "A word longer than the link's column ran out of it.",
+      "now": "It breaks inside the label.",
+      "keep": {
+        "none": "defect",
+        "why": "The end of the word was cut or painted over its neighbour."
+      },
+      "story": "components-actions-drilllink--long-words",
+      "design": ["navigation"]
     },
     {
       "components": ["FilterChips", "toggle-pill", "multiselect-chip"],

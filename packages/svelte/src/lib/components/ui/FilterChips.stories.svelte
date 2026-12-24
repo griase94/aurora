@@ -67,7 +67,7 @@
 				kind: "note",
 				date: "2026-09-15",
 				what: "The counter has no hook of its own in the DOM — the anatomy can only show it through the capsule. The component gets no attribute for it: a data-slot just for this page would be documentation in production code.",
-				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:650-653",
+				where: "packages/svelte/src/lib/components/ui/FilterChips.svelte:652-655",
 			},
 			{
 				date: "2026-09-15",
