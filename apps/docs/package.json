@@ -26,7 +26,7 @@
     "showcase:public": "node ../../scripts/slot.mjs run --class build --sh 'KIT_PUBLIC=1 pnpm kit:gen && KIT_PUBLIC=1 SHOWCASE_OUT=storybook-static/showcase-public vite build --config src/lib/kit/showcase/vite.config.ts' && node scripts/check-atlas-public.mjs storybook-static/showcase-public",
     "showcase:budgets": "node scripts/check-atlas-budgets.mjs",
     "site": "node ../../scripts/slot.mjs run --class build --sh 'pnpm kit:build && vite build --config src/lib/kit/showcase/vite.config.ts'",
-    "handbook:check": "tsx scripts/check-site.ts --handbook storybook-static && node scripts/check-handbook-budgets.mjs --handbook storybook-static",
+    "handbook:check": "tsx scripts/check-site.ts --handbook storybook-static && node scripts/check-handbook-budgets.mjs --handbook storybook-static && node scripts/check-has-targets.mjs storybook-static",
     "site:atlas": "KIT_PUBLIC=1 KIT_SITE_URL=/handbook pnpm kit:gen && KIT_PUBLIC=1 SHOWCASE_OUT=storybook-static/atlas-site SHOWCASE_HANDBOOK_BASE=/handbook/ vite build --config src/lib/kit/showcase/vite.config.ts && node scripts/check-atlas-public.mjs storybook-static/atlas-site && KIT_PUBLIC=1 STORYBOOK_DISABLE_TELEMETRY=1 storybook build -o storybook-static/atlas-site/handbook && tsx scripts/site-compose.ts && node scripts/check-atlas-public.mjs storybook-static/atlas-site && tsx scripts/check-handbook-ids.ts && tsx scripts/check-site.ts && tsx scripts/check-llm-readiness.ts storybook-static/atlas-site && node scripts/check-handbook-budgets.mjs",
     "test:atlas": "node ../../scripts/slot.mjs run --class atlas -- playwright test --config playwright.atlas.config.ts"
   },
