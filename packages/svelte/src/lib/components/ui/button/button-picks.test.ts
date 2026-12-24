@@ -223,7 +223,7 @@ describe("a filled button waits in a hint of its own colour", () => {
     expect(rest).toEqual({
       "--gate-ground": "color-mix(in srgb, var(--_gate-tint) var(--au-gated-ground, 100%), transparent)",
       "--gate-ink":
-        "light-dark( color-mix(in oklab, var(--_act) 78%, var(--ink-900)), color-mix(in oklab, var(--_act) 45%, var(--ink-900)) )",
+        "light-dark( color-mix(in oklab, var(--_act) 70%, var(--ink-900)), color-mix(in oklab, var(--_act) 45%, var(--ink-900)) )",
       "--gate-edge": "color-mix(in srgb, var(--_gate-dash) var(--au-gated-edge, 0%), transparent)",
       "--gate-line": "dashed",
     });

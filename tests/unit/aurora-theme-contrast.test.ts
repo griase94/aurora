@@ -43,6 +43,7 @@ import {
   hexToOklch,
   hexToRgb,
   lc,
+  mixOklab,
   mixOklch,
   mixSrgb,
   overSurface,
@@ -50,9 +51,11 @@ import {
   wcag,
 } from "./helpers/color";
 import { brandTokenMaps } from "../../packages/tokens/src/lib/brand/contract.js";
+import { createBrand } from "../../packages/tokens/src/lib/brand/create.js";
 import {
   flatten,
   resolveColor,
+  toHex,
 } from "../../packages/tokens/src/lib/brand/resolve.js";
 import {
   auroraCssRaw,
@@ -159,6 +162,46 @@ it("the waiting looks the pairs measure are the ones button.css draws", () => {
   };
   expect(drawn("--_gate-tint", "card")).toEqual([...WAITING.ground]);
   expect(drawn("--gate-ink", "ink-900")).toEqual([...WAITING.ink]);
+});
+
+// A brand's own fill can be light (yellow, lime, cyan carry a dark label), so
+// the share of it in the waiting label is what keeps the label readable.
+it("a waiting button keeps 4.5:1 for every hue createBrand takes", () => {
+  const hex = (h: number, l: number, s: number) => {
+    const a = s * Math.min(l, 1 - l);
+    const f = (n: number) => {
+      const k = (n + h / 30) % 12;
+      const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return Math.round(v * 255)
+        .toString(16)
+        .padStart(2, "0");
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  };
+  const seeds = ["#808080", "#ffffff", "#000000"];
+  for (let h = 0; h < 360; h += 30)
+    for (const l of [0.35, 0.5, 0.7]) seeds.push(hex(h, l, 0.9));
+  const weak: string[] = [];
+  for (const primary of seeds) {
+    const maps = brandTokenMaps(createBrand({ id: "sweep", primary }).values);
+    for (const [i, mode] of (["light", "dark"] as const).entries()) {
+      const role = (name: string) =>
+        toHex(resolveColor(`var(--${name})`, maps[mode], mode));
+      const act = role("au-primary-fill");
+      const label = mixOklab(act, WAITING.ink[i]!, role("au-ink-1"));
+      const tint = mixOklab(act, WAITING.ground[i]!, role("au-surface-raised"));
+      for (const [name, ground] of [
+        ["its tint", tint],
+        ["the card", role("au-surface-raised")],
+        ["the muted ground", role("au-surface-sunken")],
+      ] as const)
+        if (wcag(label, ground) < 4.5)
+          weak.push(
+            `${primary} ${mode} on ${name}: ${wcag(label, ground).toFixed(2)}`,
+          );
+    }
+  }
+  expect(weak).toEqual([]);
 });
 
 describe("Flächen-Leiter", () => {

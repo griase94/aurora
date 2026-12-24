@@ -149,22 +149,22 @@ const PRESS_LC: Record<string, [number, number]> = {
  * act's colour in the card (its ground) and in ink-900 (its label), as
  * [Light, Dark]. Held equal to button.css by the contrast test.
  */
-export const WAITING = { ground: [14, 26], ink: [78, 45] } as const;
+export const WAITING = { ground: [14, 26], ink: [70, 45] } as const;
 
 /** The measured APCA ratchet of a waiting label, [Light, Dark]. */
 const WAITING_LC: Record<string, [number, number]> = {
-  "primary, on its tint": [69, 58],
-  "success, on its tint": [72, 56],
-  "critical, on its tint": [69, 58],
-  "primary, dashed on card": [82, 61],
-  "success, dashed on card": [85, 59],
-  "critical, dashed on card": [81, 61],
-  "primary, dashed on muted": [75, 60],
-  "success, dashed on muted": [78, 58],
-  "critical, dashed on muted": [74, 60],
-  "primary, dashed on popover": [82, 60],
-  "success, dashed on popover": [85, 57],
-  "critical, dashed on popover": [81, 60],
+  "primary, on its tint": [73, 58],
+  "success, on its tint": [75, 56],
+  "critical, on its tint": [72, 58],
+  "primary, dashed on card": [85, 61],
+  "success, dashed on card": [89, 59],
+  "critical, dashed on card": [85, 61],
+  "primary, dashed on muted": [78, 60],
+  "success, dashed on muted": [81, 58],
+  "critical, dashed on muted": [78, 60],
+  "primary, dashed on popover": [85, 60],
+  "success, dashed on popover": [89, 57],
+  "critical, dashed on popover": [85, 60],
 };
 
 function waitingPairs(): Array<(m: Tokens) => Pair> {

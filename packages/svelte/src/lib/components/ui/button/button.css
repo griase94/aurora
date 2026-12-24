@@ -11,10 +11,11 @@
    A commit that waits for something: focusable and announced
    (aria-disabled, data-gate), its reason beside it (GateReason, the gate
    line). Every filled look waits in a hint of its own colour, one recipe for
-   all of them: a pale ground and a label in that colour, at least 5.5:1 in
-   Light and Dark. So the label can be read while it waits, and the one solid
-   button of a view is the one that can be pressed. `--_act` is that colour,
-   the caller's own on a `fill` act.
+   all of them: a pale ground and a label in that colour, which keeps
+   4.5:1 for every brand of `createBrand`. So the label can be read while it
+   waits, and the one solid button of a view is the one that can be pressed.
+   `--_act` is that colour, the caller's own on a `fill` act: a fill that
+   carries white text keeps 4.5:1 too, a lighter one sets `--gate-ink`.
    `data-aurora-gated="outline"` takes the ground away and draws a dashed edge
    instead: its two knobs are the shares of ground and edge.
    A bordered or ghost button keeps its ground, and its label drops to ink-500.
@@ -98,7 +99,7 @@
     );
     --gate-ground: color-mix(in srgb, var(--_gate-tint) var(--au-gated-ground, 100%), transparent);
     --gate-ink: light-dark(
-      color-mix(in oklab, var(--_act) 78%, var(--ink-900)),
+      color-mix(in oklab, var(--_act) 70%, var(--ink-900)),
       color-mix(in oklab, var(--_act) 45%, var(--ink-900))
     );
     --gate-edge: color-mix(in srgb, var(--_gate-dash) var(--au-gated-edge, 0%), transparent);
