@@ -17,6 +17,7 @@ import {
   readChange,
   runAll,
   runCommand,
+  stopTree,
   toLookAt,
   verdict,
 } from "./verify.mjs";
@@ -309,6 +310,25 @@ describe("one command", () => {
     const ended = await node('process.kill(process.pid, "SIGKILL")');
     expect(ended).toMatchObject({ ok: false });
     expect(ended.detail).toContain("ended by SIGKILL");
+  });
+
+  it("takes what it started with it when it is stopped", async () => {
+    const log = join(TMP, "tree.log");
+    const started = () => Number(readFileSync(log, "utf8"));
+    let pid = 0;
+    const run = runCommand(
+      ["sh", "-c", "sleep 60 & echo $!; wait"],
+      log,
+      (c) => {
+        pid = c.pid ?? 0;
+      },
+    );
+    await vi.waitFor(() => expect(started()).toBeGreaterThan(0));
+    stopTree(pid, "SIGTERM");
+    expect((await run).detail).toContain("ended by SIGTERM");
+    await vi.waitFor(() =>
+      expect(() => process.kill(started(), 0)).toThrow("ESRCH"),
+    );
   });
 });
 

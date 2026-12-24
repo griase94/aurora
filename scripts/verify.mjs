@@ -380,6 +380,33 @@ export async function runCommand(command, log, started = () => {}) {
 }
 
 /**
+ * Ends a command with everything it started: pnpm does not pass a signal on
+ * to what runs below it, and a type check would go on for minutes.
+ * @param {number} pid
+ * @param {NodeJS.Signals} signal
+ */
+export function stopTree(pid, signal) {
+  const { stdout } = spawnSync("ps", ["-axo", "pid=,ppid="], {
+    encoding: "utf8",
+  });
+  const running = stdout
+    .trim()
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/).map(Number));
+  const tree = [pid];
+  // the list grows while it is read: children, then theirs
+  for (const parent of tree)
+    for (const [child, of] of running)
+      if (child !== undefined && of === parent) tree.push(child);
+  for (const each of tree)
+    try {
+      process.kill(each, signal);
+    } catch {
+      // ended by itself
+    }
+}
+
+/**
  * The change a checkout holds, commits and edits alike: both paths of a move,
  * and a deleted file too.
  * @param {string} base
@@ -490,9 +517,9 @@ async function main() {
         rmSync(logs, { recursive: true, force: true });
         process.exit(128 + constants.signals[signal]);
       };
-      if (!running) leave();
-      running?.once("exit", leave);
-      running?.kill(signal);
+      if (!running?.pid) return leave();
+      running.once("exit", leave);
+      stopTree(running.pid, signal);
     });
   let since = Date.now();
   const results = await runAll(
