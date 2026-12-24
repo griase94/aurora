@@ -118,6 +118,7 @@ function syncCycles(): void {
  */
 function landAll(): void {
   for (const c of cycles) c.land();
+  syncCycles();
 }
 
 /** Watchers are numbered in the order they were created. */
