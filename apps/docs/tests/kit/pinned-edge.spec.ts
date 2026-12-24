@@ -333,7 +333,7 @@ for (const theme of ["Light", "Dark"] as const)
     expect(apart([last[3]!], [last[2]!])).toBeGreaterThan(8);
   });
 
-test("custom with a fade and a line has the fade alone, on every kind of bar", async ({
+test("custom with a fade and a line has the fade alone: the shell's bars in each frame, a list head, a Table", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -344,14 +344,17 @@ test("custom with a fade and a line has the fade alone, on every kind of bar", a
       root.style.setProperty("--au-pinned-fade", "8px");
       root.style.setProperty("--au-pinned-line", share);
     }, line);
-  for (const [story, width] of [
-    [SHELL, 390],
-    [SHELL, 1440],
-    [TABLE, 1440],
+  for (const [story, width, args] of [
+    [SHELL, 390, ""],
+    [SHELL, 1440, "&args=frame:sheet"],
+    [SHELL, 1440, "&args=frame:tone"],
+    [SHELL, 1440, "&args=frame:blend"],
+    [LIST_HEAD, 390, ""],
+    [TABLE, 1440, ""],
   ] as const) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto(storyUrl(story), { waitUntil: "load" });
-    if (story === SHELL)
+    await page.goto(`${storyUrl(story)}${args}`, { waitUntil: "load" });
+    if (story !== TABLE)
       await expect(page.locator('[data-slot="app-shell"]')).toHaveAttribute(
         "data-measured",
         "",
@@ -360,13 +363,20 @@ test("custom with a fade and a line has the fade alone, on every kind of bar", a
       await expect(
         page.locator('[data-slot="table"][data-head-stuck]').first(),
       ).toBeVisible();
-    if (story === SHELL) await page.evaluate(() => window.scrollTo(0, 160));
+    if (story !== TABLE)
+      await page.evaluate(
+        (top) => window.scrollTo(0, top),
+        story === LIST_HEAD ? 647 : 160,
+      );
     await custom("0%");
     await page.waitForTimeout(300);
     const band = () => rows(page, width * 0.3, 0, 100, 844);
     const without = await band();
     await custom("40%");
-    expect(apart(await band(), without), `${story}, ${width}`).toBeLessThan(1);
+    expect(
+      apart(await band(), without),
+      `${story}${args}, ${width}`,
+    ).toBeLessThan(1);
   }
 });
 

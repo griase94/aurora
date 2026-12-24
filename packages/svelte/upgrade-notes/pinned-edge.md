@@ -5,7 +5,7 @@
 - An app that has set it to `0px` itself loses two fades that ignored it: the short one under the top bar in `frame="sheet"` and `"tone"`, and the one round the raised centre action over the bottom bar.
 - Find: `grep -rnE "au-pinned-fade|pinned-fade-(above|below)" src`.
 - Do: nothing, unless you set `--au-pinned-fade` to 0: then put `data-aurora-pinned="line"` on the root in its place, or set `--au-app-shell-edge-fade` and a fade again. A bar of yours that draws a line of its own on top of these classes shows two with `line`: drop yours.
-- Check: nothing changes until the attribute is set. In forced colours a Table's stuck head has an edge instead of a fade.
+- Check: until the attribute is set only the two fades above can go, and in forced colours a Table's stuck head has an edge instead of a fade.
 
 ```json aurora-entry
 {
