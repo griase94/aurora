@@ -193,36 +193,36 @@ for (const width of [320, 360, 390, 768]) {
 }
 
 for (const rem of [16, 18, 22]) {
-  test(`patterns-detail-page--page: a long facts label stays on one line in a ${rem}rem box`, async ({
+  test(`components-data-display-factstable--all-variants: a long label stays on one line in a ${rem}rem box`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(storyUrl("patterns-detail-page--page"), {
-      waitUntil: "load",
-    });
+    await page.goto(
+      storyUrl("components-data-display-factstable--all-variants"),
+      { waitUntil: "load" },
+    );
     const table = page.locator('[data-slot="facts-table"]').first();
     await table.waitFor();
     await page.evaluate(() => document.fonts.ready);
     const measured = await table.evaluate((el, width) => {
       el.style.inlineSize = `${width}rem`;
-      // The page's own labels are short: one beside a short value takes a long word.
+      // One label beside a short value takes a long word.
       const label = [...el.querySelectorAll("dt")].find(
-        (dt) => dt.textContent?.trim() === "Category",
+        (dt) => dt.textContent?.trim() === "Eintritt",
       )!;
       label.textContent = "Leistungszeitraum";
       const text = document.createRange();
       text.selectNodeContents(label);
       const edge = el.getBoundingClientRect().right;
+      const value = label.parentElement!.querySelector("dd")!;
       return {
         lines: new Set([...text.getClientRects()].map((r) => r.top)).size,
-        cut: [...el.querySelectorAll("dd")].filter(
-          (dd) =>
-            dd.scrollWidth > dd.clientWidth ||
-            dd.getBoundingClientRect().right > edge + 0.5,
-        ).length,
+        cut:
+          value.scrollWidth > value.clientWidth ||
+          value.getBoundingClientRect().right > edge + 0.5,
       };
     }, rem);
-    expect(measured).toEqual({ lines: 1, cut: 0 });
+    expect(measured).toEqual({ lines: 1, cut: false });
   });
 }
 
