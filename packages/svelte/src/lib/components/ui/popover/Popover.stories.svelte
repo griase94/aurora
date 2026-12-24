@@ -473,7 +473,7 @@
      outer popover closes too (overlay-focus.spec.ts presses the keys). -->
 <Story name="Nested" exportName="Nested" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="flex min-h-96 items-start gap-3">
+		<div class="flex min-h-96 flex-wrap content-start items-start gap-3">
 			{@render nested()}
 			<Button variant="ghost">Next control</Button>
 			<Dialog.Root>
