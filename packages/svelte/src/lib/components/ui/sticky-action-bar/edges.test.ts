@@ -316,6 +316,13 @@ describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () =
     const page = stickyFooter(loose);
     expect(read(loose)).toEqual(["", "", ""]);
     page.destroy();
+    // Over a bar of its own the page says how high that is, on the footer itself.
+    loose.style.setProperty("--sticky-bottom", "56px");
+    const own = stickyFooter(loose);
+    window.dispatchEvent(new Event("resize"));
+    expect(read(loose)).toEqual(["56px", "", ""]);
+    own.destroy();
+    expect(read(loose)).toEqual(["56px", "", ""]);
     const { main, footer } = shell("0px", null);
     main.setAttribute("data-slot", "app-shell-main");
     const inMain = stickyFooter(footer);

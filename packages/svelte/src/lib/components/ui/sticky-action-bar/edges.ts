@@ -316,9 +316,13 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   let frame = 0;
   let watched: HTMLElement | null = null;
   let scrolled = false;
+  /** What this action wrote: a value the page put on the footer itself stays. */
+  const written = new Set<string>();
   const set = (name: string, value: string | null) => {
-    if (value === null) node.style.removeProperty(name);
-    else node.style.setProperty(name, value);
+    if (value !== null) {
+      written.add(name);
+      node.style.setProperty(name, value);
+    } else if (written.delete(name)) node.style.removeProperty(name);
   };
   const rest = () => {
     if (typeof window === "undefined") return;
@@ -402,8 +406,7 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
         cancelAnimationFrame(frame);
         window.removeEventListener("resize", rest);
       }
-      for (const name of ["--sticky-bottom", "--sticky-safe", "--sticky-lift"])
-        node.style.removeProperty(name);
+      for (const name of [...written]) set(name, null);
     },
   };
 }

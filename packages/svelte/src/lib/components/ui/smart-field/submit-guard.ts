@@ -259,7 +259,12 @@ export function smartSubmitGuard(
   // `fieldproblem` event (detail: { message }).
   function nativeMessage(el: HTMLInputElement): string {
     // The control's own words, where it has any (a RadioGroup, a NumberField, a caller's check).
-    if (el.validity.customError) return el.validationMessage;
+    // An unanswered group wrote them down when it was drawn: the form's are read as they are now.
+    if (el.validity.customError)
+      return (
+        (el.type === "radio" && el.validity.valueMissing && ownRequiredWords(el)) ||
+        el.validationMessage
+      );
     const m = guardMessages.get(form)?.() ?? smartFieldMessagesEn;
     if (!el.validity.valueMissing) return m.notYet;
     return ownRequiredWords(el) || m.required;

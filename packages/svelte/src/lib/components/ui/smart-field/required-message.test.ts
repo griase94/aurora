@@ -44,3 +44,14 @@ it("shows each one under its field after a refused submit", async () => {
   for (const words of WORDS) expect(form.textContent).toContain(words);
   expect(form.textContent).not.toContain("Not this one.");
 });
+
+it("follows words that change while the form stands", async () => {
+  const { container, rerender } = render(RequiredMessage);
+  await tick();
+  await rerender({ whoPaid: "Wer hat bezahlt?" });
+  const words = smartSubmitGuard(container.querySelector("form")!)
+    .gaps()
+    .map((g) => g.message);
+  expect(words).toContain("Wer hat bezahlt?");
+  expect(words).not.toContain("Who paid?");
+});
