@@ -35,7 +35,7 @@
 	 * - The capsule is the filter pill's anatomy (`pill-class.ts`): 34px on a
 	 *   phone, 30px from md, inside a 44/40 hull, so it lines up with the
 	 *   quick chips and the 40px row controls beside it.
-	 * - The value truncates at about 28ch; the full statement is the title and
+	 * - A name truncates at about 28ch, a figure wraps; the full statement is the title and
 	 *   the accessible name („Status: Offen, Geprüft. Filter ändern“), and the
 	 *   × is its own button („Status-Filter entfernen“).
 	 * - Active tone is facet-trigger tone (`data-tone`): pink fill, the brand tint with a
@@ -44,6 +44,7 @@
 	 *   so the state never rests on a fill alone.
 	 */
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import { isFigure } from './figure.js';
 	import X from '@lucide/svelte/icons/x';
 	import { cn } from '../../../utils.js';
 	import { TRIGGER_TONE } from './knobs.js';
@@ -89,7 +90,7 @@
 >
 	<span
 		class={cn(
-			'inline-flex h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold md:h-[30px]',
+			'inline-flex min-h-[34px] max-w-full min-w-0 items-center rounded-full text-body font-semibold md:min-h-[30px]',
 			'motion-safe:transition-[background-color,box-shadow,color] motion-safe:duration-(--dur-fast)',
 			// Forced colours: every capsule gets a system edge (both states, so
 			// the box never shifts); the active one a 2px Highlight edge.
@@ -108,7 +109,7 @@
 			aria-label={accessibleName}
 			title={active ? statement : undefined}
 			class={cn(
-				'hit-area flex h-full min-w-0 items-center gap-1 rounded-full ps-[13px] whitespace-nowrap',
+				'hit-area flex min-h-[inherit] min-w-0 items-center gap-1 rounded-full ps-[13px] whitespace-nowrap',
 				// Two halves side by side: each draws its ring INSIDE itself, so
 				// the rings never overlap and never touch the value's last glyph.
 				active && onClear ? 'pe-2 focus-visible:focus-ring-inset' : 'pe-2.5 focus-visible:focus-ring'
@@ -116,7 +117,7 @@
 		>
 			{#if active && value}
 				<span class="shrink-0 font-normal">{label}:</span>
-				<span class="max-w-[28ch] min-w-0 truncate tabular-nums">{value}</span>
+				<span class={cn('min-w-0 tabular-nums', isFigure(value) ? 'text-start leading-tight whitespace-normal' : 'max-w-[28ch] truncate')} data-slot="facet-trigger-value">{value}</span>
 			{:else}
 				<span class="min-w-0 truncate">{label}</span>
 			{/if}

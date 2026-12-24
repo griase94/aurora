@@ -91,6 +91,12 @@
 		hasItems ? '' : query.trim() ? t.noMatchFor(query.trim()) : t.typeAName
 	);
 
+	/** The keys mark an option without moving focus, so nothing scrolls it into view by itself. */
+	$effect(() => {
+		if (active < 0 || activeVia !== 'key') return;
+		document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
+	});
+
 	const optionId = (i: number) => `${idPrefix}-opt-${i}`;
 
 	// ── what the typing found, for a screen reader ─────────────────────────

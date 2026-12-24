@@ -1,0 +1,19 @@
+[
+  {
+    "story": "components-page-frames-appshell--*",
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-page-frames-appshell--*",
+    "rule": "spill",
+    "part": "bottom-nav-action > button · button",
+    "max": 21,
+    "kind": "allow",
+    "reason": "The raised action rises out of the bar by design (20 px)."
+  }
+]
