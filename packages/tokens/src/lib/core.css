@@ -129,14 +129,12 @@
     --au-selected: var(--au-primary-fill);
     /* text and marks on the selected fill (>= 4.5:1) */
     --au-on-selected: var(--au-primary-on);
-    /* quiet ground of a selected row, option card or day range */
+    /* quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it) */
     --au-selected-tint: color-mix(
       in oklab,
-      var(--au-selected) var(--au-tint-mix),
+      var(--au-selected-tint-source) var(--au-tint-mix),
       var(--au-tint-ground)
     );
-    /* text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card) */
-    --au-selected-text: var(--au-primary-text);
     /* edge or ring of a selected option card (>= 3:1 on card) */
     --au-selected-edge: var(--au-primary-text);
     /* hover of a filled selected control: the fill mixed with ink, opaque (one step deeper in both modes, so its on-colour holds) */
@@ -210,6 +208,253 @@
       var(--au-field-edge-strong) var(--au-edges-action),
       transparent
     );
+    /* a filled critical button at rest, from depth raised on: the primary's grammar in its own colour */
+    --au-button-critical-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 30%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 5px 14px -6px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 36%, transparent),
+              color-mix(in srgb, var(--au-critical-fill) 42%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled critical button under a pointer, from depth raised on */
+    --au-button-critical-elev-hover:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 2px 4px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 10px 22px -8px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 46%, transparent),
+              color-mix(in srgb, var(--au-critical-fill) 56%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled critical button held down, from depth raised on */
+    --au-button-critical-press:
+      0 1px 1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      inset 0 2px 5px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-black) 24%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled success button at rest, from depth raised on: the primary's grammar in its own colour */
+    --au-button-success-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 30%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 5px 14px -6px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 36%, transparent),
+              color-mix(in srgb, var(--au-success-fill) 42%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled success button under a pointer, from depth raised on */
+    --au-button-success-elev-hover:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 2px 4px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 10px 22px -8px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 46%, transparent),
+              color-mix(in srgb, var(--au-success-fill) 56%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a filled success button held down, from depth raised on */
+    --au-button-success-press:
+      0 1px 1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      inset 0 2px 5px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-black) 24%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    /* a neutral button at rest: a contact shadow, and under plastic a key */
+    --au-button-secondary-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 90%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 10%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 7%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-contact),
+          transparent
+        ),
+      0 1.5px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 16%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        ),
+      0 3px 4px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 10%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        );
+    /* a neutral key held down */
+    --au-button-secondary-press: inset 0 1px 2px
+      color-mix(
+        in srgb,
+        light-dark(
+            color-mix(in srgb, var(--au-ink-1) 12%, transparent),
+            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+          )
+          var(--au-depth-key),
+        transparent
+      );
+    /* the face of a neutral key: a hint of a curve */
+    --au-button-secondary-face: linear-gradient(
+      180deg,
+      color-mix(
+        in srgb,
+        light-dark(
+            transparent,
+            color-mix(in srgb, var(--au-ref-white) 5%, transparent)
+          )
+          var(--au-depth-key),
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        light-dark(
+            color-mix(in srgb, var(--au-ink-1) 4%, transparent),
+            transparent
+          )
+          var(--au-depth-key),
+        transparent
+      )
+    );
     /* disabled fill, neutral */
     --au-disabled-fill: light-dark(
       color-mix(in oklch, var(--au-ink-3) 9%, var(--au-surface-raised)),
@@ -277,11 +522,14 @@
     );
     /* text on the critical tint */
     --au-critical-on-tint: var(--au-critical-text);
-    /* edge of a critical surface */
-    --au-critical-edge: color-mix(
-      in oklab,
-      var(--au-critical-fill) 40%,
-      var(--au-surface-raised)
+    /* edge of a critical surface, mixed from the mark; Dark takes a larger share, so it is as firm as the other tones */
+    --au-critical-edge: light-dark(
+      color-mix(
+        in oklab,
+        var(--au-critical-mark) 40%,
+        var(--au-surface-raised)
+      ),
+      color-mix(in oklab, var(--au-critical-mark) 46%, var(--au-surface-raised))
     );
     /* hover of the critical tint; the critical text holds 4.5:1 on it */
     --au-critical-tint-hover: light-dark(
@@ -312,11 +560,10 @@
     );
     /* text on the warn tint */
     --au-warn-on-tint: var(--au-warn-text);
-    /* edge of a warn surface */
-    --au-warn-edge: color-mix(
-      in oklab,
-      var(--au-warn-fill) 45%,
-      var(--au-surface-raised)
+    /* edge of a warn surface; amber is light, so Light takes a larger share of it */
+    --au-warn-edge: light-dark(
+      color-mix(in oklab, var(--au-warn-fill) 60%, var(--au-surface-raised)),
+      color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised))
     );
     /* warn icon tile, one step deeper than its ground */
     --au-warn-tile: color-mix(in oklab, var(--au-warn-fill) 20%, transparent);
@@ -557,6 +804,47 @@
     }
   }
 
+  /* Look axis depth, outside every scope of it and on the outermost one: the
+     soft preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-depth] *)),
+  :where([data-aurora-depth]):where(:not([data-aurora-depth] *)) {
+    /* depth: the share of its lift a filled commit other than the primary wears */
+    --au-depth-commit: 0%;
+    /* depth: the share of the contact shadow under a neutral button */
+    --au-depth-contact: 100%;
+    /* depth: the share of the key (top light, face, underside) a neutral button wears */
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, flat: the values this scope restates. */
+  :where([data-aurora-depth="flat"]) {
+    --au-depth-commit: 0%;
+    --au-depth-contact: 0%;
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, soft: the values this scope restates. */
+  :where([data-aurora-depth="soft"]) {
+    --au-depth-commit: 0%;
+    --au-depth-contact: 100%;
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, raised: the values this scope restates. */
+  :where([data-aurora-depth="raised"]) {
+    --au-depth-commit: 100%;
+    --au-depth-contact: 100%;
+    --au-depth-key: 0%;
+  }
+
+  /* Look axis depth, plastic: the values this scope restates. */
+  :where([data-aurora-depth="plastic"]) {
+    --au-depth-commit: 100%;
+    --au-depth-contact: 100%;
+    --au-depth-key: 100%;
+  }
+
   /* Look axis readonly, outside every scope of it and on the outermost one: the
      boxed preset. A custom scope sets what it wants on top; further in,
      the nearest scope's values inherit. */
@@ -768,6 +1056,249 @@
       in srgb,
       var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
       transparent
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-depth]) {
+    --au-button-critical-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 30%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 5px 14px -6px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 36%, transparent),
+              color-mix(in srgb, var(--au-critical-fill) 42%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-critical-elev-hover:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 2px 4px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 10px 22px -8px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 46%, transparent),
+              color-mix(in srgb, var(--au-critical-fill) 56%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-critical-press:
+      0 1px 1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-critical-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      inset 0 2px 5px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-black) 24%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-success-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 30%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 5px 14px -6px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 36%, transparent),
+              color-mix(in srgb, var(--au-success-fill) 42%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-success-elev-hover:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 22%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 16%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 2px 4px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      0 10px 22px -8px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 46%, transparent),
+              color-mix(in srgb, var(--au-success-fill) 56%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-success-press:
+      0 1px 1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-success-fill) 34%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        ),
+      inset 0 2px 5px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-black) 24%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-commit),
+          transparent
+        );
+    --au-button-secondary-elev:
+      inset 0 1px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ref-white) 90%, transparent),
+              color-mix(in srgb, var(--au-ref-white) 10%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        ),
+      0 1px 2px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 7%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 45%, transparent)
+            )
+            var(--au-depth-contact),
+          transparent
+        ),
+      0 1.5px 0
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 16%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 55%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        ),
+      0 3px 4px -1px
+        color-mix(
+          in srgb,
+          light-dark(
+              color-mix(in srgb, var(--au-ink-1) 10%, transparent),
+              color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+            )
+            var(--au-depth-key),
+          transparent
+        );
+    --au-button-secondary-press: inset 0 1px 2px
+      color-mix(
+        in srgb,
+        light-dark(
+            color-mix(in srgb, var(--au-ink-1) 12%, transparent),
+            color-mix(in srgb, var(--au-ref-black) 50%, transparent)
+          )
+          var(--au-depth-key),
+        transparent
+      );
+    --au-button-secondary-face: linear-gradient(
+      180deg,
+      color-mix(
+        in srgb,
+        light-dark(
+            transparent,
+            color-mix(in srgb, var(--au-ref-white) 5%, transparent)
+          )
+          var(--au-depth-key),
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        light-dark(
+            color-mix(in srgb, var(--au-ink-1) 4%, transparent),
+            transparent
+          )
+          var(--au-depth-key),
+        transparent
+      )
     );
   }
 

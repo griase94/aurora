@@ -51,7 +51,16 @@ Roles, by family:
   `--au-primary-tint-source` (the tints) and `--au-primary-mix-source` (the
   edge and the text highlight); a generated brand takes both from its ramp's
   solid step, so a white or pale seed in Light and a dark one in Dark still
-  give a tint, an edge and a highlight that show.
+  give a tint, an edge and a highlight that show. The tint of a chosen thing
+  has a source of its own, `--au-selected-tint-source`: by default the chosen
+  fill in Light and the brand tint's source in Dark, where a pink fill mixed
+  that dark turns brown; in a generated brand the brand tint's source in both,
+  because that one is solved until the ink on it holds 4.5:1. In a mode where
+  that tint is hardly told apart from a row under a pointer the source is a step
+  further on the brand's ramp, in a brand with hardly any hue `--au-ink-3`. Its label is
+  `--au-selected-text`: the brand's text ink, or `--au-ink-1` in a generated
+  brand where that ink is nearly grey and would be paler than the labels that
+  are not chosen.
 - **Status tones**, fixed across brands: `--au-{critical|warn|info|success}`
   with `-mark`, `-text`, `-tint`, `-on-tint`, `-edge`, `-tile`, and
   `-fill`/`-on-fill` for all four (warn's on-fill is dark ink: white
@@ -169,6 +178,8 @@ names only what it changes.
   [data-aurora-brand="kranich"] {
     --au-identity: #0f766e;
     --au-primary-fill: #0f766e;
+    /* The button's second colour and the tints mix from it: left out, it stays Aurora's magenta. */
+    --au-primary-partner: var(--au-primary-fill);
     --au-primary-text: light-dark(#0f766e, #5eead4);
   }
 }
@@ -229,8 +240,8 @@ and the brand's slots. So an axis works in every brand, in Light and Dark, and
 under a brand stylesheet that is served without a build.
 
 The table of axes is `LOOK_AXES` (`packages/tokens/src/lib/tokens/types.ts`):
-attribute, presets, default, and the preset `prefers-contrast: more` takes. A
-knob is a row in `core.ts` with its value per preset. `pnpm tokens:gen` writes
+attribute, presets, default, and, where it has one, the preset
+`prefers-contrast: more` takes. A knob is a row in `core.ts` with its value per preset. `pnpm tokens:gen` writes
 the scopes; it also restates, on every scope of an axis, the roles that read
 its knobs and their old names, because a formula resolves on the element that
 declares it.
@@ -241,7 +252,7 @@ declares it.
 | --- | --- |
 | `quiet` | a hairline frame: the field is told by its fill, its label and its hover and focus states; the calmest screen |
 | `regular` | the default: a frame one can find at a glance that does not outweigh the content |
-| `strong` | the brand's full edge, 3:1 on the card and the page grounds |
+| `strong` | the brand's full edge, 3:1 on the card and the page grounds, except on the default brand's Dark page ground (2.98:1) |
 | `custom` | nothing is set: the element sets the knobs itself |
 
 Only `strong` reaches 3:1 for a field's outline at rest. `regular` and `quiet`
@@ -335,6 +346,104 @@ toolbar buttons followed them while they read the field edge, and read
 They are deprecated in favour of the axis: `crisp` is close to `strong`, `flat`
 to `quiet`. Replace the attribute, do not add the axis beside it: left on the
 element, the preset still sets the fields.
+
+### `depth`: how far a button is raised
+
+Each value adds one thing to the one before it.
+
+| `data-aurora-depth` | What it is for |
+| --- | --- |
+| `flat` | tone and line: of the buttons, only the primary is raised |
+| `soft` | the default, and what a Button looks like without the attribute: a secondary one rests on a contact shadow, critical and success are flat fills |
+| `raised` | `soft`, and critical and success are raised the way the primary is, with a lip and a drop in their own colour |
+| `plastic` | `raised`, and a secondary Button is a key: a top light, a face and an underside |
+| `custom` | nothing is set: the element sets the knobs itself |
+
+| Knob | flat | soft | raised | plastic | What it is |
+| --- | --- | --- | --- | --- | --- |
+| `--au-depth-commit` | 0% | 0% | 100% | 100% | the share of its lift a filled commit other than the primary wears |
+| `--au-depth-contact` | 0% | 100% | 100% | 100% | the share of the contact shadow under a neutral button |
+| `--au-depth-key` | 0% | 0% | 0% | 100% | the share of the key (top light, face, underside) a neutral button wears |
+
+The Button reads the roles: `--au-button-critical-elev`, `-elev-hover` and
+`-press`, the same three for `success`, and `--au-button-secondary-elev`,
+`-press` and `-face`. An IconButton with one of these looks wears them too.
+
+**Which value.** `raised` looks like `soft` until a critical or success button is
+on the screen; beside one, the primary leads by its fill, no longer by its depth.
+`plastic` suits forms and panels. In a list toolbar a secondary Button would be a
+key among toolbar buttons that stay outlines.
+
+**What has no depth.** The tinted, ghost and link looks; a primary with a fill of its own
+(`--au-button-fill`), which has no glow either; toolbar buttons, which wear the
+secondary's edge, and the sort button beside them, in every value. Surfaces
+follow in a later release.
+
+**Per app**, on the root; **per use**, on any part of it:
+
+```html
+<html data-aurora-brand="aurora" data-aurora-depth="flat">
+  …
+  <section data-aurora-depth="plastic">…</section>
+</html>
+```
+
+**Custom.** The element sets the knobs, as with `edges`: plain numbers, never a
+`var()`; one it leaves out keeps the value of the scope around it.
+
+```css
+.control-panel {
+  /* <section class="control-panel" data-aurora-depth="custom"> */
+  --au-depth-commit: 60%;
+  --au-depth-contact: 100%;
+  --au-depth-key: 40%;
+}
+```
+
+**The primary button is not on the axis.** It is the one thing a screen is
+built around, so it keeps its full depth in every value and no preset switches
+it off. A brand still moves it, through its own slots:
+`--au-button-primary-lip`, `-elev`, `-elev-hover` and `-press`.
+
+**A flat primary.** A brand takes the lift off its primary button with
+`FLAT_PRIMARY`. Set `data-aurora-depth="flat"` with it, then no button is raised:
+under the default a secondary button would have a shadow and the primary none.
+It has a cost: the one action a screen is built around no longer stands out by
+depth, only by its colour. Two glows are separate. A selected pill keeps its own,
+the slot `--au-glow-brand`. The completion moment of the primary keeps its check
+and loses its glow, which is the hover shadow (critical and success keep
+theirs); to have one, set `--bloom-shadow` on the brand scope.
+
+```ts
+import { renderBrandCss } from "@aurora/tokens/generate";
+import { FLAT_PRIMARY } from "@aurora/tokens/tokens";
+
+const values = { ...brand.values, ...FLAT_PRIMARY };
+renderBrandCss({ id: brand.id, values }); // or applyBrand(element, { id: brand.id, values })
+```
+
+A brand written by hand sets the four properties:
+
+```css
+[data-aurora-brand="kranich"] {
+  --au-button-primary-lip: inset 0 0 0 0 transparent;
+  --au-button-primary-elev: 0 0 #0000;
+  --au-button-primary-elev-hover: 0 0 #0000;
+  --au-button-primary-press: 0 0 #0000;
+}
+```
+
+**States.** A disabled or gated button has no shadow and no face in any value. A
+focused one has no shadow at rest or under a pointer; while it is pressed it
+shows the press shadow, as the primary does. `prefers-contrast: more` changes nothing here:
+depth is never the only cue. Forced colours drop shadow and face.
+
+**What `flat` is.** Secondary, critical and success buttons look as they did
+before the axis.
+
+**In a role.** A role that reads a knob has one value for both modes, because an
+axis scope cannot tell which mode it is in. A shadow layer that differs by mode
+writes the difference inside the value, as `light-dark()`.
 
 ### `readonly`: what a read-only field keeps of the editable one
 

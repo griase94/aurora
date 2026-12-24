@@ -86,6 +86,10 @@ under a coarse pointer.
 - Does each entry have its own address? If not, it is not navigation.
 - Are there more than about seven entries at one level? Then group them in sections.
 
+**Also called**
+
+- sidebar, navigation drawer, icon rail, settings menu, main menu
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -99,7 +103,7 @@ quieter than the app's, so two current places never wear the same mark.
 | `navMark`          | Surface                 | Label              | Icon                | Line                              |
 | ------------------ | ----------------------- | ------------------ | ------------------- | --------------------------------- |
 | `tint` (default)   | `--au-selected-tint`    | `--au-selected-text` | as the label        | none                              |
-| `ink`              | `--au-surface-sunken`, in Dark a step lighter | `--au-ink-1`       | `--au-current-indicator` | none                         |
+| `ink`              | `--au-surface-sunken`, in Dark a step lighter | `--au-ink-1`       | `--au-selected-text`     | none                         |
 | `bar`              | none                    | `--au-ink-1`       | as the label        | 3 by 20 px at the start edge, `--au-current-indicator` |
 
 For a mark of your own set the hooks over any of the three:

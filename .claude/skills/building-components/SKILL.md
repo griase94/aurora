@@ -28,7 +28,7 @@ with nothing to do gets its reason in the pull request.
 
 A family is the folder `packages/svelte/src/lib/components/ui/<family>/`; name new files as its others
 are (older families use lowercase). The copyable example is `apps/docs/examples/<slug>.svelte`
-(`writing-agent-ready-docs`). Browser specs that cross components (axe, keyboard plays, target size,
+(`writing-agent-ready-docs`). Browser specs that cross components (axe, geometry, keyboard plays, target size,
 reduced motion, forced colours) live in `apps/docs/tests/kit/`; add one only for what a `play` cannot prove.
 
 ## The charter's vocabulary
@@ -105,7 +105,7 @@ A component pull request is done when every line holds, however small the task s
 4. axe passes on the page's stories, and the accessible name, role and state are right in
    the browser: axe finds only part of what fails.
 5. Every state renders in Light and Dark: default, hover, focus-visible, active, disabled,
-   invalid, loading, empty, long content, overflow.
+   invalid, loading, empty, long content, overflow. A box centres its icon (R-CENTRE-1).
 6. It works in every container from 320 to 1920 px wide, a page-level part to 3440 px, with no
    overflow at 320 px, through container queries, not viewport breakpoints (C-RESP-1); logical
    start and end, not left and right (C-RTL-1). Targets grow to 44 px under `pointer-coarse:`.
@@ -127,8 +127,8 @@ pnpm test:fast packages/svelte/src/lib/components/ui/<family> \
   tests/unit/kit-story-roots.test.ts tests/unit/kit-entry-budgets.test.ts  # title's family; size
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
-pnpm -C apps/docs kit:build                   # kit:test serves this build: build first
-pnpm -C apps/docs kit:test axe-stories target-size -g "<Title> · " --workers=2
+pnpm -C apps/docs kit:build && pnpm -C apps/docs handbook:check  # kit:test serves it; no `:has(…) > *`
+pnpm -C apps/docs kit:test axe-stories target-size geometry-lint -g "<Title> · " --workers=2
 pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
 pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
 ```

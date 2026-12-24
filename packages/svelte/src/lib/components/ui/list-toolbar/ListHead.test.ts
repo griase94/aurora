@@ -10,6 +10,7 @@
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
+import { tick } from "svelte";
 import Wallet from "@lucide/svelte/icons/wallet";
 import Harness from "./ListHead.test.svelte";
 import {
@@ -289,6 +290,22 @@ describe("ListHead — the view switch", () => {
     expect(onChange).toHaveBeenCalledWith("matrix");
   });
 
+  it("draws the view's glyph in every segment, and names the segment by its label", () => {
+    const { container } = render(Harness, {
+      props: { view: twoViews("list") },
+    });
+    for (const [id, name] of [
+      ["toolbar-view-list", "Liste"],
+      ["toolbar-view-matrix", "Matrix"],
+    ]) {
+      const segment = container.querySelector(
+        `[role="radio"][data-testid="${id}"]`,
+      )!;
+      expect(segment.querySelectorAll("svg"), id).toHaveLength(1);
+      expect(segment.getAttribute("aria-label")).toBe(name);
+    }
+  });
+
   it("opens row 1 with the view switch, ahead of the search", () => {
     const { container } = render(Harness, {
       props: {
@@ -309,6 +326,46 @@ describe("ListHead — the view switch", () => {
       seg.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING,
       "the view switch comes before the search",
     ).toBeTruthy();
+  });
+});
+
+describe("ListHead — what is pinned over it", () => {
+  const scope = () => screen.getByTestId("list-head-scope").className;
+
+  it("keeps the app shell's bar free when it scrolls with the page", () => {
+    render(Harness, { props: {} });
+    expect(scope()).toContain("--au-app-shell-inset-top");
+  });
+
+  it.each(["auto", "scroll", "hidden"])(
+    "keeps nothing free in a box of its own (overflow: %s)",
+    async (overflow) => {
+      const box = document.createElement("div");
+      box.style.overflowY = overflow;
+      document.body.append(box);
+      render(Harness, { target: box, props: {} });
+      await tick();
+      expect(scope()).toContain("[--list-head-top:0px]");
+      expect(scope()).not.toContain("--au-app-shell-inset-top");
+      box.remove();
+    },
+  );
+
+  it("asks again on resize: a pane that scrolls from a wider window on only", async () => {
+    const box = document.createElement("div");
+    document.body.append(box);
+    render(Harness, { target: box, props: {} });
+    await tick();
+    expect(scope()).toContain("--au-app-shell-inset-top");
+    box.style.overflowY = "auto";
+    window.dispatchEvent(new Event("resize"));
+    await tick();
+    expect(scope()).toContain("[--list-head-top:0px]");
+    box.style.overflowY = "";
+    window.dispatchEvent(new Event("resize"));
+    await tick();
+    expect(scope()).toContain("--au-app-shell-inset-top");
+    box.remove();
   });
 });
 

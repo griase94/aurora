@@ -33,7 +33,8 @@
       "was": "`SPRING_SHEET` was a spring of stiffness 450 and damping 35 that passed its rest a little.",
       "now": "It is a little stiffer and stops without passing its rest.",
       "keep": {
-        "manual": "Where the app passes `SPRING_SHEET` to a motion of its own, pass `{ stiffness: 450, damping: 35 }` instead."
+        "manual": "Where the app passes `SPRING_SHEET` to a motion of its own, pass `{ stiffness: 450, damping: 35 }` instead.",
+        "find": "\\bSPRING_SHEET\\b"
       },
       "design": ["motion"]
     },

@@ -36,8 +36,8 @@ inside the track: an outset outline would run into its neighbour
 
 **Yes**
 
-- For a property of the content you are looking at or editing: Beitragsjahr,
-  Spendenart, Bezahlt von.
+- For a property of the content you are looking at or editing: the year, the
+  kind of an entry, who paid.
 - When all values should be visible at once and there are two to five of them.
 
 **No**
@@ -46,6 +46,10 @@ inside the track: an outset outline would run into its neighbour
   same track as a tablist.
 - For multiple selection.
 - For long labels. A track has no second line.
+
+**Also called**
+
+- button group, toggle group, pick one of few, inline choices, option switcher, who paid
 
 ### Choosing a selector
 
@@ -81,7 +85,7 @@ The selected chip **slides** to its new place (`translate`, `--dur-fast`,
 `--ease-out`); under reduced motion it swaps at once and the ink cross-fades.
 It is the card colour with `elev-1` on a recessed well (`--segment-track`), so
 it rises out of the track in Dark as well as Light. Its ink is Rose Ink
-(`--primary-text`, the active nav item's ink) at 600, with no edge of its own.
+(`--au-selected-text`, the active nav item's ink) at 600, with no edge of its own.
 An app that wants another look sets the hooks below on the root, on the track
 or on anything round it. Nothing declares them.
 
@@ -93,7 +97,7 @@ or on anything round it. Nothing declares them.
 | `--segment-radius` | corner of a segment | `var(--au-radius-control)` | `md` standing alone |
 | `--segment-px` | room beside the label, at least | `1rem`; stretched `0.5rem`; the deprecated `lens` under a finger `0.75rem` | `md` standing alone |
 | `--segment-text` | label size | `0.875rem` | `md` standing alone |
-| `--segment-on-ink` | ink of the chosen label | `var(--primary-text)` | every size |
+| `--segment-on-ink` | ink of the chosen label | `var(--au-selected-text)` | every size |
 | `--segment-on-weight` | weight of the chosen label | `600` | every size |
 | `--segment-chip-edge` | 1 px edge of the chosen chip | `transparent` | every size |
 

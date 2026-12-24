@@ -99,15 +99,21 @@ export function helpers(dir) {
       readFileSync(join(TASKS, "solutions", name), "utf8"),
     remove: (/** @type {string} */ p) =>
       rmSync(at(p), { recursive: true, force: true }),
-    /** Replaces text that must be there exactly once. */
+    /** Replaces text, or what a pattern finds, that must be there exactly once. */
     swap(
       /** @type {string} */ p,
-      /** @type {string} */ from,
+      /** @type {string | RegExp} */ from,
       /** @type {string} */ to,
     ) {
       const text = read(p);
-      if (text.split(from).length !== 2)
-        throw new Error(`${p}: expected exactly one "${from.slice(0, 60)}"`);
+      const hits =
+        typeof from === "string"
+          ? text.split(from).length - 1
+          : [...text.matchAll(new RegExp(from, `${from.flags}g`))].length;
+      if (hits !== 1)
+        throw new Error(
+          `${p}: expected exactly one "${String(from).slice(0, 60)}"`,
+        );
       write(
         p,
         text.replace(from, () => to),
@@ -175,8 +181,34 @@ export const withoutTasks = (text) =>
       "",
     );
 
-/** @param {string} dir @param {string} ref */
-function copyToolkit(dir, ref) {
+/**
+ * A skill's text without the sentences about the agent tasks: the copy lacks
+ * the files they name, and its own test of the skills would fail on them. It
+ * works on running prose and refuses what would take a list, a table, a
+ * heading, a code block or the front matter with it.
+ * @param {string} text
+ */
+export function withoutTaskSentences(text) {
+  if (!text.includes("agent-tasks")) return text;
+  const end = /(?<=(?<!\b(?:e\.g|i\.e))[.!?][)"`*_]*\s+|\n\n\s*)(?=\S)/;
+  const structure = /(?:^|\n)[ \t]*(?:[-*+] |\||#+ |\d+\. |```|---)/;
+  return text
+    .split(end)
+    .filter((sentence, i, all) => {
+      if (!sentence.includes("agent-tasks")) return true;
+      // a line that follows directly would move up to the sentence before
+      const next = /[^\n]\n[ \t]*$/.test(sentence) ? all[i + 1] : "";
+      if (structure.test(sentence) || structure.test(next?.slice(0, 5) ?? ""))
+        throw new Error(
+          `name the agent tasks in a sentence of running text, not in: ${sentence.slice(0, 80)}`,
+        );
+      return false;
+    })
+    .join("");
+}
+
+/** The library at a commit, without the tasks. @param {string} dir @param {string} ref */
+export function copyToolkit(dir, ref) {
   const archive = join(mkdtempSync(join(tmpdir(), "agent-task-")), "repo.tar");
   execFileSync("git", ["archive", "-o", archive, ref], { cwd: REPO });
   tar("-xf", archive, "-C", dir);
@@ -190,6 +222,14 @@ function copyToolkit(dir, ref) {
     rmSync(join(dir, p), { recursive: true, force: true });
   const notes = join(dir, "AGENTS.md");
   writeFileSync(notes, withoutTasks(readFileSync(notes, "utf8")));
+  const skills = join(dir, ".claude/skills");
+  if (!existsSync(skills)) return;
+  for (const f of readdirSync(skills, { recursive: true, encoding: "utf8" })) {
+    if (!f.endsWith(".md")) continue;
+    const text = readFileSync(join(skills, f), "utf8");
+    const left = withoutTaskSentences(text);
+    if (left !== text) writeFileSync(join(skills, f), left);
+  }
 }
 
 /** The version the next release would carry: what an app would install. */
@@ -398,6 +438,8 @@ function prepare(task, target, { pack, ref = "HEAD", reuse }) {
     "-m",
     HANDED_OVER,
   );
+  // checks that compare with main find it, as in a clone
+  sh("git", "update-ref", "refs/remotes/origin/main", "HEAD");
   return dir;
 }
 

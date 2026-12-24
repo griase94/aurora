@@ -5,6 +5,7 @@
  * and the side column.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { beneath } from "../../_helpers/pixels";
 import { storyUrl } from "../../_helpers/story-url";
 import { folderCases } from "./register";
 import { stickyActionBar } from "./sticky-action-bar";
@@ -103,4 +104,243 @@ test.describe("staticFrom at a container width", () => {
       expect(free.bar.bottom).toBe(free.window.height);
     });
   }
+});
+
+/**
+ * Where the bar, the navigation and the page's content stand in the window, as
+ * distances from its start edge: the left one, or the right one in RTL. The
+ * window is the box a pinned element is laid out in, asked with a probe: the
+ * shell reserves the scrollbar's gutter, and `clientWidth` leaves a gutter
+ * without a scrollbar out.
+ */
+async function inShell(
+  page: Page,
+  width: number,
+  args: string,
+  dir: "ltr" | "rtl" = "ltr",
+) {
+  await page.setViewportSize({ width, height: 700 });
+  // The bar's box is read once; the sidebar's width must not be under way.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const story = "components-page-frames-stickyactionbar--in-app-shell";
+  await page.goto(`${storyUrl(story)}&args=${args}`);
+  await page.locator('[data-slot="app-shell"][data-measured]').waitFor();
+  // The story's AuroraRoot writes `dir` from its locale, so the page's own
+  // would not reach the shell.
+  await page.evaluate((value) => {
+    const root = document.querySelector<HTMLElement>(
+      '[data-slot="aurora-root"]',
+    )!;
+    document.documentElement.dir = root.dir = value;
+  }, dir);
+  return page.evaluate(() => {
+    const shell = document.querySelector('[data-slot="app-shell"]')!;
+    const rtl = getComputedStyle(shell).direction === "rtl";
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;inset:0;visibility:hidden";
+    document.body.append(probe);
+    const view = probe.getBoundingClientRect();
+    probe.remove();
+    const el = (sel: string) => document.querySelector<HTMLElement>(sel);
+    /** An element's start and end, from the window's start edge. */
+    const span = (e: Element) => {
+      const box = e.getBoundingClientRect();
+      const [start, end] = rtl
+        ? [view.right - box.right, view.right - box.left]
+        : [box.left - view.left, box.right - view.left];
+      return { start, end, bottom: box.bottom };
+    };
+    const panel = el('[data-slot="app-shell-nav-panel"]');
+    const docked = !!panel?.checkVisibility();
+    const bar = el('[data-slot="sticky-action-bar"]')!;
+    const style = getComputedStyle(bar);
+    const buttons = bar.querySelectorAll('[data-slot="button"]');
+    // Every link of the panel on the screen, by what lies on top at its centre.
+    const links = [...(panel?.querySelectorAll("a[href]") ?? [])].filter(
+      (a) =>
+        a.checkVisibility() && a.getBoundingClientRect().bottom <= innerHeight,
+    );
+    const covered = links
+      .filter((a) => {
+        const { x, y, width: w, height: h } = a.getBoundingClientRect();
+        const top = document.elementFromPoint(x + w / 2, y + h / 2);
+        return !panel!.contains(top);
+      })
+      .map((a) => a.textContent!.trim());
+    return {
+      rtl,
+      nav: el('[data-slot="app-shell"]')!.dataset.navigation,
+      docked,
+      links: links.length,
+      covered,
+      navEnd: docked ? span(panel!).end : 0,
+      // The page's own box: in `frame="sheet"` the ground parts it from the window.
+      page: span(el('[data-slot="app-shell-main"]')!),
+      position: style.position,
+      bar: span(bar),
+      padding: [style.paddingLeft, style.paddingRight],
+      actionsEnd: span(buttons[buttons.length - 1]!).end,
+      contentEnd: span(el('[data-testid="shell-content"]')!).end,
+      window: { width: view.width, height: view.height },
+    };
+  });
+}
+
+/** Pinned until its page is 60rem wide, then a row of that page. */
+const STATIC = "desktop:static;staticFrom:60rem";
+/**
+ * The sidebar already from 64rem, and the same folded to a rail. The shell is
+ * asked at 1040, not at 1024: a scrollbar takes up to 15 px of it. Beside a
+ * folded sidebar the page is then over 60rem wide, so the bar waits for 64rem.
+ */
+const OPEN = `${STATIC};sidebarFrom:lg`;
+const FOLDED = "desktop:static;staticFrom:64rem;sidebarFrom:lg;collapsed:!true";
+
+test.describe("in an app shell", () => {
+  /** The widths of the bar's own line: top, right, bottom, left. */
+  const line = (page: Page) =>
+    page.locator('[data-slot="sticky-action-bar"]').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [
+        style.borderTopWidth,
+        style.borderRightWidth,
+        style.borderBottomWidth,
+        style.borderLeftWidth,
+      ].join(" ");
+    });
+  const NONE = "0px 0px 0px 0px";
+  const ON_A_SHEET = "0px 1px 1px 1px";
+
+  for (const [width, args, nav, dir] of [
+    [390, "desktop:inset", "bottom"],
+    [700, "desktop:hidden", "rail"],
+    [700, "desktop:inset", "rail"],
+    [820, "desktop:inset", "rail"],
+    [1280, "desktop:inset", "sidebar"],
+    [1280, "desktop:inset;collapsed:!true", "rail"],
+    [768, STATIC, "rail"],
+    [820, STATIC, "rail"],
+    [1024, STATIC, "rail"],
+    [1040, OPEN, "sidebar"],
+    [1040, FOLDED, "rail"],
+    [768, STATIC, "rail", "rtl"],
+    [820, STATIC, "rail", "rtl"],
+    [1040, OPEN, "sidebar", "rtl"],
+    [1040, FOLDED, "rail", "rtl"],
+  ] as const)
+    test(`${width}, ${args}${dir ? `, ${dir}` : ""}: beside the ${nav === "bottom" ? "window's edge" : nav}, its last action on the page's column`, async ({
+      page,
+    }) => {
+      const s = await inShell(page, width, args, dir);
+      const docked = nav !== "bottom";
+      expect(s.rtl, "the shell reads the asked direction").toBe(dir === "rtl");
+      expect(s.nav).toBe(nav);
+      expect(s.position, "pinned").toBe("fixed");
+      expect(s.docked, "the rail or the sidebar shows").toBe(docked);
+      if (docked) expect(s.links, "the panel holds links").toBeGreaterThan(4);
+      expect(s.covered, "links under the bar").toEqual([]);
+      // From a rail on the page is a sheet, and the bar stands on it.
+      const ground = s.window.width - s.page.end;
+      if (docked) expect(ground, "the sheet's ground").toBeGreaterThan(4);
+      expect(s.bar.start).toBeCloseTo(s.navEnd, 0);
+      expect(s.bar.end).toBeCloseTo(s.page.end, 0);
+      expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+      if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height - ground, 0);
+    });
+
+  test("1440 and a page of 60rem: a row of the page, no longer pinned", async ({
+    page,
+  }) => {
+    const s = await inShell(page, 1440, STATIC);
+    expect(s.position).toBe("static");
+    expect(s.padding).toEqual(["0px", "0px"]);
+    expect(await line(page)).toBe(NONE);
+    expect(s.covered, "links under the bar").toEqual([]);
+    expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+  });
+
+  for (const [width, theme, args, dir] of [
+    [390, "Light", ""],
+    [390, "Dark", ""],
+    [1440, "Light", ""],
+    [1440, "Dark", ""],
+    [3440, "Light", ""],
+    [3440, "Dark", ""],
+    [1440, "Light", ";scroll:main"],
+    [1100, "Light", ";navigation:top"],
+    [1440, "Light", "", "rtl"],
+  ] as const)
+    test(`${width}, ${theme}${args}${dir ? `, ${dir}` : ""}: nothing of the page shows round the bar or under it`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width < 640 ? 844 : 900 });
+      const story = "components-page-frames-stickyactionbar--in-app-shell";
+      await page.goto(`${storyUrl(story, theme)}&args=desktop:inset${args}`);
+      await page.locator('[data-slot="app-shell"][data-measured]').waitFor();
+      if (dir)
+        await page.evaluate((value) => {
+          const root = document.querySelector<HTMLElement>(
+            '[data-slot="aurora-root"]',
+          )!;
+          document.documentElement.dir = root.dir = value;
+        }, dir);
+      const bar = page.locator('[data-slot="sticky-action-bar"]');
+      const sheet = width > 640;
+      expect(await line(page)).toBe(sheet ? ON_A_SHEET : NONE);
+      if (sheet) {
+        const fill = (el: Element) => getComputedStyle(el).backgroundColor;
+        const main = page.locator('[data-slot="app-shell-main"]');
+        expect(await bar.evaluate(fill), "no band on the sheet").toBe(
+          await main.evaluate(fill),
+        );
+      }
+      const shows = await beneath(page);
+      const top = Math.ceil((await bar.boundingBox())!.y);
+      const above = await shows(top - 80, top - 40);
+      expect(above.flat, "above it the page shows").toBeGreaterThan(200);
+      const { flat, arcs } = await shows(top);
+      expect(
+        flat,
+        "from the bar's upper edge to the window's end",
+      ).toBeLessThanOrEqual(1);
+      expect(arcs, "on the arcs of the sheet's corners").toBeLessThanOrEqual(
+        64,
+      );
+    });
+
+  test("1440: the line is a sheet's alone, and neither it nor the ground is printed", async ({
+    page,
+  }) => {
+    await inShell(page, 1440, "desktop:inset");
+    const shell = page.locator('[data-slot="app-shell"]');
+    for (const frame of ["blend", "tone"]) {
+      await shell.evaluate(
+        (el, name) => el.setAttribute("data-frame", name),
+        frame,
+      );
+      expect(await line(page), frame).toBe(NONE);
+    }
+    await shell.evaluate((el) => el.setAttribute("data-frame", "sheet"));
+    expect(await line(page)).toBe(ON_A_SHEET);
+    await page.emulateMedia({ media: "print" });
+    expect(await line(page), "print").toBe(NONE);
+    const paper = await page
+      .locator('[data-slot="sticky-action-bar"]')
+      .evaluate((el) => {
+        const { left, right } = getComputedStyle(el);
+        return [left, right, getComputedStyle(el).borderBottomLeftRadius];
+      });
+    expect(paper).toEqual(["0px", "0px", "0px"]);
+  });
+
+  // Narrower than the page's cap, so the column ends where the page ends.
+  test("1100 with the links in the top bar: no room for a sidebar", async ({
+    page,
+  }) => {
+    const s = await inShell(page, 1100, "desktop:inset;navigation:top");
+    expect(s.docked).toBe(false);
+    expect(s.bar.start).toBeCloseTo(s.page.start, 0);
+    expect(s.padding[0]).toBe(s.padding[1]);
+    expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+  });
 });

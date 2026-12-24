@@ -200,7 +200,7 @@ export function repoFromPackage(cwd = process.cwd()) {
 
 /** Where the changes stand when the releases cannot be read. */
 const WITHOUT =
-  "Without it: references/known-changes.md of the skill aurora-upgrading has the changes that need a look, for every version up to the installed one.";
+  "Without it: once the new version is installed, `pnpm exec aurora-upgrade plan --from <from>` names the changes that reach this app; references/known-changes.md of the skill aurora-upgrading has them for every version up to the installed one.";
 
 /** @param {string[]} args */
 const gh = (args) =>

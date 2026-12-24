@@ -82,9 +82,9 @@
 		onselect: (iso: string) => void;
 		/** Called after the calendar closes, so the field can take focus back. */
 		onclose?: () => void;
-		/** The date message pack (labels, the bounds hint, the calendar's). Default German. */
+		/** The date message pack (labels, the bounds hint, the calendar's). Default English. */
 		messages?: Partial<DateChromeMessages>;
-		/** The field's own today, ISO (default Berlin's): the calendar's ring and quick picks. */
+		/** The field's own today, ISO (default: the app's, from AuroraContext): the calendar's ring and quick picks. */
 		today?: string;
 	}
 </script>
@@ -311,13 +311,15 @@
 			variant === 'bare'
 				? 'focus-visible:focus-ring'
 				: variant === 'hero'
-				? 'hit-area relative grid min-w-11 items-center justify-items-start ps-0.5 text-[color:var(--hero-accent)] before:absolute before:top-1/2 before:left-1/2 before:h-14 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] focus-visible:rounded-inner focus-visible:focus-ring'
+				? 'hit-area relative grid min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 text-[color:var(--hero-accent)] before:absolute before:top-1/2 before:left-1/2 before:h-14 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] focus-visible:rounded-inner focus-visible:focus-ring'
 				: // Under a finger the glyph carries more ink. Typing is the first
 				// way in, so the second way has to stay VISIBLE on the device where the
 				// calendar matters most — on a mouse, hover already advertises it.
 				// hit-area: a row-size field is shorter than 44px; under a finger the
 				// target still is 44 × 44 (44 × 24 on touch).
-				'hit-area absolute inset-y-0 end-0 grid w-11 place-items-center rounded-e-control focus-visible:focus-ring',
+				// 44 px at any text size: at 200 % text a button that grew with it
+				// took the year from the date beside it.
+				'hit-area absolute inset-y-0 end-0 grid w-[min(2.75rem,44px)] place-items-center rounded-e-control focus-visible:focus-ring',
 				coarseGlyph ? 'text-ink-700' : 'text-ink-500',
 			className
 		)

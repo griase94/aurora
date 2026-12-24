@@ -51,6 +51,11 @@ the summary appears only once a submit was refused.
 - A single field's verdict while typing: that is FieldGroup's `error`.
 - Instead of the gate line: before a submit, the gate says what is missing.
 
+**Also called**
+
+- validation list, form mistakes, submit refused, invalid inputs,
+  jump to first gap
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -130,7 +135,9 @@ under itself: a smart field, and a native control inside a `FieldGroup` or a
 A message set with `setCustomValidity` is said as it is. Two ways out:
 
 - `data-guard="off"` (or `formnovalidate`) on the submit button skips the guard
-  for that press; your handler then runs and judges the form itself.
+  for that press; your handler then runs and judges the form itself. With
+  `data-guard="off"` a NumberField still holds one press after it dropped an
+  entry that was no number.
 - `smartSubmitGuard(form).gaps()` lists the smart fields still open (`label` and
   `jump`; a native control that is missing is not in it) and `subscribe(cb)`
   fires after every guarded submit attempt and when a held suggestion lapses,

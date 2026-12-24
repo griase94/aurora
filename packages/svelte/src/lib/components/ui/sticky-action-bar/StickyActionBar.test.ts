@@ -47,16 +47,38 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
     expect(classes).not.toContain("md:bottom-0");
   });
 
-  it("clears the sidebar instead of hiding when desktop='inset'", () => {
+  it("starts beside the sidebar instead of hiding when desktop='inset'", () => {
     const classes = barClasses(
       render(Harness, { props: { desktop: "inset" as const } }).container,
     );
     expect(classes).toContain("md:bottom-0");
-    expect(classes).toContain("md:ps-[calc(var(--sidebar-w-collapsed)+1px+1rem)]");
-    expect(classes).toContain("lg:ps-[calc(var(--sidebar-w)+1px+1rem)]");
+    // Where a shell names its edge the box starts there and the width cancels
+    // out; without one the content clears the app's own sidebar.
+    for (const [at, width] of [
+      ["md", "--sidebar-w-collapsed"],
+      ["lg", "--sidebar-w"],
+    ])
+      expect(classes.split(" ")).toContain(
+        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))]`,
+      );
     expect(classes, "inset means visible on desktop").not.toContain(
       "md:hidden",
     );
+  });
+
+  it("starts where a shell's navigation ends in every mode, below md too", () => {
+    for (const desktop of ["hidden", "inset", "static"] as const) {
+      const classes = barClasses(
+        render(Harness, { props: { desktop } }).container,
+      ).split(" ");
+      expect(classes, desktop).toContain(
+        "start-[var(--au-app-shell-inset-start,0px)]",
+      );
+      expect(classes, "the page column's gutter").toContain(
+        "px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))]",
+      );
+      cleanup();
+    }
   });
 
   it("marks the slot and passes a testid through", () => {
@@ -99,12 +121,12 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
     return out;
   }
 
-  it("leaves the plain `static` as it was, class for class", () => {
+  it("holds the plain `static`, class for class", () => {
     const was =
-      "fixed inset-x-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
-      "chrome-pinned pinned-fade-above px-4 pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
+      "fixed end-0 start-[var(--au-app-shell-inset-start,0px)] print:start-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
+      "chrome-pinned pinned-fade-above px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
       "pb-[calc(0.75rem+var(--fab-overhang))] data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3 " +
-      "md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";
+      "md:static md:z-auto md:p-0 md:[--_pinned-edge:0px] md:[--au-pinned-fill:transparent]";
     for (const props of [{}, { staticFrom: "md" }] as Props[]) {
       const { bar, reserve } = classesOf({ desktop: "static", ...props });
       expect(bar.join(" ")).toBe(was);
@@ -117,10 +139,18 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
       const { bar, reserve } = classesOf({ desktop: "static", staticFrom: from });
       const inset = classesOf({ desktop: "inset" }).bar;
       const at = `@[${from.slice(1)}]`;
-      const undone = ["static", "z-auto", "p-0", "[--au-pinned-fill:transparent]"];
+      const undone = ["static", "z-auto", "p-0", "[--_pinned-edge:0px]", "[--au-pinned-fill:transparent]"];
       expect(bar).toEqual([...inset, ...undone.map((c) => `${at}:${c}`)]);
       expect(reserve).toEqual(["shrink-0", "print:hidden", `${at}:hidden`]);
     });
+
+  it("leaves a border of the caller alone, pinned or in the flow", () => {
+    for (const desktop of ["hidden", "inset", "static"] as const) {
+      const { bar } = classesOf({ desktop, class: "border-t" });
+      expect(bar).toContain("border-t");
+      expect(bar.filter((c) => c.includes("border")), desktop).toEqual(["border-t"]);
+    }
+  });
 
   it("inFlow wins over staticFrom, either way", () => {
     for (const staticFrom of [undefined, "md", ...LATER] as const) {
