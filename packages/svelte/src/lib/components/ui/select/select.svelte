@@ -112,6 +112,9 @@
 			// select whose empty option is a real choice („— kein —") is valid,
 			// so it keeps the full ink.
 			"[&:required:invalid]:text-placeholder [&_option]:text-ink-900",
+			// The field's ground can be a see-through layer, which some browsers hand on
+			// to the open list.
+			"[&_:is(option,optgroup)]:bg-popover",
 			locked && "pointer-events-none",
 			// The same ink without `required`, which a locked select drops.
 			locked && own.required && "has-[option[value='']:checked]:text-placeholder",
