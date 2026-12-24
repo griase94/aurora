@@ -59,6 +59,11 @@
         "why": "Two lines for a word that fits in one, and a break without a hyphen, were faults."
       },
       "design": ["navigation"]
+    },
+    {
+      "components": ["_shared"],
+      "look": "same",
+      "why": "A helper that leaves soft hyphens out of a label's name; it draws nothing."
     }
   ]
 }
