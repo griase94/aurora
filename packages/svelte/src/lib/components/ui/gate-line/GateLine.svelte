@@ -119,7 +119,7 @@
 	<div class="@container mx-4 mt-1.5 [contain-intrinsic-inline-size:16rem]" style:--_share="calc(100% / {options.length} - 0.25rem)">
 		<SegmentedControl
 			variant="gate"
-			class="flex-wrap pointer-coarse:gap-y-2.5 [&>button]:min-h-[calc(var(--spacing-control-row)_-_0.625rem)] [&>button]:min-w-fit [&>button]:basis-(--_share) @max-[22rem]:[&>button>svg]:hidden"
+			class="flex-wrap pointer-coarse:gap-y-2.5 [&>button]:min-h-[calc(var(--au-control-h-row)_-_0.625rem)] [&>button]:min-w-fit [&>button]:basis-(--_share) @max-[22rem]:[&>button>svg]:hidden"
 			ariaLabel={label}
 			{options}
 			{value}
