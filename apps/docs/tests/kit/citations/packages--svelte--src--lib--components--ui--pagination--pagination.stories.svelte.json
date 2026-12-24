@@ -1,9 +1,9 @@
 {
   "page": "packages/svelte/src/lib/components/ui/pagination/pagination.stories.svelte",
   "pins": {
-    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:60": "9a375348b73081eb",
-    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:66": "be735207846859bb",
-    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:71": "484e7fde54b0f35a",
-    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:73": "a49297241497b7fb"
+    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:108": "107aac44e388ecaf",
+    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:114": "be735207846859bb",
+    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:119": "484e7fde54b0f35a",
+    "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:122": "a49297241497b7fb"
   }
 }

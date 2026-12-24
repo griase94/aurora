@@ -10,6 +10,6 @@
     "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:54": "0e8ded3e13292c8d",
     "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:75-79": "4c08d0432af08e09",
     "packages/svelte/src/lib/components/ui/gate-line/GateLine.test.ts:26-102": "1968d7283fa61f60",
-    "packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts:141": "775af11efd3c5a73"
+    "packages/svelte/src/lib/components/ui/segmented-control/segment-class.ts:166": "ac4704fefdcc8df9"
   }
 }

@@ -96,7 +96,7 @@
             { value: "390", label: t("p.compose.phone") },
             { value: "desk", label: t("p.compose.desk") },
           ]}
-          class="w-full [&>button]:flex-1 [@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
+          class="w-full [&>button]:flex-1"
         />
       </div>
       <div class="flex flex-col gap-1 max-lg:hidden">
