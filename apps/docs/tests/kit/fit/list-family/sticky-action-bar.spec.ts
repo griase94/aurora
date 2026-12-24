@@ -108,7 +108,9 @@ test.describe("staticFrom at a container width", () => {
 /**
  * Where the bar, the navigation and the page's content stand in the window, as
  * distances from its start edge: the left one, or the right one in RTL. The
- * window is what is left beside a scrollbar: a pinned box ends there.
+ * window is the box a pinned element is laid out in, asked with a probe: the
+ * shell reserves the scrollbar's gutter, and `clientWidth` leaves a gutter
+ * without a scrollbar out.
  */
 async function inShell(
   page: Page,
@@ -133,20 +135,19 @@ async function inShell(
   return page.evaluate(() => {
     const shell = document.querySelector('[data-slot="app-shell"]')!;
     const rtl = getComputedStyle(shell).direction === "rtl";
-    const { clientLeft, clientWidth } = document.documentElement;
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;inset:0;visibility:hidden";
+    document.body.append(probe);
+    const view = probe.getBoundingClientRect();
+    probe.remove();
     const el = (sel: string) => document.querySelector<HTMLElement>(sel);
     /** An element's start and end, from the window's start edge. */
     const span = (e: Element) => {
       const box = e.getBoundingClientRect();
-      const left = box.left - clientLeft;
-      const right = box.right - clientLeft;
-      return rtl
-        ? {
-            start: clientWidth - right,
-            end: clientWidth - left,
-            bottom: box.bottom,
-          }
-        : { start: left, end: right, bottom: box.bottom };
+      const [start, end] = rtl
+        ? [view.right - box.right, view.right - box.left]
+        : [box.left - view.left, box.right - view.left];
+      return { start, end, bottom: box.bottom };
     };
     const panel = el('[data-slot="app-shell-nav-panel"]');
     const docked = !!panel?.checkVisibility();
@@ -177,7 +178,7 @@ async function inShell(
       padding: [style.paddingLeft, style.paddingRight],
       actionsEnd: span(buttons[buttons.length - 1]!).end,
       contentEnd: span(el('[data-testid="shell-content"]')!).end,
-      window: { width: clientWidth, height: innerHeight },
+      window: { width: view.width, height: view.height },
     };
   });
 }
