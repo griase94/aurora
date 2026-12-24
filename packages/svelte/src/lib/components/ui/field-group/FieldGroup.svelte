@@ -72,7 +72,7 @@
 		 */
 		lineRows?: number;
 		/**
-		 * Trailing content of the label row (a source chip like „aus Umgebung", a
+		 * Trailing content of the label row (a source chip like “from environment”, a
 		 * reset link). The row keeps one height with or without it, so paired
 		 * fields in a grid start their controls on one line.
 		 */

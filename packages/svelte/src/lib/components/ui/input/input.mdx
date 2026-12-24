@@ -43,8 +43,7 @@ phone too), and a narrower field is the caller's choice, through Input's
 
 **Yes**
 
-- For one line of text: a name, a Verwendungszweck (payment reference), an
-  IBAN, a search term.
+- For one line of text: a name, a payment reference, an IBAN, a search term.
 - Inside a `FieldGroup`, which brings the label, hint and error and hands the
   field `describedBy` and `invalid`.
 
@@ -66,7 +65,8 @@ phone too), and a narrower field is the caller's choice, through Input's
 
 **Ask first**
 
-- How much text is expected? Then `width`: a postcode's field is not as wide as a street's.
+- Does it share its row with a longer value? Then `width`: a house number is short and the street
+  takes the rest. Alone in its row a field fills it.
 - Does the value have a unit or a fixed start? Then `trailing` or `leading`.
 - Is it a search? Then `clearable` and `clearOnEscape`.
 - Is the value checked while someone waits? Then `pending`; `invalid` once the answer is in.
@@ -139,7 +139,7 @@ Focus: the `focus-ring` outline, 2 px wide and 2 px outside the border, from `FI
 - No „Bitte eingeben“ ("please enter").
 - Money in German format: a comma as the decimal separator.
 - The field width is part of the message. A house number does not get room for
-  twelve characters.
+  twelve characters: it stands beside the street, which takes the rest of the row.
 
 ## 09 Playground
 

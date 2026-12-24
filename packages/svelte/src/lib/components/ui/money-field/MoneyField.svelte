@@ -98,16 +98,16 @@
 		locale?: string;
 		/** Default false: the sign is the accent glyph, not a character. */
 		allowNegative?: boolean;
-		/** Lower bound in minor units (cents), inclusive: under it the line says „Mindestens …". */
+		/** Lower bound in minor units (cents), inclusive: under it the line says “At least …”. */
 		min?: number;
-		/** Upper bound in minor units (cents), inclusive: over it the line says „Höchstens …". */
+		/** Upper bound in minor units (cents), inclusive: over it the line says “At most …”. */
 		max?: number;
 		/** Expressions on/off (a unit price may want plain numbers). Default true. */
 		calculate?: boolean;
 		/** The `＋` key on coarse pointers. Default true. */
 		plusKey?: boolean;
 		/**
-		 * How sums are typed on a phone: `key` (default) the decimal pad plus the in-field ＋ key; `line` the decimal pad with a labelled „+ Betrag“ action in the field's line; `text` the text keyboard whenever the field calculates; `off` plain amounts on coarse pointers, sums only with a keyboard.
+		 * How sums are typed on a phone: `key` (default) the decimal pad plus the in-field ＋ key; `line` the decimal pad with a labelled “+ Amount” action in the field's line; `text` the text keyboard whenever the field calculates; `off` plain amounts on coarse pointers, sums only with a keyboard.
 		 * @studio
 		 */
 		phoneSums?: 'key' | 'line' | 'text' | 'off';
@@ -117,9 +117,9 @@
 		 */
 		touch?: boolean;
 		/**
-		 * The sign in words („Wird als Ausgabe mit Minus gebucht."), the hint a
+		 * The sign in words (“Booked as an expense with a minus.”), the hint a
 		 * signed hero rests on. While the line offers its own voice (`phoneSums`
-		 * „+ Betrag"), the description keeps this sentence, so a screen reader
+		 * “+ Amount”), the description keeps this sentence, so a screen reader
 		 * never loses what the sign means. AmountField passes it.
 		 */
 		signSentence?: string;
@@ -130,7 +130,7 @@
 		heroTouchSize?: MoneyHeroTouchSize;
 		/**
 		 * What a sum shows after leave: `result` (default) the result, with
-		 * „Aus … gerechnet · Rechenweg zeigen" in the line; `expression` the
+		 * “Sum of … · Show working” in the line; `expression` the
 		 * working stays in the field, the result in the line; `ghost` the
 		 * result, with the working small beside it.
 		 */
@@ -206,7 +206,7 @@
 		ringAtRest?: boolean;
 		/** The foundation's timing switches (`{ problemAtRest: false }`: on leave only). */
 		timing?: Partial<TimingOptions>;
-		/** `default` is a regular form field; `hero` is the large Betrag figure of an entry form. */
+		/** `default` is a regular form field; `hero` is the large amount figure of an entry form. */
 		size?: 'default' | 'hero';
 		/** Caps the field's width by its content type; default `full` (the column's width). */
 		width?: FieldWidth;

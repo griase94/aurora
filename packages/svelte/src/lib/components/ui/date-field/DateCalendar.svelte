@@ -51,10 +51,10 @@
 		label?: string;
 		/** 36 on a mouse, 44 under a finger. */
 		cellPx?: 36 | 44;
-		/** The date message pack (labels, bound sentences, locale). Default German. */
+		/** The date message pack (labels, bound sentences, locale). Default English. */
 		messages?: Partial<DateChromeMessages>;
 		/**
-		 * The day „today" is, ISO (default Berlin's). The ring and
+		 * The day “today” is, ISO (default: the app's, from AuroraContext). The ring and
 		 * the quick picks count from it, so a field with its own `today` never
 		 * marks the device's day instead.
 		 */
