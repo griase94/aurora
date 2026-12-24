@@ -22,7 +22,14 @@
 - A list keeps its own trail where one of its rows has another direction in `trailingClass`
   (`flex-col`, `flex-row-reverse`), more than three parts, bare text, or a button or link among
   the last two parts.
-- Check by eye at 768 and 1440 px: a list where some rows are links and some are not.
+- On a phone, in a `compact` row, a word too long for the room beside the amount is hyphenated
+  and the amount stays on the name's first line; before, only a word of 22 letters was, and a
+  shorter one sent the amount to a line of its own between the name and the facts. It takes the
+  page's `lang` and the browser's dictionary for it. In a row under 22rem a word may be
+  hyphenated from 13 letters, under 24rem from 16, above from 20, now and then also one that
+  would have fitted on a line of its own. Do: set `lang` on `<html>` if it is missing.
+- Check by eye at 768 and 1440 px: a list where some rows are links and some are not. At 390 px:
+  a list with long names.
   Screenshots and tests that pin row heights or the place of an amount change.
 
 ```json aurora-entry
@@ -54,6 +61,17 @@
       },
       "story": "components-data-display-list-query-queryrow--many",
       "design": ["lists", "layout", "status"]
+    },
+    {
+      "components": ["entity-row", "styles"],
+      "look": "changed",
+      "was": "In a compact row on a phone a word of up to 21 letters that did not fit beside the amount stayed whole, and the amount dropped to a line of its own between the name and the facts.",
+      "now": "Such a word is hyphenated where the browser can, and the amount stays beside the name on the first line.",
+      "keep": {
+        "manual": "No setting keeps such a word whole. `phoneLayout=\"regular\"` on an EntityRow or an EntityList gives the name its line alone, with the amount on a line under the facts."
+      },
+      "story": "components-data-display-entityrow--phone-real-lengths",
+      "design": ["lists", "type"]
     }
   ]
 }

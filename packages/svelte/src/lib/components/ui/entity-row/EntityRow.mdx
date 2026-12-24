@@ -69,9 +69,12 @@ the browser, under the name in every row once one does not fit its line. A
 in a compact phone row.
 
 In a `compact` row a status keeps one line in its pill and takes no room from
-the name. The name wraps between words; a word that does not fit beside the
-amount sends the amount to the next line, and only a word longer than the row is
-broken or, where the page's `lang` allows it, hyphenated. Once one row of a list
+the name. The name wraps between words; a long word that does not fit beside the
+amount is hyphenated, so the amount stays on the first line. That needs the
+page's `lang` and a browser with a dictionary for it: without one the word stays
+whole, the amount goes to the next line, and only a word longer than the row is
+broken. Which words count as long depends on the row's width: from 13 letters
+under 22rem, from 16 under 24rem, from 20 above. Once one row of a list
 has actions, its other rows keep that column free, so all amounts end on one
 edge. A list none of whose rows has actions keeps nothing free.
 Lists that stand as one, a list per month, share the edge inside a box with

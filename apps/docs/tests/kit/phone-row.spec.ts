@@ -3,7 +3,7 @@
  * the amount at the end of the name's line and the status on the facts' line,
  * `regular` gives them a line of their own. Whatever the width or the text
  * size, nothing in a row overlaps, every amount ends on one edge, a status
- * never wraps in its pill and a name never breaks inside a word that fits.
+ * never wraps in its pill and a name never breaks inside a short word.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -153,7 +153,12 @@ for (const { width, text } of [
   });
 }
 
-for (const width of [390, 360]) {
+// The letters from which a word may be hyphenated, by the row's width: 358px
+// at 390 (22rem and up), 328px at 360.
+for (const { width, long } of [
+  { width: 390, long: 16 },
+  { width: 360, long: 13 },
+]) {
   test(`content of real length at ${width}: whole words, a status on one line, no overlap`, async ({
     page,
   }) => {
@@ -171,7 +176,7 @@ for (const width of [390, 360]) {
         .evaluateAll((all) => all.map((p) => p.getBoundingClientRect().height));
       expect(pills).toHaveLength(7);
       for (const height of pills) expect(height).toBeLessThan(28);
-      // A word on two lines: only one that is longer than the row (22 letters).
+      // A word on two lines: only a long one, which made room for the amount.
       const broken = await list
         .locator('[data-slot="entity-row-title"] > span:first-child')
         .evaluateAll((names) =>
@@ -186,11 +191,11 @@ for (const width of [390, 360]) {
               const tops = new Set(
                 [...range.getClientRects()].map((r) => Math.round(r.top)),
               );
-              return tops.size > 1 && word[0].length < 22 ? [word[0]] : [];
+              return tops.size > 1 ? [word[0]] : [];
             });
           }),
         );
-      expect(broken).toEqual([]);
+      expect(broken.filter((word) => word.length < long)).toEqual([]);
       // Rows with and without a kebab end their amounts and statuses on one edge.
       const edges = await list
         .locator('[data-slot="entity-row-trail"] > *')

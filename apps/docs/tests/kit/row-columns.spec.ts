@@ -6,6 +6,8 @@
  *   row keeps that column free and is as tall as the others.
  * - From 30rem the amounts end on one edge and the statuses start on one,
  *   without a width from the app.
+ * - On a phone an amount stands beside the name's first line, also where the
+ *   name begins with a word too long for the room: it is hyphenated.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -345,3 +347,91 @@ test("a trail the app lays out itself keeps its layout", async ({ page }) => {
     });
   await expect(list).not.toHaveAttribute("data-row-trail");
 });
+
+/** The rows whose amount is not level with the name's first line. */
+const dropped = (rows: Row[]) =>
+  rows
+    .filter(
+      ({ amount, name }) =>
+        amount &&
+        Math.abs(
+          (amount.top + amount.bottom) / 2 - (name.top + name.bottom) / 2,
+        ) >= 3,
+    )
+    .map((r) => r.title);
+
+/** The list's rows, `width` wide whatever the page around them leaves. */
+async function phoneList(page: Page, width: number, lang: string) {
+  await open(page, `${ROW}--phone-real-lengths`, 390);
+  const list = page.getByTestId(`real-${lang}-compact`);
+  await list.evaluate((el, w) => {
+    const frame = el.parentElement!;
+    frame.style.width = `${w}px`;
+    frame.style.maxWidth = "none";
+  }, width);
+  await settled(page);
+  return list;
+}
+
+// 358px is the list on a phone of 390; 320px is a list from edge to edge on
+// the smallest one. Under 20rem a row has the regular layout, which has no
+// amount beside the name (phone-row.spec.ts).
+for (const { width, langs } of [
+  { width: 358, langs: ["de", "en"] },
+  { width: 320, langs: ["de", "en"] },
+  { width: 440, langs: ["de", "en"] },
+]) {
+  test(`an amount stays on the name's first line in a row of ${width}px`, async ({
+    page,
+  }) => {
+    for (const lang of langs) {
+      const list = await phoneList(page, width, lang);
+      const rows = await measure(list);
+      expect(rows).toHaveLength(8);
+      expect(dropped(rows), lang).toEqual([]);
+      expect(spread(amountEnds(rows))).toBeLessThan(0.5);
+    }
+  });
+}
+
+for (const width of [358, 320, 288]) {
+  test(`without a dictionary nothing is cut or overflows in a row of ${width}px`, async ({
+    page,
+  }) => {
+    const list = await phoneList(page, width, "de");
+    // A language no browser hyphenates.
+    await list.evaluate((el) => el.setAttribute("lang", "zxx"));
+    await settled(page);
+    const faults = await list
+      .locator('[data-slot="entity-row"]')
+      .evaluateAll((rows) =>
+        rows.flatMap((row) => {
+          const grid = row.querySelector('[data-slot="entity-row-grid"]')!;
+          const edge =
+            grid.getBoundingClientRect().right -
+            Number.parseFloat(getComputedStyle(grid).paddingInlineEnd);
+          const lines = (el: Element) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return [...range.getClientRects()];
+          };
+          const name = row.querySelector('[data-slot="entity-row-title"] > *')!;
+          const amount = row.querySelector(
+            '[data-slot="entity-row-trail"] > :last-child',
+          )!;
+          const out = [...lines(name), ...lines(amount)].some(
+            (r) => r.right > edge + 1,
+          );
+          const over = lines(name).some((a) =>
+            lines(amount).some(
+              (b) =>
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3,
+            ),
+          );
+          return out || over ? [name.textContent!.trim()] : [];
+        }),
+      );
+    expect(faults).toEqual([]);
+  });
+}
