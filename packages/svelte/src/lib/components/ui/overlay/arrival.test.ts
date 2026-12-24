@@ -48,14 +48,15 @@ describe.each([
 
   it("stands when its motion is over, one that was redirected included; a pulse, a paused and a scroll-driven one are no motion in", async () => {
     const timing = (endTime: number) => ({ getComputedTiming: () => ({ endTime }) });
-    const pulse = { playState: "running", effect: timing(Infinity), finished: new Promise(() => {}) };
+    const { timeline } = document;
+    const pulse = { playState: "running", timeline, effect: timing(Infinity), finished: new Promise(() => {}) };
     const paused = { ...pulse, playState: "paused", effect: timing(250) };
     const scrolled = { ...pulse, timeline: {}, effect: timing(250) };
     const running: { playState: string; effect: unknown; finished: Promise<void>; end: () => void }[] = [];
     const move = () => {
       let end = () => {};
       const finished = new Promise<void>((resolve) => (end = resolve));
-      const motion = { playState: "running", effect: timing(250), finished, end };
+      const motion = { playState: "running", timeline, effect: timing(250), finished, end };
       running.push(motion);
       return motion;
     };
