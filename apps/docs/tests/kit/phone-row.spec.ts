@@ -683,6 +683,9 @@ test("components-data-display-entityrow--phone-status-first: rows without facts,
       const r = node.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
     };
+    const dot = () =>
+      getComputedStyle(part(6, "trail").firstElementChild!, "::after").content;
+    const withFacts = dot();
     document.documentElement.dir = "rtl";
     const rtl = {
       title: box(part(3, "title")),
@@ -690,15 +693,19 @@ test("components-data-display-entityrow--phone-status-first: rows without facts,
       clip: getComputedStyle(part(3, "body")).clipPath,
     };
     document.documentElement.dir = "ltr";
-    for (const i of [0, 1, 6]) part(i, "meta").remove();
+    // As EntityRow writes a row without `meta`.
+    for (const i of [0, 1, 6]) {
+      part(i, "meta").remove();
+      part(i, "trail").removeAttribute("data-after-facts");
+    }
     part(0, "trail").firstElementChild!.remove();
     part(1, "trail").lastElementChild!.remove();
     return {
       rtl,
       amount: [box(part(0, "title")), box(part(0, "trail").firstElementChild!)],
       pill: [box(part(1, "title")), box(part(1, "trail").firstElementChild!)],
-      dot: getComputedStyle(part(6, "trail").firstElementChild!, "::after")
-        .content,
+      withFacts,
+      dot: dot(),
     };
   });
   const middle = (b: { top: number; bottom: number }) => (b.top + b.bottom) / 2;
@@ -707,6 +714,7 @@ test("components-data-display-entityrow--phone-status-first: rows without facts,
   const [title, pill] = read.pill;
   expect(pill!.left).toBeCloseTo(title!.left, 0);
   expect(pill!.top).toBeGreaterThanOrEqual(title!.bottom + 2);
+  expect(read.withFacts).toContain("·");
   expect(read.dot).toBe("none");
   expect(read.rtl.status.right).toBeCloseTo(read.rtl.title.right, 0);
   // top, right, bottom, left: the clipped strip is at the right.

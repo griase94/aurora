@@ -263,7 +263,11 @@
 			{/if}
 
 			{#if trailing}
-				<div data-slot="entity-row-trail" class={cn('shrink-0', trailingClass)}>
+				<div
+					data-slot="entity-row-trail"
+					data-after-facts={meta ? '' : undefined}
+					class={cn('shrink-0', trailingClass)}
+				>
 					{@render trailing()}
 				</div>
 			{/if}

@@ -143,6 +143,19 @@ describe("EntityRow", () => {
     ).toBeTruthy();
   });
 
+  it("the trail says whether facts stand before it", () => {
+    const trail = () => row().querySelector('[data-slot="entity-row-trail"]')!;
+    const { unmount } = render(EntityRowTest, {
+      props: { title: "Anna", withTrailing: true },
+    });
+    expect(trail().hasAttribute("data-after-facts")).toBe(false);
+    unmount();
+    render(EntityRowTest, {
+      props: { title: "Anna", withMeta: true, withTrailing: true },
+    });
+    expect(trail().hasAttribute("data-after-facts")).toBe(true);
+  });
+
   it("trailingClass lands on the trailing wrapper beside its defaults", () => {
     render(EntityRowTest, {
       props: { title: "Anna", withTrailing: true, trailingClass: "@max-lg:self-start" },

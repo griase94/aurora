@@ -18,6 +18,7 @@ itself (a named region), so a keyboard can scroll it.
 <script lang="ts">
 	import { cn } from "../../../utils.js";
 	import { getDialogContext } from "../dialog/context.js";
+	import { watchContent } from "../overlay/watch-content.js";
 
 	let { ref = $bindable(null), class: className, children, ...restProps }: SheetBodyProps = $props();
 
@@ -50,11 +51,10 @@ itself (a named region), so a keyboard can scroll it.
 		};
 		update();
 		el.addEventListener("scroll", update, { passive: true });
-		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-		ro?.observe(el);
+		const unwatch = watchContent(el, update);
 		return () => {
 			el.removeEventListener("scroll", update);
-			ro?.disconnect();
+			unwatch();
 		};
 	});
 </script>
@@ -69,7 +69,13 @@ itself (a named region), so a keyboard can scroll it.
 	tabindex={focusRegion ? 0 : undefined}
 	role={focusRegion ? "region" : undefined}
 	aria-labelledby={focusRegion ? titleId : undefined}
-	class={cn("isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain", className)}
+	class={cn(
+		"isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain",
+		// Short window: the whole surface scrolls as one, the Body with it; it
+		// still fills a tall side sheet, so the footer stands at the end.
+		"in-[[data-slot=sheet-content][data-short]]:flex-[1_0_auto] in-[[data-slot=sheet-content][data-short]]:min-h-auto in-[[data-slot=sheet-content][data-short]]:overflow-visible",
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}
