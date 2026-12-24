@@ -15,8 +15,8 @@ const CLASSES = new RegExp(
 );
 /** `property: value`, up to the end of the declaration. */
 const DECLARATION = /(?<![\w-])([a-z-]+)\s*:\s*([^;{}]+)/gi;
-/** What may hold a colour that is none on the screen: an address, a fallback. */
-const NOT_SHOWN = /url\([^)]*\)|,\s*[^(),]*(?:\([^()]*\))?\s*\)/g;
+/** What may hold a colour that is none on the screen: an address, a `var()` with its fallback. */
+const NOT_SHOWN = /url\([^)]*\)|var\((?:[^()]|\([^()]*\))*\)/g;
 const blank = (/** @type {string} */ s) => " ".repeat(s.length);
 
 /** @type {import("../screen-rules.mjs").ScreenRule} */
@@ -32,6 +32,10 @@ export default {
     bad: [
       "<style>\n  .track {\n    background: #c9ccd3;\n  }\n</style>",
       { path: "a.css", text: ".a { border: 1px solid rgb(0 0 0 / 0.1); }" },
+      {
+        path: "a.css",
+        text: ".a { background: linear-gradient(var(--au-surface), #fff); }",
+      },
       '<p class="text-red-600">x</p>',
       '<p class="p-2 dark:bg-[#111827]">x</p>',
       '<p style="color: #fff">x</p>',
@@ -69,10 +73,7 @@ export default {
         const [whole, property = "", value = ""] = d;
         if (property.startsWith("--") || property.includes("mask")) continue;
         const from = at + d.index + whole.length - value.length;
-        // a fallback is the last part of a `var(…)`
-        const shown = value.includes("var(")
-          ? value.replace(NOT_SHOWN, blank)
-          : value.replace(/url\([^)]*\)/g, blank);
+        const shown = value.replace(NOT_SHOWN, blank);
         for (const c of shown.matchAll(COLOUR))
           found.push([c[0], from + c.index]);
       }
