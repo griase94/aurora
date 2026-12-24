@@ -8,14 +8,5 @@
     "reason": "The amount is cut in the narrow frame of the overview.",
     "owner": "data",
     "widths": [320]
-  },
-  {
-    "story": "components-data-display-listhead--view-switch",
-    "rule": "empty-control",
-    "part": "toolbar-row > segmented-control · button[role=radio]",
-    "kind": "known",
-    "reason": "The view switch shows no glyphs: its data has none.",
-    "owner": "data",
-    "widths": [768, 1440, 3440]
   }
 ]

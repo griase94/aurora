@@ -1,7 +1,7 @@
 # The whole of main, every night: lint, types and the unit lane, every kit shard, the Atlas build and
-# sweep, the router adapter in a SvelteKit app on each major, the kit's visual
-# baselines in the pinned container (advisory), the
-# licences of what the packages install, and a secret scan of the whole
+# sweep, the router adapter in a SvelteKit app on each major, the geometry of
+# every story, the kit's visual baselines in the pinned container (advisory),
+# the licences of what the packages install, and a secret scan of the whole
 # history. Pull requests run only what their diff reaches (ci.yml), so this is
 # where two changes that break each other show up, and a style of one component
 # that changes another one with no import between them.
@@ -24,14 +24,21 @@ on:
     # both on time and the usual delay are night.
     - cron: "17 21 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "The jobs to run (geometry: that sweep alone, for a branch that changes its rules or its list)"
+        type: choice
+        options: [everything, geometry]
+        default: everything
 
 permissions:
   contents: read
 
 # One run per commit; a second start on the same commit waits instead of
-# cancelling the first.
+# cancelling the first. A geometry sweep on its own never takes the place of a
+# waiting night.
 concurrency:
-  group: kit-nightly-${{ github.sha }}
+  group: kit-nightly-${{ github.sha }}-${{ inputs.only == 'geometry' && 'geometry' || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -39,6 +46,7 @@ jobs:
   # requests that were green apart can break each other here too.
   fast:
     name: static and unit
+    if: ${{ inputs.only != 'geometry' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -59,6 +67,7 @@ jobs:
 
   kit:
     name: kit (${{ matrix.shard }}/10)
+    if: ${{ inputs.only != 'geometry' }}
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -104,6 +113,7 @@ jobs:
 
   atlas:
     name: atlas (${{ matrix.shard }}/2)
+    if: ${{ inputs.only != 'geometry' }}
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -164,6 +174,7 @@ jobs:
   # router differently shows here.
   sveltekit:
     name: sveltekit ${{ matrix.kit }}
+    if: ${{ inputs.only != 'geometry' }}
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -203,11 +214,87 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # Every story at five widths in both themes, against the rules of
+  # apps/docs/tests/kit/_helpers/geometry-lint.ts and the list of excused parts
+  # beside the spec. It opens every story, so pull requests do not run it. A
+  # finding makes the night red like any other job.
+  geometry:
+    name: geometry (${{ matrix.shard }}/2)
+    # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright Chromium (cached)
+        uses: ./.github/actions/playwright-chromium
+      - name: Build the Handbook
+        run: pnpm kit:build
+      - name: Geometry of every story
+        # Below the job's limit: a step that runs out of time fails, and the
+        # uploads still run; a job that does is cancelled, and they do not.
+        timeout-minutes: 45
+        env:
+          SHARD: ${{ matrix.shard }}/2
+          GEOMETRY_DUMP: ${{ github.workspace }}/test-results/geometry
+        run: |
+          set -o pipefail
+          bash apps/docs/tests/kit/run-kit-tests.sh geometry-lint.spec.ts --shard="$SHARD" | tee "$RUNNER_TEMP/geometry.log"
+      - name: The result in the run's summary
+        if: ${{ !cancelled() }}
+        env:
+          SHARD: ${{ matrix.shard }}/2
+        run: |
+          log="$RUNNER_TEMP/geometry.log"
+          [ -f "$log" ] || echo "The sweep did not start." > "$log"
+          {
+            echo "### Geometry of every story, shard $SHARD"
+            echo '```text'
+            # The runner's closing lines: which tests are red, and the counts.
+            sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -n 40 | cut -c1-300 | sed "s/\`/'/g"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      # On a green run too: the list is corrected from it.
+      - name: Keep every finding, excused ones included
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: geometry-findings-${{ matrix.shard }}
+          path: test-results/geometry/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Keep the traces and screenshots of a red shard
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: geometry-shard-${{ matrix.shard }}
+          path: |
+            test-results/kit/
+            test-results/kit-shard-*.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Advisory until the baselines have held for a while: the verdict reports
   # the outcome and files nothing for it. Baselines are rewritten with
   # baselines.yml.
   visual:
     name: kit visual (advisory)
+    if: ${{ inputs.only != 'geometry' }}
     # 24.04, the host of ci.yml's kit job, whose shard 1 runs the same comparison; unpin together with it.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -247,6 +334,7 @@ jobs:
   # ships the material itself.
   licenses:
     name: licences
+    if: ${{ inputs.only != 'geometry' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -281,6 +369,7 @@ jobs:
   # against the checksum database, so the version tag pins the bytes.
   gitleaks:
     name: gitleaks (full history)
+    if: ${{ inputs.only != 'geometry' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -293,7 +382,7 @@ jobs:
 
   verdict:
     name: nightly verdict
-    needs: [fast, kit, atlas, sveltekit, visual, licenses, gitleaks]
+    needs: [fast, kit, atlas, sveltekit, geometry, visual, licenses, gitleaks]
     # After any result of those jobs, but not in a night that someone stopped:
     # that is no verdict on main either way. A job that ran into its time limit
     # ends "cancelled" too, and there this job runs, because the condition asks
