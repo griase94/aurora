@@ -72,27 +72,27 @@ const FIRMER_IN_LIGHT: Table = { "au-warn-edge": "251 198 137 / 1" };
 
 /**
  * And in Dark the tint, its hover and the tile of critical, which were a brown
- * close to warn's: they are drawn from a cooler red. Its edge, the faintest in
- * Dark, is drawn from the mark.
+ * close to warn's: the tints are drawn from a cooler red. Its edge, the faintest
+ * in Dark, and its tile are drawn from the text's lighter red.
  */
 const COOLER_IN_DARK: Record<string, Table> = {
   default: {
     "au-critical-tint": "75 35 40 / 1",
     "au-critical-tint-hover": "88 37 44 / 1",
     "au-critical-edge": "122 66 73 / 1",
-    "au-critical-tile": "254 19 95 / 0.28",
+    "au-critical-tile": "255 119 119 / 0.18",
   },
   neutral: {
     "au-critical-tint": "74 35 40 / 1",
     "au-critical-tint-hover": "87 37 44 / 1",
     "au-critical-edge": "122 67 65 / 1",
-    "au-critical-tile": "254 19 95 / 0.28",
+    "au-critical-tile": "255 119 119 / 0.18",
   },
   sample: {
     "au-critical-tint": "74 35 40 / 1",
     "au-critical-tint-hover": "87 37 44 / 1",
     "au-critical-edge": "121 68 66 / 1",
-    "au-critical-tile": "254 19 95 / 0.28",
+    "au-critical-tile": "255 119 119 / 0.18",
   },
 };
 /** A painted colour with whole channels: what a screen shows. */
