@@ -1,0 +1,189 @@
+/**
+ * A scrolled list and what is pinned over it. Nothing readable stands behind
+ * pinned chrome: on a phone the list's head rests right under the shell's bar
+ * with its title in sight, and no text of the list is painted in either. In a
+ * box that scrolls by itself, and without a shell, the head rests at the top.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+const IN_SHELL = "components-data-display-listhead--in-shell";
+const IN_BOX = "components-data-display-listhead--in-scrolling-box";
+const NO_SHELL = "patterns-list-page--compose";
+
+async function open(page: Page, id: string, width: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(storyUrl(id), { waitUntil: "load" });
+  await page.locator('[data-slot="list-head-bar"]').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** Lines of the list's rows that show through in a strip of the window. */
+function rowTextIn(page: Page, top: number, bottom: number) {
+  return page.evaluate(
+    ([from, to]) => {
+      const seen: string[] = [];
+      for (const row of document.querySelectorAll(
+        '[data-slot="entity-list"] [data-slot="entity-row"]',
+      )) {
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent!.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const r of range.getClientRects()) {
+            const y = r.top + r.height / 2;
+            if (y <= from! || y >= to!) continue;
+            const hit = document.elementFromPoint(r.left + r.width / 2, y);
+            if (hit && row.contains(hit)) seen.push(n.textContent!.trim());
+          }
+        }
+      }
+      return seen;
+    },
+    [top, bottom],
+  );
+}
+
+const box = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom };
+    });
+
+for (const width of [320, 390]) {
+  test(`${IN_SHELL}: the head rests under the shell's bar at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, IN_SHELL, width);
+    // Several places, so a row's gap is not what makes it pass.
+    for (const y of [420, 647, 903]) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await expect(
+        page.locator('[data-slot="list-head-bar"][data-stuck]'),
+      ).toHaveCount(1);
+      const shell = await box(page, '[data-slot="app-shell-topbar"]');
+      const head = await box(page, '[data-slot="list-head-bar"]');
+      const title = await box(page, '[data-slot="list-head-bar"] h1');
+      expect(Math.abs(head.top - shell.bottom)).toBeLessThanOrEqual(1);
+      expect(title.top).toBeGreaterThanOrEqual(shell.bottom - 0.5);
+      expect(await rowTextIn(page, 0, head.bottom)).toEqual([]);
+      const fill = await page
+        .locator('[data-slot="list-head-bar"]')
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(fill).not.toMatch(/, 0\)$|\/ 0\)$|^transparent$/);
+    }
+  });
+}
+
+test(`${IN_SHELL}: a row focused backwards is not behind the head at 390`, async ({
+  page,
+}) => {
+  await open(page, IN_SHELL, 390);
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  const link = page.locator('[data-slot="entity-row-link"]').nth(4);
+  await link.focus();
+  const head = await box(page, '[data-slot="list-head-bar"]');
+  const row = await page
+    .locator('[data-slot="entity-row"]')
+    .nth(4)
+    .evaluate((el) => el.getBoundingClientRect().top);
+  expect(row).toBeGreaterThanOrEqual(head.bottom - 1);
+  // The page itself keeps the room, for what is no row (a button, a field).
+  const kept = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+  );
+  expect(kept).toBeGreaterThanOrEqual(head.bottom);
+});
+
+test(`${IN_SHELL}: from 768 the head scrolls away and no row stands behind the bar`, async ({
+  page,
+}) => {
+  await open(page, IN_SHELL, 768);
+  await page.evaluate(() => window.scrollTo(0, 640));
+  const shell = await box(page, '[data-slot="app-shell-topbar"]');
+  const head = await box(page, '[data-slot="list-head-bar"]');
+  expect(head.bottom).toBeLessThan(shell.bottom);
+  expect(await rowTextIn(page, 0, shell.bottom)).toEqual([]);
+});
+
+test(`${IN_BOX}: the head rests at the top of its own box at 390`, async ({
+  page,
+}) => {
+  await open(page, IN_BOX, 390);
+  await page.getByTestId("scrolling-box").evaluate((el) => el.scrollTo(0, 500));
+  await expect(
+    page.locator('[data-slot="list-head-bar"][data-stuck]'),
+  ).toHaveCount(1);
+  const frame = await box(page, '[data-testid="scrolling-box"]');
+  const head = await box(page, '[data-slot="list-head-bar"]');
+  expect(Math.abs(head.top - frame.top)).toBeLessThanOrEqual(1);
+  expect(await rowTextIn(page, frame.top, head.bottom)).toEqual([]);
+});
+
+test(`${NO_SHELL}: without a shell the head rests at the window's top at 390`, async ({
+  page,
+}) => {
+  await open(page, NO_SHELL, 390);
+  await page
+    .locator('[data-slot="list-body"]')
+    .first()
+    .evaluate((el) => (el.style.minHeight = "2000px"));
+  await page.evaluate(() => window.scrollTo(0, 400));
+  expect(await page.evaluate(() => window.scrollY)).toBe(400);
+  const head = await box(page, '[data-slot="list-head-bar"]');
+  expect(Math.abs(head.top)).toBeLessThanOrEqual(1);
+});
+
+test(`${IN_SHELL}: the head pins only while it takes at most 40 % of the room under the shell's bar`, async ({
+  page,
+}) => {
+  await open(page, IN_SHELL, 390);
+  const bar = page.locator('[data-slot="list-head-bar"]');
+  const position = () => bar.evaluate((el) => getComputedStyle(el).position);
+  const grow = (px: number) =>
+    bar.evaluate((el, h) => (el.style.minHeight = `${h}px`), px);
+  const shell = await box(page, '[data-slot="app-shell-topbar"]');
+  const over = shell.bottom - shell.top;
+  expect(over).toBeGreaterThan(0);
+  await expect.poll(position).toBe("sticky");
+  // Fits 40 % of the window, not 40 % of what the shell's bar leaves of it.
+  await grow((844 - over / 2) * 0.4);
+  await expect.poll(position).not.toBe("sticky");
+  await grow((844 - over) * 0.4 - 10);
+  await expect.poll(position).toBe("sticky");
+});
+
+test(`${IN_BOX}: a box that stops scrolling hands the room for focus to the page`, async ({
+  page,
+}) => {
+  await open(page, IN_BOX, 390);
+  const frame = page.getByTestId("scrolling-box");
+  const kept = () =>
+    page.evaluate(() => [
+      document.documentElement.style.scrollPaddingTop !== "",
+      document.querySelector<HTMLElement>('[data-testid="scrolling-box"]')!
+        .style.scrollPaddingTop !== "",
+    ]);
+  await expect.poll(kept).toEqual([false, true]);
+  await frame.evaluate((el) => (el.style.overflowY = "visible"));
+  await page.setViewportSize({ width: 390, height: 860 });
+  await expect.poll(kept).toEqual([true, false]);
+});
+
+test("a scrolling box that resets --list-head-h keeps a row's focus room at 390", async ({
+  page,
+}) => {
+  await open(page, IN_SHELL, 390);
+  const list = page.locator('[data-slot="entity-list"]').first();
+  await list.evaluate((el) => el.style.setProperty("--list-head-h", "0px"));
+  const margin = await list
+    .locator('[data-slot="entity-row-link"]')
+    .first()
+    .evaluate((el) => parseFloat(getComputedStyle(el).scrollMarginTop));
+  expect(margin).toBeGreaterThanOrEqual(8);
+});
