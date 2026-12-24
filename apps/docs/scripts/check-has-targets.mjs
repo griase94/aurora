@@ -10,18 +10,19 @@
 // only, so a browser test finds it now and then). One such rule is enough, on every
 // page of every app that loads the CSS.
 //
-// The way out: name the target (`> :where([data-slot="bar"], [data-slot="main"])`
-// adds no weight), or ask without `:has()`: by a part that is on the path anyway
+// The way out: name the target by a class or an attribute only it has
+// (`> :where([data-bar], [data-main])` adds no weight), or ask without `:has()`: by a part that is on the path anyway
 // (row-phone.css) or by an attribute the component writes. Tailwind's `group-has-*`
 // is always such a rule. A `:has()` on the target itself is none, and neither is one
 // with a `+` or a `~` right behind it: that restyles siblings only.
 //
-// A second list is a report and fails nothing yet. Behind a `:has()` a tag or a
-// `[data-slot=…]` is a name most elements share: in a list of 200 rows such a rule
-// restyles every row when five of them change (6,311 elements instead of 370 with
-// all of them gone). A class, or an attribute only the target has, costs nothing.
+// A second list is a report and fails nothing yet: targets behind a `:has()` that
+// have only a tag or a `[data-slot=…]` for a name. Most elements share those, so in a
+// long list such a rule can restyle every row when a few change (on a list of 200
+// rows where five change: 6,311 elements a time, 370 without these rules). A name
+// that every row's parts share costs the same, and this check cannot see that.
 //
-// The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, each
+// The shapes of the first list in tests/unit/kit-has-targets.test.ts were measured in Chromium, each
 // on a page of 2,000 elements.
 //
 // Reads every .css file of the build and exits 1 with one line per selector. Not
@@ -91,7 +92,9 @@ const anyName = (rest) =>
 /** The same without what most elements share: a tag, `data-slot`. */
 const ownName = (rest) =>
   /[.#]|\[/.test(
-    rest.replace(/::?[a-z-]+/g, "").replace(/\[data-slot[^\]]*\]/g, ""),
+    rest
+      .replace(/::?[a-z-]+/g, "")
+      .replace(/\[data-slot(?![\w-])[^\]]*\]/g, ""),
   );
 
 /**
@@ -203,12 +206,16 @@ function main() {
     console.log(
       `✓ :has(): every target behind one has a name (${asking} selectors in ${files.length} CSS files)`,
     );
-  const shared = new Set(all.flatMap(([, css]) => sharedHasTargets(css)));
-  if (shared.size) {
+  const shared = all
+    .map(([file, css]) => [file, [...new Set(sharedHasTargets(css))]])
+    .filter(([, selectors]) => selectors.length);
+  if (shared.length)
     console.log(
-      `\n! ${shared.size} selectors behind a :has() name their target only by a tag or a [data-slot]. In a long list each restyles every row when one changes. A report, no failure; a new rule names its target by a class or an attribute of its own:`,
+      "\n! :has(): a report, no failure. Only a tag or a [data-slot] names the target of the selectors below, and most elements have those: in a long list such a rule can restyle every row when a few change. In a new rule, name the target by a class or an attribute only it has:",
     );
-    for (const selector of shared) console.log(`  ${selector}`);
+  for (const [file, selectors] of shared) {
+    console.log(`  ${relative(root, file)}: ${selectors.length}`);
+    for (const selector of selectors) console.log(`    ${selector}`);
   }
   process.exit(bad ? 1 : 0);
 }

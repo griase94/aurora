@@ -90,6 +90,8 @@ describe("a target behind a :has() with a name that most elements share", () => 
     ".row:has(.x)>:is(th,td)",
     ":is(.page>.column,.shell:has(.x)>:where([data-slot=bar],[data-slot=main]))",
     ".row:has(.x)>[data-slot=body]::before",
+    ".row:has(.x) :is(.title,span)",
+    ".row:has(.x)>.title+span",
   ])("is reported: %s", (selector) => {
     expect(shared(selector)).toEqual([selector]);
   });
@@ -97,6 +99,8 @@ describe("a target behind a :has() with a name that most elements share", () => 
   it.each([
     ".row:has(.x) .title",
     ".row:has(.x) [data-title]",
+    ".row:has(.x) [data-slot-title]",
+    ".row:has(.x) :is(.title,.body)",
     ".row:has(.x) [data-slot=title].title",
     ".row:has(.x)",
     ".row:has(.x)+[data-slot=title]",
@@ -149,9 +153,14 @@ describe("the script", () => {
 
   it("reports a target with a shared name and passes", () => {
     const r = run({ "a.css": ".a:has(.b) [data-slot=c]{top:0}" });
-    expect(r.out).toContain("1 selectors behind a :has()");
-    expect(r.out).toContain(".a:has(.b) [data-slot=c]");
+    expect(r.out).toContain("a.css: 1\n    .a:has(.b) [data-slot=c]");
     expect(r.code).toBe(0);
+  });
+
+  it("fails for a nameless target beside a reported one", () => {
+    const r = run({ "a.css": ".a:has(.b) [data-slot=c],.a:has(.b)>*{top:0}" });
+    expect(r.out).toContain("a.css: 1\n    .a:has(.b) [data-slot=c]");
+    expect(r.code).toBe(1);
   });
 
   it("names the file and the selector", () => {
