@@ -240,7 +240,7 @@
 	{/snippet}
 </Story>
 
-<Story name="Containers" exportName="Containers" tags={["!dev"]}>
+<Story name="Containers" exportName="Containers">
 	{#snippet template()}
 		<div class="flex flex-col items-start gap-4">
 			<Delta value={4120} previous={3650} period="the same months of last year" />

@@ -9,7 +9,8 @@
     { name: "May", balance: 3720 },
     { name: "Jun", balance: 4120 },
   ];
-  const euro = new Intl.NumberFormat("en", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const euro = (amount: number) =>
+    amount.toLocaleString("en", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 </script>
 
 <Sparkline
@@ -17,5 +18,5 @@
   items={months}
   getLabel={(month) => month.name}
   getValue={(month) => month.balance}
-  format={(value) => euro.format(value)}
+  format={euro}
 />

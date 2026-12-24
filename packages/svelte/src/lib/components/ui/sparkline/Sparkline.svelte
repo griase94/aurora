@@ -236,7 +236,7 @@
 			</div>
 		</div>
 	{:else}
-		<p class="sparkline-empty" data-slot="sparkline-empty"><span class="sr-only">{label}: </span>{t.empty}</p>
+		<p class="sparkline-empty" data-slot="sparkline-empty"><span class="sr-only">{`${label}: `}</span>{t.empty}</p>
 	{/if}
 </div>
 

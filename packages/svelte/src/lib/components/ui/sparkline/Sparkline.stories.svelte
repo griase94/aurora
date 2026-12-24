@@ -295,7 +295,7 @@
 	{/snippet}
 </Story>
 
-<Story name="Containers" exportName="Containers" tags={["!dev"]}>
+<Story name="Containers" exportName="Containers">
 	{#snippet template()}
 		<div class="flex flex-col gap-8">
 			<Sparkline label="Balance, last 12 months" items={MONTHS} {getLabel} {getValue} format={euro} />
