@@ -398,6 +398,8 @@ function prepare(task, target, { pack, ref = "HEAD", reuse }) {
     "-m",
     HANDED_OVER,
   );
+  // checks that compare with main find it, as in a clone
+  sh("git", "update-ref", "refs/remotes/origin/main", "HEAD");
   return dir;
 }
 
