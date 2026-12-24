@@ -12,7 +12,7 @@
     {
       "components": ["date-field"],
       "look": "changed",
-      "was": "Under the mouse the chosen day of the calendar lost its fill, and its light figure with it.",
+      "was": "Under the mouse the chosen day of the calendar lost its fill, and its light figure stood on the hover's light ground.",
       "now": "It keeps its fill.",
       "keep": {
         "none": "defect",
