@@ -26,7 +26,7 @@
 		 * wide; `--au-disclosure-leading-size` sets another width.
 		 */
 		leading?: Snippet;
-		/** What the closed row already says at its end: a count, a sum, a status. Text only; it is part of the row's name. */
+		/** What the closed row already says at its end: a count, a sum, a status. It goes under the title where that would keep less than 10rem beside it. Text only; it is part of the row's name. */
 		trailing?: Snippet;
 		/** Buttons, a menu or a link of the row. They stand beside the pressable part, not inside it. */
 		actions?: Snippet;
@@ -42,7 +42,7 @@
 		key?: string;
 		/** The row can be read and focused, but a press does not open it. A form check or an ErrorSummary link still does, when the field it is about is inside: a person has to see what holds the form back. */
 		disabled?: boolean;
-		/** Why it cannot be opened, shown under the title while `disabled`. */
+		/** Why it cannot be opened, shown under the title while `disabled`; a lock then takes the chevron's place. */
 		reason?: string;
 		/**
 		 * Mounts the content on the first opening. Until then neither
@@ -87,6 +87,7 @@
 	 */
 	import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
 	import LoaderCircle from "@lucide/svelte/icons/loader-circle";
+	import Lock from "@lucide/svelte/icons/lock";
 	import { cn } from "../../../utils.js";
 	import { useMessages } from "../_shared/aurora-context.js";
 	import { openAtOnce, REVEAL_EVENT } from "../_shared/open-details.js";
@@ -267,6 +268,8 @@
 		{#if pending}
 			<LoaderCircle aria-hidden="true" class="motion-safe:animate-spin motion-reduce:animate-pulse" />
 			<span class="sr-only">{t.pending}</span>
+		{:else if disabled && reason}
+			<Lock aria-hidden="true" class="size-3.5" />
 		{:else}
 			<!-- Until the script is there only the native `open` turns it: a person may have closed the server's open row. -->
 			<ChevronSlide dir={side === "start" ? "right" : "down"} open={hydrated && shown} />

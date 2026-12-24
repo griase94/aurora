@@ -121,6 +121,11 @@ describe("Disclosure", () => {
     render(Single, { props: { disabled: true, reason: "Not yet checked." } });
     expect(row().getAttribute("aria-disabled")).toBe("true");
     expect(row().textContent).toContain("Not yet checked.");
+    // A lock, not a chevron that promises to open.
+    expect(row().querySelector('[data-slot="chevron-slide"]')).toBeNull();
+    expect(
+      row().querySelector('[data-slot="disclosure-chevron"] > svg'),
+    ).not.toBeNull();
     await press(row());
     expect(details().open).toBe(false);
   });
