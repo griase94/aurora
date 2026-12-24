@@ -23,7 +23,7 @@ import Harness from "./StickyActionBar.test.svelte";
 
 /** The gutter and the free room of the page's column, on both sides. */
 const COLUMN =
-  "px-[calc(var(--au-page-room-start,0px)_+_var(--au-page-pad,1rem))_calc(var(--au-page-room-end,0px)_+_var(--au-page-pad,1rem))]";
+  "px-[calc(var(--au-page-room-start,0px)_+_max(var(--au-page-pad,1rem),var(--au-app-shell-safe-start,0px)))_calc(var(--au-page-room-end,0px)_+_max(var(--au-page-pad,1rem),var(--au-app-shell-safe-end,0px)))]";
 
 afterEach(() => cleanup());
 
@@ -63,7 +63,7 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
       ["lg", "--sidebar-w"],
     ])
       expect(classes.split(" ")).toContain(
-        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-room-start,0px)_+_var(--au-page-pad,1rem))]`,
+        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-room-start,0px)_+_max(var(--au-page-pad,1rem),var(--au-app-shell-safe-start,0px)))]`,
       );
     expect(classes, "inset means visible on desktop").not.toContain(
       "md:hidden",

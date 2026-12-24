@@ -158,6 +158,11 @@ async function inShell(
       position: style.position,
       bar: span(bar),
       padding: [style.paddingLeft, style.paddingRight],
+      // Where the bar's own content may begin: its box less its padding.
+      actionsFrom:
+        span(bar).start +
+        parseFloat(rtl ? style.paddingRight : style.paddingLeft),
+      contentStart: span(el('[data-testid="shell-content"]')!).start,
       actionsEnd: span(buttons[buttons.length - 1]!).end,
       contentEnd: span(el('[data-testid="shell-content"]')!).end,
       window: { width: innerWidth, height: innerHeight },
@@ -201,6 +206,7 @@ test.describe("in an app shell", () => {
       expect(s.covered, "links under the bar").toEqual([]);
       expect(s.bar.start).toBeCloseTo(s.navEnd, 0);
       expect(s.bar.end).toBeCloseTo(s.window.width, 0);
+      expect(s.actionsFrom).toBeCloseTo(s.contentStart, 0);
       expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
       if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height, 0);
     });
@@ -226,6 +232,7 @@ test.describe("in an app shell", () => {
         s.window.width - s.contentEnd,
         "room beside the column",
       ).toBeGreaterThan(100);
+      expect(s.actionsFrom).toBeCloseTo(s.contentStart, 0);
       expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
     });
 

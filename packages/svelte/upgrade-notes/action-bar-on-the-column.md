@@ -5,9 +5,10 @@
   The bar itself still spans the window, and on a page that fills its window nothing changes.
 - A `PageShell` publishes the free room beside its column as `--au-page-room-start` and `--au-page-room-end`,
   for a part of your own that spans the window.
-- Find: `grep -rn "<StickyActionBar" src`, and wrappers inside a bar that hold its content to the page
-  (`grep -rnE "max-w-|mx-auto" src` near them).
-- Do: take such a wrapper out; the bar does it.
+- Find: `grep -rn -A6 "<StickyActionBar" src`. Look for a wrapper inside a bar that holds its content to the page
+  (`max-w-*`, `mx-auto`), and for a bar that does it on its own box (`max-w-*`, `mx-auto`, `ps-*`, `pe-*`, `px-*` in its `class`).
+- Do: take both out; the bar does it. A bar capped on its own box would add the free room to its cap, and the actions
+  would have no space left. For another gutter set `--au-page-pad` on the bar.
 - Check: a form page and a list page with a pinned bar at 1280, 1920 and 3440 px.
 
 ```json aurora-entry

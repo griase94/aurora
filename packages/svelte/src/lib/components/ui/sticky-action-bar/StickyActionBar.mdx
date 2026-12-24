@@ -79,7 +79,7 @@ The bar is opaque and stands on the navigation's layer. Under an `AppShell` its 
 
 ### On the page's column
 
-Inside a `PageShell` the bar spans the window and its actions keep to the page's column: it reads the column's gutter (`--au-page-pad`) and the free room beside it (`--au-page-room-start`, `--au-page-room-end`). So the last action ends where the page's content ends, on a form page of 40rem and in a window 3440 px wide alike, whether the column is centred or anchored. Anywhere else the gutter is `1rem` and there is no room to keep. A `px-*` class on the bar still wins. To let the actions run to the window's edge, set both rooms to `0px` on the bar.
+Inside a `PageShell` the bar spans the window and its actions keep to the page's column: it reads the column's gutter (`--au-page-pad`) and the free room beside it (`--au-page-room-start`, `--au-page-room-end`). So the last action ends where the page's content ends, on a form page of 40rem and in a window 3440 px wide alike, whether the column is centred or anchored. Anywhere else the gutter is `1rem` and there is no room to keep. For a gutter of your own set `--au-page-pad` on the bar; to let the actions run to the window's edge, set both rooms to `0px` on it. A `px-*` class replaces both sides on a phone, but from `md` up only the end: a bar that stays pinned keeps its start clear of the sidebar. Give the bar itself no `max-w-*` or `mx-auto`: its ground has to span the window.
 
 <Canvas of={Stories.InAppShellCompared} sourceState="none" withToolbar={false} />
 

@@ -19,19 +19,21 @@
        side tracks that are columns at this container width
    Published on the column, for a part inside it that spans the window
    (StickyActionBar):
-     --au-page-room-start, --au-page-room-end: the free room beside the column
+     --au-page-room-start, --au-page-room-end: the free room beside the column,
+       from the page frame's edge; after it a scrollbar of the shell's main too
    A custom width arrives inline as --au-page-width-custom. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
-/* Lengths, so the column's own container measures them and a part deep in the
-   page, in a query container of its own, reads the finished number. */
+/* Registered, so the column's own container measures them and a part deep in the
+   page, in a query container of its own, reads the finished number. A custom
+   width in per cent stays per cent, of the part that reads it. */
 @property --au-page-room-start {
-  syntax: "<length>";
+  syntax: "<length-percentage>";
   inherits: true;
   initial-value: 0px;
 }
 @property --au-page-room-end {
-  syntax: "<length>";
+  syntax: "<length-percentage>";
   inherits: true;
   initial-value: 0px;
 }
@@ -105,7 +107,7 @@
   [data-page-shell] > [data-slot="page-shell-column"] {
     /* The margins below as lengths: 100cqi is the page frame's width. */
     --au-page-room-start: min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2));
-    --au-page-room-end: calc(max(0px, 100cqi - var(--au-page-max)) - var(--au-page-room-start));
+    --au-page-room-end: calc(max(0px, 100cqi - var(--au-page-max)) - min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_main-sb, 0px));
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
