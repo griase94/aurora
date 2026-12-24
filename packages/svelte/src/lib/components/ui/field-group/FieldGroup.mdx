@@ -55,7 +55,8 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 
 **Yes**
 
-- Around every form field that has a label. That is practically all of them.
+- Around every labelled control that does not join a `Field.Root` by itself: `DateField`,
+  `MoneyField` and the other specialised fields, which draw a line of their own.
 - Even when there is neither a hint nor an error today — both arrive the second
   time someone touches the field, and then the wiring is already there.
 
@@ -65,7 +66,7 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
   (`Checkbox.svelte`, `label` / `children`).
 - Around a group of equal options. That is a `<fieldset>` with a `<legend>`, as
   `ui/option-grid` builds it.
-- With a typed `*` or a „(optional)“ in the label text.
+- With a typed `*` or a “(optional)” in the label text.
 
 **Instead**
 
