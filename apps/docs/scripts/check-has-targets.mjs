@@ -23,10 +23,11 @@
 // - Behind a `:has()` the target has only a tag or a `[data-slot=…]` for a name, and
 //   most elements have those. A class or an id helps, wherever it stands in the
 //   target; another attribute only in front of the `[data-slot]`, because Chromium
-//   goes by the first one; an `:is(.name)` beside the `[data-slot]` does not.
+//   goes by the first one; an `:is(.name)` beside the `[data-slot]` does not
+//   (beside a tag it is reported too, though not measured).
 // - The same, or no name at all, behind a `+` or a `~`: in a list the siblings are
 //   the list.
-// A class that every row's parts share costs the same; this check cannot see that.
+// A class that all parts of a row share can cost as much; this check cannot see that.
 //
 // The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, those of
 // the first list on a page of 2,000 elements, most of the second on one of 6,200.
@@ -181,7 +182,10 @@ export function wideHasTargets(css) {
   return askingSelectors(css).filter((selector) => isWide(selector, false));
 }
 
-/** The selectors that restyle a whole list: no name of their own for the target. */
+/**
+ * The selectors that can restyle a whole list: no name of its own for the target.
+ * Without those that {@link wideHasTargets} finds.
+ */
 export function sharedHasTargets(css) {
   return askingSelectors(css).filter(
     (selector) => isWide(selector, true) && !isWide(selector, false),
