@@ -41,6 +41,8 @@ describe.each([{ own: false }, { own: true }])("a menu (surface of the caller: $
     await view.rerender({ own, id: "second" });
     expect(menu()!.id).toBe("second");
     await waitFor(() => expect(trigger.getAttribute("aria-controls")).toBe("second"));
+    // Changed in the moment of opening, the menu takes its focus a second time.
+    await waitFor(() => expect(document.activeElement).toBe(row("Edit")));
     await fireEvent.keyDown(document.activeElement!, { key: "d" });
     await waitFor(() => expect(document.activeElement).toBe(row("Duplicate")));
   });
