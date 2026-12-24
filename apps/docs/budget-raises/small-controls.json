@@ -1,6 +1,7 @@
 {
   "why": "Long labels end in the chip, the offline pill and the option, and a long word breaks in DrillLink and QuietAction: a shared helper sets the tooltip of a cut label.",
   "entries": {
+    "connection-status": 1968,
     "drill-link": 158,
     "entity-row": 974,
     "multiselect-chip": 419,
