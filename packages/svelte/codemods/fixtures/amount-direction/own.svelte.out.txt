@@ -5,4 +5,4 @@
 
 <AmountField name="a" />
 <AmountField name="b" type="ausgabe" />
-<SignCaption direction="out" />
+<SignCaption type="ausgabe" />

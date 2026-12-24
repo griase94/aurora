@@ -40,6 +40,17 @@ describe("Select size", () => {
     has(chevron, end, icon);
   });
 
+  it.each([
+    ["sm", "min(2.125rem,34px)", "1rem", "1.5rem"],
+    ["md", "min(2.25rem,36px)", "1rem", "1.5rem"],
+    ["lg", "min(2.75rem,44px)", "1.25rem", "1.75rem"],
+    ["xl", "min(3.25rem,52px)", "1.5rem", "2rem"],
+  ] as const)("%s: the alert icon has the chevron's size and clears it and the text", (size, end, icon, room) => {
+    const { select } = parts({ size, "aria-invalid": true });
+    has(select, `aria-invalid:bg-position-[right_${end}_center]`, `aria-invalid:bg-size-[${icon}]`, `aria-invalid:pe-[calc(${end}+${room})]`);
+    expect(select.className.match(/aria-invalid:bg-size-/g)).toHaveLength(1);
+  });
+
   it("never reaches the native attribute, which would open a list box", () => {
     expect(parts({ size: "lg" }).select.hasAttribute("size")).toBe(false);
   });

@@ -1,0 +1,17 @@
+<script lang="ts">
+  import "./page.css";
+  import {
+    AmountField as Money,
+    type AmountSign,
+    signCaptionText as captionOf,
+  } from "@acme/aurora-svelte/hero-field";
+  import * as Hero from "@aurora/svelte/hero-field";
+  import { Money as AmountField } from "$lib/money";
+  const hint = captionOf("gift") + Hero.signCaptionText("in");
+</script>
+
+<Money direction="out" name="a" />
+<Money name="b" direction="in" />
+<Hero.AmountField direction="out" name="c" />
+<Hero.SignCaption direction="out" />
+<AmountField name="d" type="ausgabe" />

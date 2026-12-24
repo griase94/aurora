@@ -35,12 +35,12 @@
 		xl: "pe-[min(3.25rem,52px)]",
 	};
 
-	/** Invalid: the alert icon sits just inside the chevron, never on it. */
+	/** Invalid: the alert icon, at the chevron's size as Input's is, sits 8px inside the chevron, and the text ends 8px before it. */
 	const END_INVALID: Record<ControlSize, string> = {
 		sm: "aria-invalid:bg-position-[right_min(2.125rem,34px)_center] rtl:aria-invalid:bg-position-[left_min(2.125rem,34px)_center] aria-invalid:pe-[calc(min(2.125rem,34px)+1.5rem)]",
 		md: "aria-invalid:bg-position-[right_min(2.25rem,36px)_center] rtl:aria-invalid:bg-position-[left_min(2.25rem,36px)_center] aria-invalid:pe-[calc(min(2.25rem,36px)+1.5rem)]",
-		lg: "aria-invalid:bg-position-[right_min(2.75rem,44px)_center] rtl:aria-invalid:bg-position-[left_min(2.75rem,44px)_center] aria-invalid:pe-[calc(min(2.75rem,44px)+1.5rem)]",
-		xl: "aria-invalid:bg-position-[right_min(3.25rem,52px)_center] rtl:aria-invalid:bg-position-[left_min(3.25rem,52px)_center] aria-invalid:pe-[calc(min(3.25rem,52px)+1.5rem)]",
+		lg: "aria-invalid:bg-position-[right_min(2.75rem,44px)_center] rtl:aria-invalid:bg-position-[left_min(2.75rem,44px)_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-[calc(min(2.75rem,44px)+1.75rem)]",
+		xl: "aria-invalid:bg-position-[right_min(3.25rem,52px)_center] rtl:aria-invalid:bg-position-[left_min(3.25rem,52px)_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-[calc(min(3.25rem,52px)+2rem)]",
 	};
 
 	/** The chevron: at the size's inset, at the size's icon size. */
