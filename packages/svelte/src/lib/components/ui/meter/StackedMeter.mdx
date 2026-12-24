@@ -1,0 +1,173 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./StackedMeter.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A sum and its parts. The legend is the answer, in the order of the bar.
+
+| You want to …                            | Use                                |
+| ---------------------------------------- | ---------------------------------- |
+| show the parts in a line under the bar   | the default legend                 |
+| let the parts stand as a small table     | `legend="list"`                    |
+| colour the parts by how they stand       | `getTone`                          |
+| give a part the colour it has everywhere | `getFill`                          |
+| show parts of something larger           | `max`                              |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Parts of the shape `Option` (`value`, `label`) need no `getKey` and no `getLabel`.
+- Keep it to a handful of parts, in an order people know: by age, by step, or the largest first.
+- Use `getTone` only for a part that waits for somebody: open, overdue. What is settled takes
+  ink, as does a category without a colour of its own.
+- Put it in a column, not across a wide page: a name and its figure are read together.
+- Keep a part of 0 in `items`: that there is none of it is an answer too.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- When one sum splits into a few parts: fees by state, open invoices by age, a budget by use.
+
+**No**
+
+- For parts to compare exactly with each other over time.
+- For parts that do not add up to one whole.
+- For more than about seven parts.
+
+**Instead**
+
+- One amount against a goal or a limit → `Meter`.
+- Labelled values that are no sum → `ui/facts-table`.
+- Many parts, or several columns → `ui/table`.
+
+**Ask first**
+
+- Do the parts add up? Then the total is the readout.
+- Is the whole larger than the sum? Then pass it as `max`, and the rest stays free.
+
+**Also called**
+
+- stacked bar, segmented bar, breakdown, distribution, split
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Legend
+
+<Canvas of={Stories.Legends} sourceState="none" withToolbar={false} />
+
+### Colours
+
+<Canvas of={Stories.Colours} sourceState="none" withToolbar={false} />
+
+`getFill` is identity and `getTone` is state. Where a part has both, its fill wins. Parts
+with neither take steps of ink, the strongest first. Up to four steps stand clearly apart;
+with more they move closer, so put the small ones together as "Other". A gap always
+separates two parts.
+
+### Parts of a larger whole
+
+<Canvas of={Stories.LargerWhole} sourceState="none" withToolbar={false} />
+
+A `max` below the sum counts as the sum.
+
+### Own entries
+
+<Canvas of={Stories.OwnEntries} sourceState="none" withToolbar={false} />
+
+The `item` snippet replaces what stands in an entry of the legend, swatch included. Its
+second argument has the formatted `value`, the `share` and the `fill`. Keep the name and
+the value in it: they are what a screen reader gets.
+
+## 05 States
+
+<Canvas of={Stories.Edges} sourceState="none" withToolbar={false} />
+
+A small part stays visible, at least 6 px wide, 8 in the `lg` bar. A part of 0 leaves the bar and stays in
+the legend, quiet and with a hollow swatch. A value below 0, or one that is no number,
+counts as 0 in the total, the bar and the shares.
+
+The shares are rounded so that they add up to 100 %. The one exception: beside parts of
+less than 1 % the largest reads as 99 % at most, because it is not all of it.
+
+<Canvas of={Stories.Loading} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+It takes the width of its container up to 40rem and stands at its start; `--au-meter-width`
+sets another cap, `none` takes it away. Minimum width: 10rem. Where a name and its figures
+do not fit one line, the figures go under the name, in a list still at the end.
+
+## 07 Accessibility
+
+**Sets**: the legend is a list named by the label; each entry has its name, value and
+share, in the inline legend the share for screen readers only. The bar repeats it and is
+hidden. With `legend="none"` the bar is an image with all parts as its name.
+
+**Expects**: a name for every part from `getLabel`.
+
+In forced colours all parts are `CanvasText` with gaps between them; the order and the
+legend carry the meaning. No focus. A changed value moves the parts, except under reduced
+motion.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Names of one kind: all states, or all categories.
+- Short names: "Up to 30 days", not a sentence.
+
+<Canvas of={Stories.German} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-stacked-meter-track` is the free rest of the bar and `--au-meter-width` the largest
+width, shared with `Meter`. Colours of the parts come through
+`getTone` and `getFill`.
+
+<KitTokens />
+
+<KitMaintainer />

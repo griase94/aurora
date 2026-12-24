@@ -67,8 +67,8 @@ pnpm exec aurora-codemods --rule logical-direction --check <files>
 Every `error` is a finding. Every `review` line needs your judgement: right as it is (say
 why), or a finding. The codemod check has no levels: each file it would rewrite is one minor
 finding. Then take the rule table in `aurora-building-screens` and, for each rule
-this screen touches, read its reference and hold the screen against it. The three rules that
-hold everywhere (tokens, the app's words, logical direction) are checked on every file.
+this screen touches, read its reference and hold the screen against it. The four rules that hold
+everywhere (tokens, the app's words, English names, logical direction) are checked on every file.
 
 The commands read markup. What a form does with a value they cannot see, so follow one value
 of every form from its field to the save: when the bound value moves (some fields hand it on

@@ -22,10 +22,16 @@ const ACCENT: Record<SampleMotif, string> = {
   search: "M70 34a7 7 0 1 0 0.01 0M75 39l6 6",
 };
 
+/**
+ * The sheet (36 to 60 across, 14 to 52 down) is the box's centre, so it stands
+ * on the axis of the centred words under it; the accents lie to its side.
+ */
+const VIEW_BOX = "14 9 68 48";
+
 /** The SVG markup for one motif; the same string on the server and in the browser. */
 export function sampleIllustrationSvg(motif: SampleMotif): string {
   return (
-    `<svg viewBox="20 8 64 48" width="104" height="60" fill="none" stroke="currentColor"` +
+    `<svg viewBox="${VIEW_BOX}" width="104" height="60" fill="none" stroke="currentColor"` +
     ` stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"` +
     ` data-sample-illustration data-motif="${motif}">` +
     `<path d="M36 14h16l8 8v30H36Z" vector-effect="non-scaling-stroke"/>` +

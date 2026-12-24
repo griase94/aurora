@@ -64,7 +64,7 @@ for every rule your screen touches.
 | Empty states           | `headingLevel` always; `live` only when the person's own search or filter produced the state                                                                                                                                      | [lists.md](references/lists.md)                   |
 | Behaviour with a range | a lifetime, delay or density takes the library's named values first; a custom number only with a reason in a comment                                                                                                              | [toasts.md](references/toasts.md)                 |
 
-Three rules hold everywhere:
+Four rules hold everywhere:
 
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
@@ -76,10 +76,11 @@ Three rules hold everywhere:
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
   the app's language and voice (look at its existing screens); Aurora's own words come from
   its message pack, set at the root, so a screen never mixes two languages.
+- **Names are English,** as Aurora's are, whatever language the screen speaks: ids, keys, parameters,
+  variants, files, tests. The names the app already has stay, and its own notes on naming win.
 - **Logical direction.** `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start`, never
   `ml-`/`mr-`/`left-`/`right-`/`text-left`. Right-to-left languages mirror the layout only this
-  way. Direction-specific CSS uses a `[dir="rtl"]`
-  ancestor selector, never `:dir()`.
+  way. Direction-specific CSS uses a `[dir="rtl"]` ancestor selector, never `:dir()`.
 
 ## When the library falls short
 
@@ -92,8 +93,8 @@ many places. Load the skill `aurora-reporting-gaps` before you write the workaro
    (`NO_DRAG_DISMISS`), never copies at every call site, under the one
    comment that skill gives (`aurora-workaround: …`). `aurora-upgrading` greps for that
    word on every bump.
-3. It keeps the app's context in the app, drafts the issue in general words and shows it
-   to the person; it is filed on their yes. Nothing about the app is ever posted.
+3. It keeps the app's context in the app, drafts the issue in general words, shows it to the
+   person and says how it is filed. Nothing about the app is ever posted.
 
 ## If this skill misled you
 

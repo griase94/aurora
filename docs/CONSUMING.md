@@ -5,9 +5,10 @@ version to the next. `<owner>` below is the GitHub account that owns the Aurora 
 
 ## Versions
 
-- Every pull request merged into `main` that changes a package releases a new version, with no human
-  step. The pull request's label picks the level: `aurora:patch`, `aurora:minor`, `aurora:major`
-  (`aurora:skip` releases nothing).
+- One release a day carries every pull request merged since the last one, once the nightly tests
+  over `main` are green, with no human step. The highest label among them picks the level:
+  `aurora:patch`, `aurora:minor`, `aurora:major` (`aurora:skip` releases nothing). A red night
+  releases nothing, and a fix that cannot wait gets a release of its own in between.
 - All packages share one version (lockstep). Install packages of the same version together.
 - While Aurora is `0.x`, a **minor** release may break your app; a patch release does not.
 - `0.0.x` releases were pipeline proofs of a throwaway package that has since been removed. Do not
@@ -196,7 +197,8 @@ Without the bin link: `node node_modules/@aurora/svelte/templates/cli.mjs`.
 
 ## How a bump reaches an app
 
-1. A pull request merges into Aurora `main`; the release workflow publishes `vX.Y.Z`.
+1. Pull requests merge into Aurora `main`; after the next green night the release workflow
+   publishes them as `vX.Y.Z`.
 2. If the Aurora repository has a `CONSUMERS_TOKEN` secret, it sends a `repository_dispatch` event
    `aurora-released` with `client_payload.version` to each repository in its `AURORA_CONSUMERS`
    variable. Without it, an app checks on a schedule
@@ -205,8 +207,17 @@ Without the bin link: `node node_modules/@aurora/svelte/templates/cli.mjs`.
    skips pre-releases, and every `0.0.x` release is one).
 3. The app opens a pull request that runs `aurora-pin.mjs <version>` and `pnpm exec aurora-skills`;
    its own CI decides. Read the
-   release notes: each entry says whether the change is visible in apps (`fix`, `improvement`, `none`).
+   release notes: "At a glance" says what was wrong and is fixed and what differs on purpose, and
+   each entry whether it is visible in apps (`fix`, `improvement`, `none`).
 4. Rolling back is the same command with the previous version.
+
+The release of the day is the latest one, so an app that looks for it on a schedule needs one
+line. The nightly run starts at 21:17 UTC and often hours later, so look late in the morning, or
+look again:
+
+```sh
+node scripts/aurora-pin.mjs "$(gh release view --repo <owner>/aurora --json tagName --jq '.tagName[1:]')"
+```
 
 ## Later: npm
 
