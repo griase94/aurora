@@ -25,7 +25,7 @@ type Step = {
   if?: string;
   run?: string;
   "continue-on-error"?: string;
-  with?: { name?: string };
+  with?: { name?: string; path?: string };
 };
 const workflow = parseYaml(
   readFileSync(
@@ -50,6 +50,7 @@ beforeEach(() => {
     join(dir, "gh"),
     `#!/bin/sh
 echo "$*" >>"${dir}/calls"
+case "$*" in *"\${GH_FAILS:-never}"*) exit 1 ;; esac
 case "$1 $2" in
   "issue list") printf '%s' "$OPEN_ISSUE" ;;
   *"/artifacts"*) printf '%s' "$RED_GEOMETRY" ;;
@@ -143,6 +144,14 @@ describe("the kit nightly's verdict", () => {
     expect(calls).not.toContain("--label kit-nightly-red --body");
   });
 
+  it("files a red night, and leaves a green one green, when the geometry's issue cannot be written", () => {
+    const env = { RED_GEOMETRY: "geometry-red-2", GH_FAILS: "geometry-red" };
+    const red = verdict({ kit: "failure" }, env);
+    expect(red.code).toBe(1);
+    expect(red.calls).toContain("issue create --title The kit nightly is red");
+    expect(verdict({}, env).code).toBe(0);
+  });
+
   it("leaves the geometry's issue alone in a night whose sweep did not finish", () => {
     const { code, calls } = verdict(
       { geometry: "failure" },
@@ -164,6 +173,12 @@ describe("the kit nightly's verdict", () => {
       s.with?.name?.startsWith("geometry-red-"),
     )!;
     expect(kept.if).toContain("steps.sweep.outcome == 'failure'");
+    // Something is always in it, also when the sweep never started.
+    const mark = workflow.jobs["geometry"]!.steps.find((s) =>
+      s.run?.includes("geometry-red.txt"),
+    )!;
+    expect(mark.if).toBe(kept.if);
+    expect(kept.with!.path).toContain("test-results/kit/");
   });
 
   it("runs the geometry sweep alone when asked to, and every job in a scheduled night", () => {

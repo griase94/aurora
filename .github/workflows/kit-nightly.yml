@@ -239,7 +239,13 @@ jobs:
           path: test-results/geometry/
           retention-days: 7
           if-no-files-found: ignore
-      # The verdict looks for this artifact by its name.
+      # The verdict looks for the artifact below by its name, and a sweep that
+      # died before its first page leaves no trace to put into it.
+      - name: Mark a red shard
+        if: ${{ !cancelled() && steps.sweep.outcome == 'failure' }}
+        run: |
+          mkdir -p test-results/kit
+          echo "This shard found something, or it did not get to its first page: the log of the job says which." > test-results/kit/geometry-red.txt
       - name: Keep the traces and screenshots of a red shard
         if: ${{ !cancelled() && steps.sweep.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -416,7 +422,7 @@ jobs:
           # issue per label, closed by the next green night.
           file() {
             local open
-            open="$(gh issue list --label "$1" --state open --json number --jq '.[0].number // empty')"
+            open="$(gh issue list --label "$1" --state open --json number --jq '.[0].number // empty')" || return 1
             if [ -z "$3" ]; then
               [ -z "$open" ] || gh issue close "$open" --comment "Green again on \`${SHA:0:9}\`: ${RUN_URL}"
               return 0
@@ -434,11 +440,13 @@ jobs:
           $range"
             fi
           }
-          # A sweep that did not run says nothing about the geometry.
-          if [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
-            file geometry-red "The geometry sweep is red" "$geometry" \
-              "This stops neither the merges nor a release. Open the geometry jobs: each finding names its story, part and width. Fix the part, or give it an entry with a reason beside the others in \`apps/docs/tests/kit/geometry-lint.known/\`; an entry that says \"no longer breaks\" is removed."
-          fi
           file kit-nightly-red "The kit nightly is red" "$bad" \
             "Nothing merges until the cause is fixed or reverted. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it."
+          # After it, and failing nothing: this issue is advice. A sweep that
+          # did not run says nothing about the geometry.
+          if [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
+            file geometry-red "The geometry sweep is red" "$geometry" \
+              "This stops neither the merges nor a release. Open the geometry jobs: each finding names its story, part and width. Fix the part, or give it an entry with a reason beside the others in \`apps/docs/tests/kit/geometry-lint.known/\`; an entry that says \"no longer breaks\" is removed." ||
+              echo "::warning title=geometry::the sweep's issue could not be written (${geometry:-green})"
+          fi
           [ -z "$bad" ] || exit 1
