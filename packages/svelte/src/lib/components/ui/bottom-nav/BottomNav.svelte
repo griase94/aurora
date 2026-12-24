@@ -195,14 +195,15 @@
 		const fit = cells === "fit";
 		if (fit) settle(row);
 		else squeeze = undefined;
-		// Equal cells are the grid's; only the line of `bar` still asks where they stand.
+		// Equal cells are the grid's; only the line of `bar` still asks where they stand, and a word in the action moves them.
 		if ((!fit && navMark !== "bar") || typeof ResizeObserver === "undefined") return;
 		const observer = new ResizeObserver(() => {
 			if (fit) settle(row);
 			settled++;
 		});
 		observer.observe(row);
-		if (fit) for (const el of row.querySelectorAll('[data-slot="bottom-nav-action"], [data-slot="bottom-nav-label"]')) observer.observe(el);
+		const movers = fit ? '[data-slot="bottom-nav-action"], [data-slot="bottom-nav-label"]' : '[data-slot="bottom-nav-action"]';
+		for (const el of row.querySelectorAll(movers)) observer.observe(el);
 		return () => observer.disconnect();
 	});
 

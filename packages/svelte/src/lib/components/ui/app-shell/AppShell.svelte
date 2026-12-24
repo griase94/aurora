@@ -90,7 +90,7 @@
 		mainId?: string;
 		/** The main landmark, for code that scrolls or measures; with `scroll="main"` it is the page's scroller. Bindable, read only. */
 		mainRef?: HTMLElement | null;
-		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Beside a `scope` a `sidebar` shell below 30rem shows none. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
@@ -102,7 +102,7 @@
 		brand?: Snippet<[AppShellSlotState]>;
 		/** Under the brand in the navigation panel: a workspace switcher or an organisation name. */
 		workspace?: Snippet<[AppShellSlotState]>;
-		/** One quiet control at the start of the top bar that says what the pages are about: a year, a client, a project. It stands right after the brand or the title, and alone on the page column's edge beside a docked navigation; `compact` is true below a 26rem shell. Give it an element: where it renders none it takes no room. Let a long name in it be cut with dots (`truncate`). */
+		/** One quiet control at the start of the top bar that says what the pages are about: a year, a client, a project. It stands right after the brand or the title, and alone on the page column's edge beside a docked navigation; `compact` is true below a 26rem shell. Give it an element: where it renders none it takes no room. Put a long name in an element with `truncate`: on a phone the control can get as narrow as a finger. */
 		scope?: Snippet<[AppShellSlotState & { compact: boolean }]>;
 		/** Draws an item of the sidebar, the rail and the drawer: SideNav's `item` snippet. */
 		navItem?: Snippet<[NavItem, NavItemState]>;

@@ -5,7 +5,7 @@
  * under dir=rtl), one `aria-current`, and a SideNav without `layout` that
  * stays expanded beside a rail.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 const RAIL_STORY = "components-page-frames-sidenav--rail";
@@ -431,17 +431,9 @@ test("a label that fits its row stands on one line, current or not", async ({
   }
 });
 
-test("a word that fits at rest and not in its bolder form is one line tall, and whole as the current page", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(storyUrl(LONG), { waitUntil: "load" });
-  await page.evaluate(() => document.fonts.ready);
-  const panel = page.locator('[data-panel="/subscriptions/rates"]');
-  const row = panel.locator('[href="/subscriptions/contracts"]');
-  const label = row.locator('[data-slot="side-nav-label"]');
-  // The panel is made so narrow that the row has room between the two widths of its word.
-  await panel.evaluate((el) => {
+/** Makes a panel so narrow that its long row has room between the two widths of its word, medium and bold. */
+const narrowBetween = (panel: Locator) =>
+  panel.evaluate((el) => {
     const label = el.querySelector<HTMLElement>(
       '[href="/subscriptions/contracts"] [data-slot="side-nav-label"]',
     )!;
@@ -459,6 +451,17 @@ test("a word that fits at rest and not in its bolder form is one line tall, and 
     (el as HTMLElement).style.inlineSize =
       `${el.getBoundingClientRect().width + room - now}px`;
   });
+
+test("a word that fits at rest and not in its bolder form is one line tall, and whole as the current page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const panel = page.locator('[data-panel="/subscriptions/rates"]');
+  const row = panel.locator('[href="/subscriptions/contracts"]');
+  const label = row.locator('[data-slot="side-nav-label"]');
+  await narrowBetween(panel);
   const lines = () =>
     label.evaluate(
       (el) =>
@@ -491,6 +494,7 @@ test("labelRoom steady, the default: no row moves as a long label becomes the cu
   await page.goto(storyUrl(LONG), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   const panel = page.locator('[data-panel="steady"]');
+  await narrowBetween(panel);
   const tops = () =>
     panel
       .locator('[data-slot="side-nav-link"]')

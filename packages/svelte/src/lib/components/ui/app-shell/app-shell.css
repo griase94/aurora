@@ -514,8 +514,8 @@
   }
 
   /* ── What the pages are about (scope): one quiet control at the bar's start, right after the words that show, the
-     brand or the title, and alone on the page column's edge where neither does. The title cuts with dots, the scope
-     never does. ── */
+     brand or the title, and alone on the page column's edge where neither does. The title and the brand give way
+     before it; on a phone it gives way last. ── */
   [data-slot="app-shell-scope"] {
     display: flex;
     flex: none;
@@ -647,12 +647,28 @@
     }
   }
 
-  /* Beside a scope a phone's bar is one row as well. The brand gives way first, and where not even its mark has
-     room it leaves whole: 1.7rem is a hair less than the mark, so the link is as wide as it needs or not there.
-     Its focus brings it back. Last the scope gives way, down to a finger's width. */
-  @container app-shell (width < 40rem) {
+  /* Beside a scope a phone's bar is one row as well, until the text is so large that its buttons alone fill it. */
+  @container app-shell (18rem <= width < 40rem) {
     [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) {
       flex-wrap: nowrap;
+    }
+  }
+
+  /* The brand gives way first, and where a mark has no room (1.75rem) it leaves whole: 1.7rem is a hair less, so
+     the link is there or it is not. A wider brand of the app's own ends at the link's end until then. Its focus
+     brings it back. Last the scope gives way, down to a finger's width. */
+  @container app-shell (width < 40rem) {
+    /* A mark's width at least, also around a narrower brand: a lead without it says there is no room. */
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]::after {
+      grid-area: 1 / 1;
+      inline-size: 1.75rem;
+      block-size: 0;
+      pointer-events: none;
+      content: "";
+    }
+
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-slot="app-shell-home"]:focus-visible) {
+      min-inline-size: 1.75rem;
     }
 
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
@@ -687,6 +703,7 @@
     [data-slot="app-shell-scope"] > * {
       min-inline-size: 0;
       max-inline-size: 100%;
+      overflow-x: clip;
     }
   }
 

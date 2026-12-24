@@ -265,6 +265,11 @@
 	<Button variant="ghost" class="px-3 text-(--au-ink-2) tabular-nums" aria-label="Year 2026, change">2026<ChevronDown /></Button>
 {/snippet}
 
+<!-- A long name stands in an element of its own, which ends in dots where the bar is narrow. -->
+{#snippet client()}
+	<Button variant="ghost" class="px-3 text-(--au-ink-2)" aria-label="Client Northern Harbour Holdings, change"><span class="truncate">Northern Harbour Holdings</span><ChevronDown /></Button>
+{/snippet}
+
 <!-- A page without a year: the slot renders nothing and takes no room. -->
 {#snippet noScope()}{/snippet}
 
@@ -438,7 +443,7 @@
 </Story>
 
 <!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
-<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled" } as never}>
+<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, about: { control: "inline-radio", options: ["year", "client"] } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled", about: "year" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
@@ -450,7 +455,7 @@
 				titleInBar={a.titleInBar as never}
 				onclick={follow("scope")}
 				action={newJob}
-				scope={a.page === "settings" ? noScope : year}
+				scope={a.page === "settings" ? noScope : a.about === "client" ? client : year}
 				command={search}
 				actions={bell}
 				account={me}
