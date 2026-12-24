@@ -164,8 +164,13 @@ describe("read-only smart fields", { timeout: 20_000 }, () => {
 });
 
 describe("a read-only amount", () => {
+  // the space before the currency is held by a word joiner, which has no width
   const drawn = (c: HTMLElement) =>
-    c.querySelector(".smart-overlay")!.textContent!.replace(/\s/g, " ").trim();
+    c
+      .querySelector(".smart-overlay")!
+      .textContent!.replace(/\u2060/gu, "")
+      .replace(/\s/g, " ")
+      .trim();
   const show = (props: object) =>
     render(MoneyField, {
       props: { id: "m", locale: "de-DE", currency: "EUR", readonly: true, ...props },
