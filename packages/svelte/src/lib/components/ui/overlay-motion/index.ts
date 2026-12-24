@@ -104,10 +104,11 @@ export const OVERLAY_ANCHORED = "overlay-anchored";
 export const OVERLAY_MOTION = OVERLAY_ANCHORED;
 
 /**
- * The brand's full scrim colour, for a backdrop of your own that does not
- * blur: measured at least 3:1 against the surface floating on it in both
- * themes. Dialogs and sheets do not use it; they draw a little over half of
- * the same colour over a blur (`[data-overlay-scrim]` in overlay.css).
+ * The brand's full scrim colour with no blur, darker than behind a dialog:
+ * for a viewer that shuts the page out. Measured at least 3:1 against the
+ * surface floating on it in both themes. A backdrop that should look like the
+ * library's dialogs and sheets takes the attribute `data-overlay-scrim`
+ * instead (Foundations/Overlay, "A backdrop of your own").
  */
 export const OVERLAY_SCRIM = "bg-overlay-scrim";
 
