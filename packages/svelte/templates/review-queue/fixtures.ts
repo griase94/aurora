@@ -94,7 +94,7 @@ const soil: Rest = {
   date: "2026-07-27",
   sentAt: "2026-07-29T16:05:00Z",
   category: "Workshops",
-  note: "For the children's workshop in August. The trays go back into the store and can be used again.",
+  note: "For the children’s workshop in August. The trays go back into the store and can be used again.",
   iban: "BE68539007547034",
   receipt: {
     name: "moss-trays.jpg",
