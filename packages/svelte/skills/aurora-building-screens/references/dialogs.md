@@ -84,7 +84,8 @@ way of closing ends in your setter.
   const changed = () =>
     JSON.stringify(draft) !== start || [...(form?.elements ?? [])].some(halfTyped);
 
-  // Every way to close ends here.
+  // Every way to close ends here. Closed, the dialog still shows while it fades
+  // out and holds what was just saved: then nothing asks and nothing saves.
   function setOpen(next: boolean) {
     if (next || !open || !changed()) open = next;
     else {
@@ -107,7 +108,7 @@ way of closing ends in your setter.
 
   function save(event: SubmitEvent) {
     event.preventDefault();
-    if (!open) return; // a second click while the dialog leaves
+    if (!open) return;
     onsave($state.snapshot(draft));
     open = false; // past setOpen: what is saved is not lost
   }
@@ -156,4 +157,5 @@ way of closing ends in your setter.
 - Test each way of closing with something typed: Esc, the close button, a press outside, Cancel,
   Back. Do it on a touch phone too, with a date picker opened in the dialog: a mouse does not show
   those faults. Close with Cancel after picking a day there: on SvelteKit 3 the first Back after a
-  picked day does nothing (the calendar's own entry, the first fault of rule 5).
+  picked day does nothing (the calendar's own entry, the first fault of rule 5). Before a second
+  Back, wait until the address is the old one again: the question shows a moment earlier.

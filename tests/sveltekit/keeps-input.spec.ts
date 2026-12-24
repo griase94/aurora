@@ -25,9 +25,11 @@ async function openDialog(page: Page) {
   await expect(title(page)).toBeVisible();
 }
 
-/** The person is still on the second page. */
-const stays = (page: Page) =>
-  expect(page.locator('[data-keeps="page"]')).toHaveText("2");
+/** The person is still on the second page, and the router has undone a refused Back. */
+async function stays(page: Page) {
+  await expect(page).toHaveURL(/\?page=2$/);
+  await expect(page.locator('[data-keeps="page"]')).toHaveText("2");
+}
 
 const WAYS: Record<string, (page: Page, touch: boolean) => Promise<unknown>> = {
   Esc: (page) => page.keyboard.press("Escape"),
@@ -129,6 +131,26 @@ test.describe("with a mouse", () => {
     // The dialog is gone: Back leaves the page at the first press.
     await page.evaluate(() => history.back());
     await expect(page.locator('[data-keeps="page"]')).toHaveText("1");
+  });
+
+  test("Cancel while a saved dialog leaves asks nothing", async ({ page }) => {
+    await openDialog(page);
+    await title(page).fill("Bread");
+    await page.locator("#entry-date").fill("15.03.2026");
+    // Both in one go: the second finds the dialog closed and still there.
+    await dialog(page).evaluate((surface) => {
+      for (const name of ["Save", "Cancel"])
+        [...surface.querySelectorAll("button")]
+          .find((button) => button.textContent?.trim() === name)
+          ?.click();
+    });
+    await expect(title(page)).toBeHidden();
+    await expect(page.locator('[data-keeps="saved"]')).toHaveText("Bread");
+
+    // A question asked in that moment would wait in the next opening.
+    await opener(page).click();
+    await expect(title(page)).toHaveValue("Bread");
+    await expect(question(page)).toBeHidden();
   });
 
   test("closing the tab with nothing typed asks nothing", async ({ page }) => {

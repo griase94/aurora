@@ -37,7 +37,8 @@
 	const changed = () =>
 		JSON.stringify(draft) !== start || [...(form?.elements ?? [])].some(halfTyped);
 
-	// Every way to close ends here.
+	// Every way to close ends here. Closed, the dialog still shows while it fades
+	// out and holds what was just saved: then nothing asks and nothing saves.
 	function setOpen(next: boolean) {
 		if (next || !open || !changed()) open = next;
 		else {
@@ -60,7 +61,7 @@
 
 	function save(event: SubmitEvent) {
 		event.preventDefault();
-		if (!open) return; // a second click while the dialog leaves
+		if (!open) return;
 		onsave($state.snapshot(draft));
 		open = false; // past setOpen: what is saved is not lost
 	}
