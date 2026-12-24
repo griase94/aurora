@@ -28,6 +28,7 @@ const REFUSALS = [
   "moneyGroupOfThree",
   "moneyNoAmount",
   "moneyUnreadablePaste",
+  "moneyWouldFuse",
 ] as const satisfies readonly MoneyRefusalKey[];
 const ISSUES: MoneyIssue[] = [
   { key: "moneyDivZero" },

@@ -38,14 +38,14 @@ The PLZ is a SmartField.
 
 **Yes**
 
-- A postal address in an app form: a Mitglied's address, the donor of a
-  Zuwendungsbestätigung, a Kunde.
+- A postal address in an app form: a member, a customer, the person a
+  receipt or an invoice is made out to.
 - With `resolvePostcode={resolvePlz}` and `prepare={() => preparePlz(country)}` from
-  your app's PLZ data: the tables load as a lazy chunk on the PLZ's first focus.
+  your app's postcode data: the tables load as a lazy chunk on the postcode's first focus.
 
 **No**
 
-- On a public page before you have checked your PLZ dataset's licence and shown the attribution it
+- On a public page before you have checked your postcode dataset's licence and shown the attribution it
   asks for (an ODbL-licensed table, for one, needs a credit line).
 - A country outside DE, AT and CH: without a table the row is two plain fields (Offline story),
   so use a plain address block there.
