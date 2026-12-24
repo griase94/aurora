@@ -44,7 +44,8 @@ for (const width of [768, 1024, 1280, 1440, 3440]) {
           return { left: r.left, right: r.right };
         }),
       );
-    expect(caps.length).toBeGreaterThan(1);
+    // At 1024 the row is 60rem and may hold one filter beside its menu.
+    expect(caps.length).toBeGreaterThan(width === 1024 ? 0 : 1);
     for (let i = 1; i < caps.length; i++)
       expect(Math.round(caps[i]!.left - caps[i - 1]!.right)).toBe(8);
 
@@ -59,11 +60,17 @@ for (const width of [768, 1024, 1280, 1440, 3440]) {
     const [a, b] = [await rect(sort), await rect(tools)];
     expect(Math.round(b.left - a.right)).toBe(8);
     expect(Math.abs(b.middle - a.middle)).toBeLessThanOrEqual(1);
-    // 16px between two groups that share a line.
+    // 16px between the groups; from 60rem of row on they share a line.
+    const lead = await rect(row.getByTestId("list-head-view-switch"));
     const field = await rect(search);
     const area = await rect(row.getByTestId("list-query-triggers"));
-    if (Math.abs(field.middle - area.middle) <= 2)
+    expect(Math.round(field.left - lead.right)).toBe(16);
+    if (width >= 1024) {
+      expect(Math.abs(field.middle - area.middle)).toBeLessThanOrEqual(1);
+      expect(Math.abs(field.middle - a.middle)).toBeLessThanOrEqual(1);
       expect(Math.round(area.left - field.right)).toBe(16);
+      expect(Math.round(a.left - area.right)).toBe(16);
+    }
 
     // Nothing leaves the row, and nothing scrolls sideways.
     expect(
@@ -79,8 +86,8 @@ test("a crowded row keeps one line from 60rem on, two below it", async ({
 }) => {
   await open(page, 1440);
   const row = page.getByTestId("list-query-row").first();
-  // Lead, search, sort and actions of the widest kind that share the line:
-  // what they leave the filters is 11rem.
+  // Tools as wide as the line can hold, which leave the filters 11rem. What
+  // real tools need is the cases above.
   const height = (px: number) =>
     row.evaluate(async (el, width) => {
       let qr: HTMLElement = el;
@@ -119,4 +126,22 @@ test("a search with tokens is as high as the controls beside it at 1440", async 
     return r.top + r.height / 2 - el.getBoundingClientRect().top;
   });
   expect(Math.abs(middle - 20)).toBeLessThanOrEqual(1);
+});
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("the search and the sort are 44 at 1024", async ({ page }) => {
+    await open(page, 1024);
+    expect(
+      await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    ).toBe(true);
+    const row = page.getByTestId("list-query-row").first();
+    for (const box of [
+      row.locator('[data-slot="search-field"] > div').first(),
+      row.locator('[data-look="box"]'),
+    ])
+      expect(
+        await box.evaluate((el) => el.getBoundingClientRect().height),
+      ).toBe(44);
+  });
 });

@@ -437,9 +437,10 @@
 	/**
 	 * The line break that makes two lines, from md up to the one-line width.
 	 * One width for every row, crowded or not: 60rem of row is a 1280
-	 * laptop with the sidebar open, where the switch, a 15rem field, two
-	 * triggers with `+ Filter`, the sort, Erinnern and the ⋯ fit one
-	 * line, and the measured fit folds whatever does not. A crowded row used
+	 * laptop with the sidebar open, where the switch, a 15rem field, one
+	 * or two triggers with `+ Filter`, the sort, Erinnern and the ⋯ fit one
+	 * line, and the measured fit folds the triggers that do not. Tools wider
+	 * than about 25rem take a line of their own there. A crowded row used
 	 * to wait for 72rem, so 1280 to 1500 got two lines (tf2 finish review).
 	 */
 	const twoLineBreak = 'md:block @[60rem]/qr:hidden';
@@ -744,8 +745,8 @@
 			  the second, in tab order (at 768 two triggers truncated to „Mitglieds…“ and the sort stood alone on a line under them);
 			- from the one-line width: one line, the search at a width that
 			  depends on the row's width only, never on what the triggers say.
-			Every row goes to one line at 60rem, crowded (a lead or tools beside
-			the query) or not; the triggers' area may shrink to 11rem before it
+			A row goes to one line at 60rem, crowded (a lead, or tools of up to
+			about 25rem) or not; the triggers' area may shrink to 11rem before it
 			wraps, and the fit folds what it cannot hold into `+ Filter`. With
 			the FacetRail docked (≥ 2240) the triggers live in the rail and the
 			field takes 25rem.

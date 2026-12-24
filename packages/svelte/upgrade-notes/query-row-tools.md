@@ -6,11 +6,13 @@
   4), 16 px part the search, the filters and the tools (it was 8), and the sort stands 8 px from
   the page's actions (it was 16). In a tight row one filter more may stand in the filter menu.
 - A `selectionBar` of your own that is higher than 40 px moves the list by the difference when it
-  opens, with a mouse. Do: give its buttons the size `md`.
+  opens, with a mouse. Do: put `data-control-scope="row"` on the box around its buttons and give
+  them the size `md`: they are 40 px there with a mouse and 44 under a finger.
 - `SortButton` has `look="box"`: it shows the sort like `look="pill"`, in a box like the actions
   beside it. `"pill"` stays and draws as before, now 8 px from the actions; the `index-list` template and the examples use
-  `"box"`. Find: `grep -rn 'look="pill"' src`. Do: write `look="box"` where the button stands in a
+  `"box"`. Find: `grep -rnE 'look=("pill"|\{)|data-look' src`. Do: write `look="box"` where the button stands in a
   query row. A pill there is a filter, and a sort narrows nothing.
+  The button's `data-look` is then `box`: a selector or test on `data-look="pill"` follows.
 - Check by eye at 768, 1024 and 1440 px: a list with a search, three or more filters, a sort and
   an action.
 
