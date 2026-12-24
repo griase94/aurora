@@ -849,6 +849,8 @@ for (const density of ["comfortable", "kiosk"])
     });
     expect(m.drawer.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
     expect(m.drawer).toEqual(m.modal);
+    if (density === "kiosk") expect(m.drawer.backdropFilter).toBe("none");
+    else expect(m.drawer.backdropFilter).toContain("blur(");
   });
 
 // ── Exits ──

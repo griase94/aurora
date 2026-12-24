@@ -3,10 +3,14 @@
  *
  * `background: var(--x)` with nobody setting `--x` is no error anywhere: the
  * browser drops the declaration and paints nothing. It happens when a hook
- * loses its default on the root while another file still reads it bare, so
- * every bare read under packages/svelte is held against every name some
- * package sets. A read that means "nothing unless an app sets it" writes the
- * nothing down: `var(--x, none)`.
+ * loses its default on the root while another file reads it bare, or when a
+ * new read counts on a default that has gone. So every bare read under
+ * packages/svelte is held against every name some package sets. A read that
+ * means "nothing unless an app sets it" writes the nothing down:
+ * `var(--x, none)`.
+ *
+ * It asks whether a name is set at all, not whether it is set where it is
+ * read: a hook with a value in Dark only passes here.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { globSync, readFileSync } from "node:fs";
@@ -16,6 +20,10 @@ const REPO = resolve(__dirname, "..", "..");
 
 /** Set outside the packages, or left empty on purpose; each with its reason. */
 const ELSEWHERE: { name: RegExp; why: string }[] = [
+  {
+    name: /^--(spacing|text-sm|text-sm--line-height)$/,
+    why: "Tailwind's own theme sets it",
+  },
   { name: /^--bits-/, why: "bits-ui sets it on the surface it places" },
   {
     name: /^--pressable-tint$/,
@@ -30,7 +38,10 @@ const ELSEWHERE: { name: RegExp; why: string }[] = [
 /** The text without its comments, line numbers kept. */
 function code(text: string): string {
   const blank = (c: string) => c.replace(/[^\n]/g, "");
-  return text.replace(/\/\*[^]*?\*\//g, blank).replace(/<!--[^]*?-->/g, blank);
+  return text
+    .replace(/\/\*[^]*?\*\//g, blank)
+    .replace(/<!--[^]*?-->/g, blank)
+    .replace(/(^|\s)\/\/.*$/gm, "$1");
 }
 
 /** The names a source sets: CSS, `style:--x`, `setProperty`, a quoted key, and `--${part}-x` in a template. */
@@ -75,7 +86,9 @@ describe("custom properties", () => {
       { name: "--z", line: 2 },
       { name: "--w", line: 2 },
     ]);
-    expect(bareReads(code("/* var(--x) */ <!-- var(--y) -->"))).toEqual([]);
+    expect(
+      bareReads(code("/* var(--x) */ <!-- var(--y) -->\n// var(--z)")),
+    ).toEqual([]);
   });
 
   const unset: string[] = [];
@@ -89,6 +102,9 @@ describe("custom properties", () => {
       exclude: (name) =>
         /(^|\/)(node_modules|dist|\.svelte-kit|build)$/.test(String(name)),
     })) {
+      // Records of names, not setters: a proof, a snapshot, a codemod's renames.
+      if (/(^|\/)(proof|snapshots|__snapshots__|codemods)\//.test(file))
+        continue;
       // A test or a story sets a hook to show it; that gives an app no value.
       if (/\.(test|spec|stories|showcase|demo)\./.test(file)) continue;
       const text = code(readFileSync(join(REPO, file), "utf8"));
@@ -118,6 +134,10 @@ describe("custom properties", () => {
   });
 
   it("every one the library reads without a fallback has a value", () => {
-    expect(unset).toEqual([]);
+    expect(
+      unset,
+      "Read with no fallback and set nowhere, so the browser drops the declaration. " +
+        "Give the property a value, write the fallback (`var(--x, none)`), or list it in ELSEWHERE with its reason.",
+    ).toEqual([]);
   });
 });
