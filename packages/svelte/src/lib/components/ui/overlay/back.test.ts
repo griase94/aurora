@@ -6,8 +6,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync } from "svelte";
 import { memoryRouter } from "../_shared/aurora-router.js";
-import { createOverlayBack } from "./back.svelte.js";
+import { createOverlayBack as create, type OverlayBack } from "./back.svelte.js";
 import type { OverlayDismissReason } from "./types.js";
+
+/** The surfaces of a test, destroyed after it: one left open would take part in the next test's Back. The suites that load the module anew see to their own. */
+const made: OverlayBack[] = [];
+const createOverlayBack: typeof create = (options) => {
+  const back = create(options);
+  made.push(back);
+  return back;
+};
 
 /** A CloseWatcher stand-in: `back()` fires the newest live watcher's close. */
 class FakeWatcher {
@@ -73,6 +81,7 @@ function stubWatcher() {
 
 afterEach(async () => {
   vi.useRealTimers();
+  for (const back of made.splice(0)) back.destroy();
   // A Back ends with the next task: let it, so it arms nothing in a later test.
   await new Promise((r) => setTimeout(r));
   vi.restoreAllMocks();

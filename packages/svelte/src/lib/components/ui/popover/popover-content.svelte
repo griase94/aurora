@@ -247,6 +247,26 @@ closes it and moves on.
 		report,
 	});
 	const hasParts = $derived(parts.header + parts.body + parts.footer > 0);
+	/**
+	 * Without a Body the surface itself scrolls. With nothing focusable in it,
+	 * it takes the tab stop, so a keyboard can scroll it (axe
+	 * scrollable-region-focusable); Popover.Body does the same for itself.
+	 */
+	let scrollStop = $state(false);
+	$effect(() => {
+		const el = anchoredEl;
+		scrollStop = false;
+		if (!el || parts.body > 0) return;
+		const update = () => {
+			scrollStop = el.scrollHeight > el.clientHeight + 1 && tabbables(el).length === 0;
+		};
+		update();
+		if (typeof ResizeObserver === "undefined") return;
+		const sizes = new ResizeObserver(update);
+		sizes.observe(el);
+		for (const child of el.children) sizes.observe(child);
+		return () => sizes.disconnect();
+	});
 	/** Without a Title or a name of its own it borrows the trigger's. */
 	const labelledby = $derived(
 		ariaLabelledby ??
@@ -510,7 +530,8 @@ closes it and moves on.
 				// shadow is dropped there); the nested inset counts it. Width,
 				// padding and the pinned parts live in popover.css.
 				OVERLAY_ANCHORED,
-				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface border border-transparent shadow-elev-3 focus-visible:outline-hidden [--nest-outer:var(--radius-surface)] [--nest-pad:calc(var(--popover-pad)+1px)]",
+				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface border border-transparent shadow-elev-3 [--nest-outer:var(--radius-surface)] [--nest-pad:calc(var(--popover-pad)+1px)]",
+				scrollStop ? "focus-visible:focus-ring-inset" : "focus-visible:outline-hidden",
 				className
 			)}
 			{...restProps as AnchoredRest}
@@ -519,6 +540,7 @@ closes it and moves on.
 				{@const stamped = {
 					...props,
 					id: contentId,
+					...(scrollStop ? { tabindex: 0 } : {}),
 					...densityAttrs(density),
 					"data-overlay-surface": "",
 					"data-presentation": "anchored",
