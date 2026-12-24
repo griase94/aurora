@@ -21,7 +21,7 @@ const printed = (text: string) =>
     version: "0.4.0",
     prs: [{ number: 1, title: "T", body: text, labels: ["aurora:patch"] }],
     repository: "o/aurora",
-    packages: ["@o/aurora-svelte"],
+    packages: ["widgets"],
   });
 
 describe("the lines a release quotes", () => {
