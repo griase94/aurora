@@ -67,7 +67,7 @@
 			{...field}
 			{id}
 			{name}
-			bind:value
+			bind:value={() => value, (day) => (value = day ?? '')}
 			{required}
 			label={calendarName}
 			openAt={other || undefined}
