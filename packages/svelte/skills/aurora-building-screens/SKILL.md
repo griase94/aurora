@@ -1,7 +1,13 @@
 ---
 name: aurora-building-screens
 description: >-
-  Builds app screens with the Aurora design system (@aurora/svelte): starting a whole screen from a shipped template (`aurora-templates`), choosing parts with the shipped catalogue (`aurora-skills choose`) instead of hand-rolling them, page layout, pinned and sticky bars, forms with the field family, toasts by kind of message and lifetime, dialogs that hold typed input, lists and tables whose state lives in the URL, empty and no-results states, logical direction, and the check at phone and desktop widths before a screen is done. Use when building or changing a page, form, list, table, dialog, sheet, toast or layout in an app that depends on @aurora/svelte. A review of a finished screen is the skill aurora-reviewing-screens.
+  Use when you build or change anything people see in an app on the Aurora design system
+  (@aurora/svelte), one message or one bar as much as a whole page: a list, table, form, filter,
+  search, dialog, sheet, toast, empty or no-results message, sticky or see-through bar, page
+  layout. Starts whole screens from a shipped template (`aurora-templates`), picks parts from the
+  shipped catalogue (`aurora-skills choose`) instead of drawing them by hand, keeps the state of
+  lists in the URL, and ends with the check at phone and desktop widths. A review of a finished
+  screen is the skill aurora-reviewing-screens.
 ---
 
 # Building screens with Aurora
