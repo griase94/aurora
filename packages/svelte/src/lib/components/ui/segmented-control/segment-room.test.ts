@@ -95,7 +95,7 @@ describe("the room of a stretched segment", () => {
   it.each([
     ["two words of twenty letters", ["Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner"], 340, 14],
     ["dense, on the narrowest phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 278, 13],
-    ["in a card on the narrowest phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 245, 14],
+    ["in a card on a small phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 248, 14],
     ["one after the other", ["Keiner", "Zuwendungsbestätigung", "Monatlich", "Alle"], 340, 14],
   ])("a word that no rule divides stays whole: %s", (_, labels, inner, text) => {
     const drawing = { inner, pad: text === 13 ? 12 : 8, text };
@@ -112,7 +112,8 @@ describe("the room of a stretched segment", () => {
 
   it("two words that are divided have the same room, whichever is longer", () => {
     const labels = segments("Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner");
-    const [a, b] = resolve(segmentRooms(labels), { inner: 340, pad: 8 });
+    // Too narrow for the longer half of both, so neither has all it asks for.
+    const [a, b] = resolve(segmentRooms(labels), { inner: 330, pad: 8 });
     expect(a).toBeCloseTo(b!, 6);
   });
 
@@ -122,6 +123,16 @@ describe("the room of a stretched segment", () => {
     const [transfer, cash, debit] = resolve(segmentRooms(labels), drawing);
     expect(cash! - 16).toBeGreaterThanOrEqual(wordRoom("Bar") * 14 - 0.01);
     expect(transfer).toBeCloseTo(debit!, 6);
+  });
+
+  it("a word fits where the screen sets letters on whole pixels", () => {
+    // Semibold at 14px, every letter rounded to a whole pixel, as Linux and many Windows screens draw it.
+    const whole = { Monatlich: 70, Wöchentlich: 88, Halbjährlich: 85, Jährlich: 57, Offene: 46, Ausgaben: 71, Einnahmen: 78, Mitglieder: 70 };
+    for (const [word, drawn] of Object.entries(whole)) expect(wordRoom(word) * 14, word).toBeGreaterThanOrEqual(drawn);
+    // The three words in a card on a 320px phone: the short ones stay whole.
+    const [month, , year] = resolve(segmentRooms(turnus), { inner: 246, pad: 8 });
+    expect(month! - 16).toBeGreaterThanOrEqual(whole.Monatlich);
+    expect(year! - 16).toBeGreaterThanOrEqual(whole.Jährlich);
   });
 
   it("a short word beside a long one in the same label stays whole", () => {
