@@ -736,9 +736,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-edge",
-    edge("au-critical-fill"),
-    "edge of a critical surface",
-    { aliases: ["sev-critical-edge"] },
+    edge("au-critical-mark"),
+    "edge of a critical surface, mixed from the mark; Dark takes a larger share, so it is as firm as the other tones",
+    { dark: edge("au-critical-mark", 46), aliases: ["sev-critical-edge"] },
   ),
   core(
     "Critical",
@@ -802,9 +802,10 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Warn",
     "au-warn-edge",
-    edge("au-warn-fill", 45),
-    "edge of a warn surface",
+    edge("au-warn-fill", 60),
+    "edge of a warn surface; amber is light, so Light takes a larger share of it",
     {
+      dark: edge("au-warn-fill", 45),
       aliases: ["sev-warn-edge"],
     },
   ),

@@ -53,6 +53,18 @@ describe.each(MODES)("tone parts (%s)", (mode, tokens) => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Critical in Dark measured 1.5:1 and warn in Light 1.4:1, so the tones that
+  // want a person had the weakest edges.
+  it.each(["info", "success", "warn", "critical"] as const)(
+    "%s: the edge is seen on the card",
+    (tone) => {
+      expect(
+        ratio(px(toneTokens[tone].edge, tokens), card),
+        `${mode} ${tone} edge`,
+      ).toBeGreaterThanOrEqual(mode === "Light" ? 1.5 : 2.1);
+    },
+  );
+
   it.each(TONES)(
     "%s: dot, text and edge share one hue (within 25 degrees)",
     (tone) => {
@@ -76,7 +88,7 @@ describe.each(MODES)(
   "every -edge token keeps its mark's hue (%s)",
   (mode, tokens) => {
     const EDGES: Array<[string, string]> = [
-      ["--au-critical-edge", "--au-critical-fill"],
+      ["--au-critical-edge", "--au-critical-mark"],
       ["--au-warn-edge", "--au-warn-fill"],
       ["--au-info-edge", "--au-info-mark"],
       ["--au-success-edge", "--au-success-mark"],
