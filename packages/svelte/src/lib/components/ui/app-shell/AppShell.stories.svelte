@@ -294,13 +294,14 @@
 	</AppShell>
 {/snippet}
 
-<Story name="Playground" exportName="Playground" argTypes={{ bottomBar: { type: "boolean", table: { disable: true } } } as never} args={{ bottomBar: true } as never}>
+<Story name="Playground" exportName="Playground" argTypes={{ bottomBar: { type: "boolean", table: { disable: true } }, navHistoryEntry: { type: "string", control: "text" } } as never} args={{ bottomBar: true } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
 			<AppShell
 				items={FIELD_NAV}
 				bottomItems={a.bottomBar === false ? undefined : BOTTOM}
+				navHistoryEntry={(a.navHistoryEntry as string) || undefined}
 				url={pageOf("playground", "/jobs/open")}
 				navigation={a.navigation as never}
 				sidebarFrom={a.sidebarFrom as string}

@@ -157,7 +157,9 @@ reopens it. With `historyEntry` set no CloseWatcher is created, unless the route
 keeps its state in memory only and Back could never reach the entry. While a
 surface higher in the open stack owns a history entry, the surfaces below it
 hold no CloseWatcher, so Back reaches that entry first; they re-arm when it
-closes.
+closes. The drawer of `AppShell` follows the same rules under its own names
+(`closeNavOnBack`, `navHistoryEntry`), with one difference: coming back from a
+page opened in it does not open it again.
 
 ## Nesting by tree
 

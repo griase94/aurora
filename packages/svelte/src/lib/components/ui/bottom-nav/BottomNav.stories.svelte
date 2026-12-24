@@ -241,6 +241,21 @@
 	{/snippet}
 </Story>
 
+<Story name="Two places" exportName="TwoPlaces" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- An area with two places: two equal cells, no More. -->
+		<div class="flex flex-wrap items-start gap-6">
+			{#each [320, 390, 600] as width (width)}
+				{@render figure(`Two places at ${width} px`, `two-${width}`, "/", width, {
+					items: FIELD_NAV.slice(0, 2),
+					bottom: FIELD_NAV.slice(0, 2).map((item) => item.id),
+					withAction: false,
+				})}
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Nav marks" exportName="NavMarks" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex flex-wrap items-start gap-6">

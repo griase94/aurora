@@ -335,7 +335,8 @@
 		afterLeaving: "pass",
 		onDismiss: () => setNavOpen(false),
 		onRestore: () => untrack(() => {
-			if (drawerMode) setNavOpen(true);
+			// Not on a first load: the page stands there without its drawer.
+			if (width !== null && drawerMode) setNavOpen(true);
 		}),
 	});
 	$effect(() => {
@@ -344,15 +345,6 @@
 		return () => back.end();
 	});
 	$effect(() => () => back.destroy());
-	/** A reload on the drawer's entry finds it open again, once the shell knows it is a drawer. */
-	let asked = false;
-	$effect(() => {
-		if (asked || width === null) return;
-		asked = true;
-		untrack(() => {
-			if (drawerMode && back.restored()) setNavOpen(true);
-		});
-	});
 
 	// Leaving the drawer's widths closes it, so the binding never says "open" for a closed panel.
 	$effect(() => {
