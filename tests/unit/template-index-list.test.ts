@@ -134,6 +134,22 @@ describe("index-list: a refused approval", () => {
     expect(critical.mock.calls[0]![0]).toBe(TOAST);
   });
 
+  it("stays while its claims do, whatever else the list says", async () => {
+    const { onapprove, say } = answers();
+    const props = picking();
+    // One more was picked before the rows came, and is not among them.
+    const picked = [...props.picked!, "cl-elsewhere"];
+    render(IndexList, { props: { ...props, picked, onapprove } });
+    await fireEvent.click(
+      foot().getByRole("button", { name: "Approve 3 claims" }),
+    );
+    await say(false);
+    props.query.update(PAGE, props.query.get().result);
+    await tick();
+    expect(foot().getByRole("alert").textContent).toContain(SAID);
+    expect(critical).not.toHaveBeenCalled();
+  });
+
   it("is said in a toast when a claim left before the answer came", async () => {
     const { onapprove, say } = answers();
     const props = { ...picking(), onapprove };

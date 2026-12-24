@@ -160,13 +160,12 @@
 				// filter can do that. Before the rows are in (a first load on its way, or one
 				// that failed) there is nothing to compare the picks with.
 				if (loading || failed || next.pending) return;
-				const kept = chosen.map((claim) => claim.id);
-				if (refused && kept.length < ids.length) {
+				ids = chosen.map((claim) => claim.id);
+				if (refused && !asked.every((id) => ids.includes(id))) {
 					// The bar holds other claims now, so it stops saying it.
 					refused = false;
-					notApproved(ids.length);
+					notApproved(asked.length);
 				}
-				ids = kept;
 			}),
 		),
 	);
@@ -183,6 +182,8 @@
 	}
 	/** The last approval was refused, and the claims it was about are still the ones picked: the bar says so beside its button. */
 	let refused = $state(false);
+	/** The claims the last approval was asked for. */
+	let asked: readonly string[] = [];
 	/** The screen was left; an approval may still be on its way and will say how it ended. */
 	let gone = false;
 	onDestroy(() => (gone = true));
@@ -201,25 +202,25 @@
 	}
 	async function approve() {
 		if (busy || chosen.length === 0) return;
-		const claims = chosen;
+		asked = chosen.map((claim) => claim.id);
 		refused = false;
 		submitting = true;
 		let approved: boolean;
 		try {
-			approved = (await onapprove?.(claims.map((claim) => claim.id))) !== false;
+			approved = (await onapprove?.([...asked])) !== false;
 		} catch {
 			approved = false;
 		}
 		submitting = false;
 		if (approved) {
 			close();
-			toast.success(`${countNoun(claims.length, snap.def.noun, format)} approved`);
+			toast.success(`${countNoun(asked.length, snap.def.noun, format)} approved`);
 		} else {
 			// Said where the next try is. A filter or a reload may have taken picks off the screen meanwhile, or the
 			// screen was left: then the bar no longer speaks of these claims, and a toast says it once.
 			const here = new Set(chosen.map((claim) => claim.id));
-			if (!gone && claims.every((claim) => here.has(claim.id))) refused = true;
-			else notApproved(claims.length);
+			if (!gone && asked.every((id) => here.has(id))) refused = true;
+			else notApproved(asked.length);
 		}
 	}
 

@@ -111,6 +111,19 @@ describe("public-submission: a press on the button", () => {
     expect(control("claim-consent")).toHaveProperty("required", true);
   });
 
+  it("takes a receipt that was chosen before the script ran", () => {
+    const early = new File(["made up"], "receipt.pdf", {
+      type: "application/pdf",
+    });
+    const files = vi
+      .spyOn(HTMLInputElement.prototype, "files", "get")
+      .mockReturnValue([early] as unknown as FileList);
+    render(PublicSubmission, { props: { ...filled(), proof: null } });
+    files.mockRestore();
+    expect(field("claim-proof").queryByText("receipt.pdf")).not.toBeNull();
+    expect(file().validationMessage).toBe("");
+  });
+
   it("speaks the sentence that stands under the receipt, not another one", async () => {
     render(PublicSubmission, { props: { ...filled(), proof: null } });
     expect(file().validationMessage).toBe("Add the receipt.");
