@@ -36,9 +36,9 @@ describe("a prop's note", () => {
     ).toBe("`$bindable`. The amount in minor units, else null.");
     expect(prop("MoneyField", "cents").description).toMatch(/minor units/);
     const size = prop("SegmentedControl", "size");
-    for (const v of ["md", "sm", "field"])
+    for (const v of ["md", "row", "sm", "field"])
       expect(size.description).toContain(`\`${v}\``);
-    expect(size.values).toEqual(["sm", "md", "field"]);
+    expect(size.values).toEqual(["sm", "md", "row", "field"]);
   });
 
   it("keeps a deprecated prop's replacement, from the props object and not a union member", () => {
