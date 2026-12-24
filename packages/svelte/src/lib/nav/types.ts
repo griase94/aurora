@@ -21,7 +21,7 @@ export interface NavItem {
   shortLabel?: string;
   /** Where the item goes. A parent without an href only toggles its children. */
   href?: string;
-  /** The icon, shown in the rail and the bottom bar. */
+  /** The icon, shown in the rail and the bottom bar; without one both show the label's first letter. */
   icon?: Component;
   /** `"section"` is a labelled heading: never a link, never current. Default `"link"`. */
   kind?: "link" | "section";

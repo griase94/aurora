@@ -104,12 +104,13 @@
 
 	/** Four top-level links without children, for navigation="top". */
 	const TOP_NAV: NavItem[] = [
-		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" },
+		{ id: "dashboard", label: "Dashboard", href: "/", match: "exact" as const },
 		{ id: "jobs", label: "Jobs", href: "/jobs" },
 		{ id: "schedule", label: "Schedule", href: "/schedule" },
 		{ id: "invoices", label: "Invoices", href: "/invoices" },
-		{ id: "help", label: "Help", href: "/help", placement: "footer" },
-	];
+		{ id: "help", label: "Help", href: "/help", placement: "footer" as const },
+		// The top bar shows words alone; the phone's bottom bar draws the icons.
+	].map((item) => ({ ...item, icon: FIELD_NAV.find((other) => other.id === item.id)?.icon }));
 
 	/** The knobs of the stories that ask how the frame looks: the page it holds and a second brand. */
 	const PAGE_KNOBS = {

@@ -9,13 +9,14 @@ const ids = (list: { kind: string; item?: NavItem }[]) =>
   list.map((c) => (c.kind === "more" ? "more" : c.item?.id));
 
 describe("splitBottomNav", () => {
-  it("keeps only items with href and icon, in the order given", () => {
+  it("keeps the items with an href, in the order given", () => {
     const split = splitBottomNav(appTree(), {
       bottomItems: ["schedule", "dashboard", "open", "customers"],
     });
     expect(split.cells.map((i) => i.id)).toEqual([
       "schedule",
       "dashboard",
+      "open",
       "customers",
     ]);
   });
@@ -264,7 +265,16 @@ describe("splitBottomNav", () => {
     });
     expect(split.problems).toEqual([
       'bottom item "ghost" is not in the tree',
-      'bottom item "bare" needs an href and an icon',
+      'bottom item "bare" has no icon and shows its initial',
+      'bottom item "settings" is a footer item',
+    ]);
+    expect(split.cells.map((item) => item.id)).toContain("bare");
+    tree.push({ id: "group", label: "Group", icon });
+    expect(
+      splitBottomNav(tree, { bottomItems: ["group", "dashboard", "settings"] })
+        .problems,
+    ).toEqual([
+      'bottom item "group" needs an href',
       'bottom item "settings" is a footer item',
       "a bottom bar wants 3 to 5 items, got 2",
     ]);

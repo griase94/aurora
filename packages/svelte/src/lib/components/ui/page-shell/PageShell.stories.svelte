@@ -104,14 +104,15 @@
 </script>
 
 {#snippet jobsTable()}
-	<div data-testid="jobs-table" class="overflow-hidden rounded-xl bg-(--au-surface-raised) shadow-(--au-elev-1)">
+	<!-- On a phone the work stands under the site: a third column would be cut there. -->
+	<div data-testid="jobs-table" class="@container overflow-hidden rounded-xl bg-(--au-surface-raised) shadow-(--au-elev-1)">
 		<table class="w-full text-start text-sm text-(--au-ink-2)">
 			<thead class="text-(--au-ink-3)">
-				<tr><th class="px-4 py-2 text-start font-medium">Job</th><th class="px-4 py-2 text-start font-medium">Site</th><th class="px-4 py-2 text-start font-medium">Work</th></tr>
+				<tr><th class="px-4 py-2 text-start font-medium">Job</th><th class="px-4 py-2 text-start font-medium">Site</th><th class="hidden px-4 py-2 text-start font-medium @md:table-cell">Work</th></tr>
 			</thead>
 			<tbody>
 				{#each JOBS as job (job.id)}
-					<tr class="border-t border-(--au-edge-hairline)"><td class="px-4 py-2 text-(--au-ink-1)">{job.id}</td><td class="px-4 py-2">{job.site}</td><td class="px-4 py-2">{job.what}</td></tr>
+					<tr class="border-t border-(--au-edge-hairline)"><td class="px-4 py-2 text-(--au-ink-1)">{job.id}</td><td class="px-4 py-2">{job.site}<span class="block text-(--au-ink-3) @md:hidden">{job.what}</span></td><td class="hidden px-4 py-2 @md:table-cell">{job.what}</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -152,9 +153,9 @@
 	</article>
 {/snippet}
 
-<Story name="Playground" exportName="Playground">
+<Story name="Playground" exportName="Playground" parameters={{ layout: "fullscreen" }}>
 	{#snippet template(args)}
-		<div class="rounded-xl bg-(--au-surface)">
+		<div class="bg-(--au-surface)">
 			<PageShell {...args}>{@render listPage()}</PageShell>
 		</div>
 	{/snippet}
@@ -309,7 +310,7 @@
 			</PageShell>
 		{/snippet}
 		{#snippet longNav()}{@render settingsNav("long")}{/snippet}
-		{@render frame(390, body)}
+		<div lang="de">{@render frame(390, body)}</div>
 	{/snippet}
 </Story>
 

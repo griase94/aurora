@@ -38,7 +38,8 @@ get a cell, and `splitBottomNav` decides the rest.
 ### Rules
 
 - Give the bar three to five items, each with an href and an icon. Outside
-  that range the bar warns in development (`console.warn`, once per problem).
+  that range, and for an item without an icon, the bar warns in development
+  (`console.warn`, once per problem); such an item shows its first letter.
 - Everything else is reached through More: other items, footer items, a
   workspace switcher or an account (`hasExtra`).
 - **Positioning is yours.** The BottomNav is a normal block, not fixed. An
@@ -151,7 +152,9 @@ The bar is `--au-bottom-nav-height` (3.5rem) tall plus the safe area. Cells
 share the width equally, never by label length, and are at least 48 px wide
 and 56 px tall. Below 19rem (`NAV_WIDTHS.barLabels`) every label becomes
 screen-reader-only at once, by a container query on the bar; the bar is never
-half labelled. Minimum width: 280 px.
+half labelled. Below 15rem, a phone zoomed to 200 %, a count is a dot and the
+centre action 44 px wide, so no icon is covered. Screen readers still hear the
+count. Minimum width: 160 px.
 
 <KitCanon />
 

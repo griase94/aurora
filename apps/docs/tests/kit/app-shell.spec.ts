@@ -2054,6 +2054,77 @@ test("what the page pins at the lower edge stands on the sheet, not on the groun
   expect(distance).toBe("12px");
 });
 
+for (const width of [768, 1000])
+  test(`the selection card keeps the page's gutter at ${width} px, wherever the list stands`, async ({
+    page,
+  }) => {
+    await open(page, SELECTION_DOCK, width);
+    const dock = (await slot(page, "selection-dock").boundingBox())!;
+    const card = page.locator(
+      '[data-slot="selection-dock"] > [data-slot="selection-bar"]',
+    );
+    // It is measured off its place in the flow after the first frame.
+    await expect
+      .poll(async () => {
+        const box = (await card.boundingBox())!;
+        return Math.min(
+          box.x - dock.x,
+          dock.x + dock.width - (box.x + box.width),
+        );
+      })
+      .toBeGreaterThanOrEqual(23.5);
+  });
+
+test("a quiet button in the panel's foot stands on the lines of the rows above it", async ({
+  page,
+}) => {
+  await open(page, OVERVIEW, 1280);
+  const lines = await slot(page, "app-shell-nav-panel").evaluate((panel) => {
+    const word = (el: Element) => {
+      const range = document.createRange();
+      const text = document
+        .createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        .nextNode()!;
+      range.selectNodeContents(text);
+      return range.getBoundingClientRect().left;
+    };
+    const row = panel.querySelector(
+      '[data-slot="side-nav-link"][href$="/settings"]',
+    )!;
+    const button = panel.querySelector(
+      '[data-slot="app-shell-nav-foot"] > [data-slot="button"]',
+    )!;
+    const of = (el: Element, label: Element) => {
+      const icon = el.querySelector("svg")!.getBoundingClientRect();
+      return [icon.left, icon.width, word(label)];
+    };
+    return {
+      row: of(row, row.querySelector('[data-slot="side-nav-label"]')!),
+      button: of(button, button),
+    };
+  });
+  for (const [i, at] of lines.row.entries())
+    expect(lines.button[i]!).toBeCloseTo(at, 0);
+});
+
+test("a raised button lifts the fade over the bottom bar by its own overhang", async ({
+  page,
+}) => {
+  await page.goto(`${storyUrl(PLAYGROUND)}&args=actionLook:raised`, {
+    waitUntil: "load",
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await expect
+    .poll(() =>
+      slot(page, "app-shell-bottom-bar").evaluate((el) => {
+        const lead = parseFloat(getComputedStyle(el, "::before").top);
+        return Math.round(-lead);
+      }),
+    )
+    .toBe(44);
+});
+
 // ── A line of the page in the bar's place (data-takes-bar) ──
 
 for (const scroll of ["document", "main"] as const) {

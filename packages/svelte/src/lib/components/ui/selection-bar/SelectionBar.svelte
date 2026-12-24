@@ -571,7 +571,8 @@
 			   its gutters. */
 			.selection-dock > .selection-bar {
 				--_selection-dock-w: min(
-					var(--_selection-dock-size, calc(100% - 3rem)),
+					var(--_selection-dock-size, 100%),
+					calc(100% - 3rem),
 					var(--au-selection-bar-dock-max, 48rem)
 				);
 				inline-size: var(--_selection-dock-w);

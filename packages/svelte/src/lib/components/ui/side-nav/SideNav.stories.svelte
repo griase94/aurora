@@ -292,12 +292,14 @@
 
 <Story name="Local nav" exportName="LocalNav" tags={["!dev"]}>
 	{#snippet template()}
-		<!-- A rail beside a page whose own SideNav names no layout: it stays expanded. -->
+		<!-- A rail beside a page whose own SideNav names no layout: it stays expanded. Its mark is `ink`, as a PageShell
+		     sets it by itself: one place in the window wears the brand's tint. -->
 		<div class="flex h-[30rem] max-w-full gap-4 rounded-xl bg-(--au-surface)">
 			<SideNav items={FIELD_NAV} layout="rail" url={fieldUrl("/settings/team")} aria-label="Main" />
 			<div class="w-56 p-3" data-testid="local-nav">
 				<SideNav
 					aria-label="Settings"
+					navMark="ink"
 					url={fieldUrl("/settings/team")}
 					items={[
 						{ id: "profile", label: "Profile", href: "/settings/profile" },

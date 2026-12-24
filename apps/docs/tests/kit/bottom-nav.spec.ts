@@ -14,6 +14,7 @@ const PLAYGROUND = "components-page-frames-bottomnav--playground";
 const MARKS = "components-page-frames-bottomnav--nav-marks";
 const RTL = "components-page-frames-bottomnav--rtl";
 const STATES = "components-page-frames-bottomnav--states";
+const ZOOM = "components-page-frames-bottomnav--zoom";
 
 for (const width of [320, 390]) {
   test(`the action's centre is the bar's centre at ${width} px`, async ({
@@ -226,6 +227,61 @@ test("under 19rem every label is hidden together; at 320 px all show", async ({
   expect(wide.length).toBeGreaterThan(0);
   for (const w of wide) expect(w).toBeGreaterThan(1);
 });
+
+for (const width of [160, 195]) {
+  test(`a phone zoomed to 200 %, ${width} px of bar: no icon, count or action covers another`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 600, height: 400 });
+    await page.goto(storyUrl(ZOOM), { waitUntil: "load" });
+    const nav = page.locator('[data-slot="bottom-nav"]');
+    await expect(nav.locator('[data-slot="bottom-nav-action"]')).toBeVisible();
+    await page
+      .locator('[data-bar-frame="zoom"]')
+      .evaluate((el, w) => (el.style.inlineSize = `${w}px`), width);
+    const seen = await nav.evaluate((el) => {
+      const zoom = el.getBoundingClientRect().width / el.clientWidth;
+      const span = (part: Element) => {
+        const r = part.getBoundingClientRect();
+        return { start: r.left / zoom, end: r.right / zoom };
+      };
+      return {
+        width: el.clientWidth,
+        bar: span(el),
+        action: el
+          .querySelector('[data-slot="bottom-nav-action"] > *')!
+          .getBoundingClientRect(),
+        // One entry per cell: its icon and its count or dot together.
+        parts: [
+          ...el.querySelectorAll(
+            '[data-slot="bottom-nav-icon"], [data-slot="bottom-nav-action"]',
+          ),
+        ].map((part) => {
+          const inside =
+            part.getAttribute("data-slot") === "bottom-nav-action"
+              ? [part.firstElementChild!]
+              : [
+                  part.querySelector("svg")!,
+                  ...part.querySelectorAll('[data-slot="bottom-nav-badge"]'),
+                ];
+          const all = inside.map(span);
+          return {
+            start: Math.min(...all.map((s) => s.start)),
+            end: Math.max(...all.map((s) => s.end)),
+          };
+        }),
+      };
+    });
+    expect(seen.width).toBeCloseTo(width, 0);
+    expect(seen.action.width / 2).toBeGreaterThanOrEqual(43.5);
+    expect(seen.parts).toHaveLength(5);
+    const row = seen.parts.toSorted((a, b) => a.start - b.start);
+    expect(row[0]!.start).toBeGreaterThanOrEqual(seen.bar.start);
+    expect(row.at(-1)!.end).toBeLessThanOrEqual(seen.bar.end + 0.5);
+    for (const [i, part] of row.entries())
+      if (i > 0) expect(part.start).toBeGreaterThanOrEqual(row[i - 1]!.end);
+  });
+}
 
 test("the current cell keeps its box with every mark, and only bar draws a line", async ({
   page,

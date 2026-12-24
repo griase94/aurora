@@ -96,6 +96,7 @@
 
 @layer aurora.components {
   [data-slot="app-shell"] {
+    --_fade: var(--au-pinned-fade, 24px);
     --_top-h: var(--au-app-shell-topbar-height, 3.5rem);
     --_rail-w: var(--au-app-shell-rail-width, 4rem);
     --_side-w: var(--au-app-shell-sidebar-width, 15rem);
@@ -729,6 +730,25 @@
     padding-inline: var(--_panel-pad);
   }
 
+  /* A quiet button in the foot is one more row of the panel: the rows' inset, gap, icon and weight. The rail
+     keeps its icon buttons. `!important` because a Button dresses itself in utilities. */
+  [data-slot="app-shell-nav-panel"]:not([data-layout="rail"]) > [data-slot="app-shell-nav-foot"] > [data-slot="button"][data-variant="ghost"]:not([data-button-size="icon"]) {
+    justify-content: flex-start;
+    gap: 0.75rem !important;
+    min-block-size: var(--au-row-h) !important;
+    /* Less the Button's own transparent border. */
+    padding-inline: calc(0.75rem - 1px) !important;
+    border-radius: var(--au-app-shell-nav-radius, 9999px) !important;
+    font-weight: 500 !important;
+    text-align: start;
+  }
+
+  [data-slot="app-shell-nav-panel"]:not([data-layout="rail"]) > [data-slot="app-shell-nav-foot"] > [data-slot="button"][data-variant="ghost"]:not([data-button-size="icon"]) svg {
+    inline-size: 1.25rem !important;
+    block-size: 1.25rem !important;
+    stroke-width: 1.75;
+  }
+
   /* The foot holds the toggle alone: it is there where the toggle is. */
   [data-slot="app-shell-nav-foot"][data-toggle-only] {
     display: none;
@@ -774,6 +794,8 @@
 
   /* ── The bottom bar ── */
   [data-slot="app-shell-bottom-bar"] {
+    /* A raised button stands above the bar: the fade starts that much higher, or words stay readable beside it. */
+    --au-pinned-fade: calc(var(--_fade) + var(--_fab-overhang, 0px));
     position: fixed;
     inset-inline: 0;
     inset-block-end: 0;
@@ -961,6 +983,11 @@
     background: var(--_active);
     color: var(--_active-ink);
     font-weight: 600;
+  }
+
+  /* A tint would melt into the current link's fill: its count stands on the raised surface. */
+  [data-slot="app-shell"]:not([data-nav-mark="bar"]) [data-slot="app-shell-top-list"] a[data-current] > [data-slot="app-shell-top-badge"] {
+    background: var(--au-surface-raised);
   }
 
   [data-slot="app-shell"][data-nav-mark="bar"] [data-slot="app-shell-top-list"] a[data-current]::before {

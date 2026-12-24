@@ -50,6 +50,13 @@ describe("BottomNav on the server", () => {
     expect(tagWith(html({ url: at("/") }), "data-cell", "more")).toContain('aria-label="More, 2 new"');
   });
 
+  it("shows the first letter of an item without an icon instead of dropping it", () => {
+    const items = ITEMS.map((item) => (item.id === "jobs" ? { ...item, icon: undefined } : item));
+    const out = html({ url: at("/"), items });
+    expect(out).toMatch(/href="\/jobs".*?data-slot="bottom-nav-initial">J</s);
+    expect(out.match(/bottom-nav-initial/g)).toHaveLength(1);
+  });
+
   it("caps a badge at 99+ and speaks the exact count in the cell's name", () => {
     const out = html({ url: at("/") });
     expect(out).toMatch(/data-variant="count" data-tone="critical"[^>]*>99\+</);

@@ -179,9 +179,9 @@
 	});
 </script>
 
-{#snippet icon(Icon: NavItem["icon"], badge: NavBadge | null, dot: boolean)}
+{#snippet icon(Icon: NavItem["icon"], badge: NavBadge | null, dot: boolean, label = "")}
 	<span data-slot="bottom-nav-icon" aria-hidden="true">
-		{#if Icon}<Icon />{/if}
+		{#if Icon}<Icon />{:else}<span data-slot="bottom-nav-initial">{label.slice(0, 1)}</span>{/if}
 		{#if badge && dot}
 			<span data-slot="bottom-nav-badge" data-variant="dot" data-tone={badge.tone} style={navBadgeStyle(badge.tone)}></span>
 		{:else if badge}
@@ -203,7 +203,7 @@
 			data-current={currentKey === it.id ? "" : undefined}
 			onclick={(e) => onCellClick(it, e)}
 		>
-			{@render icon(it.icon, badge, false)}
+			{@render icon(it.icon, badge, false, it.shortLabel || it.label)}
 			<!-- The full label is the cell's name; the short one is for the eye alone. -->
 			<span data-slot="bottom-nav-label" aria-hidden={it.shortLabel ? "true" : undefined}>{it.shortLabel || it.label}</span>
 			{#if it.shortLabel}<span class="sr-only">{it.label}</span>{/if}
@@ -297,6 +297,7 @@
 		}
 		.bottom-nav[data-nav-mark="bar"] [data-slot="bottom-nav-badge"] {
 			--_badge-ground: var(--_surface);
+			--_badge-fill: initial;
 		}
 
 		[data-slot="bottom-nav-row"] {
@@ -305,6 +306,8 @@
 			justify-content: center;
 			block-size: var(--_height);
 			min-block-size: 56px;
+			/* The words of the outer cells keep off the window's edge at 320 px. */
+			padding-inline: 0.375rem;
 			/* A phone's bar and its centre action stand over the page's own cards: a hairline parts the two, and the
 			   action's ring cuts it. A shell takes it away where an action bar rests on this one. */
 			background: linear-gradient(var(--_nav-line, var(--au-bottom-nav-edge, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
@@ -355,6 +358,12 @@
 			stroke-width: 1.75;
 			transition: scale var(--dur-fast) var(--ease-out);
 		}
+		/* An item without an icon, as in the rail: its first letter. */
+		[data-slot="bottom-nav-initial"] {
+			font-size: 1.0625rem;
+			font-weight: 600;
+			line-height: 1;
+		}
 		@media (hover: hover) {
 			[data-slot="bottom-nav-cell"]:hover > [data-slot="bottom-nav-icon"] {
 				background: var(--_hover);
@@ -391,8 +400,10 @@
 		[data-slot="bottom-nav-cell"][data-current] > [data-slot="bottom-nav-icon"] {
 			background: var(--_active);
 			color: var(--_active-icon);
-			/* The badge is cut out of the pill, not out of the bar. */
+			/* The badge is cut out of the pill, not out of the bar, and stands on the raised surface: a tint would
+			   melt into the pill. */
 			--_badge-ground: var(--_active);
+			--_badge-fill: var(--au-surface-raised);
 		}
 		[data-slot="bottom-nav-cell"][data-current]:active > [data-slot="bottom-nav-icon"] {
 			background: linear-gradient(var(--_press), var(--_press)), var(--_active);
@@ -441,7 +452,7 @@
 			block-size: 1.125rem;
 			padding-inline: 0.25rem;
 			border-radius: 9999px;
-			background: var(--_badge-tint);
+			background: var(--_badge-fill, var(--_badge-tint));
 			color: var(--_badge-ink);
 			box-shadow: 0 0 0 2px var(--_badge-ground, var(--_surface));
 			font-size: 0.6875rem;
@@ -485,7 +496,7 @@
 			   row stays centred on it instead of growing the track from its top. */
 			grid-template-rows: minmax(0, 1fr);
 			place-items: center;
-			inline-size: max(4rem, calc(var(--_action-size) + 0.5rem));
+			inline-size: max(3.75rem, calc(var(--_action-size) + 0.5rem));
 			block-size: max(var(--_height), 56px);
 			translate: 0 calc(-1 * var(--_action-lift));
 		}
@@ -533,6 +544,30 @@
 			}
 			[data-action-look="tint"] [data-slot="bottom-nav-action"] {
 				--_action-label: 0rem;
+			}
+		}
+
+		/* ── A phone zoomed to 200 %: a cell is hardly wider than its icon. A count becomes a dot and the centre
+		   action gives way to 44 px, so nothing covers its neighbour or runs out of the bar ── */
+		@container bottom-nav (inline-size < 15rem) {
+			[data-slot="bottom-nav-row"] {
+				padding-inline: 0;
+			}
+			[data-slot="bottom-nav-action"] {
+				--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min)) !important;
+				inline-size: calc(var(--_action-size) + 0.25rem);
+			}
+			[data-slot="bottom-nav-badge"] {
+				inset-block-start: 0.1875rem;
+				inset-inline-start: calc(50% + 0.375rem);
+				min-inline-size: 0;
+				inline-size: 0.5rem;
+				block-size: 0.5rem;
+				padding: 0;
+				overflow: hidden;
+				background: var(--_badge-mark);
+				color: transparent;
+				font-size: 0;
 			}
 		}
 

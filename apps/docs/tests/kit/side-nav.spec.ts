@@ -13,6 +13,7 @@ const PLAYGROUND = "components-page-frames-sidenav--playground";
 const RAIL_NESTED = "components-page-frames-sidenav--rail-nested";
 const RTL = "components-page-frames-sidenav--rtl";
 const LOCAL_NAV = "components-page-frames-sidenav--local-nav";
+const MARKS = "components-page-frames-sidenav--nav-marks";
 
 const EXPANDED = '[data-slot="side-nav"][data-layout="expanded"]';
 const RAIL = '[data-slot="side-nav"][data-layout="rail"]';
@@ -28,6 +29,36 @@ async function railTrigger(page: Page, scope = RAIL) {
   );
   return { trigger, flyout };
 }
+
+test("the count on the current row stands off the row's fill", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(MARKS), { waitUntil: "load" });
+  const fills = (mark: string) =>
+    page
+      .locator(
+        `[data-nav-mark="${mark}"][data-layout="expanded"] [data-current]:has(> [data-variant="count"])`,
+      )
+      .first()
+      .evaluate((row) => {
+        const count = row.querySelector('[data-variant="count"]')!;
+        const raised = document.createElement("i");
+        raised.style.background = "var(--au-surface-raised)";
+        row.append(raised);
+        const of = (el: Element) => getComputedStyle(el).backgroundColor;
+        const seen = { count: of(count), row: of(row), raised: of(raised) };
+        raised.remove();
+        return seen;
+      });
+  for (const mark of ["tint", "ink"]) {
+    const { count, row, raised } = await fills(mark);
+    expect(count, mark).toBe(raised);
+    expect(count, mark).not.toBe(row);
+  }
+  // `bar` has no fill to melt into: the count keeps its tint.
+  const { count, raised } = await fills("bar");
+  expect(count).not.toBe(raised);
+});
 
 test("Tab walks the links and the group toggles in reading order", async ({
   page,

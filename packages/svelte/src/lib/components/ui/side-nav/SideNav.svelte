@@ -970,6 +970,10 @@
 			font-variant-numeric: tabular-nums;
 			line-height: 1;
 		}
+		/* On a filled current row a tint would melt into the row: the count stands on the raised surface. */
+		.side-nav:not([data-nav-mark="bar"]) [data-current] > [data-slot="side-nav-badge"][data-variant="count"] {
+			background: var(--au-surface-raised);
+		}
 		[data-slot="side-nav-badge"][data-variant="dot"] {
 			position: absolute;
 			inset-block-start: -0.25rem;
