@@ -106,7 +106,7 @@
 {#snippet jobsTable()}
 	<!-- On a phone the work stands under the site, and a zoomed one has narrower cells: the table would be cut there. -->
 	<div data-testid="jobs-table" class="@container overflow-hidden rounded-xl bg-(--au-surface-raised) shadow-(--au-elev-1)">
-		<table class="w-full text-start text-sm text-(--au-ink-2)">
+		<table class="w-full text-start text-sm text-(--au-ink-2) @max-3xs:text-xs">
 			<thead class="text-(--au-ink-3)">
 				<tr><th class="px-4 @max-3xs:px-1.5 py-2 text-start font-medium">Job</th><th class="px-4 @max-3xs:px-1.5 py-2 text-start font-medium">Site</th><th class="hidden px-4 @max-3xs:px-1.5 py-2 text-start font-medium @md:table-cell">Work</th></tr>
 			</thead>
@@ -306,7 +306,7 @@
 	{#snippet template()}
 		{#snippet body()}
 			<PageShell nav={longNav} navLabel="Einstellungen: Rechnungsempfänger&shy;verwaltung">
-				<PageHeader title="Rechnungsempfänger&shy;verwaltung und Zahlungsbedingungen" headingLevel={2} />
+				<PageHeader title="Rechnungsempfängerverwaltung und Zahlungsbedingungen" headingLevel={2} />
 			</PageShell>
 		{/snippet}
 		{#snippet longNav()}{@render settingsNav("long")}{/snippet}
