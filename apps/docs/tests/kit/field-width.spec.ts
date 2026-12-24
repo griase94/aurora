@@ -208,7 +208,8 @@ for (const size of ["default", "hero"])
     await expect
       .poll(async () => {
         const { clipped, type, own } = await read();
-        return { whole: clipped <= 0, steppedDown: type < own };
+        // A scroll width is a whole pixel: the field allows itself one, too.
+        return { whole: clipped <= 1, steppedDown: type < own };
       })
       .toEqual({ whole: true, steppedDown: false });
     const at = await read();
