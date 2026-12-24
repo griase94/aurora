@@ -34,12 +34,15 @@
 			variant?: ButtonEmphasis;
 		};
 
-	/** The square per size: side from the control token, glyph optically sized. */
+	/**
+	 * The square per size: side from the control token, glyph optically sized. The glyph's size
+	 * wears the selector Button's own does, so the merge drops Button's: a shorter one loses to it.
+	 */
 	const SQUARE: Record<ButtonSize, string> = {
-		sm: "size-control-sm min-h-0 p-0 hit-area [--press-scale:var(--press-scale-icon)] [&_svg]:size-4 [&_svg]:[stroke-width:2]",
-		md: "size-control-md min-h-0 p-0 [--press-scale:var(--press-scale-icon)] [&_svg]:size-5 [&_svg]:[stroke-width:1.75]",
-		lg: "size-control-lg min-h-0 p-0 [&_svg]:size-6 [&_svg]:[stroke-width:1.75]",
-		xl: "size-control-xl min-h-0 p-0 [&_svg]:size-7 [&_svg]:[stroke-width:1.75]",
+		sm: "size-control-sm min-h-0 p-0 hit-area [--press-scale:var(--press-scale-icon)] [&_svg:not([class*='size-'])]:size-4 [&_svg]:[stroke-width:2]",
+		md: "size-control-md min-h-0 p-0 [--press-scale:var(--press-scale-icon)] [&_svg:not([class*='size-'])]:size-5 [&_svg]:[stroke-width:1.75]",
+		lg: "size-control-lg min-h-0 p-0 [&_svg:not([class*='size-'])]:size-6 [&_svg]:[stroke-width:1.75]",
+		xl: "size-control-xl min-h-0 p-0 [&_svg:not([class*='size-'])]:size-7 [&_svg]:[stroke-width:1.75]",
 	};
 </script>
 
