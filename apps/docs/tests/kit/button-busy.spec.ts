@@ -37,10 +37,15 @@ async function measure(page: Page, args: string) {
 }
 
 for (const size of ["sm", "md", "lg", "xl"])
-  for (const more of ["", ";done:!false;doneLabel:Gebucht"])
-    test(`${size}${more ? ", with a done label" : ""}: busy is as wide as at rest`, async ({
-      page,
-    }) => {
+  for (const [more, said] of [
+    ["", ""],
+    [";done:!false;doneLabel:Gebucht", ", with a done label"],
+    [
+      ";done:!false;doneLabel:Gebucht-und-an-alle-verschickt",
+      ", with a done label longer than its own",
+    ],
+  ] as const)
+    test(`${size}${said}: busy is as wide as at rest`, async ({ page }) => {
       const rest = await measure(page, `size:${size};pending:!false${more}`);
       const busy = await measure(page, `size:${size};pending:!true${more}`);
       expect(busy.width).toBeCloseTo(rest.width, 1);

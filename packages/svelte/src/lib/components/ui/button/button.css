@@ -253,8 +253,8 @@
    caller's icon follows it directly (the same size, so the width is exact);
    otherwise it steps in before the label and takes its room from the
    button's own padding, half of it on each side: the width is the rest width
-   and what stands beside the button does not move. Where the padding is
-   narrow (sm, md) the mark is a step smaller. The label always stays
+   and what stands beside the button does not move. Below xl, where that
+   padding is narrow, the mark is a step smaller than an icon. The label always stays
    visible: busy reads as "läuft" with its own text, never as a bare spinner. */
 @layer aurora.components {
   [data-button-size] [data-slot="button-spinner"] {
