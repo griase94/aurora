@@ -129,6 +129,12 @@ export interface Mask {
     incoming?: string,
   ): Refusal | null;
   /**
+   * Optional: what is left once raw[from..to) is gone, where taking those
+   * characters out would change what the rest means (`1.234` without its 4 is
+   * 123, not 1.23). Absent = the rest as it stands.
+   */
+  deleteFrom?(raw: string, from: number, to: number): { raw: string; caret: number };
+  /**
    * Optional: the field's canonical value (what `bind:value` carries out:
    * cents, an ISO date) back to the TEXT a person would type („24,60",
    * „03.10.2026"). Every seed, remount and re-seed reads `value` through it,
@@ -268,10 +274,12 @@ export function applyInsert(
     const no = mask.acceptDelete?.(raw, a, b, chars);
     if (no) return unchanged(mask, raw, b, { ...no, glyph: graphemes(text)[0] ?? no.glyph }, notes);
   }
-  const base = raw.slice(0, a) + raw.slice(b);
+  const left = without(mask, raw, a, b);
+  const base = left.raw;
+  const at = left.caret;
   let acc = mask.accept(
     base,
-    a,
+    at,
     chars,
     pasteLike && kind === "type" ? "paste" : kind,
   );
@@ -284,9 +292,9 @@ export function applyInsert(
     let rest = chars.slice(acc.insert.length + (acc.refused.glyph.length || 1));
     let more = 0;
     for (let guard = 0; rest && guard < 64; guard++) {
-      const at2 = a + insertAll.length;
+      const at2 = at + insertAll.length;
       const next = mask.accept(
-        base.slice(0, a) + insertAll + base.slice(a),
+        base.slice(0, at) + insertAll + base.slice(at),
         at2,
         rest,
         "native",
@@ -326,8 +334,8 @@ export function applyInsert(
     next = acc.replace.raw;
     caret = clamp(acc.replace.caret, 0, next.length);
   } else {
-    next = base.slice(0, a) + acc.insert + base.slice(a);
-    caret = a + acc.insert.length;
+    next = base.slice(0, at) + acc.insert + base.slice(at);
+    caret = at + acc.insert.length;
   }
   let refused = acc.refused;
 
@@ -341,8 +349,8 @@ export function applyInsert(
       // Keep what fits of the insertion, never the text after the caret.
       const keep = Math.max(0, acc.insert.length - over);
       const cut = acc.insert.slice(keep);
-      next = base.slice(0, a) + acc.insert.slice(0, keep) + base.slice(a);
-      caret = a + keep;
+      next = base.slice(0, at) + acc.insert.slice(0, keep) + base.slice(at);
+      caret = at + keep;
       if (base.length > lim.max) next = next.slice(0, lim.max);
       // Typed: a refusal (gesture + reason). Pasted: only the note below, so
       // the line says it once instead of twice.
@@ -380,7 +388,8 @@ export function applyDelete(
   const cut = (from: number, to: number) => {
     const no = mask.acceptDelete?.(raw, from, to);
     if (no) return unchanged(mask, raw, b, no, []);
-    return finish(mask, raw, raw.slice(0, from) + raw.slice(to), from, null, []);
+    const left = without(mask, raw, from, to);
+    return finish(mask, raw, left.raw, left.caret, null, []);
   };
   if (a !== b) return cut(a, b);
   if (dir === "back") {
@@ -577,6 +586,13 @@ export function defineMask(partial: Partial<Mask> & Pick<Mask, "mode">): Mask {
     closure: () => "open",
     ...partial,
   };
+}
+
+/** raw without [from..to), as the mask leaves it. */
+function without(mask: Mask, raw: string, from: number, to: number) {
+  return from === to || !mask.deleteFrom
+    ? { raw: raw.slice(0, from) + raw.slice(to), caret: from }
+    : mask.deleteFrom(raw, from, to);
 }
 
 function finish(

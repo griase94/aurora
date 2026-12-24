@@ -35,6 +35,8 @@
   --au-primary-partner: #0b0b0f;
   --au-primary-tint-source: #8b8b98;
   --au-primary-mix-source: #0b0b0f;
+  --au-selected-tint-source: var(--au-ink-3);
+  --au-selected-text: var(--au-ink-1);
   --au-focus-ring: var(--au-primary-text);
   --au-selection: #0a0c0d;
   --au-gradient-brand: linear-gradient(92deg, #0b0b0f, #292e36 55%, #0a0c0d);
@@ -69,7 +71,7 @@
 [data-aurora-brand="near-black"]:where(.dark, [data-aurora-mode="dark"]) {
   --au-surface: #0e0e10;
   --au-surface-raised: #18181b;
-  --au-surface-overlay: #27272c;
+  --au-surface-overlay: #222227;
   --au-surface-sunken: #202024;
   --au-surface-hover: #202024;
   --au-surface-hero: #202024;
@@ -115,7 +117,7 @@
   --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
   --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
   --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-  --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+  --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
   --au-elev-1-drop: 0 1px 2px rgb(3 3 6 / 0.55), 0 14px 32px -12px rgb(3 3 6 / 0.7);
   --au-elev-2-drop: 0 2px 4px rgb(3 3 6 / 0.55), 0 20px 44px -16px rgb(3 3 6 / 0.78);
   --au-elev-3-drop: 0 2px 6px rgb(3 3 6 / 0.6), 0 22px 48px -14px rgb(3 3 6 / 0.8);
@@ -126,7 +128,7 @@
   [data-aurora-brand="near-black"]:where([data-aurora-mode="system"]) {
     --au-surface: #0e0e10;
     --au-surface-raised: #18181b;
-    --au-surface-overlay: #27272c;
+    --au-surface-overlay: #222227;
     --au-surface-sunken: #202024;
     --au-surface-hover: #202024;
     --au-surface-hero: #202024;
@@ -172,7 +174,7 @@
     --au-elev-4-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
     --au-elev-2-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.035);
     --au-elev-3-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
-    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.085);
+    --au-elev-4-surface: inset 0 0 0 100vmax rgb(255 255 255 / 0.06);
     --au-elev-1-drop: 0 1px 2px rgb(3 3 6 / 0.55), 0 14px 32px -12px rgb(3 3 6 / 0.7);
     --au-elev-2-drop: 0 2px 4px rgb(3 3 6 / 0.55), 0 20px 44px -16px rgb(3 3 6 / 0.78);
     --au-elev-3-drop: 0 2px 6px rgb(3 3 6 / 0.6), 0 22px 48px -14px rgb(3 3 6 / 0.8);
