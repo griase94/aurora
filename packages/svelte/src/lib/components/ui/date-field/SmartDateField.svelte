@@ -1501,6 +1501,7 @@
 			/* The badge's halo takes the figure's own surface. */
 			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground)));
 			background: var(--field-bg);
+			background-clip: var(--au-field-ground-clip);
 		}
 		[data-variant='hero'] :global(.date-shell:not([data-tone]):has(input[readonly]:enabled)) {
 			background: color-mix(
@@ -1508,6 +1509,7 @@
 				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground))) calc(var(--au-readonly-box, 1) * 100%),
 				transparent
 			);
+			background-clip: var(--au-field-ground-clip);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
 		   (the 24 px glyph box of HERO_PREFIX; the hit area stays 44 px), so

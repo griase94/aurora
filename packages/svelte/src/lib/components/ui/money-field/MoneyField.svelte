@@ -1488,6 +1488,7 @@
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not(:has(input:disabled))) {
 			background: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground)));
+			background-clip: var(--au-field-ground-clip);
 		}
 		.money-field[data-size='hero'] :global(.smart-shell:not([data-tone]):has(input[readonly]:enabled)) {
 			background: color-mix(
@@ -1495,6 +1496,7 @@
 				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground))) calc(var(--au-readonly-box, 1) * 100%),
 				transparent
 			);
+			background-clip: var(--au-field-ground-clip);
 		}
 	}
 

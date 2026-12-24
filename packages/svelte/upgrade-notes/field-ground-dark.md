@@ -3,15 +3,18 @@
 - Every field reads `--au-field-ground`. In Light it is the card's white, as before. In Dark it was
   the card's colour, so a field on a card had only its thin edge; now it is a dark layer over the
   surface, and the field shows on a page, a card and a dialog alike. A hero amount or date on a card
-  has the same ground in Dark. A disabled field in Dark has no ground of its own instead of the
-  page's colour, so it lies flat where a field to type in is cut in.
+  has the same ground in Dark. The ground ends at the edge there (`--au-field-ground-clip`), so the
+  edge keeps its contrast.
+- A disabled field in Dark has no ground of its own instead of the page's colour, so it lies flat
+  where a field to type in is cut in (`--au-field-disabled-ground`, a slot of the brand).
 - `CopyField`, option cards, checkboxes and radios keep the card's colour.
 - Find: `grep -rnE "border-field-edge[^\"]*bg-card|bg-card[^\"]*border-field-edge" src` lists inputs
-  an app draws itself.
-- Do: give those `bg-(--au-field-ground)` in place of `bg-card`, or they stand out beside the
-  library's fields in Dark.
-- Decide: a brand of its own names its own ground in the same place as its other tokens; the
-  read-only ground follows it.
+  an app draws itself. Do: give those `bg-(--au-field-ground)` in place of `bg-card`, or they stand
+  out beside the library's fields in Dark.
+- Find: `grep -rnE -- "--(au-field-disabled-ground|au-surface-raised|card):" src`. Do: generate a
+  brand sheet made by `createBrand` again, or its disabled fields keep the page's colour in Dark. A
+  part of a page that sets its own `--au-surface-raised` sets `--au-field-ground` too where its
+  fields should follow in Light.
 - Check: a form on a card and one in a dialog, in Dark.
 
 ```json aurora-entry
@@ -32,15 +35,28 @@
         "tokens"
       ],
       "look": "changed",
-      "was": "In Dark a field had the colour of the card it lies on, and a disabled one the colour of the page.",
-      "now": "In Dark a field lies one step below its surface, and a disabled one lies flat on it.",
+      "was": "In Dark a field had the colour of the card it lies on.",
+      "now": "In Dark a field lies one step below the surface it stands on.",
       "why": "On a card only a thin edge told the field from its ground.",
       "keep": {
-        "css": "[data-aurora-brand], [data-theme] { --au-field-ground: var(--au-surface-raised); --au-field-hero-well: var(--au-surface-hero); --au-field-disabled-ground: light-dark(var(--au-surface-sunken), var(--au-surface)); }"
+        "css": "[data-aurora-brand], [data-theme] { --au-field-ground: var(--au-surface-raised); --au-field-hero-well: var(--au-surface-hero); --au-field-ground-clip: border-box; }"
+      },
+      "story": "components-fields-field--grounds",
+      "design": ["fields", "colour"]
+    },
+    {
+      "components": ["list-query", "tokens"],
+      "look": "changed",
+      "was": "In Dark a disabled field had the colour of the page, a list's search a quiet fill.",
+      "now": "It lies flat: the quiet edge and ink, and no ground of its own.",
+      "why": "Beside fields that are cut in, a filled one would be the most visible of the form.",
+      "keep": {
+        "manual": "Set `--au-field-disabled-ground: light-dark(var(--au-surface-sunken), var(--au-surface))` in the brand's own sheet, or on `[data-aurora-brand]` in the app's stylesheet where the app uses the default brand."
       },
       "story": "components-fields-field--grounds",
       "design": ["fields", "colour"]
     }
-  ]
+  ],
+  "regenerate": ["brand-css"]
 }
 ```

@@ -96,6 +96,11 @@ the element that declares it. To move a token for a subtree, set the
 }
 ```
 
+A role made from another one resolves on the brand scope, so it does not follow
+such a move: a field in that part keeps its white ground in Light
+(`--au-field-ground`, made from `--au-surface-raised`). Set the role there too
+where it should follow; in Dark it is a layer and follows any surface.
+
 ## 2 · Modes
 
 A colour is written once: `--au-surface-hero: light-dark(#faf7fb,

@@ -35,7 +35,8 @@ export type TokenType =
   | "dimension"
   | "percentage"
   | "number"
-  | "fontFamily";
+  | "fontFamily"
+  | "keyword";
 
 export interface TokenDef {
   /**

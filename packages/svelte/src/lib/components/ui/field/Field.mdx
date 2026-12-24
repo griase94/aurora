@@ -109,12 +109,14 @@ the quiet edge and ink, and no ground of its own.
 <Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
 <Controls of={Stories.Grounds} />
 
-An app sets its own on the brand's scope, where the read-only and the hero ground follow it:
+The ground ends at the edge there, so the edge keeps its contrast against the surface around
+the field. An app sets a ground of its own on the brand's scope, where the read-only one follows
+it, and in Dark a hero field's on a card:
 
 ```css
 [data-aurora-brand],
 [data-theme] {
-  --au-field-ground: var(--au-surface-raised); /* the card's colour everywhere */
+  --au-field-ground: light-dark(var(--au-surface-raised), rgb(0 0 0 / 0.6)); /* deeper in Dark */
 }
 ```
 

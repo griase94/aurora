@@ -210,6 +210,15 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down",
     { dark: "rgb(0 0 0 / 0.44)" },
   ),
+  // A border paints over the element's own ground. Over the dark layer it would
+  // lose a tenth of its contrast, and `strong` its 3:1.
+  core(
+    "Fields",
+    "au-field-ground-clip",
+    "border-box",
+    "how far a field's ground reaches: under its edge in Light, up to it in Dark, so the edge lies on the surface around the field",
+    { type: "keyword", dark: "padding-box" },
+  ),
   core(
     "Fields",
     "au-field-hero-well",

@@ -78,10 +78,15 @@
  * a Light card would hand its Light well to a Dark island inside it. Order
  * decides on one element: a scope that is itself a card is a card.
  * --au-field-hero-surface, the app's own colour, beats all of it and is
- * declared nowhere, so a field can tell that an app set it. */
+ * declared nowhere, so a field can tell that an app set it.
+ * --_field-on is the surface itself, for what has to close under a field's
+ * ground where that is a layer (the plate of a smart field's status mark). An
+ * overlay's includes the film its elevation lays over it in Dark
+ * (--au-elev-3-surface, --au-elev-4-surface). */
 @layer aurora.tokens {
   :where([data-aurora-brand], [data-theme]) {
     --au-field-hero-ground: initial;
+    --_field-on: var(--au-surface);
   }
   :where(
     .shadow-elev-1,
@@ -93,9 +98,27 @@
     [data-slot="popover-content"]
   ) {
     --au-field-hero-ground: var(--au-field-hero-well);
+    --_field-on: var(--au-surface-raised);
+  }
+  :where(.shadow-elev-3, [data-slot="popover-content"]) {
+    --_field-on: light-dark(
+      var(--au-surface-overlay),
+      color-mix(in srgb, #fff 6%, var(--au-surface-overlay))
+    );
+  }
+  :where(
+    .shadow-elev-4,
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"]
+  ) {
+    --_field-on: light-dark(
+      var(--au-surface-overlay),
+      color-mix(in srgb, #fff 8.5%, var(--au-surface-overlay))
+    );
   }
   :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash) {
     --au-field-hero-ground: initial;
+    --_field-on: var(--au-surface-sunken);
   }
 }
 

@@ -369,7 +369,7 @@
 						data-testid="date-calendar-month"
 						class={cn(
 							controlH,
-							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [&_option]:bg-popover pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
+							'w-full min-w-0 appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon
@@ -384,7 +384,7 @@
 						data-testid="date-calendar-year"
 						class={cn(
 							controlH,
-							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [&_option]:bg-popover pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
+							'w-[calc(4ch+2.25rem)] flex-none appearance-none rounded-control border border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] [&_option]:bg-popover pe-6 ps-2 text-body transition-[border-color] duration-(--dur-fast) hover:border-field-edge-hover font-bold tabular-nums text-ink-900 focus-visible:focus-ring'
 						)}
 					/>
 					<ChevronDownIcon

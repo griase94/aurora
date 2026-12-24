@@ -37,7 +37,8 @@
  * or a read-only `<div>` from promising a hover it cannot honour. Every
  * invalid field sets `aria-invalid`, so both rules key on it. The ground is
  * `--au-field-ground`: the card's white in Light, in Dark a layer that lies one
- * step below whatever surface the field stands on.
+ * step below whatever surface the field stands on. It ends at the edge there
+ * (`--au-field-ground-clip`), so the edge keeps its contrast against that surface.
  *
  * TYPE: the value is 16px under a coarse pointer, because iOS Safari zooms
  * the viewport into any focused field under 16px, and `text-lead` (15px)
@@ -68,8 +69,8 @@
  * field has none of this (`not-aria-invalid:`): the box, its red edge and the
  * alert, in both looks. A `<select>` that carries the attribute can still be
  * changed, so it is not drawn as locked (`:not(select)`). A disabled one is
- * disabled: the well (`bg-secondary`) and `ink-500`, no opacity, so the value
- * stays legible but plainly dead.
+ * disabled: `--au-field-disabled-ground` (the well in Light, none in Dark) and
+ * `ink-500`, no opacity, so the value stays legible but plainly dead.
  *
  * AUTOFILL: Chrome and Safari paint an autofilled field pale yellow or blue
  * (an `!important` UA rule an author cannot outrank) and drop its background
@@ -106,7 +107,7 @@ export const FIELD_HEIGHT = "h-control-md min-h-control-md";
 
 /** Everything a field wears except its height: the Textarea's whole class. */
 export const FIELD_SURFACE = [
-  "w-[min(100%,var(--au-field-width,100%))] rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) px-[calc(0.75rem*var(--field-box,1))] text-base pointer-fine:text-lead text-foreground",
+  "w-[min(100%,var(--au-field-width,100%))] rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] px-[calc(0.75rem*var(--field-box,1))] text-base pointer-fine:text-lead text-foreground",
   "placeholder:text-placeholder",
   // Forced colours: the hint is GrayText, named rather than left to the
   // engine (High Contrast White paints GrayText #600000, the dark red the
@@ -170,7 +171,7 @@ export const FIELD_CLASS = `${FIELD_H} ${FIELD_SURFACE} ${READONLY_H}`;
 export const FIELD_SHELL_CLASS = [
   `relative flex items-center ${FIELD_H} w-[min(100%,var(--au-field-width,100%))] min-w-0 cursor-text`,
   "gap-(--smart-gap,0.5rem) px-[calc(var(--smart-pad-x,0.75rem)*var(--field-box,1))]",
-  "rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) text-base pointer-fine:text-lead text-foreground",
+  "rounded-control border-[length:calc(1px*var(--field-box,1))] border-field-edge bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] text-base pointer-fine:text-lead text-foreground",
   // State order as FIELD_SURFACE: a tone beats hover; a read-only or disabled
   // field promises no hover.
   "hover:not-data-tone:not-has-[input:is(:disabled,[readonly])]:border-field-edge-hover",

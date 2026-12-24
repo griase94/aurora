@@ -45,7 +45,7 @@ const TOOLBAR_GEOMETRY =
  * A field you type into keeps 16px under a coarse pointer at every width:
  * iOS zooms the page into a focused field smaller than that (the list search was 14px on an iPad). A mouse gets the row's 14px from sm.
  */
-export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} bg-(--au-field-ground) text-base sm:pointer-fine:text-sm border-field-edge enabled:hover:not-aria-invalid:border-field-edge-hover focus-visible:focus-ring`;
+export const TOOLBAR_CONTROL = `${TOOLBAR_GEOMETRY} bg-(--au-field-ground) [background-clip:var(--au-field-ground-clip)] text-base sm:pointer-fine:text-sm border-field-edge enabled:hover:not-aria-invalid:border-field-edge-hover focus-visible:focus-ring`;
 
 /**
  * TOOLBAR_CONTROL for things you click rather than type into.

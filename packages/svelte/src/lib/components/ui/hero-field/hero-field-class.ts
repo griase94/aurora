@@ -47,7 +47,7 @@ export const HERO_WRAP =
   // at 320. A column narrower than the floor now gets a
   // narrower shell, and the figure steps down inside it.
   "@container flex items-center min-w-0 [contain-intrinsic-inline-size:9.5rem] sm:[contain-intrinsic-inline-size:11rem] min-h-[calc(3.5rem*var(--field-box,1))] rounded-control overflow-hidden border-[length:calc(1px*var(--field-box,1))] " +
-  "bg-[var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-field-ground)))] transition-[border-color] duration-(--dur-fast) " +
+  "bg-[var(--au-field-hero-surface,var(--au-field-hero-ground,var(--au-field-ground)))] [background-clip:var(--au-field-ground-clip)] transition-[border-color] duration-(--dur-fast) " +
   // The hover step skips a disabled, read-only or invalid field (invalid
   // beats hover, as in FIELD_CLASS).
   "border-field-edge hover:not-has-[input:is(:disabled,[readonly],[aria-invalid=true])]:border-field-edge-hover " +
