@@ -8,8 +8,9 @@
 <!--
 @component
 The actions in reading order: Cancel first, the act last. Anchored they
-stand in one row at the inline end; in the sheet they stack full width, 44px
-tall, the act nearest the thumb.
+stand in one row at the inline end, and the act wraps under the rest where
+they do not fit; in the sheet they stack full width, 44px tall, the act
+nearest the thumb.
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
@@ -29,7 +30,7 @@ tall, the act nearest the thumb.
 	<div
 		bind:this={ref}
 		data-slot="popover-footer"
-		class={cn("flex flex-wrap-reverse items-center justify-end gap-2", BUTTON_FIT_ANY_SIZE, className)}
+		class={cn("flex flex-wrap items-center justify-end gap-2", BUTTON_FIT_ANY_SIZE, className)}
 		{...restProps}
 	>
 		{@render children?.()}

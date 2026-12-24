@@ -250,11 +250,11 @@
   }
 
   /* ── footer ───────────────────────────────────────────────────────────
-     Centred: one row, end-aligned, the act wraps above the rest. Docked and
-     fullscreen: stacked full width, the act at the bottom nearest the thumb. */
+     Centred: one row, end-aligned. Docked and fullscreen: stacked full width.
+     Wherever they stand above each other the act is at the bottom. */
   [data-slot="dialog-content"] [data-slot="dialog-footer"] {
     flex-direction: row;
-    flex-wrap: wrap-reverse;
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
   [data-slot="dialog-content"][data-presentation="centered"] [data-slot="dialog-footer"] {

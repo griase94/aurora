@@ -314,7 +314,7 @@
 				</tr>
 				<tr>
 					<td class="py-2 pr-4">The footer holds Cancel and the act</td>
-					<td class="py-2 pr-4">Docked: stacked, the act last, nearest the thumb. From 40rem: one row, end-aligned; when the labels do not fit, the act wraps above Cancel</td>
+					<td class="py-2 pr-4">Docked: stacked, the act last, nearest the thumb. From 40rem: one row, end-aligned; when the labels do not fit, the act wraps under Cancel</td>
 					<td class="py-2 text-ink-500"><code>Dialog.Footer</code></td>
 				</tr>
 			</tbody>

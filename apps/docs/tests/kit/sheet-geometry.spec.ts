@@ -358,6 +358,38 @@ test("the buttons of a small side sheet fill its row, the act last", async ({
   expect(stacked.tops[1]).toBeGreaterThanOrEqual(stacked.bottoms[0]!);
 });
 
+for (const [what, story, slot] of [
+  ["centred dialog", DIALOG_LONG_FORM, "dialog-footer"],
+  ["sheet beside the page", LONG_FORM, "sheet-footer"],
+  ["popover", POPOVER_SHEET, "popover-footer"],
+] as const) {
+  test(`where the buttons of a ${what} do not share a row, the act stands under Cancel`, async ({
+    page,
+  }) => {
+    await open(page, storyUrl(story), 1440, 900);
+    const buttons = page
+      .locator(`[data-slot="${slot}"]`)
+      .first()
+      .locator("button");
+    await expect(buttons).toHaveCount(2);
+    const boxes = async () => [
+      (await buttons.first().boundingBox())!,
+      (await buttons.last().boundingBox())!,
+    ];
+    const [cancel, act] = await boxes();
+    expect(Math.abs(cancel!.y - act!.y)).toBeLessThanOrEqual(0.5);
+    await buttons.last().evaluate((el) => {
+      el.textContent = "Create the customer and send the invoices. ".repeat(3);
+    });
+    const [above, under] = await boxes();
+    expect(under!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
+    // Both end on the footer's end edge.
+    expect(
+      Math.abs(under!.x + under!.width - (above!.x + above!.width)),
+    ).toBeLessThanOrEqual(0.5);
+  });
+}
+
 for (const width of [390, 1440]) {
   test(`the fields of a sheet stand as far apart as those of a dialog at ${width}`, async ({
     page,

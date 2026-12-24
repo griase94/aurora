@@ -49,7 +49,7 @@ The sheet's actions in reading order: Cancel first, the act last.
 <!-- The Dialog footer's grammar. Docked (a compact box): stacked full width,
      the act at the bottom, nearest the thumb, Cancel on a faint neutral
      well. Otherwise one row, end-aligned; when the labels no longer fit the
-     act wraps onto its own line above the rest. The layout lives in
+     act wraps onto its own line under the rest. The layout lives in
      sheet.css, keyed on the content's data-presentation. It sticks to the
      sheet's bottom edge while content scrolls and draws its hairline only
      while content continues under it; in a short window it stands at the end

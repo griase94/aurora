@@ -11,6 +11,8 @@
 - A `Sheet.Body` or `Dialog.Body` without a footer under it fades over its last 64px while more
   follows. The X of a surface that scrolls as a whole stands on a plate with an edge.
 - A `DropdownMenu` taller than its window fades at each edge its rows go on under.
+- Where the buttons of a Dialog, Sheet or Popover footer do not fit side by side, the act stands
+  under Cancel, as it does on a phone.
 - A side sheet keeps its title, X, fields and buttons clear of the camera of a phone on its side.
 - Find: `grep -rnE "(Popover|DropdownMenu)\.Content[^>]*(border|p-)|--popover-pad" src`.
 - Decide: a Popover or menu with a padding of your own, `p-0` too, is 2px less high than before:
@@ -155,6 +157,32 @@
         ]
       },
       "story": "components-overlays-sheet--long-form",
+      "design": ["overlays", "forms"]
+    },
+    {
+      "components": ["dialog", "sheet"],
+      "look": "changed",
+      "was": "In a centred dialog or a sheet beside the page the last button of a footer stood above the others where they did not fit side by side.",
+      "now": "It stands under them, as in a docked dialog or sheet.",
+      "keep": {
+        "css": [
+          "[data-slot=\"dialog-content\"][data-presentation=\"centered\"] [data-slot=\"dialog-footer\"] { flex-wrap: wrap-reverse; }",
+          "[data-slot=\"sheet-content\"][data-presentation=\"sheet\"] [data-slot=\"sheet-footer\"] { flex-wrap: wrap-reverse; }"
+        ]
+      },
+      "story": "components-overlays-dialog--playground",
+      "design": ["overlays", "forms"]
+    },
+    {
+      "components": ["popover"],
+      "look": "changed",
+      "was": "In a popover the last button of a footer stood above the others where they did not fit side by side.",
+      "now": "It stands under them, as in a dialog.",
+      "keep": {
+        "manual": "Give that Popover.Footer class=\"flex-wrap-reverse\".",
+        "find": "Popover\\.Footer|PopoverFooter"
+      },
+      "story": "components-overlays-popover--playground",
       "design": ["overlays", "forms"]
     },
     {

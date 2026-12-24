@@ -207,7 +207,7 @@
     padding-block: 0.75rem max(var(--sheet-pad), env(safe-area-inset-bottom));
     padding-inline: var(--_sheet-pad-start) var(--_sheet-pad-end);
     flex-direction: row;
-    flex-wrap: wrap-reverse;
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
   [data-slot="sheet-content"][data-keyboard] [data-slot="sheet-footer"] {

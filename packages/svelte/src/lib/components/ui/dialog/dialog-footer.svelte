@@ -51,7 +51,7 @@ The dialog's actions in reading order: Cancel first, the act last.
 <!-- Docked (and fullscreen): stacked full width, the act at the bottom,
      nearest the thumb, Cancel on a faint neutral well. Centred: one row,
      end-aligned; when the labels no longer fit side by side the act wraps
-     onto its own line ABOVE the rest (wrap-reverse). The layout lives in
+     onto its own line under the rest, as docked. The layout lives in
      dialog.css, keyed on the content's data-presentation. The footer sticks
      to the dialog's bottom edge while content scrolls and draws its hairline
      only while content continues under it. -->
