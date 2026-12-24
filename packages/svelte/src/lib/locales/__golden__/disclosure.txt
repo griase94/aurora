@@ -1,1 +1,3 @@
-placeholder
+Rooms 2 receipts 902,50 € Workshop hall840,00 €Heating62,50 € Rooms 2 receipts 902,50 € Workshop hall840,00 €Heating62,50 € Material 1 receipt 238,90 € Paper and paint238,90 € Travel 2 receipts 175,80 € Train tickets96,80 €Van, one day79,00 € Travel 2 receipts 175,80 € Train tickets and a van for one day. More details Train tickets and a van for one day. Rooms 2 receipts 902,50 € Workshop hall840,00 €Heating62,50 € Material 1 receipt 238,90 € Paper and paint238,90 € Travel 2 receipts 175,80 € Train tickets96,80 €Van, one day79,00 €
+--
+

@@ -386,7 +386,7 @@
 </Story>
 
 <!-- The field is in the middle of a tall closed row, the last thing on the page, with a tall open row above it. -->
-<Story name="Jump into a closed row" exportName="JumpInside">
+<Story name="Jump inside" exportName="JumpInside">
 	{#snippet template(_args, ctx)}
 		<form class="max-w-xl" onsubmit={(e) => e.preventDefault()}>
 			<ErrorSummary
