@@ -46,8 +46,8 @@
     {
       "components": ["popover"],
       "look": "changed",
-      "was": "A popover without parts was as tall as its content, also below the window's end, and a long label in the footer was cut.",
-      "now": "It ends in the room beside its anchor and scrolls, and the label wraps.",
+      "was": "A popover without parts was as tall as its content, also below the window's end, a long label in the footer was cut, and a long word in the title broke without a hyphen.",
+      "now": "It ends in the room beside its anchor and scrolls, the label wraps, and the title breaks at a syllable, as in the sheet.",
       "keep": {
         "none": "defect",
         "why": "What stood below the window could not be reached."
