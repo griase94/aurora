@@ -33,12 +33,15 @@ Take the records the maintainer picked, or all of them when asked to maintain th
    what the agent did, what would have been right. A record that cannot be restated lacks
    information: draft the question for the issue and go on with the next record. Hold the
    quote against the skill as it stands: when the skill already says what the record calls
-   right, say since when (`git log -S`), and expect step 2 to show no mistake.
+   right, say since when (`git log -S`), and expect step 2 to show no mistake. The sentence may
+   stand in another skill than the record names: search both sets for its words.
 2. **Reproduce it cold.** Take the nearest case in the skill's `evals/`, or write the case from
    the record first, with invented content: nothing of the reporter's project goes into a
    case. Give a fresh agent the prompt and the skill as it is. Wrong outcome: reproduced. Right
    outcome twice: it does not reproduce; draft a comment for the issue with what the two
-   runs did and propose closing it. The maintainer posts it or tells you to.
+   runs did and propose closing it. The maintainer posts it or tells you to. A record about what
+   a command did needs no cold run: run the command as the record says. The skill was right and
+   the command wrong: the command is fixed, and the skill gets no warning that hides it.
 3. **Find where the mistake starts**, cheapest place first:
    - the `description`: the skill did not load, or loaded for a task that is not its own;
    - a rule that is wrong, or reads two ways;
@@ -67,7 +70,7 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 - Label `aurora:skip` when only `.claude/skills/` changed; `aurora:patch` when anything under
   `packages/` changed, with a `## Changelog` line for app developers ("the skill
   `<name>` now says …").
-- A record that is really a missing component or a defect of the library is not fixed here:
+- A record that is really a missing component or a defect of the library or its tools is not fixed here:
   say which kind it is and hand it to `triaging-issues`. A record that asks for a new or
   changed rule goes through `changing-a-rule`.
 

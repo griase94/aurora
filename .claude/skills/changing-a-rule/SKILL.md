@@ -20,7 +20,26 @@ or say in the pull request which part is left and why.
 | 4. Codemod        | only when apps must change their code: `packages/svelte/codemods/rules/<name>.mjs` with fixtures under `packages/svelte/codemods/fixtures/<id>/` (AGENTS.md "Codemods, fit specs and size budgets")                                                                                                             | `tests/unit/svelte-codemods.test.ts` passes, idempotence included; what it cannot rewrite is a `manual` note                                                                      |
 | 5. Migration note | the pull request's `## Changelog`, with `Visible in apps:` and `Codemods:` as the template's plain lines                                                                                                                                                                                                        | the release notes will tell an app what to do; `scripts/release.mjs` quotes that section                                                                                          |
 
-And the skills that carry it:
+## Start with the check
+
+"This must not happen again" is kept by the check, not by the text, so find the check before you
+write the rule. Ask where a machine meets the break first:
+
+1. **In a type or a default.** A shape that cannot be written wrong needs no rule: a prop that
+   takes the icon and centres it beats a sentence about centring.
+2. **In the source** (a class, a prop name, an import): `kit-api.ts`, a unit guard or ESLint.
+3. **Only on the screen** (an offset, a height, a colour, an overlap): a browser spec in
+   `apps/docs/tests/kit/` that measures the rendered stories, never a guess from class names. Models:
+   `apps/docs/tests/kit/target-size.spec.ts` walks every All variants story, with a list of known
+   cases that only shrinks; `apps/docs/tests/kit/pinned-regions.spec.ts` measures named stories. Mark
+   what to measure with a `data-*` attribute the component sets, and state the tolerance in px.
+4. **Only in a person's eye** (is it calm, does it convince): an `R-` rule, and the moment somebody
+   looks at it, named in the critique
+   (`.claude/skills/taking-an-issue-to-release/references/design-critique.md`).
+
+With 4 the wish is not kept, only made more likely: say so to whoever asked, before you build.
+
+## The skills that carry it
 
 - **For apps:** a screen rule goes into `packages/svelte/skills/aurora-building-screens/`
   (the rules table and its reference); a change that apps must react to on a bump gets an

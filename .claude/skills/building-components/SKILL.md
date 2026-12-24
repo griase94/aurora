@@ -91,7 +91,8 @@ bindables, rest, root facts, waivers). Both exit 0: use them to read, not to gat
 
 ## Definition of done
 
-A component pull request is done when every line holds:
+A component pull request is done when every line holds. "Only this component" in a task says
+which component changes, never which lines you may skip: its page, specimen, tests and note are part of it.
 
 1. `kit:api` exits 0 and the baseline did not grow; the `R-` rules the change touches were
    checked by hand (keyboard model, variant, disabled, handlers, theme hooks, motion).
@@ -112,8 +113,8 @@ A component pull request is done when every line holds:
    state visible.
 8. The status stays Beta until the maintainer signs the look (R-LIFECYCLE-1).
 9. One release label (`aurora:patch` a fix, `aurora:minor` a feature or any break while 0.x), a
-   **Changelog** line in an app developer's words, and an `aurora-entry` in an upgrade note for
-   every look that can have changed (format: `packages/svelte/upgrade-notes/README.md`).
+   **Changelog** line for app developers, and an `aurora-entry` for every component `look-check`
+   names (`packages/svelte/upgrade-notes/README.md`): `same` when only the new prop shows it.
 
 ## Check your work
 
@@ -152,4 +153,3 @@ its critique: `.claude/skills/taking-an-issue-to-release/references/design-criti
 - Logical properties for direction-independent layout:
   https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values
 - `prefers-reduced-motion` and `forced-colors`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media
-- Semantic versioning, anything may change before 1.0.0: https://semver.org/#spec-item-4
