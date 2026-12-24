@@ -1,0 +1,34 @@
+# A surface with `historyEntry` leaves no dead history entry on SvelteKit 3
+
+- On SvelteKit 3 every opening of a Dialog, Sheet, BottomSheet or Popover with `historyEntry`
+  left an entry behind, and the next Back did nothing. Now closing takes the entry with it, as
+  on SvelteKit 2.
+- Find: `grep -rn "historyEntry" src`.
+- Do: drop a workaround for the extra Back. A router of the app's own needs a change only if its
+  `pushState` adds the entry later: `state` and `historyIndex()` then answer for the coming entry
+  at once, and `hasShallowEntry()` is false until it is there.
+- The title of a Dialog or Sheet draws no focus ring when the surface puts focus on it.
+- Check: open and close such a surface twice, then press Back once: the page is left.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["dialog", "sheet"],
+      "look": "changed",
+      "was": "A surface that opened with focus on its title, without a pointer, drew the focus ring round the whole title row, the X included.",
+      "now": "The title takes the focus for a screen reader and draws no ring; every control keeps its own.",
+      "keep": {
+        "none": "defect",
+        "why": "The ring marked a heading nobody can act on and seemed to belong to the X."
+      },
+      "design": ["overlays"]
+    },
+    {
+      "components": ["_shared", "overlay"],
+      "look": "same",
+      "why": "The history entry of a surface is followed until the router has added it; no markup, class or style changed."
+    }
+  ]
+}
+```
