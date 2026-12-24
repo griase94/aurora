@@ -84,7 +84,7 @@
 			{
 				date: "2026-09-15",
 				what: "The row does NOT write role=\"listitem\" itself — the caller must pass it as soon as the row stands in an EntityList. That is on purpose (a row also appears outside a list), but it fails silently: without the attribute axe reports aria-required-children as critical.",
-				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:105",
+				where: "packages/svelte/src/lib/components/ui/entity-row/EntityRow.svelte:115",
 			},
 		],
 	};
