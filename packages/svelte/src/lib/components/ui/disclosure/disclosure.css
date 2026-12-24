@@ -27,8 +27,9 @@
        the row's padding is what centres that line in the least height. */
     --_line: calc(var(--_size) * var(--_leading));
     --_block: calc((var(--_h) - var(--_line)) / 2);
-    /* From the row's words to the content, and from the content to the next row. */
-    --_open: 1.25rem;
+    /* From the row's words to the content, and from the content to the next row:
+       a little less above, so the content belongs to its own row. */
+    --_open: 1rem;
     --_after: 1.25rem;
     --_ink: var(--au-ink-1);
     --_ground: var(--au-surface-hover);
@@ -337,7 +338,7 @@
   /* ── The content ── */
   [data-slot="disclosure-content"] {
     /* The row's own room below its words is part of the gap. */
-    padding-block: max(0.25rem, calc(var(--_open) - var(--_block)))
+    padding-block: max(0rem, calc(var(--_open) - var(--_block)))
       var(--_after);
     padding-inline: calc(var(--_pad) + var(--_chevron-start) + var(--_lead))
       calc(var(--_pad) + var(--au-disclosure-content-end, var(--_chevron-end)));
@@ -421,7 +422,7 @@
     > .disclosure[data-variant="row"]:last-child
     > [data-slot="disclosure-details"]
     > [data-slot="disclosure-content"] {
-    padding-block-start: max(var(--_open), calc(var(--_block) + 0.25rem));
+    padding-block-start: max(var(--_open), var(--_block));
   }
 
   /* A card inside a card or an overlay is a well; its ground, corner and

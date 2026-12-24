@@ -228,7 +228,7 @@ test("one gap from the words to the content, in a row and in a card", async ({
           title.getBoundingClientRect().bottom
         );
       });
-    expect(Math.abs(gap - 20)).toBeLessThanOrEqual(1);
+    expect(Math.abs(gap - 16)).toBeLessThanOrEqual(1);
   }
 });
 
