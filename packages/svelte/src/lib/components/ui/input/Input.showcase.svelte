@@ -76,7 +76,7 @@
   <Input class="w-44" value={v === "filled" ? "Beitrag 2026" : ""} placeholder="Verwendungszweck" aria-invalid={s === "invalid" ? true : undefined} disabled={s === "disabled"} aria-label="Verwendungszweck" />
 {/snippet}
 {#snippet form()}
-  <div class="flex w-full max-w-sm flex-col gap-4 {CARD_SURFACE} p-4">
+  <div class="form-rows flex w-full max-w-sm flex-col {CARD_SURFACE} p-4">
     <FieldGroup label="Vorname" for="sc-v" required>
       {#snippet children({ describedBy })}<Input id="sc-v" value="Anna" required aria-describedby={describedBy} />{/snippet}
     </FieldGroup>

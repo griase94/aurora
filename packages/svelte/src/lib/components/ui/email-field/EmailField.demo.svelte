@@ -124,7 +124,7 @@
 				</p>
 			</div>
 		{:else}
-			<form class="flex flex-col gap-3" onsubmit={sendLink}>
+			<form class="form-rows flex flex-col" onsubmit={sendLink}>
 				<FieldGroup
 					label={en ? 'Email address' : 'E-Mail-Adresse'}
 					for="signin-email"
@@ -163,7 +163,7 @@
 		{/if}
 	{:else if show === 'auslage'}
 		<form
-			class="flex flex-col gap-4"
+			class="form-rows flex flex-col"
 			onsubmit={(e) => {
 				e.preventDefault();
 				saved = String(new FormData(e.currentTarget).get('email') ?? '');
@@ -267,7 +267,7 @@
 				{@render ef('em-remember', { remembered: ['julia.berger@web.de'] })}
 			</SmartMoment>
 			<SmartMoment title="The soft stop" how="A typo, then Link senden: the action says “Trotzdem senden”." type="julia.berger@gmial.con" frozen={false} then={submit}>
-				<form class="flex flex-col gap-3" onsubmit={(e) => e.preventDefault()}>
+				<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 					<FieldGroup label="E-Mail-Adresse" for="em-stop" required>
 						{#snippet children({ describedBy, invalid })}
 							<EmailField id="em-stop" name="email" pointer="fine" softStop bind:softStopped={stopped} required {describedBy} {invalid} />

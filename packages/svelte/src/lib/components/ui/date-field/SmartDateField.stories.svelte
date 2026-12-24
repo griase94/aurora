@@ -376,7 +376,7 @@
 >
 	{#snippet template()}
 		<Demo show="beleg" keyboard="switch" />
-		<div class="mt-6 flex max-w-[22.5rem] flex-col gap-3">
+		<div class="mt-6 form-rows flex max-w-[22.5rem] flex-col">
 			<!-- Each row field carries its visible label (axe label-title-only). -->
 			<div data-testid="sd-row-smart">
 				<FieldGroup label="Datum (Zeile)" for="sd-row-smart-in">

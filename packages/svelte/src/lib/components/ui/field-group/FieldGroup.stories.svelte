@@ -109,7 +109,7 @@
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
 			{#snippet specimen()}
-				<div class="flex w-72 max-w-full flex-col gap-4">
+				<div class="form-rows flex w-72 max-w-full flex-col">
 					<FieldGroup label="Verwendungszweck" for="anat-vz" required error="Sag kurz, wofür das Geld ist.">
 						{#snippet children({ describedBy, invalid })}
 							<Input id="anat-vz" placeholder="Beitrag 2026" required aria-describedby={describedBy} aria-invalid={invalid} />

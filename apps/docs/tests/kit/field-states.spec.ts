@@ -215,6 +215,29 @@ test("a disabled or read-only field shows no example, an empty open one does", a
   for (const { locked, shows } of shown) expect(shows).toBe(!locked);
 });
 
+test("a text longer than its field ends in an ellipsis, plain and smart", async ({
+  page,
+}) => {
+  await open(page, "components-fields-input--long-content");
+  const fields = page.getByTestId("input-long").locator("input");
+  const cut = await fields.evaluateAll((all) =>
+    all.map((el) => ({
+      long: el.scrollWidth > el.clientWidth,
+      end: getComputedStyle(el).textOverflow,
+    })),
+  );
+  expect(cut.filter((field) => field.long).length).toBeGreaterThan(3);
+  for (const { end } of cut) expect(end).toBe("ellipsis");
+
+  await open(page, "components-fields-fieldgroup--form-rhythm");
+  const mail = page.locator('[id$="-mail"].smart-input').first();
+  await mail.fill(
+    "annegret.hohenlohe-langenburg@foerderverein-lindenplatz.example",
+  );
+  await mail.blur();
+  await expect(mail).toHaveCSS("text-overflow", "ellipsis");
+});
+
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({
   page,
 }) => {

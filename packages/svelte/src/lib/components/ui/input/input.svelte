@@ -100,7 +100,7 @@
 	const INNER = [
 		"w-full min-w-0 flex-1 self-stretch border-0 bg-transparent p-0 outline-none",
 		"[font:inherit] [letter-spacing:inherit] [text-align:inherit] [color:inherit]",
-		"placeholder:text-placeholder placeholder-shown:text-ellipsis forced-colors:placeholder:text-[GrayText]",
+		"placeholder:text-placeholder text-ellipsis forced-colors:placeholder:text-[GrayText]",
 		"disabled:cursor-not-allowed",
 		// Native chrome per type: Aurora's clear replaces the search cancel; NumberField owns steppers.
 		"[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none",

@@ -1075,12 +1075,6 @@
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 	@layer aurora.components {
-		/* A left address longer than the field ends in an ellipsis, never a
-		   letter cut in half beside the check; focused, it scrolls as typed.
-		   A still that acts focused (data-force-state) reads as focused too. */
-		:global(.email-shell .smart-input:not(:focus):not([data-force-state~='focus-visible'] *)) {
-			text-overflow: ellipsis;
-		}
 		.email-at {
 			color: var(--ink-500);
 			transition: color var(--dur-fast) var(--ease-out);

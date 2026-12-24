@@ -144,11 +144,13 @@
     }
   }
 }
-/* An example longer than a narrow field ends in „…" instead of a letter cut
-   at the status mark („z. B. Münche" at 320). On the input, only while
-   the placeholder shows: a typed value keeps its own overflow handling. */
+/* An example or a text longer than the field ends in „…" instead of a letter cut
+   at the status mark („z. B. Münche" at 320); with the focus it scrolls. A still
+   that acts focused (data-force-state) reads as focused too. A figure (an amount,
+   a date, an IBAN) keeps its own way to fit. */
 @layer aurora.components {
-  .smart-input:placeholder-shown {
+  .smart-input:placeholder-shown,
+  .smart-shell:not([data-numeric]) .smart-input:not(:focus, [data-force-state~="focus-visible"] *) {
     text-overflow: ellipsis;
   }
   .smart-input:disabled {
