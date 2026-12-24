@@ -264,12 +264,14 @@
 			box-sizing: border-box;
 			inline-size: 100%;
 			/* Wider, the same course is a flat thread and says no more. */
-			max-inline-size: var(--au-sparkline-max-width, 24rem);
+			max-inline-size: var(--au-sparkline-max-width, 26rem);
 			min-inline-size: 0;
 		}
-		/* A card may be taller than its own words: beside its neighbour's, the line stands on the same foot. */
+		/* A card may be taller than its own words: beside its neighbour's, the line stands on the same foot.
+		   And it keeps a row of its own in a card wider than the line: the margin takes the rest. */
 		:global([data-slot="stat-card"] > *) > .sparkline {
 			align-self: flex-end;
+			margin-inline-end: max(0px, 100% - var(--au-sparkline-max-width, 26rem));
 		}
 		.sparkline[data-size="sm"] {
 			--_height: 1.5rem;
