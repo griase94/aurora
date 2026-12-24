@@ -18,16 +18,5 @@
     "reason": "The page size is chosen with segments of 30 px.",
     "owner": "data",
     "widths": [320, 390]
-  },
-  {
-    "story": "patterns-list-page--*",
-    "rule": "touch-target",
-    "part": "toolbar-row > query-row · button[role=radio]",
-    "name": "All",
-    "max": 4,
-    "kind": "known",
-    "reason": "The shortest chip is 42 px wide.",
-    "owner": "choice",
-    "widths": [320, 390]
   }
 ]

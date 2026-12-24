@@ -153,23 +153,73 @@ describe("overflowFade", () => {
     expect(t.dataset.overflow).toBe("start");
   });
 
-  it("whole items: the fade ends on the cut item's boundary, mirrored right to left", () => {
-    const box = (left: number, right: number) => () => ({ left, right, width: right - left }) as DOMRect;
-    const lengths = (direction: string, items: [number, number][]) => {
-      const t = strip(500, 300);
+  describe("a chip row (`tail`)", () => {
+    /** `rtl` mirrors every box in a 300px strip, so one set of numbers serves both directions. */
+    function row(items: { from: number; to: number; count?: number }[], direction = "ltr") {
+      const box = (from: number, to: number) => () => {
+        const [left, right] = direction === "rtl" ? [300 - to, 300 - from] : [from, to];
+        return { left, right, width: right - left } as DOMRect;
+      };
+      const t = strip(900, 300);
       t.style.direction = direction;
       t.getBoundingClientRect = box(0, 300);
-      for (const [left, right] of items) {
+      for (const { from, to, count } of items) {
         const item = document.createElement("button");
-        item.getBoundingClientRect = box(left, right);
+        item.getBoundingClientRect = box(from, to);
+        if (count !== undefined) {
+          const tail = document.createElement("i");
+          tail.getBoundingClientRect = box(count, to - 6);
+          item.append(tail);
+        }
         t.append(item);
       }
-      overflowFade(t, { whole: true });
-      return t.style.getPropertyValue("--hide-end");
-    };
-    // The third item is cut 60px in: 8px of it stay.
-    expect(lengths("ltr", [[0, 120], [120, 240], [240, 360]])).toBe("52px");
-    expect(lengths("rtl", [[180, 300], [60, 180], [-60, 60]])).toBe("52px");
+      t.scrollLeft = direction === "rtl" ? -100 : 100;
+      overflowFade(t, { tail: "i" });
+      const v = (name: string) => t.style.getPropertyValue(name);
+      return { hideStart: v("--hide-start"), fadeStart: v("--fade-start"), hideEnd: v("--hide-end"), fadeEnd: v("--fade-end") };
+    }
+
+    it.each(["ltr", "rtl"])("the end keeps the plain fade, so the next chip's words run out (%s)", (dir) => {
+      const l = row([{ from: 0, to: 200, count: 160 }, { from: 208, to: 380, count: 340 }], dir);
+      expect(l).toEqual({ hideStart: "0px", fadeStart: "0px", hideEnd: "", fadeEnd: "" });
+    });
+
+    it.each(["ltr", "rtl"])("a chip cut at the start keeps its words under the plain fade (%s)", (dir) => {
+      const l = row([{ from: -60, to: 92, count: 56 }, { from: 100, to: 260, count: 220 }], dir);
+      expect(l).toEqual({ hideStart: "", fadeStart: "", hideEnd: "", fadeEnd: "" });
+    });
+
+    it.each(["ltr", "rtl"])("a count the end would cut goes whole, the words before it stay (%s)", (dir) => {
+      const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 326, count: 270 }], dir);
+      expect(l).toEqual({ hideStart: "0px", fadeStart: "0px", hideEnd: "30px", fadeEnd: "58px" });
+    });
+
+    it("a count whose last digit falls into the faint half of the fade goes too", () => {
+      // Its end is 20px before the edge: past the hidden 12px, inside the ramp.
+      const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 286, count: 250 }]);
+      expect(l).toMatchObject({ hideEnd: "50px", fadeEnd: "78px" });
+    });
+
+    it("the lengths grow with the root's font size, as the mask does", () => {
+      document.documentElement.style.fontSize = "32px";
+      try {
+        // 30px before the edge: hidden by the 24px mask's ramp, whole at 16px.
+        const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 276, count: 240 }]);
+        expect(l).toMatchObject({ hideEnd: "60px", fadeEnd: "116px" });
+      } finally {
+        document.documentElement.style.fontSize = "";
+      }
+    });
+
+    it("a count that is not shown is no tail", () => {
+      const l = row([{ from: -90, to: 62, count: 56 }, { from: 70, to: 230, count: 190 }]);
+      expect(l.hideStart).toBe("");
+    });
+
+    it.each(["ltr", "rtl"])("a chip with only its count left goes, down to the capsule's edge (%s)", (dir) => {
+      const l = row([{ from: -90, to: 62, count: 26 }, { from: 70, to: 230, count: 190 }], dir);
+      expect(l).toEqual({ hideStart: "54px", fadeStart: "64px", hideEnd: "", fadeEnd: "" });
+    });
   });
 
   it("stops listening once destroyed", () => {
