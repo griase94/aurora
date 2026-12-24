@@ -458,3 +458,180 @@ test("a plain table's head is clear, a sticky, pinned or nested one is not", asy
   for (const [kind, colour] of Object.entries(opaque))
     expect(colour, kind).not.toMatch(/, 0\)$|\/ 0\)$|transparent/);
 });
+
+// Rows of real records: tones, the band, two lines, a long pinned name, the gutter.
+const layers = (row: Element) =>
+  [...row.children].map((cell) => {
+    const s = getComputedStyle(cell);
+    return {
+      pinned: cell.hasAttribute("data-pin"),
+      tints: s.backgroundImage.split("linear-gradient").length - 1,
+      image: s.backgroundImage,
+      ground: s.backgroundColor,
+    };
+  });
+
+test.describe("table rows of records", () => {
+  test.use({ viewport: { width: 390, height: 900 } });
+
+  test("a tone keeps its tint under the pointer and in a pinned cell", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--row-tones`), { waitUntil: "load" });
+    const table = page.locator('[data-slot="table"]').first();
+    const toned = table.locator('[data-testid="i3"]');
+    await toned.waitFor();
+    const tint = (await toned.evaluate(layers))[0]!.image;
+    expect(tint).toContain("linear-gradient");
+    for (const hovered of [false, true]) {
+      if (hovered) await toned.hover();
+      const cells = await toned.evaluate(layers);
+      expect(cells[0]!.pinned).toBe(true);
+      // Opaque under the tint, or the scrolled cells would show through.
+      expect(cells[0]!.ground).not.toMatch(/, 0\)$|\/ 0\)$|transparent/);
+      for (const cell of cells) {
+        expect(cell.image).toBe(cells[0]!.image);
+        expect(cell.tints).toBe(hovered ? 2 : 1);
+        expect(cell.image.endsWith(tint)).toBe(true);
+      }
+    }
+    // The current row shows that it is current, not its tone.
+    for (const cell of await table.locator('[data-testid="i7"]').evaluate(layers))
+      expect(cell.image).toBe("none");
+  });
+
+  test("a long pinned name takes 45 % of the box on two lines, whole in its title", async ({
+    page,
+  }) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(storyUrl(`${TITLE}--pinned-long-names`), {
+        waitUntil: "load",
+      });
+      const tables = page.locator('[data-slot="table"]');
+      await tables.first().waitFor();
+      await expect(
+        tables.first().locator('[data-testid="i3"] th'),
+      ).toHaveAttribute("title", /^Donau.*mbH$/);
+      for (const table of await tables.all()) {
+        const m = await table.evaluate((root) => {
+          const box = root
+            .querySelector('[data-slot="table-scroll"]')!
+            .getBoundingClientRect().width;
+          return [...root.querySelectorAll("tbody [data-pin]")].map(
+            (cell) => cell.getBoundingClientRect().width / box,
+          );
+        });
+        for (const share of m) expect(share).toBeLessThanOrEqual(0.455);
+      }
+      const name = tables
+        .first()
+        .locator('[data-testid="i3"] [data-slot="table-pin-text"]');
+      expect((await name.boundingBox())!.height).toBeCloseTo(40, 0);
+      const key = tables.nth(1).locator("tbody [data-cut]").first();
+      await expect(key).toHaveAttribute("data-tail", "6-0001");
+      expect(await key.textContent()).toBe("import_export_2026_2026-0001");
+    }
+  });
+
+  test("the gutter follows the table's width, the inset stays", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(storyUrl(`${TITLE}--figures-on-a-phone`), {
+      waitUntil: "load",
+    });
+    const tables = page.locator('[data-testid="figures"] [data-slot="table"]');
+    await tables.first().waitFor();
+    const pads = () =>
+      tables.evaluateAll((all) =>
+        all.map((table) => {
+          const [first, second] = table.querySelectorAll("tbody tr:first-child > *");
+          const px = (el: Element, side: "paddingLeft" | "paddingRight") =>
+            parseFloat(getComputedStyle(el)[side]);
+          return [
+            px(first!, "paddingLeft"),
+            px(first!, "paddingRight"),
+            px(second!, "paddingLeft"),
+          ];
+        }),
+      );
+    await expect.poll(pads).toEqual([
+      [16, 12, 12],
+      [16, 8, 8],
+      [16, 6, 6],
+    ]);
+    // Three amounts of a phone's table fit without scrolling.
+    await expect(tables.nth(1)).toHaveAttribute("data-scroll", "fit");
+    await page.evaluate(() =>
+      document.body.style.setProperty("--au-table-pad", "0.75rem"),
+    );
+    await expect.poll(pads).toEqual(Array(3).fill([16, 12, 12]));
+  });
+});
+
+test.describe("table rows, the band and the air", () => {
+  test.use({ viewport: { width: 1440, height: 1200 } });
+
+  test("the hover band shows where a press does something", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--row-hover`), { waitUntil: "load" });
+    const tables = page.locator('[data-slot="table"]');
+    await tables.first().waitFor();
+    for (const [index, tints] of [
+      [0, 2],
+      [1, 0],
+      [2, 2],
+    ] as const) {
+      const row = tables.nth(index).locator("tbody tr").first();
+      await row.hover();
+      for (const cell of await row.evaluate(layers))
+        expect(cell.tints, `table ${index}`).toBe(tints);
+    }
+    const form = page.locator('[data-testid="form-row"]');
+    await form.hover();
+    expect((await form.evaluate(layers))[0]!.tints).toBe(0);
+  });
+
+  test("two lines keep 8 px to the hairlines, and none with a zero", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--two-lines`), { waitUntil: "load" });
+    const rows = page.locator('[data-testid="i1"]');
+    await rows.first().waitFor();
+    const air = await rows.evaluateAll((all) =>
+      all.map((row) => {
+        const s = getComputedStyle(row.querySelector("td")!);
+        return [parseFloat(s.paddingTop), parseFloat(s.paddingBottom)];
+      }),
+    );
+    expect(air).toEqual([
+      [8, 8],
+      [0, 0],
+    ]);
+  });
+
+  test("a capped plain table starts under its card's title, or centres on request", async ({
+    page,
+  }) => {
+    for (const width of [1440, 3440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(storyUrl(`${TITLE}--few-columns`), { waitUntil: "load" });
+      const cards = page.locator('[data-testid="wide-card"]');
+      await cards.first().waitFor();
+      const [start, centre] = await cards.evaluateAll((all) =>
+        all.map((card) => {
+          const c = card.getBoundingClientRect();
+          const t = card
+            .querySelector('[data-slot="table"]')!
+            .getBoundingClientRect();
+          return [t.left - c.left, c.right - t.right, t.width];
+        }),
+      );
+      expect(start![0]).toBeCloseTo(0, 0);
+      expect(start![2]).toBeLessThan(600);
+      expect(Math.abs(centre![0]! - centre![1]!)).toBeLessThanOrEqual(1);
+    }
+  });
+});

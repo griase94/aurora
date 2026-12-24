@@ -94,11 +94,18 @@ caption, column head, one or more bodies, the totals footer.
 `surface` draws the table on its own card; `plain` sits on the surface
 around it, for a table inside a card or a sheet.
 
+`tone` on a `Table.Row` tints the row across all its cells, a pinned one too.
+A tone marks the exception: a table in which most rows are green says nothing
+with the green. A cell of the row says the same in words, because forced
+colours and a printed page drop the tint. `current` wins over a tone.
+
+<Canvas of={Stories.RowTones} sourceState="none" withToolbar={false} />
+
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
 ## 05 States
 
-Rows: hover (a fine pointer only), current (the brand tint and
+Rows: hover (a fine pointer only, see Row hover), current (the brand tint and
 `aria-current`), disabled (no band, the name as plain text) and summary.
 Bodies: `loading` keeps the real head and draws skeleton rows shaped by the
 column, the same on every load; `empty` stands three rows tall. `pending`
@@ -108,6 +115,16 @@ and the notice stands above them. The retry button shows only with
 `onRetry`.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+### Row hover
+
+The hover band says that a press does something, so by default it is drawn on
+rows with a link, an action, an `onclick` or a selection (`aria-selected`, a
+checkbox or a radio in the row). `rowHover="always"` draws it on every row, a
+reading aid in a long ledger of figures. A row that is one cell across the
+table (`colspan`), such as a form, never takes it.
+
+<Canvas of={Stories.RowHover} sourceState="none" withToolbar={false} />
 
 ## 06 Sizes & canon
 
@@ -120,6 +137,12 @@ instead of 32; its default button is about 38 px and stands 1 px clear, so use
 `size="sm"` controls there for the same air. Under a coarse pointer rows grow to
 44 px, with a control to 52, as they do at the `touch` density (48 without
 one). Footer rows take the same height as body rows.
+
+The row height is the least: a cell keeps 8 px above and below its content
+(4 px in a compact table), so a second line makes the row taller and never
+touches the hairlines. `--au-table-pad-block` changes that air.
+
+<Canvas of={Stories.TwoLines} sourceState="none" withToolbar={false} />
 
 Mark that column's `Table.Head` with `data-control-scope="row"` too, so the
 skeleton rows of a loading table already have the height.
@@ -199,6 +222,20 @@ A table wider than its box scrolls sideways inside its region, which becomes a
 named tab stop. A pinned first column (`pin="start"`) stays in view and draws
 its edge only while content passes under it; a side without a pin fades.
 
+A pinned `Table.RowHeader` takes 45 % of the table's box at most
+(`--au-table-pin-max`, a length, changes that). A longer name takes a second
+line and then an ellipsis, with the whole name as its title.
+`wrap="nowrap"` keeps it to one line, `wrap="wrap"` shows all of it. For a code
+whose end tells it apart use `wrap="truncate-middle"`: "import_…6-0001".
+
+<Canvas of={Stories.PinnedLongNames} sourceState="none" withToolbar={false} />
+
+The padding at the sides of a cell follows the table's own width: 12 px, under
+30rem 8 px, under 22rem 6 px. The inset at the table's edge stays.
+`--au-table-pad` sets one value for every width, on the table or further out.
+
+<Canvas of={Stories.FiguresOnAPhone} sourceState="none" withToolbar={false} />
+
 <Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.PinnedTotals} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
@@ -209,8 +246,12 @@ its edge only while content passes under it; a side without a pin fades.
 
 The table works from 320 px up without the page scrolling sideways; its own
 region scrolls. Pinned columns, insets, hairlines and fades follow the writing
-direction. With `--au-table-max-width` the table caps and centres in its box;
-without it, it fills its box.
+direction. Without `--au-table-max-width` the table fills its box. Capped, a
+`surface` table centres in it and a `plain` one stands at the start, under its
+card's title; `justify` says otherwise. For a few columns on a wide card the cap
+`max-content` makes each column as wide as its content and one even gutter.
+
+<Canvas of={Stories.FewColumns} sourceState="none" withToolbar={false} />
 
 <Canvas of={Stories.Wide} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Margins} sourceState="none" withToolbar={false} />

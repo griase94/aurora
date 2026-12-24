@@ -6,12 +6,12 @@
 	import { Button } from "@aurora/svelte/button";
 	import { CONTROL_ROW_SCOPE } from "@aurora/svelte/density";
 	import type { Density } from "@aurora/svelte/density";
-	import type { TableBodyState, TableSort, TableVariant } from "@aurora/svelte/table";
+	import type { TableBodyState, TableRowHover, TableRowTone, TableSort, TableVariant } from "@aurora/svelte/table";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
-	import { LEDGER, STAFF, clock, figure, type StaffRow } from "$kit/fixtures/table";
+	import { INVOICES, LEDGER, QUARTERS, STAFF, clock, figure, type StaffRow } from "$kit/fixtures/table";
 
 	const kit: KitParameters = {
 		importLine: 'import * as Table from "@aurora/svelte/table";',
@@ -52,6 +52,9 @@
 			"--au-table-max-width",
 			"--au-table-control-gap",
 			"--au-table-inset",
+			"--au-table-pad",
+			"--au-table-pad-block",
+			"--au-table-pin-max",
 		],
 		related: ["Components/Data display/EntityList", "Components/Data display/FactsTable"],
 		guards: ["packages/svelte/src/lib/components/ui/table/table.test.ts"],
@@ -68,9 +71,10 @@
 			variant: { control: "inline-radio", options: ["surface", "plain"] },
 			density: { control: "inline-radio", options: ["comfortable", "compact", "touch", "kiosk"] },
 			stickyHead: { control: "boolean" },
+			rowHover: { control: "inline-radio", options: ["auto", "always"] },
 			pending: { control: "boolean" },
 		},
-		args: { variant: "surface", density: "comfortable", stickyHead: false, pending: false },
+		args: { rowHover: "auto", variant: "surface", density: "comfortable", stickyHead: false, pending: false },
 	});
 
 	type StaffOptions = {
@@ -82,6 +86,7 @@
 		pending?: boolean;
 		error?: string | true;
 		stickyHead?: boolean;
+		rowHover?: TableRowHover;
 		actions?: boolean;
 		actionSize?: "sm";
 		pin?: boolean;
@@ -116,6 +121,7 @@
 		error={o.error}
 		onRetry={o.error ? () => {} : undefined}
 		stickyHead={o.stickyHead}
+		rowHover={o.rowHover}
 		bind:sort
 		style={o.style}
 		class={o.class}
@@ -223,7 +229,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, pending: args.pending, actions: true })}
+		{@render staff({ variant: args.variant, density: args.density, stickyHead: args.stickyHead, rowHover: args.rowHover, pending: args.pending, actions: true })}
 	{/snippet}
 </Story>
 
@@ -544,6 +550,162 @@
 			<div style="container-type: inline-size; inline-size: 40rem; max-inline-size: 100%">
 				{@render staff({ label: "In 40rem", rows: STAFF.slice(0, 3), actions: true })}
 			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Invoices with a second line in a cell, long names and an exception per
+     tone; the status says in words what the tint repeats. -->
+{#snippet invoices(o: { label: string; pin?: boolean; toned?: boolean; linked?: boolean; padBlock?: string; variant?: TableVariant })}
+	<Table.Root aria-label={o.label} variant={o.variant} style={o.padBlock ? `--au-table-pad-block: ${o.padBlock}` : undefined}>
+		<Table.Header>
+			<Table.Row>
+				<Table.Head label="Customer" column="customer" pin={o.pin ? "start" : undefined} />
+				<Table.Head label="Invoice" column="number" wrap="truncate-middle" />
+				<Table.Head label="Status" column="status" />
+				<Table.Head label="Amount" column="cents" numeric />
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each INVOICES as row (row.id)}
+				<Table.Row tone={o.toned ? (row.tone as TableRowTone | undefined) : undefined} current={o.toned && row.id === "i7"} data-testid={row.id}>
+					<Table.RowHeader column="customer" href={o.linked ? `#${row.id}` : undefined}>{row.customer}</Table.RowHeader>
+					<Table.Cell column="number">{row.number}</Table.Cell>
+					<Table.Cell column="status">{row.status}<br /><span class="text-meta text-ink-500">{row.detail}</span></Table.Cell>
+					<Table.Cell column="cents">{figure(row.cents, { locale: "de-DE" })}</Table.Cell>
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+{/snippet}
+
+<Story name="Row tones" exportName="RowTones" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{@render invoices({ label: "Invoices by state", toned: true, linked: true, pin: true })}
+			<div class="rounded-surface bg-card p-4 shadow-elev-1">
+				{@render invoices({ label: "Invoices on a card", toned: true, variant: "plain" })}
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- The band answers the pointer where a press does something. -->
+<Story name="Row hover" exportName="RowHover" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{@render staff({ label: "Rows that lead somewhere", rows: STAFF.slice(0, 3), onAction: () => {} })}
+			{@render staff({ label: "Rows to read", rows: STAFF.slice(0, 3) })}
+			{@render staff({ label: "Always", rows: STAFF.slice(0, 3), rowHover: "always" })}
+			<Table.Root aria-label="A row that holds a form" rowHover="always">
+				<Table.Header>
+					<Table.Row><Table.Head label="Name" /><Table.Head label="Role" /></Table.Row>
+				</Table.Header>
+				<Table.Body>
+					<Table.Row><Table.RowHeader>Ada Brook</Table.RowHeader><Table.Cell>Manager</Table.Cell></Table.Row>
+					<Table.Row data-testid="form-row">
+						<Table.Cell colspan={2}><label class="flex items-center gap-2">Role <input class="min-w-0 flex-1 rounded-control border border-hairline px-3 py-2" value="Cook" /></label></Table.Cell>
+					</Table.Row>
+				</Table.Body>
+			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Two lines in a cell" exportName="TwoLines" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-4xl flex-col gap-6">
+			{@render invoices({ label: "With air" })}
+			{@render invoices({ label: "Without air", padBlock: "0rem" })}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Three amounts beside a short name: the gutter follows the table's width. -->
+{#snippet quarters(label: string)}
+	<Table.Root aria-label={label} variant="plain">
+		<Table.Header>
+			<Table.Row>
+				<Table.Head label="Month" column="month" />
+				<Table.Head label="In" column="in" numeric />
+				<Table.Head label="Out" column="out" numeric />
+				<Table.Head label="Net" column="net" numeric />
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each QUARTERS as row (row.month)}
+				<Table.Row>
+					<Table.RowHeader column="month">{row.month}</Table.RowHeader>
+					<Table.Cell column="in">{figure(row.in, { locale: "de-DE" })}</Table.Cell>
+					<Table.Cell column="out">{figure(row.out, { locale: "de-DE" })}</Table.Cell>
+					<Table.Cell column="net">{figure(row.in + row.out, { locale: "de-DE" })}</Table.Cell>
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+{/snippet}
+
+<Story name="Figures on a phone" exportName="FiguresOnAPhone" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{#each [["Wide", "40rem"], ["Phone", "358px"], ["Small phone", "288px"]] as [label, width] (label)}
+				<div data-testid="figures" class="max-w-full rounded-surface bg-card shadow-elev-1" style="inline-size: {width}">
+					{@render quarters(label ?? "")}
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Pinned, long names" exportName="PinnedLongNames" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{@render invoices({ label: "Long names, pinned", pin: true })}
+			<Table.Root aria-label="Imports by key">
+				<Table.Header>
+					<Table.Row>
+						<Table.Head label="Key" column="key" pin="start" wrap="truncate-middle" />
+						<Table.Head label="Customer" column="customer" wrap="nowrap" />
+						<Table.Head label="Amount" column="cents" numeric />
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each INVOICES.slice(0, 3) as row (row.id)}
+						<Table.Row>
+							<Table.RowHeader column="key"><code>import_export_2026_{row.number}</code></Table.RowHeader>
+							<Table.Cell column="customer">{row.customer}</Table.Cell>
+							<Table.Cell column="cents">{figure(row.cents, { locale: "de-DE" })}</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A few columns on a wide card: capped at their content, under the title. -->
+<Story name="Few columns in a wide card" exportName="FewColumns" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-6">
+			{#each [undefined, "center"] as const as justify (justify ?? "start")}
+				<div data-testid="wide-card" class="rounded-surface bg-card py-4 shadow-elev-1">
+					<h2 class="m-0 px-4 pb-2 text-lead font-semibold text-ink-900">Hours by area</h2>
+					<Table.Root aria-label="Hours by area, {justify ?? 'start'}" variant="plain" {justify} style="--au-table-max-width: max-content">
+						<Table.Header>
+							<Table.Row><Table.Head label="Area" column="area" /><Table.Head label="Lead" column="lead" /><Table.Head label="Hours" column="hours" numeric /></Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each STAFF.slice(0, 5) as row (row.id)}
+								<Table.Row>
+									<Table.RowHeader column="area">{row.area}</Table.RowHeader>
+									<Table.Cell column="lead">{row.name}</Table.Cell>
+									<Table.Cell column="hours">{clock(row.minutes)}</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				</div>
+			{/each}
 		</div>
 	{/snippet}
 </Story>

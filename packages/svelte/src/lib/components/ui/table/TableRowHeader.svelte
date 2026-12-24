@@ -52,6 +52,7 @@
 	import { onDestroy } from "svelte";
 	import { cn } from "../../../utils.js";
 	import { useFooter, useRow, useTable } from "./context.js";
+	import { cutText } from "./cut-text.js";
 
 	let {
 		ref = $bindable(null),
@@ -72,6 +73,8 @@
 	const footer = useFooter();
 	const facts = $derived(table.facts(column));
 	const how = $derived(wrap ?? facts?.wrap);
+	const pinned = $derived(pin ?? facts?.pin);
+	const leads = $derived(!row.disabled && (href !== undefined || !!onAction));
 
 	let anchor = $state<HTMLAnchorElement | null>(null);
 	onDestroy(
@@ -89,8 +92,13 @@
 
 {#snippet name()}
 	{#if children}
-		{#if how === "truncate"}
-			<span data-slot="table-cell-text">{@render children()}</span>
+		{#if how === "truncate-middle"}
+			<span {@attach cutText} data-slot="table-cell-text" data-cut="middle"><span>{@render children()}</span></span>
+		{:else if how === "truncate"}
+			<span {@attach cutText} data-slot="table-cell-text">{@render children()}</span>
+		{:else if pinned}
+			<!-- A pinned name keeps to its share of the box, on two lines at most. -->
+			<span {@attach cutText} data-slot="table-pin-text">{@render children()}</span>
 		{:else}
 			{@render children()}
 		{/if}
@@ -105,7 +113,8 @@
 	data-slot="table-row-header"
 	data-align={align ?? facts?.align}
 	data-wrap={how}
-	data-pin={pin ?? facts?.pin}
+	data-pin={pinned}
+	data-leads={leads ? "" : undefined}
 	class={cn(className)}
 	{...rest}
 >
