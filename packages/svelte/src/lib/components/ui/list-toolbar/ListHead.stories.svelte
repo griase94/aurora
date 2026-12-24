@@ -644,12 +644,6 @@
 	</div>
 </Story>
 
-<!--
-	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
-	The field is in the DOM at every width once a term is active — `searchOpen` is
-	`searchRequested || search.value !== ''` (ListHead.svelte:574) — so the proof
-	does not depend on the frame being a phone.
--->
 <!-- The page scrolls under the shell's bar: on a phone the head pins below that bar, never behind it. -->
 <Story name="In a shell" exportName="InShell" parameters={{ layout: "fullscreen" }} asChild>
 	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
@@ -670,6 +664,12 @@
 	</AppShell>
 </Story>
 
+<!--
+	Escape leaves the search mode AND clears the term (SearchMode.svelte:80-85).
+	The field is in the DOM at every width once a term is active — `searchOpen` is
+	`searchRequested || search.value !== ''` (ListHead.svelte:574) — so the proof
+	does not depend on the frame being a phone.
+-->
 <Story name="Keyboard" exportName="Keyboard" play={proveEscapeClears} asChild>
 	<ListHead
 		title="Mitglieder"
