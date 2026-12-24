@@ -52,6 +52,7 @@ describe("the reason's text", () => {
     expect(harmless("a ##[stop-commands]x ::error::y <!-- z")).toBe(
       "a ## [stop-commands]x : :error: :y &lt;!-- z",
     );
+    expect(harmless(":::error:::x")).not.toContain("::");
   });
 });
 

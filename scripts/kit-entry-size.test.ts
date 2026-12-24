@@ -120,7 +120,9 @@ describe("the room", () => {
     const grown = { "date-field": size(12_000, 20_000) };
     const [row] = compare(early, grown);
     expect(row?.over).toEqual(["later"]);
-    expect(overText(row!)).toContain("(18000 B, up to 19800 B");
+    expect(overText(row!)).toContain(
+      'on opening, with what left "at once" (18000 B, up to 19800 B',
+    );
   });
 
   it("does not exist for a new entry or a removed one", () => {

@@ -86,7 +86,7 @@ export function judge(rows, reasons) {
  */
 export const harmless = (/** @type {string} */ text) =>
   text
-    .replace(/::/g, ": :")
+    .replace(/:(?=:)/g, ": ")
     .replace(/##\[/g, "## [")
     .replace(/</g, "&lt;")
     .slice(0, 300);

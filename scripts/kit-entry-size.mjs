@@ -218,7 +218,9 @@ export const limit = (/** @type {number} */ base, /** @type {number} */ room) =>
 
 /**
  * What a size is held against. Code that moves from "at once" to "on opening"
- * is no growth: what the first size lost belongs to the second one's base.
+ * is no growth: what the first size lost belongs to the second one's base. Lost
+ * is lost, moved or deleted: a bundle does not say which, and the entry as a
+ * whole cannot grow by more than its room that way.
  * @param {Size} base
  * @param {Size} head
  */
@@ -289,7 +291,7 @@ export const overText = (/** @type {Row} */ r) =>
         /** @type {Size} */ (r.base),
         /** @type {Size} */ (r.head),
       )[part];
-      return `more than ${Math.round(r.room * 100)} % over its base ${part === "now" ? "at once" : "on opening"} (${from} B, up to ${limit(from, r.room)} B without a reason)`;
+      return `more than ${Math.round(r.room * 100)} % over its base ${part === "now" ? "at once" : /** @type {Size} */ (r.base).later === from ? "on opening" : 'on opening, with what left "at once"'} (${from} B, up to ${limit(from, r.room)} B without a reason)`;
     })
     .join(", ");
 
