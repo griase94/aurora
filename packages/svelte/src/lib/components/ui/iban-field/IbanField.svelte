@@ -383,7 +383,7 @@
 	}
 	let mounted = false;
 	// svelte-ignore state_referenced_locally
-	const stored = value ?? '';
+	const seed = value ?? '';
 	/** The text on its way into the field, as it was before any mask read it. */
 	let incoming = '';
 	const base = $derived(!real || keepSeed ? ibanPendingMask() : real);
@@ -396,9 +396,9 @@
 		accept(r, at, chars, kind) {
 			// The stored value put in whole again (the form was reset, the page took an
 			// edit back) stays as it was at mount; any other edit judges by the registry.
-			if (real && kind === 'replace' && r === '' && stored && incoming === stored && seedChanges(stored)) {
+			if (real && kind === 'replace' && r === '' && seed && incoming === seed && seedChanges(seed)) {
 				keepSeed = true;
-				chars = ibanPendingMask().normalize(stored).raw;
+				chars = ibanPendingMask().normalize(seed).raw;
 			} else if (keepSeed && mounted) keepSeed = false;
 			// Any further edit clears the reading; the mask sets it again if this one reads too.
 			const kept = { readValue, readNote, readAt };
