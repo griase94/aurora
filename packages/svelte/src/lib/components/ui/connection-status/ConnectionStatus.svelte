@@ -11,7 +11,7 @@
 	 */
 	export const connectionPill = tv({
 		base:
-			"relative inline-flex h-7 shrink-0 select-none items-center gap-1.5 rounded-full border px-2.5 text-body leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0 " +
+			"relative inline-flex h-7 max-w-full min-w-0 select-none items-center gap-1.5 rounded-full border px-2.5 text-body leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0 " +
 			"focus-visible:focus-ring " +
 			// hit-area: 44px each way on any coarse pointer; the drawn pill stays 28px.
 			"hit-area",
@@ -85,6 +85,7 @@
 	import * as Popover from "../popover/index.js";
 	import { announce } from "../../../a11y/announce.js";
 	import { returnFocus } from "../overlay/focus.js";
+	import { cutTitle } from "../_shared/cut-title.js";
 	import { connection } from "./connection.js";
 	import { cn } from "../../../utils.js";
 	import WifiOff from "@lucide/svelte/icons/wifi-off";
@@ -192,12 +193,12 @@
 	});
 </script>
 
-<span bind:this={root} class={cn("inline-flex items-center", className)} data-slot="connection-status" data-state={shown}>
+<span bind:this={root} class={cn("inline-flex max-w-full min-w-0 items-center", className)} data-slot="connection-status" data-state={shown}>
 	{#if shown === "offline"}
 		<Popover.Root bind:open>
 			<Popover.Trigger class={connectionPill({ state: "offline", turned })} aria-label={t.offlineDetails(label)}>
 				<WifiOff aria-hidden="true" />
-				{label}
+				<span class="min-w-0 truncate leading-normal" {@attach cutTitle(label)}>{label}</span>
 			</Popover.Trigger>
 			<!-- Two lines about the pill: they stay at it, and need no code that a dead connection cannot fetch. -->
 			<Popover.Content bind:ref={details} presentation="anchored" aria-label={label} class="w-(--conn-popover-width,18rem) text-body leading-relaxed text-ink-700 text-pretty" sideOffset={8} collisionPadding={12}>
@@ -207,7 +208,7 @@
 	{:else if shown === "back"}
 		<span class={connectionPill({ state: "back" })} data-leaving={leaving ? "" : undefined} aria-hidden="true">
 			<Wifi />
-			{reconnectMessage}
+			<span class="min-w-0 truncate leading-normal">{reconnectMessage}</span>
 		</span>
 	{/if}
 </span>

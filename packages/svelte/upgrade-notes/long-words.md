@@ -18,6 +18,15 @@
 {
   "changes": [
     {
+      "components": ["connection-status"],
+      "look": "changed",
+      "was": "An offline label longer than its column ran out of the page.",
+      "now": "It ends in an ellipsis inside the pill, and a tooltip holds all of it.",
+      "keep": { "none": "defect", "why": "The page scrolled sideways on a phone." },
+      "story": "components-status-identity-connectionstatus--long-content",
+      "design": ["status"]
+    },
+    {
       "components": ["option-grid"],
       "look": "changed",
       "was": "The options stood in two columns from a window width of 640 px.",
