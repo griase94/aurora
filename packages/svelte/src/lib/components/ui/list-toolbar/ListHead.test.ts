@@ -360,6 +360,20 @@ describe("ListHead — the selection mode", () => {
   });
 });
 
+describe("ListHead: a control beside the search takes the row's height", () => {
+  it("puts a lens that shares the row in a row scope, one on its own line not", () => {
+    const row = render(Harness, { props: { withLens: true } });
+    expect(
+      screen.getByTestId("lens-content").closest("[data-control-scope=row]"),
+    ).toBeTruthy();
+    row.unmount();
+    render(Harness, { props: { withLens: true, lensFrom: "own" } });
+    expect(
+      screen.getByTestId("lens-content").closest("[data-control-scope=row]"),
+    ).toBeNull();
+  });
+});
+
 describe("ListHead — the title is optional", () => {
   it("renders the page's h1 when it has a title", () => {
     const { container } = render(Harness, { props: { title: "Ausgaben" } });
