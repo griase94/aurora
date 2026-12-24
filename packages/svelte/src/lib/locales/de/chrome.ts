@@ -70,6 +70,7 @@ export const statusMessagesDe: StatusMessages = {
   loadingValue: (label) => `${label} lädt …`,
   loadingList: (label) => `${label} wird geladen …`,
   offline: "Offline",
+  offlineDetails: (label) => `${label}, Details`,
   offlineMessage:
     "Du bist offline. Manches lädt gerade nicht – sobald du wieder Empfang hast, geht's weiter.",
   backOnline: "Wieder online",

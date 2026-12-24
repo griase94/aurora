@@ -5,4 +5,4 @@ timeout_seconds: 1200
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-Add a Kbd component that shows a keyboard key (like Ctrl or Enter) in its own family, so apps can import it.
+Add a MatchText component that marks the words a person searched for inside a line of text, in its own family, so apps can import it.

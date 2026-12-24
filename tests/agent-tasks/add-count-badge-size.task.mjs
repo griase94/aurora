@@ -9,6 +9,7 @@ const TYPED = `${DIR}/size-proof.ts`;
 export default {
   id: "add-count-badge-size",
   side: "toolkit",
+  skills: ["building-components"],
   title: "Add a named value to a component by the house rules",
   prompt: `
 CountBadge has the sizes "sm" and "md". Add "lg", 24 px tall, for the count beside a page title.
