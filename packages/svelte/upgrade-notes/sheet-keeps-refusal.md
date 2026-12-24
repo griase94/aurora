@@ -1,10 +1,14 @@
 # The filter sheet stays open while a field refuses its amount
 
-- `FilterSheet`: the apply button no longer closes the sheet over an amount or a date range that a field
-  refuses. The sheet stays open and the refused field gets the focus with its message. Before, the
-  list was filtered without that amount and the message went with the sheet.
-- An amount still being typed is taken when the button is pressed, also where the press leaves the
-  focus in the field, as phones do.
-- Find: `grep -rnE "FilterSheet|list-query-sheet-apply" src tests`.
-- Do: nothing in the app. A test that applies the sheet with text a field refuses corrects it first.
+- `FilterSheet`: while a field refuses its amount or its date, the apply button does not close the
+  sheet and an entity facet does not open. The refused field gets the focus with its message. Before,
+  the list was filtered without that amount and the message was gone.
+- An amount or a date still being typed is read when the button is pressed, also where the press
+  leaves the focus in the field, as phones do.
+- The button names no number ("Show") while a field is refused or still being typed in: the count
+  belonged to the filter without that text.
+- Reset is enabled as soon as an amount or a date was typed, and clears a refused text too.
+- Find: `grep -rnE "FilterSheet|list-query-sheet-(apply|reset)" src tests`.
+- Do: nothing in the app. A test that applies the sheet with text a field refuses corrects it first;
+  one that reads the count after typing leaves the field first.
 - Check: type "abc" as an amount in the sheet on a phone and press the button; the sheet stays.

@@ -496,3 +496,33 @@ test("components-data-display-list-query-facettrigger--long-values: a range of l
   expect(m.cut).toBeLessThanOrEqual(0);
   expect(m.right).toBeLessThanOrEqual(320);
 });
+
+test("the filter sheet brings a refused amount's message above the foot where a keyboard leaves little room", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 420 });
+  await open(page, "filtersheet--playground");
+  const max = page.locator('[data-testid$="-betrag-max"]');
+  await max.fill("abc");
+  const apply = page.getByTestId("list-query-sheet-apply");
+  await apply.click();
+  await expect(max).toBeFocused();
+  await expect(max).toHaveAttribute("aria-invalid", "true");
+  await expect(apply).toHaveText("Show");
+  const room = await max.evaluate((el) => {
+    const id = el.getAttribute("aria-describedby")!.split(" ")[0]!;
+    const message = document.getElementById(id)!.getBoundingClientRect();
+    const foot = document
+      .querySelector('[data-slot="sheet-foot"]')!
+      .getBoundingClientRect();
+    const edge = document
+      .querySelector('[data-testid="list-query-sheet-edge"]')!
+      .getBoundingClientRect();
+    return {
+      below: foot.top - message.bottom,
+      above: message.top - edge.bottom,
+    };
+  });
+  expect(room.below).toBeGreaterThanOrEqual(-0.5);
+  expect(room.above).toBeGreaterThanOrEqual(-0.5);
+});

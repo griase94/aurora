@@ -71,7 +71,8 @@
 	 * button is live for the draft. With zero hits it reads „Keine Treffer“
 	 * and stays enabled: applying shows the no-results answer with its relax
 	 * offers, which is more help than a dead button. An amount or a date that
-	 * a field refuses is the exception: the sheet stays open and focuses it.
+	 * a field refuses is the exception: the sheet stays open and focuses it, and
+	 * the button names no number until the field is read.
 	 *
 	 * An entity facet (a member out of 2,000) drills in INSIDE the sheet with
 	 * a back arrow; sheets never stack. The quick row's facets (`exclude`)
@@ -136,6 +137,7 @@
 		if (open && !wasOpen) {
 			draft = own(committed.filters);
 			drilled = openFacet;
+			typed = false;
 		}
 		wasOpen = open;
 	});
@@ -190,11 +192,13 @@
 
 	/** "Show 37 results" in its three runs: [lead, noun, tail]. */
 	const showRuns = (n: number) => t.showHits({ n, count: formatCount(n, lf.locale) });
+	/** While a field holds a text the draft does not, no number is promised: it would count another filter. */
+	const uncounted = $derived(refused || unread);
 	const applyLabel = $derived(
-		hits === 'pending'
-			? t.countingHits
-			: hits === 'unknown'
-				? t.show
+		uncounted || hits === 'unknown'
+			? t.show
+			: hits === 'pending'
+				? t.countingHits
 				: hits === 0
 					? t.hits({ n: 0, count: formatCount(0, lf.locale) })
 					: ((r) => `${r[0]} ${r[1]}${r[2]}`)(showRuns(hits))
@@ -204,7 +208,7 @@
 	 * 2,000"), never the count.
 	 */
 	const counted = $derived(
-		typeof hits === 'number' && hits > 0 ? showRuns(hits) : null
+		!uncounted && typeof hits === 'number' && hits > 0 ? showRuns(hits) : null
 	);
 
 	function set(key: string, v: FacetValue | null) {
@@ -214,22 +218,80 @@
 		draft = next;
 	}
 
-	/**
-	 * A field a body refuses is not in the draft: applying now would close the
-	 * sheet over its message and filter without it. So the sheet stays and the
-	 * field gets the focus. A phone leaves the focus in the field while the
-	 * button is pressed, so what is typed there is taken first.
-	 */
-	function apply() {
+	// ── what a range field holds that the draft does not ───────────────────
+	/** Something was typed in an amount or a date since the sheet opened or was reset. */
+	let typed = $state(false);
+	/** A text is being typed and not read yet: the draft does not know it. */
+	let unread = $state(false);
+	/** A field shows a refusal. */
+	let refused = $state(false);
+	/** Counts the resets: each one builds the sections anew, refused texts gone. */
+	let resets = $state(0);
+	let typedIn: Element | null = null;
+	const REFUSED = '[aria-invalid="true"]';
+
+	$effect(() => {
+		const el = sectionsEl;
+		if (!el) return;
+		const look = () => (refused = el.querySelector(REFUSED) !== null);
+		const onInput = (e: Event) => {
+			if (!(e.target instanceof Element)) return;
+			if (!e.target.closest('[data-slot="money-range-facet"], [data-slot="date-range-facet"]')) return;
+			typedIn = e.target;
+			typed = unread = true;
+		};
+		const read = () => (unread = false);
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Enter') read();
+		};
+		const watch = new MutationObserver(look);
+		watch.observe(el, { subtree: true, childList: true, attributeFilter: ['aria-invalid'] });
+		el.addEventListener('input', onInput);
+		el.addEventListener('focusout', read);
+		el.addEventListener('keydown', onKey);
+		look();
+		return () => {
+			watch.disconnect();
+			el.removeEventListener('input', onInput);
+			el.removeEventListener('focusout', read);
+			el.removeEventListener('keydown', onKey);
+			refused = unread = false;
+		};
+	});
+
+	/** A phone leaves the focus in a field while a button is pressed: what is typed there is read first. */
+	function readTyped() {
 		const typing = document.activeElement;
 		if (typing instanceof HTMLInputElement && rootEl?.contains(typing)) typing.blur();
 		flushSync();
-		const refused = rootEl?.querySelector<HTMLElement>('[aria-invalid="true"]');
-		if (refused) {
-			refused.focus();
-			return;
-		}
-		onApply(draft);
+	}
+
+	/**
+	 * Whether the draft holds all that the fields show. A refused text is not
+	 * in it: applying, or drilling in, would drop the text and its message
+	 * without a word. So the refused field (the one typed in last, if it is
+	 * one) gets the focus, and its message is brought above the foot.
+	 */
+	function settled(): boolean {
+		readTyped();
+		const fields = [...(rootEl?.querySelectorAll<HTMLElement>(REFUSED) ?? [])];
+		const field = fields.find((f) => f === typedIn) ?? fields[0];
+		if (!field) return true;
+		field.focus();
+		const message = field.getAttribute('aria-describedby')?.split(' ')[0];
+		if (message) document.getElementById(message)?.scrollIntoView({ block: 'nearest' });
+		return false;
+	}
+
+	function apply() {
+		if (settled()) onApply(draft);
+	}
+
+	function reset() {
+		readTyped();
+		draft = {};
+		typed = unread = false;
+		resets += 1;
 	}
 
 	const current = $derived(drilled ? facets.find((f) => f.key === drilled) ?? null : null);
@@ -253,6 +315,7 @@
 	 */
 	let paneMin = $state<number | null>(null);
 	function drill(key: string) {
+		if (!settled()) return;
 		paneMin = rootEl ? Math.round(rootEl.getBoundingClientRect().height) : null;
 		drilled = key;
 	}
@@ -311,6 +374,7 @@
 			</div>
 		{:else}
 			<div bind:this={sectionsEl} class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-4" onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+				{#key resets}
 				{#each facets as facet, i (facet.key)}
 					{@const v = draft[facet.key]}
 					<!-- A flag's own row already says its words („Beleg fehlt“): it
@@ -357,6 +421,7 @@
 						{/if}
 					</div>
 				{/each}
+				{/key}
 			</div>
 		{/if}
 		<!-- (The scrollers are `relative`: an sr-only legend or heading inside
@@ -377,8 +442,8 @@
 					variant="ghost"
 					size="cta"
 					class="shrink-0 px-3"
-					disabled={dirtyCount === 0}
-					onclick={() => (draft = {})}
+					disabled={dirtyCount === 0 && !typed}
+					onclick={reset}
 					data-testid="list-query-sheet-reset"
 				>
 					{t.reset}
