@@ -95,9 +95,12 @@ list.
   window or a shared link shows the record's page. While a record is open:
   `PageShell` with `width="83.75rem"` and `--au-page-aside-width: 42rem`,
   `ListHead` without `kpi`, and `aria-current` on the row. The press moves focus
-  to the record's title, so it is read out; Escape closes it.
-- **Columns**: the rows become a `Table`, and the `PageShell` is `full`. For a list that is
-  compared, column by column.
+  to the record's title, so it is read out; Escape closes it. The page's own act
+  is an `outline` Button for as long, so the record's is the one that stands out.
+- **Columns**: the rows become a `Table` with every column, in a page as wide as a
+  `full` one that still starts where the others do:
+  `width="min(150rem, 100vw - 32rem)"`. For a list that is compared, column by
+  column.
 
 <Canvas
   of={Stories.WideWindowCompared}

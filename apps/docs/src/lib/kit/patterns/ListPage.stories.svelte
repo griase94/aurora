@@ -529,17 +529,18 @@
 	name="Wide window"
 	exportName="WideWindow"
 	parameters={{ layout: "fullscreen" }}
-	argTypes={{ room: { control: "inline-radio", options: ROOMS.map((o) => o.value) }, opened: { control: "boolean", if: { arg: "room", eq: "record" } } } as never}
-	args={{ room: "record", opened: true } as never}
+	argTypes={{ room: { control: "inline-radio", options: ROOMS.map((o) => o.value) }, opened: { control: "boolean", if: { arg: "room", eq: "record" } }, long: { control: "boolean" } } as never}
+	args={{ room: "record", opened: true, long: false } as never}
 >
 	{#snippet template(args, ctx)}
-		{@const a = args as unknown as { room: (typeof ROOMS)[number]["value"]; opened: boolean }}
+		{@const a = args as unknown as { room: (typeof ROOMS)[number]["value"]; opened: boolean; long: boolean }}
 		<FrameDemo
 			items={FIELD_NAV}
 			logo={FIELD_BRAND}
 			theme={String(ctx.globals.theme)}
 			keyFigures
 			room={a.room}
+			long={a.long}
 			page={a.room === "record" && a.opened ? "record" : "list"}
 		/>
 	{/snippet}

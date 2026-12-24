@@ -48,15 +48,18 @@
 		 * the opened record in their place, or a table with every column. Narrower, the three are the same list; the record stands beside the rows from 160rem.
 		 */
 		room?: "figures" | "record" | "columns";
+		/** A list longer than the window, to see what stays in view beside it. */
+		long?: boolean;
 		/** The props of the frame that the story is about. */
 		look?: Partial<AppShellProps>;
 	}
-	let { items, logo, page = "list", brand = "aurora", theme = "Light", pinned = false, scrolled = false, keyFigures = false, room = "figures", look = {} }: Props =
+	let { items, logo, page = "list", brand = "aurora", theme = "Light", pinned = false, scrolled = false, keyFigures = false, room = "figures", long = false, look = {} }: Props =
 		$props();
 
 	const ORIGIN = "https://app.example.test";
+	const jobs = $derived(long ? [0, 100, 200].flatMap((later) => FIELD_JOBS.map((j) => ({ ...j, id: j.id + later }))) : FIELD_JOBS);
 	/** The number the navigation's badge shows too. */
-	const unassigned = FIELD_JOBS.filter((j) => !j.technician).length;
+	const unassigned = $derived(jobs.filter((j) => !j.technician).length);
 	const BOTTOM = ["dashboard", "jobs", "schedule"];
 	const GREEN = createBrand({ id: "frame-demo-green", primary: "#0f7a4d", radius: "sharp" });
 	const GREEN_NAME: AuroraBrand = { name: "Northside Repairs" };
@@ -65,7 +68,7 @@
 	let width = $state(0);
 	let frame = $state<HTMLElement | null>(null);
 	const url = $derived(followed ?? new URL(page === "record" && (room !== "record" || besideFits.current) ? "/jobs/open/1042" : "/jobs/open", ORIGIN));
-	const job = $derived(FIELD_JOBS.find((j) => url.pathname === `/jobs/open/${j.id}`));
+	const job = $derived(jobs.find((j) => url.pathname === `/jobs/open/${j.id}`));
 	const title = $derived((beside ? undefined : job?.title) ?? (beside || url.pathname === "/jobs/open" ? "Open jobs" : (matchNav(items, url).current?.label ?? "Jobs")));
 	const wide = $derived(width >= 640);
 	const veryWide = new MediaQuery("min-width: 140rem");
@@ -141,14 +144,15 @@
 {/snippet}
 
 {#snippet listActions()}
-	<Button><Plus />New job</Button>
+	<!-- One loud act on the page: while a record is open beside the list, it is the record's. -->
+	<Button variant={beside ? "outline" : "primary"}><Plus />New job</Button>
 {/snippet}
 
-{#snippet jobsMeta()}{FIELD_JOBS.length} open, {unassigned} without a technician{/snippet}
+{#snippet jobsMeta()}{jobs.length} open, {unassigned} without a technician{/snippet}
 
 {#snippet jobFigures()}
 	<StatCardStrip density="compact" label="Key figures">
-		<StatCard label="Open jobs" value={String(FIELD_JOBS.length)} format="count" />
+		<StatCard label="Open jobs" value={String(jobs.length)} format="count" />
 		<StatCard label="Without a technician" value={String(unassigned)} format="count" />
 		<StatCard label="Waiting for parts" value="2" format="count" />
 		<StatCard label="Late" value="1" format="count" />
@@ -166,7 +170,7 @@
 
 {#snippet jobList()}
 	<EntityList label={title}>
-		{#each FIELD_JOBS as row (row.id)}
+		{#each jobs as row (row.id)}
 			{#snippet facts()}
 				<span>{row.site}</span>
 				<span>{row.due}</span>
@@ -207,7 +211,7 @@
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
-			{#each FIELD_JOBS as row (row.id)}
+			{#each jobs as row (row.id)}
 				<Table.Row>
 					<Table.RowHeader href="/jobs/open/{row.id}">{row.title}</Table.RowHeader>
 					<Table.Cell>{row.id}</Table.Cell>
@@ -334,9 +338,10 @@
 	<AuroraRoot brand={brand === "green" ? GREEN_NAME : logo} locale="en" currency="EUR">
 		<AppShell {items} bottomItems={BOTTOM} {url} onclick={follow} action={newJob} command={search} actions={bell} account={me} {...look}>
 			<!-- The rows keep their width when a job opens beside them: a list with docked figures has 83.75rem of page without them.
-			     The aside is as tall as the rows, so the pane in it can stay in view. -->
+			     The aside is as tall as the rows, so the pane in it can stay in view. The table takes the width of a `full` page, but
+			     only as far as the page still starts where every other one does. -->
 			<PageShell
-				width={beside ? "83.75rem" : room === "columns" && veryWide.current ? "full" : "list"}
+				width={beside ? "83.75rem" : room === "columns" && veryWide.current ? "min(150rem, 100vw - 32rem)" : "list"}
 				aside={beside ? pane : undefined}
 				class={beside && "[&_[data-slot=page-shell-aside]]:self-stretch"}
 				style={beside ? "--au-page-aside-width: 42rem" : undefined}
