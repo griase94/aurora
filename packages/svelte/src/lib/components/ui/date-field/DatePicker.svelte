@@ -316,6 +316,21 @@
 			.catch(() => contentEl?.focus({ preventScroll: true }));
 	}
 
+	/**
+	 * The calendar hangs on the whole field, but only the button belongs to it:
+	 * a press or the focus in the field's text or on one of its quick picks
+	 * closes it, as anywhere else on the page.
+	 */
+	const besideButton = (at: EventTarget | null) =>
+		at instanceof Node && !!frame?.contains(at) && !triggerEl?.contains(at);
+	function leave(event: Event) {
+		if (besideButton(event.target)) popoverOpen = false;
+	}
+	/** The field took the focus with the day: it stays in the text. */
+	function keepFocus(event: Event) {
+		if (besideButton(document.activeElement)) event.preventDefault();
+	}
+
 	function choose(iso: string) {
 		onselect(iso);
 		if (popoverOpen) popoverOpen = false;
@@ -382,12 +397,16 @@
 	<Popover.Root bind:open={popoverOpen}>
 		<Popover.Trigger>
 			{#snippet child({ props })}
+				<!-- `onkeydown` off: the primitive opens on Enter and Space by itself,
+				     past `toggle`, and a phone with a keyboard got the popover instead
+				     of the sheet. A button's own click answers both keys. -->
 				<button
 					{...props}
 					bind:this={triggerEl}
 					type="button"
 					{disabled}
 					onclick={toggle}
+					onkeydown={undefined}
 					aria-label={triggerLabel ?? messages.openCalendar}
 					aria-describedby={triggerDescribedBy}
 					aria-haspopup="dialog"
@@ -403,6 +422,9 @@
 			presentation="anchored"
 			bind:ref={contentEl}
 			onOpenAutoFocus={focusDay}
+			onCloseAutoFocus={keepFocus}
+			onFocusOutside={leave}
+			onInteractOutside={leave}
 			anchor={frame}
 			side="bottom"
 			align={edge}

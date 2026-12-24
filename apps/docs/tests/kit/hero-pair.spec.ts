@@ -247,13 +247,12 @@ for (const width of [390, 1440]) {
 test("the calendar hangs under the date's frame and stays in the row", async ({
   page,
 }) => {
-  /** The calendar against the date's frame and the pair, once it has stopped moving. */
+  const button = page
+    .locator('[data-slot="hero-pair"] [aria-haspopup="dialog"]')
+    .first();
+  const calendar = page.getByTestId("date-field-popover");
+  /** The open calendar against the date's frame and the pair, once it has stopped moving. */
   const place = async () => {
-    await page
-      .locator('[data-slot="hero-pair"] [aria-haspopup="dialog"]')
-      .first()
-      .click();
-    const calendar = page.getByTestId("date-field-popover");
     await calendar.getByTestId("date-calendar").waitFor();
     await calendar.evaluate((el) =>
       Promise.all(el.getAnimations().map((a) => a.finished)),
@@ -276,14 +275,48 @@ test("the calendar hangs under the date's frame and stays in the row", async ({
   // Beside the amount the date is narrower than the calendar: from its start
   // edge the calendar would run past the row, so it shares the end edge.
   await open(page, 1440);
+  await button.click();
   const beside = await place();
   expect(beside.below).toBeGreaterThanOrEqual(4);
   expect(beside.pastStart).toBeLessThanOrEqual(1);
   expect(beside.pastEnd).toBeLessThanOrEqual(1);
 
-  // In a column of its own the figure's calendar starts where the field does.
+  // In a column of its own the figure's calendar starts where the field does,
+  // opened by a key too.
   await open(page, 390);
+  await button.focus();
+  await page.keyboard.press("Enter");
   const stacked = await place();
   expect(stacked.below).toBeGreaterThanOrEqual(4);
   expect(Math.abs(stacked.fromStart)).toBeLessThanOrEqual(1);
+});
+
+test("a day from the calendar and a press in the date leave the focus in the date", async ({
+  page,
+}) => {
+  await open(page, 1440);
+  const pair = page.locator('[data-slot="hero-pair"]').first();
+  const button = pair.locator('[aria-haspopup="dialog"]').first();
+  const input = pair.getByTestId("date-field-input").first();
+  const calendar = page.getByTestId("date-field-popover");
+  await button.click();
+  await calendar
+    .getByTestId(/^date-calendar-day-/)
+    .first()
+    .waitFor();
+  await calendar
+    .locator(
+      '[data-testid^="date-calendar-day-"]:not([data-outside-month]):not([data-disabled])',
+    )
+    .first()
+    .click();
+  await expect(calendar).toBeHidden();
+  await expect(input).toBeFocused();
+
+  // The calendar hangs on the whole field, and a press in its text closes it.
+  await button.click();
+  await calendar.waitFor();
+  await input.click();
+  await expect(calendar).toBeHidden();
+  await expect(input).toBeFocused();
 });

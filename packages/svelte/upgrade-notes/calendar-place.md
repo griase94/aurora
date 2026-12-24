@@ -4,6 +4,8 @@
   calendar button inside the frame and lay over the field's lower edge.
 - In a field narrower than the calendar it takes the field's other edge where it would leave the row it stands in, so beside an amount it no
   longer covers the next card.
+- Enter and Space on the calendar button open what a press opens. On a phone with a keyboard they opened the small calendar
+  instead of the sheet.
 - Check: a date beside an amount on a wide screen, a date in the last column of a grid.
 
 ```json aurora-entry
