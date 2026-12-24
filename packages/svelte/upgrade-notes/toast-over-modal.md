@@ -6,6 +6,8 @@
 - Over an open modal a toast is spoken from inside the modal: VoiceOver ignores the toast list
   there.
 - The label of a toast's action wraps inside the toast.
+- The gaps between open toasts follow a new width of the window (a phone that is turned), and the
+  Toaster takes no gap in a flex row or a grid it stands in.
 - Do: drop a `--au-toast-inset` that was set to clear a dialog's footer. The bar of the page
   itself keeps its inset.
 - Check: raise a toast while a dialog stays open, on a phone.
@@ -34,6 +36,18 @@
         "none": "defect",
         "why": "The end of the label was cut."
       },
+      "design": ["status"]
+    },
+    {
+      "components": ["toast"],
+      "look": "changed",
+      "was": "After the window got another width the open toasts kept their old gaps, and a Toaster in a flex row or a grid pushed its neighbours aside by one gap.",
+      "now": "The gaps are even at every width, and the Toaster takes no room.",
+      "keep": {
+        "none": "defect",
+        "why": "Toasts lay on each other or far apart, and an empty element moved the page."
+      },
+      "story": "components-feedback-toast--faces",
       "design": ["status"]
     },
     {

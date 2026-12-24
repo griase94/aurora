@@ -93,6 +93,42 @@ test.describe("on a 3440px window", () => {
   });
 });
 
+test("open toasts keep their gap when the window gets another width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 1000 });
+  await page.goto(storyUrl("components-feedback-toast--faces"), {
+    waitUntil: "load",
+  });
+  const toasts = page.locator("[data-sonner-toast]");
+  await expect(toasts.nth(3)).toBeVisible();
+  const gaps = () =>
+    toasts.evaluateAll((all) => {
+      const boxes = all
+        .map((el) => el.getBoundingClientRect())
+        .sort((a, b) => a.top - b.top);
+      return boxes
+        .slice(1)
+        .map((box, i) => Math.round(box.top - boxes[i]!.bottom));
+    });
+  const even = async () => new Set(await gaps()).size === 1;
+  await expect.poll(even).toBe(true);
+  const gap = (await gaps())[0];
+  for (const width of [600, 320]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect.poll(even, `at ${width}: ${await gaps()}`).toBe(true);
+    expect((await gaps())[0]).toBe(gap);
+  }
+});
+
+test("the Toaster takes no room in the row it stands in", async ({ page }) => {
+  await page.goto(storyUrl("components-feedback-toast--playground"), {
+    waitUntil: "load",
+  });
+  const section = page.locator('[data-slot="toaster"] > section');
+  await expect(section).toHaveCSS("position", "absolute");
+});
+
 test("a docked selection bar lifts the stack by its height", async ({
   page,
 }) => {

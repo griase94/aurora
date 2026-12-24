@@ -168,6 +168,7 @@ on-screen keyboard on a coarse pointer.
 	import { followColumn } from "./place.js";
 	import { followModal, type ModalRoom } from "./modal-room.js";
 	import { speakInModal } from "./modal-speech.js";
+	import { followWidth } from "./remeasure.js";
 	import { attachToaster, markClosePress } from "./toast.js";
 	import Loader2Icon from "@lucide/svelte/icons/loader-2";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
@@ -267,6 +268,10 @@ on-screen keyboard on a coarse pointer.
 	const offset = $derived({
 		bottom: room?.bottom ? `calc(${room.bottom}px + 1rem + var(--_au-toast-kb, 0px))` : TOAST_BOTTOM_OFFSET,
 		...(end ? { [dir === "rtl" ? "left" : "right"]: `${end}px` } : {}),
+	});
+	// A new width wraps the toasts anew: their gaps follow.
+	$effect(() => {
+		if (active && showing && ref) return followWidth(ref);
 	});
 	// Heard over an open modal, once.
 	$effect(() => {
@@ -463,6 +468,11 @@ on-screen keyboard on a coarse pointer.
 		:global([data-slot="toaster"]) {
 			--_au-toast-kb: var(--kb-inset, 0px);
 		}
+	}
+	/* svelte-sonner's section is empty, its list is fixed to the window. Out of
+	   the flow it takes no gap in a flex row or a grid the Toaster stands in. */
+	:global([data-slot="toaster"] > section) {
+		position: absolute;
 	}
 	/* A modal that opens under a toast, or leaves, moves the stack up or
 	   aside: it travels with the surface instead of jumping. */

@@ -133,6 +133,43 @@ describe("<Toaster>", () => {
     host.remove();
   });
 
+  it("measures its toasts again when the stack gets another width", async () => {
+    stubMatchMedia();
+    const resized: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(changed: () => void) {
+          resized.push(changed);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    // A toast is 60px high in a wide stack; its text wraps to 100px in a narrow one.
+    let width = 356;
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => width);
+    const height = () => (width < 300 ? 100 : 60);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(height);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, width, height()));
+    render(Toaster);
+    toast.error("First");
+    toast.error("Second");
+    await settle();
+    const behind = () =>
+      document
+        .querySelector<HTMLElement>('[data-sonner-toast][data-index="1"]')!
+        .style.getPropertyValue("--offset");
+    const wide = Number.parseFloat(behind());
+    width = 288;
+    for (const changed of resized) changed();
+    await settle();
+    expect(Number.parseFloat(behind()) - wide).toBe(40);
+    // Nothing holds the stack open, so it is a deck again.
+    expect(document.querySelector('[data-sonner-toast][data-expanded="true"]')).toBeNull();
+  });
+
   it("offsets the stack by --au-toast-inset, which defaults to the shell's bottom inset", async () => {
     expect(TOAST_BOTTOM_OFFSET).toContain(
       "var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), ",
