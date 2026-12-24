@@ -128,6 +128,17 @@ for (const id of [
   });
 }
 
+test("a whole German IBAN shows on the narrowest phone", async ({ page }) => {
+  await open(page, "components-fields-ibanfield--all-variants", 320);
+  const cut = await page.locator("input").evaluateAll((inputs) =>
+    (inputs as HTMLInputElement[])
+      .filter((el) => /^DE[\d ]{25}$/.test(el.value))
+      .map((el) => el.scrollWidth - el.clientWidth),
+  );
+  expect(cut.length).toBeGreaterThan(1);
+  expect(Math.max(...cut)).toBeLessThanOrEqual(1);
+});
+
 // The empty IBAN hero:
 // its structural ghost („DE·· ···· …") is exactly as wide as the IBAN it
 // stands for and steps down with the rest-fit, so it fits wherever the
