@@ -42,6 +42,28 @@ test("a read-only switch and a read-only, unanswered radio show the focus ring",
   expect(await style(mark, "border-top-style")).toBe("dashed");
 });
 
+test("a word longer than its column breaks inside the checkbox's label", async ({
+  page,
+}) => {
+  await open(page, "components-choice-checkbox--long-content");
+  const row = page.locator('[data-slot="checkbox-row"]');
+  const past = await row.evaluate((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(
+      el.querySelector('[data-slot="checkbox-row-label"]')!,
+    );
+    const lines = [...words.getClientRects()];
+    return {
+      right:
+        Math.max(...lines.map((l) => l.right)) -
+        el.getBoundingClientRect().right,
+      lines: new Set(lines.map((l) => Math.round(l.top))).size,
+    };
+  });
+  expect(past.right).toBeLessThanOrEqual(0.5);
+  expect(past.lines).toBeGreaterThan(1);
+});
+
 test("a click on Reset brings back the answers the form started with", async ({
   page,
 }) => {

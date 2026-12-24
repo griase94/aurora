@@ -135,6 +135,18 @@ The unchecked box is the interesting case; see chapter 07.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+Inside a Field, the error stands under the box.
+
+<Canvas of={Stories.Error} sourceState="none" withToolbar={false} />
+
+A long word in a narrow column.
+
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+
+Right to left, the box leads the row from the right.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 The box takes the steps of RadioGroup's circle: `sm` 16 px, `md` 20 px, `lg` 24 px
