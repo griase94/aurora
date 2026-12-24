@@ -2,8 +2,9 @@
 /**
  * The docs site's growing budgets (apps/docs/scripts/site-budgets.mjs): a
  * recorded baseline plus fixed room, read by check-atlas-budgets.mjs and
- * check-handbook-budgets.mjs. The checks themselves need builds; the rule,
- * the file's shape and what a line says are judged here.
+ * check-handbook-budgets.mjs. The rule, the file's shape
+ * and what a line says are judged here, and the Atlas check runs on a tiny build;
+ * the Handbook's has kit-handbook-budgets.test.ts.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -31,11 +32,26 @@ import {
 const REPO = resolve(".");
 const FILE = readFileSync(resolve(REPO, BASELINE_PATH), "utf8");
 type Budget = Record<string, unknown>;
-const GOOD = JSON.parse(FILE) as {
-  atlas: Record<string, Budget>;
-  handbook: Record<string, Budget>;
-};
-/** The repository's file with one Handbook budget changed. */
+/** Every budget of the repository's file, with numbers of this test's own. */
+const GOOD = (() => {
+  const place = "apps/docs/src/lib/kit/showcase";
+  const file = JSON.parse(FILE) as Record<"atlas" | "handbook", object>;
+  const fixed = (group: object) =>
+    Object.fromEntries(
+      Object.keys(group).map((name): [string, Budget] => [
+        name,
+        { limit: 432_000, why: `at most 432000: ${place}` },
+      ]),
+    );
+  const atlas = fixed(file.atlas);
+  atlas["singleShare"] = {
+    bytes: 3_000_000,
+    specimens: 80,
+    why: `3000000 + 10 %, 80 specimens: ${place}`,
+  };
+  return { atlas, handbook: fixed(file.handbook) };
+})();
+/** The same with one Handbook budget changed. */
 const withPreviewCss = (change: Budget) => ({
   ...GOOD,
   handbook: {
@@ -49,7 +65,7 @@ describe("site budgets", () => {
   it("reads the repository's baselines", () => {
     const b = readBaselines(REPO);
     expect(b.atlas.singleShare.specimens).toBeGreaterThan(0);
-    expect(GOOD).toHaveProperty("about");
+    expect(JSON.parse(FILE)).toHaveProperty("about");
   });
 
   it("refuses a file that is not the shape the checks read", () => {
@@ -113,10 +129,22 @@ describe("site budgets", () => {
     "utilities and/or tokens",
     "a new story in packages/svelte/src/lib/no-such-folder",
     "raised in apps/docs/site-budgets.json",
+    "bumped so CI is green, see apps/docs",
+    "raised for the packages",
   ])("refuses a reason that names no place: %j", (text) => {
     expect(
       parse(withPreviewCss({ limit: 460_000, why: `at most 460000: ${text}` })),
-    ).toThrow(/names no file or folder of the repository/);
+    ).toThrow(/names no file/);
+  });
+
+  it.each([
+    "pnpm-lock.yaml: a new Storybook major",
+    "the icons of `apps/docs/.storybook/main.ts`.",
+    "DESIGN.md's new tokens",
+  ])("takes a reason that names a file: %j", (text) => {
+    expect(
+      parse(withPreviewCss({ why: `at most 432000: ${text}` })),
+    ).not.toThrow();
   });
 
   it("takes a new number with its reason, as a limit or as a baseline", () => {
@@ -130,7 +158,9 @@ describe("site budgets", () => {
       JSON.stringify({ ...GOOD, handbook: { ...GOOD.handbook, previewCss } }),
     );
     expect(budgetOf(read.handbook.previewCss)).toBe(491_700);
-    expect(budgetOf(readBaselines(REPO).handbook.previewCss)).toBe(432_000);
+    expect(
+      budgetOf(parseBaselines(JSON.stringify(GOOD)).handbook.previewCss),
+    ).toBe(432_000);
   });
 
   it("grants each baseline its room, in whole bytes", () => {
@@ -210,12 +240,12 @@ describe("check-atlas-budgets", () => {
   });
 
   it("asks what grew when a budget is over", () => {
-    const { code, out } = run({ single: 20_000_000, frameFiles: 17 });
+    const { code, out } = run({ single: 20_000_000, frameFiles: 500 });
     expect(out).toMatch(
       /✗ over budget: single file.*find what grew first.*"atlas\.singleShare": \{"bytes":20000000,/,
     );
     expect(out).toMatch(
-      /✗ over budget: frame entry preloads 17 files.*"atlas\.frameFiles": \{"limit":17,/,
+      /✗ over budget: frame entry preloads 500 files.*"atlas\.frameFiles": \{"limit":500,/,
     );
     expect(code).toBe(1);
   });

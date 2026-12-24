@@ -17,16 +17,17 @@
  * (`bytes` in place of `limit`).
  *
  * Every entry carries its reason: `why` begins with what the entry holds (number,
- * kind, specimens) and names a file or folder of the repository the bytes come
- * from. So an entry changed without its reason fails both checks at once, and
- * writing one means having looked. Whether the reason is true is for the review.
- * Rules in prose did not hold: a budget someone asked to "just bump" was raised
- * with nobody knowing what had grown.
+ * kind, specimens) and names the file, or a folder at least three levels down,
+ * the bytes come from. So an entry cannot change unless its `why` is edited too,
+ * and a failing check asks for what grew at the moment someone raises a number.
+ * It cannot tell a true reason from an old or an invented one: that is for the
+ * review. Rules in prose alone did not hold: a budget someone asked to "just
+ * bump" was raised with nobody knowing what had grown.
  *
  * Read by check-atlas-budgets.mjs and check-handbook-budgets.mjs; the file's
  * shape is checked here.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -87,20 +88,34 @@ const OWN = /(^|\/)(site-budgets\.(json|mjs)|check-\w+-budgets\.mjs)$/;
 /**
  * What is wrong with a budget's reason, or null.
  * @param {Record<string, unknown>} budget
- * @param {(path: string) => boolean} exists whether the repository has a path
+ * @param {string} repo the root its paths start from
  */
-function reasonProblem(budget, exists) {
+function reasonProblem(budget, repo) {
   const { why } = budget;
   const start = `${holds(budget)}: `;
   if (typeof why !== "string") return "has no reason";
   if (!why.startsWith(start))
     return `was changed, but not its reason (it begins "${why.slice(0, 32)}")`;
-  const paths = why.slice(start.length).match(/[\w@.-]+(?:\/[\w@.-]+)+/g) ?? [];
-  return paths
-    .map((path) => path.replace(/\.+$/, ""))
-    .some((path) => !OWN.test(path) && !path.includes("..") && exists(path))
+  const words =
+    why.slice(start.length).match(/[\w@.+-]+(?:\/[\w@.+-]+)*/g) ?? [];
+  return words
+    .map((word) => word.replace(/\.+$/, ""))
+    .some((path) => !OWN.test(path) && isPlace(repo, path))
     ? null
-    : "has a reason that names no file or folder of the repository";
+    : "has a reason that names no file (or folder three levels down) the repository has; if one was moved, write its new path";
+}
+
+/**
+ * Whether a word of a reason is a place to look at: a file, or a folder deep
+ * enough to say more than "the packages".
+ * @param {string} repo
+ * @param {string} path
+ */
+function isPlace(repo, path) {
+  const parts = path.split("/");
+  if (parts.some((part) => /^\.*$/.test(part))) return false;
+  const found = statSync(join(repo, path), { throwIfNoEntry: false });
+  return !!found && (found.isFile() || parts.length > 2);
 }
 
 /** @param {unknown} v */
@@ -119,7 +134,6 @@ export function parseBaselines(
   text,
   repo = fileURLToPath(new URL("../../..", import.meta.url)),
 ) {
-  const exists = (/** @type {string} */ path) => existsSync(join(repo, path));
   /** @type {string[]} */
   const problems = [];
   /** @type {unknown} */
@@ -167,7 +181,7 @@ export function parseBaselines(
             `"${group}.${name}.${f}" is not a positive whole number`,
           );
       const reason = fields.every((f) => isCount(bv[f]))
-        ? reasonProblem(bv, exists)
+        ? reasonProblem(bv, repo)
         : null;
       if (reason)
         problems.push(
