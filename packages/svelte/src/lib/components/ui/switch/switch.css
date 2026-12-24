@@ -203,6 +203,10 @@
     border-inline-end-color: transparent;
     border-radius: 999px;
   }
+  /* Off, the thumb is ink: the spinner on it is the card's colour. */
+  [data-slot="switch-track"][data-state="unchecked"] [data-slot="switch-spinner"] {
+    color: var(--card);
+  }
   @media (prefers-reduced-motion: no-preference) {
     [data-slot="switch-spinner"] {
       animation: au-switch-spin 0.8s linear infinite;
@@ -305,6 +309,9 @@
     }
     [data-slot="switch-track"][data-state="checked"] [data-slot="switch-thumb"] {
       background: HighlightText;
+    }
+    [data-slot="switch-track"][data-state="unchecked"] [data-slot="switch-spinner"] {
+      color: Canvas;
     }
     [data-slot="switch"][data-invalid] [data-slot="switch-track"][data-state="unchecked"]::after {
       content: "";

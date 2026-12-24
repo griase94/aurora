@@ -15,38 +15,81 @@ async function open(page: Page, id: string, width: number) {
   await page.evaluate(() => document.fonts.ready.then(() => {}));
 }
 
+/** What the fade leaves to read at the row's edges, chip by chip (start edge first). */
+const readable = (page: Page, at: number) =>
+  page
+    .locator('#storybook-root [role="radiogroup"]')
+    .evaluate(async (row, share) => {
+      const rtl = getComputedStyle(row).direction === "rtl";
+      row.scrollLeft =
+        (row.scrollWidth - row.clientWidth) * share * (rtl ? -1 : 1);
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      );
+      const box = row.getBoundingClientRect();
+      const cs = getComputedStyle(row);
+      const state = row.getAttribute("data-overflow");
+      const hidden = (edge: "start" | "end") => {
+        if (state !== edge && state !== "both") return 0;
+        const own = cs.getPropertyValue(`--hide-${edge}`).trim();
+        return own ? parseFloat(own) : 12;
+      };
+      // Positions along the reading direction, the row's start at 0.
+      const along = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return rtl
+          ? { from: box.right - r.right, to: box.right - r.left }
+          : { from: r.left - box.left, to: r.right - box.left };
+      };
+      const [first, last] = [hidden("start"), box.width - hidden("end")];
+      const shown = (r: { from: number; to: number }) =>
+        Math.max(0, Math.min(r.to, last) - Math.max(r.from, first));
+      return {
+        state,
+        chips: [...row.children].map((chip) => {
+          const [label, count] = [...chip.querySelectorAll("span > span")];
+          return {
+            visible: along(chip).to > 0 && along(chip).from < box.width,
+            cutAtEnd: along(chip).to > box.width,
+            words: shown(along(label!)),
+            count: count ? shown(along(count)) : 0,
+            countWidth: count ? count.getBoundingClientRect().width : 0,
+          };
+        }),
+      };
+    }, at);
+
 for (const width of [320, 390]) {
-  test(`Components/Choice/FilterChips · a scrolling row shows words of the next chip at ${width}`, async ({
-    page,
-  }) => {
-    await open(page, "components-choice-filterchips--overflow", width);
-    const row = page.locator('[data-slot="filter-chips"][data-mode="single"]');
-    // Every resting place a finger can leave the row at.
-    const max = await row.evaluate((el) => el.scrollWidth - el.clientWidth);
-    expect(max).toBeGreaterThan(0);
-    for (const at of [0, 0.25, 0.5, 0.75, 1]) {
-      const blank = await row.evaluate(async (el, left) => {
-        el.scrollLeft = left;
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const cs = getComputedStyle(el);
-        const px = (name: string) => {
-          const v = cs.getPropertyValue(name).trim();
-          return v ? parseFloat(v) : 12;
-        };
-        const state = el.getAttribute("data-overflow");
-        return {
-          state,
-          start: state === "end" ? 0 : px("--hide-start"),
-          end: state === "start" ? 0 : px("--hide-end"),
-        };
-      }, max * at);
-      expect(blank.state, `at ${at}`).not.toBeNull();
-      // Blanked at the end: the fade's own transparent edge, never a chip.
-      expect(blank.end, `end at ${at}`).toBeLessThanOrEqual(12);
-      // At the start at most a count and the last letters before it.
-      expect(blank.start, `start at ${at}`).toBeLessThanOrEqual(90);
-    }
-  });
+  for (const dir of ["ltr", "rtl"] as const) {
+    test(`Components/Choice/FilterChips · a scrolling row says that it goes on at ${width}, ${dir}`, async ({
+      page,
+    }) => {
+      await open(page, "components-choice-filterchips--overflow", width);
+      await page
+        .locator('#storybook-root [role="radiogroup"]')
+        .evaluate((row, d) => void (row.parentElement!.dir = d), dir);
+      for (const at of [0, 0.25, 0.5, 0.75, 1]) {
+        const { state, chips } = await readable(page, at);
+        expect(state, `at ${at}`).not.toBeNull();
+        for (const [i, chip] of chips.entries()) {
+          const where = `chip ${i} at ${at}`;
+          // No count without words, and no half of one.
+          if (chip.count > 1) {
+            expect(chip.words, where).toBeGreaterThan(8);
+            expect(chip.count, where).toBeGreaterThan(chip.countWidth - 1);
+          }
+          // Never a blank in the row: a chip that has room for a word shows it.
+          if (chip.visible && !chip.cutAtEnd && chip.words === 0)
+            expect(i, `${where} is blank`).toBe(
+              chips.findIndex((c) => c.visible),
+            );
+        }
+        // The blank at the start is a count and a syllable at most.
+        const seen = chips.filter((c) => c.words > 0).length;
+        expect(seen, `words at ${at}`).toBeGreaterThanOrEqual(2);
+      }
+    });
+  }
 }
 
 test("Components/Choice/FilterChips · wrapped lines stand 10px apart, and an app may widen them", async ({
@@ -61,7 +104,9 @@ test("Components/Choice/FilterChips · wrapped lines stand 10px apart, and an ap
         ),
       ].map((el) => el.getBoundingClientRect());
       const tops = [...new Set(caps.map((r) => Math.round(r.top)))];
-      return tops.slice(1).map((top, i) => top - tops[i]! - Math.round(caps[0]!.height));
+      return tops
+        .slice(1)
+        .map((top, i) => top - tops[i]! - Math.round(caps[0]!.height));
     }, name);
   const shipped = await gaps("default");
   expect(shipped.length).toBeGreaterThan(0);
@@ -93,13 +138,26 @@ for (const scheme of ["light", "dark"] as const) {
           '[data-slot="switch"][data-state="unchecked"]:not([data-disabled]) [data-slot="switch-track"]',
         ),
       ].map((track) => {
-        const [a, b] = [track, track.querySelector('[data-slot="switch-thumb"]')!]
-          .map((el) => lum(getComputedStyle(el).backgroundColor))
-          .sort((x, y) => y - x);
-        return (a! + 0.05) / (b! + 0.05);
+        const style = (el: Element) => getComputedStyle(el);
+        const ratio = (a: string, b: string) => {
+          const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+          return (x! + 0.05) / (y! + 0.05);
+        };
+        const thumb = track.querySelector('[data-slot="switch-thumb"]')!;
+        const spinner = track.querySelector('[data-slot="switch-spinner"]');
+        const ground = style(thumb).backgroundColor;
+        return {
+          thumb: ratio(ground, style(track).backgroundColor),
+          spinner: spinner && ratio(style(spinner).color, ground),
+        };
       });
     });
     expect(ratios.length).toBeGreaterThan(0);
-    for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(3);
+    for (const { thumb, spinner } of ratios) {
+      expect(thumb).toBeGreaterThanOrEqual(3);
+      // A save in flight turns on the thumb: it has to be seen there too.
+      if (spinner !== null) expect(spinner).toBeGreaterThanOrEqual(3);
+    }
+    expect(ratios.some((r) => r.spinner !== null)).toBe(true);
   });
 }

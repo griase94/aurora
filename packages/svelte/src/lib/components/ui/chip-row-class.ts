@@ -1,4 +1,14 @@
 /**
+ * The gap between chips: 8px beside each other. Under each other none: a chip's
+ * hit area is taller than its capsule (44 over 34 below md, 40 over 30 from md
+ * with a mouse, 44 over 30 there under a finger), so wrapped lines stand 10px
+ * apart to the eye, 14px on a touch tablet, and their targets touch. A row gap
+ * on top drew them 18px apart, and one wrapped filter read as several rows.
+ * `--au-filter-chips-row-gap` adds one.
+ */
+export const CHIP_GAP = "gap-x-2 gap-y-(--au-filter-chips-row-gap,0px)";
+
+/**
  * Internal class helper: FilterChips wears it; no entry exports it.
  *
  * CHIP_ROW — the one anatomy for a row of filter chips.
@@ -63,15 +73,6 @@
  * not move. Both are `max-sm:` because the clip is: above 40rem the row is
  * `overflow-visible` and nothing needs the room.
  */
-/**
- * The gap between chips: 8px beside each other. Under each other none: a chip's
- * hit area is 10px taller than its capsule at every width, so wrapped lines
- * stand 10px apart to the eye and their targets touch without a gap. A row gap
- * on top drew them 18px apart, and one wrapped filter read as several rows.
- * `--au-chip-row-gap` adds one.
- */
-export const CHIP_GAP = "gap-x-2 gap-y-(--au-chip-row-gap,0px)";
-
 const ROW_BASE =
   `flex flex-nowrap items-center ${CHIP_GAP} [&>*]:shrink-0 max-sm:py-3 max-sm:-my-3 sm:flex-wrap sm:overflow-visible`;
 

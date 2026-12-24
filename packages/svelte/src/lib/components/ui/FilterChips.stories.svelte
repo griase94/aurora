@@ -308,8 +308,8 @@
 <Story name="Wrapped lines" exportName="WrappedLines" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex flex-col gap-8" lang="de">
-			{#each [["Default", undefined], ["--au-chip-row-gap: 0.5rem", "0.5rem"]] as const as [name, gap] (name)}
-				<div class="flex max-w-[20rem] flex-col gap-2" style:--au-chip-row-gap={gap} data-row-gap={gap ?? "default"}>
+			{#each [["Default", undefined], ["--au-filter-chips-row-gap: 0.5rem", "0.5rem"]] as const as [name, gap] (name)}
+				<div class="flex max-w-[20rem] flex-col gap-2" style:--au-filter-chips-row-gap={gap} data-row-gap={gap ?? "default"}>
 					<p class="text-meta text-ink-500">{name}</p>
 					<FilterChips
 						mode="multiple"

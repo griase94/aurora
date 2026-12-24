@@ -378,7 +378,7 @@
 	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-me-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
 	const rowClass = $derived(
 		[
-			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`,
+			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:overflow-visible`,
 			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : CHIP_ROW_BLEED) : '',
 			// A scroll comes to rest on a chip's start, so its word is whole.
 			allowFive && 'max-sm:[&>*]:snap-start'
@@ -570,7 +570,7 @@
 				? `grid w-full ${CHIP_GAP}`
 				: layout === 'scroll'
 					? `${CHIP_ROW_SCROLL} ${bleed ? CHIP_ROW_BLEED_SCROLL : 'max-w-full'}`
-					: `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`}
+					: `${CHIP_ROW} max-sm:flex-wrap max-sm:overflow-visible`}
 			style:grid-template-columns={layout === 'grid' ? `repeat(${columns}, minmax(0, 1fr))` : undefined}
 			use:overflowFade={{ tail: '[data-slot="chip-count"]' }}
 		>

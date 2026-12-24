@@ -185,7 +185,8 @@ export const SEGMENT_OFF = "text-ink-500 not-disabled:hover:text-ink-900";
  * `--fade-end`: Tabs shortens one at rest rather than fade its active label
  * (tab-scroll.ts). The transparent part is `--hide-start` /
  * `--hide-end` (default 0.75rem): Tabs widens it under a scroll chevron, so
- * the chevron sits on nothing. FilterChips sets neither.
+ * the chevron sits on nothing. FilterChips widens them where a
+ * chip has only its count left (`overflowFade`, `tail`).
  */
 export const OVERFLOW_FADE =
   "data-[overflow=end]:[mask-image:linear-gradient(to_right,black_calc(100%-var(--fade-end,2.5rem)),transparent_calc(100%-var(--hide-end,0.75rem)))] " +

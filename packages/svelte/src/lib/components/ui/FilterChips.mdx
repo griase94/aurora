@@ -63,17 +63,17 @@ the production code an attribute for the sake of this page.
 The frozen contract. This table is the place where a rebuild
 is meant to fail:
 
-| When                               | Then                                                                                                 | Evidence                     |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------- |
-| chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                  | `FilterChips.svelte:305`     |
-| any chip changes                   | also deletes `?page=` — the result set changes                                                       | `FilterChips.svelte:307-308` |
-| navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                                | `FilterChips.svelte:305`     |
-| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                               | `FilterChips.svelte:578`     |
-| group                              | `role="radiogroup"`, chips `role="radio"`                                                            | `FilterChips.svelte:631-639` |
-| tab stop                           | exactly one — roving `tabindex`                                                                      | `FilterChips.svelte:632`     |
-| `active` matches no option         | the first one gets the tab stop                                                                      | `FilterChips.svelte:292-297` |
+| When                               | Then                                                                                                | Evidence                     |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------- |
+| chip with the empty value („Alle“) | deletes the parameter, does **not** set it to empty                                                 | `FilterChips.svelte:305`     |
+| any chip changes                   | also deletes `?page=` — the result set changes                                                      | `FilterChips.svelte:307-308` |
+| navigation                         | `router.goto(…, { keepFocus: true, noScroll: true })`                                               | `FilterChips.svelte:305`     |
+| testid                             | `${testIdPrefix}-${value \|\| "alle"}`                                                              | `FilterChips.svelte:578`     |
+| group                              | `role="radiogroup"`, chips `role="radio"`                                                           | `FilterChips.svelte:631-639` |
+| tab stop                           | exactly one — roving `tabindex`                                                                     | `FilterChips.svelte:632`     |
+| `active` matches no option         | the first one gets the tab stop                                                                     | `FilterChips.svelte:292-297` |
 | `allowFive` and a chip out of view | writes the row's `scrollLeft`, never `scrollIntoView`, and never rests on a count without its words | `FilterChips.svelte:418-459` |
-| `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                          | `FilterChips.svelte:300-303` |
+| `onSelect` is passed (single)      | hands the value to its owner, no navigation                                                         | `FilterChips.svelte:300-303` |
 
 <Canvas of={Stories.Overflow} sourceState="none" withToolbar={false} />
 
@@ -191,6 +191,10 @@ None of these tokens stands in `FilterChips.svelte`. They stand in
 `pill-class.ts` and `chip-row-class.ts`, and that is exactly why the look lives
 there: a pill and a TogglePill look the same because they carry the same
 constant, not because two class strings happen to match.
+
+`--au-filter-chips-row-gap` (default `0px`) adds a gap between wrapped lines, in
+the modes single and multiple. Without it the hit areas of two lines touch and
+the capsules stand 10 px apart.
 
 <KitTokens />
 

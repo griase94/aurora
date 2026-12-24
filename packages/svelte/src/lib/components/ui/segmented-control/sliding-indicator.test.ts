@@ -189,6 +189,11 @@ describe("overflowFade", () => {
       expect(l).toEqual({ hideStart: "", fadeStart: "", hideEnd: "", fadeEnd: "" });
     });
 
+    it.each(["ltr", "rtl"])("a count the end would cut goes whole, the words before it stay (%s)", (dir) => {
+      const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 326, count: 270 }], dir);
+      expect(l).toEqual({ hideStart: "0px", fadeStart: "0px", hideEnd: "30px", fadeEnd: "58px" });
+    });
+
     it("a count that is not shown is no tail", () => {
       const l = row([{ from: -90, to: 62, count: 56 }, { from: 70, to: 230, count: 190 }]);
       expect(l.hideStart).toBe("");

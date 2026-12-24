@@ -157,6 +157,7 @@
 					<Switch {size} thumbGlyph={glyph} disabled>Disabled</Switch>
 					<Switch {size} thumbGlyph={glyph} disabled checked>Disabled, on</Switch>
 					<Switch {size} thumbGlyph={glyph} pending checked>Pending</Switch>
+					<Switch {size} thumbGlyph={glyph} pending>Pending, off</Switch>
 					<Switch {size} thumbGlyph={glyph} readonly checked>Read-only, on</Switch>
 					<Switch {size} thumbGlyph={glyph} readonly>Read-only, off</Switch>
 					<Switch {size} thumbGlyph={glyph} invalid required>Invalid</Switch>

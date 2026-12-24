@@ -58,7 +58,7 @@ describe("chip row variants", () => {
   it("wrapped lines take their distance from the hit areas, and an app may add to it", () => {
     // 44 over 34 and 40 over 30: 10px between capsules without any gap.
     for (const cls of [CHIP_ROW, CHIP_ROW_HINT]) {
-      expect(cls).toContain("gap-x-2 gap-y-(--au-chip-row-gap,0px)");
+      expect(cls).toContain("gap-x-2 gap-y-(--au-filter-chips-row-gap,0px)");
     }
   });
 

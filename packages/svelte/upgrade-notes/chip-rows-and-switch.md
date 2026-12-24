@@ -4,8 +4,8 @@
   that did not fit was blanked, and on a phone the row looked complete.
 - Wrapped chips stand 10px apart under each other instead of 18px.
 - The thumb of a switch that is off is ink grey in Light, as it was in Dark.
-- `DrillLink` beside a title keeps its one line; the title takes the wrap.
-- Find: `grep -rnE "<(FilterChips|TogglePill|Switch|DrillLink)" src`.
+- "Reset all" on a line of its own starts on the chips' edge, 8px further out.
+- Find: `grep -rnE "<(FilterChips|TogglePill|Switch)" src`.
 - Do: where an app sets its own row of `TogglePill`, write `gap-x-2` in place of `gap-2`, so it
   wraps like the chips.
 - Check: a phone width, for the filters above a list and for rows with a switch.
@@ -17,8 +17,8 @@
       "components": ["chip-row-class", "FilterChips"],
       "look": "changed",
       "was": "Wrapped lines of filter chips stood 18px apart, and 8px beside each other.",
-      "now": "They stand 10px apart; the hit areas of two lines touch.",
-      "keep": { "css": ":root { --au-chip-row-gap: 0.5rem; }" },
+      "now": "They stand 10px apart, 14px on a touch tablet; the hit areas of two lines touch.",
+      "keep": { "css": ":root { --au-filter-chips-row-gap: 0.5rem; }" },
       "story": "components-choice-filterchips--wrapped-lines",
       "design": ["lists", "layout"]
     },
@@ -27,7 +27,10 @@
       "look": "changed",
       "was": "In a scrolling row a chip cut by the edge was blanked down to 8px of its capsule.",
       "now": "Its first words fade out at the edge, so the row says that it goes on.",
-      "keep": { "none": "defect", "why": "On a phone the row looked complete and its other filters were not found." },
+      "keep": {
+        "none": "defect",
+        "why": "On a phone the row looked complete and its other filters were not found."
+      },
       "story": "components-choice-filterchips--overflow",
       "design": ["lists"]
     },
@@ -36,27 +39,28 @@
       "look": "changed",
       "was": "In Light the thumb of a switch that is off was white.",
       "now": "It is ink grey (--ink-500), as in Dark.",
-      "keep": { "css": ":root { --au-switch-thumb-off: light-dark(var(--card), var(--ink-500)); }" },
+      "keep": {
+        "css": "[data-slot=\"switch\"] { --au-switch-thumb-off: light-dark(var(--card), var(--ink-500)); } [data-slot=\"switch\"] [data-slot=\"switch-track\"][data-state=\"unchecked\"] [data-slot=\"switch-spinner\"] { color: light-dark(var(--au-selected), var(--card)); }"
+      },
       "story": "components-choice-switch--thumb-while-off",
       "design": ["fields", "forms"]
     },
     {
       "components": ["switch"],
       "look": "changed",
-      "was": "At size xl the label stood 6px above the middle of its track.",
+      "was": "At size xl the label stood 6px above the middle of its track, at lg 1px.",
       "now": "Label and track share one middle.",
-      "keep": { "none": "defect", "why": "The two were never meant to stand apart." },
+      "keep": {
+        "none": "defect",
+        "why": "The two were never meant to stand apart."
+      },
       "story": "components-choice-switch--states",
       "design": ["fields"]
     },
     {
-      "components": ["drill-link"],
-      "look": "changed",
-      "was": "Beside a long title the link wrapped too.",
-      "now": "The link keeps its line and the title wraps.",
-      "keep": { "manual": "Give the link class=\"shrink\" where it should wrap beside its title." },
-      "story": "components-actions-drilllink--in-context",
-      "design": ["type"]
+      "components": ["toggle-pill", "drill-link", "pill-class"],
+      "look": "same",
+      "why": "The counter carries a data-slot, a story shows the row beside a title, and the 40px hit area waits for md."
     }
   ]
 }

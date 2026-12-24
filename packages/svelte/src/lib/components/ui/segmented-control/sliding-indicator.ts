@@ -138,8 +138,9 @@ export function slidingIndicator(
  * read as a wrong number. Where less than a word of the label is left, the
  * fade then takes the whole item down to the edge of its capsule. At the END
  * an item keeps its first words, and the plain fade shows them running out:
- * the cue that there is more. The lengths are written per check, from the
- * items' own boxes.
+ * the cue that there is more. Only a tail that the edge would cut goes whole
+ * there („1.2" of „1.204"). The lengths are written per check, from the items'
+ * own boxes.
  */
 export interface OverflowFadeOptions {
   /** Selector of the part of an item that needs the rest of it. */
@@ -150,6 +151,9 @@ export interface OverflowFadeOptions {
 const PEEK_PX = 8;
 /** The ramp from opaque to gone, ending at the peek. */
 const RAMP_PX = 10;
+/** The plain fade (OVERFLOW_FADE): its transparent part, and the ramp before it. */
+const HIDE_PX = 12;
+const FADE_RAMP_PX = 28;
 /** Label left of a cut item for its words to be read through the fade (its own length, 2.5rem). */
 const WORD_PX = 40;
 
@@ -164,6 +168,25 @@ export const OVERFLOW_FADE_RTL =
 
 export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = {}) {
   let opts = options;
+  const setEdge = (edge: "start" | "end", hide?: number, fade?: number) => {
+    for (const [name, px] of [[`--hide-${edge}`, hide], [`--fade-${edge}`, fade]] as const)
+      if (px === undefined) track.style.removeProperty(name);
+      else track.style.setProperty(name, `${Math.round(px)}px`);
+  };
+  /** The fade at the end: plain, or from the tail on where it would cut one. */
+  function endEdge(tail: string) {
+    const rtl = isRtl(track);
+    const end = inlineEdges(track.getBoundingClientRect(), rtl).end;
+    for (const el of track.querySelectorAll(tail)) {
+      const box = el.getBoundingClientRect();
+      if (!box.width) continue;
+      const r = inlineEdges(box, rtl);
+      if (r.start >= end || r.end <= end - HIDE_PX) continue;
+      const hide = Math.max(HIDE_PX, end - r.start);
+      return setEdge("end", hide, hide + FADE_RAMP_PX);
+    }
+    setEdge("end");
+  }
   /** The fade at the start: none over a whole item, plain over words, all of an item that has only its tail left. */
   function startEdge(tail: string) {
     const rtl = isRtl(track);
@@ -173,19 +196,14 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
       const r = edge(el);
       return r.end > r.start && r.start < start - 0.5 && r.end > start + 0.5;
     });
-    const set = (hide?: number, fade?: number) => {
-      for (const [name, px] of [["--hide-start", hide], ["--fade-start", fade]] as const)
-        if (px === undefined) track.style.removeProperty(name);
-        else track.style.setProperty(name, `${Math.round(px)}px`);
-    };
-    if (!cut) return set(0, 0);
+    if (!cut) return setEdge("start", 0, 0);
     const end = edge(cut).end;
     // A tail that is not shown has no box: the words run to the item's end.
     const rest = cut.querySelector(tail);
     const words = rest?.getBoundingClientRect().width ? edge(rest).start : end;
-    if (words - start >= WORD_PX) return set();
+    if (words - start >= WORD_PX) return setEdge("start");
     const hide = Math.max(0, end - PEEK_PX - start);
-    set(hide, hide + RAMP_PX);
+    setEdge("start", hide, hide + RAMP_PX);
   }
   function check() {
     const max = track.scrollWidth - track.clientWidth;
@@ -199,6 +217,7 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
     const at = atStart ? "end" : atEnd ? "start" : "both";
     track.dataset.overflow = at;
     if (opts.tail && at !== "end") startEdge(opts.tail);
+    if (opts.tail && at !== "start") endEdge(opts.tail);
   }
   // The track keeps its size while its content grows (a web font landing,
   // counts arriving): the children are watched too, or the fade never comes.
