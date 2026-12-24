@@ -520,6 +520,29 @@ test("the rail writes the count on the icon's corner, whole and inside the rail,
   ).toBeVisible();
 });
 
+test("a rail label shows every line it needs, and the next item starts below it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  const rail = page.locator('[data-rail-badge="count"]');
+  const label = rail.locator('[href="/checks"] [data-slot="side-nav-label"]');
+  await label
+    .locator("> span")
+    .evaluate((el) => (el.textContent = "Checks before the winter season"));
+  const at = await label.evaluate((el) => ({
+    lines:
+      el.getBoundingClientRect().height /
+      parseFloat(getComputedStyle(el).lineHeight),
+    hidden: el.scrollHeight - el.clientHeight,
+    bottom: el.getBoundingClientRect().bottom,
+  }));
+  expect(at.lines).toBeGreaterThan(2.5);
+  expect(at.hidden).toBeLessThanOrEqual(1);
+  const next = await rail.locator('[href="/communications"]').boundingBox();
+  expect(next!.y).toBeGreaterThanOrEqual(at.bottom);
+});
+
 test("a soft hyphen is where a rail label breaks, and the link is named without it", async ({
   page,
 }) => {

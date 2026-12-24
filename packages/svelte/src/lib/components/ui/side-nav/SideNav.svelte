@@ -1161,17 +1161,14 @@
 		}
 		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"] {
 			flex: none;
-			display: -webkit-box;
+			/* Every line shows, and the item grows with it: under a finger no tooltip would give the rest. */
+			display: block;
 			max-inline-size: 100%;
 			padding-inline: 2px;
-			overflow: hidden;
 			font-size: 0.6875rem;
 			font-weight: 500;
 			line-height: 0.875rem;
 			text-align: center;
-			-webkit-box-orient: vertical;
-			-webkit-line-clamp: 2;
-			line-clamp: 2;
 		}
 		/* A rail label keeps its weight, so it needs no room for another. */
 		[data-layout="rail"] [data-rail] > * > [data-slot="side-nav-label"]::after {

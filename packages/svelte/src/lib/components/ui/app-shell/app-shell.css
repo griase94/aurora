@@ -333,8 +333,9 @@
   }
 
   /* With `split` beside a docked panel only the page's title stands at the start, and every control in the
-     corner: nothing would jump, so the title follows a narrow page too. */
-  [data-slot="app-shell"][data-topbar-align="split"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"] {
+     corner: nothing would jump, so the title follows a narrow page too. A scope at the start is a control: with it
+     the start keeps one edge on every page. */
+  [data-slot="app-shell"][data-topbar-align="split"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"]:not(:has(> [data-slot="app-shell-scope"] > *)) {
     --_bar-max: var(--au-page-max, var(--page-max, 100%));
   }
 
@@ -505,9 +506,9 @@
     }
   }
 
-  /* ── What the pages are about (scope): one quiet control at the bar's start, on the page column's edge. The
-     brand or the title before it takes no more room than it needs, so title and scope read as one phrase: the
-     title cuts with dots, the scope never does. ── */
+  /* ── What the pages are about (scope): one quiet control at the bar's start, right after the words that show, the
+     brand or the title, and alone on the page column's edge where neither does. The title cuts with dots, the scope
+     never does. ── */
   [data-slot="app-shell-scope"] {
     display: flex;
     flex: none;
@@ -519,21 +520,27 @@
     display: none;
   }
 
-  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) {
-    --_scope-inset: var(--au-app-shell-scope-inset, 0.75rem);
-  }
-
-  /* The shell in front: the sidebar's own rule for the lead further down would leave the title no width. */
+  /* As wide as what stands in it, but from nothing: a long title takes the free room and never a second row. The
+     shell in front: the sidebar's own rule for the lead further down would leave the title no width. */
   [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
+    --_lead-w: var(--_brand-w);
     grid-template-columns: minmax(0, auto);
-    /* As wide as its words, but from nothing: a long title takes the free room and never a second row. */
     flex: 1 1 0;
     min-inline-size: 0;
-    max-inline-size: max-content;
+    max-inline-size: var(--_lead-w);
+    margin-inline-end: 0.25rem;
+  }
+
+  [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has([data-slot="brand-mark-name"]) {
+    --_lead-w: var(--au-app-shell-brand-width, 14rem);
+  }
+
+  [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-slot="app-shell-title"][data-shown]) {
+    --_lead-w: max-content;
   }
 
   [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
-    inline-size: auto;
+    inline-size: 100%;
     min-inline-size: min-content;
   }
 
@@ -547,7 +554,6 @@
 
   [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-title"][data-shown] {
     max-inline-size: min(100%, 45cqi);
-    margin-inline-end: 0.25rem;
   }
 
   [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"]:not(:focus-visible) {
@@ -556,22 +562,21 @@
     overflow: clip;
   }
 
-  /* Nothing before it: the control's word stands on the column's edge, its padding outside. */
-  [data-slot="app-shell"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
-    margin-inline-end: calc(-0.25rem - var(--_scope-inset));
+  /* A phone's bar has no room for the wordmark beside a scope: the mark alone, and the scope right after it. */
+  @container app-shell (width < 30rem) {
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has([data-slot="brand-mark"]) {
+      --_lead-w: max-content !important;
+    }
+
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:has([data-slot="brand-mark"]) {
+      inline-size: min-content;
+    }
   }
 
-  /* On a small phone the scope stands where the brand stands; the bottom bar's first place leads home. */
-  @container app-shell (width < 26rem) {
-    [data-slot="app-shell"][data-bottom] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown], [data-slot="app-shell-home"]:focus-visible)) > [data-slot="app-shell-lead"] {
-      margin-inline-end: calc(-0.25rem - var(--_scope-inset));
-    }
-
-    [data-slot="app-shell"][data-bottom] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:not(:focus-visible) {
-      min-inline-size: 0;
-      max-inline-size: 0;
-      overflow: clip;
-    }
+  /* Nothing before it: the control's word stands on the column's edge, its padding outside. */
+  [data-slot="app-shell"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
+    --_lead-w: 0px;
+    margin-inline-end: calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem));
   }
 
   @media (prefers-reduced-motion: reduce) {

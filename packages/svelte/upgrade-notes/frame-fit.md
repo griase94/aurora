@@ -10,6 +10,7 @@
 - `SideNav`: a label that fits its row stands on one line. It took two where only its bolder, current
   form was too wide. A word that has to break in the sidebar or the drawer takes a hyphen, by the
   page's language.
+- `SideNav`: a label in the rail shows every line it needs, and its item grows; the third line was cut.
 - A soft hyphen (`\u00AD`) in `NavItem.label` says where the word breaks, and is left out of its name.
 - `AppShell`: `scope`, one quiet control at the start of the top bar (a year, a client);
   `titleInBar="phone"`; `openGroups` and `onOpenGroupsChange`; `navItem`; `mainId` and `mainRef`.
@@ -39,7 +40,7 @@
       "components": ["side-nav", "app-shell"],
       "look": "changed",
       "was": "A sidebar label took a second line where only its bolder, current form was too wide, and a long word broke without a hyphen.",
-      "now": "A label that fits its row stands on one line and ends 8 px before the edge; a word that has to break takes a hyphen.",
+      "now": "A label that fits its row stands on one line and ends 8 px before the edge; a word that has to break takes a hyphen; a rail label shows its third line.",
       "keep": {
         "none": "defect",
         "why": "Two lines for a word that fits in one, and a break without a hyphen, were faults."

@@ -135,11 +135,13 @@ width; main has no inline padding.
 - **The header always stays.** The top bar is sticky and never hides on
   scroll.
 - **One control may say what the pages are about.** A year, a client, a project:
-  the `scope` slot stands at the bar's start, on the page column's edge, and
-  right after the title while the bar shows one. Make it quiet (a `ghost`
-  button), because the title is louder than its scope. It is no action, so it
-  does not count for `actionsMax`. `--au-app-shell-scope-inset` (12px) is the
-  control's own inline padding, which then stands outside the column.
+  the `scope` slot stands at the bar's start, right after the brand or the title,
+  and alone on the page column's edge beside a sidebar at rest. With it the start
+  of the bar keeps one edge on every page, also on a narrow form. Make it quiet (a
+  `ghost` button), because the title is louder than its scope. It is no action, so
+  it does not count for `actionsMax`. `--au-app-shell-scope-inset` (12px) is the
+  control's own inline padding, which then stands outside the column. On a phone
+  the brand shows its mark beside it.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
   component and opens from the top.

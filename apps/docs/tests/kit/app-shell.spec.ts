@@ -2589,14 +2589,36 @@ for (const width of [320, 390])
     expect(
       (await slot(page, "app-shell-topbar-row").boundingBox())!.height,
     ).toBeCloseTo(56, 0);
-    // Without the title the scope stands at the page's edge.
+    // Without the title it stands right after the brand, whose mark is on the page's edge.
     await page.goto(storyUrl(SCOPE), {
       waitUntil: "load",
     });
     await expect(shell(page)).toHaveAttribute("data-measured", "");
     const plain = await barStart(page);
-    expect(Math.abs(plain.scope!.left - plain.heading)).toBeLessThanOrEqual(1);
+    const brand = (await slot(page, "app-shell-home").first().boundingBox())!;
+    const control = (await slot(page, "app-shell-scope")
+      .locator("button")
+      .boundingBox())!;
+    expect(brand.x).toBeCloseTo(16, 0);
+    expect(brand.width).toBeGreaterThanOrEqual(20);
+    expect(brand.width).toBeLessThanOrEqual(48);
+    expect(control.x - brand.x - brand.width).toBeCloseTo(8, 0);
+    expect(plain.wide).toBeLessThanOrEqual(0);
   });
+
+test("the scope keeps one edge between a list and a narrow form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const left = async (args: string) => {
+    await page.goto(`${storyUrl(SCOPE)}${args}`, { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    return (await barStart(page)).scope!.left;
+  };
+  expect(
+    Math.abs((await left("")) - (await left("&args=page:form"))),
+  ).toBeLessThanOrEqual(1);
+});
 
 test("at 320 px a long title is cut, its scope is whole and the bar one row", async ({
   page,
