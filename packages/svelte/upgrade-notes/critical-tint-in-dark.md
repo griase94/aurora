@@ -1,12 +1,18 @@
 # In Dark the ground of an error is a red, not a brown one
 
 - In Dark the quiet ground of critical (a callout, a status pill, a critical-subtle button, an icon tile) was a share of the
-  fill's red over a dark grey. That turns brown, next to the ground of a warning. It is a larger share of a cooler red now.
-  Light does not change, nor do the critical text, the mark and the filled button.
-- Text on it keeps its contrast: critical text 5.1:1, muted text 4.7:1.
+  fill's red over a dark grey. That turns brown, next to the ground of a warning. It is a larger share of a cooler red now, in
+  every set of the tones axis. Light does not change, nor do the critical text, the mark and the filled button.
+- Text on it keeps its contrast: critical text 5.2:1, muted text 4.7:1.
+- The old data name `--dataviz-deficit-tint` (`bg-dataviz-deficit-tint`) is this ground too, so a loss in Dark looks more like an
+  error. Do: a chart takes `--au-chart-negative-tint`, the chip of a balance `--au-figure-negative-tint`.
 - In Dark `--au-tint-mix` no longer reaches the critical tint. An app that sets the mix for all tints sets
   `--au-critical-tint` beside it. Find: `grep -rnE "tint-mix([\"']?\s*:|=|[\"'],)" src`.
-- An app that wrote a redder ground by hand for its Dark errors can take it out. Find: `grep -rn "critical-tint" src`.
+- An app that wrote a redder ground by hand for its Dark errors can take it out. Find:
+  `grep -rnE "(critical|destructive|deficit)-tint" src`.
+- The CSS below keeps the old ground under `classic`, for the root and for a brand; an element that names `data-aurora-tones`
+  itself keeps the new one.
+- The label of a Callout's `ghost` action is firmer under a pointer and while it is pressed: in Light it fell to 3.8:1 there.
 - Check in Dark: an error beside a warning, a declined status in a list, and an error beside a chosen option.
 
 ```json aurora-entry
@@ -15,13 +21,24 @@
     {
       "components": ["tokens"],
       "look": "changed",
-      "was": "In Dark the ground of an error was a brown (#37201e), close to a warning's.",
+      "was": "In Dark the ground of an error was a brown (#37211e), close to a warning's.",
       "now": "It is a dark red (#4b2328).",
       "keep": {
-        "css": ":root, [data-aurora-brand], [data-theme] { --au-critical-tint: light-dark(color-mix(in oklab, #dc2626 13%, var(--au-tint-ground)), color-mix(in oklab, #d32f2f 18%, var(--au-tint-ground))); --au-critical-tint-hover: light-dark(color-mix(in oklab, #dc2626 20%, var(--au-tint-ground)), color-mix(in oklab, #d32f2f 28%, var(--au-tint-ground))); --au-critical-edge: light-dark(color-mix(in oklab, #dc2626 40%, var(--au-surface-raised)), color-mix(in oklab, #d32f2f 40%, var(--au-surface-raised))); --au-critical-tile: light-dark(color-mix(in oklab, #dc2626 15%, transparent), color-mix(in oklab, #d32f2f 15%, transparent)); }"
+        "css": ":is(:root, [data-aurora-brand], [data-theme]):not([data-aurora-tones=\"pop\"], [data-aurora-tones=\"custom\"]) { --au-tones-critical-8: light-dark(#dc2626, #d32f2f); --au-critical-tint: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tint-mix), var(--au-tint-ground))); --au-critical-tint-hover: light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-tint-hover), var(--au-tint-ground)), color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) 28%, var(--au-tint-ground))); }"
       },
       "story": "components-feedback-callout--all-variants",
       "design": ["colour", "status"]
+    },
+    {
+      "components": ["callout"],
+      "look": "changed",
+      "was": "The label of a ghost action kept its ink on the wash under a pointer, down to 3.8:1.",
+      "now": "It takes the firmer ink of the tinted action while hovered or pressed.",
+      "keep": {
+        "none": "accessibility",
+        "why": "The label fell under 4.5:1 while hovered or pressed."
+      },
+      "design": ["buttons"]
     }
   ]
 }

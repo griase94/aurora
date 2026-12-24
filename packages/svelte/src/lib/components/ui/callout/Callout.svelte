@@ -465,6 +465,18 @@
 		) {
 			background-image: linear-gradient(color-mix(in oklab, currentColor 14%, transparent) 0 0);
 		}
+		/* A ghost label stands on the tint itself, where the on-tint ink holds
+		   4.5:1 at rest; under a wash it takes the firmer ink of `tinted`. */
+		:global(
+			[data-slot='callout-actions'][data-action-style='ghost']
+				[data-slot='button']:is([data-variant='secondary'], [data-variant='ghost']):not(
+					:disabled,
+					[aria-disabled='true'],
+					[data-gate]
+				):is(:hover, :active)
+		) {
+			color: color-mix(in oklab, var(--tone-on-tint) 62%, var(--ink-900));
+		}
 		/* link: no box at all; the label in the on-tint ink with a trailing
 		   arrow (Lucide's arrow-right, drawn through a mask in currentColor).
 		   The arrow is the button's ::before, put last by `order`: ::after is

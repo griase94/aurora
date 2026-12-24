@@ -64,16 +64,32 @@ const NEGATIVE = { light: "225 29 72 / 1", dark: "239 80 119 / 1" };
 const MOVED = ["dataviz-deficit", "utility dataviz-deficit"];
 
 /**
- * And in Dark the grounds and edges of critical, which were a brown close to
- * warn's: they are drawn from a cooler red. Their colours are not listed but
- * measured, in the last test of this file.
+ * And in Dark the tint, its hover, the edge and the tile of critical, which
+ * were a brown close to warn's: they are drawn from a cooler red.
  */
-const COOLER_IN_DARK = new Set([
-  "au-critical-tint",
-  "au-critical-tint-hover",
-  "au-critical-edge",
-  "au-critical-tile",
-]);
+const COOLER_IN_DARK: Record<string, Table> = {
+  default: {
+    "au-critical-tint": "75 35 40 / 1",
+    "au-critical-tint-hover": "88 37 44 / 1",
+    "au-critical-edge": "110 38 60 / 1",
+    "au-critical-tile": "254 19 95 / 0.15",
+  },
+  neutral: {
+    "au-critical-tint": "74 35 40 / 1",
+    "au-critical-tint-hover": "87 37 44 / 1",
+    "au-critical-edge": "110 39 51 / 1",
+    "au-critical-tile": "254 19 95 / 0.15",
+  },
+  sample: {
+    "au-critical-tint": "74 35 40 / 1",
+    "au-critical-tint-hover": "87 37 44 / 1",
+    "au-critical-edge": "108 41 52 / 1",
+    "au-critical-tile": "254 19 95 / 0.15",
+  },
+};
+/** A painted colour with whole channels: what a screen shows. */
+const whole = (painted: string) =>
+  painted.replace(/[\d.]+(?= )/g, (v) => String(Math.round(Number(v))));
 
 const SETS = [
   ["no attribute", {}],
@@ -95,8 +111,10 @@ describe.each(CASES)("$set, $brand brand", ({ brand, looks }) => {
       }
       if (mode === "dark")
         for (const name of Object.keys(was)) {
-          if (!COOLER_IN_DARK.has(token(tokenOf(name))?.name ?? "")) continue;
-          expect(paints(name, maps, mode), name).not.toBe(was[name]);
+          const now = COOLER_IN_DARK[brand]![token(tokenOf(name))?.name ?? ""];
+          if (!now) continue;
+          expect(whole(was[name]!), name).not.toBe(now);
+          expect(whole(paints(name, maps, mode)), name).toBe(now);
           delete was[name];
         }
       expect(Object.keys(was).length).toBeGreaterThan(0);
@@ -132,8 +150,8 @@ it.each(Object.keys(BRANDS))(
     const critical = oklab("au-critical-tint", maps);
     const warn = oklab("au-warn-tint", maps);
     const hue = (Math.atan2(critical[2], critical[1]) * 180) / Math.PI;
-    // 25 degrees and 0.046 were the brown; under 5 degrees it meets the plum
-    // of a chosen thing.
+    // The brown stood at 26 degrees and 0.044. Under 5 degrees the red meets
+    // the plum of a chosen thing.
     expect(hue).toBeGreaterThan(5);
     expect(hue).toBeLessThan(20);
     expect(Math.hypot(...critical.map((v, i) => v - warn[i]!))).toBeGreaterThan(

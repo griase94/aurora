@@ -282,7 +282,7 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--sev-critical-text", m),
     bg: px("--sev-critical-tint", m),
     role: "body",
-    lcPin: [68, 48],
+    lcPin: [68, 47],
   }),
   // ── The destructive TINT (Button and Badge `destructive`) ──
   // It used to be the fill at an alpha step with the fill as text: 4.13:1 in
@@ -293,14 +293,14 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--destructive-text", m),
     bg: px("--destructive-tint", m),
     role: "body",
-    lcPin: [69, 49],
+    lcPin: [69, 47],
   }),
   (m) => ({
     name: "destructive-text on destructive-tint-hover (destructive button, hover)",
     fg: px("--destructive-text", m),
     bg: px("--destructive-tint-hover", m),
     role: "body",
-    lcPin: [63, 47],
+    lcPin: [63, 45],
   }),
   (m) => ({
     name: "brand-on-tint on brand-tint-hover (InstallPrompt, hover)",
