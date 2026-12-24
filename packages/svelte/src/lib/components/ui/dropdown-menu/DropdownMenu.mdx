@@ -136,13 +136,15 @@ bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and
 
 - `DropdownMenu.Root`: `open` (bindable), `onOpenChange`, `dir` (default: the direction around the trigger).
 - `.Trigger`: `child` renders it as a Button.
-- `.Content`: `align` (default `start`), `sideOffset` (default 4). A `class`
-  with another padding names it in `--nest-pad` too (`p-2 [--nest-pad:0.5rem]`):
-  the rows' corners and the fades of a menu that scrolls follow it.
+- `.Content`: `align` (default `start`), `sideOffset` (default 4).
 - `.Item`: `icon`, `description`, `shortcut`, `tone` (`neutral`, `critical`), `disabled` (with a `description` the keys still reach the row), `onSelect`, `closeOnSelect` (default `true`). With `child` the row draws its own content, so `icon` and `description` do nothing there. `variant` and `inset` are deprecated: use `tone`, and drop `inset`.
 - `.CheckboxItem`: `checked` (bindable), `onCheckedChange`, `indeterminate`, `closeOnSelect` (default `false`), and `icon`, `description`, `shortcut`, `disabled` as on an Item. It has no `onSelect`: `onCheckedChange` says what changed.
 - `.RadioGroup`: `value` (bindable), `onValueChange`. `.RadioItem`: `value`, and `icon`, `description`, `shortcut`, `disabled` as on an Item.
 - `.Group`, `.Label`, `.Separator`.
+
+A `class` that gives `.Content` another padding names it in `--nest-pad` too
+(`p-2 [--nest-pad:0.5rem]`): the rows' corners and the fades of a menu that
+scrolls follow it.
 
 <KitProps of={Stories.Playground} />
 
