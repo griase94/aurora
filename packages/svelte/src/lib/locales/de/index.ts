@@ -56,6 +56,7 @@ export {
   smartFieldMessagesDe,
   smartMessagesDe,
 } from "./smart-field.js";
+export { sparklineMessagesDe } from "./sparkline.js";
 export { commonMessagesDe } from "./common.js";
 export { dateChromeDe, dateChromeMessagesDe, dateMessagesDe } from "./date.js";
 export { dateEngineMessagesDe } from "./date-engine.js";
@@ -78,7 +79,6 @@ export { sideNavMessagesDe } from "./side-nav.js";
 export { breadcrumbsMessagesDe } from "./breadcrumbs.js";
 export { pageHeaderMessagesDe } from "./page-header.js";
 export { pageShellMessagesDe } from "./page-shell.js";
-export { sparklineMessagesDe } from "./sparkline.js";
 export { switchMessagesDe } from "./switch.js";
 export { tableMessagesDe } from "./table.js";
 export { textareaMessagesDe } from "./textarea.js";
