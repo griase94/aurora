@@ -43,6 +43,7 @@ const KIT_TESTS = "apps/docs/tests/kit/";
 /** The tracked files the graph is made of. */
 const IN_GRAPH = [
   /^packages\/svelte\/src\/.+\.(svelte|ts|js|mdx|css)$/,
+  /^packages\/svelte\/templates\/.+\.(svelte|ts)$/,
   /^apps\/docs\/src\/.+\.(svelte|ts|tsx|js|mdx|css)$/,
   /^apps\/docs\/\.storybook\/.+\.(svelte|ts|tsx|css)$/,
   /^apps\/docs\/tests\/kit\/.+\.ts$/,
@@ -82,12 +83,12 @@ export const unreadByDocs = (/** @type {string} */ f) =>
 
 /**
  * Changed files no page and no kit spec reads. Another job holds each of them:
- * `unit` the budgets, the guards and every page's citation pins, `atlas` the
- * Atlas specs and the screen templates.
+ * `unit` the budgets, the guards, every page's citation pins and what a screen
+ * template ships beside its code, `atlas` the Atlas specs.
  */
 const NOT_IN_HANDBOOK = [
   TEST,
-  /^packages\/svelte\/templates\//,
+  /^packages\/svelte\/templates\/.+\.(json|md|mjs)$/,
   /^packages\/svelte\/src\/guards\//,
   /^packages\/[^/]+\/(README|AGENTS|CHANGELOG)\.md$/,
   /^apps\/docs\/(tests\/atlas\/|playwright\.atlas\.config\.ts$)/,
@@ -106,8 +107,15 @@ const LIBRARY_INPUT = [
 ];
 /** The code example a component page shows, by the page's slug. */
 const EXAMPLE = /^apps\/docs\/examples\/([a-z0-9-]+)\.svelte$/;
-/** Atlas sources: no page is a fine answer for them, the Atlas job runs them. */
-const ATLAS = [/\.showcase\.svelte$/, /^apps\/docs\/src\/lib\/kit\/showcase\//];
+/**
+ * Atlas sources: no page is a fine answer for them, the Atlas job runs them.
+ * A pattern page may show a screen template; the others are the Atlas's alone.
+ */
+const ATLAS = [
+  /\.showcase\.svelte$/,
+  /^apps\/docs\/src\/lib\/kit\/showcase\//,
+  /^packages\/svelte\/templates\//,
+];
 
 const isPage = (/** @type {string} */ f) => /\.(stories\.svelte|mdx)$/.test(f);
 const isSpec = (/** @type {string} */ f) =>
@@ -216,7 +224,7 @@ export function importGraph({ files, read }) {
     if (path.startsWith(`${KIT}generated/`)) return null;
     // Another tree (tokens, JSON, scripts): a change there is a full run by path.
     if (
-      !/^(packages\/svelte\/src|apps\/docs\/(src|\.storybook|tests\/kit))\//.test(
+      !/^(packages\/svelte\/(src|templates)|apps\/docs\/(src|\.storybook|tests\/kit))\//.test(
         path,
       )
     )

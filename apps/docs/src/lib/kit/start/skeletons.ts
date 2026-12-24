@@ -1,7 +1,7 @@
 /**
  * The three copy-paste skeletons behind the Start page's task doors.
  *
- * Each one is the smallest route body that already passes the kit
+ * Each one is the smallest route body that already passes the kit: the page
  * shell at its canonical width, ONE primary action, every state the screen can
  * be in (empty, invalid, irreversible), money through `formatMoney` with
  * tabular numerals, German du-form copy. The props are the components' real
@@ -24,12 +24,13 @@ export interface Skeleton {
 
 const LIST = `<script lang="ts">
 	import { goto } from "$app/navigation";
-import { ListHead } from "@aurora/svelte/list-toolbar";
-import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
-import { EmptyState } from "@aurora/svelte/empty-state";
-import { Pagination } from "@aurora/svelte/pagination";
-import { Button } from "@aurora/svelte/button";
-import { formatMoney } from "@aurora/svelte/money-display";
+	import { Button } from "@aurora/svelte/button";
+	import { EmptyState } from "@aurora/svelte/empty-state";
+	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
+	import { ListHead } from "@aurora/svelte/list-toolbar";
+	import { formatMoney } from "@aurora/svelte/money-display";
+	import { PageShell } from "@aurora/svelte/page-shell";
+	import { Pagination } from "@aurora/svelte/pagination";
 	import Plus from "@lucide/svelte/icons/plus";
 
 	let { data } = $props();
@@ -49,7 +50,7 @@ import { formatMoney } from "@aurora/svelte/money-display";
 	<span class="tabular-nums">{data.total} Mitglieder</span>
 {/snippet}
 
-<main class="mx-auto w-full max-w-5xl px-4 py-6">
+<PageShell width="list">
 	<ListHead
 		title="Mitglieder"
 		{meta}
@@ -59,7 +60,7 @@ import { formatMoney } from "@aurora/svelte/money-display";
 			placeholder: "Name oder E-Mail",
 			ariaLabel: "Mitglieder durchsuchen",
 			testId: "member-search",
-			onInput: search,
+			onValueChange: search,
 		}}
 	>
 		{#if data.rows.length === 0}
@@ -67,7 +68,7 @@ import { formatMoney } from "@aurora/svelte/money-display";
 				title={data.q ? "Niemand gefunden" : "Noch keine Mitglieder"}
 				description={data.q
 					? "Probier einen anderen Namen oder lösch die Suche."
-					: "Leg das erste Mitglied an — Name und E-Mail reichen für den Anfang."}
+					: "Leg das erste Mitglied an. Name und E-Mail reichen für den Anfang."}
 				tone={data.q ? "neutral" : "brand"}
 				headingLevel={2}
 			/>
@@ -83,28 +84,32 @@ import { formatMoney } from "@aurora/svelte/money-display";
 			<Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPageChange={goToPage} />
 		{/if}
 	</ListHead>
-</main>
+</PageShell>
 `;
 
 const FORM = `<script lang="ts">
 	import { enhance } from "$app/forms";
-import { FieldGroup } from "@aurora/svelte/field-group";
-import { Input } from "@aurora/svelte/input";
-import { AmountField } from "@aurora/svelte/hero-field";
-import { FormGateLine } from "@aurora/svelte/gate-line";
-import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
-import { Button } from "@aurora/svelte/button";
+	import { Button } from "@aurora/svelte/button";
+	import * as Field from "@aurora/svelte/field";
+	import { FieldGroup } from "@aurora/svelte/field-group";
+	import { FormFooter } from "@aurora/svelte/form-footer";
+	import { Input } from "@aurora/svelte/input";
+	import { MoneyField } from "@aurora/svelte/money-field";
+	import { PageHeader } from "@aurora/svelte/page-header";
+	import { PageShell } from "@aurora/svelte/page-shell";
 
 	let { form } = $props();
 	let saving = $state(false);
-	// The server action answers with the field errors; the gate names the gaps.
+	// The server action answers with one sentence per field; the field shows it until it is edited.
 	const errors = $derived(form?.errors ?? {});
-	const missing = $derived(Object.keys(errors));
 </script>
 
-<main class="mx-auto w-full max-w-2xl px-4 py-6">
-	<a href="/app/ausgaben" class="text-meta text-ink-500">Ausgaben</a>
-	<h1 class="text-title mt-1 mb-6">Neue Ausgabe</h1>
+{#snippet cancel()}
+	<Button variant="secondary" size="cta" href="/app/ausgaben">Abbrechen</Button>
+{/snippet}
+
+<PageShell width="form">
+	<PageHeader title="Neue Ausgabe" back={{ href: "/app/ausgaben", label: "Ausgaben" }} />
 
 	<form
 		method="POST"
@@ -117,39 +122,28 @@ import { Button } from "@aurora/svelte/button";
 			};
 		}}
 	>
-		<FieldGroup label="Bezeichnung" for="f-bezeichnung" required error={errors.bezeichnung}>
-			{#snippet children({ describedBy, invalid })}
-				<Input id="f-bezeichnung" name="bezeichnung" aria-describedby={describedBy} aria-invalid={invalid} />
-			{/snippet}
-		</FieldGroup>
+		<Field.Root for="f-bezeichnung" name="bezeichnung" required error={errors.bezeichnung} errorKey={form}>
+			<Field.Label>Bezeichnung</Field.Label>
+			<Input />
+		</Field.Root>
 
-		<FieldGroup label="Betrag" for="f-betrag" required hint="In Euro, ohne Vorzeichen." error={errors.betrag}>
+		<FieldGroup label="Betrag" for="f-betrag" required hint="In Euro, ohne Vorzeichen." error={errors.betrag} errorKey={form}>
 			{#snippet children({ describedBy, invalid })}
 				<!-- Hands the server whole cents. -->
-				<AmountField id="f-betrag" name="betrag" type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
+				<MoneyField id="f-betrag" name="betrag" required {describedBy} {invalid} />
 			{/snippet}
 		</FieldGroup>
 
-		<StickyActionBar desktop="static" class="flex flex-col gap-2 md:flex-row md:items-center">
-			{#if missing.length > 0}
-				<div class="min-w-0 md:mr-auto">
-					<FormGateLine ok={false} text="Fehlt noch: {missing.join(', ')}" />
-				</div>
-			{/if}
-			<div class="flex gap-2 md:shrink-0">
-				<Button variant="outline" size="cta" class="flex-1 md:flex-none" href="/app/ausgaben">Abbrechen</Button>
-				<!-- Never disabled for a gap: a click with a gap open jumps to it. -->
-				<Button type="submit" size="cta" class="flex-1 md:flex-none" loading={saving}>Speichern</Button>
-			</div>
-		</StickyActionBar>
+		<!-- Never disabled for a gap: a press with a field still empty is answered by that field. -->
+		<FormFooter submitLabel="Speichern" submitting={saving} secondary={cancel} />
 	</form>
-</main>
+</PageShell>
 `;
 
 const CONFIRM = `<script lang="ts">
-import { ConfirmDialog } from "@aurora/svelte/confirm-dialog";
-import { InlineConfirm } from "@aurora/svelte/inline-confirm";
-import { Button } from "@aurora/svelte/button";
+	import { Button } from "@aurora/svelte/button";
+	import { ConfirmDialog } from "@aurora/svelte/confirm-dialog";
+	import { InlineConfirm } from "@aurora/svelte/inline-confirm";
 
 	let { beitrag, storniere, entferneNotiz } = $props();
 	let open = $state(false);
@@ -178,6 +172,7 @@ export const SKELETONS: Skeleton[] = [
     title: "Build a list page",
     what: "Things you find and open: members, invoices, expenses. One head, one lens, rows that are links, and an empty state that says what to do.",
     parts: [
+      "PageShell",
       "ListHead",
       "EntityList",
       "EntityRow",
@@ -191,13 +186,15 @@ export const SKELETONS: Skeleton[] = [
   {
     id: "form",
     title: "Build a form",
-    what: "Create or edit one thing. Fields in FieldGroups, money as whole cents, a gate that names what is missing, and a CTA that is never disabled for a gap.",
+    what: "Create or edit one thing. Every field as wide as the column, money as whole cents, and a submit that is never disabled: a press with a gap is answered by the field that has it.",
     parts: [
+      "PageShell",
+      "PageHeader",
+      "Field",
       "FieldGroup",
       "Input",
-      "AmountField",
-      "FormGateLine",
-      "StickyActionBar",
+      "MoneyField",
+      "FormFooter",
       "Button",
     ],
     pattern: "patterns-form--docs",
