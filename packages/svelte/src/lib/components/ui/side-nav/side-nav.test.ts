@@ -111,12 +111,27 @@ describe("SideNav on the server", () => {
     expect(out).toContain("(opens in a new tab)");
   });
 
-  it("draws a rail badge as a dot whose count is in the link's name", () => {
+  it("draws a rail badge as the capped count on the icon, and as a dot with railBadge", () => {
     const out = html({ url: at("/"), layout: "rail" });
     expect(out).toContain('data-rail-labels="always"');
-    expect(out).toMatch(/href="\/invoices"[^>]*>.*?data-variant="dot" data-tone="critical"/s);
-    expect(out).not.toMatch(/data-variant="count"[^>]*>99\+/);
+    expect(out).toMatch(/href="\/invoices"[^>]*>.*?data-variant="count" data-tone="critical"[^>]*>99\+</s);
     expect(out).toContain("140 new items");
+    const dots = html({ url: at("/"), layout: "rail", railBadge: "dot" });
+    expect(dots).toMatch(/href="\/invoices"[^>]*>.*?data-variant="dot" data-tone="critical"/s);
+    expect(dots).not.toMatch(/data-variant="count"[^>]*>99\+/);
+    expect(dots).toContain("140 new items");
+  });
+
+  it("a soft hyphen in a label is drawn, and left out of every name", () => {
+    const items: NavItem[] = [
+      { id: "y", label: "Year\u00ADend", href: "/y" },
+      { id: "g", label: "Long\u00ADgroup", children: [{ id: "g1", label: "One", href: "/g/1" }] },
+    ];
+    const out = html({ items, url: at("/") });
+    expect(out).toMatch(/data-slot="side-nav-label" data-label="Year\u00ADend" data-soft="" data-last="" aria-hidden="true"/);
+    expect(out).toContain('<span class="sr-only">Yearend</span>');
+    expect(html({ items, url: at("/"), layout: "rail" })).toContain('aria-label="Longgroup"');
+    expect(html({ url: at("/") })).not.toContain("data-soft");
   });
 
   it("gives a rail parent a disclosure button for its flyout, its title a link", () => {
@@ -138,10 +153,10 @@ describe("SideNav on the server", () => {
     expect(html({ url: at("/") })).not.toContain("data-rail=");
   });
 
-  it("keeps the rail badge dot when the item snippet draws the content", () => {
+  it("keeps the rail badge when the item snippet draws the content", () => {
     const item = createRawSnippet((it: () => NavItem) => ({ render: () => `<b>${it().label}</b>` }));
     const out = html({ url: at("/"), layout: "rail", item });
-    expect(out).toMatch(/href="\/invoices"[^>]*>.*?<b>Invoices<\/b>.*?data-variant="dot" data-tone="critical"/s);
+    expect(out).toMatch(/href="\/invoices"[^>]*>.*?<b>Invoices<\/b>.*?data-variant="count" data-tone="critical"/s);
     expect(out).toContain("140 new items");
   });
 

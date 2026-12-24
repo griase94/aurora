@@ -2522,3 +2522,100 @@ for (const scroll of ["document", "main"] as const) {
       .toBe(await colour('[data-slot="app-shell-topbar"]'));
   });
 }
+
+// ── What the pages are about (scope) ──
+const SCOPE = "components-page-frames-appshell--scope";
+
+/** Where the words of the bar's start stand, and the bar's other controls. */
+const barStart = (page: Page) =>
+  page.evaluate(() => {
+    const words = (el: Element | null) => {
+      if (!el) return null;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect();
+    };
+    const at = (name: string) =>
+      document.querySelector(`[data-slot="app-shell-${name}"]`);
+    const scope = words(at("scope")?.querySelector("button") ?? null);
+    const title = at("title")!;
+    return {
+      heading: words(document.querySelector("h1"))!.left,
+      scope: scope && {
+        left: scope.left,
+        middle: (scope.top + scope.bottom) / 2,
+      },
+      title: title.hasAttribute("data-shown")
+        ? title.getBoundingClientRect().toJSON()
+        : null,
+      home: at("home")!.getBoundingClientRect().width,
+      command: at("command")!.getBoundingClientRect().left,
+      account: at("account")!.getBoundingClientRect().right,
+      wide: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+for (const width of [1440, 3440])
+  test(`at ${width} px the scope stands on the page's edge, and right after the title once the bar shows it`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(storyUrl(SCOPE), { waitUntil: "load" });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const rest = await barStart(page);
+    expect(rest.title).toBeNull();
+    expect(Math.abs(rest.scope!.left - rest.heading)).toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(slot(page, "app-shell-title")).toHaveAttribute(
+      "data-shown",
+      "",
+    );
+    const gone = await barStart(page);
+    expect(Math.abs(gone.title!.left - rest.heading)).toBeLessThanOrEqual(1);
+    // The control's own padding is part of the gap.
+    const gap = gone.scope!.left - gone.title!.right;
+    expect(gap).toBeGreaterThanOrEqual(8);
+    expect(gap).toBeLessThanOrEqual(24);
+    // Nothing at the bar's end moves, here or on a page without a scope.
+    expect(gone.command).toBeCloseTo(rest.command, 0);
+    await page.goto(`${storyUrl(SCOPE)}&args=page:settings`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    await expect(slot(page, "app-shell-scope")).toBeHidden();
+    const without = await barStart(page);
+    expect(without.command).toBeCloseTo(rest.command, 0);
+    expect(without.account).toBeCloseTo(rest.account, 0);
+  });
+
+for (const width of [320, 390])
+  test(`at ${width} px titleInBar="phone" shows title and scope at rest, in one row`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(storyUrl(SCOPE), { waitUntil: "load" });
+    await expect(slot(page, "app-shell-title")).toHaveAttribute(
+      "data-shown",
+      "",
+    );
+    const at = await barStart(page);
+    expect(at.wide).toBeLessThanOrEqual(0);
+    expect(at.home).toBeLessThanOrEqual(1);
+    expect(at.title!.left).toBeCloseTo(16, 0);
+    expect(at.scope!.left).toBeGreaterThan(at.title!.right);
+    expect(
+      Math.abs(at.scope!.middle - (at.title!.top + at.title!.bottom) / 2),
+    ).toBeLessThanOrEqual(1);
+    expect(
+      (await slot(page, "app-shell-topbar-row").boundingBox())!.height,
+    ).toBeCloseTo(56, 0);
+    // Without the title the scope stands at the page's edge.
+    await page.goto(`${storyUrl(SCOPE)}&args=titleInBar:scrolled`, {
+      waitUntil: "load",
+    });
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
+    const plain = await barStart(page);
+    expect(Math.abs(plain.scope!.left - plain.heading)).toBeLessThanOrEqual(1);
+  });

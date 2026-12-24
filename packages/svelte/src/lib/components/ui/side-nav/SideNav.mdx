@@ -132,7 +132,14 @@ navigation below it, and wins over the prop.
 
 <Canvas of={Stories.SubitemHeight} sourceState="none" withToolbar={false} />
 
+<Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
+
 ### Rail
+
+An item's count stands on its icon's corner, as in the bottom bar;
+`railBadge="dot"` shows a dot that only says "something". A long word breaks at
+the soft hyphens (`\u00AD`) in its `label` and nowhere else; they are left out
+of its name. Without one the browser hyphenates by the page's language.
 
 The rail is 4rem wide, or 6rem with labels under the icons. `railLabels` is
 `always` by default; `touch` shows them under a coarse pointer only, `never` not

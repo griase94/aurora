@@ -46,11 +46,31 @@ get a cell, and `splitBottomNav` decides the rest.
   app shell fixes it to the bottom of the screen or places it in the flow; it
   pads its own bottom edge by the safe area (`env(safe-area-inset-bottom)`).
 
+### Room for the words
+
+The cells are equally wide until a word needs more than its share: then its cell
+takes the room from the shorter ones on its side, and the action stays in the
+middle. Where a side is still too narrow, the action gives way to 44 px and the
+word beside it reaches under its curve. Only after that a word is cut; give such
+an item a `shortLabel`. `cells="equal"` keeps every cell equal and cuts at once.
+
+<Canvas of={Stories.LongWords} sourceState="none" withToolbar={false} />
+
+### The action with its word
+
+For an area with two places and one task, used a few times a year, write the word
+beside the plus: `actionForm="label"`, and a Button with its text in the `action`
+snippet. It is a pill 44 px high, at most 45 % of the bar. `navMark="ink"` with
+`actionLook="seated"` leaves the action as the one filled thing. On a phone at
+200 % the word leaves and stays the button's name.
+
+<Canvas of={Stories.LabelledAction} sourceState="none" withToolbar={false} />
+
 ### The centre action
 
 Pass a `Button` (icon size, with an `aria-label`) or a link in the `action`
-snippet. The action gets its own grid column between two halves of equal
-cells, so its centre is the bar's centre at every width. With an action the
+snippet. The action gets its own grid column between two equally wide
+halves, so its centre is the bar's centre at every width. With an action the
 row holds two or four cells, More counted: three items and More, or four
 items when nothing else needs More. The cell dresses its direct child button
 or link (`> :is(button, a)`) itself, whatever variant the Button has;

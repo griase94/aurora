@@ -7,6 +7,10 @@
 
 	/** How the centre action sits in the bar (`data-action-look`). */
 	export type BottomNavActionVariant = "raised" | "seated" | "tint";
+	/** What the centre action shows: its icon in a circle, or icon and word in a pill. */
+	export type BottomNavActionForm = "icon" | "label";
+	/** How the cells share the bar. */
+	export type BottomNavCells = "fit" | "equal";
 
 	export type BottomNavProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, "children">> & {
 		/** The whole navigation tree; the bar shows the items named in `bottomItems`. */
@@ -19,6 +23,10 @@
 		navMark?: NavMark;
 		/** How the centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. Beside a bar the page pins for its own action, every look wears the tint. */
 		actionLook?: BottomNavActionVariant;
+		/** What the centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places whose one task has to be read. Its word is the button's own text. `raised` has no such form and is drawn `seated`. */
+		actionForm?: BottomNavActionForm;
+		/** How the cells share the bar: `fit` (default) equal cells, until a word needs more and takes it from the shorter ones beside it, `equal` always equal, a long word is cut. */
+		cells?: BottomNavCells;
 		/** Something outside the bar (a workspace switcher, footer content, an account) needs the More button. */
 		hasExtra?: boolean;
 		/** Called when the More button is pressed; inside an app shell it opens the drawer. */
@@ -49,7 +57,7 @@
 <script lang="ts">
 	/**
 	 * @component
-	 * BottomNav: an app's main navigation as a bar of 2 to 5 equal cells on a
+	 * BottomNav: an app's main navigation as a bar of 2 to 5 cells on a
 	 * phone, each an icon over a label, with an optional centre action and a
 	 * More button for everything else. A `nav` of links (it changes pages), not
 	 * a tablist. The bar is a normal block: the app shell decides whether it is
@@ -68,6 +76,7 @@
 	} from "../../../nav/index.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { navBadgeStyle, navBadgeText, type NavBadge } from "../_shared/nav-badge.js";
+	import { spokenLabel } from "../_shared/soft-label.js";
 	import { bottomNavMessages } from "./messages.js";
 
 	let {
@@ -78,6 +87,8 @@
 		url,
 		navMark = "tint",
 		actionLook = "tint",
+		actionForm = "icon",
+		cells = "fit",
 		hasExtra = false,
 		onMore,
 		moreOpen = false,
@@ -100,15 +111,11 @@
 	const moreName = $derived(
 		t.moreWith({ label: t.more, current: summary.currentLabel ?? undefined, count: summary.badgeCount }),
 	);
-	/** Cells per half: both halves hold equally many when there is an action. */
-	const half = $derived(split.start.length);
+	/** Both halves are equally wide, so the action stands on the bar's centre line whatever the words beside it need. */
 	const columns = $derived(
-		action
-			? half > 0
-				? `repeat(${half}, minmax(0, 1fr)) auto repeat(${split.end.length}, minmax(0, 1fr))`
-				: "auto"
-			: `repeat(${Math.max(split.start.length, 1)}, minmax(0, 1fr))`,
+		!action ? "minmax(0, 1fr)" : split.start.length > 0 ? "minmax(0, 1fr) auto minmax(0, 1fr)" : "auto",
 	);
+	const look = $derived(actionForm === "label" && actionLook === "raised" ? "seated" : actionLook);
 	/** The id of the cell that looks current; `"more"` for the More button. */
 	const currentKey = $derived(split.moreCurrent && split.more ? "more" : split.currentCellId);
 
@@ -142,6 +149,47 @@
 		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 		scrollTarget(ref)?.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	}
+
+	// ── Room for the words ────────────────────────────────────────────────
+
+	let rowEl = $state<HTMLElement | null>(null);
+
+	/** The cells of a half are wider than the half. */
+	function crowded(half: Element): boolean {
+		const last = half.lastElementChild;
+		if (!last) return false;
+		const own = getComputedStyle(last);
+		const box = half.getBoundingClientRect();
+		const at = last.getBoundingClientRect();
+		const over = own.direction === "rtl" ? box.left - at.left : at.right - box.right;
+		// Beside the action a cell may reach under its curve: that much is its margin.
+		return over + (parseFloat(own.marginInlineEnd) || 0) > 0.5;
+	}
+
+	/** Where the words do not fit, first the action gives way (`close`), then the words are cut (`cut`). */
+	function settle(row: HTMLElement) {
+		const halves = [...row.querySelectorAll('[data-slot="bottom-nav-cells"]')];
+		delete row.dataset.squeeze;
+		for (const step of ["close", "cut"]) {
+			if (!halves.some(crowded)) return;
+			row.dataset.squeeze = step;
+		}
+	}
+
+	$effect(() => {
+		const row = rowEl;
+		void [split, currentKey, barWidth, look, actionForm];
+		if (!row || cells === "equal") {
+			if (row) delete row.dataset.squeeze;
+			return;
+		}
+		settle(row);
+		let live = true;
+		void document.fonts?.ready.then(() => {
+			if (live) settle(row);
+		});
+		return () => (live = false);
+	});
 
 	// ── The sliding line of navMark="bar" ─────────────────────────────────
 
@@ -204,9 +252,11 @@
 			onclick={(e) => onCellClick(it, e)}
 		>
 			{@render icon(it.icon, badge, false, it.shortLabel || it.label)}
-			<!-- The full label is the cell's name; the short one is for the eye alone. -->
-			<span data-slot="bottom-nav-label" aria-hidden={it.shortLabel ? "true" : undefined}>{it.shortLabel || it.label}</span>
-			{#if it.shortLabel}<span class="sr-only">{it.label}</span>{/if}
+			{@const shown = spokenLabel(it.shortLabel || it.label)}
+			<!-- The full label is the cell's name; the short one is for the eye alone. data-label holds the room of the
+			     bolder word, so no cell moves as it becomes current. -->
+			<span data-slot="bottom-nav-label" data-label={shown} aria-hidden={it.shortLabel ? "true" : undefined}>{shown}</span>
+			{#if it.shortLabel}<span class="sr-only">{spokenLabel(it.label)}</span>{/if}
 			{#if badge}<span class="sr-only"> {t.badge({ count: badge.count, meaning: badge.label })}</span>{/if}
 		</a>
 	{:else}
@@ -224,8 +274,18 @@
 			onclick={() => onMore?.()}
 		>
 			{@render icon(Ellipsis, dot, true)}
-			<span data-slot="bottom-nav-label">{t.more}</span>
+			<span data-slot="bottom-nav-label" data-label={t.more}>{t.more}</span>
 		</button>
+	{/if}
+{/snippet}
+
+{#snippet half(list: BottomCell[])}
+	{#if list.length > 0}
+		<div data-slot="bottom-nav-cells">
+			{#each list as c (c.kind === "item" ? c.item.id : "more")}
+				{@render cell(c)}
+			{/each}
+		</div>
 	{/if}
 {/snippet}
 
@@ -234,22 +294,20 @@
 	data-slot="bottom-nav"
 	data-nav-mark={navMark}
 	data-has-action={action ? "" : undefined}
-	data-action-look={action ? actionLook : undefined}
+	data-action-look={action ? look : undefined}
+	data-action-form={action ? actionForm : undefined}
+	data-cells={cells}
 	data-indicator={indicatorAt === null ? undefined : "live"}
 	aria-label={label}
 	class={cn("bottom-nav", className)}
 	{...rest}
 >
-	<div data-slot="bottom-nav-row" style="grid-template-columns: {columns}">
-		{#each split.start as c (c.kind === "item" ? c.item.id : "more")}
-			{@render cell(c)}
-		{/each}
+	<div bind:this={rowEl} data-slot="bottom-nav-row" style="grid-template-columns: {columns}">
+		{@render half(split.start)}
 		{#if action}
 			<div data-slot="bottom-nav-action">{@render action()}</div>
 		{/if}
-		{#each split.end as c (c.kind === "item" ? c.item.id : "more")}
-			{@render cell(c)}
-		{/each}
+		{@render half(split.end)}
 	</div>
 	{#if indicatorAt !== null}
 		<span data-slot="bottom-nav-indicator" aria-hidden="true" style="--_at: {indicatorAt}px"></span>
@@ -306,15 +364,26 @@
 			justify-content: center;
 			block-size: var(--_height);
 			min-block-size: 56px;
-			/* The words of the outer cells keep off the window's edge at 320 px. With the cells' own 1 px a word of
-			   60 px, "Dashboard" as the current page, is still whole there beside a 56 px action. */
+			/* The words of the outer cells keep off the window's edge at 320 px. */
 			padding-inline: 0.25rem;
 			/* A phone's bar and its centre action stand over the page's own cards: a hairline parts the two, and the
 			   action's ring cuts it. A shell takes it away where an action bar rests on this one. */
 			background: linear-gradient(var(--_nav-line, var(--au-bottom-nav-edge, var(--au-edge-hairline))) 0 0) top / 100% 1px no-repeat;
 		}
 
-		/* ── A cell: icon over label, its width from the grid, never from the label ── */
+		/* ── The cells of the bar, or of one side of the action: equal, until a word needs more than its share ── */
+		[data-slot="bottom-nav-cells"] {
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(auto, 1fr);
+			min-inline-size: 0;
+		}
+		[data-cells="equal"] [data-slot="bottom-nav-cells"],
+		[data-squeeze="cut"] > [data-slot="bottom-nav-cells"] {
+			grid-auto-columns: minmax(0, 1fr);
+		}
+
+		/* ── A cell: icon over label ── */
 		[data-slot="bottom-nav-cell"] {
 			position: relative;
 			display: flex;
@@ -322,11 +391,11 @@
 			align-items: center;
 			justify-content: center;
 			box-sizing: border-box;
-			min-inline-size: 0;
+			min-inline-size: min-content;
 			min-block-size: 56px;
 			margin: 0;
 			padding-block: 0.25rem;
-			padding-inline: 0.0625rem;
+			padding-inline: 0.125rem;
 			border: 0;
 			border-radius: 0;
 			background: transparent;
@@ -335,6 +404,14 @@
 			text-decoration: none;
 			cursor: pointer;
 			-webkit-tap-highlight-color: transparent;
+		}
+		[data-cells="equal"] [data-slot="bottom-nav-cell"],
+		[data-squeeze="cut"] [data-slot="bottom-nav-cell"] {
+			min-inline-size: 0;
+			padding-inline: 0.0625rem;
+		}
+		[data-squeeze="close"] [data-slot="bottom-nav-cell"] {
+			padding-inline: 0.0625rem;
 		}
 		[data-slot="bottom-nav-cell"]:focus-visible {
 			outline: 2px solid var(--_ring);
@@ -388,6 +465,14 @@
 			text-align: center;
 			text-overflow: ellipsis;
 			white-space: nowrap;
+		}
+		[data-slot="bottom-nav-label"]::after {
+			content: attr(data-label);
+			display: block;
+			block-size: 0;
+			overflow: hidden;
+			font-weight: 600;
+			visibility: hidden;
 		}
 
 		/* ── Current: the pill, a heavier icon and word. The cell's width is the
@@ -528,6 +613,29 @@
 			--_action-light: inset 0 0 0 1px var(--au-primary-edge);
 			--_action-light-hover: var(--_action-light);
 			--_action-light-press: var(--_action-light);
+		}
+
+		/* ── The words need more room than equal halves leave: the action gives way, and the word beside it reaches
+		   under its curve, no further than its ring ── */
+		[data-squeeze="close"][data-slot="bottom-nav-row"] {
+			padding-inline: 0.125rem;
+		}
+		[data-action-form="icon"][data-action-look="tint"] [data-squeeze="close"] > [data-slot="bottom-nav-action"],
+		[data-action-form="icon"][data-action-look="seated"] [data-squeeze="close"] > [data-slot="bottom-nav-action"] {
+			--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min));
+			inline-size: calc(var(--_action-size) + 0.25rem);
+		}
+		[data-action-form="icon"][data-action-look="tint"] > [data-squeeze="close"] {
+			--_under: 0.375rem;
+		}
+		[data-action-look="raised"] > [data-squeeze="close"] {
+			--_under: 1rem;
+		}
+		[data-squeeze="close"]:has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:first-child > :last-child {
+			margin-inline-end: calc(-1 * var(--_under, 0px));
+		}
+		[data-squeeze="close"]:has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:last-child > :first-child {
+			margin-inline-start: calc(-1 * var(--_under, 0px));
 		}
 
 		/* ── Narrow bar: every label leaves together, never half the bar labelled, and a count becomes a dot: "99+"
@@ -690,6 +798,47 @@
 			inline-size: var(--_action-icon) !important;
 			block-size: var(--_action-icon) !important;
 			stroke-width: var(--_action-stroke) !important;
+		}
+		/* ── The labelled action: icon and word in a pill as high as a finger, in the middle of the row ── */
+		[data-action-form="label"] [data-slot="bottom-nav-action"] {
+			--_action-block: var(--au-hit-min) !important;
+			--_action-label: 0rem !important;
+			--_action-above: calc((var(--_action-block) - max(var(--_height), 56px)) / 2) !important;
+			--_action-cut: 0 0 #0000;
+			--_action-icon: 1.25rem;
+			inline-size: auto;
+			max-inline-size: 45cqi;
+			padding-inline: 0.25rem;
+		}
+		[data-action-form="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.375rem;
+			inline-size: auto !important;
+			min-inline-size: var(--au-hit-min) !important;
+			max-inline-size: 100%;
+			padding-inline: 1rem 1.25rem !important;
+			overflow: hidden;
+			font-size: 0.875rem;
+			font-weight: 600;
+			white-space: nowrap;
+		}
+		[data-action-form="label"] [data-squeeze="close"] > [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+			padding-inline: 0.75rem !important;
+		}
+		@container bottom-nav (inline-size < 19rem) {
+			[data-action-form="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+				padding-inline: 0.75rem !important;
+			}
+		}
+		/* A phone at 200 %: the word leaves too, and stays the button's name. */
+		@container bottom-nav (inline-size < 15rem) {
+			[data-action-form="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+				gap: 0;
+				padding-inline: 0 !important;
+				font-size: 0 !important;
+			}
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			/* What opens from the button is placed against it, so a popup's trigger holds still. */

@@ -132,6 +132,12 @@ width; main has no inline padding.
 
 - **The header always stays.** The top bar is sticky and never hides on
   scroll.
+- **One control may say what the pages are about.** A year, a client, a project:
+  the `scope` slot stands at the bar's start, on the page column's edge, and
+  right after the title while the bar shows one. Make it quiet (a `ghost`
+  button), because the title is louder than its scope. It is no action, so it
+  does not count for `actionsMax`. `--au-app-shell-scope-inset` (12px) is the
+  control's own inline padding, which then stands outside the column.
 - **Search opens at the top.** On a phone the `command` slot is a 44 px icon
   button in the top bar (`iconOnly`); the palette it opens is its own
   component and opens from the top.
@@ -143,6 +149,7 @@ width; main has no inline padding.
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.PhoneSearchTop} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Scope} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
 
@@ -165,9 +172,21 @@ custom form through the hooks, which win over the named value.
 | `actionLook`    | `tint` (default)     | a quiet brand tint, its icon on the line of the other icons                                                                           | `--au-bottom-nav-action-size`, `-lift`, `-fill`, `-ink`, `-radius`, `-elevation`                                               |
 |                 | `raised`             | the primary button's own light, 20 px above the bottom bar                                                                            | the same                                                                                                                       |
 |                 | `seated`             | the same light, inside the bar                                                                                                        | the same                                                                                                                       |
+| `actionForm`    | `icon` (default)     | the centre action is a circle with its icon                                                                                           |                                                                                                                                |
+|                 | `label`              | a pill 44 px high with icon and word, for an area with two places                                                                     |                                                                                                                                |
+| `bottomCells`   | `fit` (default)      | the bottom bar's cells are equal, until a word needs more room                                                                        |                                                                                                                                |
+|                 | `equal`              | always equal, a long word is cut                                                                                                      |                                                                                                                                |
+| `railBadge`     | `count` (default)    | a rail writes an item's count on its icon                                                                                             |                                                                                                                                |
+|                 | `dot`                | a dot                                                                                                                                 |                                                                                                                                |
 | `titleInBar`    | `scrolled` (default) | the page's title in the top bar once its heading has gone under it                                                                    | none: it wears the text tokens                                                                                                 |
 |                 | `never`              | the bar keeps the brand                                                                                                               |                                                                                                                                |
+|                 | `phone`              | `always` below a 40rem shell, `scrolled` from there                                                                                   |                                                                                                                                |
 |                 | `always`             | the title in the bar at rest too                                                                                                      |                                                                                                                                |
+
+Which groups of the navigation are open is `openGroups`, the same list for the
+sidebar and the drawer: bind it, or keep it with `onOpenGroupsChange`. `navItem`
+draws an item yourself. For a link or a test of your own give `main` an id with
+`mainId`; `mainRef` is the element, which scrolls with `scroll="main"`.
 
 The mark is the same sign in the sidebar, the rail, the drawer, the bottom bar
 and the links of `navigation="top"`.

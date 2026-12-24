@@ -26,6 +26,7 @@
        the mark of the current item, in every form (navMark sets their defaults)
      --au-app-shell-brand-width (8.25rem, 14rem for a written name): the home link in the top bar and the panel
      --au-app-shell-command-width (24rem): the search at the end of the top bar
+     --au-app-shell-scope-inset (0.75rem): the inline padding of the control in the scope slot, which stands outside the page column
      --au-pinned-fade (24px): how far content dissolves under a pinned bar
      --au-app-shell-edge-fade (0.625rem): the same under the top bar where the page has an edge of its own (sheet, tone)
      --au-app-shell-z-sticky  -z-bar  -z-drawer  -z-skip: aliases of the kit's
@@ -501,6 +502,78 @@
   @media (prefers-reduced-motion: reduce) {
     [data-slot="app-shell-title"] {
       translate: none;
+    }
+  }
+
+  /* ── What the pages are about (scope): one quiet control at the bar's start, on the page column's edge. The
+     brand or the title before it takes no more room than it needs, so title and scope read as one phrase: the
+     title cuts with dots, the scope never does. ── */
+  [data-slot="app-shell-scope"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  [data-slot="app-shell-scope"]:not(:has(> *)) {
+    display: none;
+  }
+
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) {
+    --_scope-inset: var(--au-app-shell-scope-inset, 0.75rem);
+  }
+
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
+    grid-template-columns: auto;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+  }
+
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
+    inline-size: auto;
+    min-inline-size: min-content;
+  }
+
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-title"] {
+    max-inline-size: 0;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out),
+      max-inline-size var(--dur-fast) var(--ease-out);
+  }
+
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-title"][data-shown] {
+    max-inline-size: min(100%, 45cqi);
+    margin-inline-end: 0.25rem;
+  }
+
+  [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"]:has(> [data-shown]) > [data-slot="app-shell-home"]:not(:focus-visible) {
+    min-inline-size: 0;
+    max-inline-size: 0;
+    overflow: clip;
+  }
+
+  /* Nothing before it: the control's word stands on the column's edge, its padding outside. */
+  [data-slot="app-shell"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown])) > [data-slot="app-shell-lead"] {
+    margin-inline-end: calc(-0.25rem - var(--_scope-inset));
+  }
+
+  /* On a small phone the scope stands where the brand stands; the bottom bar's first place leads home. */
+  @container app-shell (width < 26rem) {
+    [data-slot="app-shell"][data-bottom] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *):not(:has([data-slot="app-shell-title"][data-shown], [data-slot="app-shell-home"]:focus-visible)) > [data-slot="app-shell-lead"] {
+      margin-inline-end: calc(-0.25rem - var(--_scope-inset));
+    }
+
+    [data-slot="app-shell"][data-bottom] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:not(:focus-visible) {
+      min-inline-size: 0;
+      max-inline-size: 0;
+      overflow: clip;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-title"] {
+      transition: opacity var(--dur-fast) var(--ease-out);
     }
   }
 

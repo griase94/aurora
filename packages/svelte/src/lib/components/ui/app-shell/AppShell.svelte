@@ -2,8 +2,9 @@
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
 	import type { WithElementRef } from "../../../utils.js";
-	import type { NavItem, NavMark, NavMode, NavSubitemHeight, ShellSlotLayout } from "../../../nav/index.js";
-	import type { BottomNavActionVariant } from "../bottom-nav/index.js";
+	import type { NavItem, NavItemState, NavMark, NavMode, NavSubitemHeight, ShellSlotLayout } from "../../../nav/index.js";
+	import type { BottomNavActionForm, BottomNavActionVariant, BottomNavCells } from "../bottom-nav/index.js";
+	import type { SideNavRailBadge } from "../side-nav/index.js";
 	import type { PageAnchor } from "../_shared/page-anchor.js";
 	import type { AppShellMessages } from "./messages.js";
 
@@ -15,7 +16,7 @@
 	export type AppShellFrame = "blend" | "tone" | "sheet";
 
 	/** When the top bar shows the page's title. */
-	export type AppShellTitleInBar = "scrolled" | "never" | "always";
+	export type AppShellTitleInBar = "scrolled" | "never" | "always" | "phone";
 
 	/** What every slot snippet of the shell receives, so each slot can adapt to the shell's form. */
 	export interface AppShellSlotState {
@@ -67,6 +68,12 @@
 		topbarAlign?: "split" | "column" | "window";
 		/** When the rail shows labels under its icons: `always` (default), `touch` or `never`. */
 		railLabels?: "always" | "touch" | "never";
+		/** How the rail shows an item's badge: `count` (default) the number on the icon's corner, as the bottom bar does, `dot` a dot. */
+		railBadge?: SideNavRailBadge;
+		/** The ids of the navigation's groups the user opened, in the sidebar and the drawer alike. Bindable; persist it in the app if wanted. */
+		openGroups?: string[];
+		/** Called with the new ids when the user opens or closes a group. */
+		onOpenGroupsChange?: (ids: string[]) => void;
 		/** How the current item is marked, the same in the sidebar, the rail, the drawer, the bottom bar and the top links: `tint` (default) a soft brand surface, `ink` a neutral surface with a coloured icon, `bar` a short line at the edge. */
 		navMark?: NavMark;
 		/** How tall the items under a parent are with a mouse, in the sidebar, the drawer and a rail's flyout: `compact` (default) 32 px, `regular` 36 px, `row` as tall as the parent, or any CSS length. Where the pointer is a finger never less than 44 px. */
@@ -75,7 +82,15 @@
 		frame?: AppShellFrame;
 		/** How the bottom bar's centre action sits: `tint` (default) a quiet brand tint, its icon on the line of the others, `raised` the primary button's own light, lifted out of the bar, `seated` the same light inside the bar. While the page has a primary button or pins an action of its own, every look wears the tint. */
 		actionLook?: BottomNavActionVariant;
-		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, or `always`. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
+		/** What the bottom bar's centre action shows: `icon` (default) a circle with the icon alone, `label` a 44 px pill with icon and word, for an area with two places. */
+		actionForm?: BottomNavActionForm;
+		/** How the cells of the bottom bar share it: `fit` (default) equal, until a word needs more, or `equal`, a long word is cut. */
+		bottomCells?: BottomNavCells;
+		/** The id of the main landmark, for links and tests of the app's own. Default: a generated one. */
+		mainId?: string;
+		/** The main landmark, for code that scrolls or measures; with `scroll="main"` it is the page's scroller. Bindable, read only. */
+		mainRef?: HTMLElement | null;
+		/** When the top bar shows the title of the page's PageHeader: `scrolled` (default) once the heading has gone under the bar, `never`, `always`, or `phone`: always below a 40rem shell, `scrolled` from there. Where the bar holds the brand, the title takes its place. Not with `navigation="top"`, whose links stand there. */
 		titleInBar?: AppShellTitleInBar;
 		/** Overrides the shell's own words. */
 		messages?: Partial<AppShellMessages>;
@@ -87,6 +102,10 @@
 		brand?: Snippet<[AppShellSlotState]>;
 		/** Under the brand in the navigation panel: a workspace switcher or an organisation name. */
 		workspace?: Snippet<[AppShellSlotState]>;
+		/** One quiet control at the start of the top bar that says what the pages are about: a year, a client, a project. It stands on the page column's edge, right after the title while the bar shows one; `compact` is true below a 26rem shell. Where it renders nothing it takes no room. */
+		scope?: Snippet<[AppShellSlotState & { compact: boolean }]>;
+		/** Draws an item of the sidebar, the rail and the drawer: SideNav's `item` snippet. */
+		navItem?: Snippet<[NavItem, NavItemState]>;
 		/** The top bar's search trigger; `iconOnly` asks for a 44px icon button (phone widths). */
 		command?: Snippet<[AppShellSlotState & { iconOnly: boolean }]>;
 		/** The top bar's trailing actions; render at most `actionsMax`. */
@@ -141,6 +160,7 @@
 	import { providePageTitle, watchUnder, type PageHeading } from "../_shared/page-title.js";
 	import { navBadgeStyle, navBadgeText } from "../_shared/nav-badge.js";
 	import { revealIn } from "../_shared/reveal.js";
+	import { spokenLabel } from "../_shared/soft-label.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
 	import { SideNav } from "../side-nav/index.js";
 	import { sideNavMessages } from "../side-nav/messages.js";
@@ -175,16 +195,25 @@
 		pageAnchor,
 		topbarAlign,
 		railLabels = "always",
+		railBadge = "count",
+		openGroups = $bindable([]),
+		onOpenGroupsChange,
 		navMark = "tint",
 		subitemHeight = "compact",
 		frame = "sheet",
 		actionLook = "tint",
+		actionForm = "icon",
+		bottomCells = "fit",
+		mainId: mainIdProp,
+		mainRef: mainEl = $bindable(null),
 		titleInBar = "scrolled",
 		messages,
 		banner,
 		notice,
 		brand,
 		workspace,
+		scope,
+		navItem,
 		command,
 		actions,
 		account,
@@ -195,7 +224,7 @@
 	}: AppShellProps = $props();
 
 	const uid = $props.id();
-	const mainId = `${uid}-main`;
+	const mainId = $derived(mainIdProp ?? `${uid}-main`);
 	const navId = `${uid}-nav`;
 	const t = useMessages(appShellMessages, () => messages);
 	/** The words a link adds for its badge and its new tab, the same as in the side navigation. */
@@ -432,7 +461,6 @@
 
 	/* ── On-screen keyboard: the bottom bar steps aside while a field in main has focus ── */
 	let settle: ReturnType<typeof setTimeout> | undefined;
-	let mainEl = $state<HTMLElement | null>(null);
 	/** The keyboard was seen open since the field took focus. */
 	let kbSeen = false;
 	/**
@@ -623,9 +651,11 @@
 	const headingEl = $derived(heading?.el ?? null);
 	/** The heading has gone under the bar. */
 	let headingUnder = $state(false);
-	const titleShown = $derived(barTitled && pageTitle !== "" && (titleInBar === "always" || headingUnder));
+	/** The title stands in the bar at rest too. */
+	const titleStays = $derived(titleInBar === "always" || (titleInBar === "phone" && phone));
+	const titleShown = $derived(barTitled && pageTitle !== "" && (titleStays || headingUnder));
 	/** Derived for the same reason: the watch depends on the answer, not on every new prop. */
-	const titleWaits = $derived(barTitled && titleInBar !== "always");
+	const titleWaits = $derived(barTitled && !titleStays);
 	let watched: HTMLElement | null = null;
 	$effect(() => {
 		const el = headingEl;
@@ -697,7 +727,7 @@
 		target={it.external ? "_blank" : undefined}
 		rel={it.external ? "noopener noreferrer" : undefined}
 	>
-		<span data-slot="app-shell-top-label" data-label={it.label}><span>{it.label}</span></span>
+		<span data-slot="app-shell-top-label" data-label={spokenLabel(it.label)}><span>{spokenLabel(it.label)}</span></span>
 		{#if badge}
 			<span data-slot="app-shell-top-badge" data-tone={badge.tone} style={navBadgeStyle(badge.tone)} aria-hidden="true">{navBadgeText(badge.count)}</span>
 			<span class="sr-only"> {linkWords.badge({ count: badge.count, meaning: badge.label })}</span>
@@ -804,7 +834,7 @@
 				{#if workspace}
 					<div data-slot="app-shell-workspace" class="pinned-fade-below" data-scrolled={navEdges.before ? "" : undefined}>{@render workspace(navState)}</div>
 				{/if}
-				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {navMark} {subitemHeight} aria-label={t.nav} />
+				<SideNav bind:ref={navEl} {items} url={page} layout={sideLayout} railLabels={labels} {railBadge} item={navItem} bind:openGroups {onOpenGroupsChange} {navMark} {subitemHeight} aria-label={t.nav} />
 				{#if navFoot || collapsible}
 				<div
 					data-slot="app-shell-nav-foot"
@@ -865,6 +895,9 @@
 					{:else}
 						{@render homeLink(topState)}
 					{/if}
+					{#if scope}
+						<div data-slot="app-shell-scope">{@render scope({ ...topState, compact: maxActions === 1 })}</div>
+					{/if}
 					{#if navigation === "top" && topInline}
 						{@render topNav("inline")}
 					{/if}
@@ -920,6 +953,8 @@
 					url={page}
 					{navMark}
 					{actionLook}
+					{actionForm}
+					cells={bottomCells}
 					hasExtra={!!navFoot || !!workspace}
 					moreOpen={drawerOpen}
 					moreControls={navId}

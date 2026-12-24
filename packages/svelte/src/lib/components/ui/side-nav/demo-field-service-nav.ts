@@ -88,6 +88,64 @@ export const FIELD_NAV: NavItem[] = [
   ...FOOTER,
 ];
 
+/** A small area of the same app, for people who come twice a year: two places and one task. */
+export const PORTAL_NAV: NavItem[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    href: "/",
+    match: "exact",
+    icon: LayoutDashboard,
+  },
+  { id: "expenses", label: "Expenses", href: "/expenses", icon: Receipt },
+];
+
+/** A destination whose name is long and has no shorter one, and long names under a parent. */
+export const LONG_WORD_NAV: NavItem[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    href: "/",
+    match: "exact",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "subcontractors",
+    label: "Subcontractors",
+    href: "/subcontractors",
+    icon: Users,
+    children: [
+      {
+        id: "sub-insurance",
+        label: "Insurance certificates",
+        href: "/subcontractors/insurance",
+      },
+      {
+        id: "sub-rates",
+        label: "Rates",
+        href: "/subcontractors/rates",
+        badge: 2,
+      },
+    ],
+  },
+  {
+    id: "checks",
+    label: "Checks",
+    href: "/checks",
+    icon: BriefcaseBusiness,
+    badge: 3,
+    badgeTone: "warn",
+    badgeLabel: "3 to look at",
+  },
+  {
+    id: "year",
+    label: "Year\u00ADend\u00ADaccounts",
+    href: "/year",
+    icon: ChartColumn,
+  },
+  ...FOOTER,
+];
+
 /** The same app in two labelled sections. */
 export const FIELD_NAV_SECTIONS: NavItem[] = [
   {

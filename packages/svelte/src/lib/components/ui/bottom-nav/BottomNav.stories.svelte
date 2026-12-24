@@ -2,13 +2,13 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import Plus from "@lucide/svelte/icons/plus";
-	import { BottomNav, type BottomNavActionVariant } from "@aurora/svelte/bottom-nav";
+	import { BottomNav, type BottomNavActionVariant, type BottomNavCells } from "@aurora/svelte/bottom-nav";
 	import { Button } from "@aurora/svelte/button";
 	import type { NavMark } from "@aurora/svelte/nav";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
-	import { FIELD_NAV, FIELD_NAV_EDGES, fieldUrl } from "../side-nav/demo-field-service-nav.js";
+	import { FIELD_NAV, FIELD_NAV_EDGES, fieldUrl, LONG_WORD_NAV, PORTAL_NAV } from "../side-nav/demo-field-service-nav.js";
 
 	const kit: KitParameters = {
 		importLine: 'import { BottomNav } from "@aurora/svelte/bottom-nav";',
@@ -99,6 +99,9 @@
 		withAction?: boolean;
 		navMark?: NavMark;
 		actionLook?: BottomNavActionVariant;
+		/** The action with its word. */
+		labelled?: boolean;
+		cells?: BottomNavCells;
 		/** Hooks set on the frame around the bar. */
 		hooks?: string;
 	}
@@ -113,12 +116,17 @@
 		e.preventDefault();
 		pages[key] = fieldUrl(href);
 	};
+	const LONG_WORDS = LONG_WORD_NAV.slice(0, 3).map((item) => item.id);
 	/** A distinct landmark name per bar, so a story with several passes the landmark-unique rule. */
 	const labelOf = (key: string) => `Main (${key})`;
 </script>
 
 {#snippet newJob()}
 	<Button size="icon" aria-label="New job"><Plus /></Button>
+{/snippet}
+
+{#snippet submit()}
+	<Button><Plus />Submit</Button>
 {/snippet}
 
 {#snippet bar(key: string, start: string, width: number, opts: BarOptions = {})}
@@ -137,7 +145,9 @@
 			onclick={follow(key)}
 			navMark={opts.navMark}
 			actionLook={opts.actionLook}
-			action={opts.withAction === false ? undefined : newJob}
+			actionForm={opts.labelled ? "label" : undefined}
+			cells={opts.cells}
+			action={opts.withAction === false ? undefined : opts.labelled ? submit : newJob}
 		/>
 	</div>
 {/snippet}
@@ -252,6 +262,43 @@
 					withAction: false,
 				})}
 			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Action with its word" exportName="LabelledAction" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- Two places and one task, for people who come twice a year: the word beside the plus. -->
+		<div class="flex flex-wrap items-start gap-6">
+			{#each [320, 390, 600, 195] as width (width)}
+				{@render figure(`actionForm="label" at ${width} px`, `word-${width}`, "/", width, {
+					items: PORTAL_NAV,
+					bottom: ["overview", "expenses"],
+					navMark: "ink",
+					actionLook: "seated",
+					labelled: true,
+				})}
+			{/each}
+			{@render figure('The same in actionLook="tint"', "word-tint", "/expenses", 390, {
+				items: PORTAL_NAV,
+				bottom: ["overview", "expenses"],
+				navMark: "ink",
+				labelled: true,
+			})}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Long words" exportName="LongWords" tags={["!dev"]}>
+	{#snippet template()}
+		<!-- A cell takes the room its word needs from the shorter ones; where that is not enough the action gives way. -->
+		<div class="flex flex-wrap items-start gap-6">
+			{#each ACTION_LOOKS as look (look)}
+				{@render figure(`320 px, actionLook="${look}"`, `need-${look}`, "/subcontractors", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, actionLook: look })}
+			{/each}
+			{@render figure("390 px: equal cells, every word fits", "need-390", "/subcontractors", 390, { items: LONG_WORD_NAV, bottom: LONG_WORDS })}
+			{@render figure("320 px without an action", "need-plain", "/", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, withAction: false })}
+			{@render figure('320 px, cells="equal": the long word is cut', "need-equal", "/", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, cells: "equal" })}
 		</div>
 	{/snippet}
 </Story>

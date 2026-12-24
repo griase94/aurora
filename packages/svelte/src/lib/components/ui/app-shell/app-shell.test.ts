@@ -50,6 +50,24 @@ describe("AppShell on the server", () => {
     expect(html({ sidebarCollapsed: true, navFoot: slot("foot") })).toMatch(/data-probe="foot" data-layout="rail"/);
   });
 
+  it("puts the scope after the brand and before the search, and names main as the app says", () => {
+    const out = html({ scope: slot("scope"), command: slot("search"), mainId: "main-content" });
+    expect(out).toMatch(/data-probe="scope" data-layout="topbar" data-max="2"/);
+    expect(out.indexOf('data-slot="app-shell-lead"')).toBeLessThan(out.indexOf('data-slot="app-shell-scope"'));
+    expect(out.indexOf('data-slot="app-shell-scope"')).toBeLessThan(out.indexOf('data-slot="app-shell-command"'));
+    expect(out).toMatch(/<main[^>]*id="main-content"/);
+    expect(out).toContain('href="#main-content"');
+    expect(html({})).not.toContain("app-shell-scope");
+  });
+
+  it("hands the navigation its open groups and the rail its badge", () => {
+    expect(html({ openGroups: ["jobs"] })).toMatch(/data-slot="side-nav-panel" data-state="open"/);
+    expect(html({ openGroups: [] })).not.toMatch(/data-slot="side-nav-panel" data-state="open"/);
+    const rail = html({ sidebarCollapsed: true });
+    expect(rail).toMatch(/data-slot="side-nav-badge" data-variant="count" data-tone="critical"[^>]*>99\+</);
+    expect(html({ sidebarCollapsed: true, railBadge: "dot" })).toMatch(/data-slot="side-nav-badge" data-variant="dot" data-tone="critical"/);
+  });
+
   it("renders top links instead of the panel in top mode", () => {
     const out = html({ navigation: "top", url: at("/schedule") });
     expect(out).toContain('data-slot="app-shell-top-nav"');

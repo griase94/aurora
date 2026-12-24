@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { expect, waitFor } from "storybook/test";
 	import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Search from "@lucide/svelte/icons/search";
 	import Bell from "@lucide/svelte/icons/bell";
@@ -11,6 +12,7 @@
 	import type { AppShellProps, AppShellSlotState } from "@aurora/svelte/app-shell";
 	import { Button } from "@aurora/svelte/button";
 	import { Input } from "@aurora/svelte/input";
+	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
 	import { SelectionBar } from "@aurora/svelte/selection-bar";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
@@ -153,7 +155,7 @@
 	const PHONE_SCROLLED = { ...PHONE, label: "Phone, 390 px, scrolled", args: { scrolled: true } };
 	const DESKTOP_SCROLLED = { ...DESKTOP, label: "Desktop, 1200 px, scrolled", args: { scrolled: true } };
 	const SCROLLED_KNOB = { scrolled: { control: "boolean" } };
-	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always"] } };
+	const BAR_TITLE_KNOB = { titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] } };
 	const PAGE_ANCHOR_KNOB = { pageAnchor: { control: "inline-radio", options: ["rail", "anchored", "centred"] } };
 	/** The record page pins its own action on the bar: the centre action gives way. */
 	const PHONE_PINNED = { ...PHONE, label: "Phone, 390 px, the page pins its own action", args: { page: "record", pinned: true } };
@@ -258,6 +260,13 @@
 		<span class="grid size-8 place-items-center rounded-full bg-(--au-primary-tint) text-xs font-semibold text-(--au-primary-on-tint)">RE</span>
 	</Button>
 {/snippet}
+
+{#snippet year()}
+	<Button variant="ghost" class="px-3 tabular-nums" aria-label="Year 2026, change">2026<ChevronDown /></Button>
+{/snippet}
+
+<!-- A page without a year: the slot renders nothing and takes no room. -->
+{#snippet noScope()}{/snippet}
 
 {#snippet foot(s: AppShellSlotState)}
 	{#if s.layout === "rail"}
@@ -425,6 +434,33 @@
 			theme={ctx.globals.theme as KitTheme}
 			ask={ctx.viewMode === "docs"}
 		/>
+	{/snippet}
+</Story>
+
+<!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
+<Story name="Scope" exportName="Scope" argTypes={{ page: { control: "inline-radio", options: ["jobs", "settings"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ page: "jobs", titleInBar: "phone" } as never}>
+	{#snippet template(args, ctx)}
+		{@const a = args as Record<string, unknown>}
+		{#snippet body()}
+			<AppShell
+				items={FIELD_NAV}
+				bottomItems={BOTTOM}
+				url={pageOf("scope", "/jobs/open")}
+				titleInBar={a.titleInBar as never}
+				onclick={follow("scope")}
+				action={newJob}
+				scope={a.page === "settings" ? noScope : year}
+				command={search}
+				actions={bell}
+				account={me}
+			>
+				<PageShell>
+					<PageHeader title={a.page === "settings" ? "Settings" : "Jobs"} />
+					{@render jobs("Open", false)}
+				</PageShell>
+			</AppShell>
+		{/snippet}
+		{@render box(ctx.viewMode, 1280, body)}
 	{/snippet}
 </Story>
 

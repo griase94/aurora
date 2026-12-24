@@ -11,6 +11,7 @@
 		FIELD_NAV_EDGES,
 		FIELD_NAV_SECTIONS,
 		fieldUrl,
+		LONG_WORD_NAV,
 	} from "./demo-field-service-nav.js";
 
 	const kit: KitParameters = {
@@ -344,6 +345,30 @@
 						<SideNav items={FIELD_NAV} subitemHeight={height} aria-label={labelOf(`sub-items-${height}`)} url={pageOf(`sub-${height}`, "/jobs/open")} onclick={follow(`sub-${height}`)} />
 					</div>
 					<figcaption class="text-meta text-ink-500"><code>subitemHeight="{height}"</code></figcaption>
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- A label that fits its row stands on one line, current or not; in the rail a word breaks where its soft hyphens say. -->
+<Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap items-start gap-6">
+			{#each ["/subcontractors/rates", "/subcontractors/insurance"] as start (start)}
+				<figure class="m-0 flex w-60 max-w-full flex-col gap-1.5">
+					<div class="rounded-xl bg-(--au-surface-raised) p-3" data-panel={start}>
+						<SideNav items={LONG_WORD_NAV} aria-label={labelOf(`long-${start}`)} url={pageOf(`long-${start}`, start)} onclick={follow(`long-${start}`)} />
+					</div>
+					<figcaption class="text-meta text-ink-500">240 px, current: <code>{start}</code></figcaption>
+				</figure>
+			{/each}
+			{#each ["count", "dot"] as const as badge (badge)}
+				<figure class="m-0 flex flex-col gap-1.5">
+					<div class="w-fit rounded-xl bg-(--au-surface-raised)" data-rail-badge={badge}>
+						<SideNav items={LONG_WORD_NAV} layout="rail" railBadge={badge} aria-label={labelOf(`rail-${badge}`)} url={pageOf(`rail-${badge}`, "/checks")} onclick={follow(`rail-${badge}`)} />
+					</div>
+					<figcaption class="text-meta text-ink-500"><code>railBadge="{badge}"</code></figcaption>
 				</figure>
 			{/each}
 		</div>

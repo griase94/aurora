@@ -396,3 +396,87 @@ for (const mark of ["tint", "ink", "bar"]) {
     await expect.poll(boxes).toEqual(before);
   });
 }
+
+const LONG = "components-page-frames-sidenav--long-labels";
+
+test("a label that fits its row stands on one line, current or not", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  for (const start of ["/subcontractors/rates", "/subcontractors/insurance"]) {
+    const row = page
+      .locator(`[data-panel="${start}"]`)
+      .locator('[href="/subcontractors/insurance"]');
+    const lines = await row
+      .locator('[data-slot="side-nav-label"]')
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(el).lineHeight),
+      );
+    expect(lines, start).toBeCloseTo(1, 1);
+    // The word does not run out of its row either.
+    const inside = await row.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(
+        el.querySelector('[data-slot="side-nav-label"] > span')!,
+      );
+      return (
+        el.getBoundingClientRect().right - range.getBoundingClientRect().right
+      );
+    });
+    expect(inside, start).toBeGreaterThanOrEqual(5);
+  }
+});
+
+test("the rail writes the count on the icon's corner, whole and inside the rail, or a dot", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  const rail = page.locator('[data-rail-badge="count"]');
+  const count = rail.locator(
+    '[href="/checks"] [data-slot="side-nav-badge"][data-variant="count"]',
+  );
+  await expect(count).toHaveText("3");
+  const at = await count.evaluate((el) => {
+    const icon = el
+      .closest('[data-slot="side-nav-icon"]')!
+      .querySelector("svg")!
+      .getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const panel = el.closest("nav")!.getBoundingClientRect();
+    return {
+      over: icon.right - box.left,
+      above: box.top - icon.top,
+      height: box.height,
+      room: panel.right - box.right,
+    };
+  });
+  expect(at.height).toBeCloseTo(16, 0);
+  expect(at.over).toBeGreaterThan(1);
+  expect(at.over).toBeLessThan(10);
+  expect(at.above).toBeLessThan(0);
+  expect(at.room).toBeGreaterThan(0);
+  await expect(
+    page.locator(
+      '[data-rail-badge="dot"] [href="/checks"] [data-variant="dot"]',
+    ),
+  ).toBeVisible();
+});
+
+test("a soft hyphen is where a rail label breaks, and the link is named without it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  const link = page.locator('[data-rail-badge="count"] [href="/year"]');
+  await expect(link).toHaveAccessibleName("Yearendaccounts");
+  expect(
+    await link
+      .locator('[data-slot="side-nav-label"]')
+      .evaluate((el) => getComputedStyle(el).hyphens),
+  ).toBe("manual");
+});

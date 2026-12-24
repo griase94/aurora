@@ -15,7 +15,11 @@ export type NavBadgeTone = Tone;
 export interface NavItem {
   /** Unique within the whole tree. */
   id: string;
-  /** The visible text. */
+  /**
+   * The visible text. A soft hyphen (U+00AD) in it is the one place where the
+   * word may break, in a rail or a narrow panel; it is left out of the
+   * accessible name.
+   */
   label: string;
   /** A shorter word for the bottom bar, where a cell has room for about ten letters; best one taken from the label, which stays the accessible name. */
   shortLabel?: string;

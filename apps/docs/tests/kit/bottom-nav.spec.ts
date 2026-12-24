@@ -4,7 +4,7 @@
  * toggles aria-expanded through onMore, and under 19rem every label is hidden
  * together.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { apart, column } from "./_helpers/pixels";
 import { storyUrl } from "./_helpers/story-url";
 
@@ -386,4 +386,138 @@ test("with dir=rtl on the bar itself the indicator sits under the current cell",
       return Math.abs(box.x + box.width / 2 - (current.x + current.width / 2));
     })
     .toBeLessThanOrEqual(2);
+});
+
+const LONG = "components-page-frames-bottomnav--long-words";
+const WORD = "components-page-frames-bottomnav--labelled-action";
+
+/** What a word needs, what it has, and how far it stands from its neighbours. */
+const wordsOf = (page: Page, frame: string) =>
+  page.locator(`[data-bar-frame="${frame}"]`).evaluate((scene) => {
+    const labels = [
+      ...scene.querySelectorAll<HTMLElement>('[data-slot="bottom-nav-label"]'),
+    ];
+    const drawn = labels.map((label) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const text = range.getBoundingClientRect();
+      const box = label.getBoundingClientRect();
+      return {
+        word: label.textContent!,
+        cut: text.width - box.width,
+        left: Math.max(text.left, box.left),
+        right: Math.min(text.right, box.right),
+        top: text.top,
+        cell: label.parentElement!.getBoundingClientRect().width,
+      };
+    });
+    const bar = scene
+      .querySelector('[data-slot="bottom-nav"]')!
+      .getBoundingClientRect();
+    const action = scene
+      .querySelector('[data-slot="bottom-nav-action"] > *')
+      ?.getBoundingClientRect();
+    return {
+      drawn,
+      bar: { left: bar.left, right: bar.right },
+      action: action && {
+        centre: action.left + action.width / 2,
+        radius: action.width / 2,
+        middle: action.top + action.height / 2,
+        width: action.width,
+        height: action.height,
+      },
+    };
+  });
+
+test("at 320 px a long word takes the room it needs, and the action stays in the middle", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  for (const frame of ["need-tint", "need-raised", "need-plain", "need-390"]) {
+    const { drawn, bar, action } = await wordsOf(page, frame);
+    for (const { word, cut } of drawn)
+      expect(cut, `${frame}: ${word}`).toBeLessThan(0.05);
+    for (let i = 1; i < drawn.length; i++)
+      expect(
+        drawn[i]!.left - drawn[i - 1]!.right,
+        `${frame}: before ${drawn[i]!.word}`,
+      ).toBeGreaterThan(2);
+    expect(drawn[0]!.left - bar.left, frame).toBeGreaterThanOrEqual(2);
+    if (!action) continue;
+    expect(
+      Math.abs(action.centre - (bar.left + bar.right) / 2),
+      frame,
+    ).toBeLessThanOrEqual(0.5);
+    expect(action.width, frame).toBeGreaterThanOrEqual(44);
+    // The word that reaches under the round action keeps clear of its circle.
+    for (const { word, left, right, top } of drawn) {
+      const dy = Math.max(0, top + 3 - action.middle);
+      const half =
+        dy >= action.radius ? 0 : Math.sqrt(action.radius ** 2 - dy ** 2);
+      const clear =
+        right <= action.centre
+          ? action.centre - half - right
+          : left - (action.centre + half);
+      expect(clear, `${frame}: ${word} beside the action`).toBeGreaterThan(1);
+    }
+  }
+  // Every word fits an equal share there: the cells are equal.
+  const wide = (await wordsOf(page, "need-390")).drawn.map((d) => d.cell);
+  expect(Math.max(...wide) - Math.min(...wide)).toBeLessThan(0.5);
+  const equal = await wordsOf(page, "need-equal");
+  expect(equal.drawn.some((d) => d.cut > 1)).toBe(true);
+});
+
+test("no cell moves when its word turns bold", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const cells = async () =>
+    (await wordsOf(page, "need-plain")).drawn.map((d) => d.cell);
+  const before = await cells();
+  const long = page
+    .locator('[data-bar-frame="need-plain"] [data-slot="bottom-nav-cell"]')
+    .nth(1);
+  await long.click();
+  await expect(long).toHaveAttribute("data-current", "");
+  const after = await cells();
+  after.forEach((width, i) => expect(width).toBeCloseTo(before[i]!, 1));
+});
+
+test("the action with its word: 44 px high, in the middle, at most 45 % of the bar, its word its name", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(storyUrl(WORD), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 600]) {
+    const { drawn, bar, action } = await wordsOf(page, `word-${width}`);
+    expect(drawn.map((d) => d.word)).toEqual(["Overview", "Expenses"]);
+    for (const { word, cut } of drawn)
+      expect(cut, `${width}: ${word}`).toBeLessThan(0.05);
+    expect(action!.height, `${width}`).toBeCloseTo(44, 0);
+    expect(action!.width, `${width}`).toBeLessThanOrEqual(width * 0.45);
+    expect(
+      Math.abs(action!.centre - (bar.left + bar.right) / 2),
+      `${width}`,
+    ).toBeLessThanOrEqual(0.5);
+    expect(drawn[0]!.right).toBeLessThan(action!.centre - action!.radius);
+    expect(drawn[1]!.left).toBeGreaterThan(action!.centre + action!.radius);
+    await expect(
+      page
+        .locator(`[data-bar-frame="word-${width}"]`)
+        .getByRole("button", { name: "Submit" }),
+    ).toBeVisible();
+  }
+  // A phone at 200 %: a circle with the plus, still named.
+  const small = await wordsOf(page, "word-195");
+  expect(small.action!.width).toBeCloseTo(44, 0);
+  await expect(
+    page
+      .locator('[data-bar-frame="word-195"]')
+      .getByRole("button", { name: "Submit" }),
+  ).toBeVisible();
 });
