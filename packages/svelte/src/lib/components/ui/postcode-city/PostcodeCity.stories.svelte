@@ -97,7 +97,7 @@
 			{
 				date: "2026-10-29",
 				ruling:
-					"Lands in Aurora on main's field grammar: FIELD_SHELL_CLASS (field edge, hover step, focus-ring outline, read-only hairline, disabled well), FieldGroup's meta line, and the shown-problem look (`PROBLEM_LOOK`). The Ort's list follows the Combobox grammar (--popover, --elev-3, --radius-surface, the active row on --muted). A product's tables are lazy chunks per country, with the licence and attribution of their source.",
+					"Lands in Aurora on main's field grammar: FIELD_SHELL_CLASS (field edge, hover step, focus-ring outline, read-only edge and lock, disabled well), FieldGroup's meta line, and the shown-problem look (`PROBLEM_LOOK`). The Ort's list follows the Combobox grammar (--popover, --elev-3, --radius-surface, the active row on --muted). A product's tables are lazy chunks per country, with the licence and attribution of their source.",
 			},
 		],
 	};

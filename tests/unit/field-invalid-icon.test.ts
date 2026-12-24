@@ -1,8 +1,9 @@
-// The invalid icon inside a field is a data-URI background, and a
-// data URI cannot read a custom property. Its stroke is therefore a literal hex
-// that must equal --sev-critical-accent in each mode, the mark role the invalid
-// edge wears. This test fails when the theme moves that token and
-// styles/form-fields.css does not follow.
+// The invalid icon and the read-only lock inside a field are data-URI
+// backgrounds, and a data URI cannot read a custom property. Each stroke is
+// therefore a literal hex that must equal its role in each mode:
+// --sev-critical-accent, the mark role the invalid edge wears, and --ink-500.
+// This test fails when the theme moves one of them and styles/form-fields.css
+// does not follow.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD_CLASS } from "@aurora/svelte/field-class";
@@ -19,9 +20,15 @@ function block(css: string, selector: string): string {
   return css.slice(start, css.indexOf("\n}", start));
 }
 
-function iconStroke(css: string, selector: string): string {
-  const m = block(css, selector).match(/stroke='%23([0-9a-fA-F]{6})'/);
-  expect(m, `stroke in ${selector}`).not.toBeNull();
+function iconStroke(
+  css: string,
+  selector: string,
+  icon = "--field-invalid-icon",
+): string {
+  const m = block(css, selector).match(
+    new RegExp(`${icon}:[^;]*?stroke='%23([0-9a-fA-F]{6})'`),
+  );
+  expect(m, `${icon} in ${selector}`).not.toBeNull();
   return `#${(m?.[1] ?? "").toLowerCase()}`;
 }
 
@@ -47,5 +54,20 @@ describe("--field-invalid-icon follows --sev-critical-accent", () => {
     );
     expect(FIELD_CLASS).toContain("aria-invalid:pe-9");
     expect(FIELD_CLASS).not.toMatch(/(^| )bg-\(image:/);
+  });
+});
+
+describe("--field-readonly-icon follows --ink-500", () => {
+  it.each([
+    ["Light", ":root,\n[data-theme]", LIGHT],
+    [
+      "Dark",
+      '.dark,\n[data-theme].dark,\n[data-aurora-mode="dark"],\n[data-theme][data-aurora-mode="dark"]',
+      DARK,
+    ],
+  ])("%s", (_, selector, tokens) => {
+    expect(iconStroke(fields, selector, "--field-readonly-icon")).toBe(
+      px("--ink-500", tokens).toLowerCase(),
+    );
   });
 });

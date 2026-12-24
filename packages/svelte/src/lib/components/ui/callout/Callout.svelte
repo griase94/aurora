@@ -26,6 +26,7 @@
 	the deprecated names of `critical` and `success`.
 -->
 <script lang="ts" module>
+	import { CALLOUT_TILE_PLACE, type CalloutTilePlace } from './tile-place.js';
 	import { cn } from '../../../utils.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -120,6 +121,12 @@
 		 * @studio
 		 */
 		container?: CalloutContainer;
+		/**
+		 * Where the icon tile stands beside a long text; not in `compact` or
+		 * `slim`. Overrides {@link CALLOUT_TILE_PLACE} (the specimen shows both).
+		 * @studio
+		 */
+		tilePlace?: CalloutTilePlace;
 		/**
 		 * Overrides {@link CALLOUT_ACTION} (the specimens show every option).
 		 * @studio
@@ -219,6 +226,7 @@
 		titleBreak = false,
 		stage: _stage = false,
 		container = CALLOUT_CONTAINER,
+		tilePlace = CALLOUT_TILE_PLACE,
 		actionStyle = CALLOUT_ACTION,
 		class: className,
 		style,
@@ -339,7 +347,13 @@
 			data-slot="callout-head"
 			class={cn('flex flex-wrap gap-3', tiled || oneLine ? 'items-center' : 'items-start')}
 		>
-			{#if hasIcon}
+			{#if hasIcon && tiled && tilePlace === 'lead'}
+				<!-- As tall as the text, but two lines at most: the tile is centred
+				     in that, so it moves up without a jump as the text grows. -->
+				<span data-slot="callout-tile-place" class="grid max-h-[2lh] flex-none place-items-center self-stretch text-body">
+					{@render glyph('[&_svg]:size-4.5')}
+				</span>
+			{:else if hasIcon}
 				{@render glyph(tiled ? '[&_svg]:size-4.5' : 'h-[1lh] text-body [&_svg]:size-5')}
 			{/if}
 			<!-- Long German compounds hyphenate rather than push the callout past a
