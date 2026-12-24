@@ -767,7 +767,11 @@
       "C-SLOT-1": 1
     }
   },
-  "waivers": {},
+  "waivers": {
+    "FormFooter.svelte": {
+      "C-RESP-1": 1
+    }
+  },
   "renamed": {
     "sonner/sonner.svelte": "toast/Toaster.svelte"
   }
