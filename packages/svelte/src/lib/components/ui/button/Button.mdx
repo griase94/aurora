@@ -1,4 +1,4 @@
-import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import { Meta, Canvas, Controls } from "@storybook/addon-docs/blocks";
 import * as Stories from "./Button.stories.svelte";
 import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
 
@@ -150,7 +150,7 @@ above whichever it stands on, and `--au-button-secondary-ground-hover` one more.
 buttons and a calendar's month arrows and clear button wear the same two.
 
 <Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
-<Controls of={Stories.Grounds} />
+<Controls of={Stories.Grounds} include={["ground"]} />
 
 An app sets its own on the brand's scope:
 
