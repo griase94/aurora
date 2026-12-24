@@ -502,6 +502,17 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-64 max-w-full flex-col">
+			<Field.Root for="{ctx.id}-wrap" description="Shown on the bank statement and in the yearly report that every member receives.">
+				<Field.Label>Purpose</Field.Label>
+				<Input value="Seeds for the community garden" />
+			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<DoDont
