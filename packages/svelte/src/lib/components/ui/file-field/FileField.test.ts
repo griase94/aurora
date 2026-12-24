@@ -494,7 +494,8 @@ describe("FileField: a removed stored file", () => {
     const { form, container, rerender } = setup({ stored: STORED });
     await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
     expect(container.querySelector('input[type="hidden"]')).toBeNull();
-    await rerender({ removedName: "receiptRemoved", disabled: true });
+    // `rerender` hands every prop over anew: `stored` too, as the page has it by now.
+    await rerender({ stored: null, removedName: "receiptRemoved", disabled: true });
     expect(form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')!.disabled).toBe(true);
   });
 

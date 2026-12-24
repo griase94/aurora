@@ -136,8 +136,12 @@ browser's validation reach. Joins the nearest Field.
 	const aurora = useAurora();
 	const variant = $derived(variantProp ?? aurora.fileFieldVariant ?? "dropzone");
 	const layout = $derived(layoutProp === "auto" && variant === "dropzone" ? "stack" : layoutProp);
-	/** In a stack a button is as wide as the field: large text wraps in it and is never cut. */
-	const stacked = $derived(layout === "stack" ? "h-auto min-h-control-sm min-w-0 shrink py-1.5 whitespace-normal" : undefined);
+	/** In a stack a button is as wide as the field: large text wraps in it, under the glyph if it has to, and is never cut. */
+	const stacked = $derived(
+		layout === "stack"
+			? "h-auto min-h-control-sm min-w-0 shrink flex-wrap px-[min(0.75rem,12px)] py-1.5 whitespace-normal [overflow-wrap:anywhere]"
+			: undefined,
+	);
 	const t = useMessages(fileFieldMessages, () => messages);
 	const initial = value;
 	let root = $state<HTMLDivElement | null>(null);
@@ -540,7 +544,6 @@ browser's validation reach. Joins the nearest Field.
 	{style}
 	{hidden}
 >
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		data-slot="file-field-frame"
 		role={view === "empty" ? undefined : "group"}

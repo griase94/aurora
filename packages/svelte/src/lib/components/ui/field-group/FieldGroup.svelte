@@ -197,6 +197,8 @@
 	// smart field, which says so through the host, and while a native control
 	// answers what the person just did (a refused file).
 	let dismissedError = $state<string | undefined>(undefined);
+	/** What a native control answers in the line (see `refusalText` below). */
+	let nativeProblem = $state<string | null>(null);
 	// The dismissal is about ONE showing of the server's word: it lapses when
 	// the error changes (also through undefined) and on every submit that
 	// reaches the server, so an action that fails again with the same
@@ -234,7 +236,6 @@
 	let refusalTimer: ReturnType<typeof setTimeout> | undefined;
 	/** The control that reason is about: another one in the group takes nothing back. */
 	let refusalOf: EventTarget | null = null;
-	let nativeProblem = $state<string | null>(null);
 	let problemOf: EventTarget | null = null;
 	// A plain control with a refusal registered: the group reserves the line's
 	// row from the start and describes the control by it, so a refused key

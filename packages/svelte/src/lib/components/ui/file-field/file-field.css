@@ -339,7 +339,8 @@
     flex-wrap: wrap;
     align-content: center;
     gap: 0.5rem;
-    padding: 1rem;
+    /* Large text needs the width more than the edge does: the padding does not grow with it. */
+    padding: min(1rem, 16px);
   }
   [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-main"] {
     flex: 1 0 100%;
