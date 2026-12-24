@@ -89,12 +89,18 @@ function isWide(selector, asked = false) {
   const behind =
     asked ||
     parts.some(([part, next]) => part.includes(HAS) && !"+~".includes(next));
-  const lists = found
-    .filter(([name]) => name === "is" || name === "where")
-    .map(([, list]) => split(list, ",").map(([branch]) => branch));
-  // A question inside the list is judged there: the name beside it does not
-  // help (`.group-has-x:is(.group:has(.x) *)`, as Tailwind writes it).
-  if (lists.flat().some((branch) => branch.includes(HAS) && isWide(branch)))
+  const branches = (...names) =>
+    found
+      .filter(([name]) => names.includes(name))
+      .map(([, list]) => split(list, ",").map(([branch]) => branch));
+  const lists = branches("is", "where");
+  // A question inside a list is judged there: the name beside it does not help
+  // (`.group-has-x:is(.group:has(.x) *)`, as Tailwind writes it).
+  if (
+    [...lists, ...branches("not")]
+      .flat()
+      .some((branch) => branch.includes(HAS) && isWide(branch))
+  )
     return true;
   // A class, an id, an attribute or a tag; pseudo-classes and `*` name nothing.
   if (!behind || rest.replace(/::?[a-z-]+/g, "").replace(/[*&]/g, ""))

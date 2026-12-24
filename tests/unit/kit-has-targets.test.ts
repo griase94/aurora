@@ -35,6 +35,7 @@ describe("a target that names nothing behind a :has()", () => {
     ":where(.row:has(.x)) :hover",
     // Tailwind's `group-has-*`: the utility's own class does not help.
     ".group-has-\\[x\\]\\:pt-2:is(:where(.group):has(.x) *)",
+    ".not-group-has-\\[x\\]\\:pt-2:not(:is(:where(.group):has(.x) *))",
     // A sibling on the way, but not right after the question.
     ".row:has(.x)>.next+*",
     ".row:has(.x) .next~:not(.y)",
@@ -52,6 +53,7 @@ describe("a target that names nothing behind a :has()", () => {
     // A `:has()` on the target itself asks about that one element.
     ".list .trail>:has(.menu)",
     ".list>:not(:has(.x))",
+    ":not(.list:has(.x) .trail)",
     ".list>*",
     ".list:has(.menu) :is(.pill,.badge)",
     ":is(.page>.column,.row:has(.x)>:where(.bar,.main))",
