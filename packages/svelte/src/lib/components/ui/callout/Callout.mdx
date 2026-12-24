@@ -17,8 +17,9 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 One container: an optional glyph and a body. The body takes, in this
 order: title, subtitle, free `children`; the actions take their own row under
 the text, indented by the glyph's width. Each part is optional on its own. The
-icon tile centres on the whole text block, at one line as at four; a bare glyph
-sits on the first line, so a title alone centres on it too.
+icon tile centres on the text's first two lines, so a long notice starts with it
+beside the title; a bare glyph sits on the first line, so a title alone centres on
+it too.
 
 The box is as wide as its place; the words keep a line of 65 characters at most,
 and the actions stay with them, under the text or, in a `compact` callout, beside
@@ -36,8 +37,6 @@ How the one container is drawn is one constant, `CALLOUT_CONTAINER`: `tile` is t
 tint without any edge, the glyph on a 32px tile one step deeper; `tint` is the
 tint with a bare glyph, warn, critical and open adding their 1px tone edge;
 `edge` is the card's ground with the tone edge.
-
-The tile is centred on the whole text block, however long it is.
 
 How a secondary act in `actions` is drawn is a second constant,
 `CALLOUT_ACTION`: `tinted` (recommended,

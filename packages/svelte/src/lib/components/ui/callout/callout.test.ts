@@ -96,20 +96,20 @@ describe("Callout: the owner's picks", () => {
   const head = () => el().querySelector('[data-slot="callout-head"]')!;
   const tile = () => el().querySelector('[data-slot="callout-icon"]')!;
 
-  it("centres the tile on the whole text; `lead` holds it to the first two lines", () => {
-    expect(CALLOUT_TILE_PLACE).toBe("middle");
-    render(Callout, { props: { title: "x", subtitle: "y" } });
+  it("holds the tile to the text's first two lines; `middle` centres it on all of them", () => {
+    expect(CALLOUT_TILE_PLACE).toBe("lead");
+    render(Callout, { props: { title: "x", subtitle: "y", tilePlace: "middle" } });
     const place = () => el().querySelector('[data-slot="callout-tile-place"]');
     expect(place()).toBeNull();
     cleanup();
-    render(Callout, { props: { title: "x", subtitle: "y", tilePlace: "lead" } });
+    render(Callout, { props: { title: "x", subtitle: "y" } });
     expect(place()!.className.split(/\s+/)).toEqual(
       expect.arrayContaining(["self-stretch", "max-h-[2lh]", "place-items-center"]),
     );
     expect(place()!.querySelector('[data-slot="callout-icon"]')).not.toBeNull();
     cleanup();
     // Only a tile has a place: a bare glyph sits on the first line anyway.
-    render(Callout, { props: { title: "x", container: "tint", tilePlace: "lead" } });
+    render(Callout, { props: { title: "x", container: "tint" } });
     expect(place()).toBeNull();
   });
 

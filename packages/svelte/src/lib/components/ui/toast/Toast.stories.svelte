@@ -196,7 +196,7 @@
 	{/snippet}
 </Story>
 
-<!-- The app's lifetimes, live: the preset pairs, critical off or long, and a
+<!-- The app's lifetimes, live: the two paces, critical off or long, and a
      lifetime per tone, on a provider of the story's own. -->
 <Story
 	name="Lifetimes"
@@ -220,13 +220,13 @@
 			await expect(text("critical")).toBe("Until closed");
 		});
 		await step("another pair, and critical long", async () => {
-			await userEvent.click(canvas.getByRole("radio", { name: "5 / 10 s" }));
+			await userEvent.click(canvas.getByRole("radio", { name: "Brisk, 5 / 10 s" }));
 			await userEvent.click(canvas.getByRole("radio", { name: "Long" }));
 			await expect(text("neutral")).toBe("5 s");
 			await expect(text("critical")).toBe("10 s");
 		});
 		await step("back to the library's", async () => {
-			await userEvent.click(canvas.getByRole("radio", { name: "8 / 12 s" }));
+			await userEvent.click(canvas.getByRole("radio", { name: "Calm, 8 / 12 s" }));
 			await userEvent.click(canvas.getByRole("radio", { name: "Off (stay)" }));
 			await expect(text("critical")).toBe("Until closed");
 		});

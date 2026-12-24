@@ -47,7 +47,7 @@
 		brand: "Servus!",
 	};
 	const CONTAINERS: CalloutContainer[] = ["tint", "tile", "edge"];
-	const TILE_PLACES: CalloutTilePlace[] = ["middle", "lead"];
+	const TILE_PLACES: CalloutTilePlace[] = ["lead", "middle"];
 	/** How a secondary act is drawn, the shipped style first. */
 	const ACTION_STYLES: CalloutAction[] = [
 		CALLOUT_ACTION,
@@ -281,8 +281,8 @@
 	{/snippet}
 </Story>
 
-<!-- Where the icon tile stands beside many lines, and that short notices stay
-     as they are in either place. One place at a time, by the knob. -->
+<!-- Beside many lines the icon tile stands by the title; short notices look the
+     same in either place. The knob shows the place it had before. -->
 <Story
 	name="Tall notice"
 	exportName="TallNotice"

@@ -80,6 +80,14 @@ describe("resolveToastLifetime", () => {
     ["past the timer limit is off", "success", { duration: 2 ** 31 - 1 }, app, OFF],
     ["below the timer limit is kept", "success", { duration: 2 ** 31 - 2 }, app, 2 ** 31 - 2],
     ["an app's short of Infinity is off", "neutral", {}, { short: OFF }, OFF],
+    ["calm is the library's short", "neutral", {}, { pace: "calm" }, TOAST_SHORT_MS],
+    ["calm is the library's long", "warn", {}, { pace: "calm" }, TOAST_LONG_MS],
+    ["brisk shortens the short", "neutral", {}, { pace: "brisk" }, 5000],
+    ["brisk shortens the long", "warn", {}, { pace: "brisk" }, 10000],
+    ["brisk reaches a call by name", "critical", { duration: "short" }, { pace: "brisk" }, 5000],
+    ["brisk leaves critical off", "critical", {}, { pace: "brisk" }, OFF],
+    ["the app's own number wins over the pace", "neutral", {}, { pace: "brisk", short: 6000 }, 6000],
+    ["an unknown pace is the library's", "neutral", {}, { pace: "slow" as "calm" }, TOAST_SHORT_MS],
   ];
   it.each(rows)("%s", (_name, tone, options, setting, ms) => {
     expect(resolveToastLifetime(tone, options, setting)).toBe(ms);

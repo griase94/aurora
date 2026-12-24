@@ -141,6 +141,20 @@ describe("toastLifetimes", () => {
     });
   });
 
+  it("a pace takes the outer provider's own short and long away, and its tones stay", () => {
+    const outer = createAuroraContext({
+      toastLifetimes: { short: 4000, long: 9000, tone: { critical: "long" } },
+    });
+    expect(createAuroraContext({ toastLifetimes: { pace: "calm" } }, outer).toastLifetimes).toEqual({
+      pace: "calm",
+      tone: { critical: "long" },
+    });
+    expect(
+      createAuroraContext({ toastLifetimes: { pace: "brisk", long: 20000 } }, outer).toastLifetimes,
+    ).toEqual({ pace: "brisk", long: 20000, tone: { critical: "long" } });
+    expect(outer.toastLifetimes).toEqual({ short: 4000, long: 9000, tone: { critical: "long" } });
+  });
+
   it("update() layers a reader's setting over the input, update(null) drops it", () => {
     const ctx = createAuroraContext({ toastLifetimes: { short: 5000, tone: { critical: "long" } } });
     const nested = createAuroraContext({}, ctx);

@@ -116,7 +116,10 @@ failure state included). The first of these that is set wins:
 4. the library's lifetime for the tone.
 
 `toastLifetimes` on `AuroraRoot` (or `provideAurora`) also sets what `short` and
-`long` mean, for the page's one Toaster and so for every toast. It is read when
+`long` mean, for the page's one Toaster and so for every toast: `pace: "calm"` is
+8 and 12 seconds and the default, `pace: "brisk"` 5 and 10, for an app whose
+toasts only repeat what the page shows; `short` and `long` in milliseconds are
+your own. It is read when
 a toast is drawn or updated, so a change reaches the next toast, not the ones
 already on screen. The [Lifetimes story](?path=/story/components-feedback-toast--lifetimes)
 sets every combination live.

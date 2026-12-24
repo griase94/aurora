@@ -123,7 +123,8 @@
 		container?: CalloutContainer;
 		/**
 		 * Where the icon tile stands beside a long text; not in `compact` or
-		 * `slim`. Overrides {@link CALLOUT_TILE_PLACE} (the specimen shows both).
+		 * `slim`. `lead`: by the title. `middle`, the place before, goes in a
+		 * later minor.
 		 * @studio
 		 */
 		tilePlace?: CalloutTilePlace;
@@ -368,8 +369,8 @@
 		data-slot="callout"
 		{...restProps}
 	>
-		<!-- The head: glyph and text. A tile centres on the whole text block
-		     (title, subtitle, sentence), at one line as at four; a bare glyph sits on the first line's
+		<!-- The head: glyph and text. A tile centres on the text's first two
+		     lines, so a long notice starts with it; a bare glyph sits on the first line's
 		     centre (a 1lh box), so a title alone centres on it too. The text
 		     keeps 10rem beside the glyph, else it wraps under it: at 200 % text on a phone the column beside the glyph
 		     held nine letters and „eingereicht" broke as „eingereich / t". -->

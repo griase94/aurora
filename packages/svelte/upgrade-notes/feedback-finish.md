@@ -6,10 +6,13 @@
   first `ghost` action's label stands on the text's edge. A `ResultBalance` shows its whole
   subtitle, writes its counts in the locale and takes two rows with one label. An `ErrorSummary`
   wears the octagon, its sentences the body ink, and its touch rows a hairline between them. The
-  critical tile is stronger in Dark, and a `Skeleton` in both modes.
+  critical tile is stronger in Dark, and a `Skeleton` in both modes. The icon tile of a long
+  `Callout` stands by its title, not in the middle of the text.
 - Find: `grep -rnE "<(ProblemFlag|Callout|ResultBalance|ErrorSummary)" src`.
 - Decide: drop a chevron or an arrow you put into a flag's text yourself, a `max-w-*` that kept a
   Callout's text short, and a number you formatted before a `ResultBalance` row took it.
+- New: `toastLifetimes={{ pace: "brisk" }}` on `AuroraRoot` is 5 and 10 seconds; `pace: "calm"`, 8 and
+  12, stays the default. An app that wrote `{ short: 5000, long: 10000 }` can name it instead.
 - Check: a Callout with a table or a form in its `children` on a wide screen, and a list of flags at
   320 px.
 
@@ -114,6 +117,26 @@
       },
       "story": "components-feedback-skeleton--playground",
       "design": ["colour"]
+    },
+    {
+      "components": ["callout"],
+      "look": "changed",
+      "was": "Beside a text of more than two lines the icon tile stood in the middle of the text's height.",
+      "now": "It stands by the title, centred on the first two lines; up to two lines nothing changed.",
+      "keep": {
+        "prop": {
+          "component": "Callout",
+          "name": "tilePlace",
+          "value": "middle"
+        }
+      },
+      "story": "components-feedback-callout--tall-notice",
+      "design": ["status"]
+    },
+    {
+      "components": ["toast"],
+      "look": "same",
+      "why": "A named pace is new; without one a toast stays as long as before."
     }
   ]
 }
