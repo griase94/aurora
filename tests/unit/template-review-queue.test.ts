@@ -69,11 +69,16 @@ afterEach(() => {
 
 describe("review queue: one decision at a time", () => {
   it("hands each decision to the app under its own name", async () => {
-    const { kinds } = open("default");
-    await press("Approve");
-    await press("Later");
-    await press(/^Take back/);
-    expect(kinds).toEqual(["approve", "later", "undo"]);
+    for (const [name, kind] of [
+      ["Approve", "approve"],
+      ["Later", "later"],
+      [/^Take back/, "undo"],
+    ] as const) {
+      const { kinds, unmount } = open("default");
+      await press(name);
+      expect(kinds).toEqual([kind]);
+      unmount();
+    }
   });
 
   it("names the claim in every post, so a page left open decides on no other", () => {
@@ -98,9 +103,12 @@ describe("review queue: one decision at a time", () => {
   });
 
   it("approves with Command or Control and Enter, once per press and only where nothing else answers to it", async () => {
+    const time = clock();
     const { kinds } = open("default");
-    const key = (target: Element, more: KeyboardEventInit) =>
-      fireEvent.keyDown(target, { key: "Enter", ...more });
+    const key = (target: Element, more: KeyboardEventInit) => {
+      time.forward(5_000);
+      return fireEvent.keyDown(target, { key: "Enter", ...more });
+    };
     await key(document.body, {});
     await key(document.body, { ctrlKey: true, repeat: true });
     await key(document.body, { ctrlKey: true, shiftKey: true });
@@ -146,21 +154,26 @@ describe("review queue: one decision at a time", () => {
     expect(kinds).toEqual(["approve", "approve"]);
   });
 
-  it("posts once where the page itself is on its way out, and again after the way back", async () => {
-    render(ReviewQueue, {
-      props: { ...sample().default!, ondecide: undefined },
-    });
-    const form = button("Approve").closest("form")!;
-    // A dispatched event asks every listener and loads nothing.
-    const goes = () =>
-      form.dispatchEvent(
-        new SubmitEvent("submit", { bubbles: true, cancelable: true }),
-      );
-    expect(goes()).toBe(true);
-    await new Promise((done) => setTimeout(done));
-    expect(goes()).toBe(false);
+  it("takes a double press for one where the app does not say that a decision is on its way", async () => {
+    const time = clock();
+    const { kinds } = open("default");
+    await press("Approve");
+    time.forward(300);
+    await press("Approve");
+    expect(kinds).toEqual(["approve"]);
+    // No answer ever came: whoever presses again means it.
+    time.forward(5_000);
+    await press("Approve");
+    expect(kinds).toEqual(["approve", "approve"]);
+  });
+
+  it("decides again on a page the browser brings back from its store", async () => {
+    clock();
+    const { kinds } = open("default");
+    await press("Approve");
     window.dispatchEvent(new Event("pageshow"));
-    expect(goes()).toBe(true);
+    await press("Approve");
+    expect(kinds).toEqual(["approve", "approve"]);
   });
 });
 
@@ -181,17 +194,6 @@ describe("review queue: the next claim", () => {
     await tick();
     expect(document.activeElement).toBe(document.body);
     expect(spoken).toEqual([]);
-  });
-
-  it("does not take a later change for the answer to a save that ended without one", async () => {
-    const { rerender } = open("default");
-    await press("Approve");
-    await rerender({ pending: "approve" });
-    await rerender({ pending: null });
-    await tick();
-    await rerender(answer("noticed"));
-    await tick();
-    expect(document.activeElement).not.toBe(head());
   });
 
   it("puts a decision taken back in front again and says nothing went through", async () => {
@@ -270,6 +272,32 @@ describe("review queue: a refusal", () => {
     expect(kinds).toEqual(["approve", "approve"]);
   });
 
+  it("is over once the reader has gone on, although the app still holds it", async () => {
+    const time = clock();
+    const { rerender } = open("default");
+    const form = closed(sample().default!.claim!.reference);
+    await press("Approve");
+    await rerender({ form });
+    expect(screen.queryByText(form.message)).not.toBeNull();
+    time.forward(1_000);
+    await press("Approve");
+    await rerender({ ...answer("noticed"), form });
+    expect(screen.queryByText(form.message)).toBeNull();
+  });
+
+  it("that comes late does not swallow the answer to the next decision", async () => {
+    const time = clock();
+    const { rerender } = open("default");
+    await press("Approve");
+    await rerender(answer("noticed"));
+    time.forward(1_000);
+    await press("Approve");
+    await rerender({ form: closed(sample().default!.claim!.reference) });
+    await rerender(answer("no-receipt"));
+    await tick();
+    expect(document.activeElement).toBe(head());
+  });
+
   it("says that taking back failed, in the middle of a round and at its end", async () => {
     for (const state of ["default", "done"]) {
       const { rerender, unmount } = open(state);
@@ -298,9 +326,67 @@ describe("review queue: a refusal", () => {
 });
 
 describe("review queue: returning", () => {
-  it("opens with the page where the state asks for it", () => {
-    open("returning");
+  it("opens with the page where the state asks for it, also after a load", async () => {
+    const { unmount } = open("returning");
     expect(screen.queryByRole("dialog")).not.toBeNull();
+    unmount();
+    const { claim } = sample().returning!;
+    const { rerender } = open("returning", { loading: true, claim: null });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await rerender({ loading: false, claim });
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+  });
+
+  it("goes back to its button when it is given up, and leaves the page where it is", async () => {
+    open("default");
+    // Without the focus on the button: a press does not bring it there in every browser.
+    await press("Return");
+    await tick();
+    await press("Cancel");
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(button("Return")),
+    );
+    expect(seen).not.toHaveBeenCalled();
+  });
+
+  it("says in the dialog why the return was refused, and keeps the note", async () => {
+    const { rerender } = open("returning");
+    await fireEvent.input(note(), { target: { value: "The total is cut." } });
+    await press("Return and go on");
+    await rerender({
+      form: {
+        ok: false,
+        reference: sample().returning!.claim!.reference,
+        reason: "The total is cut.",
+        message: "The email did not go out.",
+      },
+    });
+    const said = screen.getByText("The email did not go out.");
+    expect(screen.getByRole("dialog").contains(said)).toBe(true);
+    expect(note().value).toBe("The total is cut.");
+  });
+
+  it("lands on the claim's name when somebody else was faster, or another claim came", async () => {
+    const { claim } = sample().returning!;
+    const swapped: Partial<Props>[] = [
+      {
+        form: {
+          ok: false,
+          reference: claim!.reference,
+          stale: true,
+          message: "Approved a moment ago.",
+        },
+      },
+      answer("noticed"),
+    ];
+    for (const props of swapped) {
+      const { rerender, unmount } = open("returning");
+      await fireEvent.input(note(), { target: { value: "The total is cut." } });
+      if (props.form) await press("Return and go on");
+      await rerender(props);
+      await vi.waitFor(() => expect(document.activeElement).toBe(head()));
+      unmount();
+    }
   });
 
   it("sends the note with the same keys", async () => {
@@ -332,6 +418,17 @@ describe("review queue: returning", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(head()));
     expect(head().textContent).toContain("Sound desk repair");
     expect(spoken).toEqual(["Returned: Moss trays and potting soil."]);
+  });
+});
+
+describe("review queue: what the app noticed", () => {
+  it("may say the same thing twice, about two places", () => {
+    const { claim } = sample().noticed!;
+    const twice = ["#a", "#b"].map((href) => ({ title: "Seen before", href }));
+    open("noticed", { claim: { ...claim!, notices: twice } });
+    expect(screen.getAllByRole("link", { name: "Have a look" })).toHaveLength(
+      2,
+    );
   });
 });
 
@@ -401,6 +498,18 @@ describe("review queue: the end and a failure", () => {
     await tick();
     expect(document.activeElement).toBe(head());
     expect(head().textContent).toContain("Sound desk repair");
+  });
+
+  it("fetches the address afresh without a handler of the app's, never the post again", async () => {
+    const before = location.href;
+    history.replaceState(null, "", "/review?round=later&/approve");
+    const assign = vi.spyOn(location, "assign").mockImplementation(() => {});
+    open("error", { onretry: undefined });
+    await press("Try again");
+    expect(assign).toHaveBeenCalledExactlyOnceWith(
+      `${location.origin}/review?round=later`,
+    );
+    history.replaceState(null, "", before);
   });
 
   it("is quiet about a failure the page opens with", () => {

@@ -86,7 +86,7 @@ const course: Rest = {
   sentAt: "2026-07-23T07:55:00Z",
   category: "Training",
   note: "The course on 18 July, for Mateus and me. The certificate is the second page.",
-  iban: "GB33BUKB20201555555555",
+  iban: "GB82WEST12345698765432",
   receipt: { name: "first-aid-course-invoice.pdf", href: "#receipt" },
 };
 
@@ -95,7 +95,7 @@ const soil: Rest = {
   sentAt: "2026-07-29T16:05:00Z",
   category: "Workshops",
   note: "For the children's workshop in August. The trays go back into the store and can be used again.",
-  iban: "DE89370400440532013000",
+  iban: "BE68539007547034",
   receipt: {
     name: "moss-trays.jpg",
     href: "#receipt",
@@ -119,7 +119,7 @@ const repair: Rest = {
   sentAt: "2026-07-30T09:40:00Z",
   category: "Equipment and repairs",
   note: "Two faders on the left side crackled. The desk is ten years old, so I asked for the smallest repair that lasts.",
-  iban: "NL91ABNA0417164300",
+  iban: "AT611904300234573201",
   receipt: {
     name: "sound-desk-repair.jpg",
     href: "#receipt",
@@ -149,7 +149,7 @@ const postage: Rest = {
   sentAt: "2026-09-06T09:40:00Z",
   category: "Communication",
   note: "Six stamps from the machine at the station. It prints no receipt.",
-  iban: "NL91ABNA0417164300",
+  iban: "IE29AIBK93115212345678",
   receipt: null,
 };
 
@@ -157,7 +157,7 @@ const coffee: Rest = {
   date: "2026-09-05",
   sentAt: "2026-09-07T18:12:00Z",
   category: "Events",
-  iban: "FR1420041010050500013M02606",
+  iban: "DE02120300000000202051",
   receipt: {
     name: "groceries.jpg",
     href: "#receipt",
@@ -248,7 +248,7 @@ export function states(demo: {
       ...at(9, postage),
       last: said(8, "approved"),
       tally: eight,
-      ondecide: decided("done", "no-receipt"),
+      ondecide: decided("done", "default"),
     },
     returning: { ...base, returning: true },
     refused: {
@@ -275,7 +275,7 @@ export function states(demo: {
         message:
           "Mateus Quillfeather returned “Postage for the spring newsletter” a moment ago.",
       },
-      ondecide: decided("done", "no-receipt"),
+      ondecide: decided("done", "default"),
     },
     done: {
       ...through,

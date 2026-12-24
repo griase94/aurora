@@ -47,13 +47,14 @@
 	/**
 	 * A decision the server refused. `reference` is the claim it was about, which need not be the one in front any more:
 	 * the answer may already carry the next one, and a decision can be taken back in vain. The message names the claim
-	 * then. `stale`: somebody else decided it meanwhile, so nothing but going on is left for that claim.
+	 * then. `reason`: the note of a refused return, so nobody types it again. `stale`: somebody else decided the claim
+	 * meanwhile, so nothing but going on is left for it.
 	 */
 	export type QueueRefusal = { ok: false; reference: string; message: string; reason?: string; stale?: boolean };
 </script>
 
 <script lang="ts">
-	import { tick, untrack } from "svelte";
+	import { untrack } from "svelte";
 	import { announce } from "@aurora/svelte/a11y";
 	import { Button } from "@aurora/svelte/button";
 	import { Callout } from "@aurora/svelte/callout";
@@ -114,9 +115,9 @@
 		problem?: { title: string; description: string } | null;
 		/** A decision the server refused; `null` otherwise. */
 		form?: QueueRefusal | null;
-		/** The decision on its way. Keep it until the answer stands on the page: no other decision starts before. */
+		/** The decision on its way: set it in `ondecide`, and keep it until the answer stands on the page. No other decision starts before. */
 		pending?: "approve" | "return" | "later" | "undo" | null;
-		/** The page opens with the dialog that asks for a note: a refused return without its note, or a link that leads there. */
+		/** The page opens with the dialog that asks for a note, for a link that leads there. A refused return opens it by its `reason`. */
 		returning?: boolean;
 		/** The list the queue was made from. */
 		listHref?: string;
@@ -183,28 +184,30 @@
 
 	const SAID = { approved: "Approved", returned: "Returned", later: "Left for later" } as const;
 
+	/** The refusal the reader has gone on from: over, although the app may still hold it. */
+	let past = $state.raw<QueueRefusal | null>(null);
 	/** The refusal of the claim in front, and one that is about another claim: that one says so and leaves this one alone. */
-	const refusal = $derived(form && claim && form.reference === claim.reference ? form : null);
-	const elsewhere = $derived(form && !refusal ? form : null);
+	const refusal = $derived(form && form.reference === claim?.reference && (form.stale || form !== past) ? form : null);
+	const elsewhere = $derived(form && !refusal && form !== past ? form : null);
 	const decides = $derived(claim !== null && !refusal?.stale);
-	// A refused return is said in the dialog while it is open: the page's own notice is behind it.
-	const returnRefused = $derived(refusal !== null && !refusal.stale && (returning || refusal.reason !== undefined));
 
-	let returnOpen = $state(untrack(() => decides && (returning || refusal?.reason !== undefined)));
+	let returnOpen = $state(false);
 	/** Whom the open dialog writes to: it keeps its claim while it closes, whatever stands behind it by then. */
-	let asked = $state.raw(untrack(() => claim));
-	let reason = $state(untrack(() => refusal?.reason ?? ""));
+	let asked = $state.raw<QueueClaim | null>(null);
+	let reason = $state("");
 	let reasonMissing = $state(false);
 
-	type Act = "approve" | "return" | "later" | "undo" | "again";
-	/** What the reader did, until the answer has come: only then is a change on the page theirs. */
-	let acted: Act | null = null;
-	/** A post the app did not take over is loading the next page: this one takes no other. */
-	let leaving = false;
-	/** When the claim in front came. A press right after that was meant for the one before it. */
-	let arrived = Number.NEGATIVE_INFINITY;
-	const BEFORE_ANYONE_CAN_HAVE_READ_IT_MS = 500;
-	const tooSoon = () => pending !== null || leaving || performance.now() - arrived < BEFORE_ANYONE_CAN_HAVE_READ_IT_MS;
+	type Act = "approve" | "return" | "later" | "undo";
+	/** What the reader did, and to which claim, until the answer has come: only then is a change on the page theirs. */
+	let act: { kind: Act | "again"; reference?: string } | null = null;
+	/**
+	 * No press counts before this moment. After an answer, because a hasty second press was meant for the claim before;
+	 * after a post without `pending`, because it was meant for the first press.
+	 */
+	let quietUntil = 0;
+	const quiet = (ms: number) => (quietUntil = performance.now() + ms);
+	const AFTER_AN_ANSWER_MS = 500;
+	const AFTER_A_POST_MS = 2_000;
 
 	let shell = $state<HTMLElement | null>(null);
 	let refusalBox = $state<HTMLElement>();
@@ -222,38 +225,39 @@
 		if (words) announce(words, { from: title });
 		return title;
 	}
-	/** What is said once the closing dialog has let go of the focus. */
-	let said = "";
+	/** What is said on landing once the closing dialog has let go of the focus; `null` while nobody has to land. */
+	let landing: string | null = null;
+	let returnButton = $state<HTMLElement | null>(null);
 
 	/** What stands on the page: a claim by its reference, a failure by its object, `null` at the end. */
 	let shown: string | object | null | undefined;
-	let heard: QueueRefusal | null = null;
 	$effect(() => {
 		if (loading) return;
 		const here = problem ?? claim?.reference ?? null;
 		const was = shown;
-		const news = form !== null && form !== heard;
 		shown = here;
-		heard = form;
 		const inDialog = untrack(() => returnOpen);
 		// Somebody else was faster: the dialog has nothing left to ask.
 		if (!decides) returnOpen = false;
-		if (was === undefined) return;
+		if (was === undefined) {
+			if (decides && (returning || refusal?.reason !== undefined)) ask(refusal?.reason ?? "");
+			return;
+		}
 		if (was === here) {
-			if (!news || !acted) return;
-			acted = null;
+			if (!act || !form || form === past || form.reference !== act.reference) return;
+			act = null;
+			quiet(AFTER_AN_ANSWER_MS);
 			// The claim stays, and so does the place on the page: the refusal has to come into sight. Where the buttons went
 			// with it, the heading takes the focus. A refused return is said in its dialog.
-			if (form?.stale && refusal && !inDialog) heading()?.focus({ preventScroll: true });
+			if (refusal?.stale && inDialog) landing = "";
+			else if (refusal?.stale) heading()?.focus({ preventScroll: true });
 			refusalBox?.scrollIntoView({ block: "nearest" });
 			return;
 		}
 		// A note belongs to one claim: the next one starts without it, and without the dialog.
 		returnOpen = false;
 		reason = "";
-		reasonMissing = false;
-		arrived = performance.now();
-		if (!acted) return;
+		quiet(AFTER_AN_ANSWER_MS);
 		const words = [
 			// The new name is read with the focus; that the decision went through stands in the line under it.
 			last && last.reference === was ? `${SAID[last.kind]}: ${last.what}.` : "",
@@ -262,40 +266,27 @@
 		]
 			.filter(Boolean)
 			.join(" ");
-		acted = null;
-		if (inDialog) said = words;
-		else land(words);
-	});
-	// A decision whose save ended without any answer is over: a change that comes later is not the reader's.
-	let wasPending = untrack(() => pending !== null);
-	$effect(() => {
-		const ended = wasPending && pending === null;
-		wasPending = pending !== null;
-		if (ended) void tick().then(() => (acted = null));
+		if (inDialog) landing = act ? words : "";
+		else if (act) land(words);
+		act = null;
 	});
 
 	/** Posts one decision, or stops it: one at a time, and none on a claim nobody can have read yet. */
-	function post(kind: Exclude<Act, "again">, event: SubmitEvent) {
-		if (tooSoon()) {
+	const send = (kind: Act, reference: string | undefined) => (event: SubmitEvent) => {
+		if (pending !== null || performance.now() < quietUntil) {
 			event.preventDefault();
 			return;
 		}
-		acted = kind;
+		act = { kind, reference };
+		past = form;
 		ondecide?.(kind, event);
-		// After every other listener has had its say.
-		setTimeout(() => {
-			if (event.defaultPrevented) return;
-			leaving = true;
-			// Whoever stopped the page from loading can decide again.
-			setTimeout(() => (leaving = false), 10_000);
-		});
-	}
-	const send = (kind: "approve" | "later" | "undo") => (event: SubmitEvent) => post(kind, event);
+		if (pending === null) quiet(AFTER_A_POST_MS);
+	};
 
-	function openReturn() {
-		// Each opening starts without the complaint about the last one; the note typed so far stays.
-		reasonMissing = false;
+	function ask(note = reason) {
 		asked = claim;
+		reason = note;
+		reasonMissing = false;
 		returnOpen = true;
 	}
 	function sendBack(event: SubmitEvent) {
@@ -305,7 +296,7 @@
 			document.getElementById(reasonId)?.focus();
 			return;
 		}
-		post("return", event);
+		send("return", asked?.reference)(event);
 	}
 
 	let approval = $state<HTMLFormElement>();
@@ -313,7 +304,7 @@
 	/** Command or Ctrl with Enter, and nothing else held: once per press, not while the key repeats. */
 	const goes = (event: KeyboardEvent) =>
 		event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && !event.repeat && !event.defaultPrevented;
-	/** The lit button's key: on that button and wherever nothing else answers to Enter. A link opens and any other button is pressed as ever. */
+	/** The shortcut of Approve: on that button and wherever nothing else answers to Enter. A link opens and any other button is pressed as ever. */
 	function onkeydown(event: KeyboardEvent) {
 		if (!goes(event) || !approval || returnOpen) return;
 		const on = event.target instanceof Element ? event.target : null;
@@ -331,8 +322,8 @@
 	// Without a handler of the app's: the page's own address, fetched afresh, without the mark a form action
 	// left in its query. Not a reload, which after a post would offer to send that decision again.
 	function again() {
-		acted = "again";
-		// Whatever comes now is an answer to this press, the same failure once more included.
+		act = { kind: "again" };
+		// Whatever the next load brings is an answer to this press, the same failure once more included.
 		shown = {};
 		if (onretry) {
 			onretry();
@@ -347,7 +338,7 @@
 </script>
 
 <!-- Back from the next page, out of the browser's store: this one decides again. -->
-<svelte:window {onkeydown} onpageshow={() => (leaving = false)} />
+<svelte:window {onkeydown} onpageshow={() => (quietUntil = 0)} />
 
 <!-- The claim a post is about: a page left open must not decide on whatever stands in front by then. -->
 {#snippet about(reference: string)}<input type="hidden" name="reference" value={reference} />{/snippet}
@@ -361,7 +352,7 @@
 					<!-- The note is on its way to the claimant: there is nothing to take back, only to look at. -->
 					<Button size="sm" variant="ghost" href={last.href} aria-label="Open {last.what}">Open</Button>
 				{:else}
-					<form method="POST" action={formActions.undo} onsubmit={send("undo")}>
+					<form method="POST" action={formActions.undo} onsubmit={send("undo", last.reference)}>
 						{@render about(last.reference)}
 						<Button type="submit" size="sm" variant="ghost" pending={pending === "undo"} aria-label="Take back: {last.what}">Take back</Button>
 					</form>
@@ -445,16 +436,17 @@
 
 		<div class={columns}>
 			<div class="flex min-w-0 flex-col gap-8 @[60rem]:row-span-2">
-				{#if last || form || claim.notices?.length}
+				{#if last || elsewhere || refusal || claim.notices?.length}
 					<div class="flex flex-col gap-stack">
 						{@render lastLine()}
 						{@render other()}
-						{#if refusal && !(returnRefused && returnOpen)}
+						<!-- While the dialog is open it is said there: this place is behind it. -->
+						{#if refusal && (refusal.stale || !returnOpen)}
 							<div bind:this={refusalBox} class="scroll-my-4">
 								{#if refusal.stale}
 									<Callout tone="critical" title="This claim already has an answer" subtitle={refusal.message}>
 										{#snippet actions()}
-											<form method="POST" action={formActions.later} onsubmit={send("later")}>
+											<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)}>
 												{@render about(claim.reference)}
 												<Button type="submit" size="sm" variant="secondary" pending={pending === "later"}>Go on to the next</Button>
 											</form>
@@ -465,12 +457,9 @@
 								{/if}
 							</div>
 						{/if}
-						{#each claim.notices ?? [] as notice (notice.title)}
-							<Callout tone="warn" role="note" title={notice.title} subtitle={notice.detail}>
-								{#snippet actions()}
-									{#if notice.href}<Button size="sm" variant="secondary" href={notice.href}>{notice.linkLabel ?? "Have a look"}</Button>{/if}
-								{/snippet}
-							</Callout>
+						{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
+							{#snippet look()}<Button size="sm" variant="secondary" {href}>{linkLabel ?? "Have a look"}</Button>{/snippet}
+							<Callout tone="warn" role="note" {title} subtitle={detail} actions={href ? look : undefined} />
 						{/each}
 					</div>
 				{/if}
@@ -529,12 +518,12 @@
 						<!-- The buttons belong to one claim: with the next one they are new, so nothing hands the focus back to an old press. -->
 						{#key claim.reference}
 							<div class="grid grid-cols-[auto_1fr_1fr] gap-3 md:flex md:justify-end @[60rem]:grid">
-								<form method="POST" action={formActions.later} onsubmit={send("later")} class="grid">
+								<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid">
 									{@render about(claim.reference)}
 									<Button type="submit" variant="ghost" pending={pending === "later"}>Later</Button>
 								</form>
-								<Button variant="secondary" disabled={pending !== null} onclick={openReturn}>Return</Button>
-								<form bind:this={approval} method="POST" action={formActions.approve} onsubmit={send("approve")} class="grid">
+								<Button bind:ref={returnButton} variant="secondary" disabled={pending !== null} onclick={() => ask()}>Return</Button>
+								<form bind:this={approval} method="POST" action={formActions.approve} onsubmit={send("approve", claim.reference)} class="grid">
 									{@render about(claim.reference)}
 									<Tooltip label="Approve and go on" shortcut={["mod", "enter"]}>
 										{#snippet child({ props })}<Button {...props} type="submit" pending={pending === "approve"}>Approve</Button>{/snippet}
@@ -552,9 +541,10 @@
 <!-- Outside the page's own states: a dialog that closes while the next claim comes still hands on the focus. -->
 <Dialog.Root bind:open={returnOpen}>
 	<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false} returnFocus={() => {
-		const words = said;
-		said = "";
-		return land(words);
+		// Given up: back to the button that opened it, which a browser may not have focused. Otherwise on to what came.
+		const words = landing;
+		landing = null;
+		return words === null && returnButton ? returnButton : land(words ?? "");
 	}}>
 		<Dialog.Header>
 			<Dialog.Title>Return this claim?</Dialog.Title>
@@ -562,7 +552,7 @@
 		</Dialog.Header>
 		<Dialog.Body>
 			<div class="flex flex-col gap-stack">
-				{#if returnRefused && refusal}<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />{/if}
+				{#if refusal && !refusal.stale}<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />{/if}
 				<form bind:this={sending} id="{uid}-return" method="POST" action={formActions.return} novalidate onsubmit={sendBack}>
 					{@render about(asked?.reference ?? "")}
 					<Field.Root for={reasonId} name="reason" required error={reasonMissing && !reason.trim() ? "Say what needs to change." : undefined}>

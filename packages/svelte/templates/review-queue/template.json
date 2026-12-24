@@ -125,22 +125,22 @@
     {
       "prop": "problem",
       "type": "{ title: string; description: string } | null",
-      "meaning": "The queue did not load; the screen says so in words and offers to try again. Give each failure an object of its own: by that the screen knows a second one from the first."
+      "meaning": "The queue did not load; the screen says so in words and offers to try again. Give each failure an object of its own: by that the screen knows a second one from the first, and says it."
     },
     {
       "prop": "form",
       "type": "QueueRefusal | null",
-      "meaning": "A decision the server refused, with the `reference` it was about and its reason in words; a refused return also with the note typed so far in `reason`, which opens the dialog again. `stale: true` says somebody else decided meanwhile: only going on to the next record is left. A refusal about any other record than the one in front is said above it and stops nothing; its message names that record."
+      "meaning": "A decision the server refused, with the `reference` it was about and its reason in words; a refused return also with its note in `reason`, which opens the dialog again. Give each refusal an object of its own; one the reader has gone on from is no longer shown, even where the app still holds it. `stale: true` says somebody else decided meanwhile: only going on to the next record is left. A refusal about any other record than the one in front is said above it and stops nothing; its message names that record."
     },
     {
       "prop": "pending",
       "type": "\"approve\" | \"return\" | \"later\" | \"undo\" | null",
-      "meaning": "The decision on its way. While one is, no other starts. Keep it until the answer stands on the page: whatever changes after it is not taken for the answer, and the focus stays where it is."
+      "meaning": "The decision on its way. While one is, no other starts and its button says so. An app that takes the posts over sets it in `ondecide`, before anything is awaited, and keeps it until the answer stands on the page."
     },
     {
       "prop": "returning",
       "type": "boolean",
-      "meaning": "The page opens with the dialog that asks for the note: for a link that leads there. A refusal that carries `reason` opens it as well."
+      "meaning": "The page opens with the dialog that asks for the note: for a link that leads there. It is read once, when the first record stands on the page."
     },
     {
       "prop": "listHref",
@@ -165,7 +165,7 @@
     {
       "prop": "ondecide",
       "type": "(kind, event: SubmitEvent) => void",
-      "meaning": "Called before a decision posts; `event.preventDefault()` takes it over. This is where an app that enhances the posts hooks in."
+      "meaning": "Called before a decision posts; `event.preventDefault()` takes it over. This is where an app that enhances the posts hooks in. The screen moves the focus to the next record's name by itself, so nothing may move it afterwards: in SvelteKit load the page's data again (`invalidateAll`) after a decision that went through and stop there, because `applyAction`, which `use:enhance` calls by default, resets the focus as after a navigation."
     }
   ],
   "states": [
@@ -265,7 +265,7 @@
     {
       "id": "guard",
       "question": "What keeps a hasty second press from deciding on the next record?",
-      "default": "Half a second after a record has come nothing can be decided on it, and nothing while a decision is on its way.",
+      "default": "Nothing can be decided while a decision is on its way, nor in the half second after the next record has come in its place.",
       "options": [
         "Half a second",
         "A longer pause",
