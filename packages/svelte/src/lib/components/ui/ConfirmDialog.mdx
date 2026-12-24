@@ -144,6 +144,11 @@ happens on open, not the title alone. Tab reaches the gated act too, which
 then says what unlocks it; Esc cancels and returns focus to the trigger. On a
 phone the act sits last, nearest the thumb.
 
+The dialog opens with focus on the way back, so a second Enter never confirms;
+with `requireTyped` it opens in the field. Leave it there: neither needs a focus
+call of your own. To name the way back, pass `messages={{ cancel: "Keep the
+invoice" }}`.
+
 <KitKeymap />
 
 <KitKnownGaps />
