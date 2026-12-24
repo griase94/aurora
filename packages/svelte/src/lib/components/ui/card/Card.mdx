@@ -1,0 +1,215 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Card.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A card holds one thing you could point at: a lease, a room, a person. Its head,
+its content and its foot stand on the same lines in every card, whatever is in
+them.
+
+| You want to …                              | Use                       |
+| ------------------------------------------ | ------------------------- |
+| show one thing with its details            | `<Card title="…">`        |
+| put one figure or one quiet action beside  | the `aside` snippet       |
+| offer what can be done with it             | the `actions` snippet     |
+| let a list or a table run to the edge      | `inset="none"`            |
+| make the whole card a link                 | `href`                    |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- A card is for a thing, not for every section of a page. Sections are parted by space and a heading.
+- No card in a card. Inside, a second surface is a well: `WELL_SURFACE`.
+- One thing in `aside`: a figure or a quiet action, not both.
+- A page names one `heading` for its cards and keeps it.
+
+```svelte
+<Card title="Studio 4" description="Ground floor" href="/rooms/4">
+  {#snippet actions()}<Button variant="secondary">Reserve</Button>{/snippet}
+  With a store room.
+</Card>
+```
+
+## 02 Anatomy
+
+The root is a plain `div`, no landmark; the title is a real heading. A part
+that is not given is not drawn.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For one record or one part of it, with its own head.
+- For several things of one kind that are compared side by side.
+- For a thing that leads to its own page, as one link.
+
+**No**
+
+- For the sections of a page.
+- For a card inside a card.
+- For a message or a warning.
+
+**Instead**
+
+- One figure with its label → StatCard.
+- Labelled values → FactsTable, inside a card or without one.
+- Many things of one kind, one row each → EntityList with EntityRow.
+- Detail behind a row that opens → Disclosure, which has a card look of its own.
+- A message about the page → Callout.
+
+**Ask first**
+
+- Could you point at it and say its name? If not, a heading and space are enough.
+
+**Also called**
+
+- panel, tile, box, paper, surface
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Heading
+
+<Canvas of={Stories.Headings} sourceState="none" withToolbar={false} />
+
+| `heading`         | Look                              | For                                             |
+| ----------------- | --------------------------------- | ----------------------------------------------- |
+| `title` (default) | a section title                   | a card that stands for itself                   |
+| `caps`            | a label in capitals on a hairline | several cards that are the parts of one record  |
+
+The look never changes by itself, on no page and at no width. The line under a
+`caps` heading stands at one height, with a button beside the label or without.
+
+### Inset
+
+<Canvas of={Stories.Insets} sourceState="none" withToolbar={false} />
+
+`inset="none"` is for a list or a table. Its rows run to the card's edge and
+their text stands under the title.
+
+- A Table takes `variant="plain"`: the card is its surface.
+- An EntityList gives up its own surface by itself.
+- Anything else brings its own room: `px-(--card-pad)`.
+
+A sticky table head sticks to the page as it does without a card.
+
+<Canvas of={Stories.StickyHead} sourceState="none" withToolbar={false} />
+
+### Aside
+
+<Canvas of={Stories.Aside} sourceState="none" withToolbar={false} />
+
+It stands on the title's first line and never makes the head taller. Where the
+two do not fit side by side, it goes under the text; the title is never cut.
+
+### Link
+
+<Canvas of={Stories.LinkCards} sourceState="none" withToolbar={false} />
+
+With `href` the title is the link and its press area covers the card. It lifts
+one level under the pointer and moves nothing. Buttons in `aside` and `actions`
+stay buttons.
+
+- **Controls** go into `aside` or `actions`. One in the content lies under the link and cannot be pressed.
+- **Text** in a link card cannot be selected with a mouse, because the link lies over it. Where people copy a number or an address, leave `href` off and put a link into `actions`.
+- **Attributes** of the link, such as `target`, go into `linkProps`.
+
+### Foot
+
+<Canvas of={Stories.Foot} sourceState="none" withToolbar={false} />
+
+The buttons start at the content's edge and wrap. In a row of cards of one
+height the feet stand on one line.
+
+## 05 States
+
+<Canvas of={Stories.FewParts} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+A card has no state of its own. Say in the content that something is missing.
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Containers} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongGerman} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.UltraWide} sourceState="none" withToolbar={false} />
+
+Minimum width: 288px, the content width of a 320px screen. A card fills its
+column; the grid around it decides how wide it gets.
+
+### Print
+
+<Canvas of={Stories.Print} sourceState="none" withToolbar={false} />
+
+On paper a card has a hairline edge and no shadow, stays on one page when it
+fits there, and leaves out its `actions`.
+
+## 07 Accessibility
+
+**Sets**: a heading for the title. With `href` one link, named by the title
+alone.
+
+**Expects**: a `headingLevel` that fits the page's outline, and a name on an
+icon button in `aside` that says what it acts on.
+
+<KitKeymap />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+The focus outline of a link card runs round the whole card. In forced colours a
+line takes the place of the shadow.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Name the thing: "Lease of Studio 4", not "Details".
+- The description is one line. What needs more is content.
+- A button in the foot names its act: "Renew the lease".
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+- `--au-card-title-size`: the size of a `title` heading; default 18px.
+- `--au-card-head-gap`: the room from the head to the content; default 16px, with `inset="none"` 8px, or 0 under a `caps` line.
+
+A `caps` heading reads the knobs of the caps label: `--caps-label-size`,
+`-weight`, `-tracking`, `-leading` and `-ink`.
+
+<KitTokens />
+
+<KitMaintainer />

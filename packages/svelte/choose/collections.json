@@ -13,7 +13,9 @@
     "key value",
     "figures",
     "kpi",
-    "feed"
+    "feed",
+    "card",
+    "panel"
   ],
   "questions": [
     {
@@ -24,7 +26,8 @@
         "facts": "labelled values about one record",
         "history": "what happened, in order of time",
         "needed": "what is still needed before an act, each with a place to fix it",
-        "figures": "a few figures that together describe a situation"
+        "figures": "a few figures that together describe a situation",
+        "thing": "one thing with a head, some content and perhaps its buttons"
       }
     },
     {
@@ -58,6 +61,12 @@
       "when": { "shows": "history" },
       "use": "Timeline",
       "why": "A timeline claims an order; the dots carry state."
+    },
+    {
+      "when": { "shows": "thing" },
+      "use": "Card",
+      "note": "With `href` the whole card is one link; inside a card a second surface is a well.",
+      "why": "A surface says that its parts belong to one thing; the sections of a page need no surface."
     },
     {
       "when": { "shows": "needed" },
