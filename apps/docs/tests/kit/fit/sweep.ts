@@ -227,7 +227,7 @@ export function fitCases(
 }
 
 /** Sets `dir` on `<html>` before any script of the story runs. */
-async function setDirBeforeLoad(page: Page, dir: string): Promise<void> {
+export async function setDirBeforeLoad(page: Page, dir: string): Promise<void> {
   await page.addInitScript((value) => {
     const set = () => document.documentElement.setAttribute("dir", value);
     if (document.documentElement) set();
