@@ -8,6 +8,8 @@
 	 *
 	 * `row-menu-trigger` sizes the icon in it as well: dots of about 4px where the
 	 * button is 44px, 2.5px otherwise (rows-selection.css).
+	 * `--au-row-menu-glyph` and `--au-row-menu-stroke` set another size,
+	 * `--au-row-menu-middle` another place in a phone row.
 	 *
 	 * 44px on touch, 40px from `md` up. The old copies were `h-8 w-8` (32px) and
 	 * `h-9 w-9` (36px) — the first misses the 44px touch floor by 12px, and
