@@ -279,7 +279,7 @@ A card is a ring inside level 1 on the surface corner, with an inset of 24px (16
 
 ### Fields
 
-A field is told by its fill, its label, its value and its outline. In Dark the fill is a layer that lies one step below whatever the field stands on (`--au-field-ground`). How firm the outline is at rest is the app's choice.
+A field is told by its fill, its label, its value and its outline. In Dark the fill is a layer one step lighter than whatever the field stands on (`--au-field-ground`); `data-aurora-fields="recessed"` makes it a step down. How firm the outline is at rest is the app's choice.
 
 - `regular`, the default, and `quiet` rest below 3:1 on purpose. `strong` reaches 3:1 by the outline alone, and `prefers-contrast: more` always takes it. An app that must meet WCAG 1.4.11 by the outline sets `strong`.
 - **Focus:** the outline, outside the edge. **Invalid:** the critical edge on all four sides, an icon and a message. **Read-only:** a lighter edge. **Disabled:** the well in Light, no ground in Dark, with quiet ink.

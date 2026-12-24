@@ -261,7 +261,7 @@ for (const theme of ["Light", "Dark"] as const) {
     });
     await page.locator('[data-ground="tinted"] .smart-shell').first().waitFor();
     const g = await grounds(page);
-    // In Dark every field is a step below its surface, so the well is that ground.
+    // In Dark every field is a step off its surface, so the well is that ground.
     if (theme === "Light") expect(g.well).not.toBe(g.page.plain);
     else expect(g.well).toBe(g.page.plain);
     for (const at of [g.page, g.tinted, g.dark]) {

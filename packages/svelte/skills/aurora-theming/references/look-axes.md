@@ -9,7 +9,7 @@ axis works in every brand, in Light and Dark.
 
 - **The nearest one wins.** The attribute goes on any element; everything below follows it
   until an element further in carries the attribute again.
-- **A preset is a set of knobs**, plain numbers (`--au-<axis>-…`). Components read roles
+- **A preset is a set of knobs**, plain numbers or a keyword (`--au-<axis>-…`). Components read roles
   (`--au-field-edge`), and a role is a formula over the knobs and the brand's slots. Set the
   preset or the knobs; never the role.
 - **`custom` sets nothing.** The element sets the knobs itself, inline or in its own CSS, and
@@ -154,4 +154,30 @@ look when it opens moves everything below.
   --au-readonly-box: 1;
   --au-readonly-lock: 0;
 }
+```
+
+## `fields`: which way a field leaves its surface in Dark
+
+`data-aurora-fields`
+
+| Preset     | What it is for                                                    | What it promises                                                                                     |
+| ---------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `raised`   | the default: page, card, field and button each get lighter        | one step above the page, a card and a dialog alike; value and placeholder keep 4.5:1 on all of them  |
+| `recessed` | a field as a well in its surface, with the buttons raised over it | one step below a card or a dialog; on the bare page the step is small and the edge carries the field |
+| `custom`   | a deeper or a fainter step                                        | nothing: the element sets the knobs itself, and the app checks the contrast of its text              |
+
+| Knob                | What it is                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `--au-fields-white` | the layer over the surface: white at `100%`, black at `0%`                               |
+| `--au-fields-layer` | how much of that layer lies there                                                        |
+| `--au-fields-clip`  | where the ground ends: `border-box`, or `padding-box` so that a black layer dims no edge |
+
+- In Light nothing changes: every field is white and its edge carries it.
+- One value for a whole app, on `<html>`: two in one form read as two kinds of field.
+- A disabled field has no ground of its own in Dark, in every preset.
+- `recessed` on a bare page is told by its edge alone. Where forms stand there, set
+  `data-aurora-edges="strong"` with it, or put the form on a card.
+
+```html
+<html data-aurora-fields="recessed"></html>
 ```

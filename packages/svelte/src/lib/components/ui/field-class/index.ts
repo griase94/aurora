@@ -36,9 +36,9 @@
  * rule outranks an unvariant border; `enabled:` also keeps a disabled input
  * or a read-only `<div>` from promising a hover it cannot honour. Every
  * invalid field sets `aria-invalid`, so both rules key on it. The ground is
- * `--au-field-ground`: the card's white in Light, in Dark a layer that lies one
- * step below whatever surface the field stands on. It ends at the edge there
- * (`--au-field-ground-clip`), so the edge keeps its contrast against that surface.
+ * `--au-field-ground`: the card's white in Light, in Dark a layer that is one
+ * step off whatever surface the field stands on (`data-aurora-fields`). Where it
+ * ends is `--au-field-ground-clip`: a black layer would dim the edge over it.
  *
  * TYPE: the value is 16px under a coarse pointer, because iOS Safari zooms
  * the viewport into any focused field under 16px, and `text-lead` (15px)

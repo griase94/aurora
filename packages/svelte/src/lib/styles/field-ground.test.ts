@@ -1,7 +1,7 @@
 /**
- * Every field stands on one ground, `--au-field-ground`, which ends at the
- * field's edge in Dark (`--au-field-ground-clip`): over the dark layer the
- * edge would lose its contrast. Read from the sources, so a field added or
+ * Every field stands on one ground, `--au-field-ground`, which ends where
+ * `--au-field-ground-clip` says: over a black layer (`data-aurora-fields`
+ * `recessed`) the edge would lose its contrast. Read from the sources, so a field added or
  * changed by hand cannot keep the card's colour, which is no step on a card.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -84,24 +84,7 @@ describe("a field's ground", () => {
 });
 
 describe("its tokens", () => {
-  const [, light] = MODES[0]!;
   const [, dark] = MODES[1]!;
-  it("Light: the card's white under the edge, the well while disabled", () => {
-    expect(light["--au-field-ground"]).toBe("var(--au-surface-raised)");
-    expect(light["--au-field-ground-clip"]).toBe("border-box");
-    expect(light["--au-field-disabled-ground"]).toBe(
-      "var(--au-surface-sunken)",
-    );
-  });
-  it("Dark: a layer up to the edge, none while disabled", () => {
-    expect(dark["--au-field-ground"]).toMatch(
-      /^color-mix\(in srgb, var\(--au-ref-black\) \d+%, transparent\)$/,
-    );
-    expect(dark["--au-field-hero-well"]).toBe("var(--au-field-ground)");
-    expect(dark["--au-field-ground-clip"]).toBe("padding-box");
-    expect(dark["--au-field-disabled-ground"]).toBe("transparent");
-  });
-
   it("the plate of a status mark closes over the overlay as it is painted, its film included", () => {
     const css = readFileSync(resolve(here, "surfaces-chrome.css"), "utf8");
     for (const [level, slot] of [

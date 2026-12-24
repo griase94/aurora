@@ -9,8 +9,8 @@
    Roles are declared on the shell with fallbacks into the core, never on
    :root (a themed island resolves its own):
      --smart-accent        caret, refusal tint, glyph pop     var(--primary-text)
-     --smart-ghost         completion ghost (>= 4.5:1)        var(--ink-500)
-     --smart-ghost-struct  structural placeholder             var(--ink-500) (AA: its letters carry data)
+     --smart-ghost         completion ghost (>= 4.5:1)        var(--au-field-placeholder)
+     --smart-ghost-struct  structural placeholder             var(--au-field-placeholder) (AA: its letters carry data)
      --smart-ring          field charge ring                  var(--primary-text)
      --smart-ring-track    its track                          ink-300 at 38 %
      --smart-ok-fill / --smart-ok-ink   the check             sev-success tint / text
@@ -41,8 +41,8 @@
     --smart-pad-x: min(0.75rem, 12px);
     --smart-gap: min(0.5em, 8px);
     --smart-accent: var(--primary-text);
-    --smart-ghost: var(--ink-500);
-    --smart-ghost-struct: var(--ink-500);
+    --smart-ghost: var(--au-field-placeholder);
+    --smart-ghost-struct: var(--au-field-placeholder);
     --smart-ring: var(--primary-text);
     --smart-ring-track: color-mix(in oklch, var(--ink-300) 38%, transparent);
     --smart-ok-fill: var(--sev-success-tint);
@@ -262,7 +262,7 @@
     font-size: var(--text-micro);
     font-weight: 600;
     line-height: 1;
-    color: var(--ink-500);
+    color: var(--au-field-placeholder);
     box-shadow: inset 0 0 0 1px
       color-mix(in oklch, var(--ink-500) 45%, transparent);
   }

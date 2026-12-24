@@ -246,7 +246,7 @@ button and a trailing unit or action. Joins the nearest Field.
 	{#if Icon || leading}
 		<span
 			data-slot="input-leading"
-			class="inline-flex shrink-0 items-center text-ink-500"
+			class="inline-flex shrink-0 items-center text-placeholder"
 			aria-hidden={Icon ? "true" : undefined}
 		>
 			{#if Icon}<Icon />{:else}{@render leading?.()}{/if}
@@ -299,6 +299,6 @@ button and a trailing unit or action. Joins the nearest Field.
 		>
 	{/if}
 	{#if trailing}
-		<span data-slot="input-trailing" class="-me-2 inline-flex shrink-0 items-center text-ink-500 group-[[data-readonly]:not([data-invalid],[data-disabled])]/input:me-[calc(-0.5rem*var(--au-readonly-box,1))]">{@render trailing()}</span>
+		<span data-slot="input-trailing" class="-me-2 inline-flex shrink-0 items-center text-placeholder group-[[data-readonly]:not([data-invalid],[data-disabled])]/input:me-[calc(-0.5rem*var(--au-readonly-box,1))]">{@render trailing()}</span>
 	{/if}
 </div>
