@@ -2028,6 +2028,8 @@
       inset-block: 100% auto !important;
       block-size: max(var(--au-radius-stage), var(--au-pinned-fade) + 1px);
       mask-position: 0 0 !important;
+      /* The line of `data-aurora-pinned="line"` is the first row here, not the last. */
+      border-block-end-width: 0 !important;
     }
 
     /* At a browser zoom of 90 or 110 % the bar's last row and the fade's first are half covered. A strip of the
@@ -2065,8 +2067,7 @@
 
     /* As on the sheet, the line is the first row of the box. */
     [data-slot="app-shell"][data-frame="tone"] [data-slot="app-shell-topbar"]::after {
-      border-block: 1px solid var(--au-pinned-edge, transparent) !important;
-      border-block-end-width: 0 !important;
+      border-block-start: 1px solid var(--au-pinned-edge, transparent);
     }
 
     [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-topbar"]::after {

@@ -846,7 +846,7 @@
 				// Pinned chrome below md: opaque, no line, no blur. The 1px edge is
 				// reserved at rest (transparent), so sticking moves no row by a
 				// pixel, and `data-aurora-pinned="line"` draws its line on it; the rows fade into the bar while they run beneath it.
-				stickNow && 'max-md:border-b border-transparent max-md:pinned-fade-below max-md:[--_pinned-border:1px]',
+				stickNow && 'max-md:border-b border-transparent max-md:pinned-fade-below [--_pinned-border:1px]',
 				stickNow && stuck && 'max-md:chrome-pinned'
 			]}
 		>
