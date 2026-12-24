@@ -1,5 +1,5 @@
 {
-  "why": "A pressed DrillLink takes one ink step and stays 24px wide when its label folds, QuietAction is that link, and a pressed host nudges its ChevronSlide. A neutral button reads its ground, hover and pressed ground from tokens of its own, a disabled one gives the ground back, and a busy one says that it is working: the empty state, the row, the selection bar, the icon button and the close button carry it. The popover, the combobox and the connection status hold a close or an icon button and grow with it.",
+  "why": "A pressed DrillLink takes one ink step and stays 24px wide when its label folds, QuietAction is that link, and a pressed host nudges its ChevronSlide. A neutral button reads its ground, hover and pressed ground from tokens of its own, a disabled one gives the ground back, and a busy one says that it is working: the empty state, the row, the selection bar, the icon button and the close button carry it. The popover, the combobox and the connection status hold a close or an icon button, the form footer and the action bar a Button that says it is busy, and grow with it.",
   "entries": {
     "chevron-slide": 111,
     "close-button": 680,
@@ -8,9 +8,11 @@
     "drill-link": 306,
     "empty-state": 1051,
     "entity-row": 1037,
+    "form-footer": 847,
     "icon-button": 482,
     "popover": 1768,
     "quiet-action": 308,
-    "selection-bar": 1058
+    "selection-bar": 1066,
+    "sticky-action-bar": 294
   }
 }
