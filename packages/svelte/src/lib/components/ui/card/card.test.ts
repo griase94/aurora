@@ -50,6 +50,28 @@ describe("Card", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 
+  it("marks an aside without a title only where there is a first line to stand on", () => {
+    const untitled = (props: ComponentProps<typeof Host>) => {
+      const has = card(props).root.hasAttribute("data-untitled");
+      cleanup();
+      return has;
+    };
+    expect(untitled({ parts: ["aside", "content"] })).toBe(true);
+    expect(untitled({ parts: ["aside"] })).toBe(false);
+    expect(untitled({ parts: ["aside", "content"], inset: "none" })).toBe(
+      false,
+    );
+    expect(untitled({ title: "Lease", parts: ["aside", "content"] })).toBe(
+      false,
+    );
+  });
+
+  it("has a chevron only as a link", () => {
+    const { root } = card({ title: "Lease" });
+    expect(root.querySelector('[data-slot="chevron-slide"]')).toBeNull();
+    expect(root.hasAttribute("data-chevron-host")).toBe(false);
+  });
+
   it("the title is a heading of level 2, or the level a caller names", () => {
     card({ title: "Lease" });
     expect(
@@ -93,6 +115,9 @@ describe("Card", () => {
     expect(links).toHaveLength(1);
     const link = links[0]!;
     expect(link.textContent).toBe("Lease");
+    // The sign that the card opens is drawn, never read.
+    const chevron = link.querySelector('[data-slot="chevron-slide"]')!;
+    expect(chevron.getAttribute("aria-hidden")).toBe("true");
     expect(link.getAttribute("href")).toBe("#lease");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(screen.getByRole("heading", { name: "Lease" }).contains(link)).toBe(

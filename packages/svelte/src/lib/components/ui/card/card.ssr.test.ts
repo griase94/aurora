@@ -17,7 +17,7 @@ describe("Card on the server", () => {
   it("sends one link that works before the script", () => {
     const out = html({ title: "Lease", href: "/leases/12", parts: ["aside"] });
     expect(out.match(/<a[\s>]/g)).toHaveLength(1);
-    expect(out).toMatch(/<a[^>]*href="\/leases\/12"[^>]*>Lease<\/a>/);
+    expect(out).toMatch(/<a[^>]*href="\/leases\/12"[^>]*>Lease<span/);
   });
 
   it("sends no empty head", () => {

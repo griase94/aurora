@@ -19,16 +19,17 @@
 		/** One quiet line under the title; a snippet for marked-up text. */
 		description?: string | Snippet;
 		/**
-		 * At the end of the title's line: one quiet action or one figure. It moves
-		 * under the title where the two do not fit side by side.
+		 * At the end of the title's line: one quiet action or one figure. It goes
+		 * under the text where the title would keep less than 12rem beside it.
+		 * Without a title it stands on the first line of the content.
 		 */
 		aside?: Snippet;
 		/** The buttons at the card's foot. They start at the content's edge and wrap. */
 		actions?: Snippet;
 		/**
 		 * `regular` (default): 24px, 16px on a phone. `compact`: 16px everywhere.
-		 * `none`: a list or a table runs to the card's edge, and the head and the
-		 * foot keep their inset.
+		 * `none`: a list or a table runs to the card's edge, the lines between its
+		 * rows from the inset to that edge; the head and the foot keep their inset.
 		 */
 		inset?: CardInset;
 		/** Attributes of the link in the title, such as `target`; only with `href`. */
@@ -40,7 +41,8 @@
 					/** What the card is about, as its heading; a snippet for marked-up text. */
 					title: string | Snippet;
 					/**
-					 * Makes the whole card one link, named by the title. Buttons, links and
+					 * Makes the whole card one link, named by the title, with a quiet chevron
+					 * after its last word. Buttons, links and
 					 * fields inside the card keep working; everything beside them follows
 					 * the link. Needs a title.
 					 */
@@ -68,6 +70,7 @@
 	import { cn } from "../../../utils.js";
 	import { CONTROL_ROW_SCOPE } from "../_shared/control-size.js";
 	import { CARD_SURFACE } from "../card-class.js";
+	import { ChevronSlide } from "../chevron-slide/index.js";
 
 	let {
 		ref = $bindable(null),
@@ -88,6 +91,8 @@
 	const look = $derived<CardHeading>(heading ?? "title");
 	/** The title is the link: an empty one leaves nothing to press or to name. */
 	const linked = $derived(!!(title && href));
+	/** An aside with no words in the head: it stands on the content's first line. */
+	const untitled = $derived(!!(aside && children && !title && !description && inset !== "none"));
 
 	// Read from the page, not from a context: a dialog opened from a card is
 	// its child in the code and stands beside it in the page.
@@ -113,6 +118,8 @@
 	data-heading={look}
 	data-inset={inset}
 	data-link={linked ? "" : undefined}
+	data-untitled={untitled ? "" : undefined}
+	data-chevron-host={linked ? "" : undefined}
 	class={cn(
 		"au-card",
 		CARD_SURFACE,
@@ -131,7 +138,7 @@
 						<svelte:element this={`h${headingLevel}`} data-slot="card-title" class="title">
 							{#if linked}
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
-								<a {...linkProps} {href} data-slot="card-link" class={cn("link", linkProps?.class)}>{@render words()}</a>
+								<a {...linkProps} {href} data-slot="card-link" class={cn("link", linkProps?.class)}>{@render words()}<span class="opens"><ChevronSlide /></span></a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							{:else}
 								{@render words()}
@@ -221,23 +228,18 @@
 			padding-block-end: max(0.5rem, var(--_card-over));
 			border-block-end: 1px solid var(--au-edge-hairline);
 		}
-		/* No wider than its words and never asked to be under 10rem: a short title
-		   shares its line on a phone, a long one wraps before the aside moves. */
+		/* The words take all that the aside leaves. What decides whether the aside
+		   stays beside them is the automatic minimum of a flex item: the lesser of
+		   its width, 12rem, and its narrowest content, which is the title unwrapped.
+		   So a short title shares its line on a phone, and one that would be
+		   squeezed below 12rem gets the line for itself. */
 		.text {
-			flex: 1e9 1 min(10rem, calc(100% - 3.5rem));
-			min-inline-size: 0;
-			max-inline-size: max-content;
-		}
-		/* The room between the two. It takes all that the words leave, so on the
-		   title's line the aside is as wide as what it holds. Alone on a line of its
-		   own, under the text, the aside takes the whole line: that tells it apart. */
-		.head::before {
-			content: "";
-			order: 1;
-			flex: 1e5 1 0px;
-			margin-inline-start: -0.75rem;
+			inline-size: min(12rem, calc(100% - 3.5rem));
+			flex: 1e9 1 0px;
 		}
 		.title {
+			inline-size: max-content;
+			max-inline-size: 100%;
 			margin: 0;
 			font-size: var(--_card-size);
 			font-weight: 600;
@@ -257,7 +259,8 @@
 			color: var(--caps-label-ink, var(--au-ink-2));
 		}
 		.description {
-			max-inline-size: 65ch;
+			inline-size: max-content;
+			max-inline-size: min(100%, 65ch);
 			margin: 0;
 			font-size: var(--text-body);
 			line-height: var(--text-body--line-height);
@@ -265,7 +268,10 @@
 			text-wrap: pretty;
 			overflow-wrap: break-word;
 		}
+		/* Under a title it wraps to the room there is and asks for none. */
 		.title + .description {
+			inline-size: auto;
+			contain: inline-size;
 			margin-block-start: 0.25rem;
 		}
 
@@ -275,7 +281,6 @@
 			--_card-back: 0.25rem;
 			display: grid;
 			grid-template-columns: auto minmax(0, 1fr);
-			order: 2;
 			flex: 1 1 auto;
 			min-inline-size: 0;
 			max-inline-size: 100%;
@@ -316,6 +321,12 @@
 		.aside-parts:has(> :global(:is([data-slot="icon-button"][data-look="ghost"], [data-slot="row-actions-trigger"]):last-child)) {
 			margin-inline-end: -0.5rem;
 		}
+		/* Its ground under a pointer stays 12px from the title. */
+		.head:has(
+				> .aside > .aside-parts > :global(:is([data-look^="ghost"], [data-look^="link"])[data-slot="button"]:first-child)
+			) {
+			column-gap: 1.5rem;
+		}
 		/* Alone in the head there is no line to keep to. */
 		.aside:first-child {
 			--_card-back: 0px;
@@ -333,6 +344,39 @@
 		.head + .content {
 			margin-block-start: var(--au-card-head-gap, var(--_card-head-gap));
 		}
+		/* An aside without a title: a column beside the content, on its first line.
+		   A figure has the line of the text there, a control is centred on it. */
+		.au-card[data-untitled] {
+			--_card-size: var(--text-lead);
+			--_card-leading: var(--text-lead--line-height);
+			display: grid;
+			grid-template: 1fr auto / minmax(0, 1fr) fit-content(50%);
+			column-gap: 0.75rem;
+		}
+		.au-card[data-untitled] > .head {
+			grid-area: 1 / 2;
+			align-self: start;
+			padding: 0;
+			border: 0;
+		}
+		.au-card[data-untitled] > .content {
+			grid-area: 1 / 1;
+			margin-block-start: 0;
+		}
+		.au-card[data-untitled] > .actions {
+			grid-column: 1 / -1;
+		}
+		.au-card[data-untitled] > .head > .aside {
+			line-height: var(--_card-line);
+		}
+		.au-card[data-untitled]
+			> .head
+			> .aside:has(:global(:is(button, [data-slot="button"], [data-slot="icon-button"], [data-slot="switch"]))) {
+			margin-block: calc(-1 * var(--_card-over));
+		}
+		.au-card[data-untitled] > .head > .aside::after {
+			content: none;
+		}
 		/* To the edge: clipped just inside the ring, so nothing paints over it.
 		   A clip path, because an overflow of its own could hold a sticky head. */
 		.au-card[data-inset="none"] > .content {
@@ -346,6 +390,16 @@
 				var(--_card-start) 1px var(--_card-end) round var(--_card-round-start) var(--_card-round-start)
 					var(--_card-round-end) var(--_card-round-end)
 			);
+		}
+		/* One rule for the lines between rows, a table's like a list's: from the
+		   text to the edge. */
+		.au-card[data-inset="none"]
+			> .content
+			:global(.au-table[data-variant="plain"] :is(tbody, thead) :is(th, td):last-child::after),
+		.au-card[data-inset="none"]
+			> .content
+			:global(.au-table[data-variant="plain"] tfoot tr:first-child > :is(th, td):last-child::before) {
+			inset-inline-end: 0;
 		}
 		.au-card[data-inset="none"] > .content:first-child {
 			--_card-start: 1px;
@@ -384,6 +438,19 @@
 			outline: none;
 			transition: color var(--dur-fast) var(--ease-out);
 			-webkit-tap-highlight-color: transparent;
+		}
+		/* It says at rest that the card opens. After the last word, so the place is
+		   the same with a figure, a button or nothing at the end of the line. The
+		   link's padding holds its room: it cannot wrap away from that word. */
+		.link {
+			padding-inline-end: 1.25rem;
+		}
+		.opens {
+			position: absolute;
+			display: inline-flex;
+			margin-block-start: calc((var(--_card-line) - 1rem) / 2);
+			margin-inline-start: 0.25rem;
+			color: var(--au-ink-3);
 		}
 		.link::after {
 			content: "";
@@ -448,6 +515,9 @@
 				forced-color-adjust: none;
 				color: LinkText;
 			}
+			.opens {
+				color: inherit;
+			}
 			.link:focus-visible::after {
 				outline-color: CanvasText;
 			}
@@ -467,15 +537,32 @@
 			.au-card[data-inset="none"] > .content {
 				clip-path: none;
 			}
-			.actions {
+			.actions,
+			.opens {
 				display: none;
+			}
+			.link {
+				padding-inline-end: 0;
 			}
 		}
 	}
 
-	/* A list in a card has no surface of its own, also through a plain wrapper; one
-	   on another surface inside keeps it. Over the list's own utilities. */
+	/* Over the utilities of what a card hosts: the padding of a button in the aside,
+	   and a list's surface. A list in a card has no surface of its own, also through a plain wrapper; one
+	   on another surface inside keeps it. */
 	@layer utilities {
+		/* A button without an edge of its own is read by its words: they end where a
+		   figure ends, and start where the title starts once it stands under it.
+		   Its padding is 12px here, so its ground stays inside the narrowest inset. */
+		.aside-parts > :global(:is([data-look^="ghost"], [data-look^="link"])[data-slot="button"]) {
+			padding-inline: 0.75rem;
+		}
+		.aside-parts > :global(:is([data-look^="ghost"], [data-look^="link"])[data-slot="button"]:first-child) {
+			margin-inline-start: calc(-0.75rem - 1px);
+		}
+		.aside-parts > :global(:is([data-look^="ghost"], [data-look^="link"])[data-slot="button"]:last-child) {
+			margin-inline-end: calc(-0.75rem - 1px);
+		}
 		.au-card[data-inset="none"]
 			> .content
 			:global(
