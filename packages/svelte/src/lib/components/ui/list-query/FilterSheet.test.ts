@@ -99,4 +99,48 @@ describe("FilterSheet", () => {
     const again = await screen.findByTestId("list-query-sheet-apply");
     await vi.waitFor(() => expect(again.textContent?.trim()).toBe("Anzeigen"));
   });
+
+  const amount = (end: "min" | "max") =>
+    vi.waitFor(() => {
+      const el = document.querySelector<HTMLInputElement>(`[data-testid$="-betrag-${end}"]`);
+      expect(el).not.toBeNull();
+      return el!;
+    });
+  const type = async (el: HTMLInputElement, value: string) => {
+    el.focus();
+    await fireEvent.input(el, { target: { value } });
+  };
+
+  it("stays open on an amount it refuses, and focuses that field", async () => {
+    const onApply = sheet("", () => 12);
+    const min = await amount("min");
+    await type(min, "zwölf");
+    await fireEvent.blur(min);
+    const apply = screen.getByTestId("list-query-sheet-apply");
+    apply.focus();
+    await fireEvent.click(apply);
+    expect(onApply).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(min);
+    expect(document.getElementById(min.getAttribute("aria-describedby")!)?.textContent).toBeTruthy();
+    // Corrected, the same press applies it.
+    await type(min, "12");
+    await fireEvent.click(apply);
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ betrag: { kind: "money-range", min: 1200, max: undefined } });
+  });
+
+  it("stays open on a range that ends below its start", async () => {
+    const onApply = sheet("betragMin=5000", () => 12);
+    const max = await amount("max");
+    await type(max, "20");
+    await fireEvent.click(screen.getByTestId("list-query-sheet-apply"));
+    expect(onApply).not.toHaveBeenCalled();
+    expect(max.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("takes an amount whose field still has the focus, as on a phone", async () => {
+    const onApply = sheet("", () => 12);
+    await type(await amount("max"), "20");
+    await fireEvent.click(screen.getByTestId("list-query-sheet-apply"));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ betrag: { kind: "money-range", min: undefined, max: 2000 } });
+  });
 });
