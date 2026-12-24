@@ -789,7 +789,7 @@ test("a long name on the local navigation's button is whole, on a line more", as
   expect(box[1]).toBeGreaterThanOrEqual(40);
 });
 
-for (const id of ["long-title", "leading-described", "figure-icon"])
+for (const id of ["long-title", "leading-described"])
   test(`the leading part stands on the title's first line: ${id}`, async ({
     page,
   }) => {

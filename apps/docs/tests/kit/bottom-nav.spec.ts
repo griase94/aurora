@@ -228,8 +228,8 @@ test("under 19rem every label is hidden together; at 320 px all show", async ({
   for (const w of wide) expect(w).toBeGreaterThan(1);
 });
 
-for (const width of [160, 195]) {
-  test(`a phone zoomed to 200 %, ${width} px of bar: no icon, count or action covers another`, async ({
+for (const width of [160, 195, 240, 280]) {
+  test(`a narrow bar, ${width} px on a zoomed phone: no icon, count or action covers another`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 600, height: 400 });

@@ -8,8 +8,8 @@ export type BottomCell = { kind: "item"; item: NavItem } | { kind: "more" };
 /** How a navigation tree divides over a bottom bar. */
 export interface BottomNavSplit {
   /**
-   * The items that get a cell: those named in `bottomItems` with both an href
-   * and an icon, less any moved behind More to centre the action.
+   * The items that get a cell: those named in `bottomItems` with an href, less
+   * any moved behind More to centre the action.
    */
   cells: NavItem[];
   /** True when something reachable is not reached through a cell, so the bar needs a More button. */

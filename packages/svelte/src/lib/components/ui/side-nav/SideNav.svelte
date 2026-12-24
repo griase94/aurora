@@ -970,9 +970,10 @@
 			font-variant-numeric: tabular-nums;
 			line-height: 1;
 		}
-		/* On a filled current row a tint would melt into the row: the count stands on the raised surface. */
+		/* On a filled current row a tint would melt into the row: the count stands on the raised surface.
+		   A shell whose mark is that surface itself hands in --_count-on-mark. */
 		.side-nav:not([data-nav-mark="bar"]) [data-current] > [data-slot="side-nav-badge"][data-variant="count"] {
-			background: var(--au-surface-raised);
+			background: var(--_count-on-mark, var(--au-surface-raised));
 		}
 		[data-slot="side-nav-badge"][data-variant="dot"] {
 			position: absolute;

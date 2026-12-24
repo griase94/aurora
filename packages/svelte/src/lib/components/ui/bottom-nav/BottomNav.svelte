@@ -529,7 +529,8 @@
 			--_action-light-press: var(--_action-light);
 		}
 
-		/* ── Narrow bar: every label leaves together, never half the bar labelled ── */
+		/* ── Narrow bar: every label leaves together, never half the bar labelled, and a count becomes a dot: "99+"
+		   would reach over the icon beside it ── */
 		@container bottom-nav (inline-size < 19rem) {
 			[data-slot="bottom-nav-label"] {
 				position: absolute;
@@ -545,18 +546,6 @@
 			[data-action-look="tint"] [data-slot="bottom-nav-action"] {
 				--_action-label: 0rem;
 			}
-		}
-
-		/* ── A phone zoomed to 200 %: a cell is hardly wider than its icon. A count becomes a dot and the centre
-		   action gives way to 44 px, so nothing covers its neighbour or runs out of the bar ── */
-		@container bottom-nav (inline-size < 15rem) {
-			[data-slot="bottom-nav-row"] {
-				padding-inline: 0;
-			}
-			[data-slot="bottom-nav-action"] {
-				--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min)) !important;
-				inline-size: calc(var(--_action-size) + 0.25rem);
-			}
 			[data-slot="bottom-nav-badge"] {
 				inset-block-start: 0.1875rem;
 				inset-inline-start: calc(50% + 0.375rem);
@@ -568,6 +557,18 @@
 				background: var(--_badge-mark);
 				color: transparent;
 				font-size: 0;
+			}
+		}
+
+		/* ── A phone zoomed to 200 %: a cell is hardly wider than its icon. The centre action gives way to 44 px,
+		   so nothing covers its neighbour or runs out of the bar ── */
+		@container bottom-nav (inline-size < 15rem) {
+			[data-slot="bottom-nav-row"] {
+				padding-inline: 0;
+			}
+			[data-slot="bottom-nav-action"] {
+				--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min)) !important;
+				inline-size: calc(var(--_action-size) + 0.25rem);
 			}
 		}
 

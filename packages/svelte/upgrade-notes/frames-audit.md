@@ -1,10 +1,10 @@
 # Counts on the current item, the panel's foot and the page head's icon stand where they belong
 
-- On the current item of `SideNav`, `BottomNav` and the shell's top links the count stands on the raised surface. Before, its tint melted into the item's fill.
+- On the current item of `SideNav`, `BottomNav` and the shell's top links the count stands on the raised surface. Before, its tint melted into the item's fill. With `navMark="ink"` on the sheet's ground in Light the item itself is raised, and the count keeps its tint.
 - A `ghost` Button in the shell's `navFoot` is one more row of the panel: the rows' inset, gap, icon size and weight. Classes an app added to line it up by hand can go.
 - An item of `bottomItems` without an icon shows its first letter and warns in development. Before, it was left out, so a link that was missing may appear.
 - `PageHeader` puts its leading part on the title's first line, also when the title takes several.
-- In a bottom bar narrower than 15rem, a phone zoomed to 200 %, a count is a dot and the centre action is 44 px wide.
+- In a bottom bar narrower than 19rem, where the labels leave, a count is a dot. Under 15rem, a phone zoomed to 200 %, the centre action is 44 px wide.
 - Find: `grep -rnE "navFoot|bottomItems|leading=" src`.
 - Do: give every item of `bottomItems` an icon.
 - Check: the navigation with a count on the current page, on a desktop and on a phone.
@@ -48,20 +48,34 @@
     {
       "components": ["bottom-nav"],
       "look": "changed",
-      "was": "The outer cells of the bottom bar reached the window's edge.",
-      "now": "The row keeps 6 px at both ends, so a long word stands off the edge at 320 px.",
+      "was": "The outer cells of the bottom bar reached the window's edge, and the centre action's column was at least 64 px wide.",
+      "now": "The row keeps 6 px at both ends, so a long word stands off the edge at 320 px, and the column is at least 60 px wide.",
       "keep": {
-        "css": "[data-slot=\"bottom-nav-row\"] { padding-inline: 0; }"
+        "css": [
+          "[data-slot=\"bottom-nav\"] [data-slot=\"bottom-nav-row\"][data-slot] { padding-inline: 0; }",
+          "[data-slot=\"bottom-nav\"] [data-slot=\"bottom-nav-action\"][data-slot] { min-inline-size: 4rem; }"
+        ]
+      },
+      "design": ["navigation"]
+    },
+    {
+      "components": ["bottom-nav"],
+      "look": "changed",
+      "was": "In a bottom bar narrower than 19rem a count kept its figures and could cover the icon beside it.",
+      "now": "It is a dot there, and under 15rem the centre action is 44 px wide.",
+      "keep": {
+        "none": "defect",
+        "why": "On a zoomed phone the bar's parts lay over each other."
       },
       "design": ["navigation"]
     },
     {
       "components": ["app-shell"],
       "look": "changed",
-      "was": "With `actionLook=\"raised\"` words stayed readable beside the button, above the bar.",
-      "now": "The fade over the bottom bar starts as much higher as the button stands out.",
+      "was": "Beside a centre action that stands out of the bottom bar, words of the page stayed readable above the bar.",
+      "now": "The fade over the bar starts as much higher as the action stands out: a few pixels with `actionLook=\"tint\"`, 20 px with `\"raised\"`.",
       "keep": {
-        "css": "[data-slot=\"app-shell-bottom-bar\"] { --au-pinned-fade: 24px; }"
+        "css": "[data-slot=\"app-shell-bottom-bar\"][data-slot] { --au-pinned-fade: var(--_fade); }"
       },
       "design": ["navigation", "edges"]
     },
@@ -71,7 +85,7 @@
       "was": "With `frame=\"sheet\"` and `\"tone\"` the line that shows a page is loading crossed the page's round corners.",
       "now": "It lies on the straight part of the page's upper edge.",
       "keep": {
-        "css": "[data-slot=\"app-shell-progress\"] { inset-inline: 0; border-radius: 0; }"
+        "css": "[data-slot=\"app-shell\"][data-frame][data-navigation] [data-slot=\"app-shell-progress\"][data-slot] { inset-inline: 0; border-radius: 0; }"
       },
       "story": "components-page-frames-appshell--pending",
       "design": ["navigation", "edges"]

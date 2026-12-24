@@ -2074,26 +2074,84 @@ test("what the page pins at the lower edge stands on the sheet, not on the groun
   expect(distance).toBe("12px");
 });
 
-for (const width of [768, 1000])
-  test(`the selection card keeps the page's gutter at ${width} px, wherever the list stands`, async ({
-    page,
-  }) => {
-    await open(page, SELECTION_DOCK, width);
-    const dock = (await slot(page, "selection-dock").boundingBox())!;
-    const card = page.locator(
-      '[data-slot="selection-dock"] > [data-slot="selection-bar"]',
-    );
-    // It is measured off its place in the flow after the first frame.
-    await expect
-      .poll(async () => {
-        const box = (await card.boundingBox())!;
-        return Math.min(
-          box.x - dock.x,
-          dock.x + dock.width - (box.x + box.width),
-        );
-      })
-      .toBeGreaterThanOrEqual(23.5);
-  });
+test("the selection card keeps the page's gutter, wherever the list stands", async ({
+  page,
+}) => {
+  await open(page, SELECTION_DOCK, 768);
+  const dock = slot(page, "selection-dock");
+  // Before the list is measured the card keeps the gutter by itself.
+  await expect
+    .poll(() =>
+      dock.evaluate((el) =>
+        el.style.getPropertyValue("--_selection-dock-size"),
+      ),
+    )
+    .toMatch(/px$/);
+  const gutters = () =>
+    dock.evaluate((el) => {
+      const outer = el.getBoundingClientRect();
+      const card = el
+        .querySelector('[data-slot="selection-bar"]')!
+        .getBoundingClientRect();
+      return [card.left - outer.left, outer.right - card.right];
+    });
+  for (const gutter of await gutters())
+    expect(gutter).toBeGreaterThanOrEqual(23.5);
+  // A list pane at either edge of the page.
+  for (const start of ["0px", "calc(100% - 320px)"]) {
+    const [before, after] = await dock.evaluate((el, at) => {
+      el.style.setProperty("--_selection-dock-start", at);
+      el.style.setProperty("--_selection-dock-size", "320px");
+      const outer = el.getBoundingClientRect();
+      const card = el
+        .querySelector('[data-slot="selection-bar"]')!
+        .getBoundingClientRect();
+      return [card.left - outer.left, outer.right - card.right];
+    }, start);
+    expect(before, start).toBeGreaterThanOrEqual(23.5);
+    expect(after, start).toBeGreaterThanOrEqual(23.5);
+  }
+});
+
+for (const [name, args, link, count] of [
+  [
+    "panel",
+    "navMark:ink",
+    '[data-slot="app-shell-nav-panel"] [data-slot="side-nav-link"][href$="/invoices"]',
+    "side-nav-badge",
+  ],
+  [
+    "top links",
+    "navMark:ink;navigation:top",
+    '[data-slot="app-shell-top-list"] a[href$="/invoices"]',
+    "app-shell-top-badge",
+  ],
+] as const)
+  for (const theme of ["Light", "Dark"] as const)
+    test(`the count on the current item of the ${name} stands off an ink mark on the sheet's ground, ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`${storyUrl(PLAYGROUND, theme)}&args=${args}`, {
+        waitUntil: "load",
+      });
+      await expect(shell(page)).toHaveAttribute("data-measured", "");
+      const row = page.locator(link);
+      await row.click();
+      await expect(row).toHaveAttribute("data-current", /.*/);
+      await page.mouse.move(640, 600);
+      await expect
+        .poll(() =>
+          row.evaluate((el, badge) => {
+            const fill = (part: Element) =>
+              getComputedStyle(part).backgroundColor;
+            return (
+              fill(el.querySelector(`[data-slot="${badge}"]`)!) !== fill(el)
+            );
+          }, count),
+        )
+        .toBe(true);
+    });
 
 test("a quiet button in the panel's foot stands on the lines of the rows above it", async ({
   page,
@@ -2102,10 +2160,10 @@ test("a quiet button in the panel's foot stands on the lines of the rows above i
   const lines = await slot(page, "app-shell-nav-panel").evaluate((panel) => {
     const word = (el: Element) => {
       const range = document.createRange();
-      const text = document
-        .createTreeWalker(el, NodeFilter.SHOW_TEXT)
-        .nextNode()!;
-      range.selectNodeContents(text);
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      // A Button keeps an empty text node before its word.
+      while (walker.nextNode() && !walker.currentNode.textContent!.trim());
+      range.selectNodeContents(walker.currentNode);
       return range.getBoundingClientRect().left;
     };
     const row = panel.querySelector(

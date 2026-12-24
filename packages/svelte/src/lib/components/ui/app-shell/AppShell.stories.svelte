@@ -263,7 +263,7 @@
 	{#if s.layout === "rail"}
 		<Button size="icon" variant="ghost" aria-label="Preferences"><SlidersHorizontal /></Button>
 	{:else}
-		<Button variant="ghost" class="justify-start"><SlidersHorizontal />Preferences</Button>
+		<Button variant="ghost"><SlidersHorizontal />Preferences</Button>
 	{/if}
 {/snippet}
 

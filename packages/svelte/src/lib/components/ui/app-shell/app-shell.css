@@ -733,7 +733,7 @@
   /* A quiet button in the foot is one more row of the panel: the rows' inset, gap, icon and weight. The rail
      keeps its icon buttons. `!important` because a Button dresses itself in utilities. */
   [data-slot="app-shell-nav-panel"]:not([data-layout="rail"]) > [data-slot="app-shell-nav-foot"] > [data-slot="button"][data-variant="ghost"]:not([data-button-size="icon"]) {
-    justify-content: flex-start;
+    justify-content: flex-start !important;
     gap: 0.75rem !important;
     min-block-size: var(--au-row-h) !important;
     /* Less the Button's own transparent border. */
@@ -987,7 +987,7 @@
 
   /* A tint would melt into the current link's fill: its count stands on the raised surface. */
   [data-slot="app-shell"]:not([data-nav-mark="bar"]) [data-slot="app-shell-top-list"] a[data-current] > [data-slot="app-shell-top-badge"] {
-    background: var(--au-surface-raised);
+    background: var(--_count-on-mark, var(--au-surface-raised));
   }
 
   [data-slot="app-shell"][data-nav-mark="bar"] [data-slot="app-shell-top-list"] a[data-current]::before {
@@ -1513,6 +1513,13 @@
     /* The top links lie on the ground too: their neutral mark takes the panel's. */
     [data-slot="app-shell"][data-frame="sheet"][data-nav-mark="ink"] [data-slot="app-shell-top-nav"] {
       --_active: var(--au-app-shell-nav-active-fill, light-dark(var(--au-surface-raised), var(--au-surface-sunken)));
+    }
+
+    /* In Light that mark is the raised surface a count would stand on: there the count keeps its tint. Set on
+       the count itself, which holds the tint; a rail's flyout is a layer of its own with a mark of its own. */
+    [data-slot="app-shell"][data-frame="sheet"][data-nav-mark="ink"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="side-nav-badge"]:not([data-slot="side-nav-flyout"] *),
+    [data-slot="app-shell"][data-frame="sheet"][data-nav-mark="ink"] [data-slot="app-shell-top-badge"] {
+      --_count-on-mark: light-dark(var(--_badge-tint), var(--au-surface-raised));
     }
 
     /* The gap is the column's, so the page and the bar over it answer to one width: the sheet's. */
