@@ -42,14 +42,6 @@ afterEach(() => {
 });
 
 describe("ErrorSummary", () => {
-  it("takes no gap of the form while it lists nothing", async () => {
-    const { container, rerender } = render(ErrorSummary, { props: { items: [], class: "mb-4" } });
-    const live = container.querySelector('[data-slot="error-summary-live"]')!;
-    expect(live.className).toBe("absolute mb-4");
-    await rerender({ items: ITEMS, class: "mb-4" });
-    expect(live.className).toBe("mb-4");
-  });
-
   it("renders one block link per gap: the name, then the sentence", () => {
     render(ErrorSummary, { props: { items: ITEMS } });
     const links = screen.getAllByRole("link");
@@ -104,6 +96,24 @@ describe("ErrorSummary", () => {
     render(ErrorSummary, { props: { items: ITEMS, onjump } });
     await fireEvent.click(screen.getByRole("link", { name: /Beleg/ }));
     expect(onjump).toHaveBeenCalledWith(ITEMS[1]);
+  });
+
+  it("takes no room while empty, stays a live region, and takes its class once shown", async () => {
+    const view = render(ErrorSummary, {
+      props: { items: [], class: "mb-4" },
+    });
+    const box = view.container.querySelector(
+      '[data-slot="error-summary-live"]',
+    )!;
+    // Out of the flow, so a `gap` form gives it no row; never hidden.
+    expect(box.className).toBe("pointer-events-none absolute");
+    expect(box.querySelector('[role="status"]')).not.toBeNull();
+
+    await view.rerender({ items: ITEMS, class: "mb-4" });
+    expect(box.className).toBe("mb-4");
+
+    await view.rerender({ items: [], class: "mb-4" });
+    expect(box.className).toBe("pointer-events-none absolute");
   });
 
   it("announces once when the list appears and once per new refusal, not while a gap closes", async () => {
