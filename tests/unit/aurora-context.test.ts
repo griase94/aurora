@@ -706,6 +706,7 @@ spacing:
       "src/brand.css",
       ".sheet { --field-gap: 1px } .menu { --field-gap: 2px }",
     );
+    expect(run("check"), said()).toBe(0);
     put("src/brand.css", "");
     expect(run("check")).toBe(1);
     // A record from before the parts were read is not asked for them.
