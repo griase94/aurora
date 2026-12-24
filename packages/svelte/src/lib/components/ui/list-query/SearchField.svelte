@@ -483,7 +483,7 @@
 			     100 % text, so at normal text the count stays in the box on
 			     every phone, and from about 125 % on a 390 one it steps out
 			     (22rem moved it on 360 and 375 at 100 %). -->
-			<span class="shrink-0 px-1 text-meta font-medium text-ink-500 tabular-nums @max-[18rem]/sf:hidden" data-testid="list-query-field-count">{trailingCount}</span>
+			<span class="shrink-0 px-1 text-meta font-medium text-placeholder tabular-nums @max-[18rem]/sf:hidden" data-testid="list-query-field-count">{trailingCount}</span>
 		{/if}
 		{#if value}
 			<button

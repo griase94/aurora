@@ -4,6 +4,59 @@ import type { ClaimRecord } from "./RecordDetail.svelte";
 
 type Props = ComponentProps<typeof RecordDetail>;
 
+const INK = "#2b2b2b";
+/** A receipt, drawn: no photo has to ship. */
+function drawn(height: number, body: string, alt: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="${height}" viewBox="0 0 360 ${height}" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="16" fill="${INK}"><path fill="#fbfaf6" d="M0 0h360v${height}H0z"/>${body}</svg>`;
+  return {
+    url: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+    width: 360,
+    height,
+    alt,
+  };
+}
+const row = (y: number, what: string, price: string) =>
+  `<text x="32" y="${y}">${what}</text><text x="328" y="${y}" text-anchor="end">${price}</text>`;
+const middle = (y: number, text: string) =>
+  `<text x="180" y="${y}" text-anchor="middle" fill="#6b6b6b">${text}</text>`;
+const rule = (y: number) =>
+  `<path stroke="#b9b6ad" stroke-dasharray="6 5" d="M32 ${y}h296"/>`;
+const strong = (text: string) =>
+  `<g font-size="20" font-weight="700">${text}</g>`;
+const shop = (name: string) =>
+  `<text x="180" y="56" text-anchor="middle">${name}</text>`;
+
+/** `cut` is the photo that ends above the total. */
+function photo(cut = false) {
+  return drawn(
+    cut ? 236 : 372,
+    `${strong(shop("HOLLIS HARDWARE") + row(280, "TOTAL EUR", "48.60"))}${middle(84, "12 Mill Lane")}${middle(108, "12/09/2026 10:42")}${rule(136)}${row(172, "Wall paint 2.5 l x 2", "33.80")}${row(204, "Brush set", "14.80")}${rule(242)}${middle(328, "Paid by card")}`,
+    cut
+      ? "Receipt of Hollis Hardware, 12 September 2026: two tins of wall paint 33.80, a brush set 14.80. The photo ends above the total."
+      : "Receipt of Hollis Hardware, 12 September 2026: two tins of wall paint 33.80, a brush set 14.80, total 48.60 euros, paid by card",
+  );
+}
+
+/** A till roll far taller than wide: the page shows it whole and small, the file large. */
+function roll() {
+  const items: [what: string, price: string][] = [
+    ["Projector lamp", "11,890.00"],
+    ["Extension lead 5 m", "24.90"],
+    ["Extension lead 10 m", "38.50"],
+    ["HDMI cable 10 m", "64.00"],
+    ["Lamp housing", "212.40"],
+    ["Air filter", "31.80"],
+    ["Mounting plate", "44.07"],
+    ["Courier, insured", "40.00"],
+  ];
+  const lines = items.map(([what, price], i) => row(180 + i * 64, what, price));
+  return drawn(
+    960,
+    `${strong(shop("AUDIO VISUAL SUPPLIES") + row(780, "TOTAL EUR", "12,345.67"))}${middle(84, "Unit 7, Ferry Wharf")}${middle(108, "10/09/2026 16:05")}${rule(136)}${lines.join("")}${rule(730)}${middle(850, "Paid by card")}${middle(882, "Order 77120394")}`,
+    "Receipt of Audio Visual Supplies, 10 September 2026: a projector lamp, two extension leads, an HDMI cable and parts, total 12,345.67 euros, paid by card",
+  );
+}
+
 const claim: ClaimRecord = {
   reference: "CL-2026-0412",
   status: "new",
@@ -21,14 +74,21 @@ const claim: ClaimRecord = {
     name: "receipt-hardware-store.jpg",
     bytes: 1_840_000,
     href: "#receipt",
+    preview: photo(),
   },
   history: [
     { at: "2026-09-14T08:32:00Z", kind: "submitted", by: "Noor Castellan" },
   ],
 };
 
-const returned: ClaimRecord = {
+/** The same claim with a photo that says too little: what a return is for. */
+const unclear: ClaimRecord = {
   ...claim,
+  receipt: { ...claim.receipt!, preview: photo(true) },
+};
+
+const returned: ClaimRecord = {
+  ...unclear,
   status: "returned",
   history: [
     ...claim.history,
@@ -64,7 +124,7 @@ const noReceipt: ClaimRecord = {
   amountCents: 1_200,
   date: "2026-09-11",
   category: "Travel",
-  note: "The machine took coins only and printed nothing. The meeting's invitation shows the place and the day.",
+  note: "The machine took coins only and printed nothing. The meeting’s invitation shows the place and the day.",
   receipt: null,
   history: [
     { at: "2026-09-14T09:40:00Z", kind: "submitted", by: "Noor Castellan" },
@@ -97,7 +157,7 @@ const long: ClaimRecord = {
   ...returned,
   status: "checking",
   reference: "CL-2026-0398",
-  what: "Replacement projector lamp, two extension leads and a ten-metre HDMI cable for the members' evening in the old workshop",
+  what: "Replacement projector lamp, two extension leads and a ten-metre HDMI cable for the members’ evening in the old workshop",
   amountCents: 1_234_567,
   date: "2026-09-10",
   category: "Equipment and repairs",
@@ -108,9 +168,10 @@ const long: ClaimRecord = {
     iban: "GB33BUKB20201555555555",
   },
   receipt: {
-    name: "2026-09-10_invoice_audio-visual-supplies_order-77120394_projector-lamp.pdf",
-    bytes: 412_000,
+    name: "2026-09-10_receipt_audio-visual-supplies_order-77120394_projector-lamp.jpg",
+    bytes: 4_120_000,
     href: "#receipt",
+    preview: roll(),
   },
   history: [
     {
@@ -122,7 +183,7 @@ const long: ClaimRecord = {
       at: "2026-09-11T09:05:00Z",
       kind: "returned",
       by: "Imani Rookwood",
-      note: "The invoice is made out to you privately. Please ask the shop for one in the organisation's name, or add a line saying why that was not possible.",
+      note: "The invoice is made out to you privately. Please ask the shop for one in the organisation’s name, or add a line saying why that was not possible.",
     },
     {
       at: "2026-09-12T11:31:00Z",
@@ -151,10 +212,10 @@ export function states(demo: {
   };
   return {
     default: { ...base, claim },
-    returning: { ...base, claim, returning: true },
+    returning: { ...base, claim: unclear, returning: true },
     "return-refused": {
       ...base,
-      claim,
+      claim: unclear,
       returning: true,
       form: {
         ok: false,
