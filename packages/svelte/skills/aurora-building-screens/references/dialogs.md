@@ -26,11 +26,119 @@
 3. **Destructive confirms are alert dialogs** (`Dialog.Root alert`): no outside press, no drag,
    initial focus on cancel. With a field in it, `requireTyped` or one in `content`,
    it is on the field: filling it in is the next step.
-4. **Unsaved input asks before it is thrown away.** `onOpenChange(false)` on a dialog with
-   changed fields first asks (a `ConfirmDialog` or the app's discard guard), for every way of
-   closing: Esc, scrim, Back, drag, the close button.
+4. **Unsaved input asks before it is thrown away**, for every way of closing: Esc, scrim, Back,
+   the close button, and your own Cancel, which sets `open` itself. Copy the example below: the
+   setter of `open` asks, with a `ConfirmDialog` or the app's discard guard. When a check names
+   one dialog, look at every dialog of the app with a field in it.
 5. **Open state is `bind:open` / `onOpenChange`.** A dialog or sheet that must close on Back
    in every browser owns a history entry: `historyEntry="<key>"` on `Dialog.Content`,
    `Sheet.Content` or `BottomSheet`, which needs `AuroraRoot`'s `router`. `BottomSheet`'s
-   `isOpen` is the older form of this and deprecated.
+   `isOpen` is the older form of this and deprecated. Two known faults: on SvelteKit 3 the
+   entry stays behind after the dialog closed, so the next Back does nothing; and on a touch
+   phone the calendar of a `DateField` inside closes the dialog. In those two cases leave
+   `historyEntry` out and close in `beforeNavigate`, as the example does.
 6. **One primary action** in the footer, on the end side; cancel beside it.
+
+## A dialog that asks before typed input is lost
+
+`onOpenChange` tells you after the fact. A getter and a setter on `bind:open` can refuse: every
+way of closing ends in your setter.
+
+```svelte
+<script lang="ts">
+  import { tick, untrack } from "svelte";
+  import { beforeNavigate } from "$app/navigation";
+  import { Button } from "@aurora/svelte/button";
+  import { ConfirmDialog } from "@aurora/svelte/confirm-dialog";
+  import { DateField } from "@aurora/svelte/date-field";
+  import * as Dialog from "@aurora/svelte/dialog";
+  import { FieldGroup } from "@aurora/svelte/field-group";
+  import { Input } from "@aurora/svelte/input";
+
+  type Entry = { title: string; date: string };
+  type Props = { open?: boolean; entry: Entry; onsave: (entry: Entry) => void };
+  let { open = $bindable(false), entry, onsave }: Props = $props();
+
+  let form = $state<HTMLFormElement>();
+  let draft = $state<Entry>({ title: "", date: "" });
+  let start = "";
+  let asking = $state(false);
+  let lastField: HTMLElement | null = null;
+
+  // Every opening starts from the entry as it is now.
+  $effect.pre(() => {
+    if (!open) return;
+    untrack(() => {
+      draft = { ...entry };
+      start = JSON.stringify(draft);
+    });
+  });
+
+  // A half-typed date or time leaves its value empty: only the field itself knows.
+  const halfTyped = (el: Element) =>
+    el instanceof HTMLInputElement && (el.validity.badInput || el.validity.customError);
+  const changed = () =>
+    JSON.stringify(draft) !== start || [...(form?.elements ?? [])].some(halfTyped);
+
+  // Every way to close ends here.
+  function setOpen(next: boolean) {
+    if (!next && changed()) asking = true;
+    else open = next;
+  }
+  // Back closes the dialog, not the page under it. On a reload the browser asks.
+  beforeNavigate(({ cancel, willUnload }) => {
+    if (!open || (willUnload && !changed())) return;
+    cancel();
+    if (!willUnload) setOpen(false);
+  });
+  // The question closes first: closed together, neither gives the focus back.
+  const discard = () => void tick().then(() => (open = false));
+
+  function save(event: SubmitEvent) {
+    event.preventDefault();
+    onsave({ ...draft });
+    open = false; // past setOpen: what is saved is not lost
+  }
+</script>
+
+<Dialog.Root bind:open={() => open, setOpen}>
+  <Dialog.Content dragToDismiss={false}>
+    <Dialog.Header><Dialog.Title>Entry</Dialog.Title></Dialog.Header>
+    <!-- A press outside takes the focus away before the question opens. -->
+    <form
+      id="entry-form"
+      bind:this={form}
+      onsubmit={save}
+      onfocusin={(e) => (lastField = e.target as HTMLElement)}
+    >
+      <Dialog.Body class="form-rows">
+        <FieldGroup label="Title" for="entry-title">
+          <Input id="entry-title" bind:value={draft.title} />
+        </FieldGroup>
+        <FieldGroup label="Date" for="entry-date">
+          <DateField id="entry-date" bind:value={draft.date} />
+        </FieldGroup>
+      </Dialog.Body>
+    </form>
+    <Dialog.Footer>
+      <Button variant="ghost" onclick={() => setOpen(false)}>Cancel</Button>
+      <Button type="submit" form="entry-form">Save</Button>
+    </Dialog.Footer>
+    <ConfirmDialog
+      bind:open={asking}
+      title="Discard this entry?"
+      consequence="What you typed is not saved."
+      confirmLabel="Discard"
+      messages={{ cancel: "Keep editing" }}
+      onConfirm={discard}
+      contentProps={{ returnFocus: () => lastField }}
+    />
+  </Dialog.Content>
+</Dialog.Root>
+```
+
+- Set `open = false` before a `goto` or a redirect of your own: while the dialog is open,
+  `beforeNavigate` holds every navigation back.
+- Test each way of closing with something typed: Esc, the close button, a press outside, Cancel,
+  Back. Do it on a touch phone too, with a date picker opened in the dialog: a mouse does not show
+  those faults.
