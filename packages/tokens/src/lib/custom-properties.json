@@ -424,13 +424,16 @@
     "--au-pill-on-ground": {
       "source": "core.css"
     },
-    "--au-pill-on-ground-hover": {
-      "source": "core.css"
-    },
     "--au-pill-on-ink": {
       "source": "core.css"
     },
     "--au-pill-on-ring": {
+      "source": "core.css"
+    },
+    "--au-pill-on-ring-hover": {
+      "source": "core.css"
+    },
+    "--au-pill-on-ring-press": {
       "source": "core.css"
     },
     "--au-pinned-fade": {

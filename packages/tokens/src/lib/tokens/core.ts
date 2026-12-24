@@ -1005,15 +1005,23 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
   core(
     "Pill",
-    "au-pill-on-ground-hover",
-    "color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-primary-tint-hover))",
-    "ground of a chosen pill under a pointer: a step deeper, nothing under the fill",
-  ),
-  core(
-    "Pill",
     "au-pill-on-ring",
     "inset 0 0 0 var(--au-chosen-ring) color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-edge))",
     "ring of a chosen pill (>= 3:1 on card), none under the fill",
+    { type: "shadow" },
+  ),
+  core(
+    "Pill",
+    "au-pill-on-ring-hover",
+    "inset 0 0 0 var(--au-chosen-ring) color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-text))",
+    "ring of a chosen pill under a pointer: the chosen ink, so its ground and its contrast stay",
+    { type: "shadow" },
+  ),
+  core(
+    "Pill",
+    "au-pill-on-ring-press",
+    "var(--au-pill-on-ring-hover), inset 0 2px 4px -1px color-mix(in srgb, transparent var(--au-chosen-fill), color-mix(in srgb, var(--au-selected-text) 45%, transparent))",
+    "a chosen pill held: the hover ring and a shade inside its upper edge",
     { type: "shadow" },
   ),
   core(

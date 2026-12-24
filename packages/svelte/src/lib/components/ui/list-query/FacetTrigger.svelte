@@ -76,7 +76,8 @@
 	 */
 	const TONE: Record<TriggerTone | 'off', string> = {
 		off: 'bg-card text-ink-700 shadow-(--pill-edge-ring) hover:bg-(--pill-fill-hover) hover:text-ink-900',
-		a: PILL_ON_LOOK,
+		// The ring of its two buttons lies on the Highlight ground there.
+		a: `${PILL_ON_LOOK} forced-colors:[--focus-forced:HighlightText]`,
 		b: 'bg-brand-tint text-brand-on-tint inset-ring inset-ring-brand-edge hover:bg-brand-tint-hover',
 		c: 'bg-secondary text-ink-900 shadow-(--pill-edge-ring) hover:bg-(--pill-fill-press)'
 	};

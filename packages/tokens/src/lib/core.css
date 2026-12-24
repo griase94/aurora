@@ -513,12 +513,6 @@
       transparent var(--au-chosen-fill),
       var(--au-selected-tint)
     );
-    /* ground of a chosen pill under a pointer: a step deeper, nothing under the fill */
-    --au-pill-on-ground-hover: color-mix(
-      in srgb,
-      transparent var(--au-chosen-fill),
-      var(--au-primary-tint-hover)
-    );
     /* ring of a chosen pill (>= 3:1 on card), none under the fill */
     --au-pill-on-ring: inset 0 0 0 var(--au-chosen-ring)
       color-mix(
@@ -526,6 +520,22 @@
         transparent var(--au-chosen-fill),
         var(--au-selected-edge)
       );
+    /* ring of a chosen pill under a pointer: the chosen ink, so its ground and its contrast stay */
+    --au-pill-on-ring-hover: inset 0 0 0 var(--au-chosen-ring)
+      color-mix(
+        in srgb,
+        transparent var(--au-chosen-fill),
+        var(--au-selected-text)
+      );
+    /* a chosen pill held: the hover ring and a shade inside its upper edge */
+    --au-pill-on-ring-press:
+      var(--au-pill-on-ring-hover),
+      inset 0 2px 4px -1px
+        color-mix(
+          in srgb,
+          transparent var(--au-chosen-fill),
+          color-mix(in srgb, var(--au-selected-text) 45%, transparent)
+        );
     /* text on a chosen pill: the fill's on-colour, or the chosen ink on the tint (>= 4.5:1) */
     --au-pill-on-ink: color-mix(
       in srgb,
@@ -1761,17 +1771,26 @@
       transparent var(--au-chosen-fill),
       var(--au-selected-tint)
     );
-    --au-pill-on-ground-hover: color-mix(
-      in srgb,
-      transparent var(--au-chosen-fill),
-      var(--au-primary-tint-hover)
-    );
     --au-pill-on-ring: inset 0 0 0 var(--au-chosen-ring)
       color-mix(
         in srgb,
         transparent var(--au-chosen-fill),
         var(--au-selected-edge)
       );
+    --au-pill-on-ring-hover: inset 0 0 0 var(--au-chosen-ring)
+      color-mix(
+        in srgb,
+        transparent var(--au-chosen-fill),
+        var(--au-selected-text)
+      );
+    --au-pill-on-ring-press:
+      var(--au-pill-on-ring-hover),
+      inset 0 2px 4px -1px
+        color-mix(
+          in srgb,
+          transparent var(--au-chosen-fill),
+          color-mix(in srgb, var(--au-selected-text) 45%, transparent)
+        );
     --au-pill-on-ink: color-mix(
       in srgb,
       var(--au-primary-on) var(--au-chosen-fill),

@@ -62,6 +62,8 @@ describe("pill geometry", () => {
     expect(PILL_ON).toContain("forced-colors:bg-[Highlight]");
     // The brand's fill is a layer inside the pill: gone with its glow.
     expect(PILL_ON).toContain("forced-colors:before:hidden");
+    // A ground of its own under a pointer would win over the Highlight there.
+    expect(PILL_ON).not.toMatch(/(hover|active):bg-/);
   });
 });
 
@@ -96,6 +98,12 @@ describe("pill surfaces", () => {
       expect(PILL_ON).toMatch(
         new RegExp(`(^|\\s)${role}-\\(--au-pill-on-(ground|ink|ring)\\)`),
       );
+  });
+
+  it("a chosen pill answers a pointer and a press in both looks", () => {
+    expect(PILL_ON).toContain("hover:shadow-(--au-pill-on-ring-hover)");
+    expect(PILL_ON).toContain("active:shadow-(--au-pill-on-ring-press)");
+    expect(PILL_ON).toContain("active:before:shadow-(--c-press)");
   });
 
   it("the layer stays inside its pill, and every pill stacks alike", () => {

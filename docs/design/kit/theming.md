@@ -608,7 +608,7 @@ no width there.
 It reaches every pill with that surface: FilterChips in both modes, TogglePill,
 and a filter trigger in tone `a`. The size of a pill is the same in both looks.
 
-**Why the tint has a ring.** The tint stands 1.2:1 off the card, and in a grey
+**Why the tint has a ring.** The tint stands about 1.1 to 1.2:1 off the card, and in a grey
 brand the chosen ink is paler than the ink beside it. The ring holds 3:1 in every
 brand, so the state is a shape as well as a colour.
 

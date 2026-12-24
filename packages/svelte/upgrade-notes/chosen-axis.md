@@ -6,8 +6,11 @@
 - Nothing to do for the look you have. The fill now lies on a layer inside the pill (`::before`),
   so a rule of an app that paints over a chosen pill has to reach that layer.
   Find: `grep -rnE "pill-fill-on|filter-chip.*(background|box-shadow)" src`.
+- Every pill now stacks as a layer of its own. An app's sticky bar that pills scroll under needs a
+  `z-index`, if it has none.
 - Decide: where several filters are on at once, or a chosen pill stands beside the page's primary
-  button, look at `tint`. Set it for the whole app, on the root element.
+  button, look at `tint`. Set it for the whole app, on the root element. In a brand made with
+  `createBrand` write the stylesheet again first: before that, its label can measure under 4.5:1.
 - Check: a list with a chosen filter, with a count and with a count of zero, in Light and Dark.
 
 ```json aurora-entry

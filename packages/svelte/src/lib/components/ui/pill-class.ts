@@ -91,7 +91,8 @@ export const PILL_CAP =
  *   fill   (the default) the brand's fill and its glow, on a layer of its own
  *          (`::before`), so one share, `--au-chosen-fill`, takes both away
  *   tint   the chosen tint, brand ink and a ring at 3:1: the state is a ring
- *          as well as a colour, because the tint alone is 1.2:1 on the card
+ *          as well as a colour, because the tint alone is about 1.1 to 1.2:1
+ *          on the card
  *
  * `--pill-fill-on` is a single hue that holds AA under its label at both
  * stops, deliberately not the primary button's duo: a two-tone surface that
@@ -112,10 +113,14 @@ export const PILL_ON_LOOK =
   "forced-colors:before:hidden " +
   "forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:border-[Highlight] forced-colors:shadow-none!";
 
-/** A chosen pill that is pressed as a whole: PILL_ON_LOOK plus its hover and press. */
+/**
+ * A chosen pill that is pressed as a whole: PILL_ON_LOOK plus its hover and
+ * press. The fill answers with its press shadow, the tint with its ring; the
+ * ground stays, so the label never loses contrast under a finger.
+ */
 export const PILL_ON =
   PILL_ON_LOOK +
-  " hover:bg-(--au-pill-on-ground-hover) active:before:shadow-(--c-press) " +
+  " hover:shadow-(--au-pill-on-ring-hover) active:shadow-(--au-pill-on-ring-press) active:before:shadow-(--c-press) " +
   "motion-safe:before:transition-shadow motion-safe:before:duration-(--dur-fast) " +
   "motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px";
 

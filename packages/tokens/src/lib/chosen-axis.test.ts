@@ -42,11 +42,14 @@ const BRANDS: Record<string, BrandValues> = {
 describe("chosen: fill, the default", () => {
   it.each(MODES)("%s: ground and ring are nothing under the fill", (mode) => {
     expect(paint("au-pill-on-ground", mode).alpha).toBe(0);
-    expect(paint("au-pill-on-ground-hover", mode).alpha).toBe(0);
-    const ring = maps({})[mode]["--au-pill-on-ring"]!;
-    expect(ring).toContain(
-      "color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-edge))",
-    );
+    for (const [role, ink] of [
+      ["--au-pill-on-ring", "var(--au-selected-edge)"],
+      ["--au-pill-on-ring-hover", "var(--au-selected-text)"],
+      ["--au-pill-on-ring-press", "color-mix(in srgb, var(--au-selected-text)"],
+    ] as const)
+      expect(maps({})[mode][role], role).toContain(
+        `color-mix(in srgb, transparent var(--au-chosen-fill), ${ink}`,
+      );
   });
 
   it.each(MODES)("%s: label and counter wear the fill's own pair", (mode) => {
@@ -66,9 +69,9 @@ describe("chosen: tint", () => {
       return (
         [
           ["au-pill-on-ink", "au-pill-on-ground", "text"],
-          ["au-pill-on-ink", "au-pill-on-ground-hover", "text"],
           ["au-pill-count-on-ink", "au-pill-count-on", "text"],
           ["au-selected-edge", "au-surface-raised", "ui"],
+          ["au-selected-text", "au-surface-raised", "ui"],
         ] as const
       )
         .map(([fg, bg, kind]) => measurePair({ fg, bg, kind }, tokens, mode))
