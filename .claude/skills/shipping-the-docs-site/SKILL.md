@@ -27,10 +27,10 @@ never on one site served alone at its own root: base-path bugs exist only in the
   Tailwind sentinels) and `check-atlas-budgets.mjs`. The budgets that grow with every page
   (the Handbook's preview entry and largest page chunk, Atlas's single file and CSS share) are
   a baseline in `apps/docs/site-budgets.json` plus 10 % room; every line prints the room left.
-  The change that uses the room up records the value its failing line in CI prints as the new
-  baseline, with the reason in the pull request. The fixed budgets keep their numbers; one that
-  comes within the room moves to a baseline the same way. Before you record a baseline, find
-  what grew: a growth past the room is a regression until the pull request can say why.
+  The change that uses the room up records the entry its failing line in CI prints as the new
+  baseline. The fixed budgets are limits in the same file; one that fails moves to a baseline
+  the same way. Find what grew first: every entry has a `why` that names the file or folder,
+  and the check fails on a number changed without it.
 - **Numbers come from the same method before and after**, written into the pull request.
 - **Upgrade the Storybook major in its own pull request, from a stable release, never a
   beta.** The checklist is in [references/storybook-major.md](references/storybook-major.md).

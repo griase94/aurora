@@ -36,7 +36,7 @@
 //                     during the build; this reads the built text (both key
 //                     spellings Rolldown prints) and the import graph.
 //   Tailwind sources  the preview CSS holds sentinel utilities of the product
-//                     components Patterns renders (PageShell, DetailHero,
+//                     components Patterns renders (PageShell, RecordDetail,
 //                     SphereBadge): the narrowed scan once dropped 85 of them (HP-6).
 //   caching           check-site.ts holds the headers; not repeated here.
 //
@@ -45,9 +45,9 @@
 // protect only the docs site: each is its baseline in apps/docs/site-budgets.json
 // plus a fixed room (site-budgets.mjs holds the rule), and a change that uses
 // the room up records a new baseline at CI's measure (CI's failing line prints
-// the value), with its reason in the pull request. The other budgets are fixed
-// numbers with more room; one that fails gets a baseline the same way, and its
-// failing line says so. Every line prints the room left.
+// the entry). The other budgets are fixed limits in the same file, with more
+// room; one that fails gets a baseline the same way. Every number there carries
+// the reason for it, or this check fails. Every line prints the room left.
 // Exits 1 with one line per budget it breaks. A missing build is an error.
 // Usage: node apps/docs/scripts/check-handbook-budgets.mjs [site-dir]
 //        node apps/docs/scripts/check-handbook-budgets.mjs --handbook <storybook-static>
@@ -56,7 +56,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
 import {
-  grown,
+  budgetOf,
   baselinesOrExit,
   rebaselineHint,
   roomNote,
@@ -73,19 +73,6 @@ const HB = ALONE
       resolve(ARGS[0] ?? join(HERE, "../storybook-static/atlas-site")),
       "handbook",
     );
-
-// The fixed numbers were anchored on the review-round build that added them. The preview CSS was
-// first anchored at 332 KB on a build whose Tailwind scan had lost 85 product
-// utilities (HP-6); with the product folders back it measures 412 KB (main: 455 KB).
-const BUDGET = {
-  managerCss: 20 * KB,
-  previewCss: 432 * KB,
-  previewJs: grown(SITE.previewJs.bytes),
-  pageChunk: grown(SITE.pageChunk.bytes),
-  dataChunk: 140 * KB,
-};
-/** The budgets with a baseline, by their BUDGET key. */
-const BASELINED = { previewJs: SITE.previewJs, pageChunk: SITE.pageChunk };
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -112,22 +99,15 @@ const biggest = (list) =>
   list.reduce((a, b) => (size(b) > size(a) ? b : a), list[0]);
 
 const fail = [];
-/** One budget line; `key` names a BUDGET entry. */
+/** One budget line; `key` names a budget of apps/docs/site-budgets.json. */
 const line = (name, f, key) => {
   const bytes = size(f);
-  const budget = BUDGET[key];
-  const base = BASELINED[key];
-  const detail = base
-    ? ` = baseline ${(base.bytes / KB).toFixed(1)} KB + 10 %`
-    : "";
-  const text = `${name}: ${(bytes / KB).toFixed(1)} KB raw, ${(br(f) / KB).toFixed(1)} KB brotli, of ${Number((budget / KB).toFixed(1))} KB${detail} (${rel(f)}); ${roomNote(bytes, budget, base?.bytes)}`;
+  const budget = budgetOf(SITE[key]);
+  const base = SITE[key].bytes;
+  const detail = base ? ` = baseline ${(base / KB).toFixed(1)} KB + 10 %` : "";
+  const text = `${name}: ${(bytes / KB).toFixed(1)} KB raw, ${(br(f) / KB).toFixed(1)} KB brotli, of ${Number((budget / KB).toFixed(1))} KB${detail} (${rel(f)}); ${roomNote(bytes, budget, base)}`;
   if (bytes <= budget) console.log(`✓ ${text}`);
-  else if (base)
-    fail.push(`${text}; ${rebaselineHint(`handbook.${key}`, { bytes })}`);
-  else
-    fail.push(
-      `${text}; a fixed budget: give it a baseline at CI's measure (apps/docs/site-budgets.json and the SHAPE in site-budgets.mjs), and say why in the pull request`,
-    );
+  else fail.push(`${text}; ${rebaselineHint(`handbook.${key}`, { bytes })}`);
 };
 
 // With the Inter faces out of the manager there is no manager CSS file at all
@@ -221,9 +201,9 @@ for (const f of scripts) {
     fail.push(
       `${rel(f)} carries two datasets (${found.join(", ")}) (HP-2): one chunk per dataset`,
     );
-  if (own !== undefined && size(f) > BUDGET.dataChunk)
+  if (own !== undefined && size(f) > budgetOf(SITE.dataChunk))
     fail.push(
-      `${rel(f)}: ${(size(f) / KB).toFixed(1)} KB, over the ${BUDGET.dataChunk / KB} KB a single dataset may weigh: key it per component`,
+      `${rel(f)}: ${(size(f) / KB).toFixed(1)} KB, over the ${budgetOf(SITE.dataChunk) / KB} KB a single dataset may weigh: key it per component, or ${rebaselineHint("handbook.dataChunk", { bytes: size(f) })}`,
     );
 }
 if (!dataChunks.length)
@@ -287,12 +267,12 @@ if (dataChunks.length)
 
 // --- Tailwind sources (HP-6) ------------------------------------------------
 // Utilities of the product components the Patterns pages render from the
-// repository's src/lib (PageShell: md:pt-8, me-auto; DetailHero: @2xl:flex-row;
+// repository's sources (PageShell: md:pt-8, me-auto; RecordDetail: object-contain;
 // SphereBadge: bg-sphere-*-tint). Missing = preview.css no longer scans them.
 const SENTINELS = [
   [".md\\:pt-8", "PageShell"],
   [".me-auto", "PageShell"],
-  [".\\@2xl\\:flex-row", "DetailHero"],
+  [".object-contain", "RecordDetail"],
   [".bg-sphere-ideeller-tint", "SphereBadge"],
 ];
 if (previewCss.length) {

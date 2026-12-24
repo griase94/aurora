@@ -13,6 +13,7 @@ import type {
   TableBodyState,
   TableColumnFacts,
   TableFooterScope,
+  TableRowHover,
   TableSort,
 } from "./types.js";
 
@@ -21,6 +22,8 @@ export type TableWords = TableMessages &
   Pick<CommonMessages, "loading" | "retry" | "noValue">;
 
 export interface TableRootContext {
+  /** Which rows take the hover band. */
+  readonly rowHover: TableRowHover;
   /** The active sort. */
   readonly sort: TableSort;
   /** A head's sort button was pressed: the two-state cycle, then the announcement. */
@@ -124,6 +127,7 @@ const NO_ROW: TableRowContext = {
 };
 
 const INERT: TableRootContext = {
+  rowHover: "auto",
   sort: null,
   requestSort: () => {},
   registerColumn: () => () => {},
