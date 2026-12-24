@@ -113,11 +113,11 @@ and the Changelog reads as an instruction without the diff beside it.
 
 ## 8. The pull request
 
-Fill the template; `Closes #<number>`; exactly one `aurora:*` label. Everything pushed is
-published at once: read the diff, the commit messages and the body once for names, paths and
-quotes that do not belong in a public repository before the first push.
+Fill the template; `Closes #<number>`; exactly one `aurora:*` label. A push publishes: before it,
+read the diff, the commit messages and the body for names, paths and quotes that must stay private.
 
-**Proof:** `pnpm lint && pnpm check` exit 0, CI green on the head commit.
+**Proof:** `pnpm lint && pnpm check && pnpm test:fast` exits 0 (the whole unit lane: some of its
+guards read every file); CI green on the head commit.
 
 ## 9. Reviews and merge
 
