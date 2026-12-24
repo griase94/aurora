@@ -184,7 +184,7 @@ describe("the elevation ladder: ONE shadow family", () => {
         "shadow-elev-3",
       ],
       [
-        join("lib", "components", "ui", "popover", "popover-content.svelte"),
+        join("lib", "components", "ui", "popover", "popover-surface.svelte"),
         "shadow-elev-3",
       ],
       // The dialog and the sheet lift in their layered CSS, not by a

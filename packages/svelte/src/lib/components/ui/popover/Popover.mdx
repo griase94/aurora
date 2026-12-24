@@ -110,6 +110,10 @@ Every part is optional. With a `Popover.Body` the header and footer stay pinned 
 
 **Motion.** Anchored it fades and scales from .97 out of its trigger: 150 ms in, 90 ms out. The sheet moves like every Sheet.
 
+**Loading.** The surface's code loads once the page runs, so a page pays for it after its start. A press
+that comes first opens the popover when the code arrives; if it does not, the popover closes again and the
+next press asks once more. A test that opens a popover waits for it (`findByRole`).
+
 ## 05 States
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
