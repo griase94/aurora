@@ -245,11 +245,59 @@ describe("lookChanges sees", () => {
     const css = `${UI}/field-group/form-rhythm.css`;
     expect(changed(css, null, ".x { gap: 1px }")).toEqual(["field-group"]);
     expect(changed(css, ".x { gap: 1px }", null)).toEqual(["field-group"]);
+    const ts = `${UI}/card/pad.ts`;
+    expect(changed(ts, 'export const PAD = "p-4";', null)).toEqual(["card"]);
+    const token = "packages/tokens/src/lib/brand/tone.ts";
+    expect(changed(token, null, 'export const a = "#fff";')).toEqual([
+      "tokens",
+    ]);
+  });
+
+  it("a new file that an older one takes its look from now", () => {
+    const pad = {
+      path: `${UI}/_shared/pad.ts`,
+      before: null,
+      after: 'export const PAD = "p-6";',
+    };
+    const card = (before: string, after: string, path = "card/Card.svelte") => [
+      { path: `${UI}/${path}`, before, after },
+      pad,
+    ];
+    const names = (files: Parameters<typeof lookChanges>[0]) =>
+      lookChanges(files, all).map((c) => c.component);
+    const from = (path: string, name = "PAD") =>
+      script(`import { ${name} } from "${path}";`);
+    const old = from("./pad.js");
+    expect(names(card(old, from("../_shared/pad.js")))).toEqual(["_shared"]);
+    expect(names(card(old, from("../_shared/pad.js", "SPACE as PAD")))).toEqual(
+      ["_shared"],
+    );
+    const list = 'export { PAD } from "./a.js";';
+    expect(
+      names(card(list, list.replace("a.js", "pad.js"), "_shared/index.ts")),
+    ).toEqual(["_shared"]);
+    // A name that is new here shows where it is used.
+    expect(names(card(script(""), from("../_shared/pad.js")))).toEqual([]);
+    const both = `${list}\nexport * from "./pad.js";`;
+    expect(names(card(list, both, "_shared/index.ts"))).toEqual([]);
   });
 });
 
 describe("lookChanges stays quiet about", () => {
   const svelte = `${UI}/card/Card.svelte`;
+
+  it("a new script file, and a list that names one more", () => {
+    const own = `${UI}/_shared/hand-off.ts`;
+    expect(changed(own, null, 'q("a[href], .p-2");')).toEqual([]);
+    const list = "packages/svelte/src/lib/studio-looks.ts";
+    const line = (name: string) =>
+      `export * from "./components/ui/${name}/${name}-looks.js";\n`;
+    const more = `${line("card")}export { a } from "./a-b.js";\nexport type { B } from "./b-c.js";\n`;
+    expect(changed(list, line("card"), more)).toEqual([]);
+    expect(
+      changed(list, line("card"), `${line("card")}export const A = "p-2";`),
+    ).toEqual(["studio-looks"]);
+  });
 
   it("a part no app has yet", () => {
     expect(
@@ -282,6 +330,17 @@ describe("lookChanges stays quiet about", () => {
         ),
       ),
     ).toEqual([]);
+  });
+
+  it("a selector the script looks for", () => {
+    const find = (what: string) =>
+      script(`const a = () => el?.querySelector<HTMLElement>('${what}');`);
+    expect(changed(svelte, find(".p-2"), find('.p-4, [role="tab"]'))).toEqual(
+      [],
+    );
+    // The same words as a class still count.
+    const add = (what: string) => script(`el.classList.add('${what}');`);
+    expect(changed(svelte, add("p-2"), add("p-4"))).toEqual(["card"]);
   });
 
   it("comments, handlers, ARIA, logic and formatting", () => {
