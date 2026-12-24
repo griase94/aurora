@@ -325,6 +325,15 @@ describe("dateQuickAt", () => {
   });
 });
 
+describe("fileFieldVariant", () => {
+  it("is unset by default, is inherited, and a nested provider's own word goes first", () => {
+    expect(createAuroraContext().fileFieldVariant).toBeUndefined();
+    const outer = createAuroraContext({ fileFieldVariant: "quiet" });
+    expect(createAuroraContext({ locale: "fr-FR" }, outer).fileFieldVariant).toBe("quiet");
+    expect(createAuroraContext({ fileFieldVariant: "dropzone" }, outer).fileFieldVariant).toBe("dropzone");
+  });
+});
+
 describe("formRhythm", () => {
   it("is unset by default, inherited, and the nearest one wins", () => {
     expect(createAuroraContext().formRhythm).toBeUndefined();

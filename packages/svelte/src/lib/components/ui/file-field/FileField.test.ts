@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/sv
 import { tick } from "svelte";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { smartSubmitGuard } from "../smart-field/submit-guard.js";
-import type { FileFieldProps } from "./index.js";
+import type { FileFieldProps, FileFieldVariant } from "./index.js";
 import Bound from "./FileFieldBound.test.svelte";
 import Harness from "./FileField.test.svelte";
 
@@ -13,7 +13,7 @@ const pdf = (name = "receipt-march.pdf", bytes = 5) => new File(["x".repeat(byte
 const text = () => new File(["hello"], "notes.txt", { type: "text/plain" });
 const STORED = { name: "ferry-ticket.pdf", size: 184_320 };
 
-type Props = FileFieldProps & { around?: "group" | "field" | "none"; error?: string };
+type Props = FileFieldProps & { around?: "group" | "field" | "none"; error?: string; app?: FileFieldVariant };
 function setup(props: Props = {}) {
   const onValueChange = vi.fn();
   const view = render(Harness, { props: { accept: "application/pdf", onValueChange, ...props } });
@@ -53,6 +53,26 @@ beforeEach(() => announce.mockClear());
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+});
+
+describe("FileField: how it asks for a file", () => {
+  const look = (root: HTMLElement) => [root.dataset["variant"], root.dataset["layout"]];
+
+  it("is a drop zone with its words over its buttons, unless the field or the app says quiet", () => {
+    expect(look(setup().root)).toEqual(["dropzone", "stack"]);
+    cleanup();
+    expect(look(setup({ variant: "quiet" }).root)).toEqual(["quiet", "auto"]);
+    cleanup();
+    expect(look(setup({ app: "quiet" }).root)).toEqual(["quiet", "auto"]);
+    cleanup();
+    expect(look(setup({ app: "quiet", variant: "dropzone" }).root)).toEqual(["dropzone", "stack"]);
+  });
+
+  it("a layout goes with either variant", () => {
+    expect(look(setup({ layout: "stage" }).root)).toEqual(["dropzone", "stage"]);
+    cleanup();
+    expect(look(setup({ layout: "stack", variant: "quiet" }).root)).toEqual(["quiet", "stack"]);
+  });
 });
 
 describe("FileField: one native input", () => {

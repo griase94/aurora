@@ -9,7 +9,8 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 ## 01 Overview
 
 One field that holds one file. It asks for the file, works on it, shows what it
-holds and lets go of it, all in the same frame and at the same height. A native
+holds and lets go of it. While it waits, a dashed area says that a file can be
+dropped there; once it has one, it is a row among the other fields. A native
 file input posts the file, so the form works like any other.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
@@ -19,7 +20,7 @@ file input posts the file, so the form works like any other.
 ### Rules
 
 - Put it in a `FieldGroup` or a `Field.Root`: they bring the label, the hint and the error.
-- Set `accept` and `maxBytes`: a dropped file is held to them too, and a row names them itself. A `split` has no room for that line; where it matters, say it in the hint.
+- Set `accept` and `maxBytes`: a dropped file is held to them too, and the field names them itself. A `split` has no room for that line; where it matters, say it in the hint.
 - Give the hint what no limit can say: "The date and the amount must be readable."
 - Check the file again on the server: `accept` and `maxBytes` help a person, they protect nothing.
 - Show a file the server already has as `stored`. Its removal goes with the form under `removedName`, or at once through `onStoredChange`.
@@ -55,6 +56,7 @@ the row, inside the frame; a file dropped on it counts too.
 - Is the file worked on before it is sent? Then pass `prepare`, and `maxBytes` holds for the result.
 - Can the record already have a file? Then pass it as `stored`, so nobody uploads it twice.
 - Is the file the whole point of the page? Then `layout="stage"` gives it a tall target.
+- Must nothing in the form move when a file comes? Then `variant="quiet"`: it is as high empty as filled.
 
 **Also called**
 
@@ -64,16 +66,30 @@ the row, inside the frame; a file dropped on it counts too.
 
 ## 04 Variants
 
-`layout` says how the empty field looks. The default, `auto`, needs no setting: it
-answers to the field's own width, `split` under 24rem and `row` from there.
+`variant` says how the field asks for a file.
 
+- `dropzone`, the default: a dashed area on the ground it stands on, what fits in its middle and
+  the buttons across its width. Under a mouse it says that a file can be dropped there. Under a
+  finger, where nobody drags a file, it says nothing of it and offers the camera and the picker.
+  With a file it is a row in the frame of every field, lower than the empty area.
+- `quiet`: the frame of every field from the start, as high empty as filled, so nothing below it moves.
+
+Name one for the whole app with `fileFieldVariant` on `AuroraRoot`; a field's own `variant` wins.
+
+<Canvas of={Stories.Variants} sourceState="none" withToolbar={false} />
+
+`layout` says how the parts of the empty field stand. The default, `auto`, needs no setting: a
+`dropzone` is a `stack`, and a `quiet` field answers to its own width, `split` under 24rem and `row`
+from there. Any layout goes with either variant.
+
+- `stack`: what fits over the buttons. Two buttons share the line where both have room, else each takes one.
 - `row`: one line. From 30rem it shows a button, below that the line itself is the target.
 - `split`: whole parts to press, with no button inside. With `capture`, a finger gets two halves: the camera and the picker.
 - `stage`: the same, tall, for a column of its own.
 
 A file, once there, is a row in every layout: its picture or glyph fills the frame's
-height, 44 px in `row`, 72 in `split` and 174 in `stage`, and the frame stays as high as
-it was. A `split` under 20.5rem keeps 44 px, so the name has room; a `stage` under 22rem puts the picture above the name. From 28rem of its own
+height, 44 px in `row`, 72 in `stack` and `split` and 174 in `stage`. The frame stays as high as
+it was, but for a `stack`, which is 96 px then. A `stack` or `split` under 20.5rem keeps 44 px, so the name has room; a `stage` under 22rem puts the picture above the name. From 28rem of its own
 width the field says "Replace"; below that a glyph stands for the word.
 
 <Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
@@ -88,7 +104,7 @@ and an older error of the form gives way to it. The form hears `input` and `chan
 for a file the field took.
 
 The mark of an invalid field stands at its end, before the buttons there; an empty
-`split` or `stage` has it in the top corner.
+`stack`, `split` or `stage` has it in the top corner.
 
 Read-only is one line of 64 px in every layout, in the read-only look of every field.
 
@@ -192,7 +208,8 @@ a later reset.
 
 ## 11 Tokens
 
-The frame wears the fields' own edge and ground: `--au-field-edge` and `--au-field-ground`.
+The frame wears the fields' own edge and ground: `--au-field-edge` and `--au-field-ground`. An
+empty `dropzone` has the edge alone, dashed.
 Read-only takes `--au-field-edge-readonly` and
 `--au-field-readonly-ground`, and `data-aurora-readonly` picks its look here too.
 

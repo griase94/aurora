@@ -30,6 +30,7 @@
 			{ keys: "Enter / Space", effect: "Opens the file picker, or presses the focused button; nothing in a read-only field.", provenBy: "Keyboard" },
 		],
 		canon: [
+			{ size: "stack", classes: "its content; 96 with a file", guard: "file-field.spec.ts" },
 			{ size: "row", classes: "min-height 64", guard: "file-field.spec.ts" },
 			{ size: "split", classes: "min-height 96", guard: "file-field.spec.ts" },
 			{ size: "stage", classes: "min-height 200", guard: "file-field.spec.ts" },
@@ -54,10 +55,27 @@
 		],
 	};
 
+	/** An upright scan, taller than its square: made up. */
+	const SCAN = {
+		name: "agreement-page-1.png",
+		size: 640_000,
+		type: "image/png",
+		previewUrl:
+			"data:image/svg+xml," +
+			encodeURIComponent(
+				'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420"><rect width="300" height="420" fill="#fbfaf6"/><path d="M40 70h140M40 130h220M40 170h220M40 210h190M40 290h220M40 330h120" stroke="#8a8f96" stroke-width="10"/></svg>',
+			),
+	};
 	/** "Ferry ticket, March 2026", made up. */
 	const HEBREW = { name: "כרטיס-מעבורת-מרץ-2026.pdf", size: 96_000 };
-	const LAYOUTS = ["row", "split", "stage"] as const;
+	const VARIANTS = ["dropzone", "quiet"] as const;
+	const LOOKS = {
+		dropzone: "dropzone: a dashed area while it is empty; the default",
+		quiet: "quiet: the frame of every field from the start",
+	};
+	const LAYOUTS = ["stack", "row", "split", "stage"] as const;
 	const NOTES = {
+		stack: "stack: the words over the buttons, as high as they are",
 		row: "row: one line, 64 px high",
 		split: "split: whole parts to press, 96 px high",
 		stage: "stage: one tall target, 200 px high",
@@ -69,12 +87,14 @@
 		tags: ["status:unverified"],
 		parameters: { kit },
 		argTypes: {
+			variant: { control: "inline-radio", options: VARIANTS },
 			layout: { control: "inline-radio", options: ["auto", ...LAYOUTS] },
 			accept: { control: "text" },
 			maxBytes: { control: "number" },
 			capture: { control: "boolean" },
 		},
 		args: {
+			variant: "dropzone",
 			layout: "auto",
 			accept: TAKES.accept,
 			maxBytes: TAKES.maxBytes,
@@ -144,6 +164,23 @@
 	{/snippet}
 </Story>
 
+<Story name="Variants" exportName="Variants">
+	{#snippet template(_args, ctx)}
+		<div class="flex w-full max-w-xl flex-col gap-8">
+			{#each VARIANTS as variant (variant)}
+				<figure class="m-0 flex flex-col gap-4" data-variant-frame={variant}>
+					{@render caption(LOOKS[variant])}
+					<Demo id="{ctx.id}-{variant}-e" label="Empty" {variant} capture />
+					<Demo id="{ctx.id}-{variant}-o" label="A file is dragged over it" {variant} show="over" capture />
+					<Demo id="{ctx.id}-{variant}-n" label="Required, without the camera" {variant} error="Add the receipt." />
+					<Demo id="{ctx.id}-{variant}-b" label="Being prepared" {variant} show="busy" />
+					<Demo id="{ctx.id}-{variant}-f" label="Filled" {variant} stored={SCAN} />
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Layouts" exportName="Layouts">
 	{#snippet template(_args, ctx)}
 		<div class="flex w-full max-w-3xl flex-col gap-8">
@@ -151,12 +188,12 @@
 				<figure class="m-0 flex flex-col gap-3" data-layout-frame={layout}>
 					{@render caption(NOTES[layout])}
 					<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
-						<Demo id="{ctx.id}-{layout}-e" label="Empty" {layout} capture />
-						<Demo id="{ctx.id}-{layout}-b" label="Being prepared" {layout} show="busy" />
-						<Demo id="{ctx.id}-{layout}-f" label="Filled" {layout} stored={PHOTO} />
-						<Demo id="{ctx.id}-{layout}-d" label="Filled with a document" {layout} stored={{ ...RECEIPT, href: "#file" }} />
-						<Demo id="{ctx.id}-{layout}-n" label="Without the camera" error="Add the receipt." {layout} />
-						<Demo id="{ctx.id}-{layout}-r" label="Read-only" {layout} stored={PHOTO} readonly />
+						<Demo id="{ctx.id}-{layout}-e" label="Empty" {layout} variant="quiet" capture />
+						<Demo id="{ctx.id}-{layout}-b" label="Being prepared" {layout} variant="quiet" show="busy" />
+						<Demo id="{ctx.id}-{layout}-f" label="Filled" {layout} variant="quiet" stored={PHOTO} />
+						<Demo id="{ctx.id}-{layout}-d" label="Filled with a document" {layout} variant="quiet" stored={{ ...RECEIPT, href: "#file" }} />
+						<Demo id="{ctx.id}-{layout}-n" label="Without the camera" error="Add the receipt." {layout} variant="quiet" />
+						<Demo id="{ctx.id}-{layout}-r" label="Read-only" {layout} variant="quiet" stored={PHOTO} readonly />
 					</div>
 				</figure>
 			{/each}

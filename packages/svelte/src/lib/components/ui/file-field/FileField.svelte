@@ -4,6 +4,7 @@
 	import type { WithElementRef } from "../../../utils.js";
 	import type { FileFieldFile } from "./file.js";
 	import type { FileFieldMessages } from "./messages.js";
+	import type { FileFieldVariant } from "./variant.js";
 
 	type Native = Omit<
 		HTMLInputAttributes,
@@ -22,8 +23,8 @@
 		| "children"
 	>;
 
-	/** How an empty field looks; `auto` answers to the field's own width. */
-	export type FileFieldLayout = "auto" | "row" | "split" | "stage";
+	/** How the parts of the field stand; `auto` is the variant's own arrangement. */
+	export type FileFieldLayout = "auto" | "stack" | "row" | "split" | "stage";
 
 	export type FileFieldProps = WithElementRef<Native, HTMLInputElement> & {
 		/** The chosen file; `null` while there is none. Bindable. */
@@ -52,13 +53,19 @@
 		 */
 		prepare?: (file: File, o: { progress: (share: number) => void; signal: AbortSignal }) => Promise<File>;
 		/**
-		 * The look of the empty field. `auto` (default): `split` while the field is narrower than 24rem,
-		 * else `row`. `row` is one line, `split` whole parts to press, `stage` one tall target for a column of its own.
+		 * How the field asks for a file: `dropzone`, a dashed area with the buttons in it, or `quiet`,
+		 * the frame of every field. Default: the app's `fileFieldVariant`, else `dropzone`.
+		 */
+		variant?: FileFieldVariant;
+		/**
+		 * How the parts of the empty field stand. `auto` (default): a dropzone is a `stack`, a quiet field a
+		 * `split` while it is narrower than 24rem, else a `row`. `stack` has the words over the buttons, `row` is
+		 * one line, `split` whole parts to press, `stage` one tall target for a column of its own.
 		 */
 		layout?: FileFieldLayout;
 		/** Marks the field wrong: `aria-invalid`, the critical edge and mark. */
 		invalid?: boolean;
-		/** Replaces the picture or the type's glyph. Its square follows the layout: 44 px in a row and in a narrow `split`, 72 in a wider one, up to 174 in `stage`. */
+		/** Replaces the picture or the type's glyph. Its square follows the layout: 44 px in a row and in a narrow `stack` or `split`, 72 in a wider one, up to 174 in `stage`. */
 		preview?: Snippet<[FileFieldFile]>;
 		/** A line of its own above the row, inside the frame. A file dropped on it counts too. */
 		head?: Snippet;
@@ -110,7 +117,8 @@ browser's validation reach. Joins the nearest Field.
 		maxBytes,
 		capture = false,
 		prepare,
-		layout = "auto",
+		variant: variantProp,
+		layout: layoutProp = "auto",
 		invalid,
 		preview,
 		head,
@@ -125,6 +133,8 @@ browser's validation reach. Joins the nearest Field.
 
 	const uid = $props.id();
 	const aurora = useAurora();
+	const variant = $derived(variantProp ?? aurora.fileFieldVariant ?? "dropzone");
+	const layout = $derived(layoutProp === "auto" && variant === "dropzone" ? "stack" : layoutProp);
 	const t = useMessages(fileFieldMessages, () => messages);
 	const initial = value;
 	let root = $state<HTMLDivElement | null>(null);
@@ -516,6 +526,7 @@ browser's validation reach. Joins the nearest Field.
 	data-slot="file-field"
 	data-state={status}
 	data-view={view}
+	data-variant={variant}
 	data-layout={layout}
 	data-invalid={bad ? "" : undefined}
 	data-disabled={off ? "" : undefined}
@@ -605,7 +616,7 @@ browser's validation reach. Joins the nearest Field.
 					</span>
 				{/if}
 				<span data-slot="file-field-choose-button" aria-hidden="true">
-					<span class={buttonVariants({ variant: "secondary", size: "sm" })}>{t.choose}</span>
+					<span class={buttonVariants({ variant: "secondary", size: "sm" })}><FileUpIcon aria-hidden="true" />{t.choose}</span>
 				</span>
 			{/if}
 			<input

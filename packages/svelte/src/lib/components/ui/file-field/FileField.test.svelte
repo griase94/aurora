@@ -1,16 +1,20 @@
 <script lang="ts">
+	import { untrack } from "svelte";
+	import { provideAurora } from "../_shared/aurora-context.js";
 	import * as Field from "../field/index.js";
 	import { FieldGroup } from "../field-group/index.js";
-	import { FileField, type FileFieldFile, type FileFieldProps } from "./index.js";
+	import { FileField, type FileFieldFile, type FileFieldProps, type FileFieldVariant } from "./index.js";
 
 	/** The field in a form, inside a FieldGroup, a Field or nothing. */
 	let {
 		around = "group",
 		error,
+		app,
 		value = $bindable(null),
 		stored = $bindable(null),
 		...rest
-	}: FileFieldProps & { around?: "group" | "field" | "none"; error?: string; stored?: FileFieldFile | null } = $props();
+	}: FileFieldProps & { around?: "group" | "field" | "none"; error?: string; app?: FileFieldVariant; stored?: FileFieldFile | null } = $props();
+	provideAurora(untrack(() => (app ? { fileFieldVariant: app } : {})));
 </script>
 
 <form>

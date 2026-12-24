@@ -3,7 +3,8 @@
  *
  *  - nothing runs over the page or wraps inside the frame, in English and
  *    German, at 320, 390 and 1280, under a finger and a mouse;
- *  - an empty, a busy and a filled field are equally high, per layout;
+ *  - an empty, a busy and a filled field are equally high, per layout, but for
+ *    a stack: that is as high as its words and buttons until it has a file;
  *  - the layout follows the field's width and the pointer picks the camera;
  *  - every target under a finger has 44 px;
  *  - a file from the picker and a dropped one are what the form posts;
@@ -29,11 +30,21 @@ const PDF = {
   buffer: Buffer.from("%PDF-1.7"),
 };
 
-async function open(page: Page, story: string, theme?: KitThemeGlobal) {
-  await page.goto(storyUrl(`${PAGE}--${story}`, theme), { waitUntil: "load" });
+async function open(
+  page: Page,
+  story: string,
+  theme?: KitThemeGlobal,
+  args = "",
+) {
+  await page.goto(`${storyUrl(`${PAGE}--${story}`, theme)}${args}`, {
+    waitUntil: "load",
+  });
   await page.locator('[data-slot="file-field"]').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
+
+/** The playground in the frame of every field. */
+const QUIET = "&args=variant:quiet";
 
 /** The input itself: around a file its frame is a group of the same name. */
 const inputOf = (page: Page, id: string) =>
@@ -147,7 +158,13 @@ for (const [width, finger] of [
       ...(finger ? FINGER : {}),
     });
 
-    for (const story of ["widths", "states", "layouts", "in-a-form"])
+    for (const story of [
+      "widths",
+      "states",
+      "variants",
+      "layouts",
+      "in-a-form",
+    ])
       test(`${story}: nothing runs out, wraps or is cut`, async ({ page }) => {
         await open(page, story);
         expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
@@ -173,6 +190,71 @@ for (const [width, finger] of [
           );
         expect(heights, layout).toEqual([...Array(5).fill(height), 64]);
       }
+      const stack = await page
+        .locator('[data-layout-frame="stack"] [data-slot="file-field-frame"]')
+        .evaluateAll((els) =>
+          els.map((el) => el.getBoundingClientRect().height),
+        );
+      // Busy and filled; the two empty ones hold their words and buttons.
+      expect([stack[1], stack[2], stack[3], stack[5]]).toEqual([
+        96, 96, 96, 64,
+      ]);
+    });
+
+    test("a drop zone's buttons fill it, and it names a drop only where one can be made", async ({
+      page,
+    }) => {
+      await open(page, "variants");
+      const zone = page.locator(fieldOf("-dropzone-e"));
+      const at = await zone.evaluate((el) => {
+        const box = (e: Element) => e.getBoundingClientRect();
+        const frame = el.querySelector('[data-slot="file-field-frame"]')!;
+        const style = getComputedStyle(frame);
+        const buttons = [
+          ...el.querySelectorAll(
+            '[data-slot="file-field-photo-button"] button, [data-slot="file-field-choose-button"] > span',
+          ),
+        ]
+          .map(box)
+          .filter((b) => b.width);
+        const lines = new Map<number, DOMRect[]>();
+        for (const b of buttons)
+          lines.set(b.top, [...(lines.get(b.top) ?? []), b]);
+        return {
+          count: buttons.length,
+          heights: buttons.map((b) => b.height),
+          // From the frame to the first button of a line, and from the last one to it.
+          ends: [...lines.values()].map((line) => [
+            Math.round(line[0]!.left - box(frame).left),
+            Math.round(box(frame).right - line.at(-1)!.right),
+          ]),
+          edge: style.borderTopStyle,
+          ground: style.backgroundColor,
+        };
+      });
+      expect(at.count).toBe(finger ? 2 : 1);
+      expect(Math.min(...at.heights)).toBeGreaterThanOrEqual(finger ? 44 : 40);
+      for (const ends of at.ends) expect(ends).toEqual([17, 17]);
+      expect([at.edge, at.ground]).toEqual(["dashed", "rgba(0, 0, 0, 0)"]);
+      await expect(zone.getByText("Drop a file here")).toBeVisible({
+        visible: !finger,
+      });
+      await expect(
+        zone.getByText("Image or PDF, up to 10 MB").first(),
+      ).toBeVisible();
+      // With a file it is a field among fields.
+      const filled = page.locator(
+        `${fieldOf("-dropzone-f")} [data-slot="file-field-frame"]`,
+      );
+      await expect(filled).toHaveCSS("border-top-style", "solid");
+      // An upright picture stays in its square.
+      const [place, picture] = await filled.evaluate((el) =>
+        ['[data-slot="file-field-place"]', "img"].map((s) => {
+          const r = el.querySelector(s)!.getBoundingClientRect();
+          return [r.top, r.width, r.height];
+        }),
+      );
+      expect(picture).toEqual(place);
     });
 
     if (finger)
@@ -209,10 +291,10 @@ test.describe("the look answers to the field's width and the pointer", () => {
     return { flow, photo: field.getByRole("button", { name: "Take a photo" }) };
   };
 
-  test.describe("a phone", () => {
+  test.describe("a quiet field on a phone", () => {
     test.use({ viewport: { width: 390, height: 844 }, ...FINGER });
     test("two equal halves: the camera and the picker", async ({ page }) => {
-      await open(page, "playground");
+      await open(page, "playground", undefined, QUIET);
       const { flow, photo } = await parts(page);
       expect(flow).toBe("column");
       const half = (await photo.boundingBox())!;
@@ -226,7 +308,7 @@ test.describe("the look answers to the field's width and the pointer", () => {
     });
 
     test("the halves open the camera and the picker", async ({ page }) => {
-      await open(page, "playground");
+      await open(page, "playground", undefined, QUIET);
       const input = page.locator('input[type="file"]');
       await input.evaluate((el: HTMLInputElement) => {
         const w = window as unknown as { asked: (string | null)[] };
@@ -249,10 +331,10 @@ test.describe("the look answers to the field's width and the pointer", () => {
     });
   });
 
-  test.describe("a wide column under a mouse", () => {
+  test.describe("a quiet field in a wide column under a mouse", () => {
     test.use({ viewport: { width: 1280, height: 900 } });
     test("one line, no camera", async ({ page }) => {
-      await open(page, "playground");
+      await open(page, "playground", undefined, QUIET);
       const { flow, photo } = await parts(page);
       expect(flow).toBe("row");
       await expect(photo).toBeHidden();
@@ -269,6 +351,7 @@ for (const [width, split, stage] of [
     test("fills the height of its layout", async ({ page }) => {
       await open(page, "layouts");
       for (const [layout, side] of [
+        ["stack", split],
         ["row", 44],
         ["split", split],
         ["stage", stage],
@@ -288,11 +371,11 @@ for (const [width, split, stage] of [
       }
     });
 
-    test("an empty split carries its mark where every field does", async ({
+    test("an empty stack or split carries its mark in the top corner", async ({
       page,
     }) => {
       await open(page, "layouts");
-      for (const layout of ["split", "stage"]) {
+      for (const layout of ["stack", "split", "stage"]) {
         const at = await page
           .locator(
             `[data-layout="${layout}"][data-invalid] [data-slot="file-field-frame"]`,
@@ -354,13 +437,14 @@ for (const [width, gap] of [
   });
 
 test("the mark of a wide line stands before its button", async ({ page }) => {
-  await open(page, "in-a-form");
-  const ticket = fieldOf("-ticket");
-  expect(await markAt(page, ticket)).toEqual({
+  await open(page, "variants");
+  expect(await markAt(page, fieldOf("-quiet-n"))).toEqual({
     before: "button",
     gap: 12,
     off: 0,
   });
+  await open(page, "in-a-form");
+  const ticket = fieldOf("-ticket");
   await inputOf(page, "ticket").setInputFiles(PDF);
   await expect(page.locator(ticket)).toHaveAttribute("data-state", "filled");
   expect(await markAt(page, ticket)).toEqual({
@@ -534,9 +618,9 @@ test("the ground is every field's, in Dark too, and a disabled tile stands out",
         return { backgroundColor, backgroundClip };
       });
   await open(page, "in-a-form", "Dark");
-  expect(await ground('[data-slot="file-field-frame"]')).toEqual(
-    await ground('[data-slot="input"]'),
-  );
+  expect(
+    await ground(`${fieldOf("-agreement")} [data-slot="file-field-frame"]`),
+  ).toEqual(await ground('[data-slot="input"]'));
   await open(page, "states", "Dark");
   const tile = (id: string) =>
     ground(`${fieldOf(id)} [data-slot="file-field-place"]`);
@@ -584,8 +668,8 @@ test("a native disabled fieldset closes it for a drop too", async ({
 for (const width of [320, 390])
   test.describe(`text at 200 % at ${width}`, () => {
     test.use({ viewport: { width, height: 900 }, ...FINGER });
-    test("no word of a split or a stage is cut", async ({ page }) => {
-      for (const story of ["widths", "layouts"]) {
+    test("no word of a stack, a split or a stage is cut", async ({ page }) => {
+      for (const story of ["widths", "variants", "layouts"]) {
         await open(page, story);
         await page.addStyleTag({
           content: "html { font-size: 200% !important; }",
@@ -642,7 +726,13 @@ test("without JavaScript the native control shows, and no dead button", async ({
 });
 
 for (const theme of ["Light", "Dark"] as const)
-  for (const story of ["states", "layouts", "direction", "in-a-form"])
+  for (const story of [
+    "states",
+    "variants",
+    "layouts",
+    "direction",
+    "in-a-form",
+  ])
     test(`${story} passes axe in ${theme}`, async ({ page }) => {
       await open(page, story, theme);
       // A field's error fades in: half-way there its colour is not its own.

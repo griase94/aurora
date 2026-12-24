@@ -3,12 +3,16 @@
    to the window. The root stamps data-view (what the row shows), data-state,
    data-layout and the flags.
 
-   A look is a set of private properties on the frame: the row's are the
-   default, `split` and `stage` write theirs over them, and `auto` takes the
-   split's while the field is narrower than 24rem. The height is one of them, so
+   A layout is a set of private properties on the frame: the row's are the
+   default, `stack`, `split` and `stage` write theirs over them, and `auto` takes
+   the split's while the field is narrower than 24rem. The height is one of them, so
    an empty, a busy and a filled field are equally high; only what fills the
-   frame changes. A field that holds a file is a row again, with a place that
-   fills the layout's height. Read-only is the row's height in every layout.
+   frame changes. An empty stack alone is as high as what it holds. A field that
+   holds a file is a row again, with a place that fills the layout's height.
+   Read-only is the row's height in every layout.
+
+   A variant is the frame's own look: `dropzone` has a dashed edge and no ground
+   while it is empty, `quiet` wears the frame of every field from the start.
 
    Hooks: --au-field-ground (the ground of every field) and --au-field-width.
    Everything sits in aurora.components, so a utility on the host still wins.
@@ -26,6 +30,7 @@
     /* The row. */
     --_ground: var(--au-field-ground);
     --_box: 1;
+    --_edge: 1px;
     --_h: 4rem;
     --_flow: row;
     --_align: start;
@@ -48,7 +53,7 @@
     display: flex;
     flex-direction: column;
     overflow: clip;
-    border: calc(1px * var(--_box)) solid var(--au-field-edge);
+    border: calc(var(--_edge) * var(--_box)) solid var(--au-field-edge);
     border-radius: var(--au-radius-control);
     background-color: var(--_ground);
     /* In Dark the ground ends at the edge, as in every field. */
@@ -96,6 +101,8 @@
   [data-slot="file-field-place"] {
     display: grid;
     flex: none;
+    /* A cell of its own size: an upright picture would make it as high as itself. */
+    grid-template: 100% / 100%;
     place-items: center;
     inline-size: var(--_place);
     block-size: var(--_place);
@@ -231,7 +238,7 @@
     align-items: center;
     padding-inline-end: 0.5rem;
   }
-  /* Shown by the row, where it has the room. */
+  /* Shown by the stack, and by the row where it has the room. */
   [data-slot="file-field-photo-button"],
   [data-slot="file-field-choose-button"] {
     display: none;
@@ -318,6 +325,44 @@
     border-radius: var(--au-radius-control);
   }
 
+  /* ── Stack: the words over the buttons, and those fill the width ── */
+  [data-slot="file-field"][data-layout="stack"][data-view="empty"] > [data-slot="file-field-frame"] {
+    --_h: 0rem;
+    --_align: center;
+    --_pad: 0rem;
+    --_pad-end: 0rem;
+    --_wrap: normal;
+    /* The buttons are the field's own controls here, as high as a row of them. */
+    --au-control-h-sm: var(--au-control-h-row);
+  }
+  [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-body"] {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 1rem;
+  }
+  [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-main"] {
+    flex: 1 0 100%;
+    padding-block: 0 0.25rem;
+  }
+  [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-place"],
+  [data-slot="file-field"][data-layout="stack"] [data-say="choose"],
+  [data-slot="file-field"]:not([data-layout="stack"]) [data-slot="file-field-choose-button"] svg {
+    display: none;
+  }
+  [data-slot="file-field"][data-layout="stack"] [data-say="drop"] {
+    display: inline;
+  }
+  [data-slot="file-field"][data-layout="stack"] :is([data-slot="file-field-photo-button"], [data-slot="file-field-choose-button"]) {
+    flex: 1 1 auto;
+    padding: 0;
+  }
+  [data-slot="file-field"][data-layout="stack"] [data-slot="file-field-choose-button"] {
+    display: flex;
+  }
+  [data-slot="file-field"][data-layout="stack"] :is([data-slot="file-field-photo-button"], [data-slot="file-field-choose-button"]) > * {
+    flex: 1 1 auto;
+  }
+
   /* ── Split ── */
   [data-slot="file-field"]:is([data-layout="split"], [data-layout="stage"]) > [data-slot="file-field-frame"] {
     --_h: 6rem;
@@ -388,8 +433,9 @@
     }
   }
 
-  /* An empty split is centred, so the mark leaves the line for the top corner. */
-  [data-slot="file-field"]:is([data-layout="split"], [data-layout="stage"])[data-view="empty"] [data-slot="file-field-mark"] {
+  /* An empty stack or split is centred, so the mark leaves the line for the top corner. */
+  [data-slot="file-field"]:is([data-layout="stack"], [data-layout="split"], [data-layout="stage"])[data-view="empty"]
+    [data-slot="file-field-mark"] {
     position: absolute;
     inset-block-start: 0.75rem;
     inset-inline-end: 0.75rem;
@@ -420,7 +466,9 @@
     inline-size: 100%;
   }
   /* The place fills the height, with one margin on its three sides. */
-  [data-slot="file-field"][data-layout="split"]:not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+  [data-slot="file-field"]:is([data-layout="stack"], [data-layout="split"]):not([data-view="empty"], [data-readonly])
+    > [data-slot="file-field-frame"] {
+    --_h: 6rem;
     --_pad: 0.6875rem;
     --_pad-end: 0.25rem;
     --_pad-block: 0.6875rem;
@@ -438,7 +486,7 @@
   }
   /* The narrowest phone: the ending of a name and the mark still fit. */
   @container file-field (width < 20rem) {
-    [data-slot="file-field"]:is([data-layout="auto"], [data-layout="split"]):not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+    [data-slot="file-field"]:is([data-layout="auto"], [data-layout="stack"], [data-layout="split"]):not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
       --_gap: 0.5rem;
       --_pad-end: 0.125rem;
     }
@@ -448,11 +496,11 @@
   }
   /* Narrow: the name comes before a large tile. */
   @container file-field (width < 20.5rem) {
-    [data-slot="file-field"]:is([data-layout="auto"], [data-layout="split"]):not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
+    [data-slot="file-field"]:is([data-layout="auto"], [data-layout="stack"], [data-layout="split"]):not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
       --_place: 2.75rem;
       --_glyph: 1.25rem;
     }
-    [data-slot="file-field"]:is([data-layout="auto"], [data-layout="split"]) [data-slot="file-field-actions"] {
+    [data-slot="file-field"]:is([data-layout="auto"], [data-layout="stack"], [data-layout="split"]) [data-slot="file-field-actions"] {
       padding-inline-end: 0.25rem;
     }
   }
@@ -488,8 +536,23 @@
     }
   }
 
+  /* ── The drop zone: a dashed edge on the ground it stands on, while it waits for a file ── */
+  [data-slot="file-field"][data-variant="dropzone"][data-view="empty"] > [data-slot="file-field-frame"] {
+    --_edge: 1.5px;
+    --_ground: transparent;
+    border-style: dashed;
+  }
+
   /* ── Under a finger: nothing to drop, a camera at hand ── */
   @media (pointer: coarse) {
+    /* The buttons say what to do; what fits stands over them, or nothing does. */
+    [data-slot="file-field"][data-layout="stack"][data-view="empty"] [data-slot="file-field-prompt"],
+    [data-slot="file-field"][data-layout="stack"][data-view="empty"]:not([data-allowed]) [data-slot="file-field-main"] {
+      display: none;
+    }
+    [data-slot="file-field"][data-layout="stack"] [data-slot="file-field-photo-button"] {
+      display: flex;
+    }
     [data-slot="file-field"][data-view] > [data-slot="file-field-frame"] {
       --_or: none;
     }
@@ -511,11 +574,11 @@
     }
     /* Beside the words only the glyph fits until here; its name stays whole. */
     @container file-field (width < 36rem) {
-      [data-slot="file-field-photo-button"] > [data-slot="button"] {
+      [data-slot="file-field"]:not([data-layout="stack"]) [data-slot="file-field-photo-button"] > [data-slot="button"] {
         inline-size: var(--au-hit-min);
         padding: 0;
       }
-      [data-slot="file-field-photo-button"] > [data-slot="button"] > span {
+      [data-slot="file-field"]:not([data-layout="stack"]) [data-slot="file-field-photo-button"] > [data-slot="button"] > span {
         display: none;
       }
     }
@@ -540,9 +603,14 @@
   }
   /* The part under the finger, not the frame. */
   [data-slot="file-field-photo"]:active,
-  [data-slot="file-field"][data-view="empty"]:not([data-disabled])
+  [data-slot="file-field"][data-view="empty"]:not([data-disabled], [data-layout="stack"])
     [data-slot="file-field-main"]:has(~ [data-slot="file-field-input"]:active) {
     background-color: color-mix(in oklch, var(--au-ink-1) 7%, transparent);
+  }
+  /* A press anywhere in a stack is a press on its button. */
+  [data-slot="file-field"][data-layout="stack"]:not([data-disabled])
+    [data-slot="file-field-choose-button"]:has(~ [data-slot="file-field-input"]:active) {
+    opacity: 0.75;
   }
   /* Nobody can change it, so it needs no tall target. */
   [data-slot="file-field"][data-view][data-readonly] > [data-slot="file-field-frame"] {
@@ -576,6 +644,11 @@
     border-color: var(--au-focus-ring);
     background-color: var(--au-primary-tint);
     box-shadow: inset 0 0 0 1px var(--au-focus-ring);
+  }
+  /* The file is over it: the line closes. */
+  [data-slot="file-field"][data-variant="dropzone"][data-state="over"] > [data-slot="file-field-frame"] {
+    border-style: solid;
+    box-shadow: none;
   }
   [data-slot="file-field"][data-state="over"] [data-slot="file-field-place"] {
     color: var(--au-primary-text);
