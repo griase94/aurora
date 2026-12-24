@@ -364,7 +364,7 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [0, 0, 0],
-        "alpha": 0.28,
+        "alpha": 0.44,
         "hex": "#000000"
       },
       "$extensions": {
@@ -372,7 +372,7 @@
           "owner": "core",
           "css": {
             "light": "var(--au-surface-raised)",
-            "dark": "rgb(0 0 0 / 0.28)"
+            "dark": "rgb(0 0 0 / 0.44)"
           }
         }
       }
@@ -383,7 +383,7 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [0, 0, 0],
-        "alpha": 0.28,
+        "alpha": 0.44,
         "hex": "#000000"
       },
       "$extensions": {
@@ -402,7 +402,7 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [0, 0, 0],
-        "alpha": 0.28,
+        "alpha": 0.44,
         "hex": "#000000"
       },
       "$extensions": {
@@ -2320,14 +2320,20 @@
       }
     },
     "au-field-disabled-ground": {
-      "$description": "disabled field ground: the quiet fill, flat where a field at rest is a well",
+      "$description": "disabled field ground: the quiet fill in Light, none in Dark, where a field to type in is cut into its surface",
       "$type": "color",
-      "$value": "{sys.au-surface-sunken}",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 0,
+        "hex": "#000000"
+      },
       "$extensions": {
         "org.aurora": {
           "owner": "brand",
           "css": {
-            "light": "var(--au-surface-sunken)"
+            "light": "var(--au-surface-sunken)",
+            "dark": "transparent"
           }
         }
       }
@@ -4039,6 +4045,12 @@
   "$extensions": {
     "org.aurora": {
       "composites": {
+        "--au-field-ground-clip": {
+          "type": "keyword",
+          "description": "how far a field's ground reaches: under its edge in Light, up to it in Dark, so the edge lies on the surface around the field",
+          "light": "border-box",
+          "dark": "padding-box"
+        },
         "--au-button-primary-fill": {
           "type": "gradient",
           "description": "primary button fill, 200% wide: the duo of the fill and its partner (a brand with partner = fill gets a flat fill)",

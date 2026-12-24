@@ -48,7 +48,10 @@
       rgb(24 24 24 / 0.72),
       rgb(255 255 255 / 0.55)
     );
-    --au-field-disabled-ground: var(--au-surface-sunken);
+    --au-field-disabled-ground: light-dark(
+      var(--au-surface-sunken),
+      transparent
+    );
     --au-field-edge-readonly-strong: light-dark(
       rgb(24 24 24 / 0.2),
       rgb(255 255 255 / 0.17)

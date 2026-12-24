@@ -753,7 +753,7 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--au-ink-3", m),
     bg: layered("--au-field-disabled-ground", dialog(m), m),
     role: "body",
-    lcPin: [70, 0],
+    lcPin: [70, 41],
   }),
   // In Dark a layer over the surface. A dialog is the lightest a field stands
   // on, so its text is measured there; the invalid mark too.
@@ -762,21 +762,21 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--foreground", m),
     bg: layered("--au-field-ground", dialog(m), m),
     role: "body",
-    lcPin: [106, 0],
+    lcPin: [105, 98],
   }),
   (m) => ({
     name: "placeholder on the field ground, on a dialog",
     fg: px("--placeholder", m),
     bg: layered("--au-field-ground", dialog(m), m),
     role: "body",
-    lcPin: [77, 0],
+    lcPin: [77, 46],
   }),
   (m) => ({
     name: "invalid mark on the field ground, on a dialog",
     fg: px("--sev-critical-accent", m),
     bg: layered("--au-field-ground", dialog(m), m),
     role: "ui",
-    lcPin: [0, 0],
+    lcPin: [72, 50],
   }),
   (m) => ({
     name: "selected edge on card (option card ring)",
