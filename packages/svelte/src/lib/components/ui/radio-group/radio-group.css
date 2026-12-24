@@ -154,7 +154,7 @@
     box-sizing: border-box;
     border: var(--_mark) solid var(--au-control-edge);
     border-radius: 999px;
-    /* Filled in like a field: one step below its surface in Dark. */
+    /* Filled in like a field, and on the ground a field has. */
     background: var(--au-field-ground);
     background-clip: var(--au-field-ground-clip);
     transition:
