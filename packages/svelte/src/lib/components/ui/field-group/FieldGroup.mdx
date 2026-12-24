@@ -48,7 +48,7 @@ snippet but one with parameters (`FieldGroup.svelte:93`):
 
 `describedBy` points at what is showing, hint or error (or both, in that order), and
 `invalid` is `true` as soon as an error or a native refusal is showing
-(`FieldGroup.svelte:295-302`, `446`). No callsite has to rebuild the wiring, and none can forget it.
+(`FieldGroup.svelte:295-302`, `510`). No callsite has to rebuild the wiring, and none can forget it.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -109,7 +109,7 @@ different reds for the same problem on one screen.
 Two, and the rule between them is why there are not three: the error
 **replaces** the hint rather than stacking under it. Two lines of small print
 under a red-bordered field is where people stop reading
-(`FieldGroup.svelte:134-137`, `108-124`).
+(`FieldGroup.svelte:134-137`, `116-132`).
 
 One kind of hint is needed most when something was wrong: the one that says how
 to fill the field in ("Eight characters or more", "As it stands on the card").
