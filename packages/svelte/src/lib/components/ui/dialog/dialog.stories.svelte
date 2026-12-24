@@ -53,7 +53,9 @@
 
 	const FOOTERS = [
 		{ label: "inline (default) · 24rem", width: "24rem", layout: "inline", act: "Create customer" },
-		{ label: "inline · 20rem: the words need two lines", width: "20rem", layout: "inline", act: "Create customer and send" },
+		{ label: "inline · 24rem: a short act", width: "24rem", layout: "inline", act: "Send" },
+		{ label: "inline · 20rem: a short act", width: "20rem", layout: "inline", act: "Send" },
+		{ label: "inline · 20rem: the words do not fit side by side", width: "20rem", layout: "inline", act: "Create customer and send" },
 		{ label: 'layout="stacked"', width: "24rem", layout: "stacked", act: "Create customer" },
 		{ label: "equal · 20rem: two peers of one width", width: "20rem", layout: "inline", act: "Approve", peer: "Decline" },
 	] as const;

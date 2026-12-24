@@ -173,8 +173,8 @@ test("on a phone Cancel and the act share a row and fill it, or stand under each
 }) => {
   await open(page, storyUrl(PHONE_FOOTER), 1440, 900);
   const footers = page.locator(`${SURFACE} [data-slot="dialog-footer"]`);
-  await expect(footers).toHaveCount(4);
-  await expect(footers.nth(1)).toHaveAttribute("data-stacked", "");
+  await expect(footers).toHaveCount(6);
+  await expect(footers.nth(3)).toHaveAttribute("data-stacked", "");
   const rows = await footers.evaluateAll((all) =>
     all.map((el) => {
       const cs = getComputedStyle(el);
@@ -190,10 +190,14 @@ test("on a phone Cancel and the act share a row and fill it, or stand under each
       };
     }),
   );
-  const [inline, broken, stacked, peers] = rows;
-  expect(inline!.act.top).toBe(inline!.cancel.top);
-  expect(Math.abs(inline!.cancel.left - inline!.start)).toBeLessThanOrEqual(1);
-  expect(Math.abs(inline!.act.right - inline!.end)).toBeLessThanOrEqual(1);
+  const [inline, short, narrow, broken, stacked, peers] = rows;
+  for (const row of [inline!, short!, narrow!]) {
+    expect(row.act.top).toBe(row.cancel.top);
+    expect(Math.abs(row.cancel.left - row.start)).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.act.right - row.end)).toBeLessThanOrEqual(1);
+    // However short its word, the act is never the smaller of the two.
+    expect(row.act.width).toBeGreaterThanOrEqual(row.cancel.width - 0.5);
+  }
   expect(peers!.act.top).toBe(peers!.cancel.top);
   expect(Math.abs(peers!.act.width - peers!.cancel.width)).toBeLessThanOrEqual(
     1,
