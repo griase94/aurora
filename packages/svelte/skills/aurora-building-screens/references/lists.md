@@ -26,13 +26,28 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
    prerenders (`export const prerender = true`) cannot read the URL: set
    `export const prerender = false` on the list's route.
 3. **The page drives the URL.** `createListQuery(def, page.url, data.result, { navigate })`
-   with `navigate` calling `goto(href, { replaceState: replace, keepFocus: true, noScroll: true })`,
    and an `$effect` that calls `query.update(page.url, data.result)` after each navigation.
-4. **The head comes from the library.** `QueryRow` (inside `ListHead`'s `query` prop, or
-   alone) holds the search, the facets, the sort and the result line. It shows only as much
-   as the list needs: a short list gets search only. Read `QueryRow`'s "use / instead" in
-   `kit.json`, and set the definition's `tier` only when the list needs more than its size
-   suggests.
+   `navigate` goes through `sveltekitRouter` from `@aurora/svelte/sveltekit`:
+
+   ```ts
+   const navigate = (href: string, { replace }: { replace: boolean }) =>
+     sveltekitRouter.goto(href, {
+       replaceState: replace,
+       keepFocus: true,
+       noScroll: true,
+     });
+   ```
+
+   It puts these options in the words of the installed SvelteKit. The app's own `goto` on
+   version 3 has no `keepFocus` and `noScroll`, and without them the search field loses the
+   focus as the URL changes.
+
+4. **The head comes from the library.** `QueryRow` holds the search, the facets, the sort and
+   the result line, alone or in `ListHead` as `query={{ query, parts: LIST_QUERY_PARTS }}`
+   (the parts come from `@aurora/svelte/list-query`). It shows only as much as the list
+   needs: a short list gets search only. Read its card
+   (`pnpm exec aurora-skills component QueryRow`), and set the definition's `tier` only when
+   the list needs more than its size suggests.
 5. **Selection and bulk actions.** Selection is page state, not URL state, and covers only
    rows that are shown: a filter that hides a selected row drops it from the selection. A
    `Checkbox` in each row's `leading` (with the row's name as its label), `SelectionBar`
@@ -46,7 +61,7 @@ the URL, so Back, reload, a shared link and a bookmark restore the list.
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Search, facets, active filters, views, result line              | `@aurora/svelte/list-query`: `SearchField`, `QueryRow`, `FacetTrigger`, `FilterSheet`, `FacetRail`, `ActiveFilters`, `ViewTabs`, `ResultLine` |
 | The list's head with sort, actions and the docked selection bar | `ListHead` (`@aurora/svelte/list-toolbar`)                                                                                                    |
-| Rows of entities                                                | `EntityRow` and friends; check `kit.json` for the list family                                                                                 |
+| Rows of entities                                                | `EntityRow`, `EntityList`: `aurora-skills component <Name>`                                                                                   |
 | Tabular data                                                    | `@aurora/svelte/table` (`import * as Table`): presentational parts; the app renders rows                                                      |
 | Paging                                                          | `Pagination`, or `ListContinuation` for "show more"                                                                                           |
 | Selected rows and bulk actions                                  | `SelectionBar`; flush on phones, a wide floating card from medium widths                                                                      |
