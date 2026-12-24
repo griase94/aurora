@@ -1,6 +1,7 @@
 {
-  "why": "A segment that is off draws a lock where its word leaves the room, and a control with nothing to choose gives its ground back; GateLine wears the same segments.",
+  "why": "A segment that is off draws a lock where its word leaves the room, a control with nothing to choose gives its ground back, and an icon stands beside words that wrap; GateLine wears the same segments.",
   "entries": {
-    "segmented-control": 378
+    "gate-line": 784,
+    "segmented-control": 821
   }
 }

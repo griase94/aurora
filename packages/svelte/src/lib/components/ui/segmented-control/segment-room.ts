@@ -28,6 +28,9 @@ const LETTERS: readonly (readonly [RegExp, number])[] = [
 ];
 const ANY_LETTER = 0.62;
 
+/** A space between two words, in em. */
+const BLANK = 0.28;
+
 /** Where a line may end: any space but the two that hold a figure and its unit together. */
 const SPACE = /[^\S\u00a0\u202f]+/u;
 
@@ -116,4 +119,24 @@ export function segmentRooms(
     const sign = lock ? ` + clamp(0px, (${forWords} - ${every}em) / ${locks}, ${LOCK}rem)` : "";
     return `calc(${own} + min(${need.toFixed(2)}em, max(0px, ${first}))${rest}${sign})`;
   });
+}
+
+/**
+ * How wide the words beside a glyph may be, as CSS: all of them on one line
+ * where that fits, else as wide as two balanced lines. A box round wrapped text
+ * is as wide as it can get, so the glyph stood at the segment's edge and the
+ * words in its middle. Between the two an estimate a tenth too wide would wrap
+ * a label that fits, so the line keeps its room up to there, and two lines
+ * have a little more than they need, for a wider font.
+ */
+export function besideGlyph(label: string): string | undefined {
+  const words = label.split(SPACE).filter(Boolean).map(width);
+  if (words.length < 2) return undefined;
+  const line = (some: number[]) => sum(some) + (some.length - 1) * BLANK;
+  const two = Math.min(
+    ...words.slice(1).map((_, i) => Math.max(line(words.slice(0, i + 1)), line(words.slice(i + 1)))),
+  );
+  const one = line(words);
+  const fits = `(100% - ${GLYPH}rem - ${(0.9 * one).toFixed(2)}em) * 99`;
+  return `clamp(${(1.08 * two).toFixed(2)}em, ${fits}, 100%)`;
 }

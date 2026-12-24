@@ -149,6 +149,34 @@ test.describe("under a finger at 390", () => {
     expect(await height(label)).toBeLessThan(24);
   });
 
+  test("a glyph stands beside its words, on one line and on two", async ({
+    page,
+  }) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, GATE);
+      const apart = await page
+        .getByRole("radio")
+        .filter({ has: page.locator("svg") })
+        .evaluateAll((all) =>
+          all.map((el) => {
+            const words = document.createRange();
+            words.selectNodeContents(
+              el.querySelector('[data-slot="segment-label"]')!,
+            );
+            const left = [...words.getClientRects()].map((r) => r.left);
+            const glyph = el.querySelector("svg")!.getBoundingClientRect();
+            return Math.min(...left) - glyph.right;
+          }),
+        );
+      expect(apart.length, `at ${width}`).toBeGreaterThan(1);
+      for (const gap of apart) {
+        expect(gap, `at ${width}`).toBeGreaterThan(4);
+        expect(gap, `at ${width}`).toBeLessThan(14);
+      }
+    }
+  });
+
   test("a long word takes the room its neighbours leave over", async ({
     page,
   }) => {

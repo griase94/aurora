@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { segmentRooms, wordRoom } from "./segment-room.js";
+import { besideGlyph, segmentRooms, wordRoom } from "./segment-room.js";
 
 const segments = (...labels: string[]) => labels.map((label) => ({ label, glyph: false }));
 const turnus = segments("Monatlich", "Vierteljährlich", "Jährlich");
@@ -197,5 +197,29 @@ describe("the room of a stretched segment", () => {
   it("no option and an empty label are no trouble", () => {
     expect(segmentRooms([])).toEqual([]);
     expect(px(segmentRooms(segments(""))[0]!, { inner: 300, pad: 8 })).toBe(16);
+  });
+});
+
+describe("the words beside a glyph", () => {
+  const widest = (label: string, inner: number) => px(besideGlyph(label)!, { inner, pad: 0 });
+
+  it("one word needs no limit", () => {
+    expect(besideGlyph("Keiner")).toBeUndefined();
+    expect(besideGlyph("")).toBeUndefined();
+  });
+
+  it("have the whole width where they fit on one line", () => {
+    // "Verzicht begründen", semibold at 14px: 133px as drawn.
+    expect(widest("Verzicht begründen", 133 + 22)).toBeGreaterThanOrEqual(133);
+    expect(widest("Beleg hochladen", 200)).toBe(200);
+  });
+
+  it("are as wide as two balanced lines where they wrap", () => {
+    const word = wordRoom("begründen") * 14;
+    const box = widest("Verzicht begründen", 120);
+    expect(box).toBeGreaterThan(word);
+    expect(box).toBeLessThan(word * 1.1);
+    // Three words: the best place to end the first line.
+    expect(widest("Noch zu prüfen", 90)).toBeLessThan(wordRoom("Nochzu") * 14 * 1.2);
   });
 });

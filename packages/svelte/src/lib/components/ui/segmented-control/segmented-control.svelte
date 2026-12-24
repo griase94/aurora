@@ -18,7 +18,7 @@
 		SEGMENT_TRACK_SIZE,
 		type SegmentSize
 	} from "./segment-class.js";
-	import { segmentRooms, wordRoom } from "./segment-room.js";
+	import { besideGlyph, segmentRooms, wordRoom } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 	import LockIcon from "@lucide/svelte/icons/lock";
 
@@ -327,7 +327,11 @@
 				/>{/if}
 			<!-- `iconOnly` shows the glyph alone; the label is the button's
 			     accessible name and its `title`, so it still reads and hovers. -->
-			{#if !iconOnly}<span data-slot="segment-label" data-label={opt.label} class={SEGMENT_LABEL}>{opt.label}</span>{/if}
+			{#if !iconOnly}<span
+					data-slot="segment-label"
+					data-label={opt.label}
+					style:max-width={stretch && opt.icon ? besideGlyph(opt.label) : undefined}
+					class={SEGMENT_LABEL}>{opt.label}</span>{/if}
 		</button>
 		{#if reason !== undefined}<span id="{uid}-reason-{i}" hidden>{reason}</span>{/if}
 	{/each}

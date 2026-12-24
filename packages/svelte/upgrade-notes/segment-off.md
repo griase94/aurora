@@ -5,7 +5,7 @@
 - `disabled` on SegmentedControl takes all of it out of reach. Its track then loses its ground, and
   the chosen value stays readable in grey. All options off, or a `<fieldset disabled>` around the
   control, look the same.
-- Two lines in a stretched segment keep 6px to its edge.
+- Two lines in a stretched segment keep 6px to its edge, and beside an `icon` they stand next to it.
 - The active tab of an `underline` strip keeps its rule while it has the focus.
 - Find: `grep -rnE "<SegmentedControl" -A12 src | grep -E "disabled|icon"`.
 - Do: take out a lock an app draws into a disabled option itself, or leave it: it stands in for the
@@ -51,6 +51,15 @@
       "now": "They keep 6px, and the track grows with them.",
       "keep": { "none": "defect", "why": "The ring lay on the letters." },
       "story": "components-choice-segmentedcontrol--states",
+      "design": ["forms"]
+    },
+    {
+      "components": ["segmented-control", "gate-line"],
+      "look": "changed",
+      "was": "Where a label wrapped in a stretched segment, its icon stood at the segment's edge, apart from the words.",
+      "now": "The icon stands beside the two lines, and both stand in the middle.",
+      "keep": { "none": "defect", "why": "The icon belongs to its words." },
+      "story": "components-fields-gateline--all-variants",
       "design": ["forms"]
     },
     {
