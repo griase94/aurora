@@ -21,7 +21,7 @@
 		onReset: () => void;
 		/** Drop one facet (a relax offer). */
 		onRelax?: (key: string) => void;
-		/** Builds the link that switches to another Buchungsjahr, when the list is scoped to a year. */
+		/** Builds the link that switches to another year, when the list is scoped to a year. */
 		yearHref?: (year: number) => string;
 		/**
 		 * The collection itself is empty (first use, or tier Quiet with nothing):

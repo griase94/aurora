@@ -55,8 +55,8 @@
 		noun?: ListNoun;
 		/**
 		 * A: the pager's landmark name. Default: the `list` family's `pages`
-		 * ("Pages" in English); a screen with
-		 * two paged lists names each apart („Seiten der Auslagen“).
+		 * (“Pages” in English); a screen with two paged lists names each apart
+		 * (“Pages of claims”).
 		 */
 		pagerLabel?: string;
 	}

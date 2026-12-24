@@ -84,7 +84,7 @@
 		onclose?: () => void;
 		/** The date message pack (labels, the bounds hint, the calendar's). Default German. */
 		messages?: Partial<DateChromeMessages>;
-		/** The field's own today, ISO (default Berlin's): the calendar's ring and quick picks. */
+		/** The field's own today, ISO (default: the app's, from AuroraContext): the calendar's ring and quick picks. */
 		today?: string;
 	}
 </script>

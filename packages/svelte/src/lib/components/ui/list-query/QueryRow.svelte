@@ -22,7 +22,7 @@
 		messages?: Partial<ListMessages>;
 		/** The list's query controller (`createListQuery`): the URL state the row reads and writes. */
 		query: ListQueryController<T>;
-		/** The page's Buchungsjahr and today, for date presets and typed dates. */
+		/** The page's year and today, for date presets and typed dates. */
 		ctx?: import('../../../engines/query/types.js').ListQueryContext;
 		/** Runtime enum options and entity labels, by facet key. */
 		options?: Readonly<Record<string, readonly FacetOption[] | undefined>>;
@@ -54,7 +54,7 @@
 		retrying?: boolean;
 		/** The honesty hint under the result line. */
 		hint?: string;
-		/** A link to the same question in another Buchungsjahr. */
+		/** A link to the same question in another year. */
 		yearHref?: (year: number) => string;
 		/** The FacetRail is docked (PageShell `rail` at ≥ 2240): inline triggers hide there. */
 		rail?: boolean;
@@ -125,7 +125,7 @@
 		selectionBar?: Snippet;
 		/**
 		 * `/` focuses the search. Opt-in: a page turns it on together with the
-		 * Einstellungen switch that turns it off again (WCAG 2.1.4).
+		 * setting that turns it off again (WCAG 2.1.4).
 		 */
 		slashShortcut?: boolean;
 		/** The ResultLine's sum inset, so the sum ends on the list's amount column. */

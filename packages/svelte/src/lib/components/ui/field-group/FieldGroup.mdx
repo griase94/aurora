@@ -1,6 +1,15 @@
 import { Meta, Canvas } from "@storybook/addon-docs/blocks";
 import * as Stories from "./FieldGroup.stories.svelte";
-import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintainer, KitExample } from "$kit-blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitMaintainer,
+  KitExample,
+} from "$kit-blocks";
 
 <Meta of={Stories} />
 
@@ -55,7 +64,8 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 
 **Yes**
 
-- Around every form field that has a label. That is practically all of them.
+- Around every labelled control that does not join a `Field.Root` by itself: `DateField`,
+  `MoneyField` and the other specialised fields, which draw a line of their own.
 - Even when there is neither a hint nor an error today — both arrive the second
   time someone touches the field, and then the wiring is already there.
 
@@ -69,6 +79,8 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 
 **Instead**
 
+- `Input`, `Textarea`, `Select`, `Combobox` and the other controls that join a Field →
+  `ui/field`.
 - Checkbox → `ui/checkbox`.
 - Option group → `ui/option-grid` or `ui/segmented-control`.
 - Just a caption, nothing else → `ui/label`.
@@ -118,13 +130,13 @@ way from a field's frame to the next label is one length for every kind of
 field. From `regular` on a one-line hint, an error and what a smart field
 answers all stand inside it, so nothing below moves when a field speaks.
 
-| `formRhythm` | Frame to next label | What a sentence does |
-|---|---|---|
-| `auto` | 16 px, from 768 px on 20 px | as `tight` and `snug`; the default |
-| `tight` | 16 px | opens its own row, the form moves; the default in a `compact` scope |
-| `snug` | 20 px | moves the fields below by 12 px, up to one line |
-| `regular` | 32 px | fits, up to one line: for a form that must keep its height |
-| `roomy` | 40 px | fits, with room for a full row of chips |
+| `formRhythm` | Frame to next label         | What a sentence does                                                |
+| ------------ | --------------------------- | ------------------------------------------------------------------- |
+| `auto`       | 16 px, from 768 px on 20 px | as `tight` and `snug`; the default                                  |
+| `tight`      | 16 px                       | opens its own row, the form moves; the default in a `compact` scope |
+| `snug`       | 20 px                       | moves the fields below by 12 px, up to one line                     |
+| `regular`    | 32 px                       | fits, up to one line: for a form that must keep its height          |
+| `roomy`      | 40 px                       | fits, with room for a full row of chips                             |
 
 - Fields inside a `Fieldset` share the pitch by themselves. A form without one
   takes the class `form-rows` on the element that stacks the fields (a flex

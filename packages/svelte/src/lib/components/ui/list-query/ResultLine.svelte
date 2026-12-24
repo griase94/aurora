@@ -47,7 +47,7 @@
 		 * no status, so they are hidden”).
 		 */
 		hint?: string;
-		/** A link to the same question in another Buchungsjahr. */
+		/** A link to the same question in another year. */
 		yearHref?: (year: number) => string;
 		/** How the count and the sum are worded; defaults to {@link RESULT_LINE}. */
 		form?: ResultLineForm;

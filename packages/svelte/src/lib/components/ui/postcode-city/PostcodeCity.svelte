@@ -50,13 +50,13 @@
 		prepare?: () => void;
 		/** Overrides the two field labels, `postcode` and `city`. */
 		labels?: { postcode?: string; city?: string };
-		/** An example per half while it is empty (`z. B. 80331`, `z. B. München`), as every other field of a form shows one. */
+		/** An example per half while it is empty (“e.g. 80331”, “e.g. München”), as every other field of a form shows one. */
 		placeholders?: { postcode?: string; city?: string };
 		/** Shown in the shared line while neither half has something to say. */
 		hints?: { postcode?: string; city?: string };
 		/** Server / form errors per half: shown at once, gone on the next edit of that half. */
 		errors?: { postcode?: string; city?: string };
-		/** How a postcode's towns fill the town: `single` (`fill` writes a sole town into an empty town field, `offer` shows it as a chip), `several` (`chips`, `list` or `fill-first`) and `chipLimit` (default 4). */
+		/** What a postcode's towns do to the town field: `single` (`fill` writes a sole town into an empty town field, `offer` shows it as a chip), `several` (`chips`, `list` or `fill-first`) and `chipLimit` (default 4). */
 		derivation?: DerivationOptions;
 		/** Per half; default `next` for both (pass `{ city: 'done' }` when the pair ends the form). */
 		enterkeyhint?: { postcode?: EnterKeyHint; city?: EnterKeyHint };
@@ -78,7 +78,7 @@
 		askMark?: PostcodeAskMark;
 		/** When problems show: after a short pause (default) or on leave only (`problemAtRest: false`). */
 		timing?: Partial<TimingOptions>;
-		/** PostcodeCity strings (German default, English pack; per key). */
+		/** The pair's own strings, per key; the rest come from the language of AuroraContext. */
 		messages?: Partial<PostcodeMessages>;
 		/** The foundation's shared strings (ok, required, …). */
 		fieldMessages?: Partial<SmartFieldMessages>;

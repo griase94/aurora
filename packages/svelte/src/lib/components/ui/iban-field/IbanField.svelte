@@ -153,7 +153,7 @@
 		problemLook?: ProblemLook;
 		/** When problems show: after a pause or on leave (default), or on leave only (`problemAtRest: false`). */
 		timing?: Partial<TimingOptions>;
-		/** IBAN strings (German default, English pack; per key). */
+		/** The field's own strings, per key; the rest come from the language of AuroraContext. */
 		messages?: Partial<IbanMessages>;
 		/** The foundation's shared strings (ok, required, …). */
 		fieldMessages?: Partial<SmartFieldMessages>;

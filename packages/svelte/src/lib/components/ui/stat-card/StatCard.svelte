@@ -40,7 +40,7 @@
 		 * beside it can no longer state two identities for one row.
 		 */
 		accentClass?: string;
-		/** Context anchor under the value ("Buchungsjahr 2026"). */
+		/** Context anchor under the value (“Financial year 2026”). */
 		sub?: string;
 		/** Status/delta slot — StatusPill, DeltaChip, a lock chip. */
 		meta?: Snippet;

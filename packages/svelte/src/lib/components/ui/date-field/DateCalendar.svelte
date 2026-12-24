@@ -54,7 +54,7 @@
 		/** The date message pack (labels, bound sentences, locale). Default German. */
 		messages?: Partial<DateChromeMessages>;
 		/**
-		 * The day “today” is, ISO (default Berlin's). The ring and
+		 * The day “today” is, ISO (default: the app's, from AuroraContext). The ring and
 		 * the quick picks count from it, so a field with its own `today` never
 		 * marks the device's day instead.
 		 */

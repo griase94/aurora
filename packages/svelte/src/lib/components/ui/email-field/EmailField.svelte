@@ -171,7 +171,7 @@
 		problemLook?: ProblemLook;
 		/** Timing overrides (`pauseMs`, `problemAtRest`, `acceptIsRest`); the defaults are SmartField's. */
 		timing?: Partial<TimingOptions>;
-		/** Email copy overrides (German default). */
+		/** The field's own strings, per key; the rest come from the language of AuroraContext. */
 		messages?: Partial<EmailMessages>;
 		/** Foundation copy overrides (the chip frame, “Send anyway”, …). */
 		smartMessages?: Partial<SmartFieldMessages>;
@@ -188,8 +188,8 @@
 		onleave?: () => void;
 		/**
 		 * Bindable: the last submit was held by the soft stop and the value has
-		 * not changed since. Relabel the form's action from it („Trotzdem
-		 * senden", `smartFieldMessages.submitAnyway`); no guard plumbing needed.
+		 * not changed since. Relabel the form's action from it (“Send
+		 * anyway”, `smartFieldMessages.submitAnyway`); no guard plumbing needed.
 		 */
 		softStopped?: boolean;
 		/** Called when the soft stop holds a submit (true) and when that lapses (false). */

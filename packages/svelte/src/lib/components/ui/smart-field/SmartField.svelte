@@ -18,7 +18,7 @@
 		problem?: string;
 		/** The problem's short form, for a line too narrow for it (short first, then grow). */
 		problemShort?: string;
-		/** Rank 5: a confirmation / async result („Sparkasse München", „Mo, 15. März"). */
+		/** Rank 5: a confirmation / async result (“Sparkasse München”, “Mon, Mar 15”). */
 		confirmation?: string;
 		/** The confirmation's short form, for a narrow line. */
 		confirmationShort?: string;
@@ -101,13 +101,13 @@
 		suggestion: Validation['suggestion'];
 		/**
 		 * The submit guard held this field's submit once for its confident
-		 * suggestion: relabel the action („Trotzdem senden"). Cleared by the next edit.
+		 * suggestion: relabel the action (“Send anyway”). Cleared by the next edit.
 		 */
 		softStopped: boolean;
 		/**
-		 * A refusal reason holds the line right now („Nur zwei Nachkommastellen –
-		 * Cent ist Cent."), for its hold time. A composing field that offers its
-		 * own line voice (MoneyField's „+ Betrag") steps aside while it does: the
+		 * A refusal reason holds the line right now (“Two decimal places at
+		 * most.”), for its hold time. A composing field that offers its
+		 * own line voice (MoneyField's “+ Amount”) steps aside while it does: the
 		 * reason is why the key did nothing.
 		 */
 		refusing: boolean;
@@ -312,7 +312,7 @@
 		/**
 		 * What the field's description reads while the suggestion shows. Default:
 		 * `suggestionAnnounce`, else the line's text with each button as its words.
-		 * An action that is not news („+ Betrag") passes what is (the live sum, or
+		 * An action that is not news (“+ Amount”) passes what is (the live sum, or
 		 * nothing), so it never stands in for the hint it replaced.
 		 */
 		suggestionDescribe?: string;

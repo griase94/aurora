@@ -141,7 +141,7 @@
 		 * caller still compiles.
 		 */
 		eyebrow?: string;
-		/** One quiet line under the title (the Buchungsjahr, a count). */
+		/** One quiet line under the title (the year, a count). */
 		meta?: Snippet;
 		/**
 		 * The one primary action, on the title line from md. Below md it stands

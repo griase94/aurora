@@ -82,11 +82,11 @@
 		/**
 		 * `field` = the 44 px form canon, `row` = the toolbar canon, `pair` = the
 		 * field grammar at the hero shell's 56 px, for a date that shares a row
-		 * with a Betrag (compact only; DateField's `size="hero"` default).
+		 * with an amount (compact only; DateField's `size="hero"` default).
 		 */
 		size?: 'field' | 'row' | 'pair';
 		/**
-		 * `hero`: the Betrag's figure twin (hero-field-class.ts): the calendar
+		 * `hero`: the amount's figure twin (hero-field-class.ts): the calendar
 		 * glyph leading, the date a bold right-aligned figure (DateField's
 		 * `heroAnatomy="figure"`).
 		 */
