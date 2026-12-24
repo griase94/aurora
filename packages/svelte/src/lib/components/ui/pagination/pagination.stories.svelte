@@ -23,7 +23,7 @@
 			{ n: 4, label: "Next — the same Button, its chevron after the word", selector: '[data-slot="pagination-next"]' },
 		],
 		keymap: [
-			{ keys: "Tab", effect: "Reaches Previous and Next; a disabled button drops out.", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "Reaches Previous and Next; a disabled button drops out, and hands its focus to the other one.", provenBy: "Keyboard" },
 			{ keys: "Enter / Space", effect: "Turns the page. Native button semantics.", provenBy: "Keyboard" },
 		],
 		canon: [{ size: "row", classes: "Button size=\"row\" — h-11 min-h-11 md:h-10 md:min-h-10, the row-control canon", guard: "pagination.test.ts, control-height-canon.test.ts" }],
@@ -37,7 +37,7 @@
 			{
 				date: "2026-10-06",
 				what: "The nav's name is the pagination family's one label („Pagination“; German „Seitennavigation“) and the component takes no label of its own, so two paginations on one screen are two landmarks nobody can tell apart (axe landmark-unique). A list with a pagination above and below the rows cannot be built correctly today; this Handbuch hits it on every canvas that shows two specimens.",
-				where: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:66",
+				where: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:114",
 				axeRule: "landmark-unique",
 				axeScope: { target: '[data-slot="pagination"]' },
 			},
@@ -55,7 +55,7 @@
 			{
 				date: "2026-09-28",
 				ruling: "The pager's buttons move from size=cta to size=row — byte-identical to the old cta, so nothing moves; cta became a flat 44 px for form submits.",
-				ref: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:71",
+				ref: "packages/svelte/src/lib/components/ui/pagination/pagination.svelte:119",
 			},
 		],
 	};
@@ -129,8 +129,8 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "gesperrt"]}
-			rule="Below the threshold the component renders NOTHING — the whole output sits in an if block on total > pageSize; on the first page Previous is disabled."
-			ruleSource="pagination.svelte:60, 73"
+			rule="Below the threshold the component renders NOTHING — the whole output sits in an if block on total > pageSize, or rows with page above 1; on the first page Previous is disabled. A page past the end (a filter left fewer rows) shows the last page's range."
+			ruleSource="pagination.svelte:108, 122"
 		>
 			{#snippet specimen(state)}
 				{#if state === "gesperrt"}
@@ -140,6 +140,11 @@
 				{/if}
 			{/snippet}
 		</StatesRow>
+		<!-- Not one of StatesRow's state keys, so it stands below in the same figure. -->
+		<figure class="m-0 mt-4 flex min-w-0 max-w-full flex-col items-start gap-1">
+			<Pagination page={7} pageSize={25} total={118} onPageChange={() => {}} />
+			<figcaption class="text-ink-500 text-xs">Past the end</figcaption>
+		</figure>
 	{/snippet}
 </Story>
 
@@ -162,6 +167,9 @@
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	if (!(zurueck as HTMLButtonElement).disabled) {
 		throw new Error("Enter must turn to page 1, where Previous is disabled");
+	}
+	if (document.activeElement !== canvas.getByRole("button", { name: /Next/ })) {
+		throw new Error("Focus must go to Next when Previous reaches the first page");
 	}
 }}>
 	{#snippet template()}
