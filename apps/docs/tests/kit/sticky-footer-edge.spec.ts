@@ -102,6 +102,28 @@ test("over a fixed bar the stuck footer comes down onto the bar and closes the g
   expect(end.footerHeight).toBeCloseTo(mid.footerHeight, 0);
 });
 
+test("over the software keyboard the footer stands on the keyboard, whatever the scroller pads", async ({
+  page,
+}) => {
+  const KEYBOARD = 140;
+  // What `aboveKeyboard` writes when the visual viewport shrinks.
+  await page.evaluate((kb) => {
+    for (const footer of document.querySelectorAll<HTMLElement>(
+      '[data-testid="form-footer"]',
+    )) {
+      footer.style.setProperty("--kb-inset", `${kb}px`);
+      footer.toggleAttribute("data-keyboard", true);
+    }
+  }, KEYBOARD);
+  for (const frame of ["sticky-frame", "sticky-frame-bar"]) {
+    const mid = await measure(page, frame, "mid");
+    expect(
+      Math.abs(mid.scrollerBottom - KEYBOARD - mid.footerBottom),
+      frame,
+    ).toBeLessThanOrEqual(1);
+  }
+});
+
 test("a form further down the page finds its bar when it comes into the window", async ({
   page,
 }) => {

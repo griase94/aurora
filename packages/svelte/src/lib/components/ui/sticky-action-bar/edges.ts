@@ -124,8 +124,9 @@ function pinned(node: HTMLElement, scroller: HTMLElement | null): boolean {
  * How many px of the scroller's visible bottom a pinned surface covers: 0
  * when it is not pinned (a `static` bar on desktop, a hidden one, a sticky
  * footer resting in the flow), never more than half the visible height (a
- * surface standing mid-screen is not a footer). `isPinned` passes in a
- * reading the caller already made.
+ * surface standing mid-screen is not a footer), which with the keyboard open
+ * is the height above it. `isPinned` passes in a reading the caller already
+ * made.
  */
 export function coveredBottom(
   node: HTMLElement,
@@ -137,7 +138,10 @@ export function coveredBottom(
   if (r.height === 0) return 0;
   const box = scrollerBox(scroller);
   const covered = Math.round(box.bottom - r.top);
-  return Math.max(0, Math.min(covered, Math.round(box.height / 2)));
+  const keyboard = node.hasAttribute("data-keyboard")
+    ? parseFloat(node.style.getPropertyValue("--kb-inset")) || 0
+    : 0;
+  return Math.max(0, Math.min(covered, Math.round((box.height + keyboard) / 2)));
 }
 
 // Two pinned surfaces can share one scroller (a StickyActionBar over the page
@@ -191,6 +195,8 @@ export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
     };
     target.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
+    // The keyboard moves the surface without a scroll and without a new window size.
+    window.visualViewport?.addEventListener("resize", update);
     // Content that grows or shrinks (a field appears, a list loads) changes
     // the answer without a scroll: the scroller's children are watched for
     // size, and children added later join the watch.
@@ -211,6 +217,7 @@ export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
     teardown = () => {
       target.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
       ro?.disconnect();
       mo?.disconnect();
       claim(holder, node, 0);
@@ -234,6 +241,9 @@ function fixedAncestor(el: Element | null): HTMLElement | null {
   }
   return null;
 }
+
+/** Everything at a point of the window, front to back; nothing where the document cannot say (a DOM in a test). */
+const hits = (x: number, y: number): Element[] => document.elementsFromPoint?.(x, y) ?? [];
 
 /** Where a stuck footer sits in its own scroller, and what of it is another's to clear. */
 interface RestPlace {
@@ -272,7 +282,7 @@ export function restPlaceOf(node: HTMLElement, scroller: HTMLElement): RestPlace
   const bars = new Map<HTMLElement, number>();
   const columns = [r.left + 8, (r.left + r.right) / 2, r.right - 8];
   for (const x of columns)
-    for (const hit of document.elementsFromPoint(x, bottom - 1)) {
+    for (const hit of hits(x, bottom - 1)) {
       const chrome = fixedAncestor(hit);
       if (!chrome || chrome.contains(scroller) || node.contains(chrome)) continue;
       // Chrome is a bar along the bottom edge, not a full-screen layer (a
@@ -287,7 +297,7 @@ export function restPlaceOf(node: HTMLElement, scroller: HTMLElement): RestPlace
   const top = Math.min(...bars.values());
   let lift = 0;
   for (const x of columns)
-    for (const hit of document.elementsFromPoint(x, top - 2)) {
+    for (const hit of hits(x, top - 2)) {
       const chrome = fixedAncestor(hit);
       if (chrome && bars.has(chrome)) lift = Math.max(lift, top - hit.getBoundingClientRect().top);
     }
@@ -302,7 +312,8 @@ export function restPlaceOf(node: HTMLElement, scroller: HTMLElement): RestPlace
  * fade into the footer then), gives the scroller its clearance and
  * sets `--sticky-bottom`, `--sticky-safe` and `--sticky-lift` (restPlaceOf),
  * which the classes read to sit the footer on the tab bar, or flush on the
- * scroller's bottom edge where no bar is. In a page that scrolls as a whole it
+ * scroller's bottom edge where no bar is, and `--sticky-edge`, that edge, from
+ * which the keyboard is counted. In a page that scrolls as a whole it
  * sets none of them: there the classes read what AppShell publishes about its
  * bar. A unit test fails a STICKY_FOOTER that comes
  * without it. Pass the scroller when it is a sibling the footer cannot find.
@@ -333,6 +344,9 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
     // and only its tokens say that it is there and how far its action stands up.
     const main = el?.matches('[data-slot="app-shell-main"]');
     set("--sticky-bottom", found ? `${at?.offset ?? 0}px` : null);
+    // The keyboard covers the bar and the padding alike: over it the footer counts from the scroller's own edge.
+    const pad = el?.contains(node) ? Math.round(parseFloat(getComputedStyle(el).paddingBottom) || 0) : 0;
+    set("--sticky-edge", found ? `${-pad || 0}px` : null);
     set(
       "--sticky-safe",
       !found

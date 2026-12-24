@@ -29,8 +29,8 @@
   or a `FieldGroup`, as every other field does.
   Alone, in a wrapper beside a button, or with a width class of the app, it keeps that width.
   - Find: `grep -rn "<NumberField" src`.
-  - Keep a short one: a width class on it, `class="w-24"`, or `width="sm"` for one that is short
-    from 768 px on.
+  - Keep a short one: `width="sm"` for one that is short from 768 px on. Beside a neighbour that takes
+    the rest of the row, a width class on it, `class="w-24"`.
 - A `div` with a `max-width` around one of these fields can go: name the width on the field, and its
   messages get the column back. A `class` with a width of its own on `IbanField` still wins.
 - Check: a form with an IBAN and an address at 390 and 1440 px, once with an error in it.

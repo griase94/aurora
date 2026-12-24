@@ -118,6 +118,25 @@ describe("footer clearance (WCAG 2.4.11)", () => {
     expect(coveredBottom(pinned("fixed", 100, 60), null)).toBe(400);
   });
 
+  it("over the keyboard the half is of what the keyboard leaves", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const vv = mockViewport({ height: 844 });
+    const node = pinned("fixed", 760, 84);
+    const kb = aboveKeyboard(node) as { destroy?: () => void };
+    const edge = scrollEdge(node);
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("92px");
+    // The keyboard opens: the surface stands on it, without a scroll and in a window as tall as before.
+    node.getBoundingClientRect = () =>
+      ({ top: 400, height: 84, bottom: 484, left: 0, right: 390, width: 390, x: 0, y: 400 }) as DOMRect;
+    vv.height = 844 - 360;
+    vv.fire();
+    expect(coveredBottom(node, null)).toBe(444);
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("452px");
+    edge.destroy?.();
+    kb.destroy?.();
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("");
+  });
+
   it("a sticky footer resting in the flow covers nothing and lies flat", () => {
     vi.stubGlobal("innerHeight", 844);
     Object.defineProperty(document.documentElement, "scrollHeight", {
@@ -234,6 +253,30 @@ describe("restPlaceOf (the strip between a sticky footer and the tab bar)", () =
   afterEach(() => {
     vi.unstubAllGlobals();
     document.body.innerHTML = "";
+    // `shell` puts it on the document, which has none of its own here.
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("finds no bar where the document cannot be asked what is at a point", () => {
+    const { main, footer } = shell("0px", 787);
+    Reflect.deleteProperty(document, "elementsFromPoint");
+    expect("elementsFromPoint" in document).toBe(false);
+    expect(restPlaceOf(footer, main)).toEqual({ offset: 0, bar: false, lift: 0 });
+  });
+
+  it("names the scroller's own edge, from which the keyboard is counted, bar or no bar", () => {
+    for (const [pad, bar, edge] of [
+      ["80px", 787, "-80px"],
+      ["24px", null, "-24px"],
+      ["0px", null, "0px"],
+    ] as const) {
+      const { footer } = shell(pad, bar);
+      const action = stickyFooter(footer);
+      expect(footer.style.getPropertyValue("--sticky-edge")).toBe(edge);
+      action.destroy();
+      expect(footer.style.getPropertyValue("--sticky-edge")).toBe("");
+      document.body.innerHTML = "";
+    }
   });
 
   function shell(padBottom: string, tabbarTop: number | null) {
