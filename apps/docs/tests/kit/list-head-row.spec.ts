@@ -29,7 +29,7 @@ for (const width of [768, 1024, 1280, 1440]) {
       };
       const shown = (node: Element) => node.getBoundingClientRect().width > 0;
       const search = el.querySelector('input[type="search"]')!;
-      const lens = el.querySelector('[data-slot="filter-chips"]')!;
+      const lens = el.querySelector('[aria-label="Beitragsstatus"]')!;
       const buttons = [...el.querySelectorAll("button")].filter(shown);
       const last = buttons.at(-1)!;
       return {
