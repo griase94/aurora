@@ -1,0 +1,36 @@
+[
+  {
+    "story": "foundations-cascade-layers--*",
+    "rule": "touch-target",
+    "part": "button",
+    "name": "A plain button",
+    "max": 21,
+    "kind": "allow",
+    "reason": "The story shows an app's own plain button.",
+    "widths": [320, 390]
+  },
+  {
+    "story": "foundations-cascade-layers--*",
+    "rule": "typeface",
+    "part": "button",
+    "name": "A plain button",
+    "kind": "allow",
+    "reason": "The story plays an app with a typeface of its own."
+  },
+  {
+    "story": "foundations-cascade-layers--*",
+    "rule": "typeface",
+    "part": "h3",
+    "name": "Hostile consumer",
+    "kind": "allow",
+    "reason": "The story plays an app with a typeface of its own."
+  },
+  {
+    "story": "foundations-cascade-layers--*",
+    "rule": "typeface",
+    "part": "h3",
+    "name": "With the consumer's utilities",
+    "kind": "allow",
+    "reason": "The story plays an app with a typeface of its own."
+  }
+]
