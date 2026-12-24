@@ -380,8 +380,7 @@
 	data-slot="field-group"
 	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
 	class={[
-		// `min-w-0`: in a grid or flex form a field gives way to its column, never widens it.
-		'group/field flex min-w-0 flex-col gap-[var(--space-label,0.375rem)]',
+		'group/field flex min-w-0 flex-col gap-[var(--space-label,0.375rem)]', // gives way to its column in a grid, never widens it
 		// What the control inside says about the field, handed down as custom
 		// properties: each `has-` is on the group itself (a subject :has()).
 		// A `group-has-*` on the descendants was `:has() *` and made every DOM
