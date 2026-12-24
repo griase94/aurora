@@ -556,7 +556,7 @@
 	{#snippet template()}
 		<div class="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
 			{#each ["anchored", "sheet"] as const as presentation (presentation)}
-				<div data-testid={presentation}>
+				<div data-testid={presentation} lang="de">
 					<OverlayFrame height="22rem" label={presentation}>
 						<div class="p-4">
 							<Popover.Root open>
