@@ -453,7 +453,7 @@
 											// unreachable, and out of the accessibility tree entirely.
 											'data-[outside-month]:pointer-events-none data-[outside-month]:text-ink-300 data-[outside-month]:font-normal',
 												'data-unavailable:cursor-default data-unavailable:font-normal data-unavailable:text-ink-500',
-												'not-data-unavailable:hover:bg-secondary',
+												'not-data-unavailable:not-data-selected:hover:bg-secondary',
 												'data-selected:border-primary-strong data-selected:bg-primary-strong data-selected:font-bold data-selected:text-primary-foreground',
 												'data-cal-today:not-data-selected:border-ink-500',
 												'focus-visible:focus-ring',
