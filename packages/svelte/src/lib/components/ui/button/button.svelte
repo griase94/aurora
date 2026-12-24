@@ -524,8 +524,8 @@
 	const showDone = $derived(done === true && !pending);
 
 	// Busy never gets narrower than rest: measured once as loading starts,
-	// released as it ends. A minimum, not a lock: a longer busy label (or the
-	// spinner of an icon-less button) may widen it, but it never shrinks under
+	// released as it ends. A minimum, not a lock: a longer busy label may
+	// widen it (the spinner does not, button.css), but it never shrinks under
 	// the pointer. The layout width, not getBoundingClientRect: a button still
 	// easing back from its press scale would lock 2 % narrow.
 	let restWidth = $state<number | null>(null);

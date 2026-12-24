@@ -250,9 +250,12 @@
 /* ── Busy ────────────────────────────────────────────────────────────────
    The spinner has no box at rest, so passing `loading` never changes a
    button's geometry. While busy it takes the first icon's place when the
-   caller's icon follows it directly (same 16px, so the width is exact);
-   otherwise it steps in before the label. The label always stays visible:
-   busy reads as "läuft" with its own text, never as a bare spinner. */
+   caller's icon follows it directly (the same size, so the width is exact);
+   otherwise it steps in before the label and takes its room from the
+   button's own padding, half of it on each side: the width is the rest width
+   and what stands beside the button does not move. Where the padding is
+   narrow (sm, md) the mark is a step smaller. The label always stays
+   visible: busy reads as "läuft" with its own text, never as a bare spinner. */
 @layer aurora.components {
   [data-button-size] [data-slot="button-spinner"] {
     display: none;
@@ -264,6 +267,51 @@
   }
   [data-button-size][aria-busy="true"] [data-slot="button-spinner"] + svg {
     display: none;
+  }
+  /* Over a wrapped label the mark stands in the line flow, as the icon does. */
+  [data-button-size][aria-busy="true"][data-wrapped]
+    [data-slot="button-spinner"] {
+    margin-inline-end: 0.5rem;
+    vertical-align: -0.1875em;
+  }
+  [data-button-size][aria-busy="true"] {
+    --_mark: 0.875rem;
+    --_mark-gap: 0.375rem;
+    /* The row's own gap, per size (button.svelte). */
+    --_gap: 0.5rem;
+    --_mark-room: calc((var(--_mark) + var(--_mark-gap)) / 2);
+  }
+  [data-button-size="sm"][aria-busy="true"] {
+    --_mark: 0.75rem;
+    --_mark-gap: 0.25rem;
+    --_gap: 0.375rem;
+  }
+  [data-button-size="lg"][aria-busy="true"] {
+    --_mark: 1.125rem;
+    --_mark-gap: 0.5rem;
+  }
+  [data-button-size="xl"][aria-busy="true"] {
+    --_mark: 1.5rem;
+    --_mark-gap: 0.625rem;
+    --_gap: 0.625rem;
+  }
+  [data-button-size][aria-busy="true"]:not([data-wrapped])
+    [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))
+    > [data-slot="button-spinner"] {
+    margin-inline: calc(-1 * var(--_mark-room))
+      calc(var(--_mark-gap) - var(--_gap));
+  }
+  [data-button-size][aria-busy="true"]:not([data-wrapped])
+    [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))
+    > [data-slot="button-spinner"]
+    > svg {
+    inline-size: var(--_mark);
+    block-size: var(--_mark);
+  }
+  [data-button-size][aria-busy="true"]:not([data-wrapped])
+    [data-slot="button-label"]:not(:has(> [data-slot="button-spinner"] + svg))::after {
+    content: "";
+    margin-inline-start: calc(-1 * (var(--_mark-room) + var(--_gap)));
   }
 }
 
