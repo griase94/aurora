@@ -1,0 +1,218 @@
+/**
+ * Long words in feedback and the small overlays: one German word of thirty
+ * letters and a button or link of forty characters, on a phone 320 px wide, in
+ * both writing directions. Nothing stands outside its box, no text outside its
+ * button, and the page does not scroll sideways. Then what each part promises
+ * beside that: the confirm field fills its row, the compact callout keeps its
+ * sentence, the link arrow points along the text, a skeleton has a width in a
+ * parent that shrinks, and a popover ends in the room beside its anchor.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { measureClipped, measureOverflow } from "./fit/assert";
+import { setDirBeforeLoad } from "./fit/sweep";
+import { storyUrl } from "./_helpers/story-url";
+
+const FEEDBACK = "components-feedback";
+const CONFIRM = "patterns-confirm--typed";
+const POPOVER = "components-overlays-popover--long-words";
+const CALLOUT = `${FEEDBACK}-callout--long-words`;
+
+/** Each story and the boxes nothing may leave. */
+const CASES: [story: string, boxes: string][] = [
+  [CALLOUT, '[data-slot="callout"]'],
+  [`${FEEDBACK}-emptystate--long-words`, '[data-slot="empty-state"]'],
+  [`${FEEDBACK}-checklist--long-words`, '[data-slot="checklist"]'],
+  [`${FEEDBACK}-errorsummary--long-words`, '[data-slot="error-summary"]'],
+  [CONFIRM, '[data-slot="dialog-content"]'],
+  [POPOVER, "[data-popover-content]"],
+];
+
+async function open(page: Page, story: string, width = 320): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(storyUrl(story), { waitUntil: "load" });
+  await page.locator("#storybook-root").waitFor();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+/** Elements and lines of text that stand outside their box, or a line outside its button or link. */
+const outside = (selector: string): string[] => {
+  const out: string[] = [];
+  const boxes = [...document.querySelectorAll<HTMLElement>(selector)];
+  if (boxes.length === 0) out.push(`no ${selector}`);
+  const leaves = (r: DOMRect, box: DOMRect) =>
+    r.width > 1 && (r.left < box.left - 1 || r.right > box.right + 1);
+  for (const box of boxes) {
+    const edge = box.getBoundingClientRect();
+    for (const el of box.querySelectorAll<HTMLElement>("*"))
+      if (leaves(el.getBoundingClientRect(), edge))
+        out.push(
+          `${el.dataset["slot"] ?? el.tagName} leaves ${box.dataset["slot"]}`,
+        );
+    const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const node = texts.currentNode;
+      const parent = node.parentElement!;
+      // Text for screen readers only is cut to a pixel by design.
+      if (!node.textContent?.trim() || parent.closest(".sr-only")) continue;
+      const control = parent.closest("button, a")?.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const line of range.getClientRects())
+        if (leaves(line, edge) || (control && leaves(line, control)))
+          out.push(`"${node.textContent.trim().slice(0, 30)}" is cut`);
+    }
+  }
+  return [...new Set(out)];
+};
+
+for (const dir of ["ltr", "rtl"] as const) {
+  for (const [story, boxes] of CASES) {
+    test(`${story} keeps its words at 320, ${dir}`, async ({ page }) => {
+      if (dir === "rtl") await setDirBeforeLoad(page, dir);
+      await open(page, story);
+      await expect(page.locator(boxes).first()).toBeVisible();
+      expect([
+        ...(await page.evaluate(outside, boxes)),
+        ...(await page.evaluate(measureOverflow)),
+        ...(await page.evaluate(measureClipped, { allowClip: [] })),
+      ]).toEqual([]);
+    });
+  }
+
+  test(`the callout's link arrow points along the text, ${dir}`, async ({
+    page,
+  }) => {
+    if (dir === "rtl") await setDirBeforeLoad(page, dir);
+    // The config asks for less motion, which stops the travel.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open(page, CALLOUT);
+    const button = page.getByTestId("link").getByRole("button");
+    const arrow = () =>
+      button.evaluate((el) => {
+        const { scale, translate } = getComputedStyle(el, "::before");
+        return { flip: parseFloat(scale) || 1, travel: parseFloat(translate) };
+      });
+    const sign = dir === "rtl" ? -1 : 1;
+    expect((await arrow()).flip).toBe(sign);
+    await button.hover();
+    await expect.poll(async () => (await arrow()).travel).toBe(sign * 2);
+  });
+}
+
+for (const width of [320, 390]) {
+  test(`the confirm's field fills its row at ${width}`, async ({ page }) => {
+    await open(page, CONFIRM, width);
+    const field = page.locator('[data-slot="input"]');
+    await expect(field).toBeVisible();
+    const [mine, row] = await field.evaluate((el) => [
+      el.getBoundingClientRect().width,
+      el.parentElement!.getBoundingClientRect().width,
+    ]);
+    expect(mine).toBeCloseTo(row!, 0);
+    const act = await page
+      .getByTestId("confirm-dialog-confirm")
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(mine).toBeCloseTo(act, 0);
+  });
+
+  test(`a compact callout keeps 10rem for its sentence at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, CALLOUT, width);
+    for (const id of ["compact", "compact-two", "compact-one"]) {
+      const { text, sameLine } = await page.getByTestId(id).evaluate((el) => {
+        const icon = el.querySelector('[data-slot="callout-icon"]')!;
+        const p = el.querySelector("p")!.getBoundingClientRect();
+        const i = icon.getBoundingClientRect();
+        return {
+          text: p.width,
+          sameLine: i.top < p.bottom && p.top < i.bottom,
+        };
+      });
+      expect(text, id).toBeGreaterThanOrEqual(160);
+      expect(sameLine, `${id}: the icon stands beside its sentence`).toBe(true);
+    }
+  });
+}
+
+test("one short action stays on the compact callout's line at 390", async ({
+  page,
+}) => {
+  await open(page, CALLOUT, 390);
+  const one = page.getByTestId("compact-one");
+  const text = (await one.locator("p").boundingBox())!;
+  const act = (await one.getByRole("button").boundingBox())!;
+  expect(act.x).toBeGreaterThanOrEqual(text.x + text.width);
+  expect(act.y).toBeLessThan(text.y + text.height);
+});
+
+test("a skeleton has a width in a parent that shrinks to its content", async ({
+  page,
+}) => {
+  await open(page, `${FEEDBACK}-skeleton--shrinking-parents`);
+  const width = async (id: string) => {
+    const frame = page.getByTestId(id).locator('[data-slot="skeleton"]');
+    return frame.evaluate((el) => el.getBoundingClientRect().width);
+  };
+  const row = (await page.getByTestId("flex-item").boundingBox())!.width;
+  expect(await width("flex-item")).toBeCloseTo(row, 0);
+  expect(await width("inline-flex")).toBeCloseTo(64, 0);
+  // The caller's margin and size count.
+  expect(await width("margin")).toBeCloseTo(row - 32, 0);
+  expect(await width("sized")).toBeCloseTo(96, 0);
+});
+
+test("a popover without parts ends in the room beside its anchor and scrolls", async ({
+  page,
+}) => {
+  await open(page, POPOVER);
+  const surface = page
+    .getByTestId("loose")
+    .locator('[data-slot="popover-content"]');
+  await surface.scrollIntoViewIfNeeded();
+  await expect(surface).toBeVisible();
+  const { bottom, end, scrolls } = await surface.evaluate((el) => ({
+    bottom: el.getBoundingClientRect().bottom,
+    end: el.closest("[data-overlay-scope]")!.getBoundingClientRect().bottom,
+    scrolls: el.scrollHeight > el.clientHeight,
+  }));
+  expect(bottom).toBeLessThanOrEqual(end + 1);
+  expect(scrolls).toBe(true);
+});
+
+test("the fix links of one checklist all stand under their texts, or all beside", async ({
+  page,
+}) => {
+  await open(page, `${FEEDBACK}-checklist--states`, 1440);
+  // The list with two gaps, whose links differ in length.
+  const list = page.locator('[data-slot="checklist"]').last();
+  const at = (style: string) =>
+    list.evaluate((el, css) => {
+      const parent = el.parentElement!;
+      parent.style.cssText = `max-width: none; ${css}`;
+      const below = [...el.querySelectorAll(".ck-fix")].map(
+        (a) =>
+          a.getBoundingClientRect().top >=
+          a.parentElement!.querySelector(".ck-body")!.getBoundingClientRect()
+            .bottom,
+      );
+      return { below, width: el.getBoundingClientRect().width };
+    }, style);
+  for (const width of [288, 358, 408])
+    expect((await at(`width: ${width}px`)).below, `${width}px`).toEqual([
+      true,
+      true,
+    ]);
+  for (const width of [600, 640])
+    expect((await at(`width: ${width}px`)).below, `${width}px`).toEqual([
+      false,
+      false,
+    ]);
+  // As wide as its content: no collapse, no blow-up, still one layout.
+  for (const display of ["inline-flex", "table-cell"]) {
+    const { below, width } = await at(`display: ${display}`);
+    expect(new Set(below).size, display).toBe(1);
+    expect(width, display).toBeGreaterThan(200);
+    expect(width, display).toBeLessThan(700);
+  }
+});

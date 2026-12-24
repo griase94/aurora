@@ -369,12 +369,8 @@
 			     still renders the field, so a locked confirm is never a mystery. -->
 			<FieldGroup label={t.typeToConfirm} for={inputId}>
 				{#snippet children({ describedBy })}
-					<!-- As wide as the phrase plus room for the caret, never under
-					     12rem and never wider than the column (fields fit content). -->
 					<Input
 						id={inputId}
-						class="w-[min(100%,max(12rem,calc(var(--phrase-ch)*1ch+3rem)))]"
-						style="--phrase-ch: {phrase.length}"
 						data-testid="confirm-dialog-input"
 						bind:value={typedValue}
 						aria-describedby={[describedBy, hintId].filter(Boolean).join(' ')}

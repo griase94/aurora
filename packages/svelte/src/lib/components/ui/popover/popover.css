@@ -23,6 +23,10 @@
     inline-size: var(--au-popover-width, var(--_popover-size));
     max-inline-size: calc(100vw - 2rem);
     padding: var(--popover-pad);
+    /* It never outgrows the room beside its anchor. */
+    max-block-size: var(--bits-popover-content-available-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   [data-popover-content][data-presentation="anchored"][data-size="sm"] {
     --_popover-size: 16rem;
@@ -38,12 +42,6 @@
     max-inline-size: min(calc(100vw - 2rem), var(--bits-popover-content-available-width));
   }
 
-  /* With parts it never outgrows the room beside its anchor. */
-  [data-popover-content][data-presentation="anchored"][data-has-parts] {
-    max-block-size: var(--bits-popover-content-available-height);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
   [data-popover-content][data-presentation="anchored"]:not([data-has-body]) [data-slot="popover-header"]:not(:last-child) {
     margin-block-end: 0.75rem;
   }

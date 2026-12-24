@@ -91,7 +91,7 @@
 <!-- Never wider than 64rem: on an ultrawide canvas a frame the width of the
      window drew a 3400px band of scrim around a 520px dialog. -->
 <figure class="m-0 flex w-full min-w-0 max-w-5xl flex-col gap-2">
-	{#if label}<figcaption class="text-meta text-ink-500">{label}</figcaption>{/if}
+	{#if label}<figcaption class="text-meta text-ink-500"><bdi dir="ltr">{label}</bdi></figcaption>{/if}
 	<!-- Forced colours draw no frame, so its rounding would only cut the
 	     corners off the edge of a docked surface at its bottom. -->
 	<OverlayScope
