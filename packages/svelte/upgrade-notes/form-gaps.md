@@ -14,6 +14,11 @@
 - A press on a gated `FormFooter` whose `missing` turns out empty at the press (a list fed by the guard,
   everything filled in since) now sends the form; before, that press was lost.
 - A native control named by its Field or by an `aria-label` alone has that name in `gaps()`.
+- A field says in the form's own words what an empty press misses: `requiredMessage`, on `Field.Root`,
+  `FieldGroup`, `MoneyField`, `DateField`, `IbanField`, `EmailField` and `SmartField`. The same words stand in
+  `gaps()`. Without it the shared sentence stays (`smartFieldMessages.required`). A control in none of them
+  takes `data-required-message`. Find: `grep -rn "setCustomValidity" src`. Do: where it only words an empty
+  field, use the prop.
 - An `ErrorSummary` row that leads to a group of controls puts focus on its first one, and opens a
   closed `<details>` around its field. `onJump` is the name of `onjump`; the old one still works.
 - On a phone the rows of an `ErrorSummary` stand closer: a sentence that wraps has 6 px above and below
@@ -30,6 +35,16 @@
   - Keep: `submitWidth="label"`. In a footer narrower than 28rem the submit fills it with this value too;
     there it stayed short on a wide screen, which was a fault. In a window under 640 px a footer of 28rem
     or more was filled before, and with this value it is not.
+- What is missing above that submit is no wider than a form (40rem, `--au-page-width-form`): a long list wraps there,
+  and its lines start on one edge.
+- A `FormFooter` with a `secondary` keeps its two buttons on one line where they and what is missing do not fit
+  beside each other (a form of 28rem in a wide window): what is missing has the line above them. Before, the second
+  button fell onto a line of its own.
+- A pinned `FormFooter` over a phone's tab bar comes down onto the bar with 16 px under its buttons. Before, it kept
+  its place and grew by the room the shell leaves above the bar: 40 px of nothing under the buttons, and more on a
+  phone with a home indicator. One that is further down the page than the window finds the bar when it comes in;
+  before, it lay on top of it until the first scroll inside the form.
+  - Find: `grep -rn "sticky-overhang" src`. Do: drop it, `--sticky-bottom` alone moves the footer now.
 - `FormFooter` takes `ref`, `class` and every other attribute.
 - A `FormFooter` in the flow of a form (a direct child of `form-rows` or of a `Fieldset`) stands 28 px under the last
   field on a phone and 32 from 768 px on; it stood 40 and 44, twice as far as two fields from each other. A pinned one is
@@ -75,6 +90,18 @@
       "design": ["forms"]
     },
     {
+      "components": ["FormFooter"],
+      "look": "changed",
+      "was": "With a second button and a gap to name, a footer of 28rem broke the two buttons onto two lines. Over a tab bar a pinned footer had 40px of empty room under its buttons.",
+      "now": "The two buttons share a line and what is missing stands above them. A pinned footer has 16px under its buttons.",
+      "why": "Both were faults of the layout.",
+      "keep": {
+        "none": "defect",
+        "why": "The broken row and the empty strip were never meant."
+      },
+      "design": ["forms"]
+    },
+    {
       "components": ["field-messages"],
       "look": "changed",
       "was": "Under a finger a sentence that wraps in an ErrorSummary had 10px above and below.",
@@ -83,6 +110,11 @@
         "manual": "In a stylesheet of the app, outside its layers: @media (pointer: coarse) { [data-slot=\"error-summary-link\"] { padding-block: 0.625rem; } }"
       },
       "design": ["forms"]
+    },
+    {
+      "components": ["sticky-action-bar"],
+      "look": "same",
+      "why": "The helper of a pinned FormFooter lives in its folder. The bar itself did not change."
     },
     {
       "components": ["combobox", "form-footer", "gate-line", "smart-field"],

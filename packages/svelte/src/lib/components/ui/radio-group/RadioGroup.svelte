@@ -182,7 +182,7 @@
 	const shape = $derived(items.map((it) => `${getKey(it)}:${!!getDisabled(it)}`).join("\n"));
 	$effect(() => {
 		void [items.length, shape, off];
-		const message = asked && value == null ? t.required : "";
+		const message = asked && value == null ? (field?.requiredMessage ?? t.required) : "";
 		const all = inputs();
 		for (const r of all) r.setCustomValidity("");
 		all.find((r) => !r.disabled)?.setCustomValidity(message);

@@ -14,6 +14,8 @@
 		/** Form name handed to the control. */
 		name?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("Which street?"), in a form with a submit guard. Default: the shared sentence, `smartFieldMessages.required`, or the control's own. */
+		requiredMessage?: string;
 		/** Also inherited from the nearest Fieldset or `provideFieldDefaults`; a disabled one above wins over `false` here. */
 		disabled?: boolean;
 		readonly?: boolean;
@@ -85,6 +87,7 @@ the server HTML is already wired.
 		for: forId,
 		name,
 		required = false,
+		requiredMessage,
 		disabled,
 		readonly = false,
 		invalid: invalidProp = false,
@@ -238,6 +241,9 @@ the server HTML is already wired.
 				get required() {
 					return flag("required", required);
 				},
+				get requiredMessage() {
+					return active() ? requiredMessage : undefined;
+				},
 				get labelId() {
 					return active() ? renderedLabelId() : undefined;
 				},
@@ -283,6 +289,7 @@ the server HTML is already wired.
 	data-invalid={invalid ? "" : undefined}
 	data-disabled={resolvedDisabled ? "" : undefined}
 	data-required={required ? "" : undefined}
+	data-required-message={requiredMessage}
 	data-readonly={readonly ? "" : undefined}
 	class={cn(className)}
 	{...rest}
