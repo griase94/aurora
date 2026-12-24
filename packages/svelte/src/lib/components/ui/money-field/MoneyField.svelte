@@ -67,7 +67,8 @@
 		FieldCharge,
 		RefusalMode,
 		SmartFieldState,
-		TimingOptions
+		TimingOptions,
+		Validation
 	} from '../smart-field/index.js';
 	import type { MoneyMessages } from './money-messages.js';
 	import type { MoneyParsed } from './money-mask.js';
@@ -449,7 +450,24 @@
 		if (!sumSigned || !t.startsWith('= ')) return t;
 		return `= ${sign === 'minus' ? '−' : '+'}${t.slice(2)}`;
 	}
-	function validate(r: string) {
+	/**
+	 * An open question about a paste speaks for the field: its chips stand where
+	 * the field's own problem would, an empty required field waits for the
+	 * answer, and the first submit stops at the question once.
+	 */
+	function validate(r: string): Validation<MoneyParsed> {
+		const v = judge(r);
+		if (!openAsk || r !== openAsk.raw) return v;
+		return {
+			...v,
+			verdict: v.verdict === 'empty' && required ? 'partial' : v.verdict,
+			problem: undefined,
+			problemShort: undefined,
+			problemNow: undefined,
+			suggestion: { kind: 'chip', value: `paste-${openAsk.nr}`, confident: true }
+		};
+	}
+	function judge(r: string): Validation<MoneyParsed> {
 		const v0 = validateMoney(r, cfg, m, fmt);
 		const v1 = v0.progressText ? { ...v0, progressText: signedSum(v0.progressText) } : v0;
 		const v =
@@ -572,9 +590,19 @@
 	// The `1,234` question: both readings as chips, asked at once.
 	const ambiguity = $derived(raw ? evaluateMoney(raw, cfg).ambiguous : null);
 	// A pasted line with several amounts: nothing went in; which one?
-	let ask = $state<{ choices: MoneyChoice[]; at: number; to: number; letter?: string } | null>(
-		null
-	);
+	let ask = $state<{
+		choices: MoneyChoice[];
+		/** What the field held at the paste, and the part of it that was selected. */
+		raw: string;
+		at: number;
+		to: number;
+		letter?: string;
+		/** Each question holds a submit once, also the same one asked again. */
+		nr: number;
+	} | null>(null);
+	let asks = 0;
+	/** The question, while somebody can answer it. */
+	const openAsk = $derived(disabled || readonly ? null : ask);
 	function onnotes(notes: Note[]): Note[] {
 		const pick = (notes as (Note & MoneyNote)[]).find((n) => n.key === 'moneyPastePick');
 		if (pick && pick.key === 'moneyPastePick') {
@@ -584,7 +612,16 @@
 			const d = mask.display(r0);
 			const s0 = d.toRaw(input?.selectionStart ?? 0);
 			const s1 = d.toRaw(input?.selectionEnd ?? s0);
-			ask = { choices: pick.choices, at: Math.min(s0, s1), to: Math.max(s0, s1), letter: pick.letter };
+			ask = {
+				choices: pick.choices,
+				raw: r0,
+				at: Math.min(s0, s1),
+				to: Math.max(s0, s1),
+				letter: pick.letter,
+				nr: ++asks
+			};
+			// The server's word was about the text before this act, as at an edit.
+			field?.dismissError();
 		}
 		return notes.filter((n) => n.key !== 'moneyPastePick');
 	}
@@ -592,15 +629,15 @@
 		lead: string;
 		amounts: { label: string; take: () => void }[];
 	} | null>(
-		ask
+		openAsk
 			? {
-					lead: ask.letter ? m.moneyLookAlikeLead(ask.letter) : m.moneyAmbiguous.lead,
-					amounts: ask.choices.map((c) => ({
+					lead: openAsk.letter ? m.moneyLookAlikeLead(openAsk.letter) : m.moneyAmbiguous.lead,
+					amounts: openAsk.choices.map((c) => ({
 						label: fmt(c.minor),
 						take: () => takeChoice(c)
 					}))
 				}
-			: ambiguity
+			: ambiguity && !readonly
 				? {
 						lead: m.moneyAmbiguous.lead,
 						amounts: [ambiguity.thousands, ambiguity.decimal].map((r) => ({
@@ -631,9 +668,9 @@
 	});
 
 	function takeChoice(c: MoneyChoice) {
-		const a = ask;
-		ask = null;
+		const a = openAsk;
 		if (!a) return;
+		ask = null;
 		field?.replace(c.raw, a.at, a.to);
 		field?.focus();
 	}
@@ -648,6 +685,7 @@
 	}
 
 	function pick(t: string, a: number, b: number) {
+		if (disabled) return;
 		field?.replace(t, a, b, { roll: true });
 		field?.focus();
 	}
@@ -1072,7 +1110,7 @@
 			>
 		</span>
 	{:else if question}
-		<span class="money-ask" data-slot="money-ask" data-lookalike={ask?.letter ? '' : undefined}>
+		<span class="money-ask" data-slot="money-ask" data-lookalike={openAsk?.letter ? '' : undefined}>
 			<span class="money-ask-lead">{question.lead}</span>
 			{#each question.amounts as a, i (a.label)}
 				{@const last = i === question.amounts.length - 1}
@@ -1188,6 +1226,7 @@
 		{trail}
 		suggestion={question || (showSettled && settledLine) || plusLine ? suggestionLine : undefined}
 		suggestionWhen="now"
+		softStop
 		suggestionAnnounce={questionText}
 		suggestionDescribe={plusLine ? plusLineSum : undefined}
 		{onnotes}
