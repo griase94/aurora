@@ -8,6 +8,8 @@
 	import { Button } from "../button/index.js";
 	import * as Dialog from "../dialog/index.js";
 	import * as Sheet from "../sheet/index.js";
+	import { FieldGroup } from "../field-group/index.js";
+	import { Input } from "../input/index.js";
 	import { PageShell } from "../page-shell/index.js";
 	import { StickyActionBar } from "../sticky-action-bar/index.js";
 	import FormFooter from "../FormFooter.svelte";
@@ -59,6 +61,8 @@
 	};
 
 	const FACES: ToastFace[] = ["panel", "tint", "quiet"];
+	/** Made-up values for the form behind a toast. */
+	const MEMBER = [["Name", "Robin Example"], ["Street", "Sample Lane 12"], ["Town", "Exampleton"], ["Email", "robin@example.org"], ["Phone", "0151 0000000"], ["Joined", "3 May 2024"]] as const;
 	const TONES: ToastTone[] = ["neutral", "info", "success", "warn", "critical"];
 	const CAPTION: Record<ToastFace, string> = {
 		panel:
@@ -260,8 +264,9 @@
 
 <!-- A toast stays pressable over an open modal, and pressing it leaves the
      modal open. It never covers the modal's act: it stands on a docked dialog,
-     beside a sheet, or above the footer of one that fills the window. Real
-     modals; the arg takes the other surface. -->
+     beside a sheet, or above the footer of one that fills the window, where it
+     lies over the form until it is closed. Real modals; the arg takes the
+     other surface. -->
 <Story
 	name="Over a modal"
 	exportName="OverModal"
@@ -283,6 +288,11 @@
 					</Sheet.Header>
 					<Sheet.Body>
 						<p class="text-body m-0 text-ink-700">Downloaded {downloads} {downloads === 1 ? "time" : "times"}</p>
+						{#each MEMBER as [label, value] (label)}
+							<FieldGroup {label} for="over-modal-{label}">
+								{#snippet children({ describedBy })}<Input id="over-modal-{label}" class="w-full" {value} aria-describedby={describedBy} />{/snippet}
+							</FieldGroup>
+						{/each}
 					</Sheet.Body>
 					<Sheet.Footer>
 						<Sheet.Close>
