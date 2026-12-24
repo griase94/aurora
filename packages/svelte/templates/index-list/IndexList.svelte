@@ -288,6 +288,7 @@
 <PageShell>
 	<ListHead
 		title="Claims"
+		sticky={false}
 		primary={bare || selection ? undefined : newClaim}
 		primaryPlacement="square"
 		query={bare
