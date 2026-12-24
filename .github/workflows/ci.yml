@@ -45,8 +45,8 @@ permissions:
   contents: read
 
 # One group per pull request, where a new push cancels the run it replaces.
-# This workflow runs on pull requests only: a push to main runs release.yml,
-# not this file. The per-commit fallback only matters if another trigger is
+# This workflow runs on pull requests only: main is tested every night
+# (kit-nightly.yml). The per-commit fallback only matters if another trigger is
 # ever added: such a run gets a group of its own commit and never cancels a
 # pull request's run.
 concurrency:

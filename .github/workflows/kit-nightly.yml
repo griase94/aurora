@@ -1,4 +1,4 @@
-# The whole kit over main, every night: every kit shard, the Atlas build and
+# The whole of main, every night: lint, types and the unit lane, every kit shard, the Atlas build and
 # sweep, the router adapter in a SvelteKit app on each major, the geometry of
 # every story, the kit's visual baselines in the pinned container (advisory),
 # the licences of what the packages install, and a secret scan of the whole
@@ -12,6 +12,9 @@
 # files nothing. Public-repo safety as in ci.yml: read-only token for every
 # job but the verdict, which may only write issues; actions pinned by commit
 # SHA; no secrets.
+#
+# A green scheduled run is what the day's release waits for: release.yml starts
+# when this ends and releases the commit it ran on. A red one releases nothing.
 name: Kit nightly
 
 on:
@@ -39,6 +42,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # What a pull request's `static` and `unit` run, on main itself: two pull
+  # requests that were green apart can break each other here too.
+  fast:
+    name: static and unit
+    if: ${{ inputs.only != 'geometry' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # tests/unit/kit-api-charter.test.ts compares with HEAD^1.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test:fast
+
   kit:
     name: kit (${{ matrix.shard }}/10)
     if: ${{ inputs.only != 'geometry' }}
@@ -339,7 +365,7 @@ jobs:
 
   verdict:
     name: nightly verdict
-    needs: [kit, atlas, sveltekit, geometry, visual, licenses, gitleaks]
+    needs: [fast, kit, atlas, sveltekit, geometry, visual, licenses, gitleaks]
     # After any result of those jobs, but not in a night that someone stopped:
     # that is no verdict on main either way. A job that ran into its time limit
     # ends "cancelled" too, and there this job runs, because the condition asks
@@ -417,7 +443,7 @@ jobs:
             gh issue create --title "The kit nightly is red" --label "$LABEL" \
               --body "The kit nightly is red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
 
-          Nothing merges until the cause is fixed or reverted. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it; the next green nightly closes this issue.
+          Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it; the next green nightly closes this issue.
 
           $range"
           fi

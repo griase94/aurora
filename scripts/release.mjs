@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Aurora's release logic. The release workflow (.github/workflows/release.yml)
- * calls it on every push to main; everything that decides something is a pure
+ * calls it once a day, or by hand; everything that decides something is a pure
  * function below and unit-tested (scripts/release.test.ts) without network.
  *
  *   release.mjs next  --level <major|minor|patch> [--allow-1.0]
@@ -46,7 +46,7 @@ import { isSilent } from "./upgrade-entries.mjs";
 import { NOTES_DIR, parseFragment, WRITTEN_LATER } from "./upgrade-notes.mjs";
 
 /** @typedef {"major" | "minor" | "patch"} Level */
-/** @typedef {{ number: number, title: string, body: string, labels: string[], url?: string }} PullRequest */
+/** @typedef {{ number: number, title: string, body: string, labels: string[], url?: string, newLook?: boolean }} PullRequest */
 /** @typedef {{ name: string, sha: string }} Tag */
 
 const LEVELS = /** @type {const} */ (["major", "minor", "patch"]);
@@ -248,29 +248,103 @@ export function codemodsLine(/** @type {string} */ body) {
 }
 
 /**
- * The GitHub release notes.
- * @param {{ version: string, prs: PullRequest[], repository: string, packages: string[], top?: string[], upgradeNotes?: { title: string, body: string }[] }} input
+ * GitHub refuses a release text over 125,000 characters, and a busy day comes
+ * near it. Notes past this limit are shortened (see `releaseNotes`).
+ */
+export const NOTES_LIMIT = 120_000;
+
+/** What `releaseNotes` leaves out, step by step, until the text fits. */
+const SHORTER = /** @type {const} */ ([
+  { notes: true, changelogs: true },
+  { notes: false, changelogs: true },
+  { notes: false, changelogs: false },
+]);
+
+/**
+ * What the pull request's text answers for "Visible in apps". Without an
+ * answer, an upgrade note of its own that names a changed look gives it.
+ * @param {PullRequest} pr
+ */
+const visibleAnswer = (pr) =>
+  visibleInApps(pr.body) ?? (pr.newLook ? "improvement" : null);
+
+/**
+ * A day's changes at a glance, above the full entries: what was wrong and is
+ * fixed, what differs on purpose, and what no app sees. Nothing for a release
+ * of one pull request.
+ * @param {PullRequest[]} prs
+ * @returns {string[]}
+ */
+export function atAGlance(prs) {
+  if (prs.length < 2) return [];
+  const answering = (/** @type {string | null} */ answer) =>
+    prs.filter((pr) => visibleAnswer(pr) === answer);
+  const out = ["## At a glance", ""];
+  for (const [title, answer] of /** @type {const} */ ([
+    ["It was wrong and is fixed", "fix"],
+    ["It looks or behaves differently on purpose", "improvement"],
+  ])) {
+    const group = answering(answer);
+    if (group.length)
+      out.push(
+        `**${title}**`,
+        "",
+        ...group.map((pr) => `- ${pr.title.trim()} (#${pr.number})`),
+        "",
+      );
+  }
+  const numbers = (/** @type {PullRequest[]} */ group) =>
+    group.map((pr) => `#${pr.number}`).join(", ");
+  const unseen = answering("none");
+  if (unseen.length)
+    out.push(`**Nothing to see in an app:** ${numbers(unseen)}`, "");
+  const unsaid = answering(null);
+  if (unsaid.length)
+    out.push(`**Does not say, read its entry:** ${numbers(unsaid)}`, "");
+  return out;
+}
+
+/**
+ * The GitHub release notes. Too long for GitHub, they first give the upgrade
+ * notes as links, then each Changelog's first paragraph with a link to the
+ * rest; the lines an upgrade acts on stay.
+ * @param {Notes} input
+ */
+export function releaseNotes(input) {
+  let text = "";
+  for (const full of SHORTER) {
+    text = writeNotes(input, full);
+    if (text.length <= NOTES_LIMIT) break;
+  }
+  return text;
+}
+
+/**
+ * @typedef {{ version: string, prs: PullRequest[], repository: string, packages: string[], top?: string[], upgradeNotes?: { slug?: string, title: string, body: string }[] }} Notes
  *   packages: the package names (`@<scope>/aurora-<name>`);
  *   top: the ones no other package depends on, what a first pin adds
  *   (default: all of them);
  *   upgradeNotes: the upgrade-note fragments added in this release
  */
-export function releaseNotes({
-  version,
-  prs,
-  repository,
-  packages,
-  top,
-  upgradeNotes = [],
-}) {
+
+/**
+ * @param {Notes} input
+ * @param {(typeof SHORTER)[number]} full what is printed in full
+ */
+function writeNotes(
+  { version, prs, repository, packages, top, upgradeNotes = [] },
+  full,
+) {
+  const atTag = `https://github.com/${repository}/blob/v${version}`;
+  /** @type {string[]} */
   const out = [];
   if (version.startsWith("0.0."))
     out.push(
       "> **Pipeline proof.** `0.0.x` releases exercise Aurora's CI and release workflow. They ship no kit code; do not depend on them.",
       "",
     );
-  out.push("## Changes", "");
   const shown = prs.filter((pr) => highestLevel([pr]) !== "skip");
+  out.push(...atAGlance(shown), "## Changes", "");
   if (!shown.length) out.push("No pull request with a release label.", "");
   for (const pr of shown) {
     out.push(`### ${pr.title.trim()} (#${pr.number})`, "");
@@ -281,14 +355,30 @@ export function releaseNotes({
       .filter((l) => !/^[\s>*_-]*(Visible in apps|Codemods)\b/i.test(l))
       .join("\n")
       .trim();
-    out.push(changelog || "No changelog entry.", "");
-    out.push(`Visible in apps: ${visibleInApps(pr.body) ?? "not stated"}`, "");
+    const first = changelog.split(/\n\s*\n/)[0] ?? "";
+    out.push(
+      full.changelogs || first === changelog
+        ? changelog || "No changelog entry."
+        : `${first.includes("```") ? "" : `${first}\n\n`}The rest is in #${pr.number}.`,
+      "",
+    );
+    out.push(`Visible in apps: ${visibleAnswer(pr) ?? "not stated"}`, "");
     out.push(`Codemods: ${codemodsLine(pr.body) ?? "not stated"}`, "");
   }
   if (upgradeNotes.length) {
     out.push("## Upgrade notes", "");
-    for (const n of upgradeNotes)
-      out.push(`### ${n.title}`, "", n.body.trim(), "");
+    if (full.notes)
+      for (const n of upgradeNotes)
+        out.push(`### ${n.title}`, "", n.body.trim(), "");
+    else
+      out.push(
+        ...upgradeNotes.map((n) =>
+          n.slug
+            ? `- [${n.title}](${atTag}/${NOTES_DIR}/${n.slug}.md)`
+            : `- ${n.title}`,
+        ),
+        "",
+      );
   }
   const base = `https://github.com/${repository}/releases/download/v${version}`;
   const deps = /** @type {Record<string, string>} */ ({});
@@ -300,7 +390,6 @@ export function releaseNotes({
     deps[`@aurora/${parsed.name}`] = url;
     overrides[name] = url;
   }
-  const atTag = `https://github.com/${repository}/blob/v${version}`;
   const [owner] = repository.split("/");
   const add = (top ?? packages)
     .map((n) => parseName(n)?.name)
@@ -468,6 +557,28 @@ function mergedPulls(repo, sha) {
   return JSON.parse(json || "[]");
 }
 
+/** Whether a commit on main brings an upgrade note that names a changed look. */
+function bringsNewLook(/** @type {string} */ sha) {
+  return git(
+    "diff-tree",
+    "-r",
+    "--no-commit-id",
+    "--name-only",
+    "--diff-filter=AM",
+    sha,
+    "--",
+    `${NOTES_DIR}/`,
+  )
+    .split("\n")
+    .filter((f) => f.endsWith(".md") && !f.endsWith("/README.md"))
+    .some((f) =>
+      parseFragment(
+        git("show", `${sha}:${f}`) + "\n",
+        f,
+      ).fragment?.entry?.changes?.some((c) => c.look === "changed"),
+    );
+}
+
 /** @param {string[]} args */
 function cmdPrs(args) {
   const head = required(args, "--head");
@@ -475,7 +586,13 @@ function cmdPrs(args) {
   const out = required(args, "--out");
   const last = latestTag(readTags().map((t) => t.name));
   const range = last ? [`${last}..${head}`] : [head];
-  const commits = git("rev-list", "--first-parent", "--max-count=50", ...range)
+  // Before the first release there is no range, only a history to cut off.
+  const commits = git(
+    "rev-list",
+    "--first-parent",
+    ...(last ? [] : ["--max-count=50"]),
+    ...range,
+  )
     .split("\n")
     .filter(Boolean);
   /** @type {Map<number, PullRequest>} */
@@ -507,6 +624,7 @@ function cmdPrs(args) {
           (/** @type {{ name: string }} */ l) => l.name,
         ),
         url: pr.html_url,
+        newLook: bringsNewLook(sha),
       });
   }
   writeFileSync(out, JSON.stringify([...prs.values()], null, 2) + "\n");
@@ -582,7 +700,7 @@ function addedUpgradeNotes(head) {
         .split("\n")
         .map((f) => `${NOTES_DIR}/${f}`)
         .join("\n");
-  /** @type {{ title: string, body: string }[]} */
+  /** @type {{ slug: string, title: string, body: string }[]} */
   const notes = [];
   for (const file of files.split("\n").filter(Boolean).sort()) {
     if (file.endsWith("/README.md") || !file.endsWith(".md")) continue;

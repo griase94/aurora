@@ -1,13 +1,17 @@
-# Every merge to main that changes a package releases a version, without a
-# human step. The merged pull request's label sets the level
-# (aurora:major|minor|patch); changes outside packages/ release nothing, and a
-# package change that no merged pull request labels fails this run loudly.
-# The version, `private: false` and the repository field are set in the
-# runner only and never committed back to main.
+# One release a day, without a human step: when the scheduled kit nightly
+# ends green, this releases the commit that night tested, with every pull
+# request merged since the last release. The highest label among them
+# (aurora:major|minor|patch) sets the level; changes outside packages/ release
+# nothing, and a package change that no merged pull request labels fails this
+# run loudly. The version, `private: false` and the repository field are set in
+# the runner only and never committed back to main.
 #
-# A push's run waits two minutes and then releases main's tip, so pull
-# requests merged right after one another share one release (release-build.yml,
-# "The commit to release").
+# A red night releases nothing. Once its failed jobs are re-run and green, this
+# starts again and releases that night's commit; or the next night carries it.
+#
+# "Now", for a fix of a fault that is released already or an app that waits:
+# Actions > Release > Run workflow, or `gh workflow run release.yml`. It
+# releases main's tip with everything merged since the last release.
 #
 # Two halves:
 #  - `build` (release-build.yml) plans, installs, builds, packs and runs the
@@ -16,15 +20,18 @@
 #    artifact against its SHA256SUMS, attests it and creates the GitHub release
 #    (and with it the tag). Only this job can write or sign.
 #
-# A run whose commit (main's tip, for a push or its re-run) already carries a
-# v* tag, or is not after the latest release, is a no-op. By hand (Actions > Release > Run
-# workflow, from main only: every job refuses another ref): `level` releases
-# main's head when a label was missing; `npm_tag` publishes an existing
-# release to npm only.
+# A run whose commit already carries a v* tag, or is not after the latest
+# release, is a no-op. By hand (from main only: every job refuses another ref),
+# `level` releases main's tip when a label was missing, and `npm_tag` publishes
+# an existing release to npm only.
 name: Release
 
 on:
-  push:
+  # Runs from main's own copy of this file, for a run of main's own schedule:
+  # no pull request can start it.
+  workflow_run:
+    workflows: [Kit nightly]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -41,13 +48,19 @@ on:
 permissions:
   contents: read
 
-# Release runs go one at a time; a newer pending run replaces an older one. For
-# a push nothing is lost (the next run releases main's tip); a pending run by
-# hand loses its `level` and must be started again. A run that only publishes
-# to npm, or one started from another ref (every job refuses it), has a group
-# of its own, so it can never replace a pending release run.
+# Release runs go one at a time; a newer pending run replaces an older one,
+# which loses nothing but its `level`: the newer one releases everything since
+# the last release. A run that only publishes to npm, and one that releases
+# nothing (another ref, a red night, a nightly started by hand), have groups of
+# their own, so they can never replace a pending release run.
 concurrency:
-  group: ${{ inputs.npm_tag && 'release-npm' || github.ref != 'refs/heads/main' && 'release-refused' || 'release' }}
+  group: >-
+    ${{ inputs.npm_tag && 'release-npm'
+    || (github.ref != 'refs/heads/main'
+    || (github.event_name == 'workflow_run'
+    && (github.event.workflow_run.event != 'schedule' || github.event.workflow_run.conclusion != 'success')))
+    && 'release-refused'
+    || 'release' }}
   cancel-in-progress: false
 
 jobs:
@@ -55,12 +68,19 @@ jobs:
     name: build
     # Only main releases: "Use workflow from" in the Actions UI accepts any
     # branch or tag, and a run from one must not tag or attest anything.
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.npm_tag == '')
+    # Of the nightlies only a scheduled green one is a verdict on main.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'schedule' &&
+        github.event.workflow_run.conclusion == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.npm_tag == ''))
     uses: ./.github/workflows/release-build.yml
     permissions:
       contents: read
       pull-requests: read
     with:
+      sha: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
       level: ${{ github.event_name == 'workflow_dispatch' && inputs.level != 'labels' && inputs.level || '' }}
 
   publish:

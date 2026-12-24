@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { summarise } from "../packages/svelte/skills/aurora-upgrading/scripts/release-notes.mjs";
 import {
+  NOTES_LIMIT,
+  atAGlance,
   highestLevel,
   latestTag,
   nextVersion,
@@ -288,6 +291,96 @@ describe("codemodsLine", () => {
   it("is null when the line is missing", () => {
     expect(codemodsLine("")).toBeNull();
     expect(codemodsLine("nothing here")).toBeNull();
+  });
+});
+
+// A release a day quotes many pull requests.
+describe("the notes of a whole day", () => {
+  const says = (answer: string, changelog = "One sentence.") =>
+    `## Changelog\n\n${changelog}\n\nVisible in apps: ${answer}\n\nCodemods: none\n`;
+  const day = [
+    pr(1, ["aurora:patch"], says("fix"), "Table: the head stays"),
+    pr(2, ["aurora:minor"], says("improvement"), "Tabs: calmer"),
+    pr(3, ["aurora:patch"], says("none"), "Types only"),
+    pr(4, ["aurora:skip"], says("none"), "Docs"),
+    pr(5, ["aurora:patch"], says("none"), "Comments"),
+  ];
+  const write = (
+    prs: Parameters<typeof releaseNotes>[0]["prs"],
+    upgradeNotes?: Parameters<typeof releaseNotes>[0]["upgradeNotes"],
+  ) =>
+    releaseNotes({
+      version: "0.9.0",
+      repository: "someone/aurora",
+      packages: [scoped("example", "tokens")],
+      prs,
+      upgradeNotes,
+    });
+
+  it("begin with what was wrong, what is new on purpose and what nobody sees", () => {
+    const notes = write(day);
+    expect(notes.slice(0, notes.indexOf("## Changes"))).toBe(
+      [
+        "## At a glance",
+        "",
+        "**It was wrong and is fixed**",
+        "",
+        "- Table: the head stays (#1)",
+        "",
+        "**It looks or behaves differently on purpose**",
+        "",
+        "- Tabs: calmer (#2)",
+        "",
+        "**Nothing to see in an app:** #3, #5",
+        "",
+        "",
+      ].join("\n"),
+    );
+    expect(atAGlance(day.slice(0, 1))).toEqual([]);
+  });
+
+  it("keep what an app's own reader of the notes looks for", () => {
+    const { changes, act } = summarise(write(day));
+    expect(changes).toMatch(/^### Table: the head stays \(#1\)/);
+    expect(changes).not.toContain("At a glance");
+    expect(act).toEqual([
+      "Visible in apps: fix",
+      "Visible in apps: improvement",
+    ]);
+  });
+
+  it("take a missing answer from the pull request's own upgrade note", () => {
+    const silent = pr(6, ["aurora:patch"], "## Changelog\n\nText.\n", "Card");
+    const notes = write([...day, { ...silent, newLook: true }]);
+    expect(notes).toContain("- Card (#6)");
+    expect(notes).not.toContain("Visible in apps: not stated");
+    const unknown = write([...day, silent]);
+    expect(unknown).toContain("**Does not say, read its entry:** #6");
+    expect(unknown).toContain("Visible in apps: not stated");
+  });
+
+  it("stay within what GitHub takes: first the upgrade notes become links, then the Changelogs their first paragraph", () => {
+    const long = "word ".repeat(1200).trim();
+    const prs = Array.from({ length: 12 }, (_, i) =>
+      pr(i + 1, ["aurora:patch"], says("fix", `First ${i + 1}.\n\n${long}`)),
+    );
+    const upgradeNotes = Array.from({ length: 12 }, (_, i) => ({
+      slug: `note-${i + 1}`,
+      title: `Note ${i + 1}`,
+      body: long,
+    }));
+    const links = write(prs, upgradeNotes);
+    expect(links.length).toBeLessThanOrEqual(NOTES_LIMIT);
+    expect(links).toContain(
+      "- [Note 3](https://github.com/someone/aurora/blob/v0.9.0/packages/svelte/upgrade-notes/note-3.md)",
+    );
+    expect(links).toContain(long);
+
+    const many = write([...prs, ...prs, ...prs], upgradeNotes);
+    expect(many.length).toBeLessThanOrEqual(NOTES_LIMIT);
+    expect(many).toContain("First 3.\n\nThe rest is in #3.\n");
+    expect(many.match(/^Visible in apps: fix$/gm)).toHaveLength(36);
+    expect(many).toContain("## Install");
   });
 });
 
