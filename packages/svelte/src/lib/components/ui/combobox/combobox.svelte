@@ -41,7 +41,7 @@
 	import { joinField } from "../field/join.js";
 	import Check from "@lucide/svelte/icons/check";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
-	import Lock from "@lucide/svelte/icons/lock";
+	import FieldLock from "../_shared/FieldLock.svelte";
 
 	type Option = { value: string; label: string };
 
@@ -292,6 +292,11 @@
 	// so a bare `ariaInvalid &&` moved the chevron for an icon never drawn.
 	const invalid = $derived(field ? field.invalid : ariaInvalid === true || ariaInvalid === "true");
 
+	/** Read-only and nothing else to show: an invalid or a disabled one keeps that look. */
+	const quiet = $derived(locked && !invalid && !disabled);
+	/** There is a list to open; a disabled trigger keeps the glyph, dimmed. */
+	const chevron = $derived(!locked || disabled);
+
 	// A Field whose label cannot use `for` names the trigger by the label's id;
 	// otherwise the trigger resolves to its own `<label>`. The pick follows.
 	const labelledBy = $derived.by(() => {
@@ -332,12 +337,15 @@
 			"data-[state=open]:not-aria-invalid:border-field-edge-hover",
 			// Invalid: FIELD_CLASS's alert icon moves just inside the chevron,
 			// as on Select, instead of under it.
-			"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
-			// Read-only, as Input draws it: no edge, no ground, a lock at the end.
-			locked &&
-				!invalid &&
-				!disabled &&
-				"border-transparent! bg-transparent forced-colors:border-dotted forced-colors:border-[ButtonBorder]!",
+			chevron &&
+				"aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
+			// Read-only: one look for every field, picked by data-aurora-readonly.
+			// A button has no `readonly`, so FIELD_CLASS's own rules do not reach it.
+			quiet && [
+				"[--field-box:var(--au-readonly-box,1)] border-field-edge-readonly bg-(--au-field-readonly-ground)",
+				"enabled:hover:not-aria-invalid:[&:not([readonly])]:border-field-edge-readonly",
+				"py-[calc(min(0.5rem,(var(--au-control-h-md)-1lh)/2-1px)*var(--field-box))]",
+			],
 			className
 		)}
 	>
@@ -353,11 +361,9 @@
 		<!-- The Select's glyph: two field-shaped triggers side by side in one
 		     form (the Ausgabe sheet) read as two different controls with two
 		     glyphs. Search is what the open list adds. -->
-		{#if locked}
-			<span class={cn("inline-flex w-4 shrink-0 justify-center text-ink-500", invalid && "ms-6")}>
-				<Lock class="size-3.5" aria-hidden="true" />
-			</span>
-		{:else}
+		{#if quiet}
+			<FieldLock class="ms-[calc(-0.5rem*(1_-_var(--au-readonly-lock,1)))]" />
+		{:else if chevron}
 			<ChevronDown
 				class={cn("size-4 shrink-0 text-ink-500", disabled && "text-ink-300", invalid && "ms-6")}
 				aria-hidden="true"

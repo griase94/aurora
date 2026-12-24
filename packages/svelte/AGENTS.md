@@ -28,7 +28,7 @@ the package:
   components, for server code and plain Node.
 - `@aurora/svelte/utils`, `/a11y`, `/motion`, `/actions`: `cn`, the
   announcer, the motion helpers and the Svelte actions.
-- `@aurora/svelte/locales/<lang>`: a message pack (`de`).
+- `@aurora/svelte/locales/<lang>`: a message pack (`en`, `de`).
 - `@aurora/svelte/sveltekit`: the router adapter for SvelteKit apps. It is
   the only entry that needs the optional peer `@sveltejs/kit`: 2.21 or
   later (the adapter needs `$app/state`, from 2.12; `bits-ui`'s `runed`
@@ -61,6 +61,9 @@ Resolve `svelte`, `bits-ui`, `@lucide/svelte`,
 app (Vite `resolve.dedupe`): a second copy splits their contexts.
 
 ## Styles
+
+To find a token or its utility class by what you need ("muted text", "warning background"), read
+`node_modules/@aurora/tokens/AGENTS.md`; searching the stylesheets also turns up old names.
 
 The components are written in Tailwind 4 utilities against Aurora's tokens.
 One import brings everything they need, with no `@source` of the app's own
@@ -124,10 +127,11 @@ in the skill `aurora-building-screens` (its reference `templates.md`).
   instead, what to ask first and what else people call it, plus the decision tables for
   components that share a job. Read it through the bin:
   `pnpm exec aurora-skills choose "<what the person does>"` and
-  `pnpm exec aurora-skills component <Name>`.
-- `kit.json`: every component with its entry, props, variants, sizes, status
-  and when to use it.
-- `llms.txt`: the same as a short list, with the "choose a component" table.
+  `pnpm exec aurora-skills component <Name>`. The second also prints the import, every
+  prop with the values it takes, and an example.
+- `kit.json`: what `component` reads the import, the props and the example from. Large:
+  ask the command, not the file.
+- `llms.txt`: how to install and set up, and every component in one line with its import.
 
-All three are generated from the sources by the Handbook's `kit:gen`; links in
-them point into the Handbook.
+All three are generated from the sources by the Handbook's `kit:gen`; pages that
+`kit.json` and `catalog.json` name are on the docs site, not in this package.

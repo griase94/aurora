@@ -34,7 +34,9 @@ the screens it touches, and the pull request says all of it.
    version; the list of traps for every version ships in the newest release's tarball
    (`<latest>` from step 1), so read it from there even when your target is older:
    `gh release download v<latest> --repo <owner>/aurora --pattern '*-aurora-svelte-<latest>.tgz' -O - | tar -xzOf - package/skills/aurora-upgrading/references/known-changes.md`.
-4. **Pin and re-install the skills.** `node scripts/aurora-pin.mjs <to>` checks the
+4. **Pin and re-install the skills.** First keep the old side for step 10: pictures of the
+   app's main screens now, or a second checkout of the commit you start from.
+   `node scripts/aurora-pin.mjs <to>` checks the
    checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
    copy it from the release notes' Install section first). Then `pnpm exec aurora-skills`
    copies the new version's skills into `.claude/skills/` (a target older than the skills
@@ -43,12 +45,15 @@ the screens it touches, and the pull request says all of it.
 5. **Run the codemods** each release in the range names, oldest first:
    ```sh
    pnpm exec aurora-codemods --list
-   pnpm exec aurora-codemods --rule <id> src            # dry run: read what would change
-   pnpm exec aurora-codemods --rule <id> --write src
+   pnpm exec aurora-codemods --rule <id> src            # dry run: names the files and the manual notes
+   pnpm exec aurora-codemods --rule <id> --write src    # then read the rewrite: git diff
    pnpm exec aurora-codemods --rule <id> --check src     # CI form: exit 0 now
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
    and say in the pull request what you did. Read the diff of the rewrite, do not trust it.
+   Then dry-run every rule that `--list` prints and the notes of the range did not name: a
+   release whose notes say `Codemods: not stated` can still ship its rule, and a rule with
+   nothing to do in the app says so in a second.
 6. **Triage the behaviour changes.** Go through [known-changes.md](references/known-changes.md)
    for every version in the range, and through your list from step 2. For each change, find
    the app's call sites (`grep`), decide per site, and fix. Type checks find renamed props;
@@ -88,7 +93,14 @@ the screens it touches, and the pull request says all of it.
 10. **Run every local gate before the first CI run** (CI may be paid; one red run costs more
     than the local gates): the type check (`svelte-check`, `tsc`), lint, unit tests, the
     build, the e2e specs of the screens the changes touch, the app's own extra lanes
-    (database, secret scan). Then look at the touched screens at the widths `aurora-building-screens` names.
+    (database, secret scan). Then picture the touched screens before and after at the widths
+    `aurora-building-screens` names. For each pair that differs, someone who did not do the
+    upgrade (a fresh agent will do) says better, equal or worse, and why. "Worse" is fixed, set
+    back with the library's own setting, or put to the person who owns the look; it is never left
+    for them to find. When nobody else could look, the pull request says so.
+    A release can land while you work: run step 1's `gh release list` once more before the
+    gates. A newer release either joins the range (steps 2 to 9 for it alone) or is named in
+    the pull request as not included, by the task's wording.
 11. **Write the pull request:** from and to versions; per release, what applied and what you
     did; the codemods run and their manual notes handled; behaviour changes triaged with the
     decision per kind of site; workarounds added (with their removal condition) and removed;

@@ -20,7 +20,7 @@ import {
   realpathSync,
   statSync,
 } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SKIP = new Set([
@@ -44,7 +44,7 @@ const HAIRLINE = /^(shadow(?:-[\w[\]-]+)?|border-[bt](?:-[\w[\]-]+)?)$/;
 /** A full-cover layer (a scrim, an overlay) or an inert one is not a pinned region. */
 const NOT_A_REGION = /^(inset-0|pointer-events-none)$/;
 const TYPED_INPUT =
-  /<(input|textarea|Input|Textarea|SmartField|DateField|MoneyField|EmailField|IbanField|HeroField|Combobox|PostcodeCity)\b/g;
+  /<(input|textarea|Input|Textarea|SmartField|DateField|MoneyField|NumberField|AmountField|EmailField|IbanField|HeroField|Combobox|PostcodeCity)\b/g;
 
 /**
  * The class tokens of a tag that apply without a variant: the words of every
@@ -114,21 +114,72 @@ function cssBlocks(/** @type {string} */ css, offsetLine = 0) {
   return out;
 }
 
+/** The list of old token names the installed tokens package ships. */
+const OLD_NAMES = "node_modules/@aurora/tokens/dist/deprecated.json";
+
+/** @typedef {Record<string, string | null>} OldNames null: removed without a successor */
+
+/**
+ * Old token names and what replaces each, from the tokens package installed
+ * at `from` or above it; null when there is none or its list cannot be read.
+ * @param {string} from
+ * @returns {OldNames | null}
+ */
+export function oldTokenNames(from) {
+  for (let dir = resolve(from); ; dir = dirname(dir)) {
+    const file = join(dir, OLD_NAMES);
+    if (existsSync(file))
+      try {
+        const { names } = JSON.parse(readFileSync(file, "utf8"));
+        return Object.fromEntries(
+          Object.entries(names).map(([name, n]) => [
+            name,
+            n.replacedBy ?? null,
+          ]),
+        );
+      } catch {
+        return null; // the other checks do not need it; main() says so
+      }
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/** Where a property is read: var(--x), Tailwind's text-(--x) and text-(color:--x), a script. */
+const READS =
+  /(?:\bvar\(\s*|-\((?:[a-z-]+:)?|\bgetPropertyValue\(\s*["'`])(--[\w-]+)/g;
+
+/**
+ * Whether the text sets the property itself, so that the name is the app's
+ * own there: a declaration, an object key, style:--x, a component's --x prop,
+ * setProperty or @property.
+ */
+const sets = (/** @type {string} */ text, /** @type {string} */ name) =>
+  new RegExp(
+    [
+      `(?<![\\w-])${name}["'\`]?\\s*(?::|=(?!=))`,
+      `\\bstyle:${name}(?![\\w-])`,
+      `\\bsetProperty\\(\\s*["'\`]${name}["'\`]`,
+      `@property\\s+${name}(?![\\w-])`,
+    ].join("|"),
+  ).test(text);
+
 /**
  * Every finding in one file's text.
  * @param {string} text
  * @param {string} path
+ * @param {OldNames | null} [oldNames] see oldTokenNames
  * @returns {Finding[]}
  */
-export function checkText(text, path = "file.svelte") {
+export function checkText(text, path = "file.svelte", oldNames = null) {
   /** @type {Finding[]} */
   const found = [];
   const lines = text.split("\n");
   const lineOf = (/** @type {number} */ index) =>
     text.slice(0, index).split("\n").length;
+  const waived = (/** @type {number} */ line, /** @type {string} */ id) =>
+    new RegExp(`aurora-check-ignore\\s+${id}\\b`).test(lines[line - 2] ?? "");
   const add = (/** @type {Finding} */ f) => {
-    const before = lines[f.line - 2] ?? "";
-    if (new RegExp(`aurora-check-ignore\\s+${f.id}\\b`).test(before)) return;
+    if (waived(f.line, f.id)) return;
     if (!found.some((g) => g.line === f.line && g.id === f.id)) found.push(f);
   };
   const isCss = path.endsWith(".css");
@@ -207,6 +258,46 @@ export function checkText(text, path = "file.svelte") {
           ':dir() is compiled into a language match and fails; use a [dir="rtl"] ancestor selector',
       });
   });
+
+  // Old token names, read in the text without any comment: CSS comments in a
+  // stylesheet and in <style>, a script's comment at the end of a line too.
+  if (oldNames) {
+    const css = (/** @type {string} */ c) =>
+      c.replace(/\/\*[\s\S]*?\*\//g, blank);
+    const code = (
+      isCss
+        ? css(text)
+        : markup.replace(
+            /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g,
+            (_, open, body, close) => open + css(body) + close,
+          )
+    ).replace(/(?<=\s)\/\/.*$/gm, blank);
+    /** @type {Map<string, number[]>} each name with the lines that read it */
+    const old = new Map();
+    for (const m of code.matchAll(READS)) {
+      const name = m[1] ?? "";
+      if (!Object.hasOwn(oldNames, name) || sets(code, name)) continue;
+      const line = lineOf((m.index ?? 0) + m[0].length - name.length);
+      if (waived(line, "old-token")) continue;
+      const at = old.get(name) ?? [];
+      if (!at.includes(line)) old.set(name, [...at, line]);
+    }
+    // One finding for the file: an app that moved over has them by the hundred.
+    if (old.size)
+      add({
+        line: Math.min(...[...old.values()].flat()),
+        level: "review",
+        id: "old-token",
+        message: `old token names a later release removes (leave one the app sets itself): ${[
+          ...old,
+        ]
+          .map(
+            ([name, at]) =>
+              `${name} ${oldNames[name] ? `is ${oldNames[name]} now` : "has no successor"} (line ${at.slice(0, 5).join(", ")}${at.length > 5 ? " and more" : ""})`,
+          )
+          .join("; ")}`,
+      });
+  }
 
   // CSS: rule blocks in .css files and <style> elements.
   /** @type {{ line: number, body: string }[]} */
@@ -319,15 +410,19 @@ export function main(argv, cwd = process.cwd()) {
   let errors = 0;
   let reviews = 0;
   let scanned = 0;
+  let unread = false;
   for (const arg of argv) {
     const p = resolve(cwd, arg);
     if (!existsSync(p)) {
       console.error(`check-screen: ${arg}: no such file or folder`);
       return 2;
     }
+    // From the file's own place: in a monorepo the app has the package, not the root.
+    const oldNames = oldTokenNames(p);
+    unread ||= !oldNames;
     for (const file of walk(p)) {
       scanned++;
-      for (const f of checkText(readFileSync(file, "utf8"), file)) {
+      for (const f of checkText(readFileSync(file, "utf8"), file, oldNames)) {
         console.log(
           `${relative(cwd, file)}:${f.line}: ${f.level} ${f.id}: ${f.message}`,
         );
@@ -339,6 +434,10 @@ export function main(argv, cwd = process.cwd()) {
   console.log(
     `check-screen: ${errors} error(s), ${reviews} to review, ${scanned} file(s) scanned`,
   );
+  if (unread)
+    console.log(
+      `check-screen: old token names not checked, ${OLD_NAMES} is missing or unreadable`,
+    );
   return errors ? 1 : 0;
 }
 

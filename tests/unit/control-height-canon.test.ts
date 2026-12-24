@@ -25,7 +25,7 @@
  * min-height beats height, and renders 44 at desktop beside 40px controls.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import {
   CONTROL_ROW_SCOPE,
   CONTROL_SIZES,
@@ -38,7 +38,10 @@ import { TOOLBAR_CONTROL, TOOLBAR_BUTTON } from "@aurora/svelte/list-toolbar";
 import { buttonVariants } from "@aurora/svelte/button";
 import { PILL_HULL } from "../../packages/svelte/src/lib/components/ui/pill-class.js";
 import { OPTION_CLASS } from "../../packages/svelte/src/lib/components/ui/option-grid/option-class.js";
-import { SEGMENT_TRACK_SIZE } from "../../packages/svelte/src/lib/components/ui/segmented-control/segment-class.js";
+import {
+  SEGMENT_SIZE,
+  SEGMENT_TRACK_SIZE,
+} from "../../packages/svelte/src/lib/components/ui/segmented-control/segment-class.js";
 
 const tokenOf = (name: string) => {
   const t = CORE_TOKENS.find((x) => x.name === name);
@@ -229,6 +232,66 @@ describe("on the tokens: fields and buttons read --au-control-h-*", () => {
   });
 });
 
+describe("the segmented control", () => {
+  const SCOPED = "in-data-[control-scope=row]:";
+  const words = (cls: string) => cls.split(/\s+/);
+  const heights = (cls: string) =>
+    words(cls).filter((c) => /(^|:)(min-)?h-/.test(c));
+  const ROW_TOKEN = `${SCOPED}min-h-control-row`;
+
+  it("md standing alone: the segment reads the row height, the track grows round it", () => {
+    expect(words(SEGMENT_SIZE.md)).toContain(
+      "min-h-(--segment-h,var(--au-control-h-row))",
+    );
+    expect(heights(SEGMENT_TRACK_SIZE.md)).toEqual([
+      "min-h-(--segment-track-h,var(--au-control-h-row))",
+      ROW_TOKEN,
+    ]);
+  });
+
+  it("row: the track is the control, 44 and 40 from md, its segments stretch", () => {
+    expect(heights(SEGMENT_TRACK_SIZE.row).slice(0, 3)).toEqual([
+      "min-h-11",
+      "md:min-h-10",
+      "pointer-coarse:min-h-11",
+    ]);
+    expect(heights(SEGMENT_SIZE.row)).toEqual([]);
+  });
+
+  it("in a row scope every unscoped height of row has a scoped one that sorts after it", () => {
+    expect(heights(SEGMENT_TRACK_SIZE.row).slice(3)).toEqual([
+      ROW_TOKEN,
+      `${SCOPED}md:min-h-control-row`,
+      `${SCOPED}pointer-coarse:min-h-control-row`,
+    ]);
+    expect(words(SEGMENT_SIZE.md)).toContain(`${SCOPED}min-h-0`);
+  });
+
+  // An app's recipe sets the hooks in a layer below the utilities: a class
+  // that declared one would beat it.
+  it("its components only read the hooks, and never declare one", () => {
+    const ui = "packages/svelte/src/lib/components/ui";
+    for (const file of [
+      `${ui}/segmented-control/segment-class.ts`,
+      `${ui}/segmented-control/segmented-control.svelte`,
+      `${ui}/tabs/Tabs.svelte`,
+      ...readdirSync("packages/svelte/src/lib/styles")
+        .filter((name) => name.endsWith(".css"))
+        .map((name) => `packages/svelte/src/lib/styles/${name}`),
+    ])
+      expect(readFileSync(file, "utf8"), file).not.toMatch(
+        // The well's colour roles (--segment-track, -track-edge) are no hooks.
+        /--segment-(h|track-h|track-radius|radius|px|text|on-ink|on-weight|chip-edge)\s*:|style:--segment-/,
+      );
+  });
+
+  it("row reads no hook", () => {
+    expect(SEGMENT_TRACK_SIZE.row + SEGMENT_SIZE.row).not.toContain(
+      "--segment-",
+    );
+  });
+});
+
 describe("hulls — min-h-11, 40 from md under a fine pointer, no fixed height", () => {
   /**
    * The third family, and the reason it cannot live in ROWS above: a hull is
@@ -333,7 +396,9 @@ describe("on the tokens: Input and Textarea", () => {
     "Input size=%s reads --au-control-h-%s as a minimum, with no pixel height or breakpoint step",
     (size) => {
       const cls = INPUT[size]!;
-      expect(cls.split(/\s+/)).toContain(`min-h-control-${size}`);
+      expect(cls.split(/\s+/)).toContain(
+        `min-h-[calc(var(--au-control-h-${size})*var(--field-box,1))]`,
+      );
       expect(cls).not.toMatch(/(^|\s)(min-)?h-(10|11)(\s|$)/);
       expect(cls).not.toMatch(/\b(md|lg):(min-)?h-/);
     },

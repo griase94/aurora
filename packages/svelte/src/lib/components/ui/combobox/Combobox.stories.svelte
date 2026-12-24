@@ -182,7 +182,7 @@
 		<!--
 			The trigger's states, with a picked value except at rest. Invalid puts
 			the alert icon just inside the chevron and the sentence under the
-			field. Read-only drops the edge and the ground, a lock at the end.
+			field. Read-only keeps the box with a quieter edge, a lock at the end.
 		-->
 		<StatesRow
 			states={["ruhe", "hover", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}

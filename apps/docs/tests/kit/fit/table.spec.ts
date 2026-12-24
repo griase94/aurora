@@ -285,6 +285,138 @@ test.describe("table linked rows", () => {
   });
 });
 
+// The controls of neighbouring rows never touch, at any density and pointer.
+// A compact row stays 40 px, so its default button (about 38 px, by its own
+// padding) only has to stand clear.
+for (const [pointer, use] of [
+  ["fine", {}],
+  ["coarse", { hasTouch: true, isMobile: true }],
+] as const) {
+  test.describe(`table rows with a control, ${pointer} pointer`, () => {
+    test.use({ viewport: { width: 1440, height: 900 }, ...use });
+    test(`stand clear of it, ${pointer} pointer`, async ({ page }) => {
+      await page.goto(storyUrl(`${TITLE}--playground`), { waitUntil: "load" });
+      const root = page.locator('[data-slot="table"]').first();
+      await root
+        .locator('tbody [data-control-scope="row"] button')
+        .first()
+        .waitFor();
+      for (const [density, least] of [
+        ["comfortable", 3.5],
+        ["compact", 0.5],
+      ] as const) {
+        const gaps = await root.evaluate((table, value) => {
+          table.setAttribute("data-aurora-density", value);
+          return [...table.querySelectorAll("tbody tr")].flatMap((row) => {
+            const button = row.querySelector(
+              '[data-control-scope="row"] button',
+            );
+            if (!button) return [];
+            const r = row.getBoundingClientRect();
+            const b = button.getBoundingClientRect();
+            return [b.top - r.top, r.bottom - b.bottom];
+          });
+        }, density);
+        expect(gaps.length, density).toBeGreaterThan(2);
+        for (const gap of gaps)
+          expect(gap, density).toBeGreaterThanOrEqual(least);
+      }
+    });
+  });
+}
+
+// The other looks of the "Row controls" story: the row stays 40 px.
+for (const [look, height, gap] of [
+  ["small", 32, 4],
+  ["flush", 40, 0],
+] as const) {
+  test(`row controls ${look}: ${height} px controls in 40 px rows`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(
+      `${storyUrl(`${TITLE}--row-controls`)}&args=controls:${look}`,
+      { waitUntil: "load" },
+    );
+    const buttons = page.locator('tbody [data-control-scope="row"] button');
+    await buttons.first().waitFor();
+    const boxes = await buttons.evaluateAll((all) =>
+      all.map((button) => {
+        const r = button.closest("tr")!.getBoundingClientRect();
+        const b = button.getBoundingClientRect();
+        return [r.height, b.height, b.top - r.top, r.bottom - b.bottom];
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(2);
+    for (const [row, control, above, below] of boxes) {
+      expect(row).toBeCloseTo(40, 0);
+      expect(control).toBeCloseTo(height, 0);
+      expect(above).toBeCloseTo(gap, 0);
+      expect(below).toBeCloseTo(gap, 0);
+    }
+    if (look !== "small") return;
+    // The `sm` button keeps the same air in a compact table.
+    const compact = await page
+      .locator('[data-slot="table"]')
+      .first()
+      .evaluate((table) => {
+        table.setAttribute("data-aurora-density", "compact");
+        const button = table.querySelector(
+          'tbody [data-control-scope="row"] button',
+        )!;
+        const r = button.closest("tr")!.getBoundingClientRect();
+        const b = button.getBoundingClientRect();
+        return [b.top - r.top, r.bottom - b.bottom];
+      });
+    for (const air of compact) expect(air).toBeGreaterThanOrEqual(3.5);
+  });
+}
+
+// Which rows a control raises.
+test.describe("table rows with a control, scope", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  const heights = (rows: Element[]) =>
+    rows.map((row) => row.getBoundingClientRect().height);
+
+  test("kiosk rows stay 64 px", async ({ page }) => {
+    await page.goto(`${storyUrl(`${TITLE}--playground`)}&args=density:kiosk`, {
+      waitUntil: "load",
+    });
+    const rows = page.locator('[data-slot="table"] tbody tr');
+    await rows.first().waitFor();
+    for (const height of await rows.evaluateAll(heights))
+      expect(height).toBeCloseTo(64, 0);
+  });
+
+  test("loading rows are 48 px under a marked head", async ({ page }) => {
+    await page.goto(
+      `${storyUrl(`${TITLE}--row-controls`)}&args=loading:!true`,
+      { waitUntil: "load" },
+    );
+    const rows = page.locator('[data-slot="table-skeleton-row"]');
+    await rows.first().waitFor();
+    for (const height of await rows.evaluateAll(heights))
+      expect(height).toBeCloseTo(48, 0);
+  });
+
+  test("a nested table's control leaves the outer rows", async ({ page }) => {
+    await page.goto(storyUrl(`${TITLE}--states`), { waitUntil: "load" });
+    const root = page.locator('[data-slot="table"]').first();
+    await root.locator("tbody tr").first().waitFor();
+    const height = await root.evaluate((table) => {
+      const rows = table.querySelectorAll("tbody tr");
+      rows[0]!
+        .querySelector("td")!
+        .insertAdjacentHTML(
+          "beforeend",
+          '<table><tbody><tr><td data-control-scope="row"></td></tr></tbody></table>',
+        );
+      return rows[1]!.getBoundingClientRect().height;
+    });
+    expect(height).toBeCloseTo(40, 0);
+  });
+});
+
 // A plain table lies on its card (the "Inset" story): only a head that never
 // sticks and is not pinned is transparent, and only its own.
 test("a plain table's head is clear, a sticky, pinned or nested one is not", async ({
