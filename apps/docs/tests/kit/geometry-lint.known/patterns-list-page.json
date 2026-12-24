@@ -2,7 +2,7 @@
   {
     "story": "patterns-list-page--*",
     "rule": "text-centre",
-    "part": "tabs-underline > tabs · a[role=tab]",
+    "part": "tabs > tabs-list · a[role=tab]",
     "name": "All",
     "max": 7,
     "kind": "allow",
