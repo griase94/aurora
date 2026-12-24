@@ -1393,29 +1393,37 @@
 		   shows, and takes it back under a pointer, with the keyboard's focus and
 		   while the calendar is open. A check confirms while the person is in the
 		   field; at rest the calendar is worth more. */
-		:global(.date-shell :is(.smart-trail, .smart-lead) > .smart-status),
-		:global(.date-shell :is(.date-trigger, .date-figure-trigger) svg) {
-			transition: opacity var(--dur-fast) var(--ease-out);
+		:global(.date-shell :is(.smart-trail, .smart-lead)) {
+			--_glyph: 1;
+		}
+		:global(.date-shell :is(.smart-trail, .smart-lead):has(> .smart-status:not([data-s='none'], [data-s='check']))),
+		:global(.date-shell:where(:has(input:focus)) :is(.smart-trail, .smart-lead):has(> .smart-status[data-s='check'])) {
+			--_glyph: 0;
 		}
 		:global(
-				.date-shell:has(:is(.smart-trail, .smart-lead) > .smart-status:not([data-s='none'], [data-s='check']))
-					:is(.date-trigger, .date-figure-trigger):not(:hover, :focus-visible, [aria-expanded='true'])
-					svg
-			),
-		:global(
-				.date-shell:has(input:focus):has(:is(.smart-trail, .smart-lead) > .smart-status[data-s='check'])
-					:is(.date-trigger, .date-figure-trigger):not(:hover, :focus-visible, [aria-expanded='true'])
-					svg
-			),
-		:global(
+			.date-shell
+				:is(.smart-trail, .smart-lead):has(
+					> :is(.date-trigger, .date-figure-trigger):is(:focus-visible, [aria-expanded='true'])
+				)
+		) {
+			--_glyph: 1;
+		}
+		/* A finger leaves `:hover` behind after a tap. */
+		@media (hover: hover) {
+			:global(
 				.date-shell
-					:is(.smart-trail, .smart-lead):has(
-						> :is(.date-trigger, .date-figure-trigger):is(:hover, :focus-visible, [aria-expanded='true'])
-					)
-					> .smart-status
-			),
-		:global(.date-shell:not(:has(input:focus)) :is(.smart-trail, .smart-lead) > .smart-status[data-s='check']) {
-			opacity: 0;
+					:is(.smart-trail, .smart-lead):has(> :is(.date-trigger, .date-figure-trigger):is(:hover, :focus-visible))
+			) {
+				--_glyph: 1;
+			}
+		}
+		:global(.date-shell :is(.date-trigger, .date-figure-trigger, [data-slot='date-field-glyph']) svg),
+		:global(.date-shell :is(.smart-trail, .smart-lead) > .smart-status) {
+			opacity: var(--_glyph);
+			transition: opacity var(--dur-fast) var(--ease-out);
+		}
+		:global(.date-shell :is(.smart-trail, .smart-lead) > .smart-status) {
+			opacity: calc(1 - var(--_glyph));
 		}
 		/* A figure's calendar leads: 2 px into its box (the glyph is 20 px, a status 18). */
 		[data-variant='hero'] :global(.date-shell .smart-lead) {

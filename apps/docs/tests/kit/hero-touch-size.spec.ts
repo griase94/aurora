@@ -102,8 +102,11 @@ test("a date in half of a 320 px card shows its year, and takes 16 px under a fi
   await page.evaluate(() => document.fonts.ready);
   const pair = page.locator('[data-slot="hero-pair"]').first();
   await pair.evaluate((el) => {
-    (el as HTMLElement).style.width = "258px";
-    (el as HTMLElement).style.maxWidth = "258px";
+    const box = (el as HTMLElement).style;
+    box.width = "258px";
+    box.maxWidth = "258px";
+    // The layout "always": the default gives a phone one column.
+    box.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
   });
   const date = pair.locator('[data-testid="date-field-input"]');
   await date.fill("12.10.2026");
@@ -114,7 +117,9 @@ test("a date in half of a 320 px card shows its year, and takes 16 px under a fi
       cut: el.scrollWidth - el.clientWidth,
       px: parseFloat(getComputedStyle(el).fontSize),
     }));
-  expect((await at()).cut).toBeLessThanOrEqual(0);
+  const rest = await at();
+  expect(rest.cut).toBeLessThanOrEqual(0);
+  expect(rest.px, "the pair stands side by side").toBeLessThan(16);
   await date.focus();
   expect((await at()).px).toBeGreaterThanOrEqual(16);
 });

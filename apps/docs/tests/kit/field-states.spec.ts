@@ -229,13 +229,15 @@ test("a text longer than its field ends in an ellipsis, plain and smart", async 
   expect(cut.filter((field) => field.long).length).toBeGreaterThan(3);
   for (const { end } of cut) expect(end).toBe("ellipsis");
 
-  await open(page, "components-fields-fieldgroup--form-rhythm");
-  const mail = page.locator('[id$="-mail"].smart-input').first();
-  await mail.fill(
-    "annegret.hohenlohe-langenburg@foerderverein-lindenplatz.example",
-  );
-  await mail.blur();
-  await expect(mail).toHaveCSS("text-overflow", "ellipsis");
+  await open(page, "components-fields-smartfield--playground");
+  const smart = page.locator(".smart-shell:not([data-numeric]) .smart-input");
+  await smart
+    .first()
+    .fill(
+      "Förderverein der Grundschule am Lindenplatz und ihrer Freunde e. V.",
+    );
+  await smart.first().blur();
+  await expect(smart.first()).toHaveCSS("text-overflow", "ellipsis");
 });
 
 test("a pinned form footer has no line and no shadow; the form fades into it", async ({

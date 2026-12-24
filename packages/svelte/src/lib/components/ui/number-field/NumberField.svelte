@@ -125,7 +125,7 @@
 	 * another number. A finger in the field brings the type back to 16 px, or iOS would zoom the page.
 	 */
 	const ROW = [
-		"@container [contain-intrinsic-inline-size:calc(var(--_own)-2*var(--_in)-0.625rem)]",
+		"@container [contain-intrinsic-inline-size:calc(var(--_own)_-_2_*_var(--_in)_-_0.625rem)]",
 		"tabular-nums [&>[data-slot=input-leading]]:contents [&>[data-slot=input-trailing]]:contents",
 		"[&>[data-slot=input-status]]:order-1 [&_input]:[direction:ltr] [&_input]:text-ellipsis",
 		"has-[[data-slot=input-status]]:[--_mark:1.5rem] [--_type:var(--_fit)] pointer-coarse:focus-within:[--_type:1em] [&_input]:text-[length:var(--_type)]",
@@ -744,6 +744,8 @@ plain number (`1234.5`). Joins the nearest Field.
 		const gaps = (suffix ? 0.25 : 0) + (prefix ? 0.5 : 0) + (leading ? 1.5 : 0);
 		// The type that fits is a length by a plain number: a tabular digit is 0.62 em at most.
 		const ems = (wide + affixRoom) * 0.62 + 0.25;
+		// Between two limits the longest number decides: a press on + never takes the buttons away.
+		const longest = min === undefined || max === undefined ? wide : Math.max(chars, wide);
 		const steps = `var(--_steps, 0rem) + var(--_tiles, 0) * (2 * ${heightVar} - 1rem)`;
 		return [
 			`--_h: ${heightVar}`,
@@ -753,7 +755,7 @@ plain number (`1234.5`). Joins the nearest Field.
 			`--_own: calc(max(${Math.max(chars, wide) + affixChars}ch, ${wide + affixRoom}ch + ${gaps}rem) + ${steps} + var(--_sign, 0rem) + 2 * ${INSET[sz]} + 2.5rem)`,
 			// What a narrower column leaves over beside the number and its unit (ROW says what gives way).
 			`--_beside: calc(${gaps}rem + var(--_mark, 0rem) + var(--_sign, 0rem))`,
-			`--_free: calc(100cqi + 2px - ${wide + affixRoom}ch - 0.25em - var(--_beside) - (${steps}))`,
+			`--_free: calc(100cqi + 2px - ${longest + affixRoom}ch - 0.25em - var(--_beside) - (${steps}))`,
 			`--_fit: max(0.75rem, min(1em, (100cqi - var(--_beside)) / ${ems}))`,
 			`--_unit-free: calc(100cqi + 2px - ${ems} * 0.75rem - var(--_beside))`,
 		].join("; ");

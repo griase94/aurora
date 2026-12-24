@@ -14,10 +14,8 @@
       "was": "The empty box or circle of a disabled option had a hairline edge, not to be seen on a grey card.",
       "now": "Its edge is 60 % of the resting one.",
       "keep": {
-        "css": [
-          "@media (forced-colors: none) { [data-slot=\"radio-group-item\"][data-disabled][data-state=\"unchecked\"] > [data-slot=\"radio-group-indicator\"] { border-color: var(--au-edge-hairline); } }",
-          "@media (forced-colors: none) { [data-slot=\"checkbox\"][data-disabled] [data-slot=\"checkbox-box\"][data-state=\"unchecked\"] { border-color: var(--au-edge-hairline); } }"
-        ]
+        "none": "defect",
+        "why": "On the grey card of a disabled option the circle could not be seen."
       },
       "design": ["fields", "edges"]
     }

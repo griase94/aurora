@@ -150,6 +150,15 @@ test("NumberField: what gives way in a narrow column, and in which order", async
       };
     });
   };
+  // A parent as wide as its content still learns the number's own width.
+  const own = await field.evaluate((el) =>
+    parseFloat(
+      getComputedStyle(el)
+        .getPropertyValue("contain-intrinsic-inline-size")
+        .replace("auto ", ""),
+    ),
+  );
+  expect(own).toBeGreaterThan(100);
   await field.evaluate((el) => (el.parentElement!.style.width = "400px"));
   expect(await at(320)).toEqual({ buttons: true, unit: true, smaller: false });
   expect(await at(208)).toEqual({ buttons: false, unit: true, smaller: false });

@@ -12,8 +12,8 @@
 - `MoneyField size="hero"` and `AmountField`: the € is never larger than its figure.
 - The calendar on a 320 px phone shows the month's whole name.
 - `IbanField` on a 320 px phone: a whole German IBAN shows, its groups stand a little closer.
-- `GateLine`: where an option's label does not fit on one line, the options stand under each other, each on a full row;
-  it broke into two lines inside its chip. In a gate narrower than 22rem the options' icons are left out.
+- `GateLine`: where an option's label does not fit on one line, the options wrap, two of them each to a full row;
+  the label broke into two lines inside its chip. In a gate narrower than 22rem the options' icons are left out.
 - An `Input`, a `Textarea` or any other text field that is disabled or read-only does not show its placeholder: an example
   there reads as a value. This is a rule in `base.css`, so an app's own inputs follow it.
   - Show it as before: `--au-locked-placeholder: 1` on the app or on a part of it.
@@ -81,7 +81,7 @@
       "components": ["gate-line"],
       "look": "changed",
       "was": "A label too long for its half broke into two lines inside its chip.",
-      "now": "The options stand under each other, each on a full row, and a narrow gate shows no icons.",
+      "now": "The options wrap, two of them each to a full row, and a narrow gate shows no icons.",
       "keep": {
         "none": "defect",
         "why": "Two lines touched the edges of a chip made for one, and the halves looked unequal."
