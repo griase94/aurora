@@ -146,6 +146,11 @@ export interface AuroraContext {
    */
   readonly formRhythm: FormRhythm | undefined;
   /**
+   * Whether a field's hint stays beside its error in every field that does not
+   * say it itself. Unset, only the fields that ask for it keep theirs.
+   */
+  readonly keepHint: boolean | undefined;
+  /**
    * How the Toaster draws a toast when it names no `face`: `panel`, `tint` or
    * `quiet`. Unset, it draws its default (`panel`).
    */
@@ -261,6 +266,13 @@ export interface AuroraContextInput {
    * the density decides (`compact` is tight, every other `auto`).
    */
   formRhythm?: FormRhythm;
+  /**
+   * `true`: the hint of every field below stays beside its error, except where
+   * a field says `keepHint={false}` (`keepDescription` on `Field.Root`).
+   * Default: unset, so an error takes the hint's place, and a field whose hint
+   * says how to fill it in keeps it with its own prop.
+   */
+  keepHint?: boolean;
   /**
    * How toasts are drawn: `panel` (the raised surface with the tone in a
    * panel at the start), `tint` (the whole toast on its tone's tint) or
@@ -415,6 +427,7 @@ function resolve(
     dateQuickAt: input.dateQuickAt ?? base?.dateQuickAt,
     numberSteppers: input.numberSteppers ?? base?.numberSteppers,
     formRhythm: input.formRhythm ?? base?.formRhythm,
+    keepHint: input.keepHint ?? base?.keepHint,
     toastFace: input.toastFace ?? base?.toastFace,
     toastLifetimes: mergeToastLifetimes(base?.toastLifetimes, input.toastLifetimes),
     platform,
@@ -509,6 +522,9 @@ class AuroraContextState implements AuroraContext {
   }
   get formRhythm() {
     return this.#r.formRhythm;
+  }
+  get keepHint() {
+    return this.#r.keepHint;
   }
   get toastFace() {
     return this.#r.toastFace;

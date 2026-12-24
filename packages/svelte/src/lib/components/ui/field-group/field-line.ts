@@ -134,6 +134,8 @@ export interface FieldLineHost {
   atRest?(content: Snippet | null): void;
   /** The line has a hint of its own, so a resting row stands after it. */
   readonly hinted?: boolean;
+  /** That hint stays beside an error (`keepHint`), so the control goes on pointing at it. */
+  readonly keepsHint?: boolean;
   /**
    * Rendered at the end of the label's row; null removes it. Absent where the
    * row is taken (the group has an `aside` of its own).

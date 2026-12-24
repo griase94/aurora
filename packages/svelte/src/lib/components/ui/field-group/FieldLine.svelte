@@ -42,6 +42,7 @@
 		hint,
 		hintSnippet,
 		hinted,
+		kept,
 		hold = false,
 		reserve = true,
 		slot = 'field-hint',
@@ -58,6 +59,8 @@
 		hintSnippet?: Snippet;
 		/** The field has a hint that comes with `content` (default: `hint` or `hintSnippet` is given): the gap below it stays whole, whatever stands in its place. */
 		hinted?: boolean;
+		/** The hint that stays beside a problem the person asked for (`keepHint`): in its place under the field, the problem below it. */
+		kept?: string | Snippet;
 		hold?: boolean;
 		/** Rows to reserve (true = 1, false/0 = none) so a voice appearing never moves the page. */
 		reserve?: boolean | number;
@@ -118,6 +121,8 @@
 	 * under it.
 	 */
 	const problemNow = $derived(shown?.tone === 'critical' || shown?.tone === 'warn');
+	/** Only beside a sentence that may take a row (`grow`): what comes while someone types moves nothing, so it takes the hint's place. */
+	const beside = $derived(!!kept && problemNow && !!shown?.grow && !shown.snippet);
 
 	// A held sentence that does not fit its rows first steps to its short
 	// form; one that does not fit even then grows the line (line-overflow
@@ -472,12 +477,20 @@
 	data-roomy={roomy ? '' : undefined}
 	data-room-below={roomBelow ? (shown?.snippet ? 'chips' : 'text') : undefined}
 	data-hold={held && !grow ? '' : undefined}
+	data-beside={beside ? '' : undefined}
 	class="smart-line"
 	style:--smart-line-rows={rows || undefined}
 	style:--smart-line-fit={fitRows}
 	style:min-height={held ? `${held}px` : speaking && restH ? `${restH}px` : undefined}
 	style:height={held && !grow ? `${held}px` : undefined}
 >
+	{#if beside}
+		<div class="smart-line-kept">
+			{#if typeof kept === 'function'}{@render kept()}{:else}<p class="smart-line-text" data-tone="idle">
+					<span>{kept}</span>
+				</p>{/if}
+		</div>
+	{/if}
 	{#key shown?.key ?? ''}
 		<div
 			class="smart-line-cell"
@@ -574,9 +587,16 @@
 			line-clamp: var(--smart-line-fit, 1);
 			overflow: hidden;
 		}
-		.smart-line-cell {
+		.smart-line-cell,
+		.smart-line-kept {
 			grid-area: 1 / 1;
 			min-width: 0;
+		}
+		.smart-line[data-beside] {
+			row-gap: var(--space-label, 0.375rem);
+		}
+		.smart-line[data-beside] > .smart-line-cell {
+			grid-row: 2;
 		}
 		.smart-line-text[data-emphasis] {
 			color: var(--ink-700);

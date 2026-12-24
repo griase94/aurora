@@ -244,6 +244,11 @@ browser only.
   twice: in the provider, for the forms in dialogs and sheets, and on its root
   element, for the forms on its pages (`formRhythmAttrs`, or `data-aurora-form-rhythm="regular"` on `<html>`).
   A Fieldset names its own with `rhythm`.
+- **Hint beside an error.** `keepHint` leaves the hint of every field in its place
+  while the field shows an error, which then stands below it. Unset, an error takes
+  the hint's place, and a field whose hint says how to fill it in keeps it with its
+  own `keepHint` (`keepDescription` on `Field.Root`). A nested provider inherits it,
+  and a field's own prop wins.
 - **Toast face.** `toastFace` is `panel`, `tint` or `quiet` and says how a toast
   shows its tone; unset, the Toaster draws `panel`. A nested provider inherits it,
   the Toaster reads the provider it stands in, and its own `face` wins.

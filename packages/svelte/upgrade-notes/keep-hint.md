@@ -1,0 +1,32 @@
+# A hint can stay beside the error
+
+- `keepHint` on `FieldGroup`, `MoneyField`, `DateField`, `EmailField`, `IbanField`, `PostcodeCity` and
+  `SmartField`: the hint stays while the field shows an error, which then stands below it. For a hint
+  that says how to fill the field in ("Eight characters or more"). `Field.Root` has had it as
+  `keepDescription`.
+  - Find: hints that say how, `grep -rnE "(hint|description)=" src`. Do: `keepHint` on those fields.
+- `keepHint` on `AuroraRoot` (or in `provideAurora`) keeps the hint of every field; a field's own prop
+  goes first.
+- Nothing changes where neither is set: an error takes the hint's place.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": [
+        "FieldGroup",
+        "Field",
+        "SmartField",
+        "MoneyField",
+        "DateField",
+        "EmailField",
+        "IbanField",
+        "PostcodeCity",
+        "AuroraRoot"
+      ],
+      "look": "same",
+      "why": "A new prop and an app-wide setting, both unset by default."
+    }
+  ]
+}
+```

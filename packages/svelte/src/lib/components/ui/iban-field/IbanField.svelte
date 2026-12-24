@@ -84,6 +84,8 @@
 		invalid?: boolean;
 		/** Standalone only (inside a FieldGroup, the group's hint). */
 		hint?: string;
+		/** The hint stays while the field shows an error, which then stands below it: for a hint that says how to fill the field in. Inside a FieldGroup, the group's. Default: what `AuroraRoot keepHint` says, else the error takes its place. */
+		keepHint?: boolean;
 		/** Names the field when it stands on its own, outside a FieldGroup. */
 		label?: string;
 		/**
@@ -264,6 +266,7 @@
 		describedBy,
 		invalid = false,
 		hint,
+		keepHint,
 		label,
 		defaultCountry = 'DE',
 		countryMode = 'ghost',
@@ -1155,6 +1158,7 @@
 	{describedBy}
 	{invalid}
 	{hint}
+	{keepHint}
 	{label}
 	{seededCheck}
 	{ghost}

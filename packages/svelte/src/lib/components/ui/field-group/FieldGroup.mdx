@@ -14,7 +14,7 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 
 ## 02 Anatomy
 
-Label, control, then **either** hint **or** error — never both.
+Label, control, then **either** hint **or** error. Both only where the form says so: `keepHint`.
 
 The contract lives in the source and is not reinvented here
 (`FieldGroup.svelte:108-124`, the doc block):
@@ -23,8 +23,9 @@ The contract lives in the source and is not reinvented here
   disabled (from the group, so it holds with the label on top)
 - an optional `aside` at the end of a fixed 20px label row (a source chip, a
   reset link), so paired fields keep their controls on one line
-- hint `text-meta text-ink-500`; hidden while the control shows an error of
-  its own (DateField)
+- hint `text-meta text-ink-500`; an error takes its place, one the control
+  shows itself (DateField) too. With `keepHint` it stays, and the error stands
+  below it
 - error `text-meta text-severity-critical-text`, wired by `aria-describedby`
   and announced politely when it appears (no `role="alert"`); inside a form
   that holds an ErrorSummary the line is not live, because the summary
@@ -45,7 +46,7 @@ snippet but one with parameters (`FieldGroup.svelte:85`):
 {/snippet}
 ```
 
-`describedBy` points at whichever line is showing — hint or error — and
+`describedBy` points at what is showing, hint or error (or both, in that order), and
 `invalid` is `true` as soon as an error or a native refusal is showing
 (`FieldGroup.svelte:277-283`, `446`). No callsite has to rebuild the wiring, and none can forget it.
 
@@ -110,9 +111,19 @@ Two, and the rule between them is why there are not three: the error
 under a red-bordered field is where people stop reading
 (`FieldGroup.svelte:126-127`, `108-124`).
 
+One kind of hint is needed most when something was wrong: the one that says how
+to fill the field in ("Eight characters or more", "As it stands on the card").
+That field takes `keepHint`: the hint stays in its place and the error stands
+below it, so the field is one line taller while it shows both. A hint that says
+what a value is used for goes, as before. The other two answers are values too:
+name no field and every error replaces its hint, or set `keepHint` on
+`AuroraRoot` and every hint stays (`keepHint={false}` on the field that should
+not). While someone types nothing moves: what a smart field says then takes the
+hint's place either way.
+
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
-Disabled and read-only controls, and two fields in one row of which one has an error.
+Disabled and read-only controls, two fields in one row of which one has an error, and a hint that stays beside the error.
 
 <Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
 

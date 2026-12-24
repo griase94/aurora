@@ -2,6 +2,7 @@
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import { FieldGroup } from "./index.js";
 	import { Input } from "../input/index.js";
+	import { MoneyField } from "../money-field/index.js";
 	import { Textarea } from "../textarea/index.js";
 	import AmountField from "../hero-field/AmountField.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
@@ -268,6 +269,20 @@
 						{/snippet}
 					</FieldGroup>
 				</div>
+				<FieldGroup
+					label="Passwort"
+					for="{ctx.id}-password"
+					hint="Acht Zeichen oder mehr, eines davon eine Ziffer."
+					keepHint
+					error="Da fehlt noch eine Ziffer."
+				>
+					{#snippet children({ describedBy, invalid })}
+						<Input id="{ctx.id}-password" type="password" value="wolkenbruch" autocomplete="new-password" aria-describedby={describedBy} aria-invalid={invalid} />
+					{/snippet}
+				</FieldGroup>
+				<FieldGroup label="Kaution" for="{ctx.id}-deposit" hint="Mindestens 50 Euro, wie im Mietvertrag." keepHint>
+					<MoneyField id="{ctx.id}-deposit" cents={2000} error="20 Euro sind zu wenig." />
+				</FieldGroup>
 			</div>
 		</div>
 	{/snippet}
