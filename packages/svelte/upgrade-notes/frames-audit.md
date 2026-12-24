@@ -24,6 +24,17 @@
       "design": ["navigation"]
     },
     {
+      "components": ["nav", "bottom-nav"],
+      "look": "changed",
+      "was": "An item of the bottom bar without an icon was left out.",
+      "now": "It shows its first letter where the others have their icon.",
+      "keep": {
+        "none": "defect",
+        "why": "A link the app asked for was missing on phones."
+      },
+      "design": ["navigation"]
+    },
+    {
       "components": ["app-shell"],
       "look": "changed",
       "was": "A quiet button in the panel's foot stood 3 px off the rows above it, with a smaller icon.",
