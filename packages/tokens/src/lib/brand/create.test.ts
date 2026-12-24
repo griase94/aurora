@@ -406,7 +406,8 @@ describe("the lifted planes of Dark", () => {
             },
       ).filter((p) => p.film && !p.pass);
     expect(lifted()).toEqual([]);
-    expect(lifted("0.085").map((p) => p.fg)).toEqual(["au-ink-3"]);
+    // The quiet text and, on the same ground, the marks.
+    expect(lifted("0.085").map((p) => p.fg)).toEqual(["au-ink-3", "au-ink-4"]);
   });
 
   const inkOnFilm = (dark: string) => {
