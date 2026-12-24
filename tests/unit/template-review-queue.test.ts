@@ -474,6 +474,17 @@ describe("review queue: returning", () => {
     expect(seen).not.toHaveBeenCalled();
   });
 
+  it("has a note that was given up there again", async () => {
+    open("default");
+    await press("Return");
+    await fireEvent.input(note(), { target: { value: "The total is cut." } });
+    await press("Cancel");
+    await vi.waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await press("Return");
+    await tick();
+    expect(note().value).toBe("The total is cut.");
+  });
+
   it("says in the dialog why the return was refused, and keeps the note", async () => {
     const { rerender } = open("returning");
     await fireEvent.input(note(), { target: { value: "The total is cut." } });
