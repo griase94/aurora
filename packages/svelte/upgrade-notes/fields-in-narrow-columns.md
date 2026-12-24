@@ -90,6 +90,7 @@
     },
     {
       "components": [
+        "styles",
         "input",
         "textarea",
         "field",
