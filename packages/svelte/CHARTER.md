@@ -1353,8 +1353,10 @@ Form-associated custom elements (`ElementInternals`) are not used: Svelte
 components are not custom elements, and a native stand-in works in every
 browser and with progressive enhancement.
 
-Navigation and view state (the active tab of a tab list, which panel is
-open, a page link) is not data entry and takes no `name`. A choice that
+Navigation and view state (the active tab of a tab list, the current step of
+a course, which panel is open, a page link) is not data entry and takes no
+`name`. The checker knows it by its role (`tablist`, `tab`) or by
+`aria-current="step"`. A choice that
 filters or sorts a list is data entry: in a GET form it is what round-trips
 through the URL.
 
@@ -2297,7 +2299,7 @@ a later change, once the base carries the new key.
 What the checker cannot see, and review must: user-facing text written
 straight into markup (C-MSG-1 reads prop defaults only); the slot name of a
 scroller inside its frame (`<name>-list`, C-SLOT-1); whether a value
-control is data entry beyond the tab-list exemption (C-FORM-1); ids built
+control is data entry beyond the exemption for tab lists and steps (C-FORM-1); ids built
 from caller data without the `$props.id()` prefix (C-ID-1); durations computed
 at run time (C-MOTION-1); keyboard models, motion under reduced motion, and
 the other `R-` rules.
