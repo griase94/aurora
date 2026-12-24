@@ -1612,6 +1612,16 @@
       pointer-events: none;
     }
 
+    /* The pending line lies on the straight part of the page's upper edge, not across its round corners. */
+    [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-progress"] {
+      inset-inline: calc(var(--_sheet-lead) + var(--au-radius-stage)) calc(var(--_sheet-gap) + var(--au-radius-stage));
+      border-radius: 9999px;
+    }
+
+    [data-slot="app-shell"][data-frame="tone"]:is([data-navigation="rail"], [data-navigation="sidebar"]) [data-slot="app-shell-progress"] {
+      inset-inline-start: var(--au-app-shell-tone-corner, var(--au-radius-stage));
+    }
+
     /* An open selection stands on the sheet, not across the ground around it, and inside the sheet's 1px edge. */
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="selection-dock"] {
       --au-pinned-fill: var(--_sheet);

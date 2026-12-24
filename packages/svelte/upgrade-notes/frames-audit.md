@@ -66,6 +66,28 @@
       "design": ["navigation", "edges"]
     },
     {
+      "components": ["app-shell"],
+      "look": "changed",
+      "was": "With `frame=\"sheet\"` and `\"tone\"` the line that shows a page is loading crossed the page's round corners.",
+      "now": "It lies on the straight part of the page's upper edge.",
+      "keep": {
+        "css": "[data-slot=\"app-shell-progress\"] { inset-inline: 0; border-radius: 0; }"
+      },
+      "story": "components-page-frames-appshell--pending",
+      "design": ["navigation", "edges"]
+    },
+    {
+      "components": ["side-nav"],
+      "look": "changed",
+      "was": "In the rail the fill of the current item covered a piece of its focus ring.",
+      "now": "The ring stands around the item.",
+      "keep": {
+        "none": "defect",
+        "why": "A focus ring with a gap is hard to see."
+      },
+      "design": ["navigation"]
+    },
+    {
       "components": ["selection-bar"],
       "look": "changed",
       "was": "Beside a list without a gutter of its own the selection card touched the edges of the page.",

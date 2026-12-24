@@ -1102,6 +1102,26 @@ test("navigation=sidebar on a phone keeps a 64 px rail without labels", async ({
     .toBeCloseTo(64, 0);
 });
 
+test("the pending line lies on the straight part of the sheet's upper edge", async ({
+  page,
+}) => {
+  await open(page, PENDING, 1440);
+  const main = (await slot(page, "app-shell-main").boundingBox())!;
+  const line = (await slot(page, "app-shell-progress").boundingBox())!;
+  const corner = await slot(page, "app-shell-main").evaluate((el) => {
+    const probe = document.createElement("i");
+    probe.style.cssText =
+      "position: absolute; inline-size: var(--au-radius-stage)";
+    el.append(probe);
+    const { width } = probe.getBoundingClientRect();
+    probe.remove();
+    return width;
+  });
+  expect(corner).toBeGreaterThan(8);
+  expect(line.x).toBeCloseTo(main.x + corner, 0);
+  expect(line.x + line.width).toBeCloseTo(main.x + main.width - corner, 0);
+});
+
 test("forced colours: the pending line and the open drawer's edge are drawn", async ({
   page,
 }) => {

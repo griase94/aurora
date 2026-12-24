@@ -1148,6 +1148,10 @@
 			background: transparent;
 			translate: none;
 		}
+		/* Around the cell, not inside it: the icon's fill and the label reach the cell's own edges. */
+		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):focus-visible {
+			outline-offset: 0;
+		}
 		[data-layout="rail"] [data-rail] > :is([data-slot="side-nav-link"], [data-slot="side-nav-toggle"]):active > [data-slot="side-nav-icon"] {
 			background: var(--_press);
 		}
