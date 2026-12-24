@@ -912,8 +912,9 @@
 		}
 		/* Too little room for a month between two steps: the label takes the line, the steps stand under it. */
 		@container period-picker (width < 11rem) {
+			/* Each line is a target of its own height: nothing beside it lends any. */
 			.cell {
-				min-block-size: calc(var(--_row) - 6px);
+				min-block-size: var(--_row);
 			}
 			.period-picker[data-layout="fill"] .trigger {
 				order: -1;
