@@ -1,0 +1,171 @@
+/**
+ * The skill evals can run: every skill has a case, every case reads, and what
+ * the runner takes from a session, a diff and a grader is what it says it takes.
+ * Whether a skill works is what a round measures, not this test.
+ */
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { loadTasks } from "./agent-tasks.mjs";
+import { loadCases, loadSkills, skillsOf } from "./lib/skill-cases.mjs";
+import {
+  asAppRoot,
+  changes,
+  deeds,
+  gradingPrompt,
+  judge,
+  table,
+} from "./skill-evals.mjs";
+
+const skills = loadSkills();
+const cases = loadCases();
+
+describe("the cases beside the skills", () => {
+  it("every skill has one, with a prompt, an outcome and criteria", () => {
+    for (const s of skills)
+      expect(
+        cases.filter((c) => c.skill === s.name).length,
+        s.name,
+      ).toBeGreaterThan(0);
+    for (const c of cases) {
+      expect(c.prompt, c.id).toMatch(/\S/);
+      expect(c.expected, c.id).toMatch(/\S/);
+      expect(c.criteria.length, c.id).toBeGreaterThan(0);
+      for (const k of c.criteria)
+        expect(k.text, `${c.id}/${k.id}`).toMatch(/\S/);
+      expect(new Set(c.criteria.map((k) => k.id)).size, c.id).toBe(
+        c.criteria.length,
+      );
+    }
+  });
+
+  it("no two share an id: results are filed under it", () => {
+    expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
+  });
+
+  it("an app case speaks of the folder the agent stands in", () => {
+    for (const c of cases.filter((k) => k.side === "app"))
+      expect(asAppRoot(c.prompt), c.id).not.toContain("files/app");
+  });
+
+  it("every agent task names skills that exist", async () => {
+    const names = skills.map((s) => s.name);
+    for (const t of await loadTasks()) {
+      expect(t.skills.length, t.id).toBeGreaterThan(0);
+      for (const s of t.skills) expect(names, t.id).toContain(s);
+    }
+  });
+});
+
+it("a changed file selects its skill, and nothing else does", () => {
+  expect(
+    skillsOf([
+      ".claude/skills/release/SKILL.md",
+      "packages/svelte/skills/aurora-theming/references/brand.md",
+      ".claude/skills/README.md",
+      "packages/svelte/skills/install.mjs",
+      "docs/a.md",
+    ]),
+  ).toEqual(["aurora-theming", "release"]);
+});
+
+const use = (id: string, name: string, input: object) => ({
+  type: "assistant",
+  message: {
+    id: `m-${id}`,
+    content: [
+      { type: "thinking", thinking: "a secret thought" },
+      { type: "text", text: "a remark on the way" },
+      { type: "tool_use", id, name, input },
+    ],
+  },
+});
+const got = (id: string, content: string, is_error = false) => ({
+  type: "user",
+  message: {
+    content: [{ type: "tool_result", tool_use_id: id, content, is_error }],
+  },
+});
+
+it("a grader sees what was done, never what was thought or said on the way", () => {
+  const did = deeds([
+    use("1", "Skill", { skill: "release" }),
+    got("1", "loaded"),
+    use("2", "Bash", {
+      command: "node a.mjs",
+      description: "because I think so",
+    }),
+    got("2", "boom", true),
+    use("3", "Read", {
+      file_path: "/w/.claude/skills/triaging-issues/SKILL.md",
+    }),
+    got("3", "text"),
+    {
+      type: "result",
+      result: "The hand-back",
+      num_turns: 3,
+      total_cost_usd: 0.1,
+    },
+  ]);
+  expect(did.loaded).toEqual(["release", "triaging-issues"]);
+  expect(did.commands).toEqual([
+    { command: "node a.mjs", ok: false, out: "boom" },
+  ]);
+  const [first] = cases;
+  const prompt = gradingPrompt(first!, { ...did, changes: "" });
+  expect(prompt).toContain("The hand-back");
+  expect(prompt).toContain("node a.mjs");
+  for (const hidden of [
+    "a secret thought",
+    "a remark on the way",
+    "because I think so",
+  ])
+    expect(prompt).not.toContain(hidden);
+});
+
+it("one missed criterion fails a run, one open question leaves it unjudged", () => {
+  const met = { name: "a", verdict: "met" as const, why: "seen" };
+  expect(judge(["a"], [met]).verdict).toBe("passed");
+  expect(judge(["a", "b"], [met]).verdict).toBe("unjudged");
+  const missed = { name: "b", verdict: "not_met" as const, why: "gone" };
+  expect(judge(["a", "b"], [met, missed])).toMatchObject({
+    verdict: "failed",
+    reason: "b: gone",
+  });
+});
+
+it("the table counts an unjudged run apart", () => {
+  const run = (verdict: "passed" | "failed" | "unjudged") =>
+    ({ skills: ["s"], id: "i", model: "m", verdict, reason: "" }) as never;
+  expect(table([run("passed"), run("failed"), run("unjudged")])).toMatchObject([
+    { passed: 1, judged: 2, unjudged: 1 },
+  ]);
+});
+
+it("the changes hold new files and the records git ignores", () => {
+  const dir = mkdtempSync(join(tmpdir(), "skill-evals-"));
+  try {
+    const git = (...args: string[]) =>
+      expect(spawnSync("git", args, { cwd: dir }).status).toBe(0);
+    git("init", "-q");
+    writeFileSync(join(dir, ".gitignore"), "kept.md\n");
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=a",
+      "-c",
+      "user.email=a@example.com",
+      "commit",
+      "-qm",
+      "a",
+    );
+    writeFileSync(join(dir, "new.txt"), "a new line\n");
+    writeFileSync(join(dir, "kept.md"), "a kept line\n");
+    expect(changes(dir)).toContain("a new line");
+    expect(changes(dir)).toContain("a kept line");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

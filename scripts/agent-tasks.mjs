@@ -57,6 +57,7 @@ const HANDED_OVER = "The state before the task";
  * @typedef {ReturnType<typeof helpers>} Helpers
  * @typedef {{
  *   id: string, side: "toolkit" | "app", title: string, prompt: string,
+ *   skills: string[],
  *   repository?: string,
  *   seed?: (h: Helpers) => void,
  *   solve: (h: Helpers) => void,
@@ -263,7 +264,7 @@ function tarball(pack, name) {
  * @param {string} pack @param {string} name @param {string} to @param {string} version
  * @param {string} [repository]
  */
-function stamp(pack, name, to, version, repository) {
+export function stamp(pack, name, to, version, repository) {
   const file = tarball(pack, name);
   const work = mkdtempSync(join(tmpdir(), "agent-task-"));
   tar("-xzf", join(pack, file), "-C", work);
