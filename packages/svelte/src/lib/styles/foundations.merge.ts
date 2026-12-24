@@ -78,7 +78,12 @@ export const SPACING_ROLES = [
   "icon-lg",
 ] as const;
 
-export type FoundationClassGroupIds = "icon-size" | "text-id" | "focus-ring";
+export type FoundationClassGroupIds =
+  | "icon-size"
+  | "text-id"
+  | "focus-ring"
+  // tailwind-merge's own id for the arbitrary property `[background-image:…]`.
+  | "arbitrary..background-image";
 
 export const foundationsMergeExtension: ConfigExtension<
   DefaultClassGroupIds | FoundationClassGroupIds,
@@ -114,6 +119,13 @@ export const foundationsMergeExtension: ConfigExtension<
         "outline-offset",
       ],
       "outline-style": ["focus-ring"],
+      // A later `[background-image:…]` replaces an earlier `bg-*` image
+      // utility: both write one property. Tailwind emits `bg-none`,
+      // `bg-(image:…)` and `bg-[…]` after the arbitrary property, so without
+      // this the earlier one would paint; `bg-linear-*` it emits before, so
+      // there the rule only drops a class that has no effect. One direction
+      // only: the other order is left to Tailwind's.
+      "arbitrary..background-image": ["bg-image"],
     },
   },
 };

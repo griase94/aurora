@@ -60,11 +60,11 @@
 		messages?: Partial<ConfirmMessages & OverlayMessages>;
 		/** Whether the dialog is open; bindable. */
 		open?: boolean;
-		/** The question, as the dialog's heading and accessible name („Auslage ablehnen?“). */
+		/** The question, as the dialog's heading and accessible name (“Reject expense claim?”). */
 		title: string;
 		/**
 		 * Half a line under the title, for the confirms whose title alone does not
-		 * say which regime they belong to („Unwiderruflich · Art. 17 DSGVO"). It
+		 * say which regime they belong to (“Irreversible · Art. 17 GDPR”). It
 		 * is a CLASSIFICATION, not a second consequence sentence — the consequence
 		 * has its own field and its own place below.
 		 */
@@ -77,11 +77,11 @@
 		confirmVariant?: ConfirmVariant;
 		/**
 		 * The 640px dialog (`size="lg"`) for confirms that carry a table or a
-		 * list, like the Festschreibung's four figures. Default is 520px.
+		 * list, like a year-end close's four figures. Default is 520px.
 		 */
 		wide?: boolean;
 		/**
-		 * Type-to-confirm, for irreversible bulk actions and DSGVO only: the exact
+		 * Type-to-confirm, only for irreversible bulk actions and erasures: the exact
 		 * phrase the person must type. The confirm stays `gated` (focusable,
 		 * announced, refusing) until the text matches. An empty phrase locks:
 		 * only leaving the prop out opts out.
@@ -100,9 +100,9 @@
 		 */
 		typedValue?: string;
 		/**
-		 * Required: verb plus object, the act in the person's words („Mitglied
-		 * löschen“, „Rechnung stornieren“, „2025 festschreiben“). Never a bare
-		 * „Bestätigen“ or „OK“.
+		 * Required: verb plus object, the act in the person's words (“Delete
+		 * member”, “Void invoice”, “Close 2025”). Never a bare
+		 * “Confirm” or “OK”.
 		 */
 		confirmLabel: string;
 		/** Extra body between the consequence and the interlock — a scope list, a
@@ -369,12 +369,8 @@
 			     still renders the field, so a locked confirm is never a mystery. -->
 			<FieldGroup label={t.typeToConfirm} for={inputId}>
 				{#snippet children({ describedBy })}
-					<!-- As wide as the phrase plus room for the caret, never under
-					     12rem and never wider than the column (fields fit content). -->
 					<Input
 						id={inputId}
-						class="w-[min(100%,max(12rem,calc(var(--phrase-ch)*1ch+3rem)))]"
-						style="--phrase-ch: {phrase.length}"
 						data-testid="confirm-dialog-input"
 						bind:value={typedValue}
 						aria-describedby={[describedBy, hintId].filter(Boolean).join(' ')}

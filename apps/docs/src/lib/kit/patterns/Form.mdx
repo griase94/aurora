@@ -42,14 +42,17 @@ page's token list.
 
 ## 03 When to use
 
-**Yes** — for every create and edit: an Ausgabe (expense), a Mitglied
-(member), an invoice.
+**Yes** — for every create and edit: an expense, a member, an invoice.
 
-**No** — for a decision with two answers. That is the reference app's decision band of the
-review screen (Prüfmaske).
+**No** — for a decision with two answers, such as approving or rejecting a
+claim: two buttons beside what is being decided.
 
 **Instead** — the [Confirm](?path=/docs/patterns-confirm--docs) pattern, when there is
 nothing to enter, only something to confirm.
+
+**Also called**
+
+- input form, edit form, data entry, fields and a save button
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -61,7 +64,7 @@ nothing to enter, only something to confirm.
 3. One `FieldGroup` per field. It hands `describedBy` and `invalid` through to
    the control: the control MUST point at whichever line is showing, or a
    screen reader reads the field and never the reason it was rejected
-   (`FieldGroup.svelte:259-265, 421`).
+   (`FieldGroup.svelte:259-265, 422`).
 4. Money through `AmountField` — whole cents, no typed sign.
 5. At the bottom a `FormGateLine` and the submit row in a `StickyActionBar`.
    The submit is `size="cta"`: 44 px at every width since app#421, the same

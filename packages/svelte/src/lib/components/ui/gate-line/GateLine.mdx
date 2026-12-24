@@ -24,7 +24,7 @@ Part 2 points at the `SegmentedControl` the gate renders (`variant="gate"`). Its
 ## 03 When to use
 
 **Yes** — where there are TWO legitimate ways through the same obligation:
-upload a Beleg (receipt) or give a reason for going without one. The gate shows
+upload a receipt or give a reason for going without one. The gate shows
 both, lets the reader choose and says when it is satisfied.
 
 **No** — for a single required field. That belongs in a `FieldGroup`, and the
@@ -33,6 +33,11 @@ footer says what is missing.
 **Instead** — `FormGateLine` alone when only the readout is needed;
 `SegmentedControl` when there are two options to choose from and nothing can be
 missing.
+
+**Also called**
+
+- either or requirement, upload or explain, receipt or reason,
+  two ways to comply
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
@@ -63,8 +68,9 @@ The `mt-3` above the readout sits with the caller, not on the child: a component
 carries no outer margin. Here the caller is the gate
 itself, which is why the margin sits in its own markup (`GateLine.svelte:125`).
 
-The track is 44 px on touch and 40 px from md, and each segment carries
-`hit-area` (`segment-class.ts:141`): a two-way decision gets the touch floor.
+The segments are 40 px under a mouse and 44 px under a finger, the track grows
+round them to 50 and 54 px, and each segment carries
+`hit-area` (`segment-class.ts:166`): a two-way decision gets the touch floor.
 
 ## 07 Accessibility
 

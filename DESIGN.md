@@ -132,7 +132,7 @@ Aurora is a library, so its look has three owners. The library fixes the grammar
 ### Who decides what
 
 - **The library fixes** the status tones, the tint formula, the type and spacing roles, the control heights, the motion ladder, the focus outline, the press grammar and every named rule below. Breaking one is a finding.
-- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
+- **The app chooses** how firmly fields draw their edge (`data-aurora-edges`: `quiet`, `regular`, `strong` or `custom`), how much depth the buttons beside the primary have (`data-aurora-depth`: `flat`, `soft`, `raised`, `plastic` or `custom`), the density (`data-aurora-density`: `comfortable`, `compact`, `touch`, `kiosk`), the form rhythm (`tight`, `snug`, `regular`, `roomy`), the mode, and each page's width (named or any CSS length), for all of it or for a part. Every value is right; hold the screen against what the value promises.
 - **The brand contributes** the identity and primary colours, one or two of them in the button's fill, the surfaces and their tint, the inks, the full strength of edges, the corner radii, the typeface, the page ground, and the hue of drops and glows. None of it is a defect in itself; hold it against the contrast contract, not against a taste.
 
 The frontmatter holds the Light values of `aurora`, the brand that applies when an app names none. Every other brand has values of its own, such as the grey `neutral`, which shows the system in nobody's colour. Judge a screen by the brand it wears. Values: [default.css](packages/tokens/src/lib/brands/default.css), [neutral.css](packages/tokens/src/lib/brands/neutral.css), [core.css](packages/tokens/src/lib/core.css). How the owners fit together: [theming.md](docs/design/kit/theming.md).
@@ -195,13 +195,13 @@ Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.m
 
 ## Layout
 
-The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (32px by default, compact 16px, or the form rhythm the app names), and a hint or an error appears inside it.
+The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names), and a hint or an error appears inside it.
 
 A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
 
 **Look at a page at 390, 1440 and 3440px, each in Light and in Dark.** A component also holds at 320px without sideways scroll.
 
-A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a filter bar, a pager or a list head every control takes the row's height, `--au-control-h-row`: 40px under a fine pointer (compact 32, touch 44), 44px under a coarse one.
+A control is 44px high by default (`sm` 32, `lg` 52, `xl` 64). In a toolbar, a filter bar, a pager or a list head every control takes the row's height, `--au-control-h-row`: 40px under a fine pointer (compact 32, touch 44), 44px under a coarse one. A segmented control that stands alone takes that height on each segment and its track grows round them; on a line with other controls the track takes the row's height.
 
 ### Named Rules
 
@@ -217,7 +217,7 @@ Heights, densities and rhythm: [Size and density](apps/docs/src/lib/kit/foundati
 
 ## Elevation & Depth
 
-One light from above. Each level is the same five parts: a top lip, a 1px ring inside the surface, a surface step, and a close and a soft drop. In Light the drops carry the depth. In Dark a drop barely shows, so the lip and a lighter surface carry it. Drops on surfaces mix from the ink; only the primary action and, in this release, a chosen filter pill cast a coloured drop.
+One light from above. Each level is the same five parts: a top lip, a 1px ring inside the surface, a surface step, and a close and a soft drop. In Light the drops carry the depth. In Dark a drop barely shows, so the lip and a lighter surface carry it. Drops on surfaces mix from the ink. A coloured drop belongs to the primary action, in this release to a chosen filter pill, and from `raised` on to a critical or success button.
 
 ### Shadow Vocabulary
 
@@ -227,10 +227,11 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 - **Level 3** (`--au-elev-3`): menus, popovers, tooltips; a toast uses its drop.
 - **Level 4** (`--au-elev-4`): dialogs and sheets.
 - **Primary button** (`--au-button-primary-elev`, `-hover`, `-press`): a top light, a contact shadow and a soft drop; a press trades them for an inner shade.
+- **Buttons beside it** (`--au-button-{secondary,critical,success}-elev`, `-press`): the app's depth. `flat` has none. `soft`, the default, puts a contact shadow under the neutral button. `raised` also gives critical and success a top light and a drop in their own hue. `plastic` also makes the neutral button a key, with a lit face and a firm lower edge.
 
 ### Named Rules
 
-**The One Lit Action Rule.** A view has one primary button, and its depth is the system's signature. Secondary, critical and success buttons rest flat. A dialog is a view of its own.
+**The One Lit Action Rule.** A view has one primary button, and its depth is the system's signature, the same in every depth an app can choose. What stands beside it has the app's depth (`data-aurora-depth`), by default a contact shadow under the neutral button and nothing under critical and success. A dialog is a view of its own.
 
 **The Ring Inside The Shadow Rule.** A surface on the page is edged by the ring in its elevation, never by a border. The edge costs no box pixel, so a lift moves nothing.
 
@@ -242,8 +243,8 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 Corners are roles, and a brand may choose sharper or rounder ones, so nothing may rely on a number.
 
-- **Inner** (6px): things inside a control or a row, such as a menu item, a segment, a tooltip; classification chips and badges.
-- **Control** (10px): buttons, fields, option cards. A large button takes the surface corner.
+- **Inner** (6px): things inside a control or a row, such as a menu item, a segment in a row, a tooltip; classification chips and badges.
+- **Control** (10px): buttons, fields, option cards, a segment that stands alone. A large button takes the surface corner.
 - **Surface** (14px): cards, callouts, menus, popovers, toasts, dialogs, sheets.
 - **Stage** (24px): the one stage card of a public page.
 - **Full**: status and filter pills, counters, radios, switches.
@@ -263,8 +264,8 @@ The parts below show the grammar. Every component's page in the Handbook has its
 Pressable, and only one of them lit.
 
 - **Primary:** the brand's fill, two-coloured where the brand gives a second colour, with a top light and a drop in its own hue. On hover the fill shifts and the drop deepens.
-- **Secondary:** the card's ground with an edge as firm as the field beside it. **Ghost** and **link** have no ground.
-- **Critical, success:** a flat fill in the tone. **Warn** and the quiet critical look are a tint with an edge.
+- **Secondary:** the card's ground with an edge as firm as the field beside it, and by default a contact shadow under it. **Ghost** and **link** have no ground.
+- **Critical, success:** a fill in the tone, flat unless the app chose `raised` or `plastic`. **Warn** and the quiet critical look are a tint with an edge.
 - **Unavailable, three ways:** _disabled_ locks to a neutral fill; _gated_ stays focusable and names the reason beside it (primary and critical keep their colour, faded, success takes the grey secondary fill, the rest keep their ground with quiet ink); _busy_ keeps colour and width and shows a spinner.
 - **Done:** a finished action draws its check and blooms once in its own hue.
 
@@ -306,7 +307,7 @@ More: [States](apps/docs/src/lib/kit/foundations/States.mdx), [Motion](apps/docs
 ### Do:
 
 - **Do** read role tokens (`--au-*`) or their utilities for every colour, corner, space, height and duration.
-- **Do** change a look by its setting: the edges, the density, the mode, the brand. Look at it in a second brand before calling it done.
+- **Do** change a look by its setting: the edges, the depth, the density, the mode, the brand. Look at it in a second brand before calling it done.
 - **Do** separate siblings with space and rows of data with a hairline.
 - **Do** keep a waiting form's button pressable and say what is missing.
 - **Do** give every touch target at least 44px, even where the visible part is smaller.

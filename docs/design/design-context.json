@@ -35,8 +35,8 @@
     "Overview": ["data-aurora-*", "packages/tokens/src/lib/brand/contract.ts"],
     "Colors": ["--au-*-fill", "--au-*-text", "--au-*-mark", "--au-tint-*", "--au-ink-*", "--au-surface*", "--au-edge-*"],
     "Typography": ["--text-*", "--au-font-*"],
-    "Layout": ["--space-*", "--au-form-row-gap", "--au-control-h*", "page-shell"],
-    "Elevation & Depth": ["--au-elev-*", "--au-button-primary-*", "--au-pinned-*"],
+    "Layout": ["--space-*", "--au-form-row-gap", "--au-control-h*", "--segment-*", "page-shell"],
+    "Elevation & Depth": ["--au-elev-*", "--au-button-primary-*", "--au-button-*-elev", "--au-button-*-press", "--au-depth-*", "--au-pinned-*"],
     "Shapes": ["--au-radius*"],
     "Components": ["button", "field-class", "pill-class", "callout", "status-pill", "toast", "--au-field-*", "--au-selected-*", "--au-current-*"],
     "Do's and Don'ts": []

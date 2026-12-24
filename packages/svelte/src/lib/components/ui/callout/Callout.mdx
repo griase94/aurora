@@ -78,6 +78,16 @@ Those importers move onto `toneStyle()`, and the next major version removes both
 - A named gap with a place to jump to → `ProblemFlag`.
 - One field's problem → the field's own error line.
 
+**Ask first**
+
+- Does it explain the whole page? Then it stands at the top, before what it is about.
+- Is there something to do about it? Then give it one action, named after the result.
+- Has it stood there from the start? Then `role="note"`, so it is not announced as news.
+
+**Also called**
+
+- alert, banner, notice, info box, admonition, message bar
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -116,8 +126,8 @@ Three shapes, one radius (`rounded-surface`, 14) and one type role
 
 - **default**: glyph and body, `px-4 py-3.5`.
 - **`compact`**: one line. Title and subtitle run as one sentence, the
-  actions sit at the row's end. For a quiet status the person should notice but
-  not stop at.
+  actions sit at the row's end, or under the sentence where they would leave it
+  less than 8rem. For a quiet status the person should notice but not stop at.
 - **`slim`**: one paragraph with the title as its bold lead-in, a 16 px glyph.
   `titleBreak` puts the lead-in on its own line and works only here.
 

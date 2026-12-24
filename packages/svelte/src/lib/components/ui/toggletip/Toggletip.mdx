@@ -18,8 +18,8 @@ import * as Stories from "./Toggletip.stories.svelte";
 ## 01 Overview
 
 An explanation behind an info mark, for touch and keyboard alike. A press or
-tap opens it, a second press, Esc or a press outside closes it, and focus stays
-on the button. It holds text and at most one link. Anything with controls is a
+tap opens it, a second press, Esc or a press outside closes it. Focus stays on
+the button, or goes to the field that was pressed. It holds text and at most one link. Anything with controls is a
 Popover.
 
 | You want to …                                  | Use                    |
@@ -63,6 +63,16 @@ Popover.
 
 - A name for an icon button → Tooltip.
 - A few controls next to the thing they belong to → Popover.
+
+**Ask first**
+
+- Does the explanation hold a link? Then this is the right one: focus can enter it.
+- Does it sit in a dense form on a phone? Then choose with `touchTarget` how it reaches its
+  44px.
+
+**Also called**
+
+- info icon, help icon, question mark, info button, info popover
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 

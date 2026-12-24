@@ -13,14 +13,14 @@ Never hand-edit a generated file; fix the source or the generator.
 
 ## The files
 
-| File                        | What it holds                                                                                                                                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `llms.txt`                  | llmstxt.org index: H1, `>` summary, rules, install section, then `## Start`, `## Foundations` and one `## <Family>` section per family: per component a link to its `c/<slug>.md`, its purpose, its import line and its Handbook link |
-| `c/<slug>.md`               | one component in plain Markdown: purpose, when to use, variants, anatomy, example, do and don't, parts, props, tokens                                                                                                                 |
-| `p/<slug>.md`               | the Markdown twin of a Start or Foundations page                                                                                                                                                                                      |
-| `kit.json`                  | the same facts as JSON (`schemaVersion`, `name`, `description`, `rules`, `package`, `pages`, `components`, `tokens`, `charter`)                                                                                                       |
-| `llms-full.txt`             | every page's prose in one file                                                                                                                                                                                                        |
-| `packages/svelte/AGENTS.md` | install, import, styles, charter summary; shipped in the package                                                                                                                                                                      |
+| File                        | What it holds                                                                                                                                                                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `llms.txt`                  | llmstxt.org index: H1, `>` summary, rules, install section, then `## Start`, `## Foundations`, `## Look axes` and one `## <Family>` section per family: per component a link to its `c/<slug>.md`, its purpose, its import line and its Handbook link |
+| `c/<slug>.md`               | one component in plain Markdown: purpose, when to use, variants, anatomy, example, do and don't, parts, props, tokens                                                                                                                                 |
+| `p/<slug>.md`               | the Markdown twin of a Start or Foundations page                                                                                                                                                                                                      |
+| `kit.json`                  | the same facts as JSON (`schemaVersion`, `name`, `description`, `rules`, `package`, `pages`, `components`, `tokens`, `lookAxes`, `charter`)                                                                                                           |
+| `llms-full.txt`             | every page's prose in one file                                                                                                                                                                                                                        |
+| `packages/svelte/AGENTS.md` | install, import, styles, charter summary; shipped in the package                                                                                                                                                                                      |
 
 `kit:gen` writes them to `generated/public/` under `apps/docs/src/lib/kit/` (not committed); the Handbook serves them
 at `/handbook/`, and `apps/docs/scripts/site-compose.ts` copies `llms.txt`, `llms-full.txt` and `kit.json` to
@@ -99,10 +99,10 @@ the missing fact.
   what it needs. Reopen when `llms-full.txt` no longer fits a typical context window.
 - **No MCP server of Aurora's own** (shadcn and Carbon ship one): static files serve every
   agent without a running service. Reopen together with the Storybook MCP question above.
-- **Open: version-matched docs in the package.** `packages/svelte/AGENTS.md` ships in the
-  package; `c/*.md` and `kit.json` do not yet, so an agent reads the site's latest release,
-  not the version it installed. Decide it with the package's `files` list, in its own pull
-  request.
+- **The package answers for its own version.** It carries `AGENTS.md`, `kit.json`,
+  `catalog.json` and an `llms.txt` without the site's links (`packagedIndex` in
+  `scripts/aurora-pack.mjs`), not `c/*.md`: `aurora-skills component <Name>` prints the same
+  facts from `kit.json`. A new field an app needs goes into that card too.
 
 ## Check your work
 

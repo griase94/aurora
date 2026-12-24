@@ -289,6 +289,22 @@ describe("ListHead — the view switch", () => {
     expect(onChange).toHaveBeenCalledWith("matrix");
   });
 
+  it("draws the view's glyph in every segment, and names the segment by its label", () => {
+    const { container } = render(Harness, {
+      props: { view: twoViews("list") },
+    });
+    for (const [id, name] of [
+      ["toolbar-view-list", "Liste"],
+      ["toolbar-view-matrix", "Matrix"],
+    ]) {
+      const segment = container.querySelector(
+        `[role="radio"][data-testid="${id}"]`,
+      )!;
+      expect(segment.querySelectorAll("svg"), id).toHaveLength(1);
+      expect(segment.getAttribute("aria-label")).toBe(name);
+    }
+  });
+
   it("opens row 1 with the view switch, ahead of the search", () => {
     const { container } = render(Harness, {
       props: {
@@ -341,6 +357,20 @@ describe("ListHead — the selection mode", () => {
     });
     expect(container.querySelector('[data-testid="toolbar-row"]')).toBeTruthy();
     expect(screen.getByTestId("lens-content")).toBeTruthy();
+  });
+});
+
+describe("ListHead: a control beside the search takes the row's height", () => {
+  it("puts a lens that shares the row in a row scope, one on its own line not", () => {
+    const row = render(Harness, { props: { withLens: true } });
+    expect(
+      screen.getByTestId("lens-content").closest("[data-control-scope=row]"),
+    ).toBeTruthy();
+    row.unmount();
+    render(Harness, { props: { withLens: true, lensFrom: "own" } });
+    expect(
+      screen.getByTestId("lens-content").closest("[data-control-scope=row]"),
+    ).toBeNull();
   });
 });
 
