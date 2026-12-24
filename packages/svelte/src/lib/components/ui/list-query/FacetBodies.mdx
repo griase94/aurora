@@ -37,11 +37,24 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 | `enum`, ≤ 7 options | FilterChips (multiple, or single with „Alle“) | `EnumFacet.svelte` |
 | `enum`, > 7 options | a search field, the picks pinned on top, a checkbox list with counts | `EnumFacet.svelte` |
 | `date-range` | presets as toggles; relative presets only when today is in the scope year; Von/Bis side by side from a 22rem container (the popover and the phone sheet; the 320px rail stacks them) | `DateRangeFacet.svelte`, `date-presets.ts` |
-| `money-range` | applies on Enter or blur; refuses what is not an amount and a Bis below its Von, with an example | `MoneyRangeFacet.svelte` |
+| `money-range` | applies on Enter or blur; refuses what is not an amount and a Bis below its Von, with an example, and takes the refusal back with the next key | `MoneyRangeFacet.svelte`, `facet-money.ts` |
 | `flag` | one checkbox row with its count; off means „egal“ | `FlagFacet.svelte` |
 | any kind holds a value | one footer link named after the facet („Kategorie zurücksetzen“, „Eingereicht zurücksetzen“), on its own line at the content edge; the bodies draw no reset of their own, and pressing it hands focus to the body's first control | `FacetBody.svelte` |
 
 <Canvas of={Stories.Enum} sourceState="none" withToolbar={false} />
+
+**How an amount is read.** One rule in every locale: digits are grouped only as one to three digits that do not start with a zero, followed by groups of exactly three, with one mark throughout (India's lakhs where the locale writes them). The mark is the locale's own, a space or an apostrophe; a group mark of another locale counts only where a decimal mark follows it (`1,250.00` in German). Everything else is refused and named, never guessed. What is applied is what the field shows afterwards.
+
+| Typed | German, euros | English, dollars |
+| --- | --- | --- |
+| `1.250` | 1.250,00 | refused: a thousand and more, or one and a quarter |
+| `1,250` | refused | 1,250.00 |
+| `1250,5` or `1250.5` | 1.250,50 | 1,250.50 |
+| `0.250`, `0,250`, `00.500` | refused: no thousand starts with a zero | refused |
+| `1 250,50`, `1'250.50` | 1.250,50 | 1,250.50 |
+| `1.25.000`, `1250 000` | refused | refused |
+| `-12,50` | refused: a filter compares amounts without a sign | refused |
+| `1.250,50 €`, `$1,250.50` | read with the app's own symbol or code, refused with another currency's | the same |
 
 ## 05 States
 

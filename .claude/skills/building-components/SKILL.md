@@ -6,11 +6,30 @@ description: >-
 
 # Building components
 
-The contract is `packages/svelte/CHARTER.md`. Read the rules your change touches there; this
-skill does not restate them. It says where a component's files go, how the checker reports,
-and when a component pull request is done. Is the look new or mostly new? Then design comes first, step by step:
+The contract is `packages/svelte/CHARTER.md`; this skill gives the order of work, how the checker
+reports, and when a pull request is done. A look that is new or mostly new starts with its design:
 `.claude/skills/taking-an-issue-to-release/references/designing-a-part.md`. A new component's code starts from the
 charter's **Reference component** section: a whole component that keeps every `C-` rule, under test.
+
+## One change, in this order
+
+Every step, also for a single new prop: apps and agents learn a prop from its page, not from its
+code. "Only this component" keeps you out of other components, not out of this list. A step
+with nothing to do gets its reason in the pull request.
+
+1. **Charter:** the rules the change touches, and the sibling that has the prop already.
+2. **`<Name>.svelte`:** the component: `@component`, a JSDoc sentence per prop the charter does not
+   define (C-DOC-1). A new part or type also goes into `index.ts` (C-EXPORT-1).
+3. **`<name>.test.ts`** beside it; a `.test.svelte` is a harness.
+4. **`<Name>.stories.svelte`, `<Name>.mdx`:** the Handbook page (`writing-handbook-pages`).
+5. **`<Name>.showcase.svelte`:** the Atlas specimen (`building-atlas-specimens`).
+6. **`## Changelog`** in the pull request's text (there is no changelog file), and
+   `packages/svelte/upgrade-notes/<slug>.md` when `look-check` names the component.
+
+A family is the folder `packages/svelte/src/lib/components/ui/<family>/`; name new files as its others
+are (older families use lowercase). The copyable example is `apps/docs/examples/<slug>.svelte`
+(`writing-agent-ready-docs`). Browser specs that cross components (axe, geometry, keyboard plays, target size,
+reduced motion, forced colours) live in `apps/docs/tests/kit/`; add one only for what a `play` cannot prove.
 
 ## The charter's vocabulary
 
@@ -21,24 +40,6 @@ charter's **Reference component** section: a whole component that keeps every `C
   markup, ids built from caller data, run-time durations, keyboard models, reduced motion).
   Review those by hand on every change.
 - When a rule is unclear, follow the charter's Do example, not a library's own docs.
-
-## Where a component's files go
-
-A family is a folder `packages/svelte/src/lib/components/ui/<family>/`. Name new files the way
-the family's existing files are named (older families use lowercase, such as `button.svelte`):
-
-| File                                      | What                                                                                             |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `index.ts`                                | the entry `@aurora/svelte/<family>`: each component and its `<Name>Props` type (C-EXPORT-1)      |
-| `<Name>.svelte`                           | the component: `@component`, and a JSDoc sentence per prop the charter does not define (C-DOC-1) |
-| `<name>.test.ts` (+ `<name>.test.svelte`) | unit tests beside the component; a `.test.svelte` is a harness                                   |
-| `<Name>.stories.svelte`, `<Name>.mdx`     | the Handbook page: the `writing-handbook-pages` skill                                            |
-| `<Name>.showcase.svelte`                  | the Atlas specimen: the `building-atlas-specimens` skill                                         |
-
-The copyable example is `apps/docs/examples/<slug>.svelte` (the `writing-agent-ready-docs`
-skill). Browser specs that cross components (axe, geometry, keyboard plays, target size, reduced
-motion, forced colours) live in `apps/docs/tests/kit/`; add a spec there only for behaviour
-a story's `play` cannot prove.
 
 ## The entry table and the exports maps
 
@@ -91,7 +92,7 @@ bindables, rest, root facts, waivers). Both exit 0: use them to read, not to gat
 
 ## Definition of done
 
-A component pull request is done when every line holds:
+A component pull request is done when every line holds, however small the task sounded.
 
 1. `kit:api` exits 0 and the baseline did not grow; the `R-` rules the change touches were
    checked by hand (keyboard model, variant, disabled, handlers, theme hooks, motion).
@@ -104,7 +105,7 @@ A component pull request is done when every line holds:
 4. axe passes on the page's stories, and the accessible name, role and state are right in
    the browser: axe finds only part of what fails.
 5. Every state renders in Light and Dark: default, hover, focus-visible, active, disabled,
-   invalid, loading, empty, long content, overflow.
+   invalid, loading, empty, long content, overflow. A box centres its icon (R-CENTRE-1).
 6. It works in every container from 320 to 1920 px wide, a page-level part to 3440 px, with no
    overflow at 320 px, through container queries, not viewport breakpoints (C-RESP-1); logical
    start and end, not left and right (C-RTL-1). Targets grow to 44 px under `pointer-coarse:`.
@@ -112,8 +113,8 @@ A component pull request is done when every line holds:
    state visible.
 8. The status stays Beta until the maintainer signs the look (R-LIFECYCLE-1).
 9. One release label (`aurora:patch` a fix, `aurora:minor` a feature or any break while 0.x), a
-   **Changelog** line in an app developer's words, and an `aurora-entry` in an upgrade note for
-   every look that can have changed (format: `packages/svelte/upgrade-notes/README.md`).
+   **Changelog** line for app developers, and an `aurora-entry` for every component `look-check`
+   names (`packages/svelte/upgrade-notes/README.md`): `same` when only the new prop shows it.
 
 ## Check your work
 
@@ -126,7 +127,7 @@ pnpm test:fast packages/svelte/src/lib/components/ui/<family> \
   tests/unit/kit-story-roots.test.ts tests/unit/kit-entry-budgets.test.ts  # title's family; size
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
-pnpm -C apps/docs kit:build                   # kit:test serves this build: build first
+pnpm -C apps/docs kit:build && pnpm -C apps/docs handbook:check  # kit:test serves it; no `:has(…) > *`
 pnpm -C apps/docs kit:test axe-stories target-size geometry-lint -g "<Title> · " --workers=2
 pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
 pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
@@ -152,4 +153,3 @@ its critique: `.claude/skills/taking-an-issue-to-release/references/design-criti
 - Logical properties for direction-independent layout:
   https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values
 - `prefers-reduced-motion` and `forced-colors`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media
-- Semantic versioning, anything may change before 1.0.0: https://semver.org/#spec-item-4
