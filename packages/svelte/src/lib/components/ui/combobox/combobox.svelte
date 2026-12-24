@@ -24,12 +24,22 @@
 		xl: "py-[calc(min(0.5rem,(var(--au-control-h-xl)-1lh)/2-1px)*var(--field-box))]",
 	};
 
+	/**
+	 * The inset at the end while the chevron stands there. As on Select, the chevron and its room
+	 * keep their size when someone enlarges the text, so the choice gets the space.
+	 */
+	const END: Record<ControlSize, string> = {
+		sm: "gap-[min(0.5rem,8px)] pe-[min(0.625rem,10px)]",
+		md: "gap-[min(0.5rem,8px)] pe-[min(0.75rem,12px)]",
+		lg: "gap-[min(0.5rem,8px)] pe-[min(1rem,16px)]",
+		xl: "gap-[min(0.5rem,8px)] pe-[min(1.25rem,20px)]",
+	};
 	/** Invalid: FIELD_CLASS's alert icon moves just inside the chevron and takes its size, as on Select. */
 	const INVALID: Record<ControlSize, string> = {
-		sm: "aria-invalid:bg-position-[right_2.125rem_center] rtl:aria-invalid:bg-position-[left_2.125rem_center] aria-invalid:pe-2.5",
-		md: "aria-invalid:bg-position-[right_2.25rem_center] rtl:aria-invalid:bg-position-[left_2.25rem_center] aria-invalid:pe-3",
-		lg: "aria-invalid:bg-position-[right_2.75rem_center] rtl:aria-invalid:bg-position-[left_2.75rem_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-4",
-		xl: "aria-invalid:bg-position-[right_3.25rem_center] rtl:aria-invalid:bg-position-[left_3.25rem_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-5",
+		sm: "aria-invalid:bg-position-[right_min(2.125rem,34px)_center] rtl:aria-invalid:bg-position-[left_min(2.125rem,34px)_center] aria-invalid:pe-[min(0.625rem,10px)]",
+		md: "aria-invalid:bg-position-[right_min(2.25rem,36px)_center] rtl:aria-invalid:bg-position-[left_min(2.25rem,36px)_center] aria-invalid:pe-[min(0.75rem,12px)]",
+		lg: "aria-invalid:bg-position-[right_min(2.75rem,44px)_center] rtl:aria-invalid:bg-position-[left_min(2.75rem,44px)_center] aria-invalid:bg-size-[1.25rem] aria-invalid:pe-[min(1rem,16px)]",
+		xl: "aria-invalid:bg-position-[right_min(3.25rem,52px)_center] rtl:aria-invalid:bg-position-[left_min(3.25rem,52px)_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-[min(1.25rem,20px)]",
 	};
 	/** The chevron's distance from the text then: the alert icon and a gap of 8px. */
 	const INVALID_ROOM: Record<ControlSize, string> = { sm: "ms-6", md: "ms-6", lg: "ms-7", xl: "ms-8" };
@@ -41,7 +51,12 @@
 		xl: "aria-invalid:bg-position-[right_1.25rem_center] rtl:aria-invalid:bg-position-[left_1.25rem_center] aria-invalid:bg-size-[1.5rem] aria-invalid:pe-13",
 	};
 
-	const CHEVRON: Record<ControlSize, string> = { sm: "size-4", md: "size-4", lg: "size-5", xl: "size-6" };
+	const CHEVRON: Record<ControlSize, string> = {
+		sm: "size-[min(1rem,16px)]",
+		md: "size-[min(1rem,16px)]",
+		lg: "size-[min(1.25rem,20px)]",
+		xl: "size-[min(1.5rem,24px)]",
+	};
 </script>
 
 <script lang="ts">
@@ -414,7 +429,7 @@
 			PAD[sz],
 			// While its list is open the trigger holds the hover edge: the focus is in the list.
 			"data-[state=open]:not-aria-invalid:border-field-edge-hover",
-			chevron ? INVALID[sz] : INVALID_ALONE[sz],
+			chevron ? [END[sz], INVALID[sz]] : INVALID_ALONE[sz],
 			// Read-only: one look for every field, picked by data-aurora-readonly.
 			// A button has no `readonly`, so FIELD_CLASS's own rules do not reach it.
 			quiet && [

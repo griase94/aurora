@@ -51,6 +51,26 @@ describe("Select size", () => {
     expect(select.className.match(/(^| )aria-invalid:bg-size-/g)).toHaveLength(1);
   });
 
+  it.each([
+    ["sm", "0.625rem", "2.125rem"],
+    ["md", "0.75rem", "2.25rem"],
+    ["lg", "1rem", "2.5rem"],
+    ["xl", "1.25rem", "2.75rem"],
+  ] as const)("%s, read-only: the lock and its room stand at the size's inset", (size, inset, room) => {
+    const { select, wrap } = parts({ size, readonly: true });
+    has(wrap.querySelector('[data-slot="field-lock"]')!, `end-[calc(${inset}+1px)]`);
+    expect(select.className).toContain(`pe-[calc(${room}*var(--au-readonly-lock,1)_+_${inset}*`);
+  });
+
+  it.each([
+    ["lg", "1rem", "1.25rem"],
+    ["xl", "1.25rem", "1.5rem"],
+  ] as const)("%s, read-only and invalid: the alert icon takes the chevron's place at its size", (size, inset, icon) => {
+    const { select, wrap } = parts({ size, readonly: true, "aria-invalid": true });
+    expect(wrap.querySelector("svg")).toBeNull();
+    has(select, `aria-invalid:bg-position-[right_${inset}_center]`, `aria-invalid:bg-size-[${icon}]`);
+  });
+
   it("never reaches the native attribute, which would open a list box", () => {
     expect(parts({ size: "lg" }).select.hasAttribute("size")).toBe(false);
   });

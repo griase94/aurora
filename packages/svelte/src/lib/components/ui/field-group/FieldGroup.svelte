@@ -145,6 +145,7 @@
 	import './form-rhythm.css';
 	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
 	import type { FieldRefuseDetail } from '../smart-field/refusable.js';
+	import type { FieldProblemDetail } from '../_shared/guard-problem.svelte.js';
 
 	let {
 		label,
@@ -230,6 +231,7 @@
 	/** The control that reason is about: another one in the group takes nothing back. */
 	let refusalOf: EventTarget | null = null;
 	let nativeProblem = $state<string | null>(null);
+	let problemOf: EventTarget | null = null;
 	// A plain control with a refusal registered: the group reserves the line's
 	// row from the start and describes the control by it, so a refused key
 	// never moves the layout and is always in the description.
@@ -253,7 +255,11 @@
 	function onFieldProblem(e: Event) {
 		if (smartClaims > 0 || e.defaultPrevented) return;
 		e.preventDefault();
-		nativeProblem = (e as CustomEvent<{ message: string | null }>).detail?.message ?? null;
+		const detail = (e as CustomEvent<Partial<FieldProblemDetail>>).detail;
+		const of = detail?.of ?? e.target;
+		if (!detail?.message && of !== problemOf) return; // another control of the group is in order
+		nativeProblem = detail?.message ?? null;
+		problemOf = of;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
 

@@ -168,6 +168,7 @@ plain number (`1234.5`). Joins the nearest Field.
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { controlHeightVar, resolveControlSize } from "../_shared/control-size.js";
+	import { onFormReset } from "../_shared/form-reset.js";
 	import { messageKey } from "../_shared/message-key.js";
 	import type { FieldContext } from "../field/context.svelte.js";
 	import { Input } from "../input/index.js";
@@ -297,7 +298,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		const { host, of } = told;
 		told = null;
 		host.dispatchEvent(new CustomEvent("fieldrefuse-over", { detail: of }));
-		host.dispatchEvent(new CustomEvent("fieldproblem", { cancelable: true, detail: { message: null } }));
+		host.dispatchEvent(new CustomEvent("fieldproblem", { cancelable: true, detail: { message: null, of } }));
 	}
 	$effect.pre(() => {
 		void [min, max, step, commitBehavior];
@@ -638,20 +639,21 @@ plain number (`1234.5`). Joins the nearest Field.
 			// What a commit would make of the text, for a submit that leaves no field.
 			return { name: el.name, payload: report.canonical };
 		});
-		// After the browser and Svelte's own binding have put the first text back.
-		const onReset = (e: Event) =>
-			setTimeout(() => {
-				if (e.defaultPrevented) return;
-				value = initial;
+		// A caller that wrote `value` in its own reset listener keeps it.
+		const offReset = onFormReset(
+			form,
+			() => value,
+			(before) => {
+				if (value === before) value = initial;
 				known = value ?? null;
 				draft = null;
 				moved();
 				changed = stepped = dropped = dirty = false;
-			});
-		form.addEventListener("reset", onReset);
+			},
+		);
 		return () => {
 			detach();
-			form.removeEventListener("reset", onReset);
+			offReset();
 		};
 	});
 

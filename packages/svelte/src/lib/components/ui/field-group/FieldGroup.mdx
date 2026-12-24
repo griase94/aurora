@@ -47,7 +47,7 @@ snippet but one with parameters (`FieldGroup.svelte:83`):
 
 `describedBy` points at whichever line is showing — hint or error — and
 `invalid` is `true` as soon as an error or a native refusal is showing
-(`FieldGroup.svelte:268-274`, `421`). No callsite has to rebuild the wiring, and none can forget it.
+(`FieldGroup.svelte:274-280`, `439`). No callsite has to rebuild the wiring, and none can forget it.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -190,7 +190,7 @@ form renders is not announced; focus on the first invalid field reads it.
 **Draws no asterisk.** The requirement is announced through the control's own
 `required`; the one optional field is the news, so it carries the word
 „optional“ beside its label, inside the `<label>` so it is heard with the name
-(`FieldGroup.svelte:419`).
+(`FieldGroup.svelte:425`).
 
 **Expects** the child to actually apply `describedBy` and `invalid`. The group
 hands them over; the snippet has to wire them.
@@ -231,7 +231,7 @@ anywhere.
 misread on first sight; chapter 02 explains why it looks like this.
 
 `for` is called `for` in the interface and renamed to `forId` inside
-(`FieldGroup.svelte:151`), because `for` is a reserved word.
+(`FieldGroup.svelte:152`), because `for` is a reserved word.
 
 `lineRows` is for a plain control that stands in for a smart field loaded
 later, behind a lazy import: the group keeps the smart line and the rows it

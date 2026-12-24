@@ -262,14 +262,14 @@ describe("ui/combobox size and width", () => {
     const button = trigger();
     expect(button.dataset["size"]).toBe("md");
     expect(classes(button)).toContain("min-h-[calc(var(--au-control-h-md)*var(--field-box,1))]");
-    expect(classes(button.querySelector("svg")!)).toContain("size-4");
+    expect(classes(button.querySelector("svg")!)).toContain("size-[min(1rem,16px)]");
     expect(button.style.getPropertyValue("--au-field-width")).toBe("");
   });
 
   it.each([
-    ["sm", "size-4"],
-    ["lg", "size-5"],
-    ["xl", "size-6"],
+    ["sm", "size-[min(1rem,16px)]"],
+    ["lg", "size-[min(1.25rem,20px)]"],
+    ["xl", "size-[min(1.5rem,24px)]"],
   ] as const)("%s sets the least height and the chevron", (size, icon) => {
     const button = trigger({ size });
     expect(button.dataset["size"]).toBe(size);
@@ -280,10 +280,10 @@ describe("ui/combobox size and width", () => {
   });
 
   it.each([
-    ["sm", "2.125rem", "1rem", "ms-6"],
-    ["md", "2.25rem", "1rem", "ms-6"],
-    ["lg", "2.75rem", "1.25rem", "ms-7"],
-    ["xl", "3.25rem", "1.5rem", "ms-8"],
+    ["sm", "min(2.125rem,34px)", "1rem", "ms-6"],
+    ["md", "min(2.25rem,36px)", "1rem", "ms-6"],
+    ["lg", "min(2.75rem,44px)", "1.25rem", "ms-7"],
+    ["xl", "min(3.25rem,52px)", "1.5rem", "ms-8"],
   ] as const)("%s: the alert icon has the chevron's size and clears it and the text", (size, end, icon, room) => {
     const button = trigger({ size, "aria-invalid": true });
     expect(classes(button)).toContain(`aria-invalid:bg-position-[right_${end}_center]`);

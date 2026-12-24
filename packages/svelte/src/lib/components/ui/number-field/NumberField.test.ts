@@ -917,6 +917,18 @@ describe("what it says and posts", () => {
     expect(f.input.value).toBe("3");
   });
 
+  it("keeps what the page wrote in its own reset listener", async () => {
+    vi.useFakeTimers();
+    const f = setup({ start: 3 });
+    await f.type("8");
+    await f.leave();
+    f.form.addEventListener("reset", () => void f.set({ loaded: 5 }));
+    f.form.reset();
+    await vi.runAllTimersAsync();
+    expect(f.value()).toBe(5);
+    expect(f.input.value).toBe("5");
+  });
+
   it("stays when the reset is cancelled", async () => {
     vi.useFakeTimers();
     const f = setup({ start: 3 });

@@ -34,7 +34,6 @@
     {
       "components": [
         "combobox",
-        "date-field",
         "field-messages",
         "fieldset",
         "field-group",
