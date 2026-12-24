@@ -12,6 +12,8 @@
  * anything under 120px is ignored). A pinch-zoom also shrinks the visual
  * viewport (height = innerHeight / scale) without any keyboard, so while the
  * page is zoomed the last state is kept instead of read as a keyboard.
+ * Inside a sheet or a docked dialog the surface ends at the keyboard already,
+ * so a footer pinned in one is not lifted again.
  *
  * `scrollEdge` (the bars, the Dialog and Sheet footers, `stickyFooter`):
  * `data-scrolled` (a fade or a raised edge, by the surface's classes) is set
@@ -32,25 +34,36 @@ import { DEV } from "esm-env";
 
 const KEYBOARD_MIN_PX = 120;
 
+/** Surfaces that end where the keyboard starts: what is pinned inside one stands above it already. */
+const ON_KEYBOARD = '[data-slot="sheet-content"], [data-slot="dialog-content"]:not([data-presentation="fullscreen"])';
+
 export function aboveKeyboard(node: HTMLElement) {
   const vv = typeof window !== "undefined" ? window.visualViewport : null;
   if (!vv) return {};
-  const update = () => {
+  const update = (resized: boolean) => {
     if (vv.scale > 1.01) return;
     const inset = window.innerHeight - vv.height * vv.scale - vv.offsetTop;
-    const open = inset > KEYBOARD_MIN_PX;
+    const open = inset > KEYBOARD_MIN_PX && !node.parentElement?.closest(ON_KEYBOARD);
+    const opens = open && !node.hasAttribute("data-keyboard");
     node.style.setProperty("--kb-inset", open ? `${Math.round(inset)}px` : "0px");
     if (open) node.style.setProperty("--vv-h", `${Math.round(vv.height)}px`);
     else node.style.removeProperty("--vv-h");
     node.toggleAttribute("data-keyboard", open);
+    // The node is lower from here on: the field that opened the keyboard may
+    // stand behind its footer now. A pan of the visual viewport can cross the
+    // threshold too, but then the person is looking somewhere else.
+    const field = document.activeElement;
+    if (resized && opens && node.contains(field)) field?.scrollIntoView?.({ block: "nearest" });
   };
-  vv.addEventListener("resize", update);
-  vv.addEventListener("scroll", update);
-  update();
+  const onResize = () => update(true);
+  const onPan = () => update(false);
+  vv.addEventListener("resize", onResize);
+  vv.addEventListener("scroll", onPan);
+  update(true);
   return {
     destroy() {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
+      vv.removeEventListener("resize", onResize);
+      vv.removeEventListener("scroll", onPan);
     },
   };
 }
@@ -352,6 +365,7 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   let frame = 0;
   let watched: HTMLElement | null = null;
   let scrolled = false;
+  let edge: { update?: (next?: HTMLElement | null) => void; destroy?: () => void } | undefined;
   const set = (name: string, px: number) => {
     if (px !== 0) node.style.setProperty(name, `${px}px`);
     else node.style.removeProperty(name);
@@ -391,6 +405,9 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
       ro?.observe(el);
       el.addEventListener("scroll", onScroll, { passive: true });
     }
+    // Another scroller than before (a sheet in a low window scrolls as one,
+    // turned upright its Body does): the fade and the clearance follow it.
+    edge?.update?.(explicit);
   };
   overhang();
   // The chrome may mount in the same tick as the form: read once more after layout.
@@ -398,20 +415,18 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
     frame = requestAnimationFrame(overhang);
     window.addEventListener("resize", overhang);
   }
-  const edge = scrollEdge(node, scroller) as {
-    update?: (next?: HTMLElement | null) => void;
-    destroy?: () => void;
-  };
+  edge = scrollEdge(node, scroller);
   return {
     update(next?: HTMLElement | null) {
       explicit = next;
       scrolled = false;
       overhang();
-      edge.update?.(next);
+      edge?.update?.(next);
     },
     destroy() {
       kb.destroy?.();
-      edge.destroy?.();
+      edge?.destroy?.();
+      edge = undefined;
       watch(null);
       ro?.disconnect();
       if (typeof window !== "undefined") {

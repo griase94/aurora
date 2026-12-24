@@ -52,7 +52,8 @@ The sheet's actions in reading order: Cancel first, the act last.
      act wraps onto its own line above the rest. The layout lives in
      sheet.css, keyed on the content's data-presentation. It sticks to the
      sheet's bottom edge while content scrolls and draws its hairline only
-     while content continues under it. -->
+     while content continues under it; in a short window it stands at the end
+     of the content. -->
 <div
 	bind:this={ref}
 	data-slot="sheet-footer"
@@ -65,6 +66,7 @@ The sheet's actions in reading order: Cancel first, the act last.
 		"sticky bottom-0 z-10 mt-auto flex gap-2 bg-popover",
 		"[box-shadow:inset_0_1px_0_transparent,var(--sheet-footer-edge,0_0_transparent),var(--elev-4-surface)] data-scrolled:[box-shadow:inset_0_1px_0_var(--hairline),var(--sheet-footer-edge,0_0_transparent),var(--elev-4-surface)]",
 		"transition-[box-shadow] duration-(--dur-fast) ease-out",
+		"in-[[data-slot=sheet-content][data-short]]:static",
 		BUTTON_FIT_CONTAINER,
 		className
 	)}
