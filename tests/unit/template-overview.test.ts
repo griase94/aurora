@@ -1,7 +1,7 @@
 /**
  * The overview's rules about blocks that answer on their own: what a page
- * without anything yet leaves out, what is asked for again, and what is said
- * aloud after the reader's own try.
+ * without anything yet leaves out, what is asked for again, what is said
+ * aloud after the reader's own try, and where the focus goes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
@@ -34,6 +34,19 @@ describe("overview: blocks that have nothing", () => {
     expect(screen.queryByRole("link", { name: "All claims" })).toBeNull();
   });
 
+  it("does not announce figures that are on their way while there is no claim to count", () => {
+    render(Overview, {
+      props: { ...sample().first!, figures: "loading", payout: "loading" },
+    });
+    expect(heads()).toEqual(["Start here", "Latest claims"]);
+  });
+
+  it("does not call a day without work and without claims a start", () => {
+    render(Overview, { props: { ...sample().first!, tasks: [] } });
+    expect(heads()[0]).toBe("Waiting for you");
+    expect(screen.queryByText("Nothing waits for you")).not.toBeNull();
+  });
+
   it("keeps the work's place on a day when nothing waits", () => {
     render(Overview, { props: sample().quiet! });
     expect(heads()[0]).toBe("Waiting for you");
@@ -62,13 +75,44 @@ describe("overview: what did not load", () => {
     ]);
   });
 
-  it("speaks a failure only after the reader's own try", async () => {
+  it("speaks the failure that follows the reader's own try, and no other", async () => {
     const props = { ...sample().partial!, onretry: () => {} };
     const { rerender } = render(Overview, { props });
     expect(spoken.join()).not.toContain("did not load");
+    // Not at the press: that failure is the one just read.
     await fireEvent.click(again());
+    expect(spoken.join()).not.toContain("did not load");
     await rerender({ figures: "loading" });
     await rerender({ figures: "failed" });
     expect(spoken.join()).toContain("The figures did not load");
+    // Answered since: a later failure is nobody's try.
+    await rerender({ figures: "loading" });
+    await rerender({ figures: sample().default!.figures });
+    spoken.length = 0;
+    await rerender({ figures: "failed" });
+    expect(spoken.join()).not.toContain("did not load");
+  });
+
+  it("gives the focus to the block's heading when the pressed button goes", async () => {
+    const { rerender } = render(Overview, {
+      props: { ...sample().partial!, onretry: () => {} },
+    });
+    again().focus();
+    await fireEvent.click(again());
+    expect(document.activeElement).toBe(again());
+    await rerender({ figures: "loading" });
+    expect(document.activeElement?.textContent).toBe("How things stand");
+  });
+
+  it("gives the focus to the page's heading when nothing had come", async () => {
+    const { rerender } = render(Overview, {
+      props: { ...sample().error!, onretry: () => {} },
+    });
+    again().focus();
+    await fireEvent.click(again());
+    await rerender(sample().loading!);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 1, name: "Overview" }),
+    );
   });
 });

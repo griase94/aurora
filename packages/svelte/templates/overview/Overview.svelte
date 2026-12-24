@@ -65,6 +65,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { Checklist } from "@aurora/svelte/checklist";
 	import { CARD_SURFACE } from "@aurora/svelte/classes";
@@ -105,7 +106,10 @@
 		latest: Block<LatestClaim[]>;
 		/** The whole list. */
 		claimsHref: string;
-		/** Load blocks again after they failed: one from its place, all of them when none came. */
+		/**
+		 * Load blocks again after they failed: one from its place, all of them when none came. Set them to `"loading"`
+		 * until the answer is there: a second failure is told from the first by what stood between them.
+		 */
 		onretry?: (blocks: BlockName[]) => void;
 	} = $props();
 
@@ -123,16 +127,17 @@
 	} as const;
 
 	/**
-	 * Two columns from 60rem of page width, three from 96rem. The rows let the work be taller than the figures
-	 * without a hole under either: the second row takes the difference, and the distance between blocks is a
-	 * padding of the later one, so that row can be nothing.
+	 * Two columns from 60rem of page width, three from 96rem. The figures and the payout are one column of their own, as
+	 * tall as they are: the latest claims follow right under the work, however much or little of it there is.
 	 */
 	const COLUMNS =
-		"grid gap-x-8 gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr_auto] @[60rem]:gap-y-0 @[96rem]:grid-cols-[minmax(0,1fr)_22rem_minmax(0,1fr)] @[96rem]:grid-rows-[auto_1fr]";
+		"grid gap-x-8 gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[96rem]:grid-cols-[minmax(0,1fr)_22rem_minmax(0,1fr)] @[96rem]:grid-rows-none";
+	const SIDE = "flex min-w-0 flex-col gap-section @[60rem]:col-start-2 @[60rem]:row-span-2 @[60rem]:row-start-1 @[96rem]:row-span-1 @[96rem]:row-start-1";
 	/** Without figures and a payout there is no side column: the two lists share the width. */
 	const PAIR = "grid items-start gap-x-8 gap-y-section @[60rem]:grid-cols-2";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
-	const LATER = "@[60rem]:pt-section";
+	/** A block's heading also takes the focus when the button under it goes. */
+	const HEADING = "text-title-s font-semibold text-ink-900";
 
 	const date = (iso: string, dateStyle: "full" | "medium") =>
 		formatInstant(iso, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle, timeStyle: null });
@@ -141,22 +146,49 @@
 	const NAMES: BlockName[] = ["tasks", "figures", "payout", "latest"];
 	/** Nothing came at all: that is said once, not four times. */
 	const down = $derived([tasks, figures, payout, latest].every((block) => block === "failed"));
-	/** Before the first claim there is nothing to count and nothing to pay: the work is to set things up. */
-	const first = $derived(Array.isArray(latest) && latest.length === 0);
-	const side = $derived(typeof figures === "string" || figures.length > 0 || payout !== null);
+	/** Before the first claim there is nothing to count and nothing to pay: a block that is still on its way is not announced. */
+	const none = $derived(Array.isArray(latest) && latest.length === 0);
+	/** The first day's work is to set things up. */
+	const first = $derived(none && Array.isArray(tasks) && tasks.length > 0);
+	const showFigures = $derived(figures === "loading" ? !none : figures === "failed" || figures.length > 0);
+	const showPayout = $derived(payout === "loading" ? !none : payout !== null);
+	const side = $derived(showFigures || showPayout);
 
-	// A failure after the reader's own try is spoken; the one the page arrived with is not.
-	let retried = $state<BlockName[]>([]);
+	// What became of the reader's own tries. A failure the page arrived with is not spoken, and neither is the one the
+	// reader has just pressed "Try again" on: the one that comes after it is news.
+	let tries = $state<Partial<Record<BlockName, "asked" | "away">>>({});
+	let pressed: BlockName | "page" | undefined;
+	let head = $state<HTMLElement | null>(null);
 	function again(blocks: BlockName[]) {
-		retried = [...new Set([...retried, ...blocks])];
+		pressed = blocks.length > 1 ? "page" : blocks[0];
+		for (const name of blocks) tries[name] = "asked";
 		if (onretry) onretry(blocks);
 		else location.reload();
+	}
+	$effect(() => {
+		const now = { tasks, figures, payout, latest };
+		untrack(() => {
+			for (const name of NAMES) {
+				if (!tries[name] || now[name] === "failed") continue;
+				if (tries[name] === "asked") settle();
+				if (now[name] === "loading") tries[name] = "away";
+				else delete tries[name];
+			}
+		});
+	});
+	/** The pressed button went with the failure it stood under: the heading above that place takes the focus. */
+	function settle() {
+		if (document.activeElement && document.activeElement !== document.body) return;
+		const title = pressed === "page" ? head?.querySelector<HTMLElement>("h1") : document.getElementById(`${uid}-${pressed}`);
+		if (!title) return;
+		title.tabIndex = -1;
+		title.focus();
 	}
 </script>
 
 {#snippet failed(name: BlockName, title: string)}
 	<div class={CARD_SURFACE}>
-		<EmptyState size="inline" character="words" headingLevel={3} live={retried.includes(name)} {title} description="The rest of the page is up to date.">
+		<EmptyState size="inline" character="words" headingLevel={3} live={tries[name] === "away"} {title} description="The rest of the page is not affected.">
 			{#snippet action()}<Button size="sm" variant="secondary" onclick={() => again([name])}>Try again</Button>{/snippet}
 		</EmptyState>
 	</div>
@@ -167,27 +199,27 @@
 		<EmptyState
 			character="words"
 			headingLevel={1}
-			live={retried.length > 0}
+			live={NAMES.some((name) => tries[name] === "away")}
 			title="The overview did not load"
-			description="Check your connection and try again. Nothing you entered is lost."
+			description="Check your connection and try again."
 		>
 			{#snippet action()}<Button onclick={() => again(NAMES)}>Try again</Button>{/snippet}
 		</EmptyState>
 	{:else}
-		<PageHeader title="Overview">
+		<PageHeader bind:ref={head} title="Overview">
 			{#snippet meta()}<span>{date(today, "full")}</span>{/snippet}
 		</PageHeader>
 
 		<div class={side ? COLUMNS : PAIR}>
-			<section class="{BLOCK} {side ? '@[60rem]:row-span-2' : ''}" aria-labelledby="{uid}-tasks">
-				<h2 id="{uid}-tasks" class="text-title-s font-semibold text-ink-900">{first ? "Start here" : "Waiting for you"}</h2>
+			<section class={BLOCK} aria-labelledby="{uid}-tasks">
+				<h2 id="{uid}-tasks" class={HEADING}>{first ? "Start here" : "Waiting for you"}</h2>
 				{#if tasks === "loading"}
 					<EntityList label="Waiting for you" loading loadingRows={3} />
 				{:else if tasks === "failed"}
 					{@render failed("tasks", "What waits for you did not load")}
 				{:else if tasks.length === 0}
-					<!-- A quiet day is good news and says so. On a wide page the card is as tall as the figures beside it. -->
-					<div class="{CARD_SURFACE} flex grow flex-col justify-center">
+					<!-- A quiet day is good news and says so. -->
+					<div class={CARD_SURFACE}>
 						<EmptyState size="inline" character="words" headingLevel={3} title="Nothing waits for you" description="A claim that needs your decision shows up here as soon as it comes in." />
 					</div>
 				{:else}
@@ -207,52 +239,57 @@
 				{/if}
 			</section>
 
-			{#if figures === "loading" || figures === "failed" || figures.length > 0}
-				<section class="{BLOCK} @[60rem]:col-start-2" aria-labelledby="{uid}-figures">
-					<h2 id="{uid}-figures" class="text-title-s font-semibold text-ink-900">How things stand</h2>
-					{#if figures === "failed"}
-						{@render failed("figures", "The figures did not load")}
-					{:else}
-						<StatCardStrip>
-							{#if figures === "loading"}
-								{#each [1, 2, 3, 4] as i (i)}<StatCard label="the figures" value="" format="money" loading />{/each}
+			{#if side}
+				<div class={SIDE}>
+					{#if showFigures}
+						<section class={BLOCK} aria-labelledby="{uid}-figures">
+							<h2 id="{uid}-figures" class={HEADING}>How things stand</h2>
+							{#if figures === "failed"}
+								{@render failed("figures", "The figures did not load")}
 							{:else}
-								{#each figures as figure (figure.id)}
-									<StatCard label={figure.label} value={money(figure.cents)} format="money" sub={figure.against} href={figure.href} empty={figure.cents === 0} />
-								{/each}
+								<StatCardStrip>
+									{#if figures === "loading"}
+										{#each [1, 2, 3, 4] as i (i)}<StatCard label="the figures" value="" format="money" loading />{/each}
+									{:else}
+										{#each figures as figure (figure.id)}
+											<StatCard label={figure.label} value={money(figure.cents)} format="money" sub={figure.against} href={figure.href} empty={figure.cents === 0} />
+										{/each}
+									{/if}
+								</StatCardStrip>
 							{/if}
-						</StatCardStrip>
+						</section>
 					{/if}
-				</section>
-			{/if}
 
-			{#if payout}
-				<section class="{BLOCK} {LATER} @[60rem]:col-start-2 @[60rem]:row-span-2 @[60rem]:row-start-2 @[96rem]:row-span-1" aria-labelledby="{uid}-payout">
-					<h2 id="{uid}-payout" class="text-title-s font-semibold text-ink-900">Next payout</h2>
-					{#if payout === "failed"}
-						{@render failed("payout", "The next payout did not load")}
-					{:else}
-						<div class="{CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)">
-							{#if payout === "loading"}
-								<Skeleton lines={2} label="Loading the next payout" />
-								<Skeleton lines={3} label={null} />
+					{#if payout && showPayout}
+						<section class={BLOCK} aria-labelledby="{uid}-payout">
+							<h2 id="{uid}-payout" class={HEADING}>Next payout</h2>
+							{#if payout === "failed"}
+								{@render failed("payout", "The next payout did not load")}
 							{:else}
-								<div class="flex flex-col gap-1">
-									<p class="text-body font-semibold text-ink-900">{date(payout.on, "full")}</p>
-									<p class="text-meta text-ink-500 tabular-nums">{payout.claims === 1 ? "1 claim" : `${payout.claims} claims`} · {money(payout.cents)}</p>
+								<div class="{CARD_SURFACE} flex flex-col gap-stack p-(--card-pad)">
+									{#if payout === "loading"}
+										<!-- Silent: of several loading sentences at once only the last is heard, and the other blocks bring theirs. -->
+										<Skeleton lines={2} label={null} />
+										<Skeleton lines={3} label={null} />
+									{:else}
+										<div class="flex flex-col gap-1">
+											<p class="text-body font-semibold text-ink-900">{date(payout.on, "full")}</p>
+											<p class="text-meta text-ink-500 tabular-nums">{payout.claims === 1 ? "1 claim" : `${payout.claims} claims`} · {money(payout.cents)}</p>
+										</div>
+										{#if payout.checks.length > 0}<Checklist items={payout.checks} />{/if}
+										<Button variant="secondary" href={payout.href}>Check the payout</Button>
+									{/if}
 								</div>
-								{#if payout.checks.length > 0}<Checklist items={payout.checks} />{/if}
-								<Button variant="secondary" href={payout.href}>Check the payout</Button>
 							{/if}
-						</div>
+						</section>
 					{/if}
-				</section>
+				</div>
 			{/if}
 
-			<section class="{BLOCK} {side ? `${LATER} @[60rem]:col-start-1 @[60rem]:row-start-3 @[96rem]:col-start-3 @[96rem]:row-span-2 @[96rem]:row-start-1 @[96rem]:pt-0` : ''}" aria-labelledby="{uid}-latest">
+			<section class="{BLOCK} {side ? '@[60rem]:col-start-1 @[96rem]:col-start-3 @[96rem]:row-start-1' : ''}" aria-labelledby="{uid}-latest">
 				<div class="flex items-baseline justify-between gap-4">
-					<h2 id="{uid}-latest" class="text-title-s font-semibold text-ink-900">Latest claims</h2>
-					{#if !first}<DrillLink href={claimsHref}>All claims</DrillLink>{/if}
+					<h2 id="{uid}-latest" class={HEADING}>Latest claims</h2>
+					{#if !none}<DrillLink href={claimsHref}>All claims</DrillLink>{/if}
 				</div>
 				{#if latest === "loading"}
 					<EntityList label="Latest claims" loading loadingRows={5} />

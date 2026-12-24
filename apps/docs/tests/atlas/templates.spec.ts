@@ -374,60 +374,74 @@ test("a claim that did not load can be tried again", async ({ page }) => {
   ).toBeVisible();
 });
 
-/** The overview as the frame's own document, at a width. */
-async function openOverview(page: Page, state: string, width: number) {
+/**
+ * The overview at a width: where each block's heading starts and where its
+ * last part ends, read in one go. The section itself is stretched by the grid,
+ * so its own box says nothing about a hole.
+ */
+async function overviewBlocks(page: Page, state: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`/frame.html#frame=/t/overview?state=${state}&lang=en`);
-  await expect(page.locator('[data-template="overview"]')).toBeVisible({
-    timeout: 15_000,
+  // A change of the address after the hash does not load the page again: wait for the state itself.
+  await expect(
+    page.locator(
+      `[data-template-state="${state}"] [data-slot="page-header"] h1`,
+    ),
+  ).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  return page.evaluate(() => {
+    const block = (name: string) => {
+      const heading = [...document.querySelectorAll("h2")].find(
+        (h) => h.textContent === name,
+      )!;
+      const box = heading.getBoundingClientRect();
+      const last = heading.closest("section")!.lastElementChild!;
+      const end = last.getBoundingClientRect();
+      return { x: end.left, right: end.right, top: box.top, end: end.bottom };
+    };
+    return {
+      work: block("Waiting for you"),
+      figures: block("How things stand"),
+      payout: block("Next payout"),
+      latest: block("Latest claims"),
+    };
   });
-  const block = async (name: string) =>
-    (await page.getByRole("region", { name, exact: true }).boundingBox())!;
-  return block;
 }
 
-test("the overview leads with the work, and no block leaves a hole beside or under another", async ({
+test("the overview leads with the work, and no block leaves a hole above another", async ({
   page,
 }) => {
+  /** The distance between two blocks: near enough to belong together, far enough to tell apart. */
+  const follows = (above: { end: number }, below: { top: number }) => {
+    expect(below.top - above.end).toBeGreaterThan(20);
+    expect(below.top - above.end).toBeLessThan(64);
+  };
+
   // A phone: one column in the order of the document, the first task on the first screen.
-  let block = await openOverview(page, "default", 390);
-  const order = [
-    await block("Waiting for you"),
-    await block("How things stand"),
-    await block("Next payout"),
-    await block("Latest claims"),
-  ];
-  for (let i = 1; i < order.length; i++)
-    expect(order[i]!.y).toBeGreaterThanOrEqual(
-      order[i - 1]!.y + order[i - 1]!.height,
-    );
+  const phone = await overviewBlocks(page, "default", 390);
+  follows(phone.work, phone.figures);
+  follows(phone.figures, phone.payout);
+  follows(phone.payout, phone.latest);
   await expect(
     page.getByRole("link", { name: "Decide on 17 claims" }),
   ).toBeInViewport({ ratio: 1 });
 
-  // Two columns, also on a day with nothing to do: the later blocks start where the ones above them end.
+  // Two columns: the latest claims stand right under the work, also on a day when the work is one short card.
   for (const state of ["default", "quiet"]) {
-    block = await openOverview(page, state, 1440);
-    const [work, figures, payout, latest] = [
-      await block("Waiting for you"),
-      await block("How things stand"),
-      await block("Next payout"),
-      await block("Latest claims"),
-    ];
-    expect(figures.y).toBe(work.y);
-    expect(figures.x).toBeGreaterThan(work.x + work.width);
-    expect(payout.x).toBe(figures.x);
-    expect(latest.x).toBe(work.x);
-    expect(Math.abs(payout.y - (figures.y + figures.height))).toBeLessThan(2);
-    expect(Math.abs(latest.y - (work.y + work.height))).toBeLessThan(2);
+    const wide = await overviewBlocks(page, state, 1440);
+    expect(Math.abs(wide.figures.top - wide.work.top)).toBeLessThan(2);
+    expect(wide.figures.x).toBeGreaterThan(wide.work.right);
+    expect(wide.payout.x).toBe(wide.figures.x);
+    expect(wide.latest.x).toBe(wide.work.x);
+    follows(wide.figures, wide.payout);
+    follows(wide.work, wide.latest);
   }
 
   // Three columns from 96rem of page width.
-  block = await openOverview(page, "default", 1920);
-  const latest = await block("Latest claims");
-  const figures = await block("How things stand");
-  expect(latest.y).toBe(figures.y);
-  expect(latest.x).toBeGreaterThan(figures.x + figures.width);
+  const widest = await overviewBlocks(page, "default", 1920);
+  expect(Math.abs(widest.latest.top - widest.work.top)).toBeLessThan(2);
+  expect(widest.latest.x).toBeGreaterThan(widest.figures.right);
+  follows(widest.figures, widest.payout);
 });
 
 /** The sectioned form as the frame's own document. */

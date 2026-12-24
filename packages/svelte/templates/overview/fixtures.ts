@@ -37,9 +37,9 @@ const tasks: Task[] = [
     kind: "payment",
     title: "Send one payment again",
     reason:
-      "The bank returned the money for “Lantern paper and wire”: that account is closed.",
-    href: "#CL-2026-0397",
-    amountCents: 3_140,
+      "The bank returned the money for “Printing of the exhibition guide”: that account is closed.",
+    href: "#CL-2026-0384",
+    amountCents: 16_900,
   },
 ];
 
@@ -238,11 +238,15 @@ export function states(demo: {
       ],
       figures: [
         { ...figures[0]!, cents: 128_499_050, against: "1,204 claims" },
-        { ...figures[1]!, cents: 0, against: "No claims" },
+        {
+          ...figures[1]!,
+          cents: 98_450_075,
+          against: "312 claims, due on Friday",
+        },
         { ...figures[2]!, cents: 984_120_015 },
         {
           ...figures[3]!,
-          cents: -4_210_033,
+          cents: -4_120_015,
           against: "More was spent than the €9,800,000 planned for 2026",
         },
       ],
@@ -273,7 +277,7 @@ export function states(demo: {
           ...latest[0]!,
           what: "Replacement glazing for the workshop skylight after the storm, including delivery, fitting and disposal of the broken panes",
           person: "Maximiliane Ottilie Hohenfels-Wintersteiger",
-          amountCents: 128_499_000,
+          amountCents: 8_499_000,
         },
         ...latest.slice(1),
       ],

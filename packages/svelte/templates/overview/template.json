@@ -126,7 +126,7 @@
     {
       "prop": "onretry",
       "type": "(blocks: BlockName[]) => void",
-      "meaning": "Load the named blocks again: one from its own place, all when none came. Without it the page is loaded again."
+      "meaning": "Load the named blocks again: one from its own place, all when none came. Set them to `\"loading\"` until the answer is there, so a second failure is spoken. Without it the page is loaded again."
     }
   ],
   "states": [
@@ -138,7 +138,7 @@
     {
       "id": "quiet",
       "title": "Nothing waits",
-      "note": "The block says so in the place of the work, as tall as the figures beside it. The payout is ready to go out."
+      "note": "The block says so in the place of the work, and the latest claims follow right under it. The payout is ready to go out."
     },
     {
       "id": "first",
@@ -214,8 +214,8 @@
       "standIn": "The first day's steps are rows like any other work."
     },
     {
-      "what": "EmptyState's inline size has no quiet look for \"nothing to do\" that fills a card beside a taller one.",
-      "standIn": "The screen lets the card grow and centres the words."
+      "what": "Each part speaks its own loading, and EntityList and StatCard cannot be told to stay silent: where several blocks load at once, only the last sentence is heard.",
+      "standIn": "The payout's outline stays silent; the lists and the figures speak theirs."
     },
     {
       "what": "A section with a heading, a link at its end and one block under it has no part of its own; every screen composes it.",
