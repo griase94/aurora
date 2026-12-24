@@ -24,7 +24,7 @@
         "css": [
           ":root { --segment-h: 0px; --segment-track-h: 2.75rem; --segment-track-radius: var(--au-radius-control); --segment-radius: var(--au-radius-inner); --segment-px: 0.75rem; --segment-text: 0.8125rem; }",
           "@media (min-width: 48rem) and (not (pointer: coarse)) { :root { --segment-track-h: 2.5rem; } }",
-          ":is([data-slot=\"tabs-track\"], [data-slot=\"tabs\"], [data-slot=\"segmented-control\"][data-variant=\"field\"]) { --segment-track-h: 2.75rem; }",
+          ":is([data-slot=\"tabs\"], [data-slot=\"segmented-control\"][data-variant=\"field\"]) { --segment-track-h: 2.75rem; }",
           "[data-slot=\"tabs\"] { --segment-px: 1rem; }",
           "[data-control-scope=\"row\"] [data-slot=\"segmented-control\"] { --au-control-h-row: 2.75rem; }",
           "@media (min-width: 48rem) and (not (pointer: coarse)) { [data-control-scope=\"row\"] [data-slot=\"segmented-control\"] { --au-control-h-row: 2.5rem; } }"
@@ -41,7 +41,7 @@
       "keep": {
         "css": [
           ":is([data-slot=\"toolbar-sort\"], [data-slot=\"toolbar-lens\"]) { --au-control-h-md: 2.75rem; }",
-          ":is([data-slot=\"toolbar-sort\"], [data-slot=\"toolbar-lens\"]) [data-slot=\"tabs-track\"] { --au-control-h-row: 2.75rem; }"
+          ":is([data-slot=\"toolbar-sort\"], [data-slot=\"toolbar-lens\"]) [data-slot=\"tabs\"][data-variant=\"segmented\"] { --au-control-h-row: 2.75rem; }"
         ]
       },
       "design": ["lists"]
