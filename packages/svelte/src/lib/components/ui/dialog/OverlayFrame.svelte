@@ -26,12 +26,13 @@
 	 * `page`: a quiet page drawn under the overlay, so its scrim dims a page
 	 * the way it does in the app. Without one the scrim lies on an empty
 	 * ground and reads as a grey slab (Atlas's wall tiles).
+	 *
+	 * `short`: the frame shows a low window, so an overlay in a frame under
+	 * 30rem takes its form for one. Without it a low frame is a cut-out.
 	 */
 	import type { Snippet } from "svelte";
 	import OverlayScope from "../overlay/OverlayScope.svelte";
 	import { setFramedOverlays } from "../overlay/framed.js";
-
-	setFramedOverlays();
 
 	let {
 		children,
@@ -40,6 +41,7 @@
 		fit = false,
 		motion = false,
 		page = false,
+		short = false,
 	}: {
 		children: Snippet<[HTMLElement]>;
 		height?: string;
@@ -47,7 +49,14 @@
 		fit?: boolean;
 		motion?: boolean;
 		page?: boolean;
+		short?: boolean;
 	} = $props();
+
+	setFramedOverlays({
+		get short() {
+			return short;
+		},
+	});
 
 	const SURFACE = '[data-slot="dialog-content"], [data-slot="sheet-content"][data-side="bottom"], [data-slot="sheet-content"][data-side="top"]';
 	const SCRIM_PX = 48;
@@ -82,7 +91,7 @@
 <!-- Never wider than 64rem: on an ultrawide canvas a frame the width of the
      window drew a 3400px band of scrim around a 520px dialog. -->
 <figure class="m-0 flex w-full min-w-0 max-w-5xl flex-col gap-2">
-	{#if label}<figcaption class="text-meta text-ink-500">{label}</figcaption>{/if}
+	{#if label}<figcaption class="text-meta text-ink-500"><bdi dir="ltr">{label}</bdi></figcaption>{/if}
 	<!-- Forced colours draw no frame, so its rounding would only cut the
 	     corners off the edge of a docked surface at its bottom. -->
 	<OverlayScope

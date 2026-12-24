@@ -228,6 +228,8 @@ export const JOB_WORDS: Record<string, string[]> = {
   status: ["status-pill", "connection-status", "timeline"],
   history: ["timeline"],
   timeline: ["timeline"],
+  steps: ["stepper"],
+  progress: ["stepper"],
   chart: CHARTS,
   kpi: ["stat-card", "stat-card-strip"],
   // Every chart answers to the words people type for one.

@@ -47,8 +47,11 @@
     --au-ref-success-11: light-dark(#0d7654, #4dd3a5);
 
     /* ── Fields ── */
-    /* input placeholder (>= 4.5:1 on card and amount surface) */
-    --au-field-placeholder: var(--au-ink-3);
+    /* placeholder, ghost and quiet words in a field (>= 4.5:1 on its ground, in a dialog too) */
+    --au-field-placeholder: light-dark(
+      var(--au-ink-3),
+      color-mix(in srgb, var(--au-ink-3) 75%, var(--au-ink-2))
+    );
     /* field border at rest: the brand's strong edge at the share of the edges preset (>= 3:1 only at strong) */
     --au-field-edge: color-mix(
       in srgb,
@@ -68,13 +71,22 @@
         calc(var(--au-edges-readonly) * var(--au-readonly-box)),
       transparent
     );
-    /* ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down */
+    /* ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step up, or down */
     --au-field-ground: light-dark(
       var(--au-surface-raised),
-      color-mix(in srgb, var(--au-ref-black) 44%, transparent)
+      color-mix(
+        in srgb,
+        color-mix(
+            in srgb,
+            var(--au-ref-white) var(--au-fields-white),
+            var(--au-ref-black)
+          )
+          var(--au-fields-layer),
+        transparent
+      )
     );
-    /* how far a field's ground reaches: under its edge in Light, up to it in Dark, so the edge lies on the surface around the field */
-    --au-field-ground-clip: border-box;
+    /* how far a field's ground reaches: under its edge, or up to it, so the edge lies on the surface around the field */
+    --au-field-ground-clip: var(--au-fields-clip);
     /* ground of a hero-size field on a card: the brand's shallow well in Light, every field's ground in Dark */
     --au-field-hero-well: light-dark(
       var(--au-surface-hero),
@@ -141,14 +153,12 @@
     --au-selected: var(--au-primary-fill);
     /* text and marks on the selected fill (>= 4.5:1) */
     --au-on-selected: var(--au-primary-on);
-    /* quiet ground of a selected row, option card or day range */
+    /* quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it) */
     --au-selected-tint: color-mix(
       in oklab,
-      var(--au-selected) var(--au-tint-mix),
+      var(--au-selected-tint-source) var(--au-tint-mix),
       var(--au-tint-ground)
     );
-    /* text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card) */
-    --au-selected-text: var(--au-primary-text);
     /* edge or ring of a selected option card (>= 3:1 on card) */
     --au-selected-edge: var(--au-primary-text);
     /* hover of a filled selected control: the fill mixed with ink, opaque (one step deeper in both modes, so its on-colour holds) */
@@ -536,11 +546,14 @@
     );
     /* text on the critical tint */
     --au-critical-on-tint: var(--au-critical-text);
-    /* edge of a critical surface */
-    --au-critical-edge: color-mix(
-      in oklab,
-      var(--au-critical-fill) 40%,
-      var(--au-surface-raised)
+    /* edge of a critical surface, mixed from the mark; Dark takes a larger share, so it is as firm as the other tones */
+    --au-critical-edge: light-dark(
+      color-mix(
+        in oklab,
+        var(--au-critical-mark) 40%,
+        var(--au-surface-raised)
+      ),
+      color-mix(in oklab, var(--au-critical-mark) 46%, var(--au-surface-raised))
     );
     /* hover of the critical tint; the critical text holds 4.5:1 on it */
     --au-critical-tint-hover: light-dark(
@@ -571,11 +584,10 @@
     );
     /* text on the warn tint */
     --au-warn-on-tint: var(--au-warn-text);
-    /* edge of a warn surface */
-    --au-warn-edge: color-mix(
-      in oklab,
-      var(--au-warn-fill) 45%,
-      var(--au-surface-raised)
+    /* edge of a warn surface; amber is light, so Light takes a larger share of it */
+    --au-warn-edge: light-dark(
+      color-mix(in oklab, var(--au-warn-fill) 60%, var(--au-surface-raised)),
+      color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised))
     );
     /* warn icon tile, one step deeper than its ground */
     --au-warn-tile: color-mix(in oklab, var(--au-warn-fill) 20%, transparent);
@@ -738,7 +750,6 @@
     [data-aurora-mode="dark"]
   ) {
     --au-ref-info-9: oklch(0.78 0.1 250);
-    --au-field-ground-clip: padding-box;
     --au-state-hover-mix: 7%;
     --au-state-press-mix: 12%;
     --au-tint-mix: 18%;
@@ -750,7 +761,6 @@
       [data-aurora-mode="system"]
     ) {
       --au-ref-info-9: oklch(0.78 0.1 250);
-      --au-field-ground-clip: padding-box;
       --au-state-hover-mix: 7%;
       --au-state-press-mix: 12%;
       --au-tint-mix: 18%;
@@ -882,6 +892,33 @@
   :where([data-aurora-readonly="boxed"]) {
     --au-readonly-box: 1;
     --au-readonly-lock: 1;
+  }
+
+  /* Look axis fields, outside every scope of it and on the outermost one: the
+     raised preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-fields] *)),
+  :where([data-aurora-fields]):where(:not([data-aurora-fields] *)) {
+    /* fields: the layer of a Dark field's ground, white at 100%, black at 0% */
+    --au-fields-white: 100%;
+    /* fields: how much of that layer lies over the surface */
+    --au-fields-layer: 5%;
+    /* fields: where the ground ends; padding-box keeps the edge off a black layer, which would dim it */
+    --au-fields-clip: border-box;
+  }
+
+  /* Look axis fields, recessed: the values this scope restates. */
+  :where([data-aurora-fields="recessed"]) {
+    --au-fields-white: 0%;
+    --au-fields-layer: 44%;
+    --au-fields-clip: padding-box;
+  }
+
+  /* Look axis fields, raised: the values this scope restates. */
+  :where([data-aurora-fields="raised"]) {
+    --au-fields-white: 100%;
+    --au-fields-layer: 5%;
+    --au-fields-clip: border-box;
   }
 
   /* The sizes a density restates, outside every density scope: the
@@ -1065,6 +1102,34 @@
       var(--au-field-edge-readonly-strong)
         calc(var(--au-edges-readonly) * var(--au-readonly-box)),
       transparent
+    );
+    --au-field-readonly-ground: color-mix(
+      in srgb,
+      var(--au-field-ground) calc(var(--au-readonly-box) * 100%),
+      transparent
+    );
+  }
+
+  /* The roles that read a look axis, on every scope of it: a formula
+     resolves on the element that declares it. */
+  :where([data-aurora-fields]) {
+    --au-field-ground: light-dark(
+      var(--au-surface-raised),
+      color-mix(
+        in srgb,
+        color-mix(
+            in srgb,
+            var(--au-ref-white) var(--au-fields-white),
+            var(--au-ref-black)
+          )
+          var(--au-fields-layer),
+        transparent
+      )
+    );
+    --au-field-ground-clip: var(--au-fields-clip);
+    --au-field-hero-well: light-dark(
+      var(--au-surface-hero),
+      var(--au-field-ground)
     );
     --au-field-readonly-ground: color-mix(
       in srgb,

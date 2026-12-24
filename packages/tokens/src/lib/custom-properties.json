@@ -271,6 +271,15 @@
     "--au-field-readonly-ground": {
       "source": "core.css"
     },
+    "--au-fields-clip": {
+      "source": "core.css"
+    },
+    "--au-fields-layer": {
+      "source": "core.css"
+    },
+    "--au-fields-white": {
+      "source": "core.css"
+    },
     "--au-focus-ring": {
       "source": "brands/default.css"
     },
@@ -524,10 +533,13 @@
       "source": "core.css"
     },
     "--au-selected-text": {
-      "source": "core.css"
+      "source": "brands/default.css"
     },
     "--au-selected-tint": {
       "source": "core.css"
+    },
+    "--au-selected-tint-source": {
+      "source": "brands/default.css"
     },
     "--au-selection": {
       "source": "brands/default.css"

@@ -284,14 +284,20 @@
   "sys": {
     "$description": "Roles: what a component reads.",
     "au-field-placeholder": {
-      "$description": "input placeholder (>= 4.5:1 on card and amount surface)",
+      "$description": "placeholder, ghost and quiet words in a field (>= 4.5:1 on its ground, in a dialog too)",
       "$type": "color",
-      "$value": "{sys.au-ink-3}",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6656, 0.6372, 0.7374],
+        "alpha": 1,
+        "hex": "#aaa2bc"
+      },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-ink-3)"
+            "light": "var(--au-ink-3)",
+            "dark": "color-mix(in srgb, var(--au-ink-3) 75%, var(--au-ink-2))"
           },
           "deprecatedAliases": ["--placeholder"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -359,20 +365,19 @@
       }
     },
     "au-field-ground": {
-      "$description": "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down",
+      "$description": "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step up, or down",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0, 0, 0],
-        "alpha": 0.44,
-        "hex": "#000000"
+        "components": [1, 1, 1],
+        "alpha": 0.05,
+        "hex": "#ffffff"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-surface-raised)",
-            "dark": "color-mix(in srgb, var(--au-ref-black) 44%, transparent)"
+            "light": "light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) var(--au-fields-white), var(--au-ref-black)) var(--au-fields-layer), transparent))"
           }
         }
       }
@@ -382,16 +387,15 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0, 0, 0],
-        "alpha": 0.44,
-        "hex": "#000000"
+        "components": [1, 1, 1],
+        "alpha": 0.05,
+        "hex": "#ffffff"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-surface-hero)",
-            "dark": "var(--au-field-ground)"
+            "light": "light-dark(var(--au-surface-hero), var(--au-field-ground))"
           }
         }
       }
@@ -401,9 +405,9 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0, 0, 0],
-        "alpha": 0.44,
-        "hex": "#000000"
+        "components": [1, 1, 1],
+        "alpha": 0.05,
+        "hex": "#ffffff"
       },
       "$extensions": {
         "org.aurora": {
@@ -517,6 +521,32 @@
           "owner": "core",
           "css": {
             "light": "0%"
+          }
+        }
+      }
+    },
+    "au-fields-white": {
+      "$description": "fields: the layer of a Dark field's ground, white at 100%, black at 0%",
+      "$type": "number",
+      "$value": 1,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "100%"
+          }
+        }
+      }
+    },
+    "au-fields-layer": {
+      "$description": "fields: how much of that layer lies over the surface",
+      "$type": "number",
+      "$value": 0.05,
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "5%"
           }
         }
       }
@@ -716,32 +746,19 @@
       }
     },
     "au-selected-tint": {
-      "$description": "quiet ground of a selected row, option card or day range",
+      "$description": "quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it)",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.2198, 0.1215, 0.1501],
+        "components": [0.2173, 0.1247, 0.1855],
         "alpha": 1,
-        "hex": "#381f26"
+        "hex": "#37202f"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-selected) var(--au-tint-mix), var(--au-tint-ground))"
-          }
-        }
-      }
-    },
-    "au-selected-text": {
-      "$description": "text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card)",
-      "$type": "color",
-      "$value": "{sys.au-primary-text}",
-      "$extensions": {
-        "org.aurora": {
-          "owner": "core",
-          "css": {
-            "light": "var(--au-primary-text)"
+            "light": "color-mix(in oklab, var(--au-selected-tint-source) var(--au-tint-mix), var(--au-tint-ground))"
           }
         }
       }
@@ -1306,19 +1323,20 @@
       }
     },
     "au-critical-edge": {
-      "$description": "edge of a critical surface",
+      "$description": "edge of a critical surface, mixed from the mark; Dark takes a larger share, so it is as firm as the other tones",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.3704, 0.1526, 0.177],
+        "components": [0.479, 0.2571, 0.2882],
         "alpha": 1,
-        "hex": "#5e272d"
+        "hex": "#7a4249"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-critical-fill) 40%, var(--au-surface-raised))"
+            "light": "color-mix(in oklab, var(--au-critical-mark) 40%, var(--au-surface-raised))",
+            "dark": "color-mix(in oklab, var(--au-critical-mark) 46%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--sev-critical-edge"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -1453,7 +1471,7 @@
       }
     },
     "au-warn-edge": {
-      "$description": "edge of a warn surface",
+      "$description": "edge of a warn surface; amber is light, so Light takes a larger share of it",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -1465,7 +1483,8 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised))"
+            "light": "color-mix(in oklab, var(--au-warn-fill) 60%, var(--au-surface-raised))",
+            "dark": "color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised))"
           },
           "deprecatedAliases": ["--sev-warn-edge"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2359,7 +2378,7 @@
       }
     },
     "au-field-disabled-ground": {
-      "$description": "disabled field ground: the quiet fill in Light, none in Dark, where a field to type in is cut into its surface",
+      "$description": "disabled field ground: the quiet fill in Light, none in Dark, where a field to type in has a ground of its own",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -2547,6 +2566,38 @@
           "owner": "brand",
           "css": {
             "light": "var(--au-identity)"
+          }
+        }
+      }
+    },
+    "au-selected-tint-source": {
+      "$description": "the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it (a stronger one where that tint is as pale as a row under a pointer)",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8358, 0.1079, 0.6657],
+        "alpha": 1,
+        "hex": "#d51caa"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "brand",
+          "css": {
+            "light": "var(--au-selected)",
+            "dark": "var(--au-primary-tint-source)"
+          }
+        }
+      }
+    },
+    "au-selected-text": {
+      "$description": "label of a chosen thing on a quiet ground: the brand's text ink, or the strongest ink where that ink is nearly grey (>= 4.5:1 on card and on the chosen tint)",
+      "$type": "color",
+      "$value": "{sys.au-primary-text}",
+      "$extensions": {
+        "org.aurora": {
+          "owner": "brand",
+          "css": {
+            "light": "var(--au-primary-text)"
           }
         }
       }
@@ -4086,9 +4137,13 @@
       "composites": {
         "--au-field-ground-clip": {
           "type": "keyword",
-          "description": "how far a field's ground reaches: under its edge in Light, up to it in Dark, so the edge lies on the surface around the field",
-          "light": "border-box",
-          "dark": "padding-box"
+          "description": "how far a field's ground reaches: under its edge, or up to it, so the edge lies on the surface around the field",
+          "light": "var(--au-fields-clip)"
+        },
+        "--au-fields-clip": {
+          "type": "keyword",
+          "description": "fields: where the ground ends; padding-box keeps the edge off a black layer, which would dim it",
+          "light": "border-box"
         },
         "--au-button-primary-fill": {
           "type": "gradient",
@@ -4275,7 +4330,7 @@
           "type": "shadow",
           "description": "surface step of level 4: an inset fill that paints over the background, under the content",
           "light": "inset 0 0 0 100vmax transparent",
-          "dark": "inset 0 0 0 100vmax rgb(255 255 255 / 0.085)"
+          "dark": "inset 0 0 0 100vmax rgb(255 255 255 / 0.06)"
         },
         "--au-elev-1-drop": {
           "type": "shadow",

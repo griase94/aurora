@@ -415,7 +415,7 @@
 		{#if tokenMode && tokens}
 			{#each tokens as t (t.key)}
 				<span
-					class="inline-flex min-h-7 max-w-full min-w-0 items-center gap-1 rounded-full bg-brand-tint ps-2.5 pe-0.5 text-body text-brand-on-tint"
+					class="inline-flex min-h-7 max-w-full min-w-0 items-center gap-1 rounded-full bg-brand-tint ps-2.5 pe-0.5 text-body text-(--au-selected-text)"
 					data-testid="list-query-token-{t.key}"
 					title={t.full}
 				>

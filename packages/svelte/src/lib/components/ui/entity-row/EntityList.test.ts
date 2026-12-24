@@ -3,7 +3,7 @@
  * and the one spacing per variant.
  */
 import { describe, it, expect, afterEach } from "vitest";
-import { createRawSnippet } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { render, cleanup, screen } from "@testing-library/svelte";
 import EntityList from "./EntityList.svelte";
 
@@ -60,5 +60,28 @@ describe("EntityList", () => {
     expect(head.className).toContain("border-b");
     expect(head.className).toContain("data-stuck:border-transparent");
     expect(head.className).not.toMatch(/backdrop-blur|chrome-glass|shadow-/);
+  });
+
+  it("the column header asks for its own box again on resize: a pane that scrolls from a wider window on only", async () => {
+    const header = createRawSnippet(() => ({ render: () => "<div>Name</div>" }));
+    const scope = document.createElement("div");
+    scope.dataset.testid = "list-head-scope";
+    const pane = document.createElement("div");
+    scope.append(pane);
+    document.body.append(scope);
+    render(EntityList, { target: pane, props: { label: "Liste", header, children: rows } });
+    const top = async () => {
+      window.dispatchEvent(new Event("resize"));
+      await tick();
+      return pane
+        .querySelector<HTMLElement>('[data-slot="entity-list-header"]')!
+        .style.getPropertyValue("--list-head-h");
+    };
+    expect(await top()).toBe("");
+    pane.style.overflowY = "auto";
+    expect(await top()).toBe("0px");
+    pane.style.overflowY = "";
+    expect(await top()).toBe("");
+    scope.remove();
   });
 });
