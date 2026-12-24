@@ -106,7 +106,8 @@ test("a date in half of a 320 px card shows its year, and takes 16 px under a fi
     box.width = "258px";
     box.maxWidth = "258px";
     // The layout "always": the default gives a phone one column.
-    box.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+    (el.firstElementChild as HTMLElement).style.gridTemplateColumns =
+      "repeat(2, minmax(0, 1fr))";
   });
   const date = pair.locator('[data-testid="date-field-input"]');
   await date.fill("12.10.2026");
