@@ -8,7 +8,8 @@
 #
 # A red scheduled run files one `kit-nightly-red` issue (or comments on the
 # open one) with the merges since the last green one: nothing merges until its
-# cause is fixed or reverted (AGENTS.md). The next green scheduled run closes it. A run started by hand
+# cause is fixed or reverted (AGENTS.md); a finding of the geometry sweep alone
+# files `geometry-red` and stops nothing. The next green scheduled run closes it. A run started by hand
 # files nothing. Public-repo safety as in ci.yml: read-only token for every
 # job but the verdict, which may only write issues; actions pinned by commit
 # SHA; no secrets.
@@ -216,7 +217,9 @@ jobs:
 
   # Every story at five widths in both themes, against the rules of
   # apps/docs/tests/kit/_helpers/geometry-lint.ts and the list of excused parts
-  # beside the spec. It opens every story, so pull requests do not run it.
+  # beside the spec. It opens every story, so pull requests do not run it, and
+  # nobody saw a finding coming: at night one does not make the run red. The
+  # verdict files it in an issue of its own. Started by hand, it is red.
   geometry:
     name: geometry (${{ matrix.shard }}/2)
     # 24.04: Playwright's Chromium has no build for ubuntu-latest (26.04); unpin once `playwright install --with-deps chromium` supports it.
@@ -243,6 +246,8 @@ jobs:
       - name: Build the Handbook
         run: pnpm kit:build
       - name: Geometry of every story
+        id: sweep
+        continue-on-error: ${{ github.event_name == 'schedule' }}
         # Below the job's limit: a step that runs out of time fails, and the
         # uploads still run; a job that does is cancelled, and they do not.
         timeout-minutes: 45
@@ -260,12 +265,12 @@ jobs:
           path: test-results/geometry/
           retention-days: 7
           if-no-files-found: ignore
+      # The verdict looks for this artifact by its name.
       - name: Keep the traces and screenshots of a red shard
-        if: failure()
+        if: ${{ !cancelled() && steps.sweep.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        continue-on-error: true
         with:
-          name: geometry-shard-${{ matrix.shard }}
+          name: geometry-red-${{ matrix.shard }}
           path: |
             test-results/kit/
             test-results/kit-shard-*.txt
@@ -388,6 +393,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
@@ -419,32 +425,46 @@ jobs:
             range="Merges since the last green nightly (\`${green:0:9}\`), to \`${SHA:0:9}\`:"$'\n\n'"$merges"
           fi
           printf '\n%s\n' "$range" >>"$GITHUB_STEP_SUMMARY"
+          geometry=""
+          if [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
+            geometry="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" \
+              --jq '[.artifacts[].name | select(startswith("geometry-red-"))] | sort | join(", ")')" ||
+              geometry="its result could not be read"
+            echo "- geometry sweep (an issue of its own): ${geometry:-green}" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           # Only a scheduled run on main is a verdict on main.
           if [ "$EVENT" != "schedule" ] || [ "$REF" != "refs/heads/main" ]; then
             echo "A ${EVENT} on ${REF}: files nothing."
             [ -z "$bad" ] || exit 1
             exit 0
           fi
-          LABEL=kit-nightly-red
-          open="$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')"
-          if [ -z "$bad" ]; then
-            if [ -n "$open" ]; then
-              gh issue close "$open" --comment "The kit nightly is green again on \`${SHA:0:9}\`: ${RUN_URL}"
+          # file <label> <title> <what is red, or empty> <what to do>: one open
+          # issue per label, closed by the next green night.
+          file() {
+            local open
+            open="$(gh issue list --label "$1" --state open --json number --jq '.[0].number // empty')"
+            if [ -z "$3" ]; then
+              [ -z "$open" ] || gh issue close "$open" --comment "Green again on \`${SHA:0:9}\`: ${RUN_URL}"
+              return 0
             fi
-            exit 0
-          fi
-          gh label create "$LABEL" --color B60205 \
-            --description "The kit nightly (kit-nightly.yml) is red" --force
-          if [ -n "$open" ]; then
-            gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
+            gh label create "$1" --color B60205 --description "$2 (kit-nightly.yml)" --force
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($3): ${RUN_URL}
 
           $range"
-          else
-            gh issue create --title "The kit nightly is red" --label "$LABEL" \
-              --body "The kit nightly is red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
+            else
+              gh issue create --title "$2" --label "$1" --body "$2 on \`${SHA:0:9}\` ($3): ${RUN_URL}
 
-          Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it; the next green nightly closes this issue.
+          $4 The next green nightly closes this issue.
 
           $range"
+            fi
+          }
+          # A sweep that did not run says nothing about the geometry.
+          if [ "$(jq -r '.geometry.result' <<<"$NEEDS")" = success ]; then
+            file geometry-red "The geometry sweep is red" "$geometry" \
+              "This stops neither the merges nor a release. Open the geometry jobs: each finding names its story, part and width. Fix the part, or give it an entry with a reason beside the others in \`apps/docs/tests/kit/geometry-lint.known/\`; an entry that says \"no longer breaks\" is removed."
           fi
-          exit 1
+          file kit-nightly-red "The kit nightly is red" "$bad" \
+            "Nothing merges until the cause is fixed or reverted, and no release goes out. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it."
+          [ -z "$bad" ] || exit 1
