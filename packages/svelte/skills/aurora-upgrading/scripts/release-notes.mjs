@@ -115,7 +115,10 @@ export function summarise(body) {
     // from the start of that sentence
     if (at !== undefined)
       open().push(
-        l.slice(l.lastIndexOf(". ", at) + 1).replace(/^[-*>\s]*\s/, ""),
+        l
+          .slice(l.lastIndexOf(". ", at) + 1)
+          .replace(/^[-*>\s]*\s/, "")
+          .replace(/\.$/, ""),
       );
   }
   const act = list.map((e) =>

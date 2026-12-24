@@ -127,11 +127,11 @@ describe("the lines to act on", () => {
     ])
       expect(list(sentence), sentence).toEqual([]);
     expect(list("- **Breaking:** `size` is gone.")).toEqual([
-      "#60 Rows (**Breaking:** `size` is gone.)",
+      "#60 Rows (**Breaking:** `size` is gone)",
     ]);
     expect(
       list("The pack grows. Breaking for a typed pack: add the letters."),
-    ).toEqual(["#60 Rows (Breaking for a typed pack: add the letters.)"]);
+    ).toEqual(["#60 Rows (Breaking for a typed pack: add the letters)"]);
   });
 
   it("lists a named codemod, a visible change and a breaking note, and no line that says none", () => {
@@ -155,7 +155,7 @@ describe("the lines to act on", () => {
       ),
     );
     expect(act).toEqual([
-      "#30 Buttons (`loading` is `pending` now; this is breaking for a wrapper of your own.; visible: improvement; codemods: button-variant-tone)",
+      "#30 Buttons (`loading` is `pending` now; this is breaking for a wrapper of your own; visible: improvement; codemods: button-variant-tone)",
     ]);
     expect(changes).not.toContain("## Install");
   });
