@@ -84,6 +84,66 @@ describe("aboveKeyboard", () => {
     expect(node.style.getPropertyValue("--kb-inset")).toBe("300px");
   });
 
+  describe("inside a surface that ends where the keyboard starts", () => {
+    afterEach(() => {
+      document.body.innerHTML = "";
+    });
+
+    function inside(slot: string, presentation: string) {
+      const surface = document.createElement("div");
+      surface.dataset.slot = slot;
+      surface.dataset.presentation = presentation;
+      const node = document.createElement("form");
+      surface.append(node);
+      document.body.append(surface);
+      vi.stubGlobal("innerHeight", INNER);
+      const v = mockViewport({ height: INNER - 340 });
+      aboveKeyboard(node);
+      v.fire();
+      return node;
+    }
+
+    it("is not lifted a second time", () => {
+      for (const [slot, presentation] of [
+        ["sheet-content", "sheet"],
+        ["sheet-content", "docked"],
+        ["dialog-content", "docked"],
+      ] as const) {
+        const node = inside(slot, presentation);
+        expect(node.hasAttribute("data-keyboard"), `${slot} ${presentation}`).toBe(false);
+        expect(node.style.getPropertyValue("--kb-inset")).toBe("0px");
+      }
+    });
+
+    it("is lifted in a fullscreen dialog, which keeps its height", () => {
+      expect(inside("dialog-content", "fullscreen").hasAttribute("data-keyboard")).toBe(true);
+    });
+  });
+
+  it("brings the field that opened the keyboard back into sight, once", () => {
+    const { v, node } = setup({ height: INNER });
+    const field = document.createElement("input");
+    const scrollIntoView = vi.fn();
+    field.scrollIntoView = scrollIntoView;
+    node.append(field);
+    document.body.append(node);
+    field.focus();
+    v.height = INNER - 340;
+    v.fire();
+    v.fire("scroll");
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    // A pan takes the inset under the threshold and back: the reader is elsewhere.
+    v.offsetTop = 300;
+    v.fire("scroll");
+    expect(node.hasAttribute("data-keyboard")).toBe(false);
+    v.offsetTop = 0;
+    v.fire("scroll");
+    expect(node.hasAttribute("data-keyboard")).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    node.remove();
+  });
+
   it("stops listening on destroy", () => {
     const { v, node, action } = setup({ height: INNER });
     action.destroy?.();
@@ -155,6 +215,31 @@ describe("footer clearance (WCAG 2.4.11)", () => {
     expect(html.style.scrollPaddingBottom).toBe("");
   });
 
+  it("a sticky footer follows a scroller that changes, as in a sheet turned upright", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const footer = pinned("sticky", 764, 80);
+    const surface = document.createElement("div");
+    const body = document.createElement("div");
+    for (const el of [surface, body]) {
+      Object.defineProperty(el, "clientHeight", { configurable: true, value: 844 });
+      el.getBoundingClientRect = () =>
+        ({ top: 0, height: 844, bottom: 844, left: 0, right: 390, width: 390, x: 0, y: 0 }) as DOMRect;
+    }
+    surface.style.overflowY = "auto";
+    document.body.append(surface);
+    surface.append(body);
+    body.append(footer);
+    const action = stickyFooter(footer);
+    expect(surface.style.scrollPaddingBottom).toBe("88px");
+    surface.style.overflowY = "hidden";
+    body.style.overflowY = "auto";
+    window.dispatchEvent(new Event("resize"));
+    expect(body.style.scrollPaddingBottom).toBe("88px");
+    expect(surface.style.scrollPaddingBottom).toBe("");
+    action.destroy();
+    expect(body.style.scrollPaddingBottom).toBe("");
+  });
+
   it("two surfaces on one scroller keep the larger clearance until both leave", () => {
     vi.stubGlobal("innerHeight", 844);
     const html = document.documentElement;
@@ -167,6 +252,83 @@ describe("footer clearance (WCAG 2.4.11)", () => {
     expect(html.style.scrollPaddingBottom).toBe("88px");
     bar.destroy?.();
     expect(html.style.scrollPaddingBottom).toBe("12px");
+  });
+
+  it("publishes the tallest bar at the window's foot, for the toast stack", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const foot = () => document.documentElement.style.getPropertyValue("--au-pinned-foot-h");
+    // Above a tab bar of 56 px: the stack clears both.
+    const bar = scrollEdge(pinned("fixed", 708, 80));
+    expect(foot()).toBe("136px");
+    const footer = scrollEdge(pinned("sticky", 744, 100));
+    expect(foot()).toBe("136px");
+    bar.destroy?.();
+    expect(foot()).toBe("100px");
+    footer.destroy?.();
+    expect(foot()).toBe("");
+  });
+
+  it("publishes nothing for a bar in an overlay, in the flow, further up, or for a SelectionBar's own dock", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const inside = pinned("fixed", 764, 80);
+    const dialog = document.createElement("div");
+    dialog.dataset.slot = "dialog-content";
+    document.body.append(dialog);
+    dialog.append(inside);
+    const dock = pinned("fixed", 780, 80);
+    dock.dataset.slot = "selection-dock";
+    const edges = [inside, dock, pinned("static", 764, 80), pinned("fixed", 300, 80)].map((node) => scrollEdge(node));
+    expect(document.documentElement.style.getPropertyValue("--au-pinned-foot-h")).toBe("");
+    for (const edge of edges) edge.destroy?.();
+  });
+
+  it("publishes a bar whose scroller ends above it, or that rests at the end of a padded page", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const foot = () => document.documentElement.style.getPropertyValue("--au-pinned-foot-h");
+    // The page scrolls in a box that ends at the shell's tab bar, and the footer stands after it.
+    const main = pinned("static", 0, 708);
+    main.style.overflowY = "auto";
+    const after = scrollEdge(pinned("sticky", 708, 80), main);
+    expect(foot()).toBe("136px");
+    after.destroy?.();
+    const resting = scrollEdge(pinned("sticky", 720, 100));
+    expect(foot()).toBe("124px");
+    resting.destroy?.();
+    expect(foot()).toBe("");
+  });
+
+  it("publishes nothing for a sticky part that passes by with the content, or for a full-height column", () => {
+    vi.stubGlobal("innerHeight", 844);
+    Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: 3000 });
+    const passing = scrollEdge(pinned("sticky", 700, 80));
+    const column = scrollEdge(pinned("sticky", 44, 800));
+    expect(document.documentElement.style.getPropertyValue("--au-pinned-foot-h")).toBe("");
+    passing.destroy?.();
+    column.destroy?.();
+    Reflect.deleteProperty(document.documentElement, "scrollHeight");
+  });
+
+  it("follows the on-screen keyboard, whose height the stack adds itself", () => {
+    vi.stubGlobal("innerHeight", 844);
+    const v = mockViewport({ height: 844 });
+    const foot = () => document.documentElement.style.getPropertyValue("--au-pinned-foot-h");
+    // Above a tab bar of 56 px; with the keyboard open, right on the keyboard.
+    let top = 708;
+    const node = pinned("fixed", 0, 80);
+    node.getBoundingClientRect = () => ({ top, bottom: top + 80, height: 80 }) as DOMRect;
+    const keyboard = aboveKeyboard(node) as { destroy?: () => void };
+    const edge = scrollEdge(node);
+    expect(foot()).toBe("136px");
+    top = 464;
+    v.height = 544;
+    v.fire();
+    expect(foot()).toBe("80px");
+    top = 708;
+    v.height = 844;
+    v.fire();
+    expect(foot()).toBe("136px");
+    edge.destroy?.();
+    keyboard.destroy?.();
   });
 
   it("a static surface never raises its edge, even with content below", () => {

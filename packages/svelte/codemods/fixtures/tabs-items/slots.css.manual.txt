@@ -1,0 +1,2 @@
+line 1: [data-slot="tabs"] is the frame of a Tabs strip now: use [data-slot="tabs-list"] where it means the tablist
+line 4: [data-slot="tabs-underline"] is gone: the frame is [data-slot="tabs"], its look is in data-variant
