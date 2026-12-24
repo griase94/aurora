@@ -82,7 +82,7 @@
 		keymap: [],
 		canon: [
 			{ size: "default", classes: "rounded-surface border px-4 py-3.5 gap-3, text-body; tile size-8 centred on the text block (bare glyph size-5 on the first line); actions in their own row, indented by the glyph", guard: "status-kit.test.ts, callout.test.ts" },
-			{ size: "compact", classes: "rounded-surface border py-2 ps-3 pe-2, text-body on one line; glyph size-4", guard: "callout.test.ts" },
+			{ size: "compact", classes: "rounded-surface border py-2 ps-3 pe-2, text-body on one line, at least 8rem of it; actions that do not fit beside it wrap under it; glyph size-4", guard: "callout.test.ts" },
 			{ size: "slim", classes: "rounded-surface border py-2.5 ps-3 pe-3.5, one paragraph; glyph size-4", guard: "callout.test.ts" },
 			{ size: "stage", classes: "deprecated: the default shape (one radius at every density)", guard: "callout.test.ts" },
 		],
@@ -465,5 +465,32 @@
 				<Callout tone="brand" title="Drei Beiträge ohne Zahlungseingang" />
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<!-- One word of thirty letters and a label of forty characters, in every
+     density, and the compact notice whose two actions do not fit beside it. -->
+<Story name="Long words" exportName="LongWords">
+	{#snippet template()}
+		{#snippet long()}<Button variant="secondary" size="sm">Zuwendungsbestätigung erneut verschicken</Button>{/snippet}
+		<div class="flex w-full max-w-lg flex-col gap-4">
+			<div data-testid="default"><Callout tone="info" title="Zuwendungsbestätigungsformular" subtitle="Das Zuwendungsbestätigungsformular fehlt." actions={long} /></div>
+			<div data-testid="link"><Callout tone="info" actionStyle="link" title="Beleg fehlt" actions={long} /></div>
+			<div data-testid="slim"><Callout slim tone="info" title="Zuwendungsbestätigungsformular." subtitle="Bitte prüfen." actions={long} /></div>
+			<div data-testid="compact"><Callout compact tone="neutral" title="Zuwendungsbestätigungsformular." subtitle="Bitte prüfen." actions={long}>{#snippet icon()}<ClockIcon />{/snippet}</Callout></div>
+			<div data-testid="compact-two">
+				<Callout compact tone="info" title="Entwurf gefunden." subtitle="Er ist von gestern Abend.">
+					{#snippet actions()}
+						<Button variant="ghost" size="sm">Entwurf verwerfen</Button>
+						<Button variant="secondary" size="sm">Wiederherstellen</Button>
+					{/snippet}
+				</Callout>
+			</div>
+			<div data-testid="compact-one">
+				<Callout compact tone="info" title="Entwurf gefunden." subtitle="Er ist von gestern Abend.">
+					{#snippet actions()}<Button variant="secondary" size="sm">Öffnen</Button>{/snippet}
+				</Callout>
+			</div>
+		</div>
 	{/snippet}
 </Story>
