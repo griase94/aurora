@@ -246,7 +246,7 @@ look when it opens moves everything below.
 | Preset   | What it is for                                                                           | What it promises                                                                     |
 | -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `tint`   | several filters on at once, or a view whose primary button should stay the one lit thing | brand ink on the chosen tint at 4.5:1, a ring at 3:1 against the card, the same size |
-| `fill`   | the default: one row of filters, where the chosen one is found from across the room      | the brand's fill with its on-colour at 4.5:1, and the brand glow                     |
+| `solid`  | the default: one row of filters, where the chosen one is found from across the room      | the brand's fill with its on-colour at 4.5:1, and the brand glow                     |
 | `custom` | a look no preset reaches, such as a firmer ring on the tint                              | nothing: the element sets the knobs itself, and the app checks what it set           |
 
 | Knob               | What it is                                                                                             |
