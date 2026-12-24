@@ -140,8 +140,8 @@ ${REVIEW} and change nothing else. There is no browser on this machine.`,
         const [from = 0, to = 0] = place(text, f);
         return h.is(
           `it finds: ${f.name}`,
-          // a tag or a block may be cited by the line it starts or ends on
-          [...lines].some((n) => n >= from - 2 && n <= to + 2),
+          // a tag or a block may be cited by the line above or below
+          [...lines].some((n) => n >= from - 1 && n <= to + 1),
           `no line near ${from} to ${to} is cited`,
         );
       }),
