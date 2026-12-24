@@ -110,13 +110,13 @@
 				date: "2026-09-08",
 				ruling:
 					"The track is the shared SegmentedControl. Before, it was a hand-rolled radiogroup with no onkeydown and no tabindex: every option was its own tab stop and no arrow key did anything.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:106",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:109",
 			},
 			{
 				date: "2026-09-08",
 				ruling:
 					"One readout, not two: the copy in the same barrel had the same colours, 1 px less radius, 4 px more height and no state icon at all.",
-				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:123",
+				ref: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte:126",
 			},
 		],
 		knownIssues: [],
