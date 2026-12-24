@@ -250,11 +250,12 @@ test("a specimen that grows in view does not move the page", async ({
   await page.waitForSelector("[data-tile]");
   const seen: { part: number; grown: number; tile: number; page: number }[] =
     [];
-  for (const part of [0.2, 0.35, 0.5, 0.65, 0.8]) {
-    await page.evaluate(
-      (at) => scrollTo(0, at * document.documentElement.scrollHeight),
-      part,
-    );
+  // Places along the wall, by its tiles: the page goes on below them.
+  for (const part of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+    await page.evaluate((at) => {
+      const tiles = document.querySelectorAll("[data-tile]");
+      tiles[Math.floor(at * tiles.length)]!.scrollIntoView();
+    }, part);
     // The tiles near the place load, mount and fit first.
     await page.waitForTimeout(1500);
     seen.push(
@@ -268,9 +269,8 @@ test("a specimen that grows in view does not move the page", async ({
             getComputedStyle(document.documentElement).scrollPaddingTop,
           ) || 0;
         // A row cut by the upper edge: the first thing in view is a specimen.
-        const tile = [
-          ...document.querySelectorAll<HTMLElement>("[data-tile]"),
-        ].find((t) => t.getBoundingClientRect().top > edge)!;
+        const tiles = document.querySelectorAll<HTMLElement>("[data-tile]");
+        const tile = tiles[Math.floor(at * tiles.length)]!;
         scrollBy(0, tile.getBoundingClientRect().top - edge + 20);
         await frames(4);
         const y = scrollY;
