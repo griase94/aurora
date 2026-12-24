@@ -187,12 +187,12 @@
 
 	const waits = $derived(claim?.status === "new" || claim?.status === "checking");
 	const decides = $derived(waits && !refusal?.stale);
-	// Something is said above the sections: a refusal, what a settled claim means, or what a second round answered.
-	const noticed = $derived((refusal !== null && !(returnRefused && returnOpen)) || !waits || round.resent !== undefined);
 
 	let returnOpen = $state(untrack(() => !form?.stale && (returning || form?.reason !== undefined)));
 	let reason = $state(untrack(() => form?.reason ?? ""));
 	let reasonMissing = $state(false);
+	// Something is said above the sections: a refusal, what a settled claim means, or what a second round answered.
+	const noticed = $derived((refusal !== null && !(returnRefused && returnOpen)) || !waits || round.resent !== undefined);
 
 	// The dialog and its note belong to one claim while it waits for a decision. An answer that arrives on the
 	// standing page, or a router that puts the next claim into it, leaves the dialog nothing to ask. A claim
