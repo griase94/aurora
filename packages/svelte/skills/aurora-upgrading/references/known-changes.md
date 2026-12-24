@@ -193,6 +193,13 @@ cleanup release forces it.
 <!-- upgrade-notes:start -->
 <!-- upgrade-notes:end -->
 
+## A version that has no section here
+
+The list is whole up to the version of the package this file came in, also when its last
+section is an older one. A version without a section has no known trap: there is nothing to
+triage for it here, and the upgrade is not partial because of it. What changed in it stands
+in its release notes.
+
 ## SvelteKit 3
 
 - `page.url` from `$app/state` is a read-only URL type. From 0.21.2 `createListQuery` and the

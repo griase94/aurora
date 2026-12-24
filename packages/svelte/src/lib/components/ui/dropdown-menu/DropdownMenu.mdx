@@ -57,6 +57,18 @@ A row has three places. Before the label: an `icon`. The label, with a `descript
 - One value from a list → Select.
 - A short explanation → Popover.
 
+**Ask first**
+
+- Does a row destroy something? Then `variant="destructive"` on it, last, behind a separator.
+- Is there a small setting among the actions, such as how the list is sorted? Then
+  `DropdownMenu.RadioGroup` for those rows, so the current one is marked.
+- Does every row have a clear icon? Then give every row one; if only some have, leave the icons
+  out.
+
+**Also called**
+
+- context menu, overflow menu, kebab menu, three-dot menu, action menu, more menu
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ### Which row
