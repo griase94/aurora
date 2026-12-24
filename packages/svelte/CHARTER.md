@@ -2223,6 +2223,88 @@ type Props = {
 };
 ```
 
+### R-KEEP-1: A new look is offered, the old one stays
+
+An app that moves to a new version keeps the look it has, apart from the three
+cases below. A pull request that changes how a component looks says in its
+upgrade note how an app keeps the old look (`keep`: a token, an attribute, a
+prop, or what a person does). `aurora-upgrade` puts in place what a command can
+and lists the rest. The app then takes the new look when its owner chooses to.
+
+Only three changes may come without a way back (`keep.none`, with a `why`):
+
+- **`defect`**: the old look was a fault. Nobody chose it, and it is not what
+  the component's docs promise. A look that is only less pretty is no defect.
+- **`accessibility`**: the old look kept someone from reading or operating the
+  part: contrast, target size, focus, motion. The `why` names the requirement.
+- **`removed`**: the part is gone, and nothing is left to look the old way.
+
+An upgrade shows these before everything else, in a list of their own. The CI
+check "Look rule" refuses a changed look that has neither a way back nor one of
+the three. Whether the reason fits its case is for the review.
+
+Do:
+
+```json
+{
+  "components": ["toast"],
+  "look": "changed",
+  "was": "The icon stood at the first line of a long message.",
+  "now": "The icon stands in the middle of the message.",
+  "keep": {
+    "css": ":root { --au-toast-icon-align: start; }"
+  }
+}
+```
+
+Don't:
+
+```json
+{
+  "components": ["toast"],
+  "look": "changed",
+  "was": "The icon stood at the first line of a long message.",
+  "now": "The icon stands in the middle of the message.",
+  "keep": { "none": "defect", "why": "It looks better in the middle." }
+}
+```
+
+### R-LIFETIME-1: A named value stays while it is wanted or used
+
+A named value of a look (a prop's, a look axis's) stays in the API while one of
+these is true:
+
+- the maintainer decided to keep it as a choice;
+- a consuming app uses it: it sets the value, keeps it through its upgrade
+  record (`.aurora/looks.json`), or sets nothing where the value is the default
+  of the version it has.
+
+Any other value is marked as deprecated in its prop's description first, and
+goes together with others in a cleanup release (R-SEMVER-1), after the
+maintainer has seen the list. What an app uses is looked up in the app, never
+remembered. A value that lost a comparison and that an app still uses gets its
+way back first (R-KEEP-1): the app keeps its look, or takes the new one, and the
+value goes after that.
+
+A look that no app ever had needs no way back: an upgrade note describes the
+look of the last release, not one that came and went between two.
+
+Do:
+
+```ts
+type Props = {
+  /** Where the icon stands. `"middle"` is deprecated: use `"lead"`. */
+  place?: "lead" | "middle";
+};
+```
+
+Don't:
+
+```ts
+// "top" and "below" came from a comparison, nobody sets them
+type Place = "lead" | "middle" | "top" | "below";
+```
+
 ## What this changes in the planned APIs
 
 The planned components follow the charter. Where an earlier sketch differs,
