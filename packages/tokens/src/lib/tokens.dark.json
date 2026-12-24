@@ -2854,14 +2854,15 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [0.8275, 0.1843, 0.1843],
-        "alpha": 0.15,
+        "alpha": 0.32,
         "hex": "#d32f2f"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in oklab, var(--au-critical-fill) 15%, transparent)"
+            "light": "color-mix(in oklab, var(--au-critical-fill) 15%, transparent)",
+            "dark": "color-mix(in oklab, var(--au-critical-fill) 32%, transparent)"
           },
           "deprecatedAliases": ["--sev-critical-tile"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -2990,7 +2991,7 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [0.9608, 0.9451, 0.9843],
-        "alpha": 0.08,
+        "alpha": 0.1,
         "hex": "#f5f1fb"
       },
       "$extensions": {
@@ -3007,13 +3008,13 @@
     "au-skeleton-mix": {
       "$description": "the ink share in the skeleton",
       "$type": "number",
-      "$value": 0.08,
+      "$value": 0.1,
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "7%",
-            "dark": "8%"
+            "light": "13%",
+            "dark": "10%"
           },
           "deprecatedAliases": ["--skeleton-mix"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."

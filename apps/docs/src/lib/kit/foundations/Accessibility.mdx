@@ -187,10 +187,10 @@ or extend it. Aurora covers it in layers:
 
 - **No timer where it matters.** A critical toast and a toast with an action
   stay until closed.
-- **Time to read.** The named lifetimes are 8 and 12 seconds, and every timer
-  pauses while the pointer is over the stack, while keyboard focus is in it and
-  while the page is hidden. The pause alone does not meet 2.2.1: a reader has
-  to notice the toast first.
+- **Time to read.** The named lifetimes are 8 and 12 seconds by default, and
+  every timer pauses while the pointer is over the stack, while keyboard focus
+  is in it and while the page is hidden. The pause alone does not meet 2.2.1:
+  a reader has to notice the toast first.
 - **The reader's own setting.** An app with a preference for more time passes
   it to `update({ toastLifetimes })` on its context: longer values, or `off` for
   a tone. It applies to the next toast, with no reload. It changes what `short`
@@ -201,8 +201,9 @@ or extend it. Aurora covers it in layers:
   undo window follows the reader's longer `short`, is never under 8 seconds, and
   is 80 seconds where `short` has no end.
 
-An app that shortens the lifetimes takes on the first question itself: whether
-its slowest reader still finishes the longest message.
+An app that shortens the lifetimes, with `pace: "brisk"` (5 and 10 seconds) or
+values of its own, takes on the first question itself: whether its slowest
+reader still finishes the longest message.
 
 **2.2.2 Pause, Stop, Hide** (level A) is about content that moves or updates by
 itself for more than five seconds beside other content. A toast stands still

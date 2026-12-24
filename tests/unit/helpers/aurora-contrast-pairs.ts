@@ -1151,6 +1151,26 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
   // ── A filled button that waits: on its tint, and as a dashed outline ──
   ...waitingPairs(),
   ...waitingBorderedPairs(),
+  // The figures' own red, as a Delta wears it: beside a figure on a card, and
+  // on a tint of itself (the one tint formula) where it stands alone.
+  (m) => ({
+    name: "chart-negative-strong on card",
+    fg: px("--au-chart-negative-strong", m),
+    bg: px("--card", m),
+    role: "body",
+    lcPin: [79, 49],
+  }),
+  (m) => ({
+    name: "chart-negative-strong on its tint",
+    fg: px("--au-chart-negative-strong", m),
+    bg: mixOklab(
+      px("--au-chart-negative-strong", m),
+      Number.parseFloat(m["--tint-mix"]!),
+      px("--tint-ground", m),
+    ),
+    role: "body",
+    lcPin: [66, 46],
+  }),
   ...avatarPairs(),
 ];
 

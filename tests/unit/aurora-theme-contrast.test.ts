@@ -1646,6 +1646,20 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
         }
       },
     );
+    it("no tone's tile vanishes on its callout: critical steps as far as its siblings", () => {
+      const step = (tone: string) => {
+        const m = tokens[`--sev-${tone}-tile`]!.match(
+          /var\((--[\w-]+)\)\s+([\d.]+)%/,
+        )!;
+        const tint = px(`--sev-${tone}-tint`, tokens);
+        return wcag(mixSrgb(px(m[1]!, tokens), Number(m[2]), tint), tint);
+      };
+      const siblings = Math.min(...["warn", "info", "success"].map(step));
+      expect(
+        step("critical"),
+        `${mode}: the critical tile against its tint`,
+      ).toBeGreaterThanOrEqual(siblings - 0.03);
+    });
     it("neutral: ink at alpha, so it also sits a step deeper than its ground", () => {
       // The neutral callout sits on --secondary; a bg-card tile was lighter
       // than that ground in Light and darker in Dark, the one tone that
@@ -1678,9 +1692,9 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
     // It is ink at --skeleton-mix ALPHA (a mix with transparent), so it
     // composes over the ground it sits on; mixed into the card it vanished
     // on a well or a popover (ΔEok 1.4 on --secondary in Light).
-    // The browser composites in sRGB, so the test does too. 1.12:1 is the
-    // card-on-wash floor this file already uses for a surface step; above
-    // 1.35 a placeholder starts to read as a filled field.
+    // The browser composites in sRGB, so the test does too. Under 1.25:1 a
+    // card of bars looks empty on a bright screen when nothing sweeps (reduced
+    // motion); above 1.35 a placeholder starts to read as a filled field.
     it("is ink over transparent, retuned only by its mix", () => {
       expect(LIGHT["--skeleton"]).toMatch(
         /var\(--au-ink-1\) var\(--au-skeleton-mix\),\s*transparent/,
@@ -1701,7 +1715,7 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
       const block = mixSrgb(px("--ink-900", tokens), mix, bg);
       const ratio = wcag(block, bg);
       expect(ratio, `${mode}: skeleton on ${ground}`).toBeGreaterThanOrEqual(
-        1.12,
+        1.25,
       );
       expect(ratio, `${mode}: skeleton on ${ground}`).toBeLessThanOrEqual(1.35);
       expect(

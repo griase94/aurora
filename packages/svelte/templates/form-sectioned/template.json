@@ -313,7 +313,7 @@
     },
     {
       "what": "An amount posted by `MoneyField` is integer cents with JavaScript and the typed text without, under the same name: a server cannot tell `250` the cents from `250` the typed euros.",
-      "standIn": "None in the screen. A form that must be right without JavaScript marks a post that carried cents, for example with a hidden input a script fills, and reads every other one as text."
+      "standIn": "None in the screen. A form that must be right without JavaScript marks a post that carried cents, for example with a hidden input a script fills, and reads every other one as text. Keep `MoneyField` either way: never ask a person for an amount in cents."
     },
     {
       "what": "A field's `width` caps it at every width of its column: on a phone a `md` field (a phone number, a country) ends a few pixels short of the fields around it, which reads as a mistake.",
