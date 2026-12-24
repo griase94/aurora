@@ -5,8 +5,9 @@ description: Builds, caches and measures Aurora's composed docs site (Atlas at /
 
 # Shipping the docs site
 
-One static site: the Atlas at `/`, the Handbook at `/handbook/`, `llms.txt`, `llms-full.txt`
-and `kit.json` at both roots. `pnpm -C apps/docs site:atlas` is the deploy build
+One static site: the Atlas at `/`, the Handbook at `/handbook/`, the agent files at both roots
+(`AGENT_FILES` in `apps/docs/scripts/agent-files.mjs`: the copy and both checks read that list, so
+a new one is a line there and its line in `llms.txt`). `pnpm -C apps/docs site:atlas` is the deploy build
 (`vercel.json` `buildCommand`): public `kit:gen`, the Atlas build and `check-atlas-public`,
 the Handbook build, `site-compose.ts`, `check-handbook-ids.ts`, `check-site.ts`,
 `check-llm-readiness.ts` and the Handbook budgets. The scripts live in `apps/docs/scripts/`. Prove a change on this composed output,

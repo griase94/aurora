@@ -10,7 +10,10 @@
      control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
-     and its `children` snippet hands `describedBy` and `invalid` to the control.
+     and its `children` snippet hands `describedBy` and `invalid` to the control. The names
+     differ, and the control's card has them: `MoneyField`, `IbanField` and `EmailField` take
+     `{describedBy} {invalid}`, a `DateField` and a native control take them as
+     `aria-describedby` and `aria-invalid`.
      The first list is complete for this version for the controls that join by themselves
      (a test in the library holds it against the code). `NumberField` joins too, through the
      `Input` inside it; either wrapper shows under the field why a number was refused or
@@ -92,6 +95,11 @@
    saves). A Switch inside a submitted form still posts like a checkbox (its `name`, plus
    `uncheckedValue` while off when set); use it there only where the app decided so.
 10. **Checkbox lists on touch** use the 44 px row form where the library offers it.
+11. **Every row of a form is filled.** A control alone in its row takes the whole of it, a
+    date and the submit included: a narrow one between full-width neighbours reads as a
+    mistake, most of all on a phone. Values that belong together share a row, and there the
+    widths follow the values: a short one (`Input`'s `width`, or a narrow cell) beside a
+    neighbour that takes the rest, as the house number stands beside the street.
 
 ## Worked example
 
