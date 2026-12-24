@@ -7,6 +7,8 @@
 - `--list-head-h`, which a month row or a column head of the list pins at, now counts the shell's
   bar too, at every width. Find: `grep -rn "list-head-h" src`. Do: where an app adds the shell's
   height to it by hand, take that part out.
+- An `EntityList` with a column head and no `ListHead` around it is unchanged: set `--list-head-h`
+  to `var(--au-app-shell-inset-top)` on it where the page scrolls under the shell's bar.
 - Nothing changes without a shell, with `scroll="main"`, or in a box that scrolls by itself. Such a
   box is known once the page runs: `[--au-app-shell-inset-top:0px]` on it says so to the server's
   page too. A sticky row of your own in a scrolling box below a `ListHead` resets `--list-head-h`.
@@ -32,7 +34,7 @@
     {
       "components": ["entity-row"],
       "look": "changed",
-      "was": "In a page that scrolls under an app shell's bar, the column head of a list pinned behind that bar.",
+      "was": "In a page that scrolls under an app shell's bar, the column head of a list inside a ListHead pinned behind that bar.",
       "now": "It pins under the bar, and at the top of a box that scrolls by itself.",
       "keep": {
         "none": "defect",

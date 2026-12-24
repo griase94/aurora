@@ -677,7 +677,11 @@
 	/** What the shell has pinned over the head, in px: the sentinel's scroll margin carries it. */
 	let pinTop = $state(0);
 	onMount(() => {
-		if (sentinel) stickyBox = stickyBoxOf(sentinel);
+		// Asked again on resize: a pane may scroll by itself from md up only.
+		const read = () => (stickyBox = sentinel && stickyBoxOf(sentinel));
+		read();
+		window.addEventListener('resize', read);
+		return () => window.removeEventListener('resize', read);
 	});
 	$effect(() => {
 		const el = sentinel;
@@ -700,7 +704,7 @@
 	let barHeight = $state(0);
 	/**
 	 * The phone's fixed chrome, the sticky title bar and the selection's
-	 * foot together, may take at most 40 % of the window; past that the bar
+	 * foot together, may take at most 40 % of the window under the shell's bar; past that the bar
 	 * scrolls with the page like any heading. At 200 % text the selection
 	 * head and foot took two thirds of an 844px phone; WCAG 1.4.10
 	 * advises against sticky chrome that eats the reflowed viewport. At
@@ -713,7 +717,7 @@
 		window.addEventListener('resize', read);
 		return () => window.removeEventListener('resize', read);
 	});
-	const stickNow = $derived(sticky && !(viewH > 0 && pinTop + barHeight + footH > viewH * 0.4));
+	const stickNow = $derived(sticky && !(viewH > 0 && barHeight + footH > (viewH - pinTop) * 0.4));
 	$effect(() => {
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {

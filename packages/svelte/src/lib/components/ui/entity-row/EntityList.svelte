@@ -65,7 +65,7 @@
 	import { statusMessages } from '../skeleton/messages.js';
 	import { setListPhoneLayout } from './phone-layout.js';
 	import { useMessages } from '../_shared/aurora-context.js';
-	import { onMount } from 'svelte';
+	import { tick } from 'svelte';
 	import { stuck } from '../../../actions/stuck.js';
 	/**
 	 * EntityList — one list wrapper for every entity list.
@@ -106,25 +106,32 @@
 	let headerEl = $state<HTMLElement>();
 	let headTop = $state<number>();
 	let ownBox = $state(false);
-	onMount(() => {
+	// An effect, not onMount: a list that mounts while loading gets its header later.
+	$effect(() => {
 		if (!headerEl) return;
 		const el = headerEl;
-		const read = () => (headTop = parseFloat(getComputedStyle(el).top) || 0);
+		const scope = el.closest('[data-testid="list-head-scope"]');
 		// A box between the ListHead and this list that scrolls by itself has
 		// nothing pinned over its top.
-		let boxed = false;
-		if (el.closest('[data-testid="list-head-scope"]')) {
-			for (let p = el.parentElement; p && !boxed && p.dataset.testid !== 'list-head-scope'; p = p.parentElement) {
-				boxed = /auto|scroll|hidden/.test(getComputedStyle(p).overflowY);
+		const inOwnBox = () => {
+			if (!scope) return false;
+			for (let p = el.parentElement; p && p !== scope; p = p.parentElement) {
+				if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowY)) return true;
 			}
-		}
-		ownBox = boxed;
+			return false;
+		};
+		// The box is asked again each time: one that scrolls only from md up
+		// comes and goes when a tablet turns. `top` is read once that is written.
+		const read = async () => {
+			ownBox = inOwnBox();
+			await tick();
+			headTop = parseFloat(getComputedStyle(el).top) || 0;
+		};
 		const frame = requestAnimationFrame(read);
 		window.addEventListener('resize', read);
 		// ListHead writes `--list-head-bar-h` (and the class that turns it into
 		// `--list-head-h`) on its scope: read again whenever those change, after
 		// the write, so the edge is never a step behind the bar.
-		const scope = el.closest('[data-testid="list-head-scope"]');
 		const mo =
 			scope && typeof MutationObserver !== 'undefined' ? new MutationObserver(read) : null;
 		if (scope) {

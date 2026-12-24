@@ -350,6 +350,23 @@ describe("ListHead — what is pinned over it", () => {
       box.remove();
     },
   );
+
+  it("asks again on resize: a pane that scrolls from a wider window on only", async () => {
+    const box = document.createElement("div");
+    document.body.append(box);
+    render(Harness, { target: box, props: {} });
+    await tick();
+    expect(scope()).toContain("--au-app-shell-inset-top");
+    box.style.overflowY = "auto";
+    window.dispatchEvent(new Event("resize"));
+    await tick();
+    expect(scope()).toContain("[--list-head-top:0px]");
+    box.style.overflowY = "";
+    window.dispatchEvent(new Event("resize"));
+    await tick();
+    expect(scope()).toContain("--au-app-shell-inset-top");
+    box.remove();
+  });
 });
 
 describe("ListHead — the selection mode", () => {
