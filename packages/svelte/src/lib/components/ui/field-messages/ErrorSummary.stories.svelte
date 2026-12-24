@@ -50,8 +50,8 @@
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/field-messages/ErrorSummary.svelte",
 		anatomy: [
-			{ n: 1, label: "Box: the critical tint, its edge and on-tint ink; a focus target (tabindex -1)", selector: '[data-slot="error-summary"]' },
-			{ n: 2, label: "Row: one block link per gap, the field name underlined, then its sentence", selector: '[data-slot="error-summary-link"]' },
+			{ n: 1, label: "Box: the critical tint and its edge, the octagon at the heading; a focus target (tabindex -1)", selector: '[data-slot="error-summary"]' },
+			{ n: 2, label: "Row: one block link per gap, the field name in the critical ink and underlined, then its sentence in ink-700", selector: '[data-slot="error-summary-link"]' },
 			{ n: 3, label: "Status line: always mounted, written once per refusal", selector: '[data-slot="error-summary-status"]' },
 			{ n: 4, label: "Echo: the submit row's line, the same count in the same Tone", selector: '[data-slot="error-summary-echo"]' },
 		],
@@ -61,9 +61,9 @@
 		],
 		canon: [
 			{ size: "Row (fine pointer)", classes: "block min-h-6 py-0.5, rows 4px apart", guard: "packages/svelte/src/lib/components/ui/field-messages/error-summary.test.ts" },
-			{ size: "Row (coarse pointer)", classes: "pointer-coarse:min-h-11 pointer-coarse:py-2.5", guard: "apps/docs/tests/kit/target-size.spec.ts" },
+			{ size: "Row (coarse pointer)", classes: "pointer-coarse:min-h-11 pointer-coarse:py-3, a hairline of the box's edge between two rows", guard: "apps/docs/tests/kit/target-size.spec.ts" },
 		],
-		tokens: ["--sev-critical-tint", "--sev-critical-edge", "--sev-critical-on-tint", "--ring"],
+		tokens: ["--sev-critical-tint", "--sev-critical-edge", "--sev-critical-on-tint", "--ink-700", "--ring"],
 		related: ["Components/Fields/FieldGroup", "Components/Feedback/FormGateLine", "Patterns/Form"],
 		guards: [
 			"packages/svelte/src/lib/components/ui/field-messages/error-summary.test.ts",
@@ -227,21 +227,29 @@
      it starts without one (field-states.spec.ts measures the pairs). -->
 <Story name="Before a refusal" exportName="BeforeRefusal" tags={["!dev"]}>
 	{#snippet template()}
-		<div class="grid max-w-3xl grid-cols-2 items-start gap-6">
-			{#each [["flex", "flex flex-col gap-4"], ["grid", "grid gap-4"], ["block", "block"]] as [kind, layout] (kind)}
-				{#each [true, false] as summary (summary)}
-					{@const id = `es-empty-${kind}-${summary}`}
-					<form class={layout} data-testid="{kind}-{summary ? 'with' : 'without'}-summary" novalidate onsubmit={(e) => e.preventDefault()}>
-						{#if summary}<ErrorSummary items={[]} />{/if}
-						<FieldGroup label="Betrag" for={id}>
-							{#snippet children({ describedBy })}
-								<Input {id} aria-describedby={describedBy} />
-							{/snippet}
-						</FieldGroup>
-					</form>
+		<figure class="m-0 max-w-3xl">
+			<div class="grid grid-cols-2 items-start gap-6">
+				{#each [["flex", "flex flex-col gap-4", "Name", "E-Mail"], ["grid", "grid gap-4", "IBAN", "Betrag"], ["block", "block", "Rechnungsdatum", "Kostenstelle"]] as [kind, layout, ...labels] (kind)}
+					{#each [true, false] as summary, i (summary)}
+						{@const id = `es-empty-${kind}-${summary}`}
+						<div>
+							<p class="mb-2 text-meta text-ink-500"><code>{kind}</code>, {summary ? "with" : "without"}</p>
+							<form class={layout} data-testid="{kind}-{summary ? 'with' : 'without'}-summary" novalidate onsubmit={(e) => e.preventDefault()}>
+								{#if summary}<ErrorSummary items={[]} />{/if}
+								<FieldGroup label={labels[i] ?? ""} for={id}>
+									{#snippet children({ describedBy })}
+										<Input {id} aria-describedby={describedBy} />
+									{/snippet}
+								</FieldGroup>
+							</form>
+						</div>
+					{/each}
 				{/each}
-			{/each}
-		</div>
+			</div>
+			<figcaption class="mt-4 text-meta text-pretty text-ink-500">
+				Each pair is one form layout with an empty summary and without one: the first field starts at the same height.
+			</figcaption>
+		</figure>
 	{/snippet}
 </Story>
 
