@@ -36,37 +36,58 @@ const GAP = 0.25;
 /** A glyph of 1rem before the label, and the gap after it, in rem. */
 const GLYPH = 1.375;
 
-/** About how wide the longest word of a label is, in em of its text. */
-export function wordRoom(label: string): number {
-  return Math.max(
-    ...label.split(SPACE).map((word) =>
-      Array.from(word).reduce(
-        (sum, letter) => sum + (LETTERS.find(([is]) => is.test(letter))?.[1] ?? ANY_LETTER),
-        0,
-      ),
-    ),
+/** From how many letters on the page's language may divide a word (`hyphenate-limit-chars` in SEGMENT_STRETCH). */
+const DIVIDED_FROM = 14;
+/** What such a word needs at least, as a share of its width: about the longer half and its hyphen. */
+const HALF = 0.55;
+
+const width = (word: string) =>
+  Array.from(word).reduce(
+    (sum, letter) => sum + (LETTERS.find(([is]) => is.test(letter))?.[1] ?? ANY_LETTER),
+    0,
   );
-}
+
+const longest = (label: string) =>
+  label.split(SPACE).reduce((a, b) => (width(b) > width(a) ? b : a));
+
+/** About how wide the longest word of a label is, in em of its text. */
+export const wordRoom = (label: string): number => width(longest(label));
+
+const sum = (some: readonly number[]) => some.reduce((a, b) => a + b, 0);
 
 /**
  * The smallest width of every segment of a stretched track, as CSS: what
  * stands beside its longest word, and that word. Where the track is too narrow
- * for all words, the shorter ones come first, so "Keiner" stays whole beside
- * two words that are divided anyway: each word takes at most an equal part of
- * what the shorter ones leave, so all of them together always fit.
+ * for all words, those that no language rule divides come first: "Monatlich"
+ * stays whole and "Vierteljährlich" becomes "Viertel-jährlich". Words of one
+ * kind share what there is fairly: each has at most an equal part of what the
+ * shorter ones leave. All of them together always fit.
  */
 export function segmentRooms(segments: readonly { label: string; glyph: boolean }[]): string[] {
-  const words = segments.map(({ label }) => Math.ceil(wordRoom(label) * 100) / 100);
+  const words = segments.map(({ label }) => {
+    const word = longest(label);
+    return {
+      em: Math.ceil(width(word) * 100) / 100,
+      divides: Array.from(word).length >= DIVIDED_FROM || word.includes("\u00ad"),
+    };
+  });
   const glyphs = segments.filter((s) => s.glyph).length;
   const beside = (segments.length - 1) * GAP + glyphs * GLYPH;
   const forWords = `100% - ${beside}rem - ${segments.length * 2} * var(--_segment-pad)`;
-  return words.map((word, i) => {
+  const wholes = words.filter((w) => !w.divides).map((w) => w.em);
+  const divided = words.filter((w) => w.divides).map((w) => w.em);
+  /** The most one of `some` may have beside `others` em, whoever of them needs less: the largest of these parts. */
+  const share = (some: number[], others: number) =>
+    [...some]
+      .sort((a, b) => a - b)
+      .map((_, i, all) => {
+        const taken = others + sum(all.slice(0, i));
+        return `(${forWords} - ${taken.toFixed(2)}em) / ${all.length - i}`;
+      })
+      .join(", ");
+  const most = { whole: share(wholes, HALF * sum(divided)), divided: share(divided, sum(wholes)) };
+  return words.map(({ em, divides }, i) => {
     const own = `2 * var(--_segment-pad)${segments[i]!.glyph ? ` + ${GLYPH}rem` : ""}`;
-    const before = words.filter((other, j) => other < word || (other === word && j < i));
-    const shorter = before.reduce((a, b) => a + b, 0);
-    return (
-      `calc(${own} + min(${word.toFixed(2)}em, ` +
-      `max(0px, ${forWords} - ${shorter.toFixed(2)}em) / ${words.length - before.length}))`
-    );
+    return `calc(${own} + min(${em.toFixed(2)}em, max(0px, ${divides ? most.divided : most.whole})))`;
   });
 }

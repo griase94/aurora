@@ -177,16 +177,14 @@ test.describe("under a finger at 390", () => {
           `${track}: ${name}`,
         ).toBeLessThan(24);
     }
-    // Two words of twenty letters have no such room: divided, and still inside.
-    // The short one beside them stays whole.
+    // Two words of twenty letters have no such room: divided into two lines
+    // each, and still inside. The short one beside them stays whole.
     const track = page.getByRole("radiogroup", { name: "Beleg" });
-    expect(
-      await height(
-        track
-          .getByRole("radio", { name: "Keiner" })
-          .locator('[data-slot="segment-label"]'),
-      ),
-    ).toBeLessThan(24);
+    const label = (name: string) =>
+      track.getByRole("radio", { name }).locator('[data-slot="segment-label"]');
+    expect(await height(label("Keiner"))).toBeLessThan(24);
+    for (const name of ["Zuwendungsbestätigung", "Aufwandsentschädigung"])
+      expect(await height(label(name)), name).toBeLessThan(44);
     expect(
       await track.evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(0);
@@ -199,5 +197,25 @@ test.describe("under a finger at 390", () => {
         }).length,
     );
     expect(outside).toBe(0);
+  });
+
+  test("a word that no language rule divides stays whole on the narrowest phone", async ({
+    page,
+  }) => {
+    for (const width of [320, 288]) {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, LONG_WORDS);
+      const [short, tall] = await page
+        .locator('[data-slot="segment-label"]')
+        .evaluateAll((all) => {
+          const short = all.filter((el) => el.textContent!.trim().length < 14);
+          const tall = short.filter(
+            (el) => el.getBoundingClientRect().height > 24,
+          );
+          return [short.length, tall.map((el) => el.textContent!.trim())];
+        });
+      expect(short).toBeGreaterThan(4);
+      expect(tall, `at ${width}`).toEqual([]);
+    }
   });
 });

@@ -24,16 +24,16 @@ interface Drawn {
   text?: number;
 }
 
-const ROOM =
-  /^calc\(2 \* var\(--_segment-pad\)(?: \+ ([\d.]+)rem)? \+ min\(([\d.]+)em, max\(0px, 100% - ([\d.]+)rem - (\d+) \* var\(--_segment-pad\) - ([\d.]+)em\) \/ (\d+)\)\)$/;
-
 /** The px a value of `segmentRooms` comes to, as a browser would work it out. */
 function px(value: string, { inner, pad, text = 14 }: Drawn): number {
-  const [glyph, word, beside, pads, shorter, parts] = ROOM.exec(value)!
-    .slice(1)
-    .map((n) => Number(n ?? 0));
-  const left = Math.max(0, inner - beside! * 16 - pads! * pad - shorter! * text);
-  return 2 * pad + glyph! * 16 + Math.min(word! * text, left / parts!);
+  const units: Record<string, number> = { px: 1, rem: 16, em: text, "%": inner / 100 };
+  const sum = value
+    .replaceAll("var(--_segment-pad)", `${pad}px`)
+    .replace(/([\d.]+)(px|rem|em|%)/g, (_, n, unit) => String(Number(n) * units[unit]!))
+    .replace(/\b(min|max)\(/g, "Math.$1(")
+    .replace("calc(", "(");
+  expect(sum, value).toMatch(/^(?:Math\.(?:min|max)|[\d.e\s,()*/+-])+$/);
+  return Number(new Function(`return ${sum}`)());
 }
 
 /** The width each segment ends up with. */
@@ -95,16 +95,44 @@ describe("the room of a stretched segment", () => {
   it.each([
     ["two words of twenty letters", ["Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner"], 340, 14],
     ["dense, on the narrowest phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 278, 13],
+    ["in a card on the narrowest phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 245, 14],
     ["one after the other", ["Keiner", "Zuwendungsbestätigung", "Monatlich", "Alle"], 340, 14],
-  ])("only the longest words are divided: %s", (_, labels, inner, text) => {
+  ])("a word that no rule divides stays whole: %s", (_, labels, inner, text) => {
     const drawing = { inner, pad: text === 13 ? 12 : 8, text };
     const widths = resolve(segmentRooms(segments(...labels)), drawing);
-    const longest = Math.max(...labels.map((label) => label.length));
     labels.forEach((label, i) => {
-      const need = wordRoom(label) * text + 2 * drawing.pad;
-      if (label.length === longest) expect(widths[i], label).toBeLessThan(need);
-      else expect(widths[i], label).toBeGreaterThanOrEqual(need - 0.01);
+      const need = wordRoom(label) * text;
+      const has = widths[i]! - 2 * drawing.pad;
+      if (label.length < 14) return expect(has, label).toBeGreaterThanOrEqual(need - 0.01);
+      expect(has, label).toBeLessThan(need);
+      // Room for its longer half: "Viertel-jährlich".
+      expect(has, label).toBeGreaterThanOrEqual(need * 0.55);
     });
+  });
+
+  it("two words that are divided have the same room, whichever is longer", () => {
+    const labels = segments("Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner");
+    const [a, b] = resolve(segmentRooms(labels), { inner: 340, pad: 8 });
+    expect(a).toBeCloseTo(b!, 6);
+  });
+
+  it("where nothing is divided, the shorter words come first", () => {
+    const labels = segments("Überweisung", "Bar", "Lastschrift");
+    const drawing = { inner: 190, pad: 8 };
+    const [transfer, cash, debit] = resolve(segmentRooms(labels), drawing);
+    expect(cash! - 16).toBeGreaterThanOrEqual(wordRoom("Bar") * 14 - 0.01);
+    expect(transfer).toBeCloseTo(debit!, 6);
+  });
+
+  it("a soft hyphen divides a word of any length", () => {
+    const [plain] = segmentRooms(segments("Mitgliedschaft", "Beitragsfrei"));
+    const [, soft] = segmentRooms(segments("Mitgliedschaft", "Beitrags\u00adfrei"));
+    expect(plain).not.toBe(soft);
+    const [, free] = resolve(segmentRooms(segments("Bar", "Beitrags\u00adfrei", "Lastschrift")), {
+      inner: 230,
+      pad: 8,
+    });
+    expect(free! - 16).toBeLessThan(wordRoom("Beitragsfrei") * 14);
   });
 
   it("a glyph asks for its own place", () => {
