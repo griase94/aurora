@@ -2801,6 +2801,10 @@ const barParts = (page: Page) =>
     const home = row.querySelector('[data-slot="app-shell-home"]');
     return {
       count: parts.length,
+      // How far the lowest part stands under the highest: nothing in one row.
+      drop:
+        Math.max(...parts.map((r) => r.top + r.bottom)) / 2 -
+        Math.min(...parts.map((r) => r.top + r.bottom)) / 2,
       height: Math.round(row.getBoundingClientRect().height),
       overlap,
       outside: Math.max(
@@ -2872,7 +2876,9 @@ for (const navigation of ["drawer", "auto"])
     await page.evaluate(
       () => (document.documentElement.style.fontSize = "200%"),
     );
-    await expect.poll(async () => (await barParts(page)).height).not.toBe(56);
+    await expect
+      .poll(async () => (await barParts(page)).drop)
+      .toBeGreaterThan(44);
     await expectBar(page, null);
   });
 

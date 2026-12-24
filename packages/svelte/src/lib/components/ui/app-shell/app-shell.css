@@ -703,6 +703,10 @@
     [data-slot="app-shell-scope"] > * {
       min-inline-size: 0;
       max-inline-size: 100%;
+    }
+
+    /* The control itself: on a box around it the cut would take the sides of its focus ring. */
+    [data-slot="app-shell-scope"] > :is(button, a) {
       overflow-x: clip;
     }
   }
