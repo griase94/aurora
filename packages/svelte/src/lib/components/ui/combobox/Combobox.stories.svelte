@@ -46,7 +46,7 @@
 			{ keys: "Escape", effect: "Closes the list without closing the sheet or dialog beneath it.", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "only", classes: "FIELD_CLASS + h-auto, at least h-control-md (44px), grows to two lines below sm; search h-control-md, option min-h-option, list max-h-64", guard: "packages/svelte/src/lib/components/ui/combobox/combobox.test.ts" },
+			{ size: "only", classes: "FIELD_CLASS + h-auto, at least h-control-md (44px), grows to two lines below sm; search h-control-md, option min-h-option, list at most 16rem and the room beside the field", guard: "packages/svelte/src/lib/components/ui/combobox/combobox.test.ts" },
 		],
 		tokens: ["--field-edge", "--card", "--ring", "--elev-3", "--sev-critical-accent", "--primary-text", "--placeholder"],
 		related: ["Components/Fields/Select", "Components/Fields/FieldGroup", "Components/Choice/FilterChips"],
