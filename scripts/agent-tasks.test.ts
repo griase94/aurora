@@ -22,6 +22,8 @@ import {
   privateConfig,
 } from "../apps/docs/scripts/private-names.mjs";
 import {
+  copyToolkit,
+  helpers,
   isCopy,
   loadTasks,
   rates,
@@ -79,6 +81,32 @@ describe("agent tasks", () => {
       .map((e) => join(e.parentPath, e.name))
       .filter((p) => found.some((re) => re.test(readFileSync(p, "utf8"))));
     expect(hits).toEqual([]);
+  });
+});
+
+// A task plants its defect in the library's own files. When one of them is
+// rewritten the task no longer starts, and nobody notices before the next run.
+describe("a library task still fits the library", async () => {
+  const toolkit = (await loadTasks()).filter((t) => t.side === "toolkit");
+  it.each(toolkit.map((t) => [t.id, t] as const))("%s", (_, task) => {
+    const dir = mkdtempSync(join(tmpdir(), "agent-tasks-fit-"));
+    try {
+      copyToolkit(dir, "HEAD");
+      const h = helpers(dir);
+      task.seed?.(h);
+      // The answer up to its first command: that needs an install, and `prove` runs it.
+      const command = new Error("a command");
+      const run = () => {
+        throw command;
+      };
+      try {
+        task.solve({ ...h, run });
+      } catch (error) {
+        if (error !== command) throw error;
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

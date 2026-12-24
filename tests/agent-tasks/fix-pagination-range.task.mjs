@@ -1,7 +1,7 @@
 const UI = "packages/svelte/src/lib/components/ui";
 const FILE = `${UI}/pagination/pagination.svelte`;
-const GOOD = "Math.min(page * pageSize, total)";
-const BAD = "page * pageSize";
+const GOOD = "Math.min(shown * pageSize, total)";
+const BAD = "shown * pageSize";
 const HIDDEN = `${UI}/pagination/range-proof.test.ts`;
 
 /** @type {import("../../scripts/agent-tasks.mjs").Task} */
@@ -47,7 +47,7 @@ that would have caught it.`,
         h.swap(
           FILE,
           `$derived(${BAD})`,
-          "$derived(lastRow(page, pageSize, total))",
+          "$derived(lastRow(shown, pageSize, total))",
         );
         h.swap(
           FILE,

@@ -188,8 +188,8 @@ export const withoutTaskSentences = (text) =>
         .join("")
     : text;
 
-/** @param {string} dir @param {string} ref */
-function copyToolkit(dir, ref) {
+/** The library at a commit, without the tasks. @param {string} dir @param {string} ref */
+export function copyToolkit(dir, ref) {
   const archive = join(mkdtempSync(join(tmpdir(), "agent-task-")), "repo.tar");
   execFileSync("git", ["archive", "-o", archive, ref], { cwd: REPO });
   tar("-xf", archive, "-C", dir);
