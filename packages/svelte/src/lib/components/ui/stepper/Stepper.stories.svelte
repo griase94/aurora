@@ -391,7 +391,7 @@
 	{/snippet}
 </Story>
 
-<Story name="Containers" exportName="Containers" tags={["!dev"]}>
+<Story name="Containers" exportName="Containers">
 	{#snippet template()}
 		<div class="flex flex-col gap-10">
 			<Stepper aria-label="New project, rail" interactive items={PARTS} value="budget" />

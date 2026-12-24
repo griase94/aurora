@@ -37,7 +37,7 @@
 	} = $props();
 
 	provideAurora(() => ({ locale, messages: pack }));
-	// svelte-ignore state_referenced_locally -- the caller's first value
+	// svelte-ignore state_referenced_locally
 	let held = $state(value);
 </script>
 
