@@ -3,19 +3,10 @@
     "story": "components-page-frames-formfooter--*",
     "rule": "row-fill",
     "part": "field-group > input · div",
-    "max": 199,
-    "kind": "known",
-    "reason": "The example gives the field a width of its own inside a stacked form.",
-    "owner": "fields"
-  },
-  {
-    "story": "components-page-frames-formfooter--*",
-    "rule": "row-fill",
-    "part": "field-group > select · select",
-    "max": 103,
+    "max": 97,
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
     "owner": "fields",
-    "widths": [320, 390]
+    "widths": [768, 1440, 3440]
   }
 ]

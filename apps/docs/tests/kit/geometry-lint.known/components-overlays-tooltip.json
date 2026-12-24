@@ -5,7 +5,7 @@
     "part": "button · button",
     "max": 5,
     "kind": "known",
-    "reason": "The two triggers are 40 and 44 px high on a phone.",
+    "reason": "The two triggers side by side differ in height, 40 and 44 px.",
     "owner": "overlays",
     "widths": [768, 1440, 3440]
   }

@@ -16,7 +16,8 @@ import {
 const GLYPH =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h16"/></svg>';
 const BASE = `*{box-sizing:border-box} body{margin:0;padding:24px;font:16px/24px sans-serif;color:#111;background:#fff}
-  button{font:inherit;color:inherit;border:1px solid #888;background:#fff;border-radius:8px;height:44px;padding:0 16px}`;
+  button{font:inherit;color:inherit;border:1px solid #888;background:#fff;border-radius:8px;height:44px;padding:0 16px}
+  input{font-family:inherit}`;
 const LONG = "Ein langer Satz, der nicht in sein kleines Feld passt";
 
 type Case = {
@@ -257,7 +258,7 @@ const CASES: Case[] = [
     keeps: "",
   },
   {
-    rule: "pinned-ground",
+    rule: "pinned-gap",
     name: "rows that go by in a gap above a bar",
     page: (part) =>
       `<div style="position:sticky;top:0;height:48px;background:#fff;${part}"><b>Kunden</b></div>${"<p>Eine Zeile, die darunter durchläuft.</p>".repeat(60)}`,
@@ -265,7 +266,7 @@ const CASES: Case[] = [
     keeps: "",
   },
   {
-    rule: "pinned-ground",
+    rule: "pinned-gap",
     name: "a bar below a caption, scrolled close to the edge and not pinned yet",
     page: (part) =>
       `<div style="height:300px;overflow-y:auto"><div style="height:1300px;line-height:20px"><div style="height:345px"></div><div>Zweite Liste</div><div style="position:sticky;height:48px;background:#fff;${part}"><b>Kunden</b></div>${"<div>Eine Zeile, die darunter durchläuft.</div>".repeat(40)}</div></div>`,
@@ -286,6 +287,22 @@ const CASES: Case[] = [
     page: (part) => `<p style="${part}">Gespeichert</p>`,
     breaks: "font-family:system-ui",
     keeps: "font-family:ui-monospace,monospace",
+  },
+  {
+    rule: "typeface",
+    name: "a field that keeps the system's typeface",
+    page: (part) =>
+      `<input aria-label="Name" value="Erika" style="width:100%;height:44px;${part}">`,
+    breaks: "font-family:system-ui",
+    keeps: "font-family:inherit",
+  },
+  {
+    rule: "figure-cut",
+    name: "a small amount with its currency, and a time without one",
+    page: (part) =>
+      `<p style="width:40px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis" title="ganz">${part}</p>`,
+    breaks: "12.50 CHF",
+    keeps: "09.30 Uhr",
   },
 ];
 

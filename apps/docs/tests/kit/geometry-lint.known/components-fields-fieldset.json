@@ -3,9 +3,30 @@
     "story": "components-fields-fieldset--*",
     "rule": "row-fill",
     "part": "field > input · div",
+    "max": 263,
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-fields-fieldset--*",
+    "rule": "row-fill",
+    "part": "field > input · div",
+    "max": 481,
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields",
+    "widths": [768]
+  },
+  {
+    "story": "components-fields-fieldset--*",
+    "rule": "row-fill",
+    "part": "field > input · div",
     "max": 1065,
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
-    "owner": "fields"
+    "owner": "fields",
+    "widths": [1440, 3440]
   }
 ]

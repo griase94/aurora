@@ -13,9 +13,30 @@
     "story": "components-fields-moneyfield--*",
     "rule": "row-fill",
     "part": "money-field > smart-shell · div",
+    "max": 65,
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields",
+    "widths": [320]
+  },
+  {
+    "story": "components-fields-moneyfield--*",
+    "rule": "row-fill",
+    "part": "money-field > smart-shell · div",
+    "max": 135,
+    "kind": "known",
+    "reason": "The example gives the field a width of its own inside a stacked form.",
+    "owner": "fields",
+    "widths": [390]
+  },
+  {
+    "story": "components-fields-moneyfield--*",
+    "rule": "row-fill",
+    "part": "money-field > smart-shell · div",
     "max": 225,
     "kind": "known",
     "reason": "The example gives the field a width of its own inside a stacked form.",
-    "owner": "fields"
+    "owner": "fields",
+    "widths": [768, 1440, 3440]
   }
 ]

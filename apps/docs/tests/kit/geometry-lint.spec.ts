@@ -14,11 +14,12 @@
  * turns a rule off for a story.
  *
  * WHERE IT RUNS. The tag `@geometry` keeps it out of the shards of a pull
- * request (run-kit-tests.sh): it opens every story and has a night job of its
- * own. Name it and it runs: `pnpm kit:test geometry-lint.spec.ts -g
+ * request (run-kit-tests.sh): it opens every story and is meant for the night.
+ * Name it and it runs: `pnpm kit:test geometry-lint.spec.ts -g
  * "Components/Feedback/Toast"`. In the run of a pull request what it finds is
  * a warning: two open pull requests then never wait for each other over a line
- * of the list.
+ * of the list. A pull request that changes this file measures every eighth page:
+ * the whole sweep takes longer than its job may.
  *
  * GEOMETRY_DUMP=<dir> writes every finding, excused or not, as JSON.
  */
@@ -103,10 +104,17 @@ async function settled(page: Page, id: string): Promise<void> {
   const drawn = (await page.evaluate(`({
     failed: document.body.classList.contains("sb-show-errordisplay"),
     phase: window.__STORYBOOK_PREVIEW__?.currentRender?.phase,
-    parts: document.querySelectorAll("#storybook-root > *").length +
-      [...document.body.children].filter((el) =>
+    parts: [
+      ...document.querySelectorAll("#storybook-root *"),
+      ...[...document.body.children].filter((el) =>
         !/^(SCRIPT|STYLE|LINK)$/.test(el.tagName) && !/^storybook-/.test(el.id) &&
-        !(typeof el.className === "string" && el.className.startsWith("sb-"))).length,
+        !el.matches("[data-slot=announcer], [data-bits-announcer]") &&
+        !(typeof el.className === "string" && el.className.startsWith("sb-")))
+        .flatMap((el) => [el, ...el.querySelectorAll("*")]),
+    ].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    }).length,
     theme: document.documentElement.getAttribute("data-theme"),
   })`)) as { failed: boolean; phase?: string; parts: number; theme: string };
   expect(drawn.failed, `story ${id} did not render`).toBe(false);
@@ -165,7 +173,8 @@ test.describe("Geometry of every story", { tag: "@geometry" }, () => {
     expect(lost.map((e) => `${e.story} ${e.widths ?? ""}`)).toEqual([]);
   });
 
-  for (const [title, stories] of BY_TITLE) {
+  const pages = [...BY_TITLE].filter((_, i) => !REPORT_ONLY || i % 8 === 0);
+  for (const [title, stories] of pages) {
     test(`${title} · geometry at every width`, async ({ page }) => {
       test.setTimeout(30_000 + stories.length * 30_000);
       const nav = new StoryNavigator(page);

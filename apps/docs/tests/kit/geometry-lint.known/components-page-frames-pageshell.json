@@ -12,11 +12,31 @@
     "story": "components-page-frames-pageshell--*",
     "rule": "text-clip",
     "part": "page-shell-column > page-shell-content · td",
+    "max": 64,
+    "kind": "known",
+    "reason": "The example's table is cut on a phone.",
+    "owner": "shell",
+    "widths": [320]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "text-clip",
+    "part": "page-shell-column > page-shell-content · td",
     "max": 121,
     "kind": "known",
     "reason": "The example's table is cut on a phone.",
     "owner": "shell",
-    "widths": [320, 390]
+    "widths": [390]
+  },
+  {
+    "story": "components-page-frames-pageshell--*",
+    "rule": "text-clip",
+    "part": "page-shell-column > page-shell-content · th",
+    "max": 31,
+    "kind": "known",
+    "reason": "The example's table is cut on a phone.",
+    "owner": "shell",
+    "widths": [320]
   },
   {
     "story": "components-page-frames-pageshell--*",
@@ -26,6 +46,6 @@
     "kind": "known",
     "reason": "The example's table is cut on a phone.",
     "owner": "shell",
-    "widths": [320, 390]
+    "widths": [390]
   }
 ]

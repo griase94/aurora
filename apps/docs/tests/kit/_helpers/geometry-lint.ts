@@ -26,7 +26,8 @@ export const GEOMETRY_RULES = {
   "text-clip": "text is cut without an ellipsis or a title",
   "figure-cut": "an amount is cut; a cut amount is a wrong amount",
   covered: "a control lies under something else, a tap hits the wrong thing",
-  "pinned-ground": "text can be read through a pinned bar or in a gap above it",
+  "pinned-ground": "text can be read through a pinned bar",
+  "pinned-gap": "rows go by in a gap above a pinned bar",
   "row-fill": "a control in a stacked form ends before its column does",
   "row-height": "neighbours in one row differ in height",
   "row-line": "neighbours of one height stand on different lines",
@@ -479,9 +480,10 @@ export const lintGeometry = async ({
     }
   }
   // 1.234,56 · 12.500 · 1'234'567.89: digits in groups or with two decimals,
-  // and any number beside its currency. Never a date: 24.12.2026 goes on.
+  // and any number beside its currency. Two digits, a point and two digits
+  // alone are as likely a day or a time, so they need their currency.
   const amount = (text: string) =>
-    /(?<![\d.,'’])(\d{1,3}(?:[.,'’\u00a0\u202f]\d{3})+(?:[.,]\d{1,3})?|\d+[.,]\d{2})(?!\d|[.,'’]\d|\.)/.test(
+    /(?<![\d.,'’])(\d{1,3}(?:[.,'’\u00a0\u202f]\d{3})+(?:[.,]\d{1,3})?|\d+,\d{2}|\d{3,}\.\d{2})(?!\d|[.,'’]\d|\.)/.test(
       text,
     ) ||
     /(?:[€$£¥]|\b(?:EUR|CHF|USD|GBP))\s?[-+−]?\d|\d\s?(?:[€$£¥]|(?:EUR|CHF|USD|GBP)\b)/.test(
@@ -771,7 +773,7 @@ export const lintGeometry = async ({
   }
 
   // --- pinned bars -----------------------------------------------------------
-  if (wants("pinned-ground")) {
+  if (wants("pinned-ground") || wants("pinned-gap")) {
     const bars = all.filter((el) => {
       const s = css(el);
       if (s.position !== "sticky" && s.position !== "fixed") return false;
@@ -836,12 +838,11 @@ export const lintGeometry = async ({
                 (Math.max(above.top, edge) + Math.min(above.bottom, b.top)) / 2;
               if (document.elementFromPoint(x, y) === el) {
                 report(
-                  "pinned-ground",
+                  "pinned-gap",
                   bar,
                   `"${node.data.trim().slice(0, 24)}" shows in the ${round(strip)} px above it`,
                   strip,
                 );
-                break;
               }
             }
           }
@@ -1074,18 +1075,24 @@ export const lintGeometry = async ({
   // --- typeface --------------------------------------------------------------
   if (wants("typeface")) {
     // A library's own sheet sets a face on its root, or a native control keeps
-    // the system's. Code is monospaced on purpose.
+    // the system's: a field's words are no text node, so it is asked itself.
+    // Code is monospaced on purpose.
     const face = (el: Element) =>
       css(el)
         .fontFamily.split(",")[0]!
         .trim()
         .replace(/^["']|["']$/g, "");
     const own = face(document.body);
-    for (const { el } of lines) {
+    const typed = all.filter((el) =>
+      el.matches(
+        "textarea, select, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden])",
+      ),
+    );
+    for (const el of [...lines.map((l) => l.el), ...typed]) {
       // A message that came and went while the rules above were looking.
       if (!el.isConnected) continue;
       const got = face(el);
-      if (got !== own && !/mono|menlo|courier/i.test(css(el).fontFamily))
+      if (got !== own && !/mono|menlo|courier/i.test(got))
         report("typeface", el, `${got}, the page is set in ${own}`);
     }
   }
