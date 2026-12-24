@@ -1,0 +1,144 @@
+import type { ComponentProps } from "svelte";
+import type { NavItem } from "@aurora/svelte/nav";
+import type { ClaimRules, Rule } from "./claim-rules.js";
+import type Settings from "./Settings.svelte";
+
+type Props = ComponentProps<typeof Settings>;
+
+const areas: NavItem[] = [
+  {
+    id: "organisation",
+    label: "Organisation",
+    href: "/settings/organisation",
+  },
+  { id: "members", label: "People and roles", href: "/settings/people" },
+  { id: "claims", label: "Claims", href: "/settings/claims" },
+  { id: "account", label: "Bank account", href: "/settings/bank-account" },
+  { id: "messages", label: "Emails", href: "/settings/emails" },
+  { id: "export", label: "Export", href: "/settings/export" },
+];
+
+const strict: ClaimRules = {
+  receiptRequired: false,
+  categoryRequired: true,
+  latestAfterDays: 90,
+  secondApprovalFromCents: 100_000,
+  payoutDay: "weekly",
+  tellClaimant: true,
+  formOpen: true,
+};
+const loose: ClaimRules = {
+  receiptRequired: false,
+  categoryRequired: false,
+  latestAfterDays: null,
+  secondApprovalFromCents: null,
+  payoutDay: "monthly",
+  tellClaimant: false,
+  formOpen: true,
+};
+
+/** What a post says about its rule, as a route would read it. */
+function read(rule: Rule, value: string): Partial<ClaimRules> {
+  if (rule === "payoutDay") return { [rule]: value };
+  if (rule === "latestAfterDays" || rule === "secondApprovalFromCents")
+    return { [rule]: value === "none" ? null : Number(value) };
+  return { [rule]: value === "on" };
+}
+
+/**
+ * Props for every state the manifest lists. `demo.go` shows another state in
+ * place, the way a form action's answer would: the Atlas has no server.
+ */
+export function states(demo: {
+  go: (state: string) => void;
+}): Record<string, Props> {
+  /** The rules after a save on this page: every state shows them from then on. */
+  let saved: ClaimRules | undefined;
+  /** A state with rules of its own; a save goes on to `on` and shows there. */
+  const showing = (own: ClaimRules, on: string): Props => ({
+    get rules() {
+      return saved ?? own;
+    },
+    areas,
+    url: new URL("https://app.example/settings/claims"),
+    organisation: "Moss & Lantern",
+    waiting: 17,
+    formHref: "#claim-form",
+    onsave: (rule, event) => {
+      event.preventDefault();
+      const post = new FormData(event.currentTarget as HTMLFormElement);
+      saved = {
+        ...(saved ?? own),
+        ...read(rule, String(post.get("value"))),
+      };
+      demo.go(on);
+    },
+    onretry: () => demo.go("default"),
+  });
+  const base = showing(strict, "loose");
+  return {
+    default: base,
+    loose: showing(loose, "default"),
+    saving: { ...base, rules: strict, saving: ["receiptRequired"] },
+    refused: {
+      ...base,
+      rules: strict,
+      refusal: {
+        ok: false,
+        rule: "categoryRequired",
+        message:
+          "This was not saved: 3 categories have no account yet. Give each one an account first.",
+      },
+    },
+    editing: { ...base, rules: strict, edit: "payoutDay" },
+    "value-refused": {
+      ...base,
+      rules: strict,
+      refusal: {
+        ok: false,
+        rule: "secondApprovalFromCents",
+        value: "500000",
+        message:
+          "The statutes ask for two people from €2,500.00 on. Choose that amount or a smaller one.",
+      },
+    },
+    closed: showing({ ...strict, formOpen: false }, "default"),
+    "read-only": {
+      ...base,
+      rules: strict,
+      changedBy: ["Imani Rookwood", "Mateus Quillfeather"],
+    },
+    loading: { ...base, rules: undefined },
+    error: {
+      ...base,
+      rules: undefined,
+      problem: {
+        title: "The rules did not load",
+        description:
+          "The connection dropped. The rules themselves stay as they are.",
+      },
+    },
+    long: {
+      ...base,
+      rules: {
+        ...strict,
+        latestAfterDays: 1_095,
+        secondApprovalFromCents: 128_499_000,
+        payoutDay: "monthly",
+      },
+      organisation:
+        "Moss & Lantern Association for Workshops, Repairs and Neighbourhood Learning",
+      changedBy: [
+        "Maximiliane Ottilie Hohenfels-Wintersteiger",
+        "Imani Rookwood",
+        "Mateus Quillfeather",
+      ],
+      refusal: {
+        ok: false,
+        rule: "tellClaimant",
+        message:
+          "This was not saved: the email account notifications@moss-and-lantern-association.example no longer accepts the password that is stored for it.",
+      },
+    },
+  };
+}

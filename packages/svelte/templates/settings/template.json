@@ -1,0 +1,257 @@
+{
+  "$schema": "../template.schema.json",
+  "id": "settings",
+  "title": "Settings",
+  "purpose": "Change the rules an app works by: a switch that saves at once, a value that is changed in a dialog, and the one act with consequences.",
+  "status": "beta",
+  "frame": "app",
+  "useWhen": [
+    "Somebody decides how the app behaves for everyone: rules, defaults, who gets which message.",
+    "The page is read far more often than changed, and each rule stands on its own."
+  ],
+  "keywords": [
+    "settings",
+    "preferences",
+    "rules",
+    "configuration",
+    "admin",
+    "switch",
+    "toggle",
+    "policy",
+    "options",
+    "save at once"
+  ],
+  "adapt": [
+    {
+      "place": "`claim-rules.ts`",
+      "change": "The app's own rules, what each one can be, and the words its values read as on the page. A rule that is on or off becomes a switch by itself, any other needs a line in VALUE."
+    },
+    {
+      "place": "The sections in the markup",
+      "change": "A section for each thing a person thinks of, two to four rules in each, named by what it is about and not by where it is stored. Each rule says in one line what it does to people."
+    },
+    {
+      "place": "The dialog's body",
+      "change": "A choice from a few posts as it stands; a rule with a value of another kind gets its field here, like the amount of the second approval."
+    },
+    {
+      "place": "The last section, with ConfirmDialog",
+      "change": "The one act that stops something for everyone. Its question says what happens and what stays. A settings page without such an act drops the section."
+    },
+    {
+      "place": "`areas` and `navLabel`",
+      "change": "The app's own areas of the settings. With a single area drop `nav` and `navLabel`: the page is then the column alone."
+    }
+  ],
+  "notFor": [
+    {
+      "case": "A record of the app is edited, with fields that belong together and one save for all of them.",
+      "instead": "form-sectioned"
+    },
+    {
+      "case": "A person fills in something once and sends it.",
+      "instead": "public-submission"
+    }
+  ],
+  "files": [
+    {
+      "path": "Settings.svelte",
+      "role": "screen"
+    },
+    {
+      "path": "claim-rules.ts",
+      "role": "module"
+    },
+    {
+      "path": "fixtures.ts",
+      "role": "fixtures"
+    }
+  ],
+  "entries": [
+    "@aurora/svelte/a11y",
+    "@aurora/svelte/button",
+    "@aurora/svelte/callout",
+    "@aurora/svelte/classes",
+    "@aurora/svelte/confirm-dialog",
+    "@aurora/svelte/context",
+    "@aurora/svelte/dialog",
+    "@aurora/svelte/empty-state",
+    "@aurora/svelte/field",
+    "@aurora/svelte/field-group",
+    "@aurora/svelte/money-display",
+    "@aurora/svelte/money-field",
+    "@aurora/svelte/nav",
+    "@aurora/svelte/page-header",
+    "@aurora/svelte/page-shell",
+    "@aurora/svelte/radio-group",
+    "@aurora/svelte/side-nav",
+    "@aurora/svelte/skeleton",
+    "@aurora/svelte/switch"
+  ],
+  "data": [
+    {
+      "prop": "rules",
+      "type": "ClaimRules | undefined",
+      "meaning": "The rules as they stand; `undefined` while they load. Every answer brings a new object: by that the screen knows a save went through."
+    },
+    {
+      "prop": "areas",
+      "type": "NavItem[]",
+      "meaning": "The areas of the settings, this one among them: a column beside the page from 56rem, a line that opens above it on a phone."
+    },
+    {
+      "prop": "url",
+      "type": "URL",
+      "meaning": "The page's own address; it picks the current area. Without it the address of the context's router is taken."
+    },
+    {
+      "prop": "organisation",
+      "type": "string",
+      "meaning": "Whom the rules are for; said under the heading."
+    },
+    {
+      "prop": "changedBy",
+      "type": "string[]",
+      "meaning": "Who may change the rules, when the person signed in may not: every rule then shows how it stands and offers nothing. Leave it out for somebody who may."
+    },
+    {
+      "prop": "waiting",
+      "type": "number",
+      "meaning": "How many claims wait right now; said before the form is closed."
+    },
+    {
+      "prop": "saving",
+      "type": "Rule[]",
+      "meaning": "The rules whose save is on its way. Each saves by itself, so there can be several. Take a rule out once its answer stands on the page."
+    },
+    {
+      "prop": "refusal",
+      "type": "RuleRefusal | null",
+      "meaning": "The last save the server refused: the rule, the reason in words, and for a rule with a value what was posted. A switch turns back and says why under it; a value's dialog stays open or opens again. Give each refusal an object of its own; one the reader has answered with another try is no longer shown."
+    },
+    {
+      "prop": "problem",
+      "type": "{ title: string; description: string } | null",
+      "meaning": "The rules did not load; the screen says so in words and offers to try again."
+    },
+    {
+      "prop": "edit",
+      "type": "ValueRule",
+      "meaning": "The page opens with this rule's dialog, for a link that leads straight to it. It is read once, when the rules stand on the page."
+    },
+    {
+      "prop": "formHref",
+      "type": "string",
+      "meaning": "The public form the rules are for."
+    },
+    {
+      "prop": "formActions",
+      "type": "{ save: string }",
+      "meaning": "Where every save posts, with `rule` and `value`: `on` or `off`, a choice's value, an amount in cents, or `none`. The route changes that rule and no other, checks again who is asking, and answers with all of them."
+    },
+    {
+      "prop": "onsave",
+      "type": "(rule: Rule, event: SubmitEvent) => void",
+      "meaning": "Called before a save posts; `event.preventDefault()` takes it over. An app that enhances the posts puts the rule into `saving` here: without it a post loads the page again after every switch. The focus stays on the switch, or goes back to the row the dialog was opened from, so nothing may move it afterwards: in SvelteKit load the page's data again (`invalidateAll`) after a save that went through and stop there, because `applyAction`, which `use:enhance` calls by default, resets the focus as after a navigation."
+    },
+    {
+      "prop": "onretry",
+      "type": "() => void",
+      "meaning": "Loads the rules again after they failed. Without it the page's address is fetched afresh."
+    }
+  ],
+  "states": [
+    {
+      "id": "default",
+      "title": "The rules as they stand",
+      "note": "Three switches, three values and the one act with consequences. Everything works: a change shows in its row."
+    },
+    {
+      "id": "loose",
+      "title": "Few rules",
+      "note": "The same page with every rule at its other end: Never, No limit, switches off."
+    },
+    {
+      "id": "saving",
+      "title": "A save on its way",
+      "note": "The switch says so itself and takes no second press; every other rule can be changed meanwhile."
+    },
+    {
+      "id": "refused",
+      "title": "A switch refused",
+      "note": "The switch stands where the server left it, with the reason under it."
+    },
+    {
+      "id": "editing",
+      "title": "Changing a value",
+      "note": "The choices with what each one means. Docked on a phone, centred from 40rem."
+    },
+    {
+      "id": "value-refused",
+      "title": "A value refused",
+      "note": "The dialog is still open, with the reason above and the amount as it was typed."
+    },
+    {
+      "id": "closed",
+      "title": "The form is closed",
+      "note": "The section says what whoever opens the form reads, and opening it again asks nothing."
+    },
+    {
+      "id": "read-only",
+      "title": "Only to look at",
+      "note": "Somebody who may not change the rules sees how each one stands, and who can change it."
+    },
+    {
+      "id": "loading",
+      "title": "Loading",
+      "note": "The heading stands; sections and rows hold their room."
+    },
+    {
+      "id": "error",
+      "title": "Load failed",
+      "note": "The rules did not load: the reason in words, and one way to try again."
+    },
+    {
+      "id": "long",
+      "title": "Long content",
+      "note": "A long name, a very large amount, three people who can change the rules and a reason over several lines."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "save",
+      "question": "When does a change count?",
+      "default": "Each rule saves by itself: a switch at once, a value with the dialog's button. The page has no save button that could be forgotten.",
+      "options": [
+        "Each rule by itself",
+        "One button for the whole page: start from form-sectioned"
+      ]
+    },
+    {
+      "id": "value",
+      "question": "Where is a value changed?",
+      "default": "In a dialog, with what each choice means. The row shows the value and stays calm.",
+      "options": [
+        "In a dialog",
+        "In the row itself, for a value that affects only the person who changes it"
+      ]
+    },
+    {
+      "id": "locked",
+      "question": "What does somebody see who may not change the rules?",
+      "default": "Every rule as it stands, without anything to press, and who can change it.",
+      "options": ["All of it, to look at", "Not this page"]
+    },
+    {
+      "id": "consequence",
+      "question": "Which change asks first?",
+      "default": "Only the one that stops something for everyone. Everything else can be turned back as easily as it was turned."
+    }
+  ],
+  "gaps": [
+    {
+      "what": "A settings row with a value: the switch has a row layout, but no part shows a rule with its value and a way to change it, and no part shows a rule that cannot be changed.",
+      "standIn": "A grid of the rule, its value and a button, with the text sizes and the height of the switch's row."
+    }
+  ]
+}
