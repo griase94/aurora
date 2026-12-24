@@ -13,12 +13,18 @@ import type {
 } from "./direction.js";
 /** @deprecated Use `ui/date-field` DateField with `size="hero"`. */
 import DateField, { type DateFieldProps } from "./DateField.svelte";
-import SignCaption, { type SignCaptionProps } from "./SignCaption.svelte";
+import SignCaption, {
+  signCaptionText,
+  type SignCaptionProps,
+} from "./SignCaption.svelte";
 import HeroPair, {
   HERO_PAIR_LAYOUT,
   HERO_PAIR_COLUMNS,
   type HeroPairLayout,
 } from "./HeroPair.svelte";
+
+// The family, for `useMessages`: the words `signCaptionText` takes.
+export { signCaptionMessages } from "./messages.js";
 
 export {
   AmountField,
@@ -27,6 +33,7 @@ export {
   DateField,
   HeroPair,
   SignCaption,
+  signCaptionText,
   type SignCaptionProps,
   type SignCaptionDirection,
   type SignCaptionType,

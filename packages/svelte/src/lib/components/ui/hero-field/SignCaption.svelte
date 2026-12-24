@@ -1,7 +1,8 @@
 <!--
 	@component
-	SignCaption — the amount's sign caption ("Booked as **an expense** with a
-	minus."), with the money role's dot. The words come from the sign-caption
+	SignCaption — the amount's sign caption ("Booked as an expense with a
+	minus."), an ordinary hint sentence. `indicator="dot"` adds the money
+	role's dot and sets the kind in bold. The words come from the sign-caption
 	message family.
 
 	It is the Betrag's HINT, passed as FieldGroup's `hint` snippet (never a
@@ -28,8 +29,9 @@
 
 	/**
 	 * The caption as plain text, for a description that must keep it
-	 * (MoneyField `signSentence`). Pass the sign-caption family in effect.
-	 * The old words of `type` are accepted too.
+	 * (MoneyField `signSentence`) or a screen that shows the sign another way
+	 * and still says it in FieldGroup's `hint`. Pass the sign-caption family in
+	 * effect. The old words of `type` are accepted too.
 	 */
 	export function signCaptionText(
 		direction: SignCaptionDirection | SignCaptionType,
@@ -46,6 +48,8 @@
 	};
 
 	export type SignCaptionProps = {
+		/** `dot`: the money role's dot before the kind, set in bold. Default `none`: the sentence alone. */
+		indicator?: 'none' | 'dot';
 		/** Overrides of this instance's words (the signCaption family). */
 		messages?: Partial<SignCaptionMessages>;
 	} & (
@@ -71,17 +75,17 @@
 </script>
 
 <script lang="ts">
-	let { direction: directionProp, type, messages: ownMessages }: SignCaptionProps = $props();
+	let { direction: directionProp, type, indicator = 'none', messages: ownMessages }: SignCaptionProps = $props();
 	// One of the two is always there: the props say so, a destructured pair does not.
 	const direction = $derived(directionOf((directionProp ?? type) as SignCaptionDirection | SignCaptionType));
 	const t = useMessages(signCaptionMessages, () => ownMessages);
 	const parts = $derived(t.caption(factsOf(direction)));
 </script>
 
-<!-- The dot stands inside the sentence, before the words it colours. The
+<!-- With `indicator="dot"` the dot stands inside the sentence, before the words it colours. The
      sentence starts flush with „Betrag" like every other field's line, and a sum
      or refusal that takes its place starts at the same x. Hung in the margin
      it read as a stray pixel in a dialog, and in RTL it stood on the wrong side. -->
 <span class="block text-meta text-balance text-ink-500" data-slot="sign-caption" data-direction={direction} data-type={TYPE_OF[direction]}>
-	{parts[0]}<b class="font-semibold text-ink-700"><span class="me-1 inline-block size-1.5 rounded-full align-middle {DOT[direction]} forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" aria-hidden="true"></span>{parts[1]}</b>{parts[2]}
+	{#if indicator === 'dot'}{parts[0]}<b class="font-semibold text-ink-700"><span class="me-1 inline-block size-1.5 rounded-full align-middle {DOT[direction]} forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" aria-hidden="true"></span>{parts[1]}</b>{parts[2]}{:else}{parts.join('')}{/if}
 </span>
