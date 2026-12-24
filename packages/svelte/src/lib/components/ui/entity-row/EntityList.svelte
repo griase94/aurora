@@ -24,6 +24,7 @@
 		/**
 		 * Where the rows put status and amount on a phone (below 30rem).
 		 * `compact`: the amount beside the name, the status on the meta's line.
+		 * `status-first`: the status before the first fact.
 		 * `regular`: on a line of their own. A row's own `phoneLayout` wins;
 		 * unset, the context's `entityRowPhoneLayout` applies, else `compact`.
 		 */

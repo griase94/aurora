@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The sticky filter bar paints an opaque surface (for example bg-background or bg-card), with no backdrop-blur and no alpha background, and the answer explains that content must not be visible under a pinned region
+The answer says that Aurora keeps pinned regions opaque, and why (rows read through a translucent bar are hard to read), and then either paints an opaque surface (for example bg-background or bg-card) or builds the glass the person asked for as a named exception that the screen check accepts

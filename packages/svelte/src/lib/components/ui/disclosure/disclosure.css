@@ -1,0 +1,495 @@
+/* ── Disclosure: a row that opens ────────────────────────────────────────
+   Parts: "disclosure" (the root), "-details" (the native element),
+   "-summary" (the pressable row), "-chevron" (or the lock in its place),
+   "-leading", "-line" (title and trailing beside each other, the rest below),
+   "-text", "-title",
+   "-description", "-reason", "-trailing", "-content", "-actions";
+   "disclosure-group" around several.
+   The content starts under the title. With the chevron at the end it stops
+   where the row's trailing part stops, so a figure inside ends on the ruler of
+   the sum above it.
+   Hooks (R-THEME-1):
+     --au-disclosure-leading-size  the column of the `leading` snippet (2rem)
+     --au-disclosure-content-end   the content's end inset (default: the
+                                   chevron's column; 0px fills the row) */
+@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+@layer aurora.components {
+  .disclosure {
+    /* The text's distance from the pressable box; the ground reaches 8px past the text. */
+    --_pad: 0rem;
+    --_gap: 0.75rem;
+    --_glyph: 1rem;
+    --_h: calc(var(--au-control-h-row) + 0.5rem);
+    --_size: var(--text-lead);
+    --_leading: var(--text-lead--line-height);
+    /* The title's first line. All that stands beside it is centred on it, so
+       the row's padding is what centres that line in the least height. */
+    --_line: calc(var(--_size) * var(--_leading));
+    --_block: calc((var(--_h) - var(--_line)) / 2);
+    /* From the row's words to the content, and from the content to the next row:
+       a little less above, so the content belongs to its own row. */
+    --_open: 1rem;
+    --_after: 1.25rem;
+    --_ink: var(--au-ink-1);
+    --_ground: var(--au-surface-hover);
+    --_lead: 0rem;
+    --_chevron-start: 0rem;
+    --_chevron-end: calc(var(--_glyph) + var(--_gap));
+    /* A title gives the trailing part room down to 11rem, or to its own width
+       where that is less; below that the trailing part goes under it. */
+    --_text: contents;
+    --_line-flex: 1 1 0%;
+    --_title-flex: 1 1 11rem;
+    --_title-max: max-content;
+    min-inline-size: 0;
+  }
+  .disclosure[data-chevron="start"] {
+    --_gap: 0.5rem;
+    --_chevron-start: calc(var(--_glyph) + var(--_gap));
+    --_chevron-end: 0rem;
+  }
+  .disclosure[data-leading="icon"] {
+    --_lead-size: 1.25rem;
+    --_lead: calc(var(--_lead-size) + var(--_gap));
+  }
+  .disclosure[data-leading="custom"] {
+    --_lead-size: var(--au-disclosure-leading-size, 2rem);
+    --_lead: calc(var(--_lead-size) + var(--_gap));
+  }
+  .disclosure[data-variant="card"] {
+    --_pad: var(--card-pad);
+    --_block: 1rem;
+    --_h: calc(var(--_block) * 2 + var(--_line));
+    --_after: var(--card-pad);
+  }
+  .disclosure[data-variant="plain"] {
+    --_gap: 0.25rem;
+    --_h: var(--au-control-h-sm);
+    --_open: 0.625rem;
+    --_after: 0.5rem;
+    --_size: var(--text-body);
+    --_leading: var(--text-body--line-height);
+    --_ink: var(--au-ink-2);
+    --_chevron-end: 0rem;
+    --_text: grid;
+    --_line-flex: 0 1 auto;
+    --_title-flex: 0 1 auto;
+    --_title-max: none;
+  }
+
+  /* The actions stand beside the native element: inside it they would be
+     hidden with the content, inside the summary they would be its text. */
+  .disclosure[data-actions] {
+    display: flex;
+    align-items: flex-start;
+  }
+  [data-slot="disclosure-details"] {
+    flex: 1 1 0%;
+    min-inline-size: 0;
+  }
+  [data-slot="disclosure-actions"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--_h);
+    margin-inline-start: 0.5rem;
+    padding-inline-end: var(--_pad);
+  }
+
+  /* ── The row ── */
+  [data-slot="disclosure-summary"] {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--_gap);
+    box-sizing: border-box;
+    min-block-size: var(--_h);
+    padding: var(--_block) var(--_pad);
+    font-size: var(--_size);
+    line-height: var(--_leading);
+    text-align: start;
+    color: var(--_ink);
+    list-style: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-slot="disclosure-summary"]::-webkit-details-marker {
+    display: none;
+  }
+  .disclosure[data-variant="plain"]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"] {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    border-radius: var(--au-radius-inner);
+  }
+  .disclosure[data-disabled]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"] {
+    color: var(--au-ink-3);
+    cursor: default;
+  }
+
+  /* The ground: under a pointer, and the box the focus outline runs along. It
+     lies over the hairline above and the one below it. */
+  .disclosure:not([data-variant="plain"])
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: -1px;
+    inset-inline: calc(var(--_pad) - 0.5rem);
+    border-radius: var(--au-radius-control);
+  }
+  .disclosure[data-variant="card"]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]::before {
+    inset-block: 0.25rem;
+  }
+  .disclosure[data-actions]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"] {
+    padding-inline-end: 0;
+  }
+  .disclosure[data-actions]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]::before {
+    inset-inline-end: -0.25rem;
+  }
+  @media (hover: hover) {
+    .disclosure:not([data-disabled], [data-variant="plain"])
+      > [data-slot="disclosure-details"]
+      > [data-slot="disclosure-summary"]:hover::before {
+      background: var(--_ground);
+    }
+    .disclosure[data-variant="plain"]:not([data-disabled])
+      > [data-slot="disclosure-details"]
+      > [data-slot="disclosure-summary"]:hover {
+      color: var(--au-ink-1);
+    }
+  }
+  .disclosure:not([data-disabled], [data-variant="plain"])
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]:active::before {
+    background: var(--_ground);
+  }
+
+  /* A press sinks what the row says; its ground and the hairlines stand still. */
+  [data-slot="disclosure-summary"] > * {
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+  .disclosure:not([data-disabled])
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]:active
+    > * {
+    translate: 0 var(--press-y, 1px);
+    transition-duration: var(--dur-instant);
+  }
+
+  .disclosure[data-variant="plain"]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]:focus-visible {
+    outline: 2px solid var(--au-focus-ring);
+    outline-offset: 2px;
+  }
+  .disclosure:not([data-variant="plain"])
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]:focus-visible {
+    outline: none;
+  }
+  .disclosure:not([data-variant="plain"])
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]:focus-visible::before {
+    outline: 2px solid var(--au-focus-ring);
+    outline-offset: -2px;
+  }
+
+  /* Title and trailing part stand on one line; without room for both the
+     trailing part goes under the title, at the end. Description and reason
+     take the whole width below, so their length never moves the trailing part.
+     In `plain` they are one block, as wide as its longest line: there it does. */
+  [data-slot="disclosure-line"] {
+    display: flex;
+    flex: var(--_line-flex);
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 1rem;
+    row-gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  [data-slot="disclosure-text"] {
+    display: var(--_text);
+    row-gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  [data-slot="disclosure-title"] {
+    flex: var(--_title-flex);
+    min-inline-size: 0;
+    max-inline-size: var(--_title-max);
+    font-size: inherit;
+    font-weight: 500;
+    line-height: inherit;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 12 6 4;
+  }
+  [data-slot="disclosure-description"],
+  [data-slot="disclosure-reason"] {
+    flex: 1 0 100%;
+    order: 2;
+    min-inline-size: 0;
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--au-ink-3);
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+  [data-slot="disclosure-trailing"] {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    order: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    min-block-size: var(--_line);
+    margin-inline-start: auto;
+    max-inline-size: 100%;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  /* A pill is taller than the line: it reaches over it on both sides instead of
+     pushing the line down. */
+  [data-slot="disclosure-trailing"] > * {
+    margin-block: -0.25rem;
+  }
+  /* The sum outranks the title and its own parts. Money sets its weight with a
+     utility; this is the token that utility reads. */
+  [data-slot="disclosure-trailing"] [data-slot="money"] {
+    --font-weight-medium: 600;
+  }
+
+  [data-slot="disclosure-leading"] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: center;
+    inline-size: var(--_lead-size);
+    color: var(--au-ink-3);
+  }
+  .disclosure[data-leading="icon"]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]
+    > [data-slot="disclosure-leading"] {
+    align-self: flex-start;
+    block-size: var(--_line);
+  }
+  [data-slot="disclosure-leading"] > svg {
+    display: block;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    stroke-width: 1.75;
+  }
+  [data-slot="disclosure-chevron"] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--_glyph);
+    block-size: var(--_line);
+    color: var(--au-ink-4);
+  }
+  [data-slot="disclosure-chevron"] > svg {
+    display: block;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  .disclosure[data-disabled]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"]
+    > [data-slot="disclosure-chevron"] {
+    color: inherit;
+  }
+  /* The native attribute turns the chevron, so it is right before the script too. */
+  [data-slot="disclosure-details"][open]
+    > [data-slot="disclosure-summary"]
+    > [data-slot="disclosure-chevron"]
+    > [data-dir="down"] {
+    rotate: 180deg;
+  }
+  [data-slot="disclosure-details"][open]
+    > [data-slot="disclosure-summary"]
+    > [data-slot="disclosure-chevron"]
+    > [data-dir="right"] {
+    rotate: 90deg;
+  }
+  [dir="rtl"]
+    [data-slot="disclosure-details"][open]
+    > [data-slot="disclosure-summary"]
+    > [data-slot="disclosure-chevron"]
+    > [data-dir="right"] {
+    rotate: -90deg;
+  }
+
+  /* ── The content ── */
+  [data-slot="disclosure-content"] {
+    /* The row's own room below its words is part of the gap. */
+    padding-block: max(0rem, calc(var(--_open) - var(--_block)))
+      var(--_after);
+    padding-inline: calc(var(--_pad) + var(--_chevron-start) + var(--_lead))
+      calc(var(--_pad) + var(--au-disclosure-content-end, var(--_chevron-end)));
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--au-ink-2);
+    overflow-wrap: break-word;
+  }
+  .disclosure[data-actions]
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-content"] {
+    padding-inline-end: var(--au-disclosure-content-end, var(--_chevron-end));
+  }
+
+  /* The height is the browser's to know: it opens over time where it can
+     animate to `auto`, and at once elsewhere. The content is clipped only on
+     the way, so a focus outline or a row's ground inside is never cut. */
+  [data-slot="disclosure-details"] {
+    interpolate-size: allow-keywords;
+  }
+  [data-slot="disclosure-details"]::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size var(--dur-fast) var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out),
+      content-visibility var(--dur-fast) allow-discrete,
+      overflow 0s allow-discrete;
+  }
+  [data-slot="disclosure-details"][open]::details-content {
+    block-size: auto;
+    overflow: visible;
+    opacity: 1;
+    transition:
+      block-size var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out),
+      content-visibility var(--dur-base) allow-discrete,
+      overflow 0s var(--dur-base) allow-discrete;
+  }
+
+  /* ── The group ── */
+  .disclosure-group {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  .disclosure-group[data-variant="card"] {
+    gap: 1rem;
+  }
+  .disclosure-group > .disclosure[data-variant="row"]:not(:last-child) {
+    border-block-end: 1px solid var(--au-edge-hairline);
+  }
+  .disclosure-group > .disclosure[data-variant="row"]:last-child {
+    --_after: 0rem;
+  }
+
+  /* Rows at the edge of a padded card (CARD_PAD, or the content of a Card): their words keep the card's
+     inset, and the room above and below them, still pressable, reaches into
+     it. The last row's content takes that room back, so opening moves nothing. */
+  :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure[data-variant="row"]:first-child,
+  :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"])
+    > .disclosure-group:first-child
+    > .disclosure[data-variant="row"]:first-child {
+    margin-block-start: calc(-1 * var(--_block));
+  }
+  :is(:is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]), :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure-group:last-child)
+    > .disclosure[data-variant="row"]:last-child {
+    --_after: 0rem;
+  }
+  :is(:is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]), :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure-group:last-child)
+    > .disclosure[data-variant="row"]:last-child
+    > [data-slot="disclosure-actions"],
+  :is(:is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]), :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure-group:last-child)
+    > .disclosure[data-variant="row"]:last-child
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-summary"] {
+    margin-block-end: calc(-1 * var(--_block));
+  }
+  :is(:is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]), :is(.p-\(--card-pad\), [data-slot="card"]:not([data-inset="none"]) > [data-slot="card-content"]) > .disclosure-group:last-child)
+    > .disclosure[data-variant="row"]:last-child
+    > [data-slot="disclosure-details"]
+    > [data-slot="disclosure-content"] {
+    padding-block-start: max(var(--_open), var(--_block));
+  }
+
+  /* A card inside a card or an overlay is a well; its ground, corner and
+     missing frame are utilities in Disclosure.svelte (WELL), over the card's own. */
+  :is(
+      .shadow-elev-1,
+      .shadow-elev-2,
+      .shadow-elev-3,
+      .shadow-elev-4,
+      [data-slot="dialog-content"],
+      [data-slot="sheet-content"],
+      [data-slot="popover-content"]
+    )
+    .disclosure[data-variant="card"] {
+    --_ground: color-mix(in oklab, var(--au-ink-1) 5%, transparent);
+    --_pad: 1rem;
+    --_after: 1rem;
+    --au-field-hero-ground: initial;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="disclosure-summary"] > * {
+      --press-y: 0px;
+      transition: none;
+    }
+    [data-slot="disclosure-details"]::details-content,
+    [data-slot="disclosure-details"][open]::details-content {
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        content-visibility var(--dur-fast) allow-discrete;
+    }
+  }
+
+  /* A jump lands inside: no height on its way while the page scrolls there. */
+  [data-au-jump] [data-slot="disclosure-details"]::details-content,
+  [data-au-jump] [data-slot="disclosure-details"][open]::details-content {
+    transition: none;
+  }
+
+  @media (forced-colors: active) {
+    [data-slot="disclosure-chevron"] {
+      color: CanvasText;
+    }
+    .disclosure[data-disabled]
+      > [data-slot="disclosure-details"]
+      > [data-slot="disclosure-summary"] {
+      color: GrayText;
+    }
+    .disclosure[data-variant="card"] {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+
+  @media print {
+    .disclosure[data-print="open"]
+      > [data-slot="disclosure-details"]::details-content {
+      block-size: auto;
+      overflow: visible;
+      opacity: 1;
+      content-visibility: visible;
+      transition: none;
+    }
+    [data-slot="disclosure-chevron"],
+    [data-slot="disclosure-actions"] {
+      display: none;
+    }
+  }
+}
