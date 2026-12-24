@@ -33,7 +33,8 @@
         "css": [
           "[data-slot=\"app-shell\"] { --au-app-shell-bar-surface: var(--au-app-shell-nav-surface, var(--au-surface-raised)); }",
           "[data-slot=\"app-shell\"][data-slot][data-slot][data-slot] [data-slot=\"app-shell-main\"] { --_page-top: 1.5rem; --_page-top-wide: 2rem; }",
-          "[data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] :is([data-slot=\"list-head-bar\"], [data-slot=\"sticky-action-bar\"]) { --au-pinned-fill: initial; }",
+          "[data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] :is([data-slot=\"list-head-bar\"], [data-slot=\"sticky-action-bar\"]) { --au-pinned-fill: initial; --au-pinned-ground: var(--au-surface-raised); }",
+          "@container app-shell (width < 40rem) { [data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] [data-sticky-footer] { --au-pinned-ground: initial; } }",
           "@container app-shell (width < 40rem) { [data-slot=\"app-shell\"][data-slot][data-slot] [data-slot=\"app-shell-main\"] [data-slot=\"selection-dock\"] { --au-pinned-fill: var(--selection-bar-bg, var(--au-surface-raised)); } }"
         ]
       },
@@ -59,7 +60,8 @@
       "was": "The sidebar had a hairline in Dark too.",
       "now": "In Dark it has none, because it is lighter than the page.",
       "keep": {
-        "css": "[data-slot=\"app-shell\"] { --au-app-shell-nav-edge: var(--au-edge-hairline); }"
+        "css": "[data-slot=\"app-shell\"] { --au-app-shell-nav-edge: var(--au-edge-hairline); }",
+        "hooks": ["--au-app-shell-nav-edge"]
       },
       "design": ["edges", "navigation"]
     },
@@ -83,7 +85,11 @@
       "was": "The current item wore the tint and the ink of `--au-current-fill` and `--au-current-ink`.",
       "now": "It wears those of a selection, `--au-selected-tint` and `--au-selected-text`.",
       "keep": {
-        "css": ":is([data-slot=\"app-shell\"], [data-slot=\"side-nav\"]) { --au-app-shell-nav-active-fill: var(--au-current-fill); --au-app-shell-nav-active-ink: var(--au-current-ink); }"
+        "css": ":is([data-slot=\"app-shell\"], [data-slot=\"side-nav\"]) { --au-app-shell-nav-active-fill: var(--au-current-fill); --au-app-shell-nav-active-ink: var(--au-current-ink); }",
+        "hooks": [
+          "--au-app-shell-nav-active-fill",
+          "--au-app-shell-nav-active-ink"
+        ]
       },
       "design": ["navigation", "colour"]
     },
