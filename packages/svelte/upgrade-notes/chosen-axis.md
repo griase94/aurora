@@ -14,7 +14,7 @@
 {
   "changes": [
     {
-      "components": ["tokens", "FilterChips", "toggle-pill", "list-query"],
+      "components": ["tokens", "pill-class", "list-query"],
       "look": "same",
       "why": "A chosen pill paints the same fill, glow and label by default, from a layer inside it and through roles that a new look axis moves."
     }
