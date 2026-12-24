@@ -6,25 +6,42 @@ description: >-
 
 # Reviewing a library pull request
 
-Review the whole diff against `origin/main`, not the last commit. Report every finding with
-`path:line`, a severity (blocker, major, minor) and a concrete failure: what breaks, for whom.
+Review the whole diff against the pull request's base (`origin/main`, or the branch it is
+stacked on), not the last commit. Report every finding with `path:line`, a severity (blocker,
+major, minor) and a concrete failure: what breaks, for whom.
 One review per pull request; a fix round re-checks only what changed.
 
 ## Read first
 
 - The pull request body (Why, What, Changelog, Tests, Not checked by CI) and its label.
-- `git diff origin/main...HEAD --stat`, then the diff file by file.
-- For components: the charter sections of the rules the change touches
+- `git diff <base>...HEAD --stat`, then the diff file by file.
+- For components: open the charter sections of the rules the change touches
   (`packages/svelte/CHARTER.md`); cite rule ids, never paraphrases.
+
+## The code, before the list
+
+The list below catches forms. A review that found only forms has not read the change, so first
+follow the code and try to break it:
+
+- **Does it do what the body says?** Take each claim of What and Changelog and find the lines
+  that make it true. A claim without lines is a finding, and so is a change the body leaves out.
+- **What does a caller get who changes nothing?** Defaults, order of props, emitted events,
+  the DOM a test or a selector hangs on.
+- **The inputs nobody typed in:** empty, null, one, very many, very long, a second open instance,
+  disabled, read-only, right to left, no JavaScript yet, a slow or failed answer.
+- **What stays behind:** a listener, timer, observer or focus after close, unmount or a fast
+  second click.
+- **Do the tests fail without the change?** One that would pass on the base proves nothing.
 
 ## The list
 
 Blockers:
 
-1. **Public hygiene.** Nothing in the diff, the commit messages or the body names an app, a
+1. **Public hygiene.** No added line, commit message or sentence of the body names an app, a
    customer, a person, a private repository or path, a dated decision or a quote; no
    secrets; English only. Everything pushed is published at once and history cannot be
-   taken back.
+   taken back. A removed line that held such a name is the repair, not the finding, and
+   invented people in sample data are fine.
 2. **Label.** Exactly one of `aurora:{major,minor,patch,skip}`; `skip` only without changes
    under `packages/`; `minor` for a feature or any break while 0.x (the `release` skill).
    The highest label of the day sets the version, so a wrong one ships a wrong version.
