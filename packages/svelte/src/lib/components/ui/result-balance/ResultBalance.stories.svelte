@@ -30,21 +30,21 @@
 		// elements themselves and `data-tone`, which every counter row carries.
 		anatomy: [
 			{ n: 1, label: "Shell — a named section in CALLOUT_SHELL.ok's green frame", selector: "section[aria-label]" },
-			{ n: 2, label: "Head — CALLOUT_TILE.ok tile, title, subtitle", selector: "header" },
+			{ n: 2, label: "Head — the success tile, title, subtitle (both wrap, never cut)", selector: "header" },
 			{ n: 3, label: "Done row — green tile, text stays body ink", selector: "[data-tone]" },
 			{ n: 4, label: "Skipped row — amber tile AND amber text, never mixed in with the green", selector: "[data-tone]:last-child" },
 			{ n: 5, label: "Footnote — the assurance after the act", selector: "dl + p" },
 		],
 		keymap: [],
-		canon: [{ size: "only", classes: "rounded-xl border, head p-4, rows grid-cols-[26px_minmax(0,1fr)_auto]", guard: "— (no test)" }],
-		tokens: ["--sev-success", "--sev-warn", "--hairline", "--card", "--ink-900", "--ink-700", "--ink-500"],
+		canon: [{ size: "only", classes: "rounded-surface border, head p-4, body px-4 py-1.5, rows and footnote py-2.5, rows grid-cols-[1.625rem_minmax(0,1fr)_auto]", guard: "packages/svelte/src/lib/components/ui/result-balance/result-balance.test.ts" }],
+		tokens: ["--sev-success-tile", "--sev-success-edge", "--positive-tint", "--sev-warn-tint", "--hairline", "--card", "--ink-900", "--ink-700", "--ink-500"],
 		related: ["Components/Feedback/Callout", "Components/Feedback/Checklist",],
-		guards: [],
+		guards: ["packages/svelte/src/lib/components/ui/result-balance/result-balance.test.ts"],
 		knownIssues: [
 			{
 				date: "2026-09-15",
 				kind: "note",
-				what: "Fewer callers than the status ladder's three, no test, no data-slot. The least guarded component on these pages — and it shows the result of an irreversible action.",
+				what: "Fewer callers than the status ladder's three, no data-slot. The least guarded component on these pages — and it shows the result of an irreversible action.",
 				where: "packages/svelte/src/lib/components/ui/result-balance/ResultBalance.svelte",
 			},
 		],
@@ -174,5 +174,25 @@
 				</div>
 			{/snippet}
 		</DoDont>
+	{/snippet}
+</Story>
+
+<!-- Real lengths: a name with an e-mail, a word of thirty letters, counts of
+     seven digits and two rows with one label. -->
+<Story name="Long words" exportName="LongWords">
+	{#snippet template()}
+		<div class="w-full max-w-md">
+			<ResultBalance
+				title="Zuwendungsbestätigungsformulare verschickt"
+				subtitle="Maximiliane Hohenleitner-Brandstätter, maximiliane.hohenleitner@beispiel.example"
+				rows={[
+					{ label: "Zuwendungsbestätigungsformulare", value: 1234567, icon: FileTextIcon },
+					{ label: "Buchungen anonymisiert", value: 11, icon: FileTextIcon },
+					{ label: "Buchungen anonymisiert", value: 3, icon: LockIcon, tone: "skip" },
+				]}
+				footnote="Audit-Hash-Kette intakt"
+				footnoteIcon={ShieldCheckIcon}
+			/>
+		</div>
 	{/snippet}
 </Story>

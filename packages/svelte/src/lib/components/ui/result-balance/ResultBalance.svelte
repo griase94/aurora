@@ -13,8 +13,8 @@
 	exists; when it does, it stays amber and never mixes into the green run.
 
 	Surfaces are opaque tints and 1px tone edges: the success tint as the
-	ground, `--sev-success-edge` as the frame and the header rule, a card-white
-	tile for the head icon, and each row's tone tint behind its icon.
+	ground, `--sev-success-edge` as the frame and the header rule, the
+	success tile for the head icon, and each row's tone tint behind its icon.
 -->
 <script lang="ts" module>
 	import type { Component } from 'svelte';
@@ -60,6 +60,7 @@
 
 <script lang="ts">
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import { useAurora } from '../_shared/aurora-context.js';
 
 	let {
 		title,
@@ -73,6 +74,9 @@
 
 	const HeadIcon = $derived(icon);
 	const FootIcon = $derived(footnoteIcon);
+	/** One grouping for every count on a screen, the context's. */
+	const aurora = useAurora();
+	const grouped = $derived(new Intl.NumberFormat(aurora.locale));
 </script>
 
 <section
@@ -82,15 +86,16 @@
 >
 	<header class="flex items-center gap-3 border-b border-(--sev-success-edge) p-4">
 		<span
-			class="grid size-10 flex-none place-items-center rounded-control bg-card text-(--positive-text) [&_svg]:size-5"
+			class="grid size-10 flex-none place-items-center rounded-control bg-(--sev-success-tile) text-(--positive-text) [&_svg]:size-5"
 			aria-hidden="true"
 		>
 			<HeadIcon />
 		</span>
-		<div class="min-w-0">
+		<!-- Never cut: after an irreversible act this names whom it touched. -->
+		<div class="min-w-0 [overflow-wrap:anywhere]">
 			<h2 class="text-lead font-semibold text-ink-900">{title}</h2>
 			{#if subtitle}
-				<p class="mt-0.5 truncate text-meta text-ink-500" data-testid="{testId}-subtitle">
+				<p class="mt-0.5 text-meta text-pretty text-ink-500" data-testid="{testId}-subtitle">
 					{subtitle}
 				</p>
 			{/if}
@@ -98,10 +103,13 @@
 	</header>
 
 	<!-- A fill step, not a second frame: the counters stand on card ground
-	     INSIDE the green frame (a card in a card is forbidden). -->
-	<div class="bg-card p-4 pt-1.5">
+	     INSIDE the green frame (a card in a card is forbidden). The rows carry
+	     10px of their own, so 6 more leave 16 above the first and below the
+	     last line, the footnote included: it is spaced as one more row. -->
+	<div class="bg-card px-4 py-1.5">
 		<dl>
-			{#each rows as row (row.label)}
+			<!-- Keyed by place: two rows may carry one label. -->
+			{#each rows as row, i (i)}
 				{@const tone = row.tone ?? 'done'}
 				<div
 					class="grid grid-cols-[1.625rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-hairline py-2.5 first:border-t-0"
@@ -113,11 +121,11 @@
 					>
 						<row.icon />
 					</span>
-					<dt class="min-w-0 text-body font-medium text-ink-700 {ROW_INK[tone]}">{row.label}</dt>
+					<dt class="min-w-0 [overflow-wrap:anywhere] text-body font-medium text-ink-700 {ROW_INK[tone]}">{row.label}</dt>
 					<dd
-						class="text-right text-lead font-bold tabular-nums text-ink-900 {ROW_INK[tone]}"
+						class="text-end text-lead font-bold tabular-nums text-ink-900 {ROW_INK[tone]}"
 					>
-						{row.value}
+						{grouped.format(row.value)}
 					</dd>
 				</div>
 			{/each}
@@ -125,7 +133,7 @@
 
 		{#if footnote}
 			<p
-				class="mt-3 flex items-center gap-2 border-t border-hairline pt-3 text-meta text-ink-500 [&_svg]:size-3.5 [&_svg]:flex-none [&_svg]:text-(--positive-text)"
+				class="flex items-center gap-2 border-t border-hairline py-2.5 text-meta text-ink-500 [&_svg]:size-3.5 [&_svg]:flex-none [&_svg]:text-(--positive-text)"
 				data-testid="{testId}-footnote"
 			>
 				{#if FootIcon}<FootIcon aria-hidden="true" />{/if}
