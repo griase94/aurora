@@ -11,7 +11,8 @@
   opens as before; its glyph is back under a pointer, with the keyboard's focus and while the calendar is open. A check
   shows while the person is in the field.
 - The focus ring of a smart date's calendar button stands 5 px in from the field's edge (it was 2), clear of a status beside it.
-- A large date in half of a card on a 320 px phone is 14 px at rest, so its year shows; under a finger it is 16 px.
+- A large date in half of a card on a 320 px phone is 14 px at rest, so its year shows; under a finger it is 16 px. With
+  `engine="mask"` its calendar button is 24 px wide there again (it had grown to 44 px and cut the year).
 - `MoneyField size="hero"` and `AmountField`: the € is never larger than its figure.
 - The calendar on a 320 px phone shows the month's whole name.
 - `IbanField` on a 320 px phone: a whole German IBAN shows, its groups stand a little closer.

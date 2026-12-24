@@ -124,3 +124,28 @@ test("a date in half of a 320 px card shows its year, and takes 16 px under a fi
   await date.focus();
   expect((await at()).px).toBeGreaterThanOrEqual(16);
 });
+
+for (const { width, half } of [
+  { width: 390, half: 128 },
+  { width: 1440, half: 152 },
+])
+  test(`the mask's large date shows whole in ${half} px at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      `${storyUrl("components-fields-datefield--playground")}&args=engine:mask;size:hero`,
+      { waitUntil: "load" },
+    );
+    const date = page.locator(
+      '[data-hero-shell] [data-testid="date-field-input"]',
+    );
+    await date.fill("12.10.2026");
+    await date.blur();
+    await page.evaluate(() => document.fonts.ready);
+    const cut = await date.evaluate((el: HTMLInputElement, w) => {
+      (el.closest("[data-hero-shell]") as HTMLElement).style.width = `${w}px`;
+      return el.scrollWidth - el.clientWidth;
+    }, half);
+    expect(cut).toBeLessThanOrEqual(0);
+  });

@@ -479,8 +479,10 @@
 	// and stole taps meant for the value. On a phone 44px of width is not there
 	// to give without clipping a full date at 375px (see HERO_PREFIX), so the
 	// zone is the honest maximum; it still clears the 24px minimum by a margin.
+	// In a narrow half the picker's 44px box is 24px again, or the year is cut.
 	const heroTrigger = cn(
 		HERO_PREFIX,
+		'@max-[9rem]:min-w-6 sm:@max-[12rem]:min-w-6',
 		'before:left-[-6px] before:w-8 before:translate-x-0 sm:before:left-[-14px] sm:before:w-[46px]'
 	);
 
