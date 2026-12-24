@@ -160,6 +160,8 @@ test("one short action stays on the compact callout's line at 390", async ({
   const act = (await one.getByRole("button").boundingBox())!;
   expect(act.x).toBeGreaterThanOrEqual(text.x + text.width);
   expect(act.y).toBeLessThan(text.y + text.height);
+  // The indent that wrapped actions carry costs nothing here.
+  expect(act.x - text.x - text.width).toBeLessThanOrEqual(12);
 });
 
 test("two actions of a compact callout that wrap have one width at 320", async ({

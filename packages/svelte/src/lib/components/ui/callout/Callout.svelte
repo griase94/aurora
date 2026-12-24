@@ -331,10 +331,11 @@
 		<!-- The sentence keeps 10rem, else the actions wrap under it and start on
 		     its edge, not on the glyph's: they carry the indent always, and the
 		     head gives it back at its own end, so beside the sentence it costs
-		     nothing (alone on its line the head is never wider than the box). -->
+		     nothing (alone on its line the head is never wider than the box). The
+		     factor stands last: Tailwind reads `-1*var(` as one name and drops it. -->
 		<div
 			data-slot="callout-head"
-			class="me-[calc(-1*var(--_callout-indent))] flex max-w-full min-w-[min(100%,10rem_+_var(--_callout-indent))] flex-1 basis-0 items-center gap-x-2.5"
+			class="me-[calc(var(--_callout-indent)*-1)] flex max-w-full min-w-[min(100%,10rem_+_var(--_callout-indent))] flex-1 basis-0 items-center gap-x-2.5"
 		>
 			{#if hasIcon && tilePlace === 'lead'}
 				<!-- Centred on the sentence's first two lines, as in the default density. -->
