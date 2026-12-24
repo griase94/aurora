@@ -2,7 +2,7 @@
 
 - An empty `Checkbox`, `RadioGroup` and `OptionGrid` mark read `--au-field-ground` like every field. In Light it is the card's white,
   as before. In Dark the mark had the card's colour: lighter than a page, no step on a card and darker than a dialog. Now
-  it lies one step below each of them, and its edge keeps its contrast. A disabled empty one lies flat, like a disabled
+  it is one step lighter than each of them, and its edge keeps its contrast. A disabled empty one lies flat, like a disabled
   field.
 - A ticked and disabled mark in Dark is a slab one step above its surface with a quiet tick. It was light grey with a white
   tick, the brightest thing in the form.
@@ -23,7 +23,7 @@
       "components": ["checkbox", "option-grid"],
       "look": "changed",
       "was": "In Dark an empty box had the card's colour, and a ticked and disabled one was light grey.",
-      "now": "An empty box lies one step below its surface like a field; a ticked and disabled one is a quiet slab.",
+      "now": "An empty box is one step lighter than its surface like a field; a ticked and disabled one is a quiet slab.",
       "why": "The same box was lighter than a page and darker than a dialog, and the disabled one was the brightest mark of the form.",
       "keep": {
         "manual": "Give the box its old colours where the app draws its checkboxes: `boxProps={{ class: checked ? undefined : disabled ? \"bg-secondary\" : \"bg-card\" }}`, and `\"bg-ink-300 not-forced-colors:[&_svg]:text-primary-foreground\"` for a ticked and disabled one. The circle of an OptionGrid, in a stylesheet of the app, outside its layers: @media (forced-colors: none) { [data-slot=option-radio] { background: var(--card); } }"
@@ -35,7 +35,7 @@
       "components": ["radio-group"],
       "look": "changed",
       "was": "In Dark an empty circle had the card's colour, a chosen and disabled one was light grey, and a disabled card was lighter than the others.",
-      "now": "An empty circle lies one step below its surface like a field; a chosen and disabled one is a quiet slab; a disabled card has no ground and a hairline.",
+      "now": "An empty circle is one step lighter than its surface like a field; a chosen and disabled one is a quiet slab; a disabled card has no ground and a hairline.",
       "why": "The same circle was lighter than a page and darker than a dialog, and the disabled one was the brightest mark of the form.",
       "keep": {
         "css": [

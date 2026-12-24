@@ -38,6 +38,7 @@ import { pageShellMessagesEn } from "../../components/ui/page-shell/messages.js"
 import { signCaptionMessagesEn } from "../../components/ui/hero-field/messages.js";
 import { smartFieldMessagesEn } from "../../components/ui/smart-field/messages.js";
 import { statusMessagesEn } from "../../components/ui/skeleton/messages.js";
+import { stepperMessagesEn } from "../../components/ui/stepper/messages.js";
 import { tableMessagesEn } from "../../components/ui/table/messages.js";
 import { toastMessagesEn } from "../../components/ui/toast/messages.js";
 import { radioGroupMessagesEn } from "../../components/ui/radio-group/messages.js";
@@ -77,6 +78,7 @@ export const en: CompletePack = {
   signCaption: signCaptionMessagesEn,
   smartField: smartFieldMessagesEn,
   status: statusMessagesEn,
+  stepper: stepperMessagesEn,
   switch: switchMessagesEn,
   table: tableMessagesEn,
   textarea: textareaMessagesEn,

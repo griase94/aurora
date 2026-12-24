@@ -1,0 +1,12 @@
+{
+  "why": "SvelteKit 3 adds a shallow entry later than SvelteKit 2, so the router says whether it is there yet; Tab out of a popover inside another surface goes on to the next control.",
+  "entries": {
+    "combobox": 2007,
+    "connection-status": 1906,
+    "dropdown-menu": 164,
+    "entity-row": 1000,
+    "popover": 1882,
+    "sveltekit": 170,
+    "toggletip": 828
+  }
+}

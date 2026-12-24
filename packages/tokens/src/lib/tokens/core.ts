@@ -96,11 +96,11 @@ const size = (
   extra: Pick<Extra, "coarse" | "wide" | "density"> = {},
 ) => core(group, name, value, description, { type: "dimension", ...extra });
 
-/** A knob of a look axis: a plain number per preset, the default's as its own. */
+/** A knob of a look axis: a plain number or a keyword per preset, the default's as its own. */
 const knob = <A extends LookAxisName>(
   axis: A,
   name: string,
-  type: "percentage" | "dimension" | "number",
+  type: "percentage" | "dimension" | "number" | "keyword",
   presets: Readonly<Record<LookPreset<A>, string>>,
   description: string,
 ) =>
@@ -224,8 +224,11 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "Fields",
     "au-field-placeholder",
     "var(--au-ink-3)",
-    "input placeholder (>= 4.5:1 on card and amount surface)",
-    { aliases: ["placeholder"] },
+    "placeholder, ghost and quiet words in a field (>= 4.5:1 on its ground, in a dialog too)",
+    {
+      dark: "color-mix(in srgb, var(--au-ink-3) 75%, var(--au-ink-2))",
+      aliases: ["placeholder"],
+    },
   ),
   // The field edge is a share of the brand's strong edge, and the app picks
   // the share (data-aurora-edges). --au-control-edge has no such share: the
@@ -254,29 +257,30 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   ),
   // White is the only ground a Light field needs: page, card and dialog are
   // white too and the edge carries it. In Dark they are three steps, so the
-  // field lies one step below whichever it stands on: a layer, not a colour.
+  // field is one step off whichever it stands on: a layer, not a colour. Which
+  // way is the app's (data-aurora-fields). A scope of the axis cannot tell its
+  // mode, so both modes stand in one value.
   core(
     "Fields",
     "au-field-ground",
-    "var(--au-surface-raised)",
-    "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down",
-    { dark: "color-mix(in srgb, var(--au-ref-black) 44%, transparent)" },
+    "light-dark(var(--au-surface-raised), color-mix(in srgb, color-mix(in srgb, var(--au-ref-white) var(--au-fields-white), var(--au-ref-black)) var(--au-fields-layer), transparent))",
+    "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step up, or down",
   ),
-  // A border paints over the element's own ground. Over the dark layer it would
-  // lose a tenth of its contrast, and `strong` its 3:1.
+  // A border paints over the element's own ground. Over a dark layer it would
+  // lose a tenth of its contrast, and `strong` its 3:1; over a light one it
+  // gains.
   core(
     "Fields",
     "au-field-ground-clip",
-    "border-box",
-    "how far a field's ground reaches: under its edge in Light, up to it in Dark, so the edge lies on the surface around the field",
-    { type: "keyword", dark: "padding-box" },
+    "var(--au-fields-clip)",
+    "how far a field's ground reaches: under its edge, or up to it, so the edge lies on the surface around the field",
+    { type: "keyword" },
   ),
   core(
     "Fields",
     "au-field-hero-well",
-    "var(--au-surface-hero)",
+    "light-dark(var(--au-surface-hero), var(--au-field-ground))",
     "ground of a hero-size field on a card: the brand's shallow well in Light, every field's ground in Dark",
-    { dark: "var(--au-field-ground)" },
   ),
   core(
     "Fields",
@@ -355,6 +359,27 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "number",
     { plain: "0", boxed: "1" },
     "readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out",
+  ),
+  knob(
+    "fields",
+    "au-fields-white",
+    "percentage",
+    { recessed: "0%", raised: "100%" },
+    "fields: the layer of a Dark field's ground, white at 100%, black at 0%",
+  ),
+  knob(
+    "fields",
+    "au-fields-layer",
+    "percentage",
+    { recessed: "44%", raised: "5%" },
+    "fields: how much of that layer lies over the surface",
+  ),
+  knob(
+    "fields",
+    "au-fields-clip",
+    "keyword",
+    { recessed: "padding-box", raised: "border-box" },
+    "fields: where the ground ends; padding-box keeps the edge off a black layer, which would dim it",
   ),
   core(
     "Edges",

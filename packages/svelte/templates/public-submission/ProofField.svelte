@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy, untrack } from "svelte";
+	import { onDestroy, onMount, tick, untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { IconButton } from "@aurora/svelte/icon-button";
@@ -26,6 +26,7 @@
 		error,
 		errorKey,
 		missing,
+		needed = "Add the receipt.",
 		required = false,
 		accept = "image/*,application/pdf",
 		maxBytes = 10 * 1024 * 1024,
@@ -44,8 +45,10 @@
 		error?: string;
 		/** The identity of the answer that carries `error`: a new answer shows the same sentence again. */
 		errorKey?: unknown;
-		/** Said while the field holds no file: the form passes it once it has asked for one. Kept apart from `error`, which is about a file. */
+		/** Said at once while the field holds no file, for a page that came back without the one it was sent. Kept apart from `error`, which is about a file. */
 		missing?: string;
+		/** Said on a press of the form's button while a required field holds no file, unless another sentence already stands there. */
+		needed?: string;
 		required?: boolean;
 		/** What the picker offers, as the `accept` attribute. */
 		accept?: string;
@@ -60,6 +63,15 @@
 	} = $props();
 
 	let input: HTMLInputElement | undefined = $state();
+	/** The page runs its script: only then does the drawn button work, and the file input can step behind it. */
+	let live = $state(false);
+	onMount(() => {
+		// Someone who is on the input as it steps behind the button goes on with what takes its place.
+		if (document.activeElement === input) void tick().then(() => document.getElementById(id)?.focus());
+		live = true;
+		// A file chosen before the script ran, or kept by the browser on the way back.
+		onchange();
+	});
 	let refused = $state("");
 	// The server's word is about the old file: it steps back once another is
 	// chosen, and returns with the next answer.
@@ -82,6 +94,11 @@
 	// One sentence at a time: the file that was just turned away, then the
 	// server's word on the file it got, then that a file is missing.
 	const shown = $derived(refused || (error !== undefined && error !== dismissed ? error : undefined) || (chosen ? undefined : missing));
+
+	// The form's submit guard reads this: a press without a file is stopped, says
+	// so in this field's line and, where this is the first gap, comes here. A
+	// sentence that already stands there is the one it speaks.
+	$effect(() => input?.setCustomValidity(required && !chosen ? shown || needed : ""));
 
 	function size(bytes: number): string {
 		if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -131,11 +148,13 @@
 <FieldGroup {label} for={id} {required} {hint} error={shown || undefined}>
 	{#snippet children({ describedBy, invalid })}
 		<!--
-			The input posts the file and is never a tab stop. It carries no
-			`required`: whether a file is missing is the form's to say, through
-			`missing`, in the form's own words.
+			The input posts the file and is never a tab stop; the focus a guard
+			gives it goes on to the part one sees. It carries no `required`: what is
+			said about a missing file is this field's own sentence. Without scripts
+			the button below cannot open it, so the input itself stands there, and
+			the label and an error summary lead to it.
 		-->
-		<input bind:this={input} type="file" {name} {accept} class="sr-only" tabindex="-1" aria-hidden="true" {onchange} />
+		<input bind:this={input} id={live || chosen ? undefined : id} type="file" {name} {accept} aria-label={label} aria-describedby={describedBy} aria-invalid={invalid} class="sr-only noscript:not-sr-only" tabindex={live ? -1 : undefined} aria-hidden={live ? "true" : undefined} {onchange} onfocus={() => document.getElementById(id)?.focus()} />
 		{#if chosen}
 			<!-- The id sits on the line, not on the remove button: a click on the field's label must not remove the file. -->
 			<div {id} tabindex="-1" role="group" aria-label={label} aria-describedby={describedBy} class="flex items-center gap-3 rounded-control bg-muted p-2 ps-3">
@@ -152,9 +171,9 @@
 			</div>
 		{:else}
 			<!-- As wide as the fields it stands among. -->
-			<div class="flex flex-col">
+			<div class="flex flex-col noscript:hidden">
 				<!-- Named by its own words: the field's label alone would name it "Receipt". -->
-				<Button {id} variant="secondary" aria-label="{label}: {chooseLabel}" aria-describedby={describedBy} aria-invalid={invalid} onclick={() => input?.click()}>
+				<Button id={live ? id : undefined} variant="secondary" aria-label="{label}: {chooseLabel}" aria-describedby={describedBy} aria-invalid={invalid} onclick={() => input?.click()}>
 					<Paperclip aria-hidden="true" />{chooseLabel}
 				</Button>
 			</div>
