@@ -166,18 +166,40 @@ describe("a scroll that rests short of its target", () => {
     const t = target(5000);
     holdAnchor(() => t.el, { smooth: true, settling: () => true });
     step(3);
-    // Dragged away during the smooth scroll, then held still: no event says
-    // so, and the hold takes the pause for a scroll that ended short.
-    scrollY = 1200;
-    step(STILL + 1);
-    expect(t.el.getBoundingClientRect().top).toBe(PADDING);
-    // The next drag is the reader's, before the hold calls it landed or not.
+    // Dragged away during the smooth scroll, then held still: no event says so.
     t.seat.mockClear();
     scrollY = 1200;
-    step();
+    step(STILL + 1);
     expect(holding()).toBe(false);
     expect(t.seat).not.toHaveBeenCalled();
     expect(scrollY).toBe(1200);
+  });
+
+  it("pulls a drag of less than a screen back once, and lets go at the next", () => {
+    const t = target(5000);
+    holdAnchor(() => t.el, { smooth: true, settling: () => true });
+    step(3);
+    // It looks the same as a scroll that came to rest beside its target.
+    scrollY -= 300;
+    step(STILL + 1);
+    expect(t.el.getBoundingClientRect().top).toBe(PADDING);
+    t.seat.mockClear();
+    scrollY -= 300;
+    step();
+    expect(holding()).toBe(false);
+    expect(t.seat).not.toHaveBeenCalled();
+  });
+
+  it("goes there at once when a smooth scroll has not begun", () => {
+    const t = target(21_231);
+    const instant = t.seat.getMockImplementation()!;
+    // A busy page draws frames before the first step of the smooth scroll.
+    t.seat.mockImplementationOnce(() => {});
+    t.seat.mockImplementation(instant);
+    holdAnchor(() => t.el, { smooth: true, settling: () => true });
+    step(STILL + 1);
+    expect(holding()).toBe(true);
+    expect(t.el.getBoundingClientRect().top).toBe(PADDING);
   });
 
   it("does not wait for a place the page is too short to reach", () => {

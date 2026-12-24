@@ -3,9 +3,8 @@
  *
  * A tile learns that it is near the viewport when a frame is drawn
  * (IntersectionObserver), so a walk that only waits a fixed time between its
- * steps can leave tiles behind: a busy runner drew no frame for 1.5 s while
- * ten steps went by, and the six tiles passed in between were never asked to
- * load.
+ * steps can leave tiles behind: on a busy runner several steps can pass
+ * between two frames, and the tiles in between are never asked to load.
  */
 import type { Page } from "@playwright/test";
 

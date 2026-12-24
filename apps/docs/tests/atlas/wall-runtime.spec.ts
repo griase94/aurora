@@ -47,9 +47,7 @@ test("the wall mounts a few tiles at rest, a screenful per frame while scrolling
   await page.evaluate(
     () => ((window as unknown as { __mounts: number[] }).__mounts.length = 0),
   );
-  const height = () =>
-    page.evaluate(() => document.documentElement.scrollHeight);
-  for (let y = 0; y < (await height()); y += 700) {
+  for (let y = 0; y < (await pageHeight(page)); y += 700) {
     await page.mouse.wheel(0, 700);
     await drawn(page);
     await page.waitForTimeout(60);
@@ -82,7 +80,7 @@ test("the wall mounts a few tiles at rest, a screenful per frame while scrolling
   await page.evaluate(
     () => ((window as unknown as { __mounts: number[] }).__mounts.length = 0),
   );
-  for (let y = await height(); y > 0; y -= 700) {
+  for (let y = await pageHeight(page); y > 0; y -= 700) {
     await page.mouse.wheel(0, -700);
     await drawn(page);
     await page.waitForTimeout(60);
@@ -239,25 +237,56 @@ test("the same holds for a wall reached from a component page with a states matr
 
 /**
  * A specimen is centred in a tile that keeps its height, so one that grows in
- * view moves its own top and nothing else. The browser's scroll anchoring took
- * that top for the page's place and scrolled by half of the growth: the wall
- * jumped while its tiles loaded, and a family link missed its head.
+ * view moves its own top and nothing else. The browser's scroll anchoring would
+ * take that top for the page's place and scroll by half of the growth: the wall
+ * would jump while its tiles load, and a family link would miss its head.
  */
 test("a specimen that grows in view does not move the page", async ({
   page,
 }) => {
   await page.goto("/#/all");
   await page.waitForSelector("[data-tile]");
-  const seen: { part: number; grown: number; tile: number; page: number }[] =
-    [];
+  const seen: {
+    part: number;
+    first: string;
+    grown: number;
+    tile: number;
+    page: number;
+  }[] = [];
   // Places along the wall, by its tiles: the page goes on below them.
   for (const part of [0.1, 0.3, 0.5, 0.7, 0.9]) {
     await page.evaluate((at) => {
       const tiles = document.querySelectorAll("[data-tile]");
       tiles[Math.floor(at * tiles.length)]!.scrollIntoView();
     }, part);
-    // The tiles near the place load, mount and fit first.
-    await page.waitForTimeout(1500);
+    // The tiles in view are mounted, and have been fitted: nothing in them has
+    // changed its box for 30 frames.
+    await page.waitForFunction(
+      () => {
+        const w = window as unknown as { __boxes?: string; __same?: number };
+        const inView = [
+          ...document.querySelectorAll<HTMLElement>("[data-tile]"),
+        ].filter((t) => {
+          const r = t.getBoundingClientRect();
+          return r.bottom > 0 && r.top < innerHeight;
+        });
+        const boxes = inView
+          .map((t) => {
+            const r = t
+              .querySelector("[data-specimen]")!
+              .getBoundingClientRect();
+            return `${t.dataset["tile"]} ${t.dataset["mounted"]} ${r.top} ${r.height}`;
+          })
+          .join();
+        w.__same = boxes === w.__boxes ? (w.__same ?? 0) + 1 : 0;
+        w.__boxes = boxes;
+        return (
+          w.__same >= 30 && inView.every((t) => t.dataset["mounted"] === "1")
+        );
+      },
+      undefined,
+      { polling: "raf", timeout: 20_000 },
+    );
     seen.push(
       await page.evaluate(async (at) => {
         const frames = async (n: number) => {
@@ -273,8 +302,11 @@ test("a specimen that grows in view does not move the page", async ({
         const tile = tiles[Math.floor(at * tiles.length)]!;
         scrollBy(0, tile.getBoundingClientRect().top - edge + 20);
         await frames(4);
+        // Never -0, which is not 0 to an assertion.
+        const px = (n: number) => Math.round(n) + 0;
         const y = scrollY;
         const place = tile.getBoundingClientRect().top + y;
+        const first = `${tile.dataset["mounted"] === "1" ? "mounted" : "empty"}, ${px(edge + y - place)} px above the edge`;
         const inView = [
           ...document.querySelectorAll<HTMLElement>(
             '[data-mounted="1"] [data-specimen]',
@@ -291,14 +323,18 @@ test("a specimen that grows in view does not move the page", async ({
         await frames(10);
         return {
           part: at,
+          first,
           grown: inView.length,
-          tile: Math.round(tile.getBoundingClientRect().top + scrollY - place),
-          page: Math.round(scrollY - y),
+          tile: px(tile.getBoundingClientRect().top + scrollY - place),
+          page: px(scrollY - y),
         };
       }, part),
     );
   }
   for (const s of seen) {
+    expect(s.first, `the tile at the upper edge at ${s.part}`).toBe(
+      "mounted, 20 px above the edge",
+    );
     expect(s.grown, `specimens in view at ${s.part}`).toBeGreaterThan(0);
     expect(s.tile, `the tiles keep their place at ${s.part}`).toBe(0);
   }
@@ -326,9 +362,7 @@ test("QA heuristics stay out of a visitor's wall and run in QA mode", async ({
   await page.waitForSelector("[data-tile]");
   const first = page.locator("[data-wall] [data-tile]").first();
   await expect(first).toHaveAttribute("data-mounted", "1", { timeout: 15_000 });
-  const height = () =>
-    page.evaluate(() => document.documentElement.scrollHeight);
-  for (let y = 0; y < (await height()); y += 700) {
+  for (let y = 0; y < (await pageHeight(page)); y += 700) {
     await page.mouse.wheel(0, 700);
     await page.waitForTimeout(60);
   }
