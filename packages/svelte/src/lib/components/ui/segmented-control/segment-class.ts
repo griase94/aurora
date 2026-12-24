@@ -155,9 +155,9 @@ export const SEGMENT_TRACK_LAYOUT = {
  * running past the track at 390 („Verzicht begründen"); the track grows with
  * it. The segments are equally wide until a word needs more than its share:
  * that one takes the room the others leave over (`--_segment-room`,
- * segment-room.ts). Where there is none left, words from 14 letters on are
- * divided by the language's rules, or they would run into the next one; a
- * shorter one takes a line of its own first. That also takes the word's width out of
+ * segment-room.ts). Where there is none left, long words are divided
+ * (SEGMENT_DIVIDED), or they would run into the next one; a label without one
+ * is never hyphenated. That also takes the word's width out of
  * the track's smallest one, so a stretched track needs a parent with a width
  * of its own, not a table cell or an `auto` column. Two lines keep 6px to the
  * edge, clear of the focus ring, and less where a single line would grow a
@@ -166,7 +166,18 @@ export const SEGMENT_TRACK_LAYOUT = {
  */
 export const SEGMENT_STRETCH =
   "min-w-(--_segment-room,0) flex-1 basis-0 py-[clamp(0px,(var(--au-control-h-row)_-_0.625rem_-_1lh)/2,0.375rem)] text-center leading-tight whitespace-normal [text-wrap:balance] " +
-  "hyphens-auto [hyphenate-limit-chars:14_5_4] [overflow-wrap:anywhere]";
+  "[overflow-wrap:anywhere]";
+
+/**
+ * Whether the language's rules may divide a label (`mayDivide`, segment-room.ts).
+ * The label decides and not a limit of 14 letters in CSS: Chromium counts what
+ * is left of a word after its first line as a word of its own, so
+ * "Aufwands-entschädigung" went on as "entschädigu", "ng"; and Safari has no
+ * limit for a word's length at all, only for its two halves.
+ */
+export const SEGMENT_DIVIDED =
+  "hyphens-auto [hyphenate-limit-chars:10_5_4] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:4]";
+export const SEGMENT_WHOLE = "hyphens-manual";
 
 /**
  * The room beside a stretched label, only a minimum there: small at `md`, so
