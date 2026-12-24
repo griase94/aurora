@@ -1,6 +1,11 @@
 {
   "why": "A sheet or a dialog knows that it is scrolled, watches for content that arrives later, and keeps a footer pinned inside it on the keyboard.",
   "entries": {
-    "dialog": 1313
+    "combobox": 2145,
+    "connection-status": 2086,
+    "dialog": 1313,
+    "list-toolbar": 2788,
+    "popover": 1875,
+    "sticky-action-bar": 346
   }
 }
