@@ -166,7 +166,7 @@ export const SEGMENT_TRACK_LAYOUT = {
  */
 export const SEGMENT_STRETCH =
   "min-w-(--_segment-room,0) flex-1 basis-0 py-[clamp(0px,(var(--au-control-h-row)_-_0.625rem_-_1lh)/2,0.375rem)] text-center leading-tight whitespace-normal [text-wrap:balance] " +
-  "hyphens-auto [hyphenate-limit-chars:14_5_5] [overflow-wrap:anywhere]";
+  "hyphens-auto [hyphenate-limit-chars:14_5_4] [overflow-wrap:anywhere]";
 
 /**
  * The room beside a stretched label, only a minimum there: small at `md`, so

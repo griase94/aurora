@@ -350,7 +350,7 @@ Stacked, the stretch track takes the card. -->
 			ruleSource="segmented-control.svelte, focusIndex"
 		>
 			{#snippet specimen()}
-				<div class="flex flex-col gap-3">
+				<div lang="de" class="flex flex-col gap-3">
 					<SegmentedControl
 						aria-label="Beitragsjahr – 2024 ist festgeschrieben"
 						options={JAHRE.map((o) => (o.disabled ? { ...o, icon: lockGlyph } : o))}
