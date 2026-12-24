@@ -405,7 +405,7 @@
 	{:else if last}
 		<div class="absolute end-0 top-0 flex h-8 max-w-[calc(100%-5.5rem)] items-center gap-2 text-meta text-ink-500">
 			<!-- On the narrowest phones without "just", so that more of the claim's name fits. -->
-			<p class="min-w-0 truncate first-letter:uppercase"><span class="@max-[21rem]:sr-only">Just{" "}</span>{SAID[last.kind].toLowerCase()}: {last.what}</p>
+			<p class="min-w-0 truncate first-letter:uppercase"><span class="@max-[21rem]:sr-only">Just&nbsp;</span>{SAID[last.kind].toLowerCase()}: {last.what}</p>
 			{#if last.kind === "returned"}
 				<!-- The note is on its way to the claimant: there is nothing to take back, only to look at. -->
 				<Button size="sm" variant="link" class="shrink-0 px-0" href={last.href} aria-label="Open {last.what}">Open</Button>
