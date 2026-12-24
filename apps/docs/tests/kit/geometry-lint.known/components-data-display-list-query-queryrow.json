@@ -1,15 +1,6 @@
 [
   {
     "story": "components-data-display-list-query-queryrow--*",
-    "rule": "covered",
-    "part": "list-page-size > segmented-control · button[role=radio]",
-    "kind": "known",
-    "reason": "At 320 px the segments of the page size lie over each other.",
-    "owner": "data",
-    "widths": [320]
-  },
-  {
-    "story": "components-data-display-list-query-queryrow--*",
     "rule": "text-centre",
     "part": "tabs-underline > tabs · a[role=tab]",
     "name": "All",

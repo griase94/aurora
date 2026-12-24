@@ -1,5 +1,41 @@
 [
   {
+    "story": "components-data-display-listhead--in-shell",
+    "rule": "empty-control",
+    "part": "app-shell-nav-head > app-shell-home · a",
+    "kind": "known",
+    "reason": "The shell of this story has no brand, so the home link of the narrow navigation is empty.",
+    "owner": "shell",
+    "widths": [768]
+  },
+  {
+    "story": "components-data-display-listhead--in-shell",
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
+    "story": "components-data-display-listhead--in-scrolling-box",
+    "rule": "empty-control",
+    "part": "app-shell-nav-head > app-shell-home · a",
+    "kind": "known",
+    "reason": "The shell of this story has no brand, so the home link of the narrow navigation is empty.",
+    "owner": "shell",
+    "widths": [768]
+  },
+  {
+    "story": "components-data-display-listhead--in-scrolling-box",
+    "rule": "glyph-centre",
+    "part": "side-nav-item > side-nav-toggle · button",
+    "max": 3,
+    "kind": "allow",
+    "reason": "The arrow stands in the column of the counts above it, 2 px towards the edge from the middle of its larger target.",
+    "widths": [1440, 3440]
+  },
+  {
     "story": "components-data-display-listhead--overview",
     "rule": "figure-cut",
     "part": "stat-card-strip · span",
@@ -8,14 +44,5 @@
     "reason": "The amount is cut in the narrow frame of the overview.",
     "owner": "data",
     "widths": [320]
-  },
-  {
-    "story": "components-data-display-listhead--view-switch",
-    "rule": "empty-control",
-    "part": "toolbar-row > segmented-control · button[role=radio]",
-    "kind": "known",
-    "reason": "The view switch shows no glyphs: its data has none.",
-    "owner": "data",
-    "widths": [768, 1440, 3440]
   }
 ]
