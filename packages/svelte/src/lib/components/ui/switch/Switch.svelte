@@ -110,6 +110,7 @@
 	const t = $derived(words());
 	const uid = $props.id();
 	const descId = `${uid}-d`;
+	const labelId = `${uid}-l`;
 	const initial = checked;
 
 	// Inside a Field: id, name, required, disabled, readonly and the
@@ -126,6 +127,15 @@
 		"aria-invalid": invalid,
 		"aria-describedby": describedBy,
 	}));
+	// The description stands inside the wrapping label, so the label alone would
+	// read it as part of the name: the name points at the label texts instead.
+	const fieldLabelId = getContext<{ labelId: string } | undefined>(Symbol.for("aurora.field"))?.labelId;
+	const labelledBy = $derived(
+		rest["aria-labelledby"] ??
+			(description && !rest["aria-label"]
+				? [field?.active && fieldLabelId, children && labelId].filter(Boolean).join(" ") || undefined
+				: undefined),
+	);
 	const off = $derived(field ? field.disabled : !!disabled);
 	const locked = $derived(field ? field.readonly : !!readonly);
 	const bad = $derived(field ? field.invalid : !!invalid);
@@ -210,6 +220,7 @@
 			aria-invalid={bad ? "true" : undefined}
 			aria-describedby={describedBy}
 			{...fa}
+			aria-labelledby={labelledBy ?? fa?.["aria-labelledby"]}
 			readonly={undefined}
 			required={locked ? undefined : (field ? field.required : required) || undefined}
 			onclickcapture={(e) => {
@@ -238,7 +249,7 @@
 	</span>
 	{#if children || description}
 		<span data-slot="switch-text">
-			{#if children}<span data-slot="switch-label">{@render children()}</span>{/if}
+			{#if children}<span id={labelId} data-slot="switch-label">{@render children()}</span>{/if}
 			{#if description}<span id={descId} data-slot="switch-description">{description}</span>{/if}
 		</span>
 	{/if}
