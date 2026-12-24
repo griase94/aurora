@@ -63,8 +63,17 @@
  * not move. Both are `max-sm:` because the clip is: above 40rem the row is
  * `overflow-visible` and nothing needs the room.
  */
+/**
+ * The gap between chips: 8px beside each other. Under each other none: a chip's
+ * hit area is 10px taller than its capsule at every width, so wrapped lines
+ * stand 10px apart to the eye and their targets touch without a gap. A row gap
+ * on top drew them 18px apart, and one wrapped filter read as several rows.
+ * `--au-chip-row-gap` adds one.
+ */
+export const CHIP_GAP = "gap-x-2 gap-y-(--au-chip-row-gap,0px)";
+
 const ROW_BASE =
-  "flex flex-nowrap items-center gap-2 [&>*]:shrink-0 max-sm:py-3 max-sm:-my-3 sm:flex-wrap sm:overflow-visible";
+  `flex flex-nowrap items-center ${CHIP_GAP} [&>*]:shrink-0 max-sm:py-3 max-sm:-my-3 sm:flex-wrap sm:overflow-visible`;
 
 export const CHIP_ROW = `scroll-x-quiet ${ROW_BASE}`;
 

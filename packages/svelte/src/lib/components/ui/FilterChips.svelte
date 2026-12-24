@@ -238,7 +238,7 @@
 	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
 	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
 	import { inlineEdges, isRtl, overflowFade, OVERFLOW_FADE_RTL } from './segmented-control/sliding-indicator.js';
-	import { CHIP_ROW, CHIP_ROW_BLEED } from './chip-row-class.js';
+	import { CHIP_GAP, CHIP_ROW, CHIP_ROW_BLEED } from './chip-row-class.js';
 	import {
 		PILL_CAP,
 		PILL_COUNT,
@@ -433,12 +433,13 @@
 
 	type Edges = ReturnType<typeof inlineEdges>;
 	/**
-	 * The row rests on whole chips at its start (TF2 r2, „745" at 390): the
-	 * scroll that brings the chosen chip clear of the end fade could leave the
-	 * chip before it cut down to its count, and a numeral without its label
-	 * reads as a wrong number. When one would be cut, scroll on until it sits
-	 * in the fade's transparent edge (OVERFLOW_FADE's `--hide-start`, 0.75rem),
-	 * as long as the chosen chip stays clear of the start fade.
+	 * The scroll that brings the chosen chip clear of the end fade can leave
+	 * the chip before it cut down to its count („745" at 390), and a numeral
+	 * without its label reads as a wrong number. When less than a word of the
+	 * label would be left, scroll on until that chip sits in the fade's
+	 * transparent edge (OVERFLOW_FADE's `--hide-start`, 0.75rem), as long as
+	 * the chosen chip stays clear of the start fade. A chip that still shows
+	 * its words stays: it says that the row goes on.
 	 */
 	function wholeChipAtStart(box: Edges, chosen: Edges, shift: number, clearance: number, rtl: boolean): number {
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -447,6 +448,9 @@
 			if (!b) continue;
 			const r = inlineEdges(b.getBoundingClientRect(), rtl);
 			if (r.start - shift >= edge || r.end - shift <= edge) continue;
+			const count = b.querySelector('[data-slot="chip-count"]');
+			const words = count ? inlineEdges(count.getBoundingClientRect(), rtl).start : r.end;
+			if (words - shift - box.start >= 2.5 * rem) return 0;
 			const extra = r.end - shift - edge;
 			return chosen.start - shift - extra >= box.start + clearance ? extra : 0;
 		}
@@ -562,12 +566,12 @@
 			role="group"
 			aria-label={ariaLabel}
 			class={layout === 'grid'
-				? 'grid w-full gap-2'
+				? `grid w-full ${CHIP_GAP}`
 				: layout === 'scroll'
 					? `${CHIP_ROW_SCROLL} ${bleed ? CHIP_ROW_BLEED_SCROLL : 'max-w-full'}`
 					: `${CHIP_ROW} max-sm:flex-wrap max-sm:px-1 max-sm:-mx-1`}
 			style:grid-template-columns={layout === 'grid' ? `repeat(${columns}, minmax(0, 1fr))` : undefined}
-			use:overflowFade={{ whole: true }}
+			use:overflowFade={{ tail: '[data-slot="chip-count"]' }}
 		>
 			{#each options as opt (opt.value)}
 				<FilterChipToggle
@@ -580,7 +584,9 @@
 				/>
 			{/each}
 			{#if layout !== 'grid' && resettable}
-				{@render reset(resetMultiple)}
+				<!-- Its padding is hit area: wrapped onto a line of its own, the word
+				     starts on the chips' edge. A scrolling row keeps it clear of the last chip. -->
+				{@render reset(resetMultiple, layout === 'scroll' ? '' : '-ms-2')}
 			{/if}
 		</div>
 		{#if layout === 'grid' && resettable}
@@ -621,7 +627,7 @@
 		{/if}
 	</div>
 {:else}
-	<div class={rowClass} role="radiogroup" aria-label={ariaLabel} use:overflowFade={{ whole: true }}>
+	<div class={rowClass} role="radiogroup" aria-label={ariaLabel} data-slot="filter-chips" data-mode="single" use:overflowFade={{ tail: '[data-slot="chip-count"]' }}>
 		{#each options as opt, i (opt.value)}
 			{@const isActive = opt.value === active}
 			{@const isZero = opt.count === 0}
@@ -651,6 +657,7 @@
 						opt.count !== undefined && countHidden && 'max-md:pe-[13px]'
 					]}
 					><span class="min-w-0 truncate" {@attach cutTitle(opt.label)}>{opt.label}</span>{#if opt.count !== undefined}<span
+							data-slot="chip-count"
 							class={[PILL_COUNT, 'flex-none', pillCountClass(isActive && opt.selectedLook !== 'rest', isZero), countHidden && 'max-md:hidden']}
 							>{opt.count.toLocaleString(aurora.locale)}</span
 						>{/if}</span

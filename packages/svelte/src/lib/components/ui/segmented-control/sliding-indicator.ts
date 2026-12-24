@@ -132,20 +132,26 @@ export function slidingIndicator(
  * right one in RTL) while content hides past an edge; the track's CSS fades
  * that edge with a mask.
  *
- * `whole: true` (a chip row): the fade ends on a chip's boundary, never in
- * its words. An item cut by an edge shows only the first or last few pixels
- * of its capsule, the "more this way" cue, and none of its label or count.
- * The mask's `--fade-*` / `--hide-*` lengths are written per check, from the
+ * `tail` (a chip row): the part at an item's end that says nothing without
+ * the words before it, a chip's count. An item cut at the START keeps only its
+ * end, so under a plain fade a count can stand there without its label and
+ * read as a wrong number. Where less than a word of the label is left, the
+ * fade then takes the whole item down to the edge of its capsule. At the END
+ * an item keeps its first words, and the plain fade shows them running out:
+ * the cue that there is more. The lengths are written per check, from the
  * items' own boxes.
  */
 export interface OverflowFadeOptions {
-  whole?: boolean;
+  /** Selector of the part of an item that needs the rest of it. */
+  tail?: string;
 }
 
-/** How much of a cut item's capsule stays visible: its edge, never a glyph. */
+/** How much of a cut item's capsule stays when its words are gone: its edge. */
 const PEEK_PX = 8;
 /** The ramp from opaque to gone, ending at the peek. */
 const RAMP_PX = 10;
+/** Label left of a cut item for its words to be read through the fade (its own length, 2.5rem). */
+const WORD_PX = 40;
 
 /**
  * OVERFLOW_FADE (segment-class.ts) for a right-to-left strip: a gradient has
@@ -158,29 +164,26 @@ export const OVERFLOW_FADE_RTL =
 
 export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = {}) {
   let opts = options;
-  function wholeEdges(at: "start" | "end" | "both") {
+  /** The fade at the start: none over a whole item, plain over words, all of an item that has only its tail left. */
+  function startEdge(tail: string) {
     const rtl = isRtl(track);
-    const box = inlineEdges(track.getBoundingClientRect(), rtl);
-    const items = Array.from(track.children)
-      .map((c) => c.getBoundingClientRect())
-      .filter((r) => r.width > 0)
-      .map((r) => inlineEdges(r, rtl));
-    let hideEnd = 0;
-    let hideStart = 0;
-    if (at !== "start") {
-      const cut = items.find((r) => r.end > box.end + 0.5);
-      // Nothing of the next item shows: no fade over a whole one.
-      if (cut && cut.start < box.end - 0.5) hideEnd = Math.max(0, box.end - (cut.start + PEEK_PX));
-    }
-    if (at !== "end") {
-      const cut = [...items].reverse().find((r) => r.start < box.start - 0.5);
-      if (cut && cut.end > box.start + 0.5) hideStart = Math.max(0, cut.end - PEEK_PX - box.start);
-    }
-    const set = (name: string, px: number) => track.style.setProperty(name, `${Math.round(px)}px`);
-    set("--hide-end", hideEnd);
-    set("--fade-end", hideEnd > 0 ? hideEnd + RAMP_PX : 0);
-    set("--hide-start", hideStart);
-    set("--fade-start", hideStart > 0 ? hideStart + RAMP_PX : 0);
+    const edge = (el: Element) => inlineEdges(el.getBoundingClientRect(), rtl);
+    const start = edge(track).start;
+    const cut = Array.from(track.children).find((el) => {
+      const r = edge(el);
+      return r.end > r.start && r.start < start - 0.5 && r.end > start + 0.5;
+    });
+    const set = (hide?: number, fade?: number) => {
+      for (const [name, px] of [["--hide-start", hide], ["--fade-start", fade]] as const)
+        if (px === undefined) track.style.removeProperty(name);
+        else track.style.setProperty(name, `${Math.round(px)}px`);
+    };
+    if (!cut) return set(0, 0);
+    const end = edge(cut).end;
+    const rest = cut.querySelector(tail);
+    if ((rest ? edge(rest).start : end) - start >= WORD_PX) return set();
+    const hide = Math.max(0, end - PEEK_PX - start);
+    set(hide, hide + RAMP_PX);
   }
   function check() {
     const max = track.scrollWidth - track.clientWidth;
@@ -193,7 +196,7 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
     const atEnd = from >= max - 1;
     const at = atStart ? "end" : atEnd ? "start" : "both";
     track.dataset.overflow = at;
-    if (opts.whole) wholeEdges(at);
+    if (opts.tail && at !== "end") startEdge(opts.tail);
   }
   // The track keeps its size while its content grows (a web font landing,
   // counts arriving): the children are watched too, or the fade never comes.

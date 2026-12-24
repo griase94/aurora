@@ -78,7 +78,8 @@
 				// Never wider than its column plus that air: a single long word
 				// breaks inside the label. `break-word`, not `anywhere`: the link
 				// keeps its longest word as its least width in a table or a row.
-				'max-w-[calc(100%+0.5rem)]',
+				// Beside a title the link keeps its one line and the title takes the wrap.
+				'max-w-[calc(100%+0.5rem)] shrink-0',
 				'transition-colors duration-(--dur-fast) ease-out motion-reduce:transition-none',
 				'focus-visible:focus-ring'
 			],

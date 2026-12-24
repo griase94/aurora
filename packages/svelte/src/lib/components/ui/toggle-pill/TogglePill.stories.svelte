@@ -81,7 +81,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<div class="flex flex-wrap gap-2">
+				<div class="flex flex-wrap gap-x-2">
 					{#each SPHERES as s (s)}
 						<TogglePill label={s} pressed={chosen.includes(s)} onToggle={() => toggle(s)} />
 					{/each}
@@ -94,7 +94,7 @@
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex flex-col gap-3 text-body text-ink-700">
-			<div class="flex flex-wrap gap-2">
+			<div class="flex flex-wrap gap-x-2">
 				<TogglePill label="Zweckbetrieb" pressed onToggle={() => {}} />
 				<TogglePill label="Ideeller Bereich" pressed={false} onToggle={() => {}} />
 			</div>
@@ -118,13 +118,13 @@
 		<VariantMatrix variants={["Row", "Grid"]} sizes={[]}>
 			{#snippet cell(v)}
 				{#if v === "Row"}
-					<div class="flex flex-wrap gap-2">
+					<div class="flex flex-wrap gap-x-2">
 						{#each SPHERES as s (s)}
 							<TogglePill label={s} pressed={s === "Zweckbetrieb"} onToggle={() => {}} />
 						{/each}
 					</div>
 				{:else}
-					<div class="grid w-full max-w-xs grid-cols-4 gap-2">
+					<div class="grid w-full max-w-xs grid-cols-4 gap-x-2">
 						{#each MONTHS as m (m)}
 							<TogglePill label={m} pressed={m === "Mär"} onToggle={() => {}} />
 						{/each}
@@ -178,14 +178,14 @@
 			badWhy="Mutually exclusive values as TogglePills. aria-pressed says 'on or off', not 'one of four' — that is what FilterChips is for: a radio group that writes to the URL."
 		>
 			{#snippet good()}
-				<div class="flex flex-wrap gap-2">
+				<div class="flex flex-wrap gap-x-2">
 					{#each SPHERES.slice(0, 3) as s (s)}
 						<TogglePill label={s} pressed={s !== "Vermögensverwaltung"} onToggle={() => {}} />
 					{/each}
 				</div>
 			{/snippet}
 			{#snippet bad()}
-				<div class="flex flex-wrap gap-2">
+				<div class="flex flex-wrap gap-x-2">
 					{#each ["Alle", "Offen", "Bezahlt"] as s (s)}
 						<TogglePill label={s} pressed={s === "Offen"} onToggle={() => {}} />
 					{/each}
