@@ -113,7 +113,7 @@ describe("the room of a stretched segment", () => {
   it("two words that are divided have the same room, whichever is longer", () => {
     const labels = segments("Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner");
     // Too narrow for the longer half of both, so neither has all it asks for.
-    const [a, b] = resolve(segmentRooms(labels), { inner: 330, pad: 8 });
+    const [a, b] = resolve(segmentRooms(labels), { inner: 310, pad: 8 });
     expect(a).toBeCloseTo(b!, 6);
   });
 
