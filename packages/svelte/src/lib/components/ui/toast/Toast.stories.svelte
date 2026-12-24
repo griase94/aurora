@@ -322,8 +322,8 @@
 			style="--au-app-shell-inset-bottom: 56px; --au-toast-inset: calc(var(--au-app-shell-inset-bottom) + 64px);"
 		>
 			<Toaster specimen />
-			<div data-sticky-bar class="absolute inset-x-0 bottom-14 flex h-16 items-center justify-end gap-2 border-t border-hairline bg-popover px-4">
-				<Button size="sm" onclick={() => toast.success("Changes saved", { id: "inset", description: `Saved ${++saved} ${saved === 1 ? "time" : "times"}` })}>Save</Button>
+			<div data-sticky-bar class="absolute inset-x-0 bottom-14 flex h-16 items-center border-t border-hairline bg-popover px-4">
+				<Button class="w-full" onclick={() => toast.success("Changes saved", { id: "inset", description: `Saved ${++saved} ${saved === 1 ? "time" : "times"}` })}>Save</Button>
 			</div>
 			<div data-shell-bar class="absolute inset-x-0 bottom-0 flex h-14 items-center justify-around border-t border-hairline bg-muted text-meta text-ink-500">
 				<span>Home</span><span>Members</span><span>Settings</span>
