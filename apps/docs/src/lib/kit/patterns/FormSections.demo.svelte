@@ -7,6 +7,7 @@
 	import { EmailField } from "@aurora/svelte/email-field";
 	import * as Field from "@aurora/svelte/field";
 	import { FieldGroup } from "@aurora/svelte/field-group";
+	import { ErrorSummary } from "@aurora/svelte/field-messages";
 	import * as Fieldset from "@aurora/svelte/fieldset";
 	import { FormFooter } from "@aurora/svelte/form-footer";
 	import { IbanField } from "@aurora/svelte/iban-field";
@@ -15,6 +16,7 @@
 	import { PageShell } from "@aurora/svelte/page-shell";
 	import { PostcodeCity } from "@aurora/svelte/postcode-city";
 	import { RadioGroup } from "@aurora/svelte/radio-group";
+	import { smartSubmitGuard, type SmartGuardGap } from "@aurora/svelte/smart-field";
 
 	const uid = $props.id();
 	const id = (name: string) => `${uid}-${name}`;
@@ -44,17 +46,39 @@
 			{ open: !last, label: "Nachname", target: id("last") },
 			{ open: !email, label: "E-Mail", target: id("email") },
 			{ open: !street, label: "Straße", target: id("street") },
+			{ open: !postcode, label: "PLZ", target: id("home-postcode") },
+			{ open: !city, label: "Ort", target: id("home-city") },
+			{ open: !since, label: "Eintritt", target: id("since") },
 			{ open: !iban, label: "IBAN", target: id("iban") },
 			{ open: !debit, label: "Lastschrift", target: id("debit") },
 		].filter((gap) => gap.open),
 	);
+
+	// After a refused press: what the press left open, as links above the first section. A long form is
+	// where a gap lies off the screen.
+	let form = $state<HTMLFormElement>();
+	let refused = $state.raw<SmartGuardGap[]>([]);
+	let open = $state.raw<SmartGuardGap[]>([]);
+	$effect(() => {
+		if (!form) return;
+		const guard = smartSubmitGuard(form);
+		return guard.subscribe((outcome) => {
+			if (outcome !== "lapsed") refused = guard.gaps();
+		});
+	});
+	$effect(() => {
+		void missing;
+		const asked = new Set(refused.map((gap) => gap.key));
+		open = form && asked.size > 0 ? smartSubmitGuard(form).gaps().filter((gap) => asked.has(gap.key)) : [];
+	});
 </script>
 
 {#snippet cancel()}<Button type="button" variant="outline" size="cta">Abbrechen</Button>{/snippet}
 
 <PageShell width="form">
 	<PageHeader title="Neues Mitglied" back={{ href: "#mitglieder", label: "Mitglieder" }} />
-	<form class="flex flex-col gap-stack" onsubmit={(e) => e.preventDefault()}>
+	<form bind:this={form} class="flex flex-col gap-stack" onsubmit={(e) => e.preventDefault()}>
+		<ErrorSummary items={open} announceKey={refused} />
 		<Fieldset.Root variant="section">
 			<Fieldset.Legend>Person</Fieldset.Legend>
 			<!-- A row of fields is part of the form's one pitch: `form-rows` keeps it where the row stacks. -->
@@ -92,7 +116,7 @@
 				<Field.Label>Straße und Hausnummer</Field.Label>
 				<Input bind:value={street} autocomplete="street-address" />
 			</Field.Root>
-			<PostcodeCity idPrefix={id("home")} bind:postcode bind:city postcodeName="postcode" cityName="city" seededCheck={false} />
+			<PostcodeCity idPrefix={id("home")} required bind:postcode bind:city postcodeName="postcode" cityName="city" seededCheck={false} />
 		</Fieldset.Root>
 
 		<Fieldset.Root variant="section">

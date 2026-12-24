@@ -1,11 +1,11 @@
 <script lang="ts" module>
 	/** Which of the optional parts the form carries. */
 	export interface Parts {
-		amount: boolean;
+		title: boolean;
 		category: boolean;
 		note: boolean;
 	}
-	export const ALL: Parts = { amount: true, category: true, note: true };
+	export const ALL: Parts = { title: true, category: true, note: true };
 	/** What the form starts with: nothing, all but the category, everything, or a refused press on Save. */
 	export type Start = "empty" | "gap" | "complete" | "refused";
 </script>
@@ -47,9 +47,9 @@
 	/** What is still open, in the form's order; each gap leads to its field. */
 	const missing = $derived(
 		[
-			{ open: parts.amount && cents === null, label: "Betrag", target: id("amount") },
-			{ open: parts.amount && !date, label: "Datum", target: id("date") },
-			{ open: !title, label: "Bezeichnung", target: id("title") },
+			{ open: cents === null, label: "Betrag", target: id("amount") },
+			{ open: !date, label: "Datum", target: id("date") },
+			{ open: parts.title && !title, label: "Bezeichnung", target: id("title") },
 			{ open: parts.category && !category, label: "Kategorie", target: id("category") },
 		].filter((gap) => gap.open),
 	);
@@ -83,24 +83,24 @@
 	<PageHeader title="Neue Ausgabe" back={{ href: "#ausgaben", label: "Ausgaben" }} />
 	<form bind:this={form} class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
 		<ErrorSummary items={open} announceKey={refused} />
-		{#if parts.amount}
-			<HeroPair>
-				<FieldGroup label="Betrag" for={id("amount")} required>
-					{#snippet children({ describedBy, invalid })}
-						<MoneyField id={id("amount")} name="amount" size="hero" accent="var(--type-ausgabe)" sign="minus" required bind:cents {describedBy} {invalid} />
-					{/snippet}
-				</FieldGroup>
-				<FieldGroup label="Datum" for={id("date")} required>
-					{#snippet children({ describedBy, invalid })}
-						<DateField id={id("date")} name="date" size="hero" required bind:value={date} quick={["today", "yesterday"]} aria-describedby={describedBy} aria-invalid={invalid} />
-					{/snippet}
-				</FieldGroup>
-			</HeroPair>
+		<HeroPair>
+			<FieldGroup label="Betrag" for={id("amount")} required>
+				{#snippet children({ describedBy, invalid })}
+					<MoneyField id={id("amount")} name="amount" size="hero" accent="var(--type-ausgabe)" sign="minus" required bind:cents {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Datum" for={id("date")} required>
+				{#snippet children({ describedBy, invalid })}
+					<DateField id={id("date")} name="date" size="hero" required bind:value={date} quick={["today", "yesterday"]} aria-describedby={describedBy} aria-invalid={invalid} />
+				{/snippet}
+			</FieldGroup>
+		</HeroPair>
+		{#if parts.title}
+			<Field.Root for={id("title")} name="title" required>
+				<Field.Label>Bezeichnung</Field.Label>
+				<Input bind:value={title} placeholder="Wofür war das Geld?" />
+			</Field.Root>
 		{/if}
-		<Field.Root for={id("title")} name="title" required>
-			<Field.Label>Bezeichnung</Field.Label>
-			<Input bind:value={title} placeholder="Wofür war das Geld?" />
-		</Field.Root>
 		{#if parts.category}
 			<Field.Root for={id("category")} name="category" required>
 				<Field.Label>Kategorie</Field.Label>

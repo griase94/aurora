@@ -71,7 +71,7 @@
 	{#snippet template(args)}<FormEntry parts={(args as { parts: Parts }).parts ?? ALL} sticky />{/snippet}
 </Story>
 
-<Story name="Composition" exportName="Compose" args={{ parts: { amount: true, category: false, note: false } }}>
+<Story name="Composition" exportName="Compose" args={{ parts: { title: false, category: false, note: false } }}>
 	{#snippet template(args)}<FormEntry parts={(args as { parts: Parts }).parts ?? ALL} start="complete" />{/snippet}
 </Story>
 
@@ -89,6 +89,18 @@
 			await expect(within(open).getByTestId("form-footer-missing")).toHaveTextContent("Kategorie");
 			await expect(within(complete).queryByTestId("form-footer-missing")).toBeNull();
 			await expect(complete.querySelector('[aria-invalid="true"]')).toBeNull();
+		});
+		await step("Tab walks the fields from top to bottom and ends on the submit", async () => {
+			const submit = within(complete).getByRole("button", { name: "Speichern" });
+			let at: Element = complete.querySelector("form input")!;
+			(at as HTMLElement).focus();
+			for (let i = 0; i < 20 && at !== submit; i++) {
+				await userEvent.tab();
+				const next = document.activeElement!;
+				await expect(Boolean(at.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+				at = next;
+			}
+			await expect(submit).toHaveFocus();
 		});
 		await step("a press with a gap open leads to the gap", async () => {
 			const submit = within(open).getByRole("button", { name: "Speichern" });
