@@ -19,6 +19,9 @@
 - Check: an icon that follows the label. In a row that starts with bare text it counts as the lead;
   put the label in a `<span>`. A hand-built second line in `text-ink-500` falls under 4.5:1 while
   the row is pressed; as `description` it does not.
+- Focus goes into a DropdownMenu once per opening. Before, it went back to the trigger and in again a
+  frame later, and each time a prop of the open Content changed; `onOpenAutoFocus` and
+  `onCloseAutoFocus` ran along.
 
 ```json aurora-entry
 {

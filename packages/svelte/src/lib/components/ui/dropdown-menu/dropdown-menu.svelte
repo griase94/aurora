@@ -8,6 +8,9 @@
 	const aurora = useAurora();
 	let trigger = $state<HTMLElement | null>(null);
 	setMenuContext({
+		get open() {
+			return open;
+		},
 		get trigger() {
 			return trigger;
 		},
