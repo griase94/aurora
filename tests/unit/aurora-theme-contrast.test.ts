@@ -1673,10 +1673,13 @@ describe("Role-pair walk: every foreground and on-tint pair, both themes", () =>
     it("no tone's tile vanishes on its callout: critical steps as far as its siblings", () => {
       const step = (tone: string) => {
         const m = tokens[`--sev-${tone}-tile`]!.match(
-          /var\((--[\w-]+)\)\s+([\d.]+)%/,
+          /var\((--[\w-]+)\)\s+([\d.]+%|var\(--[\w-]+\)),\s*transparent/,
         )!;
         const tint = px(`--sev-${tone}-tint`, tokens);
-        return wcag(mixSrgb(px(m[1]!, tokens), Number(m[2]), tint), tint);
+        return wcag(
+          mixSrgb(px(m[1]!, tokens), percent(m[2]!, tokens), tint),
+          tint,
+        );
       };
       const siblings = Math.min(...["warn", "info", "success"].map(step));
       expect(
