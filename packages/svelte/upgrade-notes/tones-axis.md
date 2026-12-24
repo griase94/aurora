@@ -15,7 +15,7 @@
   (`--au-tones-critical-9`, …) on an element with `data-aurora-tones="custom"`. The tint, edge
   and tile of critical and success are drawn from a step of their own now (`critical-8`,
   `success-8`), and the critical mark has one too (`critical-mark`): changing the fill alone no
-  longer moves them. In Dark the critical edge is drawn from the critical text (`critical-11`).
+  longer moves them. In Dark the critical edge and tile are drawn from the critical text (`critical-11`).
 - An app that kept its old edges with the CSS of `tone-edges.md` adds
   `:not([data-aurora-tones="pop"], [data-aurora-tones="custom"])` to that rule's selector before it
   sets another tone: the rule would paint over the new edges.

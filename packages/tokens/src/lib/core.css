@@ -19,7 +19,7 @@
     --au-ref-white: #ffffff;
     /* black: the partner a fill is darkened with */
     --au-ref-black: #000000;
-    /* critical, the tone its tint, edge and tile are drawn from */
+    /* critical, the tone its tint is drawn from, and in Light its edge and tile */
     --au-ref-critical-8: var(--au-tones-critical-8);
     /* critical, solid: the fill behind white */
     --au-ref-critical-9: var(--au-tones-critical-9);
@@ -1023,13 +1023,13 @@
      the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-tones] *)),
   :where([data-aurora-tones]):where(:not([data-aurora-tones] *)) {
-    /* tones: critical, the tone its tint and tile are drawn from, and in Light its edge; cooler than the fill in Dark, where a share of that turns brown */
+    /* tones: critical, the tone its tint is drawn from, and in Light its edge and tile; cooler than the fill in Dark, where a share of that turns brown */
     --au-tones-critical-8: light-dark(#dc2626, #fe135f);
     /* tones: critical, solid: the fill behind white */
     --au-tones-critical-9: light-dark(#dc2626, #d32f2f);
     /* tones: critical, solid hover */
     --au-tones-critical-10: light-dark(#b91c1c, #be2a2a);
-    /* tones: critical, text, and in Dark the source of the edge */
+    /* tones: critical, text, and in Dark the source of the edge and the tile */
     --au-tones-critical-11: light-dark(#b91c1c, #ff7777);
     /* tones: critical, the mark: a dot, an icon */
     --au-tones-critical-mark: light-dark(#dc2626, #ff7777);
