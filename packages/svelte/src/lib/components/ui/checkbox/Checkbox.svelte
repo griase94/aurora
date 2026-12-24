@@ -217,7 +217,7 @@
 	}
 </script>
 
-{#snippet words(first?: string)}
+{#snippet words(first: string | undefined = undefined)}
 	{#if children}
 		<span
 			{...labelProps}
