@@ -138,12 +138,11 @@ done: hand back the list below as "not verified", never as passed.
 - every state of the screen rendered once: loading, empty, filtered to nothing, error, long
   content, a pending save, a refused save.
 
-Before the screen goes to the person who decides on it, or the change is handed over, someone who
-did not build it looks at the pictures (390, 1440 and 3440 px, Light and Dark) with the skill
-`aurora-reviewing-screens`: a fresh agent that gets them, the list of changed files and one
-sentence on what a person does here, not your reasons. Once per change, and not when no picture
-changed. No agent to start and nobody there: say in the hand-back that nobody else looked. Built
-from a template: the hand-back lists its decisions too ([templates.md](references/templates.md), step 4).
+Before the screen or the change is handed over, someone who did not build it looks at the pictures
+(390, 1440 and 3440 px, Light and Dark) with the skill `aurora-reviewing-screens`: a fresh agent that
+gets them, the list of changed files and one sentence on what a person does here, not your reasons.
+Once per change that alters a picture. No agent to start and nobody there: the hand-back says that
+nobody else looked. Built from a template: it also lists its decisions ([templates.md](references/templates.md), step 4).
 
 ## Sources
 
