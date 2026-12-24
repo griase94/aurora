@@ -69,8 +69,8 @@
 		touched.min && minCents === null ? t.notAnAmount(example.cents) : undefined
 	);
 	const maxError = $derived.by(() => {
-		if (!touched.max) return undefined;
-		if (maxCents === null) return t.notAnAmount(example.whole);
+		if (!touched.min && !touched.max) return undefined;
+		if (maxCents === null) return touched.max ? t.notAnAmount(example.whole) : undefined;
 		if (typeof minCents === 'number' && typeof maxCents === 'number' && maxCents < minCents) {
 			return t.amountReversed;
 		}

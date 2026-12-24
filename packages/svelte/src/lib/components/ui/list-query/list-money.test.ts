@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import MoneyRangeFacet from "./MoneyRangeFacet.svelte";
 import ResultLine from "./ResultLine.svelte";
 import { facetMoney } from "./facet-money.js";
-import { formatListAmount } from "./labels.js";
+import { formatListAmount, formatMoneyRange, isFigure } from "./labels.js";
 import { LIST_FORMAT_EN } from "./list-format.js";
 import type { FacetDef, FilterDef } from "../../../engines/query/types.js";
 import {
@@ -201,6 +201,22 @@ describe("facetMoney", () => {
     expect(us.write(12.5)).toBe("0.13");
     for (const bound of [NaN, Infinity, -Infinity])
       expect(us.write(bound)).toBe("");
+  });
+});
+
+describe("isFigure", () => {
+  it.each([
+    ["de-DE", "EUR"],
+    ["en-US", "USD"],
+    ["de-CH", "CHF"],
+  ])("holds for a range of large amounts (%s)", (locale, currency) => {
+    const f = { ...LIST_FORMAT_EN, locale, currency };
+    expect(isFigure(formatMoneyRange(123456789, 234567890, f))).toBe(true);
+  });
+
+  it("does not hold for names, with or without a number", () => {
+    for (const text of ["Open, checked", "Summer party 2026", "Anna"])
+      expect(isFigure(text)).toBe(false);
   });
 });
 

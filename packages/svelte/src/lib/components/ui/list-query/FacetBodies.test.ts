@@ -134,6 +134,22 @@ describe("MoneyRangeFacet commits only changes", () => {
   });
 });
 
+describe("MoneyRangeFacet says why a reversed range is refused", () => {
+  it.each(["min", "max"])("when %s was the end that changed", async (end) => {
+    const onChange = vi.fn();
+    render(MoneyRangeFacet, {
+      props: { facet: money, value: { kind: "money-range", min: 10000, max: 20000 }, onChange, idPrefix: "m" },
+    });
+    const input = screen.getByTestId<HTMLInputElement>(`m-${end}`);
+    await fireEvent.input(input, { target: { value: end === "min" ? "300" : "50" } });
+    await fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    const error = document.getElementById("m-max-error");
+    expect(error?.textContent).toBeTruthy();
+    expect(screen.getByTestId("m-max").getAttribute("aria-describedby")).toBe("m-max-error");
+  });
+});
+
 describe("EntityFacet", () => {
   const entity: FacetDef = { kind: "entity", key: "mitglied", label: "Mitglied", source: "client" };
   const options = [
@@ -149,6 +165,22 @@ describe("EntityFacet", () => {
     await fireEvent.keyDown(input, { key: "ArrowDown" });
     expect(input.getAttribute("aria-activedescendant")).toBe("x-opt-0");
     expect(screen.getByTestId("x-option-a").dataset.active).toBe("key");
+  });
+
+  it("brings the option the keys mark into view, not the one under the pointer", async () => {
+    const scroll = vi.fn();
+    const own = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      render(EntityFacet, { props: { facet: entity, value: undefined, onChange: () => {}, options, recent: ["a", "b"], idPrefix: "x" } });
+      await fireEvent.mouseMove(screen.getByTestId("x-option-b"));
+      expect(scroll).not.toHaveBeenCalled();
+      await fireEvent.keyDown(screen.getByTestId("x-search"), { key: "ArrowUp" });
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+      expect(scroll.mock.contexts[0]).toBe(screen.getByTestId("x-option-a"));
+    } finally {
+      Element.prototype.scrollIntoView = own;
+    }
   });
 
   it("shows an option's detail under its name, inside the option", async () => {

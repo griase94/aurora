@@ -133,6 +133,14 @@ export function formatMoneyRange(
   return "";
 }
 
+/**
+ * A figure is never cut: a range of large amounts or dates wraps where a name
+ * may end in an ellipsis. Letters up to a currency code still make a figure.
+ */
+export function isFigure(text: string): boolean {
+  return /\d/.test(text) && !/\p{L}{4,}/u.test(text);
+}
+
 function optionsOf(
   facet: FacetDef,
   options: FacetOptionsByKey,
