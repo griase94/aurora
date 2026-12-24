@@ -180,7 +180,7 @@ test.describe("under a finger", () => {
         text.parentNode!.replaceChild(word, text);
         if (label.dataset["label"]) label.dataset["label"] = "I";
         const short = edge();
-        const frame = first.closest<HTMLElement>('[data-slot^="tabs-"]')!;
+        const frame = first.closest<HTMLElement>('[data-slot="tabs"]')!;
         const column = frame.getBoundingClientRect();
         frame.classList.add("-mx-4", "px-4");
         const bled = frame.getBoundingClientRect();
@@ -208,7 +208,7 @@ test("the hairline is the underline's, and not in a pinned head", async ({
       ["page", "pinned"].map((scene) => {
         const frame = document
           .querySelector(`[data-scene="${scene}"] [role="tablist"]`)!
-          .closest('[data-slot^="tabs-"]')!;
+          .closest('[data-slot="tabs"]')!;
         return parseFloat(getComputedStyle(frame).borderBottomWidth);
       }),
     );
