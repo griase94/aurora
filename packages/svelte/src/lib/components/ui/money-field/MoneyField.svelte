@@ -138,8 +138,8 @@
 		/** Operator glyphs in the input: as typed (default) or `× : −`. */
 		glyphs?: 'typed' | 'math';
 		/**
-		 * Default size: the symbol where the locale writes it, at the formatter's
-		 * gap (default), or at the trailing edge.
+		 * The symbol where the locale writes it (default), at the formatter's gap in the
+		 * default size, or always at the trailing edge.
 		 */
 		currencyPlace?: 'hairline' | 'edge';
 		/** Hero skins: a CSS colour for the value, sign, symbol and edge (`var(--type-ausgabe)`). */
@@ -872,9 +872,10 @@
 	});
 	const example = $derived(placeholder ?? formatAmountRaw(0, cfg));
 	// `lead`: the locale writes the symbol first (£12.50) and the field shows it
-	// there; `hairline`: it hugs the value from behind; `edge`: trailing edge.
+	// there; `hairline`: it hugs the value from behind; `edge`: trailing edge,
+	// where the hero has a symbol that follows its figure.
 	const place = $derived<'lead' | 'hairline' | 'edge'>(
-		size === 'hero' || currencyPlace === 'edge' ? 'edge' : parts.currencyFirst ? 'lead' : 'hairline'
+		currencyPlace === 'edge' ? 'edge' : parts.currencyFirst ? 'lead' : size === 'hero' ? 'edge' : 'hairline'
 	);
 	const ghost = $derived(
 		place === 'edge'
@@ -1070,9 +1071,7 @@
 		<span class="money-was" data-slot="money-was">{ghostWorking} =</span>
 	{/if}
 	{#if place === 'lead'}
-		<span class="money-lead" data-slot="money-currency" style:--money-gap-w={parts.gap ? '0.2em' : '0'}
-			>{symbol}</span
-		>
+		<span class="money-lead" data-slot="money-currency">{symbol}</span>
 	{/if}
 {/snippet}
 
@@ -1193,6 +1192,8 @@
 	style:--money-sign-dim={composingSignDim}
 	data-sign-place={size === 'hero' && sign !== 'none' ? signPlace : undefined}
 	style:--money-sign-glyph={sign === 'minus' ? '"−"' : sign === 'plus' ? '"+"' : undefined}
+	style:--money-gap-w={place === 'lead' ? (parts.gap ? '0.2em' : '0.0625em') : undefined}
+	style:--money-symbol={size === 'hero' && place === 'lead' ? JSON.stringify(symbol) : undefined}
 	style:--money-accent={disabled ? undefined : question ? 'var(--st-open-ink)' : accent}
 	data-pending={question ? '' : undefined}
 >
@@ -1574,7 +1575,7 @@
 		}
 		/* The figure's size, once for the figure and for the € beside it: a
 		   narrow column takes it down a role. */
-		.money-field[data-size='hero'] :global(:is(.smart-slot, .smart-trail)) {
+		.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
 			--money-figure: clamp(1.125rem, 8cqi, 1.5rem);
 		}
 		.money-field[data-size='hero'] :global(.smart-slot) {
@@ -1585,18 +1586,18 @@
 			color: var(--money-accent, var(--foreground));
 		}
 		@container (max-width: 10.5rem) {
-			.money-field[data-size='hero'] :global(:is(.smart-slot, .smart-trail)) {
+			.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
 				--money-figure: var(--text-lead);
 			}
 		}
 		@container (max-width: 9rem) {
-			.money-field[data-size='hero'] :global(:is(.smart-slot, .smart-trail)) {
+			.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
 				--money-figure: var(--text-body);
 			}
 		}
 		@media (min-width: 40rem) {
 			@container (max-width: 12rem) {
-				.money-field[data-size='hero'] :global(:is(.smart-slot, .smart-trail)) {
+				.money-field[data-size='hero'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
 					--money-figure: var(--text-lead);
 				}
 			}
@@ -1605,18 +1606,18 @@
 		   16 px (iOS zooms into a focused input under it); the fit still takes a
 		   figure that does not fit below it. */
 		@container (max-width: 10.5rem) {
-			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-slot, .smart-trail)) {
+			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
 				--money-figure: max(1rem, var(--text-lead));
 			}
 		}
 		@container (max-width: 9rem) {
-			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-slot, .smart-trail)) {
+			.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
 				--money-figure: max(1rem, var(--text-body));
 			}
 		}
 		@media (min-width: 40rem) {
 			@container (max-width: 12rem) {
-				.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-slot, .smart-trail)) {
+				.money-field[data-size='hero'][data-touch-size='role'] :global(:is(.smart-lead, .smart-slot, .smart-trail)) {
 					--money-figure: max(1rem, var(--text-lead));
 				}
 			}
@@ -1721,6 +1722,30 @@
 		}
 		.money-field[data-size='hero'] .money-plus {
 			margin-left: 0.25rem;
+		}
+		/* A symbol before the figure (£1,250.00): the two are right-aligned as one
+		   unit, on one line and in one size. The flow keeps its room (.money-lead),
+		   the overlay draws it where the text begins, over an example too. */
+		.money-field[data-size='hero'] .money-lead {
+			visibility: hidden;
+			font-size: var(--money-fit, var(--money-figure));
+			font-weight: 700;
+			letter-spacing: -0.01em;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-overlay > .smart-sizer) {
+			position: relative;
+			min-height: 1lh;
+		}
+		.money-field[data-size='hero'][data-currency='lead'] :global(.smart-overlay > .smart-sizer::before) {
+			content: var(--money-symbol);
+			position: absolute;
+			right: 100%;
+			padding-right: var(--money-gap-w);
+			visibility: visible;
+			color: var(--money-accent, var(--ink-700));
+		}
+		.money-field[data-size='hero'] :global(.smart-ghost[data-kind='struct']) {
+			font-weight: 600;
 		}
 		.money-sign {
 			margin-right: 0.375rem;
@@ -1993,11 +2018,15 @@
 			font-weight: 600;
 			color: var(--money-accent, var(--ink-700));
 		}
+		.money-field[data-sign-place='hug'][data-currency='lead']:not([data-empty])
+			:global(.smart-overlay > .smart-sizer::before) {
+			content: var(--money-sign-glyph) var(--money-symbol);
+		}
 		.money-field[data-sign-place='hug'][data-composing-now][data-composing-look^='edge']
 			:global(.smart-overlay > .smart-sizer::before) {
 			opacity: var(--money-sign-dim, 0.75);
 		}
-		.money-field[data-sign-place='hug'][data-composing-now][data-composing-look='line']
+		.money-field:is([data-sign-place='hug'], [data-currency='lead'])[data-composing-now][data-composing-look='line']
 			:global(.smart-overlay > .smart-sizer::before) {
 			content: none;
 		}
