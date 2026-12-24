@@ -3,7 +3,7 @@
  * overlay keeps the label row at its height and still takes a tap well outside
  * the circle, and the field under the label keeps its own area.
  */
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
 const STORY = "components-overlays-toggletip--touch-target";
@@ -147,24 +147,6 @@ test("at the window's edge the tip still stands on the mark", async ({
     .toBeLessThan(box.width / 2);
 });
 
-/**
- * A tap as long as a finger's. Playwright's own lifts at once, and bits-ui
- * begins to wait for the click of an outside tap 10ms after the finger is down.
- */
-async function fingerTap(page: Page, target: Locator) {
-  const box = (await target.boundingBox())!;
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.dispatchTouchEvent", {
-    type: "touchStart",
-    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
-  });
-  await page.waitForTimeout(80);
-  await cdp.send("Input.dispatchTouchEvent", {
-    type: "touchEnd",
-    touchPoints: [],
-  });
-}
-
 test("a tap on a field closes the bubble and leaves focus in the field", async ({
   page,
 }) => {
@@ -173,9 +155,9 @@ test("a tap on a field closes the bubble and leaves focus in the field", async (
   const field = page.locator("#rate-trailing");
   await mark.tap();
   await expect(mark).toHaveAttribute("aria-expanded", "true");
-  // The bubble hears a tap elsewhere once it has arrived; nobody is faster.
-  await page.waitForTimeout(400);
-  await fingerTap(page, field);
+  // Playwright's tap lifts at once, as on a page that is busy while the finger
+  // is down: the click comes before a timer started by the press.
+  await field.tap();
   await expect(page.locator('[data-slot="toggletip-content"]')).toHaveCount(0);
   await expect(field).toBeFocused();
 });
