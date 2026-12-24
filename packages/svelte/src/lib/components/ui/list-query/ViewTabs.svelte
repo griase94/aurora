@@ -91,6 +91,7 @@
 	import { FieldGroup } from '../field-group/index.js';
 	import { Input } from '../input/index.js';
 	import Tabs from '../tabs/Tabs.svelte';
+	import { ownTabLinks } from '../tabs/tab-items.js';
 	import FilterChips from '../FilterChips.svelte';
 	import { PILL_CAP, PILL_HULL, PILL_OFF } from '../pill-class.js';
 	import { cn } from '../../../utils.js';
@@ -232,13 +233,16 @@
 				: ''
 	);
 
+	/** Views are links, so they stay on the deprecated `tabs`: `items` has no links. */
 	const tabs = $derived(
-		all.map((v) => ({
-			id: v.id,
-			label: v.scope === 'shared' && sharing === 'c' ? t.viewShared(v.label) : v.label,
-			href: hrefFor(v.id === ALL ? '' : v.id),
-			'data-testid': `list-query-view-${v.id}`
-		}))
+		ownTabLinks(
+			all.map((v) => ({
+				id: v.id,
+				label: v.scope === 'shared' && sharing === 'c' ? t.viewShared(v.label) : v.label,
+				href: hrefFor(v.id === ALL ? '' : v.id),
+				'data-testid': `list-query-view-${v.id}`
+			}))
+		)
 	);
 </script>
 

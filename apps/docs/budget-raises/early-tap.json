@@ -1,0 +1,14 @@
+{
+  "why": "A dialog, a sheet and a popover hear a tap beside them also while the page is busy or the surface slides in, and say when they have arrived. The entries that carry them stood close to their limits.",
+  "entries": {
+    "bottom-sheet": 1064,
+    "combobox": 2703,
+    "connection-status": 2552,
+    "date-field": 5343,
+    "dialog": 1373,
+    "list-query": 9519,
+    "list-toolbar": 3313,
+    "popover": 2466,
+    "sheet": 1552
+  }
+}
