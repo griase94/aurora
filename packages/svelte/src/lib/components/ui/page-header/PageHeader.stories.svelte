@@ -69,9 +69,9 @@
 	];
 	const ABOUT = "Everything the technician needs on site: the unit, its last service and the parts to bring.";
 	const JOB_TABS = [
-		{ value: "details", label: "Details" },
-		{ value: "history", label: "History" },
-		{ value: "files", label: "Files" },
+		{ id: "job-details", label: "Details", href: "#details" },
+		{ id: "job-history", label: "History", href: "#history" },
+		{ id: "job-files", label: "Files", href: "#files" },
 	];
 </script>
 
@@ -186,7 +186,7 @@
 {#snippet amount()}<span class="sr-only">Amount due: </span><Money valueInCents={128_450} class="font-semibold" />{/snippet}
 
 {#snippet tabRow()}
-	<Tabs aria-label="Job sections" items={JOB_TABS} value="details" />
+	<Tabs aria-label="Job sections" tabs={JOB_TABS} value="job-details" />
 {/snippet}
 
 <Story name="RTL" exportName="Rtl" tags={["!dev"]}>

@@ -172,7 +172,8 @@ look when it opens moves everything below.
 | `--au-fields-layer` | how much of that layer lies there                                                        |
 | `--au-fields-clip`  | where the ground ends: `border-box`, or `padding-box` so that a black layer dims no edge |
 
-- In Light nothing changes: every field is white and its edge carries it.
+- In Light every field is white and its edge carries it. `recessed` lets the edge lie on the surface
+  around the field there too, hardly to be seen.
 - One value for a whole app, on `<html>`: two in one form read as two kinds of field.
 - A disabled field has no ground of its own in Dark, in every preset.
 - `recessed` on a bare page is told by its edge alone. Where forms stand there, set

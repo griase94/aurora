@@ -1084,7 +1084,7 @@
 
 	@layer aurora.components {
 		.email-at {
-			color: var(--ink-500);
+			color: var(--smart-ghost);
 			transition: color var(--dur-fast) var(--ease-out);
 		}
 		.email-at[data-on] {
