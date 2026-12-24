@@ -352,13 +352,13 @@
 		</div>
 		{#if actions}
 			<!-- At the row's end while the box is no wider than the measure, the
-			     glyph and the actions need: 48rem with one action, 8rem more with
+			     glyph and the actions need: 48rem with one action, 9rem more with
 			     each of two others. In a wider box they stay there, beside the
 			     sentence, and the sentence keeps its measure. -->
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('ms-[calc(var(--_callout-indent)_-_var(--_callout-well,0px))] me-[max(0px,100%_-_var(--_callout-row))] flex max-w-[calc(100%_-_var(--_callout-indent)_+_var(--_callout-well,0px))] flex-none flex-wrap items-center gap-2 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:56rem] has-[>:nth-child(3)]:[--_callout-row:64rem]', fills && '*:grow', BUTTON_FIT_ANY_SIZE)}
+				class={cn('ms-[calc(var(--_callout-indent)_-_var(--_callout-well,0px))] me-[max(0px,100%_-_var(--_callout-row))] flex max-w-[calc(100%_-_var(--_callout-indent)_+_var(--_callout-well,0px))] flex-none flex-wrap items-center gap-2 [--_callout-row:48rem] has-[>:nth-child(2)]:[--_callout-row:57rem] has-[>:nth-child(3)]:[--_callout-row:66rem]', fills && '*:grow', BUTTON_FIT_ANY_SIZE)}
 			>
 				{@render actions()}
 			</div>
