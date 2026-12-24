@@ -419,7 +419,7 @@ Stacked, the stretch track takes the card. -->
 			--segment-track-h: 2.5rem;
 		}
 	}
-	:global(.look-before :is([data-slot="tabs-track"], [data-slot="tabs"], [data-slot="segmented-control"][data-variant="field"])) {
+	:global(.look-before :is([data-slot="tabs"], [data-slot="segmented-control"][data-variant="field"])) {
 		--segment-track-h: 2.75rem;
 	}
 	:global(.look-before [data-slot="tabs"]) {
