@@ -119,7 +119,7 @@
 	);
 </script>
 
-<svelte:window bind:innerWidth={width} onkeydown={(e) => beside && e.key === "Escape" && closePane()} />
+<svelte:window bind:innerWidth={width} onkeydown={(e) => beside && e.key === "Escape" && !e.defaultPrevented && closePane()} />
 
 {#snippet newJob()}
 	<Button size="icon" aria-label="New job"><Plus /></Button>
@@ -262,37 +262,40 @@
 
 {#snippet pane()}
 	{#if beside}
-		<aside
-			aria-labelledby="job-pane-title"
-			class="sticky top-[calc(var(--au-app-shell-inset-top,0px)+1.5rem)] flex max-h-[calc(100dvh-var(--au-app-shell-inset-top,0px)-5.25rem)] flex-col gap-6 overflow-y-auto rounded-(--au-radius-surface) bg-(--au-surface-raised) p-(--au-card-pad) shadow-(--au-elev-1)"
-		>
-			<header class="flex flex-col gap-4">
-				<div class="flex items-start justify-between gap-4">
-					<div class="min-w-0">
-						<h2 id="job-pane-title" tabindex="-1" class="outline-none text-title font-semibold text-balance text-(--au-ink-1)">{beside.title}</h2>
-						<p class="mt-1 text-sm text-(--au-ink-3)">{beside.site}, {beside.due}</p>
+		<!-- A pane of its own per job: the next one starts at its top, not where the last was scrolled to. -->
+		{#key beside.id}
+			<aside
+				aria-labelledby="job-pane-title"
+				class="sticky top-[calc(var(--au-app-shell-inset-top,0px)+1.5rem)] flex max-h-[calc(100dvh-var(--au-app-shell-inset-top,0px)-5.25rem)] flex-col gap-6 overflow-y-auto rounded-(--au-radius-surface) bg-(--au-surface-raised) p-(--au-card-pad) shadow-(--au-elev-1)"
+			>
+				<header class="flex flex-col gap-4">
+					<div class="flex items-start justify-between gap-4">
+						<div class="min-w-0">
+							<h2 id="job-pane-title" tabindex="-1" class="outline-none text-title font-semibold text-balance text-(--au-ink-1)">{beside.title}</h2>
+							<p class="mt-1 text-sm text-(--au-ink-3)">{beside.site}, {beside.due}</p>
+						</div>
+						<Button size="icon" variant="ghost" class="-me-2 -mt-2" aria-label="Close the job" onclick={closePane}><X /></Button>
 					</div>
-					<Button size="icon" variant="ghost" class="-me-2 -mt-2" aria-label="Close the job" onclick={closePane}><X /></Button>
-				</div>
-				<div class="flex flex-wrap items-center justify-between gap-4">
-					<StatusPill size="md" tone={beside.status.tone}>{beside.status.label}</StatusPill>
-					<Money valueInCents={beside.cents} class="text-title font-semibold" />
-				</div>
-				<div class="flex gap-2">
-					<Button>Complete job</Button>
-					<Button variant="outline">Reschedule</Button>
-				</div>
-			</header>
-			<section aria-label="Facts">{@render jobFacts(beside)}</section>
-			<section aria-labelledby="job-pane-notes">
-				<h3 id="job-pane-notes" class="mb-2 text-lead font-semibold text-(--au-ink-1)">Notes</h3>
-				{@render jobNotes(beside)}
-			</section>
-			<section aria-labelledby="job-pane-costs">
-				<h3 id="job-pane-costs" class="mb-2 text-lead font-semibold text-(--au-ink-1)">Costs so far</h3>
-				{@render jobCosts(beside)}
-			</section>
-		</aside>
+					<div class="flex flex-wrap items-center justify-between gap-4">
+						<StatusPill size="md" tone={beside.status.tone}>{beside.status.label}</StatusPill>
+						<Money valueInCents={beside.cents} class="text-title font-semibold" />
+					</div>
+					<div class="flex gap-2">
+						<Button>Complete job</Button>
+						<Button variant="outline">Reschedule</Button>
+					</div>
+				</header>
+				<section aria-label="Facts">{@render jobFacts(beside)}</section>
+				<section aria-labelledby="job-pane-notes">
+					<h3 id="job-pane-notes" class="mb-2 text-lead font-semibold text-(--au-ink-1)">Notes</h3>
+					{@render jobNotes(beside)}
+				</section>
+				<section aria-labelledby="job-pane-costs">
+					<h3 id="job-pane-costs" class="mb-2 text-lead font-semibold text-(--au-ink-1)">Costs so far</h3>
+					{@render jobCosts(beside)}
+				</section>
+			</aside>
+		{/key}
 	{/if}
 {/snippet}
 
