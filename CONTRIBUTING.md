@@ -84,7 +84,8 @@ formats `.svelte` files: keep their indentation (tabs) as it is.
 
 ## Language and public safety
 
-- Code, comments, docs, commit messages and pull request text are in English. Default copy inside
+- Code, comments, docs, commit messages and pull request text are in English, and so is every name:
+  a value, a token, a story, the keys of sample data (R-NAMES-2 in the charter). Default copy inside
   components is English and comes from message packs.
 - This repository is public, and its history is forever. Never commit or write in a pull request:
   secrets or tokens, names of private apps, organisations or people, private issue or pull request
