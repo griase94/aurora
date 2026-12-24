@@ -11,6 +11,8 @@ pnpm install --frozen-lockfile
 pnpm lint                 # eslint . && prettier --check .  (before every push)
 pnpm check                # tsc for scripts, `check` in every package
 pnpm test:fast [files]    # vitest unit lane; pass files while iterating
+pnpm verify               # every check that needs no browser, one line each; --browser adds the
+                          # browser specs of the changed pages, --only <names> repeats some
 pnpm aurora:pack          # build + pack + publint + attw per package; tarballs removed
 pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack
                           # keep the tarballs and install them in a throwaway project
@@ -256,8 +258,8 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 ## Machine limits and cleanup
 
-- Run only the tests your change touches while you work, and the whole unit lane
-  (`pnpm test:fast`) once before a push: some of its guards read every file of the repository.
+- Run only the tests your change touches while you work, and `pnpm verify` once before a push: it
+  runs the whole unit lane, and some of its guards read every file of the repository.
   The PR's CI runs the browser suites. Playwright uses at most two workers. The build and test
   scripts queue for a share of the machine (`scripts/slot.mjs`); do not start several suites side
   by side.

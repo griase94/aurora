@@ -121,25 +121,17 @@ A component pull request is done when every line holds, however small the task s
 ## Check your work
 
 ```sh
-pnpm -C apps/docs kit:api                     # exit 0: the summary line, no problem lines
-node scripts/aurora-package.mjs --check       # the exports maps match the entry table
 pnpm test:fast packages/svelte/src/lib/components/ui/<family>   # while you work
-pnpm test:fast                                # once at the end, new files under git: a picked few miss a guard
-pnpm -C apps/docs docs:check                  # blocks and example files type-check
-pnpm -C apps/docs llm:check
-pnpm -C apps/docs kit:build                   # kit:test serves this build: build first
-pnpm -C apps/docs kit:test axe-stories target-size geometry-lint -g "<Title> · " --workers=2
-pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
-pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
+pnpm verify --browser                         # at the end, after the commit: every check, on the changed pages
+pnpm verify --only <name>,<name>              # after a fix: the red ones again
 ```
 
-With a `Keyboard` story, also run `pnpm -C apps/docs kit:test keyboard-plays -g "<docs-id-prefix>--" --workers=2`.
-`<Title>` is the story title (`Components/Actions/Button`), `<docs-id-prefix>` its id form
-(`components-actions-button`). Green is every command exiting 0; a filter that matches
-nothing fails with "No tests found", and `-g` is a regular expression (escape `( ) . +`).
-Then open the Handbook page and the Atlas specimen at 390 and 1440 px, a page-level part also
-at 3440 px, Light and Dark, and use the component with the keyboard only. A changed look then gets
-its critique: `.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
+`pnpm verify` goes on after a red check and says what is wrong with each; `--list` shows the
+commands behind it. Done is its last line `verify: all … green` from one whole run on the final
+commit: a check you leave out is the one CI finds. It sees no picture, so then open the Handbook
+page and the Atlas specimen at 390 and 1440 px, a page-level part also at 3440 px, Light and Dark,
+and use the component with the keyboard only. A changed look then gets its critique:
+`.claude/skills/taking-an-issue-to-release/references/design-critique.md`.
 
 ## Sources
 

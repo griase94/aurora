@@ -116,8 +116,8 @@ and `Codemods:` are filled.
 Fill the template; `Closes #<number>`; exactly one `aurora:*` label. A push publishes: before it,
 read the diff, the commit messages and the body for names, paths and quotes that must stay private.
 
-**Proof:** `pnpm lint && pnpm check && pnpm test:fast` exits 0 (the whole unit lane: some of its
-guards read every file); CI green on the head commit.
+**Proof:** `pnpm verify` ends with `all … green` (some of its guards read every file); CI green on
+the head commit.
 
 ## 9. Reviews and merge
 
@@ -139,9 +139,7 @@ misled you. The review turns the line into an issue labelled `area:skills`.
 ## Check your work
 
 ```sh
-pnpm kit:api                 # exit 0, no problem lines
-pnpm test:fast tests/unit/kit-catalog.test.ts
-pnpm lint && pnpm check      # exit 0
+pnpm verify                  # every check that needs no browser; `--browser` for a changed page
 ```
 
 Then read the pull request as the reviewer will: every station you passed has its proof in the

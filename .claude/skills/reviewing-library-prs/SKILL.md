@@ -108,10 +108,8 @@ Minors: names (R-NAMES-1), docs wording, test names, comments that restate code.
 Before approving, the author ran (or you run), one suite at a time:
 
 ```sh
-pnpm test:fast                     # the whole fast lane: budgets, coverage lists, source guards
-pnpm -C apps/docs kit:api
-pnpm check && pnpm lint
-pnpm test:fast tests/unit/svelte-codemods.test.ts   # when the pull request adds or changes a codemod rule
+pnpm verify                        # unit lane with its guards, charter, pages, types, lint, look rule
+pnpm verify --browser              # also the browser specs of the changed pages
 ```
 
 A pull request that adds or renames an entry also runs `pnpm aurora:pack`, the Atlas specs of
