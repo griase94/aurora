@@ -177,7 +177,7 @@
 				href="/jobs/open/{row.id}"
 				ariaLabel={open ? `${row.title}, open beside the list` : undefined}
 				data-open-beside={open ? "" : undefined}
-				class={open ? "bg-(--au-selected-tint)" : undefined}
+				class={open ? "bg-[color-mix(in_oklab,var(--au-selected-tint)_55%,transparent)]" : undefined}
 				meta={facts}
 				trailing={figures}
 			/>
@@ -234,7 +234,7 @@
 {#snippet jobNotes()}
 	<ul class="flex flex-col gap-4">
 		{#each FIELD_NOTES as note (note.when)}
-			<li class="max-w-prose text-sm text-(--au-ink-2)">
+			<li class="max-w-[60ch] text-sm text-(--au-ink-2)">
 				<p class="text-(--au-ink-3)"><span class="font-medium text-(--au-ink-1)">{note.who}</span>, {note.when}</p>
 				<p>{note.what}</p>
 			</li>
@@ -331,7 +331,7 @@
 			<PageShell
 				width={beside ? "83.5rem" : room === "columns" && veryWide ? "full" : "list"}
 				aside={beside ? pane : undefined}
-				style={beside ? "--au-page-aside-width: 44rem" : undefined}
+				style={beside ? "--au-page-aside-width: 42rem" : undefined}
 			>
 				{#if job && !beside}{@render recordPage(job)}{:else}{@render listPage()}{/if}
 			</PageShell>
