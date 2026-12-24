@@ -270,6 +270,9 @@ const FAINT_HUE = 0.06;
 const chosenInk = (p: { primaryText: Lch }): "ink1" | "primaryText" =>
   p.primaryText.c < FAINT_HUE ? "ink1" : "primaryText";
 
+/** How far (OKLab) the chosen ground stands off a row under a pointer. */
+const CHOSEN_STEP = 0.016;
+
 /**
  * A yellow's hue at a darker lightness: it turns toward amber (70°) the
  * further it darkens, all the way after a drop of 0.45, because a yellow
@@ -928,10 +931,6 @@ export function createBrand(input: BrandInput): Brand {
     const white: Lch = { l: 1, c: 0, h: 0 };
     const chosenRole = (p: Palette) =>
       chosenInk(p) === "ink1" ? "var(--au-ink-1)" : "var(--au-primary-text)";
-    const chosenGround = (p: Palette) =>
-      chosenInk(p) === "ink1"
-        ? "var(--au-ink-3)"
-        : "var(--au-primary-tint-source)";
     const pair = (pick: (p: Palette) => Lch): BrandValue =>
       ld(hex(pick(L)), hex(pick(D)));
     const gradient = (
@@ -1048,10 +1047,8 @@ export function createBrand(input: BrandInput): Brand {
       ),
       // The chosen tint shares the brand tint's solved source: mixed from the
       // fill itself, it is a shade deeper, and mid-tone seeds left the chosen
-      // label just under 4.5:1 on it. Without a hue the brand tint is the
-      // very grey a row takes under a pointer, so a grey brand mixes its
-      // chosen ground from a stronger one.
-      "au-selected-tint-source": ld(chosenGround(L), chosenGround(D)),
+      // label just under 4.5:1 on it. `withChosenGround` measures the result.
+      "au-selected-tint-source": { light: "var(--au-primary-tint-source)" },
       "au-selected-text": ld(chosenRole(L), chosenRole(D)),
       "au-focus-ring": { light: "var(--au-primary-text)" },
       "au-selection": pair((p) => p.selection),
@@ -1164,7 +1161,32 @@ export function createBrand(input: BrandInput): Brand {
     "au-control-edge": "controlEdge",
   };
 
-  let values = valuesOf();
+  /**
+   * The brand tint of a muted colour is nearly the grey a row takes under a
+   * pointer, and of a grey exactly that: the chosen row and the pointed one
+   * looked the same. There the chosen ground is mixed from the muted ink,
+   * which is a step beyond both.
+   */
+  function withChosenGround(
+    all: Record<string, BrandValue>,
+  ): Record<string, BrandValue> {
+    const maps = brandTokenMaps(all);
+    const source = (mode: Mode) => {
+      const role = (name: string) =>
+        resolveColor(`var(--${name})`, maps[mode], mode);
+      const card = role("au-surface-raised");
+      const on = (name: string) => parseColor(flatten(role(name), card));
+      return deltaE(on("au-selected-tint"), on("au-state-hover")) < CHOSEN_STEP
+        ? "var(--au-ink-3)"
+        : "var(--au-primary-tint-source)";
+    };
+    return {
+      ...all,
+      "au-selected-tint-source": ld(source("light"), source("dark")),
+    };
+  }
+
+  let values = withChosenGround(valuesOf());
   const measureAll = (): PairResult[] => {
     const maps = brandTokenMaps(values);
     return (["light", "dark"] as const).flatMap((mode) =>
@@ -1341,7 +1363,7 @@ export function createBrand(input: BrandInput): Brand {
           `--au-ink-2 was ${mode === "light" ? "darkened" : "lightened"} (lightness ${round(before.l, 2)} to ${lightnessOf(to)}) so it stays at least ${INK_LADDER}:1 apart from --au-ink-3: muted text must read as muted.`,
       });
     }
-    values = valuesOf();
+    values = withChosenGround(valuesOf());
   }
   const results = measureAll();
   // The solver gave up: say so, loudly, for every pair that still fails.
