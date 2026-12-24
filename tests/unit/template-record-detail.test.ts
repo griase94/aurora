@@ -279,7 +279,9 @@ describe("record-detail: the evidence", () => {
       );
     const complaint = () => screen.queryByText("Say what needs to change.");
     await open();
-    await fireEvent.submit(screen.getByRole<HTMLTextAreaElement>("textbox").form!);
+    await fireEvent.submit(
+      screen.getByRole<HTMLTextAreaElement>("textbox").form!,
+    );
     expect(complaint()).not.toBeNull();
     await fireEvent.click(button("Cancel"));
     await open();
