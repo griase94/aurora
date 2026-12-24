@@ -1,7 +1,7 @@
 <!-- @kit-internal: the label and the readout Meter and StackedMeter share. -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
-	import { LONG_WORDS } from "../_shared/long-words.js";
+	import { HYPHENATE } from "../_shared/hyphenate.js";
 	import type { ToneGlyph } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { splitMinor } from "../stat-card/split-minor.js";
@@ -62,7 +62,7 @@
 		<span
 			id={labelId}
 			data-slot="meter-label"
-			class="{LONG_WORDS} min-w-0 text-figure-label break-words [--figure-label-ink:var(--au-ink-2)] [--figure-label-leading:var(--text-body--line-height)] [--figure-label-size:var(--text-body)]"
+			class="{HYPHENATE} min-w-0 text-figure-label break-words [--figure-label-ink:var(--au-ink-2)] [--figure-label-leading:var(--text-body--line-height)] [--figure-label-size:var(--text-body)]"
 			>{label}</span
 		>
 		{#if loadingLabel}
@@ -93,7 +93,7 @@
 {:else}
 	<!-- Side by side while both fit; then the readout starts under the label. -->
 	<div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-		<span id={labelId} data-slot="meter-label" class="{LONG_WORDS} min-w-0 text-body font-medium [overflow-wrap:anywhere] text-ink-700">{label}</span>
+		<span id={labelId} data-slot="meter-label" class="{HYPHENATE} min-w-0 text-body font-medium [overflow-wrap:anywhere] text-ink-700">{label}</span>
 		{#if loadingLabel}
 			<Skeleton lineRole="lead" label={loadingLabel} class="w-20" />
 		{:else if parts}

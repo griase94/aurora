@@ -88,7 +88,7 @@
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { commonMessages } from "../_shared/common-messages.js";
-	import { LONG_WORDS } from "../_shared/long-words.js";
+	import { HYPHENATE } from "../_shared/hyphenate.js";
 	import { toneVar } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
@@ -190,7 +190,7 @@
 	{...rest}
 >
 	{#if label}
-		<span id={labelId} data-slot="bar-list-label" class="{LONG_WORDS} label text-body font-medium [overflow-wrap:anywhere]">{label}</span>
+		<span id={labelId} data-slot="bar-list-label" class="{HYPHENATE} label text-body font-medium [overflow-wrap:anywhere]">{label}</span>
 	{/if}
 	<div
 		class="sheet"
@@ -232,7 +232,7 @@
 						style:--_length={r.length}
 						style:--_fill={r.fill}
 					>
-						<span data-slot="bar-list-name" class="{LONG_WORDS} name [overflow-wrap:anywhere]">{r.label}</span>
+						<span data-slot="bar-list-name" class="{HYPHENATE} name [overflow-wrap:anywhere]">{r.label}</span>
 						<span data-slot="bar-list-bar" class="bar" aria-hidden="true"
 							><span data-slot="bar-list-track" class="track"
 								><span class="scale"
@@ -260,7 +260,7 @@
 		{#if result}
 			<!-- Outside the list, which counts what is compared and nothing else. A skeleton is a block, which no paragraph holds. -->
 			<svelte:element this={loading ? "div" : "p"} data-slot="bar-list-result" class="result text-body">
-				<span class="{LONG_WORDS} result-label font-medium [overflow-wrap:anywhere]">{result.label}</span>
+				<span class="{HYPHENATE} result-label font-medium [overflow-wrap:anywhere]">{result.label}</span>
 				{#if loading}
 					<div class="bone-amount ms-auto"><Skeleton label={null} class="w-14" /></div>
 				{:else}

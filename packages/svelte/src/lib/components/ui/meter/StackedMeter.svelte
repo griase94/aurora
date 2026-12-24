@@ -81,7 +81,7 @@
 	 */
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
-	import { LONG_WORDS } from "../_shared/long-words.js";
+	import { HYPHENATE } from "../_shared/hyphenate.js";
 	import { toneVar } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
@@ -248,7 +248,7 @@
 						{:else}
 							<!-- The figures wrap inside the words, so they never stand under the swatch. -->
 							<span data-slot="stacked-meter-swatch" class="swatch" aria-hidden="true"></span><span class="words"
-								><span class="{LONG_WORDS} name [overflow-wrap:anywhere]">{p.label}</span>
+								><span class="{HYPHENATE} name [overflow-wrap:anywhere]">{p.label}</span>
 								<span class="figures"
 									><bdi data-slot="stacked-meter-value" class="value">{p.value}</bdi>
 									{#if legend === "list"}

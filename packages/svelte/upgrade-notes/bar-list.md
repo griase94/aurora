@@ -12,9 +12,9 @@
       "why": "The unstable entry also exports the ruler of the new BarList; nothing that was there changed."
     },
     {
-      "components": ["_shared", "meter"],
+      "components": ["meter"],
       "look": "same",
-      "why": "The rule that divides long words moved from Meter's own file to the shared ones, word for word."
+      "why": "Long words divide by the library's shared rule instead of a copy of it; Safari keeps six letters on each side instead of five."
     }
   ]
 }

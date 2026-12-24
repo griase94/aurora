@@ -89,7 +89,7 @@
 	import { cn } from "../../../utils.js";
 	import { commonMessages } from "../_shared/common-messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
-	import { LONG_WORDS } from "../_shared/long-words.js";
+	import { HYPHENATE } from "../_shared/hyphenate.js";
 	import { toneGlyph, toneIcon, toneVar } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
@@ -312,7 +312,7 @@
 			</div>
 		{/if}
 		{#if description}
-			<p data-slot="meter-description" class="{LONG_WORDS} m-0 text-meta [overflow-wrap:anywhere] text-ink-500">{description}</p>
+			<p data-slot="meter-description" class="{HYPHENATE} m-0 text-meta [overflow-wrap:anywhere] text-ink-500">{description}</p>
 		{/if}
 	{/if}
 </div>
