@@ -15,9 +15,12 @@
  * surface was there never meant it either, so on a slow phone the time is the
  * press's own, not the moment the page got round to it.
  *
- * A finger also counts for nothing while the surface is on its way in: what it
- * came down on is not what stands there when it lifts, so a tap on „Keep"
- * would press „Discard". Only the grabber takes hold of a moving surface.
+ * A finger also counts for nothing while the surface is on its way in: it aims
+ * at where a button was a moment ago, so a tap on „Keep" comes down on
+ * „Discard", and to count for what it came down on would be no better. Only
+ * the grabber takes hold of a moving surface. Over the last few pixels the
+ * place is right and a press counts, for the control it came down on: the
+ * surface may still move that control's edge from under the finger.
  *
  * A press elsewhere on a surface at rest, a click without a pointer (a key, a
  * screen reader, `element.click()`) and the first press after a pause always
@@ -39,6 +42,10 @@ const DOUBLE_TAP_REACH = 48;
 const GUARDED_MS = 1000;
 /** Nearer to its place than this (px) a surface counts as arrived. */
 const ARRIVED_PX = 8;
+/** A finger that lifts nearer than this (px) to where it came down has tapped. */
+const TAP_REACH = 16;
+/** What a tap presses. */
+const PRESSABLE = "a[href], button, label, summary";
 
 /** The latest press, and when the run of presses it belongs to began. */
 let press = { at: -Infinity, x: NaN, y: NaN, since: -Infinity, finger: false };
@@ -81,12 +88,13 @@ function track(): void {
   document.addEventListener("click", counted, opts);
 }
 
-/** The surface is on its way: a `translate` transition with a stretch to go. */
-function travels(node: HTMLElement): boolean {
+/** How far (px) a running `translate` transition still has to bring the surface. */
+function wayLeft(node: HTMLElement): number {
   // The transition first: an app's own `translate` on a surface is its rest.
   const moving = node.getAnimations?.().some((a) => (a as CSSTransition).transitionProperty === "translate");
-  return !!moving && motionDistance(getComputedStyle(node), node) > ARRIVED_PX;
+  return moving ? motionDistance(getComputedStyle(node), node) : 0;
 }
+const travels = (node: HTMLElement): boolean => wayLeft(node) > ARRIVED_PX;
 
 export interface OpeningPress {
   /** Guard the open surface `node`; returns the release. */
@@ -138,19 +146,36 @@ export function createOpeningPress(): OpeningPress {
         if (!e.repeat) released = true;
         else if (!released && (e.key === "Enter" || e.key === " ")) swallow(e);
       };
+      /** The control a finger came down on over the last few pixels. */
+      let under: HTMLElement | null = null;
       // On the document, after `track`: the finger may come down beside the
       // surface and lift on what has slid under it.
       const down = (e: PointerEvent) => {
-        const grabbed = (e.target as Element | null)?.closest?.('[data-slot$="-grabber"]');
-        if (press.finger && !grabbed && (press.at < Math.max(opened, stood) || travels(node))) early = press;
+        const on = e.target as Element | null;
+        under = null;
+        if (!press.finger || on?.closest?.('[data-slot$="-grabber"]')) return;
+        const left = wayLeft(node);
+        if (press.at < Math.max(opened, stood) || left > ARRIVED_PX) early = press;
+        else if (left > 0 && node.contains(on)) under = on!.closest<HTMLElement>(PRESSABLE);
+      };
+      // The browser looks for the target of a tap as the finger lifts.
+      const lands = (e: MouseEvent) => {
+        const control = under;
+        under = null;
+        if (!control || e.detail === 0 || control.contains(e.target as Node)) return;
+        if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_REACH) return;
+        swallow(e);
+        control.click();
       };
       document.addEventListener("pointerdown", down, true);
+      document.addEventListener("click", lands, true);
       const heard = ["pointerdown", "mousedown", "pointerup", "click"] as const;
       for (const type of heard) node.addEventListener(type, pointer, true);
       node.addEventListener("keydown", key, true);
       return () => {
         cancelAnimationFrame(frame);
         document.removeEventListener("pointerdown", down, true);
+        document.removeEventListener("click", lands, true);
         for (const type of heard) node.removeEventListener(type, pointer, true);
         node.removeEventListener("keydown", key, true);
       };

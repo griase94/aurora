@@ -274,6 +274,31 @@ describe("a surface on its way in", () => {
     expect(acted).toHaveBeenCalledTimes(2);
   });
 
+  it("a tap over the last few pixels counts for the button it came down on", () => {
+    const neighbour = surface.appendChild(document.createElement("button"));
+    const other = vi.fn();
+    neighbour.addEventListener("click", other);
+    /** Down on the act; the click goes to what stands there as the finger lifts. */
+    const edge = (ms: number, lifts: Element, y = 500, type = "touch") => {
+      vi.spyOn(performance, "now").mockReturnValue(clock + ms);
+      const spot = { clientX: 100, timeStamp: clock + ms, pointerType: type };
+      at(act, "pointerdown", { ...spot, clientY: 500 });
+      at(lifts, "click", { ...spot, clientY: y, detail: 1 });
+    };
+    travelling("0px 6px");
+    edge(240, neighbour);
+    edge(1040, document.body);
+    expect(acted).toHaveBeenCalledTimes(2);
+    // The finger went away from the button: that is no tap on it.
+    edge(1840, neighbour, 460);
+    // A mouse lets go of a button by leaving it.
+    edge(2640, neighbour, 500, "mouse");
+    arrived();
+    edge(3440, neighbour);
+    expect(acted).toHaveBeenCalledTimes(2);
+    expect(other).toHaveBeenCalledTimes(3);
+  });
+
   it("a surface that an app moves for good, or that only fades, is at rest", () => {
     travelling("0px 120px", "opacity");
     press(act, { ms: 140, y: 500 });

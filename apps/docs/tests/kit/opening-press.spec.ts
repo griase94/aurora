@@ -4,7 +4,8 @@
  * puts its act, leaves the question open and unanswered; a double click on
  * the opener does not close the dialog again through the scrim; an Enter held
  * down does not press the button that took the focus; a tap on a button of a
- * dialog that still rises presses nothing.
+ * dialog that still rises presses nothing, and one at the edge of a button in
+ * the last few pixels presses that button.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -17,6 +18,35 @@ const SURFACE = '[data-slot="dialog-content"]';
 /** What the page notes of each press. */
 interface Taps {
   taps: { at: number; act: boolean }[];
+}
+
+/** Hold the dialog's rise where `from` to `to` px of it are left. */
+function holdRise(page: Page, from: number, to: number): Promise<number> {
+  return page.locator(SURFACE).evaluate(
+    (el, [near, far]) => {
+      const rise = el
+        .getAnimations()
+        .find((a) => (a as CSSTransition).transitionProperty === "translate")!;
+      rise.pause();
+      const total = Number(rise.effect!.getComputedTiming().duration);
+      const rest = () => el.getBoundingClientRect().bottom - innerHeight;
+      for (let part = 0.1; part < 1; part += 0.005) {
+        rise.currentTime = total * part;
+        if (rest() <= far!) break;
+      }
+      if (rest() < near!) throw new Error("The rise was not held in time");
+      return rest();
+    },
+    [from, to],
+  );
+}
+/** Let the held dialog arrive; its arrival is seen a frame later. */
+function arrive(page: Page): Promise<void> {
+  return page.locator(SURFACE).evaluate(async (el) => {
+    el.getAnimations().forEach((a) => a.finish());
+    for (let i = 0; i < 2; i++)
+      await new Promise((next) => requestAnimationFrame(next));
+  });
 }
 
 async function open(
@@ -116,17 +146,8 @@ test.describe("with a finger", () => {
     await page.getByRole("button", { name: "Delete invoice…" }).tap();
     const surface = page.locator(SURFACE);
     await surface.waitFor({ state: "attached" });
-    const left = await surface.evaluate((el) => {
-      const rise = el
-        .getAnimations()
-        .find((a) => (a as CSSTransition).transitionProperty === "translate")!;
-      rise.pause();
-      // Under way, with its buttons already in sight.
-      rise.currentTime = 20_000 * 0.45;
-      const now = el.getBoundingClientRect().bottom;
-      return now - innerHeight;
-    });
-    expect(left).toBeGreaterThan(8);
+    // Under way, with its buttons already in sight.
+    await holdRise(page, 9, 40);
     const back = surface.locator('[data-slot="dialog-footer"] button').first();
     const tapBack = async () => {
       const box = (await back.boundingBox())!;
@@ -139,13 +160,41 @@ test.describe("with a finger", () => {
     await page.waitForTimeout(400);
     await expect(surface).toHaveAttribute("data-state", "open");
 
-    await surface.evaluate(async (el) => {
-      el.getAnimations().forEach((a) => a.finish());
-      // Its arrival is seen a frame later.
-      for (let i = 0; i < 2; i++)
-        await new Promise((next) => requestAnimationFrame(next));
-    });
+    await arrive(page);
     await tapBack();
+    await expect(surface).toHaveAttribute("data-state", "closed");
+  });
+
+  test("a tap at the edge of a button counts while the dialog moves its last pixels", async ({
+    page,
+  }) => {
+    await open(page, CONFIRM, "no-preference");
+    await page.addStyleTag({
+      content: `${SURFACE} { transition-duration: 20s !important }`,
+    });
+    await page.getByRole("button", { name: "Delete invoice…" }).tap();
+    const surface = page.locator(SURFACE);
+    await surface.waitFor({ state: "attached" });
+    await holdRise(page, 4, 7);
+    // Past the opening press.
+    await page.waitForTimeout(1100);
+    const back = surface.locator('[data-slot="dialog-footer"] button').first();
+    const box = (await back.boundingBox())!;
+    const spot = { x: box.x + box.width / 2, y: box.y + box.height - 2 };
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [spot],
+    });
+    await arrive(page);
+    const now = (await back.boundingBox())!;
+    expect(now.y + now.height, "the button has left the finger").toBeLessThan(
+      spot.y,
+    );
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
     await expect(surface).toHaveAttribute("data-state", "closed");
   });
 });
