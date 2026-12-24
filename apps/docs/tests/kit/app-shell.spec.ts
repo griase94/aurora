@@ -2520,7 +2520,10 @@ const barStart = (page: Page) =>
       title: title.hasAttribute("data-shown")
         ? title.getBoundingClientRect().toJSON()
         : null,
-      home: at("home")!.getBoundingClientRect().width,
+      // The bar's own link: the closed panel holds another one.
+      home: at("topbar")!
+        .querySelector('[data-slot="app-shell-home"]')!
+        .getBoundingClientRect().width,
       command: at("command")!.getBoundingClientRect().left,
       account: at("account")!.getBoundingClientRect().right,
       wide: document.documentElement.scrollWidth - innerWidth,
@@ -2595,7 +2598,9 @@ for (const width of [320, 390])
     });
     await expect(shell(page)).toHaveAttribute("data-measured", "");
     const plain = await barStart(page);
-    const brand = (await slot(page, "app-shell-home").first().boundingBox())!;
+    const brand = (await slot(page, "app-shell-topbar")
+      .locator('[data-slot="app-shell-home"]')
+      .boundingBox())!;
     const control = (await slot(page, "app-shell-scope")
       .locator("button")
       .boundingBox())!;
