@@ -86,6 +86,16 @@ describe("record-detail: a decision refused because the claim moved on", () => {
     expect(screen.queryByText("This claim has changed")).toBeNull();
     expect(button("Approve")).toBeTruthy();
   });
+
+  it("offers no way back from an approval that has moved on either", () => {
+    const { approved, refused } = sample();
+    render(RecordDetail, { props: { ...approved, form: refused.form } });
+    expect(screen.getByText("This claim has changed")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Take back approval" }),
+    ).toBeNull();
+    expect(screen.queryByText(/take the approval back/)).toBeNull();
+  });
 });
 
 describe("record-detail: where the focus is after the page changed in place", () => {
@@ -166,6 +176,13 @@ describe("record-detail: where the focus is after the page changed in place", ()
   });
 });
 
+describe("record-detail: a claim that is not there", () => {
+  it("offers one way back to the list, not two", () => {
+    render(RecordDetail, { props: { ...sample().missing } });
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+});
+
 describe("record-detail: what the return dialog starts with", () => {
   it("opens with the note and the refusal when only `form` says a return was refused", async () => {
     const props: Props = { ...sample()["return-refused"], returning: false };
@@ -182,5 +199,120 @@ describe("record-detail: what the return dialog starts with", () => {
     await Promise.resolve();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("This claim has changed")).toBeTruthy();
+  });
+});
+
+describe("record-detail: the evidence", () => {
+  it("shows a receipt that has a picture, whole, as one link to the file", () => {
+    render(RecordDetail, { props: sample().default });
+    const picture = screen.getByRole("img", { name: /total 48\.60 euros/ });
+    expect(picture.getAttribute("width")).toBe("360");
+    expect(picture.closest("a")?.getAttribute("href")).toBe("#receipt");
+    expect(
+      screen.getAllByRole("link", { name: /receipt-hardware-store\.jpg/ }),
+    ).toHaveLength(1);
+  });
+
+  it("opens a file without a picture from its name", () => {
+    render(RecordDetail, { props: sample().paid });
+    expect(
+      screen
+        .getByRole("link", { name: /^Open craft-shop-receipt\.pdf/ })
+        .getAttribute("href"),
+    ).toBe("#receipt");
+  });
+
+  it("asks for a missing receipt with a note already written, and keeps one the reviewer typed", async () => {
+    render(RecordDetail, { props: sample()["no-receipt"] });
+    await fireEvent.click(button("Ask for the receipt"));
+    const note = () =>
+      screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: /What needs to change/,
+      });
+    expect(note().value).toContain("Please add the receipt.");
+    await fireEvent.input(note(), { target: { value: "Which car park?" } });
+    await fireEvent.click(button("Cancel"));
+    await fireEvent.click(button("Ask for the receipt"));
+    expect(note().value).toBe("Which car park?");
+  });
+
+  it("does not carry the request over into a return for another reason", async () => {
+    const { claim } = sample().default;
+    render(RecordDetail, {
+      props: { ...sample().default, claim: { ...claim!, receipt: null } },
+    });
+    await fireEvent.click(button("Ask for the receipt"));
+    await fireEvent.click(button("Cancel"));
+    // The dialog has a button of the same name; the page's stands first.
+    await fireEvent.click(
+      screen.getAllByRole("button", { name: "Return claim" })[0]!,
+    );
+    expect(
+      screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: /What needs to change/,
+      }).value,
+    ).toBe("");
+  });
+
+  it("keeps a request that was sent and refused", async () => {
+    render(RecordDetail, {
+      props: { ...sample()["no-receipt"], onreturn: stays },
+    });
+    const note = () =>
+      screen.getByRole<HTMLTextAreaElement>("textbox", {
+        name: /What needs to change/,
+      });
+    await fireEvent.click(button("Ask for the receipt"));
+    await fireEvent.submit(note().form!);
+    await fireEvent.click(button("Cancel"));
+    await fireEvent.click(
+      screen.getAllByRole("button", { name: "Return claim" })[0]!,
+    );
+    expect(note().value).toContain("Please add the receipt.");
+  });
+
+  it("opens without the complaint about the try before", async () => {
+    render(RecordDetail, { props: sample().default });
+    const open = () =>
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Return claim" })[0]!,
+      );
+    const complaint = () => screen.queryByText("Say what needs to change.");
+    await open();
+    await fireEvent.submit(
+      screen.getByRole<HTMLTextAreaElement>("textbox").form!,
+    );
+    expect(complaint()).not.toBeNull();
+    await fireEvent.click(button("Cancel"));
+    await open();
+    expect(complaint()).toBeNull();
+  });
+
+  it("offers nothing to ask for once the claim is settled", () => {
+    const { claim } = sample().approved;
+    render(RecordDetail, {
+      props: { ...sample().approved, claim: { ...claim!, receipt: null } },
+    });
+    expect(
+      screen.queryByRole("button", { name: "Ask for the receipt" }),
+    ).toBeNull();
+  });
+});
+
+describe("record-detail: one word for one thing", () => {
+  it("keeps the old status back while the claim is known to have changed", () => {
+    const { rerender } = render(RecordDetail, { props: sample().default });
+    expect(screen.queryByText("New")).not.toBeNull();
+    return rerender(sample().refused).then(() =>
+      expect(screen.queryByText("New")).toBeNull(),
+    );
+  });
+
+  it("says what was asked once, and the answer where the next decision is taken", () => {
+    render(RecordDetail, { props: sample().long });
+    expect(screen.getAllByText(/made out to you privately/)).toHaveLength(1);
+    expect(
+      screen.queryByText(/Maximiliane answered: .*card holder/),
+    ).not.toBeNull();
   });
 });
