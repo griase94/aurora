@@ -811,11 +811,10 @@ for (const look of ["tint", "raised"])
     const words = () =>
       page.locator('[data-slot="bottom-nav-label"]').evaluateAll((labels) =>
         labels.map((label) => {
-          // The word's own width, measured beside the box that may cut it.
-          const probe = document.createElement("span");
-          const cs = getComputedStyle(label);
-          probe.style.cssText = `position:absolute;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`;
-          probe.textContent = label.textContent;
+          // The word's own width: the same label once more, with nothing that cuts it.
+          const probe = label.cloneNode(true) as HTMLElement;
+          probe.style.cssText =
+            "position:absolute;inline-size:max-content;max-inline-size:none";
           label.parentElement!.append(probe);
           const need = probe.getBoundingClientRect().width;
           probe.remove();
@@ -871,7 +870,7 @@ test("at 320 px the bar with a menu button, a search, an action and the account 
   expect(mark.x + mark.width).toBeLessThanOrEqual(room.x + room.width);
 });
 
-test("a brand of the app's own that cannot shrink is never covered at 320 px", async ({
+test("a brand of the app's own that cannot shrink is never covered at 320 px: beside a title and alone", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
@@ -883,20 +882,27 @@ test("a brand of the app's own that cannot shrink is never covered at 320 px", a
     const home = row.querySelector('[data-slot="app-shell-home"]')!;
     home.innerHTML =
       '<svg width="120" height="28" style="flex:none;display:block"></svg>';
-    const logo = home.firstElementChild!.getBoundingClientRect();
-    return [...row.children]
-      .filter((el) => el !== home)
-      .map((el) => el.getBoundingClientRect())
-      .filter(
-        (r) =>
-          r.width > 0 &&
-          r.left < logo.right - 0.5 &&
-          r.right > logo.left + 0.5 &&
-          r.top < logo.bottom &&
-          r.bottom > logo.top,
-      ).length;
+    const over = () => {
+      const logo = home.firstElementChild!.getBoundingClientRect();
+      return [...row.children]
+        .filter((el) => !el.contains(home))
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(
+          ({ r }) =>
+            r.width > 0 &&
+            r.left < logo.right - 0.5 &&
+            r.right > logo.left + 0.5 &&
+            r.top < logo.bottom &&
+            r.bottom > logo.top,
+        )
+        .map(({ el }) => el.getAttribute("data-slot"));
+    };
+    const besideTitle = over();
+    // The markup of a bar without a title: the home link stands in the row itself.
+    home.closest('[data-slot="app-shell-lead"]')!.replaceWith(home);
+    return { besideTitle, alone: over() };
   });
-  expect(covered).toBe(0);
+  expect(covered).toEqual({ besideTitle: [], alone: [] });
 });
 
 test("the search stands at the end beside the actions, and its width is a hook", async ({

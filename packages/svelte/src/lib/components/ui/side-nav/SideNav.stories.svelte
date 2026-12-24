@@ -124,7 +124,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<div class="flex h-[32rem] max-w-full rounded-xl bg-(--au-surface) {args.layout === 'rail' ? '' : 'w-64 p-3'}">
+		<div class="flex min-h-[32rem] max-w-full rounded-xl bg-(--au-surface) {args.layout === 'rail' ? '' : 'w-64 p-3'}">
 			<SideNav {...args} url={pageOf("playground", "/jobs/open")} onclick={follow("playground")} />
 		</div>
 	{/snippet}
