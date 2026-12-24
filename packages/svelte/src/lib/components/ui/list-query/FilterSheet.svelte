@@ -70,7 +70,8 @@
 	 * thumb is the anti-pattern; Baymard, Carbon). The count on that one pink
 	 * button is live for the draft. With zero hits it reads „Keine Treffer“
 	 * and stays enabled: applying shows the no-results answer with its relax
-	 * offers, which is more help than a dead button.
+	 * offers, which is more help than a dead button. An amount or a date that
+	 * a field refuses is the exception: the sheet stays open and focuses it.
 	 *
 	 * An entity facet (a member out of 2,000) drills in INSIDE the sheet with
 	 * a back arrow; sheets never stack. The quick row's facets (`exclude`)
@@ -81,6 +82,7 @@
 	 * routing so Back closes it, focus trapped while open and returned to
 	 * `Filter (n)`, the spring, a visible close button, the safe area.
 	 */
+	import { flushSync } from 'svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { BottomSheet } from '../bottom-sheet/index.js';
@@ -212,7 +214,21 @@
 		draft = next;
 	}
 
+	/**
+	 * A field a body refuses is not in the draft: applying now would close the
+	 * sheet over its message and filter without it. So the sheet stays and the
+	 * field gets the focus. A phone leaves the focus in the field while the
+	 * button is pressed, so what is typed there is taken first.
+	 */
 	function apply() {
+		const typing = document.activeElement;
+		if (typing instanceof HTMLInputElement && rootEl?.contains(typing)) typing.blur();
+		flushSync();
+		const refused = rootEl?.querySelector<HTMLElement>('[aria-invalid="true"]');
+		if (refused) {
+			refused.focus();
+			return;
+		}
 		onApply(draft);
 	}
 

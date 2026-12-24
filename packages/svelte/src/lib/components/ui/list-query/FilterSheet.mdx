@@ -34,6 +34,7 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitControls, K
 | narrow foot | below a 21rem foot the button drops „Treffer“ („37 anzeigen“); only below 15rem do the two buttons stack | `FilterSheet.svelte` |
 | an entity facet | drills in inside the same sheet with a back button, never a second sheet | `FilterSheet.svelte` |
 | zero hits | the button reads „Keine Treffer“ and stays enabled | `FilterSheet.svelte` |
+| a refused amount or date | the button does not apply: the sheet stays open and the refused field gets the focus with its message | `FilterSheet.svelte` |
 | a server list | the count is `?count=1` (the page's `countFor`); „Treffer werden gezählt …“ while it runs | `FilterSheet.svelte` |
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
