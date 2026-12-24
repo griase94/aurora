@@ -527,8 +527,7 @@
 	// released as it ends. A minimum, not a lock: a longer busy label may
 	// widen it (the spinner does not, button.css), but it never shrinks under
 	// the pointer. The layout width, not getBoundingClientRect: a button still
-	// easing back from its press scale would lock 2 % narrow. Never past its
-	// column (`min(…, 100%)`): a phone may be turned while the button works.
+	// easing back from its press scale would lock 2 % narrow.
 	let restWidth = $state<number | null>(null);
 	$effect.pre(() => {
 		const b = busy;
@@ -537,6 +536,19 @@
 				restWidth = parseFloat(getComputedStyle(ref).width) || null;
 			} else if (!b) restWidth = null;
 		});
+	});
+	// A window of another width lets the minimum go: a phone turned while a
+	// full-width button works would leave it standing past its column. Not
+	// `min(…, 100%)`: a percentage counts as nothing where the parent takes its
+	// width from the button, and the button would shrink there after all.
+	$effect(() => {
+		if (restWidth === null) return;
+		const from = innerWidth;
+		const release = () => {
+			if (innerWidth !== from) restWidth = null;
+		};
+		addEventListener("resize", release);
+		return () => removeEventListener("resize", release);
 	});
 
 	// Set by a press that went through: Safari does not focus a button on click,
@@ -912,7 +924,7 @@
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
 		role={isDisabled || gated || busy ? "link" : undefined}
 		tabindex={isDisabled ? -1 : gated || busy ? 0 : undefined}
-		style:min-inline-size={restWidth ? `min(${restWidth}px, 100%)` : undefined}
+		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		data-control-scope={size === "row" ? "row" : undefined}
@@ -940,7 +952,7 @@
 		data-gate={gated ? "" : undefined}
 		data-done={showDone ? "" : undefined}
 		data-charge={hasCharge ? (shownCharged ? "full" : "charging") : undefined}
-		style:min-inline-size={restWidth ? `min(${restWidth}px, 100%)` : undefined}
+		style:min-inline-size={restWidth ? `${restWidth}px` : undefined}
 		onclick={handleClick}
 		onkeydown={handleKeydown}
 		data-control-scope={size === "row" ? "row" : undefined}

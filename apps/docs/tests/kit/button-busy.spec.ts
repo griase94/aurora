@@ -60,40 +60,71 @@ for (const size of ["sm", "md", "lg", "xl"])
       );
     });
 
-test("a phone turned while a full-width button works: it stays in its column", async ({
-  page,
-}) => {
+/** The Playground at rest, with the rules that put it in the layout under test. */
+async function openAtRest(page: Page, css: string) {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto(`${storyUrl(PLAYGROUND)}&args=pending:!false`, {
     waitUntil: "load",
   });
   const button = page.locator('[data-slot="button"]').first();
   await button.waitFor();
-  await page.addStyleTag({
-    content: '[data-slot="button"] { width: 100% !important }',
-  });
+  await page.addStyleTag({ content: css });
+  await page.evaluate(() => document.fonts.ready);
   const width = () => button.evaluate((el) => (el as HTMLElement).offsetWidth);
+  /** The same button starts to work: only then does it measure its rest width. */
+  const start = async () => {
+    await page.evaluate((storyId) => {
+      (
+        globalThis as unknown as {
+          __STORYBOOK_ADDONS_CHANNEL__: {
+            emit: (event: string, payload: unknown) => void;
+          };
+        }
+      ).__STORYBOOK_ADDONS_CHANNEL__.emit("updateStoryArgs", {
+        storyId,
+        updatedArgs: { pending: true },
+      });
+    }, PLAYGROUND);
+    await expect(button).toHaveAttribute("aria-busy", "true");
+  };
+  return { button, width, start };
+}
+
+test("a phone turned while a full-width button works: it stays in its column", async ({
+  page,
+}) => {
+  const { width, start } = await openAtRest(
+    page,
+    '[data-slot="button"] { width: 100% !important }',
+  );
   const rest = await width();
   expect(rest, "as wide as the turned phone's column").toBeGreaterThan(390);
-  await page.evaluate((storyId) => {
-    (
-      globalThis as unknown as {
-        __STORYBOOK_ADDONS_CHANNEL__: {
-          emit: (event: string, payload: unknown) => void;
-        };
-      }
-    ).__STORYBOOK_ADDONS_CHANNEL__.emit("updateStoryArgs", {
-      storyId,
-      updatedArgs: { pending: true },
-    });
-  }, PLAYGROUND);
-  await expect(button).toHaveAttribute("aria-busy", "true");
+  await start();
   expect(await width(), "busy is as wide as at rest").toBe(rest);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect
-    .poll(() =>
-      page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
-    )
-    .toBeLessThanOrEqual(0);
-  expect(await width()).toBeLessThan(390);
+  await expect.poll(width).toBeLessThan(390);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+});
+
+test("a shorter word while it works leaves the width, also where the parent takes its width from the button", async ({
+  page,
+}) => {
+  const { button, width, start } = await openAtRest(
+    page,
+    '*:has(> [data-slot="button"]) { display: inline-flex !important; width: auto !important }',
+  );
+  const rest = await width();
+  await start();
+  await button.evaluate((el) => {
+    const host = el.querySelector('[data-slot="button-label"]') ?? el;
+    const words = [...host.childNodes].find(
+      (n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim(),
+    )!;
+    words.textContent = "OK";
+  });
+  expect(await width()).toBe(rest);
 });
