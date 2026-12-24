@@ -219,7 +219,7 @@
   "packages/svelte/src/lib/components/ui/field-group/FieldGroup.stories.svelte → packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:407": "732184db56ce4bba",
   "packages/svelte/src/lib/components/ui/label/label.mdx → packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:407": "732184db56ce4bba",
   "apps/docs/src/lib/kit/foundations/Accessibility.mdx → packages/svelte/src/lib/components/ui/field-class/index.ts:98": "24e3af62bc65dc30",
-  "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:590-595": "2b23ec0fb15c77e8",
+  "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:589-594": "2b23ec0fb15c77e8",
   "packages/svelte/src/lib/components/ui/input/input.mdx → packages/svelte/src/lib/components/ui/field-class/index.ts:107-135": "4b6ce0c271932724",
   "packages/svelte/src/lib/components/ui/input/input.mdx → packages/svelte/src/lib/components/ui/field-class/index.ts:118": "a92d995470c12e16",
   "packages/svelte/src/lib/components/ui/input/input.mdx → packages/svelte/src/lib/components/ui/field-class/index.ts:119": "f20b9583131ad54d",
