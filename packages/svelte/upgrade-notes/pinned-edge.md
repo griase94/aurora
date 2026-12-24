@@ -11,7 +11,14 @@
 {
   "changes": [
     {
-      "components": ["app-shell", "styles", "table", "tokens"],
+      "components": [
+        "app-shell",
+        "entity-row",
+        "list-toolbar",
+        "styles",
+        "table",
+        "tokens"
+      ],
       "look": "same",
       "why": "The default is the fade every bar has today; the line is drawn only where an app asks for it."
     }
