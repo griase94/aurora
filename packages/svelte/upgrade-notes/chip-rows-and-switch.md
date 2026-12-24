@@ -19,7 +19,7 @@
       "was": "Wrapped lines of filter chips stood 18px apart, and 8px beside each other.",
       "now": "They stand 10px apart; the hit areas of two lines touch.",
       "keep": { "css": ":root { --au-chip-row-gap: 0.5rem; }" },
-      "story": "components-choice-filterchips--multiple",
+      "story": "components-choice-filterchips--wrapped-lines",
       "design": ["lists", "layout"]
     },
     {
@@ -37,7 +37,7 @@
       "was": "In Light the thumb of a switch that is off was white.",
       "now": "It is ink grey (--ink-500), as in Dark.",
       "keep": { "css": ":root { --au-switch-thumb-off: light-dark(var(--card), var(--ink-500)); }" },
-      "story": "components-choice-switch--states",
+      "story": "components-choice-switch--thumb-while-off",
       "design": ["fields", "forms"]
     },
     {

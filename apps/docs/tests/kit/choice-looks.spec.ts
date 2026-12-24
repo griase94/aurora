@@ -49,23 +49,24 @@ for (const width of [320, 390]) {
   });
 }
 
-test("Components/Choice/FilterChips · wrapped lines stand as close as neighbours at 390", async ({
+test("Components/Choice/FilterChips · wrapped lines stand 10px apart, and an app may widen them", async ({
   page,
 }) => {
-  await open(page, "components-choice-filterchips--multiple", 390);
-  const gaps = await page.evaluate(() => {
-    const caps = [
-      ...document.querySelectorAll('[data-slot="filter-chip-toggle"] > span'),
-    ].map((el) => el.getBoundingClientRect());
-    const tops = [...new Set(caps.map((r) => Math.round(r.top)))];
-    // Lines of one group: the next line starts within a chip's height.
-    return tops
-      .slice(1)
-      .map((top, i) => top - tops[i]! - Math.round(caps[0]!.height))
-      .filter((gap) => gap < 30);
-  });
-  expect(gaps.length).toBeGreaterThan(0);
-  for (const gap of gaps) expect(gap).toBe(10);
+  await open(page, "components-choice-filterchips--wrapped-lines", 390);
+  const gaps = (name: string) =>
+    page.evaluate((gap) => {
+      const caps = [
+        ...document.querySelectorAll(
+          `[data-row-gap="${gap}"] [data-slot="filter-chip-toggle"] > span`,
+        ),
+      ].map((el) => el.getBoundingClientRect());
+      const tops = [...new Set(caps.map((r) => Math.round(r.top)))];
+      return tops.slice(1).map((top, i) => top - tops[i]! - Math.round(caps[0]!.height));
+    }, name);
+  const shipped = await gaps("default");
+  expect(shipped.length).toBeGreaterThan(0);
+  for (const gap of shipped) expect(gap).toBe(10);
+  for (const gap of await gaps("0.5rem")) expect(gap).toBe(18);
 });
 
 for (const scheme of ["light", "dark"] as const) {

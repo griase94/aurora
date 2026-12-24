@@ -303,6 +303,31 @@
 	{/snippet}
 </Story>
 
+<!-- Wrapped lines, as they ship and with the hook that puts the wider gap back. -->
+<Story name="Wrapped lines" exportName="WrappedLines" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-col gap-8" lang="de">
+			{#each [["Default", undefined], ["--au-chip-row-gap: 0.5rem", "0.5rem"]] as const as [name, gap] (name)}
+				<div class="flex max-w-[20rem] flex-col gap-2" style:--au-chip-row-gap={gap} data-row-gap={gap ?? "default"}>
+					<p class="text-meta text-ink-500">{name}</p>
+					<FilterChips
+						mode="multiple"
+						ariaLabel={`Status, ${name}`}
+						value={["offen"]}
+						options={[
+							{ value: "offen", label: "Offen", count: 12 },
+							{ value: "bezahlt", label: "Bezahlt", count: 48 },
+							{ value: "gemahnt", label: "Gemahnt", count: 3 },
+							{ value: "storniert", label: "Storniert", count: 1 },
+							{ value: "entwurf", label: "Entwurf", count: 2 }
+						]}
+					/>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="States" exportName="States">
 	{#snippet template()}
 		<StatesRow

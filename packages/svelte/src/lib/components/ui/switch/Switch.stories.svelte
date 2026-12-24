@@ -124,6 +124,26 @@
 	{/snippet}
 </Story>
 
+<!-- The thumb while off, as it ships and with the hook set to a white one. -->
+<Story name="Thumb while off" exportName="ThumbWhileOff" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex flex-wrap gap-x-12 gap-y-6">
+			<div class="flex flex-col gap-3" data-thumb-off="default">
+				<p class="text-meta text-ink-500">Default</p>
+				<Switch>Zahlungserinnerung</Switch>
+				<Switch checked>Monatsbericht</Switch>
+				<Switch disabled>Mahnlauf</Switch>
+			</div>
+			<div class="flex flex-col gap-3" data-thumb-off="card" style="--au-switch-thumb-off: light-dark(var(--card), var(--ink-500))">
+				<p class="text-meta text-ink-500">--au-switch-thumb-off: white in Light</p>
+				<Switch>Zahlungserinnerung</Switch>
+				<Switch checked>Monatsbericht</Switch>
+				<Switch disabled>Mahnlauf</Switch>
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
 <!-- Every state at every size; `thumbGlyph` switches the look. -->
 <Story name="States" exportName="States" args={{ thumbGlyph: SWITCH_THUMB_GLYPH }}>
 	{#snippet template(args)}
