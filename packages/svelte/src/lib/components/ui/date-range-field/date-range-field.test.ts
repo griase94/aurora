@@ -37,11 +37,17 @@ const field = (half: "from" | "to") =>
 const form = () => screen.getByTestId("form") as HTMLFormElement;
 const read = (id: string) => JSON.parse(screen.getByTestId(id).textContent!);
 const pair = () => screen.getByRole("group", { name: "Period" });
-/** The line under one half: what `aria-describedby` of its input reads. */
+/** The line under one half: what `aria-describedby` of its input reads, without a sentence that is on its way out. */
 const said = (half: "from" | "to") =>
   (field(half).getAttribute("aria-describedby") ?? "")
     .split(/\s+/)
-    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .map((id) => {
+      const line = document.getElementById(id)?.cloneNode(true) as
+        | HTMLElement
+        | undefined;
+      for (const gone of line?.querySelectorAll('[aria-hidden="true"]') ?? []) gone.remove();
+      return line?.textContent ?? "";
+    })
     .join(" ");
 
 async function settle() {
@@ -533,8 +539,8 @@ describe("each half", () => {
       },
     });
     await fireEvent.click(screen.getByRole("button", { name: "Last month" }));
-    // The sentence fades before it goes.
-    await vi.waitFor(() => expect(said("to")).not.toContain("closed"));
+    await settle();
+    expect(said("to")).not.toContain("closed");
     expect(field("to").getAttribute("aria-invalid")).not.toBe("true");
     await submit();
     expect(said("to")).toContain("The house is closed that week.");
