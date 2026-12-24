@@ -147,6 +147,8 @@ export interface OverflowFadeOptions {
   tail?: string;
 }
 
+/** The lengths below are for a 16px root; the mask is in rem and grows with it. */
+const rem = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
 /** How much of a cut item's capsule stays when its words are gone: its edge. */
 const PEEK_PX = 8;
 /** The ramp from opaque to gone, ending at the peek. */
@@ -181,9 +183,10 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
       const box = el.getBoundingClientRect();
       if (!box.width) continue;
       const r = inlineEdges(box, rtl);
-      if (r.start >= end || r.end <= end - HIDE_PX) continue;
-      const hide = Math.max(HIDE_PX, end - r.start);
-      return setEdge("end", hide, hide + FADE_RAMP_PX);
+      // In the lower half of the ramp a last digit is too faint to be read.
+      if (r.start >= end || r.end <= end - (HIDE_PX + FADE_RAMP_PX / 2) * rem()) continue;
+      const hide = Math.max(HIDE_PX * rem(), end - r.start);
+      return setEdge("end", hide, hide + FADE_RAMP_PX * rem());
     }
     setEdge("end");
   }
@@ -201,9 +204,9 @@ export function overflowFade(track: HTMLElement, options: OverflowFadeOptions = 
     // A tail that is not shown has no box: the words run to the item's end.
     const rest = cut.querySelector(tail);
     const words = rest?.getBoundingClientRect().width ? edge(rest).start : end;
-    if (words - start >= WORD_PX) return setEdge("start");
-    const hide = Math.max(0, end - PEEK_PX - start);
-    setEdge("start", hide, hide + RAMP_PX);
+    if (words - start >= WORD_PX * rem()) return setEdge("start");
+    const hide = Math.max(0, end - PEEK_PX * rem() - start);
+    setEdge("start", hide, hide + RAMP_PX * rem());
   }
   function check() {
     const max = track.scrollWidth - track.clientWidth;

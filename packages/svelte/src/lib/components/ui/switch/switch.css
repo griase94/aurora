@@ -4,7 +4,8 @@
    toward the inline end in both directions (--au-switch-dir flips it in RTL).
 
    Knobs: --au-switch-on (the on track, default --au-selected),
-   --au-switch-thumb-off (the thumb while off, default ink-500). Everything
+   --au-switch-thumb-off (the thumb while off, default ink-500) and
+   --au-switch-spinner-off (the spinner on it, default card). Everything
    sits in aurora.components, so a utility on the host still wins. The layer
    order is declared first: this file is imported from JS and can reach the
    page before app.css. */
@@ -205,7 +206,7 @@
   }
   /* Off, the thumb is ink: the spinner on it is the card's colour. */
   [data-slot="switch-track"][data-state="unchecked"] [data-slot="switch-spinner"] {
-    color: var(--card);
+    color: var(--au-switch-spinner-off, var(--card));
   }
   @media (prefers-reduced-motion: no-preference) {
     [data-slot="switch-spinner"] {

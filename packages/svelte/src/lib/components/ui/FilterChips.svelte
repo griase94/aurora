@@ -59,7 +59,7 @@
 		 * lopsided end edge where the badge used to be.
 		 */
 		countsFrom?: 'md';
-		/** Run the row to the pane's edges — see `CHIP_ROW_BLEED`. */
+		/** With `allowFive`: run the scrolling row to the pane's end edge. A row that wraps has nothing to run on. */
 		bleed?: boolean;
 		/**
 		 * A row that is allowed to be longer than its box. Adds the fade, snap
@@ -117,7 +117,7 @@
 	interface MultipleProps extends Common {
 		/** Independent on/off chips. */
 		mode: 'multiple';
-		/** `layout="scroll"` only: run the row to the pane's right edge (`CHIP_ROW_BLEED`). */
+		/** `layout="scroll"` only: run the row to the pane's end edge. */
 		bleed?: boolean;
 		options: FilterChipOption[];
 		/** The pressed values; bindable. */
@@ -239,7 +239,7 @@
 	import FilterChipRemovable from './multiselect-chip/FilterChipRemovable.svelte';
 	import { OVERFLOW_FADE } from './segmented-control/segment-class.js';
 	import { inlineEdges, isRtl, overflowFade, OVERFLOW_FADE_RTL } from './segmented-control/sliding-indicator.js';
-	import { CHIP_GAP, CHIP_ROW, CHIP_ROW_BLEED } from './chip-row-class.js';
+	import { CHIP_GAP, CHIP_ROW } from './chip-row-class.js';
 	import {
 		PILL_CAP,
 		PILL_COUNT,
@@ -374,7 +374,8 @@
 	 * A scrolling row that bleeds: it runs on under the page gutter to the
 	 * screen's edge, where the measured fade (not the gutter) ends it. The
 	 * 2.5rem end padding stays the fade's, so the active chip still scrolls
-	 * clear of it; CHIP_ROW_BLEED's own physical padding would override it.
+	 * clear of it. The end edge only: before the row may stand a control (a
+	 * view toggle), and a leading bleed would pull the first chip under it.
 	 */
 	const CHIP_ROW_BLEED_SCROLL = 'max-sm:-me-4 max-sm:snap-x max-sm:snap-proximity max-sm:[&>*]:snap-start';
 	const rowClass = $derived(
@@ -383,7 +384,7 @@
 			// their labels; without it the longest label set the column's width.
 			'min-w-0',
 			allowFive ? CHIP_ROW_SCROLL : `${CHIP_ROW} max-sm:flex-wrap max-sm:overflow-visible`,
-			bleed ? (allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : CHIP_ROW_BLEED) : '',
+			bleed && allowFive ? `${CHIP_ROW_BLEED_SCROLL} scroll-ps-1 overscroll-x-contain` : '',
 			// A scroll comes to rest on a chip's start, so its word is whole.
 			allowFive && 'max-sm:[&>*]:snap-start'
 		]

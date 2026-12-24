@@ -103,33 +103,3 @@ export const CHIP_ROW = `scroll-x-quiet ${ROW_BASE}`;
  * be 24px that nothing fades, doing nothing but bringing the wrap forward.
  */
 export const CHIP_ROW_HINT = `scroll-hint-x max-sm:pr-6 max-sm:scroll-pr-6 ${ROW_BASE}`;
-
-/**
- * Full-bleed: the row runs to the pane's edges instead of stopping inside the
- * shell padding, so a scrolled chip is cut by the SCREEN and reads as "keep
- * going" rather than as a chip that happens to end near a margin. Snap points
- * keep a scrolled row from resting mid-chip. Opt-in — only the list head's lens
- * row asks for it.
- *
- * EVERY UTILITY IS `max-sm:`, AND THE BREAKPOINT IS NOT THE ANATOMY LINE. The mobile anatomy is „below md", but what this compensates is the
- * SCROLLER, and `ROW_BASE` turns that off at `sm` (`sm:flex-wrap
- * sm:overflow-visible`). From 640 up the row wraps inside the shell padding, so
- * a negative margin there would push a wrapped second line into the gutter and
- * snap points would apply to an axis that no longer scrolls. Row 1 is shared
- * between the phone and the desktop — this is the one place A1 touches a Kit
- * class — so an unscoped bleed would also run the desktop chips under the
- * shell's edge at 1280.
- *
- * IT BLEEDS AT THE TRAILING EDGE ONLY. A leading bleed assumes the row starts
- * at the pane's edge, and on Mitgliedern it does not: the lens row opens with
- * the 44px view toggle, and `-ml-4` would pull the first chip 16px underneath
- * it. The trailing edge is where the affordance lives anyway — a chip cut by
- * the SCREEN reads as „keep going", and that only ever happens on the right.
- *
- * The leading edge needs a small pad instead. The row is an
- * `overflow-x: auto` box, so the ring measured at `row.x − 2` was cut by the
- * box's own left edge; 4px of padding (and the matching scroll-padding, so the
- * first chip still comes to rest against it) puts the ring inside.
- */
-export const CHIP_ROW_BLEED =
-  "max-sm:-mr-4 max-sm:pr-4 max-sm:pl-1 max-sm:scroll-pl-1 max-sm:snap-x max-sm:snap-proximity max-sm:overscroll-x-contain";

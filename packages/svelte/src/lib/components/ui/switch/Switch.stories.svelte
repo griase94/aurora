@@ -134,9 +134,10 @@
 				<Switch checked>Monatsbericht</Switch>
 				<Switch disabled>Mahnlauf</Switch>
 			</div>
-			<div class="flex flex-col gap-3" data-thumb-off="card" style="--au-switch-thumb-off: light-dark(var(--card), var(--ink-500))">
+			<div class="flex flex-col gap-3" data-thumb-off="card" style="--au-switch-thumb-off: light-dark(var(--card), var(--ink-500)); --au-switch-spinner-off: var(--au-selected)">
 				<p class="text-meta text-ink-500">--au-switch-thumb-off: white in Light</p>
 				<Switch>Zahlungserinnerung</Switch>
+				<Switch pending>Wird gespeichert</Switch>
 				<Switch checked>Monatsbericht</Switch>
 				<Switch disabled>Mahnlauf</Switch>
 			</div>

@@ -194,6 +194,23 @@ describe("overflowFade", () => {
       expect(l).toEqual({ hideStart: "0px", fadeStart: "0px", hideEnd: "30px", fadeEnd: "58px" });
     });
 
+    it("a count whose last digit falls into the faint half of the fade goes too", () => {
+      // Its end is 20px before the edge: past the hidden 12px, inside the ramp.
+      const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 286, count: 250 }]);
+      expect(l).toMatchObject({ hideEnd: "50px", fadeEnd: "78px" });
+    });
+
+    it("the lengths grow with the root's font size, as the mask does", () => {
+      document.documentElement.style.fontSize = "32px";
+      try {
+        // 30px before the edge: hidden by the 24px mask's ramp, whole at 16px.
+        const l = row([{ from: 0, to: 160, count: 120 }, { from: 168, to: 276, count: 240 }]);
+        expect(l).toMatchObject({ hideEnd: "60px", fadeEnd: "116px" });
+      } finally {
+        document.documentElement.style.fontSize = "";
+      }
+    });
+
     it("a count that is not shown is no tail", () => {
       const l = row([{ from: -90, to: 62, count: 56 }, { from: 70, to: 230, count: 190 }]);
       expect(l.hideStart).toBe("");

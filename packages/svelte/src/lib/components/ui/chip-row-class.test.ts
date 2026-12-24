@@ -12,7 +12,7 @@
  * variant is the quiet one plus the mask plus the clearance the mask needs.
  */
 import { describe, it, expect } from "vitest";
-import { CHIP_ROW, CHIP_ROW_BLEED, CHIP_ROW_HINT } from "./chip-row-class.js";
+import { CHIP_ROW, CHIP_ROW_HINT } from "./chip-row-class.js";
 
 describe("chip row variants", () => {
   it("the default scrolls WITHOUT a mask", () => {
@@ -79,22 +79,6 @@ describe("chip row variants", () => {
       expect(cls, name).toContain("max-sm:py-3");
       expect(cls, name).toContain("max-sm:-my-3");
     }
-  });
-
-  it("the bleed is additive — it never brings a scroll mode of its own", () => {
-    // It is composed WITH one of the two above, so a second `overflow-x`
-    // here would be a silent third variant. (`scroll-pl-4` is padding for the
-    // snap position, not a scroll mode.)
-    expect(CHIP_ROW_BLEED).not.toContain("scroll-x-quiet");
-    expect(CHIP_ROW_BLEED).not.toContain("scroll-hint-x");
-    expect(CHIP_ROW_BLEED).toContain("max-sm:-mr-4");
-    expect(CHIP_ROW_BLEED).toContain("max-sm:pr-4");
-    expect(CHIP_ROW_BLEED).toContain("max-sm:snap-x");
-    expect(CHIP_ROW_BLEED).toContain("max-sm:overscroll-x-contain");
-    // TRAILING edge only: a leading bleed would pull the first chip under
-    // whatever precedes the row — on Mitgliedern that is the view toggle.
-    expect(CHIP_ROW_BLEED).not.toContain("-ml-");
-    expect(CHIP_ROW_BLEED).not.toContain("-mx-");
   });
 
   it("scopes EVERY utility it carries — row 1 is shared with the desktop", () => {

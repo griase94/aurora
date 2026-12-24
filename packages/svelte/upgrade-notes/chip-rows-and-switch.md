@@ -4,6 +4,8 @@
   that did not fit was blanked, and on a phone the row looked complete.
 - Wrapped chips stand 10px apart under each other instead of 18px.
 - The thumb of a switch that is off is ink grey in Light, as it was in Dark.
+- `bleed` on a single row works together with `allowFive`, as its name says: a row that wraps keeps
+  to its column.
 - "Reset all" on a line of its own starts on the chips' edge, 8px further out.
 - Find: `grep -rnE "<(FilterChips|TogglePill|Switch)" src`.
 - Do: where an app sets its own row of `TogglePill`, write `gap-x-2` in place of `gap-2`, so it
@@ -40,7 +42,7 @@
       "was": "In Light the thumb of a switch that is off was white.",
       "now": "It is ink grey (--ink-500), as in Dark.",
       "keep": {
-        "css": "[data-slot=\"switch\"] { --au-switch-thumb-off: light-dark(var(--card), var(--ink-500)); } [data-slot=\"switch\"] [data-slot=\"switch-track\"][data-state=\"unchecked\"] [data-slot=\"switch-spinner\"] { color: light-dark(var(--au-selected), var(--card)); }"
+        "css": "[data-slot=\"switch\"] { --au-switch-thumb-off: light-dark(var(--card), var(--ink-500)); --au-switch-spinner-off: var(--au-switch-on, var(--au-selected)); }"
       },
       "story": "components-choice-switch--thumb-while-off",
       "design": ["fields", "forms"]
@@ -48,7 +50,7 @@
     {
       "components": ["switch"],
       "look": "changed",
-      "was": "At size xl the label stood 6px above the middle of its track, at lg 1px.",
+      "was": "At size xl the label stood 5px above the middle of its track, at lg 1px.",
       "now": "Label and track share one middle.",
       "keep": {
         "none": "defect",
