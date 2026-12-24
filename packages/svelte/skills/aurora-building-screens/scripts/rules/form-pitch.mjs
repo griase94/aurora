@@ -5,7 +5,7 @@
  */
 const WRAPPERS = ["Field.Root", "FieldGroup"];
 /** A gap between rows; one behind a variant (`md:gap-6`) counts too. */
-const GAP = /(?:^|:)(?:gap-(?!x-)(?:y-)?|space-y-)(?!0$)/;
+const GAP = /(?:^|:)(?:gap-(?!x-)|space-y-)(?!(?:y-)?0$)/;
 /** Columns, or a row: its gap is not the one between the fields of a form. */
 const ACROSS =
   /(?:^|:)(?:grid-cols-(?!1$)|grid-flow-col|auto-cols-|\[grid-template(?:-columns)?:|flex-row$|flex-wrap$)/;
@@ -61,6 +61,7 @@ export default {
       `<div class="grid grid-flow-col gap-4"><Field.Root name="a"></Field.Root><Field.Root name="b"></Field.Root></div>`,
       `<div class="grid gap-4 [grid-template-columns:6rem_1fr]"><Field.Root name="a"></Field.Root><Field.Root name="b"></Field.Root></div>`,
       `<div class="grid gap-4" style="grid-template-columns: 6rem 1fr"><Field.Root name="a"></Field.Root><Field.Root name="b"></Field.Root></div>`,
+      `<div class="grid gap-y-0"><Field.Root name="a"></Field.Root><Field.Root name="b"></Field.Root></div>`,
       `<div class="grid gap-0"><Field.Root name="a"></Field.Root><Field.Root name="b"></Field.Root></div>`,
       // one of the two at a time
       `<div class="grid gap-4">{#if company}<Field.Root name="a"></Field.Root>{:else}<Field.Root name="b"></Field.Root>{/if}</div>`,

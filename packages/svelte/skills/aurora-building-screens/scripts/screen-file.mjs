@@ -38,6 +38,7 @@ const REGEXP =
   /(?<=(?:^|[=(,:[!&|?{};>]|\breturn)\s*)\/(?![*/])(?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//
     .source;
 const BLOCK = /\/\*[\s\S]*?\*\//.source;
+const CSS_MARKS = new RegExp(`${STRING}|url\\([^)]*\\)|[{};]`, "g");
 const CSS_PARTS = new RegExp(`${STRING}|${BLOCK}`, "g");
 const SCRIPT_PARTS = new RegExp(
   `${STRING}|${TEMPLATE}|${BLOCK}|(?<!:)//.*$|${REGEXP}`,
@@ -168,7 +169,9 @@ function cssBlocks(/** @type {string} */ css, offset = 0) {
   // where the body of the innermost open block has been copied up to
   let kept = 0;
   let statement = 0;
-  for (const { 0: c, index } of css.matchAll(/[{};]/g)) {
+  for (const { 0: c, index } of css.matchAll(CSS_MARKS)) {
+    // a brace in a string or an address opens nothing
+    if (c.length > 1) continue;
     const around = open[open.length - 1];
     if (c === "{") {
       if (around)

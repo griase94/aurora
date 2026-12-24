@@ -18,8 +18,15 @@ const AURORA = new Set(
 const ID = "(?<![\\w-])(?:bind:)?(?:id|[a-z]\\w*Id)";
 /** An id the text does not spell out: an expression, a shorthand, a spread, an attachment. */
 const UNSAID = new RegExp(
-  `${ID}\\s*=\\s*(?:\\{(?!\\s*(["'\`])[^"'\`$]*\\1\\s*\\})|["'][^"']*\\{)|\\{\\s*(?:id|[a-z]\\w*Id)\\s*\\}|bind:id(?!\\s*=)|\\bid\\s*(?::(?!\\s*["'])|[,}])|\\{\\s*(?:\\.\\.\\.|@attach)`,
+  `${ID}\\s*=\\s*(?:\\{(?!\\s*(["'\`])[^"'\`$]*\\1\\s*\\})|["'][^"']*\\{)|\\{\\s*(?:id|[a-z]\\w*Id)\\s*\\}|bind:id(?!\\s*=)|\\bid["']?\\s*(?::(?!\\s*["'])|[,}])|\\{\\s*(?:\\.\\.\\.|@attach)|\\suse:`,
 );
+/** The parts the file imports from somewhere else: an `Input` of the app's own is not Aurora's. */
+const foreign = (/** @type {string} */ code) =>
+  new Set(
+    [...code.matchAll(/\bimport\s+([^;"']+?)\s+from\s+["']([^"']+)["']/g)]
+      .filter(([, , from = ""]) => !/\baurora[-/]svelte\b/.test(from))
+      .flatMap(([, names = ""]) => names.match(/\b[A-Z]\w*/g) ?? []),
+  );
 
 /** @type {import("../screen-rules.mjs").ScreenRule} */
 export default {
@@ -34,6 +41,7 @@ export default {
     bad: [
       `<FieldGroup label="Amount" for="amount">\n  {#snippet children()}\n    <MoneyField name="amount" bind:cents />\n  {/snippet}\n</FieldGroup>`,
       `<FieldGroup label="Photo" for="photo">{#snippet children({ describedBy })}<input type="file" name="photo" id="file" aria-describedby={describedBy} />{/snippet}</FieldGroup>`,
+      `<script>\n  import { Input } from "@aurora/svelte/input";\n</script>\n<FieldGroup label="Name" for="name">{#snippet children()}<Input name="name" />{/snippet}</FieldGroup>`,
       // the word stands there, but not as the id
       `<FieldGroup label="Email" for="email">{#snippet children()}<input type="email" name="email" autocomplete="email" data-id="email" />{/snippet}</FieldGroup>`,
     ],
@@ -47,9 +55,12 @@ export default {
       `<FieldGroup label="Amount" for="amount">{#snippet children()}<MoneyField { ...field } />{/snippet}</FieldGroup>`,
       `<FieldGroup label="Amount" for="amount">{#snippet children()}<Combobox inputProps={{ id: fieldId }} />{/snippet}</FieldGroup>`,
       `<FieldGroup label="Amount" for="amount">{#snippet children()}<Combobox inputProps={{ id: "amount" }} />{/snippet}</FieldGroup>`,
+      `<FieldGroup label="Amount" for="amount">{#snippet children()}<Combobox inputProps={{ "id": fieldId }} />{/snippet}</FieldGroup>`,
       `<FieldGroup label="Amount" for="amount">{#snippet children()}<input {@attach named} />{/snippet}</FieldGroup>`,
+      `<FieldGroup label="Amount" for="amount">{#snippet children()}<input use:named />{/snippet}</FieldGroup>`,
       // a part of the app's own: it may set the id itself, or take it under another name
       `<FieldGroup label="Member" for="member">{#snippet children({ describedBy })}<MemberPicker name="member" {describedBy} />{/snippet}</FieldGroup>`,
+      `<script>\n  import Input from "$lib/ui/Input.svelte";\n</script>\n<FieldGroup label="Name" for="name">{#snippet children()}<Input name="name" />{/snippet}</FieldGroup>`,
       `<FieldGroup label="Category" for="category">{#snippet children()}<CategoryPicker inputId="category" />{/snippet}</FieldGroup>`,
       // the control is somewhere else: nothing to say about it here
       `<FieldGroup label="Amount" for="amount" {children} />`,
@@ -58,6 +69,10 @@ export default {
   },
   check(file) {
     const all = file.tags();
+    const own = foreign(file.code);
+    const known = (/** @type {string} */ name) =>
+      /^[a-z][a-z0-9]*$/.test(name) ||
+      (AURORA.has(name) && !own.has(name.split(".")[0] ?? ""));
     return file
       .tags("FieldGroup")
       .filter(({ index, tag, body }) => {
@@ -69,15 +84,12 @@ export default {
         );
         const word = id.replace(/[^\w-]/g, "\\$&");
         const named = new RegExp(
-          `(?:${ID}\\s*=\\s*(?:\\{\\s*)?|\\bid\\s*:\\s*)(?:(["'\`])${word}\\1|${word}(?=[\\s/>]))`,
+          `(?:${ID}\\s*=\\s*(?:\\{\\s*)?|\\bid["']?\\s*:\\s*)(?:(["'\`])${word}\\1|${word}(?=[\\s/>]))`,
         );
         return (
           inside.length > 0 &&
           inside.every(
-            (t) =>
-              (/^[a-z][a-z0-9]*$/.test(t.name) || AURORA.has(t.name)) &&
-              !UNSAID.test(t.tag) &&
-              !named.test(t.tag),
+            (t) => known(t.name) && !UNSAID.test(t.tag) && !named.test(t.tag),
           )
         );
       })

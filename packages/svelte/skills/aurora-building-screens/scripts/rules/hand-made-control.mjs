@@ -37,6 +37,17 @@ const literal = (/** @type {string} */ tag, /** @type {string} */ name) =>
   new RegExp(`\\s${name}\\s*=\\s*(?:\\{\\s*)?["']([\\w-]+)["']`).exec(
     tag,
   )?.[1] ?? "";
+/** The type of an `<input>`: "text" without one, "" where the text does not say it. */
+const typeOf = (/** @type {string} */ tag) => {
+  const said =
+    /\stype\s*=\s*(?:\{\s*(["'`])([\w-]+)\1\s*\}|(["']?)([\w-]+)\3(?=[\s/>]))/.exec(
+      tag,
+    );
+  if (said) return said[2] ?? said[4] ?? "";
+  return /[\s{]type\b(?!-)/.test(tag) ? "" : "text";
+};
+/** Classes that take an element out of sight. */
+const HIDDEN = /^(?:sr-only|visually-hidden|hidden|invisible|opacity-0)$/;
 /** Nobody sees it: it only carries a value, or a visible part drives it. */
 const UNSEEN =
   /\shidden(?=[\s/>=])|\baria-hidden\s*=\s*["'{]\s*true|\btabindex\s*=\s*["'{]\s*-1/;
@@ -62,7 +73,11 @@ export default {
     good: [
       `<Select name="year" {options} />`,
       `<input type="hidden" name="id" value={id} />`,
+      `<input type=hidden name=id>`,
+      `<input {type} name="value" />`,
+      `<input type={kind} name="value" />`,
       `<input type="checkbox" class="sr-only" name="all" checked={all} />`,
+      `<input type="checkbox" class="peer opacity-0" name="all" />`,
       `<input type="text" tabindex="-1" aria-hidden="true" name="trap" />`,
       // no component for it
       `<input type="file" name="photo" />`,
@@ -79,18 +94,14 @@ export default {
         ({ name, tag, classes }) =>
           /^[a-z]+$/.test(name) &&
           !UNSEEN.test(tag) &&
-          !classes.includes("sr-only") &&
-          !classes.includes("hidden") &&
+          !classes.some((c) => HIDDEN.test(c)) &&
           !/\{\s*\.\.\./.test(tag),
       )
       .flatMap(({ name, tag, index }) => {
-        const type = /\stype\s*=\s*\{(?!\s*["'])/.test(tag)
-          ? ""
-          : literal(tag, "type") || "text";
         const instead =
           ROLES[literal(tag, "role")] ??
           ELEMENTS[name] ??
-          (name === "input" ? INPUTS[type] : undefined) ??
+          (name === "input" ? INPUTS[typeOf(tag)] : undefined) ??
           (name === "button" && /\saria-pressed(?=[\s=/>])/.test(tag)
             ? "TogglePill, Switch for a setting, OptionGrid for one of several"
             : undefined);
