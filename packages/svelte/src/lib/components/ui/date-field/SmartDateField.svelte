@@ -1424,10 +1424,12 @@
 		[data-variant='hero'] :global(.date-shell .smart-overlay > :first-child) {
 			margin-left: auto;
 		}
-		/* HERO_INPUT's placeholder rule: „TT.MM.JJJJ" by the same clamp as the
-		   Betrag's figure twin, at every width. */
+		/* „TT.MM.JJJJ" by the same clamp as the Betrag's figure twin, at every
+		   width: a pair has one size, empty too. In the plain weight (HERO_MASK):
+		   it names a format and is no value, and ten bold letters were the
+		   loudest thing of an empty form. */
 		[data-variant='hero'] :global(.date-shell .smart-input::placeholder) {
-			font-weight: 600;
+			font-weight: var(--au-date-mask-weight, 400);
 			font-size: clamp(0.9375rem, 8cqi, 1.5rem);
 		}
 		@media (min-width: 40rem) {

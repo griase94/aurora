@@ -55,7 +55,7 @@
 		argTypes: {
 			type: {
 				control: "select",
-				options: ["text", "email", "tel", "url", "search", "password", "number", "file"],
+				options: ["text", "email", "tel", "url", "search", "password", "number"],
 				description:
 					"`date` is missing on purpose: a native date field is banned repo-wide, and a unit test holds the ban.",
 			},
@@ -68,7 +68,7 @@
 </script>
 
 <Story name="Playground" exportName="Playground">
-	{#snippet template(args)}<div class="w-72"><Input {...args} /></div>{/snippet}
+	{#snippet template(args)}<div class="w-72 max-w-full"><Input {...args} /></div>{/snippet}
 </Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
@@ -95,7 +95,7 @@
 			validation, not the appearance. So the matrix shows types, and `date` is
 			missing from it because it is banned repo-wide.
 		-->
-		<VariantMatrix variants={["text", "email", "tel", "search", "password", "file"]} sizes={[]} stackOnPhone>
+		<VariantMatrix variants={["text", "email", "tel", "search", "password"]} sizes={[]} stackOnPhone>
 			{#snippet cell(type)}
 				<!-- On a phone the type's name stands above its field, which takes the column. -->
 				<div class="w-[min(16rem,100vw-12rem)] max-sm:w-full">

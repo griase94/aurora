@@ -266,3 +266,49 @@ test.describe("forced colours", () => {
     expect(await style(card, "border-top-style")).toBe("solid");
   });
 });
+
+test("a card of one line is centred, and cards side by side start on one height", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "components-choice-radiogroup--sizes");
+  const groups = await page
+    .locator('[data-layout="cards"]')
+    .evaluateAll((all) =>
+      all.map((group) =>
+        [...group.querySelectorAll('[data-slot="radio-group-item"]')].map(
+          (card) => {
+            const middle = (el: Element) => {
+              const box = el.getBoundingClientRect();
+              return (box.top + box.bottom) / 2;
+            };
+            const label = card.querySelector(
+              '[data-slot="radio-group-label"]',
+            )!;
+            const mark = card.querySelector(
+              '[data-slot="radio-group-indicator"]',
+            )!;
+            return {
+              top: Math.round(card.getBoundingClientRect().top),
+              plain: label.matches(":only-child"),
+              card: middle(card),
+              label: middle(label),
+              mark: middle(mark),
+            };
+          },
+        ),
+      ),
+    );
+  expect(groups.length).toBe(4);
+  for (const cards of groups) {
+    for (const card of cards) {
+      expect(Math.abs(card.mark - card.label)).toBeLessThan(1);
+      const row = cards.filter((other) => other.top === card.top);
+      for (const other of row)
+        expect(Math.abs(other.label - card.label)).toBeLessThan(1);
+      if (row.every((other) => other.plain))
+        expect(Math.abs(card.card - card.label)).toBeLessThan(1);
+    }
+    expect(cards.some((card) => card.plain)).toBe(true);
+  }
+});

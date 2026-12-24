@@ -64,7 +64,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<div class="w-72">
+		<div class="w-72 max-w-full">
 			<Select {...args} aria-label="Sphäre">
 				{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
 			</Select>
@@ -102,7 +102,7 @@
 
 <Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
 	{#snippet template()}
-		<VariantMatrix variants={["only"]} sizes={[]}>
+		<VariantMatrix variants={["only"]} sizes={[]} stackOnPhone>
 			{#snippet cell()}
 				<div style:width="min(16rem, 100vw - 12rem)">
 					<Select aria-label="Sphäre">

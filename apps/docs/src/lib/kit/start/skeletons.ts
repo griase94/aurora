@@ -88,27 +88,41 @@ import { formatMoney } from "@aurora/svelte/money-display";
 
 const FORM = `<script lang="ts">
 	import { enhance } from "$app/forms";
-import { FieldGroup } from "@aurora/svelte/field-group";
-import { Input } from "@aurora/svelte/input";
-import { AmountField } from "@aurora/svelte/hero-field";
-import { FormGateLine } from "@aurora/svelte/gate-line";
-import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 import { Button } from "@aurora/svelte/button";
+import { DateField } from "@aurora/svelte/date-field";
+import * as Field from "@aurora/svelte/field";
+import { FieldGroup } from "@aurora/svelte/field-group";
+import { FormFooter } from "@aurora/svelte/form-footer";
+import { Input } from "@aurora/svelte/input";
+import { MoneyField } from "@aurora/svelte/money-field";
+import { PageHeader } from "@aurora/svelte/page-header";
+import { PageShell } from "@aurora/svelte/page-shell";
 
 	let { form } = $props();
 	let saving = $state(false);
-	// The server action answers with the field errors; the gate names the gaps.
+	let title = $state("");
+	let cents = $state<number | null>(null);
+	let date = $state("");
+
+	// The server action answers with a sentence per field.
 	const errors = $derived(form?.errors ?? {});
-	const missing = $derived(Object.keys(errors));
+	// Each gap leads to its field; the footer names them, a press goes to the first.
+	const missing = $derived(
+		[
+			{ open: !title, label: "Bezeichnung", target: "bezeichnung" },
+			{ open: cents === null, label: "Betrag", target: "betrag" },
+			{ open: !date, label: "Datum", target: "datum" },
+		].filter((gap) => gap.open),
+	);
 </script>
 
-<main class="mx-auto w-full max-w-2xl px-4 py-6">
-	<a href="/app/ausgaben" class="text-meta text-ink-500">Ausgaben</a>
-	<h1 class="text-title mt-1 mb-6">Neue Ausgabe</h1>
+{#snippet cancel()}<Button variant="outline" size="cta" href="/app/ausgaben">Abbrechen</Button>{/snippet}
 
+<PageShell width="form">
+	<PageHeader title="Neue Ausgabe" back={{ href: "/app/ausgaben", label: "Ausgaben" }} />
 	<form
 		method="POST"
-		class="flex flex-col gap-4"
+		class="form-rows flex flex-col"
 		use:enhance={() => {
 			saving = true;
 			return async ({ update }) => {
@@ -117,33 +131,28 @@ import { Button } from "@aurora/svelte/button";
 			};
 		}}
 	>
-		<FieldGroup label="Bezeichnung" for="f-bezeichnung" required error={errors.bezeichnung}>
-			{#snippet children({ describedBy, invalid })}
-				<Input id="f-bezeichnung" name="bezeichnung" aria-describedby={describedBy} aria-invalid={invalid} />
-			{/snippet}
-		</FieldGroup>
-
-		<FieldGroup label="Betrag" for="f-betrag" required hint="In Euro, ohne Vorzeichen." error={errors.betrag}>
-			{#snippet children({ describedBy, invalid })}
-				<!-- Hands the server whole cents. -->
-				<AmountField id="f-betrag" name="betrag" type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
-			{/snippet}
-		</FieldGroup>
-
-		<StickyActionBar desktop="static" class="flex flex-col gap-2 md:flex-row md:items-center">
-			{#if missing.length > 0}
-				<div class="min-w-0 md:mr-auto">
-					<FormGateLine ok={false} text="Fehlt noch: {missing.join(', ')}" />
-				</div>
-			{/if}
-			<div class="flex gap-2 md:shrink-0">
-				<Button variant="outline" size="cta" class="flex-1 md:flex-none" href="/app/ausgaben">Abbrechen</Button>
-				<!-- Never disabled for a gap: a click with a gap open jumps to it. -->
-				<Button type="submit" size="cta" class="flex-1 md:flex-none" loading={saving}>Speichern</Button>
-			</div>
-		</StickyActionBar>
+		<Field.Root for="bezeichnung" name="bezeichnung" required error={errors.bezeichnung}>
+			<Field.Label>Bezeichnung</Field.Label>
+			<Input bind:value={title} />
+		</Field.Root>
+		<!-- Two short fields share a row, equally wide; on a phone they stack at the form's pitch. -->
+		<div class="form-rows grid gap-x-4 sm:grid-cols-2">
+			<FieldGroup label="Betrag" for="betrag" required error={errors.betrag}>
+				{#snippet children({ describedBy, invalid })}
+					<!-- Hands the server whole cents. -->
+					<MoneyField id="betrag" name="betrag" required bind:cents {describedBy} {invalid} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Datum" for="datum" required error={errors.datum}>
+				{#snippet children({ describedBy, invalid })}
+					<DateField id="datum" name="datum" required bind:value={date} aria-describedby={describedBy} aria-invalid={invalid} />
+				{/snippet}
+			</FieldGroup>
+		</div>
+		<!-- Never disabled for a gap: a press with a gap open goes to it. -->
+		<FormFooter {missing} submitLabel="Speichern" submitting={saving} secondary={cancel} />
 	</form>
-</main>
+</PageShell>
 `;
 
 const CONFIRM = `<script lang="ts">
@@ -191,13 +200,16 @@ export const SKELETONS: Skeleton[] = [
   {
     id: "form",
     title: "Build a form",
-    what: "Create or edit one thing. Fields in FieldGroups, money as whole cents, a gate that names what is missing, and a CTA that is never disabled for a gap.",
+    what: "Create or edit one thing. The field for each value at one pitch, money as whole cents, and a footer that names what is missing and leads to it.",
     parts: [
+      "PageShell",
+      "PageHeader",
+      "Field",
       "FieldGroup",
       "Input",
-      "AmountField",
-      "FormGateLine",
-      "StickyActionBar",
+      "MoneyField",
+      "DateField",
+      "FormFooter",
       "Button",
     ],
     pattern: "patterns-form--docs",

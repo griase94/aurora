@@ -15,7 +15,8 @@ import SignCaption from "./SignCaption.svelte";
 import { signCaptionText } from "./index.js";
 import DateField from "./DateField.svelte";
 import UnifiedDateField, { HERO_DATE_ANATOMY } from "../date-field/DateField.svelte";
-import { HERO_WRAP, HERO_WRAP_ERROR, HERO_INPUT } from "./hero-field-class.js";
+import { HERO_WRAP, HERO_WRAP_ERROR, HERO_INPUT, HERO_MASK } from "./hero-field-class.js";
+import { cn } from "../../../utils.js";
 import HeroPair, { HERO_PAIR_LAYOUT, HERO_PAIR_COLUMNS, HERO_PAIR_BETRAG_FIGURE } from "./HeroPair.svelte";
 import HeroPairHarness from "./HeroPair.test.svelte";
 import { posted, renderInForm } from "../../../test-support/posted.test.helpers";
@@ -89,6 +90,19 @@ describe("Hero-Field-Familie", () => {
     // Below a 12rem shell the figure steps down a role instead of clipping.
     expect(HERO_INPUT).toContain("@max-[10.5rem]:text-lead");
     expect(HERO_INPUT).toContain("sm:@max-[12rem]:text-lead");
+  });
+
+  it("A date's mask is quieter than a figure: the same size, in the plain weight", () => {
+    const date = cn(HERO_INPUT, HERO_MASK).split(" ");
+    expect(date).toContain(
+      "placeholder:font-[weight:var(--au-date-mask-weight,400)]",
+    );
+    expect(date).not.toContain("placeholder:font-semibold");
+    // One size for the pair, empty too.
+    expect(date).toContain("placeholder:text-[clamp(0.9375rem,8cqi,1.5rem)]");
+    expect(date).toContain("placeholder:text-placeholder");
+    // „0,00" is a figure and keeps its weight.
+    expect(HERO_INPUT).toContain("placeholder:font-semibold");
   });
 
   it("forced colours: the shell's ring is the only one (the input opts out of the forced outline)", () => {

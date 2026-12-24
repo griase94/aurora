@@ -253,7 +253,7 @@
      so a label given a height (a row's `min-h-11`) keeps both in its middle. -->
 <label
 	class={cn(
-		'group/checkbox inline-grid content-center items-start gap-2 align-middle',
+		'group/checkbox inline-grid content-center items-start gap-2 align-middle text-pretty',
 		worded && 'grid-cols-[auto_minmax(0,1fr)]',
 		drawn.type,
 		disabled ? 'cursor-not-allowed text-ink-500' : locked ? 'cursor-default' : 'cursor-pointer',

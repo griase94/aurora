@@ -47,5 +47,6 @@ export {
   HERO_INVALID_ICON,
   HERO_PREFIX,
   HERO_INPUT,
+  HERO_MASK,
   HERO_SUFFIX,
 } from "./hero-field-class.js";

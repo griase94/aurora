@@ -111,8 +111,8 @@
 		 * sit on one line, secondary then submit, end-aligned: `stack` full width, submit on
 		 * top; `stack-reverse` full width, secondary on top; `inline` side by side, the submit
 		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons
-		 * pinned over a phone take too much of it), else `stack`. Without `secondary` it has
-		 * no effect.
+		 * pinned over a phone take too much of it), else `stack`. Without `secondary` the submit
+		 * fills the form's width up to 40rem; `inline` keeps it as wide as its label from 28rem on.
 		 */
 		layout?: 'inline' | 'stack' | 'stack-reverse';
 	} = $props();
@@ -240,15 +240,19 @@
 			</div>
 		</div>
 	{:else}
-		<!-- The gated commit and its reason: beside it from @md, under it in a
-		     narrower form, where the submit is as wide as the fields. The live
-		     region stays mounted and only its text comes and goes, so screen
-		     readers announce the change. -->
+		<!-- The gated commit and its reason: under it while the footer is no wider
+		     than a form (40rem, PageShell's `form`), where the submit ends on the
+		     fields' line; beside it on a wider page, or from @md with
+		     `layout="inline"`. The live region stays mounted and only its text
+		     comes and goes, so screen readers announce the change. -->
 		<div class="@container">
 			<div
 				class={cn(
 					BUTTON_FIT_CONTAINER,
-					'flex flex-col items-stretch gap-1.5 @md:flex-row @md:flex-wrap @md:items-center @md:gap-x-3'
+					'flex flex-col items-stretch gap-1.5',
+					layoutProp === 'inline'
+						? '@md:flex-row @md:flex-wrap @md:items-center @md:gap-x-3'
+						: '@min-[40.0625rem]:flex-row @min-[40.0625rem]:flex-wrap @min-[40.0625rem]:items-center @min-[40.0625rem]:gap-x-3'
 				)}
 			>
 				{@render submitButton()}

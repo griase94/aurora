@@ -388,7 +388,7 @@ test.describe("Handbuch doc blocks", () => {
   test("an inline Stage contains a position:fixed specimen at 390", async ({
     page,
   }) => {
-    const id = "patterns-form--docs";
+    const id = "components-page-frames-stickyactionbar--docs";
     test.skip(!has(id), `${id} is not in this build`);
     await page.setViewportSize({ width: 390, height: 844 });
     await openDocsPage(page, id, "Light");

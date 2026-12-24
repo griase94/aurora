@@ -113,7 +113,7 @@
 				<div class="@container">
 					<Input
 						{id}
-						class="w-full tabular-nums @md:w-40"
+						class="w-full tabular-nums @min-[40.0625rem]:w-40"
 						inputmode="decimal"
 						value={missing.includes("Betrag") ? "" : "12,50 €"}
 						aria-describedby={describedBy}
@@ -129,7 +129,7 @@
 				<!-- The width goes on a wrapper: Select's class reaches the inner
 				     <select>, while its chevron sits in Select's own full-width box. -->
 				<div class="@container">
-					<div class="w-full @md:w-64">
+					<div class="w-full @min-[40.0625rem]:w-64">
 						<Select
 							id="{id}-kategorie"
 							value={missing.includes("Kategorie") ? "" : "buero"}
@@ -228,6 +228,26 @@
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">Complete</figcaption>{@render form()}</figure>
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">A conflict the server reported (warn)</figcaption>{@render form([], { severity: "warn", message: "Jemand hat diese Ausgabe gerade geändert. Lade die Seite neu und versuch es noch mal." })}</figure>
 			<figure class="m-0 flex flex-col gap-2"><figcaption class="text-meta text-ink-500">A failure (critical)</figcaption>{@render form([], { severity: "critical", message: "Speichern hat nicht geklappt. Prüf deine Verbindung." })}</figure>
+		</div>
+	{/snippet}
+</Story>
+
+<!-- One button and no way out beside it: in a column of fields it ends on their
+     line, as it does on a phone. On a wider page it is as wide as its words. -->
+<Story name="One button" exportName="OneButton" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex max-w-full flex-col gap-8 overflow-x-auto p-1">
+			{#each [{ w: 448 }, { w: 640 }, { w: 640, layout: "inline" }, { w: 860 }] as { w, layout } (`${w} ${layout}`)}
+				<figure class="m-0 flex flex-col gap-2" style="width: {w}px" data-testid="one-button-{w}{layout ? `-${layout}` : ''}">
+					<figcaption class="text-meta text-ink-500">{w}px{layout ? ` · layout ${layout}` : ""}</figcaption>
+					<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
+						<FieldGroup label="Bezeichnung" for="one-{w}{layout}">
+							{#snippet children({ describedBy })}<Input id="one-{w}{layout}" value="Saatgut" aria-describedby={describedBy} />{/snippet}
+						</FieldGroup>
+						<FormFooter missing={["Betrag"]} submitLabel="Ausgabe speichern" layout={layout as Layout | undefined} />
+					</form>
+				</figure>
+			{/each}
 		</div>
 	{/snippet}
 </Story>

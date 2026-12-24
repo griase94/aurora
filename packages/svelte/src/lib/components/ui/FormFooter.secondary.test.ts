@@ -33,6 +33,17 @@ describe("FormFooter secondary", () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    [undefined, false],
+    ["stack", false],
+    ["inline", true],
+  ] as const)("a submit alone, layout=%s: beside its reason from @md is %s", (layout, early) => {
+    render(Harness, { props: { withSecondary: false, layout } });
+    const html = screen.getByTestId("form-footer").innerHTML;
+    expect(html.includes("@md:flex-row")).toBe(early);
+    expect(html.includes("@min-[40.0625rem]:flex-row")).toBe(!early);
+  });
+
   it("without secondary renders no layout row, whatever `layout` says", () => {
     render(Harness, { props: { withSecondary: false, layout: "inline" } });
     expect(screen.queryByTestId("form-footer-actions")).toBeNull();
