@@ -25,7 +25,14 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AVATAR_HUES } from "../../../packages/svelte/src/lib/components/ui/avatar/identity.js";
 import { hexToOklch, mixOklab, oklchToHex, overSurface, wcag } from "./color";
-import { authored, px, washStops, type Tokens } from "./aurora-tokens";
+import {
+  authored,
+  percent,
+  px,
+  resolveValue,
+  washStops,
+  type Tokens,
+} from "./aurora-tokens";
 import { SPHERE_IDS, SPHERE_LC } from "./sphere-gates";
 
 // ── The role ladder ───────────────────────────────────────────────────────
@@ -67,12 +74,18 @@ const dialog = (m: Tokens): string =>
 function layered(name: string, surface: string, m: Tokens): string {
   const value = authored(name, m);
   if (value === "transparent") return surface;
-  const black = value.match(
-    /^color-mix\(in srgb, var\(--au-ref-black\) (\d+)%, transparent\)$/,
+  const layer = value.match(
+    /^color-mix\(in srgb, (.+) ([\d.]+%|var\(--[\w-]+\)), transparent\)$/,
   );
-  return black
-    ? overSurface(`rgb(0 0 0 / ${Number(black[1]) / 100})`, surface)
-    : px(name, m);
+  if (!layer) return px(name, m);
+  const channels = resolveValue(layer[1]!, m)
+    .slice(1)
+    .match(/../g)!
+    .map((c) => parseInt(c, 16));
+  return overSurface(
+    `rgb(${channels.join(" ")} / ${percent(layer[2]!, m) / 100})`,
+    surface,
+  );
 }
 
 /** The ground of a hero-size field on a card. */
@@ -210,28 +223,28 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--placeholder", m),
     bg: heroWell(m),
     role: "body",
-    lcPin: [73, 47],
+    lcPin: [73, 51],
   }),
   (m) => ({
     name: "type-ausgabe in the hero well (hero figure on a card)",
     fg: px("--type-ausgabe", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [72, 51],
+    lcPin: [72, 48],
   }),
   (m) => ({
     name: "type-spende in the hero well (hero figure on a card)",
     fg: px("--type-spende", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [73, 49],
+    lcPin: [73, 47],
   }),
   (m) => ({
     name: "einnahme-ink-aa in the hero well (hero figure on a card)",
     fg: px("--einnahme-ink-aa", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [73, 67],
+    lcPin: [73, 65],
   }),
   (m) => ({
     // The ground of every field, and of a hero field that stands on no card.
@@ -239,7 +252,7 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--placeholder", m),
     bg: px("--card", m),
     role: "body",
-    lcPin: [77, 47],
+    lcPin: [77, 53],
   }),
   (m) => ({
     // The hero figure in its role's colour on that ground; the income figure
@@ -770,7 +783,7 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--foreground", m),
     bg: layered("--au-field-ground", dialog(m), m),
     role: "body",
-    lcPin: [105, 98],
+    lcPin: [105, 92],
   }),
   (m) => ({
     name: "placeholder on the field ground, on a dialog",
@@ -784,7 +797,7 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--sev-critical-accent", m),
     bg: layered("--au-field-ground", dialog(m), m),
     role: "ui",
-    lcPin: [72, 50],
+    lcPin: [72, 44],
   }),
   (m) => ({
     name: "selected edge on card (option card ring)",
