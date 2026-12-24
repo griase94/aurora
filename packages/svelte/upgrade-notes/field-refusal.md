@@ -20,6 +20,12 @@
       "look": "same",
       "why": "At rest nothing changed. For a moment after a refused key a Field.Root shows the line a FieldGroup already showed, in the same style."
     }
+  ],
+  "do": [
+    {
+      "find": "\\bfieldrefuse\\b",
+      "what": "Drop the listener where it draws the reason around a Field.Root: the field shows it itself now."
+    }
   ]
 }
 ```

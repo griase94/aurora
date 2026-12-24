@@ -19,7 +19,8 @@ Run them in the app's folder, after the new version is pinned and the codemods h
 | `keep <id>`              | Goes back to the old look.                                                                                                                                   |
 | `done <id>`              | You have done what was left for a person, or decided against it.                                                                                             |
 
-An id is `<note>.<n>`; the note's name alone means all of its changes.
+An id is `<note>.<n>`; the note's name alone means all of its changes. `<note>.do<n>` is no look:
+it is something the app has to change in its own code, and only `done` takes it.
 
 ## What it writes
 
@@ -49,6 +50,9 @@ value come first.
   what it says in the files named under it, or decide that the new look is fine. Where the old
   look cannot be kept in every place the app shows the part, take the new one everywhere: two
   looks of one part side by side are worse than either.
+- **An id that ends in `.do1`**: a change of behaviour reaches the files and lines under it. Go
+  through every one, then `done`. A place that is right as it stands stays, with a word in the pull
+  request.
 - **"with {...props}"**: look at the object that is spread. Does it set the prop? Then
   nothing is missing. Otherwise write the prop on the tag.
 - **"as a value, not as a tag"**, **"in a script"** and **"may be Aurora's"**: find where the

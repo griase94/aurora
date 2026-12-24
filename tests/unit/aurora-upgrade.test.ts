@@ -1211,6 +1211,77 @@ describe("what is asked of a person", () => {
   });
 });
 
+describe("something to change in the app's own code", () => {
+  const notes = [
+    {
+      slug: "money",
+      title: "An amount is never guessed",
+      body: "- Do: show the error.",
+      version: "0.33.0",
+      changes: [{ components: ["money-field"], look: "same", why: "Reading." }],
+      do: [{ find: "\\bparseMoney\\b", what: "Show the field's error." }],
+    },
+  ];
+  const ACTION = "src/routes/+page.server.ts";
+  const calls =
+    '// parseMoney\nimport { parseMoney } from "x";\n\nparseMoney(a);\n';
+
+  beforeEach(() => put("package.json", "{}"));
+
+  it("is asked with every file and line, until it is done", () => {
+    put(ACTION, calls);
+    put("src/lib/b.ts", 'export { parseMoney } from "x";\n');
+    expect(runWith(notes, "plan", "--from", "0.32.0")).toBe(0);
+    expect(said()).toContain("Has to change in this app's own code:");
+    expect(said()).toContain("Show the field's error.");
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
+    expect(said()).toContain("money.do1: Show the field's error.");
+    expect(said()).toContain(`\n    ${ACTION}:2, 4`);
+    expect(said()).toContain("\n    src/lib/b.ts:1");
+    // The part is not in the app, the function is: its note is one to read.
+    expect(said()).not.toContain("About parts this app does not show");
+    expect(runWith(notes, "check")).toBe(1);
+    expect(said()).toContain(`${ACTION}:2, 4`);
+    expect(runWith(notes, "done", "money.do1")).toBe(0);
+    expect(runWith(notes, "check")).toBe(0);
+  });
+
+  it("asks nothing where the app has no such place", () => {
+    put("src/lib/a.test.ts", calls);
+    put("src/lib/b.ts", "// parseMoney\n");
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(0);
+    expect(said()).toContain("Nothing in this app to change for: money.do1");
+    expect(runWith(notes, "check")).toBe(0);
+  });
+
+  it("asks where some of the app's own code is not there to be read", () => {
+    put("package.json", '{ "dependencies": { "@app/ui": "workspace:*" } }');
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
+    expect(said()).toContain("No file that could be read holds it");
+  });
+
+  it("is no look to take or to keep, and the note's name means both", () => {
+    put(ACTION, calls);
+    const both = [{ ...notes[0], changes: [look({ manual: "Write it." })] }];
+    put(
+      "src/a.svelte",
+      page('  import { Field } from "@aurora/svelte/field";', "<Field.Root />"),
+    );
+    expect(runWith(both, "apply", "--from", "0.32.0")).toBe(1);
+    for (const word of ["take", "keep"]) {
+      expect(runWith(both, word, "money.do1")).toBe(2);
+      expect(said()).toContain("something to do, not a look");
+    }
+    expect(runWith(both, "take", "money")).toBe(0);
+    expect(record().looks["money.do1"].state).toBe("open");
+    runWith(both, "show", "money.do1");
+    expect(said()).toContain("An amount is never guessed");
+    expect(runWith(both, "done", "money")).toBe(0);
+    expect(record().looks["money.1"].state).toBe("taken");
+    expect(runWith(both, "check")).toBe(0);
+  });
+});
+
 describe("the searches of the real notes", () => {
   const searches = (slug: string, nth: number) => {
     const text = readFileSync(

@@ -49,6 +49,16 @@
       "look": "same",
       "why": "The group shows its sentence as before and leaves it to a control inside that shows its own; the shared part only listens."
     }
+  ],
+  "do": [
+    {
+      "find": "\\bfieldproblem\\b",
+      "what": "Drop the listener where it draws the reason around a Field.Root, a CheckboxRow or a RadioGroup: they show it themselves now."
+    },
+    {
+      "find": "setCustomValidity\\(\\s*[\\\"'`][\\w-]+[\\\"'`]\\s*\\)",
+      "what": "Write a sentence for a person instead of the flag: it is shown and spoken now."
+    }
   ]
 }
 ```

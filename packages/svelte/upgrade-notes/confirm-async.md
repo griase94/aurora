@@ -44,6 +44,12 @@
       "design": ["overlays", "status"]
     }
   ],
-  "regenerate": ["message-pack"]
+  "regenerate": ["message-pack"],
+  "do": [
+    {
+      "find": "\\bonConfirm\\b",
+      "what": "What it returns now matters: a promise keeps the dialog open until it settles. To close at once, return nothing."
+    }
+  ]
 }
 ```

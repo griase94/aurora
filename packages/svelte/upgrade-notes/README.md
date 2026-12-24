@@ -60,6 +60,12 @@ names.
       "why": "A comment became a constant."
     }
   ],
+  "do": [
+    {
+      "find": "\\bparseThing\\b",
+      "what": "Show the field's error where the answer is \"malformed\"."
+    }
+  ],
   "codemods": ["<rule id>"],
   "regenerate": ["brand-css"]
 }
@@ -91,5 +97,12 @@ names.
   says when each one holds).
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
+- `do`: what an app has to change in its own code because of a change of behaviour, where a search
+  can name the places. `find` is a regular expression, `what` one sentence. In an app where it
+  finds something, `aurora-upgrade` names every file and line and its `check` stays red until
+  `done <note>.do1`; in any other app it asks nothing. So keep the search narrow, the other way
+  round than beside `keep`: it names what has to change, not what may. It stands
+  beside `changes`, or alone where nothing looks different. What a codemod can do is a codemod;
+  what only some places need, and no search can tell which, stays in the text.
 - `codemods`, `regenerate` (`brand-css`, `message-pack`): only what an app must do.
 - `scripts/upgrade-entries.mjs` holds the format.

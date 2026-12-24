@@ -50,6 +50,8 @@ import {
   compareVersions,
   keepCss,
   looksOf,
+  slugOf,
+  tasksOf,
   matching,
   parseVersion,
   removeImport,
@@ -264,7 +266,7 @@ function run(
     paths[k] = String(values[k] ?? record?.paths?.[k] ?? usual);
   const { css: cssPath = "", html: htmlPath = "", src = "" } = paths;
   const keepPath = join(dirname(cssPath), KEEP);
-  const all = looksOf(entries);
+  const all = [...looksOf(entries), ...tasksOf(entries)];
   const known = new Set(all.map((l) => l.id));
 
   /** All of the app's code, found once. @type {ReturnType<typeof codeOf> | null} */
@@ -787,14 +789,17 @@ function run(
   /**
    * Whether the app may show a look, by itself or inside another part, and
    * has a place where a person could keep it. Where some code was not read, a
-   * search that finds nothing proves nothing.
+   * search that finds nothing proves nothing. A task is about the app's own
+   * code alone, whatever is known of the library's parts.
    * @param {Look} l
    */
   const mayShow = (l) =>
-    (l.keep?.prop ? draws : shows)(l.components) &&
-    (!l.keep?.find ||
-      reaching().unread === true ||
-      holding(l.keep.find).length > 0);
+    l.task
+      ? codeRead().unsure === true || holding(l.keep?.find ?? "").length > 0
+      : (l.keep?.prop ? draws : shows)(l.components) &&
+        (!l.keep?.find ||
+          reaching().unread === true ||
+          holding(l.keep.find).length > 0);
   const shows = (/** @type {string[]} */ parts) => parts.some(reaching());
   /**
    * The same for a look that a prop keeps: a part that only lends a class or
@@ -822,7 +827,8 @@ function run(
   const reading = (prose) => {
     const GENERAL = new Set(["styles", "tokens", "_shared"]);
     const near = (/** @type {Entry} */ n) =>
-      n.changes?.some((c) => {
+      tasksOf([n]).some(mayShow) ||
+      (n.changes?.some((c) => {
         const named = c.components.filter((name) => !GENERAL.has(name));
         // A changed look is never far where it is asked about.
         return (
@@ -830,7 +836,8 @@ function run(
           (c.look === "changed" &&
             mayShow(/** @type {Look} */ (/** @type {unknown} */ (c))))
         );
-      }) ?? true;
+      }) ??
+        true);
     const show = (/** @type {Entry[]} */ notes) =>
       `pnpm exec aurora-upgrade show ${notes.map((n) => n.slug).join(" ")}`;
     const slugs = (/** @type {Entry[]} */ notes) =>
@@ -870,8 +877,24 @@ function run(
       .filter((s) => some.test(s.text))
       .map((s) => s.file);
   };
+  /** The lines of a file a search finds, as `file:12, 40`. */
+  const linesIn = (/** @type {string} */ file, /** @type {string} */ find) => {
+    const some = new RegExp(find);
+    const lines = textOf(at(file))
+      .split("\n")
+      .flatMap((line, i) => (some.test(bare(line)) ? [i + 1] : []));
+    return lines.length ? `${file}:${lines.join(", ")}` : file;
+  };
   /** Where a look that a person keeps may show. @param {Look} l */
   const where = (l) => {
+    if (l.task) {
+      const find = l.keep?.find ?? "";
+      const files = holding(find);
+      // Each of them has to change, so all are named.
+      return files.length
+        ? files.map((f) => `\n    ${linesIn(f, find)}`).join("")
+        : `\n    No file that could be read holds it: search for ${find}`;
+    }
     const { find } = l.keep ?? {};
     const files = find
       ? holding(find)
@@ -895,18 +918,19 @@ function run(
 
   /** @param {Look} l */
   const show = (l) =>
-    [
-      `  ${l.id}  (${l.version}, ${l.components.join(", ")})`,
-      `    was: ${l.was}`,
-      `    now: ${l.now}`,
-      ...(l.story ? [`    see: story ${l.story}`] : []),
-    ].join("\n");
+    l.task
+      ? `  ${l.id}  (${l.version})\n    do:  ${l.keep?.manual}`
+      : [
+          `  ${l.id}  (${l.version}, ${l.components.join(", ")})`,
+          `    was: ${l.was}`,
+          `    now: ${l.now}`,
+          ...(l.story ? [`    see: story ${l.story}`] : []),
+        ].join("\n");
   /** A note as people read it. @param {string} slug */
   const note = (slug) => {
     const e = entries.find((n) => n.slug === slug);
     return `\n# ${e?.title}\n\n${e?.body ?? ""}\n`;
   };
-  const slugOf = (/** @type {string} */ id) => id.replace(/\.\d+$/, "");
 
   const range = () => {
     const from =
@@ -925,6 +949,7 @@ function run(
       from,
       notes,
       looks: looksOf(notes),
+      tasks: tasksOf(notes),
       prose: notes.filter((n) => !n.silent && n.body),
     };
   };
@@ -939,17 +964,26 @@ function run(
         "name at least one id (aurora-upgrade offers lists them)",
       );
     return words.map((word) => {
-      const hits = matching(all, word).filter((l) => looks[l.id]);
-      if (!hits.length) throw new Error(`the app has no look "${word}"`);
+      const found = matching(all, word).filter((l) => looks[l.id]);
+      // Its own code is no look to take or to keep.
+      const hits = found.filter((l) => command === "done" || !l.task);
+      if (!hits.length)
+        throw new Error(
+          found.length
+            ? `${word} is something to do, not a look: aurora-upgrade done ${word}`
+            : `the app has no look "${word}"`,
+        );
       return { word, hits, one: hits[0]?.id === word };
     });
   };
 
   switch (command) {
     case "plan": {
-      const { from, notes, looks, prose } = range();
+      const { from, notes, looks, tasks, prose } = range();
       if (values["json"]) {
-        log(JSON.stringify({ from, to: version, notes, looks }, null, 2));
+        log(
+          JSON.stringify({ from, to: version, notes, looks, tasks }, null, 2),
+        );
         return 0;
       }
       const of = (/** @type {string} */ way) =>
@@ -966,6 +1000,10 @@ function run(
         ),
       );
       section(
+        "Has to change in this app's own code:",
+        tasks.filter(mayShow).map((l) => `${show(l)}${where(l)}`),
+      );
+      section(
         "Only a person can keep:",
         of("manual").map(
           (l) =>
@@ -975,9 +1013,9 @@ function run(
       section("`apply` keeps as it is:", of("recipe").map(show));
       section(
         "Nothing in this app to change for:",
-        looks.some((l) => !mayShow(l))
+        [...looks, ...tasks].some((l) => !mayShow(l))
           ? [
-              `  ${looks
+              `  ${[...looks, ...tasks]
                 .filter((l) => !mayShow(l))
                 .map((l) => l.id)
                 .join(", ")}`,
@@ -1000,14 +1038,14 @@ function run(
       return 0;
     }
     case "apply": {
-      const { from, looks, prose } = range();
+      const { from, looks, tasks, prose } = range();
       /** @type {Record_} */
       const next = { ...record, version, looks: { ...record?.looks } };
       /** @type {Look[]} */
       const lost = [];
       /** @type {Look[]} of parts the app does not show: one that comes later is new */
       const unused = [];
-      const fresh = looks.filter((l) => !next.looks[l.id]);
+      const fresh = [...looks, ...tasks].filter((l) => !next.looks[l.id]);
       for (const l of fresh) {
         const way = wayToKeep(l);
         const idle = !mayShow(l);
