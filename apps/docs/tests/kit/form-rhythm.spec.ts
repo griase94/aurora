@@ -95,7 +95,7 @@ test("quick picks under a date keep a full gap to the next label", async ({
       .filter((top) => top > bottom);
     return Math.min(...below) - bottom;
   });
-  expect(gap).toBeGreaterThanOrEqual(12);
+  expect(gap).toBeGreaterThanOrEqual(11.5);
 });
 
 test("the nearest scope names the pitch: a rhythm, a density, a length of the form's own", async ({

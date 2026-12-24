@@ -14,21 +14,36 @@
 		app = undefined,
 		keepHint = undefined,
 		error = undefined,
+		townError = undefined,
+		groupError = undefined,
+		lineRows = undefined,
+		asSnippet = false,
+		required = false,
 		hint = 'As printed on the letter.'
 	}: {
 		kind?: 'plain' | 'field' | 'money' | 'money-group' | 'mask-date' | 'pair';
 		app?: boolean;
 		keepHint?: boolean;
 		error?: string;
+		/** The town's error of the pair. */
+		townError?: string;
+		/** An error of the group around a field that has one of its own. */
+		groupError?: string;
+		lineRows?: number;
+		/** The hint as markup. */
+		asSnippet?: boolean;
+		required?: boolean;
 		hint?: string;
 	} = $props();
 	provideAurora(untrack(() => (app === undefined ? {} : { keepHint: app })));
 </script>
 
+{#snippet markup()}<span>{hint}</span>{/snippet}
+
 {#if kind === 'plain'}
-	<FieldGroup label="Name" for="kh" {hint} {keepHint} {error}>
+	<FieldGroup label="Name" for="kh" hint={asSnippet ? markup : hint} {keepHint} {error} {lineRows}>
 		{#snippet children({ describedBy, invalid })}
-			<Input id="kh" aria-describedby={describedBy} aria-invalid={invalid} />
+			<Input id="kh" {required} aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}
 	</FieldGroup>
 {:else if kind === 'field'}
@@ -39,11 +54,11 @@
 {:else if kind === 'money'}
 	<MoneyField id="kh" label="Amount" {hint} {keepHint} {error} />
 {:else if kind === 'money-group'}
-	<FieldGroup label="Amount" for="kh" {hint} {keepHint}>
+	<FieldGroup label="Amount" for="kh" hint={asSnippet ? markup : hint} {keepHint} error={groupError}>
 		<MoneyField id="kh" {error} />
 	</FieldGroup>
 {:else if kind === 'mask-date'}
-	<FieldGroup label="Date" for="kh" {hint} {keepHint}>
+	<FieldGroup label="Date" for="kh" {hint} {keepHint} error={groupError}>
 		{#snippet children({ describedBy, invalid })}
 			<DateField id="kh" engine="mask" aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}
@@ -53,6 +68,6 @@
 		idPrefix="kh"
 		hints={{ postcode: hint, city: 'Without the district.' }}
 		{keepHint}
-		errors={{ postcode: error }}
+		errors={{ postcode: error, city: townError }}
 	/>
 {/if}

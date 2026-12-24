@@ -289,7 +289,9 @@
 	// always a moment the field is invalid).
 	const nativeTone = problemTone(PROBLEM_LOOK, true);
 	// A plain control's hint that stayed beside its problem, in a paragraph of
-	// its own. In a line it stands in the line, which one id describes.
+	// its own. In a line it stands in the line, which one id describes; a server
+	// that has not met the smart field yet names the paragraph too, an id that
+	// is then not there, and the page corrects it as it wakes up.
 	const keptId = $derived(`${forId}-kept-hint`);
 	const keptBeside = $derived(keepsHint && !lineOwned() && !!(errorShown || nativeProblem));
 	const lineId = $derived(
@@ -306,7 +308,8 @@
 			return forId;
 		},
 		get hintId() {
-			return hintId;
+			// The line wears the error's id while it says the group's error.
+			return lineId ?? hintId;
 		},
 		get errorId() {
 			return errorId;
@@ -350,8 +353,10 @@
 		get hinted() {
 			return !!hint;
 		},
-		get keepsHint() {
-			return keepsHint;
+		get keptHintId() {
+			if (!keepsHint) return undefined;
+			if (keptBeside) return keptId;
+			return errorShown ? undefined : hintId;
 		},
 		get aside() {
 			return aside

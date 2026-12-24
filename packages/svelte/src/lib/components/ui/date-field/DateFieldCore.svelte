@@ -402,7 +402,7 @@
 	// the group keeps (`keepHint`) is still there to be read.
 	const describedBy = $derived(
 		(errorMessage !== null
-			? [errorId, lineHost?.keepsHint ? ariaDescribedBy : undefined, formatHintId]
+			? [errorId, lineHost?.keptHintId, formatHintId]
 			: [ariaDescribedBy, formatHintId]
 		)
 			.filter(Boolean)

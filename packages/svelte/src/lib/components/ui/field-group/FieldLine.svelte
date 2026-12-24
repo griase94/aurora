@@ -47,6 +47,7 @@
 		reserve = true,
 		slot = 'field-hint',
 		roomBelow = false,
+		restFloor = true,
 		overflow = LINE_OVERFLOW
 	}: {
 		id: string;
@@ -59,7 +60,7 @@
 		hintSnippet?: Snippet;
 		/** The field has a hint that comes with `content` (default: `hint` or `hintSnippet` is given): the gap below it stays whole, whatever stands in its place. */
 		hinted?: boolean;
-		/** The hint that stays beside a problem the person asked for (`keepHint`): in its place under the field, the problem below it. */
+		/** The hint that stays beside a problem the person asked for (`keepHint`): in its place under the field, the problem below it. Give it at rest too, so it is one element that never fades. */
 		kept?: string | Snippet;
 		hold?: boolean;
 		/** Rows to reserve (true = 1, false/0 = none) so a voice appearing never moves the page. */
@@ -71,6 +72,8 @@
 		 * the line draws into that row's room (the resting row steps aside).
 		 */
 		roomBelow?: boolean;
+		/** A voice keeps at least the height of the hint it replaces; off where that hint stays, elsewhere. */
+		restFloor?: boolean;
 		/** What a sentence that does not fit even in its short form does. */
 		overflow?: LineOverflow;
 	} = $props();
@@ -106,8 +109,10 @@
 	const OUT_MS = 110;
 	const IN_MS = 140;
 
+	/** The kept hint stands for itself: no voice speaks (a field on its own sends its hint as one, under this key). */
+	const hinting = $derived(!!kept && (!content || content.key === 'hint'));
 	const shown = $derived<FieldLineContent | null>(
-		content ??
+		hinting ? null : content ??
 			(hintSnippet
 				? { key: 'hint:snippet', tone: 'idle', snippet: hintSnippet }
 				: hint
@@ -123,6 +128,7 @@
 	const problemNow = $derived(shown?.tone === 'critical' || shown?.tone === 'warn');
 	/** Only beside a sentence that may take a row (`grow`): what comes while someone types moves nothing, so it takes the hint's place. */
 	const beside = $derived(!!kept && problemNow && !!shown?.grow && !shown.snippet);
+	const keptNow = $derived(hinting || beside);
 
 	// A held sentence that does not fit its rows first steps to its short
 	// form; one that does not fit even then grows the line (line-overflow
@@ -310,7 +316,7 @@
 	 */
 	let restH = $state(0);
 	/** A voice speaks: neither the hint nor the field's resting row. */
-	const speaking = $derived(!!content && content.key !== REST_KEY);
+	const speaking = $derived(!hinting && !!content && content.key !== REST_KEY);
 	/**
 	 * The line holds the field's resting row, or a voice that took its place:
 	 * chips keep the whole gap to the next label, and that does not change
@@ -329,7 +335,11 @@
 			// A voice that is still fading out is no part of the rest: a chip row
 			// that had just gone kept its height under the next sentence.
 			restH = cells.some((c) => c.inert)
-				? Math.max(reservedHeight(node), ...cells.filter((c) => !c.inert).map((c) => c.getBoundingClientRect().height))
+				? Math.max(
+						reservedHeight(node),
+						node.querySelector(':scope > .smart-line-kept')?.getBoundingClientRect().height ?? 0,
+						...cells.filter((c) => !c.inert).map((c) => c.getBoundingClientRect().height)
+					)
 				: node.getBoundingClientRect().height;
 		};
 		read();
@@ -473,7 +483,7 @@
 	data-reserve={rows || undefined}
 	data-rest={shown?.key === REST_KEY ? '' : undefined}
 	data-hint={(hinted ?? !!(hint || hintSnippet)) ? '' : undefined}
-	data-silent={shown ? undefined : ''}
+	data-silent={shown || keptNow ? undefined : ''}
 	data-roomy={roomy ? '' : undefined}
 	data-room-below={roomBelow ? (shown?.snippet ? 'chips' : 'text') : undefined}
 	data-hold={held && !grow ? '' : undefined}
@@ -481,10 +491,10 @@
 	class="smart-line"
 	style:--smart-line-rows={rows || undefined}
 	style:--smart-line-fit={fitRows}
-	style:min-height={held ? `${held}px` : speaking && restH ? `${restH}px` : undefined}
+	style:min-height={held ? `${held}px` : speaking && restFloor && restH ? `${restH}px` : undefined}
 	style:height={held && !grow ? `${held}px` : undefined}
 >
-	{#if beside}
+	{#if keptNow}
 		<div class="smart-line-kept">
 			{#if typeof kept === 'function'}{@render kept()}{:else}<p class="smart-line-text" data-tone="idle">
 					<span>{kept}</span>
@@ -592,11 +602,14 @@
 			grid-area: 1 / 1;
 			min-width: 0;
 		}
-		.smart-line[data-beside] {
-			row-gap: var(--space-label, 0.375rem);
+		.smart-line:has(> .smart-line-kept) {
+			align-content: start;
 		}
-		.smart-line[data-beside] > .smart-line-cell {
+		.smart-line-kept ~ .smart-line-cell {
 			grid-row: 2;
+		}
+		.smart-line-kept ~ .smart-line-cell:has(> *) {
+			margin-top: var(--space-label, 0.375rem);
 		}
 		.smart-line-text[data-emphasis] {
 			color: var(--ink-700);

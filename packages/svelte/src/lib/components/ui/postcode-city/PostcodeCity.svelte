@@ -996,6 +996,7 @@
 				content={plzShown}
 				hint={plzHint}
 				{hinted}
+				restFloor={!keptHint}
 				hold={plzHold}
 				reserve={!!(plzReserve || cityReserve)}
 			/>
@@ -1011,8 +1012,9 @@
 				id={cityLineId}
 				forId={cityId}
 				content={cityLine}
-				hint={cityHint}
+				hint={keptHint ? undefined : cityHint}
 				{hinted}
+				restFloor={!keptHint}
 				hold={cityHold}
 				reserve={!!(plzReserve || cityReserve) && !stacked}
 			/>

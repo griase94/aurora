@@ -132,7 +132,10 @@ the server HTML is already wired.
 	const invalid = $derived(invalidProp || failing);
 	// No error: the field stays valid, and what makes it invalid goes first.
 	const refused = $derived(failing ? null : refusal.reason);
-	const descriptionShown = $derived(!!description && ((!failing && refused === null) || (keepDescription ?? aurora.keepHint)));
+	// The app's word is about an error: a refused key comes while someone types, and a
+	// row for it would move what stands below.
+	const keeps = $derived(keepDescription ?? (failing && !!aurora.keepHint));
+	const descriptionShown = $derived(!!description && ((!failing && refused === null) || keeps));
 	const lineEmpty = $derived(!descriptionShown && !failing && refused === null);
 
 	// The controls that joined, in order; the first holds the slot. A later

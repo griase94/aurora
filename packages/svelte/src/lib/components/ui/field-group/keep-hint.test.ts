@@ -6,6 +6,7 @@
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { smartSubmitGuard } from "../smart-field/submit-guard.js";
 import FieldLine from "./FieldLine.svelte";
 import Harness from "./KeepHint.test.svelte";
 
@@ -16,6 +17,10 @@ type Props = {
   app?: boolean;
   keepHint?: boolean;
   error?: string;
+  townError?: string;
+  groupError?: string;
+  lineRows?: number;
+  asSnippet?: boolean;
 };
 
 afterEach(cleanup);
@@ -60,9 +65,44 @@ describe("keepHint", () => {
     });
   }
 
+  it("markup and a line with rows of its own read the same", async () => {
+    for (const more of [{ asSnippet: true }, { lineRows: 1 }, { asSnippet: true, lineRows: 1 }]) {
+      const text = described(await show({ ...more, error: ERROR, keepHint: true }));
+      expect(text.split(HINT), JSON.stringify(more)).toHaveLength(2);
+      expect(text.indexOf(HINT)).toBeLessThan(text.indexOf(ERROR));
+      cleanup();
+    }
+  });
+
+  it("an error of the group around an amount is read, with the hint that stays", async () => {
+    for (const asSnippet of [false, true]) {
+      const text = described(
+        await show({ kind: "money-group", groupError: ERROR, keepHint: true, asSnippet }),
+      );
+      expect(text).toContain(ERROR);
+      expect(text.split(HINT)).toHaveLength(2);
+      cleanup();
+    }
+    expect(described(await show({ kind: "money-group", groupError: ERROR }))).toContain(ERROR);
+  });
+
+  it("the sentence of a stopped submit stands below a kept hint", async () => {
+    const form = document.body.appendChild(document.createElement("form"));
+    render(Harness, { target: form, props: { required: true, keepHint: true } });
+    smartSubmitGuard(form);
+    await fireEvent.submit(form);
+    await tick();
+    const input = form.querySelector("input")!;
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    const text = described(input);
+    expect(text.startsWith(HINT)).toBe(true);
+    expect(text.length).toBeGreaterThan(HINT.length + 5);
+    form.remove();
+  });
+
   it("a date field that says its own error goes on pointing at the hint that stayed", async () => {
-    const refuse = async (keepHint: boolean) => {
-      const input = await show({ kind: "mask-date", keepHint });
+    const refuse = async (keepHint: boolean, groupError?: string) => {
+      const input = await show({ kind: "mask-date", keepHint, groupError });
       await fireEvent.focus(input);
       await fireEvent.input(input, { target: { value: "99.99.2026" } });
       await fireEvent.blur(input);
@@ -73,6 +113,25 @@ describe("keepHint", () => {
     expect(await refuse(true)).toContain(HINT);
     cleanup();
     expect(await refuse(false)).not.toContain(HINT);
+    cleanup();
+    // The group's older error hides behind the date's own: only the hint is there to be read.
+    const text = await refuse(true, ERROR);
+    expect(text).toContain(HINT);
+    expect(text).not.toContain(ERROR);
+  });
+
+  it("the town's error alone keeps the hints too, and each half reads them once", async () => {
+    for (const props of [{ townError: ERROR }, { error: ERROR }]) {
+      const { container } = render(Harness, { props: { kind: "pair", keepHint: true, ...props } });
+      await tick();
+      const [code, town] = container.querySelectorAll("input:not([type=hidden])");
+      for (const input of [code!, town!]) {
+        expect(described(input).split(HINT)).toHaveLength(2);
+        expect(described(input).split("Without the district.")).toHaveLength(2);
+      }
+      expect(described(props.townError ? town! : code!)).toContain(ERROR);
+      cleanup();
+    }
   });
 
   it("the pair keeps both hints across its width, above the sentence of either half", async () => {
@@ -100,6 +159,21 @@ describe("the line under a field", () => {
     const typing = line({ key: "p", tone: "critical", text: ERROR });
     expect(typing.hasAttribute("data-beside")).toBe(false);
     expect(typing.textContent).not.toContain(HINT);
+  });
+
+  it("the hint is one element from rest to error and back, so it never fades", async () => {
+    const props = { id: "l", forId: "f", hint: HINT, kept: HINT };
+    const view = render(FieldLine, { props: { ...props, content: null } });
+    const kept = () => view.container.querySelector(".smart-line-kept");
+    const first = kept();
+    expect(first!.textContent!.trim()).toBe(HINT);
+    await view.rerender({
+      ...props,
+      content: { key: "p", tone: "critical", text: ERROR, grow: true },
+    });
+    expect(kept()).toBe(first);
+    await view.rerender({ ...props, content: null });
+    expect(kept()).toBe(first);
   });
 
   it("an answer that is no problem takes the hint's place", () => {

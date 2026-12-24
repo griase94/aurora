@@ -27,7 +27,7 @@
       "why": "A form on a phone took too many screens; at 12px more of it is in view and each label still stands clearly nearer to its own field.",
       "keep": {
         "css": [
-          "@media (width < 48rem) { :where([data-aurora-brand], [data-theme], [data-aurora-density]) { --au-form-row-gap: 1rem; } }",
+          "@media (width < 48rem) { :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-density] *)), :where([data-aurora-density]) { --au-form-row-gap: 1rem; } }",
           "@media (width < 48rem) { [data-aurora-form-rhythm=\"auto\"], [data-app-form-rhythm=\"auto\"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) { --au-form-row-gap: 1rem; } }",
           "[data-aurora-form-rhythm=\"dense\"], [data-app-form-rhythm=\"dense\"]:not([data-aurora-form-rhythm]):is([data-aurora-density], :not([data-aurora-form-rhythm] *)) { --au-form-row-gap: 0.625rem; }",
           "@media (width < 40rem) { :is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]):is([data-aurora-form-rhythm=\"auto\"], [data-aurora-density]:not([data-aurora-form-rhythm]), :not([data-aurora-form-rhythm], [data-aurora-form-rhythm]:not([data-aurora-form-rhythm=\"auto\"]) *)), :is([data-slot=\"dialog-content\"], [data-slot=\"sheet-content\"]) :is([data-aurora-form-rhythm=\"auto\"], [data-aurora-density]:not([data-aurora-form-rhythm], [data-app-form-rhythm]:not([data-app-form-rhythm=\"auto\"]))) { --au-form-row-gap: 0.625rem; } }",
