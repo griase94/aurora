@@ -13,8 +13,9 @@
  * It reports too much on purpose: a class that paints the same pixel counts,
  * and so does a new message. The author then says so in the upgrade note
  * (scripts/upgrade-entries.mjs). A new TypeScript file draws nothing by
- * itself: what an older file takes from it shows there. It counts once an
- * older file takes a name from it that came from somewhere else before.
+ * itself: what an older file takes from it shows in that file. It counts where
+ * it does not show there: the older file has no other change, or a name came
+ * from another file before.
  * What it cannot see: logic in a script that
  * changes without a string, a number or a class call (a condition that picks
  * another branch), a look that comes from a dependency, and a changed handler.
@@ -265,6 +266,7 @@ const linksOf = (code) =>
   [...code.matchAll(LINK)].map((m) => ({
     clause: squeeze(m[1] ?? m[3] ?? ""),
     from: String(m[2] ?? m[4]),
+    passedOn: m[4] !== undefined,
   }));
 
 /** A script without its types and imports, which paint nothing. @param {string} code */
@@ -296,9 +298,12 @@ function withoutTypes(code) {
   return out + code.slice(from);
 }
 
-/** What a script looks for in the page paints nothing: `x.closest("a")`. */
+/**
+ * What a script looks for in the page paints nothing: `x.closest("a")`. Unless
+ * it styles what it finds.
+ */
 const LOOKUP =
-  /(\.(?:querySelector(?:All)?|matches|closest)\s*(?:<[^()]*>\s*)?\(\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`$]*`)(?=\s*,?\s*\))/g;
+  /(\.(?:querySelector(?:All)?|matches|closest)\s*(?:<[^()=&|;]*>\s*)?\(\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`$]*`)(?=\s*,?\s*\)(?!\s*[?!]?\s*\.\s*(?:style|classList|className|animate|dataset|setAttribute|toggleAttribute)\b))/g;
 
 /** @param {string} source */
 export function scriptFacts(source) {
@@ -534,7 +539,8 @@ function minus(a, b) {
 }
 
 /**
- * The names a file takes from others, as `<name> <path of the source>`.
+ * What a file takes from others of the package: the name, "" for an import
+ * that only runs the file, the file, and whether it only passes the name on.
  * @param {string} path
  * @param {string} text
  */
@@ -543,42 +549,64 @@ function taken(path, text) {
     ? [...text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1])
     : [text];
   return scripts.flatMap((script) =>
-    linksOf(read(String(script)).code).flatMap(({ clause, from }) => {
-      if (!from.startsWith(".")) return [];
-      const file = posix
-        .join(posix.dirname(path), from)
-        .replace(/\.js$/, ".ts");
-      return clause
+    linksOf(read(String(script)).code).flatMap(({ clause, from, passedOn }) => {
+      const at = from.startsWith("$lib/")
+        ? from.replace("$lib", "packages/svelte/src/lib")
+        : from.startsWith(".")
+          ? posix.join(posix.dirname(path), from)
+          : null;
+      if (!at) return [];
+      const file = /\.(svelte|css|svg|ts)$/.test(at)
+        ? at
+        : `${at.replace(/\.js$/, "")}.ts`;
+      const names = clause
         .split(/[{},]/)
         .map((name) => squeeze(name).replace(/^.*\sas\s/, ""))
-        .filter(Boolean)
-        .map((name) => ({ name, file }));
+        .filter((name) => name && !/^type\s/.test(name));
+      if (clause && !names.length) return [];
+      return (clause ? names : [""]).map((name) => ({ name, file, passedOn }));
     }),
   );
 }
 
 /**
- * The files an older file now takes a name from that it took from another
- * file before.
+ * The files an older file takes something from now without a trace of it in
+ * its own facts, and the new files these take from in turn.
  * @param {FileChange[]} files
  */
-function replacements(files) {
+function untold(files) {
   /** @type {Set<string>} */
   const out = new Set();
   for (const { path, before, after } of files) {
     if (before === null || after === null || path.endsWith(".css")) continue;
     const was = taken(path, before);
     const is = taken(path, after);
-    for (const { name, file } of is) {
-      const gone = was.some(
-        (w) =>
-          w.name === name &&
-          w.file !== file &&
-          !is.some((i) => i.name === name && i.file === w.file),
-      );
-      if (gone) out.add(file);
-    }
+    const holds = (
+      /** @type {typeof is} */ list,
+      /** @type {typeof is[0]} */ x,
+    ) => list.some((y) => y.name === x.name && y.file === x.file);
+    const fresh = is.filter((x) => !holds(was, x));
+    const gone = was.filter((x) => !holds(is, x));
+    if (!fresh.length) continue;
+    const a = lookFacts(path, before);
+    const b = lookFacts(path, after);
+    const silent = !minus(a, b).length && !minus(b, a).length;
+    for (const { name, file, passedOn } of fresh)
+      if (
+        (silent && !passedOn) ||
+        gone.some((x) => x.name === name || x.name === "*" || name === "*")
+      )
+        out.add(file);
   }
+  // A new file may pass on what another new one holds.
+  const added = new Map(
+    files.flatMap(({ path, before, after }) =>
+      before === null && after !== null ? [[path, after]] : [],
+    ),
+  );
+  for (const path of out)
+    for (const { file } of taken(path, added.get(path) ?? ""))
+      if (added.has(file)) out.add(file);
   return out;
 }
 
@@ -592,14 +620,14 @@ function replacements(files) {
 export function lookChanges(files, existed) {
   /** @type {Map<string, LookChange>} */
   const out = new Map();
-  const replacing = replacements(files);
+  const counts = untold(files);
   for (const { path, before, after } of files) {
     if (!isLookSource(path)) continue;
     const component = componentOf(path);
     if (!existed(component)) continue;
     const isNewScript =
       before === null && /^packages\/svelte\/.+\.ts$/.test(path);
-    if (isNewScript && !replacing.has(path)) continue;
+    if (isNewScript && !counts.has(path)) continue;
     const a = before === null ? [] : lookFacts(path, before);
     const b = after === null ? [] : lookFacts(path, after);
     const removed = minus(a, b);

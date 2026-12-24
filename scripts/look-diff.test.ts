@@ -276,10 +276,64 @@ describe("lookChanges sees", () => {
     expect(
       names(card(list, list.replace("a.js", "pad.js"), "_shared/index.ts")),
     ).toEqual(["_shared"]);
+    const star = 'export * from "./a.js";';
+    expect(
+      names(card(star, list.replace("a.js", "pad.js"), "_shared/index.ts")),
+    ).toEqual(["_shared"]);
     // A name that is new here shows where it is used.
-    expect(names(card(script(""), from("../_shared/pad.js")))).toEqual([]);
+    expect(
+      names(
+        card("", `${from("../_shared/pad.js")}<p class={cn("m-1", PAD)}></p>`),
+      ),
+    ).toEqual(["card"]);
     const both = `${list}\nexport * from "./pad.js";`;
     expect(names(card(list, both, "_shared/index.ts"))).toEqual([]);
+  });
+
+  it("a new file whose use leaves no trace in the older one", () => {
+    const added = (name: string, after: string) => ({
+      path: `${UI}/card/${name}.ts`,
+      before: null,
+      after,
+    });
+    const paths = (before: string, after: string, ...more: object[]) =>
+      lookChanges(
+        [{ path: svelte, before, after }, ...(more as [])],
+        all,
+      ).flatMap((c) => c.files.map((f) => f.path.replace(/^.*\//, "")));
+    const pad = added("pad", 'export const b = (x) => x ? "p-6" : "p-4";');
+    const own = "const cls = $derived";
+    expect(
+      paths(
+        script(`import { a } from "./a.js"; ${own}(a(size));`),
+        script(`import { b } from "./pad.js"; ${own}(b(size));`),
+        pad,
+      ),
+    ).toEqual(["pad.ts"]);
+    expect(
+      paths("<p>x</p>", `${script('import "./pad.js";')}<p>x</p>`, pad),
+    ).toEqual(["pad.ts"]);
+    const fade = 'import { fade } from "./pad.js";';
+    expect(
+      paths("<p>x</p>", `${script(fade)}<p {@attach fade()}>x</p>`, pad),
+    ).toEqual(["pad.ts"]);
+    // Through a second new file.
+    expect(
+      paths(
+        script('import { b } from "./a.js"; run(b);'),
+        script('import { b } from "./list.js"; run(b);'),
+        added("list", 'export { b } from "./pad.js";'),
+        pad,
+      ),
+    ).toEqual(["pad.ts"]);
+    // A type draws nothing.
+    expect(
+      paths(
+        script("run(1);"),
+        script('import type { B } from "./pad.js"; run(1);'),
+        pad,
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -338,6 +392,9 @@ describe("lookChanges stays quiet about", () => {
     expect(changed(svelte, find(".p-2"), find('.p-4, [role="tab"]'))).toEqual(
       [],
     );
+    const style = (what: string) =>
+      script(`el.querySelector('${what}')?.style.setProperty(name, v);`);
+    expect(changed(svelte, style(".a-b"), style(".a-c"))).toEqual(["card"]);
     // The same words as a class still count.
     const add = (what: string) => script(`el.classList.add('${what}');`);
     expect(changed(svelte, add("p-2"), add("p-4"))).toEqual(["card"]);
