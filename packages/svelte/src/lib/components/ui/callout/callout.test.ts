@@ -104,7 +104,7 @@ describe("Callout: the owner's picks", () => {
     cleanup();
     render(Callout, { props: { title: "x", subtitle: "y" } });
     expect(place()!.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["self-stretch", "max-h-[2lh]", "place-items-center"]),
+      expect.arrayContaining(["self-stretch", "max-h-[calc(2lh+0.125rem)]", "place-items-center"]),
     );
     expect(place()!.querySelector('[data-slot="callout-icon"]')).not.toBeNull();
     cleanup();
@@ -144,7 +144,7 @@ describe("Callout: the owner's picks", () => {
   it.each([
     ["a title alone", { title: "x" }],
     ["title and subtitle", { title: "x", subtitle: "y" }],
-  ] as const)("the tile centres on the text block in every tone: %s", (_name, text) => {
+  ] as const)("the tile centres on the text's first two lines in every tone: %s", (_name, text) => {
     for (const tone of TONES.filter((t) => t !== "neutral")) {
       render(Callout, { props: { tone, ...text } });
       expect(head().className.split(/\s+/), tone).toContain("items-center");
@@ -153,7 +153,7 @@ describe("Callout: the owner's picks", () => {
     }
   });
 
-  it("with actions, the tile still centres on the text, and the actions take their own row under it", () => {
+  it("with actions, the tile still centres on the text's first two lines, and the actions take their own row under it", () => {
     for (const tone of TONES.filter((t) => t !== "neutral")) {
       render(CalloutWithAction, { props: { tone, title: "x", subtitle: "y" } });
       const actions = el().querySelector('[data-slot="callout-actions"]')!;

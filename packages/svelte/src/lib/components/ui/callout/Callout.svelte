@@ -18,7 +18,7 @@
 	and no glow. How the one container is drawn is the prop
 	`CALLOUT_CONTAINER`: `tile`, the shipped look, is the
 	tone's tint without any edge, the icon on a 32px tile one step deeper and
-	centred on the text block. How an action inside it is drawn is
+	centred on the text's first two lines. How an action inside it is drawn is
 	`CALLOUT_ACTION`.
 
 	Tones are severity/brand tokens only: brand pink never carries a warning,
@@ -41,7 +41,7 @@
 	 *    critical add the 1px tone edge so they stay loud, open its lilac
 	 *    edge so it never reads as neutral (the first look shipped);
 	 *  - `tile`: the tint without any edge, the icon on a 32px tile one step
-	 *    deeper, centred on the text block (the shipped look);
+	 *    deeper, centred on the text's first two lines (the shipped look);
 	 *  - `edge`: the card's own ground with the 1px tone edge and a bare icon.
 	 */
 	export type CalloutContainer = 'tint' | 'tile' | 'edge';
@@ -381,7 +381,7 @@
 			{#if hasIcon && tiled && tilePlace === 'lead'}
 				<!-- As tall as the text, but two lines at most: the tile is centred
 				     in that, so it moves up without a jump as the text grows. -->
-				<span data-slot="callout-tile-place" class="grid max-h-[2lh] flex-none place-items-center self-stretch text-body">
+				<span data-slot="callout-tile-place" class="grid max-h-[calc(2lh+0.125rem)] flex-none place-items-center self-stretch text-body">
 					{@render glyph('[&_svg]:size-4.5')}
 				</span>
 			{:else if hasIcon}

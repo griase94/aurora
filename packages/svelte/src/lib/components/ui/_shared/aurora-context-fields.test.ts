@@ -155,6 +155,14 @@ describe("toastLifetimes", () => {
     expect(outer.toastLifetimes).toEqual({ short: 4000, long: 9000, tone: { critical: "long" } });
   });
 
+  it("a pace that comes by update takes the short and long given before; one left open changes nothing", () => {
+    const ctx = createAuroraContext({ toastLifetimes: { short: 4000, long: 9000 } });
+    ctx.update({ toastLifetimes: { pace: "brisk" } });
+    expect(ctx.toastLifetimes).toEqual({ pace: "brisk" });
+    const inner = createAuroraContext({ toastLifetimes: { pace: undefined, long: 20000 } }, ctx);
+    expect(inner.toastLifetimes).toEqual({ pace: "brisk", long: 20000 });
+  });
+
   it("update() layers a reader's setting over the input, update(null) drops it", () => {
     const ctx = createAuroraContext({ toastLifetimes: { short: 5000, tone: { critical: "long" } } });
     const nested = createAuroraContext({}, ctx);

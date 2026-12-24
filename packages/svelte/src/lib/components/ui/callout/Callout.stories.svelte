@@ -76,12 +76,12 @@
 		source: "packages/svelte/src/lib/components/ui/callout/Callout.svelte",
 		anatomy: [
 			{ n: 1, label: "Container: the tone's tint, one radius, flat", selector: '[data-slot="callout"]' },
-			{ n: 2, label: "Glyph: the tone's own icon on its tile, centred on the text", selector: '[data-slot="callout-icon"]' },
+			{ n: 2, label: "Glyph: the tone's own icon on its tile, centred on the text's first two lines", selector: '[data-slot="callout-icon"]' },
 			{ n: 3, label: "Actions: their own row under the text (CALLOUT_ACTION)", selector: '[data-slot="callout-actions"]' },
 		],
 		keymap: [],
 		canon: [
-			{ size: "default", classes: "rounded-surface border px-4 py-3.5 gap-3, text-body, at most 65ch; tile size-8 centred on the text block (bare glyph size-5 on the first line); actions in their own row, indented by the glyph", guard: "status-kit.test.ts, callout.test.ts" },
+			{ size: "default", classes: "rounded-surface border px-4 py-3.5 gap-3, text-body, at most 65ch; tile size-8 centred on the text's first two lines (bare glyph size-5 on the first line); actions in their own row, indented by the glyph", guard: "status-kit.test.ts, callout.test.ts" },
 			{ size: "compact", classes: "rounded-surface border py-2 ps-3 pe-2, text-body on one line, at least 10rem of it; actions that do not fit beside it stand under it, on its edge; glyph size-4", guard: "callout.test.ts" },
 			{ size: "slim", classes: "rounded-surface border py-2.5 ps-3 pe-3.5, one paragraph; glyph size-4", guard: "callout.test.ts" },
 			{ size: "stage", classes: "deprecated: the default shape (one radius at every density)", guard: "callout.test.ts" },
