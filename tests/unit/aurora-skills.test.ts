@@ -391,6 +391,12 @@ describe("check-screen", () => {
         "{#snippet form()}<Input />{/snippet}\n<Dialog.Content>{@render form()}</Dialog.Content>",
       ),
     ).toEqual(["review dialog-drag"]);
+    // every field a person types into counts, the number fields too
+    for (const field of ["NumberField", "AmountField"])
+      expect(
+        ids(dialog.replace("<textarea></textarea>", `<${field} />`)),
+        field,
+      ).toEqual(["review dialog-drag"]);
   });
 
   it("fails :dir() and asks about hand-written list parameters beside a list query", () => {

@@ -8,6 +8,7 @@ import { tick } from "svelte";
 import { Toaster } from "./index.js";
 import { mapDeprecatedToasterProps } from "./sonner.svelte";
 import { toast } from "../toast/index.js";
+import { AURORA_CONTEXT_KEY, createAuroraContext } from "../_shared/aurora-context.js";
 
 function stubMatchMedia() {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -100,6 +101,26 @@ describe("the deprecated <Toaster>", () => {
     render(Toaster);
     await tick();
     expect(warn.mock.calls.filter((c) => String(c[0]).includes("`Toaster` from"))).toHaveLength(1);
+  });
+
+  it("keeps the tint face unless the Toaster or the app names one", async () => {
+    stubMatchMedia();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const faceOf = async (own?: "quiet", app?: "panel") => {
+      const context = new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ toastFace: app })]]);
+      render(Toaster, { props: own ? { face: own } : {}, context });
+      toast.success("Saved");
+      for (let i = 0; i < 4; i++) {
+        await tick();
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      const face = document.querySelector("ol[data-sonner-toaster]")?.getAttribute("data-face");
+      cleanup();
+      return face;
+    };
+    expect(await faceOf()).toBe("tint");
+    expect(await faceOf(undefined, "panel")).toBe("panel");
+    expect(await faceOf("quiet", "panel")).toBe("quiet");
   });
 
   it("puts dir on the root element and warns once for a left position", async () => {
