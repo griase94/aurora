@@ -149,6 +149,7 @@ out, what was right. `aurora-upgrading` offers these notes to the person at the 
 - The token list of the installed version: `node_modules/@aurora/tokens/dist/aurora.css`,
   `custom-properties.json` (every custom property and the sheet that declares it) and
   `deprecated.json` (old names and what replaces each) beside it.
+- How Aurora looks and what an app or a brand decides: `node_modules/@aurora/svelte/DESIGN.md`.
 - The API charter, `node_modules/@aurora/svelte/CHARTER.md`: R-THEME-1 (a component's own
   knobs), C-DENSITY-1 (control heights follow the density).
 - Non-text contrast: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast

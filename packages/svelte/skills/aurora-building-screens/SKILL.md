@@ -146,6 +146,7 @@ hand-back that nobody else looked.
 
 ## Sources
 
+- How Aurora looks and who decides what: `node_modules/@aurora/svelte/DESIGN.md`.
 - The API charter, `node_modules/@aurora/svelte/CHARTER.md`: rule ids C-RTL-1 (direction),
   C-RESP-1 (container queries), C-FORM-1 (forms), C-MSG-1 and C-I18N-1 (words, locale),
   C-DENSITY-1 (control heights), C-MOTION-1 (durations), R-PINNED-1 (pinned regions).

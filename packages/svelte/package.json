@@ -45,6 +45,7 @@
     "upgrade",
     "AGENTS.md",
     "CHARTER.md",
+    "DESIGN.md",
     "llms.txt",
     "kit.json",
     "catalog.json"
