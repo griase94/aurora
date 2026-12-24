@@ -34,7 +34,7 @@
 			{ keys: "Tab / Shift+Tab (past the last control, or before the first)", effect: "Closes the popover through its trigger and walks on in the row: focus never drops to the page", provenBy: "Keyboard" },
 		],
 		canon: [
-			{ size: "search", classes: "44px field, up to 400px from 1440 (basis 25rem)", guard: "ListHead.query.test.ts" },
+			{ size: "search", classes: "40px field (44px on touch), up to 400px from 1440 (basis 25rem)", guard: "ListHead.query.test.ts" },
 			{ size: "trigger", classes: "pill 34/30 with a 44px hit area", guard: "FacetTrigger.test.ts" },
 		],
 		tokens: ["--field-edge", "--brand-tint", "--brand-on-tint", "--selection", "--ink-700", "--ink-900"],

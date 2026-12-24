@@ -16,7 +16,7 @@ async function open(page: Page, width: number) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-for (const width of [768, 1024, 1440, 3440]) {
+for (const width of [768, 1024, 1280, 1440, 3440]) {
   test(`one box height, pills only for filters at ${width}`, async ({
     page,
   }) => {
@@ -48,6 +48,24 @@ for (const width of [768, 1024, 1440, 3440]) {
     for (let i = 1; i < caps.length; i++)
       expect(Math.round(caps[i]!.left - caps[i - 1]!.right)).toBe(8);
 
+    // The page's actions stand 8px from the sort, on its line.
+    const tools = row.locator('[data-slot="query-row-tools"]');
+    const rect = (l: typeof sort) =>
+      l.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, middle: r.top + r.height / 2 };
+      });
+    if (await tools.isVisible()) {
+      const [a, b] = [await rect(sort), await rect(tools)];
+      expect(Math.round(b.left - a.right)).toBe(8);
+      expect(Math.abs(b.middle - a.middle)).toBeLessThanOrEqual(1);
+    }
+    // 16px between two groups that share a line.
+    const field = await rect(search);
+    const area = await rect(row.getByTestId("list-query-triggers"));
+    if (Math.abs(field.middle - area.middle) <= 2)
+      expect(Math.round(area.left - field.right)).toBe(16);
+
     // Nothing leaves the row, and nothing scrolls sideways.
     expect(
       await page.evaluate(
@@ -56,3 +74,25 @@ for (const width of [768, 1024, 1440, 3440]) {
     ).toBeLessThanOrEqual(0);
   });
 }
+
+test("a search with tokens is as high as the controls beside it at 1440", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-list-query-queryrow--anatomies"),
+    { waitUntil: "load" },
+  );
+  const field = page
+    .locator('[data-slot="search-field"] > div')
+    .filter({ has: page.locator('[data-testid^="list-query-token-"]') })
+    .first();
+  await expect(field).toBeVisible();
+  // One line of it: the first token's middle is 20px under the field's edge.
+  const middle = await field.evaluate((el) => {
+    const token = el.querySelector('[data-testid^="list-query-token-"]')!;
+    const r = token.getBoundingClientRect();
+    return r.top + r.height / 2 - el.getBoundingClientRect().top;
+  });
+  expect(Math.abs(middle - 20)).toBeLessThanOrEqual(1);
+});

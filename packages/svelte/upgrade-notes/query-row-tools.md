@@ -1,11 +1,14 @@
 # The query row's boxes are one height, and a sort can be a box
 
-- `QueryRow` and a `ListHead` with `query`: with a mouse the search field is 40 px high like the
-  tools beside it (it was 44); under a finger both stay 44. Two filters stand 8 px apart (they
-  were 4), and 16 px part the search, the filters and the tools. In a tight row one filter more
-  may stand in the filter menu.
+- `SearchField`, alone, in a `QueryRow` and in a `ListHead`: with a mouse it is 40 px high like
+  the tools beside it (it was 44, and 46 with tokens in it); under a finger it is 44.
+- `QueryRow` and a `ListHead` with `query`, from 768 px: two filters stand 8 px apart (they were
+  4), 16 px part the search, the filters and the tools (it was 8), and the sort stands 8 px from
+  the page's actions (it was 16). In a tight row one filter more may stand in the filter menu.
+- A `selectionBar` of your own that is higher than 40 px moves the list by the difference when it
+  opens, with a mouse. Do: give its buttons the size `md`.
 - `SortButton` has `look="box"`: it shows the sort like `look="pill"`, in a box like the actions
-  beside it. `"pill"` stays and looks as before; the `index-list` template and the examples use
+  beside it. `"pill"` stays and draws as before, now 8 px from the actions; the `index-list` template and the examples use
   `"box"`. Find: `grep -rn 'look="pill"' src`. Do: write `look="box"` where the button stands in a
   query row. A pill there is a filter, and a sort narrows nothing.
 - Check by eye at 768, 1024 and 1440 px: a list with a search, three or more filters, a sort and
@@ -17,14 +20,25 @@
     {
       "components": ["list-query"],
       "look": "changed",
-      "was": "In a list's tool row the search was 44 px high beside tools of 40, and two filters stood 4 px apart.",
-      "now": "The search is as high as the tools. Filters stand 8 px apart, and 16 px part search, filters and tools.",
+      "was": "With a mouse the search of a list's tool row was 44 px high beside tools of 40.",
+      "now": "The search is as high as the tools: 40 px with a mouse, 44 under a finger.",
       "keep": {
         "none": "defect",
-        "why": "The field was meant to be 40 px and a second rule overruled it; two outlines 4 px apart read as one shape."
+        "why": "The field was meant to be 40 px; a second rule in it overruled that."
       },
       "story": "components-data-display-list-query-queryrow--playground",
       "design": ["lists"]
+    },
+    {
+      "components": ["list-query"],
+      "look": "changed",
+      "was": "Two filters stood 4 px apart, the search, the filters and the tools 8 px, and the sort 16 px from the page's actions.",
+      "now": "Inside a group everything stands 8 px apart, and 16 px part the search, the filters and the tools.",
+      "keep": {
+        "manual": "No setting brings the old gaps back: the row measures with them which filters fit."
+      },
+      "story": "components-data-display-list-query-queryrow--filtered",
+      "design": ["lists", "layout"]
     },
     {
       "components": ["list-toolbar"],

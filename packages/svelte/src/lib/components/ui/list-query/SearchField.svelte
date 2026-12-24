@@ -463,7 +463,7 @@
 			{value}
 			placeholder={tokenMode && tokens?.length ? m.searchMorePlaceholder : shortHint || m.searchPlaceholder}
 			title={hint ? m.searchesIn(hint) : undefined}
-			class="{tokenMode ? 'h-9 min-w-[8ch]' : 'h-full min-w-[3ch]'} flex-1 truncate bg-transparent text-base text-foreground focus-visible:[outline:none] placeholder:text-placeholder disabled:cursor-not-allowed pointer-fine:text-lead [&::-webkit-search-cancel-button]:hidden"
+			class="{tokenMode ? 'h-8.5 min-w-[8ch] pointer-fine:h-7.5' : 'h-full min-w-[3ch]'} flex-1 truncate bg-transparent text-base text-foreground focus-visible:[outline:none] placeholder:text-placeholder disabled:cursor-not-allowed pointer-fine:text-lead [&::-webkit-search-cancel-button]:hidden"
 			style:outline-style|important="none"
 			data-testid={inputTestId}
 			data-slot="search-input"
@@ -487,7 +487,7 @@
 		{#if value}
 			<button
 				type="button"
-				class="hit-area grid size-9 shrink-0 place-items-center rounded-control text-ink-500 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring"
+				class="{tokenMode ? 'size-8.5 pointer-fine:size-7.5' : 'size-9'} hit-area grid shrink-0 place-items-center rounded-control text-ink-500 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring"
 				aria-label={m.clearSearch}
 				data-testid={clearTestId}
 				data-slot="search-clear"
