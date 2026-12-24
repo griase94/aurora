@@ -57,12 +57,16 @@ describe("Hero-Field-Familie", () => {
       expect(source(`components/ui/${file}`), file).toContain(`:${chain};`);
   });
 
-  it("a card sets the well, a scope and a quiet fill take it back, in that order", () => {
+  it("a card sets the well, a scope and a quiet fill take it back, in that order, and a scope of data-aurora-fields in the card reads it again", () => {
     const css = readFileSync(
       join(process.cwd(), "packages/svelte/src/lib/styles/surfaces-chrome.css"),
       "utf8",
     ).replace(/\/\*[\s\S]*?\*\//g, "");
-    const rules = [...css.matchAll(/:where\(([^{}]*)\)\s*\{\s*--au-field-hero-ground:\s*([^;]+);/g)].map(
+    const again = css.indexOf(":where([data-aurora-fields])");
+    expect(css.slice(again).match(/--au-field-hero-ground:\s*([^;]+);/)?.[1]).toBe("var(--au-field-hero-well)");
+    expect(css.slice(css.indexOf("}", again)), "the last word on the hero ground").not.toContain("--au-field-hero-ground");
+    const plain = css.slice(0, css.lastIndexOf("}", again));
+    const rules = [...plain.matchAll(/:where\(([^{}]*)\)\s*\{\s*--au-field-hero-ground:\s*([^;]+);/g)].map(
       (m) => [m[1]!.replace(/\s+/g, " ").trim(), m[2]!] as const,
     );
     expect(rules.map(([, value]) => value)).toEqual(["initial", "var(--au-field-hero-well)", "initial"]);
