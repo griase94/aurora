@@ -6,11 +6,11 @@
  * after the jump (a wall at 390 px grows by thousands of pixels as its
  * specimens arrive). Two timed scrolls at 0.4 s and 1.6 s (the first attempt) landed 2,500 to 6,300 px off. This holds the target instead: it scrolls
  * once, re-places it whenever its position in the document changes, and seats
- * it again when the scroll comes to rest anywhere else.
+ * it once more when the scroll comes to rest short of it.
  *
  * It lets go when the reader acts: wheel, touch, key or pointer, or, once the
- * target has landed, a scroll the hold did not cause (a scrollbar drag sends
- * none of those events). It lets go when the page has been still for about a
+ * target has been seated, a scroll the hold did not cause (a scrollbar drag
+ * sends none of those events). It lets go when the page has been still for about a
  * second and has nothing left to settle (`settling`), and after HOLD_MAX
  * frames in any case. Without `settling`, a tile whose code was still loading
  * mounted after that second of quiet and pushed a family head down, off its
@@ -25,7 +25,10 @@
 export interface Hold {
   /** Scroll smoothly the first time (a click); later corrections are instant. */
   smooth?: boolean;
-  /** Called once, when the target is in place and the scroll has stopped. */
+  /**
+   * Called when the target is in place and the scroll has stopped, and again
+   * after a late change above it moved it and it was put back.
+   */
   onLanded?: (el: HTMLElement) => void;
   /**
    * True while the page around the target may still change height (the
@@ -58,6 +61,8 @@ export function holdAnchor(
   let still = 0;
   let missing = 0;
   let landed = false;
+  /** The scroll came to rest and the target was seated again, since it was last placed. */
+  let seated = false;
   const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
   const stop = () => {
     if (stopped) return;
@@ -85,8 +90,9 @@ export function holdAnchor(
         el.scrollIntoView({ block: "start", behavior: "instant" });
         placedAt = el.getBoundingClientRect().top + window.scrollY;
         landed = false;
+        seated = false;
         still = 0;
-      } else if (landed && Math.abs(window.scrollY - lastY) > 1) {
+      } else if (seated && Math.abs(window.scrollY - lastY) > 1) {
         // The page scrolled and the target kept its place in the document:
         // nothing above it changed, so the reader scrolled (a scrollbar drag
         // sends no event the hold listens to). The browser's own scroll
@@ -99,20 +105,22 @@ export function holdAnchor(
         lastY = window.scrollY;
         still = 0;
       }
-      if (still === STILL && !landed) {
-        // At rest is not yet in place: a smooth scroll can end short of the
-        // target though the target never moved (the browser shifts a running
-        // scroll, its goal included, when it takes a change in view for a
-        // shift of the page). Seat it once more; landed is where that moves
-        // nothing, which is also the end of a page too short to reach the bar.
+      if (still === STILL && !seated) {
+        // At rest is not yet in place: the browser's scroll anchoring can
+        // move the scroll off a target that never moved, when something in
+        // view changes place as the scroll arrives (Tile.svelte keeps the
+        // specimens out of that). Seat it again, once: a scroll after that is
+        // the reader's.
+        seated = true;
         el.scrollIntoView({ block: "start", behavior: "instant" });
         if (Math.abs(window.scrollY - lastY) > 1) {
           lastY = window.scrollY;
           still = 0;
-        } else {
-          landed = true;
-          onLanded?.(el);
         }
+      }
+      if (still === STILL && !landed) {
+        landed = true;
+        onLanded?.(el);
       }
       if (still > IDLE && !settling?.()) return stop();
     }

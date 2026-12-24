@@ -141,7 +141,7 @@ describe("a scroll that rests short of its target", () => {
   it("is seated again, though the target never moved in the document", () => {
     const t = target(21_231);
     const onLanded = vi.fn();
-    // A smooth scroll the browser shifted on its way: it rests 130 px short.
+    // The browser's scroll anchoring moved it as it arrived: it rests 130 px short.
     let first = true;
     const instant = t.seat.getMockImplementation()!;
     t.seat.mockImplementation(() => {
@@ -160,6 +160,24 @@ describe("a scroll that rests short of its target", () => {
     expect(holding()).toBe(false);
     expect(onLanded).toHaveBeenCalledTimes(1);
     expect(t.el.getBoundingClientRect().top).toBe(PADDING);
+  });
+
+  it("lets a reader go who drags the scrollbar before it has landed", () => {
+    const t = target(5000);
+    holdAnchor(() => t.el, { smooth: true, settling: () => true });
+    step(3);
+    // Dragged away during the smooth scroll, then held still: no event says
+    // so, and the hold takes the pause for a scroll that ended short.
+    scrollY = 1200;
+    step(STILL + 1);
+    expect(t.el.getBoundingClientRect().top).toBe(PADDING);
+    // The next drag is the reader's, before the hold calls it landed or not.
+    t.seat.mockClear();
+    scrollY = 1200;
+    step();
+    expect(holding()).toBe(false);
+    expect(t.seat).not.toHaveBeenCalled();
+    expect(scrollY).toBe(1200);
   });
 
   it("does not wait for a place the page is too short to reach", () => {

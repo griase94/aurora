@@ -9,16 +9,24 @@
  */
 import type { Page } from "@playwright/test";
 
-/** Scrolls the page to `y` and returns once a frame has been drawn there. */
-export async function scrollStep(page: Page, y: number): Promise<void> {
+/** Returns once a frame has been drawn: after a step by the mouse wheel. */
+export async function drawn(page: Page): Promise<void> {
   await page.evaluate(
-    (yy) =>
-      new Promise<void>((drawn) => {
-        scrollTo(0, yy);
+    () =>
+      new Promise<void>((done) => {
         // The observers run at the end of the first frame; the second one
         // starts after it.
-        requestAnimationFrame(() => requestAnimationFrame(() => drawn()));
+        requestAnimationFrame(() => requestAnimationFrame(() => done()));
       }),
-    y,
   );
 }
+
+/** Scrolls the page to `y` and returns once a frame has been drawn there. */
+export async function scrollStep(page: Page, y: number): Promise<void> {
+  await page.evaluate((yy) => scrollTo(0, yy), y);
+  await drawn(page);
+}
+
+/** The page's height now: a wall grows while a walk loads its tiles, so read it at every step. */
+export const pageHeight = (page: Page): Promise<number> =>
+  page.evaluate(() => document.documentElement.scrollHeight);

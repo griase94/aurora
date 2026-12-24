@@ -8,6 +8,7 @@
  * the same on every machine.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { drawn, pageHeight } from "./_helpers/scroll";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -50,6 +51,7 @@ test("the wall mounts a few tiles at rest, a screenful per frame while scrolling
     page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < (await height()); y += 700) {
     await page.mouse.wheel(0, 700);
+    await drawn(page);
     await page.waitForTimeout(60);
   }
   await page.waitForTimeout(1500);
@@ -82,6 +84,7 @@ test("the wall mounts a few tiles at rest, a screenful per frame while scrolling
   );
   for (let y = await height(); y > 0; y -= 700) {
     await page.mouse.wheel(0, -700);
+    await drawn(page);
     await page.waitForTimeout(60);
   }
   await page.waitForTimeout(1500);
@@ -232,6 +235,77 @@ test("the same holds for a wall reached from a component page with a states matr
       ),
     ).toBe(true);
   });
+});
+
+/**
+ * A specimen is centred in a tile that keeps its height, so one that grows in
+ * view moves its own top and nothing else. The browser's scroll anchoring took
+ * that top for the page's place and scrolled by half of the growth: the wall
+ * jumped while its tiles loaded, and a family link missed its head.
+ */
+test("a specimen that grows in view does not move the page", async ({
+  page,
+}) => {
+  await page.goto("/#/all");
+  await page.waitForSelector("[data-tile]");
+  const seen: { part: number; grown: number; tile: number; page: number }[] =
+    [];
+  for (const part of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+    await page.evaluate(
+      (at) => scrollTo(0, at * document.documentElement.scrollHeight),
+      part,
+    );
+    // The tiles near the place load, mount and fit first.
+    await page.waitForTimeout(1500);
+    seen.push(
+      await page.evaluate(async (at) => {
+        const frames = async (n: number) => {
+          for (let i = 0; i < n; i++)
+            await new Promise((r) => requestAnimationFrame(r));
+        };
+        const edge =
+          parseFloat(
+            getComputedStyle(document.documentElement).scrollPaddingTop,
+          ) || 0;
+        // A row cut by the upper edge: the first thing in view is a specimen.
+        const tile = [
+          ...document.querySelectorAll<HTMLElement>("[data-tile]"),
+        ].find((t) => t.getBoundingClientRect().top > edge)!;
+        scrollBy(0, tile.getBoundingClientRect().top - edge + 20);
+        await frames(4);
+        const y = scrollY;
+        const place = tile.getBoundingClientRect().top + y;
+        const inView = [
+          ...document.querySelectorAll<HTMLElement>(
+            '[data-mounted="1"] [data-specimen]',
+          ),
+        ].filter((s) => {
+          const r = s.getBoundingClientRect();
+          return r.bottom > 0 && r.top < innerHeight;
+        });
+        for (const s of inView) {
+          const more = document.createElement("div");
+          more.style.height = "120px";
+          s.firstElementChild!.append(more);
+        }
+        await frames(10);
+        return {
+          part: at,
+          grown: inView.length,
+          tile: Math.round(tile.getBoundingClientRect().top + scrollY - place),
+          page: Math.round(scrollY - y),
+        };
+      }, part),
+    );
+  }
+  for (const s of seen) {
+    expect(s.grown, `specimens in view at ${s.part}`).toBeGreaterThan(0);
+    expect(s.tile, `the tiles keep their place at ${s.part}`).toBe(0);
+  }
+  expect(
+    seen.map((s) => s.page),
+    "the page's own scroll at each place",
+  ).toEqual(seen.map(() => 0));
 });
 
 test("QA heuristics stay out of a visitor's wall and run in QA mode", async ({
@@ -398,10 +472,10 @@ test("Back to the wall mounts the loaded tiles over frames, not in the first one
   });
   await page.goto("/#/all");
   await page.waitForSelector("[data-tile]");
-  const h = await page.evaluate(() => document.documentElement.scrollHeight);
   // Walk the wall so every code chunk is loaded (a tile whose entry is loaded used to mount at once).
-  for (let y = 0; y < h; y += 700) {
+  for (let y = 0; y < (await pageHeight(page)); y += 700) {
     await page.mouse.wheel(0, 700);
+    await drawn(page);
     await page.waitForTimeout(80);
   }
   await page.waitForTimeout(1500);
