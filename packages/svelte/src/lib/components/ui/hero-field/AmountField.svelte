@@ -86,7 +86,7 @@
 		type?: AmountType;
 		/** Optional leading sign glyph. */
 		sign?: AmountSign;
-		/** `field` (default) is a regular form field; `hero` is the large Betrag figure of a booking form. */
+		/** `field` (default) is a regular form field; `hero` is the large amount figure of a booking form. */
 		size?: AmountFieldSize;
 		/** Upper bound in cents, inclusive. Default `HERO_AMOUNT_MAX_CENTS` (9.999.999,99 €). */
 		max?: number;
@@ -101,8 +101,8 @@
 		onchange?: (cents: number | null) => void;
 		/**
 		 * The field's verdict on what it holds (`empty`, `partial`, `valid`,
-		 * `invalid` …), for the form's gate line (gateGap): a 0,00 in a
-		 * required Betrag is wrong, not missing.
+		 * `invalid` …), for the form's gate line (gateGap): a 0.00 in a
+		 * required amount is wrong, not missing.
 		 */
 		onverdict?: (verdict: Verdict) => void;
 		/**

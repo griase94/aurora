@@ -52,10 +52,10 @@
 		label?: string;
 		/** 36 on a mouse, 44 under a finger. */
 		cellPx?: 36 | 44;
-		/** The date message pack (labels, bound sentences, locale). Default German. */
+		/** The date message pack (labels, bound sentences, locale). Default English. */
 		messages?: Partial<DateChromeMessages>;
 		/**
-		 * The day „today" is, ISO (default Berlin's). The ring and
+		 * The day “today” is, ISO (default: the app's, from AuroraContext). The ring and
 		 * the quick picks count from it, so a field with its own `today` never
 		 * marks the device's day instead.
 		 */
@@ -454,7 +454,7 @@
 											// unreachable, and out of the accessibility tree entirely.
 											'data-[outside-month]:pointer-events-none data-[outside-month]:text-ink-300 data-[outside-month]:font-normal',
 												'data-unavailable:cursor-default data-unavailable:font-normal data-unavailable:text-ink-500',
-												'not-data-unavailable:hover:bg-secondary',
+												'not-data-unavailable:not-data-selected:hover:bg-secondary',
 												'data-selected:border-primary-strong data-selected:bg-primary-strong data-selected:font-bold data-selected:text-primary-foreground',
 												'data-cal-today:not-data-selected:border-ink-500',
 												'focus-visible:focus-ring',
