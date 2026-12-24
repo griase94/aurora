@@ -502,7 +502,7 @@
 	{#snippet template()}
 		{#snippet two()}
 			<Button variant="secondary" size="sm">Erinnerung schicken</Button>
-			<Button variant="secondary" size="sm">Später</Button>
+			<Button variant="secondary" size="sm">Später erinnern</Button>
 		{/snippet}
 		{@const title = "Drei Beiträge ohne Zahlungseingang"}
 		{@const subtitle = "Die Frist lief am 31.\u00a0März ab, und auf dem Vereinskonto ist seitdem nichts eingegangen. Schick eine Erinnerung, dann bekommen alle drei noch einmal die Bankverbindung und den offenen Betrag."}
