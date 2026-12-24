@@ -1647,6 +1647,37 @@ describe("repeated overrides", () => {
     expect(records()).toEqual(before);
   });
 
+  it.each(["aaaa", "ffff"])(
+    "keep their own record when a judged one is open again (%s)",
+    async (own) => {
+      world({
+        ...all(screen("italic")),
+        "package.json": pkg("@acme/acme-ledger", "0.5.0"),
+      });
+      await scan();
+      // which of two records is read first hangs on the id
+      const { id: made, ...rest } = only();
+      rmSync(join(folder(), `${made}.json`));
+      writeFileSync(
+        join(folder(), `${own}.json`),
+        JSON.stringify({ id: own, ...rest }),
+      );
+      await run("judge", own, "fixed-in", "--of", "0.5.0", ...WHY);
+      commit("app-one", all(screen("italic uppercase")));
+      commit("app-one", all(screen("uppercase"), "def"));
+      await scan();
+      const other = bySaw("uppercase").id;
+      await run("reopen", own, ...WHY);
+      const before = records();
+      await scan();
+      expect(said()).toContain("0 new, 0 updated");
+      expect(records()).toEqual(before);
+      const places = (id: string) =>
+        records().find((r) => r.id === id).seen.length;
+      expect([own, other].map(places)).toEqual([3, 6]);
+    },
+  );
+
   it("stay dropped for the classes that were judged, and only for those", async () => {
     world(all(screen("italic")));
     await scan();
