@@ -229,6 +229,20 @@ describe("SegmentedControl", () => {
     expect(cls).toContain("hyphens-auto");
   });
 
+  it("only a stretched segment with a printed label asks for the room of its word", () => {
+    const room = (props: Record<string, unknown>) => {
+      const { unmount } = render(SegmentedControl, {
+        props: { "aria-label": "Auswahl", options, value: "a", ...props },
+      });
+      const value = screen.getByRole("radio", { name: "Option A" }).style.getPropertyValue("--segment-room");
+      unmount();
+      return value;
+    };
+    expect(room({ stretch: true })).toMatch(/^min\(/);
+    expect(room({})).toBe("");
+    expect(room({ stretch: true, iconOnly: true })).toBe("");
+  });
+
   it("moves focus with the selection", async () => {
     const onChange = vi.fn();
     render(SegmentedControl, { props: { "aria-label": "Auswahl", options, value: "a", onChange } });

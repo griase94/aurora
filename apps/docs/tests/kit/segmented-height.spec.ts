@@ -10,6 +10,7 @@ import { storyUrl } from "./_helpers/story-url";
 const SIZES = "components-choice-segmentedcontrol--sizes";
 const VIEW_SWITCH = "components-choice-segmentedcontrol--view-switch";
 const GATE = "components-fields-gateline--all-variants";
+const LONG_WORDS = "components-choice-segmentedcontrol--long-words";
 
 async function open(page: Page, story: string) {
   await page.goto(storyUrl(story), { waitUntil: "load" });
@@ -146,5 +147,46 @@ test.describe("under a finger at 390", () => {
       .locator('[data-slot="segment-label"]');
     // One line of 14px text is 20px high, two are 40.
     expect(await height(label)).toBeLessThan(24);
+  });
+
+  test("a long word takes the room its neighbours leave over", async ({
+    page,
+  }) => {
+    await open(page, LONG_WORDS);
+    const widths = (name: string) =>
+      page
+        .getByRole("radiogroup", { name })
+        .getByRole("radio")
+        .evaluateAll((all) =>
+          all.map((el) => Math.round(el.getBoundingClientRect().width)),
+        );
+    // Words that fit an equal share keep it.
+    expect(new Set(await widths("Ansicht")).size).toBe(1);
+    const [month, quarter, year] = await widths("Turnus");
+    expect(quarter).toBeGreaterThan(month!);
+    expect(month).toBeGreaterThanOrEqual(year!);
+    for (const name of ["Monatlich", "Vierteljährlich", "Jährlich"])
+      expect(
+        await height(
+          page
+            .getByRole("radio", { name, exact: true })
+            .locator('[data-slot="segment-label"]'),
+        ),
+        name,
+      ).toBeLessThan(24);
+    // Two words of twenty letters have no such room: divided, and still inside.
+    const track = page.getByRole("radiogroup", { name: "Beleg" });
+    expect(
+      await track.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    const outside = await track.getByRole("radio").evaluateAll(
+      (all) =>
+        all.filter((el) => {
+          const label = el.querySelector('[data-slot="segment-label"]')!;
+          const [a, b] = [el, label].map((e) => e.getBoundingClientRect());
+          return b!.left < a!.left - 0.5 || b!.right > a!.right + 0.5;
+        }).length,
+    );
+    expect(outside).toBe(0);
   });
 });

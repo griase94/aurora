@@ -148,14 +148,17 @@ export const SEGMENT_TRACK_LAYOUT = {
 /**
  * A stretched segment may wrap its label to two balanced lines instead of
  * running past the track at 390 („Verzicht begründen"); the track grows with
- * it. A word longer than its segment is divided, or it would run into the next
- * one: from 14 letters by the language's rules, a shorter one takes a line of
- * its own first. That also takes the word's width out of the track's smallest
- * one, so a stretched track needs a parent with a width of its own, not a table
- * cell or an `auto` column. A hugging segment keeps its label on one line.
+ * it. The segments are equally wide until a word needs more than its share:
+ * that one takes the room the others leave over (`--segment-room`,
+ * segment-room.ts). Where there is none left the word is divided, or it would
+ * run into the next one: from 14 letters by the language's rules, a shorter
+ * one takes a line of its own first. That also takes the word's width out of
+ * the track's smallest one, so a stretched track needs a parent with a width
+ * of its own, not a table cell or an `auto` column. A hugging segment keeps
+ * its label on one line.
  */
 export const SEGMENT_STRETCH =
-  "min-w-0 flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance] " +
+  "min-w-(--segment-room,0) flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance] " +
   "hyphens-auto [hyphenate-limit-chars:14_5_5] [overflow-wrap:anywhere]";
 
 /** The sliding chip. Hidden until the action has measured (see sliding-indicator.ts). */

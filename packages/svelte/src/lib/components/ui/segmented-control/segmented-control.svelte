@@ -17,6 +17,7 @@
 		SEGMENT_TRACK_SIZE,
 		type SegmentSize
 	} from "./segment-class.js";
+	import { segmentRooms } from "./segment-room.js";
 	import { isRtl, slidingIndicator } from "./sliding-indicator.js";
 
 	export type SegmentedOption = {
@@ -131,6 +132,12 @@
 	const iconOnly = $derived(iconOnlyProp ?? variant === "icons");
 	const stretch = $derived(stretchProp ?? (variant === "field" || variant === "gate"));
 	const isTabs = $derived(variant === "lens");
+	/** What the longest word of each segment asks of a stretched track. */
+	const rooms = $derived(
+		stretch && !iconOnly
+			? segmentRooms(options.map((o) => ({ label: o.label, glyph: Boolean(o.icon) })), size)
+			: []
+	);
 
 	function emit(next: string) {
 		value = next;
@@ -277,6 +284,7 @@
 			onclick={() => handleClick(opt)}
 			onfocus={() => (focusedValue = opt.value)}
 			onblur={() => (focusedValue = null)}
+			style:--segment-room={rooms[i]}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
