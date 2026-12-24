@@ -308,6 +308,14 @@ test("Enter and Space open and close; Tab goes in only while it is open", async 
   await page.keyboard.press("Enter");
   await expect(details).toHaveAttribute("open");
   await expect(row).toBeFocused();
+  // A Tab in the same frame as the Enter comes before the content is drawn.
+  await expect(link).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
   await page.keyboard.press("Tab");
   await expect(link).toBeFocused();
   await row.focus();
