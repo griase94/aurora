@@ -229,7 +229,7 @@ export const JOB_WORDS: Record<string, string[]> = {
   history: ["timeline"],
   timeline: ["timeline"],
   steps: ["stepper"],
-  progress: ["stepper"],
+  progress: ["stepper", "meter"],
   chart: CHARTS,
   kpi: ["stat-card", "stat-card-strip"],
   // Every chart answers to the words people type for one.
@@ -242,7 +242,6 @@ export const JOB_WORDS: Record<string, string[]> = {
   gauge: ["meter"],
   limit: ["meter"],
   meter: ["meter", "stacked-meter"],
-  progress: ["meter"],
   quota: ["meter"],
   usage: ["meter"],
   loading: ["skeleton", "button"],
