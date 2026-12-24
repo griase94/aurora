@@ -222,6 +222,8 @@
 		if (waits && !other) return;
 		returnOpen = false;
 		reason = "";
+		// The dialog is still on its way out: an empty note is no gap in it any more.
+		reasonMissing = false;
 		noteSent = false;
 	});
 
