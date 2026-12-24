@@ -90,8 +90,8 @@ the screens it touches, and the pull request says all of it.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
-   its `aurora-workaround:` comment, drafts the issue in general words and shows it to the
-   person. It is filed on their yes for that text, never without it.
+   its `aurora-workaround:` comment, drafts the issue in general words and says how it is
+   filed: on the person's yes for that text, or as the filing setting they made allows.
 10. **Close what the range closed.** List the open ends:
     `grep -rn "aurora-workaround" src` and `pnpm exec aurora-skills gap status`, which says
     for each filed gap what its issue asks of the app:

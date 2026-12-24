@@ -1808,7 +1808,17 @@ describe("gap file", () => {
       ["no review", { reviewed: "" }, "--reviewed and --shown go together"],
       ["no text named", { shown: "" }, "--reviewed and --shown go together"],
       ["a yes beside it", { approved: "Yes." }, "give one of them"],
+      [
+        "a yes with a check for a review",
+        { approved: "Yes.", reviewed: "" },
+        "give one of them",
+      ],
       ["another text", { shown: "0123456789ab" }, "The review was of the text"],
+      [
+        "a review that names another text",
+        { reviewed: "Nothing left in 0123456789ab." },
+        "The review's words name the text 0123456789ab",
+      ],
     ])("refuses %s", async (_name, over, message) => {
       const root = await presented();
       allowed(root);
@@ -1834,6 +1844,38 @@ describe("gap file", () => {
       edit(root, (r) => (r.public.useCase += " More."));
       expect(await run(root, args, agent().io)).toBe(2);
       expect(said()).toContain("changed after its page was built");
+      expect(said()).toContain("have it read again as it is now");
+    });
+
+    it("a review of an earlier text goes with the next page, and with a gap kept private", async () => {
+      const root = await presented();
+      const kept = { words: REVIEWED, hash: "0".repeat(64) };
+      edit(root, (r) => (r.review = kept));
+      expect(await present(root), said()).toBe(0);
+      expect(read(root).review).toBeUndefined();
+      edit(root, (r) => (r.review = kept));
+      expect(await run(root, ["keep", SLUG])).toBe(0);
+      expect(read(root).review).toBeUndefined();
+    });
+
+    it("a second try after gh failed looks first", async () => {
+      const root = await presented();
+      allowed(root);
+      const args = ["file", SLUG, ...claims(root)];
+      const run_ = agent().io.run;
+      const down = agent({
+        run: (cmd: string, a: string[]) =>
+          a[1] === "create"
+            ? { status: 1, stdout: "", stderr: "no network" }
+            : run_(cmd, a),
+      });
+      expect(await run(root, args, down.io)).toBe(2);
+      expect(read(root).review.words).toBe(REVIEWED);
+      const { title } = gap.issueText(read(root));
+      const stdout = JSON.stringify([{ title, url: URL_7 }]);
+      const again = agent({}, { list: { status: 0, stdout } });
+      expect(await run(root, args, again.io)).toBe(2);
+      expect(said()).toContain("An earlier try may have posted");
     });
 
     it("looks for a twin at the first try, and files nothing when gh cannot say", async () => {
@@ -1872,6 +1914,51 @@ describe("gap file", () => {
       expect(read(root).replies).toMatchObject([
         { by: "review", words: REVIEWED, text: shown, posted: true },
       ]);
+    });
+
+    it("an answer needs the setting, takes no --verified and is never posted twice", async () => {
+      const root = await presented();
+      await run(root, ["filed", SLUG, URL_7]);
+      const ANSWER = "It also happens at 320 px.";
+      write(root, "answer.md", ANSWER);
+      const text = createHash("sha256").update(ANSWER).digest("hex");
+      const reply = (over: Record<string, string>, io = agent().io) =>
+        run(
+          root,
+          [
+            "file",
+            SLUG,
+            "--reply",
+            "answer.md",
+            ...claims(root, { shown: text, ...over }),
+          ],
+          io,
+        );
+      expect(await reply({ verified: "" })).toBe(2);
+      expect(said()).toContain("This app files on the person's yes");
+      allowed(root);
+      expect(await reply({})).toBe(2);
+      expect(said()).toContain("an answer takes --reviewed");
+      edit(root, (r) => (r.replies = [{ text, posted: false }]));
+      const shows = (stdout: string, status = 0) => {
+        const t = agent();
+        const run_ = t.io.run;
+        t.io.run = (cmd: string, a: string[]) =>
+          a.includes("comments") ? { status, stdout } : run_(cmd, a);
+        return t;
+      };
+      const there = shows(
+        JSON.stringify({ comments: [{ body: `${ANSWER}\n`, url: URL_7 }] }),
+      );
+      expect(await reply({ verified: "" }, there.io)).toBe(2);
+      expect(said()).toContain("An earlier try has posted this text");
+      const mute = shows("", 1);
+      expect(await reply({ verified: "" }, mute.io)).toBe(2);
+      expect(said()).toContain("may have posted this text");
+      expect([...there.calls, ...mute.calls]).toEqual([]);
+      const free = shows(JSON.stringify({ comments: [] }));
+      expect(await reply({ verified: "" }, free.io), said()).toBe(0);
+      expect(free.calls).toHaveLength(1);
     });
 
     it("the status names who a presented gap waits for", async () => {

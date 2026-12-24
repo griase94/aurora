@@ -2270,6 +2270,8 @@ function claimed(
         `This app files on the person's yes. Only they change that, with "filing": "reviewed" in ${SETTINGS}: show the page and ask.`,
       );
     const answer = options.reply !== undefined;
+    if (answer && verified !== undefined)
+      throw new Stop("--verified is for a gap; an answer takes --reviewed.");
     if (reviewed === undefined || shown === undefined)
       throw new Stop(
         "--reviewed and --shown go together: what the second reader found, and the hash of the text they read.",
@@ -2291,7 +2293,7 @@ function claimed(
 const onWhoseWord = (/** @type {Claim} */ claim) =>
   claim.by === "yes"
     ? `On the person's yes: "${printable(claim.words)}"`
-    : `Filed after a review, as ${SETTINGS} allows: "${printable(claim.words)}"${claim.verified ? `\nVerified: "${printable(claim.verified)}"` : ""}`;
+    : `On a second reader's review, as ${SETTINGS} allows: "${printable(claim.words)}"${claim.verified ? `\nVerified: "${printable(claim.verified)}"` : ""}`;
 
 /** Why a claim about one text does not cover the text that stands here now. */
 function otherText(
@@ -2345,7 +2347,7 @@ function postedBefore(
   /** @type {string} */ slug,
   /** @type {boolean} */ tried,
 ) {
-  const may = tried ? "An earlier try on this yes may have posted: " : "";
+  const may = tried ? "An earlier try may have posted: " : "";
   const seen = io.run("gh", [
     "issue",
     "list",
@@ -2370,7 +2372,7 @@ function postedBefore(
       ? `${may}${repo} has an issue with this title, ${twin.url}. If it is this gap, ${record}`
       : "";
   } catch {
-    return `${tried ? "An earlier try on this yes may have posted, and gh" : "gh"} could not list the issues of ${repo}. Look at https://github.com/${repo}/issues: if it is there, ${record}; if not, run this again when gh answers.`;
+    return `${tried ? "An earlier try may have posted, and gh" : "gh"} could not list the issues of ${repo}. Look at https://github.com/${repo}/issues: if it is there, ${record}; if not, run this again when gh answers.`;
   }
 }
 
@@ -2484,7 +2486,9 @@ async function file(/** @type {Call} */ call) {
     approved,
   );
   const again =
-    "show the page as it is now and ask again. A yes for an earlier text files nothing.";
+    yes?.by === "review"
+      ? "have it read again as it is now."
+      : "show the page as it is now and ask again. A yes for an earlier text files nothing.";
   if (record.status !== "presented")
     refusals.push(
       `The record is ${record.status}, not presented${record.status === "filed" ? `: ${record.issue?.url ?? ""}` : "; run gap present first"}.`,
@@ -2574,6 +2578,26 @@ async function file(/** @type {Call} */ call) {
   return 0;
 }
 
+/** Why an answer that was tried before must not go out again, or "". */
+function answeredBefore(
+  /** @type {Io} */ io,
+  /** @type {string} */ url,
+  /** @type {string} */ body,
+) {
+  const seen = io.run("gh", ["issue", "view", url, "--json", "comments"]);
+  try {
+    if (seen.status !== 0) throw new Error("no answer");
+    const twin = JSON.parse(seen.stdout).comments.find(
+      (/** @type {any} */ c) => String(c.body).trim() === body.trim(),
+    );
+    return twin
+      ? `An earlier try has posted this text: ${twin.url ?? url}. Nothing to do.`
+      : "";
+  } catch {
+    return `An earlier try may have posted this text, and gh could not show the comments. Look at ${url} before trying again.`;
+  }
+}
+
 async function reply(
   /** @type {Call} */ call,
   /** @type {string} */ slug,
@@ -2621,6 +2645,10 @@ async function reply(
       ...failures(results).map((f) => `  ${f}`),
     );
   if (refusals.length || !at) throw new Stop(refusals.join("\n"));
+  if (yes?.by === "review" && replies.some((r) => r.text === text)) {
+    const twice = answeredBefore(io, at.url, body);
+    if (twice) throw new Stop(twice);
+  }
 
   console.log(`Issue: ${at.url} (public)`);
   printText(body);

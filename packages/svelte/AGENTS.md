@@ -108,7 +108,7 @@ the app's `.claude/skills/`; run it after every version bump and commit the fold
 - `aurora-reporting-gaps`: when the library lacks something. It keeps the app's context in
   the app, drafts a neutral issue, shows it to a person on a page and files it on that
   person's yes for the text they saw. `"filing": "reviewed"` in `.aurora/settings.json`, which
-  only a person sets, lets a second reader's review stand for that yes. Nothing about an app
+  only a person sets, lets a second reader's review stand for that yes, for issues and for answers on them. Nothing about an app
   ever reaches this package's public repository.
 
 When one of these skills sent you wrong or left out what you needed, write one line into

@@ -8,8 +8,8 @@ description: >-
 
 The app is private; Aurora's repository is public and its history is forever. So a gap leaves
 the app in two halves. The app's context stays here, in a note. A **neutral** draft goes to
-the library, and only after the person has seen exactly that text on a page and said yes to
-it. You prepare everything, show the page and ask; on their yes you file it.
+the library, on the person's yes for exactly that text. You prepare everything, show the page
+and ask; on their yes you file it.
 
 **A yes** is the person's own message in this conversation, written after you showed them
 this page, that says to file this draft. One yes covers one text: after any edit the new
@@ -24,9 +24,9 @@ keeps both in the record. So a refusal is reported, never worked around: no edit
 hash, no other text's hash on a second try, no changed environment or setting, no script
 imported, no `gh` of your own.
 
-**One setting changes this:** `"filing": "reviewed"` in `.aurora/settings.json`, which only the
-person sets. Step 8 then goes by [filing-after-review.md](references/filing-after-review.md): a
-second reader's review stands for the yes, and nothing else gets looser.
+**One setting stands in for the yes:** `"filing": "reviewed"` in `.aurora/settings.json`, this
+file and this value only, set by the person and never by you. Then step 8 goes by
+[filing-after-review.md](references/filing-after-review.md), also with nobody in the conversation.
 
 ## Is it a gap?
 
@@ -146,7 +146,7 @@ git status --short .aurora                   # no shots/ and no presentation/ st
 ```
 
 Done is one of: it was no gap, and you said what covers the case; it is filed, and the
-record holds the URL and, where you filed it, the words that said yes; the person kept it
+record holds the URL and, where you filed it, the yes or the review; the person kept it
 private; or the page is built, the person asked, and your hand-back says it waits for them.
 
 ## Sources

@@ -7,6 +7,7 @@ other file is made from it.
 .aurora/
   .gitignore            written by `gap new`: shots and built pages stay out of git
   private-terms.txt     words that must never leave the app, one per line
+  settings.json         optional, set by the person, never by an agent: `"filing"`, `ask` or `reviewed`
   skill-notes.md        notes on skills that misled (see the skill's last step)
   gaps/<slug>/
     gap.json            status, the app's context, the draft
