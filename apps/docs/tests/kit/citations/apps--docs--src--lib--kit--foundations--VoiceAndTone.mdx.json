@@ -1,0 +1,6 @@
+{
+  "page": "apps/docs/src/lib/kit/foundations/VoiceAndTone.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/gate-line/FormGateLine.svelte:197-199": "c9793aeaf81f03ad"
+  }
+}
