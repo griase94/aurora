@@ -189,13 +189,6 @@
 		}
 	}
 
-	// The trigger's own ink is decided by the POINTER, not by the open-time probe:
-	// it has to be right before anything is ever opened.
-	let coarseGlyph = $state(false);
-	onMount(() => {
-		coarseGlyph = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-	});
-
 	let popoverOpen = $state(false);
 	let container = $state<DatePickerContainer>('popover');
 	let coarse = $state(false);
@@ -354,15 +347,15 @@
 				? 'focus-visible:focus-ring'
 				: variant === 'hero'
 				? 'hit-area relative grid min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 text-[color:var(--hero-accent)] before:absolute before:top-1/2 before:left-1/2 before:h-14 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] focus-visible:rounded-inner focus-visible:focus-ring'
-				: // Under a finger the glyph carries more ink. Typing is the first
-				// way in, so the second way has to stay VISIBLE on the device where the
-				// calendar matters most — on a mouse, hover already advertises it.
-				// hit-area: a row-size field is shorter than 44px; under a finger the
+				: // hit-area: a row-size field is shorter than 44px; under a finger the
 				// target still is 44 × 44 (44 × 24 on touch).
 				// 44 px at any text size: at 200 % text a button that grew with it
 				// took the year from the date beside it.
 				'hit-area absolute inset-y-0 end-0 grid w-[min(2.75rem,44px)] place-items-center rounded-e-control focus-visible:focus-ring',
-				coarseGlyph ? 'text-ink-700' : 'text-ink-500',
+			// Under a finger the glyph carries more ink. Typing is the first way in,
+			// so the second way has to stay VISIBLE on the device where the calendar
+			// matters most; on a mouse, hover already advertises it.
+			'text-ink-500 pointer-coarse:text-ink-700',
 			className
 		)
 	);
@@ -453,11 +446,11 @@
 			data-testid="date-field-sheet"
 		>
 			<!--
-				The sheet's own body padding, tightened from the generic surface: the
-				calendar brings its own rhythm, and the default gap opened a void
-				between the last week and the foot (plate v2 finding).
+				Sides only: the sheet has its own gap under the header and its own
+				bottom inset. A second one of each cost the height that the calendar's
+				last row needs in a phone browser with its bars showing.
 			-->
-			<div class="px-[18px] pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+			<div class="px-[18px]">
 				{@render calendar(44)}
 			</div>
 		</BottomSheet>

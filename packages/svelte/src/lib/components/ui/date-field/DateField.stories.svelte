@@ -444,7 +444,7 @@
 						description={dateChromeMessagesDe.selectable(undefined, `${YEAR}-10-14`, `${YEAR}-10-14`)}
 						portal={to}
 					>
-						<div class="px-[18px] pt-4 pb-3">
+						<div class="px-[18px]">
 							<DateCalendar value={BELEG} max={`${YEAR}-10-14`} label="Belegdatum" quick={["heute", "gestern"]} cellPx={44} onselect={() => {}} />
 						</div>
 					</BottomSheet>

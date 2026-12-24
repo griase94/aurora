@@ -1207,10 +1207,10 @@
 					// value beside it). The glyph stands at its LEADING edge, 2 px in,
 					// so its centre is the Betrag sign's, 12 px past the margin.
 					// A half column takes the 24 px box back (the CSS below).
-					'date-figure-trigger size-6 min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 text-ink-500 enabled:hover:text-ink-900 sm:ml-3.5 sm:mr-2'
+					'date-figure-trigger size-6 min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 sm:ml-3.5 sm:mr-2'
 				: // 44 px at any text size: one that grows with the text takes the year from the date.
 					// The focus ring stands 5 px in, clear of the field's edge and of a status beside it.
-					'date-trigger h-full w-(--smart-glyph-zone) focus-visible:outline-offset-[-5px]! text-ink-500 enabled:hover:text-ink-900 pointer-coarse:text-ink-700'
+					'date-trigger h-full w-(--smart-glyph-zone) focus-visible:outline-offset-[-5px]!'
 		)}
 		onselect={takeDay}
 	/>
