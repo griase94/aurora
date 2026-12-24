@@ -69,8 +69,19 @@ export const CLAIMS_LIST: ListQueryDef = {
   mode: "client",
   search: {
     fields: [
-      { key: "what", label: "Purpose", kind: "text" },
-      { key: "person", label: "Person", kind: "text" },
+      // The hints stand after the first word of the search field's line: "Reference, purpose, person".
+      {
+        key: "what",
+        label: "Purpose",
+        kind: "text",
+        hint: { label: "purpose" },
+      },
+      {
+        key: "person",
+        label: "Person",
+        kind: "text",
+        hint: { label: "person" },
+      },
       { key: "reference", label: "Reference", kind: "id" },
     ],
   },

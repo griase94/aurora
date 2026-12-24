@@ -29,15 +29,19 @@
     },
     {
       "place": "STATUS and EVENT in RecordDetail.svelte",
-      "change": "One word and one tone per state, one phrase per event. Use the same words and tones as the list the record comes from."
+      "change": "One word and one tone per state, one phrase per event. Use the same words and tones as the list the record comes from. The list quiets a settled state to a neutral pill, so the open ones stand out; on the record's own page every state keeps its tone."
     },
     {
-      "place": "The head: the h1 and the Money beside it",
-      "change": "The record's name and its one figure. A record without a figure keeps the title alone."
+      "place": "The head: PageHeader's `title`, `figure` and `meta`",
+      "change": "The record's name, its one figure, and one line of facts that opens with how it stands. A record without a figure leaves `figure` out."
     },
     {
-      "place": "The head as a whole, and the page's gutter and width",
-      "change": "The screen composes its own head from DrillLink, IdChip, StatusPill and Money and leaves gutter and width to the app's page container: it was built before the page frame shipped and has not been tried on it. In an app that uses `PageShell` and `PageHeader`, hand them the way back, the title and the line of facts, and keep a handle on the heading: the screen moves the focus to it after a decision."
+      "place": "PageShell around the page, and COLUMNS in the script",
+      "change": "The page's width is the shell's (`list`, as the list the record comes from, so nothing shifts between the two); an app whose list is wider names the same width here. The side column appears at 60rem of page width: the classes in COLUMNS, the ones that start with `@[60rem]` and StickyActionBar's `staticFrom` name the same width, so change them together (`@45rem` and `@64rem` are the other two the bar knows)."
+    },
+    {
+      "place": "The receipt, and `ReceiptPreview` in the module script",
+      "change": "The evidence the decision depends on, as a picture that can be read on the page: a photo as it is, a PDF by its first page, which the app renders on the server. Hand in its width and height, so nothing moves when it arrives, and an `alt` that says what stands on it. A file without a picture is the same link with its name and size alone."
     },
     {
       "place": "The fact rows (`expense`, `payee`) and the three sections",
@@ -83,14 +87,14 @@
     "@aurora/svelte/context",
     "@aurora/svelte/date",
     "@aurora/svelte/dialog",
-    "@aurora/svelte/drill-link",
     "@aurora/svelte/empty-state",
-    "@aurora/svelte/entity-row",
     "@aurora/svelte/facts-table",
     "@aurora/svelte/field",
     "@aurora/svelte/iban-field",
     "@aurora/svelte/id-chip",
     "@aurora/svelte/money-display",
+    "@aurora/svelte/page-header",
+    "@aurora/svelte/page-shell",
     "@aurora/svelte/skeleton",
     "@aurora/svelte/status-pill",
     "@aurora/svelte/sticky-action-bar",
@@ -116,7 +120,7 @@
     {
       "prop": "form",
       "type": "DecisionRefusal | null",
-      "meaning": "A decision the server refused, with its reason in words, and the note typed so far for a refused return. `stale: true` says the record changed since the page loaded it: the decision is no longer offered and the notice offers to load the record again. A stale refusal is shown until another `claim` object arrives, also where the app keeps `form` after its load ran again."
+      "meaning": "A decision the server refused, with its reason in words, and the note typed so far for a refused return. `stale: true` says the record changed since the page loaded it: the decision is no longer offered and the notice offers to load the record again. A stale refusal is shown until another `claim` object arrives, any other until the claim has another status or is another claim, also where the app keeps `form` after its load ran again."
     },
     {
       "prop": "pending",
@@ -136,7 +140,7 @@
     {
       "prop": "formActions",
       "type": "{ approve: string; return: string; reopen: string }",
-      "meaning": "Where each decision posts. Approving and taking an approval back are plain forms that post with or without JavaScript. Returning asks for its reason in a dialog, which is not in the server's HTML and needs JavaScript. `onapprove`, `onreturn` and `onreopen` are where an app that enhances the posts hooks in. After a decision that changed the page in place the screen moves the focus to its heading; a router that resets the focus itself after an enhanced post (SvelteKit's `use:enhance` does, as after a navigation) then has the last word, and the reader starts at the top of the page."
+      "meaning": "Where each decision posts. Approving and taking an approval back are plain forms that post with or without JavaScript. Returning asks for its reason in a dialog, which is not in the server's HTML and needs JavaScript. `onapprove`, `onreturn` and `onreopen` are where an app that enhances the posts hooks in. After a decision that changed the page in place the screen moves the focus to its heading, so nothing may move it afterwards: in SvelteKit load the page's data again (`invalidateAll`) after a decision that went through and stop there, because `applyAction`, which `use:enhance` calls by default, then resets the focus as after a navigation. A refused decision does go through `applyAction`: it fills `form` and leaves the focus alone."
     },
     {
       "prop": "onretry",
@@ -148,7 +152,7 @@
     {
       "id": "default",
       "title": "Waiting for a decision",
-      "note": "A claim that waits for its decision: the two actions stay pinned at the foot of a phone and stand beside the record from 56rem."
+      "note": "A claim that waits for its decision: the two actions stay pinned at the foot of the page and stand beside the record from 60rem of page width."
     },
     {
       "id": "returning",
@@ -163,12 +167,12 @@
     {
       "id": "no-receipt",
       "title": "No receipt",
-      "note": "A claim without its evidence: the flag of the list stands beside the status, and the section says that nothing came."
+      "note": "A claim without its evidence: the flag of the list stands beside the status, the section says that nothing came, and asking for it opens the return with the note already written."
     },
     {
       "id": "refused",
       "title": "Decided elsewhere",
-      "note": "The server refused the decision because someone else was faster: the notice says the claim has changed and offers to load it again, and the decision is no longer offered."
+      "note": "The server refused the decision because someone else was faster: the notice says the claim has changed and offers to load it again, the decision is no longer offered, and the head keeps the old status back."
     },
     {
       "id": "approved",
@@ -178,7 +182,7 @@
     {
       "id": "returned",
       "title": "Returned",
-      "note": "Sent back with a reason: a notice says who the claim now waits for, the reason is the newest line of the history, and there is no decision to take."
+      "note": "Sent back with a reason: a notice says who the claim now waits for, the reason is the newest line of the history and stands there once, and there is no decision to take."
     },
     {
       "id": "paid",
@@ -203,16 +207,16 @@
     {
       "id": "long",
       "title": "Long content",
-      "note": "A purpose that runs to five lines on a phone, a long note, a large amount, and a claim that went back and came again: the head keeps the amount whole, the text wraps inside its section, and what was asked and answered stands under the head."
+      "note": "A purpose that runs to five lines on a phone, a long note, a large amount, and a claim that went back and came again: the head keeps the amount whole, the text wraps inside its section, and the answer stands under the head. The receipt is a till roll far taller than wide: the page shows it whole and small, the file large."
     }
   ],
   "decisions": [
     {
       "id": "decision-place",
       "question": "Where does the decision stand?",
-      "default": "Pinned to the foot of a phone screen; above the history beside the record from 56rem of page width; a closing row at the end of the page in between. It is rendered once.",
+      "default": "Pinned to the foot of the page, on a phone and on a tablet; above the history beside the record from 60rem of page width. It is rendered once.",
       "options": [
-        "Pinned foot on phones, beside the record on wide pages",
+        "Pinned foot, beside the record on wide pages",
         "Always at the end of the page",
         "Pinned at every width"
       ]
@@ -233,9 +237,18 @@
       ]
     },
     {
+      "id": "evidence",
+      "question": "Can the evidence be read on the page?",
+      "default": "Yes: the receipt is shown whole and at most 22rem high, after the facts it proves, and beside them once the record's own column has 42rem (a 1440 px window with a sidebar). Pressing it opens the file, where a long till roll is read.",
+      "options": [
+        "Shown on the page, beside the facts where there is room",
+        "A row that opens the file"
+      ]
+    },
+    {
       "id": "history-place",
       "question": "Is the history a column beside the record or a section under it?",
-      "default": "A column of 20rem beside the record from 56rem, the last section below that.",
+      "default": "A column of 20rem beside the record from 60rem of page width, the last section below that.",
       "options": [
         "Beside the record on wide pages",
         "Always the last section",
@@ -255,13 +268,13 @@
     {
       "id": "second-round",
       "question": "Can a record come back for a second decision?",
-      "default": "Yes: a claim that was returned and sent again says so under the head, with what was asked and what was answered, before it is decided again. A returned claim says what it was returned with."
+      "default": "Yes: a claim that was returned and sent again says so under the head, with the answer, before it is decided again. What was asked stands once, in the history."
     }
   ],
   "gaps": [
     {
       "what": "Attachment preview: the library has no part that shows a file large enough to read, opens it in a viewer and offers a download.",
-      "standIn": "The receipt is an EntityRow that links to the file, with its name and size.",
+      "standIn": "A picture of the receipt inside a card surface that links to the file; a file without a picture is the same link with its name and size.",
       "issue": "https://github.com/griase94/aurora/issues/85"
     },
     {
@@ -269,20 +282,24 @@
       "standIn": "The bar is the last node of the page and is placed beside the record by the page's grid."
     },
     {
-      "what": "StickyActionBar goes from pinned to in the flow at the viewport's `md`. A page with a side column needs that switch where its own column appears, at a container width.",
-      "standIn": "Between a phone and the two-column page the decision is a closing row at the end of the page, which a tablet does not show on its first screen."
-    },
-    {
       "what": "EmptyState has no quiet variant for a dead end: a load that failed, a record that is not there.",
       "standIn": "Both are said in words, without a picture."
     },
     {
       "what": "Skeleton has no outline of a card of facts.",
-      "standIn": "The page waits as lines and one row."
+      "standIn": "The page waits as lines inside a card surface the screen draws itself."
     },
     {
       "what": "A date or a moment has no display part that reads locale, time zone and hour cycle from the context, as Money does for amounts.",
       "standIn": "Two small formatters in the screen call formatInstant with the context's values."
+    },
+    {
+      "what": "PageHeader does not hand out its heading: a page that moves the focus there after a change in place has to look it up inside the header and make it focusable.",
+      "standIn": "The screen finds the `h1` in the header it holds and gives it `tabindex=\"-1\"` when it needs it."
+    },
+    {
+      "what": "PageHeader stands `trailing` between a title that fills its lines and the `figure` under it, so a status pill there parts a long title from its amount on a phone.",
+      "standIn": "The status opens the line of facts in `meta`."
     }
   ]
 }

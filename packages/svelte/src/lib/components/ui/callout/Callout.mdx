@@ -17,8 +17,13 @@ import { KitHeader, KitCanon, KitKnownGaps, KitTokens, KitProps, KitControls, Ki
 One container: an optional glyph and a body. The body takes, in this
 order: title, subtitle, free `children`; the actions take their own row under
 the text, indented by the glyph's width. Each part is optional on its own. The
-icon tile centres on the whole text block, at one line as at four; a bare glyph
-sits on the first line, so a title alone centres on it too.
+icon tile centres on the text's first two lines, so a long notice starts with it
+beside the title, in a `compact` callout as well; a bare glyph sits on the first
+line, so a title alone centres on it too.
+
+The box is as wide as its place; the words keep a line of 65 characters at most,
+and the actions stay with them, under the text or, in a `compact` callout, beside
+it.
 
 The tone arrives as a core `Tone` through `toneStyle()` (`packages/svelte/src/lib/styles/tone.ts`),
 which sets the `--tone-*` properties the container paints with. Each tone brings
@@ -33,20 +38,19 @@ tint without any edge, the glyph on a 32px tile one step deeper; `tint` is the
 tint with a bare glyph, warn, critical and open adding their 1px tone edge;
 `edge` is the card's ground with the tone edge.
 
-The tile is centred on the whole text block, however long it is.
-
 How a secondary act in `actions` is drawn is a second constant,
 `CALLOUT_ACTION`: `tinted` (recommended,
 shipped) wears the tone's tile, the same deeper step the glyph sits on, with no
-edge and the on-tint ink a third of the way to `ink-900` at 600 (6.2:1 or more
-in both themes); `ghost` has no ground until hovered; `link` is a text link with
+edge and the on-tint ink a third of the way to `ink-900` at 600 (6:1 or more
+in both themes); `ghost` has no ground until hovered, and its
+first label stands on the text's edge; `link` is a text link with
 a trailing arrow; `outline` is the kit's secondary Button unchanged. A primary,
 critical or success act, and a disabled or gated one, keeps its own face.
 
 `CALLOUT_SHELL` and `CALLOUT_TILE` are deprecated, frozen copies of the frame
-the callout drew earlier, kept only for the two surfaces that still import
-them (`ResultBalance` and the reference app's impact card). The callout itself no longer reads them;
-Those importers move onto `toneStyle()`, and the next major version removes both maps.
+the callout drew earlier, kept only for apps that still import
+them. The callout itself no longer reads them;
+those importers move onto `toneStyle()`, and the next major version removes both maps.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -126,10 +130,13 @@ Three shapes, one radius (`rounded-surface`, 14) and one type role
 
 - **default**: glyph and body, `px-4 py-3.5`.
 - **`compact`**: one line. Title and subtitle run as one sentence, the
-  actions sit at the row's end, or under the sentence where they would leave it
-  less than 8rem. For a quiet status the person should notice but not stop at.
+  actions sit at the row's end, or on the sentence's edge under it where they
+  would leave it less than 10rem. For a quiet status the person should notice but not stop at.
 - **`slim`**: one paragraph with the title as its bold lead-in, a 16 px glyph.
   `titleBreak` puts the lead-in on its own line and works only here.
+
+Tinted or outlined actions that do not fit on one line fill their lines, so
+two under each other show one width.
 
 `stage` is deprecated: with one radius everywhere, a callout inside the public
 stage card needs no flag. The booleans still resolve silently (`slim` wins

@@ -757,11 +757,11 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [61, 49],
   }),
   (m) => ({
-    name: "current indicator on sunken (the icon of navMark=ink)",
-    fg: px("--au-current-indicator", m),
+    name: "chosen ink on sunken (the icon of navMark=ink)",
+    fg: px("--au-selected-text", m),
     bg: px("--au-surface-sunken", m),
     role: "ui",
-    lcPin: [65, 50],
+    lcPin: [68, 50],
   }),
   (m) => ({
     name: "current ink on current fill",
@@ -870,6 +870,26 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     bg: px("--au-selected-tint", m),
     role: "ui",
     lcPin: [64, 49],
+  }),
+  // The figures' own red, as a Delta wears it: beside a figure on a card, and
+  // on a tint of itself (the one tint formula) where it stands alone.
+  (m) => ({
+    name: "chart-negative-strong on card",
+    fg: px("--au-chart-negative-strong", m),
+    bg: px("--card", m),
+    role: "body",
+    lcPin: [79, 49],
+  }),
+  (m) => ({
+    name: "chart-negative-strong on its tint",
+    fg: px("--au-chart-negative-strong", m),
+    bg: mixOklab(
+      px("--au-chart-negative-strong", m),
+      Number.parseFloat(m["--tint-mix"]!),
+      px("--tint-ground", m),
+    ),
+    role: "body",
+    lcPin: [66, 46],
   }),
   ...avatarPairs(),
 ];
