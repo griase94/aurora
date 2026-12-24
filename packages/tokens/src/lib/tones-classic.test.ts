@@ -63,6 +63,18 @@ function paints(
 const NEGATIVE = { light: "225 29 72 / 1", dark: "239 80 119 / 1" };
 const MOVED = ["dataviz-deficit", "utility dataviz-deficit"];
 
+/**
+ * And in Dark the grounds and edges of critical, which were a brown close to
+ * warn's: they are drawn from a cooler red. Their colours are not listed but
+ * measured, in the last test of this file.
+ */
+const COOLER_IN_DARK = new Set([
+  "au-critical-tint",
+  "au-critical-tint-hover",
+  "au-critical-edge",
+  "au-critical-tile",
+]);
+
 const SETS = [
   ["no attribute", {}],
   ["classic", { tones: "classic" }],
@@ -74,13 +86,19 @@ const CASES = Object.keys(BRANDS).flatMap((brand) =>
 describe.each(CASES)("$set, $brand brand", ({ brand, looks }) => {
   const maps = brandTokenMaps(BRANDS[brand], TOKENS, looks);
   it.each(["light", "dark"] as const)(
-    "%s: every status and chart colour is what it was, but the negative series",
+    "%s: every status and chart colour is what it was, but the ones named above",
     (mode) => {
       const was = { ...FIXTURE[brand]![mode] };
       for (const name of MOVED) {
         expect(was[name], name).not.toBe(NEGATIVE[mode]);
         was[name] = NEGATIVE[mode];
       }
+      if (mode === "dark")
+        for (const name of Object.keys(was)) {
+          if (!COOLER_IN_DARK.has(token(tokenOf(name))?.name ?? "")) continue;
+          expect(paints(name, maps, mode), name).not.toBe(was[name]);
+          delete was[name];
+        }
       expect(Object.keys(was).length).toBeGreaterThan(0);
       expect(
         Object.fromEntries(
@@ -90,3 +108,36 @@ describe.each(CASES)("$set, $brand brand", ({ brand, looks }) => {
     },
   );
 });
+
+/** Lightness, a and b of OKLab: what the distance of two grounds is measured in. */
+function oklab(name: string, maps: ReturnType<typeof brandTokenMaps>) {
+  const c = resolveColor(`var(--${name})`, maps.dark, "dark");
+  const [r, g, b] = [c.r, c.g, c.b].map((v) =>
+    v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+  ) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ] as const;
+}
+
+it.each(Object.keys(BRANDS))(
+  "in Dark a critical ground is a red, not the brown of a warning (%s brand)",
+  (brand) => {
+    const maps = brandTokenMaps(BRANDS[brand], TOKENS, {});
+    const critical = oklab("au-critical-tint", maps);
+    const warn = oklab("au-warn-tint", maps);
+    const hue = (Math.atan2(critical[2], critical[1]) * 180) / Math.PI;
+    // 25 degrees and 0.046 were the brown; under 5 degrees it meets the plum
+    // of a chosen thing.
+    expect(hue).toBeGreaterThan(5);
+    expect(hue).toBeLessThan(20);
+    expect(Math.hypot(...critical.map((v, i) => v - warn[i]!))).toBeGreaterThan(
+      0.048,
+    );
+  },
+);
