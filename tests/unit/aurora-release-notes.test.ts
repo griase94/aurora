@@ -16,6 +16,9 @@ import {
 const body = (changes: string) =>
   `## Changes\n\n${changes}\n\n## Install\n\nWith aurora-pin …\n`;
 
+/** A made-up owner, apart from the names: the scope check reads a written-out one as a wrong scope. */
+const OWNER = "acme";
+
 describe("the repository", () => {
   let root = "";
   /** An app with this pin, and an installed package that names this repository. */
@@ -29,7 +32,7 @@ describe("the repository", () => {
     mkdirSync(installed, { recursive: true });
     writeFileSync(
       join(installed, "package.json"),
-      JSON.stringify({ name: "@acme/aurora-svelte", repository }, null, 2),
+      JSON.stringify({ name: `@${OWNER}/aurora-svelte`, repository }, null, 2),
     );
     return root;
   };
@@ -39,8 +42,7 @@ describe("the repository", () => {
   });
 
   it("is the one the pin names", () => {
-    const pin =
-      "https://github.com/acme/aurora/releases/download/v0.1.0/acme-aurora-svelte-0.1.0.tgz";
+    const pin = `https://github.com/${OWNER}/aurora/releases/download/v0.1.0/${OWNER}-aurora-svelte-0.1.0.tgz`;
     expect(repoFromPackage(app(pin, "https://github.com/other/aurora"))).toBe(
       "acme/aurora",
     );
