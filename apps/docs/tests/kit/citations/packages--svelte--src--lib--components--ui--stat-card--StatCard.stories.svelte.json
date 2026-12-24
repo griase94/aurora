@@ -1,0 +1,6 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/stat-card/StatCard.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:70": "db69373d074e079a"
+  }
+}
