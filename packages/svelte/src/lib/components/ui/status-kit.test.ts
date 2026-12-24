@@ -217,17 +217,20 @@ describe("one tone, one mark, in every wrapper", () => {
   });
 
   it("a ProblemFlag says that something is missing: it blocks with the octagon, never with the cross of a refusal", () => {
-    const glyph = (tone?: "critical" | "warn" | "crit", href?: string) => {
+    const parts = (tone?: "critical" | "warn" | "crit", href?: string) => {
       render(ProblemFlag, { props: { tone, href } });
-      const svg = document.querySelector('[data-slot="status-pill-icon"] svg')!;
-      const read = svg.getAttribute("data-glyph") ?? svg.getAttribute("class");
+      const svg = document.querySelector('[data-slot="status-pill-icon"] svg[data-glyph="status-sign"]')!;
+      const read = [
+        svg.getAttribute("data-tone"),
+        ...[...svg.querySelectorAll("[data-part]")].map((p) => p.getAttribute("data-part")),
+      ];
       cleanup();
       return read;
     };
     for (const tone of [undefined, "critical", "crit"] as const) {
-      expect(glyph(tone), String(tone)).toContain("lucide-octagon-alert");
-      expect(glyph(tone, "/fix"), String(tone)).toContain("lucide-octagon-alert");
+      expect(parts(tone), String(tone)).toEqual(["critical", "frame", "sign"]);
+      expect(parts(tone, "/fix"), String(tone)).toEqual(["critical", "frame", "sign"]);
     }
-    expect(glyph("warn")).toBe("status-sign");
+    expect(parts("warn")).toEqual(["warn", "frame", "sign"]);
   });
 });

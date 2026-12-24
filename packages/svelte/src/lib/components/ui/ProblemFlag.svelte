@@ -37,7 +37,7 @@
 
 <script lang="ts">
 	import { StatusPill } from './status-pill/index.js';
-	import { toneIcon } from './_shared/tone.js';
+	import StatusSign from './_shared/StatusSign.svelte';
 
 	let {
 		children,
@@ -55,10 +55,9 @@
 	// because the cross a critical pill draws says refused, and a gap is not
 	// a refusal. A link wraps the pill and grows its TARGET to 44 on a coarse
 	// pointer (the hit-area recipe), never its drawing.
-	const Blocks = toneIcon.critical;
 </script>
 
-{#snippet octagon()}<Blocks />{/snippet}
+{#snippet octagon()}<StatusSign tone="critical" framed />{/snippet}
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app route -->

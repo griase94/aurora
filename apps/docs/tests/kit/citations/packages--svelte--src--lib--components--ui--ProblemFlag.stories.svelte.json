@@ -2,7 +2,7 @@
   "page": "packages/svelte/src/lib/components/ui/ProblemFlag.stories.svelte",
   "pins": {
     "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:46": "6deaf0d819914aaf",
-    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:64": "5e3b88e9e0ba4e3b",
-    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:74": "8532178deab669a4"
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:64": "8c026c81366ccb37",
+    "packages/svelte/src/lib/components/ui/ProblemFlag.svelte:74": "62b67e1f685b7fef"
   }
 }

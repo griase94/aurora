@@ -13,7 +13,12 @@
 	its parts, so a choice on the root needs no script. `open` is OpenRing in each.
 -->
 <script lang="ts">
-	let { tone }: { tone: 'info' | 'success' | 'warn' | 'critical' } = $props();
+	interface Props {
+		tone: 'info' | 'success' | 'warn' | 'critical';
+		/** The shape stays under `plain` too: for a critical thing that is no refusal, which the cross would say. */
+		framed?: boolean;
+	}
+	let { tone, framed = false }: Props = $props();
 
 	const CIRCLE = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z';
 	/** Lucide's circle, triangle and octagon. */
@@ -32,7 +37,7 @@
 	};
 	/** The two signs no other tone has: large without a frame, small and cut out in a filled one. */
 	const BARE = { success: 'M20.5 6.5 9.5 17.5 4 12', critical: 'M18.5 5.5 5.5 18.5M5.5 5.5l13 13' };
-	const bare = $derived(tone === 'success' || tone === 'critical' ? BARE[tone] : null);
+	const bare = $derived(!framed && (tone === 'success' || tone === 'critical') ? BARE[tone] : null);
 </script>
 
 <svg
