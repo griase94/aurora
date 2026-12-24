@@ -8,7 +8,7 @@ description: >-
   you; also for "report this to Aurora", "open an issue for the design system", a to-do note that
   says to file one, and a question on an issue filed this way. Turns it into a private note in the
   app and a neutral draft, shows the draft, and files it only on the person's yes for that page,
-  or after a second reader's review where the app settled it so.
+  or after a second reader's review where the person settled it so.
 ---
 
 # Reporting gaps to Aurora
