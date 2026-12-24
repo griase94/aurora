@@ -112,7 +112,7 @@ for (const id of [
       )) {
         const edge = panel.getBoundingClientRect().right;
         const specimens = panel.querySelectorAll<HTMLElement>(
-          '[role="tablist"], [data-slot="tabs-track"], [role="radiogroup"]',
+          '[role="tablist"], [data-slot="tabs"], [role="radiogroup"]',
         );
         for (const s of specimens) {
           const r = s.getBoundingClientRect().right;

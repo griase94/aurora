@@ -124,6 +124,18 @@ describe("public-submission: a press on the button", () => {
     expect(file().validationMessage).toBe("");
   });
 
+  it("hands the focus on when the file input steps behind the button", async () => {
+    // Whoever tabbed to the file input before the script ran stands on it as the script starts.
+    const early = vi
+      .spyOn(document, "activeElement", "get")
+      .mockImplementation(() => file());
+    render(PublicSubmission, { props: { ...filled(), proof: null } });
+    early.mockRestore();
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(control("claim-proof")),
+    );
+  });
+
   it("speaks the sentence that stands under the receipt, not another one", async () => {
     render(PublicSubmission, { props: { ...filled(), proof: null } });
     expect(file().validationMessage).toBe("Add the receipt.");
