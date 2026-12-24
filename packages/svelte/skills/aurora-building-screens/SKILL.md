@@ -20,14 +20,13 @@ in which order, the one act, its states. A rework of a whole screen starts with 
 1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`
    (imports, styles, the API charter in short).
 2. **A whole new screen starts from a template when one fits.**
-   `pnpm exec aurora-templates list <key words>` prints the shipped screens that match, best
-   first, each with its "use when". Give two or three key words as separate arguments
-   (`list expense claim`): each is matched on its own, so a quoted sentence finds nothing
-   and a filler word finds everything. Exit 1 means none matched: go on with step 3. A hit
-   is a candidate, no more: a template fits when its "Use when" describes this screen and
-   no line of its "Not for" does (`pnpm exec aurora-templates show <id>` prints both). One
-   that fits is taken step by step as [templates.md](references/templates.md) says; one
-   that nearly fits is not bent into shape: build from parts.
+   `pnpm exec aurora-templates list` prints every shipped screen with its "use when": read
+   them all, they are few. Compare what a person does on the screen (hand in one thing with a
+   photo and an amount), not the subject of your app. A template fits when its "Use when"
+   describes this screen and no line of its "Not for" does
+   (`pnpm exec aurora-templates show <id>` prints both). One that fits is taken step by step
+   as [templates.md](references/templates.md) says. One that nearly fits is not bent into
+   shape: build from parts, and read its source for how it puts them together.
 3. **Choose parts from the catalogue, not from memory.**
    `pnpm exec aurora-skills choose "<what the person does, in plain words>"` prints the
    decision table of the matching family and the nearest components with when to use them.
@@ -38,9 +37,9 @@ in which order, the one act, its states. A rework of a whole screen starts with 
    example. Read it before you write the tag, for each component you use. The exact types are
    in `node_modules/@aurora/svelte/dist/**/*.d.ts`.
 4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
-   `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
-   utilities in the app; whether the library should have it is decided under "When the
-   library falls short".
+   `.svelte` file. When no part does the job, "When the library falls short" comes before
+   you build one from tokens and Aurora's utilities: a control of your own is either the
+   app's alone, and you can say why, or it is a gap with its note and its comment.
 5. **The root is set once:** `AuroraRoot` (or `provideAurora`) at the app root with
    `locale`, `timeZone`, `currency`, `messages` and, in SvelteKit, `router={sveltekitRouter}`
    from `@aurora/svelte/sveltekit`. Sheets, lists and Back handling read it. A literal

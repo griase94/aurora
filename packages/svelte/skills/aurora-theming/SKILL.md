@@ -42,8 +42,9 @@ something only to look right has found a default that does not: set it, mark it 
 workaround, and report it (the skill `aurora-reporting-gaps`), so the default can move.
 
 1. **A preset on the root**, for the whole app: a mode, a density, a preset of a look axis.
-   "Calmer", "firmer", "quieter", "more contrast" name a look axis; "tighter" or "more on the
-   screen" names density; "our colours" names a brand (rung 4).
+   "Calmer", "firmer", "more contrast" name a look axis; "tighter", "more on the screen" a
+   density; "our colours" a brand (rung 4). "Used with fingers" names nothing: under a finger
+   controls and rows are 44 px in every density; `touch` gives a mouse that room too.
 2. **The same preset on one part**, where that part differs for a reason a person could
    say: a dense table inside a roomy page, firm outlines on the one form that is filled in
    on a bad screen outdoors. Write that reason beside it, in a comment of one line.
@@ -79,10 +80,10 @@ contrast no longer gets it there.
   ```
 
 - **Whole app: density and mode** in an app with `AuroraRoot` are its `density` and `mode`
-  props. The root stamps both on its own element whether or not they are passed
-  (`comfortable` and `system` by default), so `data-aurora-density` on `<html>` alone loses
-  inside it; dialogs and sheets take the root's density from its context. An app without
-  `AuroraRoot` writes the attributes on `<html>`.
+  props. The root writes on its element what you name and hands it to dialogs and sheets,
+  which render outside it: a density that stands on `<html>` alone reaches the page and not
+  them. An app without `AuroraRoot` writes the attributes on `<html>` and gives
+  `provideAurora` the same `density`.
 - **One part.** The attribute on that part's own element. `Table`, `Fieldset` and the
   content of a dialog or sheet take `density` as a prop. An overlay opened from the part
   renders outside it: give its content the attribute too.

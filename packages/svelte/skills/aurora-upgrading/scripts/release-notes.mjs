@@ -181,15 +181,26 @@ export function summarise(body) {
   return { changes, act };
 }
 
-/** The repository from the app's package.json, if aurora-pin wrote it. */
-function repoFromPackage(cwd = process.cwd()) {
-  const p = join(cwd, "package.json");
-  if (!existsSync(p)) return null;
-  const m = /github\.com\/([^/"]+)\/([^/"]+)\/releases\/download\//.exec(
-    readFileSync(p, "utf8"),
-  );
+/**
+ * The repository: from the release URL aurora-pin wrote into the app's
+ * package.json, else from the `repository` of the installed package.
+ */
+export function repoFromPackage(cwd = process.cwd()) {
+  const read = (/** @type {string[]} */ ...path) => {
+    const p = join(cwd, ...path, "package.json");
+    return existsSync(p) ? readFileSync(p, "utf8") : "";
+  };
+  const m =
+    /github\.com\/([^/"]+)\/([^/"]+)\/releases\/download\//.exec(read()) ??
+    /"repository":[^}]*?github\.com[/:]([^/"]+)\/([^/"]+?)(?:\.git)?"/.exec(
+      read("node_modules", "@aurora", "svelte"),
+    );
   return m ? `${m[1]}/${m[2]}` : null;
 }
+
+/** Where the changes stand when the releases cannot be read. */
+const WITHOUT =
+  "Without it: references/known-changes.md of the skill aurora-upgrading has an entry per change, for every version up to the installed one.";
 
 /** @param {string[]} args */
 const gh = (args) =>
@@ -214,8 +225,8 @@ export function main(argv, cwd = process.cwd()) {
   }
   if (!repo) {
     console.error(
-      "release-notes: no GitHub release URL in package.json to read the repository from " +
-        "(an npm pin has none); pass --repo <owner>/aurora",
+      "release-notes: neither package.json nor the installed package names the repository; " +
+        `pass --repo <owner>/aurora. ${WITHOUT}`,
     );
     return 2;
   }
@@ -238,7 +249,7 @@ export function main(argv, cwd = process.cwd()) {
       .filter(Boolean);
   } catch (e) {
     console.error(
-      `release-notes: gh release list failed: ${/** @type {Error} */ (e).message}`,
+      `release-notes: gh release list failed: ${/** @type {Error} */ (e).message}\n${WITHOUT}`,
     );
     return 2;
   }

@@ -72,13 +72,14 @@ for Aurora (the entry scans the package itself):
 @import "tailwindcss"; /* the app's own Tailwind */
 ```
 
-plus `data-theme="aurora"` on the root element (`class="dark"` beside it
-for Dark). Aurora comes BEFORE Tailwind: its first line fixes the cascade
+plus `data-aurora-brand="aurora"` on the root element, and beside it
+`data-aurora-mode="dark"` for Dark or `"system"` to follow the device (an older
+app has `data-theme="aurora"` and `class="dark"` there; both still count). Aurora comes BEFORE Tailwind: its first line fixes the cascade
 layers, and a layer keeps the place of its first mention, so after
 Tailwind's own statement every `aurora.*` layer would land behind
-`utilities`. A brand of the app's own sets token values under
-`[data-theme="aurora"][data-brand="<id>"]` in `@layer aurora.tokens`
-(examples/vite/src/brand.css).
+`utilities`. A brand of the app's own is a stylesheet under
+`[data-aurora-brand="<id>"]` that `createBrand` writes from its colours: the
+skill `aurora-theming` has the steps.
 
 - `@aurora/tokens/tailwind.css`: the tokens as a Tailwind theme (the Aurora
   theme's values and the bridge onto Tailwind's namespaces). The CSS entry

@@ -341,11 +341,11 @@ const headLines = (c) => [
  * closes) is a rule of the skill, and words for a rule find no part.
  */
 export const NEXT =
-  "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing fits? Read the table first; then 'When the library falls short' in that skill.";
+  "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing here does the job? Then build nothing yet: 'When the library falls short' in that skill comes first.";
 
 /** What to do when nothing matched: the way out comes first. */
 export const NOTHING =
-  "Still nothing? Then the library may lack the part: read 'When the library falls short' in the skill aurora-building-screens. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' there.";
+  "Still nothing? Then the library may lack the part: before you build one, read 'When the library falls short' in the skill aurora-building-screens. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' there.";
 
 /** @param {ReturnType<typeof choose>} found @param {string} text */
 function chooseLines(found, text) {
@@ -729,7 +729,7 @@ export function main(argv, cwd = process.cwd(), here = HERE) {
       ? `the catalogue lists components, so if this is a part of ${whole.name}, read aurora-skills component ${whole.name}; `
       : "";
     console.error(
-      `aurora-skills component: no component ${text}; ${part}the nearest are ${nearestNames(catalog, text).join(", ")}`,
+      `aurora-skills component: no component ${text}; ${part}the nearest are ${nearestNames(catalog, text).join(", ")}. Search by the job: aurora-skills choose "<what the person does>"`,
     );
     return 1;
   }

@@ -3,11 +3,66 @@
  * `aurora-skills notes`: what an upgrade reads of a release, and the lines it
  * has to act on.
  */
-import { describe, expect, it } from "vitest";
-import { summarise } from "../../packages/svelte/skills/aurora-upgrading/scripts/release-notes.mjs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  main,
+  repoFromPackage,
+  summarise,
+} from "../../packages/svelte/skills/aurora-upgrading/scripts/release-notes.mjs";
 
 const body = (changes: string) =>
   `## Changes\n\n${changes}\n\n## Install\n\nWith aurora-pin …\n`;
+
+describe("the repository", () => {
+  let root = "";
+  /** An app with this pin, and an installed package that names this repository. */
+  const app = (pin: string, repository?: unknown) => {
+    root = mkdtempSync(join(tmpdir(), "aurora-notes-"));
+    writeFileSync(
+      join(root, "package.json"),
+      JSON.stringify({ dependencies: { "@aurora/svelte": pin } }),
+    );
+    const installed = join(root, "node_modules", "@aurora", "svelte");
+    mkdirSync(installed, { recursive: true });
+    writeFileSync(
+      join(installed, "package.json"),
+      JSON.stringify({ name: "@acme/aurora-svelte", repository }, null, 2),
+    );
+    return root;
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("is the one the pin names", () => {
+    const pin =
+      "https://github.com/acme/aurora/releases/download/v0.1.0/acme-aurora-svelte-0.1.0.tgz";
+    expect(repoFromPackage(app(pin, "https://github.com/other/aurora"))).toBe(
+      "acme/aurora",
+    );
+  });
+
+  it.each([
+    { type: "git", url: "git+https://github.com/acme/aurora.git" },
+    { type: "git", url: "https://github.com/acme/aurora", directory: "x" },
+  ])("is the installed package's for a pin without one: %o", (repository) => {
+    expect(repoFromPackage(app("file:vendor/a.tgz", repository))).toBe(
+      "acme/aurora",
+    );
+  });
+
+  it("is asked for when nobody names it, with the list that needs no network", () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(main(["0.1.0", "0.2.0"], app("^0.1.0"))).toBe(2);
+    expect(said.mock.calls.join("\n")).toMatch(
+      /pass --repo <owner>\/aurora.*known-changes\.md/,
+    );
+  });
+});
 
 describe("the lines to act on", () => {
   it("names the pull request behind a line that is not stated", () => {

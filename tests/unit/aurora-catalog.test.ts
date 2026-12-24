@@ -197,7 +197,7 @@ describe("choose", () => {
         "  3. anything else → PearBowl",
         "     Why: Pears bruise.",
         "",
-        "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing fits? Read the table first; then 'When the library falls short' in that skill.",
+        "Next: aurora-skills component <Name>. A rule of a screen (what stays pinned, the room in a form, how a dialog closes) is no component: 'The screen rules' in the skill aurora-building-screens. Nothing here does the job? Then build nothing yet: 'When the library falls short' in that skill comes first.",
       ].join("\n"),
     );
   });
@@ -332,7 +332,7 @@ describe("component", () => {
     expect(run("component", "AppleCrat")).toBe(1);
     expect(out).toEqual([]);
     expect(err.join("\n")).toMatch(
-      /no component AppleCrat; the nearest are AppleCrate, AppleBag, \w+$/,
+      /no component AppleCrat; the nearest are AppleCrate, AppleBag, \w+\. Search by the job: aurora-skills choose /,
     );
   });
 
