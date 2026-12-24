@@ -35,12 +35,14 @@
         "date-field",
         "field-messages",
         "fieldset",
+        "field-group",
         "gate-line",
         "hero-field",
+        "money-field",
         "postcode-city"
       ],
       "look": "same",
-      "why": "They post, announce and go back with their form; a long gap name wraps where it ran out of its line."
+      "why": "They post, announce and go back with their form; a long gap name wraps where it ran out of its line, and a FieldGroup no longer widens the column it stands in."
     },
     {
       "components": ["date-field", "field", "iban-field"],
