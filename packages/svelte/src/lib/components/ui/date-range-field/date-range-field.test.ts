@@ -26,7 +26,17 @@ vi.mock("../../../a11y/announce", () => ({ announce }));
 if (typeof Element !== "undefined") {
   Object.defineProperty(Element.prototype, "animate", {
     configurable: true,
-    value: () => ({ finished: Promise.resolve(), cancel() {}, finish() {} }),
+    // Over at once: a sentence that fades is gone, and one that comes back is there.
+    value: () => {
+      const run = {
+        onfinish: null as (() => void) | null,
+        finished: Promise.resolve(),
+        cancel() {},
+        finish() {},
+      };
+      queueMicrotask(() => run.onfinish?.());
+      return run;
+    },
   });
 }
 
@@ -37,17 +47,11 @@ const field = (half: "from" | "to") =>
 const form = () => screen.getByTestId("form") as HTMLFormElement;
 const read = (id: string) => JSON.parse(screen.getByTestId(id).textContent!);
 const pair = () => screen.getByRole("group", { name: "Period" });
-/** The line under one half: what `aria-describedby` of its input reads, without a sentence that is on its way out. */
+/** The line under one half: what `aria-describedby` of its input reads. */
 const said = (half: "from" | "to") =>
   (field(half).getAttribute("aria-describedby") ?? "")
     .split(/\s+/)
-    .map((id) => {
-      const line = document.getElementById(id)?.cloneNode(true) as
-        | HTMLElement
-        | undefined;
-      for (const gone of line?.querySelectorAll('[aria-hidden="true"]') ?? []) gone.remove();
-      return line?.textContent ?? "";
-    })
+    .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ");
 
 async function settle() {
