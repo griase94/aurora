@@ -18,15 +18,17 @@ import Toaster, {
 import { toast as sonnerToast } from "svelte-sonner";
 import type { ToastFace } from "./face.js";
 import { besideColumn, followColumn } from "./place.js";
+import { roomOver } from "./modal-room.js";
 import { toast } from "./toast.js";
 import { undoToast } from "./undo-toast.js";
 import ToasterInRoot from "./ToasterInRoot.test.svelte";
 import { AURORA_CONTEXT_KEY, type AuroraContext } from "../_shared/aurora-context.js";
 import { createAuroraContext } from "../_shared/aurora-context.svelte.js";
+import { pushOpenModal, topModal } from "../overlay/modal-stack.js";
 import { resetPresentationQueries } from "../overlay/presentation.svelte.js";
 
 const { announceSpy } = vi.hoisted(() => ({ announceSpy: vi.fn() }));
-// The real announcer, watched: nothing under ui/toast may call it.
+// The real announcer, watched: only the Toaster may call it, and only over an open modal.
 vi.mock("../../../a11y/announce.js", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../../a11y/announce.js")>();
   return {
@@ -653,5 +655,104 @@ describe("stylesheet", () => {
     const reduced = css.slice(css.indexOf("prefers-reduced-motion: reduce"), css.indexOf("@keyframes"));
     expect(reduced).not.toContain("--undo-ms");
     expect(reduced.match(/[\w-]+(?=: [^;{}]+;)/g)).toEqual(["background-image", "animation-name"]);
+  });
+});
+
+describe("over an open modal", () => {
+  /** A modal surface as Dialog.Content stamps it, on the stack of open ones. */
+  function openModal(attrs: Record<string, string> = {}) {
+    const el = document.createElement("div");
+    for (const [k, v] of Object.entries({ "aria-modal": "true", ...attrs })) el.setAttribute(k, v);
+    document.body.append(el);
+    const off = pushOpenModal(el);
+    return () => {
+      off();
+      el.remove();
+    };
+  }
+  const regions = () => [...document.querySelectorAll('[data-slot="toaster"] [aria-live]')];
+  const voices = () => regions().map((r) => r.getAttribute("aria-live"));
+
+  it("a toast is spoken from inside the modal, once, and the list is silent", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    await settle();
+    announceSpy.mockClear();
+    const close = openModal();
+    toast.critical("Not saved", { description: "The connection was lost." });
+    await settle();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Not saved. The connection was lost.", {
+      from: topModal(),
+      politeness: "assertive",
+    });
+    expect(voices().length).toBeGreaterThan(1);
+    expect(new Set(voices())).toEqual(new Set(["off"]));
+    close();
+    // The list has its voice back, each region the one it had.
+    expect(voices()).toContain("polite");
+    expect(voices()).toContain("assertive");
+    expect(voices()).not.toContain("off");
+  });
+
+  it("a toast that stood there before the modal opened is not read again; one that changes is", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    const id = toast("Uploading");
+    await settle();
+    announceSpy.mockClear();
+    const close = openModal();
+    await settle();
+    expect(announceSpy).not.toHaveBeenCalled();
+    toast.update(id, { message: "Uploaded" });
+    await settle();
+    expect(announceSpy).toHaveBeenCalledExactlyOnceWith("Uploaded", { from: topModal(), politeness: "polite" });
+    close();
+  });
+
+  it("a toast raised as the modal closes belongs to the page: the list speaks it", async () => {
+    stubMatchMedia();
+    render(Toaster);
+    await settle();
+    announceSpy.mockClear();
+    const close = openModal();
+    toast.success("Saved");
+    close();
+    await settle();
+    expect(announceSpy).not.toHaveBeenCalled();
+    expect(voices()).not.toContain("off");
+  });
+
+  /** A surface with a layout, which jsdom does not give it. */
+  function surface(data: Record<string, string>, width: number, height: number, footer = 0) {
+    const el = document.createElement("div");
+    Object.assign(el.dataset, data);
+    Object.defineProperties(el, { offsetWidth: { value: width }, offsetHeight: { value: height } });
+    if (footer) {
+      const foot = document.createElement("div");
+      foot.dataset.slot = data.slot!.replace("content", "footer");
+      Object.defineProperty(foot, "offsetHeight", { value: footer });
+      el.append(foot);
+    }
+    return el;
+  }
+  const phone = { width: 390, height: 844 };
+  const desktop = { width: 1440, height: 900 };
+  const onPhone = { compact: true, end: true, top: false, inset: 24 };
+  const atEnd = { compact: false, end: true, top: false, inset: 24 };
+  const docked = { slot: "dialog-content", presentation: "docked" };
+  const side = (s: string) => ({ slot: "sheet-content", presentation: "sheet", side: s });
+
+  it.each([
+    ["on a docked dialog", surface(docked, 390, 300, 92), onPhone, phone, { bottom: 300, end: 0 }],
+    ["above the footer of one that leaves no room", surface(docked, 390, 760, 92), onPhone, phone, { bottom: 92, end: 0 }],
+    ["above the footer of a side sheet on a phone", surface(side("end"), 342, 844, 140), onPhone, phone, { bottom: 140, end: 0 }],
+    ["beside a sheet at the same side", surface(side("end"), 384, 900, 80), atEnd, desktop, { bottom: 0, end: 400 }],
+    ["above its footer where nothing fits beside it", surface(side("end"), 512, 900, 80), atEnd, { width: 800, height: 900 }, { bottom: 80, end: 0 }],
+    ["where it is, beside a sheet at the other side", surface(side("start"), 384, 900, 80), atEnd, desktop, null],
+    ["where it is, clear of a bottom sheet in the middle", surface(side("bottom"), 640, 300, 80), atEnd, desktop, null],
+    ["on a bottom sheet it would touch", surface(side("bottom"), 640, 300, 80), { ...atEnd, end: false }, desktop, { bottom: 300, end: 0 }],
+    ["where it is, over a centred dialog", surface({ slot: "dialog-content", presentation: "centered" }, 520, 400, 80), atEnd, desktop, null],
+  ] as const)("the stack stands %s", (_, el, place, frame, room) => {
+    expect(roomOver(el, place, frame)).toEqual(room);
   });
 });

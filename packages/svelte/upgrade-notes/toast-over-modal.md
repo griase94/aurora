@@ -1,0 +1,46 @@
+# A toast over an open dialog keeps clear of its buttons, and is heard
+
+- On a phone a toast covered the button row of an open dialog or sheet until it left. The stack
+  now stands on the docked surface, or above its footer where the surface leaves no room; on a
+  wide window it stands beside a sheet at the same side. When the surface closes it drops back.
+- Over an open modal a toast is spoken from inside the modal: VoiceOver ignores the toast list
+  there.
+- The label of a toast's action wraps inside the toast.
+- Do: drop a `--au-toast-inset` that was set to clear a dialog's footer. The bar of the page
+  itself keeps its inset.
+- Check: raise a toast while a dialog stays open, on a phone.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["toast"],
+      "look": "changed",
+      "was": "A toast raised while a dialog or a sheet was open lay over its buttons.",
+      "now": "It stands on the docked surface, beside a side sheet, or above the footer.",
+      "keep": {
+        "none": "defect",
+        "why": "The dialog's act lay under the toast until the toast left."
+      },
+      "story": "components-feedback-toast--over-modal",
+      "design": ["overlays", "status"]
+    },
+    {
+      "components": ["toast"],
+      "look": "changed",
+      "was": "The label of a toast's action ran out of the toast when it was longer than one line.",
+      "now": "It wraps inside the toast.",
+      "keep": {
+        "none": "defect",
+        "why": "The end of the label was cut."
+      },
+      "design": ["status"]
+    },
+    {
+      "components": ["overlay"],
+      "look": "same",
+      "why": "The stack of open modals tells who asks when one opens or closes."
+    }
+  ]
+}
+```

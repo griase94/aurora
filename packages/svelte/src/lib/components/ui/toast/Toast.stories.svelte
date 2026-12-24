@@ -7,6 +7,7 @@
 	import ToastSpecimen from "./ToastSpecimen.svelte";
 	import { Button } from "../button/index.js";
 	import * as Dialog from "../dialog/index.js";
+	import * as Sheet from "../sheet/index.js";
 	import { PageShell } from "../page-shell/index.js";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
@@ -256,10 +257,39 @@
 </Story>
 
 <!-- A toast stays pressable over an open modal, and pressing it leaves the
-     modal open. Real modal. -->
-<Story name="Over a modal" exportName="OverModal" tags={["!dev"]}>
-	{#snippet template()}
+     modal open. It never covers the modal's act: it stands on a docked dialog,
+     beside a sheet, or above the footer of one that fills the window. Real
+     modals; the arg takes the other surface. -->
+<Story
+	name="Over a modal"
+	exportName="OverModal"
+	tags={["!dev"]}
+	args={{ surface: "dialog" }}
+	argTypes={{ surface: { control: "inline-radio", options: ["dialog", "sheet"] } }}
+>
+	{#snippet template(args)}
 		<Toaster />
+		{#if args.surface === "sheet"}
+			<Sheet.Root bind:open={overOpen} onOpenChange={(o) => o && startExport()}>
+				<Sheet.Trigger>
+					{#snippet child({ props })}<Button {...props} variant="secondary">Edit member</Button>{/snippet}
+				</Sheet.Trigger>
+				<Sheet.Content>
+					<Sheet.Header>
+						<Sheet.Title>Edit member</Sheet.Title>
+						<Sheet.Description>An export started earlier finishes while this sheet is open.</Sheet.Description>
+					</Sheet.Header>
+					<Sheet.Body>
+						<p class="text-body m-0 text-ink-700">Downloaded {downloads} {downloads === 1 ? "time" : "times"}</p>
+					</Sheet.Body>
+					<Sheet.Footer>
+						<Sheet.Close>
+							{#snippet child({ props })}<Button {...props} size="cta">Done</Button>{/snippet}
+						</Sheet.Close>
+					</Sheet.Footer>
+				</Sheet.Content>
+			</Sheet.Root>
+		{:else}
 		<Dialog.Root bind:open={overOpen} onOpenChange={(o) => o && startExport()}>
 			<Dialog.Trigger>
 				{#snippet child({ props })}<Button {...props} variant="secondary">Edit member</Button>{/snippet}
@@ -277,6 +307,7 @@
 				</Dialog.Footer>
 			</Dialog.Content>
 		</Dialog.Root>
+		{/if}
 	{/snippet}
 </Story>
 

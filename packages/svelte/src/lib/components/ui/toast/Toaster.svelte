@@ -101,6 +101,9 @@
 	export const TOAST_BOTTOM_OFFSET =
 		"calc(max(env(safe-area-inset-bottom, 0px), 1rem) + var(--au-toast-inset, var(--toaster-inset, max(var(--au-app-shell-inset-bottom, 0px), var(--au-selection-bar-dock-h, 0px) + 1rem - max(env(safe-area-inset-bottom, 0px), 1rem)))) + var(--_au-toast-kb, 0px))";
 
+	/** svelte-sonner's own distance from the window's edge outside a compact box, in px. */
+	const TOAST_EDGE = 24;
+
 	/** The default lifetime the Toaster hands svelte-sonner (a toast sets its own). */
 	export const TOASTER_DURATION = TOAST_SHORT_MS;
 
@@ -163,6 +166,8 @@ on-screen keyboard on a coarse pointer.
 	import { lendToastLifetimes } from "./lifetime.js";
 	import { TOAST_FACE } from "./face.js";
 	import { followColumn } from "./place.js";
+	import { followModal, type ModalRoom } from "./modal-room.js";
+	import { speakInModal } from "./modal-speech.js";
 	import { attachToaster, markClosePress } from "./toast.js";
 	import Loader2Icon from "@lucide/svelte/icons/loader-2";
 	import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
@@ -244,11 +249,28 @@ on-screen keyboard on a coarse pointer.
 	$effect(() => {
 		if (besideThePage && showing) return followColumn(dir, (inset) => (endInset = inset));
 	});
+	// Clear of an open modal: on top of a docked one, beside a sheet at the same
+	// side, else above its footer. Before the list is drawn, so a new toast does
+	// not travel from the place it would have had without the modal.
+	let room = $state<ModalRoom | null>(null);
+	$effect.pre(() => {
+		if (!active || specimen || !showing) return;
+		const place = {
+			compact,
+			end: position.endsWith("-end"),
+			top: !compact && position.startsWith("top"),
+			inset: (besideThePage ? endInset : null) ?? TOAST_EDGE,
+		};
+		return followModal(place, (next) => (room = next));
+	});
+	const end = $derived(room?.end || (besideThePage && endInset !== null ? endInset : 0));
 	const offset = $derived({
-		bottom: TOAST_BOTTOM_OFFSET,
-		...(besideThePage && endInset !== null
-			? { [dir === "rtl" ? "left" : "right"]: `${endInset}px` }
-			: {}),
+		bottom: room?.bottom ? `calc(${room.bottom}px + 1rem + var(--_au-toast-kb, 0px))` : TOAST_BOTTOM_OFFSET,
+		...(end ? { [dir === "rtl" ? "left" : "right"]: `${end}px` } : {}),
+	});
+	// Heard over an open modal, once.
+	$effect(() => {
+		if (active && !specimen && ref) return speakInModal(ref);
 	});
 	// The old tab bar showed in a compact box only.
 	const style = $derived(
@@ -440,6 +462,13 @@ on-screen keyboard on a coarse pointer.
 	@media (pointer: coarse) {
 		:global([data-slot="toaster"]) {
 			--_au-toast-kb: var(--kb-inset, 0px);
+		}
+	}
+	/* A modal that opens under a toast, or leaves, moves the stack: it travels
+	   with the surface instead of jumping. */
+	@media (prefers-reduced-motion: no-preference) {
+		:global([data-slot="toaster"] [data-sonner-toaster]) {
+			transition: bottom var(--dur-overlay) var(--ease-out-expo);
 		}
 	}
 	/*
@@ -643,9 +672,15 @@ on-screen keyboard on a coarse pointer.
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-slot="toast-action"]) {
 		position: relative;
 		flex: none;
-		height: 28px;
+		/* A label longer than the toast wraps inside it. */
+		max-width: 100%;
+		min-height: 28px;
+		height: auto;
 		margin-block: var(--_au-toast-pull);
-		padding-inline: 10px;
+		padding: 4px 10px;
+		line-height: 20px;
+		text-align: start;
+		overflow-wrap: anywhere;
 		border: 0;
 		border-radius: var(--radius-control);
 		font: inherit;

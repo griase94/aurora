@@ -130,7 +130,9 @@ does: by default a failure stays until closed. `onUndo` and `onExpire` exclude
 each other and each fire at most once.
 
 **Over a modal.** A toast stays pressable over an open Dialog or Sheet, and a
-press on it never closes the modal.
+press on it never closes the modal. It never covers the way out either: the
+stack stands on a docked dialog or bottom sheet, beside a side sheet, and above
+the footer of a surface that leaves no room.
 
 <Canvas of={Stories.OverModal} sourceState="none" withToolbar={false} />
 
@@ -168,7 +170,7 @@ Exactly **one** `<Toaster>` per document: a second logs a warning in
 development and renders nothing. Each toast is announced once, by the toast
 list's own live region: politely, or assertively for `critical` toasts and
 toasts with `important`. The toast functions announce nothing of their own, so
-nothing is read twice, and an update that changes a toast's text is read from
+nothing is read twice, and outside a modal an update that changes a toast's text is read from
 the toast itself. Toasts never take focus on arrival. Alt+T moves focus to the stack; keyboard focus in
 the stack fans the deck out and holds every timer, Escape lets go, and when the
 focused toast leaves, focus moves to the next toast or back to where it came
@@ -181,7 +183,11 @@ How the lifetimes meet WCAG 2.2.1 is on the
 Every toast can be closed by hand, and its close X and action are 44px
 targets on a coarse pointer. Anything undoable also has a way back that does
 not depend on catching the toast. Swipe to dismiss follows the inline end in
-RTL. Under an open modal the toasts stay in the accessibility tree.
+RTL.
+
+Under an open modal the toasts stay in the accessibility tree. VoiceOver ignores
+live regions outside a modal, so while one is open the Toaster speaks a toast's
+title and description from inside it, and the list itself is silent.
 
 <KitKnownGaps />
 
