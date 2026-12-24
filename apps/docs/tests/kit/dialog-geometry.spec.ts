@@ -18,6 +18,9 @@
  * - the X: its centre lies on the centre of the title's first line, in the
  *   Dialog and on every side of the Sheet, and on the badge's centre in a
  *   ConfirmDialog, in a tall window and in a low one;
+ * - an icon tile beside the title: its centre and the X's lie on the title's
+ *   first line beside a title alone, on the middle of title and description
+ *   beside both, in dialogs and sheets; larger text sends the title under it;
  * - drag to dismiss: on the Drag story a 120 px pull on the grabber closes
  *   the dialog with reason drag, a slow 40 px pull settles it back, and the
  *   grabber policy `none` takes the grabber away;
@@ -31,6 +34,11 @@ import { storyUrl } from "./_helpers/story-url";
 const LONG_FORM = "components-overlays-dialog--long-form";
 const PLAYGROUND = "components-overlays-dialog--playground";
 const DRAG = "components-overlays-dialog--drag";
+const DRAG_CHOICES = "components-overlays-dialog--drag-choices";
+const ICON_TILES = [
+  "components-overlays-dialog--icon-tile",
+  "components-overlays-sheet--icon-tile",
+];
 const PRESENTATIONS = "components-overlays-dialog--presentations";
 const SHORT_VIEWPORT = "components-overlays-dialog--short-viewport";
 const CONFIRM = "components-overlays-confirmdialog--playground";
@@ -197,6 +205,153 @@ test.describe("Dialog focus not obscured", () => {
       }
     });
   }
+});
+
+test.describe("Icon tile beside the title", () => {
+  /** Every open surface with a leading part, in px from the centre of the title's first line. */
+  const leads = (page: Page) =>
+    page
+      .locator('[data-overlay-surface]:has([data-slot="overlay-head-lead"])')
+      .evaluateAll((surfaces) =>
+        surfaces.map((surface) => {
+          const lineOf = (slot: string) => {
+            const el = surface.querySelector(`[data-slot$="-${slot}"]`);
+            if (!el) return null;
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const r = range.getClientRects()[0]!;
+            return {
+              top: r.top,
+              middle: r.top + r.height / 2,
+              bottom: r.bottom,
+            };
+          };
+          const middle = (selector: string) => {
+            const r = surface.querySelector(selector)!.getBoundingClientRect();
+            return r.top + r.height / 2;
+          };
+          const title = lineOf("title")!;
+          const text = lineOf("description");
+          const lead = surface
+            .querySelector('[data-slot="overlay-head-lead"]')!
+            .firstElementChild!.getBoundingClientRect();
+          const words = surface
+            .querySelector('[data-slot="overlay-head-text"]')!
+            .getBoundingClientRect();
+          return {
+            name: surface.textContent!.trim().slice(0, 40),
+            short: surface.hasAttribute("data-short"),
+            described: !!text,
+            size: lead.height,
+            x: middle("[data-overlay-close]") - title.middle,
+            tile: lead.top + lead.height / 2 - title.middle,
+            toText: text ? text.bottom - title.middle : 0,
+            gap: Math.max(words.left - lead.right, lead.left - words.right),
+            wide: surface.scrollWidth - surface.clientWidth,
+          };
+        }),
+      );
+
+  for (const width of [320, 390, 1440])
+    test(`tile, title and X stand on one line at ${width}`, async ({
+      page,
+    }) => {
+      for (const story of ICON_TILES) {
+        await open(page, storyUrl(story), width, 900);
+        await expect(
+          page.locator('[data-slot="overlay-head-lead"]').first(),
+        ).toBeVisible();
+        const all = await leads(page);
+        expect(all.length).toBeGreaterThanOrEqual(4);
+        expect(all.some((l) => l.described)).toBe(true);
+        expect(all.some((l) => !l.described)).toBe(true);
+        for (const l of all) {
+          const at = `${story}: ${l.name}`;
+          expect(l.size, `${at}: size`).toBeCloseTo(l.short ? 32 : 40, 0);
+          expect(Math.abs(l.x), `${at}: X`).toBeLessThanOrEqual(1);
+          expect(l.gap, `${at}: gap`).toBeCloseTo(12, 0);
+          expect(l.wide, `${at}: overflow`).toBeLessThanOrEqual(0);
+          if (!l.described)
+            expect(Math.abs(l.tile), `${at}: tile`).toBeLessThanOrEqual(1);
+          else {
+            // Below the title's line, never below the description's first.
+            expect(l.tile, `${at}: tile`).toBeGreaterThan(0);
+            expect(l.tile, `${at}: tile`).toBeLessThan(l.toText);
+          }
+        }
+      }
+    });
+
+  test("at twice the text size the title goes under the tile and keeps the full measure", async ({
+    page,
+  }) => {
+    await open(page, storyUrl(ICON_TILES[0]!), 390, 900);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    const surface = page
+      .locator('[data-overlay-surface]:has([data-slot="overlay-head-lead"])')
+      .first();
+    const lead = (await surface
+      .locator('[data-slot="overlay-head-lead"]')
+      .boundingBox())!;
+    const words = (await surface
+      .locator('[data-slot="overlay-head-text"]')
+      .boundingBox())!;
+    expect(words.y).toBeGreaterThanOrEqual(lead.y + lead.height);
+    expect(words.x).toBeCloseTo(lead.x, 0);
+  });
+});
+
+test.describe("A grabber that only gives way", () => {
+  const start = async (page: Page) => {
+    await open(page, storyUrl(DRAG_CHOICES), 390, 844);
+    await page.getByRole("button", { name: 'dragToDismiss="resist"' }).click();
+    const dialog = page.getByRole("dialog", { name: "New customer" }).last();
+    await dialog.getByLabel("Name").fill("Kranich Café");
+    const rest = async () => (await dialog.boundingBox())!.y;
+    await expect
+      .poll(async () => {
+        const a = await rest();
+        await page.waitForTimeout(80);
+        return Math.abs((await rest()) - a);
+      })
+      .toBeLessThan(0.1);
+    const grabber = (await dialog
+      .locator('[data-slot="dialog-grabber"]')
+      .boundingBox())!;
+    return { dialog, rest, x: grabber.x + grabber.width / 2, y: grabber.y + 8 };
+  };
+
+  test("a long pull moves it by less than 24 px, and it springs back with what was typed", async ({
+    page,
+  }) => {
+    const { dialog, rest, x, y } = await start(page);
+    const before = await rest();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 300, { steps: 6 });
+    const pulled = (await rest()) - before;
+    expect(pulled).toBeGreaterThan(12);
+    expect(pulled).toBeLessThan(24);
+    await page.mouse.up();
+    await expect
+      .poll(async () => Math.abs((await rest()) - before))
+      .toBeLessThan(0.5);
+    await expect(dialog.getByLabel("Name")).toHaveValue("Kranich Café");
+  });
+
+  test("under reduced motion a pull moves nothing", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { dialog, rest, x, y } = await start(page);
+    const before = await rest();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 200, { steps: 4 });
+    expect(Math.abs((await rest()) - before)).toBeLessThan(0.5);
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+  });
 });
 
 test.describe("Overlay edges", () => {
