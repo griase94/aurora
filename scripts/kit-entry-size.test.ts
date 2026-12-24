@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { fileTempRoot } from "../tests/_helpers/temp-root";
+import { fileTempRoot } from "../tests/_helpers/temp-root.js";
 import { publicEntries } from "./aurora-entries.mjs";
 import {
   FLOOR,
