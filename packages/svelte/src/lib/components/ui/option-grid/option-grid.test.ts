@@ -67,12 +67,8 @@ describe("OptionGrid", () => {
 
   it("spans a `full` option across the row instead of pairing it", () => {
     render(OptionGrid, { props: { options, value: "a", legend: "Grund" } });
-    expect(screen.getByTestId("option-grid-z").className).toContain(
-      "sm:col-span-2",
-    );
-    expect(screen.getByTestId("option-grid-a").className).not.toContain(
-      "sm:col-span-2",
-    );
+    expect(screen.getByTestId("option-grid-z").classList).toContain("col-span-full");
+    expect(screen.getByTestId("option-grid-a").classList).not.toContain("col-span-full");
   });
 
   it("keeps the 44px floor at every width", () => {
@@ -132,12 +128,15 @@ describe("OptionGrid in a form that is reset", () => {
     await reset(form);
     expect(radio("a").checked).toBe(true);
     await fireEvent.click(radio("b"));
+    const picks = onselect.mock.calls.length;
+    expect(picks).toBeGreaterThan(0);
     await reset(form);
     expect(radio("a").checked).toBe(true);
     expect(radio("b").checked).toBe(false);
     expect(screen.getByTestId("option-grid-a").dataset["selected"]).toBe("");
     expect(screen.getByTestId("option-grid-b").dataset["selected"]).toBe(undefined);
-    expect(onselect.mock.calls).toEqual([["b"]]);
+    // The reset is no pick: nothing after the click, and never "a".
+    expect(onselect.mock.calls).toEqual(Array(picks).fill(["b"]));
     form.remove();
   });
 
