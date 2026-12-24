@@ -1,0 +1,7 @@
+{
+  "why": "The popover's surface moved into a file that loads once the page runs. This size counts it as well; what a page loads before it runs shrinks by 5 to 26 KB.",
+  "entries": {
+    "date-field": 6923,
+    "list-query": 11218
+  }
+}
