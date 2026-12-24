@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { provideAurora } from '../_shared/aurora-context.js';
 	import { DateField } from '../date-field/index.js';
-	import { Field } from '../field/index.js';
+	import * as Field from '../field/index.js';
 	import { Input } from '../input/index.js';
 	import { MoneyField } from '../money-field/index.js';
 	import { PostcodeCity } from '../postcode-city/index.js';
