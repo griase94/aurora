@@ -126,7 +126,7 @@ describe("check-handbook-budgets", () => {
 
   // The preview entry is a baseline plus room (apps/docs/site-budgets.json):
   // padded to sizes either side of that budget, read from the real file.
-  const previewJs = readBaselines(resolve(".")).handbook.previewJs.bytes;
+  const previewJs = readBaselines(resolve(".")).handbook.previewJs.bytes!;
   const padded = (bytes: number) =>
     `/*${"x".repeat(bytes - "var x=1;".length - 4)}*/`;
 
@@ -143,7 +143,9 @@ describe("check-handbook-budgets", () => {
     const bytes = grown(previewJs) + 1;
     const r = run(build({}, padded(bytes)));
     expect(r.code).toBe(1);
-    expect(r.out).toContain(`"handbook.previewJs": {"bytes":${bytes}}`);
+    expect(r.out).toContain(
+      `"handbook.previewJs": {"bytes":${bytes},"why":"${bytes} + 10 %: <`,
+    );
     expect(r.out).toContain("apps/docs/site-budgets.json");
   });
 });

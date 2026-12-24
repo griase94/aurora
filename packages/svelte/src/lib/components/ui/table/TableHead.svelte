@@ -88,6 +88,7 @@
 	bind:this={ref}
 	scope="col"
 	data-slot="table-head"
+	data-row-cell
 	data-align={at}
 	data-numeric={numeric ? "" : undefined}
 	data-pin={pin}
