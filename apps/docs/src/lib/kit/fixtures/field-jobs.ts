@@ -13,12 +13,22 @@ export interface FieldJob {
   technician: string | null;
   status: { label: string; tone: Tone };
   cents: number;
+  customer: string;
+  contract: string;
 }
 
 const UNASSIGNED = { label: "No technician", tone: "warn" } as const;
 const PLANNED = { label: "Planned", tone: "info" } as const;
 const LATE = { label: "Late", tone: "critical" } as const;
 const PARTS = { label: "Parts ordered", tone: "neutral" } as const;
+
+const OWNERS: Record<string, string> = {
+  "Mill Road": "Mill Road Housing",
+  "Harbour Court": "Harbour Court management",
+  "Orchard Road": "Orchard Road Nursery",
+  "Station Square": "Station Square Offices",
+  "Garden Street": "Garden Street Bakery",
+};
 
 const row = (
   id: number,
@@ -28,7 +38,18 @@ const row = (
   technician: string | null,
   status: FieldJob["status"],
   cents: number,
-): FieldJob => ({ id, title, site, due, technician, status, cents });
+): FieldJob => ({
+  id,
+  title,
+  site,
+  due,
+  technician,
+  status,
+  cents,
+  // A street has one owner here, and a planned visit belongs to a care plan.
+  customer: OWNERS[site.replace(/ \d+$/, "")] ?? "Private customer",
+  contract: status === PLANNED ? "Care plan, yearly" : "Repairs, by the hour",
+});
 
 export const FIELD_JOBS: FieldJob[] = [
   row(

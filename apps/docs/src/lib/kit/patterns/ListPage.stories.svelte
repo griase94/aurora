@@ -4,6 +4,10 @@
 	import type { KitParameters } from "../kit-parameters";
 	import Stage from "../handbuch/Stage.svelte";
 	import DoDont from "../handbuch/DoDont.svelte";
+	import LookCompare from "../handbuch/LookCompare.svelte";
+	import type { KitTheme } from "../handbuch/frame";
+	import FrameDemo from "../stand-ins/FrameDemo.svelte";
+	import { FIELD_BRAND, FIELD_NAV } from "../../../../../../packages/svelte/src/lib/components/ui/side-nav/demo-field-service-nav.js";
 	import { PageShell } from "@aurora/svelte/page-shell";
 	import QueryScreen from "../list-query/QueryScreen.svelte";
 	import { ListHead, type ListHeadState } from "@aurora/svelte/list-toolbar";
@@ -59,6 +63,14 @@
 		offen: OFFEN.has(m.id),
 	}));
 	const PAGE_SIZE = 7;
+
+	/** What a list page can do with the room of a very wide window. */
+	const ROOMS = [
+		{ value: "figures", note: "The key figures stand beside the rows; the rest stays free." },
+		{ value: "record", note: "A row opens its record beside the list, where the figures stood; the rows keep their place." },
+		{ value: "columns", note: "The rows become a table that shows every column." },
+	] as const;
+	const ULTRAWIDE = { label: "Ultra-wide, 3440 px, drawn from edge to edge", width: 3440, height: 1440, whole: true };
 
 	const IMPORT_LINE = 'The parts: PageShell · ListHead · FilterChips · EntityRow · Pagination';
 
@@ -510,6 +522,40 @@
 			<PageShell width="list"><QueryScreen kind="inbox" search="?kategorie=Bewirtung" cap={4} rail searchLabel="Auslagen durchsuchen (mit Leiste)" /></PageShell>
 		</div>
 	</div>
+</Story>
+
+<!-- The values part only from a 140rem window: open this one at 3440 px. -->
+<Story
+	name="Wide window"
+	exportName="WideWindow"
+	parameters={{ layout: "fullscreen" }}
+	argTypes={{ room: { control: "inline-radio", options: ROOMS.map((o) => o.value) }, opened: { control: "boolean" } } as never}
+	args={{ room: "record", opened: true } as never}
+>
+	{#snippet template(args, ctx)}
+		{@const a = args as unknown as { room: (typeof ROOMS)[number]["value"]; opened: boolean }}
+		<FrameDemo
+			items={FIELD_NAV}
+			logo={FIELD_BRAND}
+			theme={String(ctx.globals.theme)}
+			keyFigures
+			room={a.room}
+			page={a.room === "record" && a.opened ? "record" : "list"}
+		/>
+	{/snippet}
+</Story>
+
+<Story name="Wide window compared" exportName="WideWindowCompared" tags={["!dev"]} parameters={{ layout: "padded" }}>
+	{#snippet template(_args, ctx)}
+		<LookCompare
+			storyId={ctx.id.replace(/-compared$/, "")}
+			arg="room"
+			options={ROOMS}
+			screens={[ULTRAWIDE]}
+			theme={ctx.globals.theme as KitTheme}
+			ask={ctx.viewMode === "docs"}
+		/>
+	{/snippet}
 </Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>

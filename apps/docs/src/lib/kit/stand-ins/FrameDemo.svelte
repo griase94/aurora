@@ -20,9 +20,11 @@
 	import { StatCard, StatCardStrip } from "@aurora/svelte/stat-card";
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
+	import * as Table from "@aurora/svelte/table";
 	import Bell from "@lucide/svelte/icons/bell";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Search from "@lucide/svelte/icons/search";
+	import X from "@lucide/svelte/icons/x";
 	import { FIELD_COSTS, FIELD_JOBS, FIELD_NOTES } from "../fixtures/field-jobs";
 
 	interface Props {
@@ -39,10 +41,15 @@
 		scrolled?: boolean;
 		/** The list page leads with key figures, in a ListHead that can dock them beside the rows. */
 		keyFigures?: boolean;
+		/**
+		 * What the list page does with the room of a very wide window (from 140rem): key figures beside the rows,
+		 * the opened record in their place, or a table with every column. Narrower, the three are the same page.
+		 */
+		room?: "figures" | "record" | "columns";
 		/** The props of the frame that the story is about. */
 		look?: Partial<AppShellProps>;
 	}
-	let { items, logo, page = "list", brand = "aurora", theme = "Light", pinned = false, scrolled = false, keyFigures = false, look = {} }: Props =
+	let { items, logo, page = "list", brand = "aurora", theme = "Light", pinned = false, scrolled = false, keyFigures = false, room = "figures", look = {} }: Props =
 		$props();
 
 	const ORIGIN = "https://app.example.test";
@@ -57,8 +64,11 @@
 	let frame = $state<HTMLElement | null>(null);
 	const url = $derived(followed ?? new URL(page === "record" ? "/jobs/open/1042" : "/jobs/open", ORIGIN));
 	const job = $derived(FIELD_JOBS.find((j) => url.pathname === `/jobs/open/${j.id}`));
-	const title = $derived(job?.title ?? (url.pathname === "/jobs/open" ? "Open jobs" : (matchNav(items, url).current?.label ?? "Jobs")));
+	const title = $derived((beside ? undefined : job?.title) ?? (beside || url.pathname === "/jobs/open" ? "Open jobs" : (matchNav(items, url).current?.label ?? "Jobs")));
 	const wide = $derived(width >= 640);
+	const veryWide = $derived(width >= 2240);
+	/** The job that is open beside the list: the page stays the list, and the address is the job's. */
+	const beside = $derived(room === "record" && veryWide ? job : undefined);
 
 	/** The scroller of the page: main, or the document. */
 	const scroller = () => (look.scroll === "main" ? frame?.querySelector("main") : document.scrollingElement);
@@ -67,8 +77,16 @@
 		const href = (e.target as Element).closest("a[href]")?.getAttribute("href");
 		if (!href || e.defaultPrevented || /^https?:/.test(href) || href.startsWith("#")) return;
 		e.preventDefault();
+		const stays = room === "record" && veryWide && href.startsWith("/jobs/open");
 		followed = new URL(href, ORIGIN);
-		scroller()?.scrollTo({ top: 0 });
+		if (!stays) scroller()?.scrollTo({ top: 0 });
+	}
+
+	/** Closes the pane and hands focus back to the row it was opened from. */
+	function closePane() {
+		const row = frame?.querySelector<HTMLElement>("[data-open-beside] a[href]");
+		followed = new URL("/jobs/open", ORIGIN);
+		row?.focus();
 	}
 
 	/** Puts the green brand on the frame, in the mode the preview shows. */
@@ -133,7 +151,7 @@
 
 {#snippet listPage()}
 	{#if keyFigures}
-		<ListHead {title} meta={jobsMeta} primary={wide ? listActions : undefined} kpi={jobFigures} children={jobList} />
+		<ListHead {title} meta={jobsMeta} primary={wide ? listActions : undefined} kpi={beside ? undefined : jobFigures} children={room === "columns" && veryWide ? jobTable : jobList} />
 	{:else}
 		<PageHeader {title} description="Everything that still needs a visit, the next one first." actions={wide ? listActions : undefined} meta={jobsMeta} />
 		{@render jobList()}
@@ -152,9 +170,120 @@
 				<StatusPill tone={row.status.tone}>{row.status.label}</StatusPill>
 				<Money valueInCents={row.cents} class="text-lead font-semibold" />
 			{/snippet}
-			<EntityRow role="listitem" title={row.title} href="/jobs/open/{row.id}" meta={facts} trailing={figures} />
+			{@const open = beside?.id === row.id}
+			<EntityRow
+				role="listitem"
+				title={row.title}
+				href="/jobs/open/{row.id}"
+				ariaLabel={open ? `${row.title}, open beside the list` : undefined}
+				data-open-beside={open ? "" : undefined}
+				class={open ? "bg-(--au-selected-tint)" : undefined}
+				meta={facts}
+				trailing={figures}
+			/>
 		{/each}
 	</EntityList>
+{/snippet}
+
+{#snippet jobTable()}
+	<Table.Root aria-label={title}>
+		<Table.Header>
+			<Table.Row>
+				<Table.Head>Job</Table.Head>
+				<Table.Head>Number</Table.Head>
+				<Table.Head>Customer</Table.Head>
+				<Table.Head>Site</Table.Head>
+				<Table.Head>Appointment</Table.Head>
+				<Table.Head>Technician</Table.Head>
+				<Table.Head>Contract</Table.Head>
+				<Table.Head>Status</Table.Head>
+				<Table.Head numeric>Amount</Table.Head>
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each FIELD_JOBS as row (row.id)}
+				<Table.Row>
+					<Table.RowHeader href="/jobs/open/{row.id}">{row.title}</Table.RowHeader>
+					<Table.Cell>{row.id}</Table.Cell>
+					<Table.Cell>{row.customer}</Table.Cell>
+					<Table.Cell>{row.site}</Table.Cell>
+					<Table.Cell>{row.due}</Table.Cell>
+					<Table.Cell>{row.technician ?? "Not assigned"}</Table.Cell>
+					<Table.Cell>{row.contract}</Table.Cell>
+					<Table.Cell><StatusPill tone={row.status.tone}>{row.status.label}</StatusPill></Table.Cell>
+					<Table.Cell numeric><Money valueInCents={row.cents} class="font-semibold" /></Table.Cell>
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+{/snippet}
+
+{#snippet jobFacts(row: (typeof FIELD_JOBS)[number])}
+	<FactsTable
+		rows={[
+			{ label: "Job", value: String(row.id), variant: "num" },
+			{ label: "Customer", value: row.customer },
+			{ label: "Site", value: row.site },
+			{ label: "Technician", value: row.technician ?? "Not assigned" },
+			{ label: "Appointment", value: row.due },
+			{ label: "Contract", value: row.contract },
+		]}
+	/>
+{/snippet}
+
+{#snippet jobNotes()}
+	<ul class="flex flex-col gap-4">
+		{#each FIELD_NOTES as note (note.when)}
+			<li class="max-w-prose text-sm text-(--au-ink-2)">
+				<p class="text-(--au-ink-3)"><span class="font-medium text-(--au-ink-1)">{note.who}</span>, {note.when}</p>
+				<p>{note.what}</p>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#snippet jobCosts()}
+	<ul class="flex flex-col gap-2 text-sm text-(--au-ink-2)">
+		{#each FIELD_COSTS as cost (cost.what)}
+			<li class="flex justify-between gap-4"><span>{cost.what}</span><Money valueInCents={cost.cents} /></li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#snippet pane()}
+	{#if beside}
+		<aside
+			aria-labelledby="job-pane-title"
+			class="sticky top-6 flex max-h-[calc(100dvh-8rem)] flex-col gap-6 overflow-y-auto rounded-(--au-radius-surface) bg-(--au-surface-raised) p-(--au-card-pad) shadow-(--au-elev-1)"
+		>
+			<header class="flex flex-col gap-4">
+				<div class="flex items-start justify-between gap-4">
+					<div class="min-w-0">
+						<h2 id="job-pane-title" class="text-title font-semibold text-balance text-(--au-ink-1)">{beside.title}</h2>
+						<p class="mt-1 text-sm text-(--au-ink-3)">{beside.site}, {beside.due}</p>
+					</div>
+					<Button size="icon" variant="ghost" class="-me-2 -mt-2" aria-label="Close the job" onclick={closePane}><X /></Button>
+				</div>
+				<div class="flex flex-wrap items-center justify-between gap-4">
+					<StatusPill size="md" tone={beside.status.tone}>{beside.status.label}</StatusPill>
+					<Money valueInCents={beside.cents} class="text-title font-semibold" />
+				</div>
+				<div class="flex gap-2">
+					<Button>Complete job</Button>
+					<Button variant="outline">Reschedule</Button>
+				</div>
+			</header>
+			<section aria-label="Facts">{@render jobFacts(beside)}</section>
+			<section aria-labelledby="job-pane-notes">
+				<h3 id="job-pane-notes" class="mb-2 text-lead font-semibold text-(--au-ink-1)">Notes</h3>
+				{@render jobNotes()}
+			</section>
+			<section aria-labelledby="job-pane-costs">
+				<h3 id="job-pane-costs" class="mb-2 text-lead font-semibold text-(--au-ink-1)">Costs so far</h3>
+				{@render jobCosts()}
+			</section>
+		</aside>
+	{/if}
 {/snippet}
 
 {#snippet recordPage(row: (typeof FIELD_JOBS)[number])}
@@ -174,35 +303,15 @@
 	<div class="flex flex-col gap-6">
 		<section aria-label="Facts" class="rounded-(--au-radius-surface) bg-(--au-surface-raised) p-(--au-card-pad) shadow-(--au-elev-1)">
 			<h2 class="mb-2 text-lead font-semibold text-(--au-ink-1)">Facts</h2>
-			<FactsTable
-				rows={[
-					{ label: "Job", value: String(row.id), variant: "num" },
-					{ label: "Customer", value: "Harbour Court management" },
-					{ label: "Site", value: row.site },
-					{ label: "Technician", value: row.technician ?? "Not assigned" },
-					{ label: "Appointment", value: row.due },
-					{ label: "Contract", value: "Repairs, by the hour" },
-				]}
-			/>
+			{@render jobFacts(row)}
 		</section>
 		<section aria-label="Notes" class="rounded-(--au-radius-surface) bg-(--au-surface-raised) p-(--au-card-pad) shadow-(--au-elev-1)">
 			<h2 class="mb-2 text-lead font-semibold text-(--au-ink-1)">Notes</h2>
-			<ul class="flex flex-col gap-4">
-				{#each FIELD_NOTES as note (note.when)}
-					<li class="max-w-prose text-sm text-(--au-ink-2)">
-						<p class="text-(--au-ink-3)"><span class="font-medium text-(--au-ink-1)">{note.who}</span>, {note.when}</p>
-						<p>{note.what}</p>
-					</li>
-				{/each}
-			</ul>
+			{@render jobNotes()}
 		</section>
 		<section aria-label="Costs" class="rounded-(--au-radius-surface) bg-(--au-surface-raised) p-(--au-card-pad) shadow-(--au-elev-1)">
 			<h2 class="mb-2 text-lead font-semibold text-(--au-ink-1)">Costs so far</h2>
-			<ul class="flex flex-col gap-2 text-sm text-(--au-ink-2)">
-				{#each FIELD_COSTS as cost (cost.what)}
-					<li class="flex justify-between gap-4"><span>{cost.what}</span><Money valueInCents={cost.cents} /></li>
-				{/each}
-			</ul>
+			{@render jobCosts()}
 		</section>
 	</div>
 	{#if pinned && !wide}
@@ -218,8 +327,13 @@
 <div use:wear class={[brand === "green" && theme === "Dark" && "dark"]} style={corners}>
 	<AuroraRoot brand={brand === "green" ? GREEN_NAME : logo} locale="en" currency="EUR">
 		<AppShell {items} bottomItems={BOTTOM} {url} onclick={follow} action={newJob} command={search} actions={bell} account={me} {...look}>
-			<PageShell>
-				{#if job}{@render recordPage(job)}{:else}{@render listPage()}{/if}
+			<!-- The rows keep their width when a job opens beside them: a list with docked figures has 83.5rem of page without them. -->
+			<PageShell
+				width={beside ? "83.5rem" : room === "columns" && veryWide ? "full" : "list"}
+				aside={beside ? pane : undefined}
+				style={beside ? "--au-page-aside-width: 44rem" : undefined}
+			>
+				{#if job && !beside}{@render recordPage(job)}{:else}{@render listPage()}{/if}
 			</PageShell>
 		</AppShell>
 	</AuroraRoot>
