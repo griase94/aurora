@@ -63,19 +63,16 @@ the screens it touches, and the pull request says all of it.
    pnpm exec aurora-upgrade apply --from <from>   # keeps every old look it has a recipe for
    pnpm exec aurora-upgrade check                 # exit 0 once nothing is left for you
    ```
-   Do what `apply` lists under "Left for you", then `done <id>`; while something is on that
-   list, `apply` exits 1, which is no failure. It asks nothing about parts the app does not show.
-   A part the app starts to use later has its new look from the start.
-   Do not take a new look in the upgrade's own commit: `offers` lists them for later, one
-   by one. How each command works and what to commit: [keep-the-look.md](references/keep-the-look.md).
-   This step says nothing about behaviour: the next one is as much part of the upgrade.
-7. **Triage the behaviour changes**, the notes `plan` lists under "What else changed". The list
-   gives the command that writes those of your app's parts and of the installed skills into a
-   file: run it and read that file to its end, every note and not a choice of them. A note on
-   the skills can ask something of the app too, such as an instruction to reword. The notes on
-   parts the app does not show are named after it, with a command of their own; read one of
-   them when its name is something the app has built itself. They are the sections of [known-changes.md](references/known-changes.md) after 0.30.1,
-   so read that file only for the versions up to 0.30.1 in your range.
+   Do what `apply` lists under "Left for you", then `done <id>`; until then `apply` exits 1,
+   which is no failure. Take no new look in the upgrade's own commit: `offers` lists them for
+   later, one by one. How each command works and what to commit:
+   [keep-the-look.md](references/keep-the-look.md). None of this covers behaviour: that is step 7.
+7. **Triage the behaviour changes**, the notes `plan` lists under "What else changed". Run the
+   command it gives: it writes the notes on your app's parts and on the installed skills into a
+   file. Read that file to its end, every note; one on the skills can ask something of the app
+   too. Notes on parts the app does not show have a command of their own: read one when its
+   name is something the app has built itself. For the versions up to 0.30.1 in your range
+   read [known-changes.md](references/known-changes.md); later ones are in the file.
    - Take the notes one after the other, then your list from step 2. For each, find the app's
      call sites (`grep`), decide per site, and fix. Type checks find renamed props; they do not
      find a toast that now stays forever or a dialog that now closes on a drag.
@@ -88,10 +85,9 @@ the screens it touches, and the pull request says all of it.
      ("`<file:line>`, did …"), one line that names the notes without a hit and what you searched
      for, one that names those you left unread as about other parts, and one for what the app built itself.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
-   CSS, a source string or a DOM detail the app does not own breaks on every bump without
-   any user-visible change. Rewrite it to test the app's behaviour (what a person sees or
-   can do), not Aurora's implementation. A test that caught a real behaviour change stays
-   and the app adapts, or the change goes into step 9.
+   CSS, a source string or a DOM detail the app does not own breaks on every bump. Rewrite it
+   to test what a person sees or can do. A test that caught a real behaviour change stays and
+   the app adapts, or the change goes into step 9.
 9. **A library defect: workaround with a note.** When the new version is wrong for the app
    and the fix belongs in Aurora, load the skill `aurora-reporting-gaps` (kind `defect`): it
    checks that this is the library's to fix, gives the workaround its one named place and
@@ -143,9 +139,8 @@ pnpm exec aurora-skills check-screen <files>          # the files this upgrade c
 ```
 
 Run `check-screen` on `src` once as well: a finding in a file the upgrade did not touch is
-older than the upgrade; list it in the pull request instead of fixing it here.
-
-Green is every command exiting 0, plus the app's own type check, lint, unit and build.
+older than the upgrade; list it in the pull request instead of fixing it here. Green is every
+command exiting 0, plus the app's own type check, lint, unit and build.
 
 ## If this skill misled you
 
