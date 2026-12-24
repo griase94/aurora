@@ -1,0 +1,7 @@
+{
+  "why": "The segmented control gains a standing-alone size with hooks an app can set back, and a row size that keeps the toolbar track; the class module it shares with FilterChips grows with them.",
+  "entries": {
+    "filter-chips": 647,
+    "segmented-control": 319
+  }
+}

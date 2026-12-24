@@ -79,7 +79,8 @@
    instead of submitting, so mark each field that is still a gap.
 7. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
    phone the footer stacks with the submit on top (the default `layout="stack"`), and every
-   control in it is as wide as the buttons.
+   control in it is as wide as the buttons. A `sticky` footer lays the two side by side
+   instead (its default `layout="inline"`).
 8. **Dates have a plausible window, and the common day is one tap.** `DateField`'s
    `plausible` is `"recent"` by default (about a year around today); a birth date takes
    `"past"`, a due date `"future"`, a fixed range `{ from, to }`. A date that is nearly always
@@ -165,5 +166,5 @@
 </form>
 ```
 
-Check the exact part names against `kit.json` before you copy this: the API is the
-package's, this is the shape.
+Check the exact names against the cards (`pnpm exec aurora-skills component <Name>`) before
+you copy this: the API is the package's, this is the shape.

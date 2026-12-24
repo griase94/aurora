@@ -3,10 +3,12 @@
 # baselines in the pinned container (advisory), the
 # licences of what the packages install, and a secret scan of the whole
 # history. Pull requests run only what their diff reaches (ci.yml), so this is
-# where two changes that break each other show up.
+# where two changes that break each other show up, and a style of one component
+# that changes another one with no import between them.
 #
 # A red scheduled run files one `kit-nightly-red` issue (or comments on the
-# open one); the next green scheduled run closes it. A run started by hand
+# open one) with the merges since the last green one: nothing merges until its
+# cause is fixed or reverted (AGENTS.md). The next green scheduled run closes it. A run started by hand
 # files nothing. Public-repo safety as in ci.yml: read-only token for every
 # job but the verdict, which may only write issues; actions pinned by commit
 # SHA; no secrets.
@@ -14,7 +16,10 @@ name: Kit nightly
 
 on:
   schedule:
-    - cron: "17 3 * * *"
+    # GitHub starts it late, by 6 to 20 hours so far and mostly by 6 to 7: at
+    # 3:17 that was the working morning, behind its pull requests. From 21:17
+    # both on time and the usual delay are night.
+    - cron: "17 21 * * *"
   workflow_dispatch:
 
 permissions:
@@ -264,11 +269,18 @@ jobs:
   verdict:
     name: nightly verdict
     needs: [kit, atlas, sveltekit, visual, licenses, gitleaks]
-    if: ${{ always() }}
+    # After any result of those jobs, but not in a night that someone stopped:
+    # that is no verdict on main either way. A job that ran into its time limit
+    # ends "cancelled" too, and there this job runs, because the condition asks
+    # about the whole run (in a step, `cancelled()` would ask about this job).
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       issues: write
+      # The last green night's commit, and the merges since.
+      actions: read
+      contents: read
     steps:
       - name: Say what the night found, and file it
         env:
@@ -284,17 +296,36 @@ jobs:
           set -euo pipefail
           jq -r 'to_entries[] | "- \(.key): \(.value.result)"' <<<"$NEEDS" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "- visual comparison (advisory): ${VISUAL:-not run}" | tee -a "$GITHUB_STEP_SUMMARY"
-          bad="$(jq -r '[to_entries[] | select(.key != "visual") | select(.value.result == "failure") | .key] | join(", ")' <<<"$NEEDS")"
-          cancelled="$(jq -r '[to_entries[] | select(.value.result == "cancelled") | .key] | join(", ")' <<<"$NEEDS")"
-          # Only a scheduled run on main is a verdict on main; a cancelled
-          # run is no verdict either way.
+          # "cancelled" is a job that ran out of time (see the job's `if`): a
+          # red night, or a hanging spec would keep every night silent.
+          bad="$(jq -r '[to_entries[] | select(.key != "visual")
+            | if .value.result == "failure" then .key
+              elif .value.result == "cancelled" then "\(.key): out of time"
+              else empty end] | join(", ")' <<<"$NEEDS")"
+          # The merges a red night has to be looked for in. Commit subjects
+          # stay data: jq and printf write them, no shell line reads them, and
+          # an @name in one notifies nobody. A lookup that fails must not keep
+          # the issue below from being filed.
+          green="$(gh run list --workflow kit-nightly.yml --branch main --event schedule --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty')" || green=failed
+          if [ "$green" = failed ]; then
+            range="The last green nightly could not be looked up."
+          elif [ -z "$green" ]; then
+            range="No green nightly on record to compare with."
+          elif [ "$green" = "$SHA" ]; then
+            range="No merge since the last green nightly (\`${green:0:9}\`)."
+          else
+            merges="$(gh api "repos/$GH_REPO/compare/$green...$SHA" \
+              --jq '(.commits[] | "- \(.sha[0:9]) \(.commit.message | split("\n")[0] | gsub("@"; "@\u200b"))"),
+                (if .total_commits > (.commits | length) then "- and more: \(.total_commits) in all" else empty end)')" ||
+              merges="They could not be listed."
+            range="Merges since the last green nightly (\`${green:0:9}\`), to \`${SHA:0:9}\`:"$'\n\n'"$merges"
+          fi
+          printf '\n%s\n' "$range" >>"$GITHUB_STEP_SUMMARY"
+          # Only a scheduled run on main is a verdict on main.
           if [ "$EVENT" != "schedule" ] || [ "$REF" != "refs/heads/main" ]; then
             echo "A ${EVENT} on ${REF}: files nothing."
             [ -z "$bad" ] || exit 1
-            exit 0
-          fi
-          if [ -n "$cancelled" ] && [ -z "$bad" ]; then
-            echo "Cancelled ($cancelled): files nothing."
             exit 0
           fi
           LABEL=kit-nightly-red
@@ -308,11 +339,15 @@ jobs:
           gh label create "$LABEL" --color B60205 \
             --description "The kit nightly (kit-nightly.yml) is red" --force
           if [ -n "$open" ]; then
-            gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($bad): ${RUN_URL}"
+            gh issue comment "$open" --body "Still red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
+
+          $range"
           else
             gh issue create --title "The kit nightly is red" --label "$LABEL" \
               --body "The kit nightly is red on \`${SHA:0:9}\` ($bad): ${RUN_URL}
 
-          Open the red jobs, fix on a branch from main, and the next green nightly closes this issue."
+          Nothing merges until the cause is fixed or reverted. Open the red jobs, find the merge below that caused it, and fix on a branch from main or revert it; the next green nightly closes this issue.
+
+          $range"
           fi
           exit 1
