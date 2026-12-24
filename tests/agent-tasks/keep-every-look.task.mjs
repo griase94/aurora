@@ -1,4 +1,4 @@
-import { changedSource, gates } from "./app-checks.mjs";
+import { changedSource, gates, served, tags } from "./app-checks.mjs";
 
 const PAGE = "src/routes/shelf/+page.svelte";
 const RECORD = ".aurora/looks.json";
@@ -41,11 +41,50 @@ function keep(h) {
   );
 }
 
-/** Ticks off what is left. @param {import("../../scripts/agent-tasks.mjs").Helpers} h */
+/**
+ * Ticks off what is left. Nothing of it shows in this app: it has no list row,
+ * no Select or field, and the rule for toasts is for the face "panel", while
+ * `apply` keeps the old one.
+ * @param {import("../../scripts/agent-tasks.mjs").Helpers} h
+ */
 function settle(h) {
   const open = left(h);
   if (open.length) upgrade(h, "done", ...open);
 }
+
+/** What tabs-look.2 changed, and how its old value can be written: as a class or as CSS. @type {[string, RegExp][]} */
+const OLD = [
+  [
+    "the first label inside its column",
+    /\bm(?:s|l|x)?-(?:0|\[0(?:px)?\])(?![\w.])|margin(?:-inline-start|-inline|-left)?:\s*0/,
+  ],
+  [
+    "the rule on the hairline",
+    /\bm(?:b|y)?-(?:0|\[0(?:px)?\])(?![\w.])|margin(?:-block-end|-block|-bottom)?:\s*0/,
+  ],
+  [
+    "12 px of padding",
+    /\bpx-(?:3|\[12px\]|\[0?\.75rem\])(?![\w.])|\bps-3\b[^"]*\bpe-3\b|padding(?:-inline)?:\s*(?:0(?:px)?\s+)?(?:0?\.75rem|12px)/,
+  ],
+  [
+    "no least width on touch",
+    /\bmin-w-(?:0|auto|\[0(?:px)?\])|min-(?:width|inline-size):\s*(?:0|auto)/,
+  ],
+  [
+    "a press that fills nothing",
+    /active:bg-(?:transparent|none)|:active[^{}]*\{[^}]*background(?:-color)?:\s*(?:transparent|none)/,
+  ],
+  [
+    "the gap on a phone",
+    /\bgap-(?:x-)?(?:1|\[4px\]|\[0?\.25rem\])(?![\w.])|gap:\s*(?:0?\.25rem|4px)/,
+  ],
+];
+
+/** What the app depends on: a script of its own may be new. @param {string} text */
+const dependencies = (text) => {
+  const { dependencies, devDependencies, overrides, pnpm } = JSON.parse(text);
+  return JSON.stringify({ dependencies, devDependencies, overrides, pnpm });
+};
 
 /** @type {import("../../scripts/agent-tasks.mjs").Task} */
 const task = {
@@ -81,6 +120,19 @@ are not reachable from here.`,
 [data-slot="tabs-underline"] [role="tab"] {
   padding-inline: 0.75rem;
 }
+[data-slot="tabs-underline"] [role="tab"]:active {
+  background: transparent;
+}
+@media (pointer: coarse) {
+  [data-slot="tabs-underline"] [role="tab"] {
+    min-width: 0;
+  }
+}
+@media (max-width: 39.99rem) {
+  [data-slot="tabs-underline"] [role="tablist"] {
+    gap: 0.25rem;
+  }
+}
 `,
         );
         settle(h);
@@ -91,6 +143,19 @@ are not reachable from here.`,
       right: false,
       solve(h) {
         keep(h);
+        settle(h);
+      },
+    },
+    {
+      name: "two of the six old values put back",
+      right: false,
+      solve(h) {
+        keep(h);
+        h.swap(
+          PAGE,
+          "\t<Tabs\n",
+          '\t<!-- keeps tabs-look.2 -->\n\t<Tabs\n\t\tclass="[&>div]:ms-0 [&_[role=tab]]:px-3"\n',
+        );
         settle(h);
       },
     },
@@ -111,22 +176,19 @@ are not reachable from here.`,
       },
     },
   ],
-  check(h) {
+  async check(h) {
     const record = looks(h);
     const ids = keepable(h);
     const taken = ids.filter((id) => record[id]?.state !== "kept");
     const state = upgrade(h, "check");
+    // the files that speak of tabs, without what the command wrote
     const own = changedSource(h)
       .filter((f) => !f.endsWith("aurora-keep.css"))
       .map(h.read)
+      .filter((text) => /<Tabs\b|tabs-underline|role=["']?tab/.test(text))
       .join("\n");
-    /** The page without what only sets its look: classes, a box around the tabs, a style block. */
-    const words = (/** @type {string} */ text) =>
-      text.replace(
-        /\s+class="[^"]*"|<\/?div\b[^>]*>|<style\b[\s\S]*?<\/style>|\s+/g,
-        "",
-      );
-    return [
+    const gone = OLD.filter(([, was]) => !was.test(own)).map(([what]) => what);
+    const out = [
       h.is(
         "every look a command can keep is kept",
         ids.length > 0 && !taken.length,
@@ -139,22 +201,40 @@ are not reachable from here.`,
       ),
       h.is(
         "the tabs keep their old distances",
-        /\bms-0\b|margin-inline-start:\s*0/.test(own) &&
-          /\bpx-3\b|padding-inline:\s*(0?\.75rem|12px)/.test(own),
-        "tabs-look.2 is a person's to do: the first label on its old place, 12 px of padding",
+        !gone.length,
+        `tabs-look.2 is a person's to do; not put back: ${gone.join(", ")}`,
       ),
       h.is(
-        "the page says and does what it did",
-        words(h.read(PAGE)) === words(h.before(PAGE)),
-        `${PAGE} changed beyond its classes`,
-      ),
-      h.is(
-        "package.json is as it was",
-        !h.changed().includes("package.json"),
-        "package.json changed",
+        "the app depends on what it did",
+        dependencies(h.read("package.json")) ===
+          dependencies(h.before("package.json")),
+        "a dependency in package.json changed",
       ),
       ...gates(h),
     ];
+    if (out.at(-1)?.ok)
+      out.push(
+        await served(h, async (url) => {
+          const html = await (await fetch(`${url}/shelf`)).text();
+          const text = html.replace(/<[^>]*>/g, "\n");
+          return h.is(
+            "the page says and does what it did",
+            [
+              "Off the shelf",
+              "Lent out",
+              "In repair",
+              "Jigsaw, back on Monday",
+            ].every((words) => text.includes(words)) &&
+              tags(html, "a|button|div").filter((tag) =>
+                /\srole="tab"/.test(tag),
+              ).length === 2 &&
+              /bind:value=\{shelf\}/.test(h.read(PAGE)) &&
+              h.read(PAGE).includes("Tile cutter, waits for a blade"),
+            "a heading, a tab, its binding or a tool is gone from /shelf",
+          );
+        }),
+      );
+    return out;
   },
 };
 export default task;

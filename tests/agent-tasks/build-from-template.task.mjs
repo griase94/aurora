@@ -165,7 +165,7 @@ page then shows the reference addReport() returns. Link it from the home page.`,
       },
     },
     {
-      name: "a plain field that asks for whole cents",
+      name: "a plain field that posts what was typed",
       right: false,
       solve(h) {
         task.solve(h);
@@ -177,7 +177,7 @@ page then shows the reference addReport() returns. Link it from the home page.`,
           screen,
           (
             text.slice(0, from) +
-            '<Input id="report-cost" name="cost" inputmode="numeric" placeholder="4860 cents" required aria-describedby={describedBy} aria-invalid={invalid} />' +
+            '<Input id="report-cost" name="cost" inputmode="numeric" required aria-describedby={describedBy} aria-invalid={invalid} />' +
             text.slice(to)
           ).replace(
             /import \{ MoneyField \} from "[^"]+";/,
@@ -459,8 +459,13 @@ async function judge(h, files) {
           // the server wants whole cents; a person who breaks a tool does not think in them
           h.is(
             "nobody has to type an amount in cents",
-            !/\bcents?\b/i.test(words(html)),
-            "the form speaks of cents: MoneyField takes the amount as people write it and posts cents",
+            (svelte.some((f) => /<MoneyField\b/.test(h.read(f))) ||
+              tags(html, "input").some(
+                (tag) =>
+                  /\sname="cost"/.test(tag) && /\stype="hidden"/.test(tag),
+              )) &&
+              !/\b(?:in|whole|\d+) cents\b|\bminor units\b/i.test(words(html)),
+            "MoneyField takes the amount as people write it and posts cents",
           ),
           h.is(
             "nothing of the example is left on the page",
