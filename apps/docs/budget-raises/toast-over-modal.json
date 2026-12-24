@@ -1,7 +1,9 @@
 {
-  "why": "The Toaster keeps clear of an open dialog's act, speaks a toast from inside the modal, and measures its toasts again at a new width.",
+  "why": "The Toaster keeps clear of an open dialog's act and of a bar pinned at the window's foot, speaks a toast from inside the modal, and measures its toasts again at a new width.",
   "entries": {
+    "form-footer": 868,
     "sonner": 2435,
+    "sticky-action-bar": 438,
     "toast": 2351
   }
 }
