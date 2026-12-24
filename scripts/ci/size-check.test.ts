@@ -9,6 +9,7 @@ import {
   harmless,
   isCombinedDraft,
   judge,
+  namesOne,
   sizeReasons,
   verdict,
 } from "./size-check.mjs";
@@ -56,6 +57,30 @@ describe("the reason's text", () => {
   });
 });
 
+describe("namesOne", () => {
+  const files = ["packages/svelte/src/lib/ui/popover/drag.ts", "README.md"];
+
+  it.each([
+    "drag.ts: its own pointer handling",
+    "its own pointer handling, in `popover/drag.ts`.",
+    "packages/svelte/src/lib/ui/popover/drag.ts",
+    "all of ui/popover",
+  ])("finds the changed file in: %s", (why) => {
+    expect(namesOne(why, files)).toBe(true);
+  });
+
+  it.each([
+    "the popover got larger",
+    "bumped to make CI green",
+    "and/or",
+    "dialog/drag.ts",
+    "rag.ts",
+    "ui/pop",
+  ])("finds none in: %s", (why) => {
+    expect(namesOne(why, files)).toBe(false);
+  });
+});
+
 describe("judge", () => {
   const rows = compareSizes(
     new Map([
@@ -70,36 +95,51 @@ describe("judge", () => {
     ]),
   );
 
+  const files = [
+    "packages/svelte/src/lib/components/ui/popover/popover-sheet.svelte",
+    "pnpm-lock.yaml",
+  ];
+
   it("misses a reason for each entry past its room that has none, and only there", () => {
     const { explained, missing } = judge(
       rows,
-      sizeReasons("Size: popover: it opens as a sheet on a phone"),
+      sizeReasons(
+        "Size: popover: popover-sheet.svelte, a sheet on a phone\nSize: dialog: it grew",
+      ),
+      files,
     );
     expect(explained.map((e) => [e.row.name, e.why])).toEqual([
-      ["popover", "it opens as a sheet on a phone"],
+      ["popover", "popover-sheet.svelte, a sheet on a phone"],
     ]);
     expect(missing.map((r) => r.name)).toEqual(["dialog"]);
   });
 
   it("is red until every one has its reason", () => {
-    const red = verdict(rows, "");
+    const red = verdict(rows, "", { files });
     expect(red.red).toBe(true);
     expect(red.annotations).toHaveLength(2);
     expect(red.annotations[0]).toMatch(
       /^::error title=Size::popover: at once 2000 B, \+1000 B \(\+100\.0 %25\)/,
     );
-    expect(red.help).toContain("Size: popover, dialog: <why>");
+    expect(red.help.join("\n")).toContain("Size: popover, dialog: <what grew");
     // The line as it is printed is no reason yet.
-    expect(verdict(rows, red.help.join("\n")).red).toBe(true);
-    const green = verdict(rows, "Size: popover, dialog: both open as a sheet");
+    expect(verdict(rows, red.help.join("\n"), { files }).red).toBe(true);
+    const lazy = verdict(rows, "Size: popover, dialog: it grew", { files });
+    expect(lazy.red).toBe(true);
+    expect(lazy.help.join("\n")).toContain("names no file");
+    const green = verdict(
+      rows,
+      "Size: popover, dialog: both open as popover-sheet.svelte",
+      { files },
+    );
     expect(green).toMatchObject({ red: false, annotations: [], help: [] });
     expect(green.report).toContain(
-      "reason given for dialog: both open as a sheet",
+      "reason given for dialog: both open as popover-sheet.svelte",
     );
   });
 
   it("only reports a combined draft", () => {
-    const combined = verdict(rows, "", { combined: true });
+    const combined = verdict(rows, "", { files, combined: true });
     expect(combined.red).toBe(false);
     expect(combined.annotations[0]).toMatch(/^::warning /);
   });
@@ -109,7 +149,7 @@ describe("judge", () => {
       new Map(),
       new Map([["meter", { now: 50_000, later: 0 }]]),
     );
-    const v = verdict(fresh, "");
+    const v = verdict(fresh, "", { files });
     expect(v.red).toBe(false);
     expect(v.annotations).toEqual([
       "::notice title=Size::new, so without a limit; its size is for the review: meter: at once 50000 B, new",

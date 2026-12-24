@@ -331,7 +331,7 @@ async function main() {
   const over = rows.filter((r) => r.over.length).map((r) => r.name);
   if (over.length)
     console.log(
-      `\nThe pull request's text needs a reason for this growth:\nSize: ${over.join(", ")}: <why>`,
+      `\nThe pull request's text needs a reason for this growth, with a file it changes:\nSize: ${over.join(", ")}: <what grew, and why it has to>`,
     );
 }
 

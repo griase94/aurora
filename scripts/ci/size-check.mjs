@@ -6,7 +6,10 @@
  * room is fine with a reason in the pull request's text, one line for all
  * entries that share it:
  *
- *   Size: popover, dialog: the drag handle needs its own pointer handling
+ *   Size: popover, dialog: drag-handle.ts, it needs its own pointer handling
+ *
+ * The reason names a file or folder the pull request changes, so that writing one
+ * means having looked at what grew. Whether it is true is for the review.
  *
  * Input through the environment, never through the shell:
  *   REPO, PR   where the text is read as it is now, so that "re-run failed
@@ -43,7 +46,8 @@ export const OLD_BUDGETS = [
 ];
 
 /** What stands in the printed line where the reason belongs. */
-const PLACEHOLDER = "<why>";
+const PLACEHOLDER =
+  "<what grew, with a file this pull request changes, and why it has to>";
 
 /**
  * The reasons a pull request's text gives, by entry name. A line that still
@@ -65,18 +69,41 @@ export function sizeReasons(text) {
 }
 
 /**
+ * Whether a reason names one of `files`: by its path, the end of it (at least
+ * the file's name) or a folder it is in.
+ * @param {string} why
+ * @param {string[]} files
+ */
+export const namesOne = (why, files) =>
+  (why.match(/[\w@.+-]+(?:\/[\w@.+-]+)*/g) ?? [])
+    .map((word) => word.replace(/\.+$/, ""))
+    .some((word) =>
+      files.some(
+        (file) =>
+          file === word ||
+          file.endsWith(`/${word}`) ||
+          (word.includes("/") && `/${file}`.includes(`/${word}/`)),
+      ),
+    );
+
+/**
  * @param {Row[]} rows
  * @param {Map<string, string>} reasons
+ * @param {string[]} files what the pull request changes
  * @returns {{ explained: { row: Row, why: string }[], missing: Row[] }}
  */
-export function judge(rows, reasons) {
+export function judge(rows, reasons, files) {
   const over = rows.filter((r) => r.over.length);
+  const why = (/** @type {Row} */ row) => {
+    const text = reasons.get(row.name);
+    return text && namesOne(text, files) ? text : undefined;
+  };
   return {
     explained: over.flatMap((row) => {
-      const why = reasons.get(row.name);
-      return why ? [{ row, why }] : [];
+      const text = why(row);
+      return text ? [{ row, why: text }] : [];
     }),
-    missing: over.filter((r) => !reasons.has(r.name)),
+    missing: over.filter((row) => !why(row)),
   };
 }
 
@@ -95,11 +122,13 @@ export const harmless = (/** @type {string} */ text) =>
  * What the job says, and whether it is red.
  * @param {Row[]} rows
  * @param {string} text the pull request's
- * @param {{ combined?: boolean }} [opts] a combined draft: report only
+ * @param {{ files: string[], combined?: boolean }} opts what the pull request
+ *   changes; a combined draft: report only
  * @returns {{ report: string[], annotations: string[], help: string[], red: boolean }}
  */
-export function verdict(rows, text, { combined = false } = {}) {
-  const { explained, missing } = judge(rows, sizeReasons(text));
+export function verdict(rows, text, { files, combined = false }) {
+  const reasons = sizeReasons(text);
+  const { explained, missing } = judge(rows, reasons, files);
   const report = [
     ...rows.filter(changed).map(rowText),
     ...explained.map(
@@ -125,10 +154,16 @@ export function verdict(rows, text, { combined = false } = {}) {
   const red = missing.length > 0 && !combined;
   const help = red
     ? [
-        "Is the growth meant? Then say why in the pull request's text, one line, and re-run the failed jobs:",
+        "Find what grew first. Is the growth meant? Then say why in the pull request's text, one line, and re-run the failed jobs:",
         "",
         `Size: ${missing.map((r) => r.name).join(", ")}: ${PLACEHOLDER}`,
         "",
+        ...(missing.some((r) => reasons.has(r.name))
+          ? [
+              "A reason that names no file this pull request changes is none.",
+              "",
+            ]
+          : []),
         `Where it comes from: node scripts/kit-entry-size.mjs --only "${missing[0]?.name}"`,
       ]
     : [];
@@ -143,6 +178,19 @@ export const isCombinedDraft = (
   !!env["REPO"] &&
   env["HEAD_REPO"] === env["REPO"] &&
   /^train\/\d+$/.test(env["HEAD_REF"] ?? "");
+
+/** What the pull request changes, against the commit it is measured against. */
+const changedFiles = (/** @type {string} */ base) =>
+  execFileSync(
+    "git",
+    ["diff", "--name-only", "--no-renames", "-z", base, "HEAD"],
+    {
+      cwd: ROOT,
+      encoding: "utf8",
+    },
+  )
+    .split("\0")
+    .filter(Boolean);
 
 /** The pull request's text as it is now. */
 function currentBody() {
@@ -169,6 +217,7 @@ async function main() {
     await measureTree(),
   );
   const { report, annotations, help, red } = verdict(rows, currentBody(), {
+    files: changedFiles(values.base),
     combined: isCombinedDraft(process.env),
   });
   console.log(report.join("\n") || "size-check: no entry's size changed");

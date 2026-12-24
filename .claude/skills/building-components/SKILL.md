@@ -25,6 +25,10 @@ with nothing to do gets its reason in the pull request.
 5. **`<Name>.showcase.svelte`:** the Atlas specimen (`building-atlas-specimens`).
 6. **`## Changelog`** in the pull request's text (there is no changelog file), and
    `packages/svelte/upgrade-notes/<slug>.md` when `look-check` names the component.
+7. **A new family** has two files a command writes, and CI is red without them: the exports maps
+   (`node scripts/aurora-package.mjs`) and the golden text of its specimen, also when it has no words of its own
+   (`pnpm test:fast packages/svelte/src/lib/locales/golden-de.test.ts -u -t "words <entry id>$"`; read it). Its
+   `kit.status` is `unverified`, and `kit-api.exceptions.json` never names it, `population` included.
 
 A family is the folder `packages/svelte/src/lib/components/ui/<family>/`; name new files as its others
 are (older families use lowercase). The copyable example is `apps/docs/examples/<slug>.svelte`
@@ -49,9 +53,7 @@ reduced motion, forced colours) live in `apps/docs/tests/kit/`; add one only for
   into `NAMED_ENTRIES`. The ESLint entry rule, `kit:gen` and the checker read this table.
 - The packages' `exports` and `publishConfig.exports` maps are **written** from it: after you
   add, rename or remove a family or a named entry, run `node scripts/aurora-package.mjs` and
-  commit both `package.json` files. `--check` exits 1 on drift, and
-  `tests/unit/aurora-entries.test.ts` fails on an entry missing from either map. Never write an
-  export path by hand.
+  commit both `package.json` files (`--check` exits 1 on drift). Never write an export path by hand.
 - Apps, stories and example files import through the alias the docs app installs the package
   under, `@aurora/svelte/<entry>` (`SVELTE_PKG` and `TOKENS_PKG` in the entry table), never the
   published name from `packages/svelte/package.json`, a deep path or a `.svelte` file.
@@ -77,8 +79,7 @@ bindables, rest, root facts, waivers). Both exit 0: use them to read, not to gat
 
 ## The baseline only shrinks
 
-- Never add an entry and never raise a count. A new component meets the charter from its
-  first commit.
+- Never add an entry or raise a count: a new component meets the charter from its first commit.
 - When you fix a violation, lower its count in the same commit; at 0, delete the entry
   ([worked example](references/examples.md)). The unit test fails on a count above today's,
   so a fix without the baseline edit is red.
@@ -105,7 +106,7 @@ A component pull request is done when every line holds, however small the task s
 4. axe passes on the page's stories, and the accessible name, role and state are right in
    the browser: axe finds only part of what fails.
 5. Every state renders in Light and Dark: default, hover, focus-visible, active, disabled,
-   invalid, loading, empty, long content, overflow.
+   invalid, loading, empty, long content, overflow. A box centres its icon (R-CENTRE-1).
 6. It works in every container from 320 to 1920 px wide, a page-level part to 3440 px, with no
    overflow at 320 px, through container queries, not viewport breakpoints (C-RESP-1); logical
    start and end, not left and right (C-RTL-1). Targets grow to 44 px under `pointer-coarse:`.
@@ -121,13 +122,11 @@ A component pull request is done when every line holds, however small the task s
 ```sh
 pnpm -C apps/docs kit:api                     # exit 0: the summary line, no problem lines
 node scripts/aurora-package.mjs --check       # the exports maps match the entry table
-pnpm test:fast packages/svelte/src/lib/components/ui/<family> \
-  tests/unit/kit-api-charter.test.ts tests/unit/aurora-entries.test.ts \
-  tests/unit/kit-story-coverage.test.ts tests/unit/kit-showcase-coverage.test.ts \
-  tests/unit/kit-story-roots.test.ts          # title's family
+pnpm test:fast packages/svelte/src/lib/components/ui/<family>   # while you work
+pnpm test:fast                                # once at the end, new files under git: a picked few miss a guard
 pnpm -C apps/docs docs:check                  # blocks and example files type-check
 pnpm -C apps/docs llm:check
-pnpm -C apps/docs kit:build                   # kit:test serves this build: build first
+pnpm -C apps/docs kit:build && pnpm -C apps/docs handbook:check  # kit:test serves it; no `:has(…) > *`
 pnpm -C apps/docs kit:test axe-stories target-size geometry-lint -g "<Title> · " --workers=2
 pnpm -C apps/docs kit:test reduced-motion forced-colors --workers=2
 pnpm check && pnpm lint && node scripts/ci/look-check.mjs   # the look rule reads commits
