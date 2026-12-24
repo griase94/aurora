@@ -285,8 +285,7 @@
 								{#snippet icon()}<WifiOff />{/snippet}
 							</Callout>
 						{/if}
-						<!-- Always mounted (it speaks for the fields), and out of the column's layout until it has something to list. -->
-						<ErrorSummary class="contents" items={summary} focusOnMount announceKey={form} />
+						<ErrorSummary items={summary} focusOnMount announceKey={form} />
 
 						<!-- The fields, then what the person confirms and sends: one group, a step apart. -->
 						<div class="flex flex-col gap-stack-loose">
