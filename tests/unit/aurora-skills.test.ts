@@ -244,6 +244,9 @@ describe("the aurora-skills bin", () => {
     ).toBe(true);
     expect(await installer.main(["--force"], root, SOURCE)).toBe(2);
     expect(await installer.main(["--dir"], root, SOURCE)).toBe(2);
+    expect(await installer.main(["lits"], root, SOURCE)).toBe(2);
+    // What a hand types first: the word without its dashes.
+    expect(await installer.main(["list"], root, SOURCE)).toBe(0);
   });
 });
 

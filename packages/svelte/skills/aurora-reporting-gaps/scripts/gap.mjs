@@ -1862,7 +1862,17 @@ function newGap(/** @type {Call} */ { cwd, io, args, options }) {
 const SEED_NOTE =
   "# proposed by gap terms --seed: remove the ones that are ordinary words";
 
-/** Words that name this app: its package, repository, routes and title. */
+/** The words Aurora's own catalogue uses: ordinary ones, public already. */
+function catalogueWords(/** @type {string} */ cwd) {
+  const file = join(cwd, PACKAGE, "catalog.json");
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  return new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u));
+}
+
+/**
+ * Words that name this app: its package, repository, routes and title. A route
+ * called like a word of the catalogue (`settings`) names nobody.
+ */
 function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
   const { name, bare, origin } = appNames(cwd, io);
   // The library's own name stands in every draft.
@@ -1872,9 +1882,11 @@ function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
   const title = /<title>([^<]*)<\/title>/i.exec(
     existsSync(html) ? readFileSync(html, "utf8") : "",
   )?.[1];
+  const ordinary = catalogueWords(cwd);
   const segments = appRoutes(cwd)
     .flat()
     .filter((s) => !s.includes("[") && s.length >= 4)
+    .filter((s) => !ordinary.has(s.toLowerCase()))
     .sort();
   /** @type {Map<string, string>} */
   const out = new Map();

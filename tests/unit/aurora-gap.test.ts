@@ -545,14 +545,22 @@ describe("gap new and gap check", () => {
 
   it("proposes private terms from the app and adds them once", async () => {
     const root = app();
+    // "invoices" is a word of the catalogue, "clients" only a part of one.
+    const says = { components: [{ job: "A list of Invoices, subclients." }] };
+    write(
+      root,
+      "node_modules/@aurora/svelte/catalog.json",
+      JSON.stringify(says),
+    );
     await run(root, ["terms", "--seed", "--write"]);
     await run(root, ["terms", "--seed", "--write"]);
     const lines = readFileSync(
       join(root, ".aurora/private-terms.txt"),
       "utf8",
     ).split("\n");
-    for (const t of ["acme-ledger", "Acme Ledger", "clients", "invoices"])
+    for (const t of ["acme-ledger", "Acme Ledger", "clients"])
       expect(lines.filter((l) => l === t)).toHaveLength(1);
+    expect(lines).not.toContain("invoices");
     expect(lines).not.toContain("faq");
     // The library's name stands in every draft.
     expect(lines).not.toContain(REPO.split("/")[1]);

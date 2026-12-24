@@ -47,9 +47,9 @@ Decide before you write anything; most "gaps" are a component used against its p
 words>"` (`<owner>/aurora` is the `repository` of
    `node_modules/@aurora/svelte/package.json`). Found, you stop here: a note is this gap
    already (add what you learned to it); a release that carries it is a bump
-   (`aurora-upgrading`); an issue goes into the workaround comment by its URL. When that
-   issue lacks what you learned (the use case, a constraint), tell the person: whether to
-   add it there is theirs to decide; this flow posts only its own drafts and answers.
+   (`aurora-upgrading`); an issue goes into the workaround comment by its URL; when it
+   lacks what you learned, the person decides whether to add it there. No network or no
+   `gh`: go on, and say with the page that releases and issues were not searched.
 3. **Ask whose it is.** Would a second, unrelated app need this? A composition only this
    app needs is the app's own component, built from Aurora's parts and tokens. No gap.
 4. **Name the kind.**
