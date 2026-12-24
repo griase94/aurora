@@ -89,7 +89,13 @@
       "design": ["fields"]
     },
     {
-      "components": ["input", "textarea", "field", "field-group", "smart-field"],
+      "components": [
+        "input",
+        "textarea",
+        "field",
+        "field-group",
+        "smart-field"
+      ],
       "look": "changed",
       "was": "A disabled or read-only field showed its placeholder in the ink of a value.",
       "now": "It shows none.",
