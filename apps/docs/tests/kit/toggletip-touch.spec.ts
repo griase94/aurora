@@ -146,3 +146,18 @@ test("at the window's edge the tip still stands on the mark", async ({
     })
     .toBeLessThan(box.width / 2);
 });
+
+test("a tap on a field closes the bubble and leaves focus in the field", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(STORY), { waitUntil: "load" });
+  const mark = page.locator('[data-slot="toggletip-trigger"]').first();
+  const field = page.locator("#rate-trailing");
+  await mark.tap();
+  await expect(mark).toHaveAttribute("aria-expanded", "true");
+  // Playwright's tap lifts at once, as on a page that is busy while the finger
+  // is down: the click comes before a timer started by the press.
+  await field.tap();
+  await expect(page.locator('[data-slot="toggletip-content"]')).toHaveCount(0);
+  await expect(field).toBeFocused();
+});

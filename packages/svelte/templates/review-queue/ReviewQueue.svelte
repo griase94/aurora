@@ -615,6 +615,7 @@
 
 <!-- Outside the page's own states: a dialog that closes while the next claim comes still hands on the focus. -->
 <Dialog.Root bind:open={returnOpen}>
+	<!-- aurora-check-ignore dialog-unsaved: a note given up is there again the next time this opens -->
 	<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false} returnFocus={() => {
 		// Given up: back to the button that opened it, which a browser may not have focused. Otherwise on to what came.
 		const words = landing;
