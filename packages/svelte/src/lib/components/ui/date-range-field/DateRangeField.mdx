@@ -39,8 +39,9 @@ a form as one row.
 **Yes**
 
 - For two days that make one period, where the order matters.
-- With one end open: "from 5 October, until further notice". Leave `required`
-  off and either field may stay empty.
+- With one end open: "from 5 October, until further notice". Without
+  `required` either field may stay empty; `required="from"` with
+  `optional="to"` leaves only the end open and says so at its label.
 
 **No**
 
@@ -84,8 +85,9 @@ known.
 
 ### Empty, open, in the wrong order
 
-When the start moves behind the end, the end keeps its day and says what is
-wrong. The start never turns red for it.
+When the start moves behind the end, the end's field keeps its day and says
+what is wrong, aloud too. The start never turns red for it, and `value.to` is
+empty until the two fit.
 
 <Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
 
@@ -130,10 +132,15 @@ The keys inside a field and its calendar are DateField's.
 ## 10 API
 
 `value` holds both days (`{ from, to }`), ISO, each `""` while its field is
-empty or cannot be read. `onValueChange` fires once for each change a person
-makes, a ready period included. If the start moves behind the end, `value`
-holds both days as they stand in the fields until the person corrects one; the
-form is not sent meanwhile.
+empty or refuses what stands in it. It never holds a period that runs
+backwards: a last day before the first stays in its field, with the sentence
+under it, and `value.to` is `""` until one of the two days is corrected. The
+form is not sent meanwhile. `onValueChange` fires once for each change a person
+makes, a ready period included.
+
+A last day typed without its year is the first such day after the start.
+`required` and `optional` name both days or one: `required="from"
+optional="to"` is a period that may have no end yet.
 
 <KitProps of={Stories.Playground} />
 

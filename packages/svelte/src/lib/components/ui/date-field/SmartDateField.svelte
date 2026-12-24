@@ -211,6 +211,7 @@
 	import { datePlaceholder } from './date-chrome.js';
 	import { dateOrderOf } from '../../../engines/date/order.js';
 	import { dateMessages } from './date-messages.js';
+	import { getDateRangeMarks } from './date-range-marks.js';
 	import { readDate, stepDate, type SmartDateOptions } from './smart-date.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { onFormReset } from '../_shared/form-reset.js';
@@ -313,8 +314,11 @@
 	/** A quick pick that says what the line's word chip already offers („Gestern" / „gestern"). */
 	const duplicatesWordChip = (word: string) =>
 		!!leftWord && (!focused || asked) && word.toLowerCase() === leftWord.trim().toLowerCase();
+	/** One end of a period (DateRangeField), or nothing. */
+	const marks = getDateRangeMarks();
 	const maskOpts = $derived<SmartDateOptions>({
 		today,
+		start: marks?.half === 'to' ? marks.other || undefined : undefined,
 		direction,
 		min,
 		max,
@@ -496,6 +500,14 @@
 	const mask = $derived(createDateMask(maskOpts));
 
 	let field = $state<SmartFieldApi>();
+	marks?.hold({
+		empty: () => {
+			ownText = '';
+			field?.reseed('');
+		},
+		dismissError: () => field?.dismissError(),
+		wake: () => field?.wake()
+	});
 	let input = $state<HTMLInputElement>();
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 

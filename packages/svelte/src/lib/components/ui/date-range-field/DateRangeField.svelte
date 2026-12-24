@@ -12,7 +12,11 @@
 	}
 
 	export type DateRangeFieldProps = WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, 'children'>, HTMLDivElement> & {
-		/** The first and the last day, ISO, each `""` while it is empty; both days belong to the period. */
+		/**
+		 * The first and the last day, ISO, both part of the period. A day is `""` while its field is empty or
+		 * refuses what stands in it, a last day before the first included: `value` never holds a period that
+		 * runs backwards.
+		 */
 		value?: DateRangeValue;
 		/** Fires once for each change the person makes, a preset included, with both days. */
 		onValueChange?: (value: DateRangeValue) => void;
@@ -24,8 +28,10 @@
 		min?: string;
 		/** The latest day of both, ISO. */
 		max?: string;
-		/** Both days are needed. Without it either may stay empty: an open start or an open end. */
-		required?: boolean;
+		/** Both days are needed, or only the one it names: `"from"` for a period that may have no end yet. */
+		required?: boolean | 'from' | 'to';
+		/** Marks both labels "optional", or only the one it names. */
+		optional?: boolean | 'from' | 'to';
 		disabled?: boolean;
 		readonly?: boolean;
 		/** Caps the pair, not each field; default `full`. Side by side it keeps at least 18rem. */
@@ -56,6 +62,7 @@ lie before the start, each calendar shows the period and opens where the other
 day lies, and ready periods fill both. A stay, an absence, the days of an export.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { announce } from '../../../a11y/announce.js';
 	import { isoToDisplay } from '../../../engines/date/input.js';
 	import { dateOrderOf } from '../../../engines/date/order.js';
@@ -63,12 +70,14 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
 	import { fieldWidthKnob } from '../_shared/control-size.js';
 	import DateQuickPicks from '../date-field/DateQuickPicks.svelte';
+	import type { DateRangeEnd } from '../date-field/date-range-marks.js';
 	import type { DateFieldProps } from '../date-field/index.js';
 	import DateRangeHalf from './DateRangeHalf.svelte';
 	import { isDay, resolveRangePresets, spokenPeriod } from './date-range-presets.js';
 	import { dateRangeFieldMessages } from './messages.js';
 
 	type FieldState = Parameters<NonNullable<DateFieldProps['onstate']>>[0];
+	type Half = 'from' | 'to';
 
 	let {
 		ref = $bindable(null),
@@ -81,6 +90,7 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 		min,
 		max,
 		required = false,
+		optional = false,
 		disabled = false,
 		readonly = false,
 		width,
@@ -101,8 +111,48 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 	const m = useMessages(dateRangeFieldMessages, () => messages);
 	const today = $derived(todayProp ?? aurora.today());
 
-	const from = $derived(isDay(value?.from ?? '') ? value.from : '');
-	const to = $derived(isDay(value?.to ?? '') ? value.to : '');
+	const interval = (p: DateRangeValue) => `${p.from}/${p.to}`;
+	const dayOf = (day: string | undefined) => (isDay(day ?? '') ? day! : '');
+	const daysOf = (v: DateRangeValue | undefined) => ({ from: dayOf(v?.from), to: dayOf(v?.to) });
+
+	/**
+	 * What the two fields hold. `value` is the same but for a last day the start
+	 * has moved past: its field keeps it and says why, the page gets none.
+	 */
+	let held = $state.raw(untrack(() => daysOf(value)));
+	const from = $derived(held.from);
+	const to = $derived(held.to);
+	/** The pair as `value` last held it, to tell a write of the page from our own. */
+	let known = untrack(() => interval(daysOf(value)));
+
+	/** What each field reads now: a day it refused is not in `held`. */
+	const states: Partial<Record<Half, FieldState>> = {};
+	const ends: Partial<Record<Half, DateRangeEnd>> = {};
+
+	/** The fields' new days, given to the page. */
+	function give(next: DateRangeValue) {
+		const was = { held, known };
+		const given = next.from && next.to && next.to < next.from ? { from: next.from, to: '' } : next;
+		held = next;
+		value = given;
+		const after = daysOf(value);
+		known = interval(after);
+		// The page took another pair, or none: the fields go back to what it holds.
+		if (known !== interval(given)) held = known === was.known ? was.held : after;
+	}
+
+	$effect.pre(() => {
+		const now = daysOf(value);
+		untrack(() => {
+			if (interval(now) === known) return;
+			known = interval(now);
+			held = now;
+			// The page wrote the pair: a refused text belonged to the old one, and
+			// could read as fine beside the new days while `value` holds nothing.
+			for (const half of ['from', 'to'] as const)
+				if (!now[half] && states[half]?.verdict === 'invalid') ends[half]?.empty();
+		});
+	});
 
 	/**
 	 * The end's own lower bound: the start. DateField does the rest with it, the
@@ -116,21 +166,29 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 		startsLater ? m.beforeStart(isoToDisplay(from, dateOrderOf(aurora.locale))) : undefined
 	);
 
-	/** What the end's field reads now: a day it refused is not in `value`. */
-	let toState: FieldState | undefined;
+	/** A last day its field would take now. */
+	const fits = (day: string) =>
+		isDay(day) &&
+		!(toMin && day < toMin) &&
+		!(max && day > max) &&
+		!(years && (Number(day.slice(0, 4)) < years[0] || Number(day.slice(0, 4)) > years[1]));
 
 	/** A field reports only what the person changed, once `value` holds it. */
-	function edited(half: 'from' | 'to') {
-		// A last day that was refused for the old start, and fits the new one,
-		// stands in its field as valid now: the period takes it with this change.
-		if (half === 'from' && to === '' && toState?.verdict === 'invalid') {
-			const waiting = toState.parsed ?? '';
-			if (isDay(waiting) && !(toMin && waiting < toMin) && !(max && waiting > max)) value = { from, to: waiting };
+	function edited(half: Half) {
+		if (half === 'from') {
+			// A last day that was refused for the old start, and fits the new one,
+			// stands in its field as valid now: the period takes it with this change.
+			const waiting = states.to?.verdict === 'invalid' ? (states.to.parsed ?? '') : '';
+			if (to === '' && fits(waiting)) {
+				give({ from, to: waiting });
+				ends.to?.dismissError();
+			}
+			// The end is wrong now though nobody touched it: its field says so aloud.
+			else if (to && from && to < from) ends.to?.wake();
 		}
-		onValueChange?.({ from, to });
+		onValueChange?.(daysOf(value));
 	}
 
-	const interval = (p: DateRangeValue) => `${p.from}/${p.to}`;
 	const offered = $derived(
 		readonly ? [] : resolveRangePresets(presets, { today, min, max, years, names: m.presets })
 	);
@@ -143,9 +201,12 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 		const active = document.activeElement;
 		if (active instanceof HTMLInputElement && ref?.contains(active) && window.matchMedia?.('(pointer: coarse)').matches)
 			active.blur();
-		const before = interval({ from, to });
-		value = { from: preset.from, to: preset.to };
-		if (interval({ from, to }) === before) return;
+		const before = known;
+		give({ from: preset.from, to: preset.to });
+		if (known === before) return;
+		// What the server said was about the days that stood there.
+		ends.from?.dismissError();
+		ends.to?.dismissError();
 		announce(spokenPeriod(from, to, { locale: aurora.locale, through: m.through }), { from: ref ?? undefined });
 		onValueChange?.({ from, to });
 	}
@@ -175,7 +236,6 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 	const words = $derived({ start: m.start, end: m.end, inside: m.inside });
 	const shared = $derived({
 		max,
-		required,
 		disabled,
 		readonly,
 		years,
@@ -211,10 +271,14 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 			calendarName={labels?.from ?? m.start}
 			hint={hints?.from}
 			error={errors?.from}
-			bind:value={() => from, (day) => (value = { from: day ?? '', to })}
+			required={required === true || required === 'from'}
+			optional={optional === true || optional === 'from'}
+			bind:value={() => from, (day) => give({ from: day ?? '', to })}
 			other={to}
 			{min}
 			onValueChange={() => edited('from')}
+			onstate={(s) => (states.from = s)}
+			hold={(end) => (ends.from = end)}
 		/>
 		<DateRangeHalf
 			{...shared}
@@ -225,12 +289,15 @@ day lies, and ready periods fill both. A stay, an absence, the days of an export
 			calendarName={labels?.to ?? m.end}
 			hint={hints?.to}
 			error={errors?.to}
-			bind:value={() => to, (day) => (value = { from, to: day ?? '' })}
+			required={required === true || required === 'to'}
+			optional={optional === true || optional === 'to'}
+			bind:value={() => to, (day) => give({ from, to: day ?? '' })}
 			other={from}
 			min={toMin}
 			minError={toMinError}
 			onValueChange={() => edited('to')}
-			onstate={(s) => (toState = s)}
+			onstate={(s) => (states.to = s)}
+			hold={(end) => (ends.to = end)}
 		/>
 	</div>
 	{#if picks.length}

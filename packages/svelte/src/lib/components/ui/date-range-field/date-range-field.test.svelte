@@ -47,4 +47,5 @@
 <output data-testid="held">{JSON.stringify(value)}</output>
 <output data-testid="calls">{JSON.stringify(calls)}</output>
 <output data-testid="sent">{sent}</output>
+<button type="button" data-testid="page-clears" onclick={() => (value = { from: '', to: '' })}>Clear</button>
 <button type="button" data-testid="page-writes" onclick={() => (value = { from: '2026-11-02', to: '2026-11-06' })}>Set</button>

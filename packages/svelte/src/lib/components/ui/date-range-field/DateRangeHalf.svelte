@@ -7,7 +7,7 @@
 	 */
 	import type { ComponentProps } from 'svelte';
 	import { DateField } from '../date-field/index.js';
-	import { setDateRangeMarks, type DateRangeMarkWords } from '../date-field/date-range-marks.js';
+	import { setDateRangeMarks, type DateRangeEnd, type DateRangeMarkWords } from '../date-field/date-range-marks.js';
 	import { FieldGroup } from '../field-group/index.js';
 
 	type Field = ComponentProps<typeof DateField>;
@@ -23,6 +23,8 @@
 		other,
 		words,
 		required,
+		optional,
+		hold,
 		...field
 	}: {
 		half: 'from' | 'to';
@@ -37,6 +39,9 @@
 		other: string;
 		words: DateRangeMarkWords;
 		required: boolean;
+		optional: boolean;
+		/** Hands the pair this end's field. */
+		hold: (end: DateRangeEnd) => void;
 	} & Pick<
 		Field,
 		'min' | 'max' | 'minError' | 'disabled' | 'readonly' | 'error' | 'years' | 'today' | 'statusAt' | 'onValueChange' | 'onstate'
@@ -51,11 +56,12 @@
 		},
 		get words() {
 			return words;
-		}
+		},
+		hold: (end) => hold(end)
 	});
 </script>
 
-<FieldGroup {label} for={id} {required} {hint} class="date-range-half">
+<FieldGroup {label} for={id} {required} {optional} {hint} class="date-range-half">
 	{#snippet children({ describedBy })}
 		<DateField
 			{...field}

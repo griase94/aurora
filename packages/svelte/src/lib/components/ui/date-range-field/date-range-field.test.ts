@@ -182,14 +182,86 @@ describe("the end never lies before the start", () => {
     expect(field("to").getAttribute("aria-invalid")).not.toBe("true");
   });
 
-  it("judges the end again when the start moves behind it, and keeps its day", async () => {
+  it("judges the end again when the start moves behind it: the field keeps its day, the page gets none", async () => {
     await show({ start: OCTOBER });
     await type("from", "12/10/2026");
     expect(field("to").value).toBe("09/10/2026");
     expect(said("to")).toContain("This is before the start, 12/10/2026.");
     expect(field("to").getAttribute("aria-invalid")).toBe("true");
     expect(field("from").getAttribute("aria-invalid")).not.toBe("true");
-    expect(read("held")).toEqual({ from: "2026-10-12", to: "2026-10-09" });
+    expect(read("held")).toEqual({ from: "2026-10-12", to: "" });
+    // The start moves back, and the day counts again.
+    await type("from", "06/10/2026");
+    expect(field("to").getAttribute("aria-invalid")).not.toBe("true");
+    expect(read("calls")).toEqual([
+      { from: "2026-10-12", to: "" },
+      { from: "2026-10-06", to: "2026-10-09" },
+    ]);
+  });
+
+  it("says aloud, once and with its name, that an end nobody touched is wrong now", async () => {
+    await show({ start: OCTOBER });
+    await type("from", "12/10/2026");
+    const spoken = () =>
+      announce.mock.calls
+        .map((c) => c[0] as string)
+        .filter((text) => text.includes("before the start"));
+    await vi.waitFor(() =>
+      expect(spoken()).toEqual([
+        "To: This is before the start, 12/10/2026.",
+      ]),
+    );
+  });
+
+  it("takes a refused end away when the page writes the pair", async () => {
+    await show({ start: OCTOBER, pair: { fromName: "a", toName: "b" } });
+    await type("to", "02/10/2026");
+    expect(read("held")).toEqual({ from: "2026-10-05", to: "" });
+    await fireEvent.click(screen.getByTestId("page-clears"));
+    await settle();
+    expect([field("from").value, field("to").value]).toEqual(["", ""]);
+    expect(posted()).toEqual({ a: "", b: "" });
+    // The same for an end the start has moved past.
+    await fireEvent.click(screen.getByTestId("page-writes"));
+    await settle();
+    await type("from", "12/11/2026");
+    expect(field("to").value).toBe("06/11/2026");
+    await fireEvent.click(screen.getByTestId("page-clears"));
+    await settle();
+    expect(field("to").value).toBe("");
+  });
+
+  it("goes back to its first days while the end is refused", async () => {
+    await show({ start: OCTOBER });
+    await type("to", "02/10/2026");
+    form().reset();
+    await settle();
+    expect([field("from").value, field("to").value]).toEqual([
+      "05/10/2026",
+      "09/10/2026",
+    ]);
+    expect(read("held")).toEqual(OCTOBER);
+  });
+
+  it("does not take a waiting end from a year the field refuses", async () => {
+    await show({
+      start: { from: "2026-10-01", to: "" },
+      pair: { years: [2025, 2027] },
+    });
+    await type("to", "05/10/2024");
+    await type("from", "");
+    expect(read("held")).toEqual({ from: "", to: "" });
+  });
+
+  it("reads an end without a year as the first such day after the start", async () => {
+    await show({ start: { from: "2025-06-05", to: "" } });
+    await type("to", "15/7");
+    expect(read("held").to).toBe("2025-07-15");
+    // Before the start it is no guess for the next year: the field says so.
+    await type("from", "05/08/2026");
+    await type("to", "15/7");
+    expect(field("to").getAttribute("aria-invalid")).toBe("true");
+    expect(read("held").to).toBe("");
   });
 
   it("takes a refused end once the start lets it, in the same change", async () => {
@@ -448,6 +520,37 @@ describe("each half", () => {
     expect(said("from")).not.toContain("closed");
     expect(field("to").getAttribute("aria-invalid")).toBe("true");
     expect(field("from").getAttribute("aria-invalid")).not.toBe("true");
+  });
+
+  it("drops the server's word with a ready period, and shows it again after the next submit", async () => {
+    await show({
+      start: OCTOBER,
+      pair: {
+        errors: { to: "The house is closed that week." },
+        presets: ["last-month"],
+      },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Last month" }));
+    await settle();
+    expect(said("to")).not.toContain("closed");
+    expect(field("to").getAttribute("aria-invalid")).not.toBe("true");
+    await submit();
+    expect(said("to")).toContain("The house is closed that week.");
+  });
+
+  it("is needed, or marked optional, by itself", async () => {
+    await show({ pair: { required: "from", optional: "to" } });
+    expect([field("from").required, field("to").required]).toEqual([
+      true,
+      false,
+    ]);
+    const optional = [
+      ...pair().querySelectorAll('[data-slot="field-optional"]'),
+    ].map((el) => el.closest("label")!.htmlFor);
+    expect(optional).toEqual(["stay-to"]);
+    await submit();
+    expect(field("from").getAttribute("aria-invalid")).toBe("true");
+    expect(field("to").getAttribute("aria-invalid")).not.toBe("true");
   });
 
   it("is disabled, and read-only, with the pair", async () => {

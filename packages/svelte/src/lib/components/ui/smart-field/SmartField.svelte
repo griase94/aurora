@@ -166,6 +166,13 @@
 		 * it stays whose it was, with its check.
 		 */
 		reseed(text: string, options?: { keep?: boolean }): void;
+		/** Step the server's word back, as an edit does: the value it was about is gone. */
+		dismissError(): void;
+		/**
+		 * What the field says from here on is spoken, as after an edit of its own: another field is about
+		 * to change what this one thinks of its value.
+		 */
+		wake(): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
 	}
@@ -815,8 +822,7 @@
 		// A restored or prefilled value (bfcache, back/forward, autofill) settles
 		// like a left one: a restored "12,5" shows 12,50 and its charge.
 		if (meta.source === 'prefill' && !focused && mask.settle) queueMicrotask(settleNow);
-		errorCleared = error;
-		host?.dismissError();
+		dismissError();
 		emit(next, r.raw);
 	}
 
@@ -1904,6 +1910,15 @@
 				? { type: 'revalidate', snap, now: now() }
 				: { type: 'edit', snap, source: 'prefill', now: now() }
 		);
+	}
+	/** Step the server's word back, as an edit does (see SmartFieldApi.dismissError). */
+	export function dismissError() {
+		errorCleared = error;
+		host?.dismissError();
+	}
+	/** What the field says next is news, though nobody edited it (see SmartFieldApi.wake). */
+	export function wake() {
+		acted = true;
 	}
 	/** Speak through the field's throttled polite channel (lowest priority: never over a refusal or a blocking problem). */
 	export function say(text: string, current?: () => boolean) {

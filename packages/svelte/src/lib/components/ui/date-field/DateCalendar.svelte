@@ -85,6 +85,9 @@
 		'isolate before:pointer-events-none before:absolute before:inset-y-px before:-z-1 before:bg-(--au-selected-tint)',
 		'forced-colors:before:forced-color-adjust-none forced-colors:before:border-y-2 forced-colors:before:border-[Highlight] forced-colors:before:bg-[Canvas]'
 	].join(' ');
+	/* The day in use lies over its neighbours: the band of the next cell and of
+	   the week below would cover its focus ring, and the words of a refused day. */
+	const RAISED = 'has-[:focus-visible]:z-1 hover:z-1';
 	/** The end the other field holds, as the calendar's own chosen day. */
 	const OTHER_END = [
 		'border-primary-strong bg-primary-strong font-bold text-primary-foreground not-data-unavailable:hover:bg-primary-strong data-cal-today:not-data-selected:border-primary-strong',
@@ -140,9 +143,11 @@
 	const band = $derived(markedPeriod(marks, pointed) ?? period);
 
 	function bandClass(iso: string, column: number): string | undefined {
-		if (!band || band.start === band.end || iso < band.start || iso > band.end) return undefined;
+		if (!marks) return undefined;
+		if (!band || band.start === band.end || iso < band.start || iso > band.end) return RAISED;
 		return cn(
 			BAND,
+			RAISED,
 			iso === band.start || column === 0 ? 'before:start-0 before:rounded-s-control' : 'before:-start-px',
 			iso === band.end || column === 6 ? 'before:end-0 before:rounded-e-control' : 'before:-end-px'
 		);
