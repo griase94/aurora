@@ -1144,7 +1144,7 @@ describe("the read-only look", () => {
   );
 
   it.each(CASES)(
-    "boxed has the card, and the edge at the share the edges preset picks (%s, edges %s)",
+    "boxed has the ground of a field, and the edge at the share the edges preset picks (%s, edges %s)",
     (mode, edges) => {
       const map = brandTokenMaps()[mode];
       const share =
@@ -1164,9 +1164,10 @@ describe("the read-only look", () => {
         (full.alpha ?? 1) * share,
         5,
       );
-      expect(toHex(at(ROLES[1]!, "boxed", edges, mode))).toBe(
-        toHex(resolveColor("var(--au-surface-raised)", map, mode)),
-      );
+      const ground = at(ROLES[1]!, "boxed", edges, mode);
+      const rest = resolveColor("var(--au-field-ground)", map, mode);
+      expect(toHex(ground)).toBe(toHex(rest));
+      expect(ground.alpha ?? 1).toBeCloseTo(rest.alpha ?? 1, 5);
     },
   );
 
