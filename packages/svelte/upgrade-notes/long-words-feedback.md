@@ -6,6 +6,8 @@
   `compact` Callout keeps 10rem for its sentence and puts actions that do not fit under it. A
   `Popover` without a Header, Body or Footer is never taller than the room beside its anchor and
   scrolls. A `Skeleton` takes the width there is, and 4rem in a parent as wide as its content.
+  The fix links of a `Checklist` stand under their texts in every row of a list narrower than
+  25rem, and beside them in a wider one. A `Tooltip` that is `open` from the start shows.
   A press on a field while a `Toggletip` is open leaves focus in that field.
 - Find: `grep -rnE "requireTyped|typedConfirm|<Callout[^>]* compact|<Popover.Content|<Skeleton" src`.
 - Decide: a loose Popover that draws something outside its own edge gets `class="overflow-visible"`.
@@ -60,6 +62,34 @@
         "none": "defect",
         "why": "The words were cut or lay over their neighbours."
       }
+    },
+    {
+      "components": ["checklist"],
+      "look": "changed",
+      "was": "Each row of a narrow checklist put its fix link beside or under the text by the link's own length.",
+      "now": "Under 25rem every link stands under its text, above that beside it.",
+      "keep": {
+        "none": "defect",
+        "why": "Two rows of one list were laid out in two ways."
+      },
+      "story": "components-feedback-checklist--states"
+    },
+    {
+      "components": ["tooltip"],
+      "look": "changed",
+      "was": "A tooltip that was open from the start stood above the window, out of sight.",
+      "now": "It stands beside its trigger.",
+      "keep": {
+        "none": "defect",
+        "why": "Nobody could see it."
+      },
+      "story": "components-overlays-tooltip--states",
+      "design": ["overlays"]
+    },
+    {
+      "components": ["dialog"],
+      "look": "same",
+      "why": "Only the caption of the Handbook's specimen frame changed; no app renders it."
     },
     {
       "components": ["skeleton"],
