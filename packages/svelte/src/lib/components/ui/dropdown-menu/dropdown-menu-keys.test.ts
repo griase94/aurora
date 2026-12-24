@@ -9,12 +9,12 @@ const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
 const row = (text: string) => screen.getByText(text).closest<HTMLElement>("[role=menuitem]")!;
 
 async function open(props: { id?: string; own?: boolean } = {}) {
-  render(Host, { props });
+  const view = render(Host, { props });
   const trigger = screen.getByText("Actions").closest("button")!;
   trigger.focus();
   await fireEvent.keyDown(trigger, { key: "Enter" });
   await waitFor(() => expect(document.activeElement).toBe(row("Edit")));
-  return trigger;
+  return { trigger, view };
 }
 
 describe.each([{ own: false }, { own: true }])("a menu (surface of the caller: $own)", ({ own }) => {
@@ -27,12 +27,21 @@ describe.each([{ own: false }, { own: true }])("a menu (surface of the caller: $
   });
 
   it("is the element its trigger controls, by its own id or the caller's", async () => {
-    const trigger = await open({ own });
+    const { trigger } = await open({ own });
     expect(menu()!.id).not.toBe("");
     expect(trigger.getAttribute("aria-controls")).toBe(menu()!.id);
     cleanup();
-    const other = await open({ own, id: "row-menu" });
+    const { trigger: other } = await open({ own, id: "row-menu" });
     expect(menu()!.id).toBe("row-menu");
     expect(other.getAttribute("aria-controls")).toBe("row-menu");
+  });
+
+  it("follows an id that changes while it is open", async () => {
+    const { trigger, view } = await open({ own, id: "first" });
+    await view.rerender({ own, id: "second" });
+    expect(menu()!.id).toBe("second");
+    await waitFor(() => expect(trigger.getAttribute("aria-controls")).toBe("second"));
+    await fireEvent.keyDown(document.activeElement!, { key: "d" });
+    await waitFor(() => expect(document.activeElement).toBe(row("Duplicate")));
   });
 });
