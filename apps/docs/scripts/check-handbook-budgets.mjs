@@ -41,14 +41,13 @@
 //   caching           check-site.ts holds the headers; not repeated here.
 //
 // Budgets are raw bytes of the built files (what the browser parses). The
-// preview CSS, the preview entry and the largest page chunk grow with every
-// component, story and page and protect only the docs site: each is its baseline
-// in apps/docs/site-budgets.json plus a fixed room (site-budgets.mjs holds the
-// rule), and a change that uses the room up records a new baseline at CI's
-// measure (CI's failing line prints the value), with its reason in the pull
-// request. A budget that is still a fixed number (the manager CSS) gets a
-// baseline the same way when it fails, and its failing line says so. Every line
-// prints the room left.
+// preview entry and the largest page chunk grow with every story and page and
+// protect only the docs site: each is its baseline in apps/docs/site-budgets.json
+// plus a fixed room (site-budgets.mjs holds the rule), and a change that uses
+// the room up records a new baseline at CI's measure (CI's failing line prints
+// the entry). The other budgets are fixed limits in the same file, with more
+// room; one that fails gets a baseline the same way. Every number there carries
+// the reason for it, or this check fails. Every line prints the room left.
 // Exits 1 with one line per budget it breaks. A missing build is an error.
 // Usage: node apps/docs/scripts/check-handbook-budgets.mjs [site-dir]
 //        node apps/docs/scripts/check-handbook-budgets.mjs --handbook <storybook-static>
@@ -57,7 +56,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
 import {
-  grown,
+  budgetOf,
   baselinesOrExit,
   rebaselineHint,
   roomNote,
@@ -74,23 +73,6 @@ const HB = ALONE
       resolve(ARGS[0] ?? join(HERE, "../storybook-static/atlas-site")),
       "handbook",
     );
-
-// The manager CSS was anchored on the review-round build that added it. The preview CSS stood at a
-// fixed 432 KB until the components' own styles had filled it; its baseline is CI's
-// measure of that build.
-const BUDGET = {
-  managerCss: 20 * KB,
-  previewCss: grown(SITE.previewCss.bytes),
-  previewJs: grown(SITE.previewJs.bytes),
-  pageChunk: grown(SITE.pageChunk.bytes),
-  dataChunk: 140 * KB,
-};
-/** The budgets with a baseline, by their BUDGET key. */
-const BASELINED = {
-  previewCss: SITE.previewCss,
-  previewJs: SITE.previewJs,
-  pageChunk: SITE.pageChunk,
-};
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -117,22 +99,15 @@ const biggest = (list) =>
   list.reduce((a, b) => (size(b) > size(a) ? b : a), list[0]);
 
 const fail = [];
-/** One budget line; `key` names a BUDGET entry. */
+/** One budget line; `key` names a budget of apps/docs/site-budgets.json. */
 const line = (name, f, key) => {
   const bytes = size(f);
-  const budget = BUDGET[key];
-  const base = BASELINED[key];
-  const detail = base
-    ? ` = baseline ${(base.bytes / KB).toFixed(1)} KB + 10 %`
-    : "";
-  const text = `${name}: ${(bytes / KB).toFixed(1)} KB raw, ${(br(f) / KB).toFixed(1)} KB brotli, of ${Number((budget / KB).toFixed(1))} KB${detail} (${rel(f)}); ${roomNote(bytes, budget, base?.bytes)}`;
+  const budget = budgetOf(SITE[key]);
+  const base = SITE[key].bytes;
+  const detail = base ? ` = baseline ${(base / KB).toFixed(1)} KB + 10 %` : "";
+  const text = `${name}: ${(bytes / KB).toFixed(1)} KB raw, ${(br(f) / KB).toFixed(1)} KB brotli, of ${Number((budget / KB).toFixed(1))} KB${detail} (${rel(f)}); ${roomNote(bytes, budget, base)}`;
   if (bytes <= budget) console.log(`✓ ${text}`);
-  else if (base)
-    fail.push(`${text}; ${rebaselineHint(`handbook.${key}`, { bytes })}`);
-  else
-    fail.push(
-      `${text}; a fixed budget: give it a baseline at CI's measure (apps/docs/site-budgets.json and the SHAPE in site-budgets.mjs), and say why in the pull request`,
-    );
+  else fail.push(`${text}; ${rebaselineHint(`handbook.${key}`, { bytes })}`);
 };
 
 // With the Inter faces out of the manager there is no manager CSS file at all
@@ -226,9 +201,9 @@ for (const f of scripts) {
     fail.push(
       `${rel(f)} carries two datasets (${found.join(", ")}) (HP-2): one chunk per dataset`,
     );
-  if (own !== undefined && size(f) > BUDGET.dataChunk)
+  if (own !== undefined && size(f) > budgetOf(SITE.dataChunk))
     fail.push(
-      `${rel(f)}: ${(size(f) / KB).toFixed(1)} KB, over the ${BUDGET.dataChunk / KB} KB a single dataset may weigh: key it per component`,
+      `${rel(f)}: ${(size(f) / KB).toFixed(1)} KB, over the ${budgetOf(SITE.dataChunk) / KB} KB a single dataset may weigh: key it per component, or ${rebaselineHint("handbook.dataChunk", { bytes: size(f) })}`,
     );
 }
 if (!dataChunks.length)

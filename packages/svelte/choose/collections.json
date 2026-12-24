@@ -14,6 +14,8 @@
     "quota",
     "breakdown",
     "details",
+    "accordion",
+    "collapsible",
     "key value",
     "kennzahl",
     "trend",
@@ -33,6 +35,7 @@
       "answers": {
         "thing": "one thing with a head, some content and perhaps its buttons",
         "records": "records of one kind: members, invoices, projects",
+        "more": "detail behind a row that already says enough",
         "facts": "labelled values about one record",
         "share": "how much of one whole is reached, used up or left",
         "split": "how one whole divides into a few parts",
@@ -71,6 +74,12 @@
       "use": "EntityList",
       "note": "With `EntityRow` for each record: one surface, hairlines between rows, amounts on one edge.",
       "why": "A thing with a name and actions is found by its row, on any width."
+    },
+    {
+      "when": { "shows": "more" },
+      "use": "Disclosure",
+      "note": "Several under each other go into a `DisclosureGroup`.",
+      "why": "Most people have their answer in the closed row; content everybody needs stays visible."
     },
     {
       "when": { "shows": "facts" },

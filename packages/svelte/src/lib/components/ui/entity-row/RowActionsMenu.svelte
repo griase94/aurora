@@ -6,7 +6,12 @@
 	 * The kebab trigger, as a constant, for the rare menu that cannot use
 	 * `RowActionsMenu` itself (a context menu, a trigger inside a header).
 	 *
-	 * 44px on touch, 36px from `md` up. The old copies were `h-8 w-8` (32px) and
+	 * `row-menu-trigger` sizes the icon in it as well: dots of about 4px where the
+	 * button is 44px, 2.5px otherwise (rows-selection.css).
+	 * `--au-row-menu-glyph` and `--au-row-menu-stroke` set another size,
+	 * `--au-row-menu-middle` another place in a phone row.
+	 *
+	 * 44px on touch, 40px from `md` up. The old copies were `h-8 w-8` (32px) and
 	 * `h-9 w-9` (36px) — the first misses the 44px touch floor by 12px, and
 	 * both were written twice each. `md:min-h-9` is not decoration: `min-h-11`
 	 * has no md counterpart of its own, so without it the min-height outranks
@@ -16,7 +21,7 @@
 		'grid size-11 shrink-0 place-items-center rounded-control text-ink-500 ' +
 		'transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-secondary hover:text-ink-900 ' +
 		'focus-visible:focus-ring data-[state=open]:bg-secondary data-[state=open]:text-ink-900 ' +
-		'md:size-10 pointer-coarse:size-11';
+		'md:size-10 pointer-coarse:size-11 row-menu-trigger';
 
 	export interface RowActionsMenuProps {
 		/**

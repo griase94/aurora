@@ -17,12 +17,15 @@ import { OVERFLOW_FADE_RTL } from "../segmented-control/sliding-indicator.js";
 export type TabsLook = "underline" | "soft" | "segmented";
 
 /**
- * The strip reaches outside its frame by one tab's padding, so the first LABEL
- * stands on the edge of the title above it. Only at the start: at the end it
- * would widen a page without a gutter. The frame keeps its column, so a
- * caller's margin, padding and width mean what they say.
+ * The strip reaches outside its frame, so what is seen first stands on the edge
+ * of the title above it: the first LABEL (`underline`: one tab's padding), or
+ * the first SHAPE (`soft`: the 4px a tab keeps around it). A filled area that
+ * started left of the column would look out of line with everything under it.
+ * Only at the start: at the end it would widen a page without a gutter. The
+ * frame keeps its column, so a caller's margin, padding and width mean what
+ * they say.
  */
-const BLEED = { underline: "-ms-2", soft: "-ms-3.5", segmented: "" };
+const BLEED = { underline: "-ms-2", soft: "-ms-1", segmented: "" };
 /** The frame's hairline. The strip lies over it (`-mb-px`), so the active rule covers it instead of standing on it. */
 const LINE = "border-b border-(--au-edge-hairline)";
 
@@ -136,6 +139,8 @@ const UNDERLINE_OFF =
  * `soft`: every tab is a 4px margin around its shape, so the shapes keep
  * 4px of air to the strip and 8px between each other, and the tab's
  * focus ring (control corner) runs parallel to the shape (inner corner).
+ * The label keeps 12px to both ends of the shape and stands in its middle;
+ * after a count, which is smaller and lighter, 10px look the same.
  * Hover and press lay a neutral fill where the shape would be.
  */
 const SOFT_OFF =
@@ -152,7 +157,13 @@ const DISABLED_FORCED = "forced-colors:text-[GrayText]";
 
 export function tabClass(
   look: TabsLook,
-  tab: { active: boolean; disabled: boolean; first: boolean; hug: boolean },
+  tab: {
+    active: boolean;
+    disabled: boolean;
+    first: boolean;
+    hug: boolean;
+    counted: boolean;
+  },
 ): string {
   const off = tab.disabled && [DISABLED, !tab.active && DISABLED_FORCED];
   if (look === "segmented")
@@ -171,15 +182,16 @@ export function tabClass(
     );
   return cn(
     PAGE_TAB,
-    // A short first label keeps the title's edge in its 44px target.
-    tab.first && "pointer-coarse:justify-start",
     look === "soft"
       ? [
-          "rounded-control px-3.5",
+          "rounded-control px-4",
+          tab.counted && "pe-3.5",
           tab.active ? SOFT_ON : !tab.disabled && SOFT_OFF,
         ]
       : [
           "rounded-inner px-2",
+          // A short first label keeps the title's edge in its 44px target.
+          tab.first && "pointer-coarse:justify-start",
           !tab.disabled && UNDERLINE_PRESS,
           tab.active ? "text-foreground" : !tab.disabled && UNDERLINE_OFF,
         ],

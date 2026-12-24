@@ -123,7 +123,11 @@ test.describe("table pinned totals", () => {
     page,
   }) => {
     await page.goto(storyUrl(`${TITLE}--pinned-totals`), { waitUntil: "load" });
-    const tables = page.locator('[data-slot="table"][data-overflow-end]');
+    await expect(
+      page.locator('[data-slot="table"][data-overflow-end]'),
+    ).toHaveCount(3);
+    // Not by the overflow: a table scrolled to its end has none left.
+    const tables = page.locator('[data-slot="table"]');
     await expect(tables).toHaveCount(3);
     for (const table of await tables.all()) {
       const m = await table.evaluate((root) => {
@@ -457,4 +461,405 @@ test("a plain table's head is clear, a sticky, pinned or nested one is not", asy
   expect(plain).toBe("rgba(0, 0, 0, 0)");
   for (const [kind, colour] of Object.entries(opaque))
     expect(colour, kind).not.toMatch(/, 0\)$|\/ 0\)$|transparent/);
+});
+
+// Rows of real records: tones, the band, two lines, a long pinned name, the gutter.
+const layers = (row: Element) =>
+  [...row.children].map((cell) => {
+    const s = getComputedStyle(cell);
+    return {
+      pinned: cell.hasAttribute("data-pin"),
+      tints: s.backgroundImage.split("linear-gradient").length - 1,
+      image: s.backgroundImage,
+      ground: s.backgroundColor,
+    };
+  });
+
+test.describe("table rows of records", () => {
+  test.use({ viewport: { width: 390, height: 900 } });
+
+  test("a tone keeps its tint under the pointer and in a pinned cell", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--row-tones`), { waitUntil: "load" });
+    const table = page.locator('[data-slot="table"]').first();
+    const toned = table.locator('[data-testid="i3"]');
+    await toned.waitFor();
+    const tint = (await toned.evaluate(layers))[0]!.image;
+    expect(tint).toContain("linear-gradient");
+    for (const hovered of [false, true]) {
+      if (hovered) await toned.hover();
+      const cells = await toned.evaluate(layers);
+      expect(cells[0]!.pinned).toBe(true);
+      // Opaque under the tint, or the scrolled cells would show through.
+      expect(cells[0]!.ground).not.toMatch(/, 0\)$|\/ 0\)$|transparent/);
+      for (const cell of cells) {
+        expect(cell.image).toBe(cells[0]!.image);
+        expect(cell.tints).toBe(hovered ? 2 : 1);
+        expect(cell.image.endsWith(tint)).toBe(true);
+      }
+    }
+    // The current row shows that it is current, not its tone.
+    for (const cell of await table
+      .locator('[data-testid="i7"]')
+      .evaluate(layers))
+      expect(cell.image).toBe("none");
+  });
+
+  test("a long pinned name takes 45 % of the box on two lines, whole in its title", async ({
+    page,
+  }) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(storyUrl(`${TITLE}--pinned-long-names`), {
+        waitUntil: "load",
+      });
+      const tables = page.locator('[data-slot="table"]');
+      await tables.first().waitFor();
+      await expect(
+        tables.first().locator('[data-testid="i3"] th'),
+      ).toHaveAttribute("title", /^Donau.*mbH$/);
+      for (const table of await tables.all()) {
+        const m = await table.evaluate((root) => {
+          const box = root
+            .querySelector('[data-slot="table-scroll"]')!
+            .getBoundingClientRect().width;
+          return [...root.querySelectorAll("tbody [data-pin]")].map(
+            (cell) => cell.getBoundingClientRect().width / box,
+          );
+        });
+        for (const share of m) expect(share).toBeLessThanOrEqual(0.455);
+      }
+      const name = tables
+        .first()
+        .locator('[data-testid="i3"] [data-slot="table-pin-text"]');
+      expect((await name.boundingBox())!.height).toBeCloseTo(40, 0);
+      const key = tables.nth(1).locator("tbody [data-cut]").first();
+      await expect(key).toHaveAttribute("data-tail", "6-0001");
+      expect(await key.textContent()).toBe("import_export_2026_2026-0001");
+      const [code, tail] = await key.evaluate((el) => [
+        getComputedStyle(el.querySelector("code")!).fontFamily,
+        getComputedStyle(el, "::after").fontFamily,
+      ]);
+      expect(tail).toBe(code);
+    }
+  });
+
+  test("the gutter follows the table's width, the inset stays", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(storyUrl(`${TITLE}--figures-on-a-phone`), {
+      waitUntil: "load",
+    });
+    const tables = page.locator('[data-testid="figures"] [data-slot="table"]');
+    await tables.first().waitFor();
+    const pads = () =>
+      tables.evaluateAll((all) =>
+        all.map((table) => {
+          const [first, second] = table.querySelectorAll(
+            "tbody tr:first-child > *",
+          );
+          const px = (el: Element, side: "paddingLeft" | "paddingRight") =>
+            parseFloat(getComputedStyle(el)[side]);
+          return [
+            px(first!, "paddingLeft"),
+            px(first!, "paddingRight"),
+            px(second!, "paddingLeft"),
+          ];
+        }),
+      );
+    await expect.poll(pads).toEqual([
+      [16, 12, 12],
+      [16, 8, 8],
+      [16, 6, 6],
+    ]);
+    // Three amounts of a phone's table fit without scrolling.
+    await expect(tables.nth(1)).toHaveAttribute("data-scroll", "fit");
+    await page.evaluate(() =>
+      document.body.style.setProperty("--au-table-pad", "0.75rem"),
+    );
+    await expect.poll(pads).toEqual(Array(3).fill([16, 12, 12]));
+  });
+});
+
+test.describe("table pinned names on a phone", () => {
+  const open = async (
+    page: import("@playwright/test").Page,
+    { width, columns }: { width: number; columns: 2 | 4 },
+  ) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(storyUrl(`${TITLE}--pinned-long-names`), {
+      waitUntil: "load",
+    });
+    const table = page.locator('[data-slot="table"]').first();
+    await expect(table.locator("[data-pin-cap]")).toHaveCount(1);
+    if (columns === 2)
+      await table.evaluate((root) => {
+        for (const row of root.querySelectorAll("tr")) {
+          row.children[2]!.remove();
+          row.children[1]!.remove();
+        }
+      });
+    return table;
+  };
+
+  test("a name uses the room the other columns leave, in a button too", async ({
+    page,
+  }) => {
+    const table = await open(page, { width: 320, columns: 2 });
+    await expect(table).toHaveAttribute("data-scroll", "fit");
+    await expect(table.locator("[data-pin-cap]")).toHaveCount(1);
+    for (const inButton of [false, true]) {
+      const [text, cell] = await table
+        .locator('[data-testid="i3"] th')
+        .evaluate((th: HTMLElement, wrap) => {
+          const name = th.querySelector('[data-slot="table-pin-text"]')!;
+          const s = getComputedStyle(th);
+          const room =
+            th.clientWidth -
+            parseFloat(s.paddingLeft) -
+            parseFloat(s.paddingRight);
+          if (wrap) {
+            const button = document.createElement("button");
+            button.dataset["slot"] = "table-row-action";
+            th.dataset["leads"] = "";
+            name.replaceWith(button);
+            button.append(name);
+          }
+          return [name.getBoundingClientRect().width, room];
+        }, inButton);
+      expect(text!, `in a button: ${inButton}`).toBeGreaterThanOrEqual(
+        cell! - 1,
+      );
+    }
+  });
+
+  test("a cap at the content does not feed on its own width", async ({
+    page,
+  }) => {
+    const table = await open(page, { width: 320, columns: 2 });
+    const box = () =>
+      table
+        .locator('[data-slot="table-scroll"]')
+        .evaluate((el: HTMLElement) =>
+          el.style.getPropertyValue("--au-table-box"),
+        );
+    const before = await box();
+    await table.evaluate((el: HTMLElement) =>
+      el.style.setProperty("--au-table-max-width", "max-content"),
+    );
+    await page.waitForTimeout(200);
+    expect(await box()).toBe(before);
+  });
+
+  test("a row that grows leaves the place scrolled to", async ({ page }) => {
+    const table = await open(page, { width: 390, columns: 4 });
+    const seen = await table.evaluate(async (root) => {
+      const frames = async () => {
+        for (let i = 0; i < 4; i++)
+          await new Promise((done) => requestAnimationFrame(done));
+      };
+      // Short words: without the cap the column, and the table, is narrower.
+      for (const name of root.querySelectorAll('[data-slot="table-pin-text"]'))
+        name.textContent = "Ada Bea Cleo Dora Edda Finn Gia Hal Ida";
+      await frames();
+      const scroller = root.querySelector<HTMLElement>(
+        '[data-slot="table-scroll"]',
+      )!;
+      scroller.scrollLeft = scroller.scrollWidth;
+      const before = scroller.scrollLeft;
+      scroller.removeAttribute("data-pin-cap");
+      const uncapped = scroller.scrollWidth - scroller.clientWidth;
+      scroller.setAttribute("data-pin-cap", "");
+      scroller.scrollLeft = before;
+      root.querySelector<HTMLElement>("tbody td")!.style.height = "120px";
+      await frames();
+      return { before, uncapped, after: scroller.scrollLeft };
+    });
+    // Else nothing would move the place, and the test would prove nothing.
+    expect(seen.uncapped).toBeGreaterThan(0);
+    expect(seen.uncapped).toBeLessThan(seen.before - 5);
+    expect(seen.after).toBeCloseTo(seen.before, 0);
+  });
+});
+
+test.describe("table rows, the band and the air", () => {
+  test.use({ viewport: { width: 1440, height: 1200 } });
+
+  test("the hover band shows where a press does something", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--row-hover`), { waitUntil: "load" });
+    const tables = page.locator('[data-slot="table"]');
+    await tables.first().waitFor();
+    for (const [index, tints] of [
+      [0, 2],
+      [1, 0],
+      [2, 2],
+    ] as const) {
+      const row = tables.nth(index).locator("tbody tr").first();
+      await row.hover();
+      for (const cell of await row.evaluate(layers))
+        expect(cell.tints, `table ${index}`).toBe(tints);
+    }
+    const select = page.locator('[data-testid="select-row"]').first();
+    await select.hover();
+    expect((await select.evaluate(layers))[0]!.tints).toBe(2);
+    const form = page.locator('[data-testid="form-row"]');
+    await form.hover();
+    expect((await form.evaluate(layers))[0]!.tints).toBe(0);
+    // A switch acts on its own, not on the row.
+    const settings = page.locator('[data-testid="switch-row"]');
+    await expect(settings.getByRole("switch")).toBeVisible();
+    await settings.hover();
+    for (const cell of await settings.evaluate(layers))
+      expect(cell.tints, "a row with a switch").toBe(0);
+  });
+
+  test("two lines keep 8 px to the hairlines, and none with a zero", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--two-lines`), { waitUntil: "load" });
+    const rows = page.locator('[data-testid="i1"]');
+    await rows.first().waitFor();
+    const air = await rows.evaluateAll((all) =>
+      all.map((row) => {
+        const s = getComputedStyle(row.querySelector("td")!);
+        return [parseFloat(s.paddingTop), parseFloat(s.paddingBottom)];
+      }),
+    );
+    expect(air).toEqual([
+      [8, 8],
+      [0, 0],
+    ]);
+  });
+
+  test("a capped plain table starts under its card's title, or centres on request", async ({
+    page,
+  }) => {
+    for (const width of [1440, 3440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(storyUrl(`${TITLE}--few-columns`), { waitUntil: "load" });
+      const cards = page.locator('[data-testid="wide-card"]');
+      await cards.first().waitFor();
+      const [start, centre] = await cards.evaluateAll((all) =>
+        all.map((card) => {
+          const c = card.getBoundingClientRect();
+          const t = card
+            .querySelector('[data-slot="table"]')!
+            .getBoundingClientRect();
+          return [t.left - c.left, c.right - t.right, t.width];
+        }),
+      );
+      expect(start![0]).toBeCloseTo(0, 0);
+      expect(start![2]).toBeLessThan(600);
+      expect(Math.abs(centre![0]! - centre![1]!)).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+// The `keep` rules of the upgrade note `table-fit`; change both together.
+const KEEP = [
+  ":root { --au-table-pad: 0.75rem; --au-table-pad-block: 0rem; --au-table-pin-max: 100vw; }",
+  '.au-table.au-table.au-table.au-table.au-table.au-table [data-slot="table-pin-text"] { display: contents; overflow-wrap: inherit; white-space: inherit; }',
+  '.au-table.au-table[data-variant="plain"]:not([data-justify]) { margin-inline: auto; }',
+  '@media (hover: hover) and (pointer: fine) { .au-table tbody tr[data-slot="table-row"]:not([aria-disabled], [data-tone]):hover > :is(th, td) { background-image: linear-gradient(var(--au-state-hover), var(--au-state-hover)); background-color: var(--au-table-ground); } }',
+];
+
+test.describe("table names with room, and the kept look", () => {
+  test.use({ viewport: { width: 1440, height: 1000 } });
+
+  test("a pinned name is whole while the table fits, also capped at its content", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--pinned-long-names`), {
+      waitUntil: "load",
+    });
+    const table = page.locator('[data-slot="table"]').first();
+    await expect(table).toHaveAttribute("data-scroll", "fit");
+    for (const cap of ["none", "max-content"]) {
+      await table.evaluate(
+        (el: HTMLElement, value) =>
+          el.style.setProperty("--au-table-max-width", value),
+        cap,
+      );
+      await page.waitForTimeout(100);
+      await expect(table.locator("[data-pin-cap]")).toHaveCount(0);
+      await expect(table.locator("tbody th[title]")).toHaveCount(0);
+    }
+  });
+
+  test("a row of one line keeps its height at every density", async ({
+    page,
+  }) => {
+    await page.goto(storyUrl(`${TITLE}--row-hover`), { waitUntil: "load" });
+    const table = page.locator('[data-slot="table"]').nth(1);
+    await table.waitFor();
+    for (const [density, height] of [
+      ["comfortable", 40],
+      ["compact", 32],
+    ] as const) {
+      const rows = await table.evaluate((el, value) => {
+        el.setAttribute("data-aurora-density", value);
+        return [...el.querySelectorAll("tbody tr")].map(
+          (row) => row.getBoundingClientRect().height,
+        );
+      }, density);
+      for (const row of rows) expect(row, density).toBeCloseTo(height, 0);
+    }
+  });
+
+  test("the upgrade note's rules bring the earlier look back", async ({
+    page,
+  }) => {
+    const keep = `@layer aurora.components { ${KEEP.join("\n")} }`;
+
+    await page.goto(storyUrl(`${TITLE}--row-hover`), { waitUntil: "load" });
+    await page.addStyleTag({
+      content: `@layer aurora.components { [data-testid="own-ground"] td { background-color: rgb(1, 2, 3); } }\n${keep}`,
+    });
+    const row = page.locator('[data-slot="table"]').nth(1).locator("tbody tr");
+    await row
+      .first()
+      .evaluate((el) => el.setAttribute("data-testid", "own-ground"));
+    const painted = (await row.first().evaluate(layers)).at(-1)!.ground;
+    expect(painted).toBe("rgb(1, 2, 3)");
+    await row.first().hover();
+    const kept = await row.first().evaluate(layers);
+    for (const cell of kept) expect(cell.tints).toBe(1);
+    // As before, the band lies on the table's ground, not on a cell's own.
+    expect(kept.at(-1)!.ground).not.toBe(painted);
+
+    await page.goto(storyUrl(`${TITLE}--few-columns`), { waitUntil: "load" });
+    await page.addStyleTag({ content: keep });
+    const card = page.locator('[data-testid="wide-card"]').first();
+    const [start, end] = await card.evaluate((el) => {
+      const c = el.getBoundingClientRect();
+      const t = el
+        .querySelector('[data-slot="table"]')!
+        .getBoundingClientRect();
+      return [t.left - c.left, c.right - t.right];
+    });
+    expect(Math.abs(start! - end!)).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(storyUrl(`${TITLE}--pinned-long-names`), {
+      waitUntil: "load",
+    });
+    await page.addStyleTag({ content: keep });
+    const name = page.locator('[data-testid="i3"] th').first();
+    // The cap is asked for here, and the kept rules undo it.
+    await expect(page.locator("[data-pin-cap]").first()).toBeAttached();
+    expect(
+      await name.evaluate((th) => {
+        const text = th.querySelector('[data-slot="table-pin-text"]')!;
+        return [
+          getComputedStyle(text).display,
+          getComputedStyle(th).paddingTop,
+          getComputedStyle(th).paddingRight,
+        ];
+      }),
+    ).toEqual(["contents", "0px", "12px"]);
+  });
 });
