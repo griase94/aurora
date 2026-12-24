@@ -136,13 +136,14 @@ press until every gap is closed.
 
 ### Width
 
-A submit that stands alone fills the footer while that is no wider than a form (40rem, the width of
-`PageShell`'s `form`), so it ends on the fields' line: pinned, in the flow and in a dialog. In a wider
-footer it is as wide as its label, at least 12rem, at the end. What is missing stands on a line of its
+A submit that stands alone fills the footer while that is no wider than a form (`--au-page-width-form`,
+40rem, the width of `PageShell`'s `form`), so it ends on the fields' line: pinned, in the flow and in a
+dialog. In a wider footer it is as wide as its label, at least 12rem, at the end. What is missing stands on a line of its
 own above it. The footer's width decides, never the window's.
 
 `submitWidth="label"` keeps the submit as wide as its label from about 28rem on, at the start, with
-the reason beside it. With a `secondary` it changes nothing.
+the reason beside it. With a `secondary` it changes nothing. Give a `secondary` from the start: one that
+comes later draws the submit anew, and a focus on it is lost.
 
 <Canvas of={Stories.OneButton} sourceState="none" />
 

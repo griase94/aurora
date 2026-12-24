@@ -59,8 +59,8 @@
 	 *
 	 * `secondary` puts a second action (Cancel, Back) before the submit; the
 	 * footer owns the order, the alignment and the phone stacking (`layout`).
-	 * DOM order is always secondary, submit, reason, so Tab follows the
-	 * inline reading order; the stacked phone layouts reorder with CSS `order`
+	 * With it the DOM order is always secondary, submit, reason, so Tab follows
+	 * the inline reading order; the stacked phone layouts reorder with CSS `order`
 	 * only. The footer never disables the secondary: `submitting` and the gate
 	 * act on the submit alone, so Cancel stays usable while a request runs.
 	 *
@@ -105,7 +105,7 @@
 		sticky?: boolean;
 		/** Overrides of this instance's words (the form family). */
 		messages?: Partial<FormMessages>;
-		/** A second action before the submit (Cancel, Back): a `type="button"` Button the footer lays out; it is never disabled by `submitting` or the gate. */
+		/** A second action before the submit (Cancel, Back): a `type="button"` Button the footer lays out; it is never disabled by `submitting` or the gate. Give it from the start: one that comes later draws the submit anew, and a focus on it is lost. */
 		secondary?: Snippet;
 		/**
 		 * How `secondary` and the submit sit below ~28rem of footer width, from there up both
@@ -118,8 +118,8 @@
 		layout?: 'inline' | 'stack' | 'stack-reverse';
 		/**
 		 * How wide a submit without a `secondary` is. `fill`: the whole footer while that is no
-		 * wider than a form (40rem), so it ends on the fields' line; in a wider one its label's
-		 * width, at least 12rem, at the end. What is missing stands on a line of its own above
+		 * wider than a form (`--au-page-width-form`, 40rem), so it ends on the fields' line; in a
+		 * wider one its label's width, at least 12rem, at the end. What is missing stands on a line of its own above
 		 * it. `label`: from ~28rem of footer width as wide as its label, at the start, with the
 		 * reason beside it.
 		 */
@@ -130,6 +130,28 @@
 	const layout = $derived(layoutProp ?? (sticky ? 'inline' : 'stack'));
 
 	const missingId = $props.id();
+
+	// From the press to the click the reason above the submit keeps its height. The press takes
+	// the focus from the last field; where that closes its gap, the line would go and the submit
+	// move up from under the pointer: no click, nothing sent. Under a finger the focus moves
+	// after the lift, so it holds a moment longer.
+	let reasonLine = $state<HTMLElement>();
+	let heldHeight = $state(0);
+	let letGo: ReturnType<typeof setTimeout> | undefined;
+	function holdReason(): void {
+		clearTimeout(letGo);
+		heldHeight = reasonLine?.offsetHeight ?? 0;
+		const lifted = new AbortController();
+		for (const end of ['pointerup', 'pointercancel'])
+			window.addEventListener(
+				end,
+				() => {
+					lifted.abort();
+					letGo = setTimeout(() => (heldHeight = 0), 400);
+				},
+				{ signal: lifted.signal }
+			);
+	}
 
 	function onSubmitClick(e: MouseEvent): void {
 		if (missing.length === 0) return;
@@ -159,6 +181,7 @@
 		loading={submitting}
 		gated={missing.length > 0}
 		aria-describedby={missing.length > 0 ? missingId : undefined}
+		onpointerdown={holdReason}
 		onclick={onSubmitClick}
 	>
 		{submitting ? t.submitting : submitLabel}
@@ -168,7 +191,13 @@
 {#snippet reason(cls?: string)}
 	<!-- An empty (still mounted) live region leaves the flex flow: no blank line, no
 	     row gap beside the buttons (a negative margin cannot cancel a wrapped line's gap). -->
-	<div class={cn('min-w-0 empty:absolute', cls)} aria-live="polite" aria-atomic="true">
+	<div
+		bind:this={reasonLine}
+		class={cn('min-w-0', !heldHeight && 'empty:absolute', cls)}
+		style:min-height={heldHeight ? `${heldHeight}px` : undefined}
+		aria-live="polite"
+		aria-atomic="true"
+	>
 		{#if missing.length > 0}
 			<GateReason id={missingId} live={false} data-testid="form-footer-missing">
 				{t.missing} {missing.map((gap) => (typeof gap === 'string' ? gap : gap.label)).join(', ')}
@@ -249,15 +278,22 @@
 			</div>
 		</div>
 	{:else if submitWidth === 'fill'}
-		<!-- The commit alone: it fills the footer up to a form's width (40rem,
-		     PageShell's `form`), so it ends on the fields' line; on a wider page it
-		     stands at the end. Its reason is a line of its own above it. The live
-		     region stays mounted and only its text comes and goes, so screen
-		     readers announce the change. -->
+		<!-- The commit alone: it fills the footer up to a form's width (PageShell's
+		     `form`), so it ends on the fields' line; on a wider page it stands at the
+		     end. Its reason is a line of its own above it. The live region stays
+		     mounted and only its text comes and goes, so screen readers announce the
+		     change. --_fill: the whole line while the footer is no wider than a form,
+		     else nothing. No container query can read that width: it is the app's. -->
 		<div class="@container">
-			<div class={cn(BUTTON_FIT_CONTAINER, 'flex flex-col items-stretch gap-2 @min-[40.0625rem]:items-end')} data-submit-width="fill">
-				{@render reason()}
-				{@render submitButton('@min-[40.0625rem]:min-w-48')}
+			<div
+				class={cn(
+					BUTTON_FIT_CONTAINER,
+					'flex flex-col items-end gap-2 [--_fill:clamp(0px,calc((var(--au-page-width-form,40rem)_+_1px_-_100cqi)_*_9999),100%)]'
+				)}
+				data-submit-width="fill"
+			>
+				{@render reason('min-w-(--_fill)')}
+				{@render submitButton('min-w-[max(min(12rem,100%),var(--_fill))]')}
 			</div>
 		</div>
 	{:else}
