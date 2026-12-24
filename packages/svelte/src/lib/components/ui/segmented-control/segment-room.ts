@@ -1,0 +1,104 @@
+/**
+ * How much of a stretched track each segment needs, so that a long word gets
+ * the room its neighbours leave over. Equal shares are the rule; in
+ * "Monatlich | Vierteljährlich | Jährlich" on a phone they would divide the
+ * middle word while its neighbours stand in empty ground.
+ *
+ * The words are an estimate from their letters, not a measurement: it is there
+ * with the first paint, on the server too, and needs no observer. Where it is a
+ * little off, the segments are a little uneven; where the track has no room
+ * for it at all, the word is divided (SEGMENT_DIVIDED). What stands beside a
+ * word is no estimate: `--_segment-pad` is the padding the segment draws.
+ */
+
+/**
+ * The width of a letter in em, semibold at a control's text size, in classes:
+ * the first match counts. A hair wide on purpose, for a font of the brand's.
+ */
+const LETTERS: readonly (readonly [RegExp, number])[] = [
+  // An accent of its own and a soft hyphen take no room.
+  [/[\p{M}\u00ad]/u, 0],
+  [/[iljI,:;'’!|]/u, 0.27],
+  [/[ftr1./()\u00a0\u202f]/u, 0.4],
+  [
+    /[mwMW%\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u,
+    0.95,
+  ],
+  [/\p{Lu}/u, 0.75],
+];
+const ANY_LETTER = 0.62;
+
+/** Where a line may end: any space but the two that hold a figure and its unit together. */
+const SPACE = /[^\S\u00a0\u202f]+/u;
+
+/** The gap between two segments, in rem (`gap-1`; at `sm` half of it, so the sum stays inside). */
+const GAP = 0.25;
+/** A glyph of 1rem before the label, and the gap after it, in rem. */
+const GLYPH = 1.375;
+
+/** From how many letters on a word counts as long: the page's language may then divide its label. */
+const DIVIDED_FROM = 14;
+/** The part of such a word that its longer half takes with its hyphen, about: "Mitglied-schaft". */
+const HALF = 0.6;
+
+const width = (word: string) =>
+  Array.from(word).reduce(
+    (sum, letter) => sum + (LETTERS.find(([is]) => is.test(letter))?.[1] ?? ANY_LETTER),
+    0,
+  );
+
+/** The pieces of a word without any rule: a line may end after a hyphen or a slash, and at a soft hyphen. */
+const pieces = (word: string) => word.replace(/[-/](?=\p{L})/gu, "$&\u00ad").split("\u00ad");
+const isLong = (piece: string) => piece.replace(/\P{L}/gu, "").length >= DIVIDED_FROM;
+
+/** Whether a label holds a word long enough to be divided by the language's rules. */
+export const mayDivide = (label: string): boolean => label.split(SPACE).flatMap(pieces).some(isLong);
+
+/** What a word needs at least: its widest piece, of a long one the longer half. */
+const least = (word: string) =>
+  Math.max(...pieces(word).map((piece) => width(piece) * (isLong(piece) ? HALF : 1)));
+
+const widest = (label: string, of: (word: string) => number) =>
+  Math.max(...label.split(SPACE).map(of));
+
+/** About how wide the longest word of a label is, in em of its text. */
+export const wordRoom = (label: string): number => widest(label, width);
+
+const sum = (some: readonly number[]) => some.reduce((a, b) => a + b, 0);
+const hundredths = (em: number) => Math.ceil(em * 100) / 100;
+
+/**
+ * The smallest width of every segment of a stretched track, as CSS: what
+ * stands beside its longest word, and that word. Where the track is too narrow
+ * for all words, each first gets the least it needs, so "Monatlich" stays whole
+ * and "Vierteljährlich" becomes "Viertel-jährlich"; what is left goes to the
+ * words that could use more. Both are shared fairly: nobody has more than an
+ * equal part of what those with a smaller need leave. All of them together
+ * always fit.
+ */
+export function segmentRooms(segments: readonly { label: string; glyph: boolean }[]): string[] {
+  const words = segments.map(({ label }) => {
+    const need = hundredths(widest(label, least));
+    return { need, more: hundredths(wordRoom(label)) - need };
+  });
+  const glyphs = segments.filter((s) => s.glyph).length;
+  const beside = (segments.length - 1) * GAP + glyphs * GLYPH;
+  const forWords = `100% - ${beside}rem - ${segments.length * 2} * var(--_segment-pad)`;
+  /** The most each of `some` may have once `taken` em are given away: the largest of these parts, whoever needs less. */
+  const fair = (some: number[], taken: number) =>
+    some
+      .sort((a, b) => a - b)
+      .map((_, i) => {
+        const given = (taken + sum(some.slice(0, i))).toFixed(2);
+        return `(${forWords} - ${given}em) / ${some.length - i}`;
+      })
+      .join(", ");
+  const needs = words.map((w) => w.need);
+  const first = fair([...needs], 0);
+  const then = fair(words.map((w) => w.more).filter((more) => more > 0), sum(needs));
+  return words.map(({ need, more }, i) => {
+    const own = `2 * var(--_segment-pad)${segments[i]!.glyph ? ` + ${GLYPH}rem` : ""}`;
+    const rest = more > 0 ? ` + min(${more.toFixed(2)}em, max(0px, ${then}))` : "";
+    return `calc(${own} + min(${need.toFixed(2)}em, max(0px, ${first}))${rest})`;
+  });
+}

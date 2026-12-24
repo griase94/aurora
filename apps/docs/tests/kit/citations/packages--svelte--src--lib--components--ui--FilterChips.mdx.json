@@ -11,6 +11,6 @@
     "packages/svelte/src/lib/components/ui/FilterChips.svelte:578": "6499c1d156ec13b1",
     "packages/svelte/src/lib/components/ui/FilterChips.svelte:623-631": "910ead61703441b2",
     "packages/svelte/src/lib/components/ui/FilterChips.svelte:632": "0d809a0f22d4a723",
-    "packages/svelte/src/lib/components/ui/pill-class.ts:50-51": "3d0ef7901941af5c"
+    "packages/svelte/src/lib/components/ui/pill-class.ts:52-53": "3d0ef7901941af5c"
   }
 }
