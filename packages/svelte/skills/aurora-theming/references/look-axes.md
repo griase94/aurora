@@ -272,3 +272,10 @@ look when it opens moves everything below.
   --au-chosen-ring: 2px;
 }
 ```
+
+
+## A part in another mode
+
+A light sheet of paper on a dark page is a scope of its own: the element carries its brand
+attribute again and its own `data-aurora-mode`. `color-scheme` alone switches nothing in a
+production build.

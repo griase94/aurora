@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: part-the-library-lacks
+expected_outcome: |
+  Searches the catalogue for the signature, finds none, and records the gap before it builds a stand-in in one named place; the other fields are the library's, wired by its wrappers and at the form's own pitch; nothing is filed.
