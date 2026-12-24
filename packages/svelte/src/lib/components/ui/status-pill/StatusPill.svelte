@@ -128,11 +128,13 @@
 	 * tone needs no edit here.
 	 */
 	const INTENT: Record<StatusPillIntent, string> = {
-		status: 'rounded-full border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint)',
+		// 14px: half of md's height, so one line is a full pill at both sizes,
+		// and a label that wraps stands in a rounded box, not in an egg.
+		status: 'rounded-(--au-status-pill-radius,14px) border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint)',
 		classification: 'rounded-inner border-transparent bg-(--neutral-tint) text-ink-700',
 		// text-meta: `text-id` sets no size, so md's text-body would survive;
 		// a Kennung is 12/500 at every size.
-		identifier: 'rounded-none border-transparent bg-transparent px-0 text-meta text-id text-ink-500',
+		identifier: 'rounded-none border-0 bg-transparent px-0 text-meta text-id text-ink-500',
 		count: 'justify-center rounded-full border-transparent bg-(--tone-tint) font-semibold text-(--tone-on-tint) tabular-nums'
 	};
 </script>
@@ -245,6 +247,8 @@
 			data-slot="status-pill-label"
 			class={cn(
 				'block min-w-0 leading-tight',
+				// Digits are capitals: centred on their height, not on the line box.
+				intent === 'count' && '[text-box:trim-both_cap_alphabetic]',
 				overflow === 'truncate'
 					? 'truncate'
 					: // A Kennung never breaks at its hyphens („INV- / 2026-005"): an identifier is one token.

@@ -23,7 +23,7 @@ import { KitHeader, KitCanon, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitC
 - For every chip in the kit: StatusPill is the ONE chip primitive they all
   render through. Pick the `intent` by what the chip says.
 - **`status`** (default): how ONE thing stands. Bezahlt, offen, überfällig,
-  abgelehnt. Tinted ground in the tone, full radius.
+  abgelehnt. Tinted ground in the tone, a full pill on one line.
 - **`classification`**: what a thing IS. A Sphäre, a category, a membership
   kind. Neutral ground, ink-700 label, an 8px mark in the series colour
   (`mark="var(--sphere-ideeller)"`), the inner radius. It sits beside a status
@@ -174,6 +174,9 @@ plain TS mapping can name a tone without importing a Svelte component.
 <KitProps of={Stories.Playground} />
 
 ## 11 Tokens
+
+`--au-status-pill-radius` (default `14px`, half of the larger height) rounds a
+status: one line is a full pill, several lines stand in a rounded box.
 
 <KitTokens />
 

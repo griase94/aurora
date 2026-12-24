@@ -1,0 +1,108 @@
+/**
+ * The pills of the status family as a person sees them: one text size, digits
+ * in the middle, an edge that can be seen, and a box where the words wrap.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+async function open(page: Page, id: string) {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl(`components-status-identity-${id}`));
+  await page.locator("#storybook-root [data-slot]").first().waitFor();
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+}
+
+test("Components/Status & identity/ConnectionStatus · the offline pill sets its words at 13px", async ({
+  page,
+}) => {
+  await open(page, "connectionstatus--offline");
+  const size = await page
+    .locator("#storybook-root button, #storybook-root [data-slot]", {
+      hasText: /^\s*Offline\s*$/,
+    })
+    .first()
+    .evaluate((el) => getComputedStyle(el).fontSize);
+  expect(size).toBe("13px");
+});
+
+test("Components/Status & identity/CountBadge · digits stand in the middle of their badge", async ({
+  page,
+}) => {
+  await open(page, "countbadge--all-variants");
+  const off = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-slot="count-badge"]')].map((badge) => {
+      const box = badge.getBoundingClientRect();
+      const label = badge
+        .querySelector('[data-slot="status-pill-label"]')!
+        .getBoundingClientRect();
+      return {
+        // Trimmed to its capitals, or the line box would be what is centred.
+        trimmed: label.height < parseFloat(getComputedStyle(badge).fontSize),
+        by: Math.abs(label.top + label.height / 2 - box.top - box.height / 2),
+      };
+    }),
+  );
+  expect(off.length).toBeGreaterThan(0);
+  for (const { trimmed, by } of off) {
+    expect(trimmed).toBe(true);
+    expect(by).toBeLessThanOrEqual(0.5);
+  }
+});
+
+test("Components/Status & identity/StatusPill · a status that wraps stands in a box, one line in a pill", async ({
+  page,
+}) => {
+  await open(page, "statuspill--states");
+  const pills = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[data-slot="status-pill"][data-intent="status"]',
+      ),
+    ].map((el) => ({
+      height: el.getBoundingClientRect().height,
+      radius: parseFloat(getComputedStyle(el).borderTopLeftRadius),
+    })),
+  );
+  const lines = pills.filter((p) => p.height <= 28);
+  const boxes = pills.filter((p) => p.height > 32);
+  expect(lines.length).toBeGreaterThan(0);
+  expect(boxes.length).toBeGreaterThan(0);
+  for (const p of lines) expect(p.radius).toBeGreaterThanOrEqual(p.height / 2);
+  for (const p of boxes) expect(p.radius).toBeLessThan(p.height / 2);
+});
+
+test("Components/Status & identity/Badge · an outline has an edge, a link its line", async ({
+  page,
+}) => {
+  await open(page, "badge--all-variants");
+  const outline = page
+    .locator('[data-slot="badge"]', { hasText: /./ })
+    .filter({ has: page.locator('[data-slot="status-pill-label"]') });
+  const edges = await outline.evaluateAll((els) =>
+    els
+      .map((el) => getComputedStyle(el))
+      .filter((s) => /rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor))
+      .map((s) => {
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        const lum = (paint: string[]) => {
+          for (const color of paint) {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+          }
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+            const c = v / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        };
+        const page = getComputedStyle(document.body).backgroundColor;
+        const [hi, lo] = [
+          lum(["#fff", page]),
+          lum(["#fff", page, s.borderTopColor]),
+        ].sort((a, b) => b - a);
+        return (hi! + 0.05) / (lo! + 0.05);
+      }),
+  );
+  expect(edges.length).toBeGreaterThan(0);
+  for (const edge of edges) expect(edge).toBeGreaterThanOrEqual(1.4);
+});

@@ -45,10 +45,11 @@ StatusPill's `identifier` intent, `text-id` at 12/500 in ink-500,
     "id-chip",
     // On the LABEL, not the root: the label is the truncating block, and a
     // decoration on its parent never reaches it (and an offset deeper than
-    // the label's line box would be clipped by its overflow). pb-0.5 gives
-    // the dashed line room inside the clip.
+    // the label's line box would be clipped by its overflow). py-0.5 gives
+    // the dashed line room inside the clip, on both sides: the text stays on
+    // the line of an assigned id beside it.
     pending &&
-      "pending [&_[data-slot=status-pill-label]]:pb-0.5 [&_[data-slot=status-pill-label]]:underline [&_[data-slot=status-pill-label]]:decoration-ink-300 [&_[data-slot=status-pill-label]]:decoration-dashed [&_[data-slot=status-pill-label]]:underline-offset-2",
+      "pending [&_[data-slot=status-pill-label]]:py-0.5 [&_[data-slot=status-pill-label]]:underline [&_[data-slot=status-pill-label]]:decoration-ink-300 [&_[data-slot=status-pill-label]]:decoration-dashed [&_[data-slot=status-pill-label]]:underline-offset-2",
     className,
   )}
   data-testid={testId}

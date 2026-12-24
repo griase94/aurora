@@ -10,8 +10,10 @@
 	 * with a fade; under reduced motion it only fades.
 	 */
 	export const connectionPill = tv({
+		// The size as a property: the class merge took `text-body` for a colour and
+		// dropped it for the state's, and the pill stood at the page's 16px.
 		base:
-			"relative inline-flex h-7 shrink-0 select-none items-center gap-1.5 rounded-full border px-2.5 text-body leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0 " +
+			"relative inline-flex h-7 shrink-0 select-none items-center gap-1.5 rounded-full border px-2.5 [font-size:var(--text-body)] leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0 " +
 			"focus-visible:focus-ring " +
 			// hit-area: 44px each way on any coarse pointer; the drawn pill stays 28px.
 			"hit-area",
@@ -21,7 +23,7 @@
 				// offline is a warning, never the brand hue. Under a pointer the edge
 				// deepens: the text has no room for a deeper fill.
 				offline:
-					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color,border-color] duration-(--dur-fast) hover:border-(--conn-offline-mark,var(--sev-warn-accent)) hover:bg-(--conn-offline-hover,var(--conn-offline-bg,var(--sev-warn-tint))) [&_svg]:text-(--conn-offline-mark,var(--sev-warn-accent))",
+					"cursor-pointer border-(--conn-offline-edge,var(--sev-warn-edge)) bg-(--conn-offline-bg,var(--sev-warn-tint)) text-(--conn-offline-fg,var(--sev-warn-on-tint)) transition-[background-color,border-color] duration-(--dur-fast) hover:border-(--conn-offline-mark,var(--sev-warn-accent)) hover:bg-(--conn-offline-hover,var(--conn-offline-bg,var(--sev-warn-tint))) [&_svg]:text-(--conn-offline-mark,currentColor)",
 				// No animation on the pill itself: a finished one keeps its hold on
 				// `opacity`, and the fade away would never show.
 				back:

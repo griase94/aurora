@@ -47,6 +47,8 @@
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- caller-supplied in-app href -->
+	<!-- Underlined at rest: a finger never hovers, and a linked badge looked
+	     like any other. -->
 	<!-- The anchor is the target: 24px tall on a fine pointer around the 22px
 	     pill (WCAG 2.5.8 without the spacing exception), 44px on a coarse one
 	     (hit-area). -->
@@ -62,8 +64,8 @@
 			{size}
 			leading="none"
 			class={cn(
-				"transition-colors group-hover/badge:text-ink-900 group-hover/badge:underline",
-				outline && "border-hairline bg-transparent"
+				"transition-colors underline decoration-ink-300 underline-offset-2 group-hover/badge:text-ink-900 group-hover/badge:decoration-current",
+				outline && "border-(--tone-edge) bg-transparent"
 			)}>{@render label()}</StatusPill
 		>
 	</a>
@@ -77,7 +79,7 @@
 		{size}
 		leading="none"
 		data-slot="badge"
-		class={cn(outline && "border-hairline bg-transparent", className)}
+		class={cn(outline && "border-(--tone-edge) bg-transparent", className)}
 		{...restProps as HTMLAttributes<HTMLSpanElement>}>{@render label()}</StatusPill
 	>
 {/if}
