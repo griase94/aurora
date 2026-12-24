@@ -17,7 +17,7 @@
 
 	/**
 	 * What the chip says, which decides how it is drawn:
-	 *  - `status`: how a record STANDS. Tinted ground in the tone, full radius.
+	 *  - `status`: how a record STANDS. Tinted ground in the tone, a full pill on one line.
 	 *  - `classification`: what a record IS (a Sphäre, a category). Neutral
 	 *    ground, ink-700 label, an 8px mark in the series colour, the inner
 	 *    radius, so it never competes with a status beside it.
@@ -128,9 +128,9 @@
 	 * tone needs no edit here.
 	 */
 	const INTENT: Record<StatusPillIntent, string> = {
-		// 14px: half of md's height, so one line is a full pill at both sizes,
+		// 0.875rem (14px): half of md's height, so one line is a full pill at both sizes,
 		// and a label that wraps stands in a rounded box, not in an egg.
-		status: 'rounded-(--au-status-pill-radius,14px) border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint)',
+		status: 'rounded-(--au-status-pill-radius,0.875rem) border-(--tone-edge) bg-(--tone-tint) text-(--tone-on-tint)',
 		classification: 'rounded-inner border-transparent bg-(--neutral-tint) text-ink-700',
 		// text-meta: `text-id` sets no size, so md's text-body would survive;
 		// a Kennung is 12/500 at every size.

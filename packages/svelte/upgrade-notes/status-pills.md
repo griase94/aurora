@@ -42,7 +42,7 @@
       "components": ["status-pill"],
       "look": "changed",
       "was": "A status that wrapped kept round ends and looked like an egg.",
-      "now": "Its corners have 14px, so several lines stand in a rounded box and one line stays a pill.",
+      "now": "Its corners have 0.875rem (14px), so several lines stand in a rounded box and one line stays a pill.",
       "keep": { "css": ":root { --au-status-pill-radius: 999px; }" },
       "story": "components-status-identity-statuspill--states",
       "design": ["status"]

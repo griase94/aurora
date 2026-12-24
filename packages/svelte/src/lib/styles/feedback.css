@@ -29,7 +29,7 @@
  *   --conn-offline-bg     default var(--sev-warn-tint)
  *   --conn-offline-fg     default var(--sev-warn-on-tint)
  *   --conn-offline-edge   default var(--sev-warn-edge)   (the border colour as is)
- *   --conn-offline-hover  default --conn-offline-bg (the fill under a pointer; the edge takes the mark's colour)
+ *   --conn-offline-hover  default --conn-offline-bg (the fill under a pointer; the edge takes the mark's colour, unset --sev-warn-accent)
  *   --conn-offline-mark   default the words' colour (the wifi-off glyph)
  *   --conn-online-bg      default var(--positive-tint)
  *   --conn-online-fg      default var(--sev-success-on-tint)

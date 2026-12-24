@@ -2,7 +2,7 @@
 	/**
 	 * Badge variants. Every one renders through StatusPill:
 	 *  - `neutral` (default): a classification chip, neutral ground, ink-700;
-	 *  - `outline`: the same chip as a hairline outline, for a second, quieter
+	 *  - `outline`: the same chip as an outline, for a second, quieter
 	 *    classification beside the first;
 	 *  - `count`: a number (StatusPill's count intent).
 	 * The pink `default` and the red `destructive` are gone: pink never marks

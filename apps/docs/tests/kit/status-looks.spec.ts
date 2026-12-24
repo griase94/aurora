@@ -19,9 +19,7 @@ test("Components/Status & identity/ConnectionStatus · the offline pill sets its
 }) => {
   await open(page, "connectionstatus--offline");
   const size = await page
-    .locator("#storybook-root button, #storybook-root [data-slot]", {
-      hasText: /^\s*Offline\s*$/,
-    })
+    .locator('#storybook-root [data-slot="connection-status"] button')
     .first()
     .evaluate((el) => getComputedStyle(el).fontSize);
   expect(size).toBe("13px");
@@ -73,7 +71,7 @@ test("Components/Status & identity/StatusPill · a status that wraps stands in a
   for (const p of boxes) expect(p.radius).toBeLessThan(p.height / 2);
 });
 
-test("Components/Status & identity/Badge · an outline has an edge, a link its line", async ({
+test("Components/Status & identity/Badge · an outline has an edge", async ({
   page,
 }) => {
   await open(page, "badge--all-variants");
@@ -151,4 +149,28 @@ test("Components/Actions/CopyField · a disabled field stands apart from the pag
     getComputedStyle(el).backgroundColor,
   ]);
   expect(own).not.toBe(ground);
+});
+
+test("Components/Status & identity/Badge · a linked badge is underlined without a pointer", async ({
+  page,
+}) => {
+  await open(page, "badge--linked");
+  const word = page.locator('a[data-slot="badge"]').first();
+  const lines = await word.evaluate((el) =>
+    [el, ...el.querySelectorAll("*")].map(
+      (e) => getComputedStyle(e).textDecorationLine,
+    ),
+  );
+  expect(lines).toContain("underline");
+});
+
+test("Components/Status & identity/IdChip · a pending id is as tall as an assigned one", async ({
+  page,
+}) => {
+  await open(page, "idchip--states");
+  const heights = await page
+    .locator('[data-slot="id-chip"]')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  expect(heights.length).toBeGreaterThan(1);
+  expect(new Set(heights).size).toBe(1);
 });
