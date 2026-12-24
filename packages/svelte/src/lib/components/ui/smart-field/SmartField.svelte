@@ -551,7 +551,6 @@
 	const mask = $derived(withRefuse(maskProp ?? plainMask, refuse, { paste: refusePaste }));
 	// `value` is canonical (cents, ISO); the mask turns it back into text.
 	const textOf = (v: string | undefined) => (v ? (mask.fromCanonical?.(v) ?? v) : '');
-	// svelte-ignore state_referenced_locally
 	const initial = value;
 	// svelte-ignore state_referenced_locally
 	const seed = applyWhole(mask, '', textOf(value));

@@ -1094,7 +1094,6 @@
 		}
 	}
 
-	// svelte-ignore state_referenced_locally
 	const initial = value;
 	onMount(() => {
 		const form = input?.form;

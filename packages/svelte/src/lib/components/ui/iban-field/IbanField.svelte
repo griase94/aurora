@@ -374,7 +374,6 @@
 		return applyWhole(strict, '', v).raw !== applyWhole(ibanPendingMask(), '', v).raw;
 	}
 	let mounted = false;
-	// svelte-ignore state_referenced_locally
 	const seed = value ?? '';
 	/** The text on its way into the field, as it was before any mask read it. */
 	let incoming = '';

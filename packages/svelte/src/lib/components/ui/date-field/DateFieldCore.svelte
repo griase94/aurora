@@ -359,7 +359,6 @@
 	});
 
 	// A form reset empties the typed text and leaves the hidden mirror as it was.
-	// svelte-ignore state_referenced_locally
 	const initial = value;
 	$effect(() => {
 		const el = inputEl;
