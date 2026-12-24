@@ -36,7 +36,7 @@
         "why": "The reason beside a disabled button is never read to a person who uses the keyboard."
       },
       "story": "components-actions-selectionbar--gated-at-zero",
-      "design": ["lists", "actions"]
+      "design": ["lists", "buttons"]
     }
   ]
 }
