@@ -15,9 +15,9 @@ rounded, and a third decimal, a letter or a leading minus is refused with its re
 dropped. Paste from anywhere: a bank statement, a spreadsheet column, a list in one line
 (summed). The field never guesses: where a pasted `1,234` could mean two amounts, or a number
 stands beside the amount (`Rechnung 4711 250,00 €`), it asks; `0.250` could be 0,25 or 250 and is
-refused. A paste that asks changes nothing: the question stands until it is answered or the text is
-edited, in place of any other sentence of the field, and the first submit stops at it once (an empty
-required field waits for the answer). Built on SmartField.
+refused. A paste that asks changes nothing: the question stands until it is answered, the text is
+edited or another paste follows, in place of any other sentence of the field, and the first submit
+stops at it once (a field that cannot be sent without the answer waits for it). Built on SmartField.
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 

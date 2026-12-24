@@ -169,7 +169,7 @@
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
 		/**
-		 * The server's word steps back, as it does at an edit: for a host that
+		 * The server's word and a held submit step back, as at an edit: for a host that
 		 * answers an act of the person's without changing the text (a paste that asks).
 		 */
 		dismissError(): void;
@@ -813,7 +813,6 @@
 			transient = null;
 			transientSticky = false;
 		}
-		endHold();
 		// A restored or prefilled value (bfcache, back/forward, autofill) settles
 		// like a left one: a restored "12,5" shows 12,50 and its charge.
 		if (meta.source === 'prefill' && !focused && mask.settle) queueMicrotask(settleNow);
@@ -1202,7 +1201,7 @@
 			server: serverShown ? error : null,
 			problem: view.problem || (result.problemNow && problemText) ? problemText : null,
 			chip: chipVisible,
-			refusal: transient,
+			refusal: disabled ? null : transient,
 			typing: focused && transientRefusal,
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
@@ -1225,7 +1224,7 @@
 			server: serverShown ? error : null,
 			problem: view.problem || (result.problemNow && problemText) ? problemText : null,
 			chip: chipVisible,
-			refusal: transientRefusal ? null : transient,
+			refusal: disabled || transientRefusal ? null : transient,
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
 			confirmation:
@@ -1912,8 +1911,9 @@
 				: { type: 'edit', snap, source: 'prefill', now: now() }
 		);
 	}
-	/** The server's word steps back (see SmartFieldApi.dismissError). */
+	/** The server's word and a held submit step back (see SmartFieldApi.dismissError). */
 	export function dismissError() {
+		endHold();
 		errorCleared = error;
 		host?.dismissError();
 	}
