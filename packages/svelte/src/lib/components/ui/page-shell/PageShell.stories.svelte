@@ -47,6 +47,8 @@
 			"--au-page-nav-width",
 			"--au-page-aside-width",
 			"--au-page-gutter-max",
+			"--au-page-room-start",
+			"--au-page-room-end",
 			"--au-field-edge", "--au-surface-raised", "--au-surface-hover", "--au-radius-control", "--au-focus-ring", "--au-hit-min"],
 		related: ["Components/Page frames/PageHeader", "Components/Page frames/AppShell", "Components/Page frames/SideNav"],
 		guards: [
