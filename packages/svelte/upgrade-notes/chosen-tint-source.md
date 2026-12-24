@@ -1,17 +1,23 @@
-# The tint of a chosen thing is a touch lighter in a generated brand
+# The tint of a chosen thing is a touch quieter in a generated brand
 
 - In a brand made with `createBrand`, the quiet ground behind a chosen tab, navigation entry, quick
   pick, option card or radio card was mixed from the button's fill. In Light, many mid-tone colours
-  left the label on it just under the 4.5:1 that text needs. It now mixes from the source the brand
-  tint already has, which `createBrand` solves for the ink on it. The ink itself does not move.
-- The default brand looks as before, and so does a brand written by hand. For a hand-written brand
-  `checkContrast` now also measures the chosen ink, its muted sub-label, the
-  chosen edge and the focus ring on this ground, so a brand that passed can report a pair it always
-  missed.
-- Do: write the brand's stylesheet again with `createBrand`; until then the ground stays as it was. If a hand-written brand reports
-  `--au-selected-text` on `--au-selected-tint`, set `--au-selected-tint-source` to a lighter step
-  of the brand colour in Light, or to `var(--au-primary-tint-source)`.
-- Check: a chosen tab and the current navigation entry, in Light.
+  left the label on it just under the 4.5:1 that text needs, and in Dark some dark ones the muted
+  sub-label. It now mixes from the source the brand tint already has, which `createBrand` solves for
+  the ink on it. The ink itself does not move.
+- In Light the ground is a touch lighter. In Dark it is as dark as the brand tint: for a grey or a
+  pale brand colour that is clearly quieter than before, for the others hardly.
+- The default brand looks as before, and so does a brand written by hand. The shipped `neutral` brand
+  moves with the upgrade. For a hand-written brand `checkContrast` now also measures the chosen ink,
+  its muted sub-label, the chosen edge and the focus ring on this ground, so a brand that passed can
+  report a pair it always missed.
+- Do: write the brand's stylesheet again with `createBrand`; until then the ground stays as it was.
+  If a hand-written brand reports `--au-selected-text` on `--au-selected-tint`, set
+  `--au-selected-tint-source` to a lighter step of the brand colour in Light, or to
+  `var(--au-primary-tint-source)`.
+- Decide: where an app sets a `--au-selected` of its own over a generated brand, the ground no longer
+  follows it. Set `--au-selected-tint-source: var(--au-selected)` beside it.
+- Check: a chosen tab and the current navigation entry, in Light and in Dark.
 
 ```json aurora-entry
 {
@@ -19,10 +25,10 @@
     {
       "components": ["tokens"],
       "look": "changed",
-      "was": "In a generated brand the ground of a chosen thing was mixed from the button's fill, and its label could measure just under 4.5:1 in Light.",
-      "now": "It is mixed from the brand tint's source and a touch lighter, and the label holds 4.5:1.",
+      "was": "In a generated brand the ground of a chosen thing was mixed from the button's fill, and text on it could measure just under 4.5:1.",
+      "now": "It is mixed from the brand tint's source, a touch lighter in Light and quieter in Dark, and text on it holds 4.5:1.",
       "keep": {
-        "css": ":root { --au-selected-tint-source: var(--au-selected); }"
+        "manual": "Write `--au-selected-tint-source: var(--au-selected)` into the generated rule of the brand, or in a rule for the same `data-aurora-brand` after it: that sheet is outside the layers, so a value on `:root` does not reach it."
       },
       "design": ["colour", "navigation"]
     }
