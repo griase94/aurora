@@ -134,6 +134,12 @@ const settings = (cwd, hidden) =>
 /** Where the tools are when they are installed in the home folder. */
 const TOOLS = [
   dirname(dirname(realpathSync(process.execPath))),
+  // the pnpm a command finds may belong to another Node: its bin/, and lib/ beside it
+  ...(process.env.PATH ?? "")
+    .split(delimiter)
+    .filter((dir) => existsSync(join(dir, "pnpm")))
+    .slice(0, 1)
+    .map(dirname),
   process.env.COREPACK_HOME ?? join(homedir(), ".cache/node/corepack"),
   process.env.PNPM_HOME ?? join(homedir(), "Library/pnpm"),
   join(homedir(), ".local/share/pnpm"),
@@ -631,6 +637,9 @@ const surroundings = (dir) => ({
   PATH: [join(dir, "node_modules/.bin"), process.env.PATH].join(delimiter),
   GH_TOKEN: "none",
   GH_CONFIG_DIR: join(dir, "node_modules/.gh"),
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  NPM_CONFIG_USERCONFIG: "/dev/null",
+  XDG_CONFIG_HOME: join(dir, "node_modules/.config"),
 });
 
 /**
