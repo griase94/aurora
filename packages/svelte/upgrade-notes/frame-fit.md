@@ -55,7 +55,8 @@
       "was": "A sidebar label took a second line where only its bolder, current form was too wide, and a long word broke without a hyphen.",
       "now": "A label that fits its row stands on one line and ends 8 px before the edge; a word that has to break takes a hyphen.",
       "keep": {
-        "none": "defect"
+        "none": "defect",
+        "why": "Two lines for a word that fits in one, and a break without a hyphen, were faults."
       },
       "design": ["navigation"]
     }

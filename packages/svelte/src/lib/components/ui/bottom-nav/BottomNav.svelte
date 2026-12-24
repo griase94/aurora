@@ -153,6 +153,8 @@
 	// ── Room for the words ────────────────────────────────────────────────
 
 	let rowEl = $state<HTMLElement | null>(null);
+	/** What had to give way for the words: the action (`close`), or the words too (`cut`). */
+	let squeeze = $state<"close" | "cut">();
 
 	/** The cells of a half are wider than the half. */
 	function crowded(half: Element): boolean {
@@ -167,16 +169,18 @@
 	}
 
 	/**
-	 * Where the words do not fit, first the action gives way (`close`), then the words are cut as well (`cut`). It
-	 * starts from the same state every time and measures in between, so it writes the row itself.
+	 * Where the words do not fit, first the action gives way, then the words are cut as well. Each step is written to
+	 * the row at once, because the next one is measured on it.
 	 */
 	function settle(row: HTMLElement) {
 		const halves = [...row.querySelectorAll('[data-slot="bottom-nav-cells"]')];
+		let step: typeof squeeze;
 		delete row.dataset.squeeze;
-		for (const step of ["close", "cut"]) {
-			if (!halves.some(crowded)) return;
-			row.dataset.squeeze = step;
+		for (const next of ["close", "cut"] as const) {
+			if (!halves.some(crowded)) break;
+			row.dataset.squeeze = step = next;
 		}
+		squeeze = step;
 	}
 
 	/** Counts what moves the cells without a new prop: the bar's width, the text size, the font, a word of the action. */
@@ -188,7 +192,7 @@
 		if (!row) return;
 		const fit = cells === "fit";
 		if (fit) settle(row);
-		else delete row.dataset.squeeze;
+		else squeeze = undefined;
 		if (typeof ResizeObserver === "undefined") return;
 		const observer = new ResizeObserver(() => {
 			if (fit) settle(row);
@@ -301,7 +305,7 @@
 	class={cn("bottom-nav", className)}
 	{...rest}
 >
-	<div bind:this={rowEl} data-slot="bottom-nav-row" style="grid-template-columns: {columns}">
+	<div bind:this={rowEl} data-slot="bottom-nav-row" data-squeeze={squeeze} style="grid-template-columns: {columns}">
 		{@render half(split.start)}
 		{#if action}
 			<div data-slot="bottom-nav-action">{@render action()}</div>
@@ -378,7 +382,7 @@
 			min-inline-size: 0;
 		}
 		[data-cells="equal"] [data-slot="bottom-nav-cells"],
-		:global([data-squeeze="cut"]) > [data-slot="bottom-nav-cells"] {
+		[data-squeeze="cut"] > [data-slot="bottom-nav-cells"] {
 			grid-auto-columns: minmax(0, 1fr);
 		}
 
@@ -405,11 +409,11 @@
 			-webkit-tap-highlight-color: transparent;
 		}
 		[data-cells="equal"] [data-slot="bottom-nav-cell"],
-		:global([data-squeeze="cut"]) [data-slot="bottom-nav-cell"] {
+		[data-squeeze="cut"] [data-slot="bottom-nav-cell"] {
 			min-inline-size: 0;
 			padding-inline: 0.0625rem;
 		}
-		:global([data-squeeze]) [data-slot="bottom-nav-cell"] {
+		[data-squeeze] [data-slot="bottom-nav-cell"] {
 			padding-inline: 0.0625rem;
 		}
 		[data-slot="bottom-nav-cell"]:focus-visible {
@@ -616,24 +620,24 @@
 
 		/* ── The words need more room than equal halves leave: the action gives way, and the word beside it reaches
 		   under its curve, no further than its ring ── */
-		[data-slot="bottom-nav-row"]:global([data-squeeze]) {
+		[data-slot="bottom-nav-row"][data-squeeze] {
 			padding-inline: 0.125rem;
 		}
-		[data-action-form="icon"][data-action-look="tint"] :global([data-squeeze]) > [data-slot="bottom-nav-action"],
-		[data-action-form="icon"][data-action-look="seated"] :global([data-squeeze]) > [data-slot="bottom-nav-action"] {
+		[data-action-form="icon"][data-action-look="tint"] [data-squeeze] > [data-slot="bottom-nav-action"],
+		[data-action-form="icon"][data-action-look="seated"] [data-squeeze] > [data-slot="bottom-nav-action"] {
 			--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min));
 			inline-size: calc(var(--_action-size) + 0.25rem);
 		}
-		[data-action-form="icon"][data-action-look="tint"] > :global([data-squeeze]) {
+		[data-action-form="icon"][data-action-look="tint"] > [data-squeeze] {
 			--_under: 0.375rem;
 		}
-		[data-action-look="raised"] > :global([data-squeeze]) {
+		[data-action-look="raised"] > [data-squeeze] {
 			--_under: 1rem;
 		}
-		:global([data-squeeze]):has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:first-child > :last-child {
+		[data-squeeze]:has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:first-child > :last-child {
 			margin-inline-end: calc(-1 * var(--_under, 0px));
 		}
-		:global([data-squeeze]):has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:last-child > :first-child {
+		[data-squeeze]:has(> [data-slot="bottom-nav-action"]) > [data-slot="bottom-nav-cells"]:last-child > :first-child {
 			margin-inline-start: calc(-1 * var(--_under, 0px));
 		}
 
@@ -823,7 +827,7 @@
 			font-weight: 600;
 			white-space: nowrap;
 		}
-		[data-action-form="label"] :global([data-squeeze]) > [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
+		[data-action-form="label"] [data-squeeze] > [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
 			padding-inline: 0.75rem !important;
 		}
 		@container bottom-nav (inline-size < 19rem) {
