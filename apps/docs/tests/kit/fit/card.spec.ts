@@ -19,7 +19,11 @@ const stories = [
   ]),
 ];
 
-for (const c of fitCases("card", stories)) {
+// The press target of a row that opens lies over the whole row and is cut by the
+// list on purpose (EntityRow); it is not the card's.
+const options = { allowClip: ['[data-slot="entity-list"]'] };
+
+for (const c of fitCases("card", stories, options)) {
   test.describe(c.group, () => {
     test.use(c.use);
     test(c.title, ({ page }, info) => runFitCase(page, info, c));

@@ -176,7 +176,7 @@
 			description="Unterschrieben im Frühjahr, zuletzt verlängert für zwei weitere Jahre"
 			data-testid="{id}-title"
 		>
-			{#snippet aside()}<Money valueInCents={123456789} currency="EUR" />{/snippet}
+			{#snippet aside()}<Money valueInCents={12345678} currency="EUR" />{/snippet}
 			{#snippet actions()}
 				<Button variant="secondary">Vereinbarung verlängern</Button>
 				<Button variant="ghost">Drucken</Button>

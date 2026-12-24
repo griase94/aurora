@@ -5,17 +5,18 @@
  * show.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { storyUrl } from "./_helpers/story-url";
+import { letLinksWork, openStory } from "./_helpers/open-story";
 
 const STORY = "components-data-display-card";
 
 const open = (page: Page, story: string) =>
-  page.goto(storyUrl(`${STORY}--${story}`), { waitUntil: "load" });
+  openStory(page, `${STORY}--${story}`);
 const hash = (page: Page) => new URL(page.url()).hash;
 const box = async (el: Locator) => (await el.boundingBox())!;
 
 test.describe("a link card", () => {
   test.beforeEach(async ({ page }) => {
+    await letLinksWork(page);
     await page.setViewportSize({ width: 1280, height: 900 });
     await open(page, "link-cards");
   });
@@ -80,6 +81,7 @@ test("a control in the content of a link card works, the text beside it follows 
       value: { writeText: () => Promise.resolve() },
     }),
   );
+  await letLinksWork(page);
   await open(page, "link-controls");
   const card = page.getByTestId("link-controls");
   // Real presses at the place: what lies on top there gets them.
@@ -119,6 +121,7 @@ test("a disabled button in a link card stays as it is under the pointer", async 
 test("Enter follows the link, whose outline runs round the whole card", async ({
   page,
 }) => {
+  await letLinksWork(page);
   await open(page, "keyboard");
   const card = page.locator('[data-slot="card"]');
   const link = page.getByRole("link", { name: "Unit 4" });
@@ -238,6 +241,8 @@ for (const width of [390, 1280])
     const card = page.getByTestId("aside-under");
     const under = await words(card.getByRole("button"));
     const title = await words(titleOf(card));
+    // One line: a button's words never wrap while the card has room.
+    expect(under.bottom - under.top).toBeLessThan(28);
     expect(under.top).toBeGreaterThan(title.bottom);
     expect(Math.abs(under.left - title.left)).toBeLessThan(1);
   });

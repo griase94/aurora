@@ -555,13 +555,19 @@
 		   figure ends, and start where the title starts once it stands under it.
 		   Its padding is 12px here, so its ground stays inside the narrowest inset. */
 		.aside-parts > :global(:is([data-look^="ghost"], [data-look^="link"])[data-slot="button"]) {
+			--_out-start: 0px;
+			--_out-end: 0px;
+			margin-inline: calc(-1 * var(--_out-start)) calc(-1 * var(--_out-end));
+			/* What the margins take from the row's width the button may still fill:
+			   it is at most as wide as the row, and wrapped its one word otherwise. */
+			max-inline-size: calc(100% + var(--_out-start) + var(--_out-end));
 			padding-inline: 0.75rem;
 		}
 		.aside-parts > :global(:is([data-look^="ghost"], [data-look^="link"])[data-slot="button"]:first-child) {
-			margin-inline-start: calc(-0.75rem - 1px);
+			--_out-start: calc(0.75rem + 1px);
 		}
 		.aside-parts > :global(:is([data-look^="ghost"], [data-look^="link"])[data-slot="button"]:last-child) {
-			margin-inline-end: calc(-0.75rem - 1px);
+			--_out-end: calc(0.75rem + 1px);
 		}
 		.au-card[data-inset="none"]
 			> .content
