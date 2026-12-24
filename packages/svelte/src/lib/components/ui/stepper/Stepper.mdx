@@ -1,0 +1,212 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Stepper.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A course that is known before its first step begins: a period that is checked,
+confirmed and closed, a claim that is sent, reviewed and paid, a form in parts.
+One look tells which step is now, and whether it needs someone.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Give it the one fact it needs: `value`, the step the course stands at. The steps before it are done, the ones after it are still to come.
+- Use `getState` only for what the order cannot say: a step that is `blocked`, `failed`, `stopped` or `skipped`, or one that is `done` ahead of time.
+- Say what is missing with `getStateLabel` ("2 receipts missing"), and put the way to fix it into the step with the `item` snippet.
+- Set `complete` when the last step is done. `value={null}` is a course that has not begun.
+
+## 02 Anatomy
+
+An ordered list. Every step has its mark, its name and, where there is one, a
+description; the line belongs to the step it leaves. The mark of the current step
+is the strongest thing in the row, and only a blocked or failed one may be louder.
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a course whose steps and their order are known from the start, with what is still to come.
+- For a form in parts, with `layout="bar"`, so people see how much is left.
+- For a process with one place to act: the body of a step holds the list or the button.
+
+**No**
+
+- For what has happened, with times or people. That is a history, and nobody knows its next line.
+- As tabs: a step says how far something is, not which view is open.
+- For steps that may be done in any order.
+
+**Instead**
+
+- What has happened, with times → `ui/timeline`.
+- What is still needed before an act, in any order → `ui/checklist`.
+- Switching between views → `ui/tabs`.
+- One word for where a thing stands → `ui/status-pill`.
+
+**Ask first**
+
+- Are the steps the same every time? If they depend on what happens, show a history instead.
+- Does someone act in the step itself? Then stand it upright and give the step a body.
+
+**Also called**
+
+- progress steps, wizard steps, progress tracker, process, stages
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+### Beside a Timeline
+
+A done step is a check on a pale ground, and a Timeline draws the same check on a
+solid green disc. A history reports: every entry counts the same. A course points
+at now, so what is behind has to be quieter than the step it stands at.
+
+## 04 Variants
+
+<Canvas of={Stories.Layouts} sourceState="none" withToolbar={false} />
+
+### Rail
+
+The steps lie side by side when there are at most four and every label fits in
+two lines of its column (9 rem, or 12 rem for longer words). A longer course, a
+longer label or a narrower container stands upright. `orientation` fixes it; a
+fixed `horizontal` breaks long words where a column is too narrow.
+
+### Bar
+
+<Canvas of={Stories.Bar} sourceState="none" withToolbar={false} />
+
+One thin segment per step across the whole width. With room, the label stands
+under each segment, by the same rule as the rail. Without it, one line under the
+bar speaks for the current step.
+
+### In a card
+
+<Canvas of={Stories.InACard} sourceState="none" withToolbar={false} />
+
+### Steps a person can open
+
+<Canvas of={Stories.Interactive} sourceState="none" withToolbar={false} />
+
+With `interactive`, a step is a button that sets `value`; with `getHref` it is a
+link, and the page it opens says where the course stands. `reach="done"` leads
+back and not ahead, `reach="all"` everywhere. After going back, a later step that
+was already filled in stays open when `getState` says `done` for it. A step out of
+reach is text, not a dead button.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+| `data-state` | What it says                    | Shown as                                       |
+| ------------ | ------------------------------- | ---------------------------------------------- |
+| `done`       | finished                        | a check on a pale ground                       |
+| `current`    | the course stands here          | a ring in the brand's ink, the label in strong |
+| `upcoming`   | still to come                   | a quiet ring                                   |
+| `blocked`    | cannot go on until someone acts | an exclamation mark, and the word              |
+| `failed`     | ended in an error               | a cross on a full ground, and the word         |
+| `stopped`    | ended early                     | a square, and the word                         |
+| `skipped`    | left out                        | a dashed ring, and the word                    |
+
+A step can be the current one and `blocked`: `data-current` marks it, its label is
+strong, and the mark says that it needs someone.
+
+<Canvas of={Stories.Complete} sourceState="none" withToolbar={false} />
+
+<Canvas of={Stories.Loading} sourceState="none" withToolbar={false} />
+
+### Moving on
+
+<Canvas of={Stories.MovingOn} sourceState="none" withToolbar={false} />
+
+When `value` moves on, the line grows into the next step and the marks follow.
+Nothing moves when the page opens, and with reduced motion the change is plain.
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.MarksAndSizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+`marks="dot"` draws small marks without numbers, for a line that only reports.
+A dot is too small for a glyph; the states that ask for something keep their word.
+
+### Layout
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+It fills its container, down to a minimum width of 14 rem. Give it a width where
+the container takes its own from the content. On a very wide page a step ends at
+24 rem; `--au-stepper-step-max` sets another limit.
+
+## 07 Accessibility
+
+**Sets**: an ordered list, `aria-current="step"` on the current step, and the
+state of every step as a word: visible for the states that ask for something, for
+screen readers only for the others. The marks and the lines are hidden.
+
+**Expects**: a name, `aria-label` or `aria-labelledby`, that says what the course
+is of: "Closing March", not "Steps".
+
+Every step that can be opened is a stop of its own, as links in a list are. Its
+target is the mark and the label, at least 44 px for a finger. In forced colours
+a line behind is solid and a line ahead is dashed.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- Name a step by what is done in it, in two or three words: "Confirm balances".
+- Keep one form for all of them: all verbs, or all nouns.
+- The word of a state says what is missing, not that something is: "2 receipts missing".
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<Canvas of={Stories.Keyboard} sourceState="none" withToolbar={false} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-stepper-step-max` is the component's own knob: the most width a step of a
+rail takes, `24rem` by default.
+
+<KitTokens />
+
+<KitMaintainer>
+
+### The current mark
+
+The shipped `ring` beside the two marks it was compared with. `currentMark` takes
+its names from the unstable `studio-looks` entry.
+
+<Canvas of={Stories.CurrentMark} sourceState="none" withToolbar={false} />
+
+</KitMaintainer>
