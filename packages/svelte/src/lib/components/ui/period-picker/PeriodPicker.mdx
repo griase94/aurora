@@ -132,7 +132,8 @@ the label in the middle.
 
 <Canvas of={Stories.Looks} sourceState="none" withToolbar={false} />
 
-`joined` is the one an app gets; the others are here to compare.
+`joined` is the one an app gets: a neutral button with three parts. `split` is a bare
+name in a title's size with two quiet steps after it.
 
 ## 05 States
 
@@ -145,7 +146,9 @@ three quick presses go three months on. The spinner waits a moment before it sho
 
 <Canvas of={Stories.Status} sourceState="none" withToolbar={false} />
 
-The control shows the glyph, and its word too where `layout="fill"` has the room.
+The name comes first, then its glyph, then the word. The control shows the glyph;
+with `layout="fill"` it shows the word too where it fits beside the longest name of
+the year, so it does not come and go from one month to the next.
 The word is always part of the name that is read out.
 
 ### Ends and reasons

@@ -424,10 +424,36 @@ describe("in a form", () => {
   });
 });
 
+describe("the label", () => {
+  const closed = (p: string) => (p < "2026-03" ? { tone: "neutral", label: "closed" } : undefined);
+
+  it("stands before its status, and the word after the glyph", () => {
+    render(Host, { props: { value: "2026-02", layout: "fill", getStatus: closed } });
+    const [name, status] = trigger().querySelector(".named")!.children;
+    expect(name).toBe(slot("label"));
+    expect(status).toBe(slot("status"));
+    expect(status!.firstElementChild!.tagName.toLowerCase()).toBe("svg");
+    expect(status!.lastElementChild!.textContent).toBe("closed");
+  });
+
+  it("keeps room for a status in a period without one", () => {
+    render(Host, { props: { value: "2026-05", getStatus: closed } });
+    expect(slot("status")).toBeNull();
+    expect(trigger().querySelector(".room")!.hasAttribute("data-status")).toBe(true);
+  });
+
+  it("has the same order in the list of years", async () => {
+    await open({ unit: "year", value: "2026", getStatus: () => ({ tone: "neutral", label: "closed" }) });
+    const status = cell("2025")!.lastElementChild!;
+    expect(status.firstElementChild!.tagName.toLowerCase()).toBe("svg");
+    expect(status.lastElementChild!.textContent).toBe("closed");
+  });
+});
+
 describe("the width", () => {
   it.each(["en", "de-DE", "fr", "ar"])("is held by every label of the year in %s", (locale) => {
     render(Host, { props: { locale, value: "2026-05" } });
-    const sizers = [...slot("label")!.querySelectorAll(".sizer")].map((el) => el.textContent);
+    const sizers = [...trigger().querySelectorAll(".sizer")].map((el) => el.textContent);
     const month = new Intl.DateTimeFormat(locale, {
       month: "long",
       year: "numeric",

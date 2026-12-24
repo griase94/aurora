@@ -21,7 +21,7 @@
 		{ unit: "year", value: "2026", name: "Year" },
 	];
 	const LAYOUTS = ["fit", "fill"] as const;
-	const LOOKS: PeriodPickerLook[] = ["joined", "split", "caption"];
+	const LOOKS: PeriodPickerLook[] = ["joined", "split"];
 	/** A still of an open list: it stays where it is put. */
 	const STILL = { presentation: "anchored", avoidCollisions: false, hideWhenDetached: false } as const;
 
@@ -177,6 +177,8 @@
 				<div class="w-[28rem] max-w-full">
 					<PeriodPicker aria-label="Period, wide" value="2026-02" layout="fill" getStatus={closedBefore("2026-03")} />
 				</div>
+				<!-- A width from outside: the label takes the rest, the steps stay at the ends. -->
+				<PeriodPicker aria-label="Period, stretched" value="2026-02" class="w-80" getStatus={closedBefore("2026-03")} />
 			</div>
 		</PeriodScope>
 	{/snippet}

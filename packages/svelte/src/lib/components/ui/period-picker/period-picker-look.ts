@@ -7,9 +7,8 @@
  *
  *  - `joined`: one frame around the steps and the label.
  *  - `split`: a bare label in a title's size with two quiet steps after it.
- *  - `caption`: joined, with the status word on a second line.
  */
-export type PeriodPickerLook = "joined" | "split" | "caption";
+export type PeriodPickerLook = "joined" | "split";
 
 /**
  * The shipped look.

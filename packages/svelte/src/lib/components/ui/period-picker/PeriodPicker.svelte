@@ -95,6 +95,7 @@
 	} from "../../../engines/date/period.js";
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { QUICK_PILL } from "../_shared/quick-pill.js";
 	import { onFormReset } from "../_shared/form-reset.js";
 	import { commonMessages } from "../_shared/common-messages.js";
 	import { BUSY_DELAY_MS } from "../_shared/timing.js";
@@ -191,6 +192,11 @@
 		...periodsOfYear(yearOf(shown), unit).map((period) => name(period)),
 		...(allLabel === undefined ? [] : [allLabel]),
 	]);
+
+	/** About how many letters wide a text is; an ideograph counts for almost two. */
+	const letters = (text: string) => [...text].reduce((n, c) => n + (c > "\u2e7f" ? 1.7 : 1), 0);
+	/** What the longest label and the status word need: the word shows only where both fit. */
+	const need = $derived(status ? Math.max(...sizers.map(letters)) + letters(status.label) : 0);
 
 	// ── the steps ───────────────────────────────────────────────────────────
 	interface Step {
@@ -357,6 +363,8 @@
 		),
 	);
 
+	const FOOT_ENTRY = `${QUICK_PILL} min-h-(--au-option-h) aria-[current=true]:bg-(--au-selected-tint) aria-[current=true]:text-(--au-selected-text) forced-colors:aria-[current=true]:border-2`;
+
 	const cellOf = (period: string) =>
 		grid?.querySelector<HTMLElement>(`[data-period="${period}"]`) ?? null;
 
@@ -518,8 +526,8 @@
 	<span class="choice-name">{name(period, "short")}</span>
 	{#if s}
 		<span class="choice-status" style:--_tone={toneVar(s.tone, "dot")}>
-			{#if unit === "year"}<span class="choice-word">{s.label}</span>{/if}
 			{@render glyph(s)}
+			{#if unit === "year"}<span class="choice-word">{s.label}</span>{/if}
 		</span>
 	{/if}
 {/snippet}
@@ -576,8 +584,7 @@
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
 		<a
 			data-slot={to === null ? "period-picker-all" : "period-picker-current"}
-			class="foot-entry"
-			data-selected={selected ? "" : undefined}
+			class={FOOT_ENTRY}
 			aria-current={selected ? "true" : undefined}
 			href={getHref(to)}
 			onclick={(e) => choose(e, to)}>{text}</a
@@ -587,8 +594,7 @@
 		<button
 			type="button"
 			data-slot={to === null ? "period-picker-all" : "period-picker-current"}
-			class="foot-entry"
-			data-selected={selected ? "" : undefined}
+			class={FOOT_ENTRY}
 			aria-current={selected ? "true" : undefined}
 			onclick={(e) => choose(e, to)}>{text}</button
 		>
@@ -605,30 +611,28 @@
 					class="cell trigger hit-area"
 					aria-label={loading ? common.loading : spokenLabel}
 				>
-					<!-- Room for the glyph in every period, so an open month is as wide as a closed one. -->
-					{#if getStatus || layout === "fill"}
-						<span data-slot="period-picker-status" class="status">
-							{#if status && !loading}
-								{@render glyph(status)}
-								{#if look === "joined" && layout === "fill"}<span class="word">{status.label}</span>{/if}
-							{/if}
-						</span>
-					{/if}
-					<span class="text">
+					<!-- The widest label with room for its marks, unseen: it sets the width. -->
+					<span class="room" data-status={getStatus ? "" : undefined} aria-hidden="true">
+						{#each sizers as text, i (i)}<span class="sizer">{text}</span>{/each}
+					</span>
+					<span class="named">
 						<span data-slot="period-picker-label" class="label">
-							{#each sizers as text, i (i)}<span class="sizer" aria-hidden="true">{text}</span>{/each}
 							<span class="shown">{label}</span>
 							{#if loading}<span class="wait" aria-hidden="true"></span>{/if}
 						</span>
-						<!-- Its line stays in a period without a status, so the row keeps its height. -->
-						{#if look === "caption" && getStatus}<span class="caption">{(!loading && status?.label) || "\u00a0"}</span>{/if}
-					</span>
-					<span class="open-mark">
-						{#if busy}
-							<LoaderCircle aria-hidden="true" class="motion-safe:animate-spin motion-reduce:animate-pulse" />
-						{:else}
-							<ChevronDown aria-hidden="true" />
+						{#if status && !loading}
+							<span data-slot="period-picker-status" class="status">
+								{@render glyph(status)}
+								{#if look === "joined" && layout === "fill"}<span class="word" style:--_letters={need}><span>{status.label}</span></span>{/if}
+							</span>
 						{/if}
+						<span class="open-mark">
+							{#if busy}
+								<LoaderCircle aria-hidden="true" class="motion-safe:animate-spin motion-reduce:animate-pulse" />
+							{:else}
+								<ChevronDown aria-hidden="true" />
+							{/if}
+						</span>
 					</span>
 				</button>
 			{/snippet}
@@ -670,7 +674,7 @@
 				{/if}
 			</Popover.Body>
 			{#if offerCurrent || allLabel !== undefined}
-				<Popover.Footer>
+				<Popover.Footer class="flex-row flex-wrap justify-start">
 					{#if allLabel !== undefined}{@render footEntry(null, allLabel, all)}{/if}
 					{#if offerCurrent}{@render footEntry(current, t.current({ unit }), false)}{/if}
 				</Popover.Footer>
@@ -726,6 +730,8 @@
 			display: inline-flex;
 			align-items: stretch;
 			box-sizing: border-box;
+			/* Its own width in a parent that stretches its children too. */
+			inline-size: fit-content;
 			max-inline-size: 100%;
 			min-block-size: var(--_row);
 			padding: 2px;
@@ -746,8 +752,8 @@
 			container: period-picker / inline-size;
 		}
 		.period-picker[data-disabled] {
-			border-color: var(--au-disabled-edge);
-			background: var(--au-disabled-fill);
+			border-color: var(--au-button-secondary-edge-off, var(--au-disabled-edge));
+			background: var(--au-button-secondary-ground-off, var(--au-disabled-fill));
 			box-shadow: none;
 			color: var(--au-ink-3);
 		}
@@ -780,8 +786,10 @@
 			color: var(--au-ink-2);
 		}
 		.trigger {
-			flex: 0 1 auto;
-			gap: 0.375rem;
+			/* Where a caller sets a width, the label takes the rest and the steps stay at the ends. */
+			display: grid;
+			flex: 1 1 auto;
+			grid-template-columns: minmax(0, 1fr);
 			padding-block: 0.125rem;
 			padding-inline: 0.5rem;
 			font-weight: 500;
@@ -816,37 +824,50 @@
 		.step:is(:disabled, [aria-disabled="true"]) {
 			color: var(--au-ink-4);
 		}
-		:is(.cell, .choice, .year-step, .foot-entry):focus-visible {
+		:is(.cell, .choice, .year-step):focus-visible {
 			outline: 2px solid var(--au-focus-ring);
 			outline-offset: -2px;
 		}
 
 		/* ── the label: as wide as the widest one ──────────────────────────
 		   Every label of the year lies in one grid cell, unseen under the shown
-		   one. Nothing is measured, so the server renders the final width. */
-		.text {
-			display: grid;
+		   one, with room for the chevron and a status. Nothing is measured, so the
+		   server renders the final width. */
+		.room,
+		.named {
+			grid-area: 1 / 1;
 			min-inline-size: 0;
-			justify-items: center;
+			--_mark: calc(1rem + 0.375rem);
 		}
-		.label {
-			position: relative;
+		.room {
 			display: grid;
-			min-inline-size: 0;
-			justify-items: center;
 			align-items: center;
+			padding-inline-end: var(--_mark);
+			visibility: hidden;
+			pointer-events: none;
+		}
+		.room[data-status] {
+			padding-inline-end: calc(2 * var(--_mark));
+		}
+		/* The name, its status and the chevron are one group, in the middle. */
+		.named {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.375rem;
+		}
+		.sizer,
+		.label {
+			min-inline-size: 0;
+			overflow-wrap: break-word;
 			text-align: center;
 			text-wrap: balance;
 		}
-		.sizer,
-		.shown {
-			grid-area: 1 / 1;
-			min-inline-size: 0;
-			overflow-wrap: break-word;
-		}
 		.sizer {
-			visibility: hidden;
-			pointer-events: none;
+			grid-area: 1 / 1;
+		}
+		.label {
+			position: relative;
 		}
 		.period-picker[data-loading] .shown {
 			visibility: hidden;
@@ -863,56 +884,43 @@
 			display: flex;
 			flex: none;
 			align-items: center;
-			inline-size: 1rem;
-			block-size: 1rem;
 			color: var(--au-ink-2);
 		}
 		.open-mark {
 			color: var(--au-ink-3);
 		}
-		.period-picker[data-disabled] :is(.status, .open-mark) {
+		.period-picker[data-disabled] .status {
 			color: inherit;
+		}
+		/* Off or not known yet: the ink of the two steps beside it. */
+		.trigger:disabled .open-mark {
+			color: var(--au-ink-4);
 		}
 		.word {
 			display: none;
 		}
-		.caption {
-			/* Its own words must not widen the control from one period to the next. */
-			inline-size: 0;
-			min-inline-size: 100%;
-			overflow: hidden;
-			text-align: center;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			color: var(--au-ink-2);
-			font-size: 0.75rem;
-			font-weight: 400;
-		}
 
 		/* ── fill: the steps at both ends, the label in the middle ─────────── */
 		.period-picker[data-layout="fill"] .trigger {
-			display: grid;
-			flex: 1 1 0;
-			grid-template-columns: minmax(1rem, 1fr) minmax(0, max-content) minmax(1rem, 1fr);
+			flex-basis: 0;
 		}
-		/* The word stands whole or not at all: one that does not fit beside its
-		   glyph falls onto a second line, which is not shown. */
-		.period-picker[data-layout="fill"] .status {
-			flex-wrap: wrap;
-			column-gap: 0.375rem;
-			justify-content: end;
-			inline-size: 100%;
-			block-size: 1.25em;
-			overflow: hidden;
-			line-height: 1.25;
-		}
-		.period-picker[data-layout="fill"] .status > :global(svg) {
-			block-size: 1.25em;
-		}
+		/* The word stands whole or not at all, and the same in every month: it has
+		   its width only where the longest label of the year fits beside it. The
+		   letters are an estimate, a little wide. */
 		@container period-picker (width >= 16rem) {
 			.word {
 				display: block;
+				overflow: hidden;
 				white-space: nowrap;
+				max-inline-size: clamp(
+					0px,
+					(100cqi - 2 * var(--_row) - 4.125rem - var(--_letters) * 0.62em) * 999,
+					100cqi
+				);
+			}
+			.word > span {
+				display: block;
+				padding-inline-start: 0.375rem;
 			}
 		}
 
@@ -933,9 +941,8 @@
 			font-weight: 600;
 			letter-spacing: -0.01em;
 		}
-		.period-picker[data-look="split"] .label {
-			justify-items: start;
-			text-align: start;
+		.period-picker[data-look="split"] .named {
+			justify-content: flex-start;
 		}
 		.period-picker[data-look="split"] .step {
 			inline-size: var(--_row);
@@ -1065,37 +1072,15 @@
 			border: 2px solid var(--au-ink-3);
 			border-radius: 9999px;
 		}
-		.foot-entry {
-			flex: 1 1 0;
-			box-sizing: border-box;
-			min-block-size: var(--au-option-h);
-			padding: 0.25rem 0.75rem;
-			border: 0;
-			border-radius: var(--au-radius-control);
-			background: transparent;
-			color: var(--au-ink-2);
-			font: inherit;
-			font-size: 0.875rem;
-			font-weight: 500;
-			line-height: 1.25;
-			text-align: center;
-			text-decoration: none;
-			transition: background-color var(--dur-fast) var(--ease-out);
-		}
-		/* A link is not centred by itself, as a button's text is. */
-		a.foot-entry {
-			display: grid;
-			place-items: center;
-		}
-		:is(.choice, .year-step, .foot-entry):not([aria-disabled="true"]) {
+		:is(.choice, .year-step):not([aria-disabled="true"]) {
 			cursor: pointer;
 		}
 		@media (hover: hover) {
-			:is(.choice, .year-step, .foot-entry):not([aria-disabled="true"], [data-selected]):hover {
+			:is(.choice, .year-step):not([aria-disabled="true"], [data-selected]):hover {
 				background: var(--au-state-hover);
 			}
 		}
-		:is(.choice, .year-step, .foot-entry):not([aria-disabled="true"], [data-selected]):active {
+		:is(.choice, .year-step):not([aria-disabled="true"], [data-selected]):active {
 			background: var(--au-state-press);
 		}
 		.choice[aria-disabled="true"] {
@@ -1103,7 +1088,7 @@
 			color: var(--au-ink-3);
 			font-weight: 400;
 		}
-		:is(.choice, .foot-entry)[data-selected] {
+		.choice[data-selected] {
 			background: var(--au-selected-tint);
 			color: var(--au-selected-text);
 			font-weight: 600;
@@ -1129,7 +1114,7 @@
 			.choice-status {
 				color: inherit;
 			}
-			:is(.choice, .foot-entry)[data-selected] {
+			.choice[data-selected] {
 				forced-color-adjust: none;
 				background: Highlight;
 				color: HighlightText;

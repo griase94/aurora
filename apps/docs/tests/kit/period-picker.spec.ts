@@ -63,3 +63,42 @@ test("the list of years opens with the chosen one in view", async ({
   await expect(chosen).toBeFocused();
   await expect(chosen).toBeInViewport({ ratio: 1 });
 });
+
+test("the steps stand at the ends, and the chevron 6px after the name and its status", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await page.goto(storyUrl(`${PAGE}--status`), { waitUntil: "load" });
+  await page.locator('[data-slot="period-picker"]').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const drawn = await page
+    .locator('[data-slot="period-picker"]')
+    .evaluateAll((pickers) =>
+      pickers.map((picker) => {
+        const box = (selector: string) =>
+          picker.querySelector(selector)!.getBoundingClientRect();
+        const frame = picker.getBoundingClientRect();
+        const trigger = box('[data-slot="period-picker-trigger"]');
+        const label = box('[data-slot="period-picker-label"]');
+        const mark = box(".open-mark");
+        const last = picker.querySelector(".open-mark")!.previousElementSibling!;
+        return {
+          stretched: frame.width >= picker.parentElement!.clientWidth,
+          fill: picker.getAttribute("data-layout") === "fill",
+          start: box('[data-slot="period-picker-previous"]').left - frame.left,
+          end: frame.right - box('[data-slot="period-picker-next"]').right,
+          gap: mark.left - last.getBoundingClientRect().right,
+          offCentre:
+            (label.left + mark.right) / 2 - (trigger.left + trigger.right) / 2,
+        };
+      }),
+    );
+  expect(drawn.length).toBeGreaterThan(3);
+  for (const picker of drawn) {
+    expect(picker.stretched).toBe(picker.fill);
+    expect(picker.start).toBeCloseTo(3, 0);
+    expect(picker.end).toBeCloseTo(3, 0);
+    expect(picker.gap).toBeCloseTo(6, 0);
+    expect(Math.abs(picker.offCentre)).toBeLessThanOrEqual(1);
+  }
+});
