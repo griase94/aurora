@@ -7,7 +7,9 @@
 - `--list-head-h`, which a month row or a column head of the list pins at, now counts the shell's
   bar too, at every width. Find: `grep -rn "list-head-h" src`. Do: where an app adds the shell's
   height to it by hand, take that part out.
-- Nothing changes without a shell, with `scroll="main"`, or in a box that scrolls by itself.
+- Nothing changes without a shell, with `scroll="main"`, or in a box that scrolls by itself. Such a
+  box is known once the page runs: `[--au-app-shell-inset-top:0px]` on it says so to the server's
+  page too. A sticky row of your own in a scrolling box below a `ListHead` resets `--list-head-h`.
 - An app that moved the head down itself takes that out. Find:
   `grep -rnE "list-head-bar|list-head-scope" src`.
 - Check by eye at 390 px: a list of some length, scrolled.

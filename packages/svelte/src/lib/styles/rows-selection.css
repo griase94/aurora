@@ -1189,7 +1189,8 @@
   :is([data-slot="entity-row"], [data-slot="txn-row"])
     :is(a[href], button, input, select, textarea, [tabindex]) {
     scroll-margin-top: calc(
-      var(--list-head-h, 0px) + var(--row-sticky-h, 0px) + 0.5rem
+      var(--list-head-h, 0px) - var(--list-head-top, 0px) +
+        var(--row-sticky-h, 0px) + 0.5rem
     );
   }
   @media (width < 48rem) {

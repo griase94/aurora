@@ -456,7 +456,7 @@
 		const mq = window.matchMedia('(max-width: 47.99rem)');
 		const prev = scroller.style.scrollPaddingTop;
 		const h = barHeight;
-		const top = ownScroller ? '0px' : 'var(--au-app-shell-inset-top, 0px)';
+		const top = scroller === document.documentElement ? 'var(--au-app-shell-inset-top, 0px)' : '0px';
 		const apply = () => {
 			scroller.style.scrollPaddingTop = mq.matches ? `calc(${top} + ${h + 8}px)` : prev;
 		};
@@ -467,6 +467,17 @@
 			scroller.style.scrollPaddingTop = prev;
 		};
 	});
+
+	/**
+	 * The box the bar sticks in, null for the page. `overflow: hidden` makes one
+	 * too (a rounded card, a dialog's body), though nobody scrolls it.
+	 */
+	function stickyBoxOf(el: HTMLElement): HTMLElement | null {
+		for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+			if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowY)) return p;
+		}
+		return null;
+	}
 
 	/** The nearest scrolling ancestor (AdminShell's <main>), else the page. */
 	function scrollerOf(el: HTMLElement): HTMLElement {
@@ -649,20 +660,39 @@
 	 * observation, not a runtime layout measurement, which stays ruled out (mask, tiers
 	 * and overflow stay static classes).
 	 *
-	 * The observer's root is the SCROLLER, and the sentinel stands above the
-	 * bar by what is pinned over it (`--list-head-top`), so it leaves the
-	 * scroller at the moment the bar comes to rest under an app shell's bar.
-	 * Against the window it stayed „intersecting" behind that bar, and the
-	 * fill arrived late or never.
+	 * The observer's root is the box the bar sticks in, less what is pinned
+	 * over its top (`--list-head-top`), so the sentinel leaves it at the moment
+	 * the bar comes to rest under an app shell's bar. Against the window it
+	 * stayed „intersecting" behind that bar, and the fill arrived late or never.
 	 */
 	let sentinel = $state<HTMLElement | null>(null);
 	let stuck = $state(false);
 	/**
-	 * The head scrolls in a box of its own, not with the page: the shell's bar
-	 * is not over that box, so nothing of its height is kept free there. The
-	 * server assumes the page.
+	 * The box the head sticks in when that is not the page: the shell's bar is
+	 * not over it, so nothing of its height is kept free there. The server
+	 * assumes the page.
 	 */
-	let ownScroller = $state(false);
+	let stickyBox = $state.raw<HTMLElement | null>(null);
+	/** What the shell has pinned over the head, in px: the sentinel's scroll margin carries it. */
+	let pinTop = $state(0);
+	onMount(() => {
+		if (sentinel) stickyBox = stickyBoxOf(sentinel);
+	});
+	$effect(() => {
+		const el = sentinel;
+		void stickyBox;
+		if (!el) return;
+		const read = () => (pinTop = parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+		read();
+		// The shell writes its measured inset on the root element: a banner that comes or goes.
+		const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(read);
+		mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+		window.addEventListener('resize', read);
+		return () => {
+			mo?.disconnect();
+			window.removeEventListener('resize', read);
+		};
+	});
 	// Where a head of the list below may pin (a MonthGroup's, EntityList's
 	// columns), published as --list-head-h: under the shell's bar at every
 	// width, and under this bar too where it sticks (below md).
@@ -682,15 +712,12 @@
 		window.addEventListener('resize', read);
 		return () => window.removeEventListener('resize', read);
 	});
-	const stickNow = $derived(sticky && !(viewH > 0 && barHeight + footH > viewH * 0.4));
-	onMount(() => {
+	const stickNow = $derived(sticky && !(viewH > 0 && pinTop + barHeight + footH > viewH * 0.4));
+	$effect(() => {
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
-		const scroller = scrollerOf(sentinel);
-		const page = scroller === document.documentElement || scroller === document.body;
-		ownScroller = !page;
 		const io = new IntersectionObserver(([entry]) => (stuck = !entry!.isIntersecting), {
-			root: page ? null : scroller,
-			threshold: 1
+			root: stickyBox ?? document,
+			rootMargin: `${-pinTop}px 0px 0px 0px`
 		});
 		io.observe(sentinel);
 		return () => io.disconnect();
@@ -740,7 +767,7 @@
 	class={[
 		'flex min-w-0 flex-col',
 		'[--list-head-h:var(--list-head-top)]',
-		ownScroller ? '[--list-head-top:0px]' : '[--list-head-top:var(--au-app-shell-inset-top,0px)]',
+		stickyBox ? '[--list-head-top:0px]' : '[--list-head-top:var(--au-app-shell-inset-top,0px)]',
 		stickNow && 'max-md:[--list-head-h:calc(var(--list-head-top)+var(--list-head-bar-h,0px))]',
 		className
 	]}
@@ -785,7 +812,7 @@
 		<div
 			bind:this={sentinel}
 			aria-hidden="true"
-			class="pointer-events-none relative -top-(--list-head-top) h-px w-full shrink-0 md:col-span-2"
+			class="h-px w-full shrink-0 scroll-mt-(--list-head-top) md:col-span-2"
 		></div>
 
 		<div

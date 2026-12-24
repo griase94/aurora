@@ -93,6 +93,11 @@ test(`${IN_SHELL}: a row focused backwards is not behind the head at 390`, async
     .nth(4)
     .evaluate((el) => el.getBoundingClientRect().top);
   expect(row).toBeGreaterThanOrEqual(head.bottom - 1);
+  // The page itself keeps the room, for what is no row (a button, a field).
+  const kept = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+  );
+  expect(kept).toBeGreaterThanOrEqual(head.bottom);
 });
 
 test(`${IN_SHELL}: from 768 the head scrolls away and no row stands behind the bar`, async ({
@@ -124,9 +129,12 @@ test(`${NO_SHELL}: without a shell the head rests at the window's top at 390`, a
   page,
 }) => {
   await open(page, NO_SHELL, 390);
+  await page
+    .locator('[data-slot="list-body"]')
+    .first()
+    .evaluate((el) => (el.style.minHeight = "2000px"));
   await page.evaluate(() => window.scrollTo(0, 400));
-  const scrolled = await page.evaluate(() => window.scrollY);
-  test.skip(scrolled < 200, "the story is shorter than the window");
+  expect(await page.evaluate(() => window.scrollY)).toBe(400);
   const head = await box(page, '[data-slot="list-head-bar"]');
   expect(Math.abs(head.top)).toBeLessThanOrEqual(1);
 });

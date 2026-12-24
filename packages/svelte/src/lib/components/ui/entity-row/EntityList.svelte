@@ -105,10 +105,18 @@
 	 */
 	let headerEl = $state<HTMLElement>();
 	let headTop = $state<number>();
+	let ownBox = $state(false);
 	onMount(() => {
 		if (!headerEl) return;
 		const el = headerEl;
 		const read = () => (headTop = parseFloat(getComputedStyle(el).top) || 0);
+		// A box between the ListHead and this list that scrolls by itself has
+		// nothing pinned over its top.
+		for (let p = el.parentElement; p && p.dataset.testid !== 'list-head-scope'; p = p.parentElement) {
+			ownBox = /auto|scroll|hidden/.test(getComputedStyle(p).overflowY);
+			if (ownBox) break;
+		}
+		ownBox &&= !!el.closest('[data-testid="list-head-scope"]');
 		const frame = requestAnimationFrame(read);
 		window.addEventListener('resize', read);
 		// ListHead writes `--list-head-bar-h` (and the class that turns it into
@@ -117,7 +125,11 @@
 		const scope = el.closest('[data-testid="list-head-scope"]');
 		const mo =
 			scope && typeof MutationObserver !== 'undefined' ? new MutationObserver(read) : null;
-		if (scope) mo?.observe(scope, { attributes: true, attributeFilter: ['style', 'class'] });
+		if (scope) {
+			mo?.observe(scope, { attributes: true, attributeFilter: ['style', 'class'] });
+			// An app shell's measured bar is part of it and is written on the root element.
+			mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+		}
 		return () => {
 			cancelAnimationFrame(frame);
 			window.removeEventListener('resize', read);
@@ -148,6 +160,7 @@
 			<div
 				bind:this={headerEl}
 				use:stuck={{ offset: headTop }}
+				style:--list-head-h={ownBox ? '0px' : undefined}
 				data-slot="entity-list-header"
 				class="sticky top-(--list-head-h,0px) z-10 @container border-b border-hairline chrome-pinned pinned-fade-below px-(--card-pad) py-2 text-meta font-medium text-ink-500 data-stuck:border-transparent has-[>[data-row-head]]:px-0"
 			>
