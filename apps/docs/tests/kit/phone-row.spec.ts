@@ -703,6 +703,58 @@ for (const { width, text } of [
   });
 }
 
+for (const { width, dir } of [
+  { width: 360, dir: "ltr" },
+  { width: 390, dir: "ltr" },
+  { width: 390, dir: "rtl" },
+]) {
+  test(`status-first: the amounts share an edge, with one part and without actions too, at ${width} ${dir}`, async ({
+    page,
+  }) => {
+    await open(page, width);
+    await page.evaluate((d) => (document.documentElement.dir = d), dir);
+    const list = page.getByTestId("phone-status-first");
+    // The pill beside a name goes under it in every row, as in `compact`.
+    for (const layout of ["compact", "status-first"])
+      await expect(page.getByTestId(`phone-${layout}`)).toHaveAttribute(
+        "data-title-extra",
+        "below",
+      );
+    const rows = await measure(page, "status-first");
+    expect(rows.flatMap((r) => r.overlaps)).toEqual([]);
+    const edge = (r: Row) => (dir === "rtl" ? r.amountLeft : r.amountRight);
+    const spread = (all: number[]) => Math.max(...all) - Math.min(...all);
+    expect(spread(rows.map(edge))).toBeLessThan(1);
+    // An amount alone, after facts: the dot of a status in plain words is not for it.
+    const lone = await list.evaluate((el) =>
+      [...el.querySelectorAll("[data-after-facts] > :only-child")].map(
+        (part) => getComputedStyle(part, "::after").content,
+      ),
+    );
+    expect(lone).toEqual(["none"]);
+
+    await page.goto(
+      storyUrl("components-data-display-entityrow--phone-no-menus"),
+      { waitUntil: "load" },
+    );
+    const plain = page.getByTestId("plain-status-first");
+    await plain.waitFor();
+    await page.evaluate((d) => (document.documentElement.dir = d), dir);
+    const ends = await plain.evaluate(
+      (el, d) =>
+        [...el.querySelectorAll('[data-slot="entity-row-trail"]')].map(
+          (trail) => {
+            const box = trail.lastElementChild!.getBoundingClientRect();
+            return d === "rtl" ? box.left : box.right;
+          },
+        ),
+      dir,
+    );
+    expect(ends.length).toBeGreaterThan(3);
+    expect(spread(ends)).toBeLessThan(1);
+  });
+}
+
 test("components-data-display-entityrow--phone-status-first: rows without facts, and right to left", async ({
   page,
 }) => {

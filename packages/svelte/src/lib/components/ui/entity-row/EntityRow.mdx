@@ -105,13 +105,15 @@ const phoneLayout = useEntityRowPhoneLayout();
 <div data-slot="entity-row-grid" data-phone-layout={phoneLayout()}>
 	<!-- the leading mark -->
 	<div data-slot="entity-row-body">
-		<!-- title, meta and trail, in this order -->
+		<!-- title, meta and trail, in this order; with a meta the trail carries `data-after-facts` -->
 	</div>
 	<!-- the action -->
 </div>
 ```
 
-The body is what `compact` lays out; without it the row stays `regular`.
+The body is what `compact` and `status-first` lay out; without it the row stays
+`regular`. `status-first` reads `data-after-facts` on the trail: without it a
+status that has no amount beside it stays on the name's line.
 
 <Canvas of={Stories.PhoneLayout} sourceState="none" withToolbar={false} />
 

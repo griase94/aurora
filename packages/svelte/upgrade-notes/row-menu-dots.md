@@ -9,6 +9,7 @@
 - Offered: `phoneLayout="status-first"` on an `EntityRow` or `EntityList` (app-wide `entityRowPhoneLayout` on
   `AuroraRoot`) puts the status before the first fact, in one place in every phone row; the facts wrap after it. The
   default stays `compact`. Two facts that belong together go into one element.
+  A row of your own on the row grid writes `data-after-facts` on its trail when a meta stands before it.
 - For dots of a middle size, about 3.3 px, set `--au-row-menu-glyph: 1.25rem` and `--au-row-menu-stroke: 2`.
 - An icon inside a square trigger built from `KEBAB_TRIGGER` gets the same size there, whatever size class it has. Where that icon had a size of its own, set both hooks on that trigger.
 - Find: `grep -rnE "KEBAB_TRIGGER|row-actions-trigger" src`.

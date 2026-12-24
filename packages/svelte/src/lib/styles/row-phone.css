@@ -253,7 +253,9 @@
         [data-trailing-kind="standing"]
       )
       > [data-slot="entity-row-body"] {
-      > [data-slot="entity-row-trail"]
+      /* The slot counts twice: an amount alone is the trail's first child too,
+       * and must win over the dot of a status in plain words. */
+      > [data-slot="entity-row-trail"][data-slot]
         > :last-child:not([data-slot="status-pill"], [data-slot="badge"]),
       > [data-slot="entity-row-trail"]:not([data-after-facts]) > :only-child {
         order: 2;
