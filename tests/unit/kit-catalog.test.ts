@@ -374,6 +374,15 @@ describe("the real pages", () => {
     expect(found).toEqual([]);
   });
 
+  it("every card says what else people call the component", () => {
+    // `aurora-skills choose "weekly hours"` finds NumberField by these words
+    // alone: people ask with the word of another library, or with the thing on
+    // their screen.
+    expect(
+      components.filter((c) => !c.alsoCalled.length).map((c) => c.name),
+    ).toEqual([]);
+  });
+
   it("every Instead row names components the library ships", () => {
     const found = components.flatMap((c) =>
       c.instead.flatMap((i) =>
