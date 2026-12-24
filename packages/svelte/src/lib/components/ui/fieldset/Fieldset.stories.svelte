@@ -214,6 +214,31 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="grid max-w-3xl gap-8 sm:grid-cols-2">
+			<Fieldset.Root disabled>
+				<Fieldset.Legend>Bank account</Fieldset.Legend>
+				<Field.Root for="{ctx.id}-holder">
+					<Field.Label>Account holder</Field.Label>
+					<Input value="Marlene Haberl" />
+				</Field.Root>
+				<Field.Root for="{ctx.id}-mandate">
+					<Checkbox checked>Collect the fee by direct debit</Checkbox>
+				</Field.Root>
+			</Fieldset.Root>
+			<Fieldset.Root required>
+				<Fieldset.Legend>Training days</Fieldset.Legend>
+				{#each ["Monday", "Wednesday", "Friday"] as day (day)}
+					<Field.Root for="{ctx.id}-{day}" name="days">
+						<Checkbox value={day}>{day}</Checkbox>
+					</Field.Root>
+				{/each}
+			</Fieldset.Root>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<DoDont

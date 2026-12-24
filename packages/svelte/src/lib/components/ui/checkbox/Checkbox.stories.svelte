@@ -280,6 +280,14 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="flex w-60 max-w-full flex-col" lang="de">
+			<CheckboxRow checked label="Ich habe die Satzung gelesen und bin damit einverstanden, dass der Beitrag jedes Jahr eingezogen wird" />
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont

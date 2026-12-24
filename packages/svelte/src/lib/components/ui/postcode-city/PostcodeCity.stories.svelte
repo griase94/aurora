@@ -659,6 +659,15 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="w-[26rem] max-w-full">
+			<!-- A resolver that never answers holds the loading state. -->
+			<PostcodeCity idPrefix="{ctx.id}-loading" postcode="80331" resolvePostcode={() => new Promise<never>(() => {})} />
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
