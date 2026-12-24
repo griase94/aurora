@@ -283,6 +283,11 @@ describe("isFigure", () => {
     expect(isFigure(formatMoneyRange(undefined, 123456789, f))).toBe(true);
   });
 
+  it("holds for a small amount with a currency code", () => {
+    for (const text of ["bis 100,00 CHF", "ab 50,00 CHF", "up to CHF 100.00"])
+      expect(isFigure(text), text).toBe(true);
+  });
+
   it("does not hold for a pick of several years", () => {
     expect(isFigure("2021, 2022, 2023, 2024")).toBe(false);
   });
