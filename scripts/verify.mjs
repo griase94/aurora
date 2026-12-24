@@ -381,11 +381,13 @@ export async function runCommand(command, log, started = () => {}) {
 
 /**
  * Ends a command with everything it started: pnpm does not pass a signal on
- * to what runs below it, and a type check would go on for minutes.
+ * to what runs below it, and a type check would go on for minutes. A program
+ * hears a signal only between two pieces of work, and svelte-check computes
+ * for seconds in one: what still runs after `patience` ms is ended for it.
  * @param {number} pid
  * @param {NodeJS.Signals} signal
  */
-export function stopTree(pid, signal) {
+export async function stopTree(pid, signal, patience = 2000) {
   const { stdout } = spawnSync("ps", ["-axo", "pid=,ppid="], {
     encoding: "utf8",
   });
@@ -398,12 +400,20 @@ export function stopTree(pid, signal) {
   for (const parent of tree)
     for (const [child, of] of running)
       if (child !== undefined && of === parent) tree.push(child);
-  for (const each of tree)
-    try {
-      process.kill(each, signal);
-    } catch {
-      // ended by itself
-    }
+  /** @param {NodeJS.Signals | 0} what the ones it still reached */
+  const send = (what) =>
+    tree.filter((each) => {
+      try {
+        return process.kill(each, what);
+      } catch {
+        return false; // ended by itself
+      }
+    });
+  send(signal);
+  const until = Date.now() + patience;
+  while (send(0).length && Date.now() < until)
+    await new Promise((done) => setTimeout(done, 50));
+  send("SIGKILL");
 }
 
 /**
@@ -511,15 +521,16 @@ async function main() {
   const logs = mkdtempSync(join(tmpdir(), "aurora-verify-"));
   /** @type {import("node:child_process").ChildProcess | undefined} */
   let running;
+  let stopping = false;
   for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"]))
     process.once(signal, () => {
       const leave = () => {
         rmSync(logs, { recursive: true, force: true });
         process.exit(128 + constants.signals[signal]);
       };
+      stopping = true;
       if (!running?.pid) return leave();
-      running.once("exit", leave);
-      stopTree(running.pid, signal);
+      void stopTree(running.pid, signal).then(leave);
     });
   let since = Date.now();
   const results = await runAll(
@@ -532,6 +543,8 @@ async function main() {
         join(logs, `${name}.log`),
         (child) => (running = child),
       );
+      // Stopped: nothing more is said or started, the handler ends the run.
+      if (stopping) await new Promise(() => {});
       running = undefined;
       return outcome;
     },

@@ -324,11 +324,26 @@ describe("one command", () => {
       },
     );
     await vi.waitFor(() => expect(started()).toBeGreaterThan(0));
-    stopTree(pid, "SIGTERM");
+    await stopTree(pid, "SIGTERM");
     expect((await run).detail).toContain("ended by SIGTERM");
-    await vi.waitFor(() =>
-      expect(() => process.kill(started(), 0)).toThrow("ESRCH"),
+    expect(() => process.kill(started(), 0)).toThrow("ESRCH");
+  });
+
+  it("does not wait for a program that is too busy to hear the signal", async () => {
+    let pid = 0;
+    const log = join(TMP, "busy.log");
+    const run = runCommand(
+      [
+        process.execPath,
+        "-e",
+        'process.on("SIGTERM", () => {}); console.log("up"); for (;;);',
+      ],
+      log,
+      (child) => (pid = child.pid ?? 0),
     );
+    await vi.waitFor(() => expect(readFileSync(log, "utf8")).toContain("up"));
+    await stopTree(pid, "SIGTERM", 200);
+    expect((await run).detail).toContain("ended by SIGKILL");
   });
 });
 
