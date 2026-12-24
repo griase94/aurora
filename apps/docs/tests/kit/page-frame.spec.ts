@@ -770,6 +770,25 @@ test("a pill moves under a long title; the leading part stays beside both", asyn
   expect(leading.x + leading.width).toBeLessThan(title.x);
 });
 
+test("a long name on the local navigation's button is whole, on a line more", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(storyUrl("components-page-frames-pageshell--long-content"), {
+    waitUntil: "load",
+  });
+  const label = page.locator(
+    '[data-slot="page-shell-nav-toggle"] .nav-toggle-label',
+  );
+  await expect(label).toBeVisible();
+  const box = await label.evaluate((el) => [
+    el.scrollWidth - el.clientWidth,
+    el.getBoundingClientRect().height,
+  ]);
+  expect(box[0]).toBeLessThanOrEqual(0);
+  expect(box[1]).toBeGreaterThanOrEqual(40);
+});
+
 for (const id of ["long-title", "leading-described", "figure-icon"])
   test(`the leading part stands on the title's first line: ${id}`, async ({
     page,
