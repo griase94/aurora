@@ -85,6 +85,39 @@ const rules = await loadRules();
 for (const rule of rules)
   describeRule(rule as Rule, join(CODEMODS, "fixtures", rule.id));
 
+describe("choice-controls, run twice", () => {
+  const rule = rules.find((r) => r.id === "choice-controls") as Rule;
+  const dir = join(CODEMODS, "fixtures", "choice-controls");
+  /** The notes without their line, and without those about a class the run moved. */
+  const open = (manual: string[]) =>
+    manual
+      .map((n) => n.replace(/^line \d+: /, ""))
+      .filter((n) => !n.startsWith("Checkbox class moved to boxProps"));
+
+  it.each(fixtureNames(dir))("%s: what was left is reported again", (name) => {
+    const first = rule.apply(
+      readFileSync(join(dir, `${name}.in.txt`), "utf8"),
+      name,
+    );
+    const second = rule.apply(first.text, name);
+    expect(open(second.manual)).toEqual(open(first.manual));
+    expect(second.manual).toHaveLength(open(second.manual).length);
+  });
+
+  it("keeps the file's own line ending", () => {
+    const file = [
+      "<script>",
+      '  import { Checkbox } from "@aurora/svelte/checkbox";',
+      "</script>",
+      '<Checkbox labelClass="w-full" />',
+      "",
+    ].join("\r\n");
+    const { text } = rule.apply(file, "a.svelte");
+    expect(text).toContain("choice-controls/checkbox");
+    expect(text.replaceAll("\r\n", "")).not.toContain("\n");
+  });
+});
+
 describe("fixtures", () => {
   it("belong to a rule that exists", () => {
     const root = join(CODEMODS, "fixtures");
@@ -167,6 +200,14 @@ describe("the runner", () => {
     expect(readFileSync(join(root, "src", "a.svelte"), "utf8")).toContain(
       "oldName",
     );
+  });
+
+  it("leaves the stylesheet of kept looks alone", () => {
+    const root = app();
+    writeFileSync(join(root, "src", "aurora-keep.css"), "oldName {}\n");
+    const css = { ...fake, files: "**/*.css" };
+    const res = runRules({ rules: [css], paths: ["src"], cwd: root });
+    expect(res.changed.map((c) => c.path)).toEqual(["src/c.css"]);
   });
 
   it("writes with write, and a second run changes nothing", () => {

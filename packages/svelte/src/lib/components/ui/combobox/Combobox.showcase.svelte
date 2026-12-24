@@ -21,13 +21,14 @@
     stage: { mode: "inline", width: "narrow" },
     controls: {
       multiple: { type: "boolean", default: false },
+      size: { type: "select", options: ["sm", "md", "lg", "xl"], default: "md" },
       invalid: { type: "boolean", default: false },
       disabled: { type: "boolean", default: false },
     },
     playground,
     tile,
     code: (a) =>
-      `<FieldGroup label="Kategorie" for="kategorie"${a["invalid"] ? ' error="Wähl eine Kategorie."' : ""}>\n  {#snippet children({ describedBy, invalid })}\n    <Combobox\n      id="kategorie"\n      {options}\n      bind:value={kategorie}${a["multiple"] ? "\n      multiple" : ""}\n      placeholder="Kategorie wählen…"\n      aria-describedby={describedBy}\n      aria-invalid={invalid}${a["disabled"] ? "\n      disabled" : ""}\n    />\n  {/snippet}\n</FieldGroup>`,
+      `<FieldGroup label="Kategorie" for="kategorie"${a["invalid"] ? ' error="Wähl eine Kategorie."' : ""}>\n  {#snippet children({ describedBy, invalid })}\n    <Combobox\n      id="kategorie"\n      {options}\n      bind:value={kategorie}${a["multiple"] ? "\n      multiple" : ""}${a["size"] && a["size"] !== "md" ? `\n      size="${a["size"]}"` : ""}\n      placeholder="Kategorie wählen…"\n      aria-describedby={describedBy}\n      aria-invalid={invalid}${a["disabled"] ? "\n      disabled" : ""}\n    />\n  {/snippet}\n</FieldGroup>`,
     codeScript: () =>
       `import { FieldGroup } from "@aurora/svelte/field-group";\nconst options = [{ value: "saatgut", label: "Saatgut & Jungpflanzen" }, { value: "pacht", label: "Pacht Gartengrundstück" }];\nlet kategorie = $state<string[]>([]);`,
     rules: [
@@ -59,6 +60,7 @@
                 value={v}
                 onValueChange={set}
                 multiple={Boolean(a.multiple)}
+                size={(a["size"] ?? "md") as "md"}
                 placeholder="Kategorie wählen…"
                 aria-describedby={describedBy}
                 aria-invalid={invalid}

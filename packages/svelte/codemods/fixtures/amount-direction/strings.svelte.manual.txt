@@ -1,0 +1,4 @@
+line 4: <AmountField> stands in a string: type is direction now (ausgabe → out, einnahme → in, spende → gift); without a type it was an expense and is neutral now, so add direction="out" to keep the look
+line 5: <SignCaption> stands in a string: type is direction now (ausgabe → out, einnahme → in, spende → gift)
+line 11: <AmountField> stands in a string: type is direction now (ausgabe → out, einnahme → in, spende → gift); without a type it was an expense and is neutral now, so add direction="out" to keep the look
+line 12: <AmountField> stands in a string: type is direction now (ausgabe → out, einnahme → in, spende → gift); without a type it was an expense and is neutral now, so add direction="out" to keep the look

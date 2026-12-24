@@ -368,7 +368,7 @@ describe("ProblemFlag — a chip at StatusPill md; only the link's target grows"
   });
 });
 
-describe("on the tokens: Input and Textarea", () => {
+describe("on the tokens: Input, Select, Combobox and Textarea", () => {
   // Their size tables are not exported: read them from the source, one line
   // per size (`sm: "…",`).
   const sizeTable = (file: string) => {
@@ -390,6 +390,12 @@ describe("on the tokens: Input and Textarea", () => {
   const TEXTAREA = sizeTable(
     "packages/svelte/src/lib/components/ui/textarea/textarea.svelte",
   );
+  const SELECT = sizeTable(
+    "packages/svelte/src/lib/components/ui/select/select.svelte",
+  );
+  const COMBOBOX = sizeTable(
+    "packages/svelte/src/lib/components/ui/combobox/combobox.svelte",
+  );
   const SIZES = ["sm", "md", "lg", "xl"] as const;
 
   it.each(SIZES)(
@@ -401,6 +407,21 @@ describe("on the tokens: Input and Textarea", () => {
       );
       expect(cls).not.toMatch(/(^|\s)(min-)?h-(10|11)(\s|$)/);
       expect(cls).not.toMatch(/\b(md|lg):(min-)?h-/);
+    },
+  );
+
+  it.each(SIZES)(
+    "Select and Combobox size=%s stand at Input's height, inset and corner",
+    (size) => {
+      const box = (c: string) =>
+        c.split(/\s+/).filter((t) => /^(min-h-|px-|rounded-)/.test(t));
+      // `md` is FIELD_CLASS's own: only its height is named again. Input names its default
+      // corner at `sm` too.
+      const input = box(INPUT[size]!).filter((t) =>
+        size === "md" ? t.startsWith("min-h-") : t !== "rounded-control",
+      );
+      expect(box(SELECT[size]!)).toEqual(input);
+      expect(box(COMBOBOX[size]!)).toEqual(input);
     },
   );
 

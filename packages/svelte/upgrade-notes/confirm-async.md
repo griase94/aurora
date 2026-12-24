@@ -38,7 +38,8 @@
       "was": "The dialog closed at once, also when its act returned a promise.",
       "now": "It stays open with a spinner until the promise settles, and shows the reason when it fails.",
       "keep": {
-        "manual": "Where the dialog should close at once, do not return the promise: onConfirm={() => void run()}."
+        "manual": "Where the dialog should close at once, do not return the promise: onConfirm={() => void run()}.",
+        "find": "\\bonConfirm\\b"
       },
       "design": ["overlays", "status"]
     }

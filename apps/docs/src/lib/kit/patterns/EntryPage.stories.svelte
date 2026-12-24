@@ -100,7 +100,7 @@
 								id="ep-betrag"
 								name="betrag"
 								sign="minus"
-								type="ausgabe"
+								direction="out"
 								value={complete ? "84,50" : ""}
 								aria-describedby={describedBy}
 								aria-invalid={invalid}

@@ -2,5 +2,5 @@
 import type { RadioGroupMessages } from "../../components/ui/radio-group/messages.js";
 
 export const radioGroupMessagesDe: RadioGroupMessages = {
-  required: "Wähle eine Option",
+  required: "Wähle eine Option.",
 };

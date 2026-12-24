@@ -1,0 +1,8 @@
+line 5: a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand; when nothing in the file is left to move, put the comment aurora-codemods choice-controls/checkbox above the import
+line 6: a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand; when nothing in the file is left to move, put the comment aurora-codemods choice-controls/checkbox above the import
+line 7: a spread on Checkbox may carry class (the drawn box before, the whole control now), labelClass or contentClass: move them to boxProps, class and labelProps by hand; when nothing in the file is left to move, put the comment aurora-codemods choice-controls/checkbox above the import
+line 8: Checkbox has a new class and labelClass, and both style the whole control: merge them by hand
+line 9: Checkbox has contentClass and labelProps: merge the class into labelProps by hand
+line 10: a class on Checkbox is no plain text or expression: move class to boxProps, labelClass to class and contentClass to labelProps by hand
+line 11: a class on Checkbox is no plain text or expression: move class to boxProps, labelClass to class and contentClass to labelProps by hand
+line 12: labelClass stays: finish the Checkbox on line 5 first, then run this rule again

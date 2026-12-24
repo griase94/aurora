@@ -53,6 +53,21 @@ describe("onFormReset", () => {
     await later();
     expect(restore).not.toHaveBeenCalled();
   });
+
+  it("says when the reset is over: before the value goes back, and after a cancelled one", async () => {
+    const form = document.body.appendChild(document.createElement("form"));
+    const seen: string[] = [];
+    const stop = onFormReset(form, () => seen.push("read"), () => seen.push("restore"), () => seen.push("over"));
+    press(form);
+    expect(seen).toEqual(["read"]);
+    await later();
+    expect(seen).toEqual(["read", "over", "restore"]);
+    form.addEventListener("reset", (e) => e.preventDefault(), { once: true });
+    press(form);
+    await later();
+    expect(seen).toEqual(["read", "over", "restore", "read", "over"]);
+    stop();
+  });
 });
 
 describe("a control in a form that is reset by a click", () => {

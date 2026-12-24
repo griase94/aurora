@@ -674,11 +674,11 @@
 				<div lang="de" class="grid w-[34rem] max-w-full grid-cols-[6rem_1fr] gap-3">
 					<label class="flex flex-col gap-1.5 text-body font-medium text-ink-700">
 						PLZ
-						<input value="8033" class="h-11 rounded-control border border-field-edge bg-card px-3 text-base font-normal text-foreground md:pointer-fine:text-lead" />
+						<input value="8033" class="h-11 rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-base font-normal text-foreground md:pointer-fine:text-lead" />
 					</label>
 					<label class="flex flex-col gap-1.5 text-body font-medium text-ink-700">
 						Ort
-						<input value="Muenchen" class="h-11 rounded-control border border-field-edge bg-card px-3 text-base font-normal text-foreground md:pointer-fine:text-lead" />
+						<input value="Muenchen" class="h-11 rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-base font-normal text-foreground md:pointer-fine:text-lead" />
 					</label>
 				</div>
 			{/snippet}

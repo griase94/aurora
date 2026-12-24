@@ -917,6 +917,18 @@ describe("what it says and posts", () => {
     expect(f.input.value).toBe("3");
   });
 
+  it("keeps what the page wrote in its own reset listener", async () => {
+    vi.useFakeTimers();
+    const f = setup({ start: 3 });
+    await f.type("8");
+    await f.leave();
+    f.form.addEventListener("reset", () => void f.set({ loaded: 5 }));
+    f.form.reset();
+    await vi.runAllTimersAsync();
+    expect(f.value()).toBe(5);
+    expect(f.input.value).toBe("5");
+  });
+
   it("stays when the reset is cancelled", async () => {
     vi.useFakeTimers();
     const f = setup({ start: 3 });
@@ -936,5 +948,22 @@ describe("what it says and posts", () => {
     const f = setup({ inField: true, fieldProps: { disabled: true }, start: 1 });
     expect(f.input.disabled).toBe(true);
     expect(f.up().getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
+describe("its width", () => {
+  /** The two classes foundations.css asks for before it fills a column. */
+  const OWN = ["w-(--_own)", "max-w-full"];
+  const own = (props: object) => {
+    const { frame } = setup({ inField: true, ...props });
+    cleanup();
+    return OWN.map((name) => frame.classList.contains(name));
+  };
+
+  it("is the number's own, unless a class or `width` names another", () => {
+    expect(own({})).toEqual([true, true]);
+    expect(own({ class: "w-24" })).toEqual([false, true]);
+    expect(own({ class: "max-w-32" })).toEqual([true, false]);
+    expect(own({ class: "mt-2" })).toEqual([true, true]);
   });
 });

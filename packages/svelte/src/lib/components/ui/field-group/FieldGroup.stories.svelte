@@ -62,7 +62,7 @@
 		argTypes: {
 			label: { control: "text" },
 			required: { control: "boolean", description: "Mirrors the control's own `required`; draws nothing (the optional field is the one that gets marked)." },
-			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:407." },
+			optional: { control: "boolean", description: "Renders the word „optional“ beside the label, where an error cannot replace it — FieldGroup.svelte:432." },
 			hint: { control: "text" },
 			error: { control: "text", description: "Replaces the hint while it is present." },
 		},
@@ -79,7 +79,7 @@
 
 <Story name="Playground" exportName="Playground">
 	{#snippet template(args)}
-		<div class="w-80">
+		<div class="w-80 max-w-full">
 			<FieldGroup {...args} error={args.error || undefined}>
 				{#snippet children({ describedBy, invalid })}
 					<Input id="vz" placeholder="Beitrag 2026, Marlene Haberl" aria-describedby={describedBy} aria-invalid={invalid} />
@@ -93,7 +93,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				<div class="w-72">
+				<div class="w-72 max-w-full">
 					<FieldGroup label="Verwendungszweck" for="buehne-vz" hint="Steht später auf dem Kontoauszug.">
 						{#snippet children({ describedBy, invalid })}
 							<Input id="buehne-vz" placeholder="Beitrag 2026" aria-describedby={describedBy} aria-invalid={invalid} />
@@ -158,7 +158,7 @@
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig"]}
 			rule="The error replaces the hint rather than stacking under it: two lines of small print under a red-bordered field is where people stop reading."
-			ruleSource="FieldGroup.svelte:124-125"
+			ruleSource="FieldGroup.svelte:126-127"
 		>
 			{#snippet specimen(state)}
 				<div class="w-60">
@@ -199,7 +199,7 @@
 							<AmountField
 								id="hero-{state}"
 								name="betrag-{state}"
-								type="ausgabe"
+								direction="out"
 								sign="minus"
 								aria-describedby={describedBy}
 								aria-invalid={invalid}
@@ -217,8 +217,8 @@
 	exportName="FormRhythm"
 	args={{ formRhythm: "auto", says: "hints" }}
 	argTypes={{
-		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `auto` follows the screen (`tight` on a phone, `snug` from 768 px), `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
-		says: { control: "inline-radio", options: ["nothing", "hints", "errors"], description: "What the fields say. From `regular` on the form stays where it is." },
+		formRhythm: { control: "inline-radio", options: [...FORM_RHYTHMS], description: "From a field's frame to the next label: `auto` follows the screen (`tight` on a phone, `snug` from 768 px), `dense` 10 px, `tight` 16 px and `snug` 20 px (a sentence moves the form), `regular` 32 px (a one-line sentence fits), `roomy` 40 px." },
+		says: { control: "inline-radio", options: ["nothing", "hints", "errors"], description: "What the fields say. A hint keeps 16 px below it; from `regular` on an error where nothing stood moves nothing." },
 	}}
 >
 	{#snippet template(args)}

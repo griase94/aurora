@@ -1,0 +1,13 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:142-143": "dd72f7dcff3b4351",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:15-27": "c1f5e5eac07d6a8a",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:150-154": "a09294ba71917e4a",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:189-191": "924991738472a1d2",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:193-211": "a26c6cf11be8791d",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:200-207": "ed7f26356ae406a7",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:5-12": "02ec5c2fccb8c0c2",
+    "packages/svelte/src/lib/components/ui/stat-card/StatCardStrip.svelte:90-108": "18572b547749bbbe"
+  }
+}

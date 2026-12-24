@@ -182,6 +182,15 @@ describe("Combobox: required", () => {
     expect(document.activeElement).toBe(trigger(container));
   });
 
+  it.each([
+    [{}, "Kind"],
+    [{ "aria-label": "Category" }, "Category"],
+  ])("the guard's list of gaps calls it by its name (%j)", (own, name) => {
+    const { container } = render(Harness, { props: { root: { required: true }, own, initial: [] } });
+    const [gap] = smartSubmitGuard(container.querySelector("form")!).gaps();
+    expect(gap!.label).toBe(name);
+  });
+
   it("is not there while the field is optional", () => {
     const { container } = render(Harness, { props: { initial: [] } });
     expect(standIn(container)).toBeNull();

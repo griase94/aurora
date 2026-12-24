@@ -143,7 +143,7 @@
 		canon: [
 			{
 				size: "Toolbar control",
-				classes: "TOOLBAR_CONTROL — h-11 md:h-10 rounded-control border-field-edge bg-card",
+				classes: "TOOLBAR_CONTROL — h-11 md:h-10 rounded-control border-field-edge bg-(--au-field-ground)",
 				guard: "tests/unit/control-height-canon.test.ts",
 			},
 			{

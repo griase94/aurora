@@ -14,6 +14,8 @@
 		 * one optional field is the news (see `optional`).
 		 */
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"), of a plain control and of a smart field that has none of its own. Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		/**
 		 * Marks the field optional with a quiet word beside the label
 		 * (FieldMessages `optional`, default "optional"), inside the label so a
@@ -144,10 +146,13 @@
 	import { createRestRow } from './rest-row.svelte.js';
 	import './form-rhythm.css';
 	import { PROBLEM_LOOK, problemTone } from '../smart-field/problem-look.js';
+	import type { FieldRefuseDetail } from '../smart-field/refusable.js';
+	import type { FieldProblemDetail } from '../_shared/guard-problem.svelte.js';
 
 	let {
 		label,
 		for: forId,
+		requiredMessage,
 		optional = false,
 		hint,
 		error,
@@ -221,11 +226,15 @@
 
 	// A plain control with `use:refusable` refused a character: its reason
 	// takes the hint's place until the next keystroke (or 3 s), like a smart
-	// field's. A native control the submit guard stopped: its sentence stands
-	// in the line until the person changes it.
+	// field's; a changed number's stands until the next edit (`stays`). A
+	// native control the submit guard stopped: its sentence stands in the line
+	// until the person changes it.
 	let refusalText = $state<string | null>(null);
 	let refusalTimer: ReturnType<typeof setTimeout> | undefined;
+	/** The control that reason is about: another one in the group takes nothing back. */
+	let refusalOf: EventTarget | null = null;
 	let nativeProblem = $state<string | null>(null);
+	let problemOf: EventTarget | null = null;
 	// A plain control with a refusal registered: the group reserves the line's
 	// row from the start and describes the control by it, so a refused key
 	// never moves the layout and is always in the description.
@@ -233,18 +242,27 @@
 	function onFieldRefuse(e: Event) {
 		if (smartClaims > 0 || (e.target as Element).closest('[data-slot="field"], [data-slot="field-group"]') !== groupEl) return; // a smart field or an inner Field says it itself
 		plainRefusal = true;
-		refusalText = (e as CustomEvent<{ reason: string }>).detail?.reason ?? null;
+		const detail = (e as CustomEvent<Partial<FieldRefuseDetail>>).detail;
+		refusalText = detail?.reason ?? null;
 		clearTimeout(refusalTimer);
-		refusalTimer = setTimeout(() => (refusalText = null), 3000);
+		refusalOf = e.target;
+		if (!detail?.stays) refusalTimer = setTimeout(() => (refusalText = null), 3000);
 	}
-	function onFieldInput() { // in the capture phase: a control may refuse part of a text in this very event
-		if (refusalText) refusalText = null;
+	function onRefusalOver(e: Event) {
+		if ((e as CustomEvent<EventTarget>).detail === refusalOf) refusalText = null;
+	}
+	function onFieldInput(e: Event) { // in the capture phase: a control may refuse part of a text in this very event
+		if (refusalText && e.target === refusalOf) refusalText = null;
 		if (nativeProblem) nativeProblem = null;
 	}
 	function onFieldProblem(e: Event) {
 		if (smartClaims > 0 || e.defaultPrevented) return;
 		e.preventDefault();
-		nativeProblem = (e as CustomEvent<{ message: string | null }>).detail?.message ?? null;
+		const detail = (e as CustomEvent<Partial<FieldProblemDetail>>).detail;
+		const of = detail?.of ?? e.target;
+		if (!detail?.message && of !== problemOf) return; // another control of the group is in order
+		nativeProblem = detail?.message ?? null;
+		problemOf = of;
 	}
 	const onRefusalReady = () => (plainRefusal = true);
 
@@ -273,6 +291,9 @@
 		},
 		get errorId() {
 			return errorId;
+		},
+		get requiredMessage() {
+			return requiredMessage;
 		},
 		claim() {
 			smartClaims = ++claims;
@@ -353,6 +374,7 @@
 		const el = groupEl;
 		if (!el) return;
 		el.addEventListener('fieldrefuse', onFieldRefuse);
+		el.addEventListener('fieldrefuse-over', onRefusalOver);
 		el.addEventListener('fieldrefuse-ready', onRefusalReady);
 		el.addEventListener('fieldproblem', onFieldProblem);
 		el.addEventListener('change', onFieldInput, true);
@@ -367,6 +389,7 @@
 		return () => {
 			form?.removeEventListener('submit', rearm);
 			el.removeEventListener('fieldrefuse', onFieldRefuse);
+			el.removeEventListener('fieldrefuse-over', onRefusalOver);
 			el.removeEventListener('fieldrefuse-ready', onRefusalReady);
 			el.removeEventListener('fieldproblem', onFieldProblem);
 			el.removeEventListener('change', onFieldInput, true);
@@ -378,7 +401,9 @@
 <div
 	bind:this={groupEl}
 	data-slot="field-group"
+	data-required-message={requiredMessage || undefined}
 	data-line={lineOwned() || after ? undefined : errorShown || nativeProblem || hint ? 'text' : 'empty'}
+	data-hint={hint ? '' : undefined}
 	class={[
 		'group/field flex flex-col gap-[var(--space-label,0.375rem)]',
 		// What the control inside says about the field, handed down as custom
@@ -443,7 +468,7 @@
 	<!-- The error line sits inside a live region that is always there, so the
 	     sentence is announced (politely) the moment it APPEARS; a region that
 	     is mounted together with its text is often not read. Empty, it takes
-	     no room: `empty:-mt-1.5` gives back the stack gap in front of it. One
+	     no room: a negative margin gives back the stack gap in front of it. One
 	     copy of the text only, so a test or a locator finds it once.
 	     Invalid is a red border, an icon and the sentence; never colour
 	     alone, and never a halo that a focus outline would fight. The icon
@@ -454,7 +479,7 @@
 	     refused), that sentence is the current one: this line hides, as the
 	     hint does, and the field already points only at its own (round 2
 	     stacked a server „Ende vor Start" over a client „gibt's nicht"). -->
-	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:-mt-1.5">{#if error}<p
+	<div aria-live={summaryOwned ? 'off' : 'polite'} data-slot="field-error-live" class="empty:mt-[calc(-1*var(--space-label,0.375rem))]">{#if error}<p
 				id={errorId}
 				data-slot="field-error"
 				class="[display:var(--field-verdict-owned,flex)] max-w-[70ch] items-start gap-1.5 text-meta text-severity-critical-text"

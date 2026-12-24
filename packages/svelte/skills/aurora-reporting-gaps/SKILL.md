@@ -126,7 +126,7 @@ person's language>`. The slug is in general words (`row-count-badge`, not the sc
    same way: write `reply.md` in the record's folder; `gap file <slug> --reply reply.md`
    names that text's hash; show the text, and on their yes run it again with
    `--approved '<their words>' --shown <hash>`. What a closed issue asks of the app
-   (shipped, declined, a duplicate) is step 9 of `aurora-upgrading`.
+   (shipped, declined, a duplicate) is step 10 of `aurora-upgrading`.
 
 ## If this skill misled you
 

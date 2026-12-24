@@ -1,0 +1,8 @@
+<script lang="ts">
+  import { AmountField, SignCaption } from "@aurora/svelte/hero-field";
+</script>
+
+<AmountField type="spende" {...props} />
+<SignCaption type="ausgabe" {.../* the row's */ props} />
+<AmountField {...props} type="spende" />
+<AmountField type="neutral" {...props} direction="in" />

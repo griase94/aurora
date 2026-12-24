@@ -398,15 +398,16 @@
 				<!-- Wide: range · pager · size on one line, the pager centred on
 				     the list. Narrow: the pager leads, range and size share the
 				     line under it (the range is no control, so focus order is
-				     the same at every width). -->
+				     the same at every width), and the size takes a line of its
+				     own where the two do not fit. -->
 				<div
-					class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 @min-[66rem]/pg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]"
+					class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1"
 					data-slot="list-page-bar"
 				>
 					<p
 						bind:this={rangeEl}
 						tabindex="-1"
-						class="col-start-1 row-start-2 justify-self-start rounded-control text-meta whitespace-nowrap text-ink-500 tabular-nums focus-visible:focus-ring @min-[66rem]/pg:row-start-1"
+						class="rounded-control text-meta text-ink-500 tabular-nums focus-visible:focus-ring @min-[66rem]/pg:flex-1 @min-[66rem]/pg:whitespace-nowrap"
 						data-testid="list-query-range"
 					>
 						{rangeText}
@@ -414,7 +415,7 @@
 					{#if pages > 1}
 						<nav
 							aria-label={pagerLabel}
-							class="col-span-2 row-start-1 flex flex-wrap items-center justify-center gap-1 justify-self-center @min-[66rem]/pg:col-span-1 @min-[66rem]/pg:col-start-2"
+							class="order-first flex basis-full flex-wrap items-center justify-center gap-1 @min-[66rem]/pg:order-none @min-[66rem]/pg:basis-auto"
 							data-testid="list-query-pager"
 						>
 							<!-- eslint-disable svelte/no-navigation-without-resolve -->
@@ -473,11 +474,10 @@
 							<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						</nav>
 					{/if}
-					{#if setterShown}
-						<div class="col-start-2 row-start-2 justify-self-end @min-[66rem]/pg:col-start-3 @min-[66rem]/pg:row-start-1">
-							{@render sizeControl()}
-						</div>
-					{/if}
+					<!-- Always there: as wide as the range's side, it keeps the pager in the middle. -->
+					<div class="flex justify-end @min-[66rem]/pg:flex-1">
+						{#if setterShown}{@render sizeControl()}{/if}
+					</div>
 				</div>
 			{/if}
 		</div>

@@ -43,6 +43,11 @@
 		/** Selected segment value (bindable). */
 		value: string;
 		/** Called with the chosen option's value. */
+		onValueChange?: (value: string) => void;
+		/**
+		 * The old name of `onValueChange`.
+		 * @deprecated Use `onValueChange`.
+		 */
 		onChange?: (value: string) => void;
 		/** Segment options. Required: both callers pass their own. */
 		options: GateOption[];
@@ -63,6 +68,7 @@
 		label,
 		required: _required = false,
 		value = $bindable(),
+		onValueChange,
 		onChange,
 		options,
 		pending,
@@ -75,6 +81,7 @@
 	function choose(v: string) {
 		if (v === value) return;
 		value = v;
+		onValueChange?.(v);
 		onChange?.(v);
 	}
 </script>
@@ -109,7 +116,7 @@
 		ariaLabel={label}
 		{options}
 		{value}
-		onChange={choose}
+		onValueChange={choose}
 	/>
 
 	<!-- body: caller renders the branch for the current value -->

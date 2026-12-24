@@ -23,6 +23,7 @@ export const fieldMessagesDe: FieldMessages = {
   listParts: intlListParts("de"),
   sectionComplete: "(vollständig)",
   optional: "optional",
+  required: "erforderlich",
   // Cute, not scolding: the list under it says what exactly.
   summaryTitle: (count) =>
     count === 1

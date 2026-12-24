@@ -140,7 +140,7 @@ export interface AuroraContext {
    */
   readonly numberSteppers: NumberFieldSteppers | undefined;
   /**
-   * The pitch of every form that names none: `auto`, `tight`, `snug`,
+   * The pitch of every form that names none: `auto`, `dense`, `tight`, `snug`,
    * `regular` or `roomy`. Unset, it follows the density (`compact` is tight,
    * every other `auto`).
    */
@@ -251,9 +251,10 @@ export interface AuroraContextInput {
   numberSteppers?: NumberFieldSteppers;
   /**
    * The pitch of the forms below, from a field's frame to the next label:
-   * `auto` (`tight` on a phone, `snug` from 48rem), `tight` (16 px) or
-   * `snug` (20 px), where a sentence moves the form, `regular` (32 px, a
-   * one-line sentence fits) or `roomy` (40 px).
+   * `auto` (`tight` on a phone, `snug` from 48rem; in a Dialog or Sheet
+   * `dense` under 40rem, `tight` from there up), `dense` (10 px), `tight`
+   * (16 px) or `snug` (20 px), where a sentence moves the form, `regular`
+   * (32 px, a one-line sentence fits) or `roomy` (40 px).
    * AuroraRoot stamps it. An app that calls `provideAurora` itself names it
    * twice: here, for dialogs and sheets, and as `formRhythmAttrs` (or
    * `data-aurora-form-rhythm` on `<html>`) for its pages. Default: unset, so

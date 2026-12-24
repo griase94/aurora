@@ -1,5 +1,3 @@
-import type { ComponentProps } from "svelte";
-import Select from "./select.svelte";
+import Select, { type SelectProps } from "./select.svelte";
 
-export { Select, Select as Root };
-export type SelectProps = ComponentProps<typeof Select>;
+export { Select, Select as Root, type SelectProps };

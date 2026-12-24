@@ -11,7 +11,7 @@ export interface RadioGroupMessages {
 }
 
 export const radioGroupMessagesEn: RadioGroupMessages = {
-  required: "Choose one option",
+  required: "Choose one option.",
 };
 
 /** The radioGroup family: its name and English defaults. */

@@ -12,13 +12,16 @@
 		control = "input",
 		root = {},
 		own = {},
+		label,
 		fieldset,
 		probe = false,
 		dropFirst = false,
 	}: {
-		control?: "input" | "textarea" | "select" | "checkbox" | "checkbox-row" | "control" | "two" | "radio" | "nested";
+		control?: "input" | "textarea" | "select" | "checkbox" | "checkbox-bare" | "checkbox-row" | "control" | "two" | "radio" | "nested";
 		root?: Partial<FieldRootProps>;
 		own?: Record<string, unknown>;
+		/** The Field.Label's text. A checkbox has none unless this is set. */
+		label?: string;
 		fieldset?: { disabled?: boolean; orientation?: "horizontal"; error?: string; description?: string; legend?: boolean };
 		probe?: boolean;
 		/** `two`: drop the first control, so the second can take the slot. */
@@ -28,7 +31,7 @@
 
 {#snippet field()}
 	<Field.Root data-testid="field" {...root}>
-		{#if !control.startsWith("checkbox")}<Field.Label>Purpose</Field.Label>{/if}
+		{#if label || !control.startsWith("checkbox")}<Field.Label>{label ?? "Purpose"}</Field.Label>{/if}
 		{#if control === "input"}
 			<Input data-testid="control" {...own} />
 		{:else if control === "textarea"}
@@ -37,6 +40,8 @@
 			<Select data-testid="control" {...own}><option value="">None</option></Select>
 		{:else if control === "checkbox"}
 			<Checkbox data-testid="control" {...own}>Send a receipt</Checkbox>
+		{:else if control === "checkbox-bare"}
+			<Checkbox data-testid="control" {...own} />
 		{:else if control === "checkbox-row"}
 			<CheckboxRow data-testid="control" label="Send a receipt" {...own} />
 		{:else if control === "control"}

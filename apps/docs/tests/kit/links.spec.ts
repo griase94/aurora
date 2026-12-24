@@ -13,7 +13,7 @@
  * passes. Rot is caught elsewhere: tests/unit/kit-citations.test.ts reads every
  * citation in the page sources, bare names included, and compares the cited
  * lines with what they held when the citation was pinned
- * (apps/docs/tests/kit/citations.lock.json, apps/docs/scripts/kit-citations.ts).
+ * (apps/docs/tests/kit/citations/, apps/docs/scripts/kit-citations.ts).
  *
  * Five kinds of target, four of them blocking:
  *

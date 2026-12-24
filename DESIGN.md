@@ -195,7 +195,7 @@ Samples: [Foundations/Typography](apps/docs/src/lib/kit/foundations/Typography.m
 
 ## Layout
 
-The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (32px by default, compact 16px, or the form rhythm the app names), and a hint or an error appears inside it.
+The base step is 4. Space comes in roles: `label` between a label and its control, `stack-tight` between a title and its meta line, `stack` between siblings, `stack-loose` between groups in a card, `section` between regions. A card's inset and a page's gutter are 16px on a phone and 24px from 640px (a card's inset stays 16px in the compact and touch densities); `PageShell` pads by its own width and steps to 32px from 1024px. The gap from field to field is one value per form group, `--au-form-row-gap` (16px on a phone and 20px from 768px by default, compact 16px, or the form rhythm the app names), and a hint or an error appears inside it.
 
 A page has a measure. `PageShell` names four: `form` (40rem), `list` (75rem), `wide` (105rem) and `full` (150rem). A side pane adds its own width; the content does not stretch. A component answers to the width of its container, not to the window.
 
@@ -278,10 +278,10 @@ A card is a ring inside level 1 on the surface corner, with an inset of 24px (16
 
 ### Fields
 
-A field is told by its fill, its label, its value and its outline. How firm the outline is at rest is the app's choice.
+A field is told by its fill, its label, its value and its outline. In Dark the fill is a layer that lies one step below whatever the field stands on (`--au-field-ground`). How firm the outline is at rest is the app's choice.
 
 - `regular`, the default, and `quiet` rest below 3:1 on purpose. `strong` reaches 3:1 by the outline alone, and `prefers-contrast: more` always takes it. An app that must meet WCAG 1.4.11 by the outline sets `strong`.
-- **Focus:** the outline, outside the edge. **Invalid:** the critical edge on all four sides, an icon and a message. **Read-only:** a lighter edge. **Disabled:** the well, with quiet ink.
+- **Focus:** the outline, outside the edge. **Invalid:** the critical edge on all four sides, an icon and a message. **Read-only:** a lighter edge. **Disabled:** the well in Light, no ground in Dark, with quiet ink.
 
 ### Navigation
 

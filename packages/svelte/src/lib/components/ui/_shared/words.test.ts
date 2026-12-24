@@ -19,7 +19,7 @@ afterEach(() => {
 
 const pack: MessagePack = {
   switch: { on: "An", off: "Aus" },
-  radioGroup: { required: "Wähle eine Option" },
+  radioGroup: { required: "Wähle eine Option." },
   field: { optional: "optional (de)" },
 };
 const context = () => new Map([[AURORA_CONTEXT_KEY, createAuroraContext({ messages: pack })]]);
@@ -39,7 +39,7 @@ describe("useWords", () => {
     cleanup();
     render(RadioGroup, { props: { label: "P", required: true, items }, context: context() });
     flushSync();
-    expect(required()).toBe("Wähle eine Option");
+    expect(required()).toBe("Wähle eine Option.");
     cleanup();
     render(FieldHarness, { props: { root: { optional: true } }, context: context() });
     expect(screen.getByText("Purpose").closest("label")!.textContent).toContain("optional (de)");

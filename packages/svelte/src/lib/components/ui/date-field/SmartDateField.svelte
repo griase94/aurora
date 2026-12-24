@@ -21,6 +21,7 @@
 -->
 <script lang="ts" module>
 	import type { ProblemLook } from '../smart-field/problem-look.js';
+	import type { FieldWidth } from '../_shared/control-size.js';
 	import type { DateDirection } from '../../../engines/date/calendar.js';
 	import type { BoundMessage } from '../../../engines/date/input.js';
 	import type {
@@ -47,6 +48,8 @@
 		 */
 		today?: string;
 		required?: boolean;
+		/** What an empty press says under this field, in the form's own words ("How much was it?"). Default: the shared sentence, `smartFieldMessages.required`. */
+		requiredMessage?: string;
 		disabled?: boolean;
 		/**
 		 * Shows the date as a value to read and copy: the calendar, the quick
@@ -85,6 +88,8 @@
 		 * with a Betrag (compact only; DateField's `size="hero"` default).
 		 */
 		size?: 'field' | 'row' | 'pair';
+		/** Caps the field's width by its content type; default `full` (the column's width). */
+		width?: FieldWidth;
 		/**
 		 * `hero`: the Betrag's figure twin (hero-field-class.ts): the calendar
 		 * glyph leading, the date a bold right-aligned figure (DateField's
@@ -208,6 +213,7 @@
 	import { dateMessages } from './date-messages.js';
 	import { readDate, stepDate, type SmartDateOptions } from './smart-date.js';
 	import { useAurora, useMessages } from '../_shared/aurora-context.js';
+	import { onFormReset } from '../_shared/form-reset.js';
 	import DateQuickPicks from './DateQuickPicks.svelte';
 	import { DATE_QUICK_AT, resolveQuicks } from './quick-picks.js';
 	/** A line at least this wide quotes 12 characters, a narrower one 8. */
@@ -218,6 +224,7 @@
 		value = $bindable(''),
 		today: todayProp,
 		required = false,
+		requiredMessage,
 		disabled = false,
 		readonly = false,
 		id,
@@ -231,6 +238,7 @@
 		openAt,
 		label,
 		size = 'field',
+		width,
 		variant = 'compact',
 		direction,
 		phrases = true,
@@ -407,22 +415,26 @@
 	 * a frame after a resize (`--hero-figure-size`), so the rule measured the
 	 * old size: going from a 140 to a 150 px row it read 13 px, kept the status
 	 * inside and the 15 px date clipped by 8 px. The text's own box
-	 * changes width with the size, so watching it catches every step.
+	 * changes width with the size, so watching it catches every step. The frame's
+	 * own width counts too: `width` narrows it while the line keeps the column.
 	 */
 	$effect(() => {
 		const el = input;
 		if (!el || typeof ResizeObserver === 'undefined') return;
 		if (!((size === 'pair' && variant === 'compact') || variant === 'hero')) return;
-		const sizer = el.closest('[data-slot="smart-shell"]')?.querySelector('.smart-sizer');
-		if (!sizer) return;
-		let last = getComputedStyle(el).fontSize;
+		const shell = el.closest('[data-slot="smart-shell"]');
+		const sizer = shell?.querySelector('.smart-sizer');
+		if (!shell || !sizer) return;
+		const read = () => `${getComputedStyle(el).fontSize} ${shell.clientWidth}`;
+		let last = read();
 		const ro = new ResizeObserver(() => {
-			const now = getComputedStyle(el).fontSize;
+			const now = read();
 			if (now === last) return;
 			last = now;
 			metricsTick++;
 		});
 		ro.observe(sizer);
+		ro.observe(shell);
 		return () => ro.disconnect();
 	});
 	const statusAt = $derived<DateStatusAt>(
@@ -445,8 +457,10 @@
 	 * compact pair's trail, a 200 px figure was told it fitted and clipped
 	 * „30.11.2026" by 15 px.
 	 */
-	function pairNeedsBadge(width: number): boolean {
+	function pairNeedsBadge(lineRoom: number): boolean {
 		const shell = input?.closest<HTMLElement>('[data-slot="smart-shell"]');
+		// The frame is as wide as the line, or narrower (`width`).
+		const width = Math.min(lineRoom, shell?.getBoundingClientRect().width || lineRoom);
 		if (!input || !shell || typeof document === 'undefined') return width < PAIR_BADGE_BELOW_PX;
 		measureCtx ??= document.createElement('canvas').getContext('2d');
 		if (!measureCtx) return width < PAIR_BADGE_BELOW_PX;
@@ -1093,8 +1107,21 @@
 		}
 	}
 
+	const initial = value;
 	onMount(() => {
+		const form = input?.form;
+		// SmartField has put its text back by then; the day follows (a seed never reports one).
+		const offReset = form
+			? onFormReset(
+					form,
+					() => value,
+					(before) => {
+						if (value === before) value = initial;
+					}
+				)
+			: () => {};
 		return () => {
+			offReset();
 			clearTimeout(echoTimer);
 			clearTimeout(stepSayTimer);
 		};
@@ -1183,8 +1210,9 @@
 					// value beside it). The glyph stands at its LEADING edge, 2 px in,
 					// so its centre is the Betrag sign's, 12 px past the margin.
 					// A half column takes the 24 px box back (the CSS below).
-					'date-figure-trigger size-6 min-w-11 items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 text-ink-500 enabled:hover:text-ink-900 sm:ml-3.5 sm:mr-2'
-				: 'date-trigger h-full w-11 focus-visible:outline-offset-[-2px]! text-ink-500 enabled:hover:text-ink-900 pointer-coarse:text-ink-700'
+					'date-figure-trigger size-6 min-w-[min(2.75rem,44px)] items-center justify-items-start ps-0.5 ml-1.5 mr-0.5 text-ink-500 enabled:hover:text-ink-900 sm:ml-3.5 sm:mr-2'
+				: // 44 px at any text size: one that grows with the text takes the year from the date.
+					'date-trigger h-full w-[min(2.75rem,44px)] focus-visible:outline-offset-[-2px]! text-ink-500 enabled:hover:text-ink-900 pointer-coarse:text-ink-700'
 		)}
 		onselect={takeDay}
 	/>
@@ -1258,7 +1286,7 @@
 {/snippet}
 
 <div
-	class="flex flex-col gap-1.5"
+	class="flex flex-col gap-[var(--space-label,0.375rem)]"
 	data-slot="date-field"
 	data-variant={variant}
 	data-pair={size === 'pair' && variant === 'compact' ? '' : undefined}
@@ -1275,6 +1303,7 @@
 		{validate}
 		value={seedValue}
 		{required}
+		{requiredMessage}
 		{disabled}
 		{readonly}
 		{error}
@@ -1282,6 +1311,7 @@
 		{hint}
 		label={label ?? ariaLabel}
 		size={variant === 'hero' ? 'hero' : size === 'pair' ? 'pair' : 'default'}
+		{width}
 		fit={false}
 		{inputmode}
 		enterkeyhint="done"
@@ -1397,11 +1427,14 @@
 		[data-variant='hero'] :global(.date-shell .smart-overlay > :first-child) {
 			margin-left: auto;
 		}
-		/* HERO_INPUT's placeholder rule: „TT.MM.JJJJ" by the same clamp as the
-		   Betrag's figure twin, at every width. */
+		/* „TT.MM.JJJJ" by the same clamp as the Betrag's figure twin, at every
+		   width: a pair has one size, empty too. In the plain weight (HERO_MASK):
+		   it names a format and is no value, and ten bold letters were the
+		   loudest thing of an empty form. */
 		[data-variant='hero'] :global(.date-shell .smart-input::placeholder) {
-			font-weight: 600;
-			font-size: clamp(0.9375rem, 8cqi, 1.5rem);
+			font-weight: var(--au-date-mask-weight, 400);
+			font-size: max(0.9375rem, clamp(0.9375rem, 8cqi, 1.5rem) * var(--au-date-mask-scale, 1));
+			translate: 0 calc((1em - clamp(1.125rem, 8cqi, 1.5rem)) * 0.364);
 		}
 		@media (min-width: 40rem) {
 			[data-variant='hero'] :global(.date-shell) {
@@ -1430,6 +1463,7 @@
 		   16 → 15 → 13 px, so „27.10.2026" never clips from a 137 px half. */
 		[data-pair] {
 			container-type: inline-size;
+			contain-intrinsic-inline-size: 8.625rem;
 		}
 		@container (max-width: 11rem) {
 			[data-pair] :global(.date-shell) {
@@ -1486,8 +1520,8 @@
 	}
 
 	/* Compositions over the utilities of the parts this field hosts: the
-	   shell's own px-(--smart-pad-x) and bg-card (FIELD_SHELL_CLASS) and the
-	   calendar trigger's min-w-11, w-11 and margins. Each needs a selector
+	   shell's own px-(--smart-pad-x) and ground (FIELD_SHELL_CLASS) and the
+	   calendar trigger's widths and margins. Each needs a selector
 	   heavier than one class (packages/svelte/src/lib/styles/layers.ts). */
 	@layer utilities {
 		/* No padding: 8cqi counts the shell's content box, so an inset here
@@ -1499,15 +1533,17 @@
 		}
 		[data-variant='hero'] :global(.date-shell:not(:has(input:disabled))) {
 			/* The badge's halo takes the figure's own surface. */
-			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised)));
+			--field-bg: var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground)));
 			background: var(--field-bg);
+			background-clip: var(--au-field-ground-clip);
 		}
 		[data-variant='hero'] :global(.date-shell:not([data-tone]):has(input[readonly]:enabled)) {
 			background: color-mix(
 				in srgb,
-				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-surface-raised))) calc(var(--au-readonly-box, 1) * 100%),
+				var(--au-field-hero-surface, var(--au-field-hero-ground, var(--au-field-ground))) calc(var(--au-readonly-box, 1) * 100%),
 				transparent
 			);
+			background-clip: var(--au-field-ground-clip);
 		}
 		/* In a half column the calendar zone gives its 20 px back to the date
 		   (the 24 px glyph box of HERO_PREFIX; the hit area stays 44 px), so
@@ -1527,15 +1563,15 @@
 				}
 			}
 		}
-		/* DateFieldCore's PAIR_TRIGGER: the zone narrows to 36, then 32 px. */
+		/* DateFieldCore's PAIR_TRIGGER: the zone narrows to 36, then 32 px, at any text size. */
 		@container (max-width: 11rem) {
 			[data-pair] :global(.date-shell .date-trigger) {
-				width: 2.25rem;
+				width: min(2.25rem, 36px);
 			}
 		}
 		@container (max-width: 9rem) {
 			[data-pair] :global(.date-shell .date-trigger) {
-				width: 2rem;
+				width: min(2rem, 32px);
 			}
 		}
 	}

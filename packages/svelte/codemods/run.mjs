@@ -20,7 +20,7 @@
  *   -h, --help      print this usage and stop
  *
  * Paths are files or folders (folders are walked; node_modules, dist, build,
- * .git and .svelte-kit are skipped). Rules are the modules in `rules/`, each
+ * .git, .svelte-kit and aurora-keep.css are skipped). Rules are the modules in `rules/`, each
  * `export default { id, description, files, apply(text, path) }`:
  *
  *   id           kebab-case, unique; also the name of the rule's fixtures folder
@@ -50,7 +50,15 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SKIP = new Set(["node_modules", "dist", "build", ".git", ".svelte-kit"]);
+const SKIP = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  ".git",
+  ".svelte-kit",
+  // What aurora-upgrade writes, and nobody edits.
+  "aurora-keep.css",
+]);
 
 /**
  * @typedef {{ text: string, manual: string[] }} Applied

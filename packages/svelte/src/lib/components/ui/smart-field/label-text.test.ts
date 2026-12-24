@@ -22,6 +22,12 @@ describe("accessibleLabelText", () => {
     );
   });
 
+  it("leaves out the control a label stands around", () => {
+    expect(
+      accessibleLabelText(label('Kategorie <button type="button">Material</button>')),
+    ).toBe("Kategorie");
+  });
+
   it("reads plain text as it stands", () => {
     expect(accessibleLabelText(label("Betrag"))).toBe("Betrag");
   });

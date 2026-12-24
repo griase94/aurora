@@ -358,20 +358,58 @@
         }
       }
     },
-    "au-field-readonly-ground": {
-      "$description": "read-only field ground: the card of an editable field, none without the box",
+    "au-field-ground": {
+      "$description": "ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0982, 0.0859, 0.1375],
-        "alpha": 1,
-        "hex": "#191623"
+        "components": [0, 0, 0],
+        "alpha": 0.44,
+        "hex": "#000000"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "color-mix(in srgb, var(--au-surface-raised) calc(var(--au-readonly-box) * 100%), transparent)"
+            "light": "var(--au-surface-raised)",
+            "dark": "color-mix(in srgb, var(--au-ref-black) 44%, transparent)"
+          }
+        }
+      }
+    },
+    "au-field-hero-well": {
+      "$description": "ground of a hero-size field on a card: the brand's shallow well in Light, every field's ground in Dark",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 0.44,
+        "hex": "#000000"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "var(--au-surface-hero)",
+            "dark": "var(--au-field-ground)"
+          }
+        }
+      }
+    },
+    "au-field-readonly-ground": {
+      "$description": "read-only field ground: the ground of an editable field, none without the box",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 0.44,
+        "hex": "#000000"
+      },
+      "$extensions": {
+        "org.aurora": {
+          "owner": "core",
+          "css": {
+            "light": "color-mix(in srgb, var(--au-field-ground) calc(var(--au-readonly-box) * 100%), transparent)"
           }
         }
       }
@@ -2282,20 +2320,20 @@
       }
     },
     "au-field-disabled-ground": {
-      "$description": "disabled field ground: the well in Light, recessed to the page ground in Dark",
+      "$description": "disabled field ground: the quiet fill in Light, none in Dark, where a field to type in is cut into its surface",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0586, 0.0486, 0.0897],
-        "alpha": 1,
-        "hex": "#0f0c17"
+        "components": [0, 0, 0],
+        "alpha": 0,
+        "hex": "#000000"
       },
       "$extensions": {
         "org.aurora": {
           "owner": "brand",
           "css": {
             "light": "var(--au-surface-sunken)",
-            "dark": "var(--au-surface)"
+            "dark": "transparent"
           }
         }
       }
@@ -4007,6 +4045,12 @@
   "$extensions": {
     "org.aurora": {
       "composites": {
+        "--au-field-ground-clip": {
+          "type": "keyword",
+          "description": "how far a field's ground reaches: under its edge in Light, up to it in Dark, so the edge lies on the surface around the field",
+          "light": "border-box",
+          "dark": "padding-box"
+        },
         "--au-button-primary-fill": {
           "type": "gradient",
           "description": "primary button fill, 200% wide: the duo of the fill and its partner (a brand with partner = fill gets a flat fill)",

@@ -1,6 +1,6 @@
 /**
  * ErrorSummary and ErrorSummaryEcho (neither had a test).
- * The jump (an id and a selector target, the onjump override), the one
+ * The jump (an id and a selector target, the onJump override), the one
  * announcement per refusal, the row shape and the echo's precedence.
  */
 import { render, cleanup, screen, fireEvent } from "@testing-library/svelte";
@@ -91,11 +91,15 @@ describe("ErrorSummary", () => {
     unmount();
   });
 
-  it("onjump replaces the default jump", async () => {
-    const onjump = vi.fn();
-    render(ErrorSummary, { props: { items: ITEMS, onjump } });
+  const jump = vi.fn();
+  it.each([
+    ["onJump", { onJump: jump }],
+    ["its old name onjump", { onjump: jump }],
+  ])("%s replaces the default jump", async (_, props) => {
+    jump.mockClear();
+    render(ErrorSummary, { props: { items: ITEMS, ...props } });
     await fireEvent.click(screen.getByRole("link", { name: /Beleg/ }));
-    expect(onjump).toHaveBeenCalledWith(ITEMS[1]);
+    expect(jump).toHaveBeenCalledWith(ITEMS[1]);
   });
 
   it("takes no room while empty, stays a live region, and takes its class once shown", async () => {

@@ -1,0 +1,9 @@
+<script lang="ts">
+  // aurora-codemods choice-controls/checkbox: class styles the whole control
+  import { Checkbox } from "@aurora/svelte/checkbox";
+</script>
+
+<Checkbox class="w-full">Stays</Checkbox>
+<Checkbox class="w-full" {...rest}>Stays, and nothing to report</Checkbox>
+<Checkbox class="w-full">Added later</Checkbox>
+<Checkbox class="size-6" contentClass="flex">Whose class is it?</Checkbox>

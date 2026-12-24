@@ -1,0 +1,8 @@
+<script lang="ts">
+  import { Checkbox } from "@aurora/svelte/checkbox";
+</script>
+
+<Checkbox class="a" />
+<Checkbox onchange={() => { if (on) /'/.test(v); }} class="a" />
+<Foo x={() => { if (on) /'/.test(v); }} class="b" />
+<Checkbox labelClass="after the line nobody could read" />

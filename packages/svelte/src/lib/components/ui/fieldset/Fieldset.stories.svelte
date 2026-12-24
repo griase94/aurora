@@ -4,6 +4,9 @@
 	import * as Field from "../field/index.js";
 	import { Input } from "../input/index.js";
 	import { Checkbox } from "../checkbox/index.js";
+	import { Button } from "../button/index.js";
+	import * as Dialog from "../dialog/index.js";
+	import OverlayFrame from "../dialog/OverlayFrame.svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -23,10 +26,13 @@
 			{ n: 3, label: "Line: the group's description and error", selector: '[data-slot="fieldset-line"]' },
 		],
 		keymap: [],
-		canon: [{ size: "only", classes: "gap 1rem; section heading text-title-s font-semibold", guard: "field.test.ts" }],
+		canon: [{ size: "only", classes: "gap 1rem; section heading text-title-s font-semibold, in a Dialog or Sheet 13 / 600 caps with a line", guard: "fieldset-heading.test.ts" }],
 		tokens: [],
 		related: ["Components/Fields/Field"],
-		guards: ["packages/svelte/src/lib/components/ui/field/field.test.ts"],
+		guards: [
+			"packages/svelte/src/lib/components/ui/field/field.test.ts",
+			"packages/svelte/src/lib/components/ui/fieldset/fieldset-heading.test.ts",
+		],
 	};
 
 	const { Story } = defineMeta({
@@ -36,6 +42,7 @@
 		parameters: { kit },
 		argTypes: {
 			variant: { control: "inline-radio", options: ["group", "section"] },
+			heading: { control: "inline-radio", options: ["title", "caps", "lead"] },
 			orientation: { control: "inline-radio", options: ["vertical", "horizontal", "auto"] },
 			error: { control: "text" },
 		},
@@ -78,7 +85,7 @@
 <Story name="Anatomy" exportName="Anatomy" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<Anatomy parts={ctx.parameters.kit.anatomy ?? []}>
-			{#snippet specimen()}<div class="w-80">{@render address(ctx.id)}</div>{/snippet}
+			{#snippet specimen()}<div class="w-80 max-w-full">{@render address(ctx.id)}</div>{/snippet}
 		</Anatomy>
 	{/snippet}
 </Story>
@@ -122,6 +129,65 @@
 				</Field.Root>
 			</Fieldset.Root>
 		</form>
+	{/snippet}
+</Story>
+
+{#snippet headed(id: string, props: Record<string, unknown> = {})}
+	<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
+		<Fieldset.Root variant="section" {...props}>
+			<Fieldset.Legend>Contact</Fieldset.Legend>
+			<Field.Root for="{id}-name" name="name">
+				<Field.Label>Full name</Field.Label>
+				<Input autocomplete="name" />
+			</Field.Root>
+			<Field.Root for="{id}-email" name="email">
+				<Field.Label>Email</Field.Label>
+				<Input type="email" autocomplete="email" />
+			</Field.Root>
+		</Fieldset.Root>
+		<Fieldset.Root variant="section" {...props}>
+			<Fieldset.Legend>Home address</Fieldset.Legend>
+			<Field.Root for="{id}-street" name="street">
+				<Field.Label>Street and number</Field.Label>
+				<Input autocomplete="street-address" />
+			</Field.Root>
+		</Fieldset.Root>
+	</form>
+{/snippet}
+
+<!-- The three looks of a section's heading, side by side on a page. -->
+<Story name="Headings" exportName="Headings" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="grid max-w-5xl gap-10 md:grid-cols-3">
+			{#each ["title", "caps", "lead"] as heading (heading)}
+				<figure class="m-0 flex min-w-0 flex-col gap-4">
+					<figcaption class="text-meta text-ink-500"><code>heading="{heading}"</code></figcaption>
+					{@render headed(`${ctx.id}-${heading}`, { heading })}
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- Nothing set: inside a Dialog the headings are caps with a line, one rank below its title. -->
+<Story name="In a dialog" exportName="InDialog" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<OverlayFrame fit height="30rem">
+			{#snippet children(to)}
+				<Dialog.Root open>
+					<Dialog.Content portal={to}>
+						<Dialog.Header>
+							<Dialog.Title>Edit member</Dialog.Title>
+						</Dialog.Header>
+						{@render headed(ctx.id)}
+						<Dialog.Footer>
+							<Button variant="ghost" size="cta">Cancel</Button>
+							<Button size="cta">Save member</Button>
+						</Dialog.Footer>
+					</Dialog.Content>
+				</Dialog.Root>
+			{/snippet}
+		</OverlayFrame>
 	{/snippet}
 </Story>
 

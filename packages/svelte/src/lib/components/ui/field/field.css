@@ -23,18 +23,34 @@
       [control] minmax(0, 1fr);
     column-gap: 1rem;
     row-gap: var(--space-label, 0.375rem);
+    /* Beside a taller field the free height stays below, never between the rows. */
+    align-content: start;
     min-inline-size: 0;
   }
   [data-slot="field"] > * {
     grid-column: label / -1;
     min-inline-size: 0;
   }
-  /* With `width`, only the control narrows: label and line keep the cell. */
-  [data-slot="field"] > :not([data-slot="field-label"], [data-slot="field-line"]) {
+  /* With `width`, only the control narrows: label and line keep the cell. A
+     field that brings its own frame reads the knob there: an IBAN has a floor,
+     and a date's or an address's messages keep the cell too. */
+  [data-slot="field"]
+    > :not(
+      [data-slot="field-label"],
+      [data-slot="field-line"],
+      [data-slot="smart-shell"],
+      [data-slot="date-field-root"],
+      [data-slot="date-field"],
+      [data-slot="postcode-city"]
+    ) {
     max-inline-size: var(--au-field-width, 100%);
   }
   [data-slot="field-label"] {
     color: var(--ink-700);
+    /* As tall as FieldGroup's label row, the words in its middle: a Field
+       beside a FieldGroup starts its frame on the same line. */
+    min-block-size: 1.25rem;
+    align-content: center;
   }
   [data-slot="field"][data-disabled] > [data-slot="field-label"] {
     color: var(--ink-500);
@@ -76,6 +92,10 @@
   /* Horizontal and auto: the field is its own container. */
   [data-slot="field"]:is([data-orientation="horizontal"], [data-orientation="auto"]) {
     container: field / inline-size;
+    /* A container has no width of its content: in a parent as wide as its content
+       (a flex row, a dialog's foot) the field stood on its padding alone. Never so
+       much that a narrow page or enlarged text scrolls sideways. */
+    contain-intrinsic-inline-size: min(15rem, 100vw - 6rem);
   }
   /* Horizontal from 20rem (two columns under that are unusable); auto from 34rem. */
   @container field (min-width: 20rem) {
@@ -83,6 +103,7 @@
       grid-column: label;
       grid-row: 1;
       /* The label's first line on the control's first text line. */
+      align-content: start;
       padding-block-start: max(0px, calc((var(--au-field-h) - 1lh) / 2));
     }
     [data-slot="field"][data-orientation="horizontal"] > :not([data-slot="field-label"]) {
@@ -93,6 +114,7 @@
     [data-slot="field"][data-orientation="auto"] > [data-slot="field-label"] {
       grid-column: label;
       grid-row: 1;
+      align-content: start;
       padding-block-start: max(0px, calc((var(--au-field-h) - 1lh) / 2));
     }
     [data-slot="field"][data-orientation="auto"] > :not([data-slot="field-label"]) {

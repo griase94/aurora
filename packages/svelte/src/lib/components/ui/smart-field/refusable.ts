@@ -24,8 +24,9 @@
  * („Hier gehen nur Ziffern. 2 Zeichen weggelassen."). `paste: 'stop'` cuts at the first refused
  * one instead (positional rules).
  * The reason reaches the line of a FieldGroup or Field through a bubbling
- * `fieldrefuse` event (detail: { reason }); on attach a `fieldrefuse-ready` event
- * lets a FieldGroup reserve the row and describe the control by it from the start.
+ * `fieldrefuse` event (detail: { reason }, and `stays` for one that waits for the
+ * next edit); on attach a `fieldrefuse-ready` event lets a FieldGroup reserve the
+ * row and describe the control by it from the start.
  */
 import "./refusable.css";
 import { announce } from "../../../a11y/announce.js";
@@ -38,6 +39,11 @@ import { createAnnounceGate } from "./timing.js";
 
 export interface FieldRefuseDetail {
   reason: string;
+  /**
+   * Leave the reason in the line until the control's next edit, not for three seconds. A
+   * `fieldrefuse-over` on the Field or FieldGroup, with the control as its detail, ends it earlier.
+   */
+  stays?: boolean;
 }
 export type RefusableMode = "pop" | "escalate";
 export interface RefusableOptions {

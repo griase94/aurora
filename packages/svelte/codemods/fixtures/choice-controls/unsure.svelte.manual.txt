@@ -1,0 +1,3 @@
+line 5: Checkbox class moved to boxProps, the drawn box it styled before; if it was written for the whole control, move it back and put the comment aurora-codemods choice-controls/checkbox above the import
+line 6: this Checkbox tag cannot be read, or something before it: move its class names by hand
+line 8: this Checkbox tag cannot be read, or something before it: move its class names by hand

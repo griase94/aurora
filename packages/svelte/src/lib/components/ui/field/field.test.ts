@@ -100,6 +100,15 @@ describe("Field wiring per joined control", () => {
     expect(describedText(el)).toBe("Badge colour.");
   });
 
+  it("marks a field with a description, also while an error stands in its place", () => {
+    const field = () => document.querySelector('[data-slot="field"]')!;
+    render(Harness, { props: { control: "input", root: { description: "Eight characters.", error: "Too short." } } });
+    expect(field().hasAttribute("data-hint")).toBe(true);
+    cleanup();
+    render(Harness, { props: { control: "input", root: { error: "Too short." } } });
+    expect(field().hasAttribute("data-hint")).toBe(false);
+  });
+
   it("keepDescription keeps the description beside the error", () => {
     render(Harness, {
       props: { root: { description: "Eight characters.", error: "Too short.", keepDescription: true } },
@@ -217,7 +226,7 @@ describe("Field wiring per joined control", () => {
     render(Harness, { props: { root: { width: "xs" } } });
     const root = screen.getByTestId("field");
     expect(root.dataset.width).toBe("xs");
-    expect(root.getAttribute("style")).toContain("--au-field-width: 6rem");
+    expect(root.getAttribute("style")).toContain("--au-field-width: max(6rem,");
   });
 
   it("the root has the label, the control and the line as its children", () => {

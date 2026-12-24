@@ -1,0 +1,3 @@
+line 7: this Checkbox stands in a string or an expression: move its class names by hand
+line 8: this Checkbox stands in a string or an expression: move its class names by hand
+line 10: a Checkbox through svelte:component: move class to boxProps, labelClass to class and contentClass to labelProps by hand

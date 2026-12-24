@@ -1,0 +1,8 @@
+<script lang="ts">
+  import AmountField from "$lib/components/AmountField.svelte";
+  import SignCaption from "../hero-field/SignCaption.svelte";
+</script>
+
+<AmountField name="a" />
+<AmountField name="b" type="ausgabe" />
+<SignCaption type="ausgabe" />

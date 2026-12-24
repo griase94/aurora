@@ -141,7 +141,7 @@ export function renderDtcg(
         .split(",")
         .map((f) => f.trim().replace(/^"|"$/g, ""));
     } else {
-      // A shadow or a gradient: its CSS is the value a tool can use.
+      // A shadow, a gradient or a keyword: its CSS is the value a tool can use.
       continue;
     }
     if (t.tier === "product" || t.description.startsWith("@deprecated"))
@@ -154,7 +154,7 @@ export function renderDtcg(
   }
   const composites = Object.fromEntries(
     tokens
-      .filter((t) => t.type === "shadow" || t.type === "gradient")
+      .filter((t) => ["shadow", "gradient", "keyword"].includes(t.type))
       .map((t) => [
         `--${t.name}`,
         {

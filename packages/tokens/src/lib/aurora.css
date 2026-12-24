@@ -73,10 +73,22 @@
         calc(var(--au-edges-readonly) * var(--au-readonly-box)),
       transparent
     );
-    /* read-only field ground: the card of an editable field, none without the box */
+    /* ground of a field at rest: the card's white in Light, in Dark a layer that takes any surface one step down */
+    --au-field-ground: light-dark(
+      var(--au-surface-raised),
+      color-mix(in srgb, var(--au-ref-black) 44%, transparent)
+    );
+    /* how far a field's ground reaches: under its edge in Light, up to it in Dark, so the edge lies on the surface around the field */
+    --au-field-ground-clip: border-box;
+    /* ground of a hero-size field on a card: the brand's shallow well in Light, every field's ground in Dark */
+    --au-field-hero-well: light-dark(
+      var(--au-surface-hero),
+      var(--au-field-ground)
+    );
+    /* read-only field ground: the ground of an editable field, none without the box */
     --au-field-readonly-ground: color-mix(
       in srgb,
-      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      var(--au-field-ground) calc(var(--au-readonly-box) * 100%),
       transparent
     );
 
@@ -548,10 +560,10 @@
       rgb(36 24 48 / 0.72),
       rgb(255 255 255 / 0.55)
     );
-    /* disabled field ground: the well in Light, recessed to the page ground in Dark */
+    /* disabled field ground: the quiet fill in Light, none in Dark, where a field to type in is cut into its surface */
     --au-field-disabled-ground: light-dark(
       var(--au-surface-sunken),
-      var(--au-surface)
+      transparent
     );
     /* the read-only field edge at full strength: quieter than the field, firmer than the hairline */
     --au-field-edge-readonly-strong: light-dark(
@@ -1068,6 +1080,7 @@
     [data-aurora-mode="dark"]
   ) {
     --au-ref-info-9: oklch(0.78 0.1 250);
+    --au-field-ground-clip: padding-box;
     --au-state-hover-mix: 7%;
     --au-state-press-mix: 12%;
     --au-tint-mix: 18%;
@@ -1117,6 +1130,7 @@
       [data-aurora-mode="system"]
     ) {
       --au-ref-info-9: oklch(0.78 0.1 250);
+      --au-field-ground-clip: padding-box;
       --au-state-hover-mix: 7%;
       --au-state-press-mix: 12%;
       --au-tint-mix: 18%;
@@ -1431,7 +1445,7 @@
     );
     --au-field-readonly-ground: color-mix(
       in srgb,
-      var(--au-surface-raised) calc(var(--au-readonly-box) * 100%),
+      var(--au-field-ground) calc(var(--au-readonly-box) * 100%),
       transparent
     );
   }

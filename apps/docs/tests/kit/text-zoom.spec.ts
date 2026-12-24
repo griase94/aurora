@@ -419,3 +419,69 @@ for (const width of [390, 320]) {
     });
   }
 }
+
+test("a date shows whole at 200 % text in a card on a phone, in both engines", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(storyUrl("components-fields-datefield--engines"), {
+    waitUntil: "load",
+  });
+  await page.waitForSelector('[data-slot="field-group"]');
+  await page.addStyleTag({
+    // A field in a card's inset, twice, on a phone 390 px wide.
+    content: `html { font-size: 200% !important; }
+      [data-slot="field-group"] { width: 262px !important; }`,
+  });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  const dates = await page
+    .locator('[data-slot="field-group"] input:not([type="hidden"])')
+    .evaluateAll((inputs) =>
+      (inputs as HTMLInputElement[])
+        .filter((input) => /\d{4}$/.test(input.value))
+        .map((input) => ({
+          value: input.value,
+          text: input.scrollWidth,
+          room: input.clientWidth,
+        })),
+    );
+  expect(dates.length).toBeGreaterThan(1);
+  for (const d of dates)
+    expect(d.text, JSON.stringify(d)).toBeLessThanOrEqual(d.room);
+});
+
+test("a select keeps its chevron's size at 200 % text and ends a long choice in an ellipsis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(storyUrl("components-fields-select--states"), {
+    waitUntil: "load",
+  });
+  await page.waitForSelector("select[data-slot]");
+  await page.addStyleTag({
+    content: "html { font-size: 200% !important; }",
+  });
+  await page.evaluate(() => document.fonts.ready);
+  const selects = await page
+    .locator("select[data-slot]:not([data-readonly])")
+    .evaluateAll((all) =>
+      all.map((select) => {
+        const chevron = select.parentElement!.querySelector(":scope > svg")!;
+        const style = getComputedStyle(select);
+        return {
+          invalid: select.getAttribute("aria-invalid") === "true",
+          chevron: chevron.getBoundingClientRect().width,
+          // The room kept behind the choice, the alert icon's not counted.
+          room: parseFloat(style.paddingInlineEnd),
+          cut: style.textOverflow,
+        };
+      }),
+    );
+  expect(selects.length).toBeGreaterThan(1);
+  for (const s of selects) {
+    expect(s.chevron, JSON.stringify(s)).toBeCloseTo(16, 0);
+    expect(s.cut).toBe("ellipsis");
+    if (!s.invalid) expect(s.room).toBeCloseTo(36, 0);
+  }
+});

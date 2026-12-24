@@ -25,7 +25,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AVATAR_HUES } from "../../../packages/svelte/src/lib/components/ui/avatar/identity.js";
 import { hexToOklch, mixOklab, oklchToHex, overSurface, wcag } from "./color";
-import { px, washStops, type Tokens } from "./aurora-tokens";
+import { authored, px, washStops, type Tokens } from "./aurora-tokens";
 import { SPHERE_IDS, SPHERE_LC } from "./sphere-gates";
 
 // ── The role ladder ───────────────────────────────────────────────────────
@@ -54,6 +54,30 @@ export type Pair = {
    */
   wcagFloor?: [number, number];
 };
+
+/** A dialog as it is painted: the overlay's colour under the film its elevation lays over it in Dark. */
+const dialog = (m: Tokens): string =>
+  overSurface(
+    m["--au-elev-4-surface"]?.match(/rgb\([^)]*\)/)?.[0] ??
+      "rgb(255 255 255 / 0)",
+    px("--au-surface-overlay", m),
+  );
+
+/** A ground that may be a layer, or nothing, over the surface it lies on. */
+function layered(name: string, surface: string, m: Tokens): string {
+  const value = authored(name, m);
+  if (value === "transparent") return surface;
+  const black = value.match(
+    /^color-mix\(in srgb, var\(--au-ref-black\) (\d+)%, transparent\)$/,
+  );
+  return black
+    ? overSurface(`rgb(0 0 0 / ${Number(black[1]) / 100})`, surface)
+    : px(name, m);
+}
+
+/** The ground of a hero-size field on a card. */
+const heroWell = (m: Tokens): string =>
+  layered("--au-field-hero-well", px("--au-surface-raised", m), m);
 
 // The APCA pins of the four Sphären live in ./sphere-gates (SPHERE_LC), so the
 // a palette specimen reads the same numbers the ratchet holds.
@@ -182,32 +206,32 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     // lives. A placeholder is text (1.4.3), so it wears --placeholder (>= 4.5)
     // since round 1; before, ink-300 measured 2.99 (Tag) and 3.33
     // (Nacht) here, pinned as a known gap.
-    name: "placeholder on surface-hero (hero placeholder on a card)",
+    name: "placeholder in the hero well (hero placeholder on a card)",
     fg: px("--placeholder", m),
-    bg: px("--au-surface-hero", m),
+    bg: heroWell(m),
     role: "body",
-    lcPin: [73, 46],
-  }),
-  (m) => ({
-    name: "type-ausgabe on surface-hero (hero figure on a card)",
-    fg: px("--type-ausgabe", m),
-    bg: px("--au-surface-hero", m),
-    role: "nonbody",
-    lcPin: [72, 49],
-  }),
-  (m) => ({
-    name: "type-spende on surface-hero (hero figure on a card)",
-    fg: px("--type-spende", m),
-    bg: px("--au-surface-hero", m),
-    role: "nonbody",
     lcPin: [73, 47],
   }),
   (m) => ({
-    name: "einnahme-ink-aa on surface-hero (hero figure on a card)",
-    fg: px("--einnahme-ink-aa", m),
-    bg: px("--au-surface-hero", m),
+    name: "type-ausgabe in the hero well (hero figure on a card)",
+    fg: px("--type-ausgabe", m),
+    bg: heroWell(m),
     role: "nonbody",
-    lcPin: [73, 65],
+    lcPin: [72, 51],
+  }),
+  (m) => ({
+    name: "type-spende in the hero well (hero figure on a card)",
+    fg: px("--type-spende", m),
+    bg: heroWell(m),
+    role: "nonbody",
+    lcPin: [73, 49],
+  }),
+  (m) => ({
+    name: "einnahme-ink-aa in the hero well (hero figure on a card)",
+    fg: px("--einnahme-ink-aa", m),
+    bg: heroWell(m),
+    role: "nonbody",
+    lcPin: [73, 67],
   }),
   (m) => ({
     // The ground of every field, and of a hero field that stands on no card.
@@ -729,11 +753,38 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [64, 49],
   }),
   (m) => ({
-    name: "disabled field value on the disabled field ground",
+    // Flat in Dark: the value stands on the surface itself, the lightest one
+    // here. A dialog's film takes it to 4.35, under a rule that does not bind a
+    // disabled value (1.4.3); on the page and on a card it holds 4.5.
+    name: "disabled field value on the disabled field ground (Dark: on a dialog)",
     fg: px("--au-ink-3", m),
-    bg: px("--au-field-disabled-ground", m),
+    bg: layered("--au-field-disabled-ground", dialog(m), m),
     role: "body",
-    lcPin: [70, 47],
+    lcPin: [70, 41],
+    wcagFloor: [4.5, 4.3],
+  }),
+  // In Dark a layer over the surface. A dialog is the lightest a field stands
+  // on, so its text is measured there; the invalid mark too.
+  (m) => ({
+    name: "field value on the field ground, on a dialog",
+    fg: px("--foreground", m),
+    bg: layered("--au-field-ground", dialog(m), m),
+    role: "body",
+    lcPin: [105, 98],
+  }),
+  (m) => ({
+    name: "placeholder on the field ground, on a dialog",
+    fg: px("--placeholder", m),
+    bg: layered("--au-field-ground", dialog(m), m),
+    role: "body",
+    lcPin: [77, 46],
+  }),
+  (m) => ({
+    name: "invalid mark on the field ground, on a dialog",
+    fg: px("--sev-critical-accent", m),
+    bg: layered("--au-field-ground", dialog(m), m),
+    role: "ui",
+    lcPin: [72, 50],
   }),
   (m) => ({
     name: "selected edge on card (option card ring)",
