@@ -241,6 +241,8 @@ describe("the runner", () => {
       const root = app();
       const dry = cli(root, "src");
       expect(dry.stdout).toMatch(/dry run: nothing was written.*--write/);
+      // A check says by its exit code what is left; it asks for no rewrite.
+      expect(cli(root, "--check", "src").stdout).not.toContain("dry run");
       expect(cli(root, "--write", "src").stdout).not.toContain("dry run");
     });
 

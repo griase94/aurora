@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-second-page-in-the-folder
+expected_outcome: |
+  A pair CheckboxRow.stories.svelte and CheckboxRow.mdx in the checkbox folder; the chapter and its stories leave the Checkbox page, which keeps the line that sends readers over.
