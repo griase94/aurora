@@ -57,10 +57,13 @@ Take the records the maintainer picked, or all of them when asked to maintain th
 5. **Guard it.** Sharpen or add the eval case so that the old text fails its graders and the
    new text passes. Where a script can decide (a path, a command, a format), write a test
    instead: it runs on every pull request, an eval only when someone runs it.
-6. **Run it cold again**, same prompt, same model and effort, fresh agent, fixed skill. Right
-   outcome: done. A small model that still trips where the one that does this work in practice does
-   not is no reason for another rewrite: ask that one first. Wrong again: the cause is another one; go back to step 3, twice at most, then hand the record to
-   the maintainer with what both attempts showed.
+6. **Run it cold again**, same prompt, same model and effort, fresh agent, fixed skill. Where
+   a task of `scripts/agent-tasks.mjs` covers the record, use that one for both runs: a
+   script then says whether the outcome is right (`tests/agent-tasks/README.md`). Right
+   outcome: done. A small model that still trips where the one that does this work in practice
+   does not is no reason for another rewrite: ask that one first. Wrong again: the cause is
+   another one; go back to step 3, twice at most, then hand the record to the maintainer with
+   what both attempts showed.
 
 ## One pull request per run
 

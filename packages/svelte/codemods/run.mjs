@@ -301,7 +301,7 @@ async function main() {
   console.log(
     `${res.changed.length} file(s) ${o.write ? "rewritten" : "to rewrite"}, ${res.manual.length} manual note(s), ${res.scanned} scanned`,
   );
-  if (!o.write)
+  if (!o.write && !o.check)
     console.log(
       "dry run: nothing was written; add --write to apply the changes",
     );

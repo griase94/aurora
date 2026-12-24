@@ -359,7 +359,13 @@ describe("gap new and gap check", () => {
       expect(await from({ summary: { title: "x" }, ...own })).toBe(2);
       expect(existsSync(folder(root))).toBe(false);
     }
-    for (const wrong of [[], "text", { public: { titel: "x" } }])
+    for (const wrong of [
+      [],
+      "text",
+      { public: { titel: "x" } },
+      { private: { learnings: "a-note" } },
+      { private: { learnings: [1] } },
+    ])
       expect(await from(wrong)).toBe(2);
     expect(
       await run(root, ["new", SLUG, "--kind", "defect", "--from", "gone.json"]),
@@ -370,14 +376,21 @@ describe("gap new and gap check", () => {
     expect(
       await from({
         summary: { title: "Second click is lost" },
-        private: { screen: "The Quokka settings" },
+        private: { screen: "The Quokka settings", learnings: ["tabs-3f2a"] },
         public: { title: "Tabs: a second click is lost", component: "Tabs" },
       }),
     ).toBe(0);
+    // The limits stand there before the text is written, only this kind's.
+    expect(said()).toContain("summary.title 80, summary.oneLine 220");
+    expect(said()).not.toContain("public.states");
     expect(read(root)).toMatchObject({
       status: "draft",
       summary: { title: "Second click is lost", oneLine: "" },
-      private: { screen: "The Quokka settings" },
+      private: {
+        screen: "The Quokka settings",
+        learnings: ["tabs-3f2a"],
+        files: [],
+      },
       public: { title: "Tabs: a second click is lost", useCase: "" },
       target: { repo: REPO },
     });
@@ -938,16 +951,17 @@ describe("gap present", () => {
     edit(root, (r) => {
       r.private.shots = [{ file: "shots/phone.png" }];
       r.private.asked = "Fold the Zebrafish list";
+      r.private.learnings = ["row-count-3f2a"];
       r.public.api.code = 'import { Card } from "@aurora/svelte";';
     });
     expect(await present(root, "--hosted"), said()).toBe(0);
     const dir = join(folder(root), "presentation-hosted");
     expect(readdirSync(dir).sort()).toEqual(["gap-data.js", "index.html"]);
     const text = readFileSync(join(dir, "gap-data.js"), "utf8");
-    expect(text).not.toMatch(/"private"|Zebrafish|Quokka|phone\.png/);
+    expect(text).not.toMatch(/"private"|Zebrafish|Quokka|phone\.png|3f2a/);
     // The page holds the same data, and nothing more.
     expect(readFileSync(join(dir, "index.html"), "utf8")).not.toMatch(
-      /"private"|Zebrafish|Quokka|phone\.png/,
+      /"private"|Zebrafish|Quokka|phone\.png|3f2a/,
     );
   });
 
