@@ -216,11 +216,15 @@
 		</div>
 	{:else}
 		<!-- The gated commit and its reason: beside it from `sm`, under it on a
-		     phone (GATED_ACTION_ROW). The live region stays mounted and only its
-		     text comes and goes, so screen readers announce the change. -->
-		<div class={GATED_ACTION_ROW}>
+		     phone (GATED_ACTION_ROW). In a dialog, sheet or popover the act stands
+		     at the end edge, as in those surfaces' own footers, and the reason at
+		     the start. The live region stays mounted and only its text comes and
+		     goes, so screen readers announce the change. -->
+		<div class={cn(GATED_ACTION_ROW, 'sm:in-data-overlay-surface:justify-end')}>
 			{@render submitButton()}
-			{@render reason()}
+			{@render reason(
+				'sm:in-data-overlay-surface:order-first sm:in-data-overlay-surface:flex-1 sm:in-data-overlay-surface:basis-48',
+			)}
 		</div>
 	{/if}
 {/snippet}
