@@ -278,7 +278,7 @@ for (const theme of ["Light", "Dark"] as const)
   }) => {
     test.slow();
     await open(page, "rows", theme);
-    const rows = page.locator(`${MENU} ${ROW}:not([data-disabled])`);
+    const rows = page.locator(`${MENU} ${ROW}`);
     const measure = async (row: Locator, state: string) => {
       const under = await ground(page, row);
       const { text, marks } = await inks(row, under);
@@ -302,7 +302,10 @@ for (const theme of ["Light", "Dark"] as const)
       await page.mouse.down();
       const pressed = await measure(row, "press");
       expect(lit).not.toEqual(rest);
-      expect(pressed).not.toEqual(lit);
+      // A locked row takes the highlight and no press.
+      if ((await row.getAttribute("data-locked")) === null)
+        expect(pressed).not.toEqual(lit);
+      else expect(pressed).toEqual(lit);
       // Released elsewhere: a press that is not finished does nothing.
       await page.mouse.move(0, 0);
       await page.mouse.up();

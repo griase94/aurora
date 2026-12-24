@@ -30,7 +30,8 @@
 			<DropdownMenu.Item data-testid="plain"><Pencil />Plain</DropdownMenu.Item>
 			<DropdownMenu.Item data-testid="full" icon={Pencil} description="What it does" shortcut={["mod", "E"]} aria-describedby="mine">Edit</DropdownMenu.Item>
 			<DropdownMenu.Item data-testid="named" aria-label="Mine" description="More">Edit</DropdownMenu.Item>
-			<DropdownMenu.Item data-testid="off" disabled description="Not yet" {onSelect}>Send</DropdownMenu.Item>
+			<DropdownMenu.Item data-testid="off" disabled {onSelect}>Print</DropdownMenu.Item>
+			<DropdownMenu.Item data-testid="locked" disabled description="Not yet" {onSelect}>Send</DropdownMenu.Item>
 			<DropdownMenu.Item data-testid="critical" tone="critical">Delete</DropdownMenu.Item>
 			<DropdownMenu.Item data-testid="destructive" variant="destructive" inset>Delete</DropdownMenu.Item>
 			<DropdownMenu.Item data-testid="link" data-slot="own-slot" description="Not drawn" shortcut={["mod", "L"]}>
@@ -45,10 +46,12 @@
 					{onCheckedChange}>Amount</DropdownMenu.CheckboxItem
 				>
 				<DropdownMenu.CheckboxItem data-testid="mixed" indeterminate closeOnSelect>Dates</DropdownMenu.CheckboxItem>
+				<DropdownMenu.CheckboxItem data-testid="locked-box" disabled description="No project yet" {onCheckedChange}>Project</DropdownMenu.CheckboxItem>
 			</DropdownMenu.Group>
 			<DropdownMenu.RadioGroup value="a" data-testid="radios">
 				<DropdownMenu.Label>Order</DropdownMenu.Label>
 				<DropdownMenu.RadioItem value="a" data-testid="radio" description="By date">Newest</DropdownMenu.RadioItem>
+				<DropdownMenu.RadioItem value="b" data-testid="locked-radio" disabled description="No amounts yet">Largest</DropdownMenu.RadioItem>
 			</DropdownMenu.RadioGroup>
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>

@@ -49,7 +49,7 @@
 			},
 			{
 				"keys": "ArrowUp / ArrowDown",
-				"effect": "Moves between items; a disabled one is skipped.",
+				"effect": "Moves between items. A disabled one is skipped, unless its `description` says why it is off.",
 				"provenBy": "Keyboard"
 			},
 			{
@@ -96,12 +96,6 @@
 				"kind": "note",
 				"what": "The primitive itself stays anchored on a phone at any length. A list longer than six (sort options, toolbar overflow, the create menu) switches to a BottomSheet below md at its composition (SortButton, ToolbarOverflow, CreateMenu/CreateSheet); every static menu has at most four items. dropdown-menu-size.test.ts fails a static menu above six and a dynamic one without a phone sheet, so the rule cannot rot.",
 				"where": "dropdown-menu-size.test.ts"
-			},
-			{
-				"date": "2026-12-24",
-				"kind": "note",
-				"what": "The arrow keys skip a disabled row, so its reason is read by eye or with a screen reader's own cursor. bits-ui leaves every row with data-disabled out of its arrow keys and its typeahead; a row that must explain itself to the keyboard stays enabled and says why when it is chosen.",
-				"where": "dropdown-menu-item.svelte"
 			}
 		],
 		"history": [
@@ -276,8 +270,14 @@
 			},
 			{ timeout: 3000 }
 		);
-		// Past the disabled row, onto the checkbox: Space switches it, the menu stays.
+		// Onto the locked row, whose second line is read out: Enter does nothing there.
 		await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+		const locked = document.querySelector("[data-locked]")!;
+		await waitFor(() => expect(document.activeElement).toBe(locked));
+		await userEvent.keyboard("{Enter}");
+		expect(document.activeElement).toBe(locked);
+		// One further, onto the checkbox: Space switches it, the menu stays.
+		await userEvent.keyboard("{ArrowDown}");
 		const row = document.querySelector('[role="menuitemcheckbox"]')!;
 		await waitFor(() => expect(document.activeElement).toBe(row));
 		await userEvent.keyboard(" ");

@@ -4,7 +4,7 @@
 	import { cn, type WithoutChild } from "../../../utils.js";
 	import { useAurora } from "../_shared/aurora-context.js";
 	import Row from "./dropdown-menu-row.svelte";
-	import { rowAria, type DropdownMenuRowProps } from "./row.js";
+	import { LOCKED, refuse, rowAria, type DropdownMenuRowProps } from "./row.js";
 	import "./dropdown-menu.css";
 
 	let {
@@ -13,12 +13,15 @@
 		icon,
 		description,
 		shortcut,
+		disabled = false,
+		onSelect,
 		children: childrenProp,
 		...restProps
 	}: WithoutChild<DropdownMenuPrimitive.RadioItemProps> & DropdownMenuRowProps = $props();
 
 	const uid = $props.id();
 	const aurora = useAurora();
+	const locked = $derived(!!disabled && !!description);
 </script>
 
 <DropdownMenuPrimitive.RadioItem
@@ -28,15 +31,19 @@
 	{...restProps}
 	{...rowAria(uid, { description, shortcut }, restProps, aurora.platform)}
 	data-menu-row=""
+	disabled={disabled && !locked}
+	onSelect={locked ? refuse : onSelect}
 >
-	{#snippet children({ checked })}
-		<Row {uid} {icon} {description} {shortcut}>
-			{@render childrenProp?.({ checked })}
-		</Row>
-		<span data-slot="dropdown-menu-radio-item-indicator" aria-hidden="true">
-			{#if checked}
-				<CheckIcon />
-			{/if}
-		</span>
+	{#snippet child({ props, checked })}
+		<div {...props} {...(locked ? LOCKED : undefined)}>
+			<Row {uid} {icon} {description} {shortcut} fill>
+				{@render childrenProp?.({ checked })}
+			</Row>
+			<span data-slot="dropdown-menu-radio-item-indicator" aria-hidden="true">
+				{#if checked}
+					<CheckIcon />
+				{/if}
+			</span>
+		</div>
 	{/snippet}
 </DropdownMenuPrimitive.RadioItem>

@@ -5,7 +5,7 @@
 	import { useAurora } from "../_shared/aurora-context.js";
 	import { warnOnce } from "../dialog/context.js";
 	import Row from "./dropdown-menu-row.svelte";
-	import { rowAria, type DropdownMenuRowProps } from "./row.js";
+	import { LOCKED, refuse, rowAria, type DropdownMenuRowProps } from "./row.js";
 	import "./dropdown-menu.css";
 
 	let {
@@ -17,6 +17,8 @@
 		tone,
 		inset,
 		variant,
+		disabled = false,
+		onSelect,
 		child,
 		children,
 		...restProps
@@ -38,6 +40,7 @@
 
 	const uid = $props.id();
 	const aurora = useAurora();
+	const locked = $derived(!!disabled && !!description && !child);
 	const critical = $derived(tone ? tone === "critical" : variant === "destructive");
 
 	if (DEV) {
@@ -66,7 +69,13 @@
 	{...restProps}
 	{...rowAria(uid, { description: child ? undefined : description, shortcut }, restProps, aurora.platform)}
 	data-menu-row=""
-	{child}
->
-	<Row {uid} {icon} {description} {shortcut} {children} />
-</DropdownMenuPrimitive.Item>
+	disabled={disabled && !locked}
+	onSelect={locked ? refuse : onSelect}
+	child={child ?? row}
+/>
+
+{#snippet row({ props }: { props: Record<string, unknown> })}
+	<div {...props} {...(locked ? LOCKED : undefined)}>
+		<Row {uid} {icon} {description} {shortcut} {children} />
+	</div>
+{/snippet}

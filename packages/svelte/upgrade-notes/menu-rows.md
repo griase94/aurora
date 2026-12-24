@@ -3,6 +3,9 @@
 - `DropdownMenu.Item` and `.RadioItem` take `icon`, `description` and `shortcut`; new are
   `.CheckboxItem` (the menu stays open) and `.Group`, which a `.Label` inside names. The highlight's
   corner follows the menu's, the line between rows starts at the text, and a press shows.
+- A `disabled` row with a `description` stays within reach of the arrow keys, so the reason is
+  heard. It carries `aria-disabled` and `data-locked`, not `data-disabled`, and choosing it does
+  nothing. A disabled row without a description is skipped as before.
 - `variant="destructive"` and `inset` still work and are deprecated: `tone="critical"`, and no
   `inset`, because one row with an `icon` lines all labels up.
 - Find: `grep -rnE "DropdownMenu(\.|Item|Label)" src`, and look for `variant="destructive"`,
@@ -13,6 +16,9 @@
   without an icon looks as before; it lines up once the icons are `icon`.
 - Check: a menu with icons on some rows only, and app styles that reach into a radio row. Its tick
   is now the last element of the row, no longer the first and no longer positioned.
+- Check: an icon that follows the label. In a row that starts with bare text it counts as the lead;
+  put the label in a `<span>`. A hand-built second line in `text-ink-500` falls under 4.5:1 while
+  the row is pressed; as `description` it does not.
 
 ```json aurora-entry
 {
@@ -50,6 +56,18 @@
           "[data-slot=\"dropdown-menu-item\"][data-slot][data-tone=\"critical\"]:active { background: var(--sev-critical-tint); }"
         ]
       },
+      "design": ["overlays"]
+    },
+    {
+      "components": ["dropdown-menu"],
+      "look": "changed",
+      "was": "A disabled row never took the highlight or the focus ring, and the arrow keys skipped its reason.",
+      "now": "With a `description` it takes both, in the ink of a disabled row.",
+      "keep": {
+        "none": "accessibility",
+        "why": "The reason was drawn and never read out."
+      },
+      "story": "components-overlays-dropdownmenu--rows",
       "design": ["overlays"]
     },
     {

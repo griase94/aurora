@@ -83,6 +83,29 @@ describe("what a row draws", () => {
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.queryByRole("menu")).not.toBeNull();
   });
+
+  it("a disabled row that says why is reached by the arrow keys, one that does not is skipped", async () => {
+    await open();
+    const before = screen.getByTestId("named");
+    before.focus();
+    await fireEvent.keyDown(before, { key: "ArrowDown" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("locked")));
+  });
+
+  it.each(["locked", "locked-box", "locked-radio"])("%s says it is off and does nothing", async (id) => {
+    const called = vi.fn();
+    await open({ onSelect: called, onCheckedChange: called });
+    const row = screen.getByTestId(id);
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    expect(row.hasAttribute("data-disabled")).toBe(false);
+    expect(textOf(row.getAttribute("aria-describedby"))[0]).toBeTruthy();
+    const state = row.getAttribute("aria-checked");
+    await fireEvent.click(row);
+    await fireEvent.keyDown(row, { key: "Enter" });
+    expect(called).not.toHaveBeenCalled();
+    expect(row.getAttribute("aria-checked")).toBe(state);
+    expect(screen.queryByRole("menu")).not.toBeNull();
+  });
 });
 
 describe("CheckboxItem", () => {
@@ -138,5 +161,17 @@ describe("the writing direction", () => {
   ])("with %j the menu is %s", async (props, dir) => {
     await open(props);
     expect(screen.getByRole("menu").getAttribute("dir")).toBe(dir);
+  });
+
+  it("stays while the menu closes", async () => {
+    await open({ dir: "ltr", around: "rtl" });
+    const menu = screen.getByRole("menu");
+    const seen: (string | null)[] = [];
+    const watch = new MutationObserver(() => seen.push(menu.getAttribute("dir")));
+    watch.observe(menu, { attributes: true, attributeFilter: ["dir"] });
+    await fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(screen.getByText("Open").getAttribute("aria-expanded")).toBe("false"));
+    watch.disconnect();
+    expect(seen).toEqual([]);
   });
 });

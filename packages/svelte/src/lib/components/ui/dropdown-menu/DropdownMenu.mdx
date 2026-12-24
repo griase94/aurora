@@ -24,8 +24,8 @@ A list of actions anchored to its trigger. Rows are 36 px under a mouse and 44 p
 
 - Label each item with a verb and its object.
 - Put the action that cannot be undone last, behind a separator, `tone="critical"`.
-- Give an icon to the rows people look for, not to all of them: the labels line up either way.
-- Show a locked action as disabled only when it exists but is locked now.
+- Give an icon to the rows people look for, not to all of them: the labels line up either way. An icon that follows the label stands behind a `<span>` with the label, else it counts as the row's lead.
+- Show a locked action as disabled only when it exists but is locked now, and say why in its `description`.
 
 ```svelte
 <DropdownMenu.Item icon={Pencil} shortcut={["mod", "E"]}>Bearbeiten</DropdownMenu.Item>
@@ -102,7 +102,7 @@ bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and
 
 - A `description` is read as the row's description; the name stays the label. It says what the label cannot, never the same again.
 - A `shortcut` is announced through `aria-keyshortcuts` and hidden as text, so it is read once. The menu only shows it: the app listens for the keys. Where a finger is the main pointer it is not drawn.
-- A disabled item is ink-500, never faded, and the arrow keys skip it. Where the reason must reach the keyboard, keep the item enabled and say why when it is chosen.
+- A disabled row is ink-500, never faded. With a `description` it stays within reach of the arrow keys and the typeahead, so the reason is heard; choosing it does nothing and the menu stays open. Without one the keys skip it.
 
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
@@ -125,8 +125,8 @@ bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and
 - `DropdownMenu.Root`: `open` (bindable), `onOpenChange`, `dir` (default: the direction around the trigger).
 - `.Trigger`: `child` renders it as a Button.
 - `.Content`: `align` (default `start`), `sideOffset` (default 4).
-- `.Item`: `icon`, `description`, `shortcut`, `tone` (`neutral`, `critical`), `disabled`, `onSelect`, `closeOnSelect` (default `true`). With `child` the row draws its own content, so `icon` and `description` do nothing there. `variant` and `inset` are deprecated: use `tone`, and drop `inset`.
-- `.CheckboxItem`: `checked` (bindable), `onCheckedChange`, `indeterminate`, `closeOnSelect` (default `false`), and `icon`, `description`, `shortcut`, `disabled` as on an Item.
+- `.Item`: `icon`, `description`, `shortcut`, `tone` (`neutral`, `critical`), `disabled` (with a `description` the keys still reach the row), `onSelect`, `closeOnSelect` (default `true`). With `child` the row draws its own content, so `icon` and `description` do nothing there. `variant` and `inset` are deprecated: use `tone`, and drop `inset`.
+- `.CheckboxItem`: `checked` (bindable), `onCheckedChange`, `indeterminate`, `onSelect`, `closeOnSelect` (default `false`), and `icon`, `description`, `shortcut`, `disabled` as on an Item.
 - `.RadioGroup`: `value` (bindable), `onValueChange`. `.RadioItem`: `value`, and `icon`, `description`, `shortcut`, `disabled` as on an Item.
 - `.Group`, `.Label`, `.Separator`.
 

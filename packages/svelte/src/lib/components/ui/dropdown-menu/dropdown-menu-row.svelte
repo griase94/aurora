@@ -15,11 +15,14 @@
 		description,
 		shortcut,
 		parts = false,
+		fill = false,
 		children,
 	}: DropdownMenuRowProps & {
 		uid: string;
 		/** Wraps the label in any case: a row without older callers to keep whole. */
 		parts?: boolean;
+		/** Keeps children without parts together in one box, so what stands at their end stays beside the row's own mark. */
+		fill?: boolean;
 		children?: Snippet | undefined;
 	} = $props();
 
@@ -41,6 +44,8 @@
 		<!-- Hidden here: `aria-keyshortcuts` on the row says it once. -->
 		<span data-slot="dropdown-menu-item-shortcut" aria-hidden="true"><Kbd {keys} variant="plain" /></span>
 	{/if}
+{:else if fill}
+	<span data-slot="dropdown-menu-item-plain">{@render children?.()}</span>
 {:else}
 	{@render children?.()}
 {/if}

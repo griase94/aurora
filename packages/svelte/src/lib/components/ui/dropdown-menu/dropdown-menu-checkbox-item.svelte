@@ -14,7 +14,10 @@
 		onCheckedChange?: (checked: boolean) => void;
 		/** Some of what the row stands for is on: a dash instead of the tick, while `checked` is false. Pressing it switches the row on. */
 		indeterminate?: boolean;
+		/** Off. With a `description` that says why, the arrow keys still reach the row. */
 		disabled?: boolean;
+		/** Called when the row is chosen, before it is switched; `preventDefault()` leaves it as it is and the menu open. */
+		onSelect?: (event: Event) => void;
 		/** Closes the menu once the row was switched; default `false`, so several can be switched in one go. */
 		closeOnSelect?: boolean;
 		/**
@@ -50,7 +53,7 @@ rows can be switched in one go. For one choice out of several use a RadioItem.
 	import { cn } from "../../../utils.js";
 	import { useAurora } from "../_shared/aurora-context.js";
 	import Row from "./dropdown-menu-row.svelte";
-	import { rowAria } from "./row.js";
+	import { LOCKED, refuse, rowAria } from "./row.js";
 	import "./dropdown-menu.css";
 
 	let {
@@ -59,6 +62,8 @@ rows can be switched in one go. For one choice out of several use a RadioItem.
 		checked = $bindable(false),
 		onCheckedChange,
 		indeterminate = false,
+		disabled = false,
+		onSelect,
 		closeOnSelect = false,
 		icon,
 		description,
@@ -71,6 +76,7 @@ rows can be switched in one go. For one choice out of several use a RadioItem.
 	const aurora = useAurora();
 	/** As on Checkbox: a checked row has answered the question. */
 	const mixed = $derived(indeterminate && !checked);
+	const locked = $derived(disabled && !!description);
 
 	function set(next: boolean) {
 		const before = checked;
@@ -89,19 +95,23 @@ rows can be switched in one go. For one choice out of several use a RadioItem.
 	{...rest}
 	{...rowAria(uid, { description, shortcut }, rest, aurora.platform)}
 	data-menu-row=""
+	disabled={disabled && !locked}
+	onSelect={locked ? refuse : onSelect}
 >
-	{#snippet children()}
-		<Row {uid} {icon} {description} {shortcut} parts children={label} />
-		<span
-			data-slot="dropdown-menu-checkbox-item-indicator"
-			data-state={checked ? "checked" : mixed ? "indeterminate" : "unchecked"}
-			aria-hidden="true"
-		>
-			{#if checked}
-				<CheckIcon class="size-3" strokeWidth={3} />
-			{:else if mixed}
-				<MinusIcon class="size-3" strokeWidth={3} />
-			{/if}
-		</span>
+	{#snippet child({ props })}
+		<div {...props} {...(locked ? LOCKED : undefined)}>
+			<Row {uid} {icon} {description} {shortcut} parts children={label} />
+			<span
+				data-slot="dropdown-menu-checkbox-item-indicator"
+				data-state={checked ? "checked" : mixed ? "indeterminate" : "unchecked"}
+				aria-hidden="true"
+			>
+				{#if checked}
+					<CheckIcon class="size-3" strokeWidth={3} />
+				{:else if mixed}
+					<MinusIcon class="size-3" strokeWidth={3} />
+				{/if}
+			</span>
+		</div>
 	{/snippet}
 </DropdownMenuPrimitive.CheckboxItem>

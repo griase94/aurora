@@ -50,7 +50,8 @@
      counts as one. */
   [data-menu-row]:is(
       :has(> [data-slot="dropdown-menu-item-leading"]),
-      :has(> svg:first-child)
+      :has(> svg:first-child),
+      :has(> [data-slot="dropdown-menu-item-plain"] > svg:first-child)
     ) {
     padding-inline-start: calc(var(--spacing) * 2.5);
   }
@@ -68,6 +69,14 @@
   }
   [data-slot="dropdown-menu-item-body"] {
     flex: 1 1 0;
+    min-inline-size: 0;
+  }
+  /* The children of a plain radio row, beside its tick. */
+  [data-slot="dropdown-menu-item-plain"] {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
     min-inline-size: 0;
   }
   [data-slot="dropdown-menu-item-label"],
@@ -180,18 +189,31 @@
     );
   }
 
-  [data-menu-row][data-disabled],
-  [data-menu-row][data-disabled]
+  [data-menu-row]:is([data-disabled], [data-locked]),
+  [data-menu-row]:is([data-disabled], [data-locked])
     > [data-slot="dropdown-menu-item-leading"] {
-    pointer-events: none;
     color: var(--ink-500);
   }
-  [data-menu-row][data-disabled]
+  [data-menu-row][data-disabled] {
+    pointer-events: none;
+  }
+  /* Off, but within reach because it says why: it takes the quiet well and the
+     focus ring, whatever its tone, and no press. */
+  [data-menu-row][data-locked][data-locked]:is(
+      :focus,
+      [data-highlighted],
+      :active
+    ) {
+    --_quiet: var(--ink-500);
+    background: var(--muted);
+    color: var(--ink-500);
+  }
+  [data-menu-row]:is([data-disabled], [data-locked])
     > [data-slot="dropdown-menu-checkbox-item-indicator"] {
     border-color: var(--hairline);
     background-color: var(--secondary);
   }
-  [data-menu-row][data-disabled]
+  [data-menu-row]:is([data-disabled], [data-locked])
     > [data-slot="dropdown-menu-checkbox-item-indicator"]:not(
       [data-state="unchecked"]
     ) {
@@ -212,8 +234,8 @@
      (the reason line) sits in the utilities layer and would otherwise be
      forced to CanvasText. */
   @media (forced-colors: active) {
-    [data-menu-row][data-disabled],
-    [data-menu-row][data-disabled] * {
+    [data-menu-row]:is([data-disabled], [data-locked]),
+    [data-menu-row]:is([data-disabled], [data-locked]) * {
       color: GrayText !important;
     }
     /* A box is only its fill and its edge: it paints the system's pairs. */
@@ -229,18 +251,18 @@
       border-color: Highlight;
       background-color: Highlight;
     }
-    [data-menu-row][data-disabled]
+    [data-menu-row]:is([data-disabled], [data-locked])
       > [data-slot="dropdown-menu-checkbox-item-indicator"] {
       border-color: GrayText;
       background-color: Canvas;
     }
-    [data-menu-row][data-disabled]
+    [data-menu-row]:is([data-disabled], [data-locked])
       > [data-slot="dropdown-menu-checkbox-item-indicator"]:not(
         [data-state="unchecked"]
       ) {
       background-color: GrayText;
     }
-    [data-menu-row][data-disabled]
+    [data-menu-row]:is([data-disabled], [data-locked])
       > [data-slot="dropdown-menu-checkbox-item-indicator"]
       svg {
       color: Canvas !important;

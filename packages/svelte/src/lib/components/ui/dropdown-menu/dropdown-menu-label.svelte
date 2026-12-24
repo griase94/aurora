@@ -25,14 +25,8 @@
 	const heading = inMenuGroup();
 	const uid = $props.id();
 
-	const attrs = $derived({
-		"data-slot": "dropdown-menu-label",
-		"data-inset": inset ? "" : undefined,
-		class: cn(
-			"text-meta px-2.5 pt-2 pb-1 font-medium text-ink-500 [overflow-wrap:anywhere] data-inset:ps-8.5",
-			className
-		),
-	});
+	const LOOK = "text-meta px-2.5 pt-2 pb-1 font-medium text-ink-500 [overflow-wrap:anywhere] data-inset:ps-8.5";
+	const indented = $derived(inset ? "" : undefined);
 
 	if (DEV) {
 		$effect(() => {
@@ -43,14 +37,28 @@
 </script>
 
 {#if heading}
-	<DropdownMenuPrimitive.GroupHeading bind:ref id={id ?? uid} {...attrs} {...restProps}>
+	<DropdownMenuPrimitive.GroupHeading
+		bind:ref
+		id={id ?? uid}
+		data-slot="dropdown-menu-label"
+		data-inset={indented}
+		class={cn(LOOK, className)}
+		{...restProps}
+	>
 		{#snippet child({ props })}
 			<!-- Text that names the group, not a group of its own. -->
 			<div {...props} role={undefined}>{@render children?.()}</div>
 		{/snippet}
 	</DropdownMenuPrimitive.GroupHeading>
 {:else}
-	<div bind:this={ref} {id} {...attrs} {...restProps}>
+	<div
+		bind:this={ref}
+		{id}
+		data-slot="dropdown-menu-label"
+		data-inset={indented}
+		class={cn(LOOK, className)}
+		{...restProps}
+	>
 		{@render children?.()}
 	</div>
 {/if}

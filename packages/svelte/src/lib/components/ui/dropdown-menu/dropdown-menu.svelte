@@ -20,7 +20,9 @@
 	// it: its own `dir`, else the trigger's surroundings, else the app's.
 	const direction = $derived.by(() => {
 		if (dir) return dir;
-		const own = open && trigger?.closest("[dir]")?.getAttribute("dir");
+		// Looked up again at each opening, and kept while the menu fades out.
+		void open;
+		const own = trigger?.closest("[dir]")?.getAttribute("dir");
 		return own === "rtl" || own === "ltr" ? own : aurora.dir;
 	});
 </script>

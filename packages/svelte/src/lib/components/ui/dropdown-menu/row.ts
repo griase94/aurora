@@ -36,6 +36,16 @@ export const rowIds = (uid: string) => ({
 });
 
 /**
+ * A row that is off and says why (`disabled` with a `description`) stays
+ * within reach of the arrow keys and the typeahead, so the reason is heard.
+ * bits-ui skips every row it disables itself: such a row is not disabled
+ * there, carries these attributes and does nothing when chosen.
+ */
+export const LOCKED = { "aria-disabled": "true", "data-locked": "" } as const;
+/** `onSelect` of a locked row: nothing is chosen and the menu stays open. */
+export const refuse = (event: Event): void => event.preventDefault();
+
+/**
  * The row's name, description and keys. With a second line the name is the
  * label alone; what the caller names itself stays.
  */
