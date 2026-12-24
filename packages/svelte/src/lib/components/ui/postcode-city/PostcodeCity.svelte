@@ -26,9 +26,9 @@
 		idPrefix: string;
 		/** The postcode's country (`DE` by default); it sets the postcode's length and mask. */
 		country?: PostcodeCountry;
-		/** `$bindable`: the PLZ digits. */
+		/** `$bindable`: the postcode digits. */
 		postcode?: string;
-		/** `$bindable`: the Ort. */
+		/** `$bindable`: the town. */
 		city?: string;
 		/** The `name` of the postcode input in a form post. */
 		postcodeName?: string;
@@ -41,26 +41,26 @@
 		/** e.g. 'billing' → `billing postal-code` / `billing address-level2`. */
 		autocompleteSection?: string;
 		/**
-		 * Towns for a complete PLZ. Product data; core ships none (see
+		 * Towns for a complete postcode. Product data; core ships none (see
 		 * resolver.ts). May arrive later (a lazy chunk): the field looks up
 		 * the code that stands there as soon as it does.
 		 */
 		resolvePostcode?: ResolvePostcode;
-		/** Called once on the first focus of the PLZ: start loading the data here (a lazy chunk). */
+		/** Called once on the first focus of the postcode: start loading the data here (a lazy chunk). */
 		prepare?: () => void;
 		/** Overrides the two field labels, `postcode` and `city`. */
 		labels?: { postcode?: string; city?: string };
-		/** An example per half while it is empty (`z. B. 80331`, `z. B. München`), as every other field of a form shows one. */
+		/** An example per half while it is empty (“e.g. 80331”, “e.g. München”), as every other field of a form shows one. */
 		placeholders?: { postcode?: string; city?: string };
 		/** Shown in the shared line while neither half has something to say. */
 		hints?: { postcode?: string; city?: string };
 		/** Server / form errors per half: shown at once, gone on the next edit of that half. */
 		errors?: { postcode?: string; city?: string };
-		/** How a postcode's towns fill the Ort: `single` (`fill` writes a sole town into an empty Ort, `offer` shows it as a chip), `several` (`chips`, `list` or `fill-first`) and `chipLimit` (default 4). */
+		/** What a postcode's towns do to the town field: `single` (`fill` writes a sole town into an empty town field, `offer` shows it as a chip), `several` (`chips`, `list` or `fill-first`) and `chipLimit` (default 4). */
 		derivation?: DerivationOptions;
 		/** Per half; default `next` for both (pass `{ city: 'done' }` when the pair ends the form). */
 		enterkeyhint?: { postcode?: EnterKeyHint; city?: EnterKeyHint };
-		/** Where the PLZ field shows the charge (the pair registers its readiness on the PLZ; the ring stays the PLZ's own progress at rest). */
+		/** Where the postcode field shows the charge (the pair registers its readiness on the postcode; the ring stays the postcode's own progress at rest). */
 		fieldCharge?: FieldCharge;
 		/** How an impossible character is refused: `escalate` (default), `pop` or `tint`. */
 		refusal?: RefusalMode;
@@ -69,24 +69,24 @@
 		 * @studio
 		 */
 		problemLook?: ProblemLook;
-		/** Whether „Neue PLZ – X übernehmen?“ gets the mismatch's „Nein, passt so“ × (default off). */
+		/** Whether “New postcode: use X?” gets the mismatch's “No, keep it” × (default off). */
 		offerDismiss?: boolean;
 		/**
-		 * The mismatch question's „?": on the one-town sentence only, on both forms, or on neither (default `POSTCODE_ASK_MARK`).
+		 * The mismatch question's “?”: on the one-town sentence only, on both forms, or on neither (default `POSTCODE_ASK_MARK`).
 		 * @studio
 		 */
 		askMark?: PostcodeAskMark;
 		/** When problems show: after a short pause (default) or on leave only (`problemAtRest: false`). */
 		timing?: Partial<TimingOptions>;
-		/** PostcodeCity strings (German default, English pack; per key). */
+		/** The pair's own strings, per key; the rest come from the language of AuroraContext. */
 		messages?: Partial<PostcodeMessages>;
 		/** The foundation's shared strings (ok, required, …). */
 		fieldMessages?: Partial<SmartFieldMessages>;
 		/**
-		 * A stored PLZ wears the quiet check at rest (default). Off: the pair says
-		 * nothing about what it was handed, neither the check nor „Die PLZ kennen
-		 * wir (noch) nicht" nor whether the two halves fit, until the person edits
-		 * the PLZ or the Ort. For an edit dialog, as its other stored values.
+		 * A stored postcode wears the quiet check at rest (default). Off: the pair says
+		 * nothing about what it was handed, neither the check nor “This postcode
+		 * isn't in the list yet” nor whether the two halves fit, until the person edits
+		 * the postcode or the town. For an edit dialog, as its other stored values.
 		 */
 		seededCheck?: boolean;
 		/** Called whenever the field's state changes: its value, what the engine made of it and any problem. */

@@ -45,7 +45,7 @@
 		importLine: IMPORT_LINE,
 		status: "unverified",
 		purpose:
-			"Accept a calendar date by typing or picking, in one mask with one parser and one set of sentences. It comes at form size or beside a Betrag in an entry form.",
+			"Accept a calendar date by typing or picking, in one mask with one parser and one set of sentences. It comes at form size or beside an amount in an entry form.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/date-field/DateField.svelte",
 		anatomy: [

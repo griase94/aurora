@@ -51,7 +51,7 @@ only occur inside this head: `SearchMode` (the title bar's search mode),
 state band in one anatomy, and the order hero → KPI → tools → list is written
 once here instead of once per route (`ListHead.svelte:294`).
 
-**No** — on a detail page, in a form, in the Einstellungen. They never had a
+**No** — on a detail page, in a form, on a settings page. They never had a
 toolbar row; for them `PageHeader` is the half that is left
 (an application's page header).
 
@@ -65,6 +65,10 @@ only one; eyebrow, meta, primary, KPI and tools lay out as before, and the ⋯
 menu is named by the list family's `moreActionsUntitled` (English default "More
 actions") instead of carrying the title. On a phone the head then keeps no 44px
 title line when no tool or square primary sits on it.
+
+**Also called**
+
+- index page, toolbar, collection screen, overview screen
 
 <Canvas of={Stories.OwnHeader} sourceState="none" withToolbar={false} />
 

@@ -39,8 +39,8 @@
 		/** `$bindable` ISO `YYYY-MM-DD`; empty string means no (valid) value. */
 		value?: string;
 		/**
-		 * The day „today" is, ISO. Default: the app's today from AuroraContext
-		 * (the reference app counts in Europe/Berlin), the same day the
+		 * The day “today” is, ISO. Default: the app's today from AuroraContext
+		 * (counted in the app's time zone), the same day the
 		 * mask, the calendar and the server count from; never the device's.
 		 * Year inference, words, arrows, bounds and the quick chips all count
 		 * from it.
@@ -82,11 +82,11 @@
 		/**
 		 * `field` = the 44 px form canon, `row` = the toolbar canon, `pair` = the
 		 * field grammar at the hero shell's 56 px, for a date that shares a row
-		 * with a Betrag (compact only; DateField's `size="hero"` default).
+		 * with an amount (compact only; DateField's `size="hero"` default).
 		 */
 		size?: 'field' | 'row' | 'pair';
 		/**
-		 * `hero`: the Betrag's figure twin (hero-field-class.ts): the calendar
+		 * `hero`: the amount's figure twin (hero-field-class.ts): the calendar
 		 * glyph leading, the date a bold right-aligned figure (DateField's
 		 * `heroAnatomy="figure"`).
 		 */
@@ -111,10 +111,10 @@
 		/**
 		 * The phone keyboard. `numeric` (default): the keypad; words come from the
 		 * quick chips. `text`: the text keyboard, so words can be typed. `switch`:
-		 * the keypad plus an in-field „Abc" key.
+		 * the keypad plus an in-field “Abc” key.
 		 */
 		keyboard?: 'numeric' | 'text' | 'switch';
-		/** Where „loads up" shows in the field (they combine): ring (default), edge, both, none. */
+		/** Where “loads up” shows in the field (they combine): ring (default), edge, both, none. */
 		fieldCharge?: FieldCharge;
 		/** How the field says no (C escalate default, B pop, A tint). */
 		refusal?: RefusalMode;

@@ -17,7 +17,7 @@
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
 		status: "stable",
-		purpose: "The one chip primitive: a status in a Tone, a classification, a Kennung or a count, two sizes, all from tokens.",
+		purpose: "The one chip primitive: a status in a Tone, a classification, a record's number or a count, two sizes, all from tokens.",
 		source: "packages/svelte/src/lib/components/ui/status-pill/StatusPill.svelte",
 		lineage: "kit-original",
 		anatomy: [

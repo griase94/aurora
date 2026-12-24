@@ -10,7 +10,7 @@
 
 	export interface CountBadgeProps {
 		/**
-		 * The number, grouped in AuroraContext's locale ("1,701"; de-DE „1.701“),
+		 * The number, grouped in AuroraContext's locale ("1,701"; de-DE “1.701”),
 		 * or a string rendered verbatim — cap it at the callsite if you need "99+".
 		 */
 		count: number | string;

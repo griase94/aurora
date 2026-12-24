@@ -17,7 +17,7 @@
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
 		status: "stable",
-		purpose: "Named views, the main shortcut for rare board users: tabs above the query row, „geändert“ once edited.",
+		purpose: "Named views, the main shortcut for people who come rarely: tabs above the query row, “changed” once edited.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/list-query/ViewTabs.svelte",
 		anatomy: [

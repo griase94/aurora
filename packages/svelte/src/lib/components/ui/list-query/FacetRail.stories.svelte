@@ -13,7 +13,7 @@
 	const kit: KitParameters = {
 		importLine: IMPORT_LINE,
 		status: "stable",
-		purpose: "Every facet open at once in the ultrawide's rail, so the spare width becomes the board user's filter panel.",
+		purpose: "Every facet open at once in the ultrawide's rail, so the spare width becomes the filter panel.",
 		lineage: "kit-original",
 		source: "packages/svelte/src/lib/components/ui/list-query/FacetRail.svelte",
 		anatomy: [
