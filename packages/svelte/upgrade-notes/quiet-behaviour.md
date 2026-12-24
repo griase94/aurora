@@ -7,7 +7,7 @@
   `[data-focus-fallback]`, else to `main`. The pill's accessible name comes from the status family's
   new `offlineDetails`.
 - A form reset brings an OptionGrid back to the value it had at mount.
-- A held Backspace or Delete removes one filter chip, not the whole row.
+- A held Backspace, Delete or Enter removes one filter chip, not the whole row.
 - Find: `grep -rnE "<CopyField|<OptionGrid|<ConnectionStatus|StatusMessages" src`, and in tests
   `grep -rn "switch" tests`.
 - Do: pass both arguments on, `onCopied={(label, button) => announcer?.announce(label, button)}`, or
