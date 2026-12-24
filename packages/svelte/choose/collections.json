@@ -9,14 +9,14 @@
     "rows",
     "records",
     "history",
+    "progress",
+    "quota",
+    "breakdown",
     "details",
     "key value",
     "figures",
     "kpi",
-    "feed",
-    "progress",
-    "quota",
-    "breakdown"
+    "feed"
   ],
   "questions": [
     {
@@ -25,9 +25,9 @@
       "answers": {
         "records": "records of one kind: members, invoices, projects",
         "facts": "labelled values about one record",
-        "history": "what happened, in order of time",
         "share": "how much of one whole is reached, used up or left",
         "split": "how one whole divides into a few parts",
+        "history": "what happened, in order of time",
         "needed": "what is still needed before an act, each with a place to fix it",
         "figures": "a few figures that together describe a situation"
       }
@@ -60,16 +60,6 @@
       "why": "Key and value on one ruler; it shows and does not change. Editable values are fields."
     },
     {
-      "when": { "shows": "history" },
-      "use": "Timeline",
-      "why": "A timeline claims an order; the dots carry state."
-    },
-    {
-      "when": { "shows": "needed" },
-      "use": "Checklist",
-      "why": "Read-only rows that name each gap and link to where it is closed."
-    },
-    {
       "when": { "shows": "share" },
       "use": "Meter",
       "note": "`meaning=\"limit\"` where full is the end of what is allowed: it warns before.",
@@ -80,6 +70,16 @@
       "use": "StackedMeter",
       "note": "`legend=\"list\"` where the parts carry a card alone.",
       "why": "One bar shows the parts as one sum, and the legend names each with its value."
+    },
+    {
+      "when": { "shows": "history" },
+      "use": "Timeline",
+      "why": "A timeline claims an order; the dots carry state."
+    },
+    {
+      "when": { "shows": "needed" },
+      "use": "Checklist",
+      "why": "Read-only rows that name each gap and link to where it is closed."
     },
     {
       "when": { "shows": "figures", "count": { "max": 1 } },
