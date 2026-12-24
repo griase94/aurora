@@ -89,6 +89,7 @@
 	import { cn } from "../../../utils.js";
 	import { commonMessages } from "../_shared/common-messages.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { LONG_WORDS } from "../_shared/long-words.js";
 	import { toneGlyph, toneIcon, toneVar } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
@@ -96,7 +97,7 @@
 	import MeterHead from "./MeterHead.svelte";
 	import { METER_FILL } from "./meter-looks.js";
 	import { drawable, measure, percentOf, snap, warnShare } from "./meter-math.js";
-	import { allFigure, around, decimalOf, LONG_WORDS, textOf, type ReadoutParts } from "./readout.js";
+	import { allFigure, around, decimalOf, textOf, type ReadoutParts } from "./readout.js";
 
 	let {
 		ref = $bindable(null),

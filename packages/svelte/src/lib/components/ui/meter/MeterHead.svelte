@@ -1,10 +1,11 @@
 <!-- @kit-internal: the label and the readout Meter and StackedMeter share. -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
+	import { LONG_WORDS } from "../_shared/long-words.js";
 	import type { ToneGlyph } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { splitMinor } from "../stat-card/split-minor.js";
-	import { LONG_WORDS, type ReadoutParts } from "./readout.js";
+	import type { ReadoutParts } from "./readout.js";
 
 	interface Props {
 		/** The label's id: the bar and the legend are named by it. */

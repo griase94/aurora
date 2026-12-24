@@ -81,13 +81,14 @@
 	 */
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
+	import { LONG_WORDS } from "../_shared/long-words.js";
 	import { toneVar } from "../_shared/tone.js";
 	import { Skeleton } from "../skeleton/index.js";
 	import { statusMessages } from "../skeleton/messages.js";
 	import { meterMessages } from "./messages.js";
 	import MeterHead from "./MeterHead.svelte";
 	import { drawable, inkStep, roundShares, snap } from "./meter-math.js";
-	import { allFigure, around, decimalOf, LONG_WORDS } from "./readout.js";
+	import { allFigure, around, decimalOf } from "./readout.js";
 
 	let {
 		ref = $bindable(null),
