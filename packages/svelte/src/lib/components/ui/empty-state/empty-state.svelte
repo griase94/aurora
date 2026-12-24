@@ -189,6 +189,7 @@
 	import SearchX from "@lucide/svelte/icons/search-x";
 	import Sparkles from "@lucide/svelte/icons/sparkles";
 	import { Button } from "../button/index.js";
+	import { BUTTON_FIT_ANY_SIZE } from "../button/fit-any-size.js";
 
 	let {
 		ref = $bindable(null),
@@ -308,7 +309,7 @@
 			this={`h${headingLevel}`}
 			data-slot="empty-state-title"
 			class={cn(
-				"text-balance text-ink-900",
+				"max-w-full text-balance [overflow-wrap:anywhere] text-ink-900",
 				size === "page" ? "text-title-s font-semibold" : "text-body font-medium",
 			)}
 		>
@@ -320,10 +321,10 @@
 			data-slot="empty-state-description"
 			class={cn(
 				// No hyphens-auto: short centred copy broke „wer-den". text-pretty
-				// keeps the last line from being one word; break-words still lets a
-				// compound longer than the column (Zuwendungsbestätigung in a narrow
-				// card) wrap instead of overflowing.
-				"max-w-[52ch] text-pretty break-words text-ink-500",
+				// keeps the last line from being one word. A centred child is as
+				// wide as its longest word, so the column caps it, and a compound
+				// or a search term longer than the column breaks.
+				"max-w-[min(52ch,100%)] text-pretty [overflow-wrap:anywhere] text-ink-500",
 				size === "page" ? "text-body" : "text-meta",
 			)}
 		>
@@ -335,7 +336,7 @@
 			data-testid="empty-state-cta"
 			data-slot="empty-state-cta"
 			{@attach handOffFocus()}
-			class={cn("flex max-w-full flex-wrap items-center justify-center gap-2", size === "page" ? "mt-3" : "mt-2")}
+			class={cn("flex max-w-full flex-wrap items-center justify-center gap-2", BUTTON_FIT_ANY_SIZE, size === "page" ? "mt-3" : "mt-2")}
 		>
 			{#if actionSnippet}
 				{@render actionSnippet()}
