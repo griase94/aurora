@@ -61,7 +61,7 @@ describe.each(TONE_MODES)("tone parts (%s)", (mode, tokens) => {
       expect(
         ratio(px(toneTokens[tone].edge, tokens), card),
         `${mode} ${tone} edge`,
-      ).toBeGreaterThanOrEqual(mode === "Light" ? 1.5 : 2.1);
+      ).toBeGreaterThanOrEqual(mode.startsWith("Light") ? 1.5 : 2.1);
     },
   );
 

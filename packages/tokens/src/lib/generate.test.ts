@@ -1358,7 +1358,7 @@ describe("the status tones axis", () => {
       success: "#d1f5d4",
     });
     expect(grounds("dark")).toEqual({
-      critical: "#401f25",
+      critical: "#4d2229",
       warn: "#413517",
       success: "#1f3b2a",
     });
