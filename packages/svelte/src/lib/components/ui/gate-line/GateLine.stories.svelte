@@ -59,7 +59,7 @@
 		importLine: IMPORT_LINE,
 		status: "stable",
 		purpose:
-			"The Beleg-or-waiver gate: two ways through one obligation, one body, and a readout that names what is still missing.",
+			"The receipt-or-reason gate: two ways through one obligation, one body, and a readout that names what is still missing.",
 		source: "packages/svelte/src/lib/components/ui/gate-line/GateLine.svelte",
 		lineage: "kit-original",
 		anatomy: [
