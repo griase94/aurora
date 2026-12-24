@@ -7,10 +7,15 @@ description: >-
 # Building screens with Aurora
 
 Aurora is the app's design system. A screen is done when it is made of Aurora parts used the
-way the library means them, and it holds at 320 px and at 1440 px. This skill gives the screen
-rules; the component APIs are in the package. Look them up, never guess a prop.
+way the library means them, and it holds at 320 px, at 1440 px and in a very wide window. This
+skill gives the screen rules; the component APIs are in the package. Look them up, never guess
+a prop.
 
 ## Before you write markup
+
+A new screen, or one somebody rejected, starts with a few lines of words: whose question it answers,
+in which order, the one act, its states. A rework of a whole screen starts with a critique of what is there
+(`aurora-reviewing-screens`); its findings are the list. Arrange the phone first, as a layout of its own.
 
 1. **Read the package's own notes once per task:** `node_modules/@aurora/svelte/AGENTS.md`
    (imports, styles, the API charter in short).
@@ -28,11 +33,10 @@ rules; the component APIs are in the package. Look them up, never guess a prop.
    decision table of the matching family and the nearest components with when to use them.
    Answer the table's questions and take the first row that fits; a question the task does
    not answer is a question for the person, in the table's words.
-   `pnpm exec aurora-skills component <Name>` prints one component's card: use when, not
-   for, instead, what to ask first. Props and variants are in
-   `node_modules/@aurora/svelte/kit.json`, the exact types in
-   `node_modules/@aurora/svelte/dist/**/*.d.ts`; the pages `kit.json` links to are on
-   Aurora's docs site, not in the package.
+   `pnpm exec aurora-skills component <Name>` prints one component's card: its import, use
+   when, not for, instead, what to ask first, every prop with the values it takes, and an
+   example. Read it before you write the tag, for each component you use. The exact types are
+   in `node_modules/@aurora/svelte/dist/**/*.d.ts`.
 4. **Import only through entries:** `@aurora/svelte/<family>`, never a deep path or a
    `.svelte` file. A part the catalogue does not have is built from tokens and Aurora's
    utilities in the app; whether the library should have it is decided under "When the
@@ -66,6 +70,8 @@ Three rules hold everywhere:
 - **Tokens, not values.** Colours, radii, spacing, durations and control heights come from
   Aurora's tokens and size props (`size="sm|md|lg"`), never a hex value, a pixel height or a
   hand-written duration: tokens follow the app's brand, density and dark mode; values do not.
+  Current colour tokens start with `--au-` (quiet text is `--au-ink-3`); the stylesheets also
+  carry old names without it, such as `--muted-foreground`, and `check-screen` names the new one.
   A screen that should look different (calmer, denser, another colour) changes a setting,
   not a value: the skill `aurora-theming`.
 - **Words come from the app.** Visible text, labels and `aria-label`s are the app's copy, in
@@ -130,6 +136,13 @@ done: hand back the list below as "not verified", never as passed.
   what is open; touch targets at least 44 px on a phone;
 - every state of the screen rendered once: loading, empty, filtered to nothing, error, long
   content, a pending save, a refused save.
+
+Before the screen goes to the person who decides on it, or the change is handed over, someone who
+did not build it looks at the pictures (390, 1440 and 3440 px, Light and Dark) with the skill
+`aurora-reviewing-screens`: a fresh agent that gets them, the list of changed files and one
+sentence on what a person does here, not your reasons. Once per change, not after every edit, and
+not when no picture changed. When you can start no agent and nobody else is there, say in the
+hand-back that nobody else looked.
 
 ## Sources
 
