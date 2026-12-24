@@ -202,9 +202,9 @@ To keep a dialog open (unsaved changes), call `preventDefault()` in
 `onEscapeKeydown` or `onInteractOutside`, or bind `open` with a function binding.
 
 **The press that opens it ends there.** The second tap of a double tap, the
-second click of a double click and an Enter still held belong to the opener:
-they neither press what stands under them now nor close the dialog. A press
-elsewhere works at once. Sheet and BottomSheet do the same.
+second click of a double click and an Enter or Space still held belong to the
+opener: they neither press a button that now stands under them nor close the
+dialog. A press elsewhere works at once. Sheet and BottomSheet do the same.
 
 ## 05 States
 

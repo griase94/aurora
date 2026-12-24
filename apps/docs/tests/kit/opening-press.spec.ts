@@ -10,6 +10,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 const CONFIRM = "components-overlays-confirmdialog--playground";
 const DIALOG = "components-overlays-dialog--playground";
+const SHEET = "components-overlays-sheet--playground";
 const SURFACE = '[data-slot="dialog-content"]';
 
 /** What the page notes of each press. */
@@ -80,9 +81,12 @@ test.describe("with a finger", () => {
     };
     let hit = await doubleTap();
     // On a busy machine the second tap may come later than a double tap's
-    // does: then it answers, the dialog closes, and the gesture is made again.
+    // does: the question goes and the gesture is made again.
     for (let i = 0; i < 3 && hit.gap > 450; i++) {
-      await expect(surface).toHaveCount(0);
+      await expect(async () => {
+        if (await surface.count()) await page.keyboard.press("Escape");
+        expect(await surface.count()).toBe(0);
+      }).toPass();
       hit = await doubleTap();
     }
     expect(hit.gap).toBeLessThan(450);
@@ -97,29 +101,33 @@ test.describe("with a finger", () => {
   });
 });
 
-test("a double click on the opener leaves the dialog open; the scrim closes it later", async ({
-  page,
-}) => {
-  await open(page, DIALOG);
-  const surface = page.locator(SURFACE);
-  const box = (await page
-    .getByRole("button", { name: "Create customer" })
-    .boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down({ clickCount: 1 });
-  await page.mouse.up({ clickCount: 1 });
-  await surface.waitFor();
-  // The dialog listens for presses outside a moment after it opened.
-  await page.waitForTimeout(100);
-  await page.mouse.down({ clickCount: 2 });
-  await page.mouse.up({ clickCount: 2 });
-  await page.waitForTimeout(400);
-  await expect(surface).toBeVisible();
+for (const [part, story, opener, slot] of [
+  ["dialog", DIALOG, "Create customer", SURFACE],
+  ["sheet", SHEET, "Filter", '[data-slot="sheet-content"]'],
+] as const)
+  test(`a double click on the opener leaves the ${part} open; the scrim closes it later`, async ({
+    page,
+  }) => {
+    await open(page, story);
+    const surface = page.locator(slot);
+    const box = (await page
+      .getByRole("button", { name: opener, exact: true })
+      .boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down({ clickCount: 1 });
+    await page.mouse.up({ clickCount: 1 });
+    await surface.waitFor();
+    // The surface listens for presses outside a moment after it opened.
+    await page.waitForTimeout(100);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.waitForTimeout(400);
+    await expect(surface).toBeVisible();
 
-  await page.mouse.down({ clickCount: 1 });
-  await page.mouse.up({ clickCount: 1 });
-  await expect(surface).toHaveCount(0);
-});
+    await page.mouse.down({ clickCount: 1 });
+    await page.mouse.up({ clickCount: 1 });
+    await expect(surface).toHaveCount(0);
+  });
 
 test("an Enter held down opens the question and presses nothing in it", async ({
   page,
