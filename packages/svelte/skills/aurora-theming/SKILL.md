@@ -73,23 +73,21 @@ contrast no longer gets it there.
 
 ## 3. Set it
 
-- **Whole app: a look axis and the brand** go on `<html>` in `src/app.html`, where the
-  brand attribute sits (`data-aurora-brand`, or `data-theme` in an app set up before that
-  name; both count). Dialogs, sheets and menus render into `<body>`, outside every
-  component, so an axis set further in (on `AuroraRoot`, on a layout's wrapper) never
-  reaches them:
+- **Whole app: the brand, the mode and a look axis** go on `<html>` in `src/app.html`, on
+  one element: the mode switches the colours only where the brand attribute stands beside
+  it (`data-aurora-brand`; `data-theme` in an older app counts too). Dialogs, sheets and
+  menus render into `<body>`, so what is set further in never reaches them:
 
   ```html
-  <html data-aurora-brand="aurora" data-aurora-edges="quiet">
-    …
-  </html>
+  <html data-aurora-brand="aurora" data-aurora-mode="system"></html>
   ```
 
-- **Whole app: density and mode** in an app with `AuroraRoot` are its `density` and `mode`
-  props. The root writes on its element what you name and hands it to dialogs and sheets,
-  which render outside it: a density that stands on `<html>` alone reaches the page and not
-  them. An app without `AuroraRoot` writes the attributes on `<html>` and gives
-  `provideAurora` the same `density`.
+  An app with `AuroraRoot` names the same `mode` there too, for the toasts; that prop alone
+  does not switch the page.
+
+- **Whole app: the density** is the `density` prop of `AuroraRoot`, which writes it on its
+  element and hands it to dialogs and sheets: on `<html>` alone it reaches the page and not
+  them. Without `AuroraRoot` it goes on `<html>` and into `provideAurora`.
 - **One part.** The attribute on that part's own element. `Table`, `Fieldset` and the
   content of a dialog or sheet take `density` as a prop. An overlay opened from the part
   renders outside it: give its content the attribute too.

@@ -62,6 +62,9 @@ export default {
       `<form><div class="form-rows grid"><DateField name="day" class="w-44" /><div class="flex"><div class="flex-1"><Input name="note" /></div></div></div></form>`,
       // a page in two columns: the row it stands in is its own
       `<div class="flex"><main class="flex-1"><form class="form-rows"><div class="flex flex-col"><DateField name="day" class="w-44" /></div></form></main></div>`,
+      // a row in wide windows, a stack on a phone: there it stands narrow and alone (`sm:w-24` does it)
+      `<form><div class="flex flex-col sm:flex-row"><Input name="no" class="w-24" /><Input name="street" class="flex-1" /></div></form>`,
+      `<form><div class="grid grid-cols-1"><Input name="no" class="w-24" /></div></form>`,
       `<Sheet.Content><section><div class="w-40"><DateField name="due" /></div></section></Sheet.Content>`,
     ],
     good: [
@@ -69,6 +72,7 @@ export default {
       `<form><Input name="note" class="w-full" /></form>`,
       // narrow in wide windows only
       `<form><DateField name="day" class="w-full md:w-44" /></form>`,
+      `<form><div class="flex flex-col sm:flex-row"><Input name="no" class="sm:w-24" /><Input name="street" class="flex-1" /></div></form>`,
       // two short ones share a row
       `<form><div class="grid grid-cols-2 gap-4"><DateField name="from" /><DateField name="to" /></div></form>`,
       // a width to start from, and it grows: a wide card holds all in one line
@@ -110,7 +114,7 @@ export default {
         .pop();
       if (!row) return false;
       const layout = classOf(row.tag);
-      if (/(?:^|[\s"'`{(])grid-cols-/.test(layout)) return true;
+      if (/(?:^|[\s"'`{(])grid-cols-(?!1(?![\w.[-]))/.test(layout)) return true;
       if (!FLEX_ROW.test(layout) || /\bflex-col\b/.test(layout)) return false;
       const inside = all.filter((t) => holds(row, t.index));
       return inside

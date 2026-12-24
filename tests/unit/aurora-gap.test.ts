@@ -510,7 +510,10 @@ describe("gap new and gap check", () => {
 
   it("the example of the reference is a whole request", async () => {
     const root = app();
-    const text = readFileSync(join(SKILL, "references/record.md"), "utf8");
+    const text = readFileSync(
+      "packages/svelte/skills/aurora-reporting-gaps/references/record.md",
+      "utf8",
+    );
     const example = /```json\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
     write(root, "example.json", example);
     expect(
@@ -524,7 +527,8 @@ describe("gap new and gap check", () => {
       ]),
       said(),
     ).toBe(0);
-    expect(output.filter((l) => l.includes("public."))).toEqual([]);
+    // a problem starts with the slug
+    expect(output.filter((l) => l.startsWith(`${SLUG}: `))).toEqual([]);
   });
 
   it("accepts a layer nobody is sure of", async () => {
@@ -545,6 +549,8 @@ describe("gap new and gap check", () => {
 
   it("proposes private terms from the app and adds them once", async () => {
     const root = app();
+    // called like the library itself: no word of the app's, catalogue or not
+    mkdirSync(join(root, "src/routes/aurora"), { recursive: true });
     // "invoices" is a word of the catalogue, "clients" only a part of one.
     const says = { components: [{ job: "A list of Invoices, subclients." }] };
     write(
@@ -553,6 +559,10 @@ describe("gap new and gap check", () => {
       JSON.stringify(says),
     );
     await run(root, ["terms", "--seed", "--write"]);
+    // what it leaves out is said: only a person knows whether it names them
+    expect(output.filter((l) => l.startsWith("# left out"))).toEqual([
+      expect.stringContaining(": invoices. Add one to"),
+    ]);
     await run(root, ["terms", "--seed", "--write"]);
     const lines = readFileSync(
       join(root, ".aurora/private-terms.txt"),

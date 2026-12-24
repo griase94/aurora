@@ -51,7 +51,7 @@ own words. It reads:
 | `file.…`         | What it is                                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tags("A", "B")` | the tags of these names, or every tag: `index`, `name`, `tag` (its whole text), `classes` (without variants such as `hover:`), `body` (up to its closing tag) |
-| `styles`         | the rule blocks of a stylesheet or of `<style>`: `index`, `body`                                                                                              |
+| `styles`         | the rule blocks of a stylesheet or of `<style>`: `index`, `body` (its own declarations; a nested rule is a block of its own)                                  |
 | `code`           | the text without any comment, for a search of your own; `markup` still has those at the end of a line                                                         |
 | `text`, `path`   | the file as it is; `kind` says which of the three it is                                                                                                       |
 

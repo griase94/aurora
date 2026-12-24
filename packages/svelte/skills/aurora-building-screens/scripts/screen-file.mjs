@@ -17,7 +17,7 @@
  * @property {string} markup without HTML comments, those of a stylesheet and whole-line or block script comments
  * @property {string} code without any comment, those at the end of a line included
  * @property {(...names: string[]) => Tag[]} tags the tags of these names, or every tag
- * @property {Block[]} styles the innermost rule blocks of a stylesheet or of `<style>`
+ * @property {Block[]} styles the rule blocks of a stylesheet or of `<style>`, each with its own declarations: a block inside it is blanked
  * @property {OldNames | null} oldNames the old token names of the installed package, if it has the list
  */
 
@@ -155,12 +155,41 @@ const VOID = new Set(
   "area base br col embed hr img input link meta source track wbr".split(" "),
 );
 
-/** The innermost rule blocks `{ … }` of plain CSS text that starts at `offset`. */
+/**
+ * The rule blocks `{ … }` of plain CSS text that starts at `offset`, in the
+ * order they open. A nested one is a block of its own, and blank in the body of
+ * the one around it, its selector included.
+ */
 function cssBlocks(/** @type {string} */ css, offset = 0) {
-  return [...css.matchAll(/\{([^{}]*)\}/g)].map((m) => ({
-    index: offset + m.index,
-    body: m[1] ?? "",
-  }));
+  /** @type {Block[]} */
+  const blocks = [];
+  /** @type {{ at: number, from: number, body: string }[]} */
+  const open = [];
+  // where the body of the innermost open block has been copied up to
+  let kept = 0;
+  let statement = 0;
+  for (const { 0: c, index } of css.matchAll(/[{};]/g)) {
+    const around = open[open.length - 1];
+    if (c === "{") {
+      if (around)
+        around.body +=
+          css.slice(kept, Math.max(kept, statement)) +
+          blank(css.slice(Math.max(kept, statement), index + 1));
+      open.push({ at: index, from: index + 1, body: "" });
+      kept = index + 1;
+    } else if (c === "}" && around) {
+      open.pop();
+      blocks.push({
+        index: offset + around.at,
+        body: around.body + css.slice(kept, index),
+      });
+      const outer = open[open.length - 1];
+      if (outer) outer.body += blank(css.slice(around.from, index + 1));
+      kept = index + 1;
+    }
+    statement = index + 1;
+  }
+  return blocks.sort((a, b) => a.index - b.index);
 }
 
 /**

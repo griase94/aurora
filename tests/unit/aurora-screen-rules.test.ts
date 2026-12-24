@@ -89,6 +89,19 @@ describe("the shipped screen rules", () => {
 });
 
 describe("the file a rule reads", () => {
+  it("a style block has its own declarations, before and after a nested rule", () => {
+    const css =
+      "@layer a {\n  .bar { color: red; &:hover { top: 0 } left: 0 }\n}";
+    const { styles } = readScreen(css, "a.css");
+    expect(styles.map(({ body }) => body.split(/\s+/).filter(Boolean))).toEqual(
+      [[], ["color:", "red;", "left:", "0"], ["top:", "0"]],
+    );
+    for (const { index, body } of styles) {
+      expect(css[index]).toBe("{");
+      expect(css[index + 1 + body.length]).toBe("}");
+    }
+  });
+
   const read = (text: string) =>
     readScreen(text, "Page.svelte")
       .tags()
@@ -365,7 +378,7 @@ describe("an app's own screen rules", () => {
   });
 
   it("--json says the same to a script, and nothing else on the way", async () => {
-    const root = app("<h1></h1>\n<table></table>\n", {
+    const root = app("<NoResults {query} />\n<table></table>\n", {
       "plain-table.mjs": rule("plain-table"),
       "torn.mjs": "export default {",
     });

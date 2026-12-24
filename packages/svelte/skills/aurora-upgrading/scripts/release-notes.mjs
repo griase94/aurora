@@ -65,7 +65,7 @@ const HARMLESS = [
  * missing one an upgrade.
  */
 function breaking(/** @type {string} */ line) {
-  const sentences = line.split(/(?<=[.;!?])\s+/);
+  const sentences = line.split(/(?<=[.!?])\s+/);
   const at = sentences.findIndex((s) =>
     /\bbreak(?:s|ing)?\b/i.test(
       HARMLESS.reduce(
@@ -200,7 +200,7 @@ export function repoFromPackage(cwd = process.cwd()) {
 
 /** Where the changes stand when the releases cannot be read. */
 const WITHOUT =
-  "Without it: references/known-changes.md of the skill aurora-upgrading has an entry per change, for every version up to the installed one.";
+  "Without it: references/known-changes.md of the skill aurora-upgrading has the changes that need a look, for every version up to the installed one.";
 
 /** @param {string[]} args */
 const gh = (args) =>

@@ -4,6 +4,7 @@ const TRANSLUCENT =
 /** A full-cover layer (a scrim, an overlay) or an inert one is not a pinned region. */
 const NOT_A_REGION = /^(inset-0|pointer-events-none)$/;
 const PINNED = /position\s*:\s*(sticky|fixed)/;
+const COVER = /(?:^|[\s;])inset\s*:\s*0(?:px)?\s*(?:;|$)/;
 const SEE_THROUGH =
   /backdrop-filter\s*:\s*(?!none)|background(?:-color)?\s*:[^;]*(?:rgba\([^)]*,\s*0?\.\d+\)|\/\s*(?:0?\.\d+|\d{1,2}%)\s*\)|\btransparent\b)/;
 
@@ -25,6 +26,11 @@ export default {
         path: "a.css",
         text: ".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }",
       },
+      // its own declarations count beside a nested rule
+      {
+        path: "a.css",
+        text: ".bar { position: sticky; background: transparent; &:hover { color: inherit; } }",
+      },
     ],
     good: [
       '<div class="sticky top-0 bg-card">x</div>',
@@ -33,6 +39,14 @@ export default {
       {
         path: "a.css",
         text: ".bar { position: sticky; background: var(--au-surface); }",
+      },
+      {
+        path: "a.css",
+        text: ".bar { position: sticky; .scrim { background: transparent; } top: 0; }",
+      },
+      {
+        path: "a.css",
+        text: ".scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); }",
       },
     ],
   },
@@ -46,7 +60,8 @@ export default {
           classes.some((c) => TRANSLUCENT.test(c)),
       );
     const blocks = file.styles.filter(
-      ({ body }) => PINNED.test(body) && SEE_THROUGH.test(body),
+      ({ body }) =>
+        PINNED.test(body) && SEE_THROUGH.test(body) && !COVER.test(body),
     );
     return [...tags, ...blocks].map(({ index }) => ({ index }));
   },

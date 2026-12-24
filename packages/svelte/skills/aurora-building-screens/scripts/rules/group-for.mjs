@@ -2,7 +2,24 @@
  * `FieldGroup` names its control by id: `for` on the group, the same `id` on
  * the control. Without it the label belongs to nothing: a press on it does not
  * reach the field, and a screen reader reads a field without a name.
+ *
+ * It speaks only where the text settles it: every part inside is an element or
+ * one of Aurora's own, and none has the id. A part of the app's own may carry
+ * the id itself.
  */
+const AURORA = new Set(
+  (
+    "Input Textarea Select Select.Root Select.Trigger SelectTrigger Combobox " +
+    "Checkbox Switch RadioGroup SmartField EmailField IbanField MoneyField " +
+    "NumberField DateField Button Label Badge"
+  ).split(" "),
+);
+/** An attribute that hands an id on: `id`, `bind:id`, `inputId`, not `data-id`. */
+const ID = "(?<![\\w-])(?:bind:)?(?:id|[a-z]\\w*Id)";
+/** An id the text does not spell out: an expression, a shorthand, a spread, an attachment. */
+const UNSAID = new RegExp(
+  `${ID}\\s*=\\s*(?:\\{(?!\\s*(["'\`])[^"'\`$]*\\1\\s*\\})|["'][^"']*\\{)|\\{\\s*(?:id|[a-z]\\w*Id)\\s*\\}|bind:id(?!\\s*=)|\\bid\\s*(?::(?!\\s*["'])|[,}])|\\{\\s*(?:\\.\\.\\.|@attach)`,
+);
 
 /** @type {import("../screen-rules.mjs").ScreenRule} */
 export default {
@@ -11,41 +28,59 @@ export default {
   files: "svelte",
   finds:
     "the `for` of a `FieldGroup` names an id that no control inside it has",
-  todo: "give the control that `id` (`for` and `id` are the same word)",
-  from: "references/forms.md, rule 1. A form was handed over with an amount whose label named nothing.",
+  todo: "give the control that `id`: `for` and `id` are the same word (rule 1 of the reference)",
+  from: "references/forms.md",
   examples: {
     bad: [
       `<FieldGroup label="Amount" for="amount">\n  {#snippet children()}\n    <MoneyField name="amount" bind:cents />\n  {/snippet}\n</FieldGroup>`,
       `<FieldGroup label="Photo" for="photo">{#snippet children({ describedBy })}<input type="file" name="photo" id="file" aria-describedby={describedBy} />{/snippet}</FieldGroup>`,
+      // the word stands there, but not as the id
+      `<FieldGroup label="Email" for="email">{#snippet children()}<input type="email" name="email" autocomplete="email" data-id="email" />{/snippet}</FieldGroup>`,
     ],
     good: [
       `<FieldGroup label="Amount" for="amount">{#snippet children({ describedBy, invalid })}<MoneyField id="amount" name="amount" {describedBy} {invalid} />{/snippet}</FieldGroup>`,
+      `<FieldGroup label="Amount" for="amount">{#snippet children()}<input id=amount />{/snippet}</FieldGroup>`,
       // an id from the script
       `<FieldGroup label="Amount" for={amountId}>{#snippet children()}<MoneyField id={amountId} />{/snippet}</FieldGroup>`,
       `<FieldGroup label="Amount" for="amount">{#snippet children()}<MoneyField {id} />{/snippet}</FieldGroup>`,
-      `<FieldGroup label="Amount" for="amount">{#snippet children()}<MoneyField {...field} />{/snippet}</FieldGroup>`,
-      // a part of the app's own takes the id under another name
+      `<FieldGroup label="Amount" for="amount">{#snippet children()}<MoneyField bind:id />{/snippet}</FieldGroup>`,
+      `<FieldGroup label="Amount" for="amount">{#snippet children()}<MoneyField { ...field } />{/snippet}</FieldGroup>`,
+      `<FieldGroup label="Amount" for="amount">{#snippet children()}<Combobox inputProps={{ id: fieldId }} />{/snippet}</FieldGroup>`,
+      `<FieldGroup label="Amount" for="amount">{#snippet children()}<Combobox inputProps={{ id: "amount" }} />{/snippet}</FieldGroup>`,
+      `<FieldGroup label="Amount" for="amount">{#snippet children()}<input {@attach named} />{/snippet}</FieldGroup>`,
+      // a part of the app's own: it may set the id itself, or take it under another name
+      `<FieldGroup label="Member" for="member">{#snippet children({ describedBy })}<MemberPicker name="member" {describedBy} />{/snippet}</FieldGroup>`,
       `<FieldGroup label="Category" for="category">{#snippet children()}<CategoryPicker inputId="category" />{/snippet}</FieldGroup>`,
       // the control is somewhere else: nothing to say about it here
       `<FieldGroup label="Amount" for="amount" {children} />`,
       `<FieldGroup label="Amount" for="amount">{@render children()}</FieldGroup>`,
     ],
   },
-  check: (file) =>
-    file
+  check(file) {
+    const all = file.tags();
+    return file
       .tags("FieldGroup")
-      .filter(({ tag, body }) => {
+      .filter(({ index, tag, body }) => {
         const id = /\sfor\s*=\s*(?:\{\s*)?(["'])([^"'{}]+)\1/.exec(tag)?.[2];
-        if (!id || !/<[\w.]+/.test(body)) return false;
-        // an id the text does not spell out: in an expression, a spread, a snippet from outside
-        if (
-          /[\s{]id\s*=\s*(?:["'][^"']*)?\{|\{id\}|\{\.\.\.|@render/.test(body)
-        )
-          return false;
-        const named = new RegExp(
-          `(?<!\\sname)\\s*=\\s*(?:\\{\\s*)?(["'\`])${id.replace(/[^\w-]/g, "\\$&")}\\1`,
+        if (!id || /@render|@html/.test(body)) return false;
+        const from = index + tag.length;
+        const inside = all.filter(
+          (t) => t.index >= from && t.index < from + body.length,
         );
-        return !named.test(body);
+        const word = id.replace(/[^\w-]/g, "\\$&");
+        const named = new RegExp(
+          `(?:${ID}\\s*=\\s*(?:\\{\\s*)?|\\bid\\s*:\\s*)(?:(["'\`])${word}\\1|${word}(?=[\\s/>]))`,
+        );
+        return (
+          inside.length > 0 &&
+          inside.every(
+            (t) =>
+              (/^[a-z][a-z0-9]*$/.test(t.name) || AURORA.has(t.name)) &&
+              !UNSAID.test(t.tag) &&
+              !named.test(t.tag),
+          )
+        );
       })
-      .map(({ index }) => ({ index })),
+      .map(({ index }) => ({ index }));
+  },
 };

@@ -1871,7 +1871,8 @@ function catalogueWords(/** @type {string} */ cwd) {
 
 /**
  * Words that name this app: its package, repository, routes and title. A route
- * called like a word of the catalogue (`settings`) names nobody.
+ * called like a word of the catalogue (`settings`) names nobody as a rule: it
+ * is left out, and said, since only a person knows.
  */
 function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
   const { name, bare, origin } = appNames(cwd, io);
@@ -1883,11 +1884,11 @@ function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
     existsSync(html) ? readFileSync(html, "utf8") : "",
   )?.[1];
   const ordinary = catalogueWords(cwd);
-  const segments = appRoutes(cwd)
+  const routes = appRoutes(cwd)
     .flat()
     .filter((s) => !s.includes("[") && s.length >= 4)
-    .filter((s) => !ordinary.has(s.toLowerCase()))
     .sort();
+  const isOrdinary = (/** @type {string} */ s) => ordinary.has(s.toLowerCase());
   /** @type {Map<string, string>} */
   const out = new Map();
   for (const t of [
@@ -1896,11 +1897,20 @@ function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
     origin.split("/")[1] ?? "",
     origin,
     title && !title.includes("%") ? title.replace(/\s+/g, " ").trim() : "",
-    ...segments,
+    ...routes.filter((s) => !isOrdinary(s)),
   ])
     if (t && !out.has(t.toLowerCase())) out.set(t.toLowerCase(), t);
-  for (const t of [library, library.split("/")[1] ?? ""]) out.delete(t);
-  return [...out.values()];
+  const own = [library, library.split("/")[1] ?? ""];
+  for (const t of own) out.delete(t);
+  return {
+    terms: [...out.values()],
+    leftOut: [...new Set(routes)].filter(
+      (s) =>
+        isOrdinary(s) &&
+        !out.has(s.toLowerCase()) &&
+        !own.includes(s.toLowerCase()),
+    ),
+  };
 }
 
 function terms(/** @type {Call} */ { cwd, io, options }) {
@@ -1914,12 +1924,18 @@ function terms(/** @type {Call} */ { cwd, io, options }) {
     return 0;
   }
   const known = new Set(have.map((t) => t.toLowerCase()));
-  const fresh = proposedTerms(cwd, io).filter((t) => {
+  const proposed = proposedTerms(cwd, io);
+  const fresh = proposed.terms.filter((t) => {
     if ([...t].length >= 3) return !known.has(t.toLowerCase());
     console.log(`warning: "${t}" is shorter than 3 characters and is skipped`);
     return false;
   });
   for (const t of fresh) console.log(t);
+  const leftOut = proposed.leftOut.filter((t) => !known.has(t.toLowerCase()));
+  if (leftOut.length)
+    console.log(
+      `# left out, since Aurora's own catalogue uses the word: ${leftOut.join(", ")}. Add one to ${TERMS} if it names you`,
+    );
   if (!options.write) return 0;
   ensureHome(cwd);
   const file = join(cwd, TERMS);

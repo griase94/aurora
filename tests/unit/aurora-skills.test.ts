@@ -30,6 +30,10 @@ const check = (text: string, path = "Page.svelte"): Finding[] =>
 const ids = (text: string, path?: string) =>
   check(text, path).map((f) => `${f.level} ${f.id}`);
 
+/** The rules of pinned regions alone: a value in the CSS has a rule of its own. */
+const pins = (text: string, path?: string) =>
+  ids(text, path).filter((f) => / pin-/.test(f));
+
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -216,9 +220,7 @@ describe("the aurora-skills bin", () => {
     expect(
       await installer.main(["notes", "0.1.0", "0.2.0"], root, SOURCE),
     ).toBe(2);
-    expect(err.mock.calls.flat().join(" ")).toContain(
-      "no GitHub release URL in package.json",
-    );
+    expect(err.mock.calls.flat().join(" ")).toContain("names the repository");
     // choose and component share one script, which is told the command
     const catalog = join(root, "node_modules", "@aurora", "svelte");
     mkdirSync(catalog, { recursive: true });
@@ -379,7 +381,10 @@ describe("check-screen", () => {
       ),
     ).toEqual(["error pin-translucent"]);
     expect(
-      ids(".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }", "a.css"),
+      pins(
+        ".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }",
+        "a.css",
+      ),
     ).toEqual(["error pin-translucent"]);
   });
 
@@ -400,13 +405,13 @@ describe("check-screen", () => {
     ).toEqual([]);
     expect(ids('// was toast.error("x") before 0.17', "a.ts")).toEqual([]);
     expect(
-      ids(".bar { position: sticky; background: rgb(0 0 0 / 80%); }", "a.css"),
+      pins(".bar { position: sticky; background: rgb(0 0 0 / 80%); }", "a.css"),
     ).toEqual(["error pin-translucent"]);
   });
 
   it("passes opaque surfaces with a shadow colour, a transparent border or an opacity utility, and other attributes' words", () => {
     expect(
-      ids(
+      pins(
         ".bar { position: sticky; background: var(--background); box-shadow: 0 1px 2px rgba(0,0,0,.08); border-top: 1px solid transparent; }",
         "a.css",
       ),
