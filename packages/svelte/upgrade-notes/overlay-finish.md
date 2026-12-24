@@ -26,7 +26,7 @@
       "was": "A body without a footer under it ended at the sheet's edge as if it were complete, also where more followed.",
       "now": "Its last 64px fade while more follows, and nothing is faded at its end.",
       "keep": {
-        "css": ":is([data-slot=\"sheet-body\"], [data-slot=\"dialog-body\"])[data-more] { mask-image: none; }"
+        "css": ":is([data-slot=\"sheet-body\"], [data-slot=\"dialog-body\"])[data-more][data-slot][data-slot][data-slot][data-slot] { mask-image: none; }"
       },
       "story": "components-overlays-bottomsheet--long-list",
       "design": ["overlays"]
