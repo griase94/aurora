@@ -97,5 +97,8 @@ two, start the agent
    It must exit 0 and print `red before, green after`. When the answer fails, find out which of the two is
    wrong; do not loosen the check to let the answer through.
 
-Names, places and data are made up. `scripts/agent-tasks.test.ts` checks the form of every task;
-`prove` is not part of CI, so run it again when a task, the app or what it touches changes.
+Names, places and data are made up. `scripts/agent-tasks.test.ts` checks the form of every task
+and, for a task about this repository, that its scene and its answers still fit the code of the last
+commit, up to an answer's first command: when you rewrite a line that a task changes, that test is
+red once you commit, and you correct the task's text with it. `prove` is not part of CI, so run it
+again when a task, the app or what it touches changes.

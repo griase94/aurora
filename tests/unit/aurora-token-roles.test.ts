@@ -53,6 +53,18 @@ describe.each(MODES)("tone parts (%s)", (mode, tokens) => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Critical in Dark measured 1.5:1 and warn in Light 1.4:1, so the tones that
+  // want a person had the weakest edges.
+  it.each(["info", "success", "warn", "critical"] as const)(
+    "%s: the edge is seen on the card",
+    (tone) => {
+      expect(
+        ratio(px(toneTokens[tone].edge, tokens), card),
+        `${mode} ${tone} edge`,
+      ).toBeGreaterThanOrEqual(mode === "Light" ? 1.5 : 2.1);
+    },
+  );
+
   it.each(TONES)(
     "%s: dot, text and edge share one hue (within 25 degrees)",
     (tone) => {
@@ -76,7 +88,7 @@ describe.each(MODES)(
   "every -edge token keeps its mark's hue (%s)",
   (mode, tokens) => {
     const EDGES: Array<[string, string]> = [
-      ["--au-critical-edge", "--au-critical-fill"],
+      ["--au-critical-edge", "--au-critical-mark"],
       ["--au-warn-edge", "--au-warn-fill"],
       ["--au-info-edge", "--au-info-mark"],
       ["--au-success-edge", "--au-success-mark"],
@@ -241,7 +253,10 @@ describe("elevation ladder", () => {
     }
   });
 
-  it("Nacht: each level lifts its surface by >= 0.02 oklab L over the one below", () => {
+  // Level 4 is not a step over level 3: a dialog paints on the overlay surface,
+  // which is a step already, and the scrim parts it from the page. A lighter
+  // plane took muted text on it under 4.5:1.
+  it("Nacht: levels 2 and 3 lift by >= 0.02 oklab L over the one below, level 4 stays with 3", () => {
     const card = px("--card", DARK);
     const L = (n: number) => {
       const raw = DARK[`--elev-${n}-surface`]!;
@@ -249,12 +264,13 @@ describe("elevation ladder", () => {
       const hex = fill ? overSurface(fill, card) : card;
       return rgbToOklab(hexToRgb(hex))[0];
     };
-    for (let n = 2; n <= 4; n++) {
+    for (let n = 2; n <= 3; n++) {
       expect(
         L(n) - L(n - 1),
         `elev-${n} over elev-${n - 1}`,
       ).toBeGreaterThanOrEqual(0.02);
     }
+    expect(L(4)).toBeCloseTo(L(3), 5);
   });
 
   it("Nacht: the hover lift (elev-1 to elev-2) is the largest step, >= 0.03 L", () => {
@@ -269,8 +285,8 @@ describe("elevation ladder", () => {
   /*
    * A lifted Nacht surface is a white wash over its ground, so every mark and
    * text on it loses contrast. The live combinations: a card at each level,
-   * and the popover at elev-2 (menus and popovers today) and elev-3 (its
-   * documented role). Each tone dot (the neutral one is --ink-300) keeps 3:1,
+   * and the popover at elev-2, elev-3 (menus and popovers) and elev-4
+   * (dialogs and sheets). Each tone dot (the neutral one is --ink-300) keeps 3:1,
    * each tone text and --ink-500 keep 4.5:1.
    */
   it("Nacht: marks and text keep their floors on every lifted surface", () => {
@@ -285,6 +301,7 @@ describe("elevation ladder", () => {
       ),
       ["popover+elev-2", wash(2, "--popover")] as const,
       ["popover+elev-3", wash(3, "--popover")] as const,
+      ["popover+elev-4", wash(4, "--popover")] as const,
     ];
     const marks = ["--ink-300", ...TONES.map((t) => toneTokens[t].dot)];
     const texts = ["--ink-500", ...TONES.map((t) => toneTokens[t].text)];
