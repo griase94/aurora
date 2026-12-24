@@ -3,6 +3,8 @@
   "entries": {
     "combobox": 2007,
     "connection-status": 1906,
+    "dropdown-menu": 164,
+    "entity-row": 1000,
     "popover": 1882,
     "sveltekit": 170,
     "toggletip": 828
