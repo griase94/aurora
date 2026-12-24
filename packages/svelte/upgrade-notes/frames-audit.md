@@ -53,7 +53,7 @@
       "now": "The bar is one row; the brand gives up free room first.",
       "keep": {
         "none": "defect",
-        "why": "The second row pushed the page down by 40 px and stood at the wrong end."
+        "why": "The second row pushed the page down and stood at the wrong end."
       },
       "design": ["layout"]
     },
