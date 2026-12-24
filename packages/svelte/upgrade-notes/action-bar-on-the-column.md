@@ -25,7 +25,7 @@
       "design": ["layout"]
     },
     {
-      "components": ["page-shell"],
+      "components": ["page-shell", "_shared"],
       "look": "same",
       "why": "It publishes the free room beside its column as two lengths; nothing in it reads them."
     }

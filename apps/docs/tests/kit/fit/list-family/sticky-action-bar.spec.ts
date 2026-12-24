@@ -229,6 +229,32 @@ test.describe("in an app shell", () => {
       expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
     });
 
+  test("the bar follows a window that is drawn narrower and a sidebar that folds", async ({
+    page,
+  }) => {
+    await inShell(page, 1280, "desktop:inset");
+    /** The bar's start, less the navigation's end. */
+    const apart = () =>
+      page.evaluate(() => {
+        const box = (sel: string) =>
+          document.querySelector(sel)!.getBoundingClientRect();
+        return Math.abs(
+          box('[data-slot="sticky-action-bar"]').left -
+            box('[data-slot="app-shell-nav-panel"]').right,
+        );
+      });
+    const shell = page.locator('[data-slot="app-shell"]');
+    await page.locator('[data-slot="app-shell-collapse-toggle"]').click();
+    await expect(shell).toHaveAttribute("data-navigation", "rail");
+    await expect.poll(apart, "folded").toBeLessThanOrEqual(1);
+    await page.locator('[data-slot="app-shell-collapse-toggle"]').click();
+    await expect(shell).toHaveAttribute("data-navigation", "sidebar");
+    await expect.poll(apart, "open again").toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 820, height: 700 });
+    await expect(shell).toHaveAttribute("data-navigation", "rail");
+    await expect.poll(apart, "narrower").toBeLessThanOrEqual(1);
+  });
+
   test("1440 and a page of 60rem: a row of the page, no longer pinned", async ({
     page,
   }) => {
