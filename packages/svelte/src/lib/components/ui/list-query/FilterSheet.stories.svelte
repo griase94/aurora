@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
-	import { waitFor, within } from "storybook/test";
+	import { expect, waitFor, within } from "storybook/test";
 	import FilterSheet from "./FilterSheet.svelte";
 	import { parse } from "../../../engines/query/codec.js";
 	import { runClientQuery } from "../../../engines/query/matcher.js";
@@ -127,6 +127,33 @@
 				</OverlayFrame>
 			{/snippet}
 		</StateGrid>
+	{/snippet}
+</Story>
+
+<!-- An amount the field refuses: the button names no number, the press moves
+     the focus to the field, and the message stands above the foot. -->
+<Story
+	name="Refused amount"
+	exportName="RefusedAmount"
+	play={async ({ canvasElement, userEvent }) => {
+		const body = within(canvasElement);
+		const apply = await body.findByTestId("list-query-sheet-apply");
+		const amount = await waitFor(() => {
+			const el = canvasElement.querySelector<HTMLInputElement>('[data-testid$="-betrag-min"]');
+			if (!el) throw new Error("the amount's fields must have loaded");
+			return el;
+		});
+		await userEvent.type(amount, "abc");
+		await userEvent.click(apply);
+		await waitFor(() => {
+			expect(amount.getAttribute("aria-invalid")).toBe("true");
+			expect(document.activeElement).toBe(amount);
+			expect(apply.textContent?.trim()).toBe("Show");
+		});
+	}}
+>
+	{#snippet template()}
+		<OverlayFrame height="54rem">{#snippet children(to)}{@render sheet(to, "")}{/snippet}</OverlayFrame>
 	{/snippet}
 </Story>
 
