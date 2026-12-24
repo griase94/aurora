@@ -120,7 +120,7 @@
 			aria-hidden="true"
 			data-slot="money-range-currency"
 			class={cn(
-				'pointer-events-none absolute inset-y-0 grid place-items-center text-body text-ink-500',
+				'pointer-events-none absolute inset-y-0 grid place-items-center text-body text-placeholder',
 				money.mark.first ? 'left-3' : 'right-3 peer-aria-invalid:right-9'
 			)}>{money.mark.text}</span
 		>
