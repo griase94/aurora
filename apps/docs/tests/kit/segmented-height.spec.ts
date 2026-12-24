@@ -178,7 +178,15 @@ test.describe("under a finger at 390", () => {
         ).toBeLessThan(24);
     }
     // Two words of twenty letters have no such room: divided, and still inside.
+    // The short one beside them stays whole.
     const track = page.getByRole("radiogroup", { name: "Beleg" });
+    expect(
+      await height(
+        track
+          .getByRole("radio", { name: "Keiner" })
+          .locator('[data-slot="segment-label"]'),
+      ),
+    ).toBeLessThan(24);
     expect(
       await track.evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(0);

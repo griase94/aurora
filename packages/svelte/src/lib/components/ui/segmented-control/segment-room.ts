@@ -6,8 +6,8 @@
  *
  * The words are an estimate from their letters, not a measurement: it is there
  * with the first paint, on the server too, and needs no observer. Where it is a
- * little off, the segments are a little uneven; where even the shares by need
- * are too narrow, the word is divided (SEGMENT_STRETCH). What stands beside a
+ * little off, the segments are a little uneven; where the track has no room
+ * for it at all, the word is divided (SEGMENT_STRETCH). What stands beside a
  * word is no estimate: `--_segment-pad` is the padding the segment draws.
  */
 
@@ -55,27 +55,28 @@ export function wordRoom(label: string): number {
 
 /**
  * The smallest width of every segment of a stretched track, as CSS: what
- * stands beside its longest word, and that word, but never more than its part
- * of what the track has for words, so all of them together always fit. A lock
+ * stands beside its longest word, and that word. Where the track is too narrow
+ * for all words, the shorter ones come first, so "Keiner" stays whole beside
+ * two words that are divided anyway: each word takes at most an equal part of
+ * what the shorter ones leave, so all of them together always fit. A lock
  * takes only what is left when every word has its room.
  */
 export function segmentRooms(
   segments: readonly { label: string; glyph: boolean; lock?: boolean }[],
 ): string[] {
-  const words = segments.map(({ label }) => wordRoom(label));
-  const all = words.reduce((a, b) => a + b, 0);
+  const words = segments.map(({ label }) => Math.ceil(wordRoom(label) * 100) / 100);
+  const sum = (some: number[]) => some.reduce((a, b) => a + b, 0).toFixed(2);
   const glyphs = segments.filter((s) => s.glyph).length;
   const locks = segments.filter((s) => s.lock).length;
   const beside = (segments.length - 1) * GAP + glyphs * GLYPH;
   const forWords = `100% - ${beside}rem - ${segments.length * 2} * var(--_segment-pad)`;
-  const forLock = `clamp(0px, (${forWords} - ${all.toFixed(2)}em) / ${locks}, ${LOCK}rem)`;
+  const forLock = ` + clamp(0px, (${forWords} - ${sum(words)}em) / ${locks}, ${LOCK}rem)`;
   return words.map((word, i) => {
     const { glyph, lock } = segments[i]!;
-    // Rounded down: the parts may leave a hair of the track, never exceed it.
-    const part = Math.floor((word / (all || 1)) * 1e4) / 1e4;
+    const shorter = words.filter((other, j) => other < word || (other === word && j < i));
     return (
-      `calc(2 * var(--_segment-pad)${glyph ? ` + ${GLYPH}rem` : ""} + ` +
-      `min(${word.toFixed(2)}em, max(0px, ${forWords}) * ${part})${lock ? ` + ${forLock}` : ""})`
+      `calc(2 * var(--_segment-pad)${glyph ? ` + ${GLYPH}rem` : ""} + min(${word.toFixed(2)}em, ` +
+      `max(0px, ${forWords} - ${sum(shorter)}em) / ${words.length - shorter.length})${lock ? forLock : ""})`
     );
   });
 }

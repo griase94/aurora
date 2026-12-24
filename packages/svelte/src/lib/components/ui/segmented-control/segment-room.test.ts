@@ -27,7 +27,7 @@ interface Drawn {
 const ROOM = new RegExp(
   [
     /^calc\(2 \* var\(--_segment-pad\)(?: \+ (?<glyph>[\d.]+)rem)?/,
-    / \+ min\((?<word>[\d.]+)em, max\(0px, 100% - (?<beside>[\d.]+)rem - (?<pads>\d+) \* var\(--_segment-pad\)\) \* (?<part>[\d.]+)\)/,
+    / \+ min\((?<word>[\d.]+)em, max\(0px, 100% - (?<beside>[\d.]+)rem - (?<pads>\d+) \* var\(--_segment-pad\) - (?<shorter>[\d.]+)em\) \/ (?<parts>\d+)\)/,
     /(?: \+ clamp\(0px, \(100% - [\d.]+rem - \d+ \* var\(--_segment-pad\) - (?<all>[\d.]+)em\) \/ (?<locks>\d+), (?<lock>[\d.]+)rem\))?\)$/,
   ]
     .map((part) => part.source)
@@ -38,7 +38,8 @@ const ROOM = new RegExp(
 function px(value: string, { inner, pad, text = 14 }: Drawn): number {
   const n = (name: string) => Number(ROOM.exec(value)!.groups![name] ?? 0);
   const forWords = inner - n("beside") * 16 - n("pads") * pad;
-  const word = Math.min(n("word") * text, Math.max(0, forWords) * n("part"));
+  const left = Math.max(0, forWords - n("shorter") * text);
+  const word = Math.min(n("word") * text, left / n("parts"));
   const lock = n("locks")
     ? Math.min(Math.max(0, (forWords - n("all") * text) / n("locks")), n("lock") * 16)
     : 0;
@@ -99,6 +100,21 @@ describe("the room of a stretched segment", () => {
     const widths = resolve(segmentRooms(turnus), drawing);
     widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(need[i]!));
     expect(total(widths)).toBeLessThanOrEqual(drawing.inner - 8 + 0.01);
+  });
+
+  it.each([
+    ["two words of twenty letters", ["Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner"], 340, 14],
+    ["dense, on the narrowest phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 278, 13],
+    ["one after the other", ["Keiner", "Zuwendungsbestätigung", "Monatlich", "Alle"], 340, 14],
+  ])("only the longest words are divided: %s", (_, labels, inner, text) => {
+    const drawing = { inner, pad: text === 13 ? 12 : 8, text };
+    const widths = resolve(segmentRooms(segments(...labels)), drawing);
+    const longest = Math.max(...labels.map((label) => label.length));
+    labels.forEach((label, i) => {
+      const need = wordRoom(label) * text + 2 * drawing.pad;
+      if (label.length === longest) expect(widths[i], label).toBeLessThan(need);
+      else expect(widths[i], label).toBeGreaterThanOrEqual(need);
+    });
   });
 
   it("a glyph asks for its own place", () => {
