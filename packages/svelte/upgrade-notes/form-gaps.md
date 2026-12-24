@@ -45,6 +45,8 @@
   action that stands out of the bar. Before, it kept its place and grew by the room the shell leaves above the bar:
   40 px of nothing under the buttons, and more on a phone with a home indicator. One that is further down the page
   than the window finds the bar when it comes in; before, it lay on top of it until the first scroll inside the form.
+  Over a phone's keyboard it stands on the keyboard: in a scroller with a padding of its own it floated that much
+  above it, and the form showed through the strip.
   - Find: `grep -rn "sticky-overhang" src`. Do: drop it, `--sticky-bottom` alone moves the footer now.
 - In an `AppShell` whose page scrolls as a whole (the default) a pinned `FormFooter` sits on the shell's bottom bar.
   Before, the bar covered its buttons until the end of the form.
