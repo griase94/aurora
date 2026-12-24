@@ -183,19 +183,22 @@ const FOOT_GAP = 96;
 
 /**
  * From the window's bottom edge up to the top of a bar at the window's foot,
- * what stands below the bar included; a sticky one also where it rests at the
- * end of the page. 0 for a bar in the flow, in an overlay (the toasts keep
- * clear of that by themselves) or further up, and for a SelectionBar's dock,
- * which stays in the page while closed and publishes its own height. The
- * keyboard's height comes off again: the stack adds it.
+ * what stands below the bar included. `stays`: the bar is pinned, or rests at
+ * the end of the page; one that is only passing by with the content would take
+ * the stack along. 0 for a bar in the flow, in an overlay (the toasts keep
+ * clear of that by themselves), further up or taller than half the window, and
+ * for a SelectionBar's dock, which stays in the page while closed and publishes
+ * its own height. The keyboard's height comes off again: the stack adds it.
  */
-function footHeight(node: HTMLElement): number {
+function footHeight(node: HTMLElement, stays: boolean): number {
+  if (!stays) return 0;
   if (node.dataset.slot === "selection-dock" || node.closest(OVERLAY_ROOT)) return 0;
   if (!["fixed", "sticky"].includes(getComputedStyle(node).position)) return 0;
   const { top, bottom, height } = node.getBoundingClientRect();
   const foot = window.innerHeight - (parseFloat(node.style.getPropertyValue("--kb-inset")) || 0);
   if (height === 0 || top >= foot || foot - bottom > FOOT_GAP) return 0;
-  return Math.min(Math.round(foot - top), Math.round(window.innerHeight / 2));
+  const px = Math.round(foot - top);
+  return px <= window.innerHeight / 2 ? px : 0;
 }
 
 export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
@@ -219,7 +222,7 @@ export function scrollEdge(node: HTMLElement, scroller?: HTMLElement | null) {
         : window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 2;
       const isPinned = pinned(node, parent);
       node.toggleAttribute("data-scrolled", below && isPinned);
-      publishFoot(node, footHeight(node));
+      publishFoot(node, footHeight(node, isPinned || !below));
       const next = coveredBottom(node, parent, isPinned);
       if (next === clearance) return;
       clearance = next;

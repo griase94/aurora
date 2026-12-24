@@ -239,7 +239,12 @@ describe("ids, update and dismiss", () => {
     expect(sonnerMock.dismiss).toHaveBeenCalledWith(id);
     data.onDismiss();
 
-    expect(reasons).toEqual(["timeout", "swipe", "close-button", "programmatic"]);
+    // Code that closes an id nobody sees says nothing about the toast raised with it next.
+    toast.dismiss("upload");
+    toast("Uploaded", { id: "upload", onDismiss });
+    last().onDismiss();
+
+    expect(reasons).toEqual(["timeout", "swipe", "close-button", "programmatic", "swipe"]);
   });
 
   it("toastFacts joins the parts with a no-break space before the dot", () => {

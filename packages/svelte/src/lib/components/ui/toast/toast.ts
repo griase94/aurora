@@ -230,7 +230,7 @@ function dismiss(id?: string) {
     deliver(() => leave());
     return;
   }
-  if (!leaving.has(id)) noteLeaving(id, "programmatic");
+  if (live.has(id) && !leaving.has(id)) noteLeaving(id, "programmatic");
   deliver(() => leave(id));
 }
 

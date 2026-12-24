@@ -206,6 +206,17 @@ describe("footer clearance (WCAG 2.4.11)", () => {
     expect(foot()).toBe("");
   });
 
+  it("publishes nothing for a sticky part that passes by with the content, or for a full-height column", () => {
+    vi.stubGlobal("innerHeight", 844);
+    Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: 3000 });
+    const passing = scrollEdge(pinned("sticky", 700, 80));
+    const column = scrollEdge(pinned("sticky", 44, 800));
+    expect(document.documentElement.style.getPropertyValue("--au-pinned-foot-h")).toBe("");
+    passing.destroy?.();
+    column.destroy?.();
+    Reflect.deleteProperty(document.documentElement, "scrollHeight");
+  });
+
   it("follows the on-screen keyboard, whose height the stack adds itself", () => {
     vi.stubGlobal("innerHeight", 844);
     const v = mockViewport({ height: 844 });
