@@ -1,0 +1,6 @@
+{
+  "why": "Tabs reads a typed list through accessors, draws its panels and shows the reason why a tab is off; the former props keep working beside it.",
+  "entries": {
+    "tabs": 3134
+  }
+}
