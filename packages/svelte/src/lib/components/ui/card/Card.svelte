@@ -103,7 +103,7 @@
 	data-inset={inset}
 	data-link={href ? "" : undefined}
 	class={cn(
-		"card",
+		"au-card",
 		CARD_SURFACE,
 		// CARD_SURFACE_LIFT, written out: Tailwind finds only whole class names.
 		href && "transition-shadow duration-(--dur-fast) ease-(--ease-out) hover:shadow-elev-2",
@@ -159,7 +159,7 @@
 		     --au-card-title-size  the size of a `title` heading (18px)
 		     --au-card-head-gap    from the head to the content (16px; with
 		                           inset="none" 8px, or 0 under a caps line) */
-		.card {
+		.au-card {
 			--_card-pad: var(--card-pad);
 			--_card-head-gap: 1rem;
 			--_card-foot-gap: 1.5rem;
@@ -175,21 +175,21 @@
 			min-inline-size: 0;
 			padding: var(--_card-pad);
 		}
-		.card[data-inset="compact"] {
+		.au-card[data-inset="compact"] {
 			--card-pad: 1rem;
 			--_card-foot-gap: 1rem;
 		}
-		.card[data-inset="none"] {
+		.au-card[data-inset="none"] {
 			--_card-pad: 0px;
 			--_card-head-gap: 0.5rem;
 			--_card-foot-gap: 1rem;
 		}
 		/* The caps label role and its knobs, at the size and ink of a field's label: it heads them. */
-		.card[data-heading="caps"] {
+		.au-card[data-heading="caps"] {
 			--_card-size: var(--caps-label-size, var(--text-body));
 			--_card-leading: var(--caps-label-leading, 1.35);
 		}
-		.card[data-heading="caps"][data-inset="none"] {
+		.au-card[data-heading="caps"][data-inset="none"] {
 			--_card-head-gap: 0px;
 		}
 
@@ -203,11 +203,11 @@
 			   which reaches up by its overhang, and 8px to a figure. */
 			gap: calc(var(--_card-over) + 0.875rem) 0.75rem;
 		}
-		.card[data-inset="none"] > .head {
+		.au-card[data-inset="none"] > .head {
 			padding: var(--card-pad) var(--card-pad) 0;
 		}
 		/* The line stands below the reach of a control, so it is at one height with and without one. */
-		.card[data-heading="caps"] > .head {
+		.au-card[data-heading="caps"] > .head {
 			padding-block-end: max(0.5rem, var(--_card-over));
 			border-block-end: 1px solid var(--au-edge-hairline);
 		}
@@ -230,7 +230,7 @@
 			hyphens: auto;
 			hyphenate-limit-chars: 10 4 4;
 		}
-		.card[data-heading="caps"] > .head > .text > .title {
+		.au-card[data-heading="caps"] > .head > .text > .title {
 			font-weight: var(--caps-label-weight, 600);
 			letter-spacing: var(--caps-label-tracking, 0.06em);
 			text-transform: uppercase;
@@ -296,7 +296,7 @@
 		}
 		/* To the edge: clipped just inside the ring, so nothing paints over it.
 		   A clip path, because an overflow of its own could hold a sticky head. */
-		.card[data-inset="none"] > .content {
+		.au-card[data-inset="none"] > .content {
 			--au-table-inset: var(--card-pad);
 			--_card-round: calc(var(--au-radius-surface) - 1px);
 			--_card-start: 0px;
@@ -308,11 +308,11 @@
 					var(--_card-round-end) var(--_card-round-end)
 			);
 		}
-		.card[data-inset="none"] > .content:first-child {
+		.au-card[data-inset="none"] > .content:first-child {
 			--_card-start: 1px;
 			--_card-round-start: var(--_card-round);
 		}
-		.card[data-inset="none"] > .content:last-child {
+		.au-card[data-inset="none"] > .content:last-child {
 			--_card-end: 1px;
 			--_card-round-end: var(--_card-round);
 		}
@@ -328,7 +328,7 @@
 		:is(.head, .content) + .actions {
 			padding-block-start: var(--_card-foot-gap);
 		}
-		.card[data-inset="none"] > .actions {
+		.au-card[data-inset="none"] > .actions {
 			padding-inline: var(--card-pad);
 			padding-block-end: var(--card-pad);
 		}
@@ -337,10 +337,10 @@
 		   The title's link lies over the whole card, above the content; the buttons
 		   of the head and the foot lie above the link, and the room between them
 		   belongs to it. */
-		.card[data-link] {
+		.au-card[data-link] {
 			isolation: isolate;
 		}
-		.card[data-link] > .content {
+		.au-card[data-link] > .content {
 			isolation: isolate;
 		}
 		.link {
@@ -369,20 +369,20 @@
 			outline: 2px solid var(--au-focus-ring);
 			outline-offset: 2px;
 		}
-		.card[data-link] > .head > .aside,
-		.card[data-link] > .actions {
+		.au-card[data-link] > .head > .aside,
+		.au-card[data-link] > .actions {
 			position: relative;
 			z-index: 2;
 			pointer-events: none;
 		}
-		.card[data-link]
+		.au-card[data-link]
 			> :is(.head, .actions)
 			:global(:is(a, button, input, select, textarea, label, summary, [role="button"])) {
 			pointer-events: auto;
 		}
 
 		@media (forced-colors: active) {
-			.card {
+			.au-card {
 				outline: 1px solid CanvasText;
 				outline-offset: -1px;
 			}
@@ -390,7 +390,7 @@
 
 		@media print {
 			/* Blocks, not a column: a long card breaks between its parts. */
-			.card {
+			.au-card {
 				display: block;
 				break-inside: avoid;
 				outline: 1px solid var(--au-edge-hairline);
@@ -407,7 +407,7 @@
 
 	/* A list that is the content of a card has no surface of its own: over the list's own utilities. */
 	@layer utilities {
-		.card[data-inset="none"] > .content > :global([data-slot="entity-list"][data-variant="ledger"]) {
+		.au-card[data-inset="none"] > .content > :global([data-slot="entity-list"][data-variant="ledger"]) {
 			border-radius: 0;
 			background: none;
 			box-shadow: none;
@@ -416,11 +416,11 @@
 
 	@layer aurora-states {
 		/* A disabled button lets a press through (a utility of its own): it would follow the card's link. */
-		.card[data-link] > :is(.head, .actions) :global(:is(:disabled, [aria-disabled="true"])) {
+		.au-card[data-link] > :is(.head, .actions) :global(:is(:disabled, [aria-disabled="true"])) {
 			pointer-events: auto;
 		}
 		@media (forced-colors: active) {
-			.card[data-inset="none"] > .content > :global([data-slot="entity-list"][data-variant="ledger"]) {
+			.au-card[data-inset="none"] > .content > :global([data-slot="entity-list"][data-variant="ledger"]) {
 				border: 0;
 			}
 		}
