@@ -166,6 +166,8 @@
 	const emptyText = $derived(emptyTextProp ?? t.empty);
 
 	const sz = $derived(resolveControlSize(size));
+	// A string: the trigger is a component, which takes no `style:` directive.
+	const widthKnob = $derived(fieldWidthKnob(width));
 
 	const ariaLabel = $derived(ariaLabelAttr ?? ariaLabelAlias);
 
@@ -390,7 +392,7 @@
 		data-slot="combobox-trigger"
 		data-size={sz}
 		data-readonly={locked ? "" : undefined}
-		style:--au-field-width={fieldWidthKnob(width)}
+		style={widthKnob ? `--au-field-width: ${widthKnob}` : undefined}
 		{id}
 		{disabled}
 		aria-invalid={invalid ? "true" : undefined}

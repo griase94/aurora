@@ -67,7 +67,12 @@ const dialog = (m: Tokens): string =>
 function layered(name: string, surface: string, m: Tokens): string {
   const value = authored(name, m);
   if (value === "transparent") return surface;
-  return value.startsWith("rgb(") ? overSurface(value, surface) : px(name, m);
+  const black = value.match(
+    /^color-mix\(in srgb, var\(--au-ref-black\) (\d+)%, transparent\)$/,
+  );
+  return black
+    ? overSurface(`rgb(0 0 0 / ${Number(black[1]) / 100})`, surface)
+    : px(name, m);
 }
 
 /** The ground of a hero-size field on a card. */
@@ -205,28 +210,28 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     fg: px("--placeholder", m),
     bg: heroWell(m),
     role: "body",
-    lcPin: [73, 46],
+    lcPin: [73, 47],
   }),
   (m) => ({
     name: "type-ausgabe in the hero well (hero figure on a card)",
     fg: px("--type-ausgabe", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [72, 49],
+    lcPin: [72, 51],
   }),
   (m) => ({
     name: "type-spende in the hero well (hero figure on a card)",
     fg: px("--type-spende", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [73, 47],
+    lcPin: [73, 49],
   }),
   (m) => ({
     name: "einnahme-ink-aa in the hero well (hero figure on a card)",
     fg: px("--einnahme-ink-aa", m),
     bg: heroWell(m),
     role: "nonbody",
-    lcPin: [73, 65],
+    lcPin: [73, 67],
   }),
   (m) => ({
     // The ground of every field, and of a hero field that stands on no card.
@@ -748,12 +753,15 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
     lcPin: [64, 49],
   }),
   (m) => ({
-    // Flat in Dark: the value stands on the surface itself, the lightest one here.
+    // Flat in Dark: the value stands on the surface itself, the lightest one
+    // here. A dialog's film takes it to 4.35, under a rule that does not bind a
+    // disabled value (1.4.3); on the page and on a card it holds 4.5.
     name: "disabled field value on the disabled field ground (Dark: on a dialog)",
     fg: px("--au-ink-3", m),
     bg: layered("--au-field-disabled-ground", dialog(m), m),
     role: "body",
     lcPin: [70, 41],
+    wcagFloor: [4.5, 4.3],
   }),
   // In Dark a layer over the surface. A dialog is the lightest a field stands
   // on, so its text is measured there; the invalid mark too.

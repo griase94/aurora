@@ -16,7 +16,7 @@
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/ConfirmDialog.svelte:8-10": "cfd3f11f28d746e1",
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/date-field/pick-container.ts:41": "d9009d3d7ca7e87b",
   "apps/docs/src/lib/kit/start/DoDont.mdx → packages/svelte/src/lib/components/ui/inline-confirm/InlineConfirm.svelte:19": "a22ecf09c6520386",
-  "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:599-604": "2b23ec0fb15c77e8",
+  "packages/svelte/src/lib/components/ui/button/Button.stories.svelte → packages/tokens/src/lib/aurora.css:602-607": "2b23ec0fb15c77e8",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:113": "45ade63228e1be9b",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:148-186": "5878c869d1062f16",
   "packages/svelte/src/lib/components/ui/copy-field/CopyField.mdx → packages/svelte/src/lib/components/ui/copy-field/CopyField.svelte:16-18": "2eb918d2a8f012fe",

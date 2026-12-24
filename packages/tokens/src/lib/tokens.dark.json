@@ -372,7 +372,7 @@
           "owner": "core",
           "css": {
             "light": "var(--au-surface-raised)",
-            "dark": "rgb(0 0 0 / 0.44)"
+            "dark": "color-mix(in srgb, var(--au-ref-black) 44%, transparent)"
           }
         }
       }
