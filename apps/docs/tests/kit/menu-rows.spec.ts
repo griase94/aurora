@@ -380,6 +380,10 @@ for (const theme of ["Light", "Dark"] as const)
         row.parentElement!.append(row.cloneNode(true));
     });
     const box = (await menu.boundingBox())!;
+    expect(
+      200 - box.y - box.height,
+      "its corners and its shadow are inside the window",
+    ).toBeGreaterThanOrEqual(7.5);
     /** How far the brightest or darkest pixel of one line is from the menu's own ground, clear of its round corners. */
     const ink = async (y: number) => {
       const png = await page.screenshot({

@@ -124,6 +124,20 @@
     }
   }
 
+  /* ── a footer whose actions do not share one row ───────────────────────
+     Each fills its line, as in a docked footer: buttons that end where their
+     words do make a ragged stack. A Cancel that fills its line rests on a
+     faint neutral well, so its bounds show. `data-stacked` comes from
+     stacked-actions.ts. */
+  :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]
+    > [data-button-size] {
+    flex: 1 1 auto;
+  }
+  :is([data-slot="dialog-footer"], [data-slot="sheet-footer"], [data-slot="popover-footer"])[data-stacked]
+    > [data-button-size][data-variant="ghost"] {
+    background-color: color-mix(in oklab, var(--color-ink-900) 6%, transparent);
+  }
+
   /* ── nesting: the parent steps back ──────────────────────────────────── */
   /* `.overlay-motion` sets its own transition-property with the same weight,
      and the order the two files load in differs per page (they arrive in

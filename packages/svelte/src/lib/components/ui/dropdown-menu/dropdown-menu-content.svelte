@@ -11,6 +11,7 @@
 	let {
 		ref = $bindable(null),
 		sideOffset = 4,
+		collisionPadding = 8,
 		align = "start",
 		portalProps,
 		class: className,
@@ -42,6 +43,7 @@
 		bind:ref
 		data-slot="dropdown-menu-content"
 		{sideOffset}
+		{collisionPadding}
 		{align}
 		dir={menu?.dir}
 		class={cn(

@@ -363,7 +363,7 @@ for (const [what, story, slot] of [
   ["sheet beside the page", LONG_FORM, "sheet-footer"],
   ["popover", POPOVER_SHEET, "popover-footer"],
 ] as const) {
-  test(`where the buttons of a ${what} do not share a row, the act stands under Cancel`, async ({
+  test(`where the buttons of a ${what} do not share a row, the act stands under Cancel and both fill it`, async ({
     page,
   }) => {
     await open(page, storyUrl(story), 1440, 900);
@@ -372,21 +372,38 @@ for (const [what, story, slot] of [
     await expect(buttons).toHaveCount(2);
     // Both at once: a popover may move as its footer grows.
     const boxes = () =>
-      footer.evaluate((el) =>
-        [...el.querySelectorAll("button")].map((b) => {
-          const { top, bottom, right } = b.getBoundingClientRect();
-          return { top, bottom, right };
-        }),
-      );
+      footer.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const box = el.getBoundingClientRect();
+        const start = box.left + parseFloat(cs.paddingLeft);
+        const end = box.right - parseFloat(cs.paddingRight);
+        return [...el.querySelectorAll("button")].map((b) => {
+          const { top, bottom, left, right } = b.getBoundingClientRect();
+          return { top, bottom, fromStart: left - start, toEnd: end - right };
+        });
+      });
     const [cancel, act] = await boxes();
     expect(Math.abs(cancel!.top - act!.top)).toBeLessThanOrEqual(0.5);
+    // In a row they are as wide as their words and end where the footer does.
+    expect(cancel!.fromStart).toBeGreaterThan(8);
+    expect(Math.abs(act!.toEnd)).toBeLessThanOrEqual(0.5);
+    await expect(footer).not.toHaveAttribute("data-stacked");
+    const label = (await buttons.last().textContent())!;
     await buttons.last().evaluate((el) => {
       el.textContent = "Create the customer and send the invoices. ".repeat(3);
     });
+    await expect(footer).toHaveAttribute("data-stacked", "");
     const [above, under] = await boxes();
     expect(under!.top).toBeGreaterThanOrEqual(above!.bottom);
-    // Both end on the footer's end edge.
-    expect(Math.abs(under!.right - above!.right)).toBeLessThanOrEqual(0.5);
+    for (const { fromStart, toEnd } of [above!, under!]) {
+      expect(Math.abs(fromStart)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(toEnd)).toBeLessThanOrEqual(0.5);
+    }
+    // And back in a row once they fit again.
+    await buttons.last().evaluate((el, text) => {
+      el.textContent = text;
+    }, label);
+    await expect(footer).not.toHaveAttribute("data-stacked");
   });
 }
 

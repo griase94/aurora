@@ -150,7 +150,7 @@
       "components": ["dialog", "sheet"],
       "look": "changed",
       "was": "In a centred dialog or a sheet beside the page the last button of a footer stood above the others where they did not fit side by side.",
-      "now": "It stands under them, as in a docked dialog or sheet.",
+      "now": "It stands under them and each fills its line, as in a docked dialog or sheet.",
       "keep": {
         "none": "removed",
         "why": "The other order is gone: a person who meets both orders in one app presses the wrong button."
@@ -163,7 +163,7 @@
       "components": ["popover"],
       "look": "changed",
       "was": "In a popover the last button of a footer stood above the others where they did not fit side by side.",
-      "now": "It stands under them, as in a dialog.",
+      "now": "It stands under them and each fills its line, as in a dialog.",
       "keep": {
         "none": "removed",
         "why": "The other order is gone: a person who meets both orders in one app presses the wrong button."
@@ -171,6 +171,21 @@
       "story": "components-overlays-popover--playground",
       "design": ["overlays", "forms"],
       "why": "One order for stacked buttons everywhere: a docked dialog already had it, and the action is next to the thumb."
+    },
+    {
+      "components": ["dropdown-menu"],
+      "look": "changed",
+      "was": "A long menu in a low window touched the window's edge, so its corners and its shadow were cut off there.",
+      "now": "It keeps 8px from every edge of the window, like a popover.",
+      "keep": {
+        "prop": {
+          "component": "DropdownMenu.Content",
+          "name": "collisionPadding",
+          "value": "0"
+        }
+      },
+      "story": "components-overlays-dropdownmenu--playground",
+      "design": ["overlays"]
     },
     {
       "components": ["sheet"],
