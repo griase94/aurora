@@ -1,8 +1,8 @@
 <!--
 	Deciding on one record after the other: the claim in front with its evidence,
 	what it is and who gets the money, and the decision. A decision brings the
-	next claim into the same place; what was decided last stays in one line under
-	its head, with the way to take it back.
+	next claim into the same place; what was decided last stays in one line over
+	its name, with the way to take it back.
 
 	The screen fetches nothing. `claim` is the one in front, `null` at the end of
 	the queue. Approving, returning and taking back are plain posts to
@@ -36,21 +36,30 @@
 		reference: string;
 		what: string;
 		kind: "approved" | "returned" | "later";
-		/** Who it went back to; for `returned`. */
-		to?: string;
 		href: string;
 	};
 
 	/** What this round came to; shown at its end. */
 	export type Tally = { approved: number; approvedCents: number; returned: number; later: number };
 
+	export type Decision = "approve" | "return" | "later" | "undo";
+
 	/**
-	 * A decision the server refused. `reference` is the claim it was about, which need not be the one in front any more:
-	 * the answer may already carry the next one, and a decision can be taken back in vain. The message names the claim
-	 * then. `reason`: the note of a refused return, so nobody types it again. `stale`: somebody else decided the claim
-	 * meanwhile, so nothing but going on is left for it.
+	 * A decision the server refused, and the claim it was about. That need not be the one in front any more: the answer
+	 * may already carry the next one, and a decision can be taken back in vain. `reason`: the note of a refused return,
+	 * so nobody types it again. `stale`: somebody else decided the claim meanwhile, so nothing but going on is left for it.
 	 */
-	export type QueueRefusal = { ok: false; reference: string; message: string; reason?: string; stale?: boolean };
+	export type QueueRefusal = {
+		ok: false;
+		decision: Decision;
+		reference: string;
+		what: string;
+		href: string;
+		/** Why, in a sentence. */
+		message: string;
+		reason?: string;
+		stale?: boolean;
+	};
 </script>
 
 <script lang="ts">
@@ -105,7 +114,7 @@
 		/** How many the queue held when this round began: it stays that number until the round ends. */
 		total: number;
 		/** The claims after it, in their order; the first few are enough. Shown on a very wide page. */
-		next?: { reference: string; what: string; amountCents: number; person: string; href: string }[];
+		next?: { reference: string; what: string; amountCents: number; person: string }[];
 		/** The decision before this one; `null` at the start of a round. */
 		last?: LastDecision | null;
 		/** What the round came to. */
@@ -116,7 +125,7 @@
 		/** A decision the server refused; `null` otherwise. */
 		form?: QueueRefusal | null;
 		/** The decision on its way: set it in `ondecide`, and keep it until the answer stands on the page. No other decision starts before. */
-		pending?: "approve" | "return" | "later" | "undo" | null;
+		pending?: Decision | null;
 		/** The page opens with the dialog that asks for a note, for a link that leads there. A refused return opens it by its `reason`. */
 		returning?: boolean;
 		/** The list the queue was made from. */
@@ -124,11 +133,11 @@
 		/** A new round of what was left for later; needed when `tally.later` can be more than 0. */
 		laterHref?: string;
 		/** Where each decision posts, with the `reference` it is about, so a page left open never decides on another claim. */
-		formActions?: { approve: string; return: string; later: string; undo: string };
+		formActions?: Record<Decision, string>;
 		/** Load the queue again after it failed. Without it the page is loaded again. */
 		onretry?: () => void;
 		/** A decision is about to be posted; `event.preventDefault()` takes it over. */
-		ondecide?: (kind: "approve" | "return" | "later" | "undo", event: SubmitEvent) => void;
+		ondecide?: (kind: Decision, event: SubmitEvent) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -136,18 +145,16 @@
 	const aurora = useAurora();
 
 	/**
-	 * The evidence and, from 60rem of page width, a column of 22rem with the decision and the facts. From 96rem the
-	 * claims that come next stand beside them, as long as there are any. The action bar names the first of the two widths
-	 * as well.
+	 * From 60rem of page width the evidence, and beside it a column with the decision over the facts: it stands in the same
+	 * place for every claim. The action bar names that width as well. From 96rem what comes next has a column of its own,
+	 * beside the claim with its name and its amount.
 	 */
-	const columns = $derived([
-		"grid gap-x-10 gap-y-8 @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[60rem]:gap-y-stack-loose",
-		(loading || next.length > 0) && "@[96rem]:grid-cols-[minmax(0,1fr)_24rem_24rem]",
-	]);
-	/** Where the parts stand from 60rem on, in the claim and in its outline: the decision over the facts. */
+	const PAGE = "@[96rem]:grid @[96rem]:grid-cols-[minmax(0,1fr)_24rem] @[96rem]:gap-x-10";
+	const CLAIM =
+		"grid gap-x-10 gap-y-8 @[60rem]:grid-cols-[minmax(0,1fr)_22rem] @[60rem]:grid-rows-[auto_1fr] @[60rem]:gap-y-stack-loose @[96rem]:grid-cols-[minmax(0,1fr)_24rem]";
 	const DECISION = "@[60rem]:col-start-2 @[60rem]:row-start-1";
 	const FACTS = "@[60rem]:col-start-2 @[60rem]:row-start-2";
-	const NEXT = "hidden @[96rem]:col-start-3 @[96rem]:row-span-2 @[96rem]:row-start-1 @[96rem]:flex";
+	const NEXT = "hidden pt-10 @[96rem]:flex";
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	const HEADING = "text-title-s font-semibold text-ink-900";
 
@@ -183,6 +190,9 @@
 	const worked = $derived(tally.approved + tally.returned + tally.later > 0);
 
 	const SAID = { approved: "Approved", returned: "Returned", later: "Left for later" } as const;
+	const REFUSED: Record<Decision, string> = { approve: "Not approved", return: "Not returned", later: "Not left for later", undo: "Not taken back" };
+	/** The note that asks for a missing receipt; the reader can change it before it goes. */
+	const ASK_FOR_RECEIPT = "Please add the receipt. A photo of it is enough.";
 
 	/** The refusal the reader has gone on from: over, although the app may still hold it. */
 	let past = $state.raw<QueueRefusal | null>(null);
@@ -197,9 +207,8 @@
 	let reason = $state("");
 	let reasonMissing = $state(false);
 
-	type Act = "approve" | "return" | "later" | "undo";
 	/** What the reader did, and to which claim, until the answer has come: only then is a change on the page theirs. */
-	let act: { kind: Act | "again"; reference?: string } | null = null;
+	let act: { kind: Decision | "again"; reference?: string } | null = null;
 	/**
 	 * No press counts before this moment. After an answer, because a hasty second press was meant for the claim before;
 	 * after a post without `pending`, because it was meant for the first press.
@@ -247,8 +256,8 @@
 			if (!act || !form || form === past || form.reference !== act.reference) return;
 			act = null;
 			quiet(AFTER_AN_ANSWER_MS);
-			// The claim stays, and so does the place on the page: the refusal has to come into sight. Where the buttons went
-			// with it, the heading takes the focus. A refused return is said in its dialog.
+			// The claim stays, and so does the place on the page: the refusal has to come into sight. Where the pressed button
+			// went with it, the heading takes the focus. A refused return is said in its dialog.
 			if (refusal?.stale && inDialog) landing = "";
 			else if (refusal?.stale) heading()?.focus({ preventScroll: true });
 			refusalBox?.scrollIntoView({ block: "nearest" });
@@ -259,7 +268,7 @@
 		reason = "";
 		quiet(AFTER_AN_ANSWER_MS);
 		const words = [
-			// The new name is read with the focus; that the decision went through stands in the line under it.
+			// The new name is read with the focus; that the decision went through stands in the line over it.
 			last && last.reference === was ? `${SAID[last.kind]}: ${last.what}.` : "",
 			here === null && result ? `${result}.` : "",
 			problem ? problem.description : "",
@@ -272,7 +281,7 @@
 	});
 
 	/** Posts one decision, or stops it: one at a time, and none on a claim nobody can have read yet. */
-	const send = (kind: Act, reference: string | undefined) => (event: SubmitEvent) => {
+	const send = (kind: Decision, reference: string | undefined) => (event: SubmitEvent) => {
 		if (pending !== null || performance.now() < quietUntil) {
 			event.preventDefault();
 			return;
@@ -343,55 +352,69 @@
 <!-- The claim a post is about: a page left open must not decide on whatever stands in front by then. -->
 {#snippet about(reference: string)}<input type="hidden" name="reference" value={reference} />{/snippet}
 
-{#snippet lastLine()}
-	{#if last}
-		<!-- Quiet on purpose: it is over, and the claim below is what counts. -->
-		<Callout compact tone="neutral" role="note" title={SAID[last.kind]} subtitle={last.kind === "returned" && last.to ? `${last.what}, to ${last.to}` : last.what}>
-			{#snippet actions()}
-				{#if last.kind === "returned"}
-					<!-- The note is on its way to the claimant: there is nothing to take back, only to look at. -->
-					<Button size="sm" variant="ghost" href={last.href} aria-label="Open {last.what}">Open</Button>
-				{:else}
-					<form method="POST" action={formActions.undo} onsubmit={send("undo", last.reference)}>
-						{@render about(last.reference)}
-						<Button type="submit" size="sm" variant="ghost" pending={pending === "undo"} aria-label="Take back: {last.what}">Take back</Button>
-					</form>
-				{/if}
-			{/snippet}
-		</Callout>
+<!-- What became of the claim before: it stands outside the claim in front, on the line of the way back, and says "just"
+     so that nobody takes it for this one's state. -->
+{#snippet before()}
+	{#if elsewhere}
+		<div bind:this={refusalBox} class="mb-4 scroll-my-4">
+			<Callout tone="warn" title="{REFUSED[elsewhere.decision]}: {elsewhere.what}" subtitle={elsewhere.message}>
+				{#snippet actions()}<Button size="sm" variant="secondary" href={elsewhere.href}>Open</Button>{/snippet}
+			</Callout>
+		</div>
+	{:else if last}
+		<div class="absolute end-0 top-0 flex h-8 max-w-[calc(100%-5.5rem)] items-center gap-2 text-meta text-ink-500">
+			<p class="min-w-0 truncate">Just {SAID[last.kind].toLowerCase()}: {last.what}</p>
+			{#if last.kind === "returned"}
+				<!-- The note is on its way to the claimant: there is nothing to take back, only to look at. -->
+				<Button size="sm" variant="link" class="shrink-0 px-0" href={last.href} aria-label="Open {last.what}">Open</Button>
+			{:else}
+				<form method="POST" action={formActions.undo} onsubmit={send("undo", last.reference)} class="shrink-0">
+					{@render about(last.reference)}
+					<Button type="submit" size="sm" variant="link" class="px-0" pending={pending === "undo"} aria-label="Take back: {last.what}">Take back</Button>
+				</form>
+			{/if}
+		</div>
 	{/if}
 {/snippet}
 
-<!-- About a claim that is not in front: decided before, or taken back in vain. Its message names it. -->
-{#snippet other()}
-	{#if elsewhere}<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="critical" title="That did not go through" subtitle={elsewhere.message} /></div>{/if}
+<!-- A heading and a card of rows, while they load. -->
+{#snippet outline(place: string, rows: number)}
+	<div class="{BLOCK} {place}">
+		<Skeleton class="w-24" label={null} />
+		<div class="{CARD_SURFACE} px-(--card-pad) py-2">
+			{#each { length: rows } as _, i (i)}<div class="py-2.5"><Skeleton label={null} /></div>{/each}
+		</div>
+	</div>
 {/snippet}
 
 <PageShell width="wide" bind:ref={shell}>
 	{#if loading}
 		<h1 class="sr-only">Review claims</h1>
-		<PageHeader {back}>
-			{#snippet trailing()}<Skeleton shape="block" class="h-7.5 w-64" label="Loading the next claim" />{/snippet}
-			{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20" label={null} />{/snippet}
-			{#snippet meta()}<Skeleton lineRole="meta" class="w-48" label={null} />{/snippet}
-		</PageHeader>
-		<div class={columns}>
-			<div class="{BLOCK} @[60rem]:row-span-2">
-				<Skeleton class="w-24" label={null} />
-				<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton shape="block" class="h-104 w-full" label={null} /></div>
-			</div>
-			<!-- The pinned foot comes with the claim; where the decision has its own column, its place is held. -->
-			<div class="hidden h-fit grid-cols-3 gap-3 @[60rem]:grid {DECISION}">
-				{#each { length: 3 } as _, i (i)}<Skeleton shape="block" class="h-11" label={null} />{/each}
-			</div>
-			{#each [{ at: FACTS, rows: 5 }, { at: NEXT, rows: 4 }] as { at, rows } (at)}
-				<div class="{BLOCK} {at}">
-					<Skeleton class="w-24" label={null} />
-					<div class="{CARD_SURFACE} px-(--card-pad) py-2">
-						{#each { length: rows } as _, i (i)}<div class="py-2.5"><Skeleton label={null} /></div>{/each}
+		<div class={PAGE}>
+			<div class="min-w-0">
+				<PageHeader {back}>
+					{#snippet trailing()}<Skeleton shape="block" class="h-15 w-48 md:h-7.5 md:w-64" label="Loading the next claim" />{/snippet}
+					{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20" label={null} />{/snippet}
+					{#snippet meta()}
+						<span class="flex flex-col gap-1"><Skeleton lineRole="meta" class="w-40 md:w-96" label={null} /><Skeleton lineRole="meta" class="w-56 md:hidden" label={null} /></span>
+					{/snippet}
+				</PageHeader>
+				<div class={CLAIM}>
+					<div class="{BLOCK} @[60rem]:row-span-2">
+						<Skeleton class="w-24" label={null} />
+						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton shape="block" class="h-104 w-full" label={null} /></div>
+					</div>
+					{@render outline(FACTS, 5)}
+					<div class={DECISION}>
+						<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
+							<div class="grid grid-cols-3 gap-3">
+								{#each { length: 3 } as _, i (i)}<Skeleton shape="block" class="h-11" label={null} />{/each}
+							</div>
+						</StickyActionBar>
 					</div>
 				</div>
-			{/each}
+			</div>
+			{@render outline(NEXT, 4)}
 		</div>
 	{:else if problem}
 		<PageHeader {back} />
@@ -400,139 +423,138 @@
 		</EmptyState>
 	{:else if !claim}
 		<!-- Through: what the round came to, and the one way on. Without a round there was nothing to decide. -->
-		<PageHeader {back} />
-		<div class="flex flex-col gap-stack-loose">
-			{#if last || elsewhere}<div class="flex flex-col gap-stack">{@render other()}{@render lastLine()}</div>{/if}
-			{#if worked}
-				<EmptyState
-					character="words"
-					headingLevel={1}
-					title={tally.later > 0 ? `${claims(tally.later)} left for later` : "Every claim has an answer"}
-					description={result ? `${result}.` : undefined}
-				>
-					{#snippet action()}
-						{#if tally.later > 0 && laterHref}<Button href={laterHref}>Decide on {tally.later === 1 ? "it" : "them"} now</Button>{/if}
-						<Button variant="secondary" href={listHref}>Back to all claims</Button>
-					{/snippet}
-				</EmptyState>
-			{:else}
-				<EmptyState character="words" headingLevel={1} title="No claim waits for a decision" description="The next one that comes in starts a new round.">
-					{#snippet action()}<Button variant="secondary" href={listHref}>Back to all claims</Button>{/snippet}
-				</EmptyState>
-			{/if}
+		<div class="relative">
+			{@render before()}
+			<PageHeader {back} />
 		</div>
+		{#if worked}
+			<EmptyState
+				character="words"
+				headingLevel={1}
+				title={tally.later > 0 ? `${claims(tally.later)} left for later` : "Every claim has an answer"}
+				description={result ? `${result}.` : undefined}
+			>
+				{#snippet action()}
+					{#if tally.later > 0 && laterHref}<Button href={laterHref}>Decide on {tally.later === 1 ? "it" : "them"} now</Button>{/if}
+					<Button variant="secondary" href={listHref}>Back to all claims</Button>
+				{/snippet}
+			</EmptyState>
+		{:else}
+			<EmptyState character="words" headingLevel={1} title="No claim waits for a decision" description="The next one that comes in starts a new round.">
+				{#snippet action()}<Button variant="secondary" href={listHref}>Back to all claims</Button>{/snippet}
+			</EmptyState>
+		{/if}
 	{:else}
-		<PageHeader title={claim.what} {back}>
-			{#snippet figure()}<Money valueInCents={claim.amountCents} class="font-semibold" />{/snippet}
-			{#snippet meta()}
-				<!-- Where one stands comes first: it is the one fact that changes with every press. -->
-				<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<span class="font-medium text-ink-900 tabular-nums">{number(position)} of {number(total)}</span>
-					<IdChip value={claim.reference} />
-					<span>{claim.claimant.name} · <span class="whitespace-nowrap">sent {day(claim.sentAt)}</span></span>
-				</span>
-			{/snippet}
-		</PageHeader>
+		<div class={next.length > 0 && PAGE}>
+			<div class="relative min-w-0">
+				{@render before()}
+				<PageHeader title={claim.what} {back}>
+					{#snippet figure()}<Money valueInCents={claim.amountCents} class="font-semibold" />{/snippet}
+					{#snippet meta()}
+						<!-- Where one stands comes first: it is the one fact that changes with every press. -->
+						<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+							<span class="font-medium text-ink-900 tabular-nums">{number(position)} of {number(total)}</span>
+							<IdChip value={claim.reference} />
+							<span>{claim.claimant.name} · <span class="whitespace-nowrap">sent {day(claim.sentAt)}</span></span>
+						</span>
+					{/snippet}
+				</PageHeader>
 
-		<div class={columns}>
-			<div class="flex min-w-0 flex-col gap-8 @[60rem]:row-span-2">
-				{#if last || elsewhere || refusal || claim.notices?.length}
-					<div class="flex flex-col gap-stack">
-						{@render lastLine()}
-						{@render other()}
-						<!-- While the dialog is open it is said there: this place is behind it. -->
-						{#if refusal && (refusal.stale || !returnOpen)}
-							<div bind:this={refusalBox} class="scroll-my-4">
-								{#if refusal.stale}
-									<Callout tone="critical" title="This claim already has an answer" subtitle={refusal.message}>
-										{#snippet actions()}
-											<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)}>
-												{@render about(claim.reference)}
-												<Button type="submit" size="sm" variant="secondary" pending={pending === "later"}>Go on to the next</Button>
-											</form>
-										{/snippet}
-									</Callout>
-								{:else}
-									<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />
+				<div class={CLAIM}>
+					<div class="flex min-w-0 flex-col gap-8 @[60rem]:row-span-2">
+						{#if refusal || claim.notices?.length}
+							<div class="flex flex-col gap-stack">
+								{#if refusal?.stale}
+									<!-- Nothing went wrong, somebody was faster. The way on stands where the decision stood. -->
+									<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="info" title="This claim already has an answer" subtitle={refusal.message} /></div>
+								{:else if refusal && !returnOpen}
+									<!-- While the dialog is open it is said there: this place is behind it. -->
+									<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="critical" title={REFUSED[refusal.decision]} subtitle={refusal.message} /></div>
 								{/if}
+								{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
+									{#snippet look()}<Button size="sm" variant="secondary" {href}>{linkLabel ?? "Have a look"}</Button>{/snippet}
+									<Callout tone="warn" role="note" {title} subtitle={detail} actions={href ? look : undefined} />
+								{/each}
 							</div>
 						{/if}
-						{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
-							{#snippet look()}<Button size="sm" variant="secondary" {href}>{linkLabel ?? "Have a look"}</Button>{/snippet}
-							<Callout tone="warn" role="note" {title} subtitle={detail} actions={href ? look : undefined} />
-						{/each}
-					</div>
-				{/if}
 
-				<section class={BLOCK} aria-labelledby="{uid}-receipt">
-					<h2 id="{uid}-receipt" class={HEADING}>Receipt</h2>
-					{#if claim.receipt}
-						{@const { previewUrl, alt, name, href } = claim.receipt}
-						<!-- One link: the whole receipt, never cut, with the file it opens under it. A total outside the frame is what a
-						     reviewer sends back. Without a picture the file's line stands alone. -->
-						<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
-							{#if previewUrl}
-								<span class="grid place-items-center bg-muted p-(--card-pad)">
-									<img src={previewUrl} alt={alt ?? name} class="max-h-[60svh] w-auto max-w-full object-contain @[60rem]:max-h-[70svh]" />
-								</span>
+						<section class={BLOCK} aria-labelledby="{uid}-receipt">
+							<h2 id="{uid}-receipt" class={HEADING}>Receipt</h2>
+							{#if claim.receipt}
+								{@const { previewUrl, alt, name, href } = claim.receipt}
+								<!-- One link: the whole receipt, never cut, with the file it opens under it. A total outside the frame is what a
+								     reviewer sends back. Without a picture the file's line stands alone. -->
+								<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
+									{#if previewUrl}
+										<span class="grid place-items-center bg-muted p-(--card-pad)">
+											<img src={previewUrl} alt={alt ?? name} class="max-h-[60svh] w-auto max-w-full object-contain @[60rem]:max-h-[70svh]" />
+										</span>
+									{/if}
+									<span class="flex items-center gap-3 px-(--card-pad) py-3">
+										{#if !previewUrl}<FileText class="size-5 shrink-0 text-ink-500" aria-hidden="true" />{/if}
+										<span class="min-w-0 flex-1 text-body font-medium wrap-anywhere text-ink-900"><span class="sr-only">Open </span>{name}</span>
+										<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
+									</span>
+								</a>
+							{:else}
+								{#snippet request()}<Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => ask(reason || ASK_FOR_RECEIPT)}>Ask for the receipt</Button>{/snippet}
+								<Callout tone="warn" role="note" title="No receipt came with this claim" actions={decides ? request : undefined} />
 							{/if}
-							<span class="flex items-center gap-3 px-(--card-pad) py-3">
-								{#if !previewUrl}<FileText class="size-5 shrink-0 text-ink-500" aria-hidden="true" />{/if}
-								<span class="min-w-0 flex-1 text-body font-medium wrap-anywhere text-ink-900"><span class="sr-only">Open </span>{name}</span>
-								<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
-							</span>
-						</a>
-					{:else}
-						<p class="text-body text-ink-700">No receipt came with this claim.</p>
-					{/if}
-				</section>
+						</section>
+					</div>
+
+					<section class="{BLOCK} {FACTS}" aria-labelledby="{uid}-facts">
+						<div class="flex items-baseline justify-between gap-4">
+							<h2 id="{uid}-facts" class={HEADING}>The claim</h2>
+							<DrillLink href={claim.href}>History</DrillLink>
+						</div>
+						<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={facts} /></div>
+					</section>
+
+					<!-- Last in the claim: the page's pinned foot, until its own column appears and it stands there. -->
+					<div class={DECISION}>
+						<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
+							<!-- The buttons belong to one claim: with the next one they are new, so nothing hands the focus back to an old press. -->
+							{#key claim.reference}
+								{#if decides}
+									<div class="grid grid-cols-[auto_1fr_1fr] gap-3 md:flex md:justify-end @[60rem]:grid">
+										<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid">
+											{@render about(claim.reference)}
+											<Button type="submit" variant="ghost" pending={pending === "later"}>Later</Button>
+										</form>
+										<Button bind:ref={returnButton} variant="secondary" disabled={pending !== null} onclick={() => ask()}>Return</Button>
+										<form bind:this={approval} method="POST" action={formActions.approve} onsubmit={send("approve", claim.reference)} class="grid">
+											{@render about(claim.reference)}
+											<Tooltip label="Approve and go on" shortcut={["mod", "enter"]}>
+												{#snippet child({ props })}<Button {...props} type="submit" pending={pending === "approve"}>Approve</Button>{/snippet}
+											</Tooltip>
+										</form>
+									</div>
+								{:else}
+									<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid md:flex md:justify-end @[60rem]:grid">
+										{@render about(claim.reference)}
+										<Button type="submit" pending={pending === "later"}>Next claim</Button>
+									</form>
+								{/if}
+							{/key}
+						</StickyActionBar>
+					</div>
+				</div>
 			</div>
 
-			<section class="{BLOCK} {decides ? FACTS : DECISION}" aria-labelledby="{uid}-facts">
-				<div class="flex items-baseline justify-between gap-4">
-					<h2 id="{uid}-facts" class={HEADING}>The claim</h2>
-					<DrillLink href={claim.href}>History</DrillLink>
-				</div>
-				<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={facts} /></div>
-			</section>
-
 			{#if next.length > 0}
-				<!-- Only where a third column has room: below that it would push the claim in front away. -->
+				<!-- Only where it has room of its own: below that it would push the claim in front away. No links: a queue is worked in its order. -->
 				<aside class="{BLOCK} {NEXT}" aria-labelledby="{uid}-next">
 					<h2 id="{uid}-next" class={HEADING}>Next in line</h2>
 					<EntityList label="Next in line">
 						{#each next as coming (coming.reference)}
-							<EntityRow role="listitem" title={coming.what} href={coming.href} ariaLabel="Open {coming.what}, {coming.reference}">
+							<EntityRow role="listitem" title={coming.what}>
 								{#snippet meta()}<span>{coming.person}</span>{/snippet}
 								{#snippet trailing()}<Money valueInCents={coming.amountCents} />{/snippet}
 							</EntityRow>
 						{/each}
 					</EntityList>
 				</aside>
-			{/if}
-
-			{#if decides}
-				<!-- Last in the document: the page's pinned foot, until its own column appears and it stands there. -->
-				<div class={DECISION}>
-					<StickyActionBar desktop="static" staticFrom="@60rem" reserve>
-						<!-- The buttons belong to one claim: with the next one they are new, so nothing hands the focus back to an old press. -->
-						{#key claim.reference}
-							<div class="grid grid-cols-[auto_1fr_1fr] gap-3 md:flex md:justify-end @[60rem]:grid">
-								<form method="POST" action={formActions.later} onsubmit={send("later", claim.reference)} class="grid">
-									{@render about(claim.reference)}
-									<Button type="submit" variant="ghost" pending={pending === "later"}>Later</Button>
-								</form>
-								<Button bind:ref={returnButton} variant="secondary" disabled={pending !== null} onclick={() => ask()}>Return</Button>
-								<form bind:this={approval} method="POST" action={formActions.approve} onsubmit={send("approve", claim.reference)} class="grid">
-									{@render about(claim.reference)}
-									<Tooltip label="Approve and go on" shortcut={["mod", "enter"]}>
-										{#snippet child({ props })}<Button {...props} type="submit" pending={pending === "approve"}>Approve</Button>{/snippet}
-									</Tooltip>
-								</form>
-							</div>
-						{/key}
-					</StickyActionBar>
-				</div>
 			{/if}
 		</div>
 	{/if}
@@ -552,7 +574,7 @@
 		</Dialog.Header>
 		<Dialog.Body>
 			<div class="flex flex-col gap-stack">
-				{#if refusal && !refusal.stale}<Callout tone="critical" title="That did not go through" subtitle={refusal.message} />{/if}
+				{#if refusal && !refusal.stale}<Callout tone="critical" title={REFUSED[refusal.decision]} subtitle={refusal.message} />{/if}
 				<form bind:this={sending} id="{uid}-return" method="POST" action={formActions.return} novalidate onsubmit={sendBack}>
 					{@render about(asked?.reference ?? "")}
 					<Field.Root for={reasonId} name="reason" required error={reasonMissing && !reason.trim() ? "Say what needs to change." : undefined}>

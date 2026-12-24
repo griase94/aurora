@@ -41,10 +41,10 @@
     },
     {
       "place": "The evidence",
-      "change": "A picture of the file, whatever kind it is, shown whole and never cut; the link opens the file. A queue without evidence gives its place to the text somebody decides on."
+      "change": "A picture of the file, whatever kind it is, shown whole and never cut; the link opens the file. Where it is missing the page says so and offers to ask for it: ASK_FOR_RECEIPT is the note that is filled in. A queue without evidence gives its place to the text somebody decides on."
     },
     {
-      "place": "PageShell around the page, and `columns`, DECISION, FACTS and NEXT in the script",
+      "place": "PageShell around the page, and PAGE, CLAIM, DECISION, FACTS and NEXT in the script",
       "change": "The side column appears at 60rem of page width, what comes next at 96rem: these classes, the others that start with `@[60rem]` and StickyActionBar's `staticFrom` name the same first width, so change them together (`@45rem` and `@64rem` are the other two the bar knows)."
     }
   ],
@@ -104,8 +104,8 @@
     },
     {
       "prop": "next",
-      "type": "{ reference, what, amountCents, person, href }[]",
-      "meaning": "What comes after it, in order; the first few are enough. Shown on a very wide page only."
+      "type": "{ reference, what, amountCents, person }[]",
+      "meaning": "What comes after it, in order; the first few are enough. Shown on a very wide page only, to read and not to open: the queue is worked in its order."
     },
     {
       "prop": "last",
@@ -130,7 +130,7 @@
     {
       "prop": "form",
       "type": "QueueRefusal | null",
-      "meaning": "A decision the server refused, with the `reference` it was about and its reason in words; a refused return also with its note in `reason`, which opens the dialog again. Give each refusal an object of its own; one the reader has gone on from is no longer shown, even where the app still holds it. `stale: true` says somebody else decided meanwhile: only going on to the next record is left. A refusal about any other record than the one in front is said above it and stops nothing; its message names that record."
+      "meaning": "A decision the server refused: which one, the record it was about (`reference`, `what`, `href`) and why in words; a refused return also with its note in `reason`, which opens the dialog again. Give each refusal an object of its own; one the reader has gone on from is no longer shown, even where the app still holds it. `stale: true` says somebody else decided meanwhile: only going on to the next record is left. A refusal about any other record than the one in front takes the place of the last decision over its name, and stops nothing."
     },
     {
       "prop": "pending",
@@ -172,22 +172,22 @@
     {
       "id": "default",
       "title": "In the middle of a round",
-      "note": "The second of seventeen: the receipt beside the facts, the decision pinned on a phone, the last decision in one line with the way to take it back."
+      "note": "The second of seventeen: the receipt beside the facts, the decision pinned on a phone. What was decided last is one line over the claim, with the way to take it back."
     },
     {
       "id": "first",
       "title": "The first one",
-      "note": "Nothing was decided yet, so no line above. The evidence is a file without a picture: its name in the same card, as the link that opens it."
+      "note": "Nothing was decided yet, so there is no line about it."
     },
     {
       "id": "no-receipt",
       "title": "No receipt",
-      "note": "The section says that nothing came; the note of the claimant says why."
+      "note": "As loud as a receipt that does not add up: the page says that none came, and offers to ask for it with the note already written."
     },
     {
       "id": "noticed",
       "title": "Something to weigh",
-      "note": "What the app noticed stands above the evidence it is about, under the line with the last decision."
+      "note": "What the app noticed stands above the evidence it is about."
     },
     {
       "id": "returning",
@@ -197,12 +197,12 @@
     {
       "id": "refused",
       "title": "Decided elsewhere",
-      "note": "Somebody else was faster: the decision is no longer offered, only the way on. The claim before it was returned, which cannot be taken back, only looked at: the note is on its way."
+      "note": "Somebody else was faster: where the decision stood, only the way on is left. The claim before it was returned, which cannot be taken back, only looked at: the note is on its way."
     },
     {
       "id": "overtaken",
       "title": "The one before was refused",
-      "note": "The page is already on the next claim when the answer to the last decision is no: it says so above, by name, and the claim in front can be decided as ever."
+      "note": "The page is already on the next claim when the answer to the last decision is no: it says so over the claim in front, by the other one's name, and that claim can be decided as ever."
     },
     {
       "id": "done",
@@ -232,14 +232,14 @@
     {
       "id": "long",
       "title": "Long content",
-      "note": "A purpose over several lines, a very large amount, a long file name and two notices."
+      "note": "A purpose over several lines, a very large amount and two notices. The evidence is a file without a picture: its name in the same card, as the link that opens it."
     }
   ],
   "decisions": [
     {
       "id": "after",
       "question": "What happens after a decision?",
-      "default": "The next record comes into the same place, read from its top, and the last decision stays in one line above it.",
+      "default": "The next record comes into the same place, read from its top, and the last decision stays in one line over its name, outside of it: a page says the state of what is in front, and that claim has none yet.",
       "options": [
         "On to the next record",
         "Stay on the decided record until the person goes on"

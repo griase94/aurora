@@ -1,6 +1,11 @@
 import type { ComponentProps } from "svelte";
 import type ReviewQueue from "./ReviewQueue.svelte";
-import type { LastDecision, QueueClaim, Tally } from "./ReviewQueue.svelte";
+import type {
+  LastDecision,
+  QueueClaim,
+  QueueRefusal,
+  Tally,
+} from "./ReviewQueue.svelte";
 
 type Props = ComponentProps<typeof ReviewQueue>;
 
@@ -58,8 +63,8 @@ const queue = waiting.map(([number, what, amountCents, person]) => ({
   what,
   amountCents,
   person,
-  href: `#CL-2026-${number}`,
 }));
+const page = (reference: string) => `#${reference}`;
 
 type Rest = Omit<
   QueueClaim,
@@ -69,25 +74,43 @@ type Rest = Omit<
 function at(position: number, { iban, ...rest }: Rest): Partial<Props> {
   const { person, ...row } = queue[position - 1]!;
   return {
-    claim: { ...row, ...rest, claimant: { name: person, iban } },
+    claim: {
+      ...row,
+      ...rest,
+      claimant: { name: person, iban },
+      href: page(row.reference),
+    },
     position,
     next: queue.slice(position, position + 4),
   };
 }
 /** The decision on the claim at a place in the queue. */
 function said(position: number, kind: LastDecision["kind"]): LastDecision {
-  const { reference, what, person, href } = queue[position - 1]!;
-  const to = kind === "returned" ? person.split(" ")[0] : undefined;
-  return { reference, what, kind, to, href };
+  const { reference, what } = queue[position - 1]!;
+  return { reference, what, kind, href: page(reference) };
 }
 
 const course: Rest = {
   date: "2026-07-18",
   sentAt: "2026-07-23T07:55:00Z",
   category: "Training",
-  note: "The course on 18 July, for Mateus and me. The certificate is the second page.",
+  note: "The course on 18 July, for Mateus and me.",
   iban: "GB82WEST12345698765432",
-  receipt: { name: "first-aid-course-invoice.pdf", href: "#receipt" },
+  receipt: {
+    name: "first-aid-course.jpg",
+    href: "#receipt",
+    alt: "Receipt of Harbour First Aid, 18 July 2026: two places on the course 218.00, two handbooks 20.90, total 238.90 euros, paid by card",
+    previewUrl: receipt(
+      "HARBOUR FIRST AID",
+      "9 Lifeboat Lane",
+      "18/07/2026 09:02",
+      [
+        ["Course, 2 places", "218.00"],
+        ["Handbook x 2", "20.90"],
+      ],
+      "238.90",
+    ),
+  },
 };
 
 const soil: Rest = {
@@ -144,12 +167,12 @@ const repair: Rest = {
   ],
 };
 
-const postage: Rest = {
-  date: "2026-09-04",
-  sentAt: "2026-09-06T09:40:00Z",
-  category: "Communication",
-  note: "Six stamps from the machine at the station. It prints no receipt.",
-  iban: "IE29AIBK93115212345678",
+const tablecloths: Rest = {
+  date: "2026-09-06",
+  sentAt: "2026-09-09T17:20:00Z",
+  category: "Events",
+  note: "From the flea market by the river. The stall gave no receipt.",
+  iban: "GB82WEST12345698765432",
   receipt: null,
 };
 
@@ -175,6 +198,19 @@ const coffee: Rest = {
     ),
   },
 };
+
+/** An approval of the claim at a place in the queue that came too late. */
+function tooLate(position: number, message: string): QueueRefusal {
+  const { reference, what } = queue[position - 1]!;
+  return {
+    ok: false,
+    decision: "approve",
+    reference,
+    what,
+    href: page(reference),
+    message,
+  };
+}
 
 const none: Tally = { approved: 0, approvedCents: 0, returned: 0, later: 0 };
 const eight: Tally = { ...none, approved: 8, approvedCents: 124_570 };
@@ -245,9 +281,9 @@ export function states(demo: {
     },
     "no-receipt": {
       ...base,
-      ...at(9, postage),
-      last: said(8, "approved"),
-      tally: eight,
+      ...at(12, tablecloths),
+      last: said(11, "approved"),
+      tally: { ...none, approved: 11, approvedCents: 134_990 },
       ondecide: decided("done", "default"),
     },
     returning: { ...base, returning: true },
@@ -257,10 +293,8 @@ export function states(demo: {
       last: said(9, "returned"),
       tally: { ...eight, returned: 1 },
       form: {
-        ok: false,
-        reference: queue[9]!.reference,
+        ...tooLate(10, "Mateus Quillfeather approved it a moment ago."),
         stale: true,
-        message: "Mateus Quillfeather approved it a moment ago.",
       },
       ondecide: decided("done", "refused"),
     },
@@ -269,12 +303,7 @@ export function states(demo: {
       ...at(10, coffee),
       last: said(8, "approved"),
       tally: eight,
-      form: {
-        ok: false,
-        reference: queue[8]!.reference,
-        message:
-          "Mateus Quillfeather returned “Postage for the spring newsletter” a moment ago.",
-      },
+      form: tooLate(9, "Mateus Quillfeather returned it a moment ago."),
       ondecide: decided("done", "default"),
     },
     done: {
@@ -307,6 +336,7 @@ export function states(demo: {
       ...base,
       position: 1_187,
       total: 1_204,
+      next: queue.slice(15),
       last: {
         reference: "CL-2026-1391",
         what: "Tents, tables, lights and the generator for the anniversary weekend on the meadow behind the workshop",

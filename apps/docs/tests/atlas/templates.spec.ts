@@ -614,10 +614,10 @@ test("a return needs its reason, and then lands on the next claim's name", async
   });
   await expect(next).toBeFocused();
   await expect(next).toBeInViewport({ ratio: 1 });
-  // The line under it says what became of the last one, and a note on its way cannot be taken back.
+  // The line over it says what became of the last one, and a note on its way cannot be taken back.
   await expect(
-    page.getByRole("note").filter({ hasText: "Returned" }),
-  ).toContainText("Moss trays and potting soil, to Zeynep");
+    page.getByText("Just returned: Moss trays and potting soil"),
+  ).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: /^Take back/ })).toHaveCount(0);
 });
 
@@ -650,8 +650,9 @@ test("a decision refused after the fact is said above the next claim, which can 
   page,
 }) => {
   const queue = await openQueue(page, "overtaken");
-  const refusal = queue.getByText("That did not go through");
-  await expect(refusal).toBeVisible();
+  await expect(
+    queue.getByText("Not approved: Postage for the spring newsletter"),
+  ).toBeInViewport({ ratio: 1 });
   await expect(queue.getByText("This claim already has an answer")).toHaveCount(
     0,
   );
