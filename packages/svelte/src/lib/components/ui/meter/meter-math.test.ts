@@ -9,7 +9,7 @@ import {
   snap,
   warnShare,
 } from "./meter-math.js";
-import { around, decimalOf, quieten, textOf } from "./readout.js";
+import { around, decimalOf, textOf } from "./readout.js";
 
 describe("measure: a goal", () => {
   it.each([
@@ -50,7 +50,9 @@ describe("measure: a limit", () => {
 
   it("cuts the bar at the warning, and past the limit at the limit", () => {
     expect(measure(10, 50, "limit").notch).toBe(0.8);
-    expect(measure(50, 50, "limit", "late").notch).toBe(0.9);
+    // Passed, the warning mark is gone.
+    expect(measure(45, 50, "limit").notch).toBeUndefined();
+    expect(measure(50, 50, "limit", "late").notch).toBeUndefined();
     expect(measure(100, 50, "limit").notch).toBe(0.5);
   });
 });
@@ -144,7 +146,8 @@ describe("roundShares", () => {
 describe("inkStep", () => {
   it("goes from full ink to the lightest one that still shows", () => {
     expect(inkStep(0, 1)).toBe(100);
-    expect([0, 1, 2, 3].map((i) => inkStep(i, 4))).toEqual([100, 85, 70, 55]);
+    expect([0, 1].map((i) => inkStep(i, 2))).toEqual([100, 57]);
+    expect([0, 1, 2, 3].map((i) => inkStep(i, 4))).toEqual([100, 78, 57, 35]);
     expect(inkStep(8, 9)).toBe(LIGHTEST_INK);
   });
 });
@@ -163,20 +166,6 @@ describe("the words", () => {
     expect(around("6", () => "enough").figure).toBe("enough");
     const twice = around("6", (n) => `${n} left, only ${n}`);
     expect(twice).toEqual({ before: "", figure: "6", after: " left, only 6" });
-  });
-
-  it.each([
-    ["41.200\u00a0\u20ac", ",", "", "41.200", "\u00a0\u20ac"],
-    ["1.234,50\u00a0\u20ac", ",", "", "1.234", ",50\u00a0\u20ac"],
-    ["\u20ac41,200", ".", "\u20ac", "41,200", ""],
-    ["\u2212\u20ac5", ".", "", "\u2212\u20ac5", ""],
-    ["\u22125\u00a0\u20ac", ",", "", "\u22125", "\u00a0\u20ac"],
-    ["82%", ".", "", "82", "%"],
-    ["<1%", ".", "", "<1", "%"],
-    ["18", ".", "", "18", ""],
-    ["none", ".", "", "none", ""],
-  ])("quietens %s", (text, decimal, lead, main, rest) => {
-    expect(quieten(text, decimal)).toEqual({ lead, main, rest });
   });
 
   it("knows the locale's decimal separator", () => {

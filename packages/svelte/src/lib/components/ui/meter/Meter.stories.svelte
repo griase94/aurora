@@ -64,6 +64,7 @@
 		tokens: [
 			"--au-meter-fill",
 			"--au-meter-track",
+			"--au-meter-width",
 			"--au-ink-2",
 			"--au-chart-track",
 			"--au-edge-rule",
@@ -234,7 +235,7 @@
 	{#snippet template()}
 		<div class="flex max-w-md flex-col gap-6">
 			{#each ["early", "regular", "late", 0.5] as const as warnAt (warnAt)}
-				<Meter label="Storage, {typeof warnAt === 'number' ? 'half' : warnAt}" meaning="limit" {warnAt} marks value={72} max={100} readout="percent" />
+				<Meter label="Storage, {typeof warnAt === 'number' ? 'half' : warnAt}" meaning="limit" {warnAt} marks value={42} max={100} readout="percent" />
 			{/each}
 		</div>
 	{/snippet}
@@ -287,7 +288,7 @@
 <Story name="In a card" exportName="InCard" tags={["!dev"]}>
 	{#snippet template()}
 		<!-- A section of a record: one large figure, and what stands behind it. -->
-		<section class="{CARD_SURFACE} {CARD_PAD} @container">
+		<section class="{CARD_SURFACE} {CARD_PAD} @container max-w-4xl">
 			<p class="m-0 mb-4 text-title-s font-semibold text-ink-900">Funding</p>
 			<div class="grid gap-6 @2xl:grid-cols-2 @2xl:gap-12">
 				<Meter layout="figure" label="Raised so far" value={31200} max={50000} format={eur} description="Ends on 31 March" />
@@ -345,6 +346,7 @@
 				<div class="flex max-w-full min-w-0 flex-col gap-6" style:width>
 					<Meter label="Receipts checked" value={18} max={24} />
 					<Meter layout="figure" meaning="limit" label="Rental allowance" value={1234567} max={2000000} format={eur} />
+					<Meter label="Travel budget" meaning="limit" marks value={10500} max={6000} format={eur} />
 				</div>
 			{/each}
 		</div>
@@ -380,7 +382,7 @@
 		<div dir="rtl" lang="ar" class="flex max-w-md flex-col gap-6">
 			<Meter label="الإيصالات" value={18} max={24} readout="percent" />
 			<Meter label="الميزانية" meaning="limit" value={41} max={50} readout="percent" />
-			<Meter label="الميزانية" meaning="limit" value={60} max={50} readout="percent" />
+			<Meter label="الميزانية" meaning="limit" marks value={60} max={50} readout="percent" />
 		</div>
 	{/snippet}
 </Story>

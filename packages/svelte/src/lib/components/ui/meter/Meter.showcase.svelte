@@ -47,7 +47,7 @@
       role: "meter, named by its label; its value is the readout with the state in words",
       focus: { en: "Not focusable." },
     },
-    tokens: ["--au-meter-fill", "--au-meter-track", "--au-chart-track", "--au-warn-mark", "--au-critical-mark"],
+    tokens: ["--au-meter-fill", "--au-meter-track", "--au-meter-width", "--au-chart-track", "--au-warn-mark", "--au-critical-mark"],
   };
 </script>
 

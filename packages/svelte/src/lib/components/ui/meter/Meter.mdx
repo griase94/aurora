@@ -37,13 +37,15 @@ The words give the answer; the bar shows the proportion. Nobody has to estimate.
 - Say `meaning="limit"` where full is not good. The default is a goal.
 - One `figure` meter in a card. It is the one large thing there.
 - Leave the fill as it is. Colour comes with a state that wants a person.
+- Put it in a column, not across a wide page: label and figure are read together.
 
 ## 02 Anatomy
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
-The captions belong to a limit. The cut in the bar stands where the warning starts;
-it goes through track and fill, so it needs no colour.
+The captions belong to a limit. While the warning is ahead, a cut in the track shows
+where it starts. Once the bar has passed it the cut is gone, and the colour and the sign
+say it instead.
 
 ## 03 When to use
 
@@ -82,7 +84,9 @@ it goes through track and fill, so it needs no colour.
 
 `line` sets the label and the readout on one baseline. Where both do not fit, the
 readout goes under the label. A figure is never cut: in `figure` it steps down to the
-width of its card.
+width of its card. A large amount is set as in `StatCard`: the currency as large as the
+digits, the cents smaller. The sign of a state stands after the words there, so label,
+figure and bar share one edge.
 
 ### Readout
 
@@ -122,7 +126,9 @@ is at least a dot, and one below the whole always leaves a gap at the end.
 
 `clear`, `near`, `reached` and `over`. Exactly at the limit is still allowed. Above it
 the bar measures the value instead: up to the cut is what was allowed, behind it what
-is too much, so it shows by how much.
+is too much, so it shows by how much. Only that excess has the critical colour. "Limit"
+stands at the cut; where it would meet the caption before it, it is left out: the default
+readout names the limit too.
 
 <Canvas of={Stories.WarnAt} sourceState="none" withToolbar={false} />
 
@@ -150,7 +156,9 @@ A `max` of 0, or one that is no number, leaves the bar empty. The words stay tru
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
-It takes the width of its container. Minimum width: 10rem with words, 4rem for a bare
+It takes the width of its container up to 40rem and stands at its start, so that label
+and figure stay together on a wide page. `--au-meter-width` sets another cap, `none`
+takes it away. Minimum width: 10rem with words, 4rem for a bare
 bar. In a row beside other things, give it `flex-1` and a minimum.
 
 ## 07 Accessibility
@@ -163,7 +171,7 @@ maximum, as the role asks, and the text says the rest.
 **Expects**: a name. `label` gives it; `layout="bare"` needs `aria-label` or
 `aria-labelledby`.
 
-The state is never colour alone: it has a sign before the readout, and past or at the
+The state is never colour alone: it has a sign beside the readout, and past or at the
 limit words under the bar. The track is quiet on purpose, because the words carry the
 whole; under more contrast it is firmer. In forced colours the bar has an outline and the
 fill is `Highlight`. A changed value moves the bar; under reduced motion it does not move.
@@ -190,7 +198,8 @@ fill is `Highlight`. A changed value moves the bar; under reduced motion it does
 
 ## 11 Tokens
 
-`--au-meter-fill` is the fill at rest and `--au-meter-track` the track. The colours of
+`--au-meter-fill` is the fill at rest, `--au-meter-track` the track and `--au-meter-width`
+the largest width, shared with `StackedMeter`. The colours of
 near, reached and over are the status tones and have no knob.
 
 <KitTokens />

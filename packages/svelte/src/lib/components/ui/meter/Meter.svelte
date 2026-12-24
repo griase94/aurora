@@ -96,7 +96,7 @@
 	import MeterHead from "./MeterHead.svelte";
 	import { METER_FILL } from "./meter-looks.js";
 	import { drawable, measure, percentOf, snap, warnShare } from "./meter-math.js";
-	import { allFigure, around, decimalOf, textOf, type ReadoutParts } from "./readout.js";
+	import { allFigure, around, decimalOf, LONG_WORDS, textOf, type ReadoutParts } from "./readout.js";
 
 	let {
 		ref = $bindable(null),
@@ -184,7 +184,7 @@
 					: undefined,
 	);
 
-	/** The captions under a limit's bar. A state that wants a person says so with or without `marks`. */
+	/** The captions under a limit's bar; past the limit its caption stands at the cut. A state that wants a person says so with or without `marks`. */
 	const captions = $derived.by(() => {
 		if (bare || meaning !== "limit") return undefined;
 		const scale = m.whole && (marks ?? layout === "figure");
@@ -237,7 +237,6 @@
 		data-notch={!loading && m.notch !== undefined ? "" : undefined}
 		class="meter-track"
 		style:--_share={m.share}
-		style:--_notch={m.notch}
 	>
 		<div data-slot="meter-fill" class="meter-fill"></div>
 		{#if !loading && m.status === "over" && m.whole}
@@ -256,6 +255,7 @@
 	class={cn("meter", className)}
 	{...rest}
 	{...rootRole}
+	style:--_notch={loading ? undefined : m.notch}
 	style:--_rest={REST[restingFill]}
 	style:--_tone={tone ? toneVar(tone, "dot") : undefined}
 >
@@ -294,19 +294,24 @@
 				<Skeleton lineRole="meta" label={null} />
 			{/if}
 		{:else if captions}
-			<div data-slot="meter-captions" class="flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-meta tabular-nums text-ink-500">
+			<!-- <bdi>: words of the other direction keep their own order. -->
+			<div
+				data-slot="meter-captions"
+				data-at={m.status === "over" && m.whole ? "cut" : "ends"}
+				class="meter-captions gap-x-4 text-meta tabular-nums text-ink-500"
+			>
 				<span
 					class={cn(
 						"min-w-0",
 						captions.state && "font-medium",
 						captions.state && (m.status === "over" ? "text-(--au-critical-text)" : "text-(--au-warn-text)"),
-					)}>{captions.start}</span
+					)}><bdi>{captions.start}</bdi></span
 				>
-				{#if captions.end}<span class="min-w-0">{captions.end}</span>{/if}
+				{#if captions.end}<span data-slot="meter-limit" class="meter-limit"><bdi>{captions.end}</bdi></span>{/if}
 			</div>
 		{/if}
 		{#if description}
-			<p data-slot="meter-description" class="m-0 text-meta [overflow-wrap:anywhere] text-ink-500">{description}</p>
+			<p data-slot="meter-description" class="{LONG_WORDS} m-0 text-meta [overflow-wrap:anywhere] text-ink-500">{description}</p>
 		{/if}
 	{/if}
 </div>
@@ -318,11 +323,15 @@
 		.meter {
 			--_h: 0.5rem;
 			--_fill: var(--au-meter-fill, var(--_rest, var(--au-ink-2)));
+			/* The cut, on the track and in the captions. Either end keeps room for a
+			   whole round end, however small its part is. */
+			--_at: clamp(var(--_h), calc(var(--_notch) * 100%), calc(100% - var(--_h) - 2px));
 			display: flex;
 			flex-direction: column;
 			gap: 0.375rem;
 			box-sizing: border-box;
 			inline-size: 100%;
+			max-inline-size: var(--au-meter-width, 40rem);
 			min-inline-size: 0;
 		}
 		.meter[data-size="sm"] {
@@ -331,8 +340,9 @@
 		.meter[data-size="lg"] {
 			--_h: 0.75rem;
 		}
-		/* A full goal keeps the ink: it asks for nothing. These three want a person. */
-		.meter:is([data-state="near"], [data-state="reached"], [data-state="over"]) {
+		/* A full goal keeps the ink: it asks for nothing. These two want a person.
+		   Past the limit the excess has the colour, and what was allowed rests. */
+		.meter:is([data-state="near"], [data-state="reached"]) {
 			--_fill: var(--au-warn-mark);
 		}
 		/* The bar belongs to the figure above it, with more room than to its captions. */
@@ -353,10 +363,8 @@
 			print-color-adjust: exact;
 		}
 		/* The mark is a cut through track and fill, so it needs no colour and
-		   shows whatever ground the meter stands on. Either end keeps room for a
-		   whole round end, however small its part is. */
+		   shows whatever ground the meter stands on. */
 		.meter-track[data-notch] {
-			--_at: clamp(var(--_h), calc(var(--_notch) * 100%), calc(100% - var(--_h) - 2px));
 			mask-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
 			mask-repeat: no-repeat;
 			mask-size:
@@ -397,6 +405,27 @@
 			flex: 1;
 			min-inline-size: 0;
 			background: var(--au-critical-mark);
+		}
+		.meter-captions {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			row-gap: 0.125rem;
+		}
+		/* The limit's caption starts at the cut and moves back only so far that it
+		   still ends with the bar. Where that would meet the first caption it wraps
+		   out of the box: how much too much comes first, and "of" names the limit. */
+		.meter-captions[data-at="cut"] {
+			align-items: flex-start;
+			row-gap: 0;
+			overflow-y: clip;
+		}
+		.meter-captions[data-at="cut"] > .meter-limit {
+			flex: 0 0 calc(100% - var(--_at));
+			block-size: 0;
+			min-inline-size: max-content;
+			margin-inline-start: auto;
+			white-space: nowrap;
 		}
 		@media (prefers-contrast: more) {
 			.meter-track {

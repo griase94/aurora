@@ -3,7 +3,10 @@
  * quiet. A message puts the figure where its language wants it: it is asked
  * with a marker in the figure's place, and the text is split there.
  */
-import { splitMinor } from "../stat-card/split-minor.js";
+
+/** A long word divides where its language allows, never a few letters off. The prefixed limits are WebKit's. */
+export const LONG_WORDS =
+  "hyphens-auto [hyphenate-limit-chars:14_5_5] [-webkit-hyphenate-limit-before:5] [-webkit-hyphenate-limit-after:5]";
 
 export interface ReadoutParts {
   /** The words before the figure, with their space. */
@@ -44,24 +47,4 @@ export function decimalOf(locale: string): string {
       .formatToParts(1.5)
       .find((part) => part.type === "decimal")?.value ?? "."
   );
-}
-
-/**
- * A figure split into its digits and what may be quieter: a currency in front,
- * the cents and the unit behind. A sign stays with the digits.
- */
-export function quieten(
-  text: string,
-  decimal: string,
-): { lead: string; main: string; rest: string } {
-  const lead = /^[\p{L}\p{Sc}\s]+(?=[-\u2212+]?\p{Nd})/u.exec(text)?.[0] ?? "";
-  const number = text.slice(lead.length);
-  const cents = splitMinor(number, decimal);
-  if (cents.rest) return { lead, main: cents.main, rest: cents.rest };
-  const unit = /(?<=\p{Nd})\P{Nd}+$/u.exec(number)?.[0] ?? "";
-  return {
-    lead,
-    main: number.slice(0, number.length - unit.length),
-    rest: unit,
-  };
 }

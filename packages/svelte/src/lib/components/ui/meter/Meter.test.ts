@@ -171,9 +171,50 @@ describe("Meter: states", () => {
     expect(text("meter-captions")).toBe("12 over");
     expect(slot("meter-over")).not.toBeNull();
     cleanup();
+    render(Meter, { ...limit, value: 62, marks: true });
+    expect(text("meter-limit")).toBe("Limit 50");
+    expect(slot("meter-captions")?.dataset["at"]).toBe("cut");
+    cleanup();
     render(Meter, { ...limit, value: 62, readout: "remaining" });
     expect(text("meter-readout")).toBe("12 over");
     expect(text("meter-captions")).toBe("Over the limit");
+  });
+
+  it("the warning mark is cut only while it is ahead", () => {
+    const limit = { ...base, meaning: "limit", max: 50 } as const;
+    for (const [value, cut] of [
+      [10, true],
+      [45, false],
+      [50, false],
+      [62, true],
+    ] as const) {
+      render(Meter, { ...limit, value });
+      expect(slot("meter-track")?.hasAttribute("data-notch")).toBe(cut);
+      cleanup();
+    }
+  });
+
+  it("the sign stands before a line's words and after a figure's", () => {
+    const near = { ...base, meaning: "limit", value: 45, max: 50 } as const;
+    const signFirst = () =>
+      slot("meter-glyph")!.compareDocumentPosition(slot("meter-value")!) ===
+      Node.DOCUMENT_POSITION_FOLLOWING;
+    render(Meter, near);
+    expect(signFirst()).toBe(true);
+    cleanup();
+    render(Meter, { ...near, layout: "figure" });
+    expect(signFirst()).toBe(false);
+  });
+
+  it("a currency in front is as large as the digits, the cents are not", () => {
+    render(Meter, {
+      ...base,
+      layout: "figure",
+      readout: "remaining",
+      format: (n: number) => `\u20ac${n.toFixed(2)}`,
+    });
+    expect(slot("meter-value")?.firstChild?.textContent).toBe("\u20ac6");
+    expect(slot("meter-value")?.querySelector("span")?.textContent).toBe(".00");
   });
 
   it("the large figure keeps all its words", () => {

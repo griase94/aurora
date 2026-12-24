@@ -53,8 +53,9 @@ export interface Measure {
   /** The fill: nothing, a part with room left at the end, or all of the bar. */
   fill: "none" | "part" | "all";
   /**
-   * Where the bar is cut, as a share of it: the warning mark, or past the
-   * limit the limit itself, on a bar that then measures the value.
+   * Where the bar is cut, as a share of it: the warning mark while it is
+   * still ahead of the fill, or past the limit the limit itself, on a bar that
+   * then measures the value.
    */
   notch: number | undefined;
 }
@@ -105,7 +106,9 @@ export function measure(
     whole,
     share,
     fill,
-    notch: status === "over" ? max / amount : warn,
+    // Once passed the mark has nothing left to say: the colour and the sign do.
+    notch:
+      status === "over" ? max / amount : status === "clear" ? warn : undefined,
   };
 }
 
@@ -155,14 +158,20 @@ export function roundShares(values: readonly number[], units = 100): number[] {
   return parts > 1 ? shares.map((n) => Math.min(n, units - 1)) : shares;
 }
 
-/** The lightest step of ink that still stands 3:1 off the card, in percent. */
-export const LIGHTEST_INK = 55;
+/**
+ * The lightest step of ink, in percent: about 2:1 off the card and 1.7:1 off
+ * the track, so the last part is still a part and not the free rest.
+ */
+export const LIGHTEST_INK = 35;
 
 /**
  * How much ink the part at `index` of `count` takes, in percent: the first
- * the most, the last {@link LIGHTEST_INK}, the rest evenly between.
+ * the most, the last {@link LIGHTEST_INK}, the rest evenly between. Up to four
+ * steps, each is at least 1.6:1 to the next in both themes; three are 2:1.
  */
 export function inkStep(index: number, count: number): number {
   if (count < 2) return 100;
+  // Two need no light step to tell them apart: the second keeps 3:1 off the card.
+  if (count === 2) return index === 0 ? 100 : 57;
   return Math.round(100 - (index * (100 - LIGHTEST_INK)) / (count - 1));
 }
