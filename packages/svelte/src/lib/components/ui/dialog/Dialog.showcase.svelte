@@ -86,7 +86,7 @@
   </Stateful>
 {/snippet}
 {#snippet tile()}
-  <OverlayFrame page height="19rem">
+  <OverlayFrame page fit height="19rem">
     {#snippet children(to)}
       <Dialog.Root open>
         <Dialog.Content size="sm" portal={to}>

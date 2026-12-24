@@ -16,12 +16,20 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   namesSource,
   privateConfig,
 } from "../apps/docs/scripts/private-names.mjs";
-import { isCopy, loadTasks, rates, withoutTasks } from "./agent-tasks.mjs";
+import {
+  copyToolkit,
+  helpers,
+  isCopy,
+  loadTasks,
+  rates,
+  withoutTasks,
+  withoutTaskSentences,
+} from "./agent-tasks.mjs";
 import { REPO } from "./lib/packages.mjs";
 
 const TASKS = join(REPO, "tests/agent-tasks");
@@ -76,6 +84,49 @@ describe("agent tasks", () => {
   });
 });
 
+// A task plants its defect in the library's own files. When one of them is
+// rewritten the task no longer starts, and nobody notices before the next run.
+// The code is the last commit's, the tasks are the ones in the folder.
+describe("a library task still fits the library", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "agent-tasks-fit-"));
+  const git = (...args: string[]) =>
+    expect(spawnSync("git", args, { cwd: dir }).status).toBe(0);
+  beforeAll(() => {
+    copyToolkit(dir, "HEAD");
+    git("init", "-q");
+    git("add", "-A");
+  }, 60_000);
+  beforeEach(() => {
+    git("checkout", "-q", "--", ".");
+    git("clean", "-fdq");
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const answers = (await loadTasks())
+    .filter((t) => t.side === "toolkit")
+    .flatMap((task) =>
+      [{ name: "its answer", solve: task.solve }, ...(task.also ?? [])].map(
+        ({ name, solve }) => [task.id, name, task, solve] as const,
+      ),
+    );
+  it.each(answers)("%s: %s", (_, __, task, solve) => {
+    const h = helpers(dir);
+    task.seed?.(h);
+    // Up to its first command: that needs an install, and `prove` runs it.
+    const command = new Error("a command");
+    const run = (_: string, args: string[]) => {
+      for (const a of args.filter((a) => /^[\w-]+\/.+\.(mjs|ts)$/.test(a)))
+        expect(h.exists(a), a).toBe(true);
+      throw command;
+    };
+    try {
+      solve({ ...h, run });
+    } catch (error) {
+      if (error !== command) throw error;
+    }
+  });
+});
+
 describe("a copy", () => {
   it("does not say that it is measured", () => {
     const notes = readFileSync(join(REPO, "AGENTS.md"), "utf8");
@@ -88,6 +139,53 @@ describe("a copy", () => {
     const gone = lines(notes).filter((l) => !kept.includes(l));
     expect(lines(notes).filter((l) => kept.includes(l))).toEqual(kept);
     expect(gone.length).toBeLessThan(10);
+  });
+
+  it("leaves no sentence in a skill that names a file it lacks", () => {
+    const step = [
+      "5. **Guard it.** Write a test.",
+      "6. **Run it again**, same prompt. Where",
+      "   a task of `scripts/agent-tasks.mjs` covers it, use that one: a",
+      "   script says whether it is right (`tests/agent-tasks/README.md`). Right",
+      "   outcome: done.",
+      "",
+      "## Next",
+      "",
+      "- One more thing",
+      "",
+    ].join("\n");
+    expect(withoutTaskSentences(step)).toBe(
+      [
+        "5. **Guard it.** Write a test.",
+        "6. **Run it again**, same prompt. Right",
+        "   outcome: done.",
+        "",
+        "## Next",
+        "",
+        "- One more thing",
+        "",
+      ].join("\n"),
+    );
+    // a paragraph of its own goes whole and takes no heading with it
+    expect(
+      withoutTaskSentences("## A\n\nSee scripts/agent-tasks.mjs\n\n## B\n"),
+    ).toBe("## A\n\n## B\n");
+    const other = "Read e.g. `a.md`. Then go on.\n";
+    expect(withoutTaskSentences(other)).toBe(other);
+    expect(
+      withoutTaskSentences("Go. Use one, e.g. `agent-tasks.mjs`, here. Stop."),
+    ).toBe("Go. Stop.");
+  });
+
+  it.each([
+    ["a list", "Before\n\n- one\n- see agent-tasks\n- three\n"],
+    ["the next item", "- One. See agent-tasks.\n- Two.\n"],
+    ["a table", "| a |\n| - |\n| agent-tasks |\n| c |\n\nAfter.\n"],
+    ["a code block", "Run:\n\n```sh\nnode agent-tasks.mjs\n```\n"],
+    ["a heading", "## Measure\nUse agent-tasks.\n"],
+    ["front matter", "---\ndescription: One. For agent-tasks.\n---\n\nText.\n"],
+  ])("refuses to take %s apart", (_, text) => {
+    expect(() => withoutTaskSentences(text)).toThrow("running text");
   });
 
   it("is told from every other folder", () => {

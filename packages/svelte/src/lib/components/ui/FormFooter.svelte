@@ -33,7 +33,7 @@
 	export const stickyFooter = pinnedFooter;
 	export const STICKY_FOOTER =
 		'sticky bottom-[calc(var(--sticky-bottom,0px)_-_var(--sticky-overhang,0px))] z-10 chrome-pinned pinned-fade-above [--au-pinned-fill:initial] [--_pinned-page:var(--background)] pb-[calc(max(env(safe-area-inset-bottom),1rem)+var(--sticky-overhang,0px))] ' +
-		'data-keyboard:bottom-(--kb-inset) data-keyboard:pb-4';
+		'data-keyboard:bottom-(--kb-inset) in-data-keyboard:pb-4 data-keyboard:pb-4 in-[[data-overlay-surface][data-short]]:static';
 </script>
 
 <script lang="ts">

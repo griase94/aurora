@@ -249,8 +249,6 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
     expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
-  // bits-ui completes an opening only when the content was mounted before it
-  // opened, so a first opening reports nothing.
   it("completes a closing once", async () => {
     const onOpenChangeComplete = vi.fn();
     await open({ onOpenChangeComplete });
@@ -278,6 +276,16 @@ describe.each(["anchored", "sheet"] as const)("ui/popover: %s", (kind) => {
 });
 
 describe("ui/popover: Tab leaves the anchored surface", () => {
+  it("whose trigger is a dialog's last control: goes round to the dialog's first", async () => {
+    render(InDialog);
+    await fireEvent.click(await screen.findByRole("button", { name: "open" }));
+    const inside = await screen.findByTestId("inside");
+    inside.focus();
+    expect(await tab()).toBe(false);
+    expect(document.activeElement?.closest('[data-slot="dialog-close-anchor"]')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId("inside")).toBeNull());
+    expect(document.activeElement?.closest('[data-slot="dialog-close-anchor"]')).toBeTruthy();
+  });
   it("forward past the last control: closes, and the browser goes on from the trigger", async () => {
     const onDismiss = vi.fn();
     await open({ link: true, content: { onDismiss } });
