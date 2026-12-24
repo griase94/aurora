@@ -361,11 +361,14 @@
 		}
 		.figures {
 			display: flex;
-			flex: none;
+			flex: 0 1 auto;
+			flex-wrap: wrap;
 			align-items: baseline;
-			gap: 0.75rem;
+			gap: 0 0.75rem;
+			min-inline-size: 0;
 		}
 		.row .figures {
+			justify-content: flex-end;
 			margin-inline-start: auto;
 		}
 		.swatch {

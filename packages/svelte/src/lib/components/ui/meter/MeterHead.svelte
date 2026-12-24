@@ -51,7 +51,7 @@
 
 <!-- The words beside a large figure: a line of their own height, so they stand close under it when they wrap. -->
 {#snippet aside(words: string, sign: boolean)}
-	<span class="text-figure-ratio-of [--figure-ratio-of-size:var(--text-body)] leading-(--text-body--line-height)"
+	<span class="min-w-0 text-figure-ratio-of whitespace-normal [--figure-ratio-of-size:var(--text-body)] leading-(--text-body--line-height)"
 		>{words}{#if sign}{@render mark("ms-1.5 inline-grid align-middle", "size-4")}{/if}</span
 	>
 {/snippet}

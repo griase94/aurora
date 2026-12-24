@@ -4,7 +4,7 @@
  * leaves a gap.
  */
 import { expect, test } from "@playwright/test";
-import { storyUrl } from "../_helpers/story-url";
+import { openStory } from "../_helpers/open-story";
 import { fitCases, pickFitStories, runFitCase } from "./sweep";
 
 const METER = "components-data-display-meter";
@@ -33,7 +33,7 @@ for (const c of fitCases("meter", stories, options)) {
 test("nearly full leaves a gap at the end, and full does not", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${METER}--goal`));
+  await openStory(page, `${METER}--goal`);
   const gaps = await page
     .locator('[data-slot="meter-track"]')
     .evaluateAll((tracks) =>
@@ -54,7 +54,7 @@ test("nearly full leaves a gap at the end, and full does not", async ({
 test("a little is still a dot, as wide as the bar is high", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${METER}--goal`));
+  await openStory(page, `${METER}--goal`);
   const fills = page.locator('[data-slot="meter-fill"]');
   const nothing = (await fills.nth(0).boundingBox())!;
   const little = (await fills.nth(1).boundingBox())!;
@@ -67,7 +67,7 @@ test("a small part of a stacked bar is at least 6 px wide, 8 in the large one", 
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto(storyUrl(`${STACKED}--edges`));
+  await openStory(page, `${STACKED}--edges`);
   const widths = await page
     .locator('[data-slot="stacked-meter-part"]')
     .evaluateAll((parts) => parts.map((p) => p.getBoundingClientRect().width));
@@ -83,7 +83,7 @@ test("past a limit its caption stands at the cut, and ends with the bar", async 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto(storyUrl(`${METER}--limit`));
+  await openStory(page, `${METER}--limit`);
   const boxes = await page
     .locator('[data-slot="meter"][data-state="over"]')
     .evaluateAll((meters) =>
@@ -108,7 +108,7 @@ test("past a limit its caption stands at the cut, and ends with the bar", async 
 test("right to left the limit's caption starts at the cut too", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${METER}--rtl`));
+  await openStory(page, `${METER}--rtl`);
   const over = page.locator('[data-slot="meter"][data-state="over"]');
   const cut = (await over.locator('[data-slot="meter-over"]').boundingBox())!;
   const right = await over
@@ -120,7 +120,7 @@ test("right to left the limit's caption starts at the cut too", async ({
 test("the limit's caption never stands over the first one", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${METER}--widths`));
+  await openStory(page, `${METER}--widths`);
   const clear = await page
     .locator('[data-slot="meter-captions"][data-at="cut"]')
     .evaluateAll((rows) =>
@@ -142,7 +142,7 @@ test("the limit's caption never stands over the first one", async ({
 test("a wrapped amount of the inline legend stands under the words", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STACKED}--long-content`));
+  await openStory(page, `${STACKED}--long-content`);
   const item = page.locator('[data-legend="inline"] > li').first();
   const swatch = (await item
     .locator('[data-slot="stacked-meter-swatch"]')
@@ -157,7 +157,7 @@ test("a wrapped amount of the inline legend stands under the words", async ({
 test("a short list keeps name and figures on one line in a narrow card", async ({
   page,
 }) => {
-  await page.goto(storyUrl(`${STACKED}--anatomy`));
+  await openStory(page, `${STACKED}--anatomy`);
   const rows = page.locator('[data-legend="list"]');
   await rows.evaluate((el) => {
     el.style.inlineSize = "222px";
@@ -171,7 +171,7 @@ test("a short list keeps name and figures on one line in a narrow card", async (
 
 test("a meter stops at 40rem and stands at the start", async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 1440 });
-  await page.goto(storyUrl(`${METER}--overview`));
+  await openStory(page, `${METER}--overview`);
   const widths = await page
     .locator('[data-slot="meter"], [data-slot="stacked-meter"]')
     .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
