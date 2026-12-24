@@ -41,7 +41,7 @@ The popover's name: the content's `aria-labelledby` points at it.
 		{id}
 		data-slot="popover-title"
 		class={cn(
-			"text-body font-semibold text-ink-900 text-balance [overflow-wrap:break-word] focus-visible:outline-hidden",
+			"text-body font-semibold text-ink-900 text-balance [overflow-wrap:break-word] hyphens-auto [hyphenate-limit-chars:10_4_4] focus-visible:outline-hidden",
 			className
 		)}
 		{...restProps}
