@@ -8,6 +8,9 @@
   hardly any hue: a pale pink keeps its red label in Light.
 - The shipped `neutral` brand moves with the upgrade. The default brand, a brand whose text ink has a
   hue that shows and a brand written by hand look as before.
+- With `navMark="ink"` the icon of the current item wore the brand's fill, in a grey brand the palest icon
+  of the list. It wears the ink of a chosen label now, `--au-selected-text`. In the default brand that is a
+  slightly deeper pink in Light (`#d6116f`, now `#c71e6e`); Dark does not change.
 - Do: write the brand's stylesheet again with `createBrand`; until then its chosen label stays as it
   was.
 - Decide: a brand that wants its own grey on the chosen label sets
@@ -34,6 +37,16 @@
       "now": "It is the strongest ink of the page, so the chosen one reads first.",
       "keep": {
         "manual": "Write `--au-selected-text: var(--au-primary-text)` into the generated rule of the brand, or in a rule for the same `data-aurora-brand` after it: that sheet is outside the layers, so a value on `:root` does not reach it."
+      },
+      "design": ["colour", "navigation"]
+    },
+    {
+      "components": ["side-nav", "bottom-nav"],
+      "look": "changed",
+      "was": "With `navMark=\"ink\"` the icon of the current item wore the brand's fill, in a grey brand paler than the icons beside it.",
+      "now": "It wears the ink of a chosen label, in a grey brand the strongest ink of the page.",
+      "keep": {
+        "css": ":root { --au-app-shell-nav-indicator: var(--au-current-indicator); }"
       },
       "design": ["colour", "navigation"]
     }

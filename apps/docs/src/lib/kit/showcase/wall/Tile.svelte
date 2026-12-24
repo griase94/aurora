@@ -14,6 +14,12 @@
      specimen paints is centred in the wash, not its layout box, so a chip
      laid out in a 360 px box no longer hugs the box's left edge.
 
+     Where the tile keeps its own height (the grid), the specimen is no anchor
+     for the browser's scroll anchoring (overflow-anchor: none): it is
+     centred, so its top moves by half of what it grows, and the browser would
+     scroll the page by as much. In a flow layout the tile grows with it, and
+     anchoring inside it keeps what is being read in place.
+
      The specimen is imported when the tile nears the screen, so the wall
      costs the first load nothing. The tile is one button; the specimen
      inside is inert and aria-hidden, so its headings and controls are not a
@@ -455,7 +461,7 @@
        the specimen out at 272 px, near the app's own 288, not 256. -->
   <div bind:this={area} class="{tileGround()} relative min-h-0 flex-1 overflow-hidden {flow ? (page ? '[--vb-grow:1.4] [--vb-fit:auto]' : `flex flex-col justify-center px-2 py-6 min-[22rem]:px-4 ${entry && near ? '' : 'min-h-40'}`) : '[container-type:size]'}" data-theme-surface>
     <div
-      class="[contain:layout_paint] {flow ? 'flex justify-center' : 'absolute top-1/2 left-1/2 origin-center'}"
+      class="[contain:layout_paint] {flow ? 'flex justify-center' : 'absolute top-1/2 left-1/2 origin-center [overflow-anchor:none]'}"
       style:transform={flow ? undefined : `translate(-50%, -50%) scale(${scale})`}
       inert
       aria-hidden="true"
