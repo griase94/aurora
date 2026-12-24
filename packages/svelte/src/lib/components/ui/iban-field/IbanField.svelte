@@ -1210,13 +1210,13 @@
 			   never so much that a narrow page or enlarged text scrolls sideways. */
 			contain-intrinsic-inline-size: min(18rem, 100vw - 6rem);
 			/* The least width `--au-field-width` can give the frame: a 22-character
-			   IBAN whole at the field's own type. 26.5ch is its 22 characters and the
+			   IBAN whole at the field's own type. 27ch is its 22 characters and the
 			   five spaces between the groups (a space is under half a figure, and
-			   the letters are a little wider than one), with 1.5ch to spare for a
+			   the letters are a little wider than one), with 2ch to spare for a
 			   system that draws every figure on whole pixels. 3.75rem is what stands beside
 			   it: the padding (2 × 0.75rem), the edge, the status (1.125rem) and the
 			   two gaps before it (0.5rem each). */
-			--iban-min: calc(26.5ch + 3.75rem + var(--_iban-lead, 0rem));
+			--iban-min: calc(27ch + 3.75rem + var(--_iban-lead, 0rem));
 			/* As every named width, it fills a column hardly wider (fieldWidthKnob). */
 			--iban-floor: max(var(--iban-min), (1.25 * var(--iban-min) - 100%) * 9999);
 		}

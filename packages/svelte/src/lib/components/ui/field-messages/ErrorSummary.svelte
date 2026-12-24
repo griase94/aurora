@@ -208,7 +208,7 @@
 							data-slot="error-summary-link"
 							data-target={item.target}
 							onclick={(e) => jump(e, item)}
-							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty text-ink-700 focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:py-3"
+							class="group/link block min-h-6 rounded-sm py-0.5 text-body text-pretty text-ink-700 focus-visible:focus-ring pointer-coarse:min-h-11 pointer-coarse:content-center pointer-coarse:py-3"
 							><span
 								class={[
 									'font-medium underline decoration-1 underline-offset-2 group-hover/link:decoration-2',
