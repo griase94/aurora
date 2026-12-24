@@ -149,10 +149,10 @@
     );
 
     /* ── Current ── */
-    /* ground of the current table row, nav item or step: the quiet ground of a chosen thing */
-    --au-current-fill: var(--au-selected-tint);
+    /* ground of the current nav item or step: a soft brand tint */
+    --au-current-fill: var(--au-primary-tint);
     /* text of the current item on its ground (>= 4.5:1) */
-    --au-current-ink: var(--au-selected-text);
+    --au-current-ink: var(--au-primary-on-tint);
     /* the current tab's underline, the current item's pill or bar: the brand fill, in Dark the brand's text step (>= 3:1 on card and on the current fill) */
     --au-current-indicator: light-dark(
       var(--au-primary-fill),

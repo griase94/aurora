@@ -689,14 +689,14 @@
       }
     },
     "au-current-fill": {
-      "$description": "ground of the current table row, nav item or step: the quiet ground of a chosen thing",
+      "$description": "ground of the current nav item or step: a soft brand tint",
       "$type": "color",
-      "$value": "{sys.au-selected-tint}",
+      "$value": "{sys.au-primary-tint}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-selected-tint)"
+            "light": "var(--au-primary-tint)"
           }
         }
       }
@@ -704,12 +704,12 @@
     "au-current-ink": {
       "$description": "text of the current item on its ground (>= 4.5:1)",
       "$type": "color",
-      "$value": "{sys.au-selected-text}",
+      "$value": "{sys.au-primary-on-tint}",
       "$extensions": {
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "var(--au-selected-text)"
+            "light": "var(--au-primary-on-tint)"
           }
         }
       }
