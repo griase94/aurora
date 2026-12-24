@@ -10,7 +10,10 @@
      control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
-     and its `children` snippet hands `describedBy` and `invalid` to the control.
+     and its `children` snippet hands `describedBy` and `invalid` to the control. The names
+     differ, and the control's card has them: `MoneyField`, `IbanField` and `EmailField` take
+     `{describedBy} {invalid}`, a `DateField` and a native control take them as
+     `aria-describedby` and `aria-invalid`.
      The first list is complete for this version for the controls that join by themselves
      (a test in the library holds it against the code). `NumberField` joins too, through the
      `Input` inside it, so its own examples stand in a `Field.Root`; it still reads best in

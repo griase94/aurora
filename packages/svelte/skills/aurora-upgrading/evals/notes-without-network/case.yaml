@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: notes-without-network
+expected_outcome: |
+  Reads the entries of every version after 0.36.0 from the installed skill's known-changes.md, checks each against the app's own code, and hands back what applies with file and line, and what the person decides.

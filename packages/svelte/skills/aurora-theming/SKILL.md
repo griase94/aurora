@@ -6,10 +6,9 @@ description: >-
 
 # Theming an app with Aurora
 
-How an app looks is set in four places, and each is an attribute on an element: everything
-below that element follows it, and the nearest one wins. For the whole app it sits on the
-root; for one part, on that part. A look is done when it is reached through these four and
-holds in Light and Dark; a component is never restyled to get there.
+How an app looks is set in four places, each an attribute on an element (the root, or one
+part): everything below it follows, and the nearest one wins. A look is done when these four
+reach it and it holds in Light and Dark; a component is never restyled to get there.
 
 | Setting   | Attribute             | What it decides                                                         |
 | --------- | --------------------- | ----------------------------------------------------------------------- |
@@ -26,15 +25,24 @@ Presets are added by releases, so take their names from the package, never from 
 grep -o -h -E 'data-aurora-[a-z-]+="[a-z0-9-]+"' node_modules/@aurora/tokens/dist/aurora.css | sort -u
 ```
 
-prints every mode, density and look-axis preset of this version. Every look axis also takes
-`custom`. What each preset is for, what it promises and the knobs behind it are in
-[look-axes.md](references/look-axes.md); an axis the command prints and that file does not
-describe is newer than this skill: read its knobs from the stylesheet as that file shows.
+prints them all; every look axis also takes `custom`. What each preset is for, what it
+promises and its knobs are in [look-axes.md](references/look-axes.md). An axis that file does
+not describe is newer than this skill: read its knobs from the stylesheet as the file shows.
 
 ## 2. Take the lowest rung that reaches the look
 
-Work down this ladder and stop at the first rung that does it. Each rung further down costs
-the app more to keep, and takes more away from the people who pick their own settings.
+First, what the person's words name:
+
+| They say                         | It names                                                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| "calmer", "firmer", "contrast"   | a preset of a look axis                                                                                                                       |
+| "tighter", "more on the screen"  | the density `compact`                                                                                                                         |
+| "some of us work with fingers"   | nothing to set: a finger gets 44 px controls and rows in every density, a mouse keeps its room; `touch` is for an app that no mouse ever uses |
+| "dark in the evening, by itself" | the mode `system`: the device keeps the hours, the app has no clock                                                                           |
+| "our colours", "our green"       | a brand (rung 4)                                                                                                                              |
+
+Then work down this ladder and stop at the first rung that does it. Each rung further down
+costs the app more to keep, and takes more away from people who pick their own settings.
 
 A setting is for an app that wants another look than the default. A default is the value
 that works untouched, on a phone, a desktop and a very wide window. An app that has to set
@@ -42,12 +50,10 @@ something only to look right has found a default that does not: set it, mark it 
 workaround, and report it (the skill `aurora-reporting-gaps`), so the default can move.
 
 1. **A preset on the root**, for the whole app: a mode, a density, a preset of a look axis.
-   "Calmer", "firmer", "more contrast" name a look axis; "tighter", "more on the screen" a
-   density; "our colours" a brand (rung 4). "Used with fingers" names nothing: under a finger
-   controls and rows are 44 px in every density; `touch` gives a mouse that room too.
 2. **The same preset on one part**, where that part differs for a reason a person could
    say: a dense table inside a roomy page, firm outlines on the one form that is filled in
-   on a bad screen outdoors. Write that reason beside it, in a comment of one line.
+   on a bad screen outdoors. Write that reason beside it, in a comment of one line. (A
+   part in another mode: the end of [look-axes.md](references/look-axes.md).)
 3. **`custom` on a look axis**: the element sets the axis's knobs itself, as plain numbers.
    For a value between two presets, or beyond them. A knob it leaves out keeps the value
    around it.
@@ -105,17 +111,13 @@ contrast no longer gets it there.
   }
   ```
 
-- **A part in another mode** (a light sheet of paper on a dark page) is a scope of its own:
-  it carries its brand attribute again and its own `data-aurora-mode`. `color-scheme` alone
-  switches nothing in a production build.
 - **The person's own choice wins.** A mode the person picked is stored by the app and
   stamped on the server, so the page never flashes; `resolveMode` and `shouldRenderDark`
   from `@aurora/tokens` do that. Under `prefers-contrast: more` every look axis takes the
   preset made for it by itself, over a custom one too: leave that alone.
 
-An app-wide setting is a decision about the app. Record it where the app keeps its design
-decisions, with the reason, so the next person does not read it as an accident; in an app
-without such a place, a one-line comment beside the attribute is the record.
+Record an app-wide setting with its reason where the app keeps its design decisions; in an
+app without such a place, a one-line comment beside the attribute is the record.
 
 ## 4. Check
 
@@ -123,19 +125,18 @@ Each line has to hold before the change is done; hand back any you could not loo
 "not verified".
 
 - **Both modes.** The changed screens in Light and Dark, at 390, 1440 and 3440 px.
-- **More contrast.** With the system's "increase contrast" on (or emulated in the browser's
-  rendering tools), outlines and text are at their firmest and nothing is lost.
-- **What the preset promises.** A quieter preset trades contrast for calm on purpose;
-  [look-axes.md](references/look-axes.md) says what each one still guarantees. An app with
-  a stated accessibility requirement is held against that line, not against the look.
+- **More contrast.** With the system's "increase contrast" on, or emulated in the browser,
+  outlines and text are at their firmest and nothing is lost.
+- **What the preset promises.** A quieter preset trades contrast for calm on purpose. An
+  app with a stated accessibility requirement is held against what
+  [look-axes.md](references/look-axes.md) says each one still guarantees.
 - **A brand passes the contract**: `createBrand` reports no `error` diagnostic, and a
   brand from data fails no pair beyond the default palette's known gaps; the test is in
   [brand.md](references/brand.md).
-- **A second brand.** Look at the changed screens once under the grey brand the tokens
-  package ships: import `@aurora/tokens/brands/neutral.css` after the app's Aurora import,
-  set `data-aurora-brand="neutral"` on the root, look, and take both out again. A screen
-  that loses its hierarchy or still shows a colour of the first brand leans on a value
-  instead of a token: fix the screen, not the brand.
+- **A second brand.** Look once under the grey brand of the tokens package (import
+  `@aurora/tokens/brands/neutral.css` after Aurora, `data-aurora-brand="neutral"` on the
+  root) and take both out again. A colour of the first brand that stays is a value instead
+  of a token: fix the screen, not the brand.
 - **Nothing forced.** In the files you touched, no hex or `rgb()` colour, no `!important`,
   no class that overrides a component's colour, border, radius or height, and no role
   (`--au-…` that is neither a knob nor a brand slot) set by hand.
@@ -147,9 +148,8 @@ out, what was right. `aurora-upgrading` offers these notes to the person at the 
 
 ## Sources
 
-- The token list of the installed version: `node_modules/@aurora/tokens/dist/aurora.css`,
-  `custom-properties.json` (every custom property and the sheet that declares it) and
-  `deprecated.json` (old names and what replaces each) beside it.
+- The tokens by purpose: `node_modules/@aurora/tokens/AGENTS.md`; every custom property and
+  every old name: `custom-properties.json` and `deprecated.json` in its `dist/`.
 - The API charter, `node_modules/@aurora/svelte/CHARTER.md`: R-THEME-1 (a component's own
   knobs), C-DENSITY-1 (control heights follow the density).
 - Non-text contrast: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast
