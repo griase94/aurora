@@ -654,7 +654,7 @@
 </Story>
 
 <!-- The same head in a box that scrolls by itself: the shell's bar is not over that box, so the head pins at its top. -->
-<Story name="In a scrolling box" exportName="InScrollingBox" parameters={{ layout: "fullscreen" }} asChild>
+<Story name="Scrolling box" exportName="InScrollingBox" parameters={{ layout: "fullscreen" }} asChild>
 	<AppShell items={FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={SHELL_URL}>
 		<div class="px-4 py-6">
 			<div data-testid="scrolling-box" class="relative h-96 overflow-y-auto rounded-surface bg-wash px-4">
