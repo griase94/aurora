@@ -289,10 +289,9 @@
       color-mix(in oklab, var(--au-critical-fill) 28%, var(--au-tint-ground))
     );
     /* critical icon tile, one step deeper than its ground */
-    --au-critical-tile: color-mix(
-      in oklab,
-      var(--au-critical-fill) 15%,
-      transparent
+    --au-critical-tile: light-dark(
+      color-mix(in oklab, var(--au-critical-fill) 15%, transparent),
+      color-mix(in oklab, var(--au-critical-fill) 32%, transparent)
     );
 
     /* ── Warn ── */
@@ -439,7 +438,7 @@
       transparent
     );
     /* the ink share in the skeleton */
-    --au-skeleton-mix: 7%;
+    --au-skeleton-mix: 13%;
 
     /* ── Elevation ── */
     /* flat: hairline only */
@@ -482,7 +481,7 @@
     --au-state-hover-mix: 7%;
     --au-state-press-mix: 12%;
     --au-tint-mix: 18%;
-    --au-skeleton-mix: 8%;
+    --au-skeleton-mix: 10%;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -493,7 +492,7 @@
       --au-state-hover-mix: 7%;
       --au-state-press-mix: 12%;
       --au-tint-mix: 18%;
-      --au-skeleton-mix: 8%;
+      --au-skeleton-mix: 10%;
     }
   }
 

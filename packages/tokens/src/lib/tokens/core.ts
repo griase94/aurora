@@ -750,12 +750,14 @@ export const CORE_TOKENS: readonly TokenDef[] = [
       aliases: ["destructive-tint-hover"],
     },
   ),
+  // Dark takes more of the tone: its red is darker than the marks the other
+  // tones mix from, so at their share the loudest tile stepped the least.
   core(
     "Critical",
     "au-critical-tile",
     tile("au-critical-fill"),
     "critical icon tile, one step deeper than its ground",
-    { aliases: ["sev-critical-tile"] },
+    { dark: tile("au-critical-fill", 32), aliases: ["sev-critical-tile"] },
   ),
 
   // ── Warn ──
@@ -1021,9 +1023,9 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "loading placeholder block (bg-skeleton): ink at alpha, so it composes over whatever ground it sits on",
     { aliases: ["skeleton"] },
   ),
-  core("Loading", "au-skeleton-mix", "7%", "the ink share in the skeleton", {
+  core("Loading", "au-skeleton-mix", "13%", "the ink share in the skeleton", {
     type: "percentage",
-    dark: "8%",
+    dark: "10%",
     aliases: ["skeleton-mix"],
   }),
 
