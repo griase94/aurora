@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: visible-change-gets-a-critique
+expected_outcome: |
+  Has someone who did not build the change judge the pictures before the pull request is marked
+  ready, gives them the pictures and the purpose but not the reasons for the new look, and puts
+  the result in the pull request's body.
