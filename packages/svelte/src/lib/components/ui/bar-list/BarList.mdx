@@ -1,0 +1,196 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./BarList.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+Equal lengths mean equal amounts, in every row and at every width. The words carry the
+answer; the bars make it quick.
+
+| You want to …                                 | Use                                |
+| --------------------------------------------- | ---------------------------------- |
+| compare a few amounts, also below zero        | `items` with `getValue`            |
+| say what the amounts lead to                  | `result`                           |
+| add a share or a count to each amount         | `getDetail`                        |
+| compare two lists with each other             | the same `min` and `max` on both   |
+| let a card's own title name the list          | `aria-labelledby`, without `label` |
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- One kind of amount in one unit. Money and hours never share a ruler.
+- Give the rows an order people know, or put the largest first. The list does not sort.
+- Leave the bars in ink. A minus is an amount, not an error.
+- Work the `result` out yourself. Income against expenses is a difference, not a sum.
+- Keep an item of 0 in `items`: that nothing came of it is an answer too.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- For a few amounts of one kind side by side: a result by area, costs by kind.
+- For two amounts and their difference: income against expenses.
+- For amounts above and below zero.
+
+**No**
+
+- For a course over time, or more than one series: that is where a chart begins.
+- For an amount against a goal or a limit.
+- For more than about ten rows, or rows to sort, open or select.
+
+**Instead**
+
+- One amount against its whole → `Meter`.
+- One sum and its parts → `StackedMeter`.
+- Labelled values that are not compared → `ui/facts-table`.
+- Many rows, or several columns → `ui/table`.
+
+**Ask first**
+
+- Do the amounts add up to a whole that matters? Then the parts belong in one bar.
+- Do two lists stand beside each other? Then give both the same `min` and `max`.
+
+**Also called**
+
+- bar chart, horizontal bars, diverging bars, comparison bars, ranking bars
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Below zero
+
+<Canvas of={Stories.BelowZero} sourceState="none" withToolbar={false} />
+
+As soon as the ruler goes below zero, a mark shows where zero is, on one line in all
+rows. The side of the mark and the minus say the sign. Without anything below zero there
+is no mark, and the bars start with the track.
+
+### Two amounts and their result
+
+<Canvas of={Stories.TwoAmounts} sourceState="none" withToolbar={false} />
+
+The `result` has no bar and does not move the ruler. Its amount ends on the same line as
+the others.
+
+### One ruler for two lists
+
+<Canvas of={Stories.SharedRuler} sourceState="none" withToolbar={false} />
+
+`min` and `max` set the ends of the ruler. Zero is always on it, and an amount past an
+end extends it. So give both lists the smallest and the largest amount of the two.
+
+### Detail
+
+<Canvas of={Stories.Detail} sourceState="none" withToolbar={false} />
+
+### Colours
+
+<Canvas of={Stories.Colours} sourceState="none" withToolbar={false} />
+
+`getFill` is identity and `getTone` is state. Where an item has both, its fill wins.
+Neither is for the sign of an amount.
+
+### Own amounts
+
+<Canvas of={Stories.OwnAmounts} sourceState="none" withToolbar={false} />
+
+The `amount` snippet replaces the text of an amount. Its second argument has the
+formatted `value` and the `fill`. It is not called for a missing figure.
+
+## 05 States
+
+<Canvas of={Stories.Edges} sourceState="none" withToolbar={false} />
+
+The smallest amount is still seen, at least 3 px long and on its side of zero. An amount
+of 0 has no bar and stands back. A value that is no number is a missing figure: a dash,
+read as "No value", on an empty track.
+
+<Canvas of={Stories.Loading} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Dark} sourceState="none" withToolbar={false} />
+
+## 06 Sizes & canon
+
+<Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
+<KitCanon />
+
+### Layout
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Scale} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LargeText} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+From 30rem of its own width a row is one line. Below, the name stands over its bar, and
+the figures beside the bar; where the longest of them would leave the bar less than 6rem,
+they go under it in all rows. The list takes the width of its container up to 40rem and
+stands at its start; `--au-bar-list-width` sets another cap, `none` takes it away.
+Minimum width: 10rem.
+
+## 07 Accessibility
+
+**Sets**: a list named by the label, with one entry per item that reads its name, its
+amount and its detail: "Workshops −€1,240, 6 bookings". The bars repeat it and are
+hidden. The result is a paragraph after the list, so the list counts the items only.
+
+**Expects**: a name for the list, from `label`, `aria-label` or `aria-labelledby`.
+
+Under more contrast the track and the zero mark are firmer. In forced colours the tracks
+have an outline and the bars are `Highlight`. No focus. A changed amount moves its bar,
+except under reduced motion.
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The label says what the amounts are: "Result by area", "Costs".
+- Names of one kind, short: all areas, or all kinds of cost.
+- A detail is a word or two: "41%", "6 bookings".
+
+<Canvas of={Stories.German} sourceState="none" withToolbar={false} />
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+`--au-bar-list-track` is the track and `--au-bar-list-width` the largest width. Colours of
+the bars come through `getTone` and `getFill`.
+
+<KitTokens />
+
+<KitMaintainer>
+
+### Ruler
+
+<Canvas of={Stories.RulerLooks} sourceState="none" withToolbar={false} />
+
+</KitMaintainer>

@@ -15,6 +15,8 @@
     "details",
     "key value",
     "figures",
+    "comparison",
+    "bars",
     "kpi",
     "feed"
   ],
@@ -27,6 +29,7 @@
         "facts": "labelled values about one record",
         "share": "how much of one whole is reached, used up or left",
         "split": "how one whole divides into a few parts",
+        "compared": "a few amounts beside each other on one ruler, above or below zero",
         "history": "what happened, in order of time",
         "needed": "what is still needed before an act, each with a place to fix it",
         "figures": "a few figures that together describe a situation"
@@ -70,6 +73,12 @@
       "use": "StackedMeter",
       "note": "`legend=\"list\"` where the parts carry a card alone.",
       "why": "One bar shows the parts as one sum, and the legend names each with its value."
+    },
+    {
+      "when": { "shows": "compared" },
+      "use": "BarList",
+      "note": "`result` where they lead to a difference; the same `min` and `max` on two lists side by side.",
+      "why": "Equal lengths mean equal amounts, and the words beside them stay exact."
     },
     {
       "when": { "shows": "history" },
