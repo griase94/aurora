@@ -80,3 +80,20 @@ export function tabLeaves(
       (active.compareDocumentPosition(stop) & wanted) !== 0,
   );
 }
+
+/**
+ * A forward Tab that goes on from `trigger`, told to the overlay around it: the
+ * browser would move on without that overlay hearing a key, out of a dialog or
+ * past a popover that stays open. A modal keeps the Tab inside (its own trap
+ * rests until the inner surface is gone); any other surface hears the Tab on
+ * the trigger and may close in turn. True when the browser must stay.
+ */
+export function tabGoesOn(trigger: HTMLElement): boolean {
+  const around = trigger.closest<HTMLElement>("[data-overlay-surface]");
+  if (!around || !tabLeaves(around, trigger, false)) return false;
+  if (around.getAttribute("aria-modal") === "true") {
+    tabbables(around)[0]?.focus();
+    return true;
+  }
+  return !trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+}

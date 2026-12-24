@@ -12,7 +12,7 @@ closes it and moves on.
 	import { cn } from "../../../utils.js";
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
 	import { useAurora } from "../_shared/aurora-context.js";
-	import { tabbables, tabLeaves } from "../_shared/focus-exit.js";
+	import { tabbables, tabGoesOn, tabLeaves } from "../_shared/focus-exit.js";
 	import { densityAttrs, useDensity } from "../density/index.js";
 	import { warnOnce } from "../dialog/context.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
@@ -364,8 +364,9 @@ closes it and moves on.
 	/**
 	 * Tab off either end: close, and go on from the trigger. The surface is
 	 * portalled to the end of the page, so the browser's own Tab would leave
-	 * the document from there. Forward the browser runs on from the trigger;
-	 * backward the trigger is the stop.
+	 * the document from there. Forward the browser runs on from the trigger,
+	 * unless an overlay around it has the Tab end or go round there; backward
+	 * the trigger is the stop.
 	 */
 	function onSurfaceKeydown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }): void {
 		onkeydown?.(e);
@@ -381,7 +382,7 @@ closes it and moves on.
 		if (ctx.open) return e.preventDefault();
 		focusMoved = true;
 		returnFocusTo(home);
-		if (e.shiftKey) e.preventDefault();
+		if (e.shiftKey || tabGoesOn(home)) e.preventDefault();
 	}
 
 	function openAnchored(e: Event): void {

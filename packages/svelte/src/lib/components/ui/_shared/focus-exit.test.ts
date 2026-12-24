@@ -3,7 +3,7 @@
  * names its elements; none asks the code under test for the next stop.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { tabbables, tabLeaves } from "./focus-exit.js";
+import { tabbables, tabGoesOn, tabLeaves } from "./focus-exit.js";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -112,5 +112,45 @@ describe("tabLeaves", () => {
       <button id="a">a</button>
       <div style="display: none"><button id="b">b</button></div>`);
     expect(tabLeaves(root, el("a"), false)).toBe(true);
+  });
+});
+
+describe("tabGoesOn", () => {
+  /** An overlay of a kind, with a trigger as its last control or before one. */
+  function around(attrs: string, last = true) {
+    mount(`<div data-overlay-surface ${attrs}>
+      <button id="x">x</button><button id="trigger">trigger</button>${last ? "" : `<button id="next">next</button>`}
+    </div>`);
+    el("trigger").focus();
+    const heard: string[] = [];
+    el("trigger").parentElement!.addEventListener("keydown", (e) => {
+      heard.push(e.key);
+      if (attrs.includes("data-keeps")) e.preventDefault();
+    });
+    return heard;
+  }
+
+  it("on the page, and before another control, the browser moves on", () => {
+    mount(`<button id="trigger">trigger</button>`);
+    expect(tabGoesOn(el("trigger"))).toBe(false);
+    document.body.replaceChildren();
+    const heard = around(`aria-modal="true"`, false);
+    expect(tabGoesOn(el("trigger"))).toBe(false);
+    expect(heard).toEqual([]);
+  });
+
+  it("a modal goes round to its first control", () => {
+    around(`aria-modal="true"`);
+    expect(tabGoesOn(el("trigger"))).toBe(true);
+    expect(document.activeElement).toBe(el("x"));
+  });
+
+  it("another surface hears the Tab, and says whether the browser moves on", () => {
+    const heard = around("");
+    expect(tabGoesOn(el("trigger"))).toBe(false);
+    expect(heard).toEqual(["Tab"]);
+    document.body.replaceChildren();
+    around("data-keeps");
+    expect(tabGoesOn(el("trigger"))).toBe(true);
   });
 });

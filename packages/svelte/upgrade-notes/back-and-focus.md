@@ -9,6 +9,9 @@
   at once, and `hasShallowEntry()` is false until it is there. If it counts its entries
   (`historyIndex()` is a number), `hasShallowEntry()` has to be true once the entry is there.
 - The title of a Dialog or Sheet draws no focus ring when the surface puts focus on it.
+- Tab past the last control of a Popover whose trigger is the last control of a dialog goes round
+  to the dialog's first control; inside another Popover, both close. Before, the focus left the
+  outer surface.
 - Check: open and close such a surface twice, then press Back once: the page is left.
 
 ```json aurora-entry
@@ -29,6 +32,11 @@
       "components": ["sveltekit", "overlay"],
       "look": "same",
       "why": "The history entry of a surface is followed until the router has added it; no markup, class or style changed."
+    },
+    {
+      "components": ["popover"],
+      "look": "same",
+      "why": "Only where a Tab goes on after the popover has closed."
     }
   ]
 }
