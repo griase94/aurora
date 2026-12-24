@@ -112,11 +112,13 @@
 		const read = () => (headTop = parseFloat(getComputedStyle(el).top) || 0);
 		// A box between the ListHead and this list that scrolls by itself has
 		// nothing pinned over its top.
-		for (let p = el.parentElement; p && p.dataset.testid !== 'list-head-scope'; p = p.parentElement) {
-			ownBox = /auto|scroll|hidden/.test(getComputedStyle(p).overflowY);
-			if (ownBox) break;
+		let boxed = false;
+		if (el.closest('[data-testid="list-head-scope"]')) {
+			for (let p = el.parentElement; p && !boxed && p.dataset.testid !== 'list-head-scope'; p = p.parentElement) {
+				boxed = /auto|scroll|hidden/.test(getComputedStyle(p).overflowY);
+			}
 		}
-		ownBox &&= !!el.closest('[data-testid="list-head-scope"]');
+		ownBox = boxed;
 		const frame = requestAnimationFrame(read);
 		window.addEventListener('resize', read);
 		// ListHead writes `--list-head-bar-h` (and the class that turns it into

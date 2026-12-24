@@ -28,6 +28,22 @@
       },
       "story": "components-data-display-listhead--in-shell",
       "design": ["lists", "navigation"]
+    },
+    {
+      "components": ["entity-row"],
+      "look": "changed",
+      "was": "In a page that scrolls under an app shell's bar, the column head of a list pinned behind that bar.",
+      "now": "It pins under the bar, and at the top of a box that scrolls by itself.",
+      "keep": {
+        "none": "defect",
+        "why": "The names of the columns stood behind pinned chrome."
+      },
+      "design": ["lists"]
+    },
+    {
+      "components": ["styles"],
+      "look": "same",
+      "why": "The room a focused row keeps above itself leaves out the shell's bar, which the page's own scroll padding counts already."
     }
   ]
 }
