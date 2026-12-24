@@ -91,7 +91,7 @@ export function states(demo: {
       refusal: {
         ok: false,
         rule: "categoryRequired",
-        message: "This was not saved: 3 categories have no account yet.",
+        message: "This was not saved: 3\u00a0categories have no account yet.",
         fix: { label: "Give each one an account", href: "#categories" },
       },
     },
@@ -104,7 +104,7 @@ export function states(demo: {
         rule: "secondApprovalFromCents",
         value: "500000",
         message:
-          "2 claims wait for their second approval. Once they have it, the amount can change.",
+          "2\u00a0claims wait for their second approval. Once they have it, the amount can change.",
         fix: { label: "See the 2 claims", href: "#claims" },
       },
     },

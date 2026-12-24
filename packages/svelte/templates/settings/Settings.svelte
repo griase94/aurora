@@ -407,12 +407,14 @@
 								{@render wayOut("formOpen", "mt-1")}
 							</div>
 							{#if !locked}
+								{@const act = rules.formOpen ? "Close the form…" : "Open the form"}
 								<form bind:this={formSwitch} method="POST" action={formActions.save} onsubmit={save("formOpen")} class="grid shrink-0">
 									<input type="hidden" name="rule" value="formOpen" />
 									<input type="hidden" name="value" value={rules.formOpen ? "off" : "on"} />
 									<!-- One button for both, so the focus stays on it. Closing stops everyone at once and asks first; opening does no harm. -->
-									<Button type={rules.formOpen ? "button" : "submit"} size="sm" variant="secondary" pending={busy("formOpen")} onclick={rules.formOpen ? () => (closing = true) : undefined}>
-										{rules.formOpen ? "Close the form…" : "Open the form"}
+									<Button type={rules.formOpen ? "button" : "submit"} size="sm" variant="secondary" pending={busy("formOpen")} aria-label={act} onclick={rules.formOpen ? () => (closing = true) : undefined}>
+										<!-- On the narrowest phones the row's own words say what it closes. -->
+										<span class="@max-[21rem]:hidden">{act}</span><span class="@[21rem]:hidden">{rules.formOpen ? "Close…" : "Open"}</span>
 									</Button>
 								</form>
 							{/if}
