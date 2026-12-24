@@ -67,6 +67,17 @@ afterEach(() => {
   spoken.length = 0;
 });
 
+/** An approval the server refused, about a claim or the decision before it. */
+const closed = ({ reference, what, href }: About) => ({
+  ok: false as const,
+  decision: "approve" as const,
+  reference,
+  what,
+  href,
+  message: "The payout is closed.",
+});
+type About = { reference: string; what: string; href: string };
+
 describe("review queue: one decision at a time", () => {
   it("hands each decision to the app under its own name", async () => {
     for (const [name, kind] of [
@@ -218,22 +229,17 @@ describe("review queue: the next claim", () => {
 });
 
 describe("review queue: a refusal", () => {
-  const closed = (reference: string) => ({
-    ok: false as const,
-    reference,
-    message: "The payout is closed.",
-  });
-
   it("brings the refusal of the reader's own decision into sight, and nobody else's", async () => {
     const { rerender } = open("default");
-    const { reference } = sample().default!.claim!;
-    await rerender({ form: closed(reference) });
+    const claim = sample().default!.claim!;
+    await rerender({ form: closed(claim) });
     await tick();
     expect(seen).not.toHaveBeenCalled();
     await press("Approve");
-    await rerender({ form: closed(reference) });
+    await rerender({ form: closed(claim) });
     await tick();
     expect(seen).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Not approved")).not.toBeNull();
     expect(screen.queryByText("The payout is closed.")).not.toBeNull();
   });
 
@@ -241,28 +247,30 @@ describe("review queue: a refusal", () => {
     const { rerender } = open("default");
     await press("Approve");
     await rerender({
-      form: { ...closed(sample().default!.claim!.reference), stale: true },
+      form: { ...closed(sample().default!.claim!), stale: true },
     });
     await tick();
     expect(document.activeElement).toBe(head());
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Return" })).toBeNull();
-    expect(button("Go on to the next")).not.toBeNull();
+    expect(button("Next claim")).not.toBeNull();
   });
 
   it("does not hang on the next claim when it was about the one before", async () => {
     const time = clock();
     const { kinds, rerender } = open("default");
-    const { reference } = sample().default!.claim!;
+    const claim = sample().default!.claim!;
     await press("Approve");
     // The answer brings the next claim and the no to the last one at once.
     await rerender({
       ...answer("noticed"),
       last: sample().default!.last,
-      form: { ...closed(reference), stale: true, reason: "The total is cut." },
+      form: { ...closed(claim), stale: true, reason: "The total is cut." },
     });
     await tick();
-    expect(screen.queryByText("The payout is closed.")).not.toBeNull();
+    expect(screen.queryByText(`Not approved: ${claim.what}`)).not.toBeNull();
+    // One line about the claim before: what failed, and not the success before that.
+    expect(screen.queryByText(/^Just approved/)).toBeNull();
     expect(screen.queryByText("This claim already has an answer")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     // Nothing went through, so nothing says it did.
@@ -275,7 +283,7 @@ describe("review queue: a refusal", () => {
   it("is over once the reader has gone on, although the app still holds it", async () => {
     const time = clock();
     const { rerender } = open("default");
-    const form = closed(sample().default!.claim!.reference);
+    const form = closed(sample().default!.claim!);
     await press("Approve");
     await rerender({ form });
     expect(screen.queryByText(form.message)).not.toBeNull();
@@ -292,7 +300,7 @@ describe("review queue: a refusal", () => {
     await rerender(answer("noticed"));
     time.forward(1_000);
     await press("Approve");
-    await rerender({ form: closed(sample().default!.claim!.reference) });
+    await rerender({ form: closed(sample().default!.claim!) });
     await rerender(answer("no-receipt"));
     await tick();
     expect(document.activeElement).toBe(head());
@@ -302,7 +310,7 @@ describe("review queue: a refusal", () => {
     for (const state of ["default", "done"]) {
       const { rerender, unmount } = open(state);
       await press(/^Take back/);
-      await rerender({ form: closed(sample()[state]!.last!.reference) });
+      await rerender({ form: closed(sample()[state]!.last!) });
       await tick();
       expect(screen.queryByText("The payout is closed.")).not.toBeNull();
       expect(seen).toHaveBeenCalledOnce();
@@ -316,7 +324,7 @@ describe("review queue: a refusal", () => {
     expect(screen.queryByRole("textbox")).not.toBeNull();
     await rerender({
       returning: false,
-      form: { ...closed(sample().default!.claim!.reference), stale: true },
+      form: { ...closed(sample().default!.claim!), stale: true },
     });
     await vi.waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
     expect(
@@ -355,8 +363,8 @@ describe("review queue: returning", () => {
     await press("Return and go on");
     await rerender({
       form: {
-        ok: false,
-        reference: sample().returning!.claim!.reference,
+        ...closed(sample().returning!.claim!),
+        decision: "return",
         reason: "The total is cut.",
         message: "The email did not go out.",
       },
@@ -370,12 +378,7 @@ describe("review queue: returning", () => {
     const { claim } = sample().returning!;
     const swapped: Partial<Props>[] = [
       {
-        form: {
-          ok: false,
-          reference: claim!.reference,
-          stale: true,
-          message: "Approved a moment ago.",
-        },
+        form: { ...closed(claim!), stale: true },
       },
       answer("noticed"),
     ];
@@ -413,7 +416,7 @@ describe("review queue: returning", () => {
     expect(kinds).toEqual(["return"]);
     await rerender({
       ...answer("noticed"),
-      last: { ...sample().noticed!.last!, kind: "returned", to: "Zeynep" },
+      last: { ...sample().noticed!.last!, kind: "returned" },
     });
     await vi.waitFor(() => expect(document.activeElement).toBe(head()));
     expect(head().textContent).toContain("Sound desk repair");
@@ -422,6 +425,14 @@ describe("review queue: returning", () => {
 });
 
 describe("review queue: what the app noticed", () => {
+  it("asks for a missing receipt in the return dialog, with the note already written", async () => {
+    const { kinds } = open("no-receipt");
+    await press("Ask for the receipt");
+    expect(note().value).toMatch(/receipt/);
+    await press("Return and go on");
+    expect(kinds).toEqual(["return"]);
+  });
+
   it("may say the same thing twice, about two places", () => {
     const { claim } = sample().noticed!;
     const twice = ["#a", "#b"].map((href) => ({ title: "Seen before", href }));
