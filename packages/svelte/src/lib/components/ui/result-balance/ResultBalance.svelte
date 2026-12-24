@@ -32,7 +32,7 @@
 	}
 
 	export interface ResultBalanceProps {
-		/** What was done, as the card's heading („3 Auslagen erstattet“). */
+		/** What was done, as the card's heading (“3 claims reimbursed”). */
 		title: string;
 		/** Second header line: for a destructive act, the identity it touched. */
 		subtitle?: string;
@@ -40,7 +40,7 @@
 		icon?: Component;
 		/** The balance, one row per figure; each value is a count of rows, never money. */
 		rows: ResultBalanceRow[];
-		/** Closing line under the rows (e.g. „Audit-Hash-Kette intakt"). */
+		/** Closing line under the rows (e.g. “Audit hash chain intact”). */
 		footnote?: string;
 		/** An icon component shown before the footnote. */
 		footnoteIcon?: Component;

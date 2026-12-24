@@ -66,7 +66,7 @@
 		/** Overrides the legend's look where the form has its own section heads. */
 		legendClass?: string;
 		/**
-		 * What the chosen option asks next (a member select under „Vereinsmitglied"),
+		 * What the chosen option asks next (a customer select under “Existing customer”),
 		 * rendered right under it and indented, so it reads as that option's,
 		 * not as one more peer. Receives the option's value.
 		 */

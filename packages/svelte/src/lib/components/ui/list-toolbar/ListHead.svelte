@@ -144,7 +144,7 @@
 		 * caller still compiles.
 		 */
 		eyebrow?: string;
-		/** One quiet line under the title (the Buchungsjahr, a count). */
+		/** One quiet line under the title (the year, a count). */
 		meta?: Snippet;
 		/**
 		 * The one primary action, on the title line from md. Below md it stands
@@ -186,7 +186,7 @@
 		 */
 		query?: ListHeadQuery;
 		/**
-		 * Selection mode on a queried list: „Alle 37 Treffer auswählen“ once
+		 * Selection mode on a queried list: “Select all 37 results” once
 		 * the visible rows are selected (`list-query-select-all-matching`).
 		 */
 		selectAll?: SelectAllMatchingProps | null;
