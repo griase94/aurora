@@ -551,6 +551,9 @@ for (const width of [320, 390]) {
         };
       }),
     );
+    // The size the row styles give the icon, in a story that sets none itself.
+    const icon = page.locator('[data-slot="row-actions-trigger"] svg').first();
+    expect((await icon.boundingBox())!.width).toBeCloseTo(22, 0);
     expect(rows.length).toBeGreaterThan(3);
     let shared = 0;
     for (const { line, dots, meta, pill } of rows) {
@@ -615,6 +618,7 @@ for (const { width, text } of [
         .getByTestId(`status-${layout}`)
         .locator('[data-slot="entity-row"]')
         .nth(1);
+      await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
       const box = (await row.boundingBox())!;
       const strip = (y: number) =>
         page.screenshot({
@@ -660,3 +664,55 @@ for (const { width, text } of [
       );
   });
 }
+
+test("components-data-display-entityrow--phone-status-first: rows without facts, and right to left", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(
+    storyUrl("components-data-display-entityrow--phone-status-first"),
+    { waitUntil: "load" },
+  );
+  const list = page.getByTestId("status-status-first");
+  await list.waitFor();
+  const read = await list.evaluate((el) => {
+    const rows = [...el.querySelectorAll('[data-slot="entity-row-grid"]')];
+    const part = (i: number, slot: string) =>
+      rows[i]!.querySelector(`[data-slot="entity-row-${slot}"]`)!;
+    const box = (node: Element) => {
+      const r = node.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    document.documentElement.dir = "rtl";
+    const rtl = {
+      title: box(part(3, "title")),
+      status: box(part(3, "trail").firstElementChild!),
+      clip: getComputedStyle(part(3, "body")).clipPath,
+    };
+    document.documentElement.dir = "ltr";
+    for (const i of [0, 1, 6]) part(i, "meta").remove();
+    part(0, "trail").firstElementChild!.remove();
+    part(1, "trail").lastElementChild!.remove();
+    return {
+      rtl,
+      amount: [box(part(0, "title")), box(part(0, "trail").firstElementChild!)],
+      pill: [box(part(1, "title")), box(part(1, "trail").firstElementChild!)],
+      dot: getComputedStyle(part(6, "trail").firstElementChild!, "::after")
+        .content,
+    };
+  });
+  const middle = (b: { top: number; bottom: number }) => (b.top + b.bottom) / 2;
+  const [name, amount] = read.amount;
+  expect(Math.abs(middle(name!) - middle(amount!))).toBeLessThanOrEqual(1.5);
+  const [title, pill] = read.pill;
+  expect(pill!.left).toBeCloseTo(title!.left, 0);
+  expect(pill!.top).toBeGreaterThanOrEqual(title!.bottom + 2);
+  expect(read.dot).toBe("none");
+  expect(read.rtl.status.right).toBeCloseTo(read.rtl.title.right, 0);
+  // top, right, bottom, left: the clipped strip is at the right.
+  const [, right, , left] = [...read.rtl.clip.matchAll(/-?[\d.]+px/g)].map(
+    ([value]) => parseFloat(value),
+  );
+  expect(right).toBeCloseTo(10, 0);
+  expect(left).toBeLessThan(-100);
+});

@@ -183,6 +183,9 @@
        * body's other edges. */
       clip-path: inset(-100vh -100vw -100vh calc(var(--meta-sep) - 4px));
 
+      &:dir(rtl) {
+        clip-path: inset(-100vh calc(var(--meta-sep) - 4px) -100vh -100vw);
+      }
       > [data-slot="entity-row-title"] {
         margin-inline-start: var(--meta-sep);
       }
@@ -204,9 +207,18 @@
         margin-block-start: 0;
         margin-inline: var(--meta-sep) calc(0.5rem - var(--meta-sep));
       }
-      /* A status in plain words is the first of the facts: with their dot. */
-      > [data-slot="entity-row-trail"]
-        > :not([data-slot="status-pill"], [data-slot="badge"])::after {
+      /* A status in plain words is the first of the facts: with their dot. Not
+       * a pill in a wrapper, an empty track or a control (it carries
+       * `pointer-events-auto`), and nothing where no fact follows. */
+      > [data-slot="entity-row-meta"]
+        + [data-slot="entity-row-trail"]
+        > :first-child:not(
+          [data-slot="status-pill"],
+          [data-slot="badge"],
+          [class~="pointer-events-auto"],
+          :empty,
+          :has([data-slot="status-pill"], [data-slot="badge"])
+        )::after {
         content: "·";
         content: "·" / "";
         display: inline-block;
@@ -226,7 +238,7 @@
       > [data-slot="entity-row-trail"]
       > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
       order: 2;
-      align-self: baseline;
+      align-self: auto;
       max-width: 100%;
       margin-inline: auto 0;
       padding-inline-start: 0.75rem;
@@ -244,6 +256,11 @@
         :has([data-slot="entity-row-meta"])
       ):not(:has([data-slot="entity-row-trail"] > :nth-child(2))):not(
         [data-trailing-kind="standing"]:has([data-slot="entity-row-trail"])
+      ):not(
+        [data-phone-layout="status-first"]:has(
+          [data-slot="entity-row-trail"]
+            :is([data-slot="status-pill"], [data-slot="badge"])
+        )
       ) {
       > [data-slot="entity-row-body"] {
         align-content: stretch;
