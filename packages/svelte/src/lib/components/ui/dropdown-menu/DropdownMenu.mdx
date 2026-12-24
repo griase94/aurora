@@ -8,7 +8,7 @@ import { KitHeader, KitKeymap, KitKnownGaps, KitTokens, KitProps, KitMaintainer,
 
 ## 01 Overview
 
-A list of actions anchored to its trigger. Rows are 36 px under a mouse and 44 px under touch; the highlight is a nested-radius well inside the menu; the destructive item wears critical ink and highlights on the critical tint.
+A list of actions anchored to its trigger. Rows are 36 px under a mouse and 44 px under touch; the highlight is a well whose corner follows the menu's own. An action that cannot be undone wears critical ink and highlights on the critical tint.
 
 | You want to … | Use |
 | --- | --- |
@@ -23,16 +23,22 @@ A list of actions anchored to its trigger. Rows are 36 px under a mouse and 44 p
 ### Rules
 
 - Label each item with a verb and its object.
-- Put the destructive item last, behind a separator, `variant="destructive"`.
-- Show a locked action as disabled only when it exists but is locked now.
+- Put the action that cannot be undone last, behind a separator, `tone="critical"`.
+- Give an icon to the rows people look for, not to all of them: the labels line up either way. An icon that follows the label stands behind a `<span>` with the label, else it counts as the row's lead.
+- Show a locked action as disabled only when it exists but is locked now, and say why in its `description`.
 
 ```svelte
-<DropdownMenu.Item variant="destructive">Rechnung stornieren</DropdownMenu.Item>
+<DropdownMenu.Item icon={Pencil} shortcut={["mod", "E"]}>Bearbeiten</DropdownMenu.Item>
+<DropdownMenu.Item icon={Mail} disabled description="Erst eine E-Mail-Adresse eintragen">Verschicken</DropdownMenu.Item>
+<DropdownMenu.Separator />
+<DropdownMenu.Item tone="critical">Rechnung stornieren</DropdownMenu.Item>
 ```
 
 ## 02 Anatomy
 
-Surface, items and a separator. The label row names the object the actions apply to.
+Surface, rows and a separator. A Label names the object the actions apply to, or the group of rows below it.
+
+A row has three places. Before the label: an `icon`. The label, with a `description` as its second line. At the end: a `shortcut`, then the state of a checkbox or a radio row.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 
@@ -53,19 +59,52 @@ Surface, items and a separator. The label row names the object the actions apply
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
+### Which row
+
+- `Item` does something and closes the menu.
+- `CheckboxItem` switches one thing on or off. The menu stays open, so several can be switched in one go; `closeOnSelect` closes it.
+- `RadioItem` in a `RadioGroup` picks one of several.
+- `Group` holds rows that belong together. A `Label` inside a `Group` or a `RadioGroup` names it for a screen reader too.
+
 ## 04 Behaviour
 
 It fades and scales from .97 out of its trigger: 150 ms in on `--ease-out-expo`, 90 ms out on `--ease-exit`. It is at least 10 rem wide, as wide as its trigger otherwise, and never wider or taller than the screen allows. On a phone it stays anchored.
 
+### The column of the labels
+
+As soon as one row of the menu has an `icon`, every label starts behind that column. Without an icon there is no column and no empty space. Nothing has to be set on the rows without one. An icon placed as a child stands in the column as well, but does not open it.
+
+<Canvas of={Stories.LeadColumn} sourceState="none" withToolbar={false} />
+
+### Where the state stands
+
+The tick of a radio row and the box of a checkbox row stand at the end of the row. The start belongs to the icon, so a row can have both, and a menu keeps its labels at the same edge whether its rows act or switch. The checkbox row shows its empty box when it is off: that is how it differs from a row that acts.
+
+### Long labels
+
+A label wraps and is never cut. The icon, the shortcut and a checkbox stay on its first line.
+
+<Canvas of={Stories.LongLabels} sourceState="none" withToolbar={false} />
+
 ## 05 States
 
-Open, with a label, a disabled item and the destructive item.
+Every kind of row in one menu.
+
+<Canvas of={Stories.Rows} sourceState="none" withToolbar={false} />
+
+Open, with a label, a disabled item that says why, and the critical item.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
 ## 07 Accessibility
 
-bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and focus return. A disabled item is ink-500 and skipped, never faded.
+bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and focus return. The menu takes its writing direction from its trigger's surroundings, and the row mirrors with it.
+
+- A `description` is read as the row's description; the name stays the label. It says what the label cannot, never the same again.
+- A `shortcut` is announced through `aria-keyshortcuts` and hidden as text, so it is read once. The menu only shows it: the app listens for the keys. Where a finger is the main pointer it is not drawn.
+- A disabled row is ink-500, never faded. With a `description` it stays within reach of the arrow keys and the typeahead, so the reason is heard; choosing it does nothing and the menu stays open. Without one the keys skip it.
+
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 <KitKeymap />
 
@@ -74,6 +113,8 @@ bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and
 ## 08 Content & voice
 
 - Verb plus object: „Rechnung stornieren“, not „Stornieren“ alone when the menu serves several objects.
+- A second line is a short sentence without a full stop: „Erst wenn sie verschickt ist“.
+- A CheckboxItem names the thing that is on, not the act: „Betrag“, not „Betrag anzeigen“ under the Label „Spalten“.
 
 ## 09 Playground
 
@@ -81,7 +122,13 @@ bits-ui gives it the menu roles, roving focus with the arrow keys, typeahead and
 
 ## 10 API
 
-`DropdownMenu.Root`, `.Trigger`, `.Content` (`align` default `start`, `sideOffset` default 4), `.Item` (`variant`: `default`, `destructive`; `inset`), `.Label`, `.Separator`, `.RadioGroup`, `.RadioItem`.
+- `DropdownMenu.Root`: `open` (bindable), `onOpenChange`, `dir` (default: the direction around the trigger).
+- `.Trigger`: `child` renders it as a Button.
+- `.Content`: `align` (default `start`), `sideOffset` (default 4).
+- `.Item`: `icon`, `description`, `shortcut`, `tone` (`neutral`, `critical`), `disabled` (with a `description` the keys still reach the row), `onSelect`, `closeOnSelect` (default `true`). With `child` the row draws its own content, so `icon` and `description` do nothing there. `variant` and `inset` are deprecated: use `tone`, and drop `inset`.
+- `.CheckboxItem`: `checked` (bindable), `onCheckedChange`, `indeterminate`, `closeOnSelect` (default `false`), and `icon`, `description`, `shortcut`, `disabled` as on an Item. It has no `onSelect`: `onCheckedChange` says what changed.
+- `.RadioGroup`: `value` (bindable), `onValueChange`. `.RadioItem`: `value`, and `icon`, `description`, `shortcut`, `disabled` as on an Item.
+- `.Group`, `.Label`, `.Separator`.
 
 <KitProps of={Stories.Playground} />
 

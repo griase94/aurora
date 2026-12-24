@@ -242,7 +242,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 Corners are roles, and a brand may choose sharper or rounder ones, so nothing may rely on a number.
 
-- **Inner** (6px): things inside a control or a row, such as a menu item, a segment, a tooltip; classification chips and badges.
+- **Inner** (6px): things inside a control or a row, such as a segment, a tooltip; classification chips and badges.
 - **Control** (10px): buttons, fields, option cards. A large button takes the surface corner.
 - **Surface** (14px): cards, callouts, menus, popovers, toasts, dialogs, sheets.
 - **Stage** (24px): the one stage card of a public page.

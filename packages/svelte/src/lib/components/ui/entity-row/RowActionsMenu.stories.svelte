@@ -4,7 +4,7 @@
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
 	import DoDont from "$kit/handbuch/DoDont.svelte";
-	import { expect, fn, userEvent, within } from "storybook/test";
+	import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 	import RowActionsMenu from "./RowActionsMenu.svelte";
 	import EntityRow from "./EntityRow.svelte";
 	import EntityList from "./EntityList.svelte";
@@ -17,7 +17,8 @@
 		const trigger = canvas.getByRole("button", { name: "Aktionen für Anna Huber" });
 		trigger.focus();
 		await userEvent.keyboard("{Enter}");
-		await expect(await within(document.body).findByRole("menu")).toBeVisible();
+		// A state wait: the menu fades in.
+		await waitFor(() => expect(within(document.body).getByRole("menu")).toBeVisible());
 		await userEvent.keyboard("{Escape}");
 		await expect(trigger).toHaveFocus();
 	}
@@ -96,7 +97,7 @@
 {#snippet lockedItems()}
 	<DropdownMenuItem onSelect={fn()}>Ansehen</DropdownMenuItem>
 	<DropdownMenuSeparator />
-	<DropdownMenuItem disabled>Bearbeiten – 2025 ist festgeschrieben</DropdownMenuItem>
+	<DropdownMenuItem disabled description="2025 ist festgeschrieben">Bearbeiten</DropdownMenuItem>
 {/snippet}
 
 {#snippet rowMeta()}

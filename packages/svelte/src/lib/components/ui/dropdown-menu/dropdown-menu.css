@@ -1,90 +1,275 @@
-/* ── DropdownMenu item: the row, written on its data-slot ─────────────────
-   On the slot, not only on the class, so an item rendered through `child`
-   (an <a> that spreads bits-ui's props and then sets its own class) keeps
-   its geometry: 36px under a fine pointer, 44px under a coarse one, the
-   nested-radius highlight well, the 16px icon. In aurora.components, so
-   a utility on the item still wins. The layer order is declared first: this
-   file is imported from JS and can reach the page before app.css. */
+/* ── DropdownMenu: the row and the line between rows ──────────────────────
+   One look for Item, RadioItem and CheckboxItem, written on the attribute
+   `data-menu-row` and not only on a class, so an item rendered through
+   `child` (an <a> that spreads bits-ui's props and then sets its own class)
+   and one that carries a slot name of its own keep it. In aurora.components,
+   so a utility on the item still wins. The layer order is declared first:
+   this file is imported from JS and can reach the page before app.css. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 @layer aurora.components {
-  [data-slot="dropdown-menu-item"] {
+  /* The lead column: 16px and the gap. It is there while one row of the menu
+     has an `icon`; every other row then starts its label behind it. */
+  [role="menu"]:has([data-slot="dropdown-menu-item-leading"]) {
+    --_lead: calc(var(--spacing) * 6);
+  }
+
+  [data-menu-row] {
+    /* The second line, the icon and the shortcut: quieter than the label. */
+    --_quiet: var(--ink-500);
     position: relative;
     display: flex;
     align-items: center;
     gap: calc(var(--spacing) * 2);
     min-height: calc(var(--spacing) * 9);
     padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
-    border-radius: var(--radius-nested);
+    padding-inline-start: calc(var(--spacing) * 2.5 + var(--_lead, 0px));
+    /* Concentric with the menu: its corner less its inset. Written out here,
+       because `--radius-nested` is resolved on the theme's root, where the
+       menu's two values are not known. */
+    border-radius: max(
+      4px,
+      var(--nest-outer, var(--radius-surface)) - var(--nest-pad, 0.3125rem)
+    );
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
     color: inherit;
     text-decoration: none;
+    /* A long word breaks instead of leaving the menu. */
+    overflow-wrap: anywhere;
     cursor: default;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
   @media (any-pointer: coarse) {
-    [data-slot="dropdown-menu-item"] {
+    [data-menu-row] {
       min-height: calc(var(--spacing) * 11);
     }
   }
-  [data-slot="dropdown-menu-item"]:is([data-inset]:not([data-inset="false"])) {
-    padding-inline-start: calc(var(--spacing) * 8);
+  /* A row with a lead fills the column itself; an icon placed as a child
+     counts as one. */
+  [data-menu-row]:is(
+      :has(> [data-slot="dropdown-menu-item-leading"]),
+      :has(> svg:first-child),
+      :has(> [data-slot="dropdown-menu-item-plain"] > svg:first-child)
+    ) {
+    padding-inline-start: calc(var(--spacing) * 2.5);
   }
-  /* The pointer highlight is the well. The keyboard adds the one focus
+  [data-menu-row][data-inset]:not([data-inset="false"]) {
+    padding-inline-start: calc(var(--spacing) * 8.5);
+  }
+
+  /* A row with parts: they stand on the label's first line, and the lines
+     together in the middle of the row. Wrapping is what lets `align-content`
+     do that; the body has no basis, so nothing ever wraps. */
+  [data-menu-row]:has(> [data-slot="dropdown-menu-item-body"]) {
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: flex-start;
+  }
+  [data-slot="dropdown-menu-item-body"] {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+  /* The children of a plain radio row, beside its tick. */
+  [data-slot="dropdown-menu-item-plain"] {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-inline-size: 0;
+  }
+  [data-slot="dropdown-menu-item-label"],
+  [data-slot="dropdown-menu-item-description"] {
+    display: block;
+  }
+  [data-slot="dropdown-menu-item-description"] {
+    color: var(--_quiet);
+  }
+  [data-slot="dropdown-menu-item-leading"],
+  [data-slot="dropdown-menu-item-shortcut"],
+  [data-slot="dropdown-menu-radio-item-indicator"] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    block-size: 1lh;
+  }
+  [data-slot="dropdown-menu-item-leading"] {
+    inline-size: calc(var(--spacing) * 4);
+    color: var(--_quiet);
+  }
+  [data-slot="dropdown-menu-item-leading"] svg {
+    stroke-width: 1.75;
+  }
+  [data-slot="dropdown-menu-item-shortcut"] {
+    /* The ink Kbd's plain look reads. */
+    --au-ink-3: var(--_quiet);
+    padding-inline-start: calc(var(--spacing) * 2);
+  }
+  @media (pointer: coarse) {
+    [data-slot="dropdown-menu-item-shortcut"] {
+      display: none;
+    }
+  }
+
+  /* ── The state of a radio and a checkbox row, at the row's end ── */
+  [data-slot="dropdown-menu-radio-item-indicator"] {
+    inline-size: calc(var(--spacing) * 4);
+    margin-inline-start: auto;
+  }
+  /* The kit's checkbox at 16px. Its room is one line of the label. */
+  [data-slot="dropdown-menu-checkbox-item-indicator"] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: calc(var(--spacing) * 4);
+    block-size: calc(var(--spacing) * 4);
+    margin-block: calc((1lh - var(--spacing) * 4) / 2);
+    margin-inline-start: auto;
+    border: var(--au-edges-mark-width, 1.5px) solid var(--control-border);
+    border-radius: var(--au-radius-inner);
+    color: var(--primary-foreground);
+  }
+  [data-slot="dropdown-menu-checkbox-item-indicator"]:not(
+      [data-state="unchecked"]
+    ) {
+    border-color: var(--primary);
+    background-color: var(--primary);
+  }
+
+  /* ── Highlight, press, focus ──
+     The pointer highlight is the well. The keyboard adds the one focus
      ring, inset, over the well: the well alone measures 1.1:1 against
      the menu and is no focus indicator. The transparent outline at rest
      stays for forced colours, where the system paints it. */
-  [data-slot="dropdown-menu-item"]:is(:focus, [data-highlighted]) {
+  [data-menu-row]:is(:focus, [data-highlighted]) {
     background-color: var(--muted);
     color: var(--ink-900);
     outline: 2px solid transparent;
     outline-offset: -2px;
   }
-  [data-slot="dropdown-menu-item"]:focus-visible {
+  [data-menu-row]:is(:focus, [data-highlighted])
+    > [data-slot="dropdown-menu-item-leading"] {
+    color: inherit;
+  }
+  /* The press darkens the ground, so the quiet ink goes one step up. */
+  [data-menu-row]:active {
+    --_quiet: var(--ink-700);
+    background-color: var(--au-press);
+  }
+  [data-menu-row]:focus-visible {
     outline-color: var(--ring);
   }
-  [data-slot="dropdown-menu-item"] svg {
+
+  [data-menu-row] svg {
     pointer-events: none;
     flex-shrink: 0;
   }
-  [data-slot="dropdown-menu-item"] svg:not([class*="size-"]) {
+  [data-menu-row] svg:not([class*="size-"]) {
     width: calc(var(--spacing) * 4);
     height: calc(var(--spacing) * 4);
   }
-  [data-slot="dropdown-menu-item"][data-variant="destructive"],
-  [data-slot="dropdown-menu-item"][data-variant="destructive"] svg {
+
+  [data-menu-row][data-tone="critical"],
+  [data-menu-row][data-tone="critical"]
+    > :is(svg, [data-slot="dropdown-menu-item-leading"]) {
     color: var(--sev-critical-text);
   }
-  [data-slot="dropdown-menu-item"][data-variant="destructive"]:is(
-      :focus,
-      [data-highlighted]
-    ) {
+  [data-menu-row][data-tone="critical"]:is(:focus, [data-highlighted], :active) {
     background-color: var(--sev-critical-tint);
     color: var(--sev-critical-on-tint);
   }
-  [data-slot="dropdown-menu-item"][data-disabled] {
-    pointer-events: none;
+  /* The lighter of the two layers: under the press layer the critical ink
+     falls to 4:1 in Dark. */
+  [data-menu-row][data-tone="critical"]:active {
+    background-image: linear-gradient(
+      var(--au-state-hover),
+      var(--au-state-hover)
+    );
+  }
+
+  [data-menu-row]:is([data-disabled], [data-locked]),
+  [data-menu-row]:is([data-disabled], [data-locked])
+    > [data-slot="dropdown-menu-item-leading"] {
     color: var(--ink-500);
   }
+  [data-menu-row][data-disabled] {
+    pointer-events: none;
+  }
+  /* Off, but within reach because it says why: it takes the quiet well and the
+     focus ring, whatever its tone, and no press. */
+  [data-menu-row][data-locked][data-locked]:is(
+      :focus,
+      [data-highlighted],
+      :active
+    ) {
+    --_quiet: var(--ink-500);
+    background: var(--muted);
+    color: var(--ink-500);
+  }
+  [data-menu-row]:is([data-disabled], [data-locked])
+    > [data-slot="dropdown-menu-checkbox-item-indicator"] {
+    border-color: var(--hairline);
+    background-color: var(--secondary);
+  }
+  [data-menu-row]:is([data-disabled], [data-locked])
+    > [data-slot="dropdown-menu-checkbox-item-indicator"]:not(
+      [data-state="unchecked"]
+    ) {
+    border-color: transparent;
+    background-color: var(--ink-300);
+  }
+
+  /* From the rows' own edge to their own edge, as the text above and below. */
+  [data-slot="dropdown-menu-separator"] {
+    height: 1px;
+    margin: var(--spacing) calc(var(--spacing) * 2.5);
+    background-color: var(--hairline);
+  }
+
   /* Forced colours replace --ink-500 with CanvasText, so a disabled item
      would read as enabled; GrayText is the system's own disabled colour.
-     Every item slot that can be disabled: the plain item and the radio
-     item (sort and filter menus). */
-  /* `!important` here only: a caller's ink utility on a part of the item
+     `!important` here only: a caller's ink utility on a part of the item
      (the reason line) sits in the utilities layer and would otherwise be
      forced to CanvasText. */
   @media (forced-colors: active) {
-    :is(
-      [data-slot="dropdown-menu-item"],
-      [data-slot="dropdown-menu-radio-item"]
-    )[data-disabled],
-    :is(
-        [data-slot="dropdown-menu-item"],
-        [data-slot="dropdown-menu-radio-item"]
-      )[data-disabled]
-      * {
+    [data-menu-row]:is([data-disabled], [data-locked]),
+    [data-menu-row]:is([data-disabled], [data-locked]) * {
       color: GrayText !important;
+    }
+    /* A box is only its fill and its edge: it paints the system's pairs. */
+    [data-slot="dropdown-menu-checkbox-item-indicator"] {
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      background-color: Canvas;
+      color: HighlightText;
+    }
+    [data-slot="dropdown-menu-checkbox-item-indicator"]:not(
+        [data-state="unchecked"]
+      ) {
+      border-color: Highlight;
+      background-color: Highlight;
+    }
+    [data-menu-row]:is([data-disabled], [data-locked])
+      > [data-slot="dropdown-menu-checkbox-item-indicator"] {
+      border-color: GrayText;
+      background-color: Canvas;
+    }
+    [data-menu-row]:is([data-disabled], [data-locked])
+      > [data-slot="dropdown-menu-checkbox-item-indicator"]:not(
+        [data-state="unchecked"]
+      ) {
+      background-color: GrayText;
+    }
+    [data-menu-row]:is([data-disabled], [data-locked])
+      > [data-slot="dropdown-menu-checkbox-item-indicator"]
+      svg {
+      color: Canvas !important;
+    }
+    [data-slot="dropdown-menu-separator"] {
+      forced-color-adjust: none;
+      background-color: CanvasText;
     }
   }
 }

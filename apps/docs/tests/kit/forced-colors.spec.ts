@@ -355,17 +355,17 @@ test("forced colours: disabled menu items, plain and radio, read GrayText", asyn
   page,
 }) => {
   await open(page, "components-overlays-dropdownmenu--states");
-  const item = page.locator('[data-slot="dropdown-menu-item"][data-disabled]');
+  const item = page.locator('[data-slot="dropdown-menu-item"][data-locked]');
   await item.first().waitFor();
   const colours = await page.evaluate(() => {
     const plain = document.querySelector<HTMLElement>(
-      '[data-slot="dropdown-menu-item"][data-disabled]',
+      '[data-slot="dropdown-menu-item"][data-locked]',
     )!;
     const radio = plain.cloneNode(true) as HTMLElement;
     radio.setAttribute("data-slot", "dropdown-menu-radio-item");
     plain.after(radio);
     const enabled = document.querySelector<HTMLElement>(
-      '[data-slot="dropdown-menu-item"]:not([data-disabled])',
+      '[data-slot="dropdown-menu-item"]:not([data-locked])',
     )!;
     const c = (el: Element) => getComputedStyle(el).color;
     return {
@@ -517,7 +517,7 @@ test("forced colours: a disabled menu item paints GrayText, not the enabled ink"
 }) => {
   await open(page, "components-overlays-dropdownmenu--states");
   const item = page
-    .locator('[data-slot="dropdown-menu-item"][data-disabled]')
+    .locator('[data-slot="dropdown-menu-item"][data-locked]')
     .first();
   await item.waitFor();
   expect(await item.evaluate((el) => getComputedStyle(el).color)).toBe(

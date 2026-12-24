@@ -515,7 +515,7 @@ closes it and moves on.
 				// lies inside one, and the ground beyond it reads as a second
 				// rim. Width, padding and the pinned parts live in popover.css.
 				OVERLAY_ANCHORED,
-"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface shadow-elev-3 [--nest-outer:var(--radius-surface)] [--nest-pad:var(--popover-pad)]",
+				"origin-(--bits-popover-content-transform-origin) bg-popover text-popover-foreground rounded-surface shadow-elev-3 [--nest-outer:var(--radius-surface)] [--nest-pad:var(--popover-pad)]",
 				scrollStop
 					? "outline outline-transparent outline-offset-0 focus-visible:focus-ring-inset"
 					: "outline! outline-transparent! outline-offset-0!",

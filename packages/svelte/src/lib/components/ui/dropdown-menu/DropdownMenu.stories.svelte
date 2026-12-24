@@ -8,6 +8,10 @@
 	import Copy from "@lucide/svelte/icons/copy";
 	import Undo2 from "@lucide/svelte/icons/undo-2";
 	import Banknote from "@lucide/svelte/icons/banknote";
+	import Mail from "@lucide/svelte/icons/mail";
+	import Trash2 from "@lucide/svelte/icons/trash-2";
+	import OverlayFrame from "../dialog/OverlayFrame.svelte";
+	import type { Snippet } from "svelte";
 	import type { KitParameters } from "$kit/kit-parameters";
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import Anatomy from "$kit/handbuch/Anatomy.svelte";
@@ -17,7 +21,7 @@
 		folder: "packages/svelte/src/lib/components/ui/dropdown-menu",
 		importLine: 'import * as DropdownMenu from "@aurora/svelte/dropdown-menu";',
 		"status": "stable",
-		"purpose": "A list of actions anchored to a trigger: 36 px rows under a mouse, 44 px under touch, the destructive one in critical ink.",
+		"purpose": "A list of actions, switches or one choice behind a trigger: 36 px rows under a mouse, 44 px under touch, labels in one column.",
 		"lineage": "bits-ui",
 		"source": "packages/svelte/src/lib/components/ui/dropdown-menu/dropdown-menu-content.svelte",
 		"anatomy": [
@@ -25,6 +29,16 @@
 				"n": 1,
 				"label": "Surface: --elev-3, scales out of its trigger",
 				"selector": "[data-slot=\"dropdown-menu-content\"]"
+			},
+			{
+				"n": 2,
+				"label": "Label: the heading of the rows below it",
+				"selector": "[data-slot=\"dropdown-menu-label\"]"
+			},
+			{
+				"n": 3,
+				"label": "Row: icon, label with a second line, shortcut or state",
+				"selector": "[data-slot=\"dropdown-menu-item\"]"
 			}
 		],
 		"keymap": [
@@ -35,7 +49,12 @@
 			},
 			{
 				"keys": "ArrowUp / ArrowDown",
-				"effect": "Moves between items.",
+				"effect": "Moves between items. A disabled one is skipped, unless its `description` says why it is off.",
+				"provenBy": "Keyboard"
+			},
+			{
+				"keys": "Space / Enter on a CheckboxItem",
+				"effect": "Switches it; the menu stays open.",
 				"provenBy": "Keyboard"
 			},
 			{
@@ -47,7 +66,7 @@
 		"canon": [
 			{
 				"size": "item",
-				"classes": "min-h-9, any-pointer-coarse:min-h-11, rounded-nested, px-2.5",
+				"classes": "36 px, 44 px with a touch screen; corner 9 px, the menu's 14 less its inset of 5; 10 px side padding",
 				"guard": "overlay-canon.test.ts"
 			}
 		],
@@ -55,16 +74,21 @@
 			"--popover",
 			"--elev-3",
 			"--muted",
+			"--au-press",
+			"--control-border",
+			"--primary",
 			"--sev-critical-tint",
 			"--sev-critical-on-tint",
-			"--radius-nested"
+			"--radius-surface"
 		],
 		"related": [
 			"Components/Overlays/Popover",
 			"Components/Overlays/RowActionsMenu"
 		],
 		"guards": [
-			"tests/unit/overlay-canon.test.ts"
+			"tests/unit/overlay-canon.test.ts",
+			"packages/svelte/src/lib/components/ui/dropdown-menu/dropdown-menu.test.ts",
+			"apps/docs/tests/kit/menu-rows.spec.ts"
 		],
 		"knownIssues": [
 			{
@@ -91,6 +115,12 @@
 	});
 </script>
 
+<script lang="ts">
+	let columns = $state({ amount: true, project: false, dates: false });
+	let density = $state("comfortable");
+	let pinned = $state(false);
+</script>
+
 {#snippet menu(open = false, inPlace = false)}
 	<!-- Tall enough for the whole open menu at 44px touch rows, so the
 	     specimen never turns the menu into a scroll region. -->
@@ -99,23 +129,88 @@
 			<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Aktionen</Button>{/snippet}</DropdownMenu.Trigger>
 			<DropdownMenu.Content {...(open ? FRAMED : {})} portalProps={inPlace ? { disabled: true } : undefined}>
 				<DropdownMenu.Label>Rechnung RE-2026-031</DropdownMenu.Label>
-				<DropdownMenu.Item><Pencil />Bearbeiten</DropdownMenu.Item>
-				<DropdownMenu.Item><Copy />Duplizieren</DropdownMenu.Item>
-				<!-- Disabled keeps its icon (the label column stays aligned) and
-				     says why on a second line, never a bare greyed row. -->
-				<DropdownMenu.Item disabled>
-					<Banknote />
-					<span class="flex min-w-0 flex-col">
-						Als bezahlt markieren
-						<!-- The reason is the information: readable ink, while the label stays disabled. -->
-						<span class="text-meta text-ink-700">Erst wenn sie verschickt ist</span>
-					</span>
-				</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Pencil}>Bearbeiten</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Copy}>Duplizieren</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Banknote} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
 				<DropdownMenu.Separator />
-				<DropdownMenu.Item variant="destructive"><Undo2 />Rechnung stornieren</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Undo2} tone="critical">Rechnung stornieren</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	</div>
+{/snippet}
+<!-- One menu standing open in a frame of its own. -->
+{#snippet framed(rows: Snippet, height: string, label?: string, width?: string)}
+	<OverlayFrame {height} label={label}>
+		{#snippet children(to)}
+			<div class="p-4">
+				<DropdownMenu.Root open>
+					<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Actions</Button>{/snippet}</DropdownMenu.Trigger>
+					<DropdownMenu.Content class={width} portalProps={{ to }} {...FRAMED}>{@render rows()}</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			</div>
+		{/snippet}
+	</OverlayFrame>
+{/snippet}
+{#snippet everyRow()}
+	<DropdownMenu.Group>
+		<DropdownMenu.Label>Invoice 2026-031</DropdownMenu.Label>
+		<DropdownMenu.Item icon={Pencil} shortcut={["mod", "E"]}>Edit</DropdownMenu.Item>
+		<DropdownMenu.Item icon={Copy} shortcut={["mod", "D"]}>Duplicate</DropdownMenu.Item>
+		<DropdownMenu.Item icon={Mail} disabled description="Add an email address first">Send to the customer</DropdownMenu.Item>
+		<DropdownMenu.Item>Copy the link</DropdownMenu.Item>
+	</DropdownMenu.Group>
+	<DropdownMenu.Separator />
+	<DropdownMenu.Group>
+		<DropdownMenu.Label>Columns</DropdownMenu.Label>
+		<DropdownMenu.CheckboxItem bind:checked={columns.amount}>Amount</DropdownMenu.CheckboxItem>
+		<DropdownMenu.CheckboxItem bind:checked={columns.project}>Project</DropdownMenu.CheckboxItem>
+		<DropdownMenu.CheckboxItem bind:checked={columns.dates} indeterminate description="Issued, but not due">Dates</DropdownMenu.CheckboxItem>
+	</DropdownMenu.Group>
+	<DropdownMenu.Separator />
+	<DropdownMenu.RadioGroup bind:value={density}>
+		<DropdownMenu.Label>Row height</DropdownMenu.Label>
+		<DropdownMenu.RadioItem value="comfortable">Comfortable</DropdownMenu.RadioItem>
+		<DropdownMenu.RadioItem value="compact">Compact</DropdownMenu.RadioItem>
+	</DropdownMenu.RadioGroup>
+	<DropdownMenu.Separator />
+	<DropdownMenu.Item icon={Trash2} tone="critical" shortcut={["backspace"]} description="It leaves every list and report">Delete the invoice</DropdownMenu.Item>
+{/snippet}
+{#snippet someIcons()}
+	<DropdownMenu.Item icon={Pencil}>Edit</DropdownMenu.Item>
+	<DropdownMenu.Item>Copy the link</DropdownMenu.Item>
+	<DropdownMenu.CheckboxItem checked>Pinned</DropdownMenu.CheckboxItem>
+{/snippet}
+{#snippet noIcons()}
+	<DropdownMenu.Item>Edit</DropdownMenu.Item>
+	<DropdownMenu.CheckboxItem checked>Pinned</DropdownMenu.CheckboxItem>
+	<DropdownMenu.RadioGroup value="a">
+		<DropdownMenu.RadioItem value="a">Newest first</DropdownMenu.RadioItem>
+	</DropdownMenu.RadioGroup>
+{/snippet}
+{#snippet childIcons()}
+	<DropdownMenu.Item><Pencil />Edit</DropdownMenu.Item>
+	<DropdownMenu.Item>Copy the link</DropdownMenu.Item>
+	<DropdownMenu.Item icon={Copy}>Duplicate</DropdownMenu.Item>
+{/snippet}
+{#snippet longRows()}
+	<DropdownMenu.Label>Zuwendungsbestätigung für das Geschäftsjahr 2026</DropdownMenu.Label>
+	<DropdownMenu.Item icon={Mail} shortcut={["mod", "shift", "M"]}>Zuwendungsbestätigung an alle Mitglieder per E-Mail verschicken</DropdownMenu.Item>
+	<DropdownMenu.CheckboxItem checked>Abgeschlossene Geschäftsjahre in der Übersicht anzeigen</DropdownMenu.CheckboxItem>
+	<DropdownMenu.Item icon={Pencil} disabled description="Das Geschäftsjahr 2025 ist festgeschrieben und lässt sich nicht mehr ändern">Buchungen nachträglich bearbeiten</DropdownMenu.Item>
+	<DropdownMenu.Item>Aufwandsentschädigungsverzichtserklärungsvorlagenverzeichnis</DropdownMenu.Item>
+	<DropdownMenu.Separator />
+	<DropdownMenu.Item icon={Trash2} tone="critical">Entwurf endgültig löschen</DropdownMenu.Item>
+{/snippet}
+{#snippet mirrored()}
+	<DropdownMenu.Label>الفاتورة 2026-031</DropdownMenu.Label>
+	<DropdownMenu.Item icon={Pencil} shortcut={["mod", "E"]}>تعديل</DropdownMenu.Item>
+	<DropdownMenu.Item>نسخ الرابط</DropdownMenu.Item>
+	<DropdownMenu.CheckboxItem checked>عرض المبلغ</DropdownMenu.CheckboxItem>
+	<DropdownMenu.RadioGroup value="a">
+		<DropdownMenu.RadioItem value="a">الأحدث أولاً</DropdownMenu.RadioItem>
+	</DropdownMenu.RadioGroup>
+	<DropdownMenu.Separator />
+	<DropdownMenu.Item icon={Trash2} tone="critical" description="لا يمكن التراجع">حذف</DropdownMenu.Item>
 {/snippet}
 {#snippet overview()}{@render menu(true)}{/snippet}
 {#snippet anatomy()}<div class="px-16">{@render menu(true, true)}</div>{/snippet}
@@ -137,6 +232,28 @@
 	{#snippet template()}{@render menu(true)}{/snippet}
 </Story>
 
+<Story name="Rows" exportName="Rows">
+	{#snippet template()}{@render framed(everyRow, "46rem")}{/snippet}
+</Story>
+
+<Story name="Lead column" exportName="LeadColumn" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))]">
+			{@render framed(someIcons, "15rem", "One row has an icon: every label starts behind it")}
+			{@render framed(noIcons, "15rem", "No icon: no column")}
+			{@render framed(childIcons, "15rem", "An icon placed as a child stands in the same column")}
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
+	{#snippet template()}{@render framed(longRows, "34rem")}{/snippet}
+</Story>
+
+<Story name="RTL" exportName="Rtl" tags={["!dev"]}>
+	{#snippet template()}<div dir="rtl">{@render framed(mirrored, "25rem")}</div>{/snippet}
+</Story>
+
 <Story
 	name="Keyboard"
 	exportName="Keyboard"
@@ -153,13 +270,35 @@
 			},
 			{ timeout: 3000 }
 		);
+		// Onto the locked row, whose second line is read out: Enter does nothing there.
+		await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+		const locked = document.querySelector("[data-locked]")!;
+		await waitFor(() => expect(document.activeElement).toBe(locked));
+		await userEvent.keyboard("{Enter}");
+		expect(document.activeElement).toBe(locked);
+		// One further, onto the checkbox: Space switches it, the menu stays.
 		await userEvent.keyboard("{ArrowDown}");
+		const row = document.querySelector('[role="menuitemcheckbox"]')!;
+		await waitFor(() => expect(document.activeElement).toBe(row));
+		await userEvent.keyboard(" ");
+		await waitFor(() => expect(row.getAttribute("aria-checked")).toBe("true"));
+		expect(document.querySelector('[data-slot="dropdown-menu-content"]')).toBeTruthy();
 		await userEvent.keyboard("{Escape}");
 		await waitFor(() => expect(document.querySelector('[data-slot="dropdown-menu-content"]')).toBeNull());
 		await waitFor(() => expect(document.activeElement).toBe(trigger));
 	}}
 >
-	{#snippet template()}{@render menu()}{/snippet}
+	{#snippet template()}
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>{#snippet child({ props })}<Button {...props} variant="secondary">Aktionen</Button>{/snippet}</DropdownMenu.Trigger>
+			<DropdownMenu.Content>
+				<DropdownMenu.Item icon={Pencil}>Bearbeiten</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Copy}>Duplizieren</DropdownMenu.Item>
+				<DropdownMenu.Item icon={Banknote} disabled description="Erst wenn sie verschickt ist">Als bezahlt markieren</DropdownMenu.Item>
+				<DropdownMenu.CheckboxItem bind:checked={pinned}>Angeheftet</DropdownMenu.CheckboxItem>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	{/snippet}
 </Story>
 
 <Story name="Overview" exportName="Overview" tags={["!dev"]}>
