@@ -98,6 +98,31 @@ describe("record-detail: a decision refused because the claim moved on", () => {
   });
 });
 
+describe("record-detail: a refusal that a later try has answered", () => {
+  const form = { ok: false as const, message: "The payout is closed." };
+
+  it("goes with the claim's new status although the app still holds it, and does not come back", async () => {
+    const props: Props = { ...sample().default, form };
+    const { rerender } = render(RecordDetail, { props });
+    expect(screen.queryByText(form.message)).not.toBeNull();
+    await rerender({ claim: sample().approved.claim });
+    expect(screen.queryByText(form.message)).toBeNull();
+    // The approval is taken back: the claim waits as it did when the refusal came.
+    await rerender({ claim: { ...props.claim! } });
+    expect(screen.queryByText(form.message)).toBeNull();
+  });
+
+  it("stays while the claim is loaded again as it was, and a new one is shown", async () => {
+    const props: Props = { ...sample().default, form };
+    const { rerender } = render(RecordDetail, { props });
+    await rerender({ claim: { ...props.claim! } });
+    expect(screen.queryByText(form.message)).not.toBeNull();
+    await rerender({ claim: sample().approved.claim });
+    await rerender({ form: { ...form } });
+    expect(screen.queryByText(form.message)).not.toBeNull();
+  });
+});
+
 describe("record-detail: where the focus is after the page changed in place", () => {
   it("is on the head after the reader's own decision, whose button went", async () => {
     const { rerender } = render(RecordDetail, {
@@ -286,6 +311,22 @@ describe("record-detail: the evidence", () => {
     await fireEvent.click(button("Cancel"));
     await open();
     expect(complaint()).toBeNull();
+  });
+
+  it("does not complain about an empty note once the claim is returned", async () => {
+    const { rerender } = render(RecordDetail, { props: sample().default });
+    await fireEvent.click(
+      screen.getAllByRole("button", { name: "Return claim" })[0]!,
+    );
+    const note = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: /What needs to change/,
+    });
+    await fireEvent.submit(note.form!);
+    await fireEvent.input(note, { target: { value: "The total is cut." } });
+    await rerender({ claim: sample().returned.claim });
+    // The dialog is still there on its way out, and its lines are live.
+    expect(note.isConnected).toBe(true);
+    expect(screen.queryByText("Say what needs to change.")).toBeNull();
   });
 
   it("offers nothing to ask for once the claim is settled", () => {

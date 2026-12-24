@@ -15,6 +15,7 @@
     "check": "tsc -p tsconfig.json && pnpm -r --if-present check",
     "test:fast": "vitest run",
     "test:watch": "vitest",
+    "verify": "node scripts/verify.mjs",
     "aurora:pack": "node scripts/pack.mjs",
     "scope:check": "vitest run scripts/check-scope.test.ts",
     "scope:set": "node scripts/set-scope.mjs",
