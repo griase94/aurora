@@ -14,6 +14,10 @@ a page to read, not a part to import.
 "ask before"), its `title`, or a component one of its rows uses. The `job`, the questions and the
 answers find nothing, so a word people say belongs in `words`.
 
+A word can be part of a name for something else: a "tab bar" on a phone moves between places and
+picks nothing. Such a phrase goes into the table's `except`: inside it the word does not call the
+table, anywhere else in the request it does.
+
 ## Reading a table
 
 Answer the questions, then take the **first row that fits**, top to bottom. A row fits when
@@ -28,6 +32,7 @@ agent that cannot answer a question from the task asks the person, in the questi
   "title": "Picking one of several",
   "job": "One sentence: what the person is doing when this table applies.",
   "words": ["what", "people", "call", "it"],
+  "except": ["a phrase", "in which a word means something else"],
   "questions": [
     {
       "id": "does",
@@ -72,7 +77,8 @@ agent that cannot answer a question from the task asks the person, in the questi
 - two questions of a table, or two tables, have the same `id`;
 - a row can never be reached because the rows above it take every case it covers;
 - some combination of answers reaches no row (the last row of a branch is its catch-all);
-- two tables claim the same word.
+- two tables claim the same word;
+- a phrase under `except` has one word, or none of the table's `words` in it.
 
 ## Changing a table
 

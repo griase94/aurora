@@ -282,6 +282,16 @@ describe("tableProblems", () => {
     ).toEqual(['trees: the word "Fruit" belongs to fruit already']);
   });
 
+  it("an exception that is no phrase around one of the table's words", () => {
+    expect(problems(SOUND, { except: ["fruit fly", "Fruits basket"] })).toEqual(
+      [],
+    );
+    expect(problems(SOUND, { except: ["fruit", "tab bar"] })).toEqual([
+      'fruit: "fruit" under except is no phrase around one of the table\'s words',
+      'fruit: "tab bar" under except is no phrase around one of the table\'s words',
+    ]);
+  });
+
   it("a note or a why over the limit, and a missing why", () => {
     const long = "x".repeat(201);
     expect(

@@ -30,7 +30,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** @typedef {string | string[] | { min?: number, max?: number }} Condition */
 /** @typedef {{ when: Record<string, Condition>, use: string, props?: Record<string, unknown>, note?: string, why?: string }} Row */
 /** @typedef {{ id: string, ask: string, answers?: Record<string, string>, kind?: string }} Question */
-/** @typedef {{ id: string, title: string, job: string, words: string[], questions: Question[], rows: Row[] }} Cluster */
+/** @typedef {{ id: string, title: string, job: string, words: string[], except?: string[], questions: Question[], rows: Row[] }} Cluster */
 /** @typedef {{ name: string, entry: string, group: string, status: string, purpose: string, useWhen: string[], notFor: string[], instead: { when: string, use: string, targets: string[] }[], ask: { question: string, decides: string }[], alsoCalled: string[], clusters: string[], deprecated?: string, page?: string }} Component */
 /** @typedef {{ schemaVersion: number, package: { name: string, version: string }, components: Component[], clusters: Cluster[] }} Catalog */
 /** @typedef {{ name: string, type?: string, required?: boolean, bindable?: boolean, default?: string, values?: string[], description?: string }} Prop */
@@ -75,6 +75,27 @@ export function queryWords(/** @type {string} */ text) {
     (w) => !STOP.has(w),
   );
   return [...new Set(words(kept.length ? kept.join(" ") : text))];
+}
+
+/**
+ * The words a request has for one table: without the phrases the table names
+ * under `except`, where one of its words means something else ("tab" in "tab
+ * bar"). The same word elsewhere in the request still counts.
+ * @param {Cluster} t
+ * @param {string} text
+ */
+export function tableQuery(t, text) {
+  let left = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  for (const phrase of t.except ?? []) {
+    const parts = words(phrase);
+    for (let i = 0; i + parts.length <= left.length; i++)
+      while (
+        i + parts.length <= left.length &&
+        parts.every((part, j) => words(left[i + j] ?? "")[0] === part)
+      )
+        left = [...left.slice(0, i), ...left.slice(i + parts.length)];
+  }
+  return queryWords(left.join(" "));
 }
 
 /** `SegmentedControl` as a person types it, in two words and in one. */
@@ -167,7 +188,11 @@ const ranked = (items, score, floor) =>
  */
 export function choose(catalog, text) {
   const query = queryWords(text);
-  const clusters = ranked(catalog.clusters, (t) => scoreCluster(t, query), 1);
+  const clusters = ranked(
+    catalog.clusters,
+    (t) => scoreCluster(t, tableQuery(t, text)),
+    1,
+  );
   const components = ranked(
     catalog.components,
     (c) => scoreComponent(c, query),

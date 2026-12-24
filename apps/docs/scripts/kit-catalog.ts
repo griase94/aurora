@@ -59,6 +59,8 @@ export interface DecisionTable {
   title: string;
   job: string;
   words: string[];
+  /** Phrases in which one of the `words` means something else. */
+  except?: string[];
   questions: TableQuestion[];
   rows: TableRow[];
 }
@@ -105,6 +107,13 @@ function domain(q: TableQuestion, rows: TableRow[]): (string | number)[] {
   }
   return [...starts].filter((n) => n >= 1).sort((a, b) => a - b);
 }
+
+/** The words of a term, lower case, a plural `s` dropped, as `choose` reads them. */
+const wordsOf = (term: string): string[] =>
+  term
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => w.replace(/(?<=..)(?<!s)s$/, ""));
 
 /** A case in words, for a problem line: `does=value, count=13 or more`. */
 function caseText(c: Case, domains: Map<string, (string | number)[]>): string {
@@ -316,6 +325,14 @@ export function tableProblems(
       if (owner === undefined) claimed.set(key, table.id);
       else if (owner !== table.id)
         out.push(`${table.id}: the word "${word}" belongs to ${owner} already`);
+    }
+    const own = new Set(table.words.flatMap(wordsOf));
+    for (const phrase of table.except ?? []) {
+      const parts = wordsOf(phrase);
+      if (parts.length < 2 || !parts.some((part) => own.has(part)))
+        out.push(
+          `${table.id}: "${phrase}" under except is no phrase around one of the table's words`,
+        );
     }
     table.rows.forEach((row, i) => {
       const at = `${table.id} row ${i + 1} (${row.use})`;

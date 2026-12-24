@@ -1,0 +1,52 @@
+{
+  "id": "frames",
+  "title": "Frames: the app, the page and its parts",
+  "job": "An app or a page gets its frame: where the navigation, the title, the content and the actions stand.",
+  "words": ["frame", "layout", "shell", "sidebar", "page header"],
+  "except": ["filter sidebar", "form layout", "print layout"],
+  "questions": [
+    {
+      "id": "what",
+      "ask": "What is being framed?",
+      "answers": {
+        "app": "the whole app, for people who are signed in",
+        "page": "the column of one page, with or without a side column",
+        "top": "the top of one page: its title, the way back, its actions",
+        "nav": "the navigation between pages that belong together, such as the sections of settings",
+        "actions": "one action that stays in reach while the page scrolls"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "when": { "what": "app" },
+      "use": "AppShell",
+      "note": "It draws SideNav and BottomNav itself, from one list of places. A public page, a sign-in or an error page has no app shell.",
+      "why": "It brings the main landmark, the top bar and the navigation at every width, so no page inside it adds one of its own."
+    },
+    {
+      "when": { "what": "page" },
+      "use": "PageShell",
+      "note": "`width` says what the page holds: a form, a list, two panes. A map or a board stands in the app shell without it.",
+      "why": "Every page gets the same column and gutter, and the app shell's bar follows that column."
+    },
+    {
+      "when": { "what": "top" },
+      "use": "PageHeader",
+      "note": "It stands inside PageShell. A list with search and filters has ListHead instead.",
+      "why": "It brings the page's heading, and the app shell shows that title in its bar once the heading has scrolled away."
+    },
+    {
+      "when": { "what": "nav" },
+      "use": "SideNav",
+      "note": "Give it to PageShell as `nav`. Views of one page without an address of their own are Tabs.",
+      "why": "Each entry is a link to a page. The app's own navigation needs none: AppShell draws it."
+    },
+    {
+      "when": { "what": "actions" },
+      "use": "StickyActionBar",
+      "note": "A form's submit belongs in FormFooter with `sticky`.",
+      "why": "The page's one decision stays under the thumb while its content scrolls."
+    }
+  ]
+}
