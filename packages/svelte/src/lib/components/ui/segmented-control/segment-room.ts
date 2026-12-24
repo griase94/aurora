@@ -1,15 +1,14 @@
-import type { SegmentSize } from "./segment-class.js";
-
 /**
  * How much of a stretched track each segment needs, so that a long word gets
  * the room its neighbours leave over. Equal shares are the rule; in
  * "Monatlich | Vierteljährlich | Jährlich" on a phone they would divide the
  * middle word while its neighbours stand in empty ground.
  *
- * An estimate from the letters, not a measurement: it is there with the first
- * paint, on the server too, and needs no observer. Where it is a little off,
- * the segments are a little uneven; where even the shares by need are too
- * narrow, the word is divided (SEGMENT_STRETCH).
+ * The words are an estimate from their letters, not a measurement: it is there
+ * with the first paint, on the server too, and needs no observer. Where it is a
+ * little off, the segments are a little uneven; where even the shares by need
+ * are too narrow, the word is divided (SEGMENT_STRETCH). What stands beside a
+ * word is no estimate: `--_segment-pad` is the padding the segment draws.
  */
 
 /**
@@ -17,8 +16,10 @@ import type { SegmentSize } from "./segment-class.js";
  * the first match counts. A hair wide on purpose, for a font of the brand's.
  */
 const LETTERS: readonly (readonly [RegExp, number])[] = [
+  // An accent of its own and a soft hyphen take no room.
+  [/[\p{M}\u00ad]/u, 0],
   [/[iljI,:;'’!|]/u, 0.27],
-  [/[ftr1./()]/u, 0.4],
+  [/[ftr1./()\u00a0\u202f]/u, 0.4],
   [
     /[mwMW%\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u,
     0.95,
@@ -27,20 +28,18 @@ const LETTERS: readonly (readonly [RegExp, number])[] = [
 ];
 const ANY_LETTER = 0.62;
 
-/** The room beside the label in em of its text, both sides, as the sizes pad it. */
-const BESIDE: Record<SegmentSize, number> = {
-  sm: 1.45,
-  md: 1.2,
-  row: 1.75,
-  field: 1.75,
-};
-/** A glyph before the label, and the gap after it. */
-const GLYPH = 1.6;
+/** Where a line may end: any space but the two that hold a figure and its unit together. */
+const SPACE = /[^\S\u00a0\u202f]+/u;
+
+/** The gap between two segments, in rem (`gap-1`; at `sm` half of it, so the sum stays inside). */
+const GAP = 0.25;
+/** A glyph of 1rem before the label, and the gap after it, in rem. */
+const GLYPH = 1.375;
 
 /** About how wide the longest word of a label is, in em of its text. */
 export function wordRoom(label: string): number {
   return Math.max(
-    ...label.split(/\s+/).map((word) =>
+    ...label.split(SPACE).map((word) =>
       Array.from(word).reduce(
         (sum, letter) => sum + (LETTERS.find(([is]) => is.test(letter))?.[1] ?? ANY_LETTER),
         0,
@@ -50,22 +49,20 @@ export function wordRoom(label: string): number {
 }
 
 /**
- * The smallest width of every segment of a stretched track, as CSS: what its
- * longest word needs, and never more than its part of the track by need, so
- * all of them together always fit.
+ * The smallest width of every segment of a stretched track, as CSS: what
+ * stands beside its longest word, and that word, but never more than its part
+ * of what the track has for words, so all of them together always fit.
  */
-export function segmentRooms(
-  segments: readonly { label: string; glyph: boolean }[],
-  size: SegmentSize,
-): string[] {
-  const needs = segments.map(
-    ({ label, glyph }) => wordRoom(label) + (glyph ? GLYPH : 0) + BESIDE[size],
-  );
-  const all = needs.reduce((a, b) => a + b, 0);
-  const gaps = (segments.length - 1) * 0.25;
-  return needs.map((need) => {
+export function segmentRooms(segments: readonly { label: string; glyph: boolean }[]): string[] {
+  const words = segments.map(({ label }) => wordRoom(label));
+  const all = words.reduce((a, b) => a + b, 0) || 1;
+  const glyphs = segments.filter((s) => s.glyph).length;
+  const beside = (segments.length - 1) * GAP + glyphs * GLYPH;
+  const forWords = `max(0px, 100% - ${beside}rem - ${segments.length * 2} * var(--_segment-pad))`;
+  return words.map((word, i) => {
+    const own = `2 * var(--_segment-pad)${segments[i]!.glyph ? ` + ${GLYPH}rem` : ""}`;
     // Rounded down: the parts may leave a hair of the track, never exceed it.
-    const part = Math.floor((need / all) * 1e4) / 1e4;
-    return `min(${need.toFixed(2)}em, (100% - ${gaps}rem) * ${part})`;
+    const part = Math.floor((word / all) * 1e4) / 1e4;
+    return `calc(${own} + min(${word.toFixed(2)}em, ${forWords} * ${part}))`;
   });
 }

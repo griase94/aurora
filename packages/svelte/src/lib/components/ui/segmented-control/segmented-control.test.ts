@@ -234,11 +234,11 @@ describe("SegmentedControl", () => {
       const { unmount } = render(SegmentedControl, {
         props: { "aria-label": "Auswahl", options, value: "a", ...props },
       });
-      const value = screen.getByRole("radio", { name: "Option A" }).style.getPropertyValue("--segment-room");
+      const value = screen.getByRole("radio", { name: "Option A" }).style.getPropertyValue("--_segment-room");
       unmount();
       return value;
     };
-    expect(room({ stretch: true })).toMatch(/^min\(/);
+    expect(room({ stretch: true })).toMatch(/^calc\(/);
     expect(room({})).toBe("");
     expect(room({ stretch: true, iconOnly: true })).toBe("");
   });
@@ -317,7 +317,7 @@ describe("SegmentedControl", () => {
     expect(track.dataset.size).toBe("md");
     expect(track.className.split(/\s+/)).not.toContain("min-h-11");
     expect(screen.getByRole("radio", { name: "Option A" }).className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["min-h-(--segment-h,var(--au-control-h-row))", "flex-1", "px-(--segment-px,0.5rem)"]),
+      expect.arrayContaining(["min-h-(--segment-h,var(--au-control-h-row))", "flex-1", "[--_segment-pad:var(--segment-px,0.5rem)]"]),
     );
     // `flex`, never `flex w-full`: a block flex fills its container and
     // still honours a caller's margin (GateLine's mx-4 overflowed by it).

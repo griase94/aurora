@@ -149,7 +149,7 @@ export const SEGMENT_TRACK_LAYOUT = {
  * A stretched segment may wrap its label to two balanced lines instead of
  * running past the track at 390 („Verzicht begründen"); the track grows with
  * it. The segments are equally wide until a word needs more than its share:
- * that one takes the room the others leave over (`--segment-room`,
+ * that one takes the room the others leave over (`--_segment-room`,
  * segment-room.ts). Where there is none left the word is divided, or it would
  * run into the next one: from 14 letters by the language's rules, a shorter
  * one takes a line of its own first. That also takes the word's width out of
@@ -158,8 +158,22 @@ export const SEGMENT_TRACK_LAYOUT = {
  * its label on one line.
  */
 export const SEGMENT_STRETCH =
-  "min-w-(--segment-room,0) flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance] " +
+  "min-w-(--_segment-room,0) flex-1 basis-0 text-center leading-tight whitespace-normal [text-wrap:balance] " +
   "hyphens-auto [hyphenate-limit-chars:14_5_5] [overflow-wrap:anywhere]";
+
+/**
+ * The room beside a stretched label, only a minimum there: small at `md`, so
+ * two words stay on one line in a card on a phone. As a property, because
+ * segment-room.ts counts with the padding that is drawn.
+ */
+export const SEGMENT_STRETCH_PAD: Record<SegmentSize, string> = {
+  md:
+    "[--_segment-pad:var(--segment-px,0.5rem)] in-data-[control-scope=row]:[--_segment-pad:0.75rem] " +
+    "px-(--_segment-pad) in-data-[control-scope=row]:px-(--_segment-pad)",
+  row: "[--_segment-pad:0.75rem] px-(--_segment-pad)",
+  sm: "[--_segment-pad:0.625rem] px-(--_segment-pad)",
+  field: "[--_segment-pad:0.75rem] px-(--_segment-pad)",
+};
 
 /** The sliding chip. Hidden until the action has measured (see sliding-indicator.ts). */
 export const SEGMENT_INDICATOR =

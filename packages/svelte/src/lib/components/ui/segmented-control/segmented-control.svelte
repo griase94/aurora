@@ -12,6 +12,7 @@
 		SEGMENT_ON,
 		SEGMENT_SIZE,
 		SEGMENT_STRETCH,
+		SEGMENT_STRETCH_PAD,
 		SEGMENT_TRACK_BASE,
 		SEGMENT_TRACK_LAYOUT,
 		SEGMENT_TRACK_SIZE,
@@ -135,7 +136,7 @@
 	/** What the longest word of each segment asks of a stretched track. */
 	const rooms = $derived(
 		stretch && !iconOnly
-			? segmentRooms(options.map((o) => ({ label: o.label, glyph: Boolean(o.icon) })), size)
+			? segmentRooms(options.map((o) => ({ label: o.label, glyph: Boolean(o.icon) })))
 			: []
 	);
 
@@ -284,14 +285,12 @@
 			onclick={() => handleClick(opt)}
 			onfocus={() => (focusedValue = opt.value)}
 			onblur={() => (focusedValue = null)}
-			style:--segment-room={rooms[i]}
+			style:--_segment-room={rooms[i]}
 			class={cn(
 				SEGMENT_BASE,
 				SEGMENT_SIZE[size],
 				stretch && SEGMENT_STRETCH,
-				// Stretched, the room beside the label is only a minimum: small, so
-				// two words stay on one line in a card on a phone.
-				stretch && size === "md" && "px-(--segment-px,0.5rem)",
+				stretch && SEGMENT_STRETCH_PAD[size],
 				// `lens` (deprecated) spread its segments evenly inside a track
 				// the caller widens (`w-full sm:w-auto`), as it did on main.
 				// Under a finger that track is full, so the room beside a label is

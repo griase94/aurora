@@ -155,25 +155,28 @@ test.describe("under a finger at 390", () => {
     await open(page, LONG_WORDS);
     const widths = (name: string) =>
       page
-        .getByRole("radiogroup", { name })
+        .getByRole("radiogroup", { name, exact: true })
         .getByRole("radio")
         .evaluateAll((all) =>
           all.map((el) => Math.round(el.getBoundingClientRect().width)),
         );
     // Words that fit an equal share keep it.
     expect(new Set(await widths("Ansicht")).size).toBe(1);
-    const [month, quarter, year] = await widths("Turnus");
-    expect(quarter).toBeGreaterThan(month!);
-    expect(month).toBeGreaterThanOrEqual(year!);
-    for (const name of ["Monatlich", "Vierteljährlich", "Jährlich"])
-      expect(
-        await height(
-          page
-            .getByRole("radio", { name, exact: true })
-            .locator('[data-slot="segment-label"]'),
-        ),
-        name,
-      ).toBeLessThan(24);
+    for (const track of ["Turnus", "Turnus in einer Leiste"]) {
+      const [month, quarter, year] = await widths(track);
+      expect(quarter, track).toBeGreaterThan(month!);
+      expect(month, track).toBeGreaterThanOrEqual(year!);
+      for (const name of ["Monatlich", "Vierteljährlich", "Jährlich"])
+        expect(
+          await height(
+            page
+              .getByRole("radiogroup", { name: track, exact: true })
+              .getByRole("radio", { name, exact: true })
+              .locator('[data-slot="segment-label"]'),
+          ),
+          `${track}: ${name}`,
+        ).toBeLessThan(24);
+    }
     // Two words of twenty letters have no such room: divided, and still inside.
     const track = page.getByRole("radiogroup", { name: "Beleg" });
     expect(

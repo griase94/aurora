@@ -1,23 +1,47 @@
 import { describe, expect, it } from "vitest";
 import { segmentRooms, wordRoom } from "./segment-room.js";
 
-const turnus = ["Monatlich", "Vierteljährlich", "Jährlich"].map((label) => ({
-  label,
-  glyph: false,
-}));
+const segments = (...labels: string[]) => labels.map((label) => ({ label, glyph: false }));
+const turnus = segments("Monatlich", "Vierteljährlich", "Jährlich");
 
-/** The width a segment ends up with, in a track with `inner` px and 14px text. */
-function resolve(rooms: readonly string[], inner: number): number[] {
-  const least = rooms.map((room) => {
-    const [, em, gaps, part] = room.match(
-      /^min\(([\d.]+)em, \(100% - ([\d.]+)rem\) \* ([\d.]+)\)$/,
-    )!;
-    return Math.min(Number(em) * 14, (inner - Number(gaps) * 16) * Number(part));
-  });
+/** Semibold in the shipped font, in em, as a browser draws it. */
+const drawn = {
+  Monatlich: 4.84,
+  Vierteljährlich: 6.82,
+  Jährlich: 3.95,
+  Überweisung: 6.43,
+  Zuwendungsbestätigung: 12.14,
+  Mahnung: 4.62,
+  Offen: 2.68,
+};
+const TURNUS_EM = [drawn.Monatlich, drawn.Vierteljährlich, drawn.Jährlich];
+
+interface Drawn {
+  /** The track's inside, in px. */
+  inner: number;
+  /** The room beside a label, in px, and the size of its text. */
+  pad: number;
+  text?: number;
+}
+
+const ROOM =
+  /^calc\(2 \* var\(--_segment-pad\)(?: \+ ([\d.]+)rem)? \+ min\(([\d.]+)em, max\(0px, 100% - ([\d.]+)rem - (\d+) \* var\(--_segment-pad\)\) \* ([\d.]+)\)\)$/;
+
+/** The px a value of `segmentRooms` comes to, as a browser would work it out. */
+function px(value: string, { inner, pad, text = 14 }: Drawn): number {
+  const [glyph, word, beside, pads, part] = ROOM.exec(value)!
+    .slice(1)
+    .map((n) => Number(n ?? 0));
+  const forWords = Math.max(0, inner - beside! * 16 - pads! * pad);
+  return 2 * pad + glyph! * 16 + Math.min(word! * text, forWords * part!);
+}
+
+/** The width each segment ends up with. */
+function resolve(rooms: readonly string[], drawing: Drawn): number[] {
+  const least = rooms.map((room) => px(room, drawing));
   // flex: 1 1 0 with a minimum: who needs more than the equal share is set first.
-  const free = inner - (rooms.length - 1) * 4;
   let open = least.map((_, i) => i);
-  let left = free;
+  let left = drawing.inner - (rooms.length - 1) * 4;
   for (;;) {
     const share = left / open.length;
     const over = open.filter((i) => least[i]! > share);
@@ -27,18 +51,10 @@ function resolve(rooms: readonly string[], inner: number): number[] {
   }
 }
 
+const total = (widths: readonly number[]) => widths.reduce((a, b) => a + b, 0);
+
 describe("the room of a stretched segment", () => {
   it("a word is about as wide as it is drawn", () => {
-    // Semibold at 14px in the shipped font, in em.
-    const drawn = {
-      Monatlich: 4.84,
-      Vierteljährlich: 6.82,
-      Jährlich: 3.95,
-      Überweisung: 6.43,
-      Zuwendungsbestätigung: 12.14,
-      Mahnung: 4.62,
-      Offen: 2.68,
-    };
     for (const [word, em] of Object.entries(drawn)) {
       expect(wordRoom(word), word).toBeGreaterThanOrEqual(em * 0.99);
       expect(wordRoom(word), word).toBeLessThanOrEqual(em * 1.1);
@@ -49,28 +65,54 @@ describe("the room of a stretched segment", () => {
     expect(wordRoom("Noch zu prüfen")).toBe(wordRoom("prüfen"));
   });
 
+  it("a figure and its unit are one word, and what is not drawn takes no room", () => {
+    expect(wordRoom("100\u00a0€")).toBeGreaterThan(wordRoom("100 €"));
+    expect(wordRoom("Beitrags\u00adfrei")).toBe(wordRoom("Beitragsfrei"));
+    expect(wordRoom("Ja\u0308hrlich")).toBeCloseTo(wordRoom("Jahrlich"), 6);
+  });
+
   it("equal shares while every word fits its own", () => {
-    const [a, b, c] = resolve(segmentRooms(turnus, "md"), 420);
+    const [a, b, c] = resolve(segmentRooms(turnus), { inner: 420, pad: 8 });
     expect(a).toBeCloseTo(b!, 6);
     expect(b).toBeCloseTo(c!, 6);
   });
 
-  it("on a phone a long word takes the room its neighbours leave over", () => {
-    const inner = 294;
-    const widths = resolve(segmentRooms(turnus, "md"), inner);
-    const drawn = [4.84, 6.82, 3.95].map((em) => em * 14 + 16);
-    widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(drawn[i]!));
-    expect(widths.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(inner - 8 + 0.01);
+  it.each([
+    ["alone on a phone", { inner: 294, pad: 8, text: 14 }],
+    ["in a row of controls", { inner: 296, pad: 12, text: 13 }],
+    ["with the room an app gives it", { inner: 342, pad: 16, text: 14 }],
+  ])("a long word takes the room its neighbours leave over, %s", (_, drawing) => {
+    // The words fit side by side, and an equal share would divide the middle one.
+    const need = TURNUS_EM.map((em) => em * drawing.text + 2 * drawing.pad);
+    const share = (drawing.inner - 8) / 3;
+    expect(total(need)).toBeLessThanOrEqual(drawing.inner - 8);
+    expect(need[1]).toBeGreaterThan(share);
+    const widths = resolve(segmentRooms(turnus), drawing);
+    widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(need[i]!));
+    expect(total(widths)).toBeLessThanOrEqual(drawing.inner - 8 + 0.01);
+  });
+
+  it("a glyph asks for its own place", () => {
+    const [plain] = segmentRooms(segments("Liste", "Karte"));
+    const [glyph] = segmentRooms([{ label: "Liste", glyph: true }, { label: "Karte", glyph: false }]);
+    const drawing = { inner: 400, pad: 12 };
+    expect(px(glyph!, drawing) - px(plain!, drawing)).toBeCloseTo(22, 6);
   });
 
   it("never asks for more than the track has", () => {
-    const long = ["Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner"].map(
-      (label) => ({ label, glyph: true }),
-    );
-    for (const size of ["sm", "md", "row", "field"] as const) {
-      const inner = 240;
-      const sum = resolve(segmentRooms(long, size), inner).reduce((a, b) => a + b, 0);
-      expect(sum, size).toBeLessThanOrEqual(inner - 8 + 0.01);
+    const long = segments("Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner").map((s) => ({
+      ...s,
+      glyph: true,
+    }));
+    for (const pad of [8, 10, 12, 16]) {
+      const drawing = { inner: 240, pad };
+      const sum = total(segmentRooms(long).map((room) => px(room, drawing)));
+      expect(sum, `${pad}`).toBeLessThanOrEqual(232 + 0.01);
     }
+  });
+
+  it("no option and an empty label are no trouble", () => {
+    expect(segmentRooms([])).toEqual([]);
+    expect(px(segmentRooms(segments(""))[0]!, { inner: 300, pad: 8 })).toBe(16);
   });
 });
