@@ -642,13 +642,17 @@ function run(
   /** The files that hold what a person has to change. @param {string} find */
   const holding = (find) => {
     whole ??= codeOf(pkg, cwd)
-      .files.filter((f) => !ASIDE.test(f) && !/\.mdx?$/.test(f))
+      .files.filter(
+        (f) => !ASIDE.test(f) && !/\.(mdx?|[cm]js|config\.\w+)$/.test(f),
+      )
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
         text: readFileSync(f, "utf8"),
       }));
     const some = new RegExp(find);
-    return whole.filter((s) => some.test(s.text)).map((s) => s.file);
+    const files = whole.filter((s) => some.test(s.text)).map((s) => s.file);
+    const page = (/** @type {string} */ f) => f.startsWith(`${src}/`);
+    return [...files.filter(page), ...files.filter((f) => !page(f))];
   };
   /**
    * Whether the app may show a look, by itself or inside another part, and
