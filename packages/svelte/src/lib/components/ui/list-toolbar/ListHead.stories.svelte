@@ -49,8 +49,8 @@
 
 	/** The "Wide window" story's own arg: what the box around the head says. */
 	const MEASURES = {
-		list: undefined,
-		wide: "var(--au-page-width-wide, 105rem)",
+		wide: undefined,
+		list: "var(--au-page-width-list, 75rem)",
 		none: "none",
 	};
 	type Measure = keyof typeof MEASURES; type Place = "start" | "center";
@@ -166,7 +166,7 @@
 			},
 			{
 				size: "Width",
-				classes: "--au-list-max-width — unset 75rem, 105rem with a docked rail; a page frame lifts it",
+				classes: "--au-list-max-width — unset 105rem; a page frame lifts it",
 				guard: "apps/docs/tests/kit/lists-chrome-geometry.spec.ts",
 			},
 		],
@@ -619,8 +619,8 @@
 
 <!--
 	The rail: the strip docks beside the list from a 2240 px WINDOW
-	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:141), and the
-	head then takes the wide cap. No frame of a fixed width: it could not dock the
+	(`--breakpoint-rail: 2240px`, packages/tokens/src/lib/tailwind.css:141), so no
+	frame of a fixed width: it could not dock the
 	rail in a smaller window, where the strip stands above the list.
 -->
 <Story name="Rail from 2240" exportName="Rail" asChild>
@@ -647,23 +647,23 @@
 	argTypes={{
 		measure: {
 			control: "inline-radio",
-			options: ["list", "wide", "none"],
+			options: ["wide", "list", "none"],
 			description:
-				"Story arg, not a component prop: `--au-list-max-width` on the box around the head. `list` sets nothing, `wide` is the wide page's 105rem, `none` leaves the width to the page.",
+				"Story arg, not a component prop: `--au-list-max-width` on the box around the head. `wide` sets nothing, `list` is the list page's 75rem, `none` leaves the width to the page.",
 		},
 		place: {
 			control: "inline-radio",
-			options: ["start", "center"],
-			description: "Story arg, not a component prop: `center` sets `--au-list-center: 1` on the box around the head.",
+			options: ["center", "start"],
+			description: "Story arg, not a component prop: `center` sets nothing, `start` sets `--au-list-center: 0` on the box around the head.",
 		},
 	}}
-	args={{ measure: "list", place: "start" }}
+	args={{ measure: "wide", place: "center" }}
 >
 	{#snippet template(args)}
 		<article
 			class="min-h-dvh bg-wash px-4 py-6 sm:px-6"
-			style:--au-list-max-width={MEASURES[(args as { measure?: Measure }).measure ?? "list"]}
-			style:--au-list-center={(args as { place?: Place }).place === "center" ? "1" : undefined}
+			style:--au-list-max-width={MEASURES[(args as { measure?: Measure }).measure ?? "wide"]}
+			style:--au-list-center={(args as { place?: Place }).place === "start" ? "0" : undefined}
 		>
 			<ListHead
 				title="Mitglieder"

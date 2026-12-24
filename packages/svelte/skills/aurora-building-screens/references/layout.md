@@ -46,8 +46,9 @@ neither a max-width nor a title row of its own.
   its `nav` and `aside` snippets; they stand beside the content when there is room and
   stack with it when there is not. A public page without a shell takes it too. A full-bleed
   page (a map, a board) leaves it out, and so does anything inside a dialog or a sheet.
-  Without it, ListHead, EntityList and StatCardStrip (only these) stop at the list width
-  by themselves; `--au-list-max-width` sets another length, or `none`.
+  Without it, ListHead, EntityList and StatCardStrip (only these) stop at 105rem and
+  stand in the middle; `--au-list-max-width` sets another length, or `none`, and
+  `--au-list-center: 0` keeps them to the start edge.
 - **`PageHeader`** (`@aurora/svelte/page-header`) is the top of the page: `title` (the
   page's `h1`), a `description`, one primary action in the `actions` snippet with the rest
   in a menu, local `tabs` that carry an `href`. A page one level down gets

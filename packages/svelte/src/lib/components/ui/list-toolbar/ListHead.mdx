@@ -125,20 +125,18 @@ and <a href="?path=/story/components-data-display-listhead--lens-spill">Lens spi
 
 <KitCanon />
 
-The head never grows with the window: it stops at the list page's width (75rem),
-or at the wide page's (105rem) once its rail docks, and the figures and rows
-inside it fill it. An app sets another width with `--au-list-max-width` on
+The head never grows with the window: it stops at the wide page's width (105rem),
+and the figures and rows inside it fill it. An app sets another width with `--au-list-max-width` on
 `:root`; one screen sets it on the box around the head or in its `class`, and
 `none` leaves the width to the page. A `PageShell`, or an app's own frame with
 `data-page-shell`, lifts the cap, because the page already has a width.
-A capped head keeps to the start edge; `--au-list-center: 1`, set where the
-width is set, stands it in the middle of its room.
+A capped head stands in the middle of its room; `--au-list-center: 0`, set where
+the width is set, keeps it to the start edge.
 <a href="?path=/story/components-data-display-listhead--wide-window">Wide window</a>
 shows it without a page around it.
 
 Only `ListHead`, `EntityList` and `StatCardStrip` are capped. What stands beside them,
-a page header or a table, belongs in a `PageShell` or in the head's children; a `Table`
-with a cap of its own centres instead of keeping to the start edge.
+a page header or a table, belongs in a `PageShell` or in the head's children.
 
 ## 07 Accessibility
 

@@ -229,15 +229,15 @@ function listEdges(page: Page, box: string) {
 const WIDE_WINDOW = "components-data-display-listhead--wide-window";
 
 for (const [measure, width] of [
-  ["list", 1200],
   ["wide", 1680],
+  ["list", 1200],
   ["none", null],
 ] as const) {
   test(`${WIDE_WINDOW}: head, figures and list share both edges at 3440, measure ${measure}`, async ({
     page,
   }) => {
     // The default runs without the arg: it is what an app gets with nothing set.
-    const arg = measure === "list" ? "" : `&args=measure:${measure}`;
+    const arg = measure === "wide" ? "" : `&args=measure:${measure}`;
     const m = await measureAt3440(
       page,
       `${storyUrl(WIDE_WINDOW)}${arg}`,
@@ -245,7 +245,8 @@ for (const [measure, width] of [
     );
     expect(m.head.width).toBeCloseTo(width ?? m.box.width, 0);
     if (width === null) expect(m.box.width).toBeGreaterThan(3000);
-    expect(m.head.start).toBeCloseTo(m.box.start, 0);
+    // In the middle: as much room before it as after it.
+    expect(m.head.start - m.box.start).toBeCloseTo(m.box.end - m.head.end, 0);
     for (const part of [m.list, m.strip!]) {
       expect(part.start).toBeCloseTo(m.head.start, 0);
       expect(part.end).toBeCloseTo(m.head.end, 0);
@@ -253,20 +254,20 @@ for (const [measure, width] of [
   });
 }
 
-test(`${WIDE_WINDOW}: --au-list-center stands head, figures and list in the middle at 3440`, async ({
+test(`${WIDE_WINDOW}: --au-list-center 0 keeps head, figures and list at the start edge at 3440`, async ({
   page,
 }) => {
   const box = "article:has([data-testid=list-head-scope])";
   const url = (args: string) => `${storyUrl(WIDE_WINDOW)}&args=${args}`;
-  const m = await measureAt3440(page, url("place:center"), box);
-  expect(m.head.width).toBeCloseTo(1200, 0);
-  expect(m.head.start - m.box.start).toBeCloseTo(m.box.end - m.head.end, 0);
+  const m = await measureAt3440(page, url("place:start"), box);
+  expect(m.head.width).toBeCloseTo(1680, 0);
+  expect(m.head.start).toBeCloseTo(m.box.start, 0);
   for (const part of [m.list, m.strip!]) {
     expect(part.start).toBeCloseTo(m.head.start, 0);
     expect(part.end).toBeCloseTo(m.head.end, 0);
   }
   // Without a cap there is nothing to centre.
-  const all = await measureAt3440(page, url("measure:none;place:center"), box);
+  const all = await measureAt3440(page, url("measure:none"), box);
   expect(all.head.start).toBeCloseTo(all.box.start, 0);
   expect(all.head.width).toBeCloseTo(all.box.width, 0);
 });
@@ -283,11 +284,11 @@ for (const [id, slot] of [
     const part = page.locator(`[data-slot="${slot}"]`).first();
     await part.waitFor();
     const width = await part.evaluate((el) => el.getBoundingClientRect().width);
-    expect(width).toBeCloseTo(1200, 0);
+    expect(width).toBeCloseTo(1680, 0);
   });
 }
 
-test("components-data-display-listhead--rail: a docked rail takes the wide cap", async ({
+test("components-data-display-listhead--rail: the head has one cap with its rail docked and without", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 2560, height: 1000 });
@@ -299,7 +300,7 @@ test("components-data-display-listhead--rail: a docked rail takes the wide cap",
   const width = () => head.evaluate((el) => el.getBoundingClientRect().width);
   expect(await width()).toBeCloseTo(1680, 0);
   await page.setViewportSize({ width: 2239, height: 1000 });
-  expect(await width()).toBeCloseTo(1200, 0);
+  expect(await width()).toBeCloseTo(1680, 0);
 });
 
 test("patterns-list-page--playground: a page column keeps deciding the list's width at 3440", async ({

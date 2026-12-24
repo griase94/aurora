@@ -2,33 +2,25 @@
    Without a page column around it nothing would stop ListHead, EntityList and
    StatCardStrip from growing with the window, and a name would stand a screen
    away from its amount. Each marks the box it caps with data-list-measure
-   (ListHead's is "head"); the box keeps to the start edge.
+   (ListHead's is "head"); the box stands in the middle of its room.
 
    Hook, set on :root by an app, on a frame, or on the part itself:
      --au-list-max-width: any length, or `none` where the page decides. Unset it
-       is the list page's width, --au-page-width-list (75rem).
-     --au-list-center: 1 stands the capped part in the middle of its room; unset
-       (0) it keeps to the start edge. */
+       is the wide page's width, --au-page-width-wide (105rem).
+     --au-list-center: 0 keeps the capped part to the start edge; unset (1) it
+       stands in the middle. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 @layer aurora.components {
   [data-list-measure] {
     box-sizing: border-box;
-    --_list-cap: var(--au-list-max-width, var(--au-page-width-list, 75rem));
+    --_list-cap: var(--au-list-max-width, var(--au-page-width-wide, 105rem));
     max-inline-size: var(--_list-cap);
     /* Not `auto`, which would shrink the part in a flex column. Without a cap
        (`none`) the sum is invalid and the margin is 0. */
     margin-inline-start: calc(
-      var(--au-list-center, 0) * max(0px, (100% - var(--_list-cap)) / 2)
+      var(--au-list-center, 1) * max(0px, (100% - var(--_list-cap)) / 2)
     );
-  }
-
-  /* A docked rail takes its column from the wide cap, as in a page. ListHead
-     docks by the window's width, so this asks the window too. */
-  @media (min-width: 140rem) {
-    [data-list-measure="head"]:has(> [data-list-rail]) {
-      --_list-cap: var(--au-list-max-width, var(--au-page-width-wide, 105rem));
-    }
   }
 
   /* What stands inside a measure fills it: a page frame (PageShell's root, or an
