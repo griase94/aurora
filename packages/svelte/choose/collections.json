@@ -16,7 +16,10 @@
     "key value",
     "figures",
     "kpi",
-    "feed"
+    "feed",
+    "steps",
+    "progress",
+    "wizard"
   ],
   "questions": [
     {
@@ -28,6 +31,7 @@
         "share": "how much of one whole is reached, used up or left",
         "split": "how one whole divides into a few parts",
         "history": "what happened, in order of time",
+        "course": "where one thing stands in steps that are known from the start",
         "needed": "what is still needed before an act, each with a place to fix it",
         "figures": "a few figures that together describe a situation"
       }
@@ -75,6 +79,12 @@
       "when": { "shows": "history" },
       "use": "Timeline",
       "why": "A timeline claims an order; the dots carry state."
+    },
+    {
+      "when": { "shows": "course" },
+      "use": "Stepper",
+      "note": "`layout=\"bar\"` for a form in parts; `getState` says what is blocked, failed or skipped.",
+      "why": "A course points at now and shows what is still to come; a history only knows what has been."
     },
     {
       "when": { "shows": "needed" },
