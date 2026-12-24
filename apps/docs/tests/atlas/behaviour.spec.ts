@@ -8,6 +8,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { go, trackRequests } from "./_helpers/route";
+import { pageHeight, scrollStep } from "./_helpers/scroll";
 
 async function open(page: Page, hash: string, theme = "day") {
   const inflight = trackRequests(page);
@@ -387,9 +388,8 @@ for (const vp of [
     await page.setViewportSize(vp);
     await open(page, "#/");
     await page.waitForSelector("[data-wall]");
-    const h = await page.evaluate(() => document.documentElement.scrollHeight);
-    for (let y = 0; y < h; y += vp.height * 0.7) {
-      await page.evaluate((yy) => scrollTo(0, yy), y);
+    for (let y = 0; y < (await pageHeight(page)); y += vp.height * 0.7) {
+      await scrollStep(page, y);
       await page.waitForTimeout(120);
     }
     await page.waitForFunction(

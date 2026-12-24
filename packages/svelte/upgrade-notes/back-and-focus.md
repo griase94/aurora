@@ -14,7 +14,8 @@
   outer surface.
 - In a DropdownMenu a letter goes to the next row that starts with it, as the page of the menu
   always said, and the trigger's `aria-controls` names the open menu. An `id` on the Content is
-  now on the menu.
+  now on the menu; with your own element (`child`) set it there, not on the element, which takes the
+  Content's. A text field inside a menu loses its letters to the rows: put it in a `Popover`.
 - Check: open and close such a surface twice, then press Back once: the page is left.
 
 ```json aurora-entry
