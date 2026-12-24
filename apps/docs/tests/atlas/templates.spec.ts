@@ -472,6 +472,13 @@ test.describe("the sectioned form on a phone", () => {
     const question = form.getByRole("alertdialog", {
       name: "Discard your changes?",
     });
+    // A tap on a sheet that is still on its way up can land beside the button: answer it once it stands.
+    const answer = async (name: string) => {
+      await question.evaluate((sheet) =>
+        Promise.allSettled(sheet.getAnimations().map((a) => a.finished)),
+      );
+      await question.getByRole("button", { name }).tap();
+    };
     // Nothing typed, nothing to lose: no question.
     await cancel.tap();
     await expect(question).toHaveCount(0);
@@ -479,12 +486,12 @@ test.describe("the sectioned form on a phone", () => {
     await phone.tap();
     await phone.fill("+49 221 555 0199");
     await cancel.tap();
-    await question.getByRole("button", { name: "Keep editing" }).tap();
+    await answer("Keep editing");
     await expect(question).toHaveCount(0);
     await expect(phone).toHaveValue("+49 221 555 0199");
     // The way back in the head asks the same; giving up puts the stored value back.
     await form.getByRole("link", { name: /Ayumi Hollowell/ }).tap();
-    await question.getByRole("button", { name: "Discard changes" }).tap();
+    await answer("Discard changes");
     await expect(question).toHaveCount(0);
     await expect(phone).toHaveValue("+49 221 555 0142");
   });
