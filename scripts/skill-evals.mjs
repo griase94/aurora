@@ -468,7 +468,7 @@ ${c.criteria.map((k) => `<criterion name="${k.id}">${k.text}</criterion>`).join(
 ${cut(seen.answer)}
 </hand-back>
 <commands note="in order; what each printed is cut">
-${cut(seen.commands.map((r) => `$ ${cut(r.command, 1200)}\n[${r.ok ? "ok" : "failed"}] ${cut(r.out, 500)}`).join("\n") || "none")}
+${cut(seen.commands.map((r) => `$ ${cut(r.command, 1200)}\n[${r.ok ? "ok" : "failed"}] ${cut(r.out, 3000)}`).join("\n") || "none")}
 </commands>
 <files-read>
 ${seen.read.join("\n") || "none"}
