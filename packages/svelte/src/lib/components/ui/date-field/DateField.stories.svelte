@@ -455,7 +455,7 @@
 			frame holds the same sheet and calendar open, in a phone-sized frame.
 		-->
 		<div class="max-w-[390px]">
-			<OverlayFrame fit height="34rem">
+			<OverlayFrame fit height="38rem">
 				{#snippet children(to)}
 					<BottomSheet
 						open

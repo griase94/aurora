@@ -102,7 +102,7 @@
 
 <Story name="All variants" exportName="AllVariants" tags={["!dev"]}>
 	{#snippet template()}
-		<VariantMatrix variants={["only"]} sizes={[]}>
+		<VariantMatrix variants={["only"]} sizes={[]} stackOnPhone>
 			{#snippet cell()}
 				<div style:width="min(16rem, 100vw - 12rem)">
 					<Select aria-label="Sphäre">

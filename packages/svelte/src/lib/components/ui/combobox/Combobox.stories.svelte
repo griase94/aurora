@@ -158,7 +158,7 @@
 			picks), and a selection too long for one line, which wraps to two
 			below sm and ellipsizes from sm with the full text as its title.
 		-->
-		<VariantMatrix variants={["single", "multiple", "long label"]} sizes={[]}>
+		<VariantMatrix variants={["single", "multiple", "long label"]} sizes={[]} stackOnPhone>
 			{#snippet cell(v)}
 				{@const id = nextId()}
 				<div style:width="min(18rem, 100vw - 12rem)">

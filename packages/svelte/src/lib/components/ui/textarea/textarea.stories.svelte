@@ -89,7 +89,7 @@
 	{#snippet template()}
 		<!-- No variants. What changes is the row count, and that is a statement
 		     about how much text is expected. -->
-		<VariantMatrix variants={["2 rows", "4 rows", "8 rows"]} sizes={[]}>
+		<VariantMatrix variants={["2 rows", "4 rows", "8 rows"]} sizes={[]} stackOnPhone>
 			{#snippet cell(v)}
 				<div style:width="min(18rem, 100vw - 12rem)">
 					<Textarea rows={v === "2 rows" ? 2 : v === "4 rows" ? 4 : 8} placeholder={v as string} />
