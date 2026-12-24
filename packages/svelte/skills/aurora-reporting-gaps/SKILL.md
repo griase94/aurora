@@ -42,27 +42,26 @@ Decide before you write anything; most "gaps" are a component used against its p
    When neither the card nor the page said so, that silence is the gap: kind `defect`.
    A setting you need only so that the component looks right is no cover: the default is
    the gap, kind `refinement`, and the setting is its workaround.
-2. **Look for it elsewhere.** An existing note: `pnpm exec aurora-skills gap status`, and
-   the app's older register if it kept one. A newer release:
-   `pnpm exec aurora-skills notes <current> <latest>` (current: the version the app's
-   `package.json` pins; latest: `gh release list -R <owner>/aurora --limit 1`). An open or
-   closed issue: `gh issue list -R <owner>/aurora --state all --search "<component> <two
-words>"` (`<owner>/aurora` is the `repository` of
-   `node_modules/@aurora/svelte/package.json`). Found, you stop here: a note is this gap
-   already (add what you learned to it); a release that carries it is a bump
-   (`aurora-upgrading`); an issue goes into the workaround comment by its URL; when it
-   lacks what you learned, the person decides whether to add it there. No network or no
-   `gh`: go on, and say with the page that releases and issues were not searched.
+2. **Look for it elsewhere.** A note of this app: `pnpm exec aurora-skills gap status`. A newer
+   release: `pnpm exec aurora-skills notes <current> <latest>` (what `package.json` pins;
+   `gh release list -R <owner>/aurora --limit 1`). An issue, open or closed, and work under way:
+   `gh issue list` and `gh pr list`, each `-R <owner>/aurora --state all --search "<component>"`
+   (`<owner>/aurora` is the `repository` of `node_modules/@aurora/svelte/package.json`). Every
+   word must match, so begin with one; then the prop, then the symptom. Found, you stop here: add
+   what you learned to the note; a release that carries it, or a merged pull request that waits
+   for one, is a bump (`aurora-upgrading`); an issue or an open pull request goes into the
+   workaround comment by its URL, and the person decides whether to add what it lacks. No network
+   or no `gh`: go on, and say with the page that nothing was searched there.
 3. **Ask whose it is.** Would a second, unrelated app need this? A composition only this
    app needs is the app's own component, built from Aurora's parts and tokens. No gap.
-4. **Name the kind.**
+4. **Name the kind**, one change to one part per gap: what ships apart is reported apart.
 
 | Kind         | It is this when                                                                  |
 | ------------ | -------------------------------------------------------------------------------- |
 | `request`    | nothing in Aurora does the job                                                   |
-| `change`     | the right component exists and stops short: a part, a prop, a state              |
+| `change`     | the right component stops short: a part, a prop, a state, also for a better look |
 | `defect`     | it does not do what its page or the charter says, or the page is wrong or silent |
-| `refinement` | it works, and looks or feels off on its own or beside its neighbours             |
+| `refinement` | it works and looks or feels off, and moving what exists (a default) mends it     |
 | `skill`      | an Aurora skill said something wrong or left out what you needed                 |
 
 You are past this section when you can say the kind, the components you tried, and for each

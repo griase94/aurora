@@ -2153,7 +2153,9 @@ function buildPage(
     `Text: ${found.hash.slice(0, HASH_SHOWN)} (the page shows it under the draft)`,
   );
   console.log(
-    "Nothing has been posted. Show this page to the person and ask: it is filed on their yes for this page, or by them.",
+    filingRule(cwd) === "reviewed"
+      ? "Nothing has been posted. A second reader reads this text next (references/filing-after-review.md in the skill)."
+      : "Nothing has been posted. Show this page to the person and ask: it is filed on their yes for this page, or by them.",
   );
   return 0;
 }

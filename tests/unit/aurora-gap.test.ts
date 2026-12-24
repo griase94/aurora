@@ -1882,6 +1882,10 @@ describe("gap file", () => {
       output = [];
       await run(root, ["status"]);
       expect(said()).toContain("waits for a second reader");
+      output = [];
+      expect(await present(root)).toBe(0);
+      expect(said()).toContain("A second reader reads this text next");
+      expect(said()).not.toContain("on their yes");
     });
   });
 
