@@ -140,16 +140,18 @@ the field's day is marked, so the other one stays a tap away.
   field's own sentence takes the row while it speaks. Beside a hint, and after
   a problem, they stand in a row of their own right below it. A long list wraps
   under a mouse and scrolls sideways under a finger.
-- `inside`: in the frame while the field is empty; the first character clears
-  them. For a wide field in a form whose rows must all look alike.
+- `inside`: in the frame, beside the calendar. The first character clears them,
+  leaving the field brings them back. The field spells out a typed day, not a
+  picked one: that would open a row with every pick. For a wide field in a form whose rows must
+  all look alike.
 - `label`: words at the end of the label's row. For a dense dialog in which
   nothing may stand under a field. The one placement that comes before the
   field, in reading order and for a keyboard.
 - `calendar`: the form shows none, the open calendar starts with them. For a
   date that is rarely today.
 
-`inside` and `label` need room. Where the picks do not fit beside the format or
-the label (measured, so a longer language or larger text counts), they stand in
+`inside` and `label` need room. Where the picks do not fit beside the date, its
+format or the label (measured, so a longer language or larger text counts), they stand in
 the line. With `engine="mask"` they stand under the field for every value but
 `calendar`.
 

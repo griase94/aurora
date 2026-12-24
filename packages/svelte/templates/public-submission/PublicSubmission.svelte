@@ -252,7 +252,7 @@
 					<p class="text-meta text-ink-500">Your reference</p>
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 						<p class="text-figure-s font-semibold text-id text-ink-900">{received.reference}</p>
-						<CopyField display="icon" label="Reference" value={received.reference} field="reference" onCopied={(text) => announcer?.announce(text)} />
+						<CopyField display="icon" label="Reference" value={received.reference} field="reference" onCopied={(text, button) => announcer?.announce(text, button)} />
 					</div>
 				</div>
 			</header>

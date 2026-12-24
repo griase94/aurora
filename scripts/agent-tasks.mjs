@@ -57,6 +57,7 @@ const HANDED_OVER = "The state before the task";
  * @typedef {ReturnType<typeof helpers>} Helpers
  * @typedef {{
  *   id: string, side: "toolkit" | "app", title: string, prompt: string,
+ *   skills: string[],
  *   repository?: string,
  *   seed?: (h: Helpers) => void,
  *   solve: (h: Helpers) => void,
@@ -84,9 +85,9 @@ export function helpers(dir) {
     });
     return { code: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
   };
-  /** The commit `prepare` made: an agent may have committed on top of it. */
+  /** The commit `prepare` made: an agent may have committed on top of it, or amended it. */
   const start = () =>
-    run("git", ["rev-list", "--max-parents=0", "HEAD"]).out.trim();
+    run("git", ["rev-parse", "refs/remotes/origin/main"]).out.trim();
   return {
     dir,
     repo: REPO,
@@ -189,13 +190,14 @@ export const withoutTasks = (text) =>
  * @param {string} text
  */
 export function withoutTaskSentences(text) {
-  if (!text.includes("agent-tasks")) return text;
+  const about = /agent-tasks|skill-evals/;
+  if (!about.test(text)) return text;
   const end = /(?<=(?<!\b(?:e\.g|i\.e))[.!?][)"`*_]*\s+|\n\n\s*)(?=\S)/;
   const structure = /(?:^|\n)[ \t]*(?:[-*+] |\||#+ |\d+\. |```|---)/;
   return text
     .split(end)
     .filter((sentence, i, all) => {
-      if (!sentence.includes("agent-tasks")) return true;
+      if (!about.test(sentence)) return true;
       // a line that follows directly would move up to the sentence before
       const next = /[^\n]\n[ \t]*$/.test(sentence) ? all[i + 1] : "";
       if (structure.test(sentence) || structure.test(next?.slice(0, 5) ?? ""))
@@ -218,8 +220,20 @@ export function copyToolkit(dir, ref) {
     "tests/agent-tasks",
     "scripts/agent-tasks.mjs",
     "scripts/agent-tasks.test.ts",
+    "tests/skill-evals",
+    "scripts/skill-evals.mjs",
+    "scripts/skill-evals.test.ts",
+    "scripts/lib/skill-cases.mjs",
   ])
     rmSync(join(dir, p), { recursive: true, force: true });
+  // nor are the skills' own cases: they spell out what a good answer holds
+  for (const set of [".claude/skills", "packages/svelte/skills"])
+    if (existsSync(join(dir, set)))
+      for (const skill of readdirSync(join(dir, set)))
+        rmSync(join(dir, set, skill, "evals"), {
+          recursive: true,
+          force: true,
+        });
   const notes = join(dir, "AGENTS.md");
   writeFileSync(notes, withoutTasks(readFileSync(notes, "utf8")));
   const skills = join(dir, ".claude/skills");
@@ -233,7 +247,7 @@ export function copyToolkit(dir, ref) {
 }
 
 /** The version the next release would carry: what an app would install. */
-function nextVersion() {
+export function nextVersion() {
   const tags = execFileSync("git", ["tag", "--list", "v*"], {
     cwd: REPO,
     encoding: "utf8",
@@ -263,7 +277,7 @@ function tarball(pack, name) {
  * @param {string} pack @param {string} name @param {string} to @param {string} version
  * @param {string} [repository]
  */
-function stamp(pack, name, to, version, repository) {
+export function stamp(pack, name, to, version, repository) {
   const file = tarball(pack, name);
   const work = mkdtempSync(join(tmpdir(), "agent-task-"));
   tar("-xzf", join(pack, file), "-C", work);
@@ -349,7 +363,9 @@ export function isCopy(dir) {
   return (
     // its own .git, not the one of a repository around it
     existsSync(join(dir, ".git")) &&
-    git("log", "--format=%s", "--max-parents=0").trim() === HANDED_OVER &&
+    // the state it was handed over in: the agent may have amended that commit
+    git("log", "-1", "--format=%s", "refs/remotes/origin/main").trim() ===
+      HANDED_OVER &&
     git("remote", "get-url", "origin").trim() === NOWHERE
   );
 }
