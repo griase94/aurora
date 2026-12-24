@@ -29,7 +29,7 @@ const tasks: Task[] = [
     id: "receipts",
     kind: "receipt",
     title: "Ask for 4 receipts",
-    reason: "These claims cannot be approved without one.",
+    reason: "These claims came without one.",
     href: "#claims?receipt=missing",
     act: "Ask for them",
     amountCents: 45_550,
@@ -39,7 +39,7 @@ const tasks: Task[] = [
     kind: "payment",
     title: "Send one payment again",
     reason:
-      "The bank returned the money for “Printing of the exhibition guide”: that account is closed.",
+      "The bank returned the money for “Hall hire for the autumn workshop”: that account is closed.",
     href: "#CL-2026-0384",
     act: "Open the claim",
     amountCents: 16_900,

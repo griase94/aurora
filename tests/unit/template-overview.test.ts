@@ -78,8 +78,9 @@ describe("overview: what leads", () => {
 
   it("says no amount twice", () => {
     render(Overview, { props: sample().default! });
-    for (const amount of ["€4,468.60", "€1,611.00"])
-      expect(screen.getAllByText(amount)).toHaveLength(1);
+    // Without a context the amounts are plain numbers.
+    for (const amount of ["4,468.60", "1,611.00"])
+      expect(document.body.textContent!.split(amount), amount).toHaveLength(2);
   });
 });
 
