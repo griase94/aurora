@@ -2,7 +2,7 @@
  * A field that checks its value goes back with its form: the text, what the
  * page holds, what is posted and what was said about the old value.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { loadIbanRegistry } from "../iban-field/iban.js";
@@ -106,6 +106,9 @@ async function editAll() {
     await type(key, EDITS[key]);
 }
 
+// The list of countries comes as a chunk of its own: on a busy machine it could land between a
+// reset and what follows it. IbanFieldLateRegistry.test.ts covers a list that is late.
+beforeAll(() => loadIbanRegistry());
 afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
@@ -205,7 +208,6 @@ describe("what a field was given, and not what it made of it", () => {
     ["the registry would refuse", "89370400440532013000"],
     ["longer than its country allows", "DE893704004405320130001"],
   ])("a stored IBAN %s stays as it was stored", async (_, iban) => {
-    await loadIbanRegistry();
     render(Harness, { props: { start: { iban } } });
     await settle();
     const asStored = () => {
