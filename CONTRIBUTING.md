@@ -39,13 +39,14 @@ pnpm install
 pnpm lint            # eslint . and prettier --check .
 pnpm check           # type check of the scripts and every package
 pnpm test:fast       # unit tests: no network, no database, no browser
+pnpm verify          # all of these and the repository's own checks, one line each
 pnpm aurora:pack     # build, pack, publint and attw for every package
 ```
 
 To install the packed packages in a throwaway project the way an app does, keep the tarballs:
 `pnpm aurora:pack --out .pack && node scripts/consumer-smoke.mjs .pack` (`*.tgz` is ignored by git).
 
-Run what your change touches while you work; run `pnpm lint` before every push. Prettier never
+Run what your change touches while you work; run `pnpm verify` before every push. Prettier never
 formats `.svelte` files: keep their indentation (tabs) as it is.
 
 ## Pull requests
