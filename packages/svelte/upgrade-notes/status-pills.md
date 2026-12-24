@@ -6,7 +6,9 @@
 - `Badge` with `variant="outline"` has an edge one can see, and a linked badge is underlined at rest.
 - The digits of a count stand in the middle of their badge, and an id starts on the line of the text
   above it.
-- Find: `grep -rnE "<(ConnectionStatus|StatusPill|Badge|CountBadge|IdChip)" src`.
+- `CopyField` keeps its glyph on the first line of a value that wraps, and a disabled one looks off the
+  way a filled `Button` does.
+- Find: `grep -rnE "<(ConnectionStatus|StatusPill|Badge|CountBadge|IdChip|CopyField)" src`.
 - Decide: where a linked badge should not be underlined, pass `class="[&_*]:no-underline"`.
 - Check: a list with statuses at a phone's width, and the bar while offline.
 
@@ -65,6 +67,30 @@
       "keep": { "none": "defect", "why": "They were off by a pixel." },
       "story": "components-status-identity-countbadge--all-variants",
       "design": ["status"]
+    },
+    {
+      "components": ["copy-field"],
+      "look": "changed",
+      "was": "The glyph stood beside the middle of a value that wrapped, and the lines sat close to the edge.",
+      "now": "It stands on the first line, with the room above and below that one line has.",
+      "keep": {
+        "none": "defect",
+        "why": "A glyph between two lines belongs to neither."
+      },
+      "story": "components-actions-copyfield--long-content",
+      "design": ["actions"]
+    },
+    {
+      "components": ["copy-field"],
+      "look": "changed",
+      "was": "A disabled field had the page's own ground in Dark, so its box was gone.",
+      "now": "It has the ground and edge of a filled button that is off.",
+      "keep": {
+        "none": "accessibility",
+        "why": "The gap it stands for could not be seen."
+      },
+      "story": "components-actions-copyfield--states",
+      "design": ["actions"]
     },
     {
       "components": ["brand-mark", "styles"],

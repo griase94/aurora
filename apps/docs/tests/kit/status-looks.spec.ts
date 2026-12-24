@@ -1,6 +1,8 @@
 /**
  * The pills of the status family as a person sees them: one text size, digits
  * in the middle, an edge that can be seen, and a box where the words wrap.
+ * CopyField beside them: its glyph on the first line, and a disabled one that
+ * can be seen.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -105,4 +107,50 @@ test("Components/Status & identity/Badge · an outline has an edge, a link its l
   );
   expect(edges.length).toBeGreaterThan(0);
   for (const edge of edges) expect(edge).toBeGreaterThanOrEqual(1.4);
+});
+
+test("Components/Actions/CopyField · the glyph stands on the first line, one line or several", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(storyUrl("components-actions-copyfield--long-content"));
+  await page.getByTestId("copy-long-token").waitFor();
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  const fields = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid^="copy-long-"]')].map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector("span:last-child > span")!);
+      const lines = [...range.getClientRects()];
+      const box = el.getBoundingClientRect();
+      const glyph = el.querySelector("svg")!.getBoundingClientRect();
+      const first = lines[0]!;
+      return {
+        lines: new Set(lines.map((l) => Math.round(l.top))).size,
+        off: glyph.top + glyph.height / 2 - first.top - first.height / 2,
+        above: first.top - box.top,
+        below: box.bottom - lines.at(-1)!.bottom,
+      };
+    }),
+  );
+  expect(fields.some((f) => f.lines > 1)).toBe(true);
+  for (const f of fields) {
+    expect(Math.abs(f.off)).toBeLessThanOrEqual(0.75);
+    expect(Math.abs(f.above - f.below)).toBeLessThanOrEqual(1);
+    expect(Math.abs(f.above - fields[0]!.above)).toBeLessThanOrEqual(1);
+  }
+});
+
+test("Components/Actions/CopyField · a disabled field stands apart from the page in Dark", async ({
+  page,
+}) => {
+  await page.goto(
+    storyUrl("components-actions-copyfield--states", { theme: "Dark" }),
+  );
+  const off = page.locator('[data-testid$="-disabled"]').first();
+  await off.waitFor();
+  const [ground, own] = await off.evaluate((el) => [
+    getComputedStyle(document.body).backgroundColor,
+    getComputedStyle(el).backgroundColor,
+  ]);
+  expect(own).not.toBe(ground);
 });

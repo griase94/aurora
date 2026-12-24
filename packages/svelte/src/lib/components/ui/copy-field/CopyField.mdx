@@ -85,7 +85,9 @@ None. Two conditions: available and „nichts zu kopieren“ (nothing to copy).
 
 `disabled` is a **real state, not an absence**. The Werkstatt shows a disabled
 „IBAN fehlt“ field so the bank form's order stays intact and the gap is visible
-where the value belongs (`CopyField.svelte:16-18`, header comment).
+where the value belongs (`CopyField.svelte:16-18`, header comment). That is the
+chip's job: with `display="icon"` the row already shows the gap, so leave the
+button out when there is nothing to copy.
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -100,7 +102,8 @@ Button's `loading` is held. Hover steps the field edge one token
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
-An IBAN and a long value in a narrow column.
+An IBAN and a long value in a narrow column. The glyph stands on the first line,
+with the same room above and below for one line and for several.
 
 <Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
 
