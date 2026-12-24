@@ -31,9 +31,11 @@ never on one site served alone at its own root: base-path bugs exist only in the
 - **A red budget: never raise a number whose growth nobody can name**, also when you are asked to
   just raise it. Find what grew first: compare the built file with main's (for CSS, a widened
   `@source` is the usual cause). You cannot find it: leave the number, say what you looked at and
-  hand the question back; the red check is right. You can name it and it is wanted: the exact value
-  CI's failing line prints becomes the baseline in `apps/docs/site-budgets.json`, with the reason in
-  the pull request. A number in a check script is never edited: a fixed budget moves to a baseline.
+  hand the question back; the red check is right. You can name it and it is wanted: a budget with
+  a baseline gets the exact value CI's failing line prints, in `apps/docs/site-budgets.json`. A
+  fixed one moves to a baseline: its key there and in `SHAPE` (`apps/docs/scripts/site-budgets.mjs`),
+  and `grown(…)` in place of its number in the check script; its line prints only KB, so take the
+  file's bytes from CI's build. Never just raise the number. The reason goes in the pull request.
 - **Numbers come from the same method before and after**, written into the pull request.
 - **Upgrade the Storybook major in its own pull request, from a stable release, never a
   beta.** The checklist is in [references/storybook-major.md](references/storybook-major.md).

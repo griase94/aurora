@@ -40,7 +40,8 @@ Take the records the maintainer picked, or all of them when asked to maintain th
    case. Give a fresh agent the prompt and the skill as it is, and note its model and effort: step
    6 uses the same, or a better reader passes for a better text. Where you cannot start an agent,
    hand the run over instead: the prompt, the skill's commit, model and effort, and what counts as
-   right. The record stays open until somebody has run it, also when the skill already says it.
+   right. The record stays open until somebody has run it, also when the skill already says it, and
+   no skill text changes before that.
    Wrong outcome: reproduced. Right
    outcome twice: it does not reproduce; draft a comment for the issue with what the two
    runs did and propose closing it. The maintainer posts it or tells you to. A record about what
