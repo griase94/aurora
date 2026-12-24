@@ -10,6 +10,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -408,6 +409,7 @@ describe("what a command cannot reach", () => {
         exports: {
           "./list": { svelte: "./dist/ui/list/index.js" },
           "./kbd": { svelte: "./dist/ui/kbd/index.js" },
+          "./studio-looks": "./dist/studio-looks.js",
           "./locales/*": "./dist/locales/*/index.js",
         },
       }),
@@ -417,7 +419,9 @@ describe("what a command cannot reach", () => {
         '<script>\nimport { Checkbox } from "../checkbox/index.js";\n</script>',
       "dist/ui/checkbox/index.js": "export const Checkbox = 1;",
       "dist/ui/kbd/index.js": "export const Kbd = 1;",
-      "dist/locales/de/index.js": 'export * from "./kbd.js";',
+      "dist/studio-looks.js": 'export * from "./ui/kbd/index.js";',
+      "dist/locales/de/index.js":
+        'export * from "./kbd.js";\nexport * from "../../ui/kbd/index.js";',
       "dist/locales/de/kbd.js": "export const kbd = {};",
     };
     for (const [file, text] of Object.entries(parts)) put(`pkg/${file}`, text);
@@ -436,7 +440,10 @@ describe("what a command cannot reach", () => {
         slug: "n",
         title: "Parts",
         version: "0.33.0",
-        changes: ["checkbox", "kbd", "list", "no-such-part"].map(manual),
+        changes: [
+          ...["checkbox", "kbd", "list", "no-such-part"].map(manual),
+          look({ none: "defect", why: "It was wrong." }, ["kbd"]),
+        ],
       },
     ];
     const go = (...argv: string[]) => {
@@ -451,10 +458,10 @@ describe("what a command cannot reach", () => {
       });
     };
     expect(go("plan", "--from", "0.31.0")).toBe(0);
-    expect(said()).toContain("so nothing changes:\n  n.2");
+    expect(said()).toMatch(/so nothing changes \(.*\):\n {2}n\.2, n\.5$/);
     expect(said()).not.toContain("Set it on kbd.");
     expect(go("apply", "--from", "0.31.0")).toBe(1);
-    expect(said()).toContain("shows none of these parts: n.2\n");
+    expect(said()).toContain("shows none of these parts: n.2, n.5\n");
     const left = said();
     for (const id of ["n.1", "n.3", "n.4"]) {
       expect(left).toContain(`  ${id}: Set it on`);
@@ -466,46 +473,100 @@ describe("what a command cannot reach", () => {
       return said().includes("Set it on kbd.");
     };
     expect(asksForKbd()).toBe(false);
-    // Found in every form, and only spoken of in a comment.
+    // Named in any form, in a comment as well: a question too many is fine.
     for (const [text, asks] of [
-      ['// not "@aurora/svelte/kbd"', false],
+      ['// not "@aurora/svelte/kbd"', true],
       ['import(/* @vite-ignore */ "@aurora/svelte/kbd");', true],
       ['export * from /* x */ "@aurora/svelte/kbd";', true],
-      ["// from 'til then\nimport { Kbd } from '@aurora/svelte/kbd';", true],
+      ["import {\r\n  Kbd\r\n} from '@aurora/svelte/kbd';\r\n", true],
       ['import.meta.glob("/node_modules/@aurora/svelte/dist/**");', true],
       ['import "@aurora/svelte/unheard-of";', true],
       [
-        's.replace(/\\/*$/, "");\nimport { Kbd } from "@aurora/svelte/kbd";\n/* x */',
+        '/** @type {string} */ const a = "@aurora/svelte"; import(a + b);',
         true,
       ],
-      [
-        'const all = `src/*`;\nimport { Kbd } from "@aurora/svelte/kbd";\n/* x */',
-        true,
-      ],
-      ["/**\n * As in `@aurora/svelte/kbd`.\n */", false],
-      ['import "$lib/words";', false],
-      ['import "$library/words";', true],
-      ['import.meta.glob("./*.svelte");', false],
-      ['import.meta.glob("../../ui/*.svelte");', true],
-      ['import.meta.glob("/docs/*.md");', false],
-      ['import "../package.json";', false],
-      ['import "../shared/row";', true],
-      ['import "$shared/row";', true],
+      ["import(`@aurora/svelte/${part}`);", true],
+      ['import "../node_modules/@aurora/svelte/dist/ui/kbd/index.js";', true],
+      ["// A list as Aurora draws it, from @aurora/svelte.", false],
+      ['import { List } from "@aurora/svelte/list";', false],
+      ['import "@aurora/svelte/package.json";', false],
+      ['import * as looks from "@aurora/svelte/studio-looks";', false],
       ['import "node:fs";\nimport "$app/state";\nimport "./A.svelte";', false],
     ] as const) {
       put("src/B.ts", text);
       expect([text, asksForKbd()]).toEqual([text, asks]);
     }
     put("src/B.ts", "");
+    // Wherever the code lies: no import has to be followed to it.
+    const kbd = 'import { Kbd } from "@aurora/svelte/kbd";';
+    for (const [path, asks] of [
+      ["src/routes/build/+page.svelte", true],
+      ["src/routes/dist/x.mjs", true],
+      ["shared/my row/row.svelte", true],
+      ["../beside/packages/ui/row.svelte", false],
+      ["build/server/index.js", false],
+      ["node_modules/@acme/x/index.js", false],
+      [".claude/worktrees/x/src/A.svelte", false],
+      ["docs/page.md", false],
+      ["src/A.stories.svelte", false],
+    ] as const) {
+      put(path, kbd);
+      expect([path, asksForKbd()]).toEqual([path, asks]);
+      rmSync(join(app, path));
+    }
+    // A script beside the pages may list the package; what it names counts.
+    const lists = 'import "node:fs";\nconst all = ["@aurora/svelte"];';
+    for (const [path, text, asks] of [
+      ["scripts/x.mjs", lists, false],
+      ["scripts/x.mjs", `${lists}\n${kbd}`, true],
+      ["vite.config.ts", 'export default ["@aurora/svelte"];', false],
+      ["shared/x.ts", 'export default ["@aurora/svelte"];', true],
+      ["src/x.server.ts", lists, true],
+    ] as const) {
+      put(path, text);
+      expect([path, text, asksForKbd()]).toEqual([path, text, asks]);
+      rmSync(join(app, path));
+    }
+    // A folder beside the app that its code reaches into, or that is linked.
+    put("../beside/ui/row.svelte", kbd);
+    put(
+      "src/B.ts",
+      'import.meta.glob(["./*.svelte", "../../beside/ui/*.svelte"]);',
+    );
+    expect(asksForKbd()).toBe(true);
+    put("src/B.ts", "");
+    symlinkSync(join(app, "../beside/ui"), join(app, "src/ui"));
+    expect(asksForKbd()).toBe(true);
+    rmSync(join(app, "src/ui"));
+    expect(asksForKbd()).toBe(false);
+    // Markdown draws components through a preprocessor only.
+    put("src/page.md", kbd);
+    put("node_modules/mdsvex/package.json", "{}");
+    put("package.json", '{ "devDependencies": { "mdsvex": "1" } }');
+    expect(asksForKbd()).toBe(true);
+    rmSync(join(app, "src/page.md"));
+    expect(asksForKbd()).toBe(false);
+    put("src/B.ts", "");
     put("src/B.test.ts", 'import { Kbd } from "@aurora/svelte/kbd";');
     expect(asksForKbd()).toBe(false);
-    // A package of the app's own that draws Aurora, and one that does not.
-    put("src/B.ts", 'import { Row } from "@acme/ui";');
-    put("package.json", '{ "dependencies": { "@acme/ui": "workspace:*" } }');
+    // A package that draws Aurora, one that does not, and a linked one.
+    put("package.json", '{ "dependencies": { "@acme/ui": "1" } }');
     const acme = "node_modules/@acme/ui/package.json";
-    put(acme, '{ "peerDependencies": { "@aurora/svelte": "*" } }');
+    put(acme, '{ "optionalDependencies": { "@aurora/svelte": "*" } }');
     expect(asksForKbd()).toBe(true);
     put(acme, "{}");
+    expect(asksForKbd()).toBe(false);
+    rmSync(join(app, "node_modules/@acme/ui"), { recursive: true });
+    expect(asksForKbd()).toBe(true);
+    put("../beside/ui/package.json", "{}");
+    symlinkSync(join(app, "../beside/ui"), join(app, "node_modules/@acme/ui"));
+    expect(asksForKbd()).toBe(true);
+    rmSync(join(app, "../beside/ui/row.svelte"));
+    expect(asksForKbd()).toBe(false);
+    // An install with a file missing says nothing for sure.
+    rmSync(join(app, "pkg/dist/ui/checkbox/index.js"));
+    expect(asksForKbd()).toBe(true);
+    put("pkg/dist/ui/checkbox/index.js", "export const Checkbox = 1;");
     expect(asksForKbd()).toBe(false);
     // Nothing found at all: the folder may be the wrong one.
     put("src/A.svelte", "<p>Hello</p>");
@@ -635,6 +696,54 @@ describe("what a command cannot reach", () => {
     run("apply", "--from", "0.31.0");
     for (const f of ["Bad", "Alias", "Map"])
       expect(said()).toContain(`mark.1: src/${f}.svelte`);
+  });
+});
+
+describe("a setting of AuroraRoot", () => {
+  const picks = [
+    {
+      slug: "picks",
+      title: "Picks in the frame",
+      version: "0.33.0",
+      changes: [
+        look({
+          prop: { component: "AuroraRoot", name: "dateQuickAt", value: "line" },
+        }),
+      ],
+    },
+  ];
+  const upgrade = () => runWith(picks, "apply", "--from", "0.32.0");
+  const context = (settings: string) =>
+    `<script>\n  import { provideAurora } from "@aurora/svelte/context";\n  provideAurora(() => ({ ${settings} }));\n</script>\n`;
+
+  it("is written on the AuroraRoot of an app that has one", () => {
+    put(
+      "src/Root.svelte",
+      '<script>\n  import { AuroraRoot } from "@aurora/svelte/aurora-root";\n</script>\n<AuroraRoot>x</AuroraRoot>\n',
+    );
+    expect(upgrade()).toBe(0);
+    expect(file("src/Root.svelte")).toContain(
+      '<AuroraRoot dateQuickAt="line">',
+    );
+    expect(runWith(picks, "check")).toBe(0);
+  });
+
+  it("stays open in an app that calls provideAurora, until it stands there", () => {
+    put("src/Root.svelte", context('locale: "de"'));
+    put("src/Other.svelte", "<!-- provideAurora(dateQuickAt) -->\n");
+    upgrade();
+    expect(said()).toContain(
+      'picks.1: src/Root.svelte calls provideAurora: set `dateQuickAt: "line"` there',
+    );
+    expect(runWith(picks, "check")).toBe(1);
+    put("src/Root.svelte", context('locale: "de", dateQuickAt: "line"'));
+    expect(runWith(picks, "check")).toBe(0);
+  });
+
+  it("stays open in an app that has neither", () => {
+    upgrade();
+    expect(said()).toContain("no AuroraRoot and no provideAurora call");
+    expect(runWith(picks, "check")).toBe(1);
   });
 });
 

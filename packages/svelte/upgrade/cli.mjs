@@ -56,7 +56,7 @@ import {
   wanted,
   wayToKeep,
 } from "./looks.mjs";
-import { reach } from "./reach.mjs";
+import { bare, reach } from "./reach.mjs";
 import {
   applyEdits,
   attribute,
@@ -467,6 +467,8 @@ function run(
             doubts.push({ id, file, component, name, value: old.value });
           lost = 0;
         }
+        if (w && component === "AuroraRoot")
+          todo.push(...provided(files, name, w, sitesOf));
         if (w && (Object.keys(count).length || lost))
           props.push({
             component,
@@ -522,6 +524,47 @@ function run(
     };
   };
 
+  /**
+   * A setting of AuroraRoot in an app that calls `provideAurora` itself, or
+   * that has neither: a person writes it there. An AuroraRoot beside such a
+   * call reaches its own content only, so the call is named all the same.
+   * @param {ReadonlyMap<string, string>} files
+   * @param {string} name
+   * @param {{ id: string, value: string }} want
+   * @param {ReturnType<typeof createSites>} sitesOf
+   * @returns {Todo[]}
+   */
+  const provided = (files, name, { id, value }, sitesOf) => {
+    const l = all.find((x) => x.id === id);
+    if (l && !mayShow(l)) return [];
+    const calls = [...files]
+      .map(([file, text]) => ({ file, code: bare(text) }))
+      .filter(({ code }) => /\bprovideAurora\s*\(/.test(code));
+    if (calls.some(({ code }) => new RegExp(`\\b${name}\\b`).test(code)))
+      return [];
+    if (calls.length) {
+      const js = value.startsWith("{")
+        ? value.slice(1, -1).trim()
+        : JSON.stringify(value);
+      return [
+        {
+          id,
+          text: `${calls.map((c) => c.file).join(", ")} calls provideAurora: set \`${name}: ${js}\` there, in the outermost call`,
+        },
+      ];
+    }
+    for (const file of files.keys()) {
+      const { sites, unclear } = sitesOf(file, "AuroraRoot");
+      if (sites.length || unclear.length) return [];
+    }
+    return [
+      {
+        id,
+        text: `the app has no AuroraRoot and no provideAurora call: put \`<AuroraRoot ${attribute(name, value)}>\` around it`,
+      },
+    ];
+  };
+
   /** Writes what `reconcile` found. @param {ReturnType<typeof reconcile>} r */
   const write = ({ edits, next }) => {
     for (const [file, text] of edits)
@@ -546,9 +589,7 @@ function run(
   let reached = null;
   /** Whether the app may show a look, by itself or inside another part. @param {Look} l */
   const mayShow = (l) =>
-    l.components.some(
-      (reached ??= reach(pkg, { cwd, src, sources: sources() })),
-    );
+    l.components.some((reached ??= reach(pkg, { cwd, src })));
 
   /** The files that import a part of Aurora. @param {string[]} parts */
   const importers = (parts) => {
@@ -658,7 +699,7 @@ function run(
       );
       section("`apply` keeps as it is:", of("recipe").map(show));
       section(
-        "Looks of parts this app does not show, so nothing changes:",
+        "Looks of parts this app does not show, so nothing changes (`apply` still keeps those it can):",
         looks.some((l) => !mayShow(l))
           ? [
               `  ${looks
@@ -692,14 +733,14 @@ function run(
       const next = { ...record, version, looks: { ...record?.looks } };
       /** @type {Look[]} */
       const lost = [];
-      /** @type {Look[]} manual ones of parts the app cannot show */
+      /** @type {Look[]} of parts the app does not show, and no recipe keeps them */
       const unused = [];
       for (const l of looks) {
         if (next.looks[l.id]) continue;
         const way = wayToKeep(l);
-        const idle = way === "manual" && !mayShow(l);
-        if (way === "none" && mayShow(l)) lost.push(l);
+        const idle = way !== "recipe" && !mayShow(l);
         if (idle) unused.push(l);
+        else if (way === "none") lost.push(l);
         next.looks[l.id] = {
           state: idle
             ? "taken"
