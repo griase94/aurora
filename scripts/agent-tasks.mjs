@@ -224,6 +224,7 @@ export function copyToolkit(dir, ref) {
     "scripts/skill-evals.mjs",
     "scripts/skill-evals.test.ts",
     "scripts/lib/skill-cases.mjs",
+    "tests/unit/skill-evals-gap.test.ts",
   ])
     rmSync(join(dir, p), { recursive: true, force: true });
   // nor are the skills' own cases: they spell out what a good answer holds

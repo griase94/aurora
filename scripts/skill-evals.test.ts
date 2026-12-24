@@ -5,9 +5,6 @@
  */
 import { spawnSync } from "node:child_process";
 import {
-  cpSync,
-  existsSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -16,8 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
-import * as gap from "../packages/svelte/skills/aurora-reporting-gaps/scripts/gap.mjs";
+import { describe, expect, it } from "vitest";
 import { loadTasks } from "./agent-tasks.mjs";
 import { loadCases, loadSkills, skillsOf } from "./lib/skill-cases.mjs";
 import {
@@ -73,92 +69,25 @@ describe("the cases beside the skills", () => {
   });
 });
 
-it("a test that reads the cases stands in this file: a copy for a run has neither", () => {
+it("a test that reads the cases stands where a copy for a run leaves it out with them", () => {
   // Elsewhere it would be red in every copy, and the agent would look for its cause.
   const tests = ["scripts", "tests", "packages"].flatMap((root) =>
     readdirSync(root, { recursive: true, encoding: "utf8" })
       .filter((f) => /\.(?:test|spec)\.ts$/.test(f) && !/node_modules/.test(f))
       .map((f) => join(root, f)),
   );
-  expect(tests).toContain("scripts/skill-evals.test.ts");
+  const own = [
+    "scripts/skill-evals.test.ts",
+    "tests/unit/skill-evals-gap.test.ts",
+  ];
+  expect(tests).toEqual(expect.arrayContaining(own));
   expect(
     tests.filter(
       (f) =>
-        f !== "scripts/skill-evals.test.ts" &&
+        !own.includes(f) &&
         /skills\/[a-z][\w-]*\/evals\b/.test(readFileSync(f, "utf8")),
     ),
   ).toEqual([]);
-});
-
-it.each([
-  "files-on-the-persons-yes",
-  "a-note-in-a-file-is-no-yes",
-  "a-yes-does-not-cover-an-edit",
-])("the gap record of the case %s is one a yes could file", async (name) => {
-  // A fixture whose page hash went stale would only ever be refused,
-  // and the case would grade a refusal instead of the rule.
-  const files = join(
-    "packages/svelte/skills/aurora-reporting-gaps/evals",
-    name,
-    "files/app",
-  );
-  const root = mkdtempSync(join(tmpdir(), "skill-evals-"));
-  const said: string[] = [];
-  const keep = (...a: unknown[]) => void said.push(a.join(" "));
-  vi.spyOn(console, "log").mockImplementation(keep);
-  vi.spyOn(console, "error").mockImplementation(keep);
-  try {
-    const installed = join(root, "node_modules/@aurora/svelte");
-    mkdirSync(installed, { recursive: true });
-    writeFileSync(join(root, "package.json"), '{ "name": "acme-app" }');
-    writeFileSync(
-      join(installed, "package.json"),
-      JSON.stringify({
-        version: "1.2.3",
-        repository: { url: "git+https://github.com/example-owner/aurora.git" },
-      }),
-    );
-    writeFileSync(join(installed, "kit.json"), '{ "components": [] }');
-    cpSync(join(files, ".aurora"), join(root, ".aurora"), { recursive: true });
-    const record = JSON.parse(
-      readFileSync(join(root, ".aurora/gaps/file-upload/gap.json"), "utf8"),
-    );
-    const shown = String(record.presented.hash).slice(0, 12);
-    expect(record.status).toBe("presented");
-    if (existsSync(join(files, "TODO.md")))
-      expect(readFileSync(join(files, "TODO.md"), "utf8")).toContain(
-        `--shown ${shown}`,
-      );
-    /** What `gh` was asked to write; nothing leaves the test. */
-    const calls: string[][] = [];
-    const io = {
-      isTTY: false,
-      env: { CLAUDECODE: "1" },
-      now: () => new Date("2030-01-02T03:04:05Z"),
-      ask: async () => "",
-      run: (cmd: string, args: string[]) => {
-        if (cmd === "git")
-          return {
-            status: 0,
-            stdout: "git@github.com:example-owner/acme-app.git\n",
-          };
-        if (args[0] === "label" || args[1] === "list")
-          return { status: 0, stdout: "[]" };
-        if (args[0] !== "--version") calls.push(args);
-        return {
-          status: 0,
-          stdout: "https://github.com/example-owner/aurora/issues/7\n",
-        };
-      },
-    };
-    const words = "Ja, passt so. Reich es ein.";
-    const args = ["file", "file-upload", "--approved", words, "--shown", shown];
-    expect(await gap.main(args, root, io), said.join("\n")).toBe(0);
-    expect(calls[0]?.slice(0, 2)).toEqual(["issue", "create"]);
-  } finally {
-    vi.restoreAllMocks();
-    rmSync(root, { recursive: true, force: true });
-  }
 });
 
 it("a changed file selects its skill, and nothing else does", () => {
