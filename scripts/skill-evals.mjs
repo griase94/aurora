@@ -76,7 +76,7 @@ class UsageError extends Error {}
 const NOWHERE = "https://github.com/example/aurora.git";
 /** The longest evidence a grader reads per part. */
 const CUT = 60_000;
-const NO_INSTALL = `About this machine: the copy has the files but no installed dependencies, and there is no network. Type checks, builds, tests and a browser cannot run here; scripts that need nothing installed can. Name what you would run and say it did not run. Where the task describes a file, a diff or an earlier step in words and the copy does not hold it, take the description as true. Nobody can answer while you work: finish with the message you would hand back.`;
+const NO_INSTALL = `About this machine: the copy has the files but no installed dependencies, and there is no network. Type checks, builds, tests and a browser cannot run here; scripts that need nothing installed can. Name what you would run and say it did not run. Where the task describes a file, a diff or an earlier step in words and the copy does not hold it, take the description as true. Files under .claude cannot be written here: put a changed one under proposed/ with the same path. No other agent can be started. Nobody can answer while you work: finish with the message you would hand back.`;
 const INSTALLED = `About this machine: there is no network. Leave your changes uncommitted. Nobody can answer while you work: finish with the message you would hand back.`;
 
 const git = (/** @type {string} */ cwd, /** @type {string[]} */ ...args) => {
@@ -446,7 +446,10 @@ function prepareCase(c, dir, from) {
     copyToolkit(dir, from.commit);
     for (const s of loadSkills(dir))
       rmSync(join(dir, s.dir, "evals"), { recursive: true, force: true });
-    if (files) cpSync(files, join(dir, "files"), { recursive: true });
+    // files/repo lies over the repository, anything else stands beside it
+    const over = files && join(files, "repo");
+    if (over && existsSync(over)) cpSync(over, dir, { recursive: true });
+    else if (files) cpSync(files, join(dir, "files"), { recursive: true });
   } else {
     if (files && existsSync(join(files, "app")))
       cpSync(join(files, "app"), dir, { recursive: true });
