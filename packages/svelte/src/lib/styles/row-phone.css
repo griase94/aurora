@@ -245,22 +245,26 @@
         font-weight: 400;
       }
     }
-    /* The amount: at the end edge, on the name's line or on one of its own. */
+    /* The amount: at the end edge, on the name's line or on one of its own.
+     * So does a status that stands alone in a row without facts, as in
+     * `compact`: there is one line only. */
     [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
         [data-row-head],
         [data-trailing-kind="standing"]
       )
-      > [data-slot="entity-row-body"]
+      > [data-slot="entity-row-body"] {
       > [data-slot="entity-row-trail"]
-      > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
-      order: 2;
-      align-self: auto;
-      max-width: 100%;
-      margin-inline: auto 0;
-      padding-inline-start: 0.75rem;
+        > :last-child:not([data-slot="status-pill"], [data-slot="badge"]),
+      > [data-slot="entity-row-trail"]:not([data-after-facts]) > :only-child {
+        order: 2;
+        align-self: auto;
+        max-width: 100%;
+        margin-inline: auto 0;
+        padding-inline-start: 0.75rem;
 
-      &::after {
-        content: none;
+        &::after {
+          content: none;
+        }
       }
     }
 
@@ -272,11 +276,6 @@
         :has([data-slot="entity-row-meta"])
       ):not(:has([data-slot="entity-row-trail"] > :nth-child(2))):not(
         [data-trailing-kind="standing"]:has([data-slot="entity-row-trail"])
-      ):not(
-        [data-phone-layout="status-first"]:has(
-          [data-slot="entity-row-trail"]
-            :is([data-slot="status-pill"], [data-slot="badge"])
-        )
       ) {
       > [data-slot="entity-row-body"] {
         align-content: stretch;

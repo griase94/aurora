@@ -42,7 +42,8 @@ export function setListPhoneLayout(named: Named): void {
  * `data-phone-layout` on the `data-slot="entity-row-grid"` element, whose
  * title, meta and trail stand in a `data-slot="entity-row-body"`. A trail with
  * facts before it carries `data-after-facts`: under `status-first` a status in
- * plain words has the facts' dot after it then.
+ * plain words has the facts' dot after it then, and a status without an amount
+ * stands under the name.
  */
 export function useEntityRowPhoneLayout(
   own?: Named,

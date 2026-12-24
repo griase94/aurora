@@ -477,6 +477,32 @@ test("a placeholder row stands in the layout of its rows", async ({ page }) => {
     return Math.abs(part.getBoundingClientRect().top - top("title"));
   });
   expect(beside).toBeLessThan(2);
+  // `status-first` too: the amount beside the name, and no dot on its bar.
+  const first = await row.evaluate((el) => {
+    el.querySelector('[data-slot="entity-row-grid"]')!.setAttribute(
+      "data-phone-layout",
+      "status-first",
+    );
+    const box = (query: string) =>
+      el.querySelector(query)!.getBoundingClientRect();
+    const title = box('[data-slot="entity-row-title"]');
+    const facts = box('[data-slot="entity-row-meta"] > *');
+    const amount = box('[data-slot="entity-row-trail"] > *');
+    return {
+      beside: Math.abs(amount.top - title.top),
+      edge: amount.right - box('[data-slot="entity-row-body"]').right,
+      facts: facts.left - title.left,
+      dot: getComputedStyle(
+        el.querySelector('[data-slot="entity-row-trail"] > *')!,
+        "::after",
+      ).content,
+    };
+  });
+  expect(first.beside).toBeLessThan(2);
+  expect(first.edge).toBeCloseTo(0, 0);
+  // The fact's own 14 px of dot stand before the name's edge.
+  expect(first.facts).toBeCloseTo(-14, 0);
+  expect(first.dot).toBe("none");
 });
 
 test("components-overlays-rowactionsmenu--phone-dots: larger dots, the same 44 px button and the same row", async ({
@@ -567,6 +593,7 @@ for (const width of [320, 390]) {
 }
 
 for (const { width, text } of [
+  { width: 430, text: 100 },
   { width: 390, text: 100 },
   { width: 360, text: 100 },
   { width: 390, text: 110 },
@@ -641,6 +668,7 @@ for (const { width, text } of [
     const compact = await read("compact");
     expect(first.length).toBe(7);
     const start = first[0]!.status.left;
+    let wrapped = 0;
     first.forEach((row, i) => {
       // One place: the name's edge, under the name, before every fact.
       expect(row.status.left).toBeCloseTo(start, 0);
@@ -655,8 +683,18 @@ for (const { width, text } of [
         if (sameLine)
           expect(fact.left).toBeGreaterThanOrEqual(row.status.right - 7);
       }
+      // A line of facts under the status starts at the name's edge; a fact's
+      // box starts with the 14 px of its dot.
+      const under = row.facts.filter((f) => f.top >= row.status.bottom - 1);
+      for (const top of new Set(under.map((f) => Math.round(f.top)))) {
+        const line = under.filter((f) => Math.abs(f.top - top) < 2);
+        const left = Math.min(...line.map((f) => f.left));
+        expect(left + 0.14 * text).toBeCloseTo(row.title.left, 0);
+        wrapped++;
+      }
       expect(row.height).toBeLessThanOrEqual(compact[i]!.height + 1);
     });
+    expect(wrapped).toBeGreaterThan(0);
     // Three facts and a short status share a line more often than before.
     if (width === 390 && text === 100)
       expect(first.some((r, i) => r.height < compact[i]!.height - 10)).toBe(
@@ -691,10 +729,11 @@ test("components-data-display-entityrow--phone-status-first: rows without facts,
       title: box(part(3, "title")),
       status: box(part(3, "trail").firstElementChild!),
       clip: getComputedStyle(part(3, "body")).clipPath,
+      amounts: rows.map((_, i) => box(part(i, "trail").lastElementChild!).left),
     };
     document.documentElement.dir = "ltr";
     // As EntityRow writes a row without `meta`.
-    for (const i of [0, 1, 6]) {
+    for (const i of [0, 1, 2, 6]) {
       part(i, "meta").remove();
       part(i, "trail").removeAttribute("data-after-facts");
     }
@@ -704,6 +743,8 @@ test("components-data-display-entityrow--phone-status-first: rows without facts,
       rtl,
       amount: [box(part(0, "title")), box(part(0, "trail").firstElementChild!)],
       pill: [box(part(1, "title")), box(part(1, "trail").firstElementChild!)],
+      end: box(part(1, "body")).right,
+      both: [box(part(2, "title")), box(part(2, "trail").firstElementChild!)],
       withFacts,
       dot: dot(),
     };
@@ -711,12 +752,18 @@ test("components-data-display-entityrow--phone-status-first: rows without facts,
   const middle = (b: { top: number; bottom: number }) => (b.top + b.bottom) / 2;
   const [name, amount] = read.amount;
   expect(Math.abs(middle(name!) - middle(amount!))).toBeLessThanOrEqual(1.5);
+  // A status alone: one line, as in `compact`. With an amount: under the name.
   const [title, pill] = read.pill;
-  expect(pill!.left).toBeCloseTo(title!.left, 0);
-  expect(pill!.top).toBeGreaterThanOrEqual(title!.bottom + 2);
+  expect(Math.abs(middle(title!) - middle(pill!))).toBeLessThanOrEqual(1.5);
+  expect(pill!.right).toBeCloseTo(read.end, 0);
+  const [above, status] = read.both;
+  expect(status!.left).toBeCloseTo(above!.left, 0);
+  expect(status!.top).toBeGreaterThanOrEqual(above!.bottom + 2);
   expect(read.withFacts).toContain("·");
   expect(read.dot).toBe("none");
   expect(read.rtl.status.right).toBeCloseTo(read.rtl.title.right, 0);
+  const { amounts } = read.rtl;
+  expect(Math.max(...amounts) - Math.min(...amounts)).toBeLessThan(1);
   // top, right, bottom, left: the clipped strip is at the right.
   const [, right, , left] = [...read.rtl.clip.matchAll(/-?[\d.]+px/g)].map(
     ([value]) => parseFloat(value),
