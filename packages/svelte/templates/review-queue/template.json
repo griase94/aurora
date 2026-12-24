@@ -130,7 +130,7 @@
     {
       "prop": "form",
       "type": "QueueRefusal | null",
-      "meaning": "A decision the server refused: which one, the record it was about (`reference`, `what`, `href`) and why in words; a refused return also with its note in `reason`, which opens the dialog again. Give each refusal an object of its own; one the reader has gone on from is no longer shown, even where the app still holds it. `stale: true` says somebody else decided meanwhile: only going on to the next record is left. A refusal about any other record than the one in front takes the place of the last decision over its name, and stops nothing."
+      "meaning": "A decision the server refused: which one, the record it was about (`reference`, `what`, `href`) and why in words; a refused return opens the dialog again, with its note from `reason`. Give each refusal an object of its own; one the reader has gone on from is no longer shown, even where the app still holds it. `stale: true` says somebody else decided meanwhile: only going on to the next record is left. A refusal about any other record than the one in front takes the place of the last decision over its name, and stops nothing; taking back can be tried again there."
     },
     {
       "prop": "pending",

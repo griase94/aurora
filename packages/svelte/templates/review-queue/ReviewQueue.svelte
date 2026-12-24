@@ -126,7 +126,7 @@
 		form?: QueueRefusal | null;
 		/** The decision on its way: set it in `ondecide`, and keep it until the answer stands on the page. No other decision starts before. */
 		pending?: Decision | null;
-		/** The page opens with the dialog that asks for a note, for a link that leads there. A refused return opens it by its `reason`. */
+		/** The page opens with the dialog that asks for a note, for a link that leads there. A refused return opens it as well, with its `reason`. */
 		returning?: boolean;
 		/** The list the queue was made from. */
 		listHref?: string;
@@ -199,6 +199,8 @@
 	/** The refusal of the claim in front, and one that is about another claim: that one says so and leaves this one alone. */
 	const refusal = $derived(form && form.reference === claim?.reference && (form.stale || form !== past) ? form : null);
 	const elsewhere = $derived(form && !refusal && form !== past ? form : null);
+	/** Taking back did not work, and still can: its button then stands with the refusal. */
+	const undoable = $derived(elsewhere?.decision === "undo" && !elsewhere.stale && last?.reference === elsewhere.reference && last.kind !== "returned");
 	const decides = $derived(claim !== null && !refusal?.stale);
 
 	let returnOpen = $state(false);
@@ -209,6 +211,8 @@
 
 	/** What the reader did, and to which claim, until the answer has come: only then is a change on the page theirs. */
 	let act: { kind: Decision | "again"; reference?: string } | null = null;
+	/** The claim the last decision was about, also once the next one stands: a refusal can come later than that. */
+	let decided: string | undefined;
 	/**
 	 * No press counts before this moment. After an answer, because a hasty second press was meant for the claim before;
 	 * after a post without `pending`, because it was meant for the first press.
@@ -240,29 +244,42 @@
 
 	/** What stands on the page: a claim by its reference, a failure by its object, `null` at the end. */
 	let shown: string | object | null | undefined;
+	/** A claim has stood here: only the first one opens with the dialog, however many tries its load took. */
+	let met = false;
+	/** The refusal the page has dealt with. */
+	let heard: QueueRefusal | null = null;
 	$effect(() => {
 		if (loading) return;
 		const here = problem ?? claim?.reference ?? null;
 		const was = shown;
 		shown = here;
+		const news = form !== heard && form !== past ? form : null;
+		heard = form;
 		const inDialog = untrack(() => returnOpen);
 		// Somebody else was faster: the dialog has nothing left to ask.
 		if (!decides) returnOpen = false;
-		if (was === undefined) {
-			if (decides && (returning || refusal?.reason !== undefined)) ask(refusal?.reason ?? "");
+		const first = !met && !problem && claim !== null;
+		if (first) met = true;
+		if (first && decides && (returning || refusal?.decision === "return")) {
+			act = null;
+			ask(refusal?.reason ?? "");
 			return;
 		}
+		if (was === undefined) return;
 		if (was === here) {
-			if (!act || !form || form === past || form.reference !== act.reference) return;
+			if (!news || news.reference !== decided) return;
+			const kind = act?.kind;
 			act = null;
 			quiet(AFTER_AN_ANSWER_MS);
 			// The claim stays, and so does the place on the page: the refusal has to come into sight. Where the pressed button
-			// went with it, the heading takes the focus. A refused return is said in its dialog.
+			// went with it, the focus goes to the one that tries again, or to the heading. A refused return is said in its dialog.
 			if (refusal?.stale && inDialog) landing = "";
-			else if (refusal?.stale) heading()?.focus({ preventScroll: true });
+			else if (refusal?.stale || kind === "undo") ((undoable && refusalBox?.querySelector("button")) || heading())?.focus({ preventScroll: true });
 			refusalBox?.scrollIntoView({ block: "nearest" });
 			return;
 		}
+		// Taken back at the second try: the refusal of the first one is over, although the app may still hold it.
+		if (act?.kind === "undo" && !news) past = form;
 		// A note belongs to one claim: the next one starts without it, and without the dialog.
 		returnOpen = false;
 		reason = "";
@@ -287,7 +304,10 @@
 			return;
 		}
 		act = { kind, reference };
-		past = form;
+		decided = reference;
+		// The button that takes back once more stands in the refusal, which stays until the answer: a form that leaves the
+		// page while it is sent is not sent.
+		if (kind !== "undo" || !undoable) past = form;
 		ondecide?.(kind, event);
 		if (pending === null) quiet(AFTER_A_POST_MS);
 	};
@@ -296,6 +316,7 @@
 		asked = claim;
 		reason = note;
 		reasonMissing = false;
+		landing = null;
 		returnOpen = true;
 	}
 	function sendBack(event: SubmitEvent) {
@@ -352,15 +373,27 @@
 <!-- The claim a post is about: a page left open must not decide on whatever stands in front by then. -->
 {#snippet about(reference: string)}<input type="hidden" name="reference" value={reference} />{/snippet}
 
+{#snippet takeBack(from: LastDecision, variant: "link" | "secondary")}
+	<form method="POST" action={formActions.undo} onsubmit={send("undo", from.reference)} class="shrink-0">
+		{@render about(from.reference)}
+		<Button type="submit" size="sm" {variant} class={variant === "link" ? "px-0" : undefined} pending={pending === "undo"} aria-label="Take back: {from.what}">Take back</Button>
+	</form>
+{/snippet}
+
 <!-- What became of the claim before: it stands outside the claim in front, on the line of the way back, and says "just"
      so that nobody takes it for this one's state. -->
 {#snippet before()}
 	{#if elsewhere}
-		<div bind:this={refusalBox} class="mb-4 scroll-my-4">
-			<Callout tone="warn" title="{REFUSED[elsewhere.decision]}: {elsewhere.what}" subtitle={elsewhere.message}>
-				{#snippet actions()}<Button size="sm" variant="secondary" href={elsewhere.href}>Open</Button>{/snippet}
-			</Callout>
-		</div>
+		<!-- Every refusal is said, the second one in the same words as well. -->
+		{#key elsewhere}
+			<div bind:this={refusalBox} class="mb-4 scroll-my-4">
+				<Callout tone="warn" title="{REFUSED[elsewhere.decision]}: {elsewhere.what}" subtitle={elsewhere.message}>
+					{#snippet actions()}
+						{#if undoable && last}{@render takeBack(last, "secondary")}{:else}<Button size="sm" variant="secondary" href={elsewhere.href}>Open</Button>{/if}
+					{/snippet}
+				</Callout>
+			</div>
+		{/key}
 	{:else if last}
 		<div class="absolute end-0 top-0 flex h-8 max-w-[calc(100%-5.5rem)] items-center gap-2 text-meta text-ink-500">
 			<p class="min-w-0 truncate">Just {SAID[last.kind].toLowerCase()}: {last.what}</p>
@@ -368,10 +401,7 @@
 				<!-- The note is on its way to the claimant: there is nothing to take back, only to look at. -->
 				<Button size="sm" variant="link" class="shrink-0 px-0" href={last.href} aria-label="Open {last.what}">Open</Button>
 			{:else}
-				<form method="POST" action={formActions.undo} onsubmit={send("undo", last.reference)} class="shrink-0">
-					{@render about(last.reference)}
-					<Button type="submit" size="sm" variant="link" class="px-0" pending={pending === "undo"} aria-label="Take back: {last.what}">Take back</Button>
-				</form>
+				{@render takeBack(last, "link")}
 			{/if}
 		</div>
 	{/if}
@@ -467,9 +497,11 @@
 								{#if refusal?.stale}
 									<!-- Nothing went wrong, somebody was faster. The way on stands where the decision stood. -->
 									<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="info" title="This claim already has an answer" subtitle={refusal.message} /></div>
-								{:else if refusal && !returnOpen}
-									<!-- While the dialog is open it is said there: this place is behind it. -->
-									<div bind:this={refusalBox} class="scroll-my-4"><Callout tone="critical" title={REFUSED[refusal.decision]} subtitle={refusal.message} /></div>
+								{:else if refusal && !(returnOpen && refusal.decision === "return")}
+									<!-- A refused return is said in its dialog first; here it is only to be read again. -->
+									<div bind:this={refusalBox} class="scroll-my-4">
+										<Callout tone="critical" role={refusal.decision === "return" ? "note" : undefined} title={REFUSED[refusal.decision]} subtitle={refusal.message} />
+									</div>
 								{/if}
 								{#each claim.notices ?? [] as { title, detail, href, linkLabel }, i (i)}
 									{#snippet look()}<Button size="sm" variant="secondary" {href}>{linkLabel ?? "Have a look"}</Button>{/snippet}
@@ -498,7 +530,10 @@
 								</a>
 							{:else}
 								{#snippet request()}<Button size="sm" variant="secondary" disabled={pending !== null} onclick={() => ask(reason || ASK_FOR_RECEIPT)}>Ask for the receipt</Button>{/snippet}
-								<Callout tone="warn" role="note" title="No receipt came with this claim" actions={decides ? request : undefined} />
+								<!-- New with each claim, as the buttons of the decision are. -->
+								{#key claim.reference}
+									<Callout tone="warn" role="note" title="No receipt came with this claim" actions={decides ? request : undefined} />
+								{/key}
 							{/if}
 						</section>
 					</div>
@@ -574,7 +609,7 @@
 		</Dialog.Header>
 		<Dialog.Body>
 			<div class="flex flex-col gap-stack">
-				{#if refusal && !refusal.stale}<Callout tone="critical" title={REFUSED[refusal.decision]} subtitle={refusal.message} />{/if}
+				{#if refusal?.decision === "return" && !refusal.stale}<Callout tone="critical" title={REFUSED[refusal.decision]} subtitle={refusal.message} />{/if}
 				<form bind:this={sending} id="{uid}-return" method="POST" action={formActions.return} novalidate onsubmit={sendBack}>
 					{@render about(asked?.reference ?? "")}
 					<Field.Root for={reasonId} name="reason" required error={reasonMissing && !reason.trim() ? "Say what needs to change." : undefined}>

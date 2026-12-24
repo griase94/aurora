@@ -77,6 +77,10 @@ const closed = ({ reference, what, href }: About) => ({
   message: "The payout is closed.",
 });
 type About = { reference: string; what: string; href: string };
+const notTakenBack = (about: About) => ({
+  ...closed(about),
+  decision: "undo" as const,
+});
 
 describe("review queue: one decision at a time", () => {
   it("hands each decision to the app under its own name", async () => {
@@ -309,14 +313,65 @@ describe("review queue: a refusal", () => {
   it("says that taking back failed, in the middle of a round and at its end", async () => {
     for (const state of ["default", "done"]) {
       const { rerender, unmount } = open(state);
+      button(/^Take back/).focus();
       await press(/^Take back/);
-      await rerender({ form: closed(sample()[state]!.last!) });
+      await rerender({ form: notTakenBack(sample()[state]!.last!) });
       await tick();
       expect(screen.queryByText("The payout is closed.")).not.toBeNull();
       expect(seen).toHaveBeenCalledOnce();
+      // The pressed button went with its line: the one that tries again has the focus.
+      expect(document.activeElement).toBe(button(/^Take back/));
       seen.mockClear();
       unmount();
     }
+  });
+
+  it("lets taking back be tried again until it works, or until somebody else was faster", async () => {
+    const time = clock();
+    const { kinds, rerender } = open("noticed");
+    const last = sample().noticed!.last!;
+    const again = async (form: Props["form"]) => {
+      time.forward(5_000);
+      await press(/^Take back/);
+      await rerender({ form });
+      await tick();
+    };
+    await again(notTakenBack(last));
+    await again(notTakenBack(last));
+    expect(kinds).toEqual(["undo", "undo"]);
+    expect(document.activeElement).toBe(button(/^Take back/));
+    await again({ ...notTakenBack(last), stale: true });
+    expect(screen.queryByRole("button", { name: /^Take back/ })).toBeNull();
+    expect(document.activeElement).toBe(head());
+  });
+
+  it("keeps the button that takes back on the page while it is sent, and forgets the refusal once it worked", async () => {
+    const time = clock();
+    const { rerender } = open("noticed");
+    const form = notTakenBack(sample().noticed!.last!);
+    await press(/^Take back/);
+    await rerender({ form });
+    time.forward(5_000);
+    const pressed = button(/^Take back/);
+    await fireEvent.click(pressed);
+    await tick();
+    expect(pressed.isConnected).toBe(true);
+    await rerender({ ...answer("default"), form });
+    await tick();
+    expect(document.activeElement).toBe(head());
+    expect(screen.queryByText(form.message)).toBeNull();
+  });
+
+  it("comes into sight when it is only heard after the next claim stands, and leaves the focus there", async () => {
+    const { rerender } = open("default");
+    await press("Approve");
+    await rerender(answer("noticed"));
+    await tick();
+    seen.mockClear();
+    await rerender({ form: closed(sample().default!.claim!) });
+    await tick();
+    expect(seen).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(head());
   });
 
   it("closes the dialog that asks for a note when there is nothing left to return", async () => {
@@ -343,6 +398,65 @@ describe("review queue: returning", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await rerender({ loading: false, claim });
     expect(screen.queryByRole("dialog")).not.toBeNull();
+  });
+
+  it("opens with the first claim that stands, also when the load failed before", async () => {
+    const { claim, problem } = {
+      ...sample().returning!,
+      problem: sample().error!.problem,
+    };
+    const { rerender } = open("returning", {
+      claim: null,
+      problem,
+      onretry: () => {},
+    });
+    await press("Try again");
+    await rerender({ problem: null, claim });
+    await tick();
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+    await press("Cancel");
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(button("Return")),
+    );
+    // Read once: the next claim does not open it again.
+    await rerender(answer("noticed"));
+    await tick();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("lands on the next claim's name also when that one has no receipt either", async () => {
+    const { rerender } = open("no-receipt");
+    const ask = button("Ask for the receipt");
+    ask.focus();
+    await fireEvent.click(ask);
+    await tick();
+    expect(note().value).toMatch(/receipt/);
+    await press("Return and go on");
+    await rerender({
+      claim: { ...sample().default!.claim!, receipt: null },
+      last: { ...sample()["no-receipt"]!.claim!, kind: "returned" },
+    });
+    await vi.waitFor(() => expect(document.activeElement).toBe(head()));
+    expect(spoken.join()).toContain("Returned:");
+  });
+
+  it("keeps the refusal of another decision out of the dialog, and says a refused return once", async () => {
+    const claim = sample().default!.claim!;
+    const { rerender } = open("default", { form: closed(claim) });
+    await press("Return");
+    await tick();
+    expect(
+      screen.getByRole("dialog").textContent!.includes("The payout is closed."),
+    ).toBe(false);
+    await rerender({ form: { ...closed(claim), decision: "return" } });
+    await tick();
+    expect(
+      screen.getByRole("dialog").textContent!.includes("The payout is closed."),
+    ).toBe(true);
+    await press("Cancel");
+    await vi.waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    expect(screen.queryByText("The payout is closed.")).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("goes back to its button when it is given up, and leaves the page where it is", async () => {
