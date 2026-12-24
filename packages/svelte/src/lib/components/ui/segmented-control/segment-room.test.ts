@@ -145,14 +145,11 @@ describe("the room of a stretched segment", () => {
     ["a hyphen", "Beitrags-Freiheit"],
     ["a slash", "Beitrag/Freiheit"],
   ])("%s divides a word", (_, divided) => {
-    const drawing = { inner: 250, pad: 8 };
-    const [, , debit] = resolve(segmentRooms(segments("Bar", divided, "Lastschrift")), drawing);
-    expect(debit! - 16).toBeGreaterThanOrEqual(wordRoom("Lastschrift") * 14 - 0.01);
-    const [, , beside] = resolve(
-      segmentRooms(segments("Bar", "Beitragsfrei1", "Lastschrift")),
-      drawing,
-    );
-    expect(beside).toBeLessThan(debit!);
+    const beside = (word: string) =>
+      resolve(segmentRooms(segments("Bar", word, "Überweisung")), { inner: 250, pad: 8 })[2]! - 16;
+    const need = wordRoom("Überweisung") * 14;
+    expect(beside(divided)).toBeGreaterThanOrEqual(need - 0.01);
+    expect(beside("Beitragsfrei1")).toBeLessThan(need);
   });
 
   it("a figure after a slash is no place to end a line", () => {
