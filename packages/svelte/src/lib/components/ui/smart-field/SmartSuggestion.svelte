@@ -367,6 +367,12 @@
 			align-items: baseline;
 			gap: 0.375rem;
 		}
+		/* Under a finger wrapped rows of chips part until each has its 44 px for itself. */
+		@media (any-pointer: coarse) {
+			.smart-sugg-row {
+				row-gap: max(0.375rem, var(--hit-min, 44px) - var(--smart-chip-h, 1.5rem));
+			}
+		}
 		/* ONE row at every width. What gives way: the chip's longest unchanged part
 		   (six times as readily, down to 1.5ch), then a long lead prompt
 		   (ellipsis; the full text stays in the DOM, the title and the

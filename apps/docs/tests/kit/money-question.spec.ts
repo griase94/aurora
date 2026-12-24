@@ -195,6 +195,19 @@ test.describe("under a finger", () => {
     expect(hit.inside).toEqual([true, true, true, true, true]);
     expect(hit.field).toEqual([false, false, false]);
   });
+
+  test("pills on two rows have 44 px each", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    const paste = await ask(page, "48.90 of which 7.81");
+    await page.addStyleTag({
+      content: "html { font-size: 150% !important; }",
+    });
+    await paste();
+    const [first, second] = (await measure(page)).pills;
+    const pitch = second!.top - first!.top;
+    expect(pitch, "the question wraps").toBeGreaterThan(1);
+    expect(pitch).toBeGreaterThanOrEqual(43.5);
+  });
 });
 
 test("rows keep one pitch at 320 px and 200 % text", async ({ page }) => {

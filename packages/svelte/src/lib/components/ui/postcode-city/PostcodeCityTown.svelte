@@ -1012,11 +1012,11 @@
 			   question-dismiss). The fit below measures in this size. */
 			font-size: var(--text-body);
 		}
-		/* Touch (hit-area, 44 px): the rows part far enough that one chip's tap
-		   area never covers its neighbour's drawn box (the FormGateLine T1 rule). */
+		/* Touch (hit-area, 44 px): the rows part until each chip has its tap area
+		   for itself. The margin is cancelled outside, so one row stays where it is. */
 		@media (any-pointer: coarse) {
 			.pc-chips {
-				--pc-row-gap: 0.5625rem;
+				--pc-row-gap: max(0.1875rem, (var(--hit-min, 44px) - var(--smart-chip-h, 1.5rem)) / 2);
 			}
 		}
 		.pc-chips :global(.smart-sugg),
