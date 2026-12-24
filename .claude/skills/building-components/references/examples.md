@@ -42,7 +42,8 @@ rule, with the count the source carries. `kit:api` prints a `WAIVER` line until 
 1. Copy the charter's Reference component into
    `packages/svelte/src/lib/components/ui/<family>/<Name>.svelte`; add `index.ts` exporting
    the component and its `<Name>Props` type.
-2. `node scripts/aurora-package.mjs`; commit both `package.json` maps it rewrote.
+2. The three files a command writes (step 7 of the skill's order): both `package.json` maps, the
+   size budget, and the golden text once the specimen of step 3 stands. Commit them.
 3. Stories and MDX from the page template (`writing-handbook-pages`), the specimen
    (`building-atlas-specimens`), `apps/docs/examples/<slug>.svelte` importing
    `@aurora/svelte/<family>` (`writing-agent-ready-docs`); remove the folder's line from the

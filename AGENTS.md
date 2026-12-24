@@ -247,9 +247,11 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 ## Machine limits and cleanup
 
-- Run only the tests your change touches; the PR's CI runs the rest. Vitest uses at most two
-  workers; Playwright at most two workers. The build and test scripts queue for a share of the
-  machine (`scripts/slot.mjs`); do not start several suites side by side.
+- Run only the tests your change touches while you work, and once before a push
+  `KIT_CITATIONS_BASE=origin/main pnpm test:fast tests/unit scripts`: guards that read the whole
+  repository. The PR's CI runs the rest. Vitest and Playwright use at most two workers each. The
+  build and test scripts queue for a share of the machine (`scripts/slot.mjs`); do not start
+  several suites side by side.
 - No mutation testing or fuzzing in parallel with other work.
 - Reuse a running dev server for the same checkout; stop the ones you start by port:
   `lsof -ti tcp:<port> -sTCP:LISTEN | xargs kill`. Never `pkill node`.
