@@ -45,6 +45,7 @@ async function turn(name: string | RegExp) {
   await fireEvent.click(rule(name));
   await tick();
 }
+/** A dialog that closes is still there for a moment: open is what its `data-state` says. */
 const dialog = () => screen.queryByRole("dialog");
 
 afterEach(() => {
@@ -139,9 +140,9 @@ describe("settings: a value", () => {
     await press("Save");
     expect(posts).toEqual(["payoutDay=fortnightly"]);
     await rerender({ saving: ["payoutDay"] });
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     await rerender({ rules: { ...props.rules!, payoutDay: "fortnightly" } });
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     await rerender({ saving: [] });
     await vi.waitFor(() => expect(dialog()).toBeNull());
     expect(screen.queryByText("Every second Friday")).not.toBeNull();
@@ -154,13 +155,13 @@ describe("settings: a value", () => {
     await press("Save");
     await rerender({ saving: ["payoutDay"] });
     await rerender({ saving: [] });
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     await press("Save");
     await rerender({
       rules: { ...sample().default!.rules! },
       refusal: { ok: false, rule: "payoutDay", message: "A payout runs." },
     });
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     expect(screen.queryByText("A payout runs.")).not.toBeNull();
   });
 
@@ -179,6 +180,7 @@ describe("settings: a value", () => {
     await fireEvent.click(screen.getByRole("radio", { name: /^Every second/ }));
     await rerender({ refusal: null });
     await tick();
+    expect(dialog()?.dataset.state).toBe("open");
     expect(
       screen.getByRole<HTMLInputElement>("radio", { name: /^Every second/ })
         .checked,
@@ -199,7 +201,7 @@ describe("settings: a value", () => {
     });
     // Its own save ends without an answer: what was picked is still there.
     await rerender({ saving: [] });
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     expect(
       screen.getByRole<HTMLInputElement>("radio", { name: /^Every second/ })
         .checked,
@@ -213,7 +215,7 @@ describe("settings: a value", () => {
     await press("Cancel");
     await vi.waitFor(() => expect(dialog()).toBeNull());
     await press("Change: Second approval");
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     expect(screen.queryByText(reason)).toBeNull();
     expect(
       screen.getByRole<HTMLInputElement>("textbox", { name: /^Amount/ }).value,
@@ -248,7 +250,7 @@ describe("settings: a value", () => {
     );
     await press("Save");
     expect(loose.posts).toEqual([]);
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     await fireEvent.click(screen.getByRole("radio", { name: /^Never/ }));
     await press("Save");
     expect(loose.posts).toEqual(["secondApprovalFromCents=none"]);
@@ -258,7 +260,7 @@ describe("settings: a value", () => {
     const { rerender } = open("editing", { rules: undefined });
     expect(dialog()).toBeNull();
     await rerender({ rules: sample().editing!.rules });
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     await press("Cancel");
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(button("Change: Payout day")),
@@ -267,7 +269,7 @@ describe("settings: a value", () => {
 
   it("opens again with what was typed when the page comes back with a refusal", () => {
     const { posts } = open("value-refused");
-    expect(dialog()).not.toBeNull();
+    expect(dialog()?.dataset.state).toBe("open");
     expect(
       screen.getByRole<HTMLInputElement>("textbox", { name: /^Amount/ }).value,
     ).toMatch(/^5.?000/);
