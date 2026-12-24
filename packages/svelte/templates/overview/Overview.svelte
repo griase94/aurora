@@ -84,7 +84,7 @@
 	import { DrillLink } from "@aurora/svelte/drill-link";
 	import { EmptyState } from "@aurora/svelte/empty-state";
 	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
-	import { formatMoney, Money } from "@aurora/svelte/money-display";
+	import { formatMoney, joinMoneyParts, Money, moneyParts } from "@aurora/svelte/money-display";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
 	import { Skeleton } from "@aurora/svelte/skeleton";
@@ -149,12 +149,28 @@
 	const BLOCK = "flex min-w-0 flex-col gap-stack";
 	/** The task that leads: its sum and its button at the two ends where there is room. */
 	const LEAD = `${CARD_SURFACE} flex flex-col gap-4 p-(--card-pad) @[40rem]:flex-row @[40rem]:items-end @[40rem]:justify-between @[40rem]:gap-8`;
+	/** The figures keep one size: in the wider cards of a tablet they would grow until they rival the one that leads. */
+	const FIGURES = "@[26rem]:@max-[60rem]:[--figure-fit-size:1.25rem]";
+	/** The payout's button: as wide as its card in a narrow one, as wide as its words, at the end, where the card is wide. */
+	const ACT = "@[30rem]:@max-[60rem]:self-end";
 	/** A block's heading also takes the focus when the button under it goes. */
 	const HEADING = "text-title-s font-semibold text-ink-900";
 
 	const date = (iso: string, dateStyle: "full" | "medium") =>
 		formatInstant(iso, { locale: aurora.locale, timeZone: aurora.timeZone, hourCycle: aurora.hourCycle, dateStyle, timeStyle: null });
+	/** A day of this year goes without the year: the line under the title has it. */
+	const day = (iso: string) =>
+		iso.slice(0, 4) === today.slice(0, 4)
+			? new Intl.DateTimeFormat(aurora.locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00Z`))
+			: date(iso, "medium");
 	const money = (cents: number) => formatMoney(cents, "auto", { locale: aurora.locale, currency: aurora.currency });
+	/** The one large amount in two runs, so its cents can stand a step quieter, as StatCard sets them. */
+	const large = (cents: number) => {
+		const parts = moneyParts(cents, { locale: aurora.locale, currency: aurora.currency });
+		const text = joinMoneyParts(parts);
+		const cut = parts.fraction ? text.lastIndexOf(parts.decimal + parts.fraction) : text.length;
+		return { main: text.slice(0, cut), rest: text.slice(cut) };
+	};
 
 	const NAMES: BlockName[] = ["tasks", "figures", "payout", "latest"];
 	/** Nothing came at all: that is said once, not four times. */
@@ -270,7 +286,7 @@
 					{@render failed("tasks", "What waits for you did not load")}
 				{:else if tasks.length === 0}
 					<!-- A quiet day is good news and says so in the shape the work has. -->
-					<EntityRow title="Nothing waits for you">
+					<EntityRow title="No claim waits for you">
 						{#snippet leading()}<CircleCheckBig class="size-5 text-severity-success-text" aria-hidden="true" />{/snippet}
 						{#snippet meta()}<span>A claim that needs your decision shows up here as soon as it comes in.</span>{/snippet}
 					</EntityRow>
@@ -283,7 +299,10 @@
 								{#if lead.late}<StatusPill tone="warn">{lead.late}</StatusPill>{/if}
 							</div>
 							<p class="text-meta text-pretty wrap-anywhere text-ink-500">{lead.reason}</p>
-							{#if lead.amountCents !== undefined}<Money valueInCents={lead.amountCents} class="pt-2 text-figure-s font-semibold @[40rem]:text-figure" />{/if}
+							{#if lead.amountCents !== undefined}
+								{@const sum = large(lead.amountCents)}
+								<p class="pt-2 text-figure-s font-semibold whitespace-nowrap text-ink-900 tabular-nums @[40rem]:text-figure">{sum.main}<span class="text-figure-cents">{sum.rest}</span></p>
+							{/if}
 						</div>
 						<Button href={lead.href} class="shrink-0">{lead.act}</Button>
 					</div>
@@ -313,7 +332,7 @@
 							{#if figures === "failed"}
 								{@render failed("figures", "The figures did not load")}
 							{:else}
-								<StatCardStrip>
+								<StatCardStrip class={FIGURES}>
 									{#if figures === "loading"}
 										{#each [1, 2] as i (i)}<StatCard label="the figures" value="" format="money" loading />{/each}
 									{:else}
@@ -343,7 +362,7 @@
 											<div class="py-2.5"><Skeleton label={null} /></div>
 											<div class="py-2.5"><Skeleton lines={2} label={null} /></div>
 										</div>
-										<Skeleton shape="block" class="h-11 w-full" label={null} />
+										<Skeleton shape="block" class="h-11 w-full {ACT} @[30rem]:@max-[60rem]:w-36" label={null} />
 									{:else}
 										<div class="flex flex-col gap-1">
 											<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -353,7 +372,7 @@
 											<p class="text-meta text-ink-500 tabular-nums">{payout.claims === 1 ? "1 claim" : `${payout.claims} claims`}</p>
 										</div>
 										{#if checks.length > 0}<Checklist items={checks} />{/if}
-										<Button variant={quiet && actionable ? "primary" : "secondary"} href={fix?.fixHref ?? payout.href} aria-label={fix && !fix.fixLabel ? `Put it right: ${fix.label}` : undefined}>
+										<Button class={ACT} variant={quiet && actionable ? "primary" : "secondary"} href={fix?.fixHref ?? payout.href} aria-label={fix && !fix.fixLabel ? `Put it right: ${fix.label}` : undefined}>
 											{fix ? (fix.fixLabel ?? "Put it right") : "Check the payout"}
 										</Button>
 									{/if}
@@ -384,7 +403,7 @@
 							<EntityRow role="listitem" title={claim.what} href={claim.href} ariaLabel="Open {claim.what}, {claim.reference}">
 								{#snippet meta()}
 									<span>{claim.person}</span>
-									<span class="tabular-nums">{date(claim.submittedAt, "medium")}</span>
+									<span class="tabular-nums">{day(claim.submittedAt)}</span>
 								{/snippet}
 								{#snippet trailing()}
 									<StatusPill tone={status.settled ? "neutral" : status.tone} markTone={status.tone}>{status.label}</StatusPill>

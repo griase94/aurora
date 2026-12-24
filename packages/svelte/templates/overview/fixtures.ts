@@ -38,8 +38,7 @@ const tasks: Task[] = [
     id: "bounced",
     kind: "payment",
     title: "Send one payment again",
-    reason:
-      "The bank returned the money for “Overnight stay for the guest speaker”: that account is closed.",
+    reason: "The bank returned it: that account is closed.",
     href: "#CL-2026-0380",
     act: "Open the claim",
     amountCents: 16_180,
