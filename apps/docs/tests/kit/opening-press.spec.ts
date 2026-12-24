@@ -1,0 +1,140 @@
+/**
+ * The second half of the press that opens a modal surface, with real input: a
+ * double tap on a button at the bottom of a phone, where the docked dialog
+ * puts its act, leaves the question open and unanswered; a double click on
+ * the opener does not close the dialog again through the scrim; an Enter held
+ * down does not press the button that took the focus.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { storyUrl } from "./_helpers/story-url";
+
+const CONFIRM = "components-overlays-confirmdialog--playground";
+const DIALOG = "components-overlays-dialog--playground";
+const SURFACE = '[data-slot="dialog-content"]';
+
+/** What the page notes of each press. */
+interface Taps {
+  taps: { at: number; act: boolean }[];
+}
+
+async function open(page: Page, story: string) {
+  // Without the travel the surface is in place as soon as it is there.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(storyUrl(story), { waitUntil: "load" });
+  await page.locator("#storybook-root button").first().waitFor();
+}
+
+test.describe("with a finger", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a double tap opens the question and does not answer it", async ({
+    page,
+  }) => {
+    await open(page, CONFIRM);
+    const opener = page.getByRole("button", { name: "Delete invoice…" });
+    const surface = page.locator(SURFACE);
+    const act = page.getByTestId("confirm-dialog-confirm");
+    await opener.tap();
+    const box = (await act.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.keyboard.press("Escape");
+    await expect(surface).toHaveCount(0);
+
+    // The opener where a phone keeps its buttons: under the act to come.
+    await opener.evaluate(
+      (el, [left, top]) =>
+        el.setAttribute(
+          "style",
+          `position:fixed;left:${left}px;top:${top}px;translate:-50% -50%`,
+        ),
+      [x, y],
+    );
+    await page.evaluate(() => {
+      const w = window as unknown as Taps;
+      w.taps = [];
+      document.addEventListener(
+        "pointerdown",
+        (e) => {
+          const act = (e.target as Element).closest(
+            '[data-testid="confirm-dialog-confirm"]',
+          );
+          w.taps.push({ at: performance.now(), act: act !== null });
+        },
+        true,
+      );
+    });
+    const doubleTap = async () => {
+      await page.waitForTimeout(600);
+      await page.touchscreen.tap(x, y);
+      await surface.waitFor();
+      await page.touchscreen.tap(x, y);
+      return page.evaluate(() => {
+        const [first, second] = (window as unknown as Taps).taps.splice(0);
+        return { gap: second.at - first.at, act: second.act };
+      });
+    };
+    let hit = await doubleTap();
+    // On a busy machine the second tap may come later than a double tap's
+    // does: then it answers, the dialog closes, and the gesture is made again.
+    for (let i = 0; i < 3 && hit.gap > 450; i++) {
+      await expect(surface).toHaveCount(0);
+      hit = await doubleTap();
+    }
+    expect(hit.gap).toBeLessThan(450);
+    expect(hit.act).toBe(true);
+    await page.waitForTimeout(600);
+    await expect(surface).toBeVisible();
+    await expect(surface).not.toHaveAttribute("data-pending");
+
+    // One tap, once the question has been read, answers it.
+    await page.touchscreen.tap(x, y);
+    await expect(surface).toHaveAttribute("data-pending");
+  });
+});
+
+test("a double click on the opener leaves the dialog open; the scrim closes it later", async ({
+  page,
+}) => {
+  await open(page, DIALOG);
+  const surface = page.locator(SURFACE);
+  const box = (await page
+    .getByRole("button", { name: "Create customer" })
+    .boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down({ clickCount: 1 });
+  await page.mouse.up({ clickCount: 1 });
+  await surface.waitFor();
+  // The dialog listens for presses outside a moment after it opened.
+  await page.waitForTimeout(100);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await page.waitForTimeout(400);
+  await expect(surface).toBeVisible();
+
+  await page.mouse.down({ clickCount: 1 });
+  await page.mouse.up({ clickCount: 1 });
+  await expect(surface).toHaveCount(0);
+});
+
+test("an Enter held down opens the question and presses nothing in it", async ({
+  page,
+}) => {
+  await open(page, CONFIRM);
+  const surface = page.locator(SURFACE);
+  await page.getByRole("button", { name: "Delete invoice…" }).focus();
+  await page.keyboard.down("Enter");
+  // The way back has the focus, so a repeat would press it.
+  await expect(surface.locator("button:focus")).toHaveCount(1);
+  for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await page.waitForTimeout(300);
+  await expect(surface).toBeVisible();
+
+  await page.keyboard.press("Enter");
+  await expect(surface).toHaveCount(0);
+});

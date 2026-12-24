@@ -148,6 +148,7 @@ through `onDismiss`), and returns focus to the trigger.
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
 	import { createDismissal } from "../overlay/dismissal.svelte.js";
 	import { pushOpenModal } from "../overlay/modal-stack.js";
+	import { createOpeningPress } from "../overlay/opening-press.js";
 	import { useOverlayPolicy } from "../overlay/policy.js";
 	import { dragDismiss } from "../overlay/drag-dismiss.js";
 	import DialogOverlay from "./dialog-overlay.svelte";
@@ -308,6 +309,14 @@ through `onDismiss`), and returns focus to the trigger.
 		if (!isOpen || !node || framed) return;
 		return pushOpenModal(node);
 	});
+	// The second tap of a double tap, or an Enter still held, belongs to the
+	// opener: it neither answers nor closes what has just opened.
+	const openingPress = createOpeningPress();
+	$effect(() => {
+		const node = ref;
+		if (!isOpen || !node || framed) return;
+		return openingPress.hold(node);
+	});
 	// Inside a scope: lock the scope's scroll, not the page's.
 	$effect(() => {
 		const scope = ref?.closest<HTMLElement>("[data-overlay-scope]");
@@ -398,6 +407,7 @@ through `onDismiss`), and returns focus to the trigger.
 		}}
 		onInteractOutside={(e) => {
 			if (ignoreToasterPress(e)) return;
+			if (openingPress.goesOn()) return e.preventDefault();
 			onInteractOutside?.(e);
 			if (e.defaultPrevented) return;
 			if (framed || ctx?.alert || interactOutsideBehavior === "ignore") return e.preventDefault();
