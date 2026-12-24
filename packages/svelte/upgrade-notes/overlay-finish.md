@@ -7,7 +7,7 @@
   Dialog.
 - A `FormFooter` without `secondary` puts its submit at the end edge inside a Dialog, Sheet or
   Popover, from 640px, and the reason at the start.
-- A `Sheet.Body` or `Dialog.Body` without a footer under it fades over its last 40px while more
+- A `Sheet.Body` or `Dialog.Body` without a footer under it fades over its last 64px while more
   follows. The X of a surface that scrolls as a whole stands on a plate with an edge.
 - A side sheet keeps its title, X, fields and buttons clear of the camera of a phone on its side.
 - Find: `grep -rnE "(Popover|DropdownMenu)\.Content[^>]*(border|p-)|--popover-pad" src`.
@@ -22,7 +22,7 @@
       "components": ["sheet", "dialog", "bottom-sheet"],
       "look": "changed",
       "was": "A body without a footer under it ended at the sheet's edge as if it were complete, also where more followed.",
-      "now": "Its last 40px fade while more follows, and nothing is faded at its end.",
+      "now": "Its last 64px fade while more follows, and nothing is faded at its end.",
       "keep": {
         "css": ":is([data-slot=\"sheet-body\"], [data-slot=\"dialog-body\"])[data-more] { mask-image: none; }"
       },

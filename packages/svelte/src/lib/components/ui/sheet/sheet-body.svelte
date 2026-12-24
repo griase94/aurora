@@ -73,7 +73,7 @@ takes focus itself (a named region), so a keyboard can scroll it.
 	role={focusRegion ? "region" : undefined}
 	aria-labelledby={focusRegion ? titleId : undefined}
 	class={cn(
-		"isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-pb-10",
+		"isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-pb-16",
 		// Short window: the whole surface scrolls as one, the Body with it; it
 		// still fills a tall side sheet, so the footer stands at the end.
 		"in-[[data-slot=sheet-content][data-short]]:flex-[1_0_auto] in-[[data-slot=sheet-content][data-short]]:min-h-auto in-[[data-slot=sheet-content][data-short]]:overflow-visible",
