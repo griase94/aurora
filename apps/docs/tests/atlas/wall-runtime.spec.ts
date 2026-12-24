@@ -153,7 +153,11 @@ async function expectWallRestylesLocally(
     2500,
   );
   const browser = page.context().browser()!;
-  await browser.startTracing(page, { categories: ["devtools.timeline"] });
+  // The marks tell this test's own inserts from the wall's: on a busy machine it
+  // is still mounting tiles, and a tile's new stylesheet restyles the page once.
+  await browser.startTracing(page, {
+    categories: ["devtools.timeline", "blink.user_timing"],
+  });
   const cloned = await page.evaluate(async () => {
     const src = [
       ...document.querySelectorAll<HTMLElement>("[data-tile] [data-layout-w]"),
@@ -165,18 +169,36 @@ async function expectWallRestylesLocally(
       void document.body.offsetHeight;
       const c = src.cloneNode(true) as HTMLElement;
       size = c.querySelectorAll("*").length;
+      performance.mark("insert-start");
       host.appendChild(c);
       void document.body.offsetHeight;
       c.remove();
       void document.body.offsetHeight;
+      performance.mark("insert-end");
     }
     return size;
   });
   const trace = JSON.parse((await browser.stopTracing()).toString()) as {
-    traceEvents: { name: string; args?: { elementCount?: number } }[];
+    traceEvents: {
+      name: string;
+      ts: number;
+      args?: { elementCount?: number };
+    }[];
   };
+  const marks = (name: string) =>
+    trace.traceEvents
+      .filter((e) => e.name === name)
+      .map((e) => e.ts)
+      .sort((a, b) => a - b);
+  const ends = marks("insert-end");
+  const inserts = marks("insert-start").map((from, i) => [from, ends[i]!]);
+  expect(inserts, "every insert is marked in the trace").toHaveLength(4);
   const counts = trace.traceEvents
-    .filter((e) => e.name === "UpdateLayoutTree")
+    .filter(
+      (e) =>
+        e.name === "UpdateLayoutTree" &&
+        inserts.some(([from, to]) => e.ts >= from! && e.ts <= to!),
+    )
     .map((e) => e.args?.elementCount ?? 0)
     .filter((n) => n > 0);
   expect(counts.length).toBeGreaterThan(3);

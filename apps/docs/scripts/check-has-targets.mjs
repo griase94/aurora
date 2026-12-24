@@ -2,16 +2,22 @@
 // No rule of the built CSS has a `:has()` on the way to a target that names
 // nothing: `.list:has(.menu) .trail > *`, `:has(…) > :first-child`.
 //
-// Chromium keeps one set of what to restyle when a `:has()` may have changed. A
-// target without a class, an attribute, an id or a tag makes that set "every
-// descendant", and then any element that comes or goes anywhere can restyle the
-// whole page (about 6,400 elements instead of 105 on the Atlas wall, in some page
-// loads and not in others, so a browser test finds it only now and then). One such
-// rule is enough, on every page of every app that loads the CSS.
+// Chromium keeps one set, for the whole page, of what to restyle when a `:has()`
+// may have changed. A target without a class, an attribute, an id or a tag makes
+// that set "every descendant", and from then on any element that comes or goes
+// restyles everything under each ancestor some `:has()` asks about, up to the whole
+// page (about 6,400 elements instead of 105 on the Atlas wall; in some page loads
+// only, so a browser test finds it now and then). One such rule is enough, on every
+// page of every app that loads the CSS.
 //
-// The way out: name the target (`> [data-slot="amount"]`), or ask the question
-// without `:has()`, by a part that is on the path anyway (row-phone.css) or by an
-// attribute the component writes. A `:has()` on the target itself is no problem.
+// The way out: name the target (`> :where([data-slot="bar"], [data-slot="main"])`
+// adds no weight), or ask without `:has()`: by a part that is on the path anyway
+// (row-phone.css) or by an attribute the component writes. Tailwind's `group-has-*`
+// is always such a rule. A `:has()` on the target itself is none, and neither is one
+// with a `+` or a `~` right behind it: that restyles siblings only.
+//
+// The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, each
+// on a page of 2,000 elements.
 //
 // Reads every .css file of the build, after nesting is flattened. Exits 1 with one
 // line per selector.
@@ -20,25 +26,28 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Splits at top level: not inside brackets, strings or an escape. */
-function split(text, isBreak) {
-  const out = [""];
+/** Splits at top level, not inside brackets or an escape: `[text, the break after it]`. */
+function split(text, breaks) {
+  const out = [["", ""]];
   let depth = 0;
-  let quote = "";
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
+    const last = out.at(-1);
     if (c === "\\") {
-      out[out.length - 1] += c + (text[++i] ?? "");
+      last[0] += c + (text[++i] ?? "");
       continue;
     }
-    if (quote) quote = c === quote ? "" : quote;
-    else if (c === '"' || c === "'") quote = c;
-    else if (c === "(" || c === "[") depth++;
+    if (c === "(" || c === "[") depth++;
     else if (c === ")" || c === "]") depth--;
-    if (!quote && depth === 0 && isBreak(c)) out.push("");
-    else out[out.length - 1] += c;
+    if (depth || !breaks.includes(c)) last[0] += c;
+    else if (last[0]) {
+      last[1] = c;
+      out.push(["", ""]);
+    }
+    // `a > b`: the spaces around a combinator are no break of their own.
+    else if (c !== " " && out.length > 1) out.at(-2)[1] = c;
   }
-  return out.map((s) => s.trim()).filter(Boolean);
+  return out.filter(([part]) => part);
 }
 
 /** The functional pseudo-classes of a compound, `[name, argument]`, and the text without them. */
@@ -69,32 +78,42 @@ function functions(compound) {
   return { found, rest };
 }
 
-/** Whether `selector` ends in a target that names nothing, with a `:has()` before it. */
-function isWide(selector, behindHas = false) {
-  const parts = split(selector, (c) => " >+~".includes(c));
-  const { found, rest } = functions(parts.at(-1) ?? "");
-  const asked =
-    behindHas || parts.slice(0, -1).some((part) => part.includes(":has("));
+const HAS = ":has(";
+
+/** Whether `selector` makes the set wide; `asked` when a `:has()` stands before it. */
+function isWide(selector, asked = false) {
+  const parts = split(selector, " >+~");
+  const target = parts.pop()?.[0] ?? "";
+  const { found, rest } = functions(target);
+  // Right after the question a `+` or a `~` keeps the restyle to the siblings.
+  const behind =
+    asked ||
+    parts.some(([part, next]) => part.includes(HAS) && !"+~".includes(next));
+  const lists = found
+    .filter(([name]) => name === "is" || name === "where")
+    .map(([, list]) => split(list, ",").map(([branch]) => branch));
+  // A question inside the list is judged there: the name beside it does not
+  // help (`.group-has-x:is(.group:has(.x) *)`, as Tailwind writes it).
+  if (lists.flat().some((branch) => branch.includes(HAS) && isWide(branch)))
+    return true;
   // A class, an id, an attribute or a tag; pseudo-classes and `*` name nothing.
-  if (rest.replace(/::?[a-z-]+/g, "").replace(/[*&]/g, "") !== "") return false;
-  const lists = found.filter(([name]) => ["is", "where"].includes(name));
+  if (!behind || rest.replace(/::?[a-z-]+/g, "").replace(/[*&]/g, ""))
+    return false;
   // `:is(a, b)` names its target when every branch does.
-  return lists.length
-    ? lists.every(([, list]) =>
-        split(list, (c) => c === ",").some((branch) => isWide(branch, asked)),
-      )
-    : asked;
+  return !lists.some((list) => list.every((branch) => !isWide(branch, true)));
 }
 
 /** The selectors of `css` that make a `:has()` restyle every descendant. */
 export function wideHasTargets(css) {
   const wide = new Set();
+  // What a quoted value says is no part of a selector: [title=":has(…)"].
+  const bare = (selector) =>
+    selector.replace(/"[^"]*"|'[^']*'/g, '""').replace(/\s+/g, " ");
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const [, prelude] of text.matchAll(/(?:^|[{};])([^{};]+)(?=\{)/g)) {
-    if (!prelude.includes(":has(") || prelude.trim().startsWith("@")) continue;
-    for (const selector of split(prelude, (c) => c === ","))
-      // What a quoted value says is no question: [title=":has(…)"].
-      if (isWide(selector.replace(/"[^"]*"|'[^']*'/g, '""'))) wide.add(selector);
+    if (!prelude.includes(HAS) || prelude.trim().startsWith("@")) continue;
+    for (const [selector] of split(prelude, ","))
+      if (isWide(bare(selector))) wide.add(selector.trim());
   }
   return [...wide];
 }

@@ -22,13 +22,24 @@ describe("a target that names nothing behind a :has()", () => {
     ".list:has(.menu) .trail>*",
     "[data-row]:has(>[data-body]) [data-title]>:first-child",
     "[data-row]:has(>[data-body]) [data-trail]>:last-child:not([data-slot=pill],[data-slot=badge])",
-    ".row:has(.x)+*",
     ":root:has(.x) ::before",
+    ".row:not(:has(.x))>*",
+    // The target's own question names nothing either.
+    ".list:has(.menu)>:has(.x)",
+    ".list:has(.menu) :not(.pill)",
     // A list of branches: one without a name is enough.
     ".row:has(.x) :is(.name,:first-child)",
-    // The question or the target inside `:is()`, as Tailwind writes `*:`.
+    // The question and the target inside `:is()`.
     ":is(.row:has(.x)>*)",
+    ":is(.page>.column,.row:has(.x)>*)",
     ":where(.row:has(.x)) :hover",
+    // Tailwind's `group-has-*`: the utility's own class does not help.
+    ".group-has-\\[x\\]\\:pt-2:is(:where(.group):has(.x) *)",
+    // A sibling on the way, but not right after the question.
+    ".row:has(.x)>.next+*",
+    ".row:has(.x) .next~:not(.y)",
+    // The same with the spaces of a source file.
+    ".list:has(.menu) .trail > *",
   ])("is found: %s", (selector) => {
     expect(wide(selector)).toEqual([selector]);
   });
@@ -40,10 +51,16 @@ describe("a target that names nothing behind a :has()", () => {
     ".list:has(.menu) [data-slot=trail]>span",
     // A `:has()` on the target itself asks about that one element.
     ".list .trail>:has(.menu)",
+    ".list>:not(:has(.x))",
     ".list>*",
     ".list:has(.menu) :is(.pill,.badge)",
-    // Tailwind's `group-has-*`: the utility's own class is the target's name.
-    ".group-has-\\[x\\]\\:pt-2:is(:where(.group):has(.x) *)",
+    ":is(.page>.column,.row:has(.x)>:where(.bar,.main))",
+    // Right after the question a sibling combinator keeps it to the siblings.
+    ".row:has(.x)+*",
+    ".row:has(.x) + *",
+    ".row:has(.x)~*",
+    ".row:has(.x)+.next>*",
+    ".form>:is(.box,.row:not(:has(.x)))+:not(.box,.line)",
     // A name with the word in it is no question.
     ".has-\\[\\>\\*\\]\\:min-h-0>*",
     '[title=":has(x) > *"]>*',
