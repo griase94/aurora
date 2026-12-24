@@ -5,8 +5,12 @@
   left the label on it just under the 4.5:1 that text needs, and in Dark some dark ones the muted
   sub-label. It now mixes from the source the brand tint already has, which `createBrand` solves for
   the ink on it. The ink itself does not move.
-- In Light the ground is a touch lighter. In Dark it is as dark as the brand tint: for a grey or a
-  pale brand colour that is clearly quieter than before, for the others hardly.
+- In Light the ground is a touch lighter. In Dark it is as dark as the brand tint: for a pale brand
+  colour that is clearly quieter than before, for the others hardly.
+- A brand made from a grey, or from a colour with hardly any hue, mixes it from `--au-ink-3` instead,
+  in both modes: its brand tint is the very grey a row takes under a pointer. From a mid grey, as in the shipped
+  `neutral` brand, the ground is about as deep as before in Light and a step lighter in Dark; from
+  black or white it is quieter in both.
 - The default brand looks as before, and so does a brand written by hand. The shipped `neutral` brand
   moves with the upgrade. For a hand-written brand `checkContrast` now also measures the chosen ink,
   its muted sub-label, the chosen edge and the focus ring on this ground, so a brand that passed can
@@ -26,7 +30,7 @@
       "components": ["tokens"],
       "look": "changed",
       "was": "In a generated brand the ground of a chosen thing was mixed from the button's fill, and text on it could measure just under 4.5:1.",
-      "now": "It is mixed from the brand tint's source, a touch lighter in Light and quieter in Dark, and text on it holds 4.5:1.",
+      "now": "It is mixed from the brand tint's source, in a grey brand from `--au-ink-3`: a touch lighter in Light, quieter in Dark for most, and text on it holds 4.5:1.",
       "keep": {
         "manual": "Write `--au-selected-tint-source: var(--au-selected)` into the generated rule of the brand, or in a rule for the same `data-aurora-brand` after it: that sheet is outside the layers, so a value on `:root` does not reach it."
       },
