@@ -1,0 +1,93 @@
+[
+  {
+    "story": "components-data-display-factstable--*",
+    "rule": "touch-target",
+    "part": "facts-table > kv · a",
+    "max": 29,
+    "kind": "known",
+    "reason": "A link that is the whole value is 16 to 19 px high.",
+    "owner": "data",
+    "widths": [320, 390]
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "letter-column",
+    "part": "facts-table > kv · dd",
+    "max": 11,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words run letter by letter.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "letter-column",
+    "part": "facts-table > kv · dt",
+    "max": 16,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words run letter by letter.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "letter-column",
+    "part": "facts-table > kv-block · dd",
+    "max": 80,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words run letter by letter.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "letter-column",
+    "part": "facts-table > kv-block · dt",
+    "max": 6,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words run letter by letter.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "spill",
+    "part": "facts-table > kv · dd",
+    "max": 75,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words leave their cells.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "spill",
+    "part": "facts-table > kv · dt",
+    "max": 13,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words leave their cells.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "spill",
+    "part": "facts-table > kv · span",
+    "max": 35,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words leave their cells.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "spill",
+    "part": "facts-table > kv-block · dd",
+    "max": 13,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words leave their cells.",
+    "owner": "data"
+  },
+  {
+    "story": "components-data-display-factstable--anatomy",
+    "rule": "spill",
+    "part": "facts-table > kv-block · dt",
+    "max": 11,
+    "kind": "known",
+    "reason": "The parts' frame squeezes the table until its words leave their cells.",
+    "owner": "data"
+  }
+]

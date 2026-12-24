@@ -59,7 +59,7 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
       ["lg", "--sidebar-w"],
     ])
       expect(classes.split(" ")).toContain(
-        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem))]`,
+        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))]`,
       );
     expect(classes, "inset means visible on desktop").not.toContain(
       "md:hidden",
@@ -75,7 +75,7 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
         "start-[var(--au-app-shell-inset-start,0px)]",
       );
       expect(classes, "the page column's gutter").toContain(
-        "px-[var(--au-page-pad,1rem)]",
+        "px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))]",
       );
       cleanup();
     }
@@ -124,9 +124,9 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
   it("holds the plain `static`, class for class", () => {
     const was =
       "fixed end-0 start-[var(--au-app-shell-inset-start,0px)] print:start-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
-      "chrome-pinned pinned-fade-above px-[var(--au-page-pad,1rem)] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
+      "chrome-pinned pinned-fade-above px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
       "pb-[calc(0.75rem+var(--fab-overhang))] data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3 " +
-      "md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";
+      "md:static md:z-auto md:p-0 md:[--_pinned-edge:0px] md:[--au-pinned-fill:transparent]";
     for (const props of [{}, { staticFrom: "md" }] as Props[]) {
       const { bar, reserve } = classesOf({ desktop: "static", ...props });
       expect(bar.join(" ")).toBe(was);
@@ -139,10 +139,18 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
       const { bar, reserve } = classesOf({ desktop: "static", staticFrom: from });
       const inset = classesOf({ desktop: "inset" }).bar;
       const at = `@[${from.slice(1)}]`;
-      const undone = ["static", "z-auto", "p-0", "[--au-pinned-fill:transparent]"];
+      const undone = ["static", "z-auto", "p-0", "[--_pinned-edge:0px]", "[--au-pinned-fill:transparent]"];
       expect(bar).toEqual([...inset, ...undone.map((c) => `${at}:${c}`)]);
       expect(reserve).toEqual(["shrink-0", "print:hidden", `${at}:hidden`]);
     });
+
+  it("leaves a border of the caller alone, pinned or in the flow", () => {
+    for (const desktop of ["hidden", "inset", "static"] as const) {
+      const { bar } = classesOf({ desktop, class: "border-t" });
+      expect(bar).toContain("border-t");
+      expect(bar.filter((c) => c.includes("border")), desktop).toEqual(["border-t"]);
+    }
+  });
 
   it("inFlow wins over staticFrom, either way", () => {
     for (const staticFrom of [undefined, "md", ...LATER] as const) {

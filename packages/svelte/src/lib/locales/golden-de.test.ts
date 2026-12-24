@@ -11,7 +11,11 @@
  * what a German consumer sees.
  *
  * Updating a file is a deliberate act: `vitest -u` and say why in the commit.
+ * A new specimen needs its file too. Vitest would write a missing one without
+ * a word here and fail in CI, so the test asks for it by name.
  */
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   afterEach,
   beforeAll,
@@ -90,6 +94,7 @@ describe("German golden: the reference configuration renders unchanged words", (
   for (const { entry } of entries) {
     it(entry.id, async () => {
       let out: string;
+      let failure: unknown;
       try {
         render(GoldenHost, {
           props: { entry: entry as never, args: defaultArgs(entry) },
@@ -97,9 +102,19 @@ describe("German golden: the reference configuration renders unchanged words", (
         await tick();
         out = goldenText(document.body);
       } catch (error) {
+        failure = error;
         out = `RENDER ERROR: ${(error as Error).message.split("\n")[0]}\n`;
       }
-      await expect(out).toMatchFileSnapshot(`./__golden__/${entry.id}.txt`);
+      const file = resolve(import.meta.dirname, `__golden__/${entry.id}.txt`);
+      if (!existsSync(file)) {
+        // a specimen that does not render has no words to keep
+        if (failure) throw failure;
+        if (expect.getState().snapshotState.snapshotUpdateState !== "all")
+          throw new Error(
+            `No golden text for the specimen "${entry.id}". Write it, read it and commit it: pnpm test:fast packages/svelte/src/lib/locales/golden-de.test.ts -u -t "words ${entry.id}$"`,
+          );
+      }
+      await expect(out).toMatchFileSnapshot(file);
     });
   }
 });
