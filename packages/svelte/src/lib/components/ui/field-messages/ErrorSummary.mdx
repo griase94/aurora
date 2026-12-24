@@ -61,6 +61,12 @@ the summary appears only once a submit was refused.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
+Render it from the start, with `items` empty until a refusal: its status line has to be in the page
+before it can speak. Empty, it takes no room, not even a row gap of a `gap` form, and your `class`
+applies once the summary shows.
+
+<Canvas of={Stories.BeforeRefusal} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 A row is 24px tall for a mouse, 4px from the next, and 44px under a coarse
