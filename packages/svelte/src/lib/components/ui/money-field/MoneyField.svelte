@@ -239,9 +239,6 @@
 		class?: string;
 		'data-testid'?: string;
 	}
-
-	/** The questions of a page, counted: a form's guard outlives a field that is drawn anew under its old id. */
-	let asks = 0;
 </script>
 
 <script lang="ts">
@@ -326,6 +323,8 @@
 		class: className,
 		'data-testid': testId
 	}: MoneyFieldProps = $props();
+	/** This field's own, also where it is drawn anew under its old id in a form that knew that one. */
+	const uid = $props.id();
 
 	const host = getFieldLineHost();
 	const aurora = useAurora();
@@ -474,7 +473,7 @@
 			problem: undefined,
 			problemShort: undefined,
 			problemNow: undefined,
-			suggestion: { kind: 'chip', value: `paste-${openAsk.nr}`, confident: true }
+			suggestion: { kind: 'chip', value: `paste-${uid}-${openAsk.nr}`, confident: true }
 		};
 	}
 	function judge(r: string): Validation<MoneyParsed> {
@@ -614,6 +613,7 @@
 		/** Each question holds a submit once, also the same one asked again. */
 		nr: number;
 	} | null>(null);
+	let asks = 0;
 	const format = $derived(`${locale}|${currency}`);
 	/** The question, while somebody can answer it. */
 	const openAsk = $derived(disabled || readonly || ask?.format !== format ? null : ask);
