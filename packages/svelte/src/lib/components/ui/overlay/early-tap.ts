@@ -1,11 +1,17 @@
 /**
- * A finger's tap beside an open surface, when the page is busy.
+ * A press beside an open surface that bits-ui (2.18) does not hear.
  *
- * Such a tap closes the surface by its click. bits-ui (2.18) adds the listener
- * for that click from a timer that starts as the finger goes down. While the
- * page is at work the click comes first: nothing closes, and the next click,
- * wherever it lands, is taken for this one. This listens from the opening on
- * and hands the click over when bits-ui has not.
+ * Right after the opening it hears none at all: it listens from a timer on,
+ * and 20 ms later clears what it has noted of a press in between. A page that
+ * was at work while the surface opened hands over such a press at once.
+ *
+ * A finger's tap closes the surface by its click, and bits-ui adds the
+ * listener for that click from a timer that starts as the finger goes down.
+ * While the page is at work the click comes first: nothing closes, and the
+ * next click, wherever it lands, is taken for this one.
+ *
+ * This listens from the opening on and hands the click over where bits-ui has
+ * not handed over the press.
  */
 
 import { pressPath } from "./hide-outside.js";
@@ -16,6 +22,8 @@ type Layer = [layer: { opts: { ref: { current: HTMLElement | null } } }, behavio
 function answers(node: HTMLElement): boolean {
   const { bitsDismissableLayers } = globalThis as { bitsDismissableLayers?: Iterable<Layer> };
   const layers = [...(bitsDismissableLayers ?? [])];
+  // Not in the list yet: `node` has only just opened, above all the others.
+  if (!layers.some(([layer]) => layer.opts.ref.current === node)) return true;
   const top = layers.findLast(([, { current }]) => current === "close" || current === "ignore") ?? layers[0];
   return top?.[0].opts.ref.current === node && /close$/.test(top[1].current);
 }
@@ -41,28 +49,35 @@ function beside(node: HTMLElement, event: MouseEvent): boolean {
 export interface EarlyTap {
   /** Listen while the surface `node` is open; returns the release. */
   hold(node: HTMLElement): () => void;
-  /** bits-ui has handed a press over itself. */
-  heard(): void;
+  /**
+   * A press is being handed over. True for one that has had its answer: the
+   * click of a short mouse press comes before bits-ui's timer for it.
+   */
+  heard(): boolean;
 }
 
 /** One per surface. `press` gets the click bits-ui came too late for. */
 export function createEarlyTap(press: (click: PointerEvent) => void): EarlyTap {
-  /** A finger went down beside the surface, and its click is still to come. */
+  /** A press began beside the surface, and its click is still to come. */
   let due = false;
+  /** This one's click has been handed over here. */
+  let answered = false;
   return {
     heard() {
       due = false;
+      return answered;
     },
     hold(node) {
       let mine = false;
+      answered = false;
       // As it begins: the press itself may open or close a layer.
       const begin = () => {
-        due = false;
+        due = answered = false;
         mine = answers(node);
       };
       // On the way back up, as bits-ui: a press that something kept to itself is not one beside.
       const down = (e: PointerEvent) => {
-        due = mine && e.pointerType === "touch" && beside(node, e);
+        due = mine && e.button === 0 && beside(node, e);
       };
       const gone = () => {
         due = false;
@@ -71,7 +86,9 @@ export function createEarlyTap(press: (click: PointerEvent) => void): EarlyTap {
       const click = (e: MouseEvent) => {
         if (!due || e.detail === 0) return;
         due = false;
-        if (beside(node, e)) press(e as PointerEvent);
+        if (!beside(node, e)) return;
+        press(e as PointerEvent);
+        answered = true;
       };
       document.addEventListener("pointerdown", begin, true);
       document.addEventListener("pointerdown", down);
