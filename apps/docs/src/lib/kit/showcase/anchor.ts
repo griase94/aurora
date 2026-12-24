@@ -111,7 +111,7 @@ export function holdAnchor(
       if (still === STILL && !seated) {
         // At rest is not yet in place: the browser's scroll anchoring can
         // move the scroll off a target that never moved, when something in
-        // view changes place as the scroll arrives (Tile.svelte keeps the
+        // view changes place as the scroll arrives (Tile.svelte keeps a grid's
         // specimens out of that). Such a shift is a part of a screen. Farther
         // off, the reader has dragged the scrollbar, unless the page stands
         // where it started: then the smooth scroll has not begun.

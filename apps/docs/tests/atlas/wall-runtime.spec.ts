@@ -235,6 +235,34 @@ test("the same holds for a wall reached from a component page with a states matr
   });
 });
 
+/** The tiles in view are mounted and fitted: none has changed its specimen's box for 30 frames. */
+async function tilesAtRest(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const w = window as unknown as { __boxes?: string; __same?: number };
+      const inView = [
+        ...document.querySelectorAll<HTMLElement>("[data-tile]"),
+      ].filter((t) => {
+        const r = t.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight;
+      });
+      const boxes = inView
+        .map((t) => {
+          const r = t.querySelector("[data-specimen]")!.getBoundingClientRect();
+          return `${t.dataset["tile"]} ${t.dataset["mounted"]} ${r.top} ${r.height}`;
+        })
+        .join();
+      w.__same = boxes === w.__boxes ? (w.__same ?? 0) + 1 : 0;
+      w.__boxes = boxes;
+      return (
+        w.__same >= 30 && inView.every((t) => t.dataset["mounted"] === "1")
+      );
+    },
+    undefined,
+    { polling: "raf", timeout: 20_000 },
+  );
+}
+
 /**
  * A specimen is centred in a tile that keeps its height, so one that grows in
  * view moves its own top and nothing else. The browser's scroll anchoring would
@@ -259,34 +287,7 @@ test("a specimen that grows in view does not move the page", async ({
       const tiles = document.querySelectorAll("[data-tile]");
       tiles[Math.floor(at * tiles.length)]!.scrollIntoView();
     }, part);
-    // The tiles in view are mounted, and have been fitted: nothing in them has
-    // changed its box for 30 frames.
-    await page.waitForFunction(
-      () => {
-        const w = window as unknown as { __boxes?: string; __same?: number };
-        const inView = [
-          ...document.querySelectorAll<HTMLElement>("[data-tile]"),
-        ].filter((t) => {
-          const r = t.getBoundingClientRect();
-          return r.bottom > 0 && r.top < innerHeight;
-        });
-        const boxes = inView
-          .map((t) => {
-            const r = t
-              .querySelector("[data-specimen]")!
-              .getBoundingClientRect();
-            return `${t.dataset["tile"]} ${t.dataset["mounted"]} ${r.top} ${r.height}`;
-          })
-          .join();
-        w.__same = boxes === w.__boxes ? (w.__same ?? 0) + 1 : 0;
-        w.__boxes = boxes;
-        return (
-          w.__same >= 30 && inView.every((t) => t.dataset["mounted"] === "1")
-        );
-      },
-      undefined,
-      { polling: "raf", timeout: 20_000 },
-    );
+    await tilesAtRest(page);
     seen.push(
       await page.evaluate(async (at) => {
         const frames = async (n: number) => {
@@ -342,6 +343,41 @@ test("a specimen that grows in view does not move the page", async ({
     seen.map((s) => s.page),
     "the page's own scroll at each place",
   ).toEqual(seen.map(() => 0));
+});
+
+/**
+ * In one column a tile grows with its specimen. There the specimen has to stay
+ * an anchor: something that grows above the view moves the page with it, and
+ * what is being read keeps its place.
+ */
+test("in one column, a specimen read halfway keeps its place when it grows above the view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/all");
+  const tile = page.locator('[data-tile="entity-list"]');
+  await tile.evaluate((t) => t.scrollIntoView());
+  await tilesAtRest(page);
+  const moved = await tile.evaluate(async (t) => {
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++)
+        await new Promise((r) => requestAnimationFrame(r));
+    };
+    const specimen = t.querySelector<HTMLElement>("[data-specimen]")!;
+    const box = () => specimen.getBoundingClientRect();
+    scrollBy(0, box().top + box().height / 2);
+    await frames(4);
+    const read = box().bottom;
+    const more = document.createElement("div");
+    more.style.height = "120px";
+    specimen.firstElementChild!.prepend(more);
+    const grown = Math.round(box().height);
+    await frames(10);
+    return { by: Math.round(Math.abs(box().bottom - read)), read, grown };
+  });
+  expect(moved.read, "half of it is in view").toBeGreaterThan(150);
+  expect(moved.grown).toBeGreaterThan(420);
+  expect(moved.by, "how far the lower edge moved").toBe(0);
 });
 
 test("QA heuristics stay out of a visitor's wall and run in QA mode", async ({
