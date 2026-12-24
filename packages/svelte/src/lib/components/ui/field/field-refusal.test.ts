@@ -1,6 +1,7 @@
 /**
  * A control inside a Field refuses a key, or changes a number: the Field says
- * why where its description stands, until the next edit or for three seconds.
+ * why where its description stands, a key's reason until the next edit or for
+ * three seconds, a number's until the next edit.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
@@ -162,8 +163,8 @@ describe("a key the control refuses", () => {
 
 describe("a number the control changes", () => {
   const SET = "Set to 24, the nearest value allowed.";
-  async function typed() {
-    const f = setup({ kind: "number", description: HELP });
+  async function typed(kind = "number") {
+    const f = setup({ kind, description: HELP });
     f.input.focus();
     await tick();
     await fireEvent.input(f.input, { target: { value: "30" } });
@@ -175,6 +176,42 @@ describe("a number the control changes", () => {
     await fireEvent.blur(f.input);
     expect(f.input.value).toBe("24");
     expect(f.reason()).toBe(SET);
+  });
+
+  // Whoever tabs on looks at the next field: three seconds would pass unseen.
+  describe.each(["number", "number-group"])("stands (%s)", (kind) => {
+    async function changed() {
+      const f = await typed(kind);
+      await fireEvent.blur(f.input);
+      vi.advanceTimersByTime(60_000);
+      flushSync();
+      expect(f.field.textContent).toContain(SET);
+      return f;
+    }
+
+    it("until the next edit, typed or a step", async () => {
+      const f = await changed();
+      await fireEvent.input(f.input, { target: { value: "2" } });
+      expect(f.field.textContent).not.toContain(SET);
+      cleanup();
+      const g = await changed();
+      await fireEvent.keyDown(g.input, { key: "ArrowDown" });
+      expect(g.input.value).toBe("23");
+      expect(g.field.textContent).not.toContain(SET);
+    });
+
+    it("until the value moves on by itself: a new one from outside, a reset", async () => {
+      const f = await changed();
+      await f.rerender({ hours: 5 });
+      expect(f.field.textContent).not.toContain(SET);
+      cleanup();
+      const g = await changed();
+      g.input.form!.reset();
+      vi.advanceTimersByTime(0);
+      flushSync();
+      expect(g.input.value).toBe("");
+      expect(g.field.textContent).not.toContain(SET);
+    });
   });
 
   it("waits for the press that left the field, so nothing moves under the pointer", async () => {

@@ -289,6 +289,14 @@ plain number (`1234.5`). Joins the nearest Field.
 	const mark = () => ref?.setCustomValidity(problemText || (dropped ? t.numbersOnly : ""));
 	$effect(() => mark());
 
+	/** A reason was given for the value that stands. */
+	let told = false;
+	/** The value moved on without an edit, from outside or by a reset: the reason is no longer true. */
+	function moved() {
+		if (told) ref?.dispatchEvent(new Event("fieldrefuse-over", { bubbles: true }));
+		told = false;
+	}
+
 	/** The person changed something. */
 	let dirty = $state(false);
 	/** The value as this field last wrote or saw it; another one came from outside. */
@@ -298,6 +306,7 @@ plain number (`1234.5`). Joins the nearest Field.
 		untrack(() => {
 			if (now === known) return;
 			known = now;
+			moved();
 			dropped = false;
 			dirty = draft !== null;
 		});
@@ -363,9 +372,13 @@ plain number (`1234.5`). Joins the nearest Field.
 		own = false;
 	}
 
-	/** The reason in the line of the Field or FieldGroup, and spoken. */
+	/**
+	 * The reason in the line of the Field or FieldGroup, and spoken. It is about the text that was left, so
+	 * it `stays` until the next edit: whoever looks at the next field already still finds it.
+	 */
 	function explain(event: "fieldrefuse" | "fieldproblem", text: string, speak = true) {
-		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, detail: { reason: text, message: text } }));
+		told = true;
+		ref?.dispatchEvent(new CustomEvent(event, { bubbles: true, detail: { reason: text, message: text, stays: true } }));
 		if (speak) announce(text, { from: ref });
 	}
 
@@ -622,6 +635,7 @@ plain number (`1234.5`). Joins the nearest Field.
 				value = initial;
 				known = value ?? null;
 				draft = null;
+				moved();
 				changed = stepped = dropped = dirty = false;
 			});
 		form.addEventListener("reset", onReset);

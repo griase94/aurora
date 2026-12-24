@@ -38,6 +38,8 @@ import { createAnnounceGate } from "./timing.js";
 
 export interface FieldRefuseDetail {
   reason: string;
+  /** Leave the reason in the line until the next edit or a `fieldrefuse-over`, not for three seconds. */
+  stays?: boolean;
 }
 export type RefusableMode = "pop" | "escalate";
 export interface RefusableOptions {
