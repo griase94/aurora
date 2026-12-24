@@ -249,7 +249,7 @@ describe("FilterChips", () => {
       },
     });
     const quiet = second.container.querySelector(
-      '[data-testid="filter-chip-abgelehnt"] > span > span',
+      '[data-testid="filter-chip-abgelehnt"] > span > span:last-child',
     );
     expect(quiet, "the inactive zero chip rendered a badge").toBeTruthy();
     expect(quiet!.textContent).toBe("0");
