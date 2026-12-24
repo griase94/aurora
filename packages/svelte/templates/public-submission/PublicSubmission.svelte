@@ -235,11 +235,11 @@
 	</p>
 {/snippet}
 
-<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone. The confirmation keeps the same two columns. -->
+<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone. The confirmation keeps the first and gives the second more room, for what was sent. -->
 <div class="@container">
 	{#if received}
 		<CopyAnnouncer bind:this={announcer} />
-		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
+		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[minmax(0,34rem)_minmax(0,24rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
 			<header class="flex min-w-0 flex-col gap-stack">
 				<CircleCheck class="size-10 text-severity-success" aria-hidden="true" />
 				<div class="flex flex-col gap-stack-tight">
