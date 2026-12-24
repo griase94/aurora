@@ -1637,15 +1637,21 @@ export function analyzeComponent(
   if (coll && selects && !generic)
     add("C-COLL-1", `\`${coll.name}\` is not generic: add \`generics="T"\``);
 
-  // forms: a data-entry control submits natively. A tab list is navigation
-  // (view state), not data entry.
+  // forms: a data-entry control submits natively. A tab list, the steps of a
+  // course and a set of page links are navigation (view state), not data
+  // entry. `aria-current="date"` is a calendar's, and a calendar enters data.
   const valueish =
     (value && (value.bindable || prop("onValueChange"))) ||
     (checked && checked.bindable);
   const navigation = elements.some((e) => {
-    const r = attrNamed(e, "role");
-    const vals = r ? stringsIn(r.value).filter((v) => v.trim()) : [];
-    return vals.length > 0 && vals.every((v) => ["tablist", "tab"].includes(v));
+    const only = (attr: string, words: string[]) => {
+      const a = attrNamed(e, attr);
+      const vals = a ? stringsIn(a.value).filter((v) => v.trim()) : [];
+      return vals.length > 0 && vals.every((v) => words.includes(v));
+    };
+    return (
+      only("role", ["tablist", "tab"]) || only("aria-current", ["step", "page"])
+    );
   });
   const native = elements.filter(
     (e) =>
@@ -1659,7 +1665,7 @@ export function analyzeComponent(
   if (valueish && !navigation && !native.some(named) && !delegated)
     add(
       "C-FORM-1",
-      "a data-entry control without form participation: take `name` and render a native input (a tab list is exempt)",
+      "a data-entry control without form participation: take `name` and render a native input (a tab list and the steps of a course are exempt)",
     );
   if ((valueish || declared("name")) && declared("required")) {
     const typed = native.filter(named);

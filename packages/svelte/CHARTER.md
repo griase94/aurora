@@ -1340,8 +1340,10 @@ Form-associated custom elements (`ElementInternals`) are not used: Svelte
 components are not custom elements, and a native stand-in works in every
 browser and with progressive enhancement.
 
-Navigation and view state (the active tab of a tab list, which panel is
-open, a page link) is not data entry and takes no `name`. A choice that
+Navigation and view state (the active tab of a tab list, the current step of
+a course, which panel is open, a page link) is not data entry and takes no
+`name`. The checker knows it by its role (`tablist`, `tab`) or by
+`aria-current="step"` or `"page"`. A choice that
 filters or sorts a list is data entry: in a GET form it is what round-trips
 through the URL.
 
