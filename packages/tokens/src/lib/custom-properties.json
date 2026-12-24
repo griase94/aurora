@@ -283,6 +283,12 @@
     "--au-form-row-gap": {
       "source": "core.css"
     },
+    "--au-gated-edge": {
+      "source": "core.css"
+    },
+    "--au-gated-ground": {
+      "source": "core.css"
+    },
     "--au-glow-brand": {
       "source": "brands/default.css"
     },

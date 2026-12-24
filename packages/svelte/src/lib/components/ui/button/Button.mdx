@@ -31,8 +31,7 @@ from `md`, the height of the field and the toolbar control beside it.
 - Start the label with the verb and name the object: „Beitrag buchen“, „Mitglied löschen“.
 - Put one filled red on a screen at most, and only on the commit that destroys.
 - Let the gradient carry white: every stop of the duo clears 4.5:1 under the label.
-- Never dim a button with opacity yourself; disabled, gated and busy each have their own surface
-  (the gated one fades on purpose, see States).
+- Never dim a button with opacity yourself; disabled, gated and busy each have their own surface.
 
 ```svelte
 <Button size="cta" type="submit" loading={saving} bind:done doneLabel="Gebucht">Beitrag buchen</Button>
@@ -137,7 +136,7 @@ Bescheinigung“, stays `primary`, and a confirm stays `success`.
 (`class="[--au-button-fill:var(--x)]"`), or via the `btn-fill` class (the old
 `--button-fill`, else `--primary-strong`). Only these are recognised: a custom
 class of yours that sets the property paints the colour but keeps the
-primary's glow and pink gated ground. The property does not inherit, so an
+primary's glow. The property does not inherit, so an
 ancestor's `--au-button-fill` never reaches a plain primary; an ancestor's
 `--button-fill` reaches only the buttons migrated from `variant="fill"`.
 
@@ -171,17 +170,18 @@ Three ways of not acting, three surfaces, each with words:
 - **Disabled** (not possible): a filled act turns to the neutral `--c-off` slab, a
   bordered one gives its ground back and keeps a hairline, both with `ink-500` and out of
   the tab order. Use it only when nothing the person can do will change it.
-- **Gated** (not yet): the act stays recognisable but quieter: the primary and a `fill` act fade their
-  fill to 70 % behind the white label, success turns to the secondary fill
-  with an ink-500 label, critical fades its red to 50 % behind the white
-  label, a bordered or ghost button keeps its ground with an ink-500 label
-  (own colour, quieter). No glow, hover or press, and never a faded whole
-  button, so the focus ring keeps full strength. It is focusable and
-  announced (`aria-disabled`, `data-gate`); the click runs your handler and
-  refuses the default action. In Light the white label measures 3.0 to 3.4:1
-  on the faded fills and 2.3:1 on the faded critical, which only an inactive
-  control may (WCAG 1.4.3), so the GateReason beside it (under it on a
-  phone) is not optional: it says what is missing at full contrast.
+- **Gated** (not yet): a filled act waits in a hint of its own colour, a pale
+  ground and a label in that colour: the primary, `critical`, `success` and a
+  fill of your own by the same recipe. The label keeps at least 5.5:1 in Light
+  and Dark, and the one solid button of a view is the one that can be pressed.
+  A bordered or ghost button keeps its ground with an ink-500 label. No glow,
+  hover or press, and never a faded whole button, so the focus ring keeps full
+  strength. It is focusable and announced (`aria-disabled`, `data-gate`); the
+  click runs your handler and refuses the default action. The GateReason beside
+  it (under it on a phone) is not optional: it says what is missing.
+  `data-aurora-gated="outline"`, on the root or a part of the page, draws a
+  dashed edge instead of the ground. The upload field's drop zone is dashed
+  too, so pick one of the two for a form that has one.
 - **Busy** (running): keeps its colour, its width (measured as it starts) and
   its focus: it is `aria-busy` and `aria-disabled`, never natively disabled,
   and refuses a second press. The spinner pulses instead of spinning under
@@ -195,6 +195,10 @@ Three ways of not acting, three surfaces, each with words:
 politely, and never disables the button.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+A button that waits, in both looks. Fill the field and it wakes up:
+
+<Canvas of={Stories.Waiting} sourceState="none" withToolbar={false} />
 
 Every look in every state:
 

@@ -70,7 +70,12 @@ import {
 // The pair table itself lives in helpers/aurora-contrast-pairs.ts, because
 // Foundations/Color in the Kit-Handbuch shows the same pairs to a human and
 // must not re-type a guarded number. This file still owns the GATES.
-import { build, PRESS_MIX, WCAG_MIN } from "./helpers/aurora-contrast-pairs";
+import {
+  build,
+  PRESS_MIX,
+  WAITING,
+  WCAG_MIN,
+} from "./helpers/aurora-contrast-pairs";
 
 // ── Gates ─────────────────────────────────────────────────────────────────
 
@@ -139,6 +144,21 @@ it("the pressed pairs measure the steps button.css paints", () => {
     "critical",
     "success",
   ]);
+});
+
+it("the waiting looks the pairs measure are the ones button.css draws", () => {
+  const css = readStripped(
+    join(REPO, "packages/svelte/src/lib/components/ui/button/button.css"),
+  );
+  const drawn = (name: string, into: string) => {
+    const mix = String.raw`color-mix\(in oklab, var\(--_act\) (\d+)%, var\(--${into}\)\)`;
+    const m = new RegExp(
+      String.raw`${name}: light-dark\(\s*${mix},\s*${mix}\s*\);`,
+    ).exec(css);
+    return m && [Number(m[1]), Number(m[2])];
+  };
+  expect(drawn("--_gate-tint", "card")).toEqual([...WAITING.ground]);
+  expect(drawn("--gate-ink", "ink-900")).toEqual([...WAITING.ink]);
 });
 
 describe("Flächen-Leiter", () => {

@@ -1556,6 +1556,29 @@
     --au-readonly-lock: 1;
   }
 
+  /* Look axis gated, outside every scope of it and on the outermost one: the
+     tint preset. A custom scope sets what it wants on top; further in,
+     the nearest scope's values inherit. */
+  :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-gated] *)),
+  :where([data-aurora-gated]):where(:not([data-aurora-gated] *)) {
+    /* gated: the share of the pale ground a filled button waits on */
+    --au-gated-ground: 100%;
+    /* gated: the share of the dashed edge a filled button waits with */
+    --au-gated-edge: 0%;
+  }
+
+  /* Look axis gated, outline: the values this scope restates. */
+  :where([data-aurora-gated="outline"]) {
+    --au-gated-ground: 0%;
+    --au-gated-edge: 100%;
+  }
+
+  /* Look axis gated, tint: the values this scope restates. */
+  :where([data-aurora-gated="tint"]) {
+    --au-gated-ground: 100%;
+    --au-gated-edge: 0%;
+  }
+
   /* The sizes a density restates, outside every density scope: the
      comfortable values. Inside one, the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(

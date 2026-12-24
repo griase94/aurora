@@ -20,6 +20,7 @@
 	import Stage from "$kit/handbuch/Stage.svelte";
 	import VariantMatrix from "$kit/handbuch/VariantMatrix.svelte";
 	import DoneDemo from "./Button.done-demo.svelte";
+	import WaitingDemo from "./Button.waiting-demo.svelte";
 	import Plus from "@lucide/svelte/icons/plus";
 	import Check from "@lucide/svelte/icons/check";
 	import X from "@lucide/svelte/icons/x";
@@ -256,7 +257,7 @@
 </Story>
 
 <!-- Every state with words, not colour alone: disabled is the quiet slab
-     (a secondary keeps a hairline), gated fades the act (gated M) and names its reason, busy
+     (a secondary keeps a hairline), gated waits in a hint of its colour and names its reason, busy
      keeps its colour and width and shows the spinner, done says what happened. -->
 <Story name="States" exportName="States" tags={["visual"]}>
 	{#snippet template()}
@@ -330,6 +331,18 @@
 				</div>
 			{/snippet}
 		</VariantMatrix>
+	{/snippet}
+</Story>
+
+<!-- A button that waits, in both looks, where it is met: fill the field and it
+     wakes up. Three acts and a fill of the caller's wait by one recipe. -->
+<Story name="Waiting" exportName="Waiting">
+	{#snippet template()}
+		<div class="grid max-w-4xl gap-6 md:grid-cols-2">
+			{#each ["tint", "outline"] as const as look (look)}
+				<WaitingDemo {look} />
+			{/each}
+		</div>
 	{/snippet}
 </Story>
 

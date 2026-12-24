@@ -330,6 +330,20 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     { plain: "0", boxed: "1" },
     "readonly: 1 draws the lock at the inline end of a read-only field, 0 leaves it out",
   ),
+  knob(
+    "gated",
+    "au-gated-ground",
+    "percentage",
+    { outline: "0%", tint: "100%" },
+    "gated: the share of the pale ground a filled button waits on",
+  ),
+  knob(
+    "gated",
+    "au-gated-edge",
+    "percentage",
+    { outline: "100%", tint: "0%" },
+    "gated: the share of the dashed edge a filled button waits with",
+  ),
   core(
     "Edges",
     "au-edge-rule",

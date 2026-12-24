@@ -144,6 +144,52 @@ const PRESS_LC: Record<string, [number, number]> = {
   "link-critical, on popover": [70, 47],
 };
 
+/**
+ * A filled button while it waits (button.css, "Gated"): the shares of the
+ * act's colour in the card (its ground) and in ink-900 (its label), as
+ * [Light, Dark]. Held equal to button.css by the contrast test.
+ */
+export const WAITING = { ground: [14, 26], ink: [78, 45] } as const;
+
+/** The measured APCA ratchet of a waiting label, [Light, Dark]. */
+const WAITING_LC: Record<string, [number, number]> = {
+  "primary, on its tint": [69, 58],
+  "success, on its tint": [72, 56],
+  "critical, on its tint": [69, 58],
+  "primary, dashed on card": [82, 61],
+  "success, dashed on card": [85, 59],
+  "critical, dashed on card": [81, 61],
+  "primary, dashed on muted": [75, 60],
+  "success, dashed on muted": [78, 58],
+  "critical, dashed on muted": [74, 60],
+  "primary, dashed on popover": [82, 60],
+  "success, dashed on popover": [85, 57],
+  "critical, dashed on popover": [81, 60],
+};
+
+function waitingPairs(): Array<(m: Tokens) => Pair> {
+  const acts = {
+    primary: "--primary-strong",
+    success: "--cta-success",
+    critical: "--sev-critical",
+  };
+  return Object.entries(acts).flatMap(([look, act]) =>
+    ["", "--card", "--muted", "--popover"].map((surface) => (m: Tokens) => {
+      const i = hexToOklch(px("--card", m)).L < 0.5 ? 1 : 0;
+      const on = surface ? `dashed on ${surface.slice(2)}` : "on its tint";
+      return {
+        name: `waiting ${look} button, ${on}`,
+        fg: mixOklab(px(act, m), WAITING.ink[i], px("--ink-900", m)),
+        bg: surface
+          ? px(surface, m)
+          : mixOklab(px(act, m), WAITING.ground[i], px("--card", m)),
+        role: "body",
+        lcPin: WAITING_LC[`${look}, ${on}`]!,
+      };
+    }),
+  );
+}
+
 type Press = {
   look: string;
   from: string;
@@ -1075,6 +1121,8 @@ export const PAIRS: Array<(m: Tokens) => Pair> = [
   }),
   // ── Every Button look while held (the primary has a press of its own) ──
   ...PRESSED.map(pressPair),
+  // ── A filled button that waits: on its tint, and as a dashed outline ──
+  ...waitingPairs(),
   ...avatarPairs(),
 ];
 

@@ -10,27 +10,19 @@
 /* ── Gated ───────────────────────────────────────────────────
    A commit that waits for something: focusable and announced
    (aria-disabled, data-gate), its reason beside it (GateReason, the gate
-   line). The chosen look keeps each act recognisable while it
-   waits, as it did before the gate grammar:
-     primary   --primary-strong at 70 % behind the white label
-     success   the secondary fill, an ink-500 label, a hairline ring
-     critical  the red at 50 % behind the white label (the typed confirm)
-   Critical fades its ground, never the whole button: opacity would fade the
-   focus ring with it (2.4:1 in Light, under the 3:1 a focus indicator
-   needs), and Light renders the same pixels either way.
-   Light labels on the faded fills: 3.43:1 (primary), 3.00 to 3.28:1
-   (the reference app's booking fills on `fill`), 2.29:1 (critical); Dark:
-   past 7.8:1, critical 9.6:1.
-   That holds only because a gated button is an inactive control
-   (aria-disabled), which WCAG 1.4.3 exempts; the reason beside it carries
-   the words at full contrast, so never drop the GateReason or
-   aria-describedby. The variants the list above names no look for
-   take "Own colour, quieter": a `fill` act
-   fades its own fill to 70 % like the primary, a bordered or ghost button
-   keeps its ground and its label drops to ink-500 like success's.
-   Every variant waits the same way: no glow, no hover, no press, the
-   default cursor, full opacity. Each look is three tokens on the variant
-   (--gate-ground, --gate-ink, --gate-edge), so the pick is this block.
+   line). Every filled look waits in a hint of its own colour, one recipe for
+   all of them: a pale ground and a label in that colour, at least 5.5:1 in
+   Light and Dark. So the label can be read while it waits, and the one solid
+   button of a view is the one that can be pressed. `--_act` is that colour,
+   the caller's own on a `fill` act.
+   `data-aurora-gated="outline"` takes the ground away and draws a dashed edge
+   instead: its two knobs are the shares of ground and edge.
+   A bordered or ghost button keeps its ground, and its label drops to ink-500.
+   Every look waits the same way: no glow, no hover, no press, the default
+   cursor, full opacity (fading the button would fade its focus ring). Each is
+   four tokens on the look (--gate-ground, --gate-ink, --gate-edge and the
+   edge's style, --gate-line), so another look is this block.
+   A gated button never goes without its GateReason or aria-describedby.
    `.btn-gated` is the same look for the deprecated BLOCKED_CTA class
    (blocked-cta-class.ts). */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
@@ -49,6 +41,7 @@
     background-color: var(--gate-ground);
     color: var(--gate-ink);
     border-color: var(--gate-edge);
+    border-style: var(--gate-line, solid);
     opacity: 1;
     box-shadow: none;
     filter: none;
@@ -86,19 +79,30 @@
 }
 @layer aurora.components {
   [data-button-size][data-look="primary"] {
-    --gate-ground: color-mix(in oklab, var(--primary-strong) 70%, transparent);
-    --gate-ink: var(--primary-foreground);
-    --gate-edge: transparent;
+    --_act: var(--au-button-fill, var(--primary-strong));
   }
   [data-button-size][data-look="success"] {
-    --gate-ground: var(--secondary);
-    --gate-ink: var(--ink-500);
-    --gate-edge: var(--border);
+    --_act: var(--cta-success);
   }
   [data-button-size][data-look="critical"] {
-    --gate-ground: color-mix(in oklab, var(--sev-critical) 50%, transparent);
-    --gate-ink: var(--sev-critical-foreground);
-    --gate-edge: transparent;
+    --_act: var(--sev-critical);
+  }
+  [data-button-size]:is([data-look="primary"], [data-look="success"], [data-look="critical"]) {
+    --_gate-tint: light-dark(
+      color-mix(in oklab, var(--_act) 14%, var(--card)),
+      color-mix(in oklab, var(--_act) 26%, var(--card))
+    );
+    --_gate-dash: light-dark(
+      color-mix(in oklab, var(--_act) 45%, var(--card)),
+      color-mix(in oklab, var(--_act) 60%, var(--card))
+    );
+    --gate-ground: color-mix(in srgb, var(--_gate-tint) var(--au-gated-ground, 100%), transparent);
+    --gate-ink: light-dark(
+      color-mix(in oklab, var(--_act) 78%, var(--ink-900)),
+      color-mix(in oklab, var(--_act) 45%, var(--ink-900))
+    );
+    --gate-edge: color-mix(in srgb, var(--_gate-dash) var(--au-gated-edge, 0%), transparent);
+    --gate-line: dashed;
   }
   /* buttonVariants({ variant: "fill" }): the old knob, else the strong pink. */
   .btn-fill {
@@ -122,14 +126,7 @@
       filter: brightness(0.95);
     }
   }
-  /* Own colour, quieter: a primary with its own `--au-button-fill` (the old
-     `fill`, BookingButton) fades that fill like the primary fades its own. */
-  [data-button-size][data-look="primary"]:is([style*="--au-button-fill"], [class*="--au-button-fill:"], .btn-fill) {
-    --gate-ground: color-mix(in oklab, var(--au-button-fill, var(--primary-strong)) 70%, transparent);
-    --gate-ink: var(--primary-foreground);
-    --gate-edge: transparent;
-  }
-  /* ... and a bordered or ghost button keeps its ground, with ink-500. */
+  /* A bordered or ghost button keeps its ground, with ink-500. */
   [data-button-size][data-look="secondary"] {
     --gate-ground: var(--au-button-secondary-ground);
     --gate-edge: var(--au-button-edge);
