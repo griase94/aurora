@@ -245,7 +245,7 @@
 							><span data-slot="bar-list-value" class="amount"
 								><bdi>{#if amount && !r.missing}{@render amount(r.item, stateOf(r))}{:else}{@render figure(r.value)}{/if}</bdi></span
 							>{#if r.detail}<span data-slot="bar-list-detail" class="detail text-meta"
-									><span class="sr-only">, </span><bdi>{r.detail}</bdi></span
+									><span class="sr-only">{", "}</span><bdi>{r.detail}</bdi></span
 								>{/if}</span
 						>
 					</li>
