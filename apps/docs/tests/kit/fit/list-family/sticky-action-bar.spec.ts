@@ -105,23 +105,38 @@ test.describe("staticFrom at a container width", () => {
   }
 });
 
-/** Where the bar, the navigation and the page's content stand, in window px. */
-async function inShell(page: Page, width: number, args: string) {
+/**
+ * Where the bar, the navigation and the page's content stand in the window, as
+ * distances from its start edge: the left one, or the right one in RTL.
+ */
+async function inShell(
+  page: Page,
+  width: number,
+  args: string,
+  dir: "ltr" | "rtl" = "ltr",
+) {
   await page.setViewportSize({ width, height: 700 });
+  // The bar's box is read once; the sidebar's width must not be under way.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const story = "components-page-frames-stickyactionbar--in-app-shell";
   await page.goto(`${storyUrl(story)}&args=${args}`);
+  await page.evaluate((value) => (document.documentElement.dir = value), dir);
   await page.locator('[data-slot="app-shell"][data-measured]').waitFor();
   return page.evaluate(() => {
+    const rtl = getComputedStyle(document.documentElement).direction === "rtl";
     const el = (sel: string) => document.querySelector<HTMLElement>(sel);
-    const box = (sel: string) => el(sel)?.getBoundingClientRect();
+    /** An element's start and end, from the window's start edge. */
+    const span = (e: Element) => {
+      const { left, right, bottom } = e.getBoundingClientRect();
+      return rtl
+        ? { start: innerWidth - right, end: innerWidth - left, bottom }
+        : { start: left, end: right, bottom };
+    };
     const panel = el('[data-slot="app-shell-nav-panel"]');
     const docked = !!panel?.checkVisibility();
-    const bar = box('[data-slot="sticky-action-bar"]')!;
-    const style = getComputedStyle(el('[data-slot="sticky-action-bar"]')!);
-    const buttons = document.querySelectorAll(
-      '[data-slot="sticky-action-bar"] [data-slot="button"]',
-    );
-    const content = box('[data-testid="shell-content"]')!;
+    const bar = el('[data-slot="sticky-action-bar"]')!;
+    const style = getComputedStyle(bar);
+    const buttons = bar.querySelectorAll('[data-slot="button"]');
     // Every link of the panel on the screen, by what lies on top at its centre.
     const links = [...(panel?.querySelectorAll("a[href]") ?? [])].filter(
       (a) =>
@@ -135,38 +150,70 @@ async function inShell(page: Page, width: number, args: string) {
       })
       .map((a) => a.textContent!.trim());
     return {
+      nav: el('[data-slot="app-shell"]')!.dataset.navigation,
       docked,
       links: links.length,
       covered,
-      navEnd: docked ? panel!.getBoundingClientRect().right : 0,
-      bar: { left: bar.left, right: bar.right, bottom: bar.bottom },
+      navEnd: docked ? span(panel!).end : 0,
+      position: style.position,
+      bar: span(bar),
       padding: [style.paddingLeft, style.paddingRight],
-      actionsEnd: buttons[buttons.length - 1]!.getBoundingClientRect().right,
-      contentEnd: content.right,
+      actionsEnd: span(buttons[buttons.length - 1]!).end,
+      contentEnd: span(el('[data-testid="shell-content"]')!).end,
       window: { width: innerWidth, height: innerHeight },
     };
   });
 }
 
+/** Pinned until its page is 60rem wide, then a row of that page. */
+const STATIC = "desktop:static;staticFrom:60rem";
+/** The sidebar already from 64rem, and the same folded to a rail. */
+const OPEN = "sidebarFrom:lg";
+const FOLDED = `${OPEN};collapsed:!true`;
+
 test.describe("in an app shell", () => {
-  for (const [width, desktop, docked] of [
-    [390, "inset", false],
-    [700, "hidden", true],
-    [700, "inset", true],
-    [820, "inset", true],
-    [1280, "inset", true],
+  for (const [width, args, nav, dir] of [
+    [390, "desktop:inset", "bottom"],
+    [700, "desktop:hidden", "rail"],
+    [700, "desktop:inset", "rail"],
+    [820, "desktop:inset", "rail"],
+    [1280, "desktop:inset", "sidebar"],
+    [1280, "desktop:inset;collapsed:!true", "rail"],
+    [768, STATIC, "rail"],
+    [820, STATIC, "rail"],
+    [1024, STATIC, "rail"],
+    [1024, `${STATIC};${OPEN}`, "sidebar"],
+    [1024, `${STATIC};${FOLDED}`, "rail"],
+    [768, STATIC, "rail", "rtl"],
+    [820, STATIC, "rail", "rtl"],
+    [1024, `${STATIC};${OPEN}`, "sidebar", "rtl"],
+    [1024, `${STATIC};${FOLDED}`, "rail", "rtl"],
   ] as const)
-    test(`${width}, ${desktop}: beside the navigation, its last action on the page's column`, async ({
+    test(`${width}, ${args}${dir ? `, ${dir}` : ""}: beside the ${nav === "bottom" ? "window's edge" : nav}, its last action on the page's column`, async ({
       page,
     }) => {
-      const s = await inShell(page, width, `desktop:${desktop}`);
+      const s = await inShell(page, width, args, dir);
+      const docked = nav !== "bottom";
+      expect(s.nav).toBe(nav);
+      expect(s.position, "pinned").toBe("fixed");
       expect(s.docked, "the rail or the sidebar shows").toBe(docked);
       if (docked) expect(s.links, "the panel holds links").toBeGreaterThan(4);
       expect(s.covered, "links under the bar").toEqual([]);
-      expect(s.bar.left).toBeCloseTo(s.navEnd, 0);
+      expect(s.bar.start).toBeCloseTo(s.navEnd, 0);
+      expect(s.bar.end).toBeCloseTo(s.window.width, 0);
       expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
       if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height, 0);
     });
+
+  test("1440 and a page of 60rem: a row of the page, no longer pinned", async ({
+    page,
+  }) => {
+    const s = await inShell(page, 1440, STATIC);
+    expect(s.position).toBe("static");
+    expect(s.padding).toEqual(["0px", "0px"]);
+    expect(s.covered, "links under the bar").toEqual([]);
+    expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+  });
 
   // Narrower than the page's cap, so the column ends where the page ends.
   test("1100 with the links in the top bar: no room for a sidebar", async ({
@@ -174,7 +221,7 @@ test.describe("in an app shell", () => {
   }) => {
     const s = await inShell(page, 1100, "desktop:inset;navigation:top");
     expect(s.docked).toBe(false);
-    expect(s.bar.left).toBe(0);
+    expect(s.bar.start).toBe(0);
     expect(s.padding[0]).toBe(s.padding[1]);
     expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
   });
