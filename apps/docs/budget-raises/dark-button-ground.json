@@ -1,7 +1,0 @@
-{
-  "why": "A neutral button reads its ground, hover and pressed ground from tokens of its own, and a disabled one gives the ground back; a row and a selection bar carry that Button. Measured: entity-row 19279 B over 19206 B, selection-bar 19322 B over 19275 B; each raise is the measured size plus 5 %.",
-  "entries": {
-    "entity-row": 1037,
-    "selection-bar": 1014
-  }
-}
