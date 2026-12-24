@@ -187,8 +187,9 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
   heading. The pack writes the notes into the upgrading skill's `known-changes.md` under the
   release that contains them; `tests/unit/upgrade-notes.test.ts` checks every note.
 - **Look entry** (any change of a component's markup, classes, styles, defaults or tokens): a
-  note ends with an `aurora-entry` block that says what the look was and is and how an app keeps
-  the old one, or why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
+  note (your own, or the one of the same part that no release has yet) ends with an
+  `aurora-entry` block that says what the look was and is and how an app keeps the old one, or
+  why it is the same. `node scripts/ci/look-check.mjs`, run after the commit,
   names the components that need one and prints the block to fill in; CI's `static` job is red without it.
 
 ## Rules
@@ -257,9 +258,11 @@ Four pieces of shared tooling; a change adds a file to each, never a framework.
 
 ## Machine limits and cleanup
 
-- Run only the tests your change touches; the PR's CI runs the rest. Vitest uses at most two
-  workers; Playwright at most two workers. The build and test scripts queue for a share of the
-  machine (`scripts/slot.mjs`); do not start several suites side by side.
+- Run only the tests your change touches while you work, and the whole unit lane
+  (`pnpm test:fast`) once before a push: some of its guards read every file of the repository.
+  The PR's CI runs the browser suites. Playwright uses at most two workers. The build and test
+  scripts queue for a share of the machine (`scripts/slot.mjs`); do not start several suites side
+  by side.
 - No mutation testing or fuzzing in parallel with other work.
 - Reuse a running dev server for the same checkout; stop the ones you start by port:
   `lsof -ti tcp:<port> -sTCP:LISTEN | xargs kill`. Never `pkill node`.
