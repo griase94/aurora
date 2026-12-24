@@ -171,11 +171,12 @@ test.describe("with a finger", () => {
   test("a tap on the page behind closes a dialog that still rises, one where it comes to rest does not", async ({
     page,
   }) => {
-    await open(page, CONFIRM, "no-preference");
+    // Not the question, which no press outside ever closes.
+    await open(page, DIALOG, "no-preference");
     await page.addStyleTag({
       content: `${SURFACE} { transition-duration: 20s !important }`,
     });
-    await page.getByRole("button", { name: "Delete invoice…" }).tap();
+    await page.getByRole("button", { name: "Create customer" }).tap();
     const surface = page.locator(SURFACE);
     await surface.waitFor({ state: "attached" });
     const left = await holdRise(page, 9, 40);
