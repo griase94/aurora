@@ -473,10 +473,10 @@ default.
 
 | Knob | classic, Light / Dark | pop, Light / Dark | What it is |
 | --- | --- | --- | --- |
-| `--au-tones-critical-8` | `#dc2626` / `#fe135f` | `#e11d48` / `#f43f5e` | the tone the critical tint, edge and tile are drawn from |
+| `--au-tones-critical-8` | `#dc2626` / `#fe135f` | `#e11d48` / `#f43f5e` | the tone the critical tint and tile are drawn from, in Light the edge too |
 | `--au-tones-critical-9` | `#dc2626` / `#d32f2f` | `#d90d14` | the fill behind white |
 | `--au-tones-critical-10` | `#b91c1c` / `#be2a2a` | `#b90a10` / `#c20b11` | the fill under a pointer |
-| `--au-tones-critical-11` | `#b91c1c` / `#ff7777` | `#be123c` / `#ff7682` | text |
+| `--au-tones-critical-11` | `#b91c1c` / `#ff7777` | `#be123c` / `#ff7682` | text; in Dark the edge is drawn from it |
 | `--au-tones-critical-mark` | `#dc2626` / `#ff7777` | `#e11d48` / `#f43f5e` | the mark: a dot, an icon |
 | `--au-tones-warn-9` | `#f59e0b` | `#fdb913` | the fill, and the tone the tint, edge and tile are drawn from |
 | `--au-tones-warn-10` | `#ba7c16` | `#b57209` | the mark in Light; Dark takes the fill |
@@ -618,8 +618,8 @@ is a chosen pill like the others. The size of a pill is the same in both looks.
 
 **Why the tint has a ring.** The tint stands about 1.1 to 1.2:1 off the card. The
 ring holds 3:1 in every brand, so the state is a shape as well as a colour. The
-label is the brand's ink, and in a brand that is nearly grey the strongest ink:
-a chosen label is never paler than the ones beside it.
+label is `--au-selected-text`: the brand's ink, or the strongest ink where a
+generated brand's own is nearly grey.
 
 **What stays in both looks.** The chosen All of a list that nothing narrows is an
 ink ring, as wide as the ring of a chosen filter under `tint` and no louder than

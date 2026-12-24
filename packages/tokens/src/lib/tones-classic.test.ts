@@ -166,3 +166,21 @@ it.each(Object.keys(BRANDS))(
     );
   },
 );
+
+it.each(["classic", "pop"] as const)(
+  "%s: on a Dark card the critical edge is as firm as the calm tones' edges",
+  (tones) => {
+    const maps = brandTokenMaps({}, TOKENS, { tones });
+    const light = (name: string) => {
+      const c = resolveColor(`var(--${name})`, maps.dark, "dark");
+      const [r, g, b] = [c.r, c.g, c.b].map((v) =>
+        v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+      ) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+    };
+    const firm = (tone: string) =>
+      light(`au-${tone}-edge`) / light("au-surface-raised");
+    expect(firm("critical")).toBeGreaterThanOrEqual(2.1);
+    expect(firm("info")).toBeGreaterThanOrEqual(2.1);
+  },
+);

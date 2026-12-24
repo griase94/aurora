@@ -547,7 +547,7 @@
       }
     },
     "au-tones-critical-8": {
-      "$description": "tones: critical, the tone its tint, edge and tile are drawn from; cooler than the fill in Dark, where a share of that turns brown",
+      "$description": "tones: critical, the tone its tint and tile are drawn from, and in Light its edge; cooler than the fill in Dark, where a share of that turns brown",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -604,7 +604,7 @@
       }
     },
     "au-tones-critical-11": {
-      "$description": "tones: critical, text",
+      "$description": "tones: critical, text, and in Dark the source of the edge",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -1694,7 +1694,7 @@
       }
     },
     "au-critical-edge": {
-      "$description": "edge of a critical surface; Dark mixes a larger share of the mark, so it is as firm as the other tones",
+      "$description": "edge of a critical surface; Dark mixes a larger share, and of the text's lighter red, so it is as firm as the other tones",
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -1706,7 +1706,7 @@
         "org.aurora": {
           "owner": "core",
           "css": {
-            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-edge), var(--au-surface-raised)), color-mix(in var(--au-tones-mix), var(--au-critical-mark) 46%, var(--au-surface-raised)))"
+            "light": "light-dark(color-mix(in var(--au-tones-mix), var(--au-ref-critical-8) var(--au-tones-critical-edge), var(--au-surface-raised)), color-mix(in var(--au-tones-mix), var(--au-critical-text) 46%, var(--au-surface-raised)))"
           },
           "deprecatedAliases": ["--sev-critical-edge"],
           "deprecatedAliasesNote": "@deprecated Use the --au-* token it resolves to."
@@ -4758,8 +4758,8 @@
         },
         "--au-pill-on-ring-hover": {
           "type": "shadow",
-          "description": "ring of a chosen pill under a pointer: the chosen ink, so its ground and its contrast stay",
-          "light": "inset 0 0 0 var(--au-chosen-ring) color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-text))"
+          "description": "ring of a chosen pill under a pointer: a pixel firmer, in the chosen ink; its ground and its contrast stay",
+          "light": "inset 0 0 0 calc(var(--au-chosen-ring) + 1px) color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-text))"
         },
         "--au-pill-on-ring-press": {
           "type": "shadow",

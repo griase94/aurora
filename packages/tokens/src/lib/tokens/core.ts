@@ -425,7 +425,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "tones",
     "au-tones-critical-8",
     { classic: ["#dc2626", "#fe135f"], pop: ["#e11d48", "#f43f5e"] },
-    "tones: critical, the tone its tint, edge and tile are drawn from; cooler than the fill in Dark, where a share of that turns brown",
+    "tones: critical, the tone its tint and tile are drawn from, and in Light its edge; cooler than the fill in Dark, where a share of that turns brown",
   ),
   toneKnob(
     "tones",
@@ -443,7 +443,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
     "tones",
     "au-tones-critical-11",
     { classic: ["#b91c1c", "#ff7777"], pop: ["#be123c", "#ff7682"] },
-    "tones: critical, text",
+    "tones: critical, text, and in Dark the source of the edge",
   ),
   toneKnob(
     "tones",
@@ -1014,8 +1014,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Pill",
     "au-pill-on-ring-hover",
-    "inset 0 0 0 var(--au-chosen-ring) color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-text))",
-    "ring of a chosen pill under a pointer: the chosen ink, so its ground and its contrast stay",
+    "inset 0 0 0 calc(var(--au-chosen-ring) + 1px) color-mix(in srgb, transparent var(--au-chosen-fill), var(--au-selected-text))",
+    "ring of a chosen pill under a pointer: a pixel firmer, in the chosen ink; its ground and its contrast stay",
     { type: "shadow" },
   ),
   core(
@@ -1129,8 +1129,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-edge",
-    statusEdge("critical", "au-ref-critical-8", "46%", "au-critical-mark"),
-    "edge of a critical surface; Dark mixes a larger share of the mark, so it is as firm as the other tones",
+    statusEdge("critical", "au-ref-critical-8", "46%", "au-critical-text"),
+    "edge of a critical surface; Dark mixes a larger share, and of the text's lighter red, so it is as firm as the other tones",
     { aliases: ["sev-critical-edge"] },
   ),
   core(

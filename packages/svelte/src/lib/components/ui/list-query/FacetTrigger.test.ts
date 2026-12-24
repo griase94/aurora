@@ -53,7 +53,8 @@ describe("FacetTrigger", () => {
     const capsule = container.querySelector('[data-tone="b"] > span')!.className;
     for (const part of [
       "_var(--au-chosen-fill),var(--au-selected-tint))]",
-      "_var(--au-chosen-fill),var(--au-selected-text))]",
+      "text-(--au-selected-text)",
+      "hover:shadow-(--au-pill-on-ring-hover)",
       "shadow-(--au-pill-on-ring)",
     ])
       expect(capsule).toContain(part);

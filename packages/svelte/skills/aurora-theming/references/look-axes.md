@@ -129,10 +129,10 @@ by the outline alone sets `strong` on its root.
 
 | Knob                             | What it is                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `--au-tones-critical-8`          | the tone the critical tint, edge and tile are drawn from                                    |
+| `--au-tones-critical-8`          | the tone the critical tint and tile are drawn from, in Light the edge too                   |
 | `--au-tones-critical-9`          | the critical fill, behind white                                                             |
 | `--au-tones-critical-10`         | the critical fill under a pointer                                                           |
-| `--au-tones-critical-11`         | critical text                                                                               |
+| `--au-tones-critical-11`         | critical text; in Dark the edge is drawn from it                                            |
 | `--au-tones-critical-mark`       | the critical mark: a dot, an icon                                                           |
 | `--au-tones-warn-9`              | the warn fill, and the tone its tint, edge and tile are drawn from                          |
 | `--au-tones-warn-10`             | the warn mark in Light; Dark takes the fill                                                 |

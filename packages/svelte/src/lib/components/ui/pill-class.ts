@@ -128,13 +128,14 @@ export const PILL_ON =
  * A filter that is set and says its value in the pill (a filter trigger in tone
  * `b`): the brand tint with its own soft edge, one step quieter than the fill of
  * a chosen pill beside it. Under `tint` there is no fill to step back from, so
- * it wears a chosen pill's ground, ink and ring: one state, one look.
+ * it wears a chosen pill's ground and ring: one state, one look.
  */
 export const PILL_SET =
   "bg-[color-mix(in_srgb,var(--au-primary-tint)_var(--au-chosen-fill),var(--au-selected-tint))] " +
-  "text-[color-mix(in_srgb,var(--au-primary-on-tint)_var(--au-chosen-fill),var(--au-selected-text))] " +
+  "text-(--au-selected-text) " +
   // Two rings, one of them always clear: the soft edge beside a filled pill, a
-  // chosen pill's own ring under `tint`.
+  // chosen pill's own ring under `tint`. The same two answer a pointer: the
+  // tint goes a step deeper, or the ring gets firmer.
   "inset-ring inset-ring-[color-mix(in_srgb,var(--au-primary-edge)_var(--au-chosen-fill),transparent)] " +
   "shadow-(--au-pill-on-ring) hover:shadow-(--au-pill-on-ring-hover) " +
   "hover:bg-[color-mix(in_srgb,var(--au-primary-tint-hover)_var(--au-chosen-fill),var(--au-selected-tint))]";

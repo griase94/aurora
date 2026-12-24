@@ -63,6 +63,16 @@ describe("chosen: fill, the default", () => {
 });
 
 describe("chosen: tint", () => {
+  // The edge and the chosen ink are one colour in most brands, so a ring that
+  // only changes its colour does not answer a pointer there.
+  it("a pointer makes the ring firmer, not only another colour", () => {
+    const { light } = maps({}, "tint");
+    expect(light["--au-pill-on-ring"]).toContain("0 var(--au-chosen-ring) ");
+    expect(light["--au-pill-on-ring-hover"]).toContain(
+      "0 calc(var(--au-chosen-ring) + 1px) ",
+    );
+  });
+
   it.each(Object.keys(BRANDS))("%s: text holds 4.5:1, the ring 3:1", (id) => {
     const failing = MODES.flatMap((mode) => {
       const tokens = maps(BRANDS[id]!, "tint")[mode];
