@@ -215,8 +215,10 @@ export function checksFor({
 export function runAll(checks, run, say = () => {}) {
   /** @type {Result[]} */
   const results = [];
+  /** @type {boolean} */
   let built = true;
   for (const check of checks) {
+    /** @type {string | undefined} */
     const blocked =
       check.blocked ??
       (check.browser && !built ? "the Handbook did not build" : undefined);
