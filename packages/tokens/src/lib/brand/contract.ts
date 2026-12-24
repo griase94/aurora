@@ -79,11 +79,14 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   ),
   ...text("au-primary-text", ...SURFACES),
   ...text("au-primary-on-tint", "au-primary-tint", "au-primary-tint-hover"),
-  // Ink on a selected option: OptionGrid's checked card is the primary tint
-  // with its sub-label in ink-3 (ink-2 for the label beside it).
+  // Ink on a brand-toned surface and on a chosen one: a checked option card is
+  // the chosen tint with its sub-label in ink-3 (ink-2 for the label beside
+  // it), and a chosen tab, page or quick pick writes the chosen ink on it.
   ...["au-ink-2", "au-ink-3"].flatMap((ink) =>
-    text(ink, "au-primary-tint", "au-primary-tint-hover"),
+    text(ink, "au-primary-tint", "au-primary-tint-hover", "au-selected-tint"),
   ),
+  ...text("au-selected-text", "au-selected-tint"),
+  ...ui("au-selected-edge", "au-surface-raised", "au-selected-tint"),
   ...text("au-pill-count-on-ink", "au-pill-count-on"),
   ...text("au-selection", "au-surface-raised"),
 
@@ -99,6 +102,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     "au-shell-ground",
     "au-primary-tint",
     "au-primary-tint-hover",
+    "au-selected-tint",
   ),
 
   // Edges that are a control's only boundary, on the card and on the page

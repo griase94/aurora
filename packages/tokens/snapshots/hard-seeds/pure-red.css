@@ -35,6 +35,7 @@
   --au-primary-partner: #ec0000;
   --au-primary-tint-source: #ff271c;
   --au-primary-mix-source: #ff0000;
+  --au-selected-tint-source: var(--au-primary-tint-source);
   --au-focus-ring: var(--au-primary-text);
   --au-selection: #8a6000;
   --au-gradient-brand: linear-gradient(92deg, #ff0000, #b85c00 55%, #b27e00);
