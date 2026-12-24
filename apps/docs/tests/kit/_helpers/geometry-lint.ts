@@ -276,10 +276,13 @@ export const lintGeometry = async ({
     };
     seen.set(key, finding);
   };
+  // A browser without a window can stop drawing: then a frame never comes, and
+  // the layout read below is right without one.
   const frames = () =>
-    new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, 500);
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
   const centre = (r: {
     x: number;
     y: number;
