@@ -58,6 +58,8 @@ Majors:
 9. **Deprecations** read `@deprecated Use <replacement>.` with no version in them
    (C-DEPRECATED-1), keep the old name working, and say so in the Changelog. A pull request
    that removes a deprecated name is a cleanup release (R-SEMVER-1), never a side effect.
+   **A changed look** has its way back in the upgrade note (R-KEEP-1). Where the note says
+   `none`, read the reason against its case: "it looks better" is no defect.
 10. **Behaviour with a range** (a lifetime, delay, density, threshold) offers named values
     plus a custom one, settable per app and per use.
 11. **Pinned regions** added or changed are opaque, flush and never move at the scroll end

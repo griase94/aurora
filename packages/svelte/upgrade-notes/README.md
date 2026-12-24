@@ -77,7 +77,8 @@ names.
   wide: a question too many costs a glance, a look it misses is lost without a word. A `--au-*`
   hook an app may have set further out, on `:root` say, goes into the value where that can say it (`var(--au-app-shell-nav-ink, var(--au-ink-2))`), else into `hooks`
   beside `css`: the command leaves it out in an app that sets it. `none` with a `why` only for a `defect`, a `removed` part or `accessibility`: the
-  upgrade announces it as a difference nobody can turn back.
+  upgrade announces it as a difference nobody can turn back (R-KEEP-1 in `../CHARTER.md`
+  says when each one holds).
 - `story`: the story that shows the change. `design`: the topics a design document has to read
   again.
 - `codemods`, `regenerate` (`brand-css`, `message-pack`): only what an app must do.

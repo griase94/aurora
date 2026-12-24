@@ -71,6 +71,9 @@ describe("entryProblems", () => {
     expect(
       first({ ...changed, keep: { none: "defect", why: "It hid the text." } }),
     ).toBeUndefined();
+    expect(first({ ...changed, keep: undefined })).toMatch(
+      /"none": "defect" \| "removed" \| "accessibility".*R-KEEP-1/,
+    );
     expect(first({ ...changed, keep: { none: "defect" } })).toMatch(/why/);
     expect(first({ ...changed, keep: { none: "nicer", why: "x" } })).toMatch(
       /one of/,
