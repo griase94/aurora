@@ -86,6 +86,9 @@ const put = (p: string, text: string) => {
   mkdirSync(dirname(join(app, p)), { recursive: true });
   writeFileSync(join(app, p), text);
 };
+/** A component file. */
+const page = (imports: string, tag: string) =>
+  `<script lang="ts">\n${imports}\n</script>\n${tag}\n`;
 const record = () => JSON.parse(file(".aurora/looks.json"));
 const runWith = (notes: object[], ...argv: string[]) => {
   out = [];
@@ -270,9 +273,6 @@ describe("check is red, and apply puts it right, when a kept look is lost", () =
 });
 
 describe("what a command cannot reach", () => {
-  const page = (imports: string, tag: string) =>
-    `<script lang="ts">\n${imports}\n</script>\n${tag}\n`;
-
   it("stays open until a person has seen to it", () => {
     upgraded();
     put(
@@ -864,34 +864,41 @@ describe("what is asked of a person", () => {
     },
   ];
 
-  it("is asked where some code cannot be searched", () => {
-    const use = page('import { Tabs } from "@aurora/svelte/tabs";', "<Tabs />");
-    // The library is all there, and says what each part draws.
+  /** `apply` from 0.31.0, beside a library that says what each part draws. */
+  const installed = (notes: object[]) => {
     const at = "node_modules/@aurora/svelte";
+    const parts = ["tabs", "toggletip", "field"];
+    const file = (part: string) => `./dist/${part}/index.js`;
     put(
       `${at}/package.json`,
-      '{ "exports": { "./tabs": "./dist/tabs/index.js", "./toggletip": "./dist/toggletip/index.js", "./field": "./dist/field/index.js" } }',
+      JSON.stringify({
+        exports: Object.fromEntries(parts.map((p) => [`./${p}`, file(p)])),
+      }),
     );
-    for (const part of ["tabs", "toggletip", "field"])
-      put(`${at}/dist/${part}/index.js`, "");
+    for (const part of parts) put(`${at}/${file(part)}`, "");
     put("src/F.svelte", page('import "@aurora/svelte/field";', ""));
+    if (!existsSync(join(app, "package.json"))) put("package.json", "{}");
+    rmSync(join(app, ".aurora"), { recursive: true, force: true });
+    out = [];
+    return main(["apply", "--from", "0.31.0"], {
+      cwd: app,
+      pkg: join(app, at),
+      entries: notes as never,
+      version: "0.34.0",
+      log: (l: string) => out.push(l),
+      parse,
+    });
+  };
+
+  it("is asked where some code cannot be searched", () => {
+    const use = page('import { Tabs } from "@aurora/svelte/tabs";', "<Tabs />");
     const runIn = (files: Record<string, string>) => {
       for (const [f, text] of Object.entries(files)) put(f, text);
-      out = [];
-      rmSync(join(app, ".aurora"), { recursive: true, force: true });
-      const code = main(["apply", "--from", "0.31.0"], {
-        cwd: app,
-        pkg: join(app, at),
-        entries: tabs() as never,
-        version: "0.34.0",
-        log: (l: string) => out.push(l),
-        parse,
-      });
+      const code = installed(tabs());
       for (const f of Object.keys(files)) rmSync(join(app, f));
       put("package.json", "{}");
       return code;
     };
-    put("package.json", "{}");
     expect(runIn({})).toBe(0);
     // A page of Markdown, a package that is not there, one that was not read,
     // and another repository the code reaches into.
@@ -970,15 +977,13 @@ describe("what is asked of a person", () => {
     );
     expect(record().looks["tabs.1"]).toEqual({ state: "settled" });
     // One place goes its own way.
-    rmSync(join(app, ".aurora"), { recursive: true });
     const but = [
       rows,
       ...tabs({ settledBy: "rows.1", settledUnless: "tight", find: undefined }),
     ];
-    expect(runWith(but, "apply", "--from", "0.31.0")).toBe(0);
-    rmSync(join(app, ".aurora"), { recursive: true });
+    expect(installed(but)).toBe(0);
     put("src/B.svelte", '<p class="tight"></p>');
-    expect(runWith(but, "apply", "--from", "0.31.0")).toBe(1);
+    expect(installed(but)).toBe(1);
     expect(said()).toContain("tabs.1: Set it.");
     // An app that already had the new rows is asked.
     rmSync(join(app, ".aurora"), { recursive: true });
@@ -1125,6 +1130,7 @@ describe("a setting of AuroraRoot", () => {
     at("+layout.svelte", 'locale: "de", dateQuickAt: "line"');
     expect(asked()).toBe("");
     // A layout that starts afresh has nothing from above.
+    rmSync(join(app, "src/routes/app/+layout.svelte"));
     put("src/routes/app/+layout@.svelte", "<p>x</p>");
     at("app/x/+layout.svelte", 'mode: "dark"');
     expect(asked()).toBe("src/routes/app/x/+layout.svelte");
