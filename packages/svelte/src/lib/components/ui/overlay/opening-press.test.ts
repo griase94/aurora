@@ -223,14 +223,21 @@ describe("the press that opened a surface", () => {
 });
 
 describe("a surface on its way in", () => {
+  /** Where it comes to rest. */
+  const REST = new DOMRect(40, 250, 300, 500);
   /** `offset` px from its place, in a running transition of `property`. */
   function travelling(offset: string, property = "translate") {
     surface.getAnimations = () => [{ transitionProperty: property } as unknown as Animation];
     vi.spyOn(window, "getComputedStyle").mockReturnValue({ translate: offset } as CSSStyleDeclaration);
+    const [x = 0, y = 0] = offset.split(" ").map(parseFloat);
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(REST.x + x, REST.y + y, REST.width, REST.height),
+    );
   }
   function arrived() {
     surface.getAnimations = () => [];
     vi.spyOn(window, "getComputedStyle").mockReturnValue({ translate: "none" } as CSSStyleDeclaration);
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(REST);
   }
   beforeEach(() => {
     press(opener, { ms: 0 });
@@ -258,6 +265,43 @@ describe("a surface on its way in", () => {
     vi.spyOn(performance, "now").mockReturnValue(clock + 1500);
     at(act, "click", { ...spot, detail: 1 });
     expect(acted).not.toHaveBeenCalled();
+  });
+
+  // Offset, then points on it, where it comes to rest and between; then points clear of all three.
+  type Spot = [x: number, y: number];
+  it.each<[offset: string, on: Spot[], clear: Spot[]]>([
+    ["0px 200px", [[100, 900], [100, 300], [100, 760]], [[100, 100], [20, 500]]],
+    ["250px 0px", [[500, 400], [60, 400], [345, 400]], [[20, 400], [100, 240]]],
+    ["-250px 0px", [[-100, 400], [330, 400], [45, 400]], [[360, 400], [100, 240]]],
+  ])("at %s a tap on the page behind it closes it, one where it comes to rest does not", (offset, on, clear) => {
+    travelling(offset);
+    let ms = 800;
+    for (const [x, y] of on) {
+      press(document.body, { ms: (ms += 20), x, y });
+      expect(guard.goesOn(), `${x}, ${y}`).toBe(true);
+    }
+    for (const [x, y] of clear) {
+      press(document.body, { ms: (ms += 20), x, y });
+      expect(guard.goesOn(), `${x}, ${y}`).toBe(false);
+    }
+  });
+
+  it("the second tap of a double tap does not close it, nor a finger that was down before", () => {
+    travelling("0px 200px");
+    press(document.body, { ms: 140, y: 100, x: 100 });
+    expect(guard.goesOn()).toBe(false);
+    release();
+    clock += 10_000;
+    press(opener, { ms: 0, y: 100 });
+    open(20);
+    press(document.body, { ms: 200, y: 110 });
+    expect(guard.goesOn()).toBe(true);
+    release();
+    clock += 10_000;
+    press(opener, { ms: 0, y: 700 });
+    open(200);
+    press(document.body, { ms: 150, heard: 210, y: 100 });
+    expect(guard.goesOn()).toBe(true);
   });
 
   it("knows a tap from the way in that a busy page hears after the arrival", () => {
