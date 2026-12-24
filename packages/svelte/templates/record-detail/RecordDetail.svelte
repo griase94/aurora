@@ -536,6 +536,7 @@
 
 		<Dialog.Root bind:open={returnOpen}>
 			<!-- The reason is typed: a drag on a phone must not close the sheet and lose it. -->
+			<!-- aurora-check-ignore dialog-unsaved: a note given up is there again the next time this opens -->
 			<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false} returnFocus={heading}>
 				<Dialog.Header>
 					<Dialog.Title>Return this claim?</Dialog.Title>
