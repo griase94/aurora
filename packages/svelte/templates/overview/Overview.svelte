@@ -344,8 +344,8 @@
 									{:else}
 										{#each figures as figure (figure.id)}
 											{@const { before, whole } = figure}
-											{#snippet more()}{#if before}<Delta value={figure.cents} previous={before.cents} period={before.period} format={money} size="sm" />{/if}{#if whole}<Meter layout="bare" size="sm" meaning="limit" aria-label="Used" value={whole - figure.cents} max={whole} format={money} class="w-full" />{/if}{/snippet}
-											<StatCard label={figure.label} value={money(figure.cents)} format="money" sub={figure.of} meta={before || whole ? more : undefined} href={figure.href} empty={figure.cents === 0} />
+											{#snippet more()}{#if before}<Delta value={figure.cents} previous={before.cents} period={before.period} format={money} size="sm" />{/if}{#if whole !== undefined}<Meter label="Used" readout="percent" size="sm" meaning="limit" value={Math.max(0, whole - figure.cents)} max={whole} format={money} class="w-full" />{/if}{/snippet}
+											<StatCard label={figure.label} value={money(figure.cents)} format="money" sub={figure.of} meta={before || whole !== undefined ? more : undefined} href={figure.href} empty={figure.cents === 0} />
 										{/each}
 									{/if}
 								</StatCardStrip>
