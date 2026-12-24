@@ -6,8 +6,6 @@
   `BottomSheet` is the one of a Sheet. The groups in a `Sheet.Body` stand 16px apart, as in a
   Dialog.
 - A `Popover` with a title stands 4px off its button, as one without and as a menu.
-- A `FormFooter` without `secondary` puts its submit at the end edge inside a Dialog, Sheet or
-  Popover, from 640px, and the reason at the start.
 - A `Sheet.Body` or `Dialog.Body` without a footer under it fades over its last 64px while more
   follows. The X of a surface that scrolls as a whole stands on a plate with an edge.
 - A `DropdownMenu` taller than its window fades at each edge its rows go on under.
@@ -136,17 +134,6 @@
       "design": ["overlays"]
     },
     {
-      "components": ["FormFooter"],
-      "look": "changed",
-      "was": "In a dialog, sheet or popover a form footer with one button had it at the start edge from 640px.",
-      "now": "The button stands at the end edge, where the footers of those surfaces have the act, and the reason at the start.",
-      "keep": {
-        "manual": "To keep the act at the start edge, build that footer from Button and GateReason with GATED_ACTION_ROW, and STICKY_FOOTER with use:stickyFooter where it is pinned."
-      },
-      "story": "components-overlays-sheet--pinned-form-footer",
-      "design": ["overlays", "forms"]
-    },
-    {
       "components": ["sheet"],
       "look": "changed",
       "was": "The groups in a sheet's body stood 20px apart, 4px more than in a dialog.",
@@ -165,13 +152,12 @@
       "was": "In a centred dialog or a sheet beside the page the last button of a footer stood above the others where they did not fit side by side.",
       "now": "It stands under them, as in a docked dialog or sheet.",
       "keep": {
-        "css": [
-          "[data-slot=\"dialog-content\"][data-presentation=\"centered\"] [data-slot=\"dialog-footer\"] { flex-wrap: wrap-reverse; }",
-          "[data-slot=\"sheet-content\"][data-presentation=\"sheet\"] [data-slot=\"sheet-footer\"] { flex-wrap: wrap-reverse; }"
-        ]
+        "none": "removed",
+        "why": "The other order is gone: a person who meets both orders in one app presses the wrong button."
       },
       "story": "components-overlays-dialog--playground",
-      "design": ["overlays", "forms"]
+      "design": ["overlays", "forms"],
+      "why": "One order for stacked buttons everywhere: a docked dialog already had it, and the action is next to the thumb."
     },
     {
       "components": ["popover"],
@@ -179,11 +165,12 @@
       "was": "In a popover the last button of a footer stood above the others where they did not fit side by side.",
       "now": "It stands under them, as in a dialog.",
       "keep": {
-        "manual": "Give that Popover.Footer class=\"flex-wrap-reverse\".",
-        "find": "Popover\\.Footer|PopoverFooter"
+        "none": "removed",
+        "why": "The other order is gone: a person who meets both orders in one app presses the wrong button."
       },
       "story": "components-overlays-popover--playground",
-      "design": ["overlays", "forms"]
+      "design": ["overlays", "forms"],
+      "why": "One order for stacked buttons everywhere: a docked dialog already had it, and the action is next to the thumb."
     },
     {
       "components": ["sheet"],

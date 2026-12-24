@@ -66,9 +66,6 @@
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 
-	// kit-api-allow C-RESP-1: switches with GATED_ACTION_ROW, which becomes a row at `sm`
-	const IN_OVERLAY = { row: 'sm:in-data-overlay-surface:justify-end', reason: 'sm:in-data-overlay-surface:order-first sm:in-data-overlay-surface:flex-1 sm:in-data-overlay-surface:basis-48' };
-
 	let {
 		missing = [],
 		nonFieldError,
@@ -219,13 +216,11 @@
 		</div>
 	{:else}
 		<!-- The gated commit and its reason: beside it from `sm`, under it on a
-		     phone (GATED_ACTION_ROW). In a dialog, sheet or popover the act stands
-		     at the end edge, as in those surfaces' own footers, and the reason at
-		     the start. The live region stays mounted and only its text comes and
-		     goes, so screen readers announce the change. -->
-		<div class={cn(GATED_ACTION_ROW, IN_OVERLAY.row)}>
+		     phone (GATED_ACTION_ROW). The live region stays mounted and only its
+		     text comes and goes, so screen readers announce the change. -->
+		<div class={GATED_ACTION_ROW}>
 			{@render submitButton()}
-			{@render reason(IN_OVERLAY.reason)}
+			{@render reason()}
 		</div>
 	{/if}
 {/snippet}

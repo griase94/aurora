@@ -409,32 +409,6 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("a form's own submit stands at the end edge of a sheet, its reason at the start", async ({
-  page,
-}) => {
-  await open(page, storyUrl(PINNED_FORM), 1440, 900);
-  const footer = page.locator(`${SURFACE} [data-testid="form-footer"]`);
-  const submit = footer.locator('button[type="submit"]');
-  const [bar, act] = [
-    (await footer.boundingBox())!,
-    (await submit.boundingBox())!,
-  ];
-  expect(Math.abs(bar.x + bar.width - (act.x + act.width))).toBeLessThanOrEqual(
-    0.5,
-  );
-  // A reason beside it takes the start edge and leaves the act where it is.
-  const live = footer.locator('[aria-live="polite"]');
-  await live.evaluate((el) => {
-    el.textContent = "Customer is missing";
-  });
-  expect(Math.abs((await live.boundingBox())!.x - bar.x)).toBeLessThanOrEqual(
-    0.5,
-  );
-  expect(Math.abs((await submit.boundingBox())!.x - act.x)).toBeLessThanOrEqual(
-    0.5,
-  );
-});
-
 test("a popover's docked buttons wear the label of a dialog's footer", async ({
   page,
 }) => {

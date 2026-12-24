@@ -79,10 +79,6 @@ The footer and its live „Fehlt noch“ line, announced politely and linked to 
 
 While `missing` is not empty the submit is gated: it stays focusable, its description is the „Fehlt noch“ line, and a press focuses the first `data-missing` field instead of submitting. `submitting` shows the spinner and keeps the button's width. `sticky` pins it to the bottom of a scrolling form, on the keyboard while it is open, raised only while the form continues under it.
 
-Alone, the submit stands at the start edge with its reason beside it, and on a phone it fills the
-row. In a Dialog, Sheet or Popover it stands at the end edge from 640 px, where those surfaces'
-own footers put the act, and the reason at the start.
-
 ### Secondary action
 
 `secondary` is a snippet rendered before the submit. From about 28rem of footer width the reason takes the start edge and the secondary and the submit sit on one line at the end edge, secondary first. Below that `layout` decides:
