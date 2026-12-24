@@ -1,0 +1,6 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/inline-confirm/InlineConfirm.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/inline-confirm/InlineConfirm.svelte:7": "9ee0ab0a81bd93f7"
+  }
+}
