@@ -931,7 +931,7 @@ for (const width of [390, 700])
     await page.goto(`${storyUrl(SCOPE)}&args=navigation:drawer`, {
       waitUntil: "load",
     });
-    await expect(shell(page)).toHaveAttribute("data-navigation", "drawer");
+    await expect(shell(page)).toHaveAttribute("data-measured", "");
     await ownBrand(page, "");
     const read = () =>
       slot(page, "app-shell-topbar-row").evaluate((row) => ({

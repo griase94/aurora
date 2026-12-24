@@ -437,7 +437,7 @@
 </Story>
 
 <!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
-<Story name="Scope" exportName="Scope" argTypes={{ page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ page: "jobs", titleInBar: "scrolled" } as never}>
+<Story name="Scope" exportName="Scope" argTypes={{ navigation: { control: "inline-radio", options: ["auto", "drawer"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ navigation: "auto", page: "jobs", titleInBar: "scrolled" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}
@@ -445,6 +445,7 @@
 				items={FIELD_NAV}
 				bottomItems={BOTTOM}
 				url={pageOf("scope", "/jobs/open")}
+				navigation={a.navigation as never}
 				titleInBar={a.titleInBar as never}
 				onclick={follow("scope")}
 				action={newJob}
