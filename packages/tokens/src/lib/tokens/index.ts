@@ -6,7 +6,12 @@
  * (`../generate.ts`, `pnpm tokens:gen`).
  */
 import { ALIAS_NOTES } from "./alias-notes.js";
-import { BRAND_SLOTS, RENAMED_SLOTS, withRenamedSlots } from "./brand-slots.js";
+import {
+  BRAND_SLOTS,
+  FLAT_PRIMARY,
+  RENAMED_SLOTS,
+  withRenamedSlots,
+} from "./brand-slots.js";
 import { CORE_TOKENS } from "./core.js";
 import { PRODUCT_TOKENS } from "./product.js";
 import type { BrandValues, TokenDef } from "./types.js";
@@ -31,6 +36,7 @@ export {
   ALIAS_NOTES,
   BRAND_SLOTS,
   CORE_TOKENS,
+  FLAT_PRIMARY,
   PRODUCT_TOKENS,
   RENAMED_SLOTS,
   withRenamedSlots,
