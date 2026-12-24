@@ -363,7 +363,9 @@ export function isCopy(dir) {
   return (
     // its own .git, not the one of a repository around it
     existsSync(join(dir, ".git")) &&
-    git("log", "--format=%s", "--max-parents=0").trim() === HANDED_OVER &&
+    // the state it was handed over in: the agent may have amended that commit
+    git("log", "-1", "--format=%s", "refs/remotes/origin/main").trim() ===
+      HANDED_OVER &&
     git("remote", "get-url", "origin").trim() === NOWHERE
   );
 }

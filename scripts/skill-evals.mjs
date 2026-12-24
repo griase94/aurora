@@ -58,6 +58,12 @@ import {
 } from "./agent-tasks.mjs";
 import { REPO } from "./lib/packages.mjs";
 import {
+  KNOWN_CHANGES,
+  NOTES_DIR,
+  fillRegion,
+  readFragments,
+} from "./upgrade-notes.mjs";
+import {
   SKILL_SETS,
   fingerprint,
   loadCases,
@@ -82,8 +88,6 @@ import {
 
 class UsageError extends Error {}
 
-/** What the pack step writes into a shipped skill: it differs from the source on purpose. */
-const PACKED = ["references/known-changes.md"];
 const NOWHERE = "https://github.com/example/aurora.git";
 /** The longest evidence a grader reads per part. */
 const CUT = 60_000;
@@ -145,7 +149,13 @@ const TOOLS = [
   process.env.COREPACK_HOME ?? join(homedir(), ".cache/node/corepack"),
   process.env.PNPM_HOME ?? join(homedir(), "Library/pnpm"),
   join(homedir(), ".local/share/pnpm"),
-].filter((dir) => existsSync(dir));
+].filter(
+  (dir) =>
+    existsSync(dir) &&
+    // a pnpm in ~/bin or ~/.local/bin must not open what lies beside it
+    relative(dir, homedir()).startsWith("..") &&
+    dir !== join(homedir(), ".local"),
+);
 
 /**
  * Ends what an agent left running in its copy: a server it started has a process
@@ -153,6 +163,7 @@ const TOOLS = [
  * @param {string} dir
  */
 function sweep(dir) {
+  if (!existsSync(dir)) return;
   const at = realpathSync(dir);
   const { stdout } = spawnSync("lsof", ["-d", "cwd", "-Fpn"], {
     encoding: "utf8",
@@ -184,6 +195,21 @@ export function trouble(end, { late, code, signal, err }) {
     ).slice(0, 500) || `no result (${signal ?? `exit ${code}`})`
   );
 }
+
+/**
+ * The environment without the session or the build around the round, and without the
+ * machine owner's keys, but for the names in `kept`: a session needs its sign-in.
+ * @param {RegExp} [kept] @returns {NodeJS.ProcessEnv}
+ */
+const bare = (kept) =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) =>
+        !/^(CLAUDECODE|CLAUDE_CODE_.*|CI)$/.test(name) &&
+        (kept?.test(name) ||
+          !/TOKEN|SECRET|PASSWORD|CREDENTIAL|_KEY$/i.test(name)),
+    ),
+  );
 
 /** How to end each session that is running. @type {Set<(signal: NodeJS.Signals) => void>} */
 const stops = new Set();
@@ -217,16 +243,7 @@ function session(o) {
     "--no-session-persistence",
   ];
   /** @type {NodeJS.ProcessEnv} */
-  const env = { ...process.env, ...o.env };
-  // a run is no part of the session or the build that started it
-  for (const name of Object.keys(env))
-    if (
-      /^(CLAUDECODE|CLAUDE_CODE_.*|CI)$/.test(name) ||
-      // nor does it need the machine owner's keys, but its own sign-in
-      (/TOKEN|SECRET|PASSWORD|CREDENTIAL|_KEY$/i.test(name) &&
-        !/^(ANTHROPIC_|GH_TOKEN$)/.test(name))
-    )
-      delete env[name];
+  const env = { ...bare(/^ANTHROPIC_/), ...o.env };
   return new Promise((done) => {
     // a group of its own: what the agent left running ends with it
     const child = spawn("claude", args, { cwd: o.cwd, env, detached: true });
@@ -242,16 +259,20 @@ function session(o) {
     let out = "";
     let err = "";
     let late = false;
+    /** @type {NodeJS.Timeout | undefined} */
+    let last;
     const timer = setTimeout(() => {
       late = true;
       stop("SIGTERM");
-      setTimeout(() => stop("SIGKILL"), 10_000).unref();
+      last = setTimeout(() => stop("SIGKILL"), 10_000);
     }, o.seconds * 1000);
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
     child.on("error", (e) => (err += String(e)));
     child.on("exit", () => {
+      // the next run may be in the same folder by then
       clearTimeout(timer);
+      clearTimeout(last);
       stop("SIGKILL");
     });
     child.on("close", (code, signal) => {
@@ -438,6 +459,21 @@ const TOLD = {
   required: ["criteria"],
 };
 
+/** Every command, and as much of what each printed as fits for all: the checks at the end count most. @param {Ran[]} ran */
+function shown(ran) {
+  let text = "";
+  for (const max of [3000, 1500, 600, 200, 60]) {
+    text = ran
+      .map(
+        (r) =>
+          `$ ${cut(r.command, Math.min(max, 1200))}\n[${r.ok ? "ok" : "failed"}] ${cut(r.out, max)}`,
+      )
+      .join("\n");
+    if (text.length <= CUT) return text;
+  }
+  return cut(text);
+}
+
 /** @param {Case} c @param {Seen} seen */
 export const gradingPrompt = (
   c,
@@ -468,7 +504,7 @@ ${c.criteria.map((k) => `<criterion name="${k.id}">${k.text}</criterion>`).join(
 ${cut(seen.answer)}
 </hand-back>
 <commands note="in order; what each printed is cut">
-${cut(seen.commands.map((r) => `$ ${cut(r.command, 1200)}\n[${r.ok ? "ok" : "failed"}] ${cut(r.out, 3000)}`).join("\n") || "none")}
+${shown(seen.commands) || "none"}
 </commands>
 <files-read>
 ${seen.read.join("\n") || "none"}
@@ -899,14 +935,33 @@ async function main() {
   const shipped = join(aurora, "node_modules/@aurora/svelte/skills");
   if (app) {
     unpack(String(v.pack), aurora);
+    const notes = "references/known-changes.md";
     for (const s of skills.filter((k) => k.side === "app"))
       if (
-        fingerprint(join(shipped, s.name), PACKED) !==
-        fingerprint(join(REPO, s.dir), PACKED)
+        fingerprint(join(shipped, s.name), [notes]) !==
+        fingerprint(join(REPO, s.dir), [notes])
       )
         throw new UsageError(
           `${v.pack} holds another text of ${s.name} than this commit. Pack again`,
         );
+    // the pack step writes the upgrade notes into this one
+    const packed = readFileSync(
+      join(aurora, "node_modules/@aurora/svelte", KNOWN_CHANGES),
+      "utf8",
+    );
+    const source = readFileSync(
+      join(REPO, "packages/svelte", KNOWN_CHANGES),
+      "utf8",
+    );
+    if (
+      fillRegion(packed, "") !== fillRegion(source, "") ||
+      readFragments(join(REPO, NOTES_DIR)).fragments.some(
+        (f) => !packed.includes(`### ${f.title}\n\n${f.body}`),
+      )
+    )
+      throw new UsageError(
+        `${v.pack} holds other upgrade notes than this commit. Pack again`,
+      );
   }
   const hidden = [out, work, clone, REPO, homedir()];
   const runs = Array.from({ length: Number(v.runs) }, (_, i) => i + 1);
@@ -1075,7 +1130,7 @@ async function main() {
             spawnSync(
               process.execPath,
               [tool, "check", t.id, dir, "--json", file],
-              { stdio: "pipe", env: { ...process.env, ...surroundings(dir) } },
+              { stdio: "pipe", env: { ...bare(), ...surroundings(dir) } },
             );
             /** @type {Line[]} */
             const told = existsSync(file)
