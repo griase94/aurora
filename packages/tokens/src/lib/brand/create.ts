@@ -1166,7 +1166,7 @@ export function createBrand(input: BrandInput): Brand {
    * pointer, and of a grey exactly that: the chosen row and the pointed one
    * looked the same. There the chosen ground takes a stronger source, the
    * brand's own ramp further on until the two are told apart, so the ground
-   * keeps the brand's hue. A brand without one takes the muted ink.
+   * keeps the brand's hue. A brand with hardly any takes the muted ink.
    */
   function withChosenGround(
     all: Record<string, BrandValue>,

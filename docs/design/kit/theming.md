@@ -57,7 +57,7 @@ Roles, by family:
   that dark turns brown; in a generated brand the brand tint's source in both,
   because that one is solved until the ink on it holds 4.5:1. In a mode where
   that tint is hardly told apart from a row under a pointer the source is a step
-  further on the brand's ramp, in a grey brand `--au-ink-3`. Its label is
+  further on the brand's ramp, in a brand with hardly any hue `--au-ink-3`. Its label is
   `--au-selected-text`: the brand's text ink, or `--au-ink-1` in a generated
   brand where that ink is nearly grey and would be paler than the labels that
   are not chosen.
