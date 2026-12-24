@@ -116,8 +116,8 @@ and `Codemods:` are filled.
 Fill the template; `Closes #<number>`; exactly one `aurora:*` label. A push publishes: before it,
 read the diff, the commit messages and the body for names, paths and quotes that must stay private.
 
-**Proof:** `pnpm lint && pnpm check` and `KIT_CITATIONS_BASE=origin/main pnpm test:fast tests/unit
-scripts` (guards that read the whole repository) exit 0, CI green on the head commit.
+**Proof:** `pnpm lint && pnpm check` exit 0, and the guards that read the whole repository
+(`KIT_CITATIONS_BASE=origin/main pnpm test:fast tests/unit scripts/check-scope.test.ts`); CI green on the head.
 
 ## 9. Reviews and merge
 
