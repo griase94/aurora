@@ -9,6 +9,8 @@
   its line with the action at 320 px too.
 - The gaps between open toasts follow a new width of the window (a phone that is turned), and the
   Toaster takes no gap in a flex row or a grid it stands in.
+- `toast.dismiss()` with three or more toasts on show threw an error inside svelte-sonner. They
+  now leave one after another, before the next frame.
 - Do: drop a `--au-toast-inset` that was set to clear a dialog's footer. The bar of the page
   itself keeps its inset.
 - Check: raise a toast while a dialog stays open, on a phone.

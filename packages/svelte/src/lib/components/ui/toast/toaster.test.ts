@@ -356,12 +356,37 @@ describe("<Toaster>", () => {
     expect(item.closest("section")!.getAttribute("aria-relevant")).toBe("additions text");
   });
 
+  it("any number of toasts leave at once, and each says so once", async () => {
+    // svelte-sonner 1.1.1 throws when three leave in one update (leave.ts).
+    const thrown = vi.fn((e: ErrorEvent) => e.preventDefault());
+    window.addEventListener("error", thrown);
+    stubMatchMedia();
+    render(Toaster);
+    const gone: string[] = [];
+    const raise = (names: string[]) => names.map((name) => toast(name, { onDismiss: () => gone.push(name) }));
+    const left = async () => {
+      await settle();
+      await new Promise((r) => setTimeout(r, 250));
+      expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(0);
+      return gone.splice(0).sort();
+    };
+    raise(["One", "Two", "Three", "Four"]);
+    await settle();
+    toast.dismiss();
+    expect(await left()).toEqual(["Four", "One", "Three", "Two"]);
+
+    const ids = raise(["Five", "Six", "Seven"]);
+    await settle();
+    ids.forEach((id) => toast.dismiss(id));
+    expect(await left()).toEqual(["Five", "Seven", "Six"]);
+    window.removeEventListener("error", thrown);
+    expect(thrown).not.toHaveBeenCalled();
+  });
+
   it("makes no announcement of its own: the toast list speaks", async () => {
     announceSpy.mockClear();
     stubMatchMedia();
     render(Toaster);
-    // One toast at a time: svelte-sonner 1.1.1 files a toast's height under
-    // its index in the list, which breaks when several change at once.
     const gone = async () => {
       toast.dismiss();
       await settle();
