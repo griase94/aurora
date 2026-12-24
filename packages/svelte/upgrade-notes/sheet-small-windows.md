@@ -27,7 +27,7 @@
 {
   "changes": [
     {
-      "components": ["sheet", "popover"],
+      "components": ["sheet", "popover", "list-query"],
       "look": "changed",
       "was": "In a window lower than 30rem the title and the footer of a sheet stayed pinned and left its content a strip of 25 to 65px.",
       "now": "The whole sheet scrolls there and only the X stays; a top or bottom sheet may take all but 1rem.",
