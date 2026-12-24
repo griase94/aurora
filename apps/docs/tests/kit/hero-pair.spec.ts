@@ -117,6 +117,26 @@ test("from md a 28rem row pairs and a narrower one stacks", async ({
   expect((await measure(page)).columns).toBe(1);
 });
 
+test("in a form a stacked pair keeps the form's gap", async ({ page }) => {
+  await open(page, 390);
+  const gap = (rhythm: string | null) =>
+    page
+      .locator('[data-slot="hero-pair"]')
+      .first()
+      .evaluate((pair, name) => {
+        const form = pair.parentElement!;
+        form.classList.toggle("form-rows", name !== null);
+        if (name) form.setAttribute("data-aurora-form-rhythm", name);
+        const px = getComputedStyle(pair.firstElementChild!).rowGap;
+        form.removeAttribute("data-aurora-form-rhythm");
+        return px;
+      }, rhythm);
+  expect(await gap(null)).toBe("12px");
+  expect(await gap("tight")).toBe("16px");
+  expect(await gap("regular")).toBe("16px");
+  expect(await gap("dense")).toBe("10px");
+});
+
 test("the date follows the Betrag when a long sum makes the Betrag step down", async ({
   page,
 }) => {

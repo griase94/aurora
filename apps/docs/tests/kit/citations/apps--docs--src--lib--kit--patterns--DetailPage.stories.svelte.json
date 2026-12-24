@@ -1,0 +1,6 @@
+{
+  "page": "apps/docs/src/lib/kit/patterns/DetailPage.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/facts-table/FactsRow.svelte:1-16": "1aa3cac903fd0f20"
+  }
+}

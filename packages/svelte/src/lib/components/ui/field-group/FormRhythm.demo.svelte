@@ -42,7 +42,7 @@
 				<EmailField id="{uid}-{r}-mail" name="mail" {describedBy} {invalid} />
 			{/snippet}
 		</FieldGroup>
-		<div class="grid gap-4 @min-[24rem]:grid-cols-2">
+		<div class="form-rows grid gap-x-4 @min-[24rem]:grid-cols-2">
 			<FieldGroup label="Betrag" for="{uid}-{r}-amount" error={error('Gib den Betrag ein.')}>
 				{#snippet children({ describedBy, invalid })}
 					<MoneyField id="{uid}-{r}-amount" name="amount" cents={null} {describedBy} {invalid} />

@@ -35,7 +35,9 @@
       "was": "In a compact list row on a phone, amount and status stood in one narrow column beside the name and the facts, the amount over the status, and a long status wrapped inside its pill.",
       "now": "The amount stands beside the name on the first line; on the second the facts stand left and the status right. A status that does not fit there takes a line of its own and never wraps inside its pill.",
       "keep": {
-        "manual": "No setting brings the narrow column back. `phoneLayout=\"regular\"` on an EntityRow or an EntityList, or `entityRowPhoneLayout=\"regular\"` on AuroraRoot, gives the tall row instead, with status and amount together on a line under the facts."
+        "manual": "No setting brings the narrow column back. `phoneLayout=\"regular\"` on an EntityRow or an EntityList, or `entityRowPhoneLayout=\"regular\"` on AuroraRoot, gives the tall row instead, with status and amount together on a line under the facts.",
+        "settledBy": "phone-row-layout.1",
+        "settledUnless": "\\b(entityRowP|p)honeLayout[\"']?\\s*[=:](?!\\s*\\{?\\s*([\"']regular[\"'](?!\\s*[=!?&|])|useEntityRowPhoneLayout\\b))|[{,]\\s*(entityRowP|p)honeLayout\\s*[,}]"
       },
       "story": "components-data-display-entityrow--phone-real-lengths",
       "design": ["lists", "layout"]
@@ -50,6 +52,17 @@
       },
       "story": "components-data-display-entityrow--phone-no-menus",
       "design": ["lists", "layout"]
+    },
+    {
+      "components": ["entity-row"],
+      "look": "changed",
+      "was": "The title, the meta line and the trailing part of a row were direct children of its grid, so a style of the app could reach them with `>`.",
+      "now": "They stand in a new element, `entity-row-body`, and such a style no longer matches: what it did to the row is gone.",
+      "keep": {
+        "manual": "In the app's own style drop the `>` before `[data-slot=\"entity-row-title\"]`, `entity-row-meta` or `entity-row-trail`; a `+` or `~` from the leading part to one of them has to be written anew. In an app's own row that writes `data-phone-layout`, put title, meta and trail, in this order, into one `<div data-slot=\"entity-row-body\">`.",
+        "find": "(?<!=)[>+~][^{};<>]{0,200}entity-row-(title|meta|trail)\\b|entity-row-grid[\"'\\\\]*\\](?:[^{};<>\"'`[]|\\[[^\\]]{0,100}\\]){0,200}(\\{[^{}<>]{0,200})?[\\s_]*>|\\*:data-\\[slot=[^\\]]{0,100}entity-row-(title|meta|trail)\\b|\\bdata-phone-layout\\b"
+      },
+      "design": ["lists"]
     },
     {
       "components": ["skeleton"],

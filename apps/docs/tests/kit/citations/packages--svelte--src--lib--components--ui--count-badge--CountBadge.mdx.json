@@ -1,0 +1,11 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/count-badge/CountBadge.mdx",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte:13-16": "fc8e25f4f63580eb",
+    "packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte:2-7": "e93a22c93c4f4056",
+    "packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte:27-32": "4b5fc4e0e931f8ca",
+    "packages/svelte/src/lib/components/ui/count-badge/CountBadge.svelte:8-9": "6dfff72681527b18",
+    "packages/svelte/src/lib/components/ui/list-toolbar/ToolbarActions.svelte:54": "93938e0247ae3e5a",
+    "packages/svelte/src/lib/components/ui/list-toolbar/ToolbarOverflow.svelte:166-176": "eeb35039b772d748"
+  }
+}

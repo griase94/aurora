@@ -1,0 +1,7 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/textarea/textarea.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:32": "b626cb319a692106",
+    "packages/svelte/src/lib/components/ui/textarea/textarea.svelte:58": "df282bc3f017a877"
+  }
+}

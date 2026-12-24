@@ -41,42 +41,66 @@ const GLYPH = 1.375;
  */
 const LOCK = 1.3125;
 
-/** About how wide the longest word of a label is, in em of its text. */
-export function wordRoom(label: string): number {
-  return Math.max(
-    ...label.split(SPACE).map((word) =>
-      Array.from(word).reduce(
-        (sum, letter) => sum + (LETTERS.find(([is]) => is.test(letter))?.[1] ?? ANY_LETTER),
-        0,
-      ),
-    ),
+/** From how many letters on the page's language may divide a word (`hyphenate-limit-chars` in SEGMENT_STRETCH). */
+const DIVIDED_FROM = 14;
+/** What such a word needs at least, as a share of its width: about the longer half and its hyphen. */
+const HALF = 0.55;
+
+const width = (word: string) =>
+  Array.from(word).reduce(
+    (sum, letter) => sum + (LETTERS.find(([is]) => is.test(letter))?.[1] ?? ANY_LETTER),
+    0,
   );
-}
+
+const longest = (label: string) =>
+  label.split(SPACE).reduce((a, b) => (width(b) > width(a) ? b : a));
+
+/** About how wide the longest word of a label is, in em of its text. */
+export const wordRoom = (label: string): number => width(longest(label));
+
+const sum = (some: readonly number[]) => some.reduce((a, b) => a + b, 0);
 
 /**
  * The smallest width of every segment of a stretched track, as CSS: what
  * stands beside its longest word, and that word. Where the track is too narrow
- * for all words, the shorter ones come first, so "Keiner" stays whole beside
- * two words that are divided anyway: each word takes at most an equal part of
- * what the shorter ones leave, so all of them together always fit. A lock
- * takes only what is left when every word has its room.
+ * for all words, those that no language rule divides come first: "Monatlich"
+ * stays whole and "Vierteljährlich" becomes "Viertel-jährlich". Words of one
+ * kind share what there is fairly: each has at most an equal part of what the
+ * shorter ones leave. All of them together always fit. A lock takes only what
+ * is left when every word has its room.
  */
 export function segmentRooms(
   segments: readonly { label: string; glyph: boolean; lock?: boolean }[],
 ): string[] {
-  const words = segments.map(({ label }) => Math.ceil(wordRoom(label) * 100) / 100);
-  const sum = (some: number[]) => some.reduce((a, b) => a + b, 0).toFixed(2);
+  const words = segments.map(({ label }) => {
+    const word = longest(label);
+    return {
+      em: Math.ceil(width(word) * 100) / 100,
+      divides: Array.from(word).length >= DIVIDED_FROM || word.includes("\u00ad"),
+    };
+  });
   const glyphs = segments.filter((s) => s.glyph).length;
   const locks = segments.filter((s) => s.lock).length;
   const beside = (segments.length - 1) * GAP + glyphs * GLYPH;
   const forWords = `100% - ${beside}rem - ${segments.length * 2} * var(--_segment-pad)`;
-  const forLock = ` + clamp(0px, (${forWords} - ${sum(words)}em) / ${locks}, ${LOCK}rem)`;
-  return words.map((word, i) => {
+  const wholes = words.filter((w) => !w.divides).map((w) => w.em);
+  const divided = words.filter((w) => w.divides).map((w) => w.em);
+  /** The most one of `some` may have beside `others` em, whoever of them needs less: the largest of these parts. */
+  const share = (some: number[], others: number) =>
+    [...some]
+      .sort((a, b) => a - b)
+      .map((_, i, all) => {
+        const taken = others + sum(all.slice(0, i));
+        return `(${forWords} - ${taken.toFixed(2)}em) / ${all.length - i}`;
+      })
+      .join(", ");
+  const every = sum(words.map((w) => w.em)).toFixed(2);
+  const forLock = ` + clamp(0px, (${forWords} - ${every}em) / ${locks}, ${LOCK}rem)`;
+  const most = { whole: share(wholes, HALF * sum(divided)), divided: share(divided, sum(wholes)) };
+  return words.map(({ em, divides }, i) => {
     const { glyph, lock } = segments[i]!;
-    const shorter = words.filter((other, j) => other < word || (other === word && j < i));
-    return (
-      `calc(2 * var(--_segment-pad)${glyph ? ` + ${GLYPH}rem` : ""} + min(${word.toFixed(2)}em, ` +
-      `max(0px, ${forWords} - ${sum(shorter)}em) / ${words.length - shorter.length})${lock ? forLock : ""})`
-    );
+    const own = `2 * var(--_segment-pad)${glyph ? ` + ${GLYPH}rem` : ""}`;
+    const word = `min(${em.toFixed(2)}em, max(0px, ${divides ? most.divided : most.whole}))`;
+    return `calc(${own} + ${word}${lock ? forLock : ""})`;
   });
 }
