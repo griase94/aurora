@@ -892,6 +892,36 @@ test("in the rail the button of the group that holds the page says so", async ({
   ).toHaveAttribute("aria-current", "true");
 });
 
+for (const density of ["comfortable", "kiosk"])
+  test(`the page behind the drawer is dimmed as behind a dialog (${density})`, async ({
+    page,
+  }) => {
+    await open(page, OVERVIEW, 390);
+    await page.evaluate(
+      (d) => document.documentElement.setAttribute("data-aurora-density", d),
+      density,
+    );
+    await page.locator('[data-slot="bottom-nav"] [data-cell="more"]').click();
+    const scrim = slot(page, "app-shell-scrim");
+    await expect(scrim).toBeVisible();
+    const m = await scrim.evaluate((el) => {
+      const modal = document.createElement("div");
+      modal.setAttribute("data-overlay-scrim", "");
+      document.body.append(modal);
+      const read = (e: Element) => {
+        const { backgroundColor, backdropFilter } = getComputedStyle(e);
+        return { backgroundColor, backdropFilter };
+      };
+      const both = { drawer: read(el), modal: read(modal) };
+      modal.remove();
+      return both;
+    });
+    expect(m.drawer.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(m.drawer).toEqual(m.modal);
+    if (density === "kiosk") expect(m.drawer.backdropFilter).toBe("none");
+    else expect(m.drawer.backdropFilter).toContain("blur(");
+  });
+
 // ── Exits ──
 
 test("the drawer leaves before it is gone, inert while it does", async ({
