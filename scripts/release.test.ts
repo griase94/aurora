@@ -1,5 +1,14 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { REPO } from "./lib/packages.mjs";
+import { NOTES_DIR } from "./upgrade-notes.mjs";
+import { summarise } from "../packages/svelte/skills/aurora-upgrading/scripts/release-notes.mjs";
 import {
+  NOTES_LIMIT,
+  atAGlance,
+  commitsOfRelease,
+  namesNewLook,
   highestLevel,
   latestTag,
   nextVersion,
@@ -288,6 +297,151 @@ describe("codemodsLine", () => {
   it("is null when the line is missing", () => {
     expect(codemodsLine("")).toBeNull();
     expect(codemodsLine("nothing here")).toBeNull();
+  });
+});
+
+// A release a day quotes many pull requests.
+describe("the notes of a whole day", () => {
+  const says = (answer: string, changelog = "One sentence.") =>
+    `## Changelog\n\n${changelog}\n\nVisible in apps: ${answer}\n\nCodemods: none\n`;
+  const day = [
+    pr(1, ["aurora:patch"], says("fix"), "Table: the head stays"),
+    pr(2, ["aurora:minor"], says("improvement"), "Tabs: calmer"),
+    pr(3, ["aurora:patch"], says("none"), "Types only"),
+    pr(4, ["aurora:skip"], says("none"), "Docs"),
+    pr(5, ["aurora:patch"], says("none"), "Comments"),
+  ];
+  const write = (
+    prs: Parameters<typeof releaseNotes>[0]["prs"],
+    upgradeNotes?: Parameters<typeof releaseNotes>[0]["upgradeNotes"],
+  ) =>
+    releaseNotes({
+      version: "0.9.0",
+      repository: "someone/aurora",
+      packages: [scoped("example", "tokens")],
+      prs,
+      upgradeNotes,
+    });
+
+  it("begin with what was wrong, what is new on purpose and what nobody sees", () => {
+    const notes = write(day);
+    expect(notes.slice(0, notes.indexOf("## Changes"))).toBe(
+      [
+        "## At a glance",
+        "",
+        "**It was wrong and is fixed**",
+        "",
+        "- Table: the head stays (#1)",
+        "",
+        "**It looks or behaves differently on purpose**",
+        "",
+        "- Tabs: calmer (#2)",
+        "",
+        "**Nothing to see in an app:** #3, #5",
+        "",
+        "",
+      ].join("\n"),
+    );
+    expect(atAGlance(day.slice(0, 1))).toEqual([]);
+  });
+
+  it("keep what an app's own reader of the notes looks for", () => {
+    const { changes, act } = summarise(write(day));
+    expect(changes).toMatch(/^### Table: the head stays \(#1\)/);
+    expect(changes).not.toContain("At a glance");
+    expect(act).toEqual([
+      "#1 Table: the head stays (visible: fix)",
+      "#2 Tabs: calmer (visible: improvement)",
+    ]);
+  });
+
+  it("take a missing answer from the pull request's own upgrade note", () => {
+    const silent = pr(6, ["aurora:patch"], "## Changelog\n\nText.\n", "Card");
+    const notes = write([...day, { ...silent, newLook: true }]);
+    expect(notes).toContain("- Card (#6)");
+    expect(notes).not.toContain("Visible in apps: not stated");
+    const unknown = write([...day, silent]);
+    expect(unknown).toContain("**Does not say, read its entry:** #6");
+    expect(unknown).toContain("Visible in apps: not stated");
+  });
+
+  it("keep a break and close no open code block when a Changelog is cut short", () => {
+    const long = "word ".repeat(2000).trim();
+    const cut = (changelog: string) => {
+      const prs = Array.from({ length: 14 }, (_, i) =>
+        pr(i + 1, ["aurora:minor"], says("improvement", changelog)),
+      );
+      const notes = write(prs);
+      expect(notes.length).toBeLessThanOrEqual(NOTES_LIMIT);
+      expect(notes).not.toContain(long);
+      return notes;
+    };
+    const breaking = cut(
+      `Intro.\n\nBreaking: rename \`a\` to \`b\`.\n\n${long}`,
+    );
+    expect(breaking).toContain(
+      "Intro.\n\nBreaking: rename `a` to `b`.\n\nThe rest is in #3.\n",
+    );
+    for (const line of summarise(breaking).act)
+      expect(line).toContain("(Breaking: rename `a` to `b`; visible:");
+    for (const opening of ["~~~sh\nrun", "```sh\nrun", "### Head"])
+      expect(cut(`${opening}\n\nmore\n\n${long}`)).not.toContain(opening);
+    // No paragraph to cut at: only the link is left.
+    expect(cut(`- ${long}\n- ${long}`)).toContain(
+      "(#3)\n\nThe rest is in #3.\n",
+    );
+  });
+
+  it("fail the build when nothing makes them fit", () => {
+    const prs = Array.from({ length: 1500 }, (_, i) =>
+      pr(i + 1, ["aurora:patch"], says("fix", "word ".repeat(60).trim())),
+    );
+    expect(() => write(prs)).toThrow(/1500 pull requests are over/);
+  });
+
+  it("look up every merge since the last release, however many", () => {
+    expect(commitsOfRelease("v0.1.0", "abc")).toEqual([
+      "rev-list",
+      "--first-parent",
+      "v0.1.0..abc",
+    ]);
+    expect(commitsOfRelease(null, "abc")).toContain("--max-count=50");
+  });
+
+  it("read from an upgrade note whether a look changed", () => {
+    const dir = join(REPO, NOTES_DIR);
+    const looks = readdirSync(dir)
+      .filter((f) => f.endsWith(".md") && f !== "README.md")
+      .map((f) => {
+        const text = readFileSync(join(dir, f), "utf8");
+        return [namesNewLook(text, f), /"look":\s*"changed"/.test(text)];
+      });
+    expect(looks.some(([names]) => names)).toBe(true);
+    for (const [names, said] of looks) expect(names).toBe(said);
+  });
+
+  it("stay within what GitHub takes: first the upgrade notes become links, then the Changelogs their first paragraph", () => {
+    const long = "word ".repeat(1200).trim();
+    const prs = Array.from({ length: 12 }, (_, i) =>
+      pr(i + 1, ["aurora:patch"], says("fix", `First ${i + 1}.\n\n${long}`)),
+    );
+    const upgradeNotes = Array.from({ length: 12 }, (_, i) => ({
+      slug: `note-${i + 1}`,
+      title: `Note ${i + 1}`,
+      body: long,
+    }));
+    const links = write(prs, upgradeNotes);
+    expect(links.length).toBeLessThanOrEqual(NOTES_LIMIT);
+    expect(links).toContain(
+      "- [Note 3](https://github.com/someone/aurora/blob/v0.9.0/packages/svelte/upgrade-notes/note-3.md)",
+    );
+    expect(links).toContain(long);
+
+    const many = write([...prs, ...prs, ...prs], upgradeNotes);
+    expect(many.length).toBeLessThanOrEqual(NOTES_LIMIT);
+    expect(many).toContain("First 3.\n\nThe rest is in #3.\n");
+    expect(many.match(/^Visible in apps: fix$/gm)).toHaveLength(36);
+    expect(many).toContain("## Install");
   });
 });
 

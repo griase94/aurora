@@ -44,7 +44,7 @@ Blockers:
    invented people in sample data are fine.
 2. **Label.** Exactly one of `aurora:{major,minor,patch,skip}`; `skip` only without changes
    under `packages/`; `minor` for a feature or any break while 0.x (the `release` skill).
-   The merge releases by the label, so a wrong one ships a wrong version.
+   The highest label of the day sets the version, so a wrong one ships a wrong version.
 3. **A break without a migration note.** A removed or renamed prop, entry, export, token,
    default or behaviour is in `## Changelog` with what an app does, and a codemod when the
    change is mechanical. The release notes are the only place an app learns what to do.
