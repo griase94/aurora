@@ -1091,7 +1091,7 @@
 		}
 		.pc-kept {
 			grid-column: 1 / -1;
-			max-width: 70ch;
+			max-width: var(--au-field-line-width, 60ch);
 			margin-top: var(--space-label, 0.375rem);
 		}
 		.pc[data-narrow] .pc-line-slot[data-align='city'],
