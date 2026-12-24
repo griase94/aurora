@@ -24,7 +24,9 @@ import {
 ## 02 Anatomy
 
 One node: the tone's glyph (an octagon for `critical`, a triangle for
-`warn`), the text, the capsule in the tone's tint and edge. Whether it becomes
+`warn`), the text, the capsule in the tone's tint and edge. With an `href` a
+14 px chevron ends it, the one a `Checklist`'s fix link has: a finger never sees
+the underline on hover. Whether it becomes
 an `<a>` or a `<span>` is decided by `href` alone, and that is not a formality
 but the core statement of the component (the markup of `ProblemFlag.svelte`).
 
@@ -73,8 +75,8 @@ volume: `crit` stops it, `warn` does not.
 
 ## 05 States
 
-With `href` the flag is a link: hover underlines it, focus draws a ring.
-Without `href` it is a statement and has neither.
+With `href` the flag is a link: a chevron at rest, an underline on hover, a
+ring on focus. Without `href` it is a statement and has none of them.
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
 
@@ -85,15 +87,16 @@ stands as tall as the chips beside it at every width and speaks at their type
 step. As a link it grows only its TARGET: the `hit-area`
 utility adds an invisible 44 px region on a coarse pointer, so a phone tap lands
 without the drawing growing into a third chip height. The static span (no
-`href`) has neither. `control-height-canon.test.ts` and
+`href`) has neither. A text of two lines grows the flag; its corner stays at
+14 px, a pill's at one line and a card's at two. `control-height-canon.test.ts` and
 `problem-flag-focus.spec.ts` hold the drawn height and the target.
 
 <KitCanon />
 
 ## 07 Accessibility
 
-**Sets** `aria-hidden` on the warning triangle. The text carries the statement;
-the symbol only doubles it for the eye.
+**Sets** `aria-hidden` on the tone's glyph and on the chevron. The text carries
+the statement; the symbols only double it for the eye.
 
 **Expects** the text to name the gap completely. Read as a link it becomes
 „Keine IBAN hinterlegt, link“, which works. „Fehlt“ alone does not.
