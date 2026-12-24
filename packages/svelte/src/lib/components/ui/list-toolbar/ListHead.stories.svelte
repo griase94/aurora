@@ -186,7 +186,7 @@
 				date: "2026-09-28",
 				ruling:
 					"Head and toolbar primaries move from size=cta to size=row, byte-identical to the old cta, so no head moves a pixel; cta itself became a flat 44 px for form submits.",
-				ref: "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:79",
+				ref: "packages/svelte/src/lib/components/ui/list-toolbar/toolbar-class.ts:77",
 			},
 		],
 		knownIssues: [],
@@ -203,7 +203,7 @@
 		tags: ["status:stable"],
 		parameters: {
 			// The two phone surfaces of this head — the sort sheet and the ⋯ sheet —
-			// open by writing the router's state (SortButton.svelte:204,
+			// open by writing the router's state (SortButton.svelte:207,
 			// ToolbarOverflow.svelte:77), which in the Handbuch is the story router
 			// (apps/docs/src/lib/kit/fixtures/router.svelte.ts). Its own `pushState`
 			// only logs the call, so without this they could be pressed and nothing
