@@ -64,8 +64,10 @@
 	 * only. The footer never disables the secondary: `submitting` and the gate
 	 * act on the submit alone, so Cancel stays usable while a request runs.
 	 *
-	 * In the flow it stands 24 px under what comes before it, on top of the
-	 * parent's own gap; `class="mt-0"` leaves the distance to the parent.
+	 * In the flow of a form (`form-rows`, a Fieldset) it stands one step further
+	 * from the last field than two fields from each other: 12 px on top of the
+	 * form's gap (form-rhythm.css). In any other parent it brings 24 px of its
+	 * own; `class="mt-0"` leaves the distance to the parent.
 	 */
 	import { Button, BUTTON_FIT_CONTAINER } from './button/index.js';
 	import { GateReason } from './gate-line/index.js';
@@ -330,7 +332,7 @@
 		bind:this={ref}
 		data-slot="form-footer"
 		data-testid="form-footer"
-		class={cn('mt-6 flex flex-col gap-3', className)}
+		class={cn('mt-(--_footer-gap,1.5rem) flex flex-col gap-3', className)}
 		{...rest}
 	>
 		{@render body()}

@@ -30,8 +30,13 @@
   - Keep: `submitWidth="label"`. In a footer narrower than 28rem the submit fills it with this value too;
     there it stayed short on a wide screen, which was a fault. In a window under 640 px a footer of 28rem
     or more was filled before, and with this value it is not.
-- `FormFooter` takes `ref`, `class` and every other attribute. `class="mt-0"` drops its own distance
-  of 24 px in a form that spaces its rows with `gap`.
+- `FormFooter` takes `ref`, `class` and every other attribute.
+- A `FormFooter` in the flow of a form (a direct child of `form-rows` or of a `Fieldset`) stands 28 px under the last
+  field on a phone and 32 from 768 px on; it stood 40 and 44, twice as far as two fields from each other. A pinned one is
+  as it was, and so is one in another parent: it brings 24 px on top of the parent's gap.
+  - Find: `grep -rn "<FormFooter" src`, and look at the forms that space their rows with a `gap` of their own. Do:
+    `class="mt-3"` there gives the same distance.
+  - Keep: `class="mt-6"`.
 - Check: the form with the most kinds of fields, sent empty.
 
 ```json aurora-entry
@@ -49,6 +54,22 @@
           "name": "submitWidth",
           "value": "label",
           "unless": ["secondary", "submitWidth"]
+        }
+      },
+      "design": ["forms"]
+    },
+    {
+      "components": ["FormFooter", "field-group"],
+      "look": "changed",
+      "was": "A submit in the flow of a form stood 40px under the last field on a phone, twice as far as two fields.",
+      "now": "It stands 28px under it, and 32px from 768px on.",
+      "why": "One step more than between two fields is enough to set the button apart.",
+      "keep": {
+        "prop": {
+          "component": "FormFooter",
+          "name": "class",
+          "value": "mt-6",
+          "unless": ["class", "sticky"]
         }
       },
       "design": ["forms"]

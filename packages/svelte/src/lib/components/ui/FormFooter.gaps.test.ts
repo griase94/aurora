@@ -118,7 +118,7 @@ describe("FormFooter's element", () => {
     expect(footer.getAttribute("aria-label")).toBe("Send");
     expect(footer.classList).toContain("mt-0");
     expect(footer.classList).toContain("px-4");
-    expect(footer.classList).not.toContain("mt-6");
+    expect(footer.className).not.toContain("--_footer-gap");
     expect(footer.classList.contains("sticky")).toBe(sticky);
   });
 });

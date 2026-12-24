@@ -246,6 +246,12 @@
     > [data-line="empty"]:last-child {
     padding-block-end: 0;
   }
+  /* What sends the form stands one step further off than the next field: 28 px
+     on a phone, 32 from 48rem. Outside a form a FormFooter brings 1.5rem, for a
+     parent that gives no gap. */
+  :is([data-slot="fieldset"], .form-rows) > [data-slot="form-footer"] {
+    --_footer-gap: 0.75rem;
+  }
   /* A checkbox row brings padding for the finger. In a form it lies in the
      gap, so the box one sees stands at the pitch, and two rows touch. */
   :is([data-slot="fieldset"], .form-rows) > [data-slot="checkbox-row"] {

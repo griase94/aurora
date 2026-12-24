@@ -70,6 +70,23 @@ test("the only button fills the footer up to a form's width in a wide window, an
   expect(await share("48rem")).toBeLessThan(0.6);
 });
 
+for (const [width, distance] of [
+  [390, 28],
+  [1440, 32],
+] as const)
+  test(`at ${width} the footer stands ${distance} px under the last field of a form`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(storyUrl("components-page-frames-formfooter--one-button"));
+    const form = page.getByTestId("one-button-320").locator("form");
+    const field = (await form.locator("input").boundingBox())!;
+    const footer = (await form
+      .locator('[data-slot="form-footer"]')
+      .boundingBox())!;
+    expect(footer.y - field.y - field.height).toBeCloseTo(distance, 0);
+  });
+
 test("the only button follows the app's own form width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.goto(storyUrl("components-page-frames-formfooter--one-button"), {
