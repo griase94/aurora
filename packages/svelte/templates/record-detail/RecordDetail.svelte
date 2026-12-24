@@ -63,7 +63,6 @@
 	import { formatInstant } from "@aurora/svelte/date";
 	import * as Dialog from "@aurora/svelte/dialog";
 	import { EmptyState } from "@aurora/svelte/empty-state";
-	import { EntityRow } from "@aurora/svelte/entity-row";
 	import { FactsTable, type FactRow } from "@aurora/svelte/facts-table";
 	import * as Field from "@aurora/svelte/field";
 	import { formatIban } from "@aurora/svelte/iban-field";
@@ -175,11 +174,13 @@
 				]
 			: [],
 	);
+	/** A value longer than fits beside its label in a narrow card stands under it, where it would break into pieces. */
+	const under = (value: string, fits: number) => (value.length > fits ? "auto" : false);
 	const payee = $derived<FactRow[]>(
 		claim
 			? [
-					{ label: "Name", value: claim.claimant.name },
-					{ label: "Email", value: claim.claimant.email, variant: "email" },
+					{ label: "Name", value: claim.claimant.name, block: under(claim.claimant.name, 24) },
+					{ label: "Email", value: claim.claimant.email, variant: "email", block: under(claim.claimant.email, 28) },
 					{ label: "IBAN", value: formatIban(claim.claimant.iban), variant: "iban" },
 				]
 			: [],
@@ -328,6 +329,12 @@
 	});
 </script>
 
+{#snippet outline(rows: number)}
+	<div class="{CARD_SURFACE} px-(--card-pad) py-2">
+		{#each { length: rows } as _, i (i)}<div class="py-2.5"><Skeleton label={null} /></div>{/each}
+	</div>
+{/snippet}
+
 {#snippet loadAgain()}
 	<Button size="sm" variant="secondary" onclick={again}>Load it again</Button>
 {/snippet}
@@ -339,7 +346,7 @@
 
 <PageShell>
 	{#if loading}
-		<!-- The outline stands where the claim will: head, record, history. Whether there is a decision is not known yet. -->
+		<!-- The outline stands where the claim will. Most claims that are opened wait for a decision, so its place is held beside the record; the pinned foot comes with the claim. -->
 		<h1 class="sr-only">Claim</h1>
 		<PageHeader {back}>
 			{#snippet trailing()}<Skeleton shape="block" class="h-7.5 w-64" label="Loading the claim" />{/snippet}
@@ -351,7 +358,7 @@
 				<div class={EVIDENCE}>
 					<div class={SECTION}>
 						<Skeleton class="w-24" label={null} />
-						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton lines={4} label={null} /></div>
+						{@render outline(4)}
 					</div>
 					<div class="{SECTION} @[42rem]/record:row-span-2">
 						<Skeleton class="w-24" label={null} />
@@ -359,11 +366,12 @@
 					</div>
 					<div class={SECTION}>
 						<Skeleton class="w-24" label={null} />
-						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton lines={3} label={null} /></div>
+						{@render outline(3)}
 					</div>
 				</div>
 			</div>
 			<div class="flex flex-col gap-stack">
+				<div class="mb-2 hidden grid-cols-2 gap-3 @[60rem]:grid"><Skeleton shape="block" class="h-11" label={null} /><Skeleton shape="block" class="h-11" label={null} /></div>
 				<Skeleton class="w-24" label={null} />
 				<Skeleton lines={2} label={null} />
 			</div>
@@ -453,25 +461,24 @@
 
 					<section class="{SECTION} @[42rem]/record:row-span-2" aria-labelledby="{uid}-receipt">
 						<h2 id="{uid}-receipt" class="text-title-s font-semibold text-ink-900">Receipt</h2>
-						{#if claim.receipt?.preview}
-							{@const { preview } = claim.receipt}
-							<!-- One link: the picture, whole and never cut, with the file it opens under it. A total outside the frame is what a claim is sent back for. -->
-							<a href={claim.receipt.href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
-								<span class="bg-muted p-(--card-pad)">
-									<img src={preview.url} alt={preview.alt} width={preview.width} height={preview.height} class="h-auto max-h-128 w-full object-contain" />
-								</span>
+						{#if claim.receipt}
+							{@const { preview, name, bytes, href } = claim.receipt}
+							<!-- One link: the picture, whole and never cut, with the file it opens under it. A total outside the frame is what
+							     a claim is sent back for. It is never taller than 24rem, so a wide column or a long till roll leaves the next
+							     facts in reach; the file shows it large. Without a picture the file's line stands alone. -->
+							<a {href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
+								{#if preview}
+									<span class="bg-muted p-(--card-pad)">
+										<img src={preview.url} alt={preview.alt} width={preview.width} height={preview.height} class="h-auto max-h-96 w-full object-contain" />
+									</span>
+								{/if}
 								<span class="flex items-center gap-3 px-(--card-pad) py-3">
-									<span class="min-w-0 flex-1 truncate text-body font-medium text-ink-900" title={claim.receipt.name}>{claim.receipt.name}</span>
-									<span class="text-meta text-ink-500 tabular-nums">{size(claim.receipt.bytes)}</span>
+									{#if !preview}<FileText class="size-5 shrink-0 text-ink-500" aria-hidden="true" />{/if}
+									<span class="min-w-0 flex-1 text-body font-medium wrap-anywhere text-ink-900"><span class="sr-only">Open </span>{name}</span>
+									<span class="shrink-0 text-meta text-ink-500 tabular-nums">{size(bytes)}</span>
 									<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
 								</span>
 							</a>
-						{:else if claim.receipt}
-							{@const receipt = claim.receipt}
-							<EntityRow title={receipt.name} truncate href={receipt.href} ariaLabel="Open {receipt.name}">
-								{#snippet leading()}<FileText class="size-5 text-ink-500" aria-hidden="true" />{/snippet}
-								{#snippet meta()}<span>{size(receipt.bytes)}</span>{/snippet}
-							</EntityRow>
 						{:else}
 							<p class="text-body text-ink-700">No receipt came with this claim.</p>
 							{#if decides}

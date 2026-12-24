@@ -415,6 +415,10 @@ test("the receipt can be read on the page, beside the facts where there is room"
   // Whole: neither cut nor squeezed out of its shape.
   for (const { receipt } of [wide, phone])
     expect(receipt.height / receipt.width).toBeCloseTo(372 / 360, 1);
+  // In one column of a desk's width the picture stays low enough to be read without scrolling, total included.
+  const desk = await place(1280);
+  expect(desk.receipt.y).toBeGreaterThan(desk.facts.y + desk.facts.height);
+  expect(desk.receipt.y + desk.receipt.height).toBeLessThan(900);
 });
 
 test("a refused return says so inside its dialog and keeps the note", async ({
