@@ -35,8 +35,9 @@ do. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--
 
 ## Left for you
 
-`apply` follows the app's imports through the library: a look of a part the app does not show, by
-itself or inside another, is not on this list; it is named in one line as nothing to do.
+`apply` reads the code of the whole repository and of linked packages for the parts of Aurora it
+names: a look of a part the app does not show, by itself or inside another, is not on this list;
+it is named in one line as nothing to do. Where that is not certain, it asks.
 
 `apply` and `check` end with these lines when no command can do it:
 
@@ -48,6 +49,8 @@ itself or inside another, is not on this list; it is named in one line as nothin
   component is drawn and set the prop there.
 - **"sets --au-... itself"**: the app already gave that part a look of its own, so the command
   left it alone. Does the file set it for every place the look shows? Then nothing is missing.
+- **"calls provideAurora"**: write the setting into what that call is given. A prop on
+  `AuroraRoot` would not reach the rest of the app.
 - **"from an upgrade or from the app itself"** after `take`: the app had the same value of its
   own in that file, or the file moved. Take it off where the new look belongs.
 

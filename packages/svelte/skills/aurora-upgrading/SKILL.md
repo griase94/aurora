@@ -62,7 +62,7 @@ the screens it touches, and the pull request says all of it.
    pnpm exec aurora-upgrade check                 # exit 0 once nothing is left for you
    ```
    Do what `apply` lists under "Left for you", then `done <id>`; while something is on that
-   list, `apply` exits 1, which is no failure. It leaves out parts the app does not show.
+   list, `apply` exits 1, which is no failure. It asks nothing about parts the app does not show.
    Do not take a new look in the upgrade's own commit: `offers` lists them for later, one
    by one. How each command works and what to commit: [keep-the-look.md](references/keep-the-look.md).
    Then triage the notes `plan` lists under "What else changed": `aurora-upgrade show <note>`
