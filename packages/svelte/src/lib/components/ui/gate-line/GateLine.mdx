@@ -40,14 +40,14 @@ missing.
 
 | When | then | Source |
 | --- | --- | --- |
-| an option is chosen | the gate calls `body(value)`: the CALLER renders the branch; the gate knows neither the upload nor the text field | `GateLine.svelte:54`, `117` |
-| the same option is clicked again | nothing happens: `choose` drops the repeat before `onChange` fires | `GateLine.svelte:75-79` |
+| an option is chosen | the gate calls `body(value)`: the CALLER renders the branch; the gate knows neither the upload nor the text field | `GateLine.svelte:56`, `121` |
+| the same option is clicked again | nothing happens: `choose` drops the repeat before `onValueChange` fires | `GateLine.svelte:78-83` |
 | `status.ok` is false | the readout is the shared gate grammar: a quiet meta line in ink behind an hourglass, never amber, because nothing is wrong yet | `GateLine.svelte:5-8` |
 | `status.ok` is true | it turns to success ink with a check mark: same line, other ink; with `caution` (ready, but a soft stop held the first press) warn ink behind the triangle | `FormGateLine.svelte:40-42` |
-| the readout is placed | under the track and its body, above the form's actions: a gate readout heads the footer at every width, the rule `FormGateLine` documents; only `GateReason`, one commit's reason, moves under its button on a phone | `GateLine.svelte:125` |
-| `status` is omitted | the line does not exist: a gate with nothing to report shows no empty box | `GateLine.svelte:125` |
-| the readout is drawn | it is EXACTLY ONE `FormGateLine`, not a copy of it | `GateLine.svelte:119-126` |
-| the track gets keyboard input | the keyboard belongs to the shared `SegmentedControl`, not to this component | `GateLine.svelte:106-113` |
+| the readout is placed | under the track and its body, above the form's actions: a gate readout heads the footer at every width, the rule `FormGateLine` documents; only `GateReason`, one commit's reason, moves under its button on a phone | `GateLine.svelte:129` |
+| `status` is omitted | the line does not exist: a gate with nothing to report shows no empty box | `GateLine.svelte:129` |
+| the readout is drawn | it is EXACTLY ONE `FormGateLine`, not a copy of it | `GateLine.svelte:123-130` |
+| the track gets keyboard input | the keyboard belongs to the shared `SegmentedControl`, not to this component | `GateLine.svelte:110-117` |
 
 <Canvas of={Stories.AllVariants} sourceState="none" withToolbar={false} />
 
@@ -61,7 +61,7 @@ missing.
 <KitCanon />
 The `mt-3` above the readout sits with the caller, not on the child: a component
 carries no outer margin. Here the caller is the gate
-itself, which is why the margin sits in its own markup (`GateLine.svelte:125`).
+itself, which is why the margin sits in its own markup (`GateLine.svelte:129`).
 
 The track is 44 px on touch and 40 px from md, and each segment carries
 `hit-area` (`segment-class.ts:141`): a two-way decision gets the touch floor.

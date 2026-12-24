@@ -14,6 +14,8 @@
   a direction.
 - A message pack of your own for the sign caption gets `direction` beside `type` in
   `caption({ direction, type, sign })`; `type` is deprecated.
+- `GateLine` reports a choice through `onValueChange`, as every other control. `onChange` still
+  fires and is deprecated. Find: `grep -rn -A12 "<GateLine" src | grep onChange`.
 - Check: a form with an amount going out, one coming in and one that is neither.
 
 ```json aurora-entry
@@ -34,6 +36,11 @@
         }
       },
       "design": ["fields"]
+    },
+    {
+      "components": ["gate-line"],
+      "look": "same",
+      "why": "The callback has the name every control uses; nothing drawn changed."
     }
   ],
   "codemods": ["amount-direction"]

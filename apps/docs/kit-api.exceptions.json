@@ -372,8 +372,7 @@
       "C-RTL-1": 1,
       "C-SNIPPET-1": 1,
       "C-TESTID-1": 1,
-      "C-VALUE-1": 1,
-      "C-VALUE-2": 1
+      "C-VALUE-1": 1
     },
     "gate-line/GateReason.svelte": {
       "C-RESP-1": 4,
