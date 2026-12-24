@@ -1,11 +1,56 @@
 {
-  "about": "Baselines of the docs site's growing budgets, in bytes as CI's checks measure them. Each budget is its baseline plus 10 %; a change that uses the room up records CI's measure of it here (the failing line prints it). Rule: apps/docs/scripts/site-budgets.mjs.",
+  "about": "The docs site's size budgets, as CI's checks measure them, in bytes (frameFiles counts files). `bytes` is a baseline: the budget is it plus 10 % room. `limit` is a fixed budget. Every `why` begins with what the entry holds and names the file or folder the bytes come from, so an entry cannot change without its reason being edited too; whether that is true is for the review. Rule: apps/docs/scripts/site-budgets.mjs.",
   "atlas": {
-    "singleShare": { "bytes": 4261810, "specimens": 91 },
-    "cssShare": { "bytes": 23500 }
+    "singleShare": {
+      "bytes": 4220600,
+      "specimens": 91,
+      "why": "4220600 + 10 %, 91 specimens: up from 3756200 with 87. Atlas carries every component whole, and these grew or are new: packages/svelte/src/lib/components/ui/stepper/Stepper.svelte, packages/svelte/src/lib/components/ui/sparkline/Sparkline.svelte, packages/svelte/src/lib/components/ui/delta/Delta.svelte, packages/svelte/src/lib/components/ui/toast/Toaster.svelte, packages/svelte/src/lib/components/ui/money-field/money-paste.ts, packages/svelte/src/lib/components/ui/overlay/opening-press.ts, packages/svelte/src/lib/components/ui/tabs/tabs-class.ts"
+    },
+    "perSpecimen": {
+      "limit": 25000,
+      "why": "at most 25000: room for each specimen past that count (packages/svelte/src/lib/components); of 94 measured, the largest was 21.6 KB"
+    },
+    "cssShare": {
+      "bytes": 24900,
+      "why": "24900 + 10 %: up from 23500. Atlas's own styles are as they were; the components' sheets it loads beside the kit's grew, most of all packages/svelte/src/lib/components/ui/stepper/Stepper.svelte, packages/svelte/src/lib/components/ui/app-shell/app-shell.css and packages/svelte/src/lib/components/ui/field-group/form-rhythm.css"
+    },
+    "initialJs": {
+      "limit": 250000,
+      "why": "at most 250000: what a reader loads before the first page of apps/docs/src/lib/kit/showcase draws"
+    },
+    "frameJs": {
+      "limit": 70000,
+      "why": "at most 70000: a plain stage frame (apps/docs/src/lib/kit/showcase/frame.html) measured 63.3 KB; Atlas's strings, measuring layers and compose screen stay out of it"
+    },
+    "frameFiles": {
+      "limit": 16,
+      "why": "at most 16: apps/docs/src/lib/kit/showcase/frame.html loads 12 files; before it had an entry of its own it loaded 64"
+    },
+    "frameCss": {
+      "limit": 68000,
+      "why": "at most 68000: apps/docs/src/lib/kit/showcase/frame.html measured 64.8 KB, the app's own sheet, which a specimen needs whole"
+    }
   },
   "handbook": {
-    "previewJs": { "bytes": 949100 },
-    "pageChunk": { "bytes": 563300 }
+    "managerCss": {
+      "limit": 20000,
+      "why": "at most 20000: apps/docs/.storybook/manager.ts normally brings none; seven inlined fonts once made it 293 KB"
+    },
+    "previewCss": {
+      "limit": 432000,
+      "why": "at most 432000: measured 412 KB with every folder apps/docs/.storybook/preview.css scans; 455 KB while it scanned the whole repository"
+    },
+    "previewJs": {
+      "bytes": 949100,
+      "why": "949100 + 10 %: Storybook's preview runtime with apps/docs/.storybook/preview.ts, as CI measured it"
+    },
+    "pageChunk": {
+      "bytes": 563300,
+      "why": "563300 + 10 %: the largest chunk a page loads from packages/svelte/src/lib/components; one chunk of all datasets was once 1010 KB"
+    },
+    "dataChunk": {
+      "limit": 140000,
+      "why": "at most 140000: one dataset of those apps/docs/scripts/dataset-chunks.ts keeps apart; a larger one is keyed per component instead"
+    }
   }
 }
