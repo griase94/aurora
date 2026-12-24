@@ -50,6 +50,7 @@ export const FOUNDATIONS_ORDER = [
   "Overlay",
   "Overlay motion",
   "States",
+  "Pinned regions",
   "Data visualization",
   "Accessibility",
   "Voice and tone",
