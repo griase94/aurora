@@ -263,9 +263,9 @@
 		/* The open mark is OpenRing at the icon size (SIZE's [&_svg]: 12px at sm,
 		   14px at md), so it lines up with the other tones' glyphs in a column of
 		   chips. Its circle is Lucide's (r 10) and its 2.4-unit stroke draws
-		   1.2 / 1.4px: a hair over the circled glyphs' 1px, which evens out the
-		   ink the four gaps take away, so the ring weighs what the check and the
-		   octagon beside it weigh (3.6 outweighed them). An open status
+		   1.2 / 1.4px: between the 1px of the i's ring, whose ink the four gaps
+		   take away here, and the 1.4 / 1.6px of the bare check and cross, so
+		   the ring weighs what they weigh (3.6 outweighed them). An open status
 		   always lands in this dot slot, with or without `leading="icon"`.
 		   Forced colours paint backgrounds as Canvas, which
 		   would blank a dot and leave an empty gutter: draw the marks in the text

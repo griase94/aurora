@@ -57,6 +57,8 @@
 	@layer aurora.components {
 		.status-sign {
 			--_fill: var(--au-marks-fill, 0);
+			/* A filled mark always has its shape: the sign is cut out of it. */
+			--_frame: max(var(--au-marks-frame, 0), var(--_fill));
 			/* The line's colour, and the chip's ground where the sign is cut out of a filled shape. */
 			--_cut: color-mix(in srgb, var(--tone-tint, var(--card)) calc(var(--_fill) * 100%), currentColor);
 		}
@@ -66,18 +68,19 @@
 		}
 		[data-part='sign'] {
 			stroke: var(--_cut);
-			stroke-width: calc(2px + var(--_fill) * 1px);
+			/* No bolder: at 3 the dot of the i and its stem close up at 12px. */
+			stroke-width: calc(2px + var(--_fill) * 0.4px);
 		}
 		.bare [data-part='frame'] {
-			opacity: var(--au-marks-frame, 0);
+			opacity: var(--_frame);
 		}
 		.bare [data-part='sign'] {
-			opacity: calc(var(--au-marks-frame, 0) - var(--_fill));
+			opacity: calc(var(--_frame) - var(--_fill));
 		}
 		[data-part='bare'] {
 			stroke: var(--_cut);
 			stroke-width: calc(2.8px + var(--_fill) * 2.4px);
-			opacity: calc(1 - var(--au-marks-frame, 0) + var(--_fill));
+			opacity: calc(1 - var(--_frame) + var(--_fill));
 			transform-origin: 12px 12px;
 			scale: calc(1 - var(--_fill) * 0.42);
 		}

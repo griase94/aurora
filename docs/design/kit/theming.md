@@ -445,7 +445,7 @@ writes the difference inside the value, as `light-dark()`.
 
 | Knob | plain | outline | solid | What it is |
 | --- | --- | --- | --- | --- |
-| `--au-marks-frame` | 0 | 1 | 1 | 1 frames the check and the cross |
+| `--au-marks-frame` | 0 | 1 | 1 | 1 frames the check and the cross; a filled mark always has its shape |
 | `--au-marks-fill` | 0 | 0 | 1 | 1 fills the shape and cuts the sign out |
 
 At 12px a circle and the sign in it are two pixels apart, so the circled check,

@@ -127,10 +127,10 @@ by the outline alone sets `strong` on its root.
 | `solid`   | few pills on a page, a state found from across the room                 | filled shapes with the sign cut out, at the contrast of the text; loud in a list |
 | `custom`  | a look no preset reaches                                                | nothing: the element sets the knobs itself                                       |
 
-| Knob               | What it is                                                 |
-| ------------------ | ---------------------------------------------------------- |
-| `--au-marks-frame` | `1` frames the check and the cross, `0` leaves them alone  |
-| `--au-marks-fill`  | `1` fills the shape and cuts the sign out, `0` draws lines |
+| Knob               | What it is                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `--au-marks-frame` | `1` frames the check and the cross, `0` leaves them alone; a filled mark always has its shape |
+| `--au-marks-fill`  | `1` fills the shape and cuts the sign out, `0` draws lines                                    |
 
 - It reaches the StatusPill and what is built on it. A Callout, a toast and a medallion keep
   their glyphs, and so does a pill with an `icon` of its own.

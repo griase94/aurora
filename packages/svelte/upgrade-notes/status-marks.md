@@ -8,8 +8,9 @@
   previous marks. `solid` fills the shapes and cuts the sign out.
 - The cross says rejected, failed, error. A `critical` pill that says something else, such as
   overdue, names a glyph of its own: `<StatusPill tone="critical" icon={…}>`.
-- Find: `grep -rnE "tone=.?.?critical" src | grep -i pill`, and
-  `grep -rnE "lucide-(circle-check|octagon-alert)" src tests` for a style or a test on the old glyphs;
+- Find: `grep -rnE "tone=.?.?critical" src | grep -i pill`, and `grep -rnE "['\"]critical['\"]" src`
+  for a table that gives a status its tone (`overdue: "critical"`), which the first one misses.
+- `grep -rnE "lucide-(circle-check|octagon-alert)" src tests` finds a style or a test on the old glyphs;
   the mark is `svg[data-glyph="status-sign"]` with `data-tone` now.
 - Check by eye: a list with paid, declined and overdue records, in Light and Dark.
 

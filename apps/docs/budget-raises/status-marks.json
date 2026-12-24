@@ -1,10 +1,11 @@
 {
   "why": "One drawing holds the three looks of a status pill's mark, so an attribute on the root picks one without a script; whatever draws a StatusPill carries it.",
   "entries": {
-    "badge": 843,
-    "id-chip": 842,
-    "list-toolbar": 3002,
-    "problem-flag": 827,
-    "status-pill": 841
+    "badge": 917,
+    "count-badge": 454,
+    "id-chip": 915,
+    "list-toolbar": 3075,
+    "problem-flag": 903,
+    "status-pill": 916
   }
 }

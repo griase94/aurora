@@ -186,7 +186,7 @@ describe("one tone, one mark, in every wrapper", () => {
     expect(statusLeading("warn", "needs-someone")).toBe("icon");
   });
 
-  it("a bare StatusPill draws the tone's own glyph from toneIcon", () => {
+  it("a bare StatusPill draws the tone's own mark", () => {
     for (const tone of TONES.filter((t) => t !== "brand") as Tone[]) {
       render(StatusKitHarness, { props: { tone: tone as never } });
       const want = tone === "open" ? "ring" : tone === "neutral" ? "none" : `icon:${tone}`;
@@ -194,5 +194,24 @@ describe("one tone, one mark, in every wrapper", () => {
       cleanup();
     }
     expect(toneIcon.open).toBeDefined();
+  });
+
+  it("the mark is a StatusSign of the pill's tone; only the check and the cross have a bare form", () => {
+    const parts = (tone: Tone) => {
+      render(StatusKitHarness, { props: { tone: tone as never } });
+      const signs = [...screen.getByTestId("pill").querySelectorAll('svg[data-glyph="status-sign"]')];
+      const read = signs.map((svg) => [
+        svg.getAttribute("data-tone"),
+        ...[...svg.querySelectorAll("[data-part]")].map((p) => p.getAttribute("data-part")),
+      ]);
+      cleanup();
+      return read;
+    };
+    expect(parts("success")).toEqual([["success", "frame", "sign", "bare"]]);
+    expect(parts("critical")).toEqual([["critical", "frame", "sign", "bare"]]);
+    expect(parts("warn")).toEqual([["warn", "frame", "sign"]]);
+    expect(parts("info")).toEqual([["info", "frame", "sign"]]);
+    expect(parts("open")).toEqual([]);
+    expect(parts("neutral")).toEqual([]);
   });
 });

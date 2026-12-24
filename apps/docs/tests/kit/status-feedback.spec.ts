@@ -691,3 +691,65 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+/** What of a pill's mark can be seen: each part's opacity, and whether the shape is filled. */
+const marksUnder = (page: Page, scope: string) =>
+  page.locator(scope).evaluate((el) =>
+    Object.fromEntries(
+      ["success", "critical", "info", "warn"].map((tone) => {
+        const svg = el.querySelector(
+          `svg[data-glyph="status-sign"][data-tone="${tone}"]`,
+        )!;
+        const parts = [...svg.querySelectorAll<SVGElement>("[data-part]")];
+        const shown = parts
+          .filter((p) => Number(getComputedStyle(p).opacity) > 0)
+          .map((p) => p.dataset.part);
+        const frame = getComputedStyle(parts[0]!);
+        const filled = Number(frame.fillOpacity) === 1;
+        return [tone, `${shown.join("+")}${filled ? ", filled" : ""}`];
+      }),
+    ),
+  );
+
+test("each preset of data-aurora-marks shows its parts of the mark, a filled one always its shape", async ({
+  page,
+}) => {
+  await open(page, "components-status-identity-statuspill--marks");
+  const SCOPE = (name: string) => `section[data-aurora-marks="${name}"]`;
+  const plain = {
+    success: "bare",
+    critical: "bare",
+    info: "frame+sign",
+    warn: "frame+sign",
+  };
+  const solid = {
+    success: "frame+bare, filled",
+    critical: "frame+bare, filled",
+    info: "frame+sign, filled",
+    warn: "frame+sign, filled",
+  };
+  expect(await marksUnder(page, SCOPE("plain"))).toEqual(plain);
+  expect(await marksUnder(page, SCOPE("outline"))).toEqual({
+    success: "frame+sign",
+    critical: "frame+sign",
+    info: "frame+sign",
+    warn: "frame+sign",
+  });
+  expect(await marksUnder(page, SCOPE("solid"))).toEqual(solid);
+
+  // The fill knob alone brings the shape it cuts the sign out of.
+  await page.evaluate(() => {
+    const outline = document.querySelector<HTMLElement>(
+      'section[data-aurora-marks="outline"]',
+    )!;
+    outline.dataset.auroraMarks = "custom";
+    outline.style.setProperty("--au-marks-fill", "1");
+  });
+  expect(await marksUnder(page, SCOPE("custom"))).toEqual(solid);
+
+  // The choice of a part of the page beats the root's.
+  await page.evaluate(() =>
+    document.documentElement.setAttribute("data-aurora-marks", "solid"),
+  );
+  expect(await marksUnder(page, SCOPE("plain"))).toEqual(plain);
+});
