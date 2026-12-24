@@ -11,7 +11,11 @@
     "card",
     "panel",
     "history",
+    "quota",
+    "breakdown",
     "details",
+    "accordion",
+    "collapsible",
     "key value",
     "kennzahl",
     "trend",
@@ -31,7 +35,10 @@
       "answers": {
         "thing": "one thing with a head, some content and perhaps its buttons",
         "records": "records of one kind: members, invoices, projects",
+        "more": "detail behind a row that already says enough",
         "facts": "labelled values about one record",
+        "share": "how much of one whole is reached, used up or left",
+        "split": "how one whole divides into a few parts",
         "history": "what happened, in order of time",
         "course": "where one thing stands in steps that are known from the start",
         "needed": "what is still needed before an act, each with a place to fix it",
@@ -69,9 +76,27 @@
       "why": "A thing with a name and actions is found by its row, on any width."
     },
     {
+      "when": { "shows": "more" },
+      "use": "Disclosure",
+      "note": "Several under each other go into a `DisclosureGroup`.",
+      "why": "Most people have their answer in the closed row; content everybody needs stays visible."
+    },
+    {
       "when": { "shows": "facts" },
       "use": "FactsTable",
       "why": "Key and value on one ruler; it shows and does not change. Editable values are fields."
+    },
+    {
+      "when": { "shows": "share" },
+      "use": "Meter",
+      "note": "`meaning=\"limit\"` where full is the end of what is allowed: it warns before.",
+      "why": "The words say how much of what; the bar makes the proportion quick to see."
+    },
+    {
+      "when": { "shows": "split" },
+      "use": "StackedMeter",
+      "note": "`legend=\"list\"` where the parts carry a card alone.",
+      "why": "One bar shows the parts as one sum, and the legend names each with its value."
     },
     {
       "when": { "shows": "history" },

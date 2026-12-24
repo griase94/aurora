@@ -1,0 +1,9 @@
+Receipts checked 18 von 24 Travel budget €4,100 von €6,000 Receipts checked 18 von 24 Statements matched 12 von 12 Travel budget €6,900 von €6,000 €900 darüber
+--
+aria-valuetext=18 von 24
+aria-valuetext=€4,100 von €6,000
+aria-label=Budget
+aria-valuetext=4.100 von 6.000
+aria-valuetext=18 von 24
+aria-valuetext=12 von 12, vollständig
+aria-valuetext=€6,900 von €6,000, über der Grenze
