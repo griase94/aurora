@@ -24,6 +24,7 @@ import type { DateChromeMessages } from "../components/ui/date-field/date-chrome
 import type { DateMessages } from "../components/ui/date-field/smart-date.js";
 import type { DeltaMessages } from "../components/ui/delta/messages.js";
 import type { EmailMessages } from "../components/ui/email-field/email-messages.js";
+import type { DisclosureMessages } from "../components/ui/disclosure/messages.js";
 import type { EntityRowMessages } from "../components/ui/entity-row/messages.js";
 import type { FieldMessages } from "../components/ui/field-messages/messages.js";
 import type { FormMessages } from "../components/ui/form-messages.js";
@@ -68,6 +69,7 @@ export interface AuroraMessages {
   dateChrome: DateChromeMessages;
   delta: DeltaMessages;
   email: EmailMessages;
+  disclosure: DisclosureMessages;
   entityRow: EntityRowMessages;
   field: FieldMessages;
   form: FormMessages;
