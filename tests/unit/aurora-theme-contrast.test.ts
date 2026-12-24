@@ -772,7 +772,8 @@ describe("Tint-Formel", () => {
         expect(DARK[token], token).toBe(
           LIGHT[token]!.replace(
             /var\(--au-tones-(?:critical|warn|success)-tint\)/,
-            "var(--au-tint-mix)",
+            // In Dark critical takes more, so an error is no warning's brown.
+            token === "--sev-critical-tint" ? "24%" : "var(--au-tint-mix)",
           ),
         );
       else

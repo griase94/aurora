@@ -417,8 +417,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   toneKnob(
     "tones",
     "au-tones-critical-8",
-    { classic: ["#dc2626", "#d32f2f"], pop: ["#e11d48", "#f43f5e"] },
-    "tones: critical, the tone its tint, edge and tile are drawn from",
+    { classic: ["#dc2626", "#fe135f"], pop: ["#e11d48", "#f43f5e"] },
+    "tones: critical, the tone its tint, edge and tile are drawn from; cooler than the fill in Dark, where a share of that turns brown",
   ),
   toneKnob(
     "tones",
@@ -1108,8 +1108,8 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-tint",
-    statusTint("critical", "au-ref-critical-8"),
-    "critical tint",
+    statusTint("critical", "au-ref-critical-8", "24%"),
+    "critical tint; Dark takes a larger share than the other tones, so an error is told from a warning by its ground too",
     {
       aliases: [
         "sev-critical-tint",
@@ -1135,7 +1135,7 @@ export const CORE_TOKENS: readonly TokenDef[] = [
   core(
     "Critical",
     "au-critical-tint-hover",
-    statusTint("critical", "au-ref-critical-8", "28%", "tint-hover"),
+    statusTint("critical", "au-ref-critical-8", "30%", "tint-hover"),
     "hover of the critical tint; the critical text holds 4.5:1 on it",
     { aliases: ["destructive-tint-hover"] },
   ),

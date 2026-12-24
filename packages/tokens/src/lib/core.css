@@ -570,7 +570,7 @@
     --au-critical-fill-hover: var(--au-ref-critical-10);
     /* text on the critical fill */
     --au-critical-on-fill: var(--au-ref-white);
-    /* critical tint */
+    /* critical tint; Dark takes a larger share than the other tones, so an error is told from a warning by its ground too */
     --au-critical-tint: light-dark(
       color-mix(
         in var(--au-tones-mix),
@@ -579,7 +579,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) var(--au-tint-mix),
+        var(--au-ref-critical-8) 24%,
         var(--au-tint-ground)
       )
     );
@@ -607,7 +607,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 28%,
+        var(--au-ref-critical-8) 30%,
         var(--au-tint-ground)
       )
     );
@@ -1011,8 +1011,8 @@
      the nearest scope's values inherit. */
   :where([data-aurora-brand], [data-theme]):where(:not([data-aurora-tones] *)),
   :where([data-aurora-tones]):where(:not([data-aurora-tones] *)) {
-    /* tones: critical, the tone its tint, edge and tile are drawn from */
-    --au-tones-critical-8: light-dark(#dc2626, #d32f2f);
+    /* tones: critical, the tone its tint, edge and tile are drawn from; cooler than the fill in Dark, where a share of that turns brown */
+    --au-tones-critical-8: light-dark(#dc2626, #fe135f);
     /* tones: critical, solid: the fill behind white */
     --au-tones-critical-9: light-dark(#dc2626, #d32f2f);
     /* tones: critical, solid hover */
@@ -1068,7 +1068,7 @@
         [data-aurora-tones="classic"] [data-aurora-tones] *
       )
     ) {
-    --au-tones-critical-8: light-dark(#dc2626, #d32f2f);
+    --au-tones-critical-8: light-dark(#dc2626, #fe135f);
     --au-tones-critical-9: light-dark(#dc2626, #d32f2f);
     --au-tones-critical-10: light-dark(#b91c1c, #be2a2a);
     --au-tones-critical-11: light-dark(#b91c1c, #ff7777);
@@ -1344,7 +1344,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) var(--au-tint-mix),
+        var(--au-ref-critical-8) 24%,
         var(--au-tint-ground)
       )
     );
@@ -1369,7 +1369,7 @@
       ),
       color-mix(
         in var(--au-tones-mix),
-        var(--au-ref-critical-8) 28%,
+        var(--au-ref-critical-8) 30%,
         var(--au-tint-ground)
       )
     );

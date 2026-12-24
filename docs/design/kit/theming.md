@@ -73,7 +73,8 @@ Roles, by family:
 **Tints** are one formula: `color-mix(in oklab, X var(--au-tint-mix),
 var(--au-tint-ground))`. Retune the mix or the ground, never a tint. The tints
 of critical, warn and success take their space and their Light share from the
-`tones` axis (section 4).
+`tones` axis (section 4). In Dark critical takes 24 % of a cooler red
+(`--au-tones-critical-8`): a share of its fill turns brown there, like a warning.
 
 - **Data**, the same in every set of status tones: `--au-chart-{negative|positive}`
   with `-tint`, and `--au-chart-negative-strong`. A balance that stands as a
@@ -466,7 +467,7 @@ default.
 
 | Knob | classic, Light / Dark | pop, Light / Dark | What it is |
 | --- | --- | --- | --- |
-| `--au-tones-critical-8` | `#dc2626` / `#d32f2f` | `#e11d48` / `#f43f5e` | the tone the critical tint, edge and tile are drawn from |
+| `--au-tones-critical-8` | `#dc2626` / `#fe135f` | `#e11d48` / `#f43f5e` | the tone the critical tint, edge and tile are drawn from |
 | `--au-tones-critical-9` | `#dc2626` / `#d32f2f` | `#d90d14` | the fill behind white |
 | `--au-tones-critical-10` | `#b91c1c` / `#be2a2a` | `#b90a10` / `#c20b11` | the fill under a pointer |
 | `--au-tones-critical-11` | `#b91c1c` / `#ff7777` | `#be123c` / `#ff7682` | text |
