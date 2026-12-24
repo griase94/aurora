@@ -1747,6 +1747,24 @@
       mask-position: 0 0 !important;
     }
 
+    /* At a browser zoom of 90 or 110 % the bar's last row and the fade's first are half covered. A strip of the
+       bar's ground lies over that seam, under the fade; what stays outside the page's round corner is ground too. */
+    [data-slot="app-shell"]:is([data-frame="sheet"], [data-frame="tone"]) [data-slot="app-shell-topbar"]::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block: calc(100% - 1px) -1px;
+      z-index: -1;
+      background: var(--_bar);
+      opacity: 0;
+      transition: opacity var(--dur-base, 200ms) var(--ease-out, ease-out);
+      pointer-events: none;
+    }
+
+    [data-slot="app-shell"]:is([data-frame="sheet"], [data-frame="tone"]) [data-slot="app-shell-topbar"][data-scrolled]::before {
+      opacity: var(--au-pinned-fade-shown, 1);
+    }
+
     /* It draws the sheet's line itself: the line is half transparent, so whatever ran past it showed through. */
     [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-topbar"]::after {
       inset-inline: var(--_sheet-lead) var(--_sheet-gap) !important;
