@@ -14,8 +14,8 @@ It goes into the **ledger**, a private folder outside every app. The commands fi
 `AURORA_LEDGER` or `--ledger <folder>`. Neither is set: ask the person where theirs is. They
 have none: put the two sentences into your hand-back and go on.
 
-Nothing here is public. An issue in Aurora's repository starts in `aurora-reporting-gaps`, with
-a person's yes for the text.
+Nothing here is public. An issue in Aurora's repository starts in `aurora-reporting-gaps`, and
+only that skill says who may let its text go out.
 
 ## Write one down
 
