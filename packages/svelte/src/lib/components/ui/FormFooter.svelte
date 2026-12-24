@@ -115,10 +115,9 @@
 		 * How `secondary` and the submit sit below ~28rem of footer width, from there up both
 		 * sit on one line, secondary then submit, end-aligned, with what is missing before them
 		 * or, where the three do not fit, on a line of its own above: `stack` full width, the
-		 * submit at the bottom; `inline` side by side, the submit taking the rest of the line.
-		 * Default: `inline` when `sticky` (two stacked buttons pinned over a phone take too much
-		 * of it), else `stack`. Without `secondary` it has no effect.
-		 * `stack-reverse` is the old name of `stack`.
+		 * submit at the bottom (`stack-reverse` is its old name); `inline` side by side, the submit
+		 * taking the rest of the line. Default: `inline` when `sticky` (two stacked buttons pinned
+		 * over a phone take too much of it), else `stack`. Without `secondary` it has no effect.
 		 */
 		layout?: 'inline' | 'stack' | 'stack-reverse';
 		/**
