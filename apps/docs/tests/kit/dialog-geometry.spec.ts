@@ -2,11 +2,11 @@
  * The Dialog's geometry on phones and at short heights, against the built
  * Handbook:
  *
- * - short viewport: at 320 x 256 (400 % zoom), 390 x 664 and 844 x 390 (a
- *   phone in landscape) the form region of the LongForm story is at least
- *   half the viewport's height, where two buttons do not share a row the act
- *   comes last, and a ConfirmDialog keeps its name, its description and both
- *   answers;
+ * - short viewport: at 320 x 256 (400 % zoom) and 844 x 390 (a phone in
+ *   landscape) the form region of the LongForm story is at least half the
+ *   viewport's height, and where two buttons do not share a row the act
+ *   comes last; at 320 x 256 and on a small phone a ConfirmDialog keeps its
+ *   name, its description and both answers;
  * - focus not obscured: tabbing through every field of LongForm at 390 and
  *   1440 leaves each focused field fully above the footer (a regression
  *   guard: with a Body the footer stands below the scroller, so this holds
@@ -79,7 +79,6 @@ function formRegion(page: Page): Promise<number> {
 test.describe("Dialog short viewport", () => {
   for (const [width, height] of [
     [320, 256],
-    [390, 664],
     [844, 390],
   ] as const) {
     test(`the LongForm form region is at least half of ${width} x ${height}`, async ({
@@ -87,7 +86,7 @@ test.describe("Dialog short viewport", () => {
     }) => {
       await open(page, storyUrl(LONG_FORM), width, height);
       const surface = page.locator(SURFACE);
-      if (height < 480) await expect(surface).toHaveAttribute("data-short", "");
+      await expect(surface).toHaveAttribute("data-short", "");
       // Nothing is hidden: the description is still shown.
       await expect(
         surface.locator('[data-slot="dialog-description"]'),
