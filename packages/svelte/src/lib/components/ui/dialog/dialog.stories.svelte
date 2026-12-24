@@ -391,6 +391,123 @@
 	{/snippet}
 </Story>
 
+<!-- The states of the chapter as stills: in flight, a refused form, a dialog
+     that must be answered, a nested pair and long German words. -->
+<Story name="Open states" exportName="OpenStates">
+	{#snippet template()}
+		<div class="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
+			<OverlayFrame page fit height="24rem" label="pending · the X and Cancel wait with the act">
+				{#snippet children(to)}
+					<Dialog.Root open>
+						<Dialog.Content portal={to} pending>
+							<Dialog.Header>
+								<Dialog.Title>Rename category</Dialog.Title>
+								<Dialog.Description>The new name applies to every booking at once.</Dialog.Description>
+							</Dialog.Header>
+							<FieldGroup label="Name" for="dialog-open-pending">
+								{#snippet children({ describedBy })}
+									<Input id="dialog-open-pending" class="w-full" value="Seeds and seedlings" aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<Dialog.Footer>
+								<Button variant="ghost" size="cta" disabled>Cancel</Button>
+								<Button size="cta" pending>Rename</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page fit height="24rem" label="An error in its form · the reason stands under the field">
+				{#snippet children(to)}
+					<Dialog.Root open>
+						<Dialog.Content portal={to}>
+							<Dialog.Header>
+								<Dialog.Title>Rename category</Dialog.Title>
+								<Dialog.Description>The new name applies to every booking at once.</Dialog.Description>
+							</Dialog.Header>
+							<FieldGroup label="Name" for="dialog-open-error" error="“Garden” exists already. Choose another name.">
+								{#snippet children({ describedBy, invalid })}
+									<Input id="dialog-open-error" class="w-full" value="Garden" aria-describedby={describedBy} aria-invalid={invalid} />
+								{/snippet}
+							</FieldGroup>
+							<Dialog.Footer>
+								<Button variant="ghost" size="cta">Cancel</Button>
+								<Button size="cta">Rename</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page fit height="24rem" label={"dismissible={false} · no X, it must be answered"}>
+				{#snippet children(to)}
+					<Dialog.Root alert open>
+						<Dialog.Content portal={to} dismissible={false}>
+							<Dialog.Header>
+								<Dialog.Title>Session expired</Dialog.Title>
+								<Dialog.Description>You were signed out after 30 minutes without activity. Sign in again to keep your changes.</Dialog.Description>
+							</Dialog.Header>
+							<Dialog.Footer>
+								<Button size="cta">Sign in again</Button>
+							</Dialog.Footer>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page fit height="24rem" label="A nested pair · one scrim, the parent stepped back">
+				{#snippet children(to)}
+					<Dialog.Root open>
+						<Dialog.Content portal={to}>
+							<Dialog.Header>
+								<Dialog.Title>Edit customer</Dialog.Title>
+								<Dialog.Description>Kranich Café · customer since 2024</Dialog.Description>
+							</Dialog.Header>
+							<FieldGroup label="Name" for="dialog-open-nested">
+								{#snippet children({ describedBy })}
+									<Input id="dialog-open-nested" class="w-full" value="Kranich Café" aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<Dialog.Root alert open>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">Cancel</Button>
+									<Button size="cta">Save</Button>
+								</Dialog.Footer>
+								<Dialog.Content portal={to} size="sm">
+									<Dialog.Header>
+										<Dialog.Title>Discard changes?</Dialog.Title>
+										<Dialog.Description>Your edits to Kranich Café are lost.</Dialog.Description>
+									</Dialog.Header>
+									<Dialog.Footer>
+										<Button variant="ghost" size="cta">Keep editing</Button>
+										<Button variant="critical" size="cta">Discard changes</Button>
+									</Dialog.Footer>
+								</Dialog.Content>
+							</Dialog.Root>
+						</Dialog.Content>
+					</Dialog.Root>
+				{/snippet}
+			</OverlayFrame>
+			<div lang="de">
+				<OverlayFrame page fit height="24rem" label="A long title and long labels">
+					{#snippet children(to)}
+						<Dialog.Root open>
+							<Dialog.Content portal={to}>
+								<Dialog.Header>
+									<Dialog.Title>Zahlungserinnerung an alle Mitglieder senden</Dialog.Title>
+									<Dialog.Description>Drei Mitglieder haben den Beitrag für 2026 noch nicht überwiesen.</Dialog.Description>
+								</Dialog.Header>
+								<Dialog.Footer>
+									<Button variant="ghost" size="cta">Später noch einmal erinnern</Button>
+									<Button size="cta">Zahlungserinnerung an alle Mitglieder senden</Button>
+								</Dialog.Footer>
+							</Dialog.Content>
+						</Dialog.Root>
+					{/snippet}
+				</OverlayFrame>
+			</div>
+		</div>
+	{/snippet}
+</Story>
+
 <Story
 	name="Keyboard"
 	exportName="Keyboard"

@@ -263,6 +263,72 @@
 	{/snippet}
 </Story>
 
+<!-- An act in flight, a safe way forward (`primary`), and the longest words of a
+     title and an act. -->
+<Story name="Pending and long words" exportName="PendingAndLongWords">
+	{#snippet template()}
+		<div lang="de" class="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
+			<OverlayFrame page label="pending · nothing dismisses it until the act ends" fit height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						pending
+						title="Beitrag stornieren?"
+						subtitle="Anna Huber · Buchungsjahr 2026"
+						consequence="Die Zahlung wird aus der EÜR genommen. Der Vorgang bleibt im Verlauf sichtbar."
+						confirmLabel="Beitrag stornieren"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page label="confirmVariant=&quot;primary&quot; · the safe way forward" fit height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						severity="warn"
+						confirmVariant="primary"
+						title="Entwurf übernehmen?"
+						consequence="Der Entwurf ersetzt die Angaben, die du gerade eingegeben hast."
+						confirmLabel="Entwurf übernehmen"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page label="A long title and a long act" fit height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						title="Buchungsjahr 2025 unwiderruflich festschreiben?"
+						consequence="Danach lässt sich an den Buchungen des Jahres nichts mehr ändern."
+						confirmLabel="Buchungsjahr 2025 unwiderruflich festschreiben"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+			<OverlayFrame page label="Two long words · the tinted act beside a button" fit height="20rem">
+				{#snippet children(to)}
+					<ConfirmDialog
+						open
+						severity="warn"
+						title="Zahlungserinnerung an alle Mitglieder senden?"
+						consequence="Drei Mitglieder haben den Beitrag für 2026 noch nicht überwiesen."
+						confirmLabel="Zahlungserinnerung an alle Mitglieder senden"
+						onConfirm={fn()}
+						portalProps={{ to }}
+						contentProps={FRAMED}
+					/>
+				{/snippet}
+			</OverlayFrame>
+		</div>
+	{/snippet}
+</Story>
+
 <Story
 	name="Keyboard"
 	exportName="Keyboard"

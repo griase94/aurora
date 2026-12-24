@@ -160,6 +160,17 @@
 					</BottomSheet>
 				{/snippet}
 			</OverlayFrame>
+			<OverlayFrame page label="One choice is not available" height="24rem">
+				{#snippet children(to)}
+					<BottomSheet open title="Neu anlegen" description="Spenden sind für 2025 abgeschlossen." portal={to}>
+						<div class="flex flex-col gap-2 px-5 pt-3 pb-2">
+							<Button variant="secondary" size="cta">Auslage</Button>
+							<Button variant="secondary" size="cta">Einnahme</Button>
+							<Button variant="secondary" size="cta" disabled>Spende</Button>
+						</div>
+					</BottomSheet>
+				{/snippet}
+			</OverlayFrame>
 		</div>
 	{/snippet}
 </Story>
