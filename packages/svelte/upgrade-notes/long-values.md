@@ -15,7 +15,7 @@
       "was": "A text longer than its field was cut in the middle of a letter.",
       "now": "It ends in an ellipsis until the field has the focus.",
       "keep": {
-        "css": "[data-slot=\"input\"]:not(:placeholder-shown), .smart-input:not(:placeholder-shown) { text-overflow: clip; }"
+        "css": "[data-slot=\"input\"] input:not(:placeholder-shown), .smart-input:not(:placeholder-shown) { text-overflow: clip; }"
       },
       "design": ["fields"]
     }
