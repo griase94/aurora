@@ -89,7 +89,14 @@
 				ref: "packages/svelte/src/lib/components/ui/hero-field/AmountField.svelte:16-19, 219",
 			},
 		],
-		knownIssues: [],
+		knownIssues: [
+			{
+				date: "2026-12-24",
+				what: "FormFooter leads a press to the control marked data-missing, and only Input, Select and Textarea take that mark: a gap in a money, date, email, IBAN or postcode field stays out of `missing`, and the field answers the press itself.",
+				where: "packages/svelte/src/lib/components/ui/FormFooter.svelte",
+				kind: "note",
+			},
+		],
 	};
 
 
@@ -119,38 +126,14 @@
 	});
 </script>
 
-<!-- Bezeichnung and Betrag carry real values in every state: the gate names
-     exactly one gap (the Kategorie), and the complete form is complete in
-     what it shows, not only in what it asserts (round 1 left both empty
-     beside „Fehlt noch: Kategorie“). -->
-{#snippet bezeichnung({ describedBy, invalid }: { describedBy?: string; invalid?: true })}
-	<Input id="f-bezeichnung" value="Saatgut Frühjahrsbeet" placeholder="Wofür war das Geld?" aria-describedby={describedBy} aria-invalid={invalid} />
+{#snippet kategorien()}
+	{#each AUSGABEN_KATEGORIEN.slice(0, 5) as k (k.name)}
+		<option value={k.name}>{k.name}</option>
+	{/each}
 {/snippet}
 
-{#snippet betrag({ describedBy, invalid }: { describedBy?: string; invalid?: true })}
-	<AmountField id="f-betrag" name="betrag" value="42,80" type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
-{/snippet}
-
-{#snippet kategorie({ describedBy, invalid }: { describedBy?: string; invalid?: true })}
-	<Select id="f-kategorie" name="kategorie" required data-missing="true" aria-describedby={describedBy} aria-invalid={invalid}>
-		<option value="" disabled selected>Kategorie wählen</option>
-		{#each AUSGABEN_KATEGORIEN.slice(0, 5) as k (k.name)}
-			<option value={k.name}>{k.name}</option>
-		{/each}
-	</Select>
-{/snippet}
-
-{#snippet kategorieGewaehlt({ describedBy, invalid }: { describedBy?: string; invalid?: true })}
-	<Select id="f-kategorie-ok" name="kategorie" required value={AUSGABEN_KATEGORIEN[0]?.name} aria-describedby={describedBy} aria-invalid={invalid}>
-		<option value="" disabled>Kategorie wählen</option>
-		{#each AUSGABEN_KATEGORIEN.slice(0, 5) as k (k.name)}
-			<option value={k.name}>{k.name}</option>
-		{/each}
-	</Select>
-{/snippet}
-
-{#snippet notiz({ describedBy }: { describedBy?: string })}
-	<Textarea id="f-notiz" rows={3} placeholder="Barkauf am Pflanzenmarkt, kein Block vorhanden." aria-describedby={describedBy} />
+{#snippet notiz(id: string, describedBy?: string)}
+	<Textarea {id} name="notiz" rows={3} placeholder="Barkauf am Pflanzenmarkt, kein Block vorhanden." aria-describedby={describedBy} />
 {/snippet}
 
 {#snippet cancel()}
@@ -159,31 +142,51 @@
 
 <!-- `fill` is for a story that IS the page (the Playground): the
      canvas runs full-bleed and the wash covers the whole viewport, as the app
-     shell's ground does. Inside a Stage or a States column it stays off. -->
-{#snippet formular(parts: Parts, fill = false)}
+     shell's ground does. Inside a Stage or a States column it stays off.
+     `id` starts the ids of one form: the docs page shows several.
+     Bezeichnung and Betrag carry real values in every state: the gate names
+     exactly one gap (the Kategorie), and the complete form is complete in
+     what it shows, not only in what it asserts. -->
+{#snippet formular(parts: Parts, id: string, fill = false)}
 	<div class={["bg-wash", fill && "min-h-dvh"]}>
 		<PageShell width="form">
 			<PageHeader title="Neue Ausgabe" back={{ href: "/app/ausgaben", label: "Ausgaben" }} meta={formMeta} />
 			<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
-				<FieldGroup label="Bezeichnung" for="f-bezeichnung" required children={bezeichnung} />
+				<FieldGroup label="Bezeichnung" for="{id}-bezeichnung" required>
+					{#snippet children({ describedBy, invalid })}
+						<Input id="{id}-bezeichnung" name="bezeichnung" required value="Saatgut Frühjahrsbeet" placeholder="Wofür war das Geld?" aria-describedby={describedBy} aria-invalid={invalid} />
+					{/snippet}
+				</FieldGroup>
 				{#if parts.amount}
-					<FieldGroup label="Betrag" for="f-betrag" required hint="In Euro, ohne Vorzeichen." children={betrag} />
+					<FieldGroup label="Betrag" for="{id}-betrag" required hint="In Euro, ohne Vorzeichen.">
+						{#snippet children({ describedBy, invalid })}
+							<AmountField id="{id}-betrag" name="betrag" required value="42,80" type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
+						{/snippet}
+					</FieldGroup>
 				{/if}
-				{#if parts.kategorie && parts.gate}
-					<FieldGroup
-						label="Kategorie"
-						for="f-kategorie"
-						required
-						error="Wähl eine Kategorie, sie entscheidet über die Sphäre."
-						children={kategorie}
-					/>
-				{:else if parts.kategorie}
+				{#if parts.kategorie}
 					<!-- Without a gate the form is complete: the category is
 					     chosen, so nothing on the page may read as missing. -->
-					<FieldGroup label="Kategorie" for="f-kategorie-ok" required children={kategorieGewaehlt} />
+					<FieldGroup label="Kategorie" for="{id}-kategorie" required error={parts.gate ? "Wähl eine Kategorie, sie entscheidet über die Sphäre." : undefined}>
+						{#snippet children({ describedBy, invalid })}
+							{#if parts.gate}
+								<Select id="{id}-kategorie" name="kategorie" required data-missing="true" aria-describedby={describedBy} aria-invalid={invalid}>
+									<option value="" disabled selected>Kategorie wählen</option>
+									{@render kategorien()}
+								</Select>
+							{:else}
+								<Select id="{id}-kategorie" name="kategorie" required value={AUSGABEN_KATEGORIEN[0]?.name} aria-describedby={describedBy} aria-invalid={invalid}>
+									<option value="" disabled>Kategorie wählen</option>
+									{@render kategorien()}
+								</Select>
+							{/if}
+						{/snippet}
+					</FieldGroup>
 				{/if}
 				{#if parts.notiz}
-					<FieldGroup label="Notiz" for="f-notiz" optional children={notiz} />
+					<FieldGroup label="Notiz" for="{id}-notiz" optional>
+						{#snippet children({ describedBy })}{@render notiz(`${id}-notiz`, describedBy)}{/snippet}
+					</FieldGroup>
 				{/if}
 				<FormFooter missing={parts.gate && parts.kategorie ? ["Kategorie"] : []} secondary={cancel} layout="inline" submitLabel="Speichern" />
 			</form>
@@ -206,25 +209,25 @@
 					<ErrorSummary items={REFUSED} />
 					<FieldGroup label="Bezeichnung" for="f-bezeichnung-x" required error={REFUSED[0]?.message}>
 						{#snippet children({ describedBy, invalid })}
-							<Input id="f-bezeichnung-x" placeholder="Wofür war das Geld?" aria-describedby={describedBy} aria-invalid={invalid} />
+							<Input id="f-bezeichnung-x" name="bezeichnung" required placeholder="Wofür war das Geld?" aria-describedby={describedBy} aria-invalid={invalid} />
 						{/snippet}
 					</FieldGroup>
 					<FieldGroup label="Betrag" for="f-betrag-x" required error={REFUSED[1]?.message}>
 						{#snippet children({ describedBy, invalid })}
-							<AmountField id="f-betrag-x" name="betrag" type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
+							<AmountField id="f-betrag-x" name="betrag" required type="ausgabe" sign="minus" aria-describedby={describedBy} aria-invalid={invalid} />
 						{/snippet}
 					</FieldGroup>
 					<FieldGroup label="Kategorie" for="f-kategorie-x" required error={REFUSED[2]?.message}>
 						{#snippet children({ describedBy, invalid })}
 							<Select id="f-kategorie-x" name="kategorie" required aria-describedby={describedBy} aria-invalid={invalid}>
 								<option value="" disabled selected>Kategorie wählen</option>
-								{#each AUSGABEN_KATEGORIEN.slice(0, 5) as k (k.name)}
-									<option value={k.name}>{k.name}</option>
-								{/each}
+								{@render kategorien()}
 							</Select>
 						{/snippet}
 					</FieldGroup>
-					<FieldGroup label="Notiz" for="f-notiz-x" optional children={notiz} />
+					<FieldGroup label="Notiz" for="f-notiz-x" optional>
+						{#snippet children({ describedBy })}{@render notiz("f-notiz-x", describedBy)}{/snippet}
+					</FieldGroup>
 					<div data-slot="refused-foot">
 						<ErrorSummaryEcho count={REFUSED.length} />
 						<FormFooter secondary={cancel} layout="inline" submitLabel="Speichern" />
@@ -272,12 +275,12 @@
 	<div class="form-rows grid gap-x-4 md:grid-cols-2">
 		<FieldGroup label="Vorname" for="l-vorname" required>
 			{#snippet children({ describedBy, invalid })}
-				<Input id="l-vorname" autocomplete="given-name" value="Marlene" aria-describedby={describedBy} aria-invalid={invalid} />
+				<Input id="l-vorname" name="vorname" required autocomplete="given-name" value="Marlene" aria-describedby={describedBy} aria-invalid={invalid} />
 			{/snippet}
 		</FieldGroup>
 		<FieldGroup label="Nachname" for="l-nachname" required>
 			{#snippet children({ describedBy, invalid })}
-				<Input id="l-nachname" autocomplete="family-name" value="Haberl" aria-describedby={describedBy} aria-invalid={invalid} />
+				<Input id="l-nachname" name="nachname" required autocomplete="family-name" value="Haberl" aria-describedby={describedBy} aria-invalid={invalid} />
 			{/snippet}
 		</FieldGroup>
 	</div>
@@ -291,12 +294,12 @@
 {#snippet kontaktFields()}
 	<FieldGroup label="E-Mail" for="l-email" required hint="Dorthin geht die Beitragsrechnung.">
 		{#snippet children({ describedBy, invalid })}
-			<Input id="l-email" type="email" inputmode="email" autocomplete="email" value="marlene.haberl@beispiel.de" aria-describedby={describedBy} aria-invalid={invalid} />
+			<Input id="l-email" name="email" required type="email" inputmode="email" autocomplete="email" value="marlene.haberl@beispiel.de" aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}
 	</FieldGroup>
 	<FieldGroup label="Telefon" for="l-telefon" optional>
 		{#snippet children({ describedBy })}
-			<Input id="l-telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="z. B. 0171 2345678" aria-describedby={describedBy} />
+			<Input id="l-telefon" name="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="z. B. 0171 2345678" aria-describedby={describedBy} />
 		{/snippet}
 	</FieldGroup>
 {/snippet}
@@ -304,7 +307,7 @@
 {#snippet adresseFields()}
 	<FieldGroup label="Straße und Hausnummer" for="l-strasse" required>
 		{#snippet children({ describedBy, invalid })}
-			<Input id="l-strasse" autocomplete="street-address" value="Lindwurmstraße 12" aria-describedby={describedBy} aria-invalid={invalid} />
+			<Input id="l-strasse" name="strasse" required autocomplete="street-address" value="Lindwurmstraße 12" aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}
 	</FieldGroup>
 	<PostcodeCity idPrefix="l" postcode="80337" city="München" postcodeName="plz" cityName="ort" required />
@@ -319,13 +322,15 @@
 	</div>
 	<FieldGroup label="Eintritt" for="l-eintritt" required>
 		{#snippet children({ describedBy, invalid })}
-			<DateField id="l-eintritt" name="eintritt" value="2026-10-01" aria-describedby={describedBy} aria-invalid={invalid} />
+			<DateField id="l-eintritt" name="eintritt" required value="2026-10-01" aria-describedby={describedBy} aria-invalid={invalid} />
 		{/snippet}
 	</FieldGroup>
 	<FieldGroup label="IBAN" for="l-iban" required hint="Für den Beitragseinzug per SEPA-Lastschrift.">
 		{#snippet children({ describedBy, invalid })}
 			<Input
 				id="l-iban"
+				name="iban"
+				required
 				autocomplete="off"
 				autocapitalize="characters"
 				spellcheck={false}
@@ -346,13 +351,13 @@
 
 <Story name="Playground" exportName="Playground" parameters={{ layout: "fullscreen" }}>
 	{#snippet template(args)}
-		{@render formular((args as { parts: Parts }).parts ?? ALL, true)}
+		{@render formular((args as { parts: Parts }).parts ?? ALL, "p", true)}
 	{/snippet}
 </Story>
 
 <Story name="Composition" exportName="Compose" args={{ parts: { amount: true, kategorie: false, notiz: false, gate: false } }}>
 	{#snippet template(args)}
-		{@render formular((args as { parts: Parts }).parts ?? ALL)}
+		{@render formular((args as { parts: Parts }).parts ?? ALL, "c")}
 	{/snippet}
 </Story>
 
@@ -390,13 +395,13 @@
 			<p class="text-meta text-ink-500 mb-2 px-4">
 				With a gap open: the gate names it, and a press on the CTA goes to the gap
 			</p>
-			{@render formular(ALL)}
+			{@render formular(ALL, "f")}
 		</section>
 		<section>
 			<p class="text-meta text-ink-500 mb-2 px-4">
 				Without a gate: a form that is missing nothing
 			</p>
-			{@render formular({ ...ALL, gate: false })}
+			{@render formular({ ...ALL, gate: false }, "ok")}
 		</section>
 	</div>
 </Story>
@@ -463,7 +468,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				{@render formular(ALL)}
+				{@render formular(ALL, "o")}
 			{/snippet}
 		</Stage>
 	{/snippet}

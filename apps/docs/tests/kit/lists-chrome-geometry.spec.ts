@@ -206,7 +206,9 @@ for (const rem of [16, 18, 22]) {
     await page.evaluate(() => document.fonts.ready);
     const measured = await table.evaluate((el, width) => {
       el.style.inlineSize = `${width}rem`;
-      // One label beside a short value takes a long word.
+      // One label beside a short value takes a long word. Each row is a grid
+      // of its own, so this label can only squeeze its own value; the long
+      // values have the next test.
       const label = [...el.querySelectorAll("dt")].find(
         (dt) => dt.textContent?.trim() === "Eintritt",
       )!;

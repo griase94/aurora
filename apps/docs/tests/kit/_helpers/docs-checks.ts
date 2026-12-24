@@ -394,8 +394,6 @@ export const KNOWN_DUPLICATE_IDS: Record<string, number> = {
   "components-fields-ibanfield--docs": 2,
   "components-fields-postcodecity--docs": 21,
   "components-choice-tabs--docs": 4,
-  "patterns-entry-page--docs": 7,
-  "patterns-form--docs": 8,
   "patterns-list-page--docs": 4,
 };
 

@@ -13,7 +13,7 @@
 	import { StatusPill } from "@aurora/svelte/status-pill";
 	import { pageAt } from "../fixtures/router.svelte.js";
 
-	const IMPORT_LINE = "The parts: PageShell · PageHeader · Money · StatusPill · IdChip · FactsTable · EntityRow · Timeline · StickyActionBar";
+	const IMPORT_LINE = "The parts: PageShell · PageHeader · Money · StatusPill · IdChip · FactsTable · Timeline · StickyActionBar";
 
 	const kit: KitParameters = {
 		slug: "detail-page",

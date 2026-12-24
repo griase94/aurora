@@ -68,7 +68,11 @@ nothing to enter, only something to confirm.
    `secondary`, then the submit, in that order at every width. The submit is
    44 px high, the same height as the fields above it.
 7. Give the footer the names of the empty required fields in `missing`, and
-   mark each of those controls `data-missing="true"`.
+   mark each of those controls `data-missing="true"`. `Input`, `Select` and
+   `Textarea` take that mark; the money, date, email, IBAN and postcode fields
+   do not. Leave those out of `missing`: once nothing else is missing, the press
+   reaches them and an empty one says so itself.
+8. Give every control its `name`, and `required` where the field group says so.
 
 A gap never disables the CTA. A disabled button cannot explain itself: while
 the footer names a gap, the CTA stays in the tab order, and a press puts the
@@ -97,7 +101,7 @@ row. First and last name stand side by side
 from `md` and stack on a phone. Postcode and town are one part, `PostcodeCity`:
 side by side at every width, one below the other only when enlarged text leaves
 the town no room. An amount and its date, two fields of
-one rank with one height, share a `HeroPair`: one column on every phone, side by
+one rank with one height, share a `HeroPair` (the [Entry page](?path=/docs/patterns-entry-page--docs) shows one): one column on every phone, side by
 side from `md` where the row holds a whole date in each half (28rem). The date
 there is `DateField size="hero"`, at the amount's own figure size. In any pair
 that can stack, a field's hint, error and follow-up lines stay in that field's

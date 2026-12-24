@@ -35,8 +35,10 @@ const LIST = `<script lang="ts">
 
 	let { data } = $props();
 
-	// The URL is the state: search and page are query parameters.
-	const search = (q: string) => goto(\`?q=\${encodeURIComponent(q)}\`, { keepFocus: true });
+	// The URL is the state: search and page are query parameters. Typing rewrites the same history entry.
+	const search = (q: string) => goto(\`?q=\${encodeURIComponent(q)}\`, { keepFocus: true, noScroll: true, replaceState: true });
+	// Nobody yet: the empty state offers the first act, and the head shows no second one.
+	const bare = $derived(data.rows.length === 0 && !data.q);
 	const goToPage = (p: number) => goto(\`?q=\${encodeURIComponent(data.q)}&page=\${p}\`);
 </script>
 
@@ -46,19 +48,25 @@ const LIST = `<script lang="ts">
 	</Button>
 {/snippet}
 
+{#snippet first()}
+	<Button href="/app/mitglieder/neu"><Plus aria-hidden="true" />Erstes Mitglied anlegen</Button>
+{/snippet}
+
 {#snippet meta()}
 	<span class="tabular-nums">{data.total} Mitglieder</span>
 {/snippet}
 
+<!-- One plain search. For filters, a sort and a selection start from the screen template instead:
+     pnpm exec aurora-templates add index-list -->
 <PageShell width="list">
 	<ListHead
 		title="Mitglieder"
-		{meta}
-		{primary}
+		meta={bare ? undefined : meta}
+		primary={bare ? undefined : primary}
 		search={{
 			value: data.q,
 			placeholder: "Name oder E-Mail",
-			ariaLabel: "Mitglieder durchsuchen",
+			"aria-label": "Mitglieder durchsuchen",
 			testId: "member-search",
 			onValueChange: search,
 		}}
@@ -71,6 +79,7 @@ const LIST = `<script lang="ts">
 					: "Leg das erste Mitglied an. Name und E-Mail reichen für den Anfang."}
 				tone={data.q ? "neutral" : "brand"}
 				headingLevel={2}
+				action={data.q ? undefined : first}
 			/>
 		{:else}
 			<EntityList label="Mitgliederliste">
@@ -93,8 +102,8 @@ const FORM = `<script lang="ts">
 	import * as Field from "@aurora/svelte/field";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { FormFooter } from "@aurora/svelte/form-footer";
+	import { AmountField } from "@aurora/svelte/hero-field";
 	import { Input } from "@aurora/svelte/input";
-	import { MoneyField } from "@aurora/svelte/money-field";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
 
@@ -129,13 +138,13 @@ const FORM = `<script lang="ts">
 
 		<FieldGroup label="Betrag" for="f-betrag" required hint="In Euro, ohne Vorzeichen." error={errors.betrag} errorKey={form}>
 			{#snippet children({ describedBy, invalid })}
-				<!-- Hands the server whole cents. -->
-				<MoneyField id="f-betrag" name="betrag" required {describedBy} {invalid} />
+				<!-- Posts whole cents under its name, never the text somebody typed; without JavaScript it posts nothing. -->
+				<AmountField id="f-betrag" name="betrag" size="field" required aria-describedby={describedBy} aria-invalid={invalid} />
 			{/snippet}
 		</FieldGroup>
 
 		<!-- Never disabled for a gap: a press with a field still empty is answered by that field. -->
-		<FormFooter submitLabel="Speichern" submitting={saving} secondary={cancel} />
+		<FormFooter layout="inline" submitLabel="Speichern" submitting={saving} secondary={cancel} />
 	</form>
 </PageShell>
 `;
@@ -193,7 +202,7 @@ export const SKELETONS: Skeleton[] = [
       "Field",
       "FieldGroup",
       "Input",
-      "MoneyField",
+      "AmountField",
       "FormFooter",
       "Button",
     ],

@@ -14,9 +14,14 @@
 	import { FormFooter } from "@aurora/svelte/form-footer";
 	import { YEAR } from "../fixtures/verein.js";
 
-	// The act wears the booking type's fill. FormFooter draws the submit and takes no fill of its own, so the
-	// box around it names the variable on the button.
-	const EXPENSE_FILL = "[&_[type=submit]]:[--au-button-fill:var(--money-expense-fill)]";
+	// The act wears the booking type's fill. FormFooter draws the submit and takes no fill of its own yet, so the box
+	// around it sets on the button what Button sets itself where the fill is its own: the colour, the quieter ground
+	// while something is missing, and no brand glow around a colour that is not the brand's.
+	const EXPENSE_FILL = [
+		"[&_[type=submit]]:[--au-button-fill:var(--money-expense-fill)]",
+		"[&_[type=submit]]:[--gate-ground:color-mix(in_oklab,var(--money-expense-fill)_70%,transparent)]",
+		"[&_[type=submit]]:[--c-elev:0_0_#0000] [&_[type=submit]]:[--c-elev-hi:0_0_#0000] [&_[type=submit]]:[--c-press:0_0_#0000]",
+	].join(" ");
 
 	const IMPORT_LINE = "The parts: AmountField · DateField · FieldGroup · Input · FormFooter · Button (the product frame is EntryFormShell)";
 
@@ -78,7 +83,13 @@
 			},
 			{
 				date: "2026-12-24",
-				what: "FormFooter takes no fill for its submit, so the box around it sets --au-button-fill on the button.",
+				what: "FormFooter takes no fill for its submit, so the box around it sets the button's own variables: the fill, the ground while something is missing, and no brand glow.",
+				where: "packages/svelte/src/lib/components/ui/FormFooter.svelte",
+				kind: "note",
+			},
+			{
+				date: "2026-12-24",
+				what: "FormFooter leads a press to the control marked data-missing, and only Input, Select and Textarea take that mark: a gap in the amount or the date stays out of `missing`, and the field answers the press itself.",
 				where: "packages/svelte/src/lib/components/ui/FormFooter.svelte",
 				kind: "note",
 			},
@@ -86,13 +97,6 @@
 	};
 
 	const Glyph = MONEY_TYPE_GLYPH.ausgabe;
-
-	/** AmountField takes no `data-missing` of its own, so the mark goes on its input: a press on the gated act lands there. */
-	const markGap = (missing: boolean) => (node: HTMLElement) => {
-		const input = node.querySelector("input:not([type=hidden])");
-		if (missing) input?.setAttribute("data-missing", "true");
-		else input?.removeAttribute("data-missing");
-	};
 
 	const { Story } = defineMeta({
 		title: "Patterns/Entry page",
@@ -107,7 +111,8 @@
 	<Button type="button" variant="secondary" size="cta" onclick={fn()}>Abbrechen</Button>
 {/snippet}
 
-{#snippet seite(complete: boolean)}
+<!-- `id` starts the ids of one page: the docs page shows several. -->
+{#snippet seite(complete: boolean, id: string)}
 	<div class="bg-wash px-4 py-6">
 		<form class="{CARD_SURFACE} mx-auto max-w-xl overflow-clip" onsubmit={(e) => e.preventDefault()}>
 			<header class="flex items-center gap-3 border-b border-hairline px-(--card-pad) py-4" data-slot="entry-head">
@@ -118,26 +123,26 @@
 			</header>
 			<div class="{CARD_PAD} form-rows flex flex-col" data-slot="entry-fields">
 				<HeroPair>
-					<FieldGroup label="Betrag" for="ep-betrag" required>
+					<FieldGroup label="Betrag" for="{id}-betrag" required>
 						{#snippet children({ describedBy, invalid })}
-							<div class="contents" {@attach markGap(!complete)}>
-								<AmountField
-									id="ep-betrag"
-									name="betrag"
-									sign="minus"
-									type="ausgabe"
-									value={complete ? "84,50" : ""}
-									aria-describedby={describedBy}
-									aria-invalid={invalid}
-								/>
-							</div>
+							<AmountField
+								id="{id}-betrag"
+								name="betrag"
+								required
+								sign="minus"
+								type="ausgabe"
+								value="84,50"
+								aria-describedby={describedBy}
+								aria-invalid={invalid}
+							/>
 						{/snippet}
 					</FieldGroup>
-					<FieldGroup label="Datum" for="ep-datum" required>
+					<FieldGroup label="Datum" for="{id}-datum" required>
 						{#snippet children({ describedBy, invalid })}
 							<DateField
-								id="ep-datum"
+								id="{id}-datum"
 								name="datum"
+								required
 								label="Datum"
 								size="hero"
 								value={`${YEAR}-06-12`}
@@ -147,14 +152,23 @@
 						{/snippet}
 					</FieldGroup>
 				</HeroPair>
-				<FieldGroup label="Bezeichnung" for="ep-bez" required>
+				<FieldGroup label="Bezeichnung" for="{id}-bezeichnung" required>
 					{#snippet children({ describedBy, invalid })}
-						<Input id="ep-bez" value="Bahnticket Workshop" aria-describedby={describedBy} aria-invalid={invalid} />
+						<Input
+							id="{id}-bezeichnung"
+							name="bezeichnung"
+							required
+							value={complete ? "Bahnticket Workshop" : ""}
+							placeholder="Wofür war das Geld?"
+							data-missing={complete ? undefined : "true"}
+							aria-describedby={describedBy}
+							aria-invalid={invalid}
+						/>
 					{/snippet}
 				</FieldGroup>
 			</div>
 			<div class="border-t border-hairline px-(--card-pad) pb-(--card-pad) {EXPENSE_FILL}">
-				<FormFooter missing={complete ? [] : ["Betrag"]} secondary={cancel} layout="inline" submitLabel="Ausgabe anlegen" />
+				<FormFooter missing={complete ? [] : ["Bezeichnung"]} secondary={cancel} layout="inline" submitLabel="Ausgabe anlegen" />
 			</div>
 		</form>
 	</div>
@@ -164,7 +178,7 @@
 	{#snippet template(_args, ctx)}
 		<Stage storyId={ctx.id} kit={ctx.parameters.kit}>
 			{#snippet specimen()}
-				{@render seite(false)}
+				{@render seite(false, "o")}
 			{/snippet}
 		</Stage>
 	{/snippet}
@@ -183,13 +197,13 @@
 
 <Story name="Missing a field" exportName="Missing">
 	{#snippet template()}
-		{@render seite(false)}
+		{@render seite(false, "m")}
 	{/snippet}
 </Story>
 
 <Story name="Complete" exportName="Complete">
 	{#snippet template()}
-		{@render seite(true)}
+		{@render seite(true, "c")}
 	{/snippet}
 </Story>
 

@@ -22,7 +22,10 @@ import {
 | Part                   | Role                                                             |
 | ---------------------- | ---------------------------------------------------------------- |
 | The head               | the type mark and the title                                      |
-| `FieldGroup` + `Input` | one column of fields in the form rhythm, the amount first        |
+| `HeroPair`             | the amount and its date, side by side where both fit             |
+| `AmountField`          | the amount, first and large, with the sign of its type           |
+| `DateField`            | the date, with `size="hero"` at the amount's own figure size     |
+| `FieldGroup` + `Input` | every other field, one column in the form rhythm                 |
 | `FormFooter`           | what is still missing, then the way out and the act, always last |
 
 In the reference app the frame is its entry-form shell: a full-screen task with a focus
@@ -41,17 +44,23 @@ does that), or for finding something (the List page pattern).
 ## 04 How to build it
 
 1. One task, one column, one card. The title says what is being created.
-2. Fields through `FieldGroup` + `Input`: 44 px at every width, 16 px type on
+2. The amount comes first: a `HeroPair` with `AmountField` and `DateField`
+   `size="hero"`, each in its `FieldGroup`.
+3. The other fields through `FieldGroup` + `Input`: 44 px at every width, 16 px type on
    phones so iOS never zooms. The element that stacks them takes the class
    `form-rows`, which sets the distance between them.
-3. The footer is `FormFooter` with `layout="inline"`: Abbrechen as `secondary`,
+4. The footer is `FormFooter` with `layout="inline"`: Abbrechen as `secondary`,
    then the act, in that order at every width. Give it the names of the empty
    required fields in `missing`; it writes the line and gates the act.
-4. Mark each gap `data-missing="true"` on the control itself. The act is never
-   disabled for a gap: a press puts the focus on the first marked control.
-5. The act wears the type's fill (`--au-button-fill` with
+5. Mark each gap `data-missing="true"` on the control itself: an `Input`, a
+   `Select` or a `Textarea`. The act is never disabled for a gap: a press puts
+   the focus on the first marked control. The amount and the date take no such
+   mark. Leave them out of `missing`: once nothing else is missing, the press
+   reaches them and an empty one says so itself.
+6. The act wears the type's fill (`--au-button-fill` with
    `--money-expense-fill`, `--positive` or `--cta-spende`), the colour of the
-   head's mark and of the amount.
+   head's mark and of the amount. `FormFooter` takes no fill of its own yet;
+   the box around it sets it here.
 
 ## 05 States
 
