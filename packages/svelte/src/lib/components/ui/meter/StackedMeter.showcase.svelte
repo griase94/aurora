@@ -36,7 +36,7 @@
     code: (a) =>
       `<StackedMeter\n  label="Fees"\n  items={parts}\n  getKey={(p) => p.id}\n  getLabel={(p) => p.name}\n  getValue={(p) => p.amount}\n  getTone={(p) => p.tone}${attr(a, "legend", "inline")}${attr(a, "layout", "line")}${attr(a, "readout", "total")}${attr(a, "size", "md")}${a["loading"] ? "\n  loading" : ""}\n/>`,
     codeScript: () =>
-      `const parts = [\n  { id: "paid", name: "Paid", amount: 5240, tone: "success" as const },\n  { id: "open", name: "Open", amount: 1860, tone: "open" as const },\n  { id: "overdue", name: "Overdue", amount: 420, tone: "critical" as const },\n];`,
+      `const parts = [\n  { id: "paid", name: "Paid", amount: 5240 },\n  { id: "open", name: "Open", amount: 1860, tone: "open" as const },\n  { id: "overdue", name: "Overdue", amount: 420, tone: "critical" as const },\n];`,
     rules: [
       {
         good: ruleDo,
@@ -49,7 +49,7 @@
       role: "list: the legend, named by the label; without a legend the bar is an img with the parts as its name",
       focus: { en: "Not focusable." },
     },
-    tokens: ["--au-stacked-meter-track", "--au-chart-track", "--au-ink-2", "--au-edge-hairline"],
+    tokens: ["--au-meter-width", "--au-stacked-meter-track", "--au-chart-track", "--au-ink-2", "--au-edge-hairline"],
   };
 </script>
 

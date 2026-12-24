@@ -20,15 +20,15 @@ export interface DemoPart {
   tone?: Tone;
 }
 
-/** Fees by how they stand: each part has a tone. */
+/** Fees by how they stand. What is settled stays ink; what waits for somebody has a tone. */
 export const FEES: Record<DemoLang, DemoPart[]> = {
   en: [
-    { id: "paid", name: "Paid", amount: 5240, tone: "success" },
+    { id: "paid", name: "Paid", amount: 5240 },
     { id: "open", name: "Open", amount: 1860, tone: "open" },
     { id: "overdue", name: "Overdue", amount: 420, tone: "critical" },
   ],
   de: [
-    { id: "paid", name: "Bezahlt", amount: 5240, tone: "success" },
+    { id: "paid", name: "Bezahlt", amount: 5240 },
     { id: "open", name: "Offen", amount: 1860, tone: "open" },
     { id: "overdue", name: "Überfällig", amount: 420, tone: "critical" },
   ],

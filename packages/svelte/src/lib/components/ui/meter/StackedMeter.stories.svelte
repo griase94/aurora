@@ -50,6 +50,7 @@
 			{ size: "lg", classes: "12 px bar", guard: "the default under a figure" },
 		],
 		tokens: [
+			"--au-meter-width",
 			"--au-stacked-meter-track",
 			"--au-ink-1",
 			"--au-ink-2",
@@ -154,7 +155,7 @@
 		<div class="flex max-w-md flex-col gap-8">
 			<figure class="m-0 flex flex-col gap-2">
 				<StackedMeter label="Open invoices" items={AGES.en} {...read} format={eur} />
-				<figcaption class="text-meta text-ink-500">nothing given: steps of ink</figcaption>
+				<figcaption class="text-meta text-ink-500">nothing given: steps of ink, up to four of them clearly apart</figcaption>
 			</figure>
 			<figure class="m-0 flex flex-col gap-2">
 				<StackedMeter label="Fees" items={FEES.en} {...readTone} format={eur} />
@@ -184,6 +185,7 @@
 	{#snippet template()}
 		<div class="flex max-w-md flex-col gap-8">
 			<StackedMeter label="Small parts" items={SMALL} {...read} legend="list" format={eur} />
+			<StackedMeter label="Small parts, large bar" size="lg" items={SMALL} {...read} format={eur} />
 			<StackedMeter label="Nothing yet" items={FEES.en.map((p) => ({ ...p, amount: 0 }))} {...readTone} format={eur} />
 		</div>
 	{/snippet}
@@ -263,7 +265,7 @@
 			<StackedMeter
 				label="الرسوم"
 				items={[
-					{ id: "a", name: "مدفوع", amount: 5240, tone: "success" },
+					{ id: "a", name: "مدفوع", amount: 5240 },
 					{ id: "b", name: "مفتوح", amount: 1860, tone: "open" },
 				] satisfies DemoPart[]}
 				{...readTone}

@@ -76,7 +76,7 @@
 	 * @component
 	 * StackedMeter: how one whole splits into parts, with the parts in words
 	 * beside the bar. Parts without a colour of their own take steps of ink,
-	 * the strongest first; a gap parts any two, so the order and the legend tell
+	 * the strongest first, up to four of them clearly apart; a gap parts any two, so the order and the legend tell
 	 * them apart without the colour.
 	 */
 	import { cn } from "../../../utils.js";
@@ -87,7 +87,7 @@
 	import { meterMessages } from "./messages.js";
 	import MeterHead from "./MeterHead.svelte";
 	import { drawable, inkStep, roundShares, snap } from "./meter-math.js";
-	import { allFigure, around, decimalOf } from "./readout.js";
+	import { allFigure, around, decimalOf, LONG_WORDS } from "./readout.js";
 
 	let {
 		ref = $bindable(null),
@@ -228,38 +228,39 @@
 		{#if loading}
 			<div class={legend === "list" ? "rows" : undefined}>
 				{#each Array.from({ length: legend === "list" ? items.length || 3 : 1 }, (_, i) => i) as i (i)}
-					<div class={legend === "list" ? "row" : undefined}><Skeleton label={null} class="col-span-full" /></div>
+					<div class={legend === "list" ? "row" : undefined}><Skeleton label={null} class="w-full" /></div>
 				{/each}
 			</div>
 		{:else if parts.length}
 			<!-- The role is written out: Safari drops it from a list without bullets. -->
-			<div class="legend-frame">
-				<ul data-slot="stacked-meter-legend" data-legend={legend} role="list" aria-labelledby={labelId} class={legend === "list" ? "rows" : "flow"}>
-					{#each parts as p (p.key)}
-						<li
-							data-slot="stacked-meter-item"
-							data-empty={p.amount > 0 ? undefined : ""}
-							data-custom={entry ? "" : undefined}
-							class={["text-body", legend === "list" ? "row" : "chip"]}
-							style:--_fill={p.fill}
-						>
-							{#if entry}
-								{@render entry(p.item, stateOf(p))}
-							{:else}
-								<span class="name"
-									><span data-slot="stacked-meter-swatch" class="swatch" aria-hidden="true"></span><span class="min-w-0 [overflow-wrap:anywhere] hyphens-auto">{p.label}</span></span
-								>
-								<span data-slot="stacked-meter-value" class="value">{p.value}</span>
-								{#if legend === "list"}
-									<span data-slot="stacked-meter-share" class="share">{p.share}</span>
-								{:else}
-									<span class="sr-only">{p.spokenShare}</span>
-								{/if}
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			</div>
+			<ul data-slot="stacked-meter-legend" data-legend={legend} role="list" aria-labelledby={labelId} class={legend === "list" ? "rows" : "flow"}>
+				{#each parts as p (p.key)}
+					<li
+						data-slot="stacked-meter-item"
+						data-empty={p.amount > 0 ? undefined : ""}
+						data-custom={entry ? "" : undefined}
+						class={["text-body", legend === "list" ? "row" : "chip"]}
+						style:--_fill={p.fill}
+					>
+						{#if entry}
+							{@render entry(p.item, stateOf(p))}
+						{:else}
+							<!-- The figures wrap inside the words, so they never stand under the swatch. -->
+							<span data-slot="stacked-meter-swatch" class="swatch" aria-hidden="true"></span><span class="words"
+								><span class="{LONG_WORDS} name [overflow-wrap:anywhere]">{p.label}</span>
+								<span class="figures"
+									><bdi data-slot="stacked-meter-value" class="value">{p.value}</bdi>
+									{#if legend === "list"}
+										<span data-slot="stacked-meter-share" class="share">{p.share}</span>
+									{:else}
+										<span class="sr-only">{p.spokenShare}</span>
+									{/if}</span
+								></span
+							>
+						{/if}
+					</li>
+				{/each}
+			</ul>
 		{/if}
 	{/if}
 </div>
@@ -270,11 +271,14 @@
 	@layer aurora.components {
 		.stacked-meter {
 			--_h: 0.5rem;
+			/* The least width of a part: room for a round end and a straight one. */
+			--_least: 0.375rem;
 			display: flex;
 			flex-direction: column;
 			gap: 0.375rem;
 			box-sizing: border-box;
 			inline-size: 100%;
+			max-inline-size: var(--au-meter-width, 40rem);
 			min-inline-size: 0;
 		}
 		.stacked-meter[data-size="sm"] {
@@ -282,6 +286,7 @@
 		}
 		.stacked-meter[data-size="lg"] {
 			--_h: 0.75rem;
+			--_least: 0.5rem;
 		}
 		.stacked-meter[data-layout="figure"] > .bar {
 			margin-block-start: 0.375rem;
@@ -297,45 +302,34 @@
 		}
 		.part {
 			flex: var(--_grow) 1 0;
-			min-inline-size: 0.25rem;
+			min-inline-size: var(--_least);
 			background: var(--_fill);
 			transition: flex-grow var(--dur-base) var(--ease-out);
 		}
 		.rest {
 			background: var(--au-stacked-meter-track, var(--au-chart-track));
 		}
-		.legend-frame {
-			container-type: inline-size;
+		.flow,
+		.rows {
+			margin: 0;
 			margin-block-start: 0.125rem;
+			padding: 0;
+			list-style: none;
 		}
 		.flow {
 			display: flex;
 			flex-wrap: wrap;
 			gap: 0.375rem 1rem;
-			margin: 0;
-			padding: 0;
-			list-style: none;
 		}
-		.chip {
+		.chip,
+		.row {
 			display: flex;
-			flex-wrap: wrap;
 			align-items: baseline;
-			column-gap: 0.375rem;
+			gap: 0.375rem;
 			min-inline-size: 0;
 		}
-		.rows {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto auto;
-			column-gap: 1rem;
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
 		.row {
-			display: grid;
-			grid-column: 1 / -1;
-			grid-template-columns: subgrid;
-			align-items: baseline;
+			gap: 0.5rem;
 			padding-block: 0.5rem;
 		}
 		.row + .row {
@@ -349,14 +343,30 @@
 		.row {
 			color: var(--au-ink-2);
 		}
-		.name {
+		/* Name and figures share a line while both fit it; then the figures take one
+		   of their own. The figures of a list keep their columns either way. */
+		.words {
 			display: flex;
+			flex: 1 1 auto;
+			flex-wrap: wrap;
 			align-items: baseline;
-			gap: 0.5rem;
+			gap: 0.125rem 0.375rem;
 			min-inline-size: 0;
 		}
-		.chip > .name {
-			gap: 0.375rem;
+		.row > .words {
+			column-gap: 1rem;
+		}
+		.name {
+			min-inline-size: 0;
+		}
+		.figures {
+			display: flex;
+			flex: none;
+			align-items: baseline;
+			gap: 0.75rem;
+		}
+		.row .figures {
+			margin-inline-start: auto;
 		}
 		.swatch {
 			--_s: 0.5rem;
@@ -382,12 +392,13 @@
 			color: var(--au-ink-1);
 		}
 		.share {
-			min-inline-size: 2.5rem;
+			/* Room for "100 %", so the amounts end on one line. */
+			min-inline-size: 2.75rem;
 			color: var(--au-ink-3);
 		}
 		/* None of this part: it is named, quietly, and its swatch is hollow. */
 		[data-empty],
-		[data-empty] > .value {
+		[data-empty] .value {
 			font-weight: 400;
 			color: var(--au-ink-3);
 		}
@@ -398,14 +409,8 @@
 		.row[data-custom] {
 			display: block;
 		}
-		/* No room for three columns: the figures take a line under the name. */
-		@container (inline-size < 16rem) {
-			.rows {
-				grid-template-columns: minmax(0, 1fr) auto;
-			}
-			.row > .name {
-				grid-column: 1 / -1;
-			}
+		.chip[data-custom] {
+			flex-wrap: wrap;
 		}
 		@media (prefers-contrast: more) {
 			.rest {
