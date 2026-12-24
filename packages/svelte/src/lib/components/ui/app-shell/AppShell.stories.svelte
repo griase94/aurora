@@ -438,7 +438,7 @@
 </Story>
 
 <!-- One quiet control at the bar's start says what the pages are about; the title stands before it once the bar shows one. -->
-<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled" } as never}>
+<Story name="Scope" exportName="Scope" argTypes={{ bottomBar: { type: "boolean" }, navigation: { control: "inline-radio", options: ["auto", "drawer", "sidebar", "top"] }, page: { control: "inline-radio", options: ["jobs", "settings", "long", "form"] }, titleInBar: { control: "inline-radio", options: ["scrolled", "never", "always", "phone"] }, brandName: { type: "boolean" } } as never} args={{ bottomBar: true, navigation: "auto", page: "jobs", titleInBar: "scrolled" } as never}>
 	{#snippet template(args, ctx)}
 		{@const a = args as Record<string, unknown>}
 		{#snippet body()}

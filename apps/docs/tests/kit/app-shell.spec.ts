@@ -2715,6 +2715,10 @@ for (const width of [320, 390])
     expect(rest.gap).toBeCloseTo(8, 0);
     expect(rest.mark).toBeLessThanOrEqual(48);
     await page.evaluate(() => window.scrollTo(0, 400));
+    await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+      "data-scrolled",
+      "",
+    );
     expect(await read()).toEqual(rest);
   });
 
@@ -2740,7 +2744,101 @@ test('at 1440 px titleInBar="never" keeps the scope on the page\'s edge while it
     });
   expect(Math.abs(await off())).toBeLessThanOrEqual(1);
   await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+    "data-scrolled",
+    "",
+  );
   expect(Math.abs(await off())).toBeLessThanOrEqual(1);
+});
+
+/** The bar's parts in one row, none over another, and the brand whole or not there. */
+const barParts = (page: Page) =>
+  slot(page, "app-shell-topbar-row").evaluate((row) => {
+    const rtl = getComputedStyle(row).direction === "rtl";
+    const parts = [
+      '[data-slot="app-shell-menu-button"]',
+      '[data-slot="app-shell-home"] svg, [data-slot="app-shell-home"] img',
+      '[data-slot="app-shell-scope"] button',
+      '[data-slot="app-shell-command"]',
+      '[data-slot="app-shell-actions"]',
+      '[data-slot="app-shell-account"]',
+    ].flatMap((sel) => {
+      const el = [...row.querySelectorAll(sel)].find((node) => {
+        const link = node.closest('[data-slot="app-shell-home"]');
+        const seen = link ?? node;
+        return (
+          node.getBoundingClientRect().width > 0 &&
+          seen.getBoundingClientRect().width > 0
+        );
+      });
+      return el ? [el.getBoundingClientRect()] : [];
+    });
+    const inline = parts.map((r) =>
+      rtl ? [-r.right, -r.left] : [r.left, r.right],
+    );
+    const home = row.querySelector('[data-slot="app-shell-home"]');
+    return {
+      height: Math.round(row.getBoundingClientRect().height),
+      overlap: Math.max(
+        0,
+        ...inline.slice(1).map((r, i) => inline[i]![1]! - r[0]!),
+      ),
+      home: home ? Math.round(home.getBoundingClientRect().width) : 0,
+      wide: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+
+for (const [args, dir] of [
+  ["navigation:drawer;bottomBar:!false", "ltr"],
+  ["navigation:drawer;bottomBar:!false", "rtl"],
+  ["navigation:auto;bottomBar:!false", "ltr"],
+  ["navigation:sidebar;bottomBar:!false", "ltr"],
+  ["navigation:top;bottomBar:!true", "ltr"],
+] as const)
+  for (const width of [320, 390])
+    test(`at ${width} px beside a scope nothing in the bar covers another, at rest and scrolled: ${args}, ${dir}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${storyUrl(SCOPE)}&args=${args}`, {
+        waitUntil: "load",
+      });
+      await expect(shell(page)).toHaveAttribute("data-measured", "");
+      if (dir === "rtl")
+        await page.evaluate(() => (document.documentElement.dir = "rtl"));
+      const check = async () => {
+        const at = await barParts(page);
+        expect(at.height).toBe(56);
+        expect(at.overlap).toBeLessThanOrEqual(0.5);
+        expect(at.home === 0 || at.home >= 28).toBe(true);
+        expect(at.wide).toBeLessThanOrEqual(0);
+      };
+      await check();
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await expect(slot(page, "app-shell-topbar")).toHaveAttribute(
+        "data-scrolled",
+        "",
+      );
+      await check();
+    });
+
+test("the brand that left a narrow bar comes back with its focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    `${storyUrl(SCOPE)}&args=navigation:drawer;bottomBar:!false`,
+    { waitUntil: "load" },
+  );
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  await slot(page, "app-shell-menu-button").focus();
+  await page.keyboard.press("Tab");
+  const home = slot(page, "app-shell-topbar-row").locator(
+    '[data-slot="app-shell-home"]',
+  );
+  await expect(home).toBeFocused();
+  expect((await home.boundingBox())!.width).toBeGreaterThanOrEqual(28);
 });
 
 test("before the shell has measured itself a phone draws the scope beside the brand, not over it", async ({

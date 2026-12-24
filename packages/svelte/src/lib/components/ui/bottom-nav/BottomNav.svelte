@@ -195,13 +195,14 @@
 		const fit = cells === "fit";
 		if (fit) settle(row);
 		else squeeze = undefined;
-		if (typeof ResizeObserver === "undefined") return;
+		// Equal cells are the grid's; only the line of `bar` still asks where they stand.
+		if ((!fit && navMark !== "bar") || typeof ResizeObserver === "undefined") return;
 		const observer = new ResizeObserver(() => {
 			if (fit) settle(row);
 			settled++;
 		});
 		observer.observe(row);
-		for (const el of row.querySelectorAll('[data-slot="bottom-nav-action"], [data-slot="bottom-nav-label"]')) observer.observe(el);
+		if (fit) for (const el of row.querySelectorAll('[data-slot="bottom-nav-action"], [data-slot="bottom-nav-label"]')) observer.observe(el);
 		return () => observer.disconnect();
 	});
 
@@ -489,7 +490,7 @@
 			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
-		[data-slot="bottom-nav-label"]::after {
+		[data-cells="fit"] [data-slot="bottom-nav-label"]::after {
 			content: attr(data-label);
 			display: block;
 			block-size: 0;

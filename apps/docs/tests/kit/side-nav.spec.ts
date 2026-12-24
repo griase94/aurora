@@ -484,6 +484,26 @@ test("a word that fits at rest and not in its bolder form is one line tall, and 
   expect(over).toBeLessThanOrEqual(1);
 });
 
+test("labelRoom steady, the default: no row moves as a long label becomes the current page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(storyUrl(LONG), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const panel = page.locator('[data-panel="steady"]');
+  const tops = () =>
+    panel
+      .locator('[data-slot="side-nav-link"]')
+      .evaluateAll((rows) =>
+        rows.map((el) => Math.round(el.getBoundingClientRect().top)),
+      );
+  const before = await tops();
+  const long = panel.locator('[href="/subscriptions/contracts"]');
+  await long.click();
+  await expect(long).toHaveAttribute("aria-current", "page");
+  await expect.poll(tops).toEqual(before);
+});
+
 test("the rail writes the count on the icon's corner, whole and inside the rail, or a dot", async ({
   page,
 }) => {

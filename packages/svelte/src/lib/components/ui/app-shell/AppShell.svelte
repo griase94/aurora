@@ -102,7 +102,7 @@
 		brand?: Snippet<[AppShellSlotState]>;
 		/** Under the brand in the navigation panel: a workspace switcher or an organisation name. */
 		workspace?: Snippet<[AppShellSlotState]>;
-		/** One quiet control at the start of the top bar that says what the pages are about: a year, a client, a project. It stands right after the brand or the title, and alone on the page column's edge beside a docked navigation; `compact` is true below a 26rem shell. Give it an element: where it renders none it takes no room. */
+		/** One quiet control at the start of the top bar that says what the pages are about: a year, a client, a project. It stands right after the brand or the title, and alone on the page column's edge beside a docked navigation; `compact` is true below a 26rem shell. Give it an element: where it renders none it takes no room. Let a long name in it be cut with dots (`truncate`). */
 		scope?: Snippet<[AppShellSlotState & { compact: boolean }]>;
 		/** Draws an item of the sidebar, the rail and the drawer: SideNav's `item` snippet. */
 		navItem?: Snippet<[NavItem, NavItemState]>;
@@ -703,11 +703,15 @@
 	{#if action}{@render action(navState)}{/if}
 {/snippet}
 
-{#snippet homeLink(state: AppShellSlotState, away = false)}
+{#snippet mark(state: AppShellSlotState)}
+	{#if brand}{@render brand(state)}{:else}<BrandMark variant={state.layout === "rail" ? "mark" : "auto"} />{/if}
+{/snippet}
+
+{#snippet homeLink(state: AppShellSlotState, inBar = false, away = false)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included (homeHref, NavItem.href) -->
 	<!-- A mark alone is narrower than a finger: hit-area is 44 px there and changes no look. -->
 	<a data-slot="app-shell-home" class="hit-area" href={home} inert={away} aria-label={t.home({ name: aurora.brand?.name })}>
-		{#if brand}<span data-slot="app-shell-brand">{@render brand(state)}</span>{:else}<BrandMark variant={state.layout === "rail" ? "mark" : "auto"} />{/if}
+		{#if inBar}<span data-slot="app-shell-brand">{@render mark(state)}</span>{:else}{@render mark(state)}{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
@@ -877,7 +881,7 @@
 						<!-- One place for the brand and the title: whichever shows, nothing beside it moves. A scope stands by its
 						     words, with a title in the bar or without. -->
 						<div data-slot="app-shell-lead" onfocusin={() => (homeHeld = true)} onfocusout={onLeadFocusOut}>
-							{@render homeLink(topState, titleShown && !homeHeld)}
+							{@render homeLink(topState, true, titleShown && !homeHeld)}
 							<!-- A picture of the heading, which stays the heading: hidden from a screen reader, its words drawn by
 							     the stylesheet so a search on the page finds them once. The press is a pointer's shortcut. -->
 							{#if barTitled}
@@ -891,7 +895,7 @@
 							{/if}
 						</div>
 					{:else}
-						{@render homeLink(topState)}
+						{@render homeLink(topState, true)}
 					{/if}
 					{#if scope}
 						<div data-slot="app-shell-scope">{@render scope({ ...topState, compact: maxActions === 1 })}</div>

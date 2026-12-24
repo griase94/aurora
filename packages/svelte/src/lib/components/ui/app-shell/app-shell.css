@@ -417,7 +417,7 @@
     text-decoration: none;
   }
 
-  /* The box around a brand of the app's own: there for a phone's bar alone, which cuts it (below). */
+  /* The box around the brand in the top bar: there for a phone, which cuts it (below). */
   [data-slot="app-shell-brand"] {
     display: contents;
   }
@@ -636,13 +636,65 @@
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-brand"]:not(:has([data-slot="brand-mark"])) {
       display: flex;
       align-items: center;
+      flex: 1 1 auto;
       min-inline-size: 0;
       max-inline-size: 100%;
-      overflow: clip;
+      overflow-x: clip;
     }
 
     [data-slot="app-shell"] [data-slot="app-shell-topbar-row"] [data-slot="app-shell-brand"]:not(:has([data-slot="brand-mark"])) > * {
       min-inline-size: 0;
+    }
+  }
+
+  /* Beside a scope a phone's bar is one row as well. The brand gives way first, and where not even its mark has
+     room it leaves whole: 1.7rem is a hair less than the mark, so the link is as wide as it needs or not there.
+     Its focus brings it back. Last the scope gives way, down to a finger's width. */
+  @container app-shell (width < 40rem) {
+    [data-slot="app-shell"]:not([data-model="top"]) [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) {
+      flex-wrap: nowrap;
+    }
+
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {
+      min-inline-size: 0;
+      max-inline-size: max(0px, (100% - 1.7rem) * 999);
+    }
+
+    [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]:focus-visible {
+      min-inline-size: 1.75rem;
+      max-inline-size: none;
+    }
+
+    /* The finger's area goes with it. */
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"]::after {
+      max-inline-size: calc(100% * 99);
+    }
+
+    [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] > [data-slot="app-shell-brand"] {
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      overflow-x: clip;
+    }
+
+    [data-slot="app-shell-scope"] {
+      flex-shrink: 1;
+      min-inline-size: var(--au-hit-min);
+    }
+
+    [data-slot="app-shell-scope"] > * {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+  }
+
+  /* Beside the slim rail of `sidebar` a phone's bar has no room for a title and a scope: the scope stays where it is. */
+  @container app-shell (width < 30rem) {
+    [data-slot="app-shell"][data-model="sidebar"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
+      max-inline-size: 0 !important;
+      margin-inline-end: calc(-0.25rem - var(--au-app-shell-scope-inset, 0.75rem));
     }
   }
 

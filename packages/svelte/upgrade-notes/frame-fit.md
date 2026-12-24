@@ -17,8 +17,10 @@ Offered, nothing changes without them:
 Changed:
 
 - `SideNav`: a label in the rail shows every line it needs, and its item grows; the third line was cut.
-- Find: `grep -rnE "sidebarCollapsed|app-shell-main" src`.
-- Do: replace a query for `[data-slot="app-shell-main"]` by `mainRef` or your own `mainId`; drop code
+- Markup: the cells of `BottomNav` stand in a `bottom-nav-cells` box per side of the action, no longer
+  right in the row; the brand in the shell's top bar stands in an `app-shell-brand` box inside the home link.
+- Find: `grep -rnE "app-shell-main|bottom-nav-row|app-shell-home" src`.
+- Do: give a selector of your own with `>` between those slots the new box; replace a query for `[data-slot="app-shell-main"]` by `mainRef` or your own `mainId`; drop code
   that reaches into the shell for its groups.
 - Check: the rail with your longest label.
 
