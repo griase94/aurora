@@ -292,6 +292,18 @@ export function createSites(files, parse, packages = new Set()) {
     return good;
   };
 
+  /** The names a component goes by. @param {string} component */
+  const namesIn = (component) => {
+    const [first = ""] = component.split(".");
+    const as = new RegExp(`\\b${first}\\s+as\\s+([\\w$]+)`, "g");
+    return [
+      first,
+      ...[...files.values()].flatMap((t) =>
+        [...t.matchAll(as)].map(([, own = ""]) => own),
+      ),
+    ];
+  };
+
   /**
    * The places a component is used in one file, and what a person has to
    * look at because the place cannot be read or edited.
@@ -338,8 +350,9 @@ export function createSites(files, parse, packages = new Set()) {
     if ("error" in r)
       return {
         sites: [],
-        // Nobody has to look for what the file does not even name.
-        unclear: text.includes(String(component.split(".")[0]))
+        // Nobody has to look for what the file does not even name, under its
+        // own name or one the app gave it.
+        unclear: namesIn(component).some((n) => text.includes(n))
           ? [`${file} cannot be read (${r.error}): look for ${component}`]
           : [],
       };

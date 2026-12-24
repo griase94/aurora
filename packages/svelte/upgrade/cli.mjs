@@ -39,7 +39,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -56,7 +56,7 @@ import {
   wanted,
   wayToKeep,
 } from "./looks.mjs";
-import { ASIDE, bare, codeOf, reach } from "./reach.mjs";
+import { ASIDE, bare, codeOf, partOf, reach, textOf } from "./reach.mjs";
 import {
   applyEdits,
   attribute,
@@ -76,6 +76,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const KEEP = "aurora-keep.css";
 const RECORD = ".aurora/looks.json";
 const SKIP = new Set(["node_modules", "dist", "build", ".git", ".svelte-kit"]);
+/** @type {Record<string, string>} what each word asks for */
+const REGENERATE = {
+  "brand-css": ": the brand's stylesheet, where a command writes it",
+  "message-pack": ": only a message pack of the app's own; Aurora's are done",
+};
 const PATHS = { css: "src/app.css", html: "src/app.html", src: "src" };
 
 const USAGE = `Usage: aurora-upgrade plan|apply [--from <version>] [--json]
@@ -105,14 +110,21 @@ function callsOf(code, name) {
     ...code.matchAll(new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`, "g")),
   ];
   const names = [name, ...as.map(([, own = ""]) => own.replace(/\$/g, "\\$&"))];
-  const call = new RegExp(`(?<![\\w$.])(?:${names.join("|")})\\s*\\(`, "g");
+  const call = new RegExp(
+    `(?<![\\w$.])(?:${names.join("|")})\\s*(?:<[^()]*>\\s*)?\\(`,
+    "g",
+  );
+  // A bracket in a string opens nothing; the strings keep their length.
+  const plain = code.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, (s) =>
+    s.replace(/[()]/g, "_"),
+  );
   return [...code.matchAll(call)].map((m) => {
     const from = m.index + m[0].length;
     let open = 1;
     let to = from;
     for (; to < code.length && open; to++)
-      if (code[to] === "(") open++;
-      else if (code[to] === ")") open--;
+      if (plain[to] === "(") open++;
+      else if (plain[to] === ")") open--;
     return code.slice(from, to);
   });
 }
@@ -136,6 +148,19 @@ function isAbove(layout, file, files) {
       /\/\+layout@[^/]*$/.test(f) && under(dir, f) && under(dirname(f), file),
   );
 }
+
+/** The entries that packing the library writes. @returns {Entry[]} */
+const packed = () => {
+  const { entries } = JSON.parse(
+    readFileSync(join(HERE, "entries.json"), "utf8"),
+  );
+  // Without this, the library's own sources would say that nothing changed.
+  if (!entries.length)
+    throw new Error(
+      "this copy holds no upgrade entries: run the command of the installed package",
+    );
+  return entries;
+};
 
 /** The Svelte compiler of the app. @param {string} cwd */
 const compilerOf = (cwd) => {
@@ -173,8 +198,7 @@ function run(
   {
     cwd = process.cwd(),
     pkg = join(HERE, ".."),
-    entries = JSON.parse(readFileSync(join(HERE, "entries.json"), "utf8"))
-      .entries,
+    entries = packed(),
     version = JSON.parse(readFileSync(join(HERE, "../package.json"), "utf8"))
       .version,
     log,
@@ -230,6 +254,10 @@ function run(
   const all = looksOf(entries);
   const known = new Set(all.map((l) => l.id));
 
+  /** All of the app's code, found once. @type {ReturnType<typeof codeOf> | null} */
+  let found = null;
+  const codeRead = () => (found ??= codeOf(pkg, cwd));
+
   /**
    * The hooks of the recipes that the app's own files set further out: its
    * value stays, because nothing changed there for this app.
@@ -243,8 +271,10 @@ function run(
       (l.keep?.hooks ?? []).map((name) => ({ name, id: l.id })),
     );
     if (!asked.length) return own;
-    // A brand may lie in a package of its own, beside the app.
-    const code = codeOf(pkg, cwd);
+    // A brand may lie in a package of its own, beside the app. Another app of
+    // the repository has values of its own, and kept looks of its own.
+    const code = codeRead();
+    const mine = partOf(code, cwd);
     const files = [
       ...new Set([
         ...[...code.styles, ...code.files],
@@ -253,11 +283,14 @@ function run(
     ]
       .filter(
         (f) =>
-          !/\.mdx?$|\.d\.ts$/.test(f) && !ASIDE.test(f) && f !== at(keepPath),
+          !/\.mdx?$|\.d\.ts$/.test(f) &&
+          !ASIDE.test(f) &&
+          basename(f) !== KEEP &&
+          mine(f),
       )
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
-        text: readFileSync(f, "utf8")
+        text: textOf(f)
           .replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, "")
           .replace(/(^|[\s;{}])\/\/.*$/gm, "$1"),
       }));
@@ -592,8 +625,10 @@ function run(
       const js = value.startsWith("{")
         ? value.slice(1, -1).trim()
         : JSON.stringify(value);
-      // As a key of what the call is given, `name: …` or `name`.
-      const key = new RegExp(`(?<![\\w$.-])${name}["']?\\s*[:,}]`);
+      // As a key of what the call is given, `name: …`, `name` or a getter.
+      const key = new RegExp(
+        `(?<![\\w$.-])${name}["']?\\s*:|[{,]\\s*(${name}\\s*[,}]|get\\s+${name}\\s*\\()`,
+      );
       const open = calls.filter(
         (c) =>
           !c.args.every((a) => key.test(a)) &&
@@ -641,19 +676,25 @@ function run(
             text: readFileSync(f, "utf8"),
           }))
       : []);
-  /** @type {((part: string) => boolean) | null} */
+  /** @type {ReturnType<typeof reach> | null} */
   let reached = null;
+  const reaching = () =>
+    (reached ??= reach(pkg, { cwd, src, code: codeRead() }));
   /** All of the app's code, read once. @type {{ file: string, text: string }[] | null} */
   let whole = null;
   /** The files that hold what a person has to change. @param {string} find */
   const holding = (find) => {
-    whole ??= codeOf(pkg, cwd)
-      .files.filter(
-        (f) => !ASIDE.test(f) && !/\.(mdx?|[cm]js|config\.\w+)$/.test(f),
+    const { files: code, markdown } = codeRead();
+    whole ??= code
+      .filter(
+        (f) =>
+          !ASIDE.test(f) &&
+          !/\.([cm]js|config\.\w+)$/.test(f) &&
+          (markdown || !/\.mdx?$/.test(f)),
       )
       .map((f) => ({
         file: relative(cwd, f).split(sep).join("/"),
-        text: readFileSync(f, "utf8"),
+        text: bare(textOf(f)),
       }));
     const some = new RegExp(find);
     const files = whole.filter((s) => some.test(s.text)).map((s) => s.file);
@@ -662,12 +703,42 @@ function run(
   };
   /**
    * Whether the app may show a look, by itself or inside another part, and
-   * has a place where a person could keep it.
+   * has a place where a person could keep it. Where some code was not read, a
+   * search that finds nothing proves nothing.
    * @param {Look} l
    */
   const mayShow = (l) =>
-    l.components.some((reached ??= reach(pkg, { cwd, src }))) &&
-    (!l.keep?.find || holding(l.keep.find).length > 0);
+    shows(l.components) &&
+    (!l.keep?.find ||
+      reaching().unread === true ||
+      holding(l.keep.find).length > 0);
+  const shows = (/** @type {string[]} */ parts) => parts.some(reaching());
+  /**
+   * The look whose old form, once kept, leaves nothing to do for this one.
+   * @param {Look} l
+   * @param {Record_["looks"]} looks
+   */
+  const settled = ({ keep }, looks) =>
+    keep?.settledBy && looks[keep.settledBy]?.state === "kept"
+      ? keep.settledBy
+      : null;
+
+  /** The notes a person reads, those of parts the app may show first. @param {Entry[]} prose */
+  const reading = (prose) => {
+    const [near, far] = [true, false].map((is) =>
+      prose.filter(
+        (n) => (n.changes?.some((c) => shows(c.components)) ?? true) === is,
+      ),
+    );
+    return [
+      ...(near ?? []).map((n) => `  ${n.slug}: ${n.title}`),
+      ...(far?.length
+        ? [
+            `  About parts this app does not show: ${far.map((n) => n.slug).join(", ")}`,
+          ]
+        : []),
+    ];
+  };
 
   /** The files that import a part of Aurora. @param {string[]} parts */
   const importers = (parts) => {
@@ -689,15 +760,16 @@ function run(
     const some = files.slice(0, 5).join(", ");
     return files.length
       ? `\n    ${find ? "Look at" : `${l.components.join(", ")} in`}: ${some}${files.length > 5 ? " and more" : ""}`
-      : `\n    No file here imports ${l.components.join(" or ")} itself; another component may show it.`;
+      : `\n    No file here ${find ? "names it" : `imports ${l.components.join(" or ")} itself`}; another component may show it.`;
   };
 
   /** What waits for a person, one line each. @param {Record_} next @param {Todo[]} todo */
   const waiting = (next, todo) => [
+    // First what names a file and a value; then what a person has to look for.
+    ...todo.map((t) => `${t.id}: ${t.text}`),
     ...all
       .filter((l) => next.looks[l.id]?.state === "open")
       .map((l) => `${l.id}: ${l.keep?.manual}${where(l)}`),
-    ...todo.map((t) => `${t.id}: ${t.text}`),
   ];
   const DONE =
     "Do each one, or decide against it. Then: pnpm exec aurora-upgrade done <id>";
@@ -776,11 +848,14 @@ function run(
       );
       section(
         "Only a person can keep:",
-        of("manual").map((l) => `${show(l)}\n    do:  ${l.keep?.manual}`),
+        of("manual").map(
+          (l) =>
+            `${show(l)}\n    do:  ${l.keep?.manual}${l.keep?.settledBy ? ` Nothing where the app keeps ${l.keep.settledBy}.` : ""}`,
+        ),
       );
       section("`apply` keeps as it is:", of("recipe").map(show));
       section(
-        "Looks of parts this app does not show, so nothing changes (`apply` still keeps those it can):",
+        "Nothing in this app to change for:",
         looks.some((l) => !mayShow(l))
           ? [
               `  ${looks
@@ -799,12 +874,12 @@ function run(
       section(
         "Generate again:",
         [...new Set(notes.flatMap((n) => n.regenerate ?? []))].map(
-          (id) => `  ${id}`,
+          (id) => `  ${id}${REGENERATE[id] ?? ""}`,
         ),
       );
       section(
         "What else changed, behaviour first of all. Read each with `aurora-upgrade show <note>`:",
-        prose.map((n) => `  ${n.slug}: ${n.title}`),
+        reading(prose),
       );
       return 0;
     }
@@ -814,12 +889,12 @@ function run(
       const next = { ...record, version, looks: { ...record?.looks } };
       /** @type {Look[]} */
       const lost = [];
-      /** @type {Look[]} of parts the app does not show, and no recipe keeps them */
+      /** @type {Look[]} of parts the app does not show: one that comes later is new */
       const unused = [];
-      for (const l of looks) {
-        if (next.looks[l.id]) continue;
+      const fresh = looks.filter((l) => !next.looks[l.id]);
+      for (const l of fresh) {
         const way = wayToKeep(l);
-        const idle = way !== "recipe" && !mayShow(l);
+        const idle = !mayShow(l);
         if (idle) unused.push(l);
         else if (way === "none") lost.push(l);
         next.looks[l.id] = {
@@ -828,6 +903,10 @@ function run(
             : { recipe: "kept", manual: "open", none: "taken" }[way],
         };
       }
+      const answered = fresh.filter(
+        (l) => next.looks[l.id]?.state === "open" && settled(l, next.looks),
+      );
+      for (const l of answered) next.looks[l.id] = { state: "settled" };
       const r = reconcile(next);
       write(r);
       const left = waiting(next, r.todo);
@@ -840,13 +919,17 @@ function run(
         );
       if (unused.length)
         log(
-          `\nNothing to do, the app shows none of these parts: ${unused.map((l) => l.id).join(", ")}`,
+          `\nNothing in this app to change for: ${unused.map((l) => l.id).join(", ")}`,
+        );
+      if (answered.length)
+        log(
+          `\nNothing to do, a look the app keeps answers it: ${answered.map((l) => `${l.id} (${l.keep?.settledBy})`).join(", ")}`,
         );
       if (record?.version === version && r.gaps.length)
         log(`\nPut right:\n${r.gaps.map((g) => `  ${g}`).join("\n")}`);
       if (prose.length)
         log(
-          `\nWhat else changed, behaviour first of all. Read each with \`aurora-upgrade show <note>\`:\n${prose.map((n) => `  ${n.slug}: ${n.title}`).join("\n")}`,
+          `\nWhat else changed, behaviour first of all. Read each with \`aurora-upgrade show <note>\`:\n${reading(prose).join("\n")}`,
         );
       if (!left.length) return 0;
       log(`\nLeft for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);

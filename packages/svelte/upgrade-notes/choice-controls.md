@@ -49,7 +49,7 @@
       "was": "A checkbox stood in the middle of a label with several lines.",
       "now": "It stands on the first line.",
       "keep": {
-        "manual": "Give each Checkbox whose label is taller than one line `labelClass=\"items-center\"`; one that already sets `items-start` needs nothing.",
+        "manual": "Give each Checkbox whose label text runs over more than one line `labelClass=\"items-center\"`; one that already sets `items-start` needs nothing.",
         "find": "\\bCheckbox\\b"
       },
       "design": ["fields"]

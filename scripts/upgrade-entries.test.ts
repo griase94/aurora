@@ -239,6 +239,19 @@ describe("keep.find", () => {
   });
 });
 
+describe("keep.settledBy", () => {
+  it("names one look, beside a sentence for a person", () => {
+    const problems = (keep: object) =>
+      parseEntry(note({ changes: [{ ...changed, keep }] })).problems;
+    expect(problems({ manual: "Write it.", settledBy: "rows.1" })).toEqual([]);
+    for (const bad of [
+      { manual: "Write it.", settledBy: "rows" },
+      { css: ".x { --au-a: 1; }", settledBy: "rows.1" },
+    ])
+      expect(problems(bad)).toHaveLength(1);
+  });
+});
+
 describe("the look rule", () => {
   const change = {
     component: "button",

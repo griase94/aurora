@@ -123,6 +123,18 @@ export function readFragments(dir) {
     if (r.fragment) fragments.push(r.fragment);
     problems.push(...r.problems);
   }
+  // A look that settles another one has to be one an app can keep.
+  for (const { slug, entry } of fragments)
+    entry?.changes.forEach(({ keep }, i) => {
+      const [, by, n] = /^(.+)\.(\d+)$/.exec(keep?.settledBy ?? "") ?? [];
+      if (!by) return;
+      const other = fragments.find((f) => f.slug === by)?.entry;
+      const way = other?.changes[Number(n) - 1]?.keep;
+      if (!way?.css && !way?.root && !way?.prop)
+        problems.push(
+          `${slug}.md: change ${i + 1}: keep.settledBy names ${by}.${n}, which no recipe keeps`,
+        );
+    });
   return { fragments, problems };
 }
 

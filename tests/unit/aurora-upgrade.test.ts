@@ -5,6 +5,7 @@
  * and given back without a trace.
  */
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -459,10 +460,12 @@ describe("what a command cannot reach", () => {
       });
     };
     expect(go("plan", "--from", "0.31.0")).toBe(0);
-    expect(said()).toMatch(/so nothing changes \(.*\):\n {2}n\.2, n\.5$/);
+    expect(said()).toMatch(
+      /Nothing in this app to change for:\n {2}n\.2, n\.5$/,
+    );
     expect(said()).not.toContain("Set it on kbd.");
     expect(go("apply", "--from", "0.31.0")).toBe(1);
-    expect(said()).toContain("shows none of these parts: n.2, n.5\n");
+    expect(said()).toContain("Nothing in this app to change for: n.2, n.5\n");
     const left = said();
     for (const id of ["n.1", "n.3", "n.4"]) {
       expect(left).toContain(`  ${id}: Set it on`);
@@ -592,6 +595,21 @@ describe("what a command cannot reach", () => {
         false,
       ],
       [
+        "x.config.js",
+        'export default { a: { ui: f(root, "node_modules", "@aurora/svelte/dist") } };',
+        true,
+      ],
+      [
+        "x.config.js",
+        'const ui = "@aurora/svelte";\nexport default { a: { ui } };',
+        true,
+      ],
+      [
+        "tsconfig.json",
+        '{ "compilerOptions": { "paths": { "$ui/*": ["./src/ui/*", "./node_modules/@aurora/svelte/dist/ui/*"] } } }',
+        true,
+      ],
+      [
         "tsconfig.json",
         '{ "compilerOptions": { "paths": { "$ui/*": ["./node_modules/@aurora/svelte/dist/ui/*"] } } }',
         true,
@@ -706,6 +724,18 @@ describe("what a command cannot reach", () => {
     expect(runWith(notes, "apply")).toBe(1);
     expect(said()).toContain("packages/brand/brand.css sets --au-bar itself");
     rmSync(join(app, "packages"), { recursive: true });
+    // Another app beside this one has its own values, until this one needs it.
+    put("package.json", "{}");
+    put("apps/b/package.json", '{ "name": "b" }');
+    put("apps/b/src/aurora-keep.css", ":root { --au-bar: navy; }");
+    put("apps/b/brand.css", ":root { --au-bar: navy; }");
+    expect(runWith(notes, "apply")).toBe(0);
+    put("node_modules/b/package.json", '{ "name": "b" }');
+    put("package.json", '{ "dependencies": { "b": "workspace:*" } }');
+    expect(runWith(notes, "apply")).toBe(1);
+    expect(said()).toContain("apps/b/brand.css sets --au-bar itself");
+    rmSync(join(app, "apps"), { recursive: true });
+    put("package.json", "{}");
     put("src/bar.test.ts", 'export const bar = "[--au-bar:navy]";');
     expect(runWith(notes, "check")).toBe(1);
     expect(runWith(notes, "apply")).toBe(0);
@@ -795,11 +825,139 @@ describe("what is asked of a person", () => {
       },
     ];
     expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(1);
-    expect(said()).toContain("shows none of these parts: box.1\n");
+    expect(said()).toContain("Nothing in this app to change for: box.1\n");
     expect(said()).toContain(
       "box.2: Set the padding.\n    Look at: src/Page.svelte",
     );
     expect(said()).not.toContain("Centre each row.");
+  });
+
+  /** One look with a manual way, asked for where `Tabs` is named. */
+  const tabs = (keep = {}) => [
+    {
+      slug: "tabs",
+      title: "Tabs",
+      version: "0.33.0",
+      changes: [look({ manual: "Set it.", find: "\\bTabs\\b", ...keep })],
+    },
+  ];
+
+  it("is asked where some code cannot be searched", () => {
+    const use = page('import { Tabs } from "@aurora/svelte/tabs";', "<Tabs />");
+    // The library is all there, and says what each part draws.
+    const at = "node_modules/@aurora/svelte";
+    put(
+      `${at}/package.json`,
+      '{ "exports": { "./tabs": "./dist/tabs/index.js", "./toggletip": "./dist/toggletip/index.js", "./field": "./dist/field/index.js" } }',
+    );
+    for (const part of ["tabs", "toggletip", "field"])
+      put(`${at}/dist/${part}/index.js`, "");
+    put("src/F.svelte", page('import "@aurora/svelte/field";', ""));
+    const runIn = (files: Record<string, string>) => {
+      for (const [f, text] of Object.entries(files)) put(f, text);
+      out = [];
+      rmSync(join(app, ".aurora"), { recursive: true, force: true });
+      const code = main(["apply", "--from", "0.31.0"], {
+        cwd: app,
+        pkg: join(app, at),
+        entries: tabs() as never,
+        version: "0.34.0",
+        log: (l: string) => out.push(l),
+        parse,
+      });
+      for (const f of Object.keys(files)) rmSync(join(app, f));
+      put("package.json", "{}");
+      return code;
+    };
+    put("package.json", "{}");
+    expect(runIn({})).toBe(0);
+    // A page of Markdown, a package that is not there, one that was not read,
+    // and another repository the code reaches into.
+    expect(
+      runIn({
+        "package.json": '{ "devDependencies": { "mdsvex": "1" } }',
+        "node_modules/mdsvex/package.json": "{}",
+        "src/page.md": use,
+      }),
+    ).toBe(1);
+    expect(said()).toContain("Look at: src/page.md");
+    const acme = '{ "dependencies": { "@acme/ui": "1" } }';
+    expect(runIn({ "package.json": acme })).toBe(1);
+    expect(
+      runIn({
+        "package.json": acme,
+        "node_modules/@acme/ui/package.json":
+          '{ "peerDependencies": { "@aurora/svelte": "*" } }',
+      }),
+    ).toBe(1);
+    expect(
+      runIn({
+        "vendor/.git/HEAD": "",
+        "vendor/Row.svelte": use,
+        "src/B.ts": 'import "../vendor/Row.svelte";',
+      }),
+    ).toBe(1);
+    expect(runIn({})).toBe(0);
+  });
+
+  it("comes with every file that can be read", () => {
+    put("src/B.svelte", page('import { Tabs } from "@aurora/svelte";', ""));
+    for (const f of ["data/x.ts", "data/x.css"]) {
+      put(f, "x");
+      chmodSync(join(app, f), 0);
+    }
+    const hook = {
+      css: ":root { --au-gap: 2rem; }",
+      hooks: ["--au-gap"],
+    };
+    const notes = [
+      ...tabs(),
+      { slug: "gap", title: "G", version: "0.33.0", changes: [look(hook)] },
+    ];
+    expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(1);
+    expect(said()).toContain("Look at: src/B.svelte");
+    expect(file("src/aurora-keep.css")).toContain("--au-gap");
+  });
+
+  it("starts with what names a file and a value", () => {
+    put(
+      "src/B.svelte",
+      page(
+        'import { Toggletip } from "@aurora/svelte";',
+        "<Toggletip {...x} />",
+      ),
+    );
+    run("apply", "--from", "0.31.0");
+    expect(said().indexOf("mark.1: src/B.svelte")).toBeGreaterThan(-1);
+    expect(said().indexOf("mark.1: src/B.svelte")).toBeLessThan(
+      said().indexOf("mark.2: "),
+    );
+  });
+
+  it("is nothing that a kept look answers", () => {
+    const rows = {
+      slug: "rows",
+      title: "Rows",
+      version: "0.32.0",
+      changes: [look({ css: ":root { --au-row: 2rem; }" })],
+    };
+    const notes = [rows, ...tabs({ settledBy: "rows.1", find: undefined })];
+    expect(runWith(notes, "apply", "--from", "0.31.0")).toBe(0);
+    expect(said()).toContain(
+      "a look the app keeps answers it: tabs.1 (rows.1)",
+    );
+    expect(record().looks["tabs.1"]).toEqual({ state: "settled" });
+    // An app that already had the new rows is asked.
+    rmSync(join(app, ".aurora"), { recursive: true });
+    expect(runWith(notes, "apply", "--from", "0.32.0")).toBe(1);
+    expect(said()).toContain("tabs.1: Set it.");
+  });
+
+  it("needs a copy that was packed", () => {
+    out = [];
+    const log = (l: string) => out.push(l);
+    expect(main(["plan", "--from", "0.31.0"], { cwd: app, log })).toBe(2);
+    expect(said()).toContain("this copy holds no upgrade entries");
   });
 
   it("leaves a file alone that a comment speaks of a style in", () => {
@@ -829,6 +987,11 @@ describe("what is asked of a person", () => {
     run("apply", "--from", "0.31.0");
     expect(said()).toContain("src/A.svelte cannot be read");
     expect(said()).not.toContain("src/B.svelte");
+    // Nor under a name the app gave it.
+    put("src/ui.ts", 'export { Toggletip as Hint } from "@aurora/svelte";');
+    put("src/B.svelte", "<p>{#if}</p>\n<Hint />");
+    run("apply");
+    expect(said()).toContain("src/B.svelte cannot be read");
   });
 });
 

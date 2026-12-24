@@ -192,6 +192,31 @@ describe("the fragment directory", () => {
     expect(r.fragments.map((f) => f.slug)).toEqual(["good"]);
     expect(r.problems.every((p) => p.startsWith("bad.md: "))).toBe(true);
   });
+
+  it("knows the look that settles another one", () => {
+    const dir = mkdtempSync(join(TMP, "dir-"));
+    const write = (name: string, keep: object) => {
+      const change = {
+        components: ["row"],
+        look: "changed",
+        was: "a",
+        now: "b",
+      };
+      const entry = JSON.stringify({ changes: [{ ...change, keep }] });
+      const block = `\`\`\`json aurora-entry\n${entry}\n\`\`\``;
+      writeFileSync(join(dir, `${name}.md`), note(name, `- x.\n\n${block}`));
+    };
+    write("rows", { prop: { component: "Row", name: "size", value: "lg" } });
+    write("hand", { manual: "Do it." });
+    write("a", { manual: "Do it.", settledBy: "rows.1" });
+    expect(readFragments(dir).problems).toEqual([]);
+    for (const by of ["rows.2", "hand.1", "gone.1"]) {
+      write("a", { manual: "Do it.", settledBy: by });
+      expect(readFragments(dir).problems).toEqual([
+        `a.md: change 1: keep.settledBy names ${by}, which no recipe keeps`,
+      ]);
+    }
+  });
 });
 
 describe("the git reader", () => {

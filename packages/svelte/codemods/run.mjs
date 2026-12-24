@@ -50,7 +50,15 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SKIP = new Set(["node_modules", "dist", "build", ".git", ".svelte-kit"]);
+const SKIP = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  ".git",
+  ".svelte-kit",
+  // What aurora-upgrade writes, and nobody edits.
+  "aurora-keep.css",
+]);
 
 /**
  * @typedef {{ text: string, manual: string[] }} Applied

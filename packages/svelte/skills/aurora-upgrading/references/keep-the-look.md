@@ -36,8 +36,10 @@ do. Other places than `src/app.css`, `src/app.html` and `src`: pass `--css`, `--
 ## Left for you
 
 `apply` reads the code of the whole repository and of linked packages for the parts of Aurora it
-names: a look of a part the app does not show, by itself or inside another, is not on this list;
-it is named in one line as nothing to do. Where that is not certain, it asks.
+names: a look of a part the app does not show, by itself or inside another, is not on this list
+and nothing is written for it; it is named in one line as nothing to change for. So is a look that
+another kept look answers. Where that is not certain, it asks. The lines that name a file and a
+value come first.
 
 `apply` and `check` end with these lines when no command can do it:
 

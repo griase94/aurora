@@ -24,6 +24,8 @@
  *   sides     { before: "<url>", after: "<url>" }
  *   surfaces  [{ name, path, finalPath?, role?, widths?, viewport?, prepare?(page) }]
  *   state?    (side, role) => a Playwright storage state for a signed-in role
+ *   locale?, timezone?   the browser's, such as "de-DE" and "Europe/Berlin"
+ *   now?      a fixed time, where a page shows dates that move
  *   settle?   (page) => waits until the app's own launch screen is gone
  * `prepare` uses names people read, so that both versions follow it;
  * `viewport: true` takes the window instead of the whole page (dialogs);
@@ -31,8 +33,8 @@
  *
  * Every page's file keeps the Aurora version and the looks (`.aurora/looks.json`)
  * it was taken with; `compare` asks only the notes that differ between the
- * two sides. Shoot `before` ahead of the upgrade, or name the old version
- * with --from.
+ * two sides. Shoot `before` ahead of the upgrade, in a folder that has no
+ * new record yet; --from names the old version where that was not possible.
  *
  * Exit codes: 0 every difference it found is announced (they are listed with
  * their notes, to be read; places it could not compare are listed too and are
@@ -104,7 +106,8 @@ The config, .aurora/surfaces.mjs, lists the app's pages:
     },
   ];
   // Optional: finalPath, role and widths per page; state(side, role) for a
-  // signed-in role's storage state; settle(page) to wait for a launch screen.
+  // signed-in role's storage state; settle(page) to wait for a launch screen;
+  // locale ("de-DE"), timezone ("Europe/Berlin") and now, a fixed time.
 
 A colour that differs by less than two percent is not reported: nobody sees it,
 and something that moves over a gradient changes by as much. Nor is the smoothed

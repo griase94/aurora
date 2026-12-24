@@ -118,7 +118,7 @@ const readable = (read, none) => {
     return none;
   }
 };
-const textOf = (/** @type {string} */ file) =>
+export const textOf = (/** @type {string} */ file) =>
   readable(() => readFileSync(file, "utf8"), "");
 
 /**
@@ -181,7 +181,8 @@ const needs = (json) => [
  * @param {string} cwd the app's
  * @returns {Found & { unsure: boolean, published: string[], names: string[], markdown: boolean }}
  *   `unsure`: a package it needs is not where it should be. `published`: the
- *   installed ones. `names`: the names the library goes by.
+ *   installed ones. `names`: the names the library goes by. `markdown`: a
+ *   preprocessor makes pages of Markdown.
  */
 export function codeOf(pkg, cwd) {
   const own = readJson(join(pkg, "package.json"))?.name;
@@ -241,16 +242,50 @@ export function codeOf(pkg, cwd) {
 }
 
 /**
- * @param {string} pkg the installed package's folder
- * @param {{ cwd: string, src: string }} app its folder, and the one of its
- *   pages from there
- * @returns {(part: string) => boolean} whether the app may show a part, by its
- *   name in an upgrade note (`date-field`, `FilterChips`)
+ * Whether a file belongs to one app of a repository: it lies in the app, in a
+ * package the app needs, or in none. Another app beside it is not part of it.
+ * @param {Found} all
+ * @param {string} cwd the app's folder
+ * @returns {(file: string) => boolean}
  */
-export function reach(pkg, { cwd, src }) {
+export function partOf({ manifests }, cwd) {
+  const homes = new Map(
+    manifests.map((f) => /** @type {const} */ ([dirname(f), readJson(f)])),
+  );
+  if (!homes.get(cwd)) return () => true;
+  /** @type {Set<string>} */
+  const mine = new Set();
+  const todo = [...homes.keys()].filter((dir) => !outside(dir, cwd));
+  for (let dir = todo.pop(); dir !== undefined; dir = todo.pop()) {
+    if (mine.has(dir)) continue;
+    mine.add(dir);
+    const names = new Set(needs(homes.get(dir)).map((n) => n.name));
+    for (const [home, json] of homes)
+      if (names.has(json?.name)) todo.push(home);
+  }
+  return (file) => {
+    for (let dir = dirname(file); ; dir = dirname(dir)) {
+      if (homes.has(dir)) return mine.has(dir);
+      if (dirname(dir) === dir) return true;
+    }
+  };
+}
+
+/**
+ * @param {string} pkg the installed package's folder
+ * @param {{ cwd: string, src: string, code?: ReturnType<typeof codeOf> }} app
+ *   its folder, the one of its pages from there, and its code when it was read
+ *   already
+ * @returns {((part: string) => boolean) & { unread?: boolean }} whether the
+ *   app may show a part, by its name in an upgrade note (`date-field`,
+ *   `FilterChips`). `unread`: it may use the library in code that was not read,
+ *   or under another name, so a search through the code proves nothing.
+ */
+export function reach(pkg, { cwd, src, code }) {
   const maybe = () => true;
+  const unread = Object.assign(() => true, { unread: true });
   const dist = join(pkg, "dist");
-  if (!existsSync(dist)) return maybe;
+  if (!existsSync(dist)) return unread;
   const json = readJson(join(pkg, "package.json")) ?? {};
   /** @type {Record<string, string | Record<string, string>>} */
   const exported = json.exports ?? {};
@@ -275,14 +310,14 @@ export function reach(pkg, { cwd, src }) {
     return join(pkg, file ? file.replaceAll("*", star) : rest);
   };
 
-  const all = codeOf(pkg, cwd);
+  const all = code ?? codeOf(pkg, cwd);
   const { names } = all;
-  if (all.unsure) return maybe;
+  if (all.unsure) return unread;
   const uses = (/** @type {string} */ home) =>
     needs(readJson(join(home, "package.json"))).some((n) =>
       names.includes(n.name),
     );
-  if (all.published.some(uses)) return maybe;
+  if (all.published.some(uses)) return unread;
 
   /** A place inside the app that holds no code of its own. */
   const plain = (/** @type {string} */ to) => {
@@ -297,17 +332,21 @@ export function reach(pkg, { cwd, src }) {
     "g",
   );
   // A name of the app's own for the library: `"$ui": "@aurora/svelte"`,
-  // `ui: resolve("node_modules/@aurora/svelte/dist/ui")`.
+  // `ui: resolve(root, "node_modules", "@aurora/svelte/dist/ui")`.
   const alias = new RegExp(
-    `([\\w$#@~*/.-]+)["'\`]?\\s*:\\s*(?:[\\w$.]+\\(|new URL\\()*[^:"'\`[\\]{}]*["'\`][^"'\`\\n]*${any}`,
+    `(?<![\\w$#@~*/.-])([\\w$#@~*/.-]+)["'\`]?\\s*:\\s*(?:(?:[\\w$.]+\\(|new URL\\()+(?:[^:"'\`[\\]{}]|"[^"\\n]*"\\s*,|'[^'\\n]*'\\s*,)*|[^:"'\`[\\]{}]*)["'\`][^"'\`\\n]*${any}`,
     "g",
+  );
+  // Or put into a variable first, whatever becomes of it.
+  const variable = new RegExp(
+    `\\b(?:const|let|var)\\s+[\\w$]+\\s*=\\s*["'\`][^"'\`\\n]*${any}`,
   );
   const isOwn = (/** @type {string} */ key) =>
     !LISTS.test(key) &&
     !names.some((n) => key === n || key.startsWith(`${n}/`));
   const renames = (/** @type {string} */ text, form = alias) =>
     [...text.matchAll(form)].some(([, key = ""]) => isOwn(key));
-  const mapped = new RegExp(`"([^"]+)"\\s*:\\s*\\[\\s*"[^"]*${any}`, "g");
+  const mapped = new RegExp(`"([^"]+)"\\s*:\\s*\\[[^\\]]*"[^"]*${any}`, "g");
   if (
     all.manifests.some((f) => {
       const { imports } = readJson(f) ?? {};
@@ -318,7 +357,9 @@ export function reach(pkg, { cwd, src }) {
       return paths && renames(paths[0], mapped);
     })
   )
-    return maybe;
+    return unread;
+  /** Something is named that says nothing about single parts. */
+  let wide = false;
   for (const file of all.files) {
     if (ASIDE.test(file) || (MARKDOWN.test(file) && !all.markdown)) continue;
     const text = textOf(file);
@@ -327,7 +368,8 @@ export function reach(pkg, { cwd, src }) {
     const config = CONFIG.test(basename(file));
     const script =
       outside(join(cwd, src), file) && (config || /^#!|["']node:\w/.test(text));
-    if (config && renames(bare(text))) return maybe;
+    if (config && (renames(bare(text)) || variable.test(bare(text))))
+      return unread;
     // Code that was not read: outside, in another repository, or as built.
     const from = new Set([file, realpathSync(file)].map(dirname));
     for (const [, path = ""] of text.matchAll(PATH))
@@ -336,14 +378,14 @@ export function reach(pkg, { cwd, src }) {
         if (!to || all.seen.has(realpathSync(isFile(to) ? dirname(to) : to)))
           continue;
         const inside = all.roots.some((r) => !outside(r, to));
-        if (!inside || !(script || plain(to))) return maybe;
+        if (!inside || !(script || plain(to))) return unread;
       }
     for (const [, open, rest = "", close] of text.matchAll(named)) {
       // `"@aurora/svelte/button"`; anything else is a sentence or a path.
       const whole = open !== "" && open === close && open !== "`";
       if (/[$*{]/.test(rest) || /^\/?$/.test(rest)) {
         // The whole of it, or a part that is only known when it runs.
-        if (!script && (rest.length > 1 || whole)) return maybe;
+        if (!script && (rest.length > 1 || whole)) wide = true;
         continue;
       }
       if (rest === LIST) continue;
@@ -351,11 +393,12 @@ export function reach(pkg, { cwd, src }) {
       const inDist = !outside(dist, to);
       if (isFile(to)) {
         if (inDist) next.push(to);
-      } else if (!script && (whole || (inDist && existsSync(to)))) return maybe;
+      } else if (!script && (whole || (inDist && existsSync(to)))) wide = true;
     }
   }
+  if (wide) return maybe;
   // Nothing found at all: this may be the wrong folder.
-  if (!next.some((f) => /\.(js|mjs|svelte)$/.test(f))) return maybe;
+  if (!next.some((f) => /\.(js|mjs|svelte)$/.test(f))) return unread;
 
   /** @type {Set<string>} */
   const seen = new Set();

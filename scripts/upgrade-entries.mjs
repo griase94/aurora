@@ -42,6 +42,7 @@ export const NO_KEEP = ["defect", "removed", "accessibility"];
  *   prop?: { component: string, name: string, value: string, unless?: string[] },
  *   manual?: string,
  *   find?: string,
+ *   settledBy?: string,
  *   none?: string,
  *   why?: string,
  * }} Keep
@@ -222,6 +223,7 @@ function keepProblems(keep) {
     "prop",
     "manual",
     "find",
+    "settledBy",
     "none",
     "why",
   ]);
@@ -297,6 +299,13 @@ function keepProblems(keep) {
         "keep.find goes with keep.manual: a regular expression that finds the places in an app",
       );
   }
+  if (
+    "settledBy" in keep &&
+    !("manual" in keep && /^[a-z\d-]+\.\d+$/.test(String(keep["settledBy"])))
+  )
+    out.push(
+      "keep.settledBy goes with keep.manual: the id of the look that, kept, leaves nothing to do here",
+    );
   return out;
 }
 
