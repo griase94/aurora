@@ -66,7 +66,8 @@ named values plus a custom one, settable per app and per use.
 ## 4. Decisions the maintainer has not taken
 
 The issue's **Decisions for the maintainer** list options; the brief says which were picked.
-For each one still open, build the candidates so they can be seen side by side: as values of a
+One that is a yes or no, a wording or a way of working is one plain pick: ask it, build nothing.
+For each other one still open, build the candidates to be seen side by side: as values of a
 real prop when every option is a legitimate setting, otherwise as a `@studio` knob whose names
 come from the unstable `studio-looks` entry (R-LOOKS-1). Ship the recommended option as the
 default. A candidate you cannot defend in one sentence is not a candidate; drop it.

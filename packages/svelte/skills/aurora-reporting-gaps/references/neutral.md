@@ -72,8 +72,10 @@ named presets plus a custom value, with the default named.
 
 A question of taste is not yours to settle in the draft, and not a reason to leave it vague.
 Write it as a decision: the question, two to four options, why a good designer could defend
-each, and the one you recommend. Each option becomes a live variant the maintainer compares,
-so an option nobody would choose wastes their attention: leave it out. Where you know that the
+each, and the one you recommend. An option nobody would choose wastes the maintainer's
+attention: leave it out. Options about how a part looks or behaves become live variants to
+compare, and more than one may stay as a named value; a yes or no, a wording or a way of
+working is one plain pick, so ask it as one. Where you know that the
 maintainer has settled the question already, write the settled answer as the recommended option
 with its reason, without saying who settled it or when, and leave out what was turned down.
 
