@@ -1852,6 +1852,9 @@ function newGap(/** @type {Call} */ { cwd, io, args, options }) {
   console.log(
     `Fill ${relative(cwd, join(dir, "gap.json"))}, then run gap check ${slug}`,
   );
+  console.log(
+    `Not to be left empty: ${KINDS[kind].required.map((f) => `public.${f}`).join(", ")}`,
+  );
   console.log(`At most this many characters: ${limitsOf(kind)}`);
   return 0;
 }

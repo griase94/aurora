@@ -404,7 +404,8 @@ describe("gap new and gap check", () => {
         public: { title: "Tabs: a second click is lost", component: "Tabs" },
       }),
     ).toBe(0);
-    // The limits stand there before the text is written, only this kind's.
+    // What it asks for stands there before the text is written, only this kind's.
+    expect(said()).toContain("Not to be left empty: public.title, public.");
     expect(said()).toContain("summary.title 80, summary.oneLine 220");
     expect(said()).not.toContain("public.states");
     expect(read(root)).toMatchObject({
