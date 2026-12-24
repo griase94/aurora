@@ -63,6 +63,11 @@
       },
       "story": "components-overlays-dialog--scroll-edges",
       "design": ["overlays"]
+    },
+    {
+      "components": ["_shared", "aurora-root"],
+      "look": "same",
+      "why": "The context carries the app's two choices; nothing is drawn there."
     }
   ]
 }
