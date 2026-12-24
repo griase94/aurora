@@ -20,7 +20,13 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 
-type Step = { if?: string; run?: string };
+type Step = {
+  id?: string;
+  if?: string;
+  run?: string;
+  "continue-on-error"?: string;
+  with?: { name?: string };
+};
 const workflow = parseYaml(
   readFileSync(
     fileURLToPath(
@@ -44,7 +50,10 @@ beforeEach(() => {
     join(dir, "gh"),
     `#!/bin/sh
 echo "$*" >>"${dir}/calls"
-case "$1 $2" in "issue list") printf '%s' "$OPEN_ISSUE" ;; esac
+case "$1 $2" in
+  "issue list") printf '%s' "$OPEN_ISSUE" ;;
+  *"/artifacts"*) printf '%s' "$RED_GEOMETRY" ;;
+esac
 `,
   );
   chmodSync(join(dir, "gh"), 0o755);
@@ -73,7 +82,9 @@ function verdict(
       RUN_URL: "https://example.test/run",
       GH_REPO: "owner/repo",
       GITHUB_STEP_SUMMARY: join(dir, "summary"),
+      RUN_ID: "1",
       OPEN_ISSUE: "",
+      RED_GEOMETRY: "",
       ...env,
     },
   });
@@ -120,6 +131,39 @@ describe("the kit nightly's verdict", () => {
     const { code, calls } = verdict({}, { OPEN_ISSUE: "125" });
     expect(code).toBe(0);
     expect(calls).toContain("issue close 125");
+  });
+
+  it("files a finding of the geometry sweep in an issue of its own, and the night stays green", () => {
+    const red = { RED_GEOMETRY: "geometry-red-2" };
+    const { code, calls } = verdict({}, red);
+    expect(code).toBe(0);
+    expect(calls).toMatch(/issue create .*The geometry sweep is red/);
+    expect(calls).toContain("(geometry-red-2): https://example.test/run");
+    expect(calls).toContain("stops neither the merges nor a release");
+    expect(calls).not.toContain("--label kit-nightly-red --body");
+  });
+
+  it("leaves the geometry's issue alone in a night whose sweep did not finish", () => {
+    const { code, calls } = verdict(
+      { geometry: "failure" },
+      { OPEN_ISSUE: "125" },
+    );
+    expect(code).toBe(1);
+    expect(calls).not.toContain("--label geometry-red");
+    expect(calls).toContain("issue comment 125 --body Still red");
+  });
+
+  it("lets the sweep be red without the run at night only", () => {
+    const sweep = workflow.jobs["geometry"]!.steps.find(
+      (s) => s.id === "sweep",
+    )!;
+    expect(sweep["continue-on-error"]).toBe(
+      "${{ github.event_name == 'schedule' }}",
+    );
+    const kept = workflow.jobs["geometry"]!.steps.find((s) =>
+      s.with?.name?.startsWith("geometry-red-"),
+    )!;
+    expect(kept.if).toContain("steps.sweep.outcome == 'failure'");
   });
 
   it("runs the geometry sweep alone when asked to, and every job in a scheduled night", () => {
