@@ -10,6 +10,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { CARD_SURFACE } from "../components/ui/card-class.js";
 
 const UI = resolve(__dirname, "../components/ui");
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -70,6 +71,24 @@ describe("the colour of pinned chrome", () => {
     expect(
       rule('[data-slot="dialog-content"][data-presentation="fullscreen"]'),
     ).toContain("--au-pinned-lift: 0 0 transparent");
+  });
+
+  it("names the ground of a secondary button on every raised surface", () => {
+    const raised = rule(
+      ':is( [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="dropdown-menu-content"] )',
+    );
+    // Light keeps the card; in Dark it is a step on whatever the surface paints.
+    expect(raised).toContain(
+      "--au-button-ground: light-dark(var(--card), color-mix(in oklab, var(--ink-900) 6%, transparent))",
+    );
+    // The page's look: fullscreen, and a card inside.
+    expect(
+      rule('[data-slot="dialog-content"][data-presentation="fullscreen"]'),
+    ).toContain("--au-button-ground: initial");
+    expect(CARD_SURFACE).toContain("[--au-button-ground:initial]");
+    expect(readFileSync(join(UI, "button/button.svelte"), "utf8")).toContain(
+      '"bg-(--au-button-ground,var(--card)) text-ink-900',
+    );
   });
 
   it("knows every surface of level 4 that holds an app's own content", () => {

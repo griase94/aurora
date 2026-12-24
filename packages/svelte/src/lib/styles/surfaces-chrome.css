@@ -298,8 +298,25 @@
  * rendered in place inside a bar) stays outside. A surface of your own with
  * pinned chrome in it says it the same way. The column head lies on its list's
  * card and the action bar on the window, wherever they are: both keep the
- * raised surface. */
+ * raised surface.
+ * `--au-button-ground` is the ground of a secondary button on an overlay. In
+ * Dark an overlay is lighter than the card, so the card's colour would be a
+ * hole in it, the well a field has: there it is a faint light step over
+ * whatever the surface paints. Light keeps the card. A card inside gives the
+ * name back (CARD_SURFACE). */
 @layer aurora.components {
+  :is(
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"],
+    [data-slot="combobox-content"],
+    [data-slot="dropdown-menu-content"]
+  ) {
+    --au-button-ground: light-dark(
+      var(--card),
+      color-mix(in oklab, var(--ink-900) 6%, transparent)
+    );
+  }
   :is([data-slot="dialog-content"], [data-slot="sheet-content"]) {
     --au-pinned-fill: initial;
     --au-pinned-ground: var(--popover);
@@ -307,6 +324,7 @@
   }
   /* Fullscreen, the dialog is the page: it drops its step. */
   [data-slot="dialog-content"][data-presentation="fullscreen"] {
+    --au-button-ground: initial;
     --au-pinned-lift: 0 0 transparent;
   }
   :is(
@@ -321,6 +339,7 @@
   :is([data-slot="entity-list-header"], [data-slot="sticky-action-bar"]) {
     --au-pinned-ground: var(--au-surface-raised);
     --au-pinned-lift: 0 0 transparent;
+    --au-button-ground: initial;
   }
 }
 

@@ -335,7 +335,7 @@
 							aria-label={messages.prevMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-(--au-button-ground,var(--card)) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-[light-dark(var(--secondary),color-mix(in_oklch,var(--au-button-ground,var(--card)),var(--ink-900)_6%))] focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronLeftIcon class="size-4 rtl:-scale-x-100" />
@@ -407,7 +407,7 @@
 							aria-label={messages.nextMonth}
 							class={cn(
 								controlH,
-								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-card text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-secondary focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
+								'grid aspect-square flex-none place-items-center rounded-control border border-button-edge bg-(--au-button-ground,var(--card)) text-ink-700 transition-[color,background-color,border-color,scale] duration-(--dur-fast) press-scale [--press-scale:0.96] enabled:hover:bg-[light-dark(var(--secondary),color-mix(in_oklch,var(--au-button-ground,var(--card)),var(--ink-900)_6%))] focus-visible:focus-ring disabled:border-hairline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-300 forced-colors:disabled:text-[GrayText] forced-colors:disabled:border-[GrayText]'
 							)}
 						>
 							<ChevronRightIcon class="size-4 rtl:-scale-x-100" />

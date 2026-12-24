@@ -20,13 +20,16 @@
  * 3. **Dark behaviour lives in the base, never at the callsite.** `--card` and
  *    `--elev-1` have Nacht values; a local `dark:` override is a second
  *    opinion about the same token.
+ * 4. **A button on it is a button on a card.** In a dialog the surface names
+ *    another ground for secondary buttons (`--au-button-ground`); the card
+ *    gives it back.
  *
  * KARTE-IN-KARTE IS FORBIDDEN: a surface inside an already framed parent gets
  * a fill step (a Well: `bg-muted`, no edge), never its own frame. Two nested
  * edges read as a rendering artefact, not as hierarchy.
  */
 export const CARD_SURFACE =
-  "rounded-surface bg-card shadow-elev-1 [--nest-outer:var(--radius-surface)] [--nest-pad:var(--card-pad)]";
+  "rounded-surface bg-card shadow-elev-1 [--nest-outer:var(--radius-surface)] [--nest-pad:var(--card-pad)] [--au-button-ground:initial]";
 export const CARD_SURFACE_LIFT = "shadow-elev-2";
 
 /**

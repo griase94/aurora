@@ -23,6 +23,9 @@
 	 * Tailwind arbitrary class (`[--au-button-fill:…]`) or via `.btn-fill`; button.css then drops
 	 * the glow and brightens on hover (the old `fill` look). A custom class that sets the property
 	 * is not recognised.
+	 *
+	 * The secondary's ground is `--au-button-ground`, else the card: a raised surface in Dark
+	 * says its own there (surfaces-chrome.css), so a button never looks like the well of a field.
 	 */
 	const PRIMARY =
 		"text-primary-foreground [background-image:linear-gradient(var(--au-button-fill,transparent),var(--au-button-fill,transparent)),var(--c-duo)] [background-size:200%_100%] [background-position:0%_0] shadow-(--c-elev) " +
@@ -36,8 +39,8 @@
 	const LOOK = {
 		primary: PRIMARY,
 		secondary:
-			"bg-card text-ink-900 border-button-edge hover:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
-			"aria-expanded:bg-[color-mix(in_oklch,var(--card),var(--ink-900)_6%)] " +
+			"bg-(--au-button-ground,var(--card)) text-ink-900 border-button-edge hover:bg-[color-mix(in_oklch,var(--au-button-ground,var(--card)),var(--ink-900)_6%)] " +
+			"aria-expanded:bg-[color-mix(in_oklch,var(--au-button-ground,var(--card)),var(--ink-900)_6%)] " +
 			OFF,
 		ghost:
 			"text-ink-700 hover:bg-muted hover:text-ink-900 aria-expanded:bg-muted aria-expanded:text-ink-900 " +
