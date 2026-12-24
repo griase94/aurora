@@ -20,8 +20,28 @@
      --au-page-pad: the content gutter
      --au-page-max: the column's cap, gutter included: the width's cap plus the
        side tracks that are columns at this container width
+   Published on the column, for a part inside it that spans the window
+   (StickyActionBar):
+     --au-page-room-start, --au-page-room-end: the free room beside the column,
+       from the page frame's edge (on an AppShell's sheet the sheet's); the shell's scrollbar counts too.
+       In the page's content they reach to the content: a navigation or a side
+       pane beside it counts as room
    A custom width arrives inline as --au-page-width-custom. */
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+/* Registered, so the column's own container measures them and a part deep in the
+   page, in a query container of its own, reads the finished number. A custom
+   width in per cent stays per cent, of the part that reads it. */
+@property --au-page-room-start {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --au-page-room-end {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
 
 @layer aurora.components {
   :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
@@ -96,6 +116,12 @@
 
   /* ── PageShell's column ── */
   [data-page-shell] > [data-slot="page-shell-column"] {
+    /* The margins below as lengths: 100cqi is the page frame's width, on a sheet the sheet's, whose edges a
+       bar pinned by the shell starts from. A main that scrolls holds the scrollbar. */
+    --_room-start: calc(min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)));
+    --_room-end: calc(max(0px, 100cqi - var(--au-page-max)) - min(var(--_page-start-max, 100cqi), max(0px, (100cqi - var(--au-page-max)) / 2)) + var(--_main-sb, 0px));
+    --au-page-room-start: var(--_room-start);
+    --au-page-room-end: var(--_room-end);
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -111,6 +137,14 @@
 
   [data-slot="page-shell-column"] > * {
     min-inline-size: 0;
+  }
+
+  /* In the content the room goes on over a navigation or a side pane that is a
+     column beside it: an act ends under what it acts on, not under the pane.
+     Both tracks are 0rem while they are stacked. */
+  [data-page-shell] > [data-slot="page-shell-column"] > [data-slot="page-shell-content"] {
+    --au-page-room-start: calc(var(--_room-start) + var(--_page-nav));
+    --au-page-room-end: calc(var(--_room-end) + var(--_page-aside));
   }
 
   /* Below 56rem the local navigation is a disclosure above the content. */

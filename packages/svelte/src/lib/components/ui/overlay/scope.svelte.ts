@@ -32,12 +32,18 @@ export class ScopeBox {
   /** Block size in px; `null` until the first measurement. */
   block = $state<number | null>(null);
   #rem = $state(16);
+  #cut: boolean;
+
+  /** `cut`: a cut-out of a page (`frameCutsHeight()`), never short. */
+  constructor(cut = false) {
+    this.#cut = cut;
+  }
 
   get compact(): boolean {
     return this.inline !== null && this.inline < COMPACT_REM * this.#rem;
   }
   get short(): boolean {
-    return this.block !== null && this.block < SHORT_REM * this.#rem;
+    return !this.#cut && this.block !== null && this.block < SHORT_REM * this.#rem;
   }
   get narrow(): boolean {
     return this.inline !== null && this.inline < NARROW_PX;

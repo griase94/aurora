@@ -50,3 +50,7 @@ export {
   RADIO_INDICATOR,
   type RadioIndicator,
 } from "./components/ui/radio-group/indicator.js";
+export {
+  STEPPER_CURRENT_MARK,
+  type StepperCurrentMark,
+} from "./components/ui/stepper/current-mark.js";
