@@ -19,8 +19,8 @@
  *   pnpm exec aurora-skills choose <words…>         which component fits: the decision
  *                table and the nearest components (aurora-building-screens'
  *                scripts/catalog.mjs)
- *   pnpm exec aurora-skills component <Name>        one component's card: when to use
- *                it, when not, and the table rows that lead to it (same script)
+ *   pnpm exec aurora-skills component <Name>        one component's card: its import,
+ *                when to use it, when not, its props and an example (same script)
  *
  *   --dir <d>    the app's skills folder (default: .claude/skills under the
  *                current directory)
