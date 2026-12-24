@@ -661,7 +661,7 @@
 			content: attr(data-tail);
 			content: attr(data-tail) / "";
 			flex: none;
-			font: var(--au-table-tail-font, inherit);
+			font-family: var(--au-table-tail-font, inherit);
 			white-space: pre;
 		}
 		/* A pinned name is plain text until the table would scroll: then its

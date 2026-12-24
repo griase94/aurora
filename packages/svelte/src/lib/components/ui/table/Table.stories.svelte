@@ -563,7 +563,7 @@
 			<Table.Row>
 				<Table.Head label="Customer" column="customer" pin={o.pin ? "start" : undefined} />
 				<Table.Head label="Invoice" column="number" wrap="truncate-middle" />
-				<Table.Head label="Status" column="status" />
+				<Table.Head label="Status" column="status" wrap="nowrap" />
 				<Table.Head label="Amount" column="cents" numeric />
 			</Table.Row>
 		</Table.Header>

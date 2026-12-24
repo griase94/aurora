@@ -123,7 +123,11 @@ test.describe("table pinned totals", () => {
     page,
   }) => {
     await page.goto(storyUrl(`${TITLE}--pinned-totals`), { waitUntil: "load" });
-    const tables = page.locator('[data-slot="table"][data-overflow-end]');
+    await expect(
+      page.locator('[data-slot="table"][data-overflow-end]'),
+    ).toHaveCount(3);
+    // Not by the overflow: a table scrolled to its end has none left.
+    const tables = page.locator('[data-slot="table"]');
     await expect(tables).toHaveCount(3);
     for (const table of await tables.all()) {
       const m = await table.evaluate((root) => {
@@ -533,6 +537,11 @@ test.describe("table rows of records", () => {
       const key = tables.nth(1).locator("tbody [data-cut]").first();
       await expect(key).toHaveAttribute("data-tail", "6-0001");
       expect(await key.textContent()).toBe("import_export_2026_2026-0001");
+      const [code, tail] = await key.evaluate((el) => [
+        getComputedStyle(el.querySelector("code")!).fontFamily,
+        getComputedStyle(el, "::after").fontFamily,
+      ]);
+      expect(tail).toBe(code);
     }
   });
 

@@ -20,12 +20,13 @@ export function cutText(node: HTMLElement): () => void {
       node.scrollHeight > node.clientHeight + 1;
     const whole = text.textContent?.trim() ?? "";
     if (middle) {
-      // The tail is set in the type of the text it ends.
+      // The tail is set in the typeface of the text it ends (the `font` shorthand
+      // reads empty where a font feature is on).
       const inner = text.firstElementChild;
       if (cut && inner)
         node.style.setProperty(
           "--au-table-tail-font",
-          getComputedStyle(inner).font,
+          getComputedStyle(inner).fontFamily,
         );
       if (cut) node.dataset["tail"] = whole.slice(-TAIL);
       else delete node.dataset["tail"];
