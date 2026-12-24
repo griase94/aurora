@@ -178,7 +178,8 @@ describe("Hero-Field-Familie", () => {
     expect(caption({ direction: "out" })).toEqual(out);
     expect(caption({ type: "ausgabe" })).toEqual(out);
     expect(caption({ direction: "gift" })[2]).toBe("Wird als Spende mit Plus gebucht.");
-    expect(signCaptionText("in")).toBe(signCaptionText("einnahme"));
+    for (const [old, word] of [["ausgabe", "out"], ["einnahme", "in"], ["spende", "gift"]] as const)
+      expect(signCaptionText(old), old).toBe(signCaptionText(word));
   });
 
   it("a message pack that still reads `type` keeps its words", () => {
@@ -382,28 +383,28 @@ describe("Hero-Field-Familie", () => {
 });
 
 describe("SignCaption", () => {
-  const caption = (props: { type: "ausgabe"; indicator?: "none" | "dot" }) =>
+  const caption = (props: { direction: "out"; indicator?: "none" | "dot" }) =>
     render(SignCaption, { props }).container.querySelector<HTMLElement>(
       '[data-slot="sign-caption"]',
     )!;
 
   it("is an ordinary sentence with nothing set: no dot, no bold word", () => {
-    const el = caption({ type: "ausgabe" });
+    const el = caption({ direction: "out" });
     expect(el.querySelector("b")).toBeNull();
     expect(el.querySelector('[aria-hidden="true"]')).toBeNull();
     expect(el.textContent?.trim()).toBe(
-      signCaptionText("ausgabe", signCaptionMessagesDe),
+      signCaptionText("out", signCaptionMessagesDe),
     );
   });
 
   it('indicator="dot" sets the kind in bold with the money dot before it', () => {
-    const el = caption({ type: "ausgabe", indicator: "dot" });
+    const el = caption({ direction: "out", indicator: "dot" });
     const bold = el.querySelector("b")!;
     expect(bold.querySelector('[aria-hidden="true"]')!.className).toContain(
       "bg-money-expense",
     );
     expect(el.textContent?.trim()).toBe(
-      signCaptionText("ausgabe", signCaptionMessagesDe),
+      signCaptionText("out", signCaptionMessagesDe),
     );
   });
 });

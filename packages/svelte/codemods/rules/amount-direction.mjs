@@ -2,10 +2,12 @@
  * AmountField and SignCaption name the direction of the money in English. Rewrites
  * `type="ausgabe"` to `direction="out"`, `einnahme` to `in`, `spende` to `gift` and
  * `neutral` to `neutral` on both. An `<AmountField>` without a `type` was an expense and is
- * neutral now, so it gets `direction="out"` and looks as before.
+ * neutral now, so it gets `direction="out"` and looks as before. The word handed to
+ * `signCaptionText("ausgabe")` changes the same way, in scripts too.
  *
  * Reports what needs a person: a `type={…}` whose value only the app knows (it keeps working,
- * as a deprecated alias), and an `<AmountField>` that spreads props, which may bring a `type`.
+ * as a deprecated alias), and an `<AmountField>` that spreads props, which may bring a `type`,
+ * or whose tag a template string puts together.
  * A tag that names a `direction` is done. A component the file imports from a `.svelte` file
  * outside `hero-field` is the app's own and is left alone.
  */
@@ -119,15 +121,24 @@ function isOwn(/** @type {string} */ text, /** @type {string} */ name) {
   return from !== undefined && !from.includes("hero-field");
 }
 
+/** The word in `signCaptionText("…")`, in a script or in markup. */
+function renameCalls(/** @type {string} */ text) {
+  return text.replace(
+    /(\bsignCaptionText\(\s*)(["'])(ausgabe|einnahme|spende)\2/g,
+    (_all, call, quote, word) => `${call}${quote}${DIRECTIONS[word]}${quote}`,
+  );
+}
+
 /** @type {import("../run.mjs").Rule} */
 const rule = {
   id: "amount-direction",
   description:
-    "Renames AmountField's and SignCaption's type to direction (ausgabe → out, einnahme → in, spende → gift) and gives an AmountField without one direction=\"out\", its old default; reports a type={…} and a spread.",
-  files: "**/*.svelte",
-  apply(text) {
+    "Renames AmountField's and SignCaption's type to direction (ausgabe → out, einnahme → in, spende → gift; signCaptionText too) and gives an AmountField without one direction=\"out\", its old default; reports a type={…} and a spread.",
+  files: "**/*.{svelte,ts,js}",
+  apply(text, path = "") {
     /** @type {string[]} */
     const manual = [];
+    if (!path.endsWith(".svelte")) return { text: renameCalls(text), manual };
     const own = new Set(
       ["AmountField", "SignCaption"].filter((name) => isOwn(text, name)),
     );
@@ -159,13 +170,19 @@ const rule = {
           );
           continue;
         }
+        if (found.some((a) => a.name.endsWith("$"))) {
+          manual.push(
+            `${where}: this <AmountField> is put together in a string: without a type it was an expense and is neutral now; add direction="out" to keep the look`,
+          );
+          continue;
+        }
         // On a line of its own where the attributes stand on lines of their own.
         const space = /^\s*\n\s*(?=[^\s/>])/.exec(text.slice(at))?.[0] ?? " ";
         out += `${text.slice(done, at)}${space}direction="out"`;
         done = at;
       }
     }
-    return { text: out + text.slice(done), manual };
+    return { text: renameCalls(out + text.slice(done)), manual };
   },
 };
 

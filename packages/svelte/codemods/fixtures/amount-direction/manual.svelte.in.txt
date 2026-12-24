@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AmountField, SignCaption } from "@aurora/svelte/hero-field";
   let { type, ...rest } = $props();
+  const code = `<AmountField name="a"${type ? ` type="${type}"` : ""} />`;
 </script>
 
 <AmountField name="a" type={booking.type} sign="minus" />

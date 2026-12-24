@@ -1,8 +1,8 @@
 # The field family shares one set of prop names
 
 - `AmountField` and `SignCaption` say which way the money goes with `direction`: `out`, `in` or
-  `gift`, and on `AmountField` also `neutral`. `type` with its old words keeps working and is
-  deprecated.
+  `gift`, and on `AmountField` also `neutral`. `signCaptionText` takes the same words. `type` and
+  the old words keep working and are deprecated.
 - An `AmountField` that names no direction is `neutral` now: the figure in ink, without an accent
   and without the sentence about the sign. Before, it was an expense.
 - Find: `grep -rnE "<(AmountField|SignCaption)" src`.

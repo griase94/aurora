@@ -96,7 +96,7 @@ sets the kind in bold.
 
 ```svelte
 <FieldGroup label="Amount" for="amount">
-  {#snippet hint()}<SignCaption type="ausgabe" />{/snippet}
+  {#snippet hint()}<SignCaption direction="out" />{/snippet}
   <!-- the AmountField, with aria-describedby={describedBy} -->
 </FieldGroup>
 ```
@@ -114,7 +114,7 @@ a screen reader the sentence: pass `signCaptionText` as the hint, visually hidde
 </script>
 
 <FieldGroup label="Amount" for="amount">
-  {#snippet hint()}<span class="sr-only">{signCaptionText("ausgabe", words)}</span>{/snippet}
+  {#snippet hint()}<span class="sr-only">{signCaptionText("out", words)}</span>{/snippet}
   <!-- the AmountField, with aria-describedby={describedBy} -->
 </FieldGroup>
 ```

@@ -2,6 +2,7 @@
   import { AmountField, SignCaption } from "@aurora/svelte/hero-field";
 </script>
 
+<span class="sr-only">{signCaptionText("in", words)}</span>
 {#snippet caption()}<SignCaption direction="gift" />{/snippet}
 
 <AmountField name="a" direction="out" sign="minus" />

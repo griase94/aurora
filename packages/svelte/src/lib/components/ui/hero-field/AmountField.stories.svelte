@@ -169,13 +169,13 @@
 	<FieldGroup label="Amount" for={id}>
 		{#snippet hint()}
 			{#if indicator}
-				<SignCaption type="ausgabe" {indicator} />
+				<SignCaption direction="out" {indicator} />
 			{:else}
-				<span class="sr-only">{signCaptionText("ausgabe")}</span>
+				<span class="sr-only">{signCaptionText("out")}</span>
 			{/if}
 		{/snippet}
 		{#snippet children({ describedBy })}
-			<AmountField {id} name="betrag" sign="minus" aria-describedby={describedBy} />
+			<AmountField {id} name="betrag" direction="out" sign="minus" aria-describedby={describedBy} />
 		{/snippet}
 	</FieldGroup>
 {/snippet}
