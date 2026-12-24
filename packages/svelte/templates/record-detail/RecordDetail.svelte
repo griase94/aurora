@@ -472,7 +472,6 @@
 			{/if}
 		</div>
 
-		<!-- aurora-check-ignore dialog-unsaved: the note lives in the page and is there again on the next opening -->
 		<Dialog.Root bind:open={returnOpen}>
 			<!-- The reason is typed: a drag on a phone must not close the sheet and lose it. -->
 			<Dialog.Content size="sm" pending={pending === "return"} dragToDismiss={false} returnFocus={heading}>
