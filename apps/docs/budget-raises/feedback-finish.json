@@ -1,6 +1,8 @@
 {
-  "why": "ResultBalance writes its counts in the locale of the app's context, which an app loads once anyway.",
+  "why": "ResultBalance writes its counts in the locale of the app's context, which an app loads once anyway; Callout lays its actions out by its own width, and ProblemFlag wraps its text.",
   "entries": {
+    "callout": 507,
+    "problem-flag": 270,
     "result-balance": 3150
   }
 }
