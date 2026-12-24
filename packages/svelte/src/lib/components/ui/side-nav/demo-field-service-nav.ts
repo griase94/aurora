@@ -110,20 +110,20 @@ export const LONG_WORD_NAV: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
-    id: "subcontractors",
-    label: "Subcontractors",
-    href: "/subcontractors",
+    id: "subscriptions",
+    label: "Subscriptions",
+    href: "/subscriptions",
     icon: Users,
     children: [
       {
-        id: "sub-insurance",
-        label: "Insurance certificates",
-        href: "/subcontractors/insurance",
+        id: "sub-contracts",
+        label: "Maintenance contracts",
+        href: "/subscriptions/contracts",
       },
       {
         id: "sub-rates",
         label: "Rates",
-        href: "/subcontractors/rates",
+        href: "/subscriptions/rates",
         badge: 2,
       },
     ],

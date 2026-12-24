@@ -1,6 +1,8 @@
 {
-  "why": "An item without an icon shows its first letter, a count on the current item stands on the raised surface, and the narrow and zoomed bars have their own dots and a 44 px action.",
+  "why": "The bar takes a scope and a title for phones, the bottom bar shares its room by the words and draws an action with its word, the rail writes its counts; an item without an icon shows its first letter, and the narrow and zoomed bars have their own dots.",
   "entries": {
-    "bottom-nav": 908
+    "app-shell": 5198,
+    "bottom-nav": 2209,
+    "side-nav": 1183
   }
 }

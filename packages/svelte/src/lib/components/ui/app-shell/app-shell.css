@@ -525,9 +525,11 @@
 
   /* The shell in front: the sidebar's own rule for the lead further down would leave the title no width. */
   [data-slot="app-shell"] [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] {
-    grid-template-columns: auto;
-    flex: 0 1 auto;
+    grid-template-columns: minmax(0, auto);
+    /* As wide as its words, but from nothing: a long title takes the free room and never a second row. */
+    flex: 1 1 0;
     min-inline-size: 0;
+    max-inline-size: max-content;
   }
 
   [data-slot="app-shell-topbar-row"]:has(> [data-slot="app-shell-scope"] > *) > [data-slot="app-shell-lead"] > [data-slot="app-shell-home"] {

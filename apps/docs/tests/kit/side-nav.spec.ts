@@ -405,10 +405,10 @@ test("a label that fits its row stands on one line, current or not", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(storyUrl(LONG), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
-  for (const start of ["/subcontractors/rates", "/subcontractors/insurance"]) {
+  for (const start of ["/subscriptions/rates", "/subscriptions/contracts"]) {
     const row = page
       .locator(`[data-panel="${start}"]`)
-      .locator('[href="/subcontractors/insurance"]');
+      .locator('[href="/subscriptions/contracts"]');
     const lines = await row
       .locator('[data-slot="side-nav-label"]')
       .evaluate(
@@ -437,13 +437,13 @@ test("a word that fits at rest and not in its bolder form is one line tall, and 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(storyUrl(LONG), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
-  const panel = page.locator('[data-panel="/subcontractors/rates"]');
-  const row = panel.locator('[href="/subcontractors/insurance"]');
+  const panel = page.locator('[data-panel="/subscriptions/rates"]');
+  const row = panel.locator('[href="/subscriptions/contracts"]');
   const label = row.locator('[data-slot="side-nav-label"]');
   // The panel is made so narrow that the row has room between the two widths of its word.
   await panel.evaluate((el) => {
     const label = el.querySelector<HTMLElement>(
-      '[href="/subcontractors/insurance"] [data-slot="side-nav-label"]',
+      '[href="/subscriptions/contracts"] [data-slot="side-nav-label"]',
     )!;
     const need = (weight: number) => {
       const probe = document.createElement("span");
@@ -466,7 +466,7 @@ test("a word that fits at rest and not in its bolder form is one line tall, and 
         parseFloat(getComputedStyle(el).lineHeight),
     );
   expect(await lines()).toBeCloseTo(1, 1);
-  const neighbour = panel.locator('[href="/subcontractors/rates"]');
+  const neighbour = panel.locator('[href="/subscriptions/rates"]');
   expect((await row.boundingBox())!.height).toBeCloseTo(
     (await neighbour.boundingBox())!.height,
     0,

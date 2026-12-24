@@ -355,7 +355,7 @@
 <Story name="Long labels" exportName="LongLabels" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex flex-wrap items-start gap-6">
-			{#each ["/subcontractors/rates", "/subcontractors/insurance"] as start (start)}
+			{#each ["/subscriptions/rates", "/subscriptions/contracts"] as start (start)}
 				<figure class="m-0 flex w-60 max-w-full flex-col gap-1.5">
 					<div class="rounded-xl bg-(--au-surface-raised) p-3" data-panel={start}>
 						<SideNav items={LONG_WORD_NAV} aria-label={labelOf(`long-${start}`)} url={pageOf(`long-${start}`, start)} onclick={follow(`long-${start}`)} />
