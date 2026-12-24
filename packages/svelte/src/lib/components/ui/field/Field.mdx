@@ -120,7 +120,7 @@ form at a pitch under 2rem, and as a form's last field. A description of one lin
 
 In Light every one of them is white and so is the field; its edge carries it. In Dark they are
 three steps, and a field is **one step lighter** than whichever it stands on, so it is told from
-its ground at a glance; a neutral button beside it is lighter still. That is `--au-field-ground`: a
+its ground at a glance; a neutral `Button` beside it is lighter still. That is `--au-field-ground`: a
 layer over the surface, not a colour of its own, so it holds on a surface nobody told it about. A
 disabled field is flat there: it has the quiet edge and ink, and no ground of its own.
 
@@ -133,7 +133,8 @@ disabled field is flat there: it has the quiet edge and ink, and no ground of it
 - `recessed`: down. A field is a well in its surface and the buttons lie over it. On the bare page
   that step is small, so there the edge carries the field.
 - `custom` sets the layer itself: `--au-fields-white` (white at 100 %, black at 0 %) and
-  `--au-fields-layer` (how much of it).
+  `--au-fields-layer` (how much of it). A dark layer takes `--au-fields-clip: padding-box` with it, or it
+  dims the edge.
 
 ```html
 <html data-aurora-fields="recessed">

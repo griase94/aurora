@@ -5,7 +5,8 @@
   surface, and the field shows on a page, a card and a dialog alike. A hero amount or date on a card
   has the same ground in Dark.
 - `data-aurora-fields` on the root picks the direction: `raised` is the default, `recessed` makes a
-  field a well in its surface, `custom` takes `--au-fields-white` and `--au-fields-layer`.
+  field a well in its surface, `custom` takes `--au-fields-white`, `--au-fields-layer` and, for a dark
+  layer, `--au-fields-clip: padding-box`.
 - A disabled field in Dark has no ground of its own instead of the page's colour, so it lies flat
   beside a field to type in (`--au-field-disabled-ground`, a slot of the brand).
 - The quiet words in a field (placeholder, ghost, the text of `leading` and `trailing`) are a little

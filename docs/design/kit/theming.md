@@ -512,7 +512,7 @@ no width there.
 | `--au-fields-clip` | `border-box` | `padding-box` | where the ground ends; the edge stays off a black layer, which would dim it |
 
 The ground is a layer and not a colour, so a field needs not know what it stands on.
-In Light every field is white and no preset changes that. On a dialog, the lightest
+In Light every field is white; `recessed` changes only what lies under its edge. On a dialog, the lightest
 surface, the quiet words of a field would fall below 4.5:1 over the white layer, so
 `--au-field-placeholder` is a little lighter than the third ink in Dark, and everything
 quiet that is read inside a field takes it.

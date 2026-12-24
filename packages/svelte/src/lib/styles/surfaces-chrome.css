@@ -82,11 +82,17 @@
  * --_field-on is the surface itself, for what has to close under a field's
  * ground where that is a layer (the plate of a smart field's status mark). An
  * overlay's includes the film its elevation lays over it in Dark
- * (--au-elev-3-surface, --au-elev-4-surface). */
+ * (--au-elev-3-surface, --au-elev-4-surface).
+ * --_field-plate is the ground of a small button in a field, under the pointer
+ * or pressed: a layer in Dark, so it is lighter than the field on any surface. */
 @layer aurora.tokens {
   :where([data-aurora-brand], [data-theme]) {
     --au-field-hero-ground: initial;
     --_field-on: var(--au-surface);
+    --_field-plate: light-dark(
+      var(--secondary),
+      color-mix(in srgb, var(--au-ref-white) 10%, transparent)
+    );
   }
   :where(
     .shadow-elev-1,
@@ -119,6 +125,35 @@
   :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash) {
     --au-field-hero-ground: initial;
     --_field-on: var(--au-surface-sunken);
+  }
+  /* A scope of `data-aurora-fields` in a card restates the well, and with it
+     the hero ground, which came down from the card with the card's value. Not
+     on a quiet fill in that card, where a hero field has the plain ground. */
+  :where(
+      .shadow-elev-1,
+      .shadow-elev-2,
+      .shadow-elev-3,
+      .shadow-elev-4,
+      [data-slot="dialog-content"],
+      [data-slot="sheet-content"],
+      [data-slot="popover-content"]
+    )
+    :where([data-aurora-fields]):where(
+      :not(
+        :where(
+            .shadow-elev-1,
+            .shadow-elev-2,
+            .shadow-elev-3,
+            .shadow-elev-4,
+            [data-slot="dialog-content"],
+            [data-slot="sheet-content"],
+            [data-slot="popover-content"]
+          )
+          :where(.bg-muted, .bg-accent, .bg-secondary, .bg-wash)
+          *
+      )
+    ) {
+    --au-field-hero-ground: var(--au-field-hero-well);
   }
 }
 

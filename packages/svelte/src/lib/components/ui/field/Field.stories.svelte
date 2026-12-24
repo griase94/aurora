@@ -49,7 +49,7 @@
 
 	const READ_ONLY_LOOKS = ["boxed", "plain"] as const;
 
-	/** `data-aurora-fields`: a step up, a step down, and by its knobs the card's own colour (how it was). */
+	/** `data-aurora-fields`: a step up, a step down; `level` sets the roles by hand to the card's own colour (how it was). */
 	const GROUNDS = {
 		raised: {},
 		recessed: {},

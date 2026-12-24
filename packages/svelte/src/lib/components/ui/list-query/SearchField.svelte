@@ -488,7 +488,7 @@
 		{#if value}
 			<button
 				type="button"
-				class="hit-area grid size-9 shrink-0 place-items-center rounded-control text-ink-500 hover:bg-muted hover:text-ink-900 focus-visible:focus-ring"
+				class="hit-area grid size-9 shrink-0 place-items-center rounded-control text-ink-500 hover:bg-(--_field-plate) hover:text-ink-900 focus-visible:focus-ring"
 				aria-label={m.clearSearch}
 				data-testid={clearTestId}
 				data-slot="search-clear"

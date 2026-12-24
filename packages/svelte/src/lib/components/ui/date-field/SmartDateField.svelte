@@ -1178,7 +1178,7 @@
 			aria-pressed={lettersOn}
 			aria-label={m.lettersKey}
 			data-slot="date-field-letters"
-			class="hit-area grid h-7 min-w-9 place-items-center rounded-inner px-1.5 text-meta font-semibold text-ink-500 transition-colors hover:bg-secondary hover:text-ink-900 focus-visible:focus-ring aria-pressed:bg-secondary aria-pressed:text-ink-900 disabled:text-ink-300"
+			class="hit-area grid h-7 min-w-9 place-items-center rounded-inner px-1.5 text-meta font-semibold text-placeholder transition-colors hover:bg-(--_field-plate) hover:text-ink-900 focus-visible:focus-ring aria-pressed:bg-(--_field-plate) aria-pressed:text-ink-900 disabled:text-ink-300"
 			>Abc</button
 		>
 	{/if}

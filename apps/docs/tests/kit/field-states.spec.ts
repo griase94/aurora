@@ -275,6 +275,25 @@ for (const theme of ["Light", "Dark"] as const) {
   });
 }
 
+test("data-aurora-fields in a card turns a hero field with the plain ones, Dark", async ({
+  page,
+}) => {
+  await page.goto(storyUrl("components-fields-amountfield--grounds", "Dark"), {
+    waitUntil: "load",
+  });
+  await page.locator('[data-ground="card"] .smart-shell').first().waitFor();
+  const before = await grounds(page);
+  await page.evaluate(() => {
+    for (const field of document.querySelectorAll('[data-ground="card"] > *'))
+      field.setAttribute("data-aurora-fields", "recessed");
+  });
+  const after = await grounds(page);
+  expect(after.card.plain).not.toBe(before.card.plain);
+  expect(after.card.amount).toBe(after.card.plain);
+  expect(after.card.date).toBe(after.card.plain);
+  expect(after.page.amount).toBe(before.page.amount);
+});
+
 test("--au-field-hero-surface is the hero fields' colour on the page and on a card", async ({
   page,
 }) => {
