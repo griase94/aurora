@@ -180,14 +180,12 @@ jobs:
           PACKAGES_CHANGED: ${{ needs.changes.outputs.packages }}
           ALLOW_1_0: ${{ vars.AURORA_ALLOW_1_0 }}
         run: node scripts/ci/label-rule.mjs
-      # Warns until the pull requests that were open before the rule are in;
-      # then `--warn` goes and a look change without its entry is red.
       - name: Look rule
         if: ${{ !cancelled() }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/ci/look-check.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --warn
+        run: node scripts/ci/look-check.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
   # Runs the whole fast lane, scripts/check-scope.test.ts (`pnpm scope:check`)
   # included.
