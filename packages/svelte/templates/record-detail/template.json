@@ -40,6 +40,10 @@
       "change": "The page's width is the shell's (`list`, as the list the record comes from, so nothing shifts between the two); an app whose list is wider names the same width here. The side column appears at 60rem of page width: the classes in COLUMNS, the ones that start with `@[60rem]` and StickyActionBar's `staticFrom` name the same width, so change them together (`@45rem` and `@64rem` are the other two the bar knows)."
     },
     {
+      "place": "The receipt, and `ReceiptPreview` in the module script",
+      "change": "The evidence the decision depends on, as a picture that can be read on the page: a photo as it is, a PDF by its first page, which the app renders on the server. Hand in its width and height, so nothing moves when it arrives, and an `alt` that says what stands on it. A file without a picture is a row that opens it."
+    },
+    {
       "place": "The fact rows (`expense`, `payee`) and the three sections",
       "change": "The app's sections and rows. A value that is long free text gets `block: true`; an IBAN goes through `formatIban`."
     },
@@ -164,12 +168,12 @@
     {
       "id": "no-receipt",
       "title": "No receipt",
-      "note": "A claim without its evidence: the flag of the list stands beside the status, and the section says that nothing came."
+      "note": "A claim without its evidence: the flag of the list stands beside the status, the section says that nothing came, and asking for it opens the return with the note already written."
     },
     {
       "id": "refused",
       "title": "Decided elsewhere",
-      "note": "The server refused the decision because someone else was faster: the notice says the claim has changed and offers to load it again, and the decision is no longer offered."
+      "note": "The server refused the decision because someone else was faster: the notice says the claim has changed and offers to load it again, the decision is no longer offered, and the head keeps the old status back."
     },
     {
       "id": "approved",
@@ -179,7 +183,7 @@
     {
       "id": "returned",
       "title": "Returned",
-      "note": "Sent back with a reason: a notice says who the claim now waits for, the reason is the newest line of the history, and there is no decision to take."
+      "note": "Sent back with a reason: a notice says who the claim now waits for, the reason is the newest line of the history and stands there once, and there is no decision to take."
     },
     {
       "id": "paid",
@@ -204,7 +208,7 @@
     {
       "id": "long",
       "title": "Long content",
-      "note": "A purpose that runs to five lines on a phone, a long note, a large amount, and a claim that went back and came again: the head keeps the amount whole, the text wraps inside its section, and what was asked and answered stands under the head."
+      "note": "A purpose that runs to five lines on a phone, a long note, a large amount, and a claim that went back and came again: the head keeps the amount whole, the text wraps inside its section, and the answer stands under the head. The receipt is a file without a picture: a row that opens it."
     }
   ],
   "decisions": [
@@ -234,6 +238,15 @@
       ]
     },
     {
+      "id": "evidence",
+      "question": "Can the evidence be read on the page?",
+      "default": "Yes: the receipt is shown whole, after the facts it proves, and beside them once the record's own column has 42rem (a 1440 px window with a sidebar). Pressing it opens the file.",
+      "options": [
+        "Shown on the page, beside the facts where there is room",
+        "A row that opens the file"
+      ]
+    },
+    {
       "id": "history-place",
       "question": "Is the history a column beside the record or a section under it?",
       "default": "A column of 20rem beside the record from 60rem of page width, the last section below that.",
@@ -256,13 +269,13 @@
     {
       "id": "second-round",
       "question": "Can a record come back for a second decision?",
-      "default": "Yes: a claim that was returned and sent again says so under the head, with what was asked and what was answered, before it is decided again. A returned claim says what it was returned with."
+      "default": "Yes: a claim that was returned and sent again says so under the head, with the answer, before it is decided again. What was asked stands once, in the history."
     }
   ],
   "gaps": [
     {
       "what": "Attachment preview: the library has no part that shows a file large enough to read, opens it in a viewer and offers a download.",
-      "standIn": "The receipt is an EntityRow that links to the file, with its name and size.",
+      "standIn": "A picture of the receipt inside a card surface that links to the file; a file without a picture is an EntityRow with its name and size.",
       "issue": "https://github.com/griase94/aurora/issues/85"
     },
     {

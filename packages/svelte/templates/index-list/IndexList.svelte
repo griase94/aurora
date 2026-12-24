@@ -157,12 +157,11 @@
 			untrack(() => {
 				snap = next;
 				// A claim that left the screen leaves the selection: a page link, a sort or a
-				// filter can do that, "show more" never does. Before the rows are in (a first
-				// load on its way, or one that failed) there is nothing to compare the picks with.
+				// filter can do that. Before the rows are in (a first load on its way, or one
+				// that failed) there is nothing to compare the picks with.
 				if (loading || failed || next.pending) return;
 				const kept = chosen.map((claim) => claim.id);
-				// A refusal's notice says the selection is still here: not once a pick is gone.
-				if (kept.length < ids.length) retract();
+				if (kept.length < ids.length) refused = false;
 				ids = kept;
 			}),
 		),
@@ -170,26 +169,21 @@
 
 	function toggle(id: string, on: boolean) {
 		const now = chosen.map((claim) => claim.id);
+		refused = false;
 		ids = on ? [...now, id] : now.filter((other) => other !== id);
 	}
 	function toggleAll() {
 		if (busy) return;
+		refused = false;
 		ids = everyOne ? [] : pickable.map((claim) => claim.id);
 	}
-	/** The notice of a refused approval. It stays until closed, so the screen takes it back when it stops being true. */
-	let refusal: string | undefined;
-	function retract() {
-		if (refusal) toast.dismiss(refusal);
-		refusal = undefined;
-	}
+	/** The last approval was refused, and the claims it was about are still the ones picked: the bar says so beside its button. */
+	let refused = $state(false);
 	/** The screen was left; an approval may still be on its way and will say how it ended. */
 	let gone = false;
-	onDestroy(() => {
-		gone = true;
-		retract();
-	});
+	onDestroy(() => (gone = true));
 	function close() {
-		retract();
+		refused = false;
 		selecting = false;
 		ids = [];
 	}
@@ -200,7 +194,7 @@
 	async function approve() {
 		if (busy || chosen.length === 0) return;
 		const claims = chosen;
-		retract();
+		refused = false;
 		submitting = true;
 		let approved: boolean;
 		try {
@@ -213,13 +207,12 @@
 			close();
 			toast.success(`${countNoun(claims.length, snap.def.noun, format)} approved`);
 		} else {
-			// Not the person's doing and not to be missed: it stays until closed. A filter or a
-			// reload may have taken picks off the screen meanwhile, or the screen was left; then
-			// it does not say they are here.
+			// Said where the next try is. A filter or a reload may have taken picks off the screen meanwhile, or the
+			// screen was left: then the bar no longer speaks of these claims, and a toast says it once.
 			const here = new Set(chosen.map((claim) => claim.id));
-			const kept = !gone && claims.every((claim) => here.has(claim.id));
-			// aurora-check-ignore toast-critical: a refused approval must not pass unseen; the next try closes it
-			refusal = toast.critical(`${claims.length === 1 ? "The claim was" : "The claims were"} not approved.${kept ? " Your selection is still here." : ""}`);
+			if (!gone && claims.every((claim) => here.has(claim.id))) refused = true;
+			// aurora-check-ignore toast-critical: the bar that would say it is gone, or holds other claims
+			else toast.critical(`${countNoun(claims.length, snap.def.noun, format)} not approved. Try again from the list.`, { duration: "long" });
 		}
 	}
 
@@ -236,6 +229,7 @@
 					allOpenDisabled: pickable.length === 0 || busy,
 					onToggleAllOpen: toggleAll,
 					approving: busy,
+					refused,
 					onApprove: approve,
 					onExit: leave,
 				}
@@ -325,7 +319,7 @@
 			<EmptyState
 				headingLevel={2}
 				title="No claims yet"
-				description="When someone pays for something on the organisation's behalf, their claim is listed here to be checked and paid back."
+				description="When someone pays for something on the organisation’s behalf, their claim is listed here to be checked and paid back."
 			>
 				{#snippet action()}{@render newClaim()}{/snippet}
 			</EmptyState>
@@ -390,8 +384,6 @@
 				page={snap.result.page}
 				from={snap.result.from}
 				hasMore={snap.result.hasMore}
-				onMore={() => query.more()}
-				appendMore
 				pageHref={(page) => query.hrefFor({ ...snap.state, page, from: undefined })}
 				onPage={(page) => query.setPage(page)}
 				pageSizes={pageSizesOf(snap.def)}
@@ -400,7 +392,7 @@
 				noun={snap.def.noun}
 			/>
 			{#if selection}
-				<!-- The last rows scroll clear of the docked bar, which publishes its height. -->
+				<!-- The last rows scroll clear of the docked bar, which publishes its height. On a phone ListHead reserves the foot's. -->
 				<div aria-hidden="true" class="h-(--au-selection-bar-dock-h,0px)"></div>
 			{/if}
 		{:else if snap.result.totalAll > 0}

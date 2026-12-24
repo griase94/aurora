@@ -21,6 +21,12 @@
 		note?: string;
 	};
 
+	/**
+	 * A picture of the receipt, whatever kind of file it is: for a PDF, its first page. Width and height are the
+	 * picture's own, in pixels, so the page keeps its room while it loads. `alt` says what can be read on it.
+	 */
+	export type ReceiptPreview = { url: string; width: number; height: number; alt: string };
+
 	export type ClaimRecord = {
 		reference: string;
 		status: ClaimStatus;
@@ -33,7 +39,7 @@
 		/** What the claimant wrote with the claim. */
 		note?: string;
 		claimant: { name: string; email: string; iban: string };
-		receipt: { name: string; bytes: number; href: string; previewUrl?: string } | null;
+		receipt: { name: string; bytes: number; href: string; preview?: ReceiptPreview } | null;
 		/** ISO date the money goes out, or went out. */
 		payoutOn?: string;
 		/** Oldest first; the first entry is the claim arriving. */
@@ -70,6 +76,7 @@
 	import { StickyActionBar } from "@aurora/svelte/sticky-action-bar";
 	import { Textarea } from "@aurora/svelte/textarea";
 	import { Timeline, TimelineItem } from "@aurora/svelte/timeline";
+	import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
 	import FileText from "@lucide/svelte/icons/file-text";
 	import FileX from "@lucide/svelte/icons/file-x";
 	import Lock from "@lucide/svelte/icons/lock";
@@ -133,7 +140,13 @@
 	/** The record and, from 60rem of page width, a side column of 20rem. The action bar below names the same width. */
 	const COLUMNS = "grid gap-x-12 gap-y-8 @[40rem]:gap-y-section @[60rem]:grid-cols-[minmax(0,1fr)_20rem] @[60rem]:gap-y-stack-loose";
 	/** The record's sections, closer together on a phone. */
-	const SECTIONS = "flex min-w-0 flex-col gap-8 @[40rem]:gap-section";
+	const SECTIONS = "@container/record flex min-w-0 flex-col gap-8 @[40rem]:gap-section";
+	/**
+	 * The facts with the receipt they are checked against: under each other, and side by side once the record's own
+	 * column has 42rem, so the amount, the date and the receipt are in one look.
+	 */
+	const EVIDENCE = "grid gap-x-10 gap-y-8 @[40rem]/record:gap-y-section @[42rem]/record:grid-cols-2 @[42rem]/record:grid-rows-[auto_1fr] @[42rem]/record:gap-y-8";
+	const SECTION = "flex min-w-0 flex-col gap-stack";
 
 	// A day in the app's zone, from a date or from an instant: late in the evening an instant is already the next day further east.
 	const day = (value: string) =>
@@ -210,6 +223,12 @@
 		reason = "";
 		reasonMissing = false;
 	});
+
+	/** Asking for a receipt is a return with its note already written; the reviewer can still change it. */
+	function askForReceipt() {
+		if (!reason.trim()) reason = "Please add the receipt. If there is none, tell us why.";
+		returnOpen = true;
+	}
 
 	// Whether the reader sent something from this page since it last changed: only then is the change theirs.
 	let acted = false;
@@ -308,10 +327,9 @@
 	<Button size="sm" variant="secondary" onclick={again}>Load it again</Button>
 {/snippet}
 
-<!-- What the reviewer wrote when the claim went back, and what the claimant wrote when it came again. -->
-{#snippet exchange()}
-	{#if round.returned?.note}<p class="mt-1 text-pretty wrap-anywhere">{round.returned.by.split(" ")[0]} asked: “{round.returned.note}”</p>{/if}
-	{#if round.resent?.note}<p class="mt-1 text-pretty wrap-anywhere">{firstName} answered: “{round.resent.note}”</p>{/if}
+<!-- What the claimant wrote when the claim came again. What was asked stands in the history, once. -->
+{#snippet answer()}
+	<p class="mt-1 text-pretty wrap-anywhere">{firstName} answered: “{round.resent?.note}”</p>
 {/snippet}
 
 <PageShell>
@@ -320,16 +338,25 @@
 		<h1 class="sr-only">Claim</h1>
 		<PageHeader {back}>
 			{#snippet trailing()}<Skeleton shape="block" class="h-7.5 w-64" label="Loading the claim" />{/snippet}
-			{#snippet meta()}<Skeleton lineRole="meta" class="w-48" label={null} />{/snippet}
+			{#snippet figure()}<Skeleton shape="block" class="h-7.5 w-20" label={null} />{/snippet}
+			{#snippet meta()}<span class="flex h-7 items-center pt-1"><Skeleton lineRole="meta" class="w-48" label={null} /></span>{/snippet}
 		</PageHeader>
 		<div class={COLUMNS}>
 			<div class={SECTIONS}>
-				{#each [3, 1, 3] as lines, i (i)}
-					<div class="flex flex-col gap-stack">
+				<div class={EVIDENCE}>
+					<div class={SECTION}>
 						<Skeleton class="w-24" label={null} />
-						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton {lines} label={null} /></div>
+						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton lines={4} label={null} /></div>
 					</div>
-				{/each}
+					<div class="{SECTION} @[42rem]/record:row-span-2">
+						<Skeleton class="w-24" label={null} />
+						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton shape="block" class="h-80 w-full" label={null} /></div>
+					</div>
+					<div class={SECTION}>
+						<Skeleton class="w-24" label={null} />
+						<div class="{CARD_SURFACE} p-(--card-pad)"><Skeleton lines={3} label={null} /></div>
+					</div>
+				</div>
 			</div>
 			<div class="flex flex-col gap-stack">
 				<Skeleton class="w-24" label={null} />
@@ -355,7 +382,8 @@
 			{#snippet figure()}<Money valueInCents={claim.amountCents} class="font-semibold" />{/snippet}
 			{#snippet meta()}
 				<span class="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
-					<StatusPill size="md" tone={status.tone}>{status.label}</StatusPill>
+					<!-- A claim that changed meanwhile: how it stands now is not known here, and the old word would contradict the notice. -->
+					{#if !refusal?.stale}<StatusPill size="md" tone={status.tone}>{status.label}</StatusPill>{/if}
 					{#if !claim.receipt}
 						<!-- The flag the list shows beside the status: what should weigh on the decision stands where the decision is read. -->
 						<StatusPill size="md" tone="warn">{#snippet icon()}<FileX />{/snippet}No receipt</StatusPill>
@@ -385,7 +413,6 @@
 								role="status"
 								title="Waiting for {firstName}"
 								subtitle={round.returned ? `Returned on ${day(round.returned.at)}. The claim comes back here when ${firstName} sends it again.` : undefined}
-								children={round.returned?.note ? exchange : undefined}
 							/>
 						{:else if claim.status === "approved"}
 							<!-- The pill already says Approved: the notice says what comes next, and until when the approval can be taken back. -->
@@ -405,40 +432,52 @@
 								{#snippet icon()}<Lock />{/snippet}
 							</Callout>
 						{:else if round.resent}
-							<!-- A claim that went back and came again: what was asked and what was answered stand under the head, before the decision is taken a second time. -->
-							<Callout tone="info" role="note" title="Sent again on {day(round.resent.at)}" children={round.returned?.note || round.resent.note ? exchange : undefined} />
+							<!-- A claim that went back and came again: the answer stands under the head, before the decision is taken a second time. -->
+							<Callout tone="info" role="note" title="Sent again on {day(round.resent.at)}" children={round.resent.note ? answer : undefined} />
 						{/if}
 					</div>
 				{/if}
 
-				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-expense">
-					<h2 id="{uid}-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>
-					<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={expense} /></div>
-				</section>
+				<div class={EVIDENCE}>
+					<section class={SECTION} aria-labelledby="{uid}-expense">
+						<h2 id="{uid}-expense" class="text-title-s font-semibold text-ink-900">The expense</h2>
+						<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={expense} labelWidth="7rem" /></div>
+					</section>
 
-				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-receipt">
-					<h2 id="{uid}-receipt" class="text-title-s font-semibold text-ink-900">Receipt</h2>
-					{#if claim.receipt}
-						{@const receipt = claim.receipt}
-						<EntityRow title={receipt.name} truncate href={receipt.href} ariaLabel="Open {receipt.name}">
-							{#snippet leading()}
-								{#if receipt.previewUrl}
-									<img src={receipt.previewUrl} alt="" class="size-9 rounded-inner object-cover" />
-								{:else}
-									<FileText class="size-5 text-ink-500" aria-hidden="true" />
-								{/if}
-							{/snippet}
-							{#snippet meta()}<span>{size(receipt.bytes)}</span>{/snippet}
-						</EntityRow>
-					{:else}
-						<p class="text-body text-ink-700">No receipt came with this claim.</p>
-					{/if}
-				</section>
+					<section class="{SECTION} @[42rem]/record:row-span-2" aria-labelledby="{uid}-receipt">
+						<h2 id="{uid}-receipt" class="text-title-s font-semibold text-ink-900">Receipt</h2>
+						{#if claim.receipt?.preview}
+							{@const { preview } = claim.receipt}
+							<!-- One link: the picture, whole and never cut, with the file it opens under it. A total outside the frame is what a claim is sent back for. -->
+							<a href={claim.receipt.href} class="{CARD_SURFACE} flex flex-col overflow-clip focus-visible:focus-ring">
+								<span class="bg-muted p-(--card-pad)">
+									<img src={preview.url} alt={preview.alt} width={preview.width} height={preview.height} class="h-auto max-h-128 w-full object-contain" />
+								</span>
+								<span class="flex items-center gap-3 px-(--card-pad) py-3">
+									<span class="min-w-0 flex-1 truncate text-body font-medium text-ink-900" title={claim.receipt.name}>{claim.receipt.name}</span>
+									<span class="text-meta text-ink-500 tabular-nums">{size(claim.receipt.bytes)}</span>
+									<ArrowUpRight class="icon-sm shrink-0 text-ink-500" aria-hidden="true" />
+								</span>
+							</a>
+						{:else if claim.receipt}
+							{@const receipt = claim.receipt}
+							<EntityRow title={receipt.name} truncate href={receipt.href} ariaLabel="Open {receipt.name}">
+								{#snippet leading()}<FileText class="size-5 text-ink-500" aria-hidden="true" />{/snippet}
+								{#snippet meta()}<span>{size(receipt.bytes)}</span>{/snippet}
+							</EntityRow>
+						{:else}
+							<p class="text-body text-ink-700">No receipt came with this claim.</p>
+							{#if decides}
+								<div><Button size="sm" variant="secondary" disabled={pending !== null} onclick={askForReceipt}>Ask for the receipt</Button></div>
+							{/if}
+						{/if}
+					</section>
 
-				<section class="flex flex-col gap-stack" aria-labelledby="{uid}-payee">
-					<h2 id="{uid}-payee" class="text-title-s font-semibold text-ink-900">Pay to</h2>
-					<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={payee} labelWidth="4.5rem" /></div>
-				</section>
+					<section class={SECTION} aria-labelledby="{uid}-payee">
+						<h2 id="{uid}-payee" class="text-title-s font-semibold text-ink-900">Pay to</h2>
+						<div class="{CARD_SURFACE} px-(--card-pad) py-2"><FactsTable rows={payee} labelWidth="4.5rem" /></div>
+					</section>
+				</div>
 			</div>
 
 			<aside class="flex flex-col gap-stack @[60rem]:col-start-2 {decides ? '@[60rem]:row-start-2' : ''}" aria-labelledby="{uid}-history">
