@@ -1171,7 +1171,7 @@
 			)
 		].join(' ')
 	);
-	const pickerLabel = $derived(label ?? ariaLabel ?? m.pickerLabel);
+	const pickerLabel = $derived(marks?.calendarName ?? label ?? ariaLabel ?? m.pickerLabel);
 	/**
 	 * The trigger says which field it opens: three „Kalender öffnen" in one
 	 * dialog (Geburtsdatum, Mitglied seit, Ausgetreten am) sounded alike.
@@ -1179,7 +1179,7 @@
 	 * field's label never becomes a second match for that label (getByLabel,
 	 * a voice command „Klick Bezahlt am").
 	 */
-	const triggerFor = $derived(label ?? ariaLabel);
+	const triggerFor = $derived(marks?.calendarName ?? label ?? ariaLabel);
 	const triggerForId = `${uid}-calendar-for`;
 </script>
 

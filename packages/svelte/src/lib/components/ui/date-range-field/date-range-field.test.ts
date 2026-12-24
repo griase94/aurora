@@ -533,8 +533,8 @@ describe("each half", () => {
       },
     });
     await fireEvent.click(screen.getByRole("button", { name: "Last month" }));
-    await settle();
-    expect(said("to")).not.toContain("closed");
+    // The sentence fades before it goes.
+    await vi.waitFor(() => expect(said("to")).not.toContain("closed"));
     expect(field("to").getAttribute("aria-invalid")).not.toBe("true");
     await submit();
     expect(said("to")).toContain("The house is closed that week.");

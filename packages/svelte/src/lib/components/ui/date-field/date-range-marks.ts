@@ -29,6 +29,8 @@ export interface DateRangeMarks {
   /** The day the other field holds, ISO, or "" while it is empty. */
   readonly other: string;
   readonly words: DateRangeMarkWords;
+  /** Names the calendar: "From" alone says nothing in a dialog's title. */
+  readonly calendarName: string;
   /** Hands the pair this end's field. */
   hold(end: DateRangeEnd): void;
 }

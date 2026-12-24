@@ -57,6 +57,9 @@
 		get words() {
 			return words;
 		},
+		get calendarName() {
+			return calendarName;
+		},
 		hold: (end) => hold(end)
 	});
 </script>
@@ -66,10 +69,10 @@
 		<DateField
 			{...field}
 			{id}
-			{name}
+			name={name ?? ''}
 			bind:value={() => value, (day) => (value = day ?? '')}
 			{required}
-			label={calendarName}
+			{label}
 			openAt={other || undefined}
 			aria-describedby={describedBy}
 		/>
