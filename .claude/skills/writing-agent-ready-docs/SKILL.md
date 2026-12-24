@@ -99,10 +99,10 @@ the missing fact.
   what it needs. Reopen when `llms-full.txt` no longer fits a typical context window.
 - **No MCP server of Aurora's own** (shadcn and Carbon ship one): static files serve every
   agent without a running service. Reopen together with the Storybook MCP question above.
-- **Open: version-matched docs in the package.** `packages/svelte/AGENTS.md` ships in the
-  package; `c/*.md` and `kit.json` do not yet, so an agent reads the site's latest release,
-  not the version it installed. Decide it with the package's `files` list, in its own pull
-  request.
+- **The package answers for its own version.** It carries `AGENTS.md`, `kit.json`,
+  `catalog.json` and an `llms.txt` without the site's links (`packagedIndex` in
+  `scripts/aurora-pack.mjs`), not `c/*.md`: `aurora-skills component <Name>` prints the same
+  facts from `kit.json`. A new field an app needs goes into that card too.
 
 ## Check your work
 

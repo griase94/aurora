@@ -20,6 +20,10 @@
  *    unit files only the Atlas job runs (`tests/unit/kit-showcase-*`, which
  *    skip themselves unless ATLAS_JOB=1) and the vitest config they run with.
  *  - `site` runs on the shared inputs and on the docs app outside its tests.
+ *  - A package file starts the Atlas and the site, except in the folders no
+ *    docs build reads (UNREAD_BY_DOCS in kit-units.mjs). Releases do not ask
+ *    this script: they build and pack everything, and every merge builds the
+ *    site it deploys.
  *  - The label `ci:full` forces all three in full, whatever the diff, on a
  *    pull request that is ready for review.
  *  - A draft pull request runs none of the three (its author is still
@@ -46,7 +50,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { kitSelector } from "./kit-units.mjs";
+import { kitSelector, unreadByDocs } from "./kit-units.mjs";
 
 /** The label that forces the full kit, Atlas and site on a pull request. */
 export const FORCE_LABEL = "ci:full";
@@ -164,11 +168,12 @@ export function kitSelection({
 
   const packages = paths.filter((p) => PACKAGES.test(p));
   const docs = paths.filter((p) => DOCS.test(p));
+  const built = packages.some((p) => !unreadByDocs(p));
   const atlas =
-    packages.length > 0 ||
+    built ||
     docs.some((p) => !KIT_OWN.test(p)) ||
     paths.some((p) => ATLAS_ONLY.test(p));
-  const site = packages.length > 0 || docs.some((p) => !SITE_IGNORES.test(p));
+  const site = built || docs.some((p) => !SITE_IGNORES.test(p));
   const kitInputs = [...packages, ...docs.filter((p) => !ATLAS_OWN.test(p))];
   const visual = kitInputs.find((p) => KIT_VISUAL.test(p));
   if (visual)

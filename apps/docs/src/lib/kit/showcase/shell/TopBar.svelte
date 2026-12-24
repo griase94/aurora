@@ -75,6 +75,7 @@
 
     <div class="hidden items-center gap-2 lg:flex min-[100rem]:col-start-4 min-[100rem]:justify-self-end min-[100rem]:pr-5">
       <SegmentedControl
+        size="row"
         class="[@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
         aria-label={t("theme.label")}
         value={ui.theme}
@@ -86,6 +87,7 @@
       />
       {#if HAS_BRANDS}
         <SegmentedControl
+          size="row"
           class="[@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
           aria-label={t("brand.label")}
           value={ui.brand}
@@ -98,6 +100,7 @@
            mouse only), and read as the switch's description. -->
       <span class="group relative inline-flex">
       <SegmentedControl
+        size="row"
         class="[@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
         aria-label={t("lang.label")}
         aria-describedby="lang-hint"

@@ -33,6 +33,7 @@ import {
   summarizeHistory,
   toolFromArgv,
   unknownStartPids,
+  waitClock,
   wrappedMode,
   NEUTRAL_SLOT_NAME,
   resolveSlotName,
@@ -419,6 +420,26 @@ describe("slot: queue wait limit", () => {
     expect(defaultMaxWait({ SLOT_MAX_WAIT: "2h" }, false)).toBe(2 * 3_600_000);
     expect(defaultMaxWait({ SLOT_MAX_WAIT: "5m" }, true)).toBe(5 * 60_000);
     expect(defaultMaxWait({ SLOT_MAX_WAIT: "" }, false)).toBe(8 * 60_000);
+  });
+
+  it("does not count the time the machine slept", () => {
+    let at = 1_000_000;
+    const waited = waitClock(() => at);
+    // Two minutes of rounds, one a second.
+    for (let i = 0; i < 120; i++) {
+      at += 1000;
+      waited();
+    }
+    expect(waited()).toBe(120_000);
+    // The lid closes for the night: the round that spans it counts a minute.
+    at += 11 * 3_600_000;
+    expect(waited()).toBe(180_000);
+    expect(waited()).toBeLessThan(defaultMaxWait({}, false));
+    // A clock set back takes nothing away.
+    at -= 5000;
+    expect(waited()).toBe(180_000);
+    at += 1000;
+    expect(waited()).toBe(181_000);
   });
 
   it("refuses a malformed SLOT_MAX_WAIT instead of falling back to 8 min", () => {

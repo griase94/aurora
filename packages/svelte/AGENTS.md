@@ -127,10 +127,11 @@ in the skill `aurora-building-screens` (its reference `templates.md`).
   instead, what to ask first and what else people call it, plus the decision tables for
   components that share a job. Read it through the bin:
   `pnpm exec aurora-skills choose "<what the person does>"` and
-  `pnpm exec aurora-skills component <Name>`.
-- `kit.json`: every component with its entry, props, variants, sizes, status
-  and when to use it.
-- `llms.txt`: the same as a short list, with the "choose a component" table.
+  `pnpm exec aurora-skills component <Name>`. The second also prints the import, every
+  prop with the values it takes, and an example.
+- `kit.json`: what `component` reads the import, the props and the example from. Large:
+  ask the command, not the file.
+- `llms.txt`: how to install and set up, and every component in one line with its import.
 
-All three are generated from the sources by the Handbook's `kit:gen`; links in
-them point into the Handbook.
+All three are generated from the sources by the Handbook's `kit:gen`; pages that
+`kit.json` and `catalog.json` name are on the docs site, not in this package.

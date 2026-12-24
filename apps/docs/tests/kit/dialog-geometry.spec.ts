@@ -188,9 +188,11 @@ test.describe("Overlay edges", () => {
       const body = (await page
         .locator('[data-slot="dialog-body"]')
         .boundingBox())!;
-      expect(
-        Math.abs(surface.y + surface.height - (body.y + body.height)),
-      ).toBeLessThanOrEqual(0.5);
+      // Centred, the 1px edge painted inside the surface stays uncovered.
+      const free = surface.y + surface.height - (body.y + body.height);
+      expect(Math.abs(free - (width === 1440 ? 1 : 0))).toBeLessThanOrEqual(
+        0.1,
+      );
     });
   }
 

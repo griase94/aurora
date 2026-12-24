@@ -1428,6 +1428,31 @@ class QueueGiveUp extends Error {
   }
 }
 
+/** The most one round of the queue counts as waiting; a longer one was not a wait. */
+const LONGEST_ROUND_MS = 60_000;
+
+/**
+ * How long a job has waited, without the time the machine slept. The wall
+ * clock runs on through a sleep: a job that had queued for minutes when the
+ * lid closed gave up at the wake, "after 10 h 48 min", before it looked at the
+ * queue again. Read once per round of the queue (about a second); a round
+ * that took longer than a minute was a sleep, or this process was stopped,
+ * and counts as a minute, so a wait still ends.
+ *
+ * @param {() => number} [now] the wall clock
+ * @returns {() => number} milliseconds waited so far
+ */
+export function waitClock(now = Date.now) {
+  let last = now();
+  let waited = 0;
+  return () => {
+    const at = now();
+    waited += Math.min(Math.max(at - last, 0), LONGEST_ROUND_MS);
+    last = at;
+    return waited;
+  };
+}
+
 /**
  * The queue wait limit when no --max-wait was given: SLOT_MAX_WAIT, else
  * 8 min without a TTY (an agent's foreground Bash call is cut at 10 min) and
@@ -1503,7 +1528,7 @@ export async function acquire(opts) {
     };
   }
 
-  const started = Date.now();
+  const waitedMs = waitClock();
   const me = { pid: process.pid, lstart: lstartOf(process.pid) };
   /** @type {ProcRef | undefined} */
   let hold;
@@ -1553,14 +1578,14 @@ export async function acquire(opts) {
           outcome: "budget-off",
           cwd: process.cwd(),
           cmd: opts.cmd,
-          waitMs: Date.now() - started,
+          waitMs: waitedMs(),
         });
         return {
           units: spec.max,
           cls,
           id: "budget-off",
           source: "budget-off",
-          waitMs: Date.now() - started,
+          waitMs: waitedMs(),
         };
       }
       if (resolved.budget.kind !== "units") throw new Error("unreachable");
@@ -1628,7 +1653,7 @@ export async function acquire(opts) {
 
       if (answer.admitted) {
         ticketId = null;
-        const waitMs = Date.now() - started;
+        const waitMs = waitedMs();
         if (firstWaitLogged)
           log(
             `slot: ${cls} admitted after ${formatDuration(waitMs)} with ${answer.units} unit${answer.units === 1 ? "" : "s"}.`,
@@ -1649,7 +1674,7 @@ export async function acquire(opts) {
         continue;
       }
 
-      const waited = Date.now() - started;
+      const waited = waitedMs();
       const versionNote =
         answer.reason !== "version"
           ? ""

@@ -313,12 +313,13 @@
 	import Search from '@lucide/svelte/icons/search';
 	import { Button } from '../button/index.js';
 	import { SegmentedControl } from '../segmented-control/index.js';
+	import { CONTROL_ROW_SCOPE } from '../_shared/control-size.js';
 	import X from '@lucide/svelte/icons/x';
 	import { Checkbox } from '../checkbox/index.js';
 	import ListStateLine from './ListStateLine.svelte';
 	import SearchMode from './SearchMode.svelte';
 	import { allOpenMixed } from './selection.js';
-	import { formatMoney } from '../money/index.js';
+	import { formatListAmount } from '../list-query/labels.js';
 	import { formatCount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
 	import ToolbarActions from './ToolbarActions.svelte';
@@ -835,7 +836,7 @@
 						>
 							<span>{t.selectedCount(String(selection.count))}</span>
 							{#if selection.sumCents !== undefined && selection.count > 0}<span class="text-meta font-medium text-ink-500"
-									><span class="sr-only">{t.together}&nbsp;</span>{formatMoney(selection.sumCents)}</span
+									><span class="sr-only">{t.together}&nbsp;</span>{formatListAmount(selection.sumCents, lf)}</span
 								>{/if}
 						</span>
 						<span aria-hidden="true" class="flex-1"></span>
@@ -1297,15 +1298,17 @@
 						     keeps its width (`md:shrink-0`) beside the search, but on a
 						     line of its own (large text) it never runs past the edge.
 						     Below md the chip row bleeds to the screen edge on purpose
-						     (`-mr-4`), so it is not clamped there. -->
-						<div class="flex min-w-0 md:[&>*]:max-w-full">{@render lens()}</div>
+						     (`-mr-4`), unclamped. A row scope: it shares this line. -->
+						<div class="flex min-w-0 md:[&>*]:max-w-full" data-slot="toolbar-lens" {...CONTROL_ROW_SCOPE.attrs}>{@render lens()}</div>
 					{/if}
 					{#if filter}{@render filter('row')}{/if}
 					<!-- The tools may wrap among themselves (right-aligned) when the
 					     text is large (200%): the row never breaks and never pushes
 					     the page sideways (WCAG 1.4.4). At 100% they fit one line. -->
 					<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
-						{#if sort}{@render sort('row')}{/if}
+						{#if sort}
+							<div class="contents" data-slot="toolbar-sort" {...CONTROL_ROW_SCOPE.attrs}>{@render sort('row')}</div>
+						{/if}
 						<ToolbarActions {actions} />
 						<ToolbarOverflow {actions} label={overflowLabel} placement="row" />
 					</div>
@@ -1420,7 +1423,9 @@
 {/snippet}
 
 {#snippet rowSort(placement: 'row' | 'bar')}
-	{#if placement === 'row'}{@render sort?.('row')}{/if}
+	{#if placement === 'row'}
+		<div class="contents" data-slot="toolbar-sort" {...CONTROL_ROW_SCOPE.attrs}>{@render sort?.('row')}</div>
+	{/if}
 {/snippet}
 
 {#snippet viewLead()}

@@ -169,5 +169,5 @@
 </form>
 ```
 
-Check the exact part names against `kit.json` before you copy this: the API is the
-package's, this is the shape.
+Check the exact names against the cards (`pnpm exec aurora-skills component <Name>`) before
+you copy this: the API is the package's, this is the shape.
