@@ -313,6 +313,35 @@ describe("ui/sheet — focus", () => {
     target.remove();
   });
 
+  it("mounted open, with no opener: closing asks returnFocus", async () => {
+    const target = document.createElement("button");
+    target.setAttribute("data-test-fallback", "");
+    document.body.append(target);
+    const returnFocus = vi.fn(() => target);
+    render(Harness, { props: { open: true, content: { returnFocus } } });
+    await waitFor(() => expect(content()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(target));
+    expect(returnFocus).toHaveBeenCalled();
+    target.remove();
+  });
+
+  it("mounted open, without returnFocus: body stays as it was", async () => {
+    render(Harness, { props: { open: true } });
+    await waitFor(() => expect(content()!.contains(document.activeElement)).toBe(true));
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(content()).toBeNull());
+    expect(document.body.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("without a field the title takes focus, and draws no ring", async () => {
+    render(Harness, { props: { open: true } });
+    const title = document.querySelector<HTMLElement>('[data-slot="sheet-title"]')!;
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(title.tabIndex).toBe(-1);
+    expect(title.classList).toContain("focus-visible:outline-hidden");
+  });
+
   it("pending refuses Esc and keeps the X focusable but aria-disabled", async () => {
     const onDismiss = vi.fn();
     await openWith({ content: { pending: true, onDismiss } });

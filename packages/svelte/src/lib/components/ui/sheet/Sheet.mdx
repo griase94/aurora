@@ -114,6 +114,8 @@ sheet's own colour. Leave out `Sheet.Footer` then, so the sheet has one place fo
 
 **Dismissal.** Esc, the scrim, the X, Back and (bottom side) the drag each report through `onDismiss` with their reason, once per open cycle (once per attempt while a controlled `open` refuses the close), before `onOpenChange(false)`. `pending` refuses all of them while a save is in flight; `dismissible={false}` makes a sheet that must be answered, with no X and no grabber. A controlled `open` that stays true (unsaved input) refuses too: the sheet plays the refuse motion without an announcement, stays open with Back armed (its history entry too), and the next attempt reports `onDismiss` again. What can refuse is a function binding (`bind:open={get, set}` whose setter keeps it true), or a `bind:open` that `onOpenChange` sets back at once. A one-way `open={x}` cannot: Svelte writes a local override and the sheet closes.
 
+**On the server.** The same as for a [Dialog](?path=/docs/components-overlays-dialog--docs): nothing until the page has hydrated.
+
 ## 05 States
 
 Every side in its own frame.
