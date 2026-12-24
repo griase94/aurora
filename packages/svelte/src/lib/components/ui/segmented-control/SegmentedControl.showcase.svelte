@@ -19,7 +19,7 @@
     keywords: ["segmented", "switch", "radio", "toggle group", "umschalter", "bezahlt von"],
     stage: { mode: "inline", width: "wide" },
     controls: {
-      size: { type: "select", options: ["md", "sm", "field"], default: "md" },
+      size: { type: "select", options: ["md", "row", "sm", "field"], default: "md" },
       value: { type: "select", options: OPTS.map((o) => o.value), default: "mitglied" },
       stretch: { type: "boolean", default: false },
       disabledThird: { type: "boolean", default: false, label: { en: "third option disabled", de: "dritte Option gesperrt" } },
@@ -36,7 +36,7 @@
         render: field,
       },
     ],
-    matrix: { prop: "size", rows: ["sm", "md", "field"], states: ["rest", "hover", "focus", "disabled"], cell },
+    matrix: { prop: "size", rows: ["sm", "md", "row", "field"], states: ["rest", "hover", "focus", "disabled"], cell },
     rules: [
       {
         good: goodFew,
@@ -48,7 +48,7 @@
     a11y: {
       role: "radiogroup > radio",
       focus: { en: "An inset 2 px ring on the segment itself, so focus never floats outside the track.", de: "Ein innerer 2-px-Ring am Segment selbst, damit der Fokus nie außerhalb der Spur schwebt." },
-      hit: { en: "md: 44 px on phones, 40 px from md; sm 36 px; field a flat 44 px. Every size answers a 44 px touch.", de: "md: 44 px am Handy, 40 px ab md; sm 36 px; field flache 44 px. Jede Größe antwortet einer 44-px-Berührung." },
+      hit: { en: "md: segments 40 px with a mouse, 44 px under a finger, in a track of 50 or 54 px; row: the track 40 or 44 px; sm 36 px; field a flat 44 px. Every size answers a 44 px touch.", de: "md: Segmente 40 px mit der Maus, 44 px mit dem Finger, in einer Spur von 50 oder 54 px; row: die Spur 40 oder 44 px; sm 36 px; field flache 44 px. Jede Größe antwortet einer 44-px-Berührung." },
       provedBy: ["packages/svelte/src/lib/components/ui/segmented-control/segmented-control.test.ts"],
     },
   };
