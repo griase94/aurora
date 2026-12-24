@@ -60,7 +60,7 @@
       "now": "They stand in a new element, `entity-row-body`, and such a style no longer matches: what it did to the row is gone.",
       "keep": {
         "manual": "In the app's own style drop the `>` before `[data-slot=\"entity-row-title\"]`, `entity-row-meta` or `entity-row-trail`; a `+` or `~` from the leading part to one of them has to be written anew. In an app's own row that writes `data-phone-layout`, put title, meta and trail, in this order, into one `<div data-slot=\"entity-row-body\">`.",
-        "find": "(?<!=)[>+~][^{};<>]{0,200}entity-row-(title|meta|trail)\\b|entity-row-grid[\"'\\\\]*\\](?:[^{};<>\"'`[]|\\[[^\\]]{0,100}\\]){0,200}\\{?[\\s_]*>|\\*:data-\\[slot=[^\\]]{0,100}entity-row-(title|meta|trail)\\b|\\bdata-phone-layout\\b"
+        "find": "(?<!=)[>+~][^{};<>]{0,200}entity-row-(title|meta|trail)\\b|entity-row-grid[\"'\\\\]*\\](?:[^{};<>\"'`[]|\\[[^\\]]{0,100}\\]){0,200}(\\{[^{}<>]{0,200})?[\\s_]*>|\\*:data-\\[slot=[^\\]]{0,100}entity-row-(title|meta|trail)\\b|\\bdata-phone-layout\\b"
       },
       "design": ["lists"]
     },

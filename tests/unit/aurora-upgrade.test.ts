@@ -839,6 +839,7 @@ describe("what a command cannot reach", () => {
       [{ "scripts/x.mjs": 'const all = ["../apps/shop"];' }, false],
       [{ "apps/web/x.config.ts": "export default { webServer: 1 };" }, false],
       [{ "apps/web/README.md": "See ../shop." }, false],
+      [{ "apps/web/x.config.js": 'export default ["./**/*.svelte"];' }, false],
       [
         { "apps/web/src/x.css": "@import url(../../shop/src/theme.css);" },
         true,
@@ -1199,6 +1200,7 @@ describe("the searches of the real notes", () => {
         true,
       ],
       ['[data-slot="entity-row-grid"] {\n  > div { gap: 0; }\n}', true],
+      ['[data-slot="entity-row-grid"] { gap: 0; > div { gap: 0; } }', true],
       ['class="[&_[data-slot=entity-row-grid]>span]:gap-0"', true],
       ['<div data-slot="entity-row-grid"><p>', false],
       ['class="*:data-[slot=entity-row-title]:m-0"', true],

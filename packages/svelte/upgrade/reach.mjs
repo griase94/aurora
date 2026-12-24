@@ -329,7 +329,7 @@ export function isForeign({ files, styles, configs, manifests, linked }, cwd) {
         // The folder around this app is no place of its own, but a pattern
         // from there on may mean any app.
         if (outside(real(to), here)) led.push(real(to));
-        else if (plain !== path) apps.clear();
+        else if (plain !== path && real(to) !== here) apps.clear();
       }
       const isSet =
         CONFIG.test(basename(file)) || TSCONFIG.test(basename(file));
