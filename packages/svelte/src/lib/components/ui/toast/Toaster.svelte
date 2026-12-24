@@ -558,13 +558,11 @@ on-screen keyboard on a coarse pointer.
 		min-width: 0;
 		gap: 2px;
 	}
+	/* A short text shares its line with the action, on a narrow phone too. A
+	   longer one takes the whole width, and the action drops under it. */
 	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"] [data-content]) {
-		overflow-wrap: anywhere;
-	}
-	/* Beside a panel there is room for a short text and its action on one line.
-	   A longer text takes the whole width, and the action drops under it. */
-	:global([data-sonner-toaster][data-face="panel"] [data-sonner-toast][data-styled="true"]:has(> [data-icon]) [data-content]) {
 		flex-basis: auto;
+		overflow-wrap: anywhere;
 	}
 	:global([data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title]) {
 		font-size: var(--text-body);

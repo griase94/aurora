@@ -626,8 +626,9 @@ describe("stylesheet", () => {
     const surface = panel.find((r) => r.body.includes("--au-toast-panel-size"))!;
     expect(surface.body).toMatch(/var\(--au-toast-panel-size, 48px\)/);
     expect(surface.body).toMatch(/box-shadow: var\(--elev-3\)/);
-    // A short text shares its line with the action: a fixed basis would always push it down.
-    const text = panel.find((r) => r.selectors.some((s) => s.includes(":has(> [data-icon]) [data-content]")))!;
+    // A short text shares its line with the action, with an icon or without: a
+    // fixed basis would always push it down on a narrow phone.
+    const text = panel.find((r) => r.selectors.some((s) => s.endsWith('[data-styled="true"] [data-content]')))!;
     expect(text.body).toMatch(/flex-basis: auto/);
     const box = panel.find((r) => r.body.includes("position: absolute"))!;
     expect(box.selectors[0]).toContain("[data-icon]");

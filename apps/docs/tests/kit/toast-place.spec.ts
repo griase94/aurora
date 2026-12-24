@@ -121,6 +121,26 @@ test("open toasts keep their gap when the window gets another width", async ({
   }
 });
 
+test("at 320 a short text without an icon shares its line with the action", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(storyUrl("components-feedback-toast--playground"), {
+    waitUntil: "load",
+  });
+  await page.getByRole("button", { name: "With undo" }).click();
+  const raised = page.locator("[data-sonner-toast]");
+  await expect(raised).toBeVisible();
+  const [text, action] = await raised.evaluate((el) =>
+    ["[data-content]", '[data-slot="toast-action"]'].map((part) => {
+      const box = el.querySelector(part)!.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, left: box.left };
+    }),
+  );
+  expect(action!.top).toBeLessThan(text!.bottom);
+  expect(action!.left).toBeGreaterThan(text!.left + 60);
+});
+
 test("the Toaster takes no room in the row it stands in", async ({ page }) => {
   await page.goto(storyUrl("components-feedback-toast--playground"), {
     waitUntil: "load",

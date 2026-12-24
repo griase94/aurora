@@ -5,7 +5,8 @@
   wide window it stands beside a sheet at the same side. When the surface closes it drops back.
 - Over an open modal a toast is spoken from inside the modal: VoiceOver ignores the toast list
   there.
-- The label of a toast's action wraps inside the toast.
+- The label of a toast's action wraps inside the toast, and a short text without an icon shares
+  its line with the action at 320 px too.
 - The gaps between open toasts follow a new width of the window (a phone that is turned), and the
   Toaster takes no gap in a flex row or a grid it stands in.
 - Do: drop a `--au-toast-inset` that was set to clear a dialog's footer. The bar of the page
@@ -48,6 +49,17 @@
         "why": "Toasts lay on each other or far apart, and an empty element moved the page."
       },
       "story": "components-feedback-toast--faces",
+      "design": ["status"]
+    },
+    {
+      "components": ["toast"],
+      "look": "changed",
+      "was": "In a toast without an icon the action dropped under the text on a narrow phone although both fit, and stood beside a long text on a wide window.",
+      "now": "As in every other toast: a short text shares its line with the action, a longer one takes the whole width.",
+      "keep": {
+        "css": "[data-sonner-toaster][data-face=\"panel\"] [data-sonner-toast][data-styled=\"true\"]:not(:has(> [data-icon])) [data-content] { flex-basis: 11rem; }"
+      },
+      "story": "components-feedback-toast--playground",
       "design": ["status"]
     },
     {
