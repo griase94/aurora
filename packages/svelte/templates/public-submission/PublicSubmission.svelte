@@ -235,7 +235,7 @@
 	</p>
 {/snippet}
 
-<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone. The confirmation keeps the first and gives the second more room, for what was sent. -->
+<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone. The confirmation gives the second more room, for what was sent. -->
 <div class="@container">
 	{#if received}
 		<CopyAnnouncer bind:this={announcer} />

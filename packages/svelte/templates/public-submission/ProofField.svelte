@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy, onMount, untrack } from "svelte";
+	import { onDestroy, onMount, tick, untrack } from "svelte";
 	import { Button } from "@aurora/svelte/button";
 	import { FieldGroup } from "@aurora/svelte/field-group";
 	import { IconButton } from "@aurora/svelte/icon-button";
@@ -66,6 +66,8 @@
 	/** The page runs its script: only then does the drawn button work, and the file input can step behind it. */
 	let live = $state(false);
 	onMount(() => {
+		// Someone who is on the input as it steps behind the button goes on with what takes its place.
+		if (document.activeElement === input) void tick().then(() => document.getElementById(id)?.focus());
 		live = true;
 		// A file chosen before the script ran, or kept by the browser on the way back.
 		onchange();

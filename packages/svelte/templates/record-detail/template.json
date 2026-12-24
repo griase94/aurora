@@ -41,7 +41,7 @@
     },
     {
       "place": "The receipt, and `ReceiptPreview` in the module script",
-      "change": "The evidence the decision depends on, as a picture that can be read on the page: a photo as it is, a PDF by its first page, which the app renders on the server. Hand in its width and height, so nothing moves when it arrives, and an `alt` that says what stands on it. A file without a picture is a row that opens it."
+      "change": "The evidence the decision depends on, as a picture that can be read on the page: a photo as it is, a PDF by its first page, which the app renders on the server. Hand in its width and height, so nothing moves when it arrives, and an `alt` that says what stands on it. A file without a picture is the same link with its name and size alone."
     },
     {
       "place": "The fact rows (`expense`, `payee`) and the three sections",
@@ -239,7 +239,7 @@
     {
       "id": "evidence",
       "question": "Can the evidence be read on the page?",
-      "default": "Yes: the receipt is shown whole, after the facts it proves, and beside them once the record's own column has 42rem (a 1440 px window with a sidebar). Pressing it opens the file.",
+      "default": "Yes: the receipt is shown whole and at most 24rem high, after the facts it proves, and beside them once the record's own column has 42rem (a 1440 px window with a sidebar). Pressing it opens the file, where a long till roll is read.",
       "options": [
         "Shown on the page, beside the facts where there is room",
         "A row that opens the file"

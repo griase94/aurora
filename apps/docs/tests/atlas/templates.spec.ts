@@ -420,7 +420,7 @@ test("the receipt can be read on the page, beside the facts where there is room"
   const desk = await place(1280);
   expect(desk.receipt.y).toBeGreaterThan(desk.facts.y + desk.facts.height);
   expect(desk.receipt.height).toBeLessThanOrEqual(384);
-  expect(desk.receipt.y + desk.receipt.height * 0.8).toBeLessThan(900);
+  expect(desk.receipt.y + desk.receipt.height * 0.8).toBeLessThan(844);
 });
 
 test("a refused return says so inside its dialog and keeps the note", async ({
