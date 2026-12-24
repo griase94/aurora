@@ -19,10 +19,7 @@ const CALLOUT = "components-feedback-callout--long-words";
 /** Each story and the boxes nothing may leave. */
 const CASES: [story: string, boxes: string][] = [
   [CALLOUT, '[data-slot="callout"]'],
-  [
-    "components-feedback-emptystate--long-words",
-    '[data-slot="empty-state"]',
-  ],
+  ["components-feedback-emptystate--long-words", '[data-slot="empty-state"]'],
   ["components-feedback-checklist--long-words", '[data-slot="checklist"]'],
   [
     "components-feedback-errorsummary--long-words",

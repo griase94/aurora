@@ -11,7 +11,7 @@
   one wraps. A `Tooltip` that is `open` from the start shows. A press on a field while a
   `Toggletip` is open leaves focus in that field.
 - Find: `grep -rnE "requireTyped|typedConfirm|<Callout[^>]* compact|<Popover.Content|<Skeleton"
-  src`.
+src`.
 - Decide: a loose Popover that draws something outside its own edge gets
   `class="overflow-visible"`. A Skeleton in a flex row that shall not fill it gets a width class
   (`w-24`), or its neighbours get `shrink-0`. A width or a `max-h-*` class you added against one
@@ -76,6 +76,16 @@
         "why": "Two rows of one list were laid out in two ways."
       },
       "story": "components-feedback-checklist--states"
+    },
+    {
+      "components": ["combobox"],
+      "look": "changed",
+      "was": "In a low window the list of a Combobox scrolled inside a surface that scrolled too.",
+      "now": "The list ends in the room beside the field, so only the list scrolls.",
+      "keep": {
+        "none": "defect",
+        "why": "Two scrollers in one another hid the last options."
+      }
     },
     {
       "components": ["tooltip"],
