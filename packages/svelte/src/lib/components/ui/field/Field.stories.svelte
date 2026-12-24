@@ -260,7 +260,7 @@
 					<h3 class="text-title-s font-semibold text-ink-900">{surface.name}</h3>
 					<Field.Root for="{id}-name">
 						<Field.Label>Name</Field.Label>
-						<Input value="Alex Example" />
+						<Input value="Noor Tanaka" />
 					</Field.Root>
 					<Field.Root for="{id}-kind">
 						<Field.Label>Kind</Field.Label>
