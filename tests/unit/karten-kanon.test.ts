@@ -8,7 +8,8 @@
  *    one of six cards on /einstellungen was translucent at night. `--card`
  *    already has a dark value; a callsite override is a second opinion about
  *    the same token.
- *  - The `ring-1` card dialect (`ui/card`) is abolished, not deprecated.
+ *  - The `ring-1` card dialect is abolished, not deprecated: the Card component
+ *    draws the canon's surface.
  *  - The canon's edge is an INSET RING (an owner decision), and a ring plus a
  *    border is a 2px double edge — so nothing may carry both.
  */
@@ -55,20 +56,16 @@ describe("Karten-Kanon", () => {
     ).toEqual([]);
   });
 
-  it("no longer ships the ring-1 card component", () => {
-    const cardKit = FILES.filter((f) =>
-      f.includes(join("components", "ui", "card") + sep),
-    ).map(rel);
-    expect(cardKit, "ui/card was migrated to the canon and deleted").toEqual(
-      [],
+  it("the Card component wears the canon, not a dialect of its own", () => {
+    const cardKit = FILES.filter(
+      (f) =>
+        f.includes(join("components", "ui", "card") + sep) &&
+        f.endsWith("Card.svelte"),
     );
-  });
-
-  it("nobody imports the deleted ui/card", () => {
-    const importers = FILES.filter((f) =>
-      /components\/ui\/card\/index/.test(readFileSync(f, "utf-8")),
-    ).map(rel);
-    expect(importers).toEqual([]);
+    expect(cardKit).toHaveLength(1);
+    const src = readStripped(cardKit[0]!);
+    expect(src).toMatch(/import \{ CARD_SURFACE \} from/);
+    expect(src).not.toMatch(/\bring-1\b|\bborder: 1px|shadow-elev-[134]\b/);
   });
 });
 
