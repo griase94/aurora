@@ -81,7 +81,8 @@ test("the steps stand at the ends, and the chevron 6px after the name and its st
         const trigger = box('[data-slot="period-picker-trigger"]');
         const label = box('[data-slot="period-picker-label"]');
         const mark = box(".open-mark");
-        const last = picker.querySelector(".open-mark")!.previousElementSibling!;
+        const last =
+          picker.querySelector(".open-mark")!.previousElementSibling!;
         return {
           stretched: frame.width >= picker.parentElement!.clientWidth,
           fill: picker.getAttribute("data-layout") === "fill",
