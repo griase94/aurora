@@ -69,7 +69,10 @@ export function apart(a: Rgb[], b: Rgb[]): number {
  * Does the page show through pinned chrome? Lays a page that fills its whole
  * box and goes on for 3000px under it, scrolls, and says how far the painted
  * pixels of a part of the window move between a white page and a black one:
- * 0 where nothing shows, 255 where the page lies bare.
+ * 0 where nothing shows, 255 where the page lies bare. The two lower corners of
+ * a sheet are counted apart: along the arc the smoothed edges of the chrome and
+ * of the ground meet, each covers a part of the pixel, and at most a quarter of
+ * what lies beneath is left (64).
  */
 export async function beneath(page: Page) {
   const main = page.locator('[data-slot="app-shell-main"]');
@@ -81,8 +84,14 @@ export async function beneath(page: Page) {
     el.append(block);
     window.scrollTo(0, 200);
   });
-  const { x } = (await main.boundingBox())!;
+  const box = (await main.boundingBox())!;
+  const { x } = box;
   const { width, height } = page.viewportSize()!;
+  /** The ground beside the sheet's end, as wide as the one under it; 0 without a sheet. */
+  const ground = Math.round(width - x - box.width);
+  const arc = await main.evaluate((el) =>
+    parseFloat(getComputedStyle(el).getPropertyValue("--au-radius-stage")),
+  );
   const shot = async (fill: string, y: number, to: number) => {
     await page
       .getByTestId("beneath")
@@ -91,7 +100,7 @@ export async function beneath(page: Page) {
       clip: { x, y, width: width - x, height: to - y },
       animations: "disabled",
     });
-    return sharp(png).removeAlpha().raw().toBuffer();
+    return sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   };
   /** From the page's start edge to the window's end, over the rows from `y` to `to`. */
   return async (y: number, to = height) => {
@@ -99,9 +108,20 @@ export async function beneath(page: Page) {
       await shot("#fff", y, to),
       await shot("#000", y, to),
     ];
-    let worst = 0;
-    for (const [i, value] of white.entries())
-      worst = Math.max(worst, Math.abs(value - black[i]!));
+    const { width: across, channels } = white.info;
+    const worst = { flat: 0, corners: 0 };
+    for (const [i, value] of white.data.entries()) {
+      const px = Math.floor(i / channels);
+      const [column, row] = [px % across, y + Math.floor(px / across)];
+      const onArc =
+        ground > 0 &&
+        row >= height - ground - arc &&
+        row < height - ground &&
+        (column < arc ||
+          (column >= box.width - arc && column < Math.ceil(box.width)));
+      const part = onArc ? "corners" : "flat";
+      worst[part] = Math.max(worst[part], Math.abs(value - black.data[i]!));
+    }
     return worst;
   };
 }

@@ -74,7 +74,7 @@
 	// data-*. It answers to the container alone, never to `md` as well.
 	const STATIC_FROM: Record<StickyActionBarStaticFrom, { bar: string; reserve: string }> = {
 		md: {
-			bar: 'md:static md:z-auto md:border-0 md:px-0 md:py-0 md:[--au-pinned-fill:transparent]',
+			bar: 'md:static md:z-auto md:border-0 md:p-0 md:[--au-pinned-fill:transparent]',
 			reserve: 'md:hidden'
 		},
 		'@45rem': {

@@ -1291,8 +1291,7 @@ test("a selection dock keeps its buttons above the bottom bar and its ground bes
   const panel = (await slot(page, "app-shell-nav-panel").boundingBox())!;
   await expect
     .poll(async () => (await dock.boundingBox())!.x)
-    // Inside the sheet's 1px edge.
-    .toBeCloseTo(panel.x + panel.width + 1, 0);
+    .toBeCloseTo(panel.x + panel.width, 0);
 });
 
 test("the top bar's fade stands down while an app's own head is stuck under it, not for a table in its own box", async ({
@@ -2041,8 +2040,10 @@ for (const width of [390, 1440])
     await expect(dock).toHaveAttribute("data-open", "");
     const shows = await beneath(page);
     const top = Math.ceil((await dock.boundingBox())!.y);
-    expect(await shows(top - 80, top - 40)).toBeGreaterThan(200);
-    expect(await shows(top)).toBeLessThanOrEqual(1);
+    expect((await shows(top - 80, top - 40)).flat).toBeGreaterThan(200);
+    const { flat, corners } = await shows(top);
+    expect(flat).toBeLessThanOrEqual(1);
+    expect(corners).toBeLessThanOrEqual(64);
   });
 
 // ── A line of the page in the bar's place (data-takes-bar) ──

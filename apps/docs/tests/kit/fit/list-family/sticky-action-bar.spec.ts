@@ -256,14 +256,14 @@ test.describe("in an app shell", () => {
         const shows = await beneath(page);
         const bar = page.locator('[data-slot="sticky-action-bar"]');
         const top = Math.ceil((await bar.boundingBox())!.y);
+        const above = await shows(top - 80, top - 40);
+        expect(above.flat, "above it the page shows").toBeGreaterThan(200);
+        const { flat, corners } = await shows(top);
         expect(
-          await shows(top - 80, top - 40),
-          "above it the page shows",
-        ).toBeGreaterThan(200);
-        expect(
-          await shows(top),
+          flat,
           "from the bar's upper edge to the window's end",
         ).toBeLessThanOrEqual(1);
+        expect(corners, "on the sheet's round corners").toBeLessThanOrEqual(64);
       });
 
   // Narrower than the page's cap, so the column ends where the page ends.

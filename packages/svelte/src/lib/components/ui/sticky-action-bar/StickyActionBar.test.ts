@@ -75,7 +75,7 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
         "start-[var(--au-app-shell-inset-start,0px)]",
       );
       expect(classes, "the page column's gutter").toContain(
-        "px-[var(--au-page-pad,1rem)]",
+        "px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))]",
       );
       cleanup();
     }
@@ -126,7 +126,7 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
       "fixed end-0 start-[var(--au-app-shell-inset-start,0px)] print:start-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
       "chrome-pinned pinned-fade-above [border-width:0_var(--_pinned-edge,0px)_var(--_pinned-edge,0px)] border-solid border-(--au-edge-hairline) px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
       "pb-[calc(0.75rem+var(--fab-overhang))] data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3 " +
-      "md:static md:z-auto md:border-0 md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";
+      "md:static md:z-auto md:border-0 md:p-0 md:[--au-pinned-fill:transparent]";
     for (const props of [{}, { staticFrom: "md" }] as Props[]) {
       const { bar, reserve } = classesOf({ desktop: "static", ...props });
       expect(bar.join(" ")).toBe(was);
@@ -139,7 +139,7 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
       const { bar, reserve } = classesOf({ desktop: "static", staticFrom: from });
       const inset = classesOf({ desktop: "inset" }).bar;
       const at = `@[${from.slice(1)}]`;
-      const undone = ["static", "z-auto", "p-0", "[--au-pinned-fill:transparent]"];
+      const undone = ["static", "z-auto", "border-0", "p-0", "[--au-pinned-fill:transparent]"];
       expect(bar).toEqual([...inset, ...undone.map((c) => `${at}:${c}`)]);
       expect(reserve).toEqual(["shrink-0", "print:hidden", `${at}:hidden`]);
     });
