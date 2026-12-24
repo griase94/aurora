@@ -242,6 +242,9 @@
 	let landing: string | null = null;
 	let returnButton = $state<HTMLElement | null>(null);
 
+	/** A refusal in one breath, for the moments when its notice comes behind an open dialog, which hides the page from a screen reader. */
+	const aloud = ({ decision, what, message }: QueueRefusal) => `${REFUSED[decision]}: ${what}. ${message}`;
+
 	/** What stands on the page: a claim by its reference, a failure by its object, `null` at the end. */
 	let shown: string | object | null | undefined;
 	/** A claim has stood here: only the first one opens with the dialog, however many tries its load took. */
@@ -273,8 +276,11 @@
 			quiet(AFTER_AN_ANSWER_MS);
 			// The claim stays, and so does the place on the page: the refusal has to come into sight. Where the pressed button
 			// went with it, the focus goes to the one that tries again, or to the heading, but never away from an open dialog.
-			if (refusal?.stale && inDialog) landing = "";
-			else if (!inDialog && (refusal?.stale || kind === "undo")) ((undoable && refusalBox?.querySelector("button")) || heading())?.focus({ preventScroll: true });
+			if (inDialog) {
+				if (refusal?.stale) landing = aloud(refusal);
+				// The refused return itself stands in the dialog.
+				else if (refusal?.decision !== "return") announce(aloud(news));
+			} else if (refusal?.stale || kind === "undo") ((undoable && refusalBox?.querySelector("button")) || heading())?.focus({ preventScroll: true });
 			refusalBox?.scrollIntoView({ block: "nearest" });
 			return;
 		}
@@ -283,8 +289,11 @@
 		// A note belongs to one claim: the next one starts without it, and without the dialog.
 		returnOpen = false;
 		reason = "";
+		// The dialog is still on its way out: an empty note is no gap in it any more.
+		reasonMissing = false;
 		quiet(AFTER_AN_ANSWER_MS);
 		const words = [
+			news && inDialog ? aloud(news) : "",
 			// The new name is read with the focus; that the decision went through stands in the line over it.
 			last && last.reference === was ? `${SAID[last.kind]}: ${last.what}.` : "",
 			here === null && result ? `${result}.` : "",
@@ -391,7 +400,7 @@
 {#snippet before()}
 	{#if elsewhere}
 		{@const { stale, decision, what } = elsewhere}
-		<!-- Somebody was faster: one line, nothing is left to do. Otherwise that claim still waits, and the notice is louder.
+		<!-- Somebody was faster: one short paragraph, nothing is left to do. Otherwise that claim still waits, and the notice is louder.
 		     Every refusal is said, the second one in the same words as well. -->
 		{#key elsewhere}
 			<div bind:this={refusalBox} class="mb-4 scroll-my-4">
