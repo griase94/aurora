@@ -70,6 +70,8 @@ names one for the whole app; a field's own `steppers` wins.
 
 A percentage is its fraction: 0.15 shows 15 %. A field that takes a negative
 number shows a sign key to a finger, because phone number pads have no minus.
+The sign is typed as a hyphen or a minus and reads as the true minus (−) once
+the field is left.
 Set `min={0}` where a negative number makes no sense.
 
 <Canvas of={Stories.Kinds} sourceState="none" withToolbar={false} />
@@ -182,12 +184,20 @@ with the same number looks like no change: wrap the field in `{#key id}`.
 - A date, a range or two numbers are no number. They are refused with the
   reason, and the last number stays. A paste goes in whole or not at all.
 
+Empty, at each bound, where one step button is off, and below zero.
+
+<Canvas of={Stories.MoreStates} sourceState="none" withToolbar={false} />
+
 ## 06 Sizes & canon
 
 In a `Field` or a `FieldGroup` it fills the column, so it ends with the fields
 around it. `width` caps it like any other field. One that stands alone, in a
 table or beside a button, is as wide as its number, its unit and its buttons
 need, and so is one with a width class of yours (`class="w-24"`).
+
+A number is never cut to fit. In a column too narrow for the row the step
+buttons go first (the arrow keys still step), then the number and its unit are
+set smaller, down to 12 px, then the unit goes.
 
 <Canvas of={Stories.Sizes} sourceState="none" withToolbar={false} />
 <Canvas of={Stories.Narrow} sourceState="none" withToolbar={false} />

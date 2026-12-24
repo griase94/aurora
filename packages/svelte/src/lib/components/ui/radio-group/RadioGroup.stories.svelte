@@ -230,6 +230,22 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="w-56 max-w-full">
+			<RadioGroup
+				label="Membership fee"
+				name="{ctx.id}-fee"
+				value="debit"
+				items={[
+					{ value: "debit", label: "Collected by direct debit from the account on file at the start of every year" },
+					{ value: "transfer", label: "Paid by bank transfer within two weeks of the invoice that arrives in January" },
+				]}
+			/>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template(_args, ctx)}
 		<DoDont

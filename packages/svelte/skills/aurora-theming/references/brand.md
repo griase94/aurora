@@ -99,7 +99,9 @@ A brand is done when it passes the contract in Light and Dark.
   `isPaletteGap` names the pairs the default palette itself misses today. A brand that
   leaves those slots alone inherits them, and they are the library's to close, so the test
   holds the brand against everything else. Each failing entry names its two slots, the
-  mode and the measured ratio.
+  mode and the measured ratio. One with a `film` was measured on a menu
+  (`au-elev-3-surface`) or a dialog (`au-elev-4-surface`), which lay a white step on the
+  overlay surface in Dark: darken the overlay there or lower that step.
 
 - A colour slot set by hand is restated in that object and held by the same test.
 - The contract measures the field edge at full strength (the `-strong` slots). How much of

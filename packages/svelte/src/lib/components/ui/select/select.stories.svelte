@@ -203,6 +203,28 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-44 max-w-full flex-col">
+			<FieldGroup label="Sphäre" for="{ctx.id}-empty">
+				{#snippet children({ describedBy })}
+					<Select id="{ctx.id}-empty" required value="" aria-describedby={describedBy}>
+						<option value="" disabled>Sphäre wählen</option>
+						{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
+					</Select>
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Sphäre der Buchung" for="{ctx.id}-long">
+				{#snippet children({ describedBy })}
+					<Select id="{ctx.id}-long" value="wirtschaftlich" aria-describedby={describedBy}>
+						{#each SPHAEREN as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
+					</Select>
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont

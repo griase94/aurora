@@ -334,3 +334,59 @@ test("a card of one line is centred, and cards side by side start on one height"
     expect(cards.some((card) => card.plain)).toBe(true);
   }
 });
+
+for (const theme of ["Light", "Dark"] as const)
+  test(`${theme}: the circle of a card that is not offered shows, and less than one to choose`, async ({
+    page,
+  }) => {
+    await page.goto(storyUrl("components-choice-radiogroup--layouts", theme), {
+      waitUntil: "load",
+    });
+    const card = page
+      .locator('[data-layout="cards"] [data-slot="radio-group-item"]')
+      .filter({ hasText: "Lifetime" })
+      .first();
+    await card.waitFor();
+    const [off, open] = await card.evaluate((el) => {
+      const pen = document
+        .createElement("canvas")
+        .getContext("2d", { willReadFrequently: true })!;
+      /** The colours painted over each other, as luminance. */
+      const seen = (...colours: string[]) => {
+        for (const colour of colours) {
+          pen.fillStyle = colour;
+          pen.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data]
+          .slice(0, 3)
+          .map((c) => c / 255)
+          .map((c) =>
+            c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+          );
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const contrast = (item: Element) => {
+        // A card that is not offered may have no ground of its own: what lies
+        // under it counts, from the page up.
+        const ground: string[] = [];
+        for (let at: Element | null = item; at; at = at.parentElement)
+          ground.unshift(getComputedStyle(at).backgroundColor);
+        const mark = getComputedStyle(
+          item.querySelector('[data-slot="radio-group-indicator"]')!,
+        );
+        const lit = [
+          seen(...ground),
+          seen(...ground, mark.backgroundColor, mark.borderTopColor),
+        ].sort((a, b) => b - a);
+        return (lit[0]! + 0.05) / (lit[1]! + 0.05);
+      };
+      const other = [
+        ...el.parentElement!.querySelectorAll(
+          '[data-slot="radio-group-item"][data-state="unchecked"]:not([data-disabled])',
+        ),
+      ][0]!;
+      return [contrast(el), contrast(other)];
+    });
+    expect(off).toBeGreaterThan(1.5);
+    expect(off).toBeLessThan(open!);
+  });

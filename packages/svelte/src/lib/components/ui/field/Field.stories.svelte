@@ -252,7 +252,7 @@
 			data-testid="field-grounds"
 			style:--au-field-ground={ground}
 			style:--au-field-readonly-ground={ground}
-			style:--au-field-hero-well={ground && "var(--au-surface-hero)"}
+			style:--au-field-hero-well={ground && (level ? "var(--au-surface-hero)" : `light-dark(var(--au-surface-hero), ${ground})`)}
 			style:--au-field-ground-clip={level ? "border-box" : undefined}
 			style:--au-field-disabled-ground={level ? "light-dark(var(--au-surface-sunken), var(--au-surface))" : undefined}
 		>
@@ -284,6 +284,11 @@
 						<Field.Label>Reference, disabled</Field.Label>
 						<Input value="March 2026" />
 					</Field.Root>
+					<div class="flex flex-col gap-3">
+						<Checkbox id="{id}-copy">Send me a copy</Checkbox>
+						<Checkbox id="{id}-terms" checked>I have read the terms</Checkbox>
+						<Checkbox id="{id}-member" checked disabled>Active member, disabled</Checkbox>
+					</div>
 				</section>
 			{/each}
 		</div>
@@ -497,6 +502,17 @@
 			<Field.Root for="{ctx.id}-hours" description="At most 24 hours.">
 				<Field.Label>Hours</Field.Label>
 				<NumberField min={0} max={24} />
+			</Field.Root>
+		</div>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-64 max-w-full flex-col">
+			<Field.Root for="{ctx.id}-wrap" description="Shown on the bank statement and in the yearly report that every member receives.">
+				<Field.Label>Purpose</Field.Label>
+				<Input value="Seeds for the community garden" />
 			</Field.Root>
 		</div>
 	{/snippet}

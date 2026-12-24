@@ -65,7 +65,7 @@
 {/snippet}
 {#snippet tile()}{@render playground({})}{/snippet}
 {#snippet kinds()}
-  <div class="flex w-full max-w-sm flex-col gap-8 {CARD_SURFACE} p-4">
+  <div class="form-rows flex w-full max-w-sm flex-col {CARD_SURFACE} p-4">
     <Field.Root><Field.Label>Guests</Field.Label><NumberField value={12} min={1} max={80} step={1} /></Field.Root>
     <Field.Root><Field.Label>Discount</Field.Label><NumberField value={0.15} min={0} max={1} format={{ style: "percent" }} /></Field.Root>
     <Field.Root><Field.Label>Power used</Field.Label><NumberField value={1234.5} min={0} unit="kWh" /></Field.Root>

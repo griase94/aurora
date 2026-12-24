@@ -138,6 +138,33 @@
 	{/snippet}
 </Story>
 
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="form-rows flex w-full sm:w-80 flex-col">
+			<FieldGroup label="Begründung" for="{ctx.id}-near">
+				{#snippet children({ describedBy })}
+					<Textarea id="{ctx.id}-near" rows={3} limit={120} value="Saatgut für den Vereinsgarten gekauft, die Quittung ging beim Umzug verloren, Betrag laut Kontoauszug." aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Kurznotiz" for="{ctx.id}-over">
+				{#snippet children({ describedBy })}
+					<Textarea id="{ctx.id}-over" rows={3} limit={60} value="Saatgut für den Vereinsgarten gekauft, die Quittung ging beim Umzug verloren." aria-describedby={describedBy} />
+				{/snippet}
+			</FieldGroup>
+			<FieldGroup label="Protokoll" for="{ctx.id}-tall">
+				{#snippet children({ describedBy })}
+					<Textarea
+						id="{ctx.id}-tall"
+						rows={3}
+						value={Array.from({ length: 24 }, (_, i) => `${i + 1}. Beleg geprüft und im Vereinskonto gebucht.`).join("\n")}
+						aria-describedby={describedBy}
+					/>
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont

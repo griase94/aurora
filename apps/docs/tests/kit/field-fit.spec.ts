@@ -128,6 +128,24 @@ for (const id of [
   });
 }
 
+test("at rest a whole German IBAN shows on the narrowest phone, at 14 px or more", async ({
+  page,
+}) => {
+  // Fields of 272 and 288 px: a page's and a card's column at 320.
+  await open(page, "components-fields-ibanfield--more-states", 320);
+  const cut = await page.locator("input").evaluateAll((inputs) =>
+    (inputs as HTMLInputElement[])
+      .filter((el) => /^DE[\d ]{25}$/.test(el.value))
+      .map((el) => ({
+        cut: el.scrollWidth - el.clientWidth,
+        size: parseFloat(getComputedStyle(el).fontSize),
+      })),
+  );
+  expect(cut.length).toBeGreaterThan(1);
+  expect(Math.max(...cut.map((c) => c.cut))).toBeLessThanOrEqual(1);
+  expect(Math.min(...cut.map((c) => c.size))).toBeGreaterThanOrEqual(14);
+});
+
 // The empty IBAN hero:
 // its structural ghost („DE·· ···· …") is exactly as wide as the IBAN it
 // stands for and steps down with the rest-fit, so it fits wherever the

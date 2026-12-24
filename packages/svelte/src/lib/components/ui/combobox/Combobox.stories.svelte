@@ -286,6 +286,20 @@
 	{/snippet}
 </Story>
 
+<!-- Not on the page: a list that opens with it would take the focus and the scroll. -->
+<Story name="Open list" exportName="OpenList">
+	{#snippet template(_args, ctx)}
+		<!-- The frame keeps room for the list, which opens in a layer of its own. -->
+		<div class="form-rows flex min-h-[28rem] w-full sm:w-80 flex-col">
+			<FieldGroup label="Kategorie" for="{ctx.id}-open">
+				{#snippet children({ describedBy })}
+					<Combobox id="{ctx.id}-open" open options={KATEGORIEN} value={["k-2"]} aria-describedby={describedBy} aria-label="Kategorie" />
+				{/snippet}
+			</FieldGroup>
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont

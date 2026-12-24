@@ -1,6 +1,8 @@
 <script lang="ts">
 	// Test harness: a Field around controls that say no by themselves, one with a FieldGroup inside
 	// (`group`) and one inside a FieldGroup (`grouped`); a number stands in a form, so it can be reset.
+	import { untrack } from "svelte";
+	import { provideAurora } from "../_shared/aurora-context.js";
 	import * as Field from "./index.js";
 	import type { FieldRootProps } from "./FieldRoot.svelte";
 	import { FieldGroup } from "../field-group/index.js";
@@ -14,6 +16,7 @@
 		max = 24,
 		commitBehavior,
 		present = true,
+		app = false,
 		...root
 	}: {
 		kind?: "input" | "number" | "number-group" | "group" | "grouped";
@@ -22,8 +25,11 @@
 		commitBehavior?: "clamp" | "validate";
 		/** The number field is there; without it the field around it stays. */
 		present?: boolean;
+		/** The app keeps every hint beside an error. */
+		app?: boolean;
 	} & Partial<Omit<FieldRootProps, "children">> = $props();
 
+	provideAurora(untrack(() => (app ? { keepHint: true } : {})));
 	const digits = (ch: string) => (/\d/.test(ch) ? null : "Digits only.");
 </script>
 

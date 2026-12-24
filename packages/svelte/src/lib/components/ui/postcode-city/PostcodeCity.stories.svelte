@@ -84,7 +84,7 @@
 			{
 				date: "2026-10-29",
 				what: "The Ort's list opens downward only: near the bottom of a short viewport its last towns need a scroll of the page (max-height: seven and a half rows, at most 50vh), it does not flip above the field.",
-				where: "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCityTown.svelte:915",
+				where: "packages/svelte/src/lib/components/ui/postcode-city/PostcodeCityTown.svelte:916",
 			},
 		],
 		history: [
@@ -656,6 +656,15 @@
 				</div>
 			{/snippet}
 		</StatesRow>
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div lang="de" class="w-[26rem] max-w-full">
+			<!-- A resolver that never answers holds the loading state. -->
+			<PostcodeCity idPrefix="{ctx.id}-loading" postcode="80331" resolvePostcode={() => new Promise<never>(() => {})} />
+		</div>
 	{/snippet}
 </Story>
 

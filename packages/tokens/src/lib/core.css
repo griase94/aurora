@@ -141,14 +141,12 @@
     --au-selected: var(--au-primary-fill);
     /* text and marks on the selected fill (>= 4.5:1) */
     --au-on-selected: var(--au-primary-on);
-    /* quiet ground of a selected row, option card or day range */
+    /* quiet ground of a selected row, option card or day range (its ink holds >= 4.5:1 on it) */
     --au-selected-tint: color-mix(
       in oklab,
-      var(--au-selected) var(--au-tint-mix),
+      var(--au-selected-tint-source) var(--au-tint-mix),
       var(--au-tint-ground)
     );
-    /* text of a selected value on a quiet ground: the chosen segment's label (>= 4.5:1 on card) */
-    --au-selected-text: var(--au-primary-text);
     /* edge or ring of a selected option card (>= 3:1 on card) */
     --au-selected-edge: var(--au-primary-text);
     /* hover of a filled selected control: the fill mixed with ink, opaque (one step deeper in both modes, so its on-colour holds) */
@@ -536,11 +534,14 @@
     );
     /* text on the critical tint */
     --au-critical-on-tint: var(--au-critical-text);
-    /* edge of a critical surface */
-    --au-critical-edge: color-mix(
-      in oklab,
-      var(--au-critical-fill) 40%,
-      var(--au-surface-raised)
+    /* edge of a critical surface, mixed from the mark; Dark takes a larger share, so it is as firm as the other tones */
+    --au-critical-edge: light-dark(
+      color-mix(
+        in oklab,
+        var(--au-critical-mark) 40%,
+        var(--au-surface-raised)
+      ),
+      color-mix(in oklab, var(--au-critical-mark) 46%, var(--au-surface-raised))
     );
     /* hover of the critical tint; the critical text holds 4.5:1 on it */
     --au-critical-tint-hover: light-dark(
@@ -571,11 +572,10 @@
     );
     /* text on the warn tint */
     --au-warn-on-tint: var(--au-warn-text);
-    /* edge of a warn surface */
-    --au-warn-edge: color-mix(
-      in oklab,
-      var(--au-warn-fill) 45%,
-      var(--au-surface-raised)
+    /* edge of a warn surface; amber is light, so Light takes a larger share of it */
+    --au-warn-edge: light-dark(
+      color-mix(in oklab, var(--au-warn-fill) 60%, var(--au-surface-raised)),
+      color-mix(in oklab, var(--au-warn-fill) 45%, var(--au-surface-raised))
     );
     /* warn icon tile, one step deeper than its ground */
     --au-warn-tile: color-mix(in oklab, var(--au-warn-fill) 20%, transparent);
@@ -906,7 +906,7 @@
     /* the gap between the sections of a page or form */
     --au-section-gap: 1.5rem;
     /* the gap between two fields of one form group, wider from 48rem; a field's own line (hint, status, error) opens its row, and stands inside the gap from 2rem on */
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (pointer: coarse) {
@@ -939,7 +939,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (pointer: coarse) {
@@ -968,7 +968,7 @@
     --au-row-pad-y: 0.375rem;
     --au-card-pad: 1rem;
     --au-section-gap: 1rem;
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (pointer: coarse) {
@@ -978,6 +978,12 @@
       --au-row-h: 2.75rem;
       --au-option-h: 2.75rem;
       --au-row-floor: 2.75rem;
+    }
+  }
+
+  @media (width >= 48rem) {
+    :where([data-aurora-density="compact"]) {
+      --au-form-row-gap: 1rem;
     }
   }
 
@@ -991,7 +997,7 @@
     --au-row-pad-y: 0.625rem;
     --au-card-pad: 1rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (width >= 48rem) {
@@ -1010,7 +1016,7 @@
     --au-row-pad-y: 0.5rem;
     --au-card-pad: 1.5rem;
     --au-section-gap: 1.5rem;
-    --au-form-row-gap: 1rem;
+    --au-form-row-gap: 0.75rem;
   }
 
   @media (pointer: coarse) {

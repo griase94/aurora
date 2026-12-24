@@ -84,6 +84,7 @@ function paste(text: string) {
   flushSync();
 }
 
+// A sentence that goes fades first: ask for its absence with `vi.waitFor`.
 const settle = async () => {
   await tick();
   await new Promise((r) => setTimeout(r, 5));
@@ -147,6 +148,21 @@ describe("the € at the hairline", () => {
         .querySelector("[data-slot=money-field]")
         ?.getAttribute("data-currency"),
     ).toBe("edge");
+  });
+});
+
+describe("the symbol of the hero", () => {
+  const drawn = (props: Record<string, unknown>) => {
+    const { container } = render(Harness, { props: { size: "hero", ...props } });
+    const root = container.querySelector<HTMLElement>("[data-slot=money-field]")!;
+    return [root.dataset["currency"], root.style.getPropertyValue("--money-symbol")];
+  };
+  it("stands where the locale writes it, as in the default size", () => {
+    expect(drawn({ locale: "de-DE" })).toEqual(["edge", ""]);
+    expect(drawn({ locale: "en-GB" })).toEqual(["lead", '"€"']);
+  });
+  it('currencyPlace="edge" keeps it at the trailing edge', () => {
+    expect(drawn({ locale: "en-GB", currencyPlace: "edge" })).toEqual(["edge", ""]);
   });
 });
 
@@ -270,7 +286,7 @@ describe("paste", () => {
     // The next edit is what ends it.
     typeChars("5");
     await settle();
-    expect(line(container).textContent).not.toContain("Minus weggelassen");
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("Minus weggelassen"));
   });
 
   it("1,234 asks with two chips and never guesses; a chip answers", async () => {
@@ -683,7 +699,7 @@ describe("a question about a paste speaks for the field", () => {
     paste("Rechnung 4711 250,00 €");
     await settle();
     expect(chips(container)).toHaveLength(1);
-    expect(line(container).textContent).not.toContain(missing);
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain(missing));
     // Asked again: the question stays, nothing is sent.
     await send();
     expect(chips(container)).toHaveLength(1);
@@ -762,7 +778,7 @@ describe("a question about a paste speaks for the field", () => {
     await settle();
     await vi.waitFor(() => expect(chips(container)).toHaveLength(0));
     expect(line(container).textContent).toContain("Betrag");
-    expect(line(container).textContent).not.toContain("250,00");
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("250,00"));
   });
 
   it("a second question after a held submit holds anew, and the form knows it", async () => {
@@ -793,7 +809,7 @@ describe("a question about a paste speaks for the field", () => {
     paste("Rechnung 4711 250,00 €");
     await settle();
     expect(chips(container)).toHaveLength(1);
-    expect(line(container).textContent).not.toContain("Betrag fehlt.");
+    await vi.waitFor(() => expect(line(container).textContent).not.toContain("Betrag fehlt."));
   });
 
   it("nobody is asked while the field is disabled", async () => {

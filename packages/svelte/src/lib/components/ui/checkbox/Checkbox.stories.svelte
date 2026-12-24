@@ -199,7 +199,7 @@
 	{#snippet template()}
 		<StatesRow
 			states={["ruhe", "fokus", "ungueltig", "fokus-ungueltig", "gesperrt", "lesen"]}
-			rule="Unchecked: `border-control-border bg-card` at `--au-edges-mark-width` (1.5px), one step darker under the pointer; read-only: the same edge dashed. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a double edge when invalid."
+			rule="Unchecked: `border-control-border` on the field's ground (`--au-field-ground`) at `--au-edges-mark-width` (1.5px), one step darker under the pointer; read-only: the same edge dashed. Checked: `border-primary bg-primary`. Mixed (`indeterminate`, some of a set): the same fill with a dash. Invalid and unchecked: `border-severity-critical-accent`. Forced colours: a `Highlight` box, a `HighlightText` tick and a double edge when invalid."
 			ruleSource="Checkbox.svelte"
 		>
 			{#snippet specimen(state)}
@@ -277,6 +277,14 @@
 }}>
 	{#snippet template()}
 		<Checkbox bind:checked={keyboard} label="Marlene Haberl auswählen" />
+	{/snippet}
+</Story>
+
+<Story name="More states" exportName="MoreStates" tags={["!dev"]}>
+	{#snippet template()}
+		<div class="flex w-60 max-w-full flex-col" lang="de">
+			<CheckboxRow checked label="Ich habe die Satzung gelesen und bin damit einverstanden, dass der Beitrag jedes Jahr eingezogen wird" />
+		</div>
 	{/snippet}
 </Story>
 

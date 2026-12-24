@@ -651,7 +651,8 @@ export interface MoneyDisplay {
 }
 
 /**
- * `glyphs: 'typed'` (default, display keeps what was typed) or `'math'` (`*` shows as `×`, `/` as `:`, `-` as `−`). Either way,
+ * `glyphs: 'typed'` (default, display keeps what was typed) or `'math'` (`*` shows as `×`, `/` as `:`, `-` as `−`). The sign
+ * of a negative amount is the true minus in both. Either way,
  * one raw char is one display char, so the maps are the same.
  */
 export function displayMoney(
@@ -670,7 +671,10 @@ export function displayMoney(
     start.push(text.length);
     if (binary) text += " ";
     glyphAt.push(text.length);
-    text += math && isOp(c) ? OP_GLYPH[OPERATORS[c]!] : c;
+    text +=
+      (math && isOp(c)) || (i === 0 && isMinus(c))
+        ? OP_GLYPH[OPERATORS[c]!]
+        : c;
     if (binary) text += " ";
   }
   start.push(text.length);

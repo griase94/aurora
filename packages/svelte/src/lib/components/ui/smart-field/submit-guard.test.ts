@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi, beforeAll, afterAll } from "vitest
 
 const announce = vi.hoisted(() => vi.fn());
 vi.mock("../../../a11y/announce", () => ({ announce }));
+import { tick } from "svelte";
 import { smartSubmitGuard, type GuardField } from "./submit-guard.js";
 import { attachFormData } from "./form-data.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
@@ -336,6 +337,32 @@ describe("smartSubmitGuard", () => {
     g.lapse(a);
     submit(form);
     expect(cb.mock.calls.flat()).toEqual(["blocked", "soft-stopped", "lapsed", "passed"]);
+  });
+
+  it("a refusal that pushes the first gap down brings it back into view, and only then", async () => {
+    const { form, a, b } = setup();
+    const g = smartSubmitGuard(form);
+    g.register(field(a, { block: true }));
+    let top = 600;
+    vi.spyOn(a, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, top, 300, 44));
+    const shown = vi.spyOn(a, "scrollIntoView").mockImplementation(() => {});
+    submit(form);
+    await tick();
+    expect(shown).not.toHaveBeenCalled();
+    // The page draws a summary above the field.
+    const off = g.subscribe(() => (top = 762));
+    submit(form);
+    await tick();
+    expect(shown).toHaveBeenCalledExactlyOnceWith({ block: "center" });
+    // A page that moves the focus itself keeps it.
+    off();
+    g.subscribe(() => {
+      top = 900;
+      b.focus();
+    });
+    submit(form);
+    await tick();
+    expect(shown).toHaveBeenCalledOnce();
   });
 
   it("gaps name the open fields and complete() reads a section", () => {

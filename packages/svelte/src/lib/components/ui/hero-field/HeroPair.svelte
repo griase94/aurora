@@ -161,6 +161,23 @@
 			[data-slot='hero-pair'] :global(.hero-pair-grid[data-figure-size] .money-field[data-size='hero'] .smart-input::placeholder) {
 				font-size: max(1rem, var(--hero-figure-size));
 			}
+			/* A half too narrow for a whole date at 16 px (a pair on a card at 320):
+			   the date is set smaller at rest, so its year is never cut, and a
+			   finger in it brings the 16 px back. */
+			@container (max-width: 8.4rem) {
+				[data-slot='hero-pair']
+					:global(
+						.hero-pair-grid[data-figure-size] [data-variant='hero'] .date-shell:not(:has(input:focus)) .smart-slot
+					),
+				[data-slot='hero-pair']
+					:global(
+						.hero-pair-grid[data-figure-size]
+							[data-hero-shell]:not(:has(input:focus))
+							input:not([type='hidden'], [data-slot='smart-input'])
+					) {
+					font-size: 0.875rem;
+				}
+			}
 		}
 	}
 </style>
