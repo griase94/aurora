@@ -92,6 +92,11 @@
 		["Focus", "focus-visible"],
 		["Pressed", "active"],
 	] as const;
+
+	/** The same items with a label that takes three lines in a rail. */
+	const RAIL_NAV = LONG_WORD_NAV.map((item) =>
+		item.id === "checks" ? { ...item, label: "Checks before the winter season" } : item,
+	);
 </script>
 
 <script lang="ts">
@@ -366,7 +371,7 @@
 			{#each ["count", "dot"] as const as badge (badge)}
 				<figure class="m-0 flex flex-col gap-1.5">
 					<div class="w-fit rounded-xl bg-(--au-surface-raised)" data-rail-badge={badge}>
-						<SideNav items={LONG_WORD_NAV} layout="rail" railBadge={badge} aria-label={labelOf(`rail-${badge}`)} url={pageOf(`rail-${badge}`, "/checks")} onclick={follow(`rail-${badge}`)} />
+						<SideNav items={RAIL_NAV} layout="rail" railBadge={badge} aria-label={labelOf(`rail-${badge}`)} url={pageOf(`rail-${badge}`, "/checks")} onclick={follow(`rail-${badge}`)} />
 					</div>
 					<figcaption class="text-meta text-ink-500"><code>railBadge="{badge}"</code></figcaption>
 				</figure>

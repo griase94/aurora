@@ -527,9 +527,6 @@ test("a rail label shows every line it needs, and the next item starts below it"
   await page.goto(storyUrl(LONG), { waitUntil: "load" });
   const rail = page.locator('[data-rail-badge="count"]');
   const label = rail.locator('[href="/checks"] [data-slot="side-nav-label"]');
-  await label
-    .locator("> span")
-    .evaluate((el) => (el.textContent = "Checks before the winter season"));
   const at = await label.evaluate((el) => ({
     lines:
       el.getBoundingClientRect().height /
@@ -541,6 +538,18 @@ test("a rail label shows every line it needs, and the next item starts below it"
   expect(at.hidden).toBeLessThanOrEqual(1);
   const next = await rail.locator('[href="/communications"]').boundingBox();
   expect(next!.y).toBeGreaterThanOrEqual(at.bottom);
+  // The taller item keeps the list's gap on both sides.
+  const gaps = await rail
+    .locator('[data-rail]:has(> [href="/checks"])')
+    .evaluate((el) => {
+      const own = el.getBoundingClientRect();
+      return {
+        above:
+          own.top - el.previousElementSibling!.getBoundingClientRect().bottom,
+        below: el.nextElementSibling!.getBoundingClientRect().top - own.bottom,
+      };
+    });
+  expect(gaps.below).toBeCloseTo(gaps.above, 0);
 });
 
 test("a soft hyphen is where a rail label breaks, and the link is named without it", async ({
