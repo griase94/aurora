@@ -20,7 +20,9 @@ other file is made from it.
 
 `gap new <slug> --kind <kind>` writes this file with every field of the kind, empty. Fill it;
 never add a field of your own (`gap check` refuses unknown fields, so a typo cannot hide a
-section).
+section). `--from <file.json>` takes `summary`, `private` and `public` from a file you wrote
+before, in the shape below, and says at once what is missing; delete that file afterwards, it
+holds the private half.
 
 ```jsonc
 {
@@ -44,6 +46,7 @@ section).
     "screen": "…", // which screen, in the app's own words
     "asked": "…", // what the person asked for
     "files": ["src/…"],
+    "learnings": [], // ids of the app's own notes this gap came from; may stay empty
     "workaround": { "what": "…", "where": "src/lib/…:12" },
     "shots": [
       {
@@ -121,6 +124,78 @@ because triage reads the options by those letters; `why` on every option, since 
 one a good designer could defend), `size` (`s`, `m`, `l`), `upgrade` (`{ breaking, notes }`: here
 `breaking` is `true` or `false`, not one of the words a `change` takes).
 
+Where each field stands, on an invented part. The other kinds use the same shapes:
+
+```json
+{
+  "public": {
+    "title": "SplitAmount: one amount shared between several people",
+    "component": "SplitAmount",
+    "useCase": "Someone who paid for a group divides the amount between its members. A few times a month, on a phone, right after the entry was saved.",
+    "tried": [
+      {
+        "component": "MoneyField",
+        "what": "One field per person",
+        "verdict": "lacks",
+        "why": "Nothing keeps the shares equal to the whole while one of them changes."
+      }
+    ],
+    "layer": "core",
+    "anatomy": [
+      {
+        "n": 1,
+        "name": "Row",
+        "role": "one person with their share",
+        "layout": "row",
+        "children": [
+          { "n": 2, "name": "Name", "role": "who pays the share" },
+          { "n": 3, "name": "Share", "role": "the amount, editable" }
+        ]
+      },
+      {
+        "n": 4,
+        "name": "Rest",
+        "role": "what is not shared out",
+        "optional": true
+      }
+    ],
+    "states": [{ "name": "Even", "shows": "Equal shares, no rest" }],
+    "api": {
+      "code": "<SplitAmount total={4800} bind:shares {people} />",
+      "props": [
+        {
+          "name": "total",
+          "type": "number",
+          "does": "The whole, in minor units"
+        }
+      ]
+    },
+    "accessibility": ["Each share is named by its person"],
+    "acceptance": ["A story shows a rest of one cent"],
+    "decisions": [
+      {
+        "question": "Who takes the odd cent?",
+        "options": [
+          {
+            "key": "a",
+            "what": "The first person",
+            "why": "Needs no question",
+            "recommended": true
+          },
+          {
+            "key": "b",
+            "what": "The person who paid",
+            "why": "Feels fair to the others"
+          }
+        ]
+      }
+    ],
+    "size": "m",
+    "upgrade": { "breaking": false, "notes": "" }
+  }
+}
+```
+
 ### change (something that exists should do more or differ)
 
 `breaking` (**required**: `no`, `default`, `name`, `unsure`), then `api` (for a component:
@@ -137,7 +212,8 @@ was expected, `tried` holds the steps (`what`) and the smallest snippet, `defect
 
 `componentState` (**required**: the story, state or variant where it shows), `decisions`
 (**required**: the alternatives, each one a good designer could defend, one recommended),
-`reach` (**required**: `preset`, `default`, `token`, `unsure`), `accessibility`.
+`reach` (**required**: `preset`, `default`, `token`, `unsure`; take `unsure` when none of the
+others is right), `accessibility`.
 
 ### skill (an Aurora skill misled an agent or lacked something)
 

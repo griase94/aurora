@@ -24,10 +24,10 @@ the screens it touches, and the pull request says all of it.
    ```sh
    pnpm exec aurora-skills notes <from> <to> > aurora-notes.md
    ```
-   It prints every release after `<from>` up to `<to>`, oldest first, and ends with the
-   lines to act on: `Codemods:` that are not `none`, `Visible in apps: fix | improvement`,
-   breaking notes, and `not stated` (the notes did not say: read that pull request's
-   Changelog yourself). Read every entry, not only that list. The command comes with the
+   It prints every release after `<from>` up to `<to>`, oldest first, and ends with what to act
+   on: one line per pull request that shows in an app, brings a codemod, breaks something or
+   left one of these open (`not stated`: read that pull request's Changelog yourself), and one
+   per upgrade note. Read every entry, not only that list. The command comes with the
    installed package from 0.24.0 on; an app on an older version reads each release with
    `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
    `notes` reads GitHub. Without access to it do not try again: skip this step and step 3,
@@ -49,11 +49,13 @@ the screens it touches, and the pull request says all of it.
    ```sh
    pnpm exec aurora-codemods --list
    pnpm exec aurora-codemods --rule <id> src            # dry run: names the files and the manual notes
-   pnpm exec aurora-codemods --rule <id> --write src    # then read the rewrite: git diff
+   pnpm exec aurora-codemods --rule <id> --write src    # on a clean tree; then git diff
    pnpm exec aurora-codemods --rule <id> --check src     # CI form: exit 0 now
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
-   and say in the pull request what you did. Read the diff of the rewrite, do not trust it.
+   and say in the pull request what you did. A site that is right as it stands keeps its note:
+   every later run prints it again, it never fails `--check`, and the pull request is where
+   it is answered. Read the diff of the rewrite, do not trust it.
    Then dry-run every rule that `--list` prints and the notes of the range did not name: a
    release whose notes say `Codemods: not stated` can still ship its rule, and a rule with
    nothing to do in the app says so in a second.

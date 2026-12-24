@@ -99,12 +99,15 @@ const BUILD_MARKERS = [
 const USAGE = `Usage: aurora-skills gap <command>   (from the app's root)
 
   new <slug> --kind request|change|defect|refinement|skill [--lang <code>] [--repo <owner>/<name>]
-                        start a record in .aurora/gaps/<slug>/
+      [--from <file.json>]
+                        start a record in .aurora/gaps/<slug>/; --from fills it with the
+                        summary, private and public parts of a file and says what is missing
   terms [--seed] [--write]
                         count the private terms; propose some; add them to the file
   check <slug>          check the record and the draft, and write issue.md
   read <slug> "<sentence>"
-                        after reading issue.md as a stranger: what they could tell from it
+                        after reading issue.md as a stranger: what they could tell from it,
+                        in at most ${READ_LENGTH} characters
   present <slug> [--hosted] [--out <dir>]
                         build the page for the person; --hosted leaves the app's context out
                         and refuses while the privacy check finds anything
@@ -207,7 +210,7 @@ export const OPTIONS = {
   },
   reach: {
     preset: "A new preset or prop; the default stays",
-    default: "The default changes; the old look stays selectable",
+    default: "The default changes",
     token: "A token changes for every component that uses it",
     unsure: "Not sure",
   },
@@ -620,6 +623,7 @@ const recordShape = (/** @type {string} */ kind) =>
       screen: "string",
       asked: "string",
       files: list("string"),
+      learnings: list("string"),
       workaround: object({ what: "string", where: "string" }),
       shots: list(
         object({
@@ -808,29 +812,62 @@ function headingProblems(/** @type {any} */ record) {
     });
 }
 
-/** The fields the page shows at a glance, held to references/record.md. */
+/** The fields the page shows at a glance and their most characters; also in
+ * references/record.md. */
+const LIMITS = {
+  "summary.title": 80,
+  "summary.oneLine": 220,
+  strangerRead: READ_LENGTH,
+  "public.title": 90,
+  "public.tried[].why": 240,
+  "public.states[].shows": 160,
+  "public.decisions[].options[].what": 120,
+};
+
+/** The limits a kind's record has to keep, in one line. */
+const limitsOf = (/** @type {string} */ kind) =>
+  Object.entries(LIMITS)
+    .filter(([name]) => {
+      const field = /^public\.(\w+)/.exec(name)?.[1];
+      return !field || Object.hasOwn(KINDS[kind].fields, field);
+    })
+    .map(([name, max]) => `${name} ${max}`)
+    .join(", ");
+
 function lengthProblems(/** @type {any} */ record) {
   const p = record.public;
-  /** @type {[string, string, number][]} */
+  /** @type {[string, string, keyof typeof LIMITS][]} */
   const limits = [
-    ["summary.title", record.summary.title, 80],
-    ["summary.oneLine", record.summary.oneLine, 220],
-    ["strangerRead", record.strangerRead, READ_LENGTH],
-    ["public.title", p.title, 90],
+    ["summary.title", record.summary.title, "summary.title"],
+    ["summary.oneLine", record.summary.oneLine, "summary.oneLine"],
+    ["strangerRead", record.strangerRead, "strangerRead"],
+    ["public.title", p.title, "public.title"],
   ];
   p.tried.forEach((/** @type {any} */ t, /** @type {number} */ i) =>
-    limits.push([`public.tried[${i}].why`, t.why, 240]),
+    limits.push([`public.tried[${i}].why`, t.why, "public.tried[].why"]),
   );
   (p.states ?? []).forEach((/** @type {any} */ s, /** @type {number} */ i) =>
-    limits.push([`public.states[${i}].shows`, s.shows, 160]),
+    limits.push([
+      `public.states[${i}].shows`,
+      s.shows,
+      "public.states[].shows",
+    ]),
   );
   (p.decisions ?? []).forEach((/** @type {any} */ d, /** @type {number} */ i) =>
     d.options.forEach((/** @type {any} */ o, /** @type {number} */ j) =>
-      limits.push([`public.decisions[${i}].options[${j}].what`, o.what, 120]),
+      limits.push([
+        `public.decisions[${i}].options[${j}].what`,
+        o.what,
+        "public.decisions[].options[].what",
+      ]),
     ),
   );
   return limits
-    .map(([name, value, max]) => ({ name, max, length: [...value].length }))
+    .map(([name, value, of]) => ({
+      name,
+      max: LIMITS[of],
+      length: [...value].length,
+    }))
     .filter((l) => l.length > l.max)
     .map((l) => `${l.name}: ${l.length} characters, at most ${l.max}`);
 }
@@ -1756,7 +1793,33 @@ function clearPage(/** @type {string} */ out) {
 
 /** @typedef {{ cwd: string, io: Io, args: string[], options: Record<string, any> }} Call */
 
-function newGap(/** @type {Call} */ { cwd, args, options }) {
+/** The parts of a record a file may bring along; the rest is the commands' own. */
+const GIVEN = ["summary", "private", "public"];
+
+/** What `gap new --from` puts into the record of that kind. */
+function readGiven(/** @type {string} */ file, /** @type {string} */ kind) {
+  if (!existsSync(file) || !statSync(file).isFile())
+    throw new Stop(`no file ${file}`);
+  /** @type {any} */
+  let given;
+  try {
+    given = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Stop(`${file}: ${/** @type {Error} */ (e).message}`);
+  }
+  if (!given || typeof given !== "object" || Array.isArray(given))
+    throw new Stop(`${file} is not a JSON object`);
+  const own = Object.keys(given).filter((k) => !GIVEN.includes(k));
+  if (own.length)
+    throw new Stop(
+      `${file}: a file brings ${GIVEN.join(", ")}, and nothing else (${own.join(", ")})`,
+    );
+  const problems = shapeProblems(given, recordShape(kind));
+  if (problems.length) throw new Stop(`${file}: ${problems.join("; ")}`);
+  return given;
+}
+
+function newGap(/** @type {Call} */ { cwd, io, args, options }) {
   const slug = requireSlug(args[0]);
   const { kind = "", lang = "en" } = options;
   if (!Object.hasOwn(KINDS, kind))
@@ -1771,30 +1834,61 @@ function newGap(/** @type {Call} */ { cwd, args, options }) {
   if (!REPO.test(repo)) throw new Stop(`${repo} is not <owner>/<name>`);
   const dir = folderOf(cwd, slug);
   if (existsSync(dir)) throw new Stop(`${slug} exists already`);
+  if (options.from === "") throw new Stop("--from names no file");
+  const given = options.from ? readGiven(resolve(cwd, options.from), kind) : {};
   ensureHome(cwd);
   mkdirSync(dir, { recursive: true });
   const version = String(pkg?.version ?? "");
-  writeRecord(dir, emptyRecord(slug, kind, { lang, repo, version }));
+  const record = {
+    ...emptyRecord(slug, kind, { lang, repo, version }),
+    ...given,
+  };
+  writeRecord(dir, complete(record, recordShape(kind)));
+  if (options.from) {
+    const { problems, scrub: found } = evaluate(cwd, slug, io);
+    for (const p of [...problems, ...failures(found?.results ?? [])])
+      console.log(`${slug}: ${p}`);
+  }
   console.log(
     `Fill ${relative(cwd, join(dir, "gap.json"))}, then run gap check ${slug}`,
   );
+  console.log(
+    `Not to be left empty: ${KINDS[kind].required.map((f) => `public.${f}`).join(", ")}`,
+  );
+  console.log(`At most this many characters: ${limitsOf(kind)}`);
   return 0;
 }
 
 const SEED_NOTE =
   "# proposed by gap terms --seed: remove the ones that are ordinary words";
 
-/** Words that name this app: its package, repository, routes and title. */
+/** The words Aurora's own catalogue uses: ordinary ones, public already. */
+function catalogueWords(/** @type {string} */ cwd) {
+  const file = join(cwd, PACKAGE, "catalog.json");
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  return new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u));
+}
+
+/**
+ * Words that name this app: its package, repository, routes and title. A route
+ * called like a word of the catalogue (`settings`) names nobody as a rule: it
+ * is left out, and said, since only a person knows.
+ */
 function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
   const { name, bare, origin } = appNames(cwd, io);
+  // The library's own name stands in every draft.
+  const pkg = readJson(join(cwd, PACKAGE, "package.json"));
+  const library = repoOf(pkg?.repository?.url ?? pkg?.repository).toLowerCase();
   const html = join(cwd, "src", "app.html");
   const title = /<title>([^<]*)<\/title>/i.exec(
     existsSync(html) ? readFileSync(html, "utf8") : "",
   )?.[1];
-  const segments = appRoutes(cwd)
+  const ordinary = catalogueWords(cwd);
+  const routes = appRoutes(cwd)
     .flat()
     .filter((s) => !s.includes("[") && s.length >= 4)
     .sort();
+  const isOrdinary = (/** @type {string} */ s) => ordinary.has(s.toLowerCase());
   /** @type {Map<string, string>} */
   const out = new Map();
   for (const t of [
@@ -1803,10 +1897,20 @@ function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
     origin.split("/")[1] ?? "",
     origin,
     title && !title.includes("%") ? title.replace(/\s+/g, " ").trim() : "",
-    ...segments,
+    ...routes.filter((s) => !isOrdinary(s)),
   ])
     if (t && !out.has(t.toLowerCase())) out.set(t.toLowerCase(), t);
-  return [...out.values()];
+  const own = [library, library.split("/")[1] ?? ""];
+  for (const t of own) out.delete(t);
+  return {
+    terms: [...out.values()],
+    leftOut: [...new Set(routes)].filter(
+      (s) =>
+        isOrdinary(s) &&
+        !out.has(s.toLowerCase()) &&
+        !own.includes(s.toLowerCase()),
+    ),
+  };
 }
 
 function terms(/** @type {Call} */ { cwd, io, options }) {
@@ -1820,12 +1924,18 @@ function terms(/** @type {Call} */ { cwd, io, options }) {
     return 0;
   }
   const known = new Set(have.map((t) => t.toLowerCase()));
-  const fresh = proposedTerms(cwd, io).filter((t) => {
+  const proposed = proposedTerms(cwd, io);
+  const fresh = proposed.terms.filter((t) => {
     if ([...t].length >= 3) return !known.has(t.toLowerCase());
     console.log(`warning: "${t}" is shorter than 3 characters and is skipped`);
     return false;
   });
   for (const t of fresh) console.log(t);
+  const leftOut = proposed.leftOut.filter((t) => !known.has(t.toLowerCase()));
+  if (leftOut.length)
+    console.log(
+      `# left out, since Aurora's own catalogue uses the word: ${leftOut.join(", ")}. Add one to ${TERMS} if it names you`,
+    );
   if (!options.write) return 0;
   ensureHome(cwd);
   const file = join(cwd, TERMS);
@@ -2647,7 +2757,7 @@ const COMMANDS = {
   new: {
     run: newGap,
     args: 1,
-    options: { kind: TEXT, lang: TEXT, repo: TEXT },
+    options: { kind: TEXT, lang: TEXT, repo: TEXT, from: TEXT },
   },
   terms: { run: terms, args: 0, options: { seed: FLAG, write: FLAG } },
   check: { run: check, args: 1 },
@@ -2708,4 +2818,6 @@ export async function main(argv, cwd = process.cwd(), io = {}) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  main(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });
