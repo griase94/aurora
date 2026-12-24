@@ -3,10 +3,11 @@
  * names it, while the default glyph stays a named icon tile.
  */
 import { render, screen, cleanup, fireEvent } from "@testing-library/svelte";
-import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from "vitest";
 import { flushSync } from "svelte";
 import SortButton from "./SortButton.svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
+import { memoryRouter } from "../_shared/aurora-router.js";
 import { deFallback } from "../../../locales/de/index.js";
 
 // These tests pin the German copy of the reference configuration.
@@ -99,5 +100,28 @@ describe("SortButton", () => {
     flushSync();
     expect(history.length, "the open is a history entry").toBe(before + 1);
     expect(document.querySelector('[data-testid="sort-sheet"]')).not.toBeNull();
+  });
+
+  it.each(["an option", "Escape"])("bar: without an entry %s clears its own flag only, and never goes Back", async (way) => {
+    const router = memoryRouter();
+    // A dialog around the list has its key in the same state.
+    router.replaceState("", { edit: true });
+    setAuroraFallback({ ...deFallback, router });
+    const back = vi.spyOn(history, "back").mockImplementation(() => {});
+    const onValueChange = vi.fn();
+    render(SortButton, {
+      props: { options, value: "submittedAt", placement: "bar", testId: "s", "aria-label": "Auslagen sortieren", onValueChange },
+    });
+    await fireEvent.click(screen.getByTestId("list-head-sort"));
+    flushSync();
+    expect(router.state).toEqual({ edit: true, listHeadSort: true });
+    if (way === "Escape") await fireEvent.keyDown(document.body, { key: "Escape" });
+    else await fireEvent.click(await screen.findByTestId("sort-option-betragCents-sheet"));
+    await vi.waitFor(() => expect(router.state["listHeadSort"]).toBeUndefined());
+    expect(router.state["edit"]).toBe(true);
+    expect(back).not.toHaveBeenCalled();
+    if (way === "an option") await vi.waitFor(() => expect(onValueChange).toHaveBeenCalledWith("betragCents"));
+    back.mockRestore();
+    setAuroraFallback(deFallback);
   });
 });

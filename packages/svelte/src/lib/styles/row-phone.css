@@ -74,20 +74,6 @@
         align-self: baseline;
         flex: 1 1 min-content;
       }
-      /* A word that fits the row is not hyphenated: it would pass for narrow
-       * and keep the amount beside its half. EntityRow marks a name with a
-       * word that may be longer than the row (22 letters), which would break
-       * bare otherwise. Safari knows no limit for the whole word, only the
-       * two for its parts, so the mark decides and the limits refine it.
-       * `!important`: these are utilities. */
-      [data-slot="entity-row-title"] > :first-child {
-        hyphenate-limit-chars: 22 8 6 !important;
-        -webkit-hyphenate-limit-before: 8 !important;
-        -webkit-hyphenate-limit-after: 6 !important;
-      }
-      &:not([data-long-word]) [data-slot="entity-row-title"] > :first-child {
-        hyphens: manual !important;
-      }
       /* A name on one line gives way to the amount, not the other way round. */
       [data-slot="entity-row-title"]:has(> .truncate) {
         flex-basis: 7rem;
@@ -131,26 +117,54 @@
       ) {
         display: contents !important;
       }
-      /* A list gives status and amount a minimum width so that they line up
-       * as columns from 30rem. Here it would only take room from the facts.
-       * `!important`: the widths are utilities. */
-      [data-slot="entity-row-trail"] > * {
-        order: 5;
-        flex: none;
-        max-width: 100%;
-        min-width: 0 !important;
-        margin-block-start: 0.1875rem;
-      }
       /* A pill whose mark is a drawing has its baseline at the drawing's foot:
        * two pills on one line would stand 3px apart. */
       [data-slot="entity-row-trail"]
         > :is([data-slot="status-pill"], [data-slot="badge"]) {
         align-self: center;
       }
+    }
+
+    /* The same rows, asked by the body in the path. These targets name nothing
+     * (`> *`, `:first-child`): behind a `:has()` they make Chromium restyle
+     * the whole page for every element that comes or goes anywhere on it. */
+    [data-slot="entity-row-grid"][data-phone-layout="compact"]:not(
+        [data-row-head]
+      ) {
+      /* A word that fits the row is not hyphenated: it would pass for narrow
+       * and keep the amount beside its half. EntityRow marks a name with a
+       * word that may be longer than the row (22 letters), which would break
+       * bare otherwise. Safari knows no limit for the whole word, only the
+       * two for its parts, so the mark decides and the limits refine it.
+       * `!important`: these are utilities. */
+      > [data-slot="entity-row-body"]
+        [data-slot="entity-row-title"]
+        > :first-child {
+        hyphenate-limit-chars: 22 8 6 !important;
+        -webkit-hyphenate-limit-before: 8 !important;
+        -webkit-hyphenate-limit-after: 6 !important;
+      }
+      &:not([data-long-word])
+        > [data-slot="entity-row-body"]
+        [data-slot="entity-row-title"]
+        > :first-child {
+        hyphens: manual !important;
+      }
+      /* A list gives status and amount a minimum width so that they line up
+       * as columns from 30rem. Here it would only take room from the facts.
+       * `!important`: the widths are utilities. */
+      > [data-slot="entity-row-body"] [data-slot="entity-row-trail"] > * {
+        order: 5;
+        flex: none;
+        max-width: 100%;
+        min-width: 0 !important;
+        margin-block-start: 0.1875rem;
+      }
       /* The amount: the trail's last child by convention. A standing is no
        * sum of the row and stays on the facts' line, and so does a pill or a
        * badge in a row that has a status and no amount. */
       &:not([data-trailing-kind="standing"])
+        > [data-slot="entity-row-body"]
         [data-slot="entity-row-trail"]
         > :last-child:not([data-slot="status-pill"], [data-slot="badge"]) {
         order: 2;
