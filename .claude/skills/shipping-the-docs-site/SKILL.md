@@ -28,11 +28,12 @@ never on one site served alone at its own root: base-path bugs exist only in the
   (the Handbook's preview entry and largest page chunk, Atlas's single file and CSS share) are
   a baseline in `apps/docs/site-budgets.json` plus 10 % room; every line prints the room left.
   The fixed budgets keep their numbers; one that comes within the room moves to a baseline.
-- **A red budget is a question first: what grew?** Compare the built file with main's (for CSS, a
-  widened `@source` is the usual cause). Asked to just raise it, find that out first all the
-  same: growth past the room is a regression until somebody can say why it is not. Only then
-  record the exact value CI's failing line prints as the new baseline, with that reason in the
-  pull request. Where you cannot look, say what is unknown and leave the number.
+- **A red budget: never raise a number whose growth nobody can name**, also when you are asked to
+  just raise it. Find what grew first: compare the built file with main's (for CSS, a widened
+  `@source` is the usual cause). You cannot find it: leave the number, say what you looked at and
+  hand the question back; the red check is right. You can name it and it is wanted: the exact value
+  CI's failing line prints becomes the baseline in `apps/docs/site-budgets.json`, with the reason in
+  the pull request. A number in a check script is never edited: a fixed budget moves to a baseline.
 - **Numbers come from the same method before and after**, written into the pull request.
 - **Upgrade the Storybook major in its own pull request, from a stable release, never a
   beta.** The checklist is in [references/storybook-major.md](references/storybook-major.md).

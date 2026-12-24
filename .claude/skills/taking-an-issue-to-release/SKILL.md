@@ -108,8 +108,8 @@ and every component `node scripts/ci/look-check.mjs` names, gets an upgrade note
 `apps/docs/kit-entry-budgets/`. `release` holds the labels and the deprecation form. A fix that
 changes what an existing call does is breaking, whatever its size: label it so, with the way out.
 
-**Proof:** the Changelog reads as an instruction without the diff beside it; `Visible in apps:`
-and `Codemods:` are filled.
+**Proof:** `node scripts/ci/look-check.mjs` exits 0; `Visible in apps:` and `Codemods:` are filled,
+and the Changelog reads as an instruction without the diff beside it.
 
 ## 8. The pull request
 
