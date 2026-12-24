@@ -134,9 +134,8 @@ very wide window (3440 px), Light and Dark. Without a browser in reach, the scre
 done: hand back the list below as "not verified", never as passed.
 
 - no horizontal scroll at 320 px; long names wrap or truncate with the whole value available;
-- in the very wide window the extra room does what the screen decided (a content width,
-  columns, a pane beside the content): no line of text across the window, nothing stranded
-  in a corner;
+- in the very wide window the extra room does what the screen decided (a content width, columns,
+  a pane beside the content): no line of text across the window, nothing stranded in a corner;
 - scroll every pinned bar and sticky head to the end and back: opaque, flush, nothing visible
   beneath or beside it, no jump at the end, the focused field never hidden under it;
 - every control reachable and operable with the keyboard alone, focus visible, Esc closes
@@ -153,6 +152,7 @@ hand-back that nobody else looked.
 
 ## Sources
 
+- How Aurora looks and who decides what: `node_modules/@aurora/svelte/DESIGN.md`.
 - The API charter, `node_modules/@aurora/svelte/CHARTER.md`: rule ids C-RTL-1 (direction),
   C-RESP-1 (container queries), C-FORM-1 (forms), C-MSG-1 and C-I18N-1 (words, locale),
   C-DENSITY-1 (control heights), C-MOTION-1 (durations), R-PINNED-1 (pinned regions).
