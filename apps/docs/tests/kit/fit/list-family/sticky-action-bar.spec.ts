@@ -5,6 +5,7 @@
  * and the side column.
  */
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { storyUrl } from "../../_helpers/story-url";
 import { folderCases } from "./register";
 import { stickyActionBar } from "./sticky-action-bar";
@@ -244,6 +245,61 @@ test.describe("in an app shell", () => {
     expect(s.covered, "links under the bar").toEqual([]);
     expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
   });
+
+  for (const width of [390, 1440, 3440])
+    for (const theme of ["Light", "Dark"] as const)
+      test(`${width}, ${theme}: nothing of the page shows round the bar or under it`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: width < 640 ? 844 : 900 });
+        const story = "components-page-frames-stickyactionbar--in-app-shell";
+        await page.goto(`${storyUrl(story, theme)}&args=desktop:inset`);
+        await page.locator('[data-slot="app-shell"][data-measured]').waitFor();
+        // A page that fills its whole box and goes on under the bar.
+        const main = page.locator('[data-slot="app-shell-main"]');
+        await main.evaluate((el: HTMLElement) => {
+          const block = document.createElement("div");
+          block.dataset["testid"] = "beneath";
+          block.style.cssText =
+            "position: absolute; inset: 0 0 auto; height: 3000px";
+          el.style.position = "relative";
+          el.append(block);
+          window.scrollTo(0, 200);
+        });
+        const paint = (fill: string) =>
+          page
+            .getByTestId("beneath")
+            .evaluate((el, value) => (el.style.background = value), fill);
+        const { x } = (await main.boundingBox())!;
+        const bar = (await page
+          .locator('[data-slot="sticky-action-bar"]')
+          .boundingBox())!;
+        const top = Math.ceil(bar.y);
+        const { height } = page.viewportSize()!;
+        /** The largest difference of one channel between a white and a black page. */
+        const shows = async (y: number, to: number) => {
+          const shot = async (fill: string) => {
+            await paint(fill);
+            const png = await page.screenshot({
+              clip: { x, y, width: width - x, height: to - y },
+              animations: "disabled",
+            });
+            return sharp(png).removeAlpha().raw().toBuffer();
+          };
+          const [white, black] = [await shot("#fff"), await shot("#000")];
+          let worst = 0;
+          for (const [i, value] of white.entries())
+            worst = Math.max(worst, Math.abs(value - black[i]!));
+          return worst;
+        };
+        expect(await shows(top - 80, top - 40), "above it the page shows").toBe(
+          255,
+        );
+        expect(
+          await shows(top, height),
+          "from the bar's upper edge to the window's end",
+        ).toBeLessThanOrEqual(1);
+      });
 
   // Narrower than the page's cap, so the column ends where the page ends.
   test("1100 with the links in the top bar: no room for a sidebar", async ({
