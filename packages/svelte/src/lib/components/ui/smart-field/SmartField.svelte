@@ -1899,6 +1899,9 @@
 	// Server-render the value attribute only; the client never writes it
 	// (the AusIdField rule: a hydrating browser would reset what was typed).
 	const ssrValue = BROWSER ? {} : { value: seed.display };
+	// A completion is an offer, so a read-only field has none; the unit after a
+	// value belongs to it and stays („12,50 €").
+	const ghostShown = $derived(!!ghost && !composing && (!readonly || (ghostInFit && raw !== '')));
 	const ringC = 2 * Math.PI * 7.5;
 	// What the ring and the edge show: the honest progress, else the field's own
 	// `chargeOf` (a field with no countable progress, e.g. an amount, still
@@ -2050,7 +2053,7 @@
 		/>
 		{#if mounted}
 			<span class="smart-overlay" aria-hidden="true" bind:this={overlay}
-				><span class="smart-sizer">{disp.text}</span>{#if ghost && !composing && !readonly}<span
+				><span class="smart-sizer">{disp.text}</span>{#if ghostShown}<span
 						class="smart-ghost"
 						data-slot="smart-ghost"
 						data-kind={ghostKind}>{ghost}</span

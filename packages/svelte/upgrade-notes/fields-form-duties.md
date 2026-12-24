@@ -14,6 +14,7 @@
   nothing is announced.
 - `Fieldset.Root required` is said after the legend ("required", key `required` of the `field` family). Nothing is drawn.
 - A gap name of `FormGateLine` that is longer than its line wraps.
+- A read-only `MoneyField` in a locale that writes the currency after the figure shows it ("12,50 €"); it showed "12,50".
 - An `IbanField`, a `DateField size="pair"` and a horizontal `Field` keep a width in a parent as wide as its content.
 - Check: a form that is submitted with `use:enhance` and stays open, once after a successful submit.
 
@@ -28,8 +29,7 @@
         "fieldset",
         "gate-line",
         "hero-field",
-        "postcode-city",
-        "smart-field"
+        "postcode-city"
       ],
       "look": "same",
       "why": "They post, announce and go back with their form; a long gap name wraps where it ran out of its line."
@@ -42,6 +42,17 @@
       "keep": {
         "none": "defect",
         "why": "The value could not be read."
+      },
+      "design": ["fields"]
+    },
+    {
+      "components": ["smart-field"],
+      "look": "changed",
+      "was": "A read-only MoneyField drew no currency where the locale writes it after the figure.",
+      "now": "It stands after the figure, as in an editable one.",
+      "keep": {
+        "none": "defect",
+        "why": "An amount without its currency is not an amount."
       },
       "design": ["fields"]
     }
