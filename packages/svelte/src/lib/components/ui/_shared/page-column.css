@@ -6,6 +6,9 @@
    app's own frame may carry data-page-shell too; it keeps its own names).
    Both sit in a size container named `page-frame` (the PageShell root and the
    shell's column), so one query answers for both.
+   The shell's parts are named (its bar and its main), not `> *`: behind a
+   :has() a target without a name makes Chromium restyle the whole column for
+   every element that comes or goes in the page.
 
    Hooks, set on :root by an app:
      --au-page-width-form (40rem)   --au-page-width-list (75rem)
@@ -21,7 +24,7 @@
 @layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
 
 @layer aurora.components {
-  :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > *) {
+  :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
     --_page-cap: var(--au-page-width-list, 75rem);
     --_page-nav: 0rem;
     --_page-aside: 0rem;
@@ -29,44 +32,44 @@
     --au-page-max: calc(var(--_page-cap) + var(--_page-nav) + var(--_page-aside));
   }
 
-  :is([data-page-shell][data-width="form"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="form"]) > *) {
+  :is([data-page-shell][data-width="form"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="form"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
     --_page-cap: var(--au-page-width-form, 40rem);
   }
 
-  :is([data-page-shell][data-width="wide"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="wide"]) > *) {
+  :is([data-page-shell][data-width="wide"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="wide"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
     --_page-cap: var(--au-page-width-wide, 105rem);
   }
 
-  :is([data-page-shell][data-width="full"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="full"]) > *) {
+  :is([data-page-shell][data-width="full"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="full"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
     --_page-cap: var(--au-page-width-full, 150rem);
   }
 
   /* The shell's parts learn a custom width after hydration; until then they
      follow the list cap. */
-  :is([data-page-shell][data-width="custom"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="custom"]) > *) {
+  :is([data-page-shell][data-width="custom"] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="custom"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
     --_page-cap: var(--au-page-width-custom, var(--au-page-width-list, 75rem));
   }
 
   @container page-frame (min-width: 40rem) {
-    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > *) {
+    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
       --au-page-pad: 1.5rem;
     }
   }
 
   @container page-frame (min-width: 56rem) {
-    :is([data-page-shell][data-nav] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-nav]) > *) {
+    :is([data-page-shell][data-nav] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-nav]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
       --_page-nav: calc(var(--au-page-nav-width, 14rem) + 2rem);
     }
   }
 
   @container page-frame (min-width: 64rem) {
-    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > *) {
+    :is([data-page-shell] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
       --au-page-pad: 2rem;
     }
   }
 
   @container page-frame (min-width: 72rem) {
-    :is([data-page-shell][data-aside] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-aside]) > *) {
+    :is([data-page-shell][data-aside] > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-aside]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
       --_page-aside: calc(var(--au-page-aside-width, 20rem) + 2rem);
     }
   }
@@ -74,7 +77,7 @@
   /* A list that docks its rail (ListHead) needs the wide cap. ListHead docks by
      the window's width (its `rail:` breakpoint), so this asks the window too. */
   @media (min-width: 140rem) {
-    :is([data-page-shell][data-width="list"]:has([data-list-rail]) > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="list"] [data-list-rail]) > *) {
+    :is([data-page-shell][data-width="list"]:has([data-list-rail]) > [data-slot="page-shell-column"], [data-slot="app-shell-column"]:has([data-slot="page-shell"][data-width="list"] [data-list-rail]) > :where([data-slot="app-shell-topbar"], [data-slot="app-shell-main"])) {
       --_page-cap: var(--au-page-width-wide, 105rem);
     }
   }

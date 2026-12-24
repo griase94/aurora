@@ -93,7 +93,8 @@ export function wideHasTargets(css) {
   for (const [, prelude] of text.matchAll(/(?:^|[{};])([^{};]+)(?=\{)/g)) {
     if (!prelude.includes(":has(") || prelude.trim().startsWith("@")) continue;
     for (const selector of split(prelude, (c) => c === ","))
-      if (isWide(selector)) wide.add(selector);
+      // What a quoted value says is no question: [title=":has(…)"].
+      if (isWide(selector.replace(/"[^"]*"|'[^']*'/g, '""'))) wide.add(selector);
   }
   return [...wide];
 }
