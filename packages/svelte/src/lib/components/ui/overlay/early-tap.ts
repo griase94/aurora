@@ -11,19 +11,29 @@
  * next click, wherever it lands, is taken for this one.
  *
  * This listens from the opening on and hands the click over where bits-ui has
- * not handed over the press.
+ * not handed over the press. A press from before the surface was there counts
+ * for nothing: a page that was at work delivers it late, and it never meant
+ * the surface.
  */
 
 import { pressPath } from "./hide-outside.js";
 
 type Layer = [layer: { opts: { ref: { current: HTMLElement | null } } }, behavior: { current: string }];
 
+const listed = () => [...((globalThis as { bitsDismissableLayers?: Iterable<Layer> }).bitsDismissableLayers ?? [])];
+
+/** The open surfaces that listen here, in the order they opened. */
+const held: HTMLElement[] = [];
+
+/** The surface that has only just opened: bits-ui does not know it yet, and it stands above all that it knows. */
+function newest(): HTMLElement | undefined {
+  const known = listed().map(([layer]) => layer.opts.ref.current);
+  return held.findLast((node) => !known.includes(node));
+}
+
 /** Whether a press outside is `node`'s to answer: by bits-ui's own list of what is open. */
 function answers(node: HTMLElement): boolean {
-  const { bitsDismissableLayers } = globalThis as { bitsDismissableLayers?: Iterable<Layer> };
-  const layers = [...(bitsDismissableLayers ?? [])];
-  // Not in the list yet: `node` has only just opened, above all the others.
-  if (!layers.some(([layer]) => layer.opts.ref.current === node)) return true;
+  const layers = listed();
   const top = layers.findLast(([, { current }]) => current === "close" || current === "ignore") ?? layers[0];
   return top?.[0].opts.ref.current === node && /close$/.test(top[1].current);
 }
@@ -50,52 +60,60 @@ export interface EarlyTap {
   /** Listen while the surface `node` is open; returns the release. */
   hold(node: HTMLElement): () => void;
   /**
-   * A press is being handed over. True for one that has had its answer: the
-   * click of a short mouse press comes before bits-ui's timer for it.
+   * A press is being handed over, here or by bits-ui. True for one to refuse:
+   * it has had its answer, was made before the surface was there, or belongs
+   * to one above that bits-ui does not know yet.
    */
   heard(): boolean;
 }
 
-/** One per surface. `press` gets the click bits-ui came too late for. */
+/** One per surface. `press` gets the click of a press bits-ui did not hear. */
 export function createEarlyTap(press: (click: PointerEvent) => void): EarlyTap {
-  /** A press began beside the surface, and its click is still to come. */
-  let due = false;
-  /** This one's click has been handed over here. */
-  let answered = false;
+  /** What a press beside the surface came down on, while its click is still to come. */
+  let due: Node | null = null;
+  /** The latest press is over for this surface: see `heard`. */
+  let over = false;
   return {
     heard() {
-      due = false;
-      return answered;
+      const was = over;
+      over = true;
+      due = null;
+      return was;
     },
     hold(node) {
+      const since = performance.now();
       let mine = false;
-      answered = false;
+      over = false;
+      held.push(node);
       // As it begins: the press itself may open or close a layer.
-      const begin = () => {
-        due = answered = false;
-        mine = answers(node);
+      const begin = (e: PointerEvent) => {
+        due = null;
+        const young = newest();
+        over = (e.isTrusted && e.timeStamp < since) || (!!young && young !== node);
+        mine = !over && (young === node || answers(node));
       };
       // On the way back up, as bits-ui: a press that something kept to itself is not one beside.
       const down = (e: PointerEvent) => {
-        due = mine && e.button === 0 && beside(node, e);
+        due = mine && e.button === 0 && beside(node, e) ? (e.target as Node) : null;
       };
       const gone = () => {
-        due = false;
+        due = null;
       };
       // Last in line, after the listener bits-ui may have added in time.
       const click = (e: MouseEvent) => {
         if (!due || e.detail === 0) return;
-        due = false;
-        if (!beside(node, e)) return;
-        press(e as PointerEvent);
-        answered = true;
+        // As bits-ui: what the press itself took off the page is not beside.
+        const there = due.isConnected;
+        due = null;
+        if (there && beside(node, e)) press(e as PointerEvent);
       };
       document.addEventListener("pointerdown", begin, true);
       document.addEventListener("pointerdown", down);
       document.addEventListener("pointercancel", gone, true);
       window.addEventListener("click", click);
       return () => {
-        due = false;
+        due = null;
+        held.splice(held.lastIndexOf(node), 1);
         document.removeEventListener("pointerdown", begin, true);
         document.removeEventListener("pointerdown", down);
         document.removeEventListener("pointercancel", gone, true);
