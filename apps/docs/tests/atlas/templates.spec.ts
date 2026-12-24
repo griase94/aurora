@@ -404,16 +404,14 @@ test("the receipt can be read on the page, beside the facts where there is room"
     return {
       receipt: (await receipt.boundingBox())!,
       facts: (await facts.boundingBox())!,
-      // The page scrolls inside the frame, which ends before the window does.
-      page: (await page.locator('[data-slot="app-shell-main"]').boundingBox())!,
     };
   };
+  // The app frame's sheet ends 12 px before the window, which is 844 px high; what lies under that edge is not seen.
+  const seen = 844 - 12;
   const wide = await place(1440);
   expect(wide.receipt.x).toBeGreaterThan(wide.facts.x + wide.facts.width);
   // On the first screen, down to its last line.
-  expect(wide.receipt.y + wide.receipt.height).toBeLessThan(
-    wide.page.y + wide.page.height,
-  );
+  expect(wide.receipt.y + wide.receipt.height).toBeLessThan(seen);
   const phone = await place(390);
   expect(phone.receipt.y).toBeGreaterThan(phone.facts.y + phone.facts.height);
   // Whole: neither cut nor squeezed out of its shape.
@@ -424,9 +422,7 @@ test("the receipt can be read on the page, beside the facts where there is room"
   const desk = await place(1280);
   expect(desk.receipt.y).toBeGreaterThan(desk.facts.y + desk.facts.height);
   expect(desk.receipt.height).toBeLessThanOrEqual(352);
-  expect(desk.receipt.y + desk.receipt.height * 0.76).toBeLessThan(
-    desk.page.y + desk.page.height,
-  );
+  expect(desk.receipt.y + desk.receipt.height * 0.76).toBeLessThan(seen);
 });
 
 test("a refused return says so inside its dialog and keeps the note", async ({
@@ -457,6 +453,102 @@ test("a claim that did not load can be tried again", async ({ page }) => {
   await expect(
     record.getByRole("heading", { level: 1, name: /Paint and brushes/ }),
   ).toBeVisible();
+});
+
+/**
+ * The overview at a width: where each block's heading starts and where its
+ * last part ends, read in one go. The section itself is stretched by the grid,
+ * so its own box says nothing about a hole.
+ */
+async function overviewBlocks(page: Page, state: string, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/frame.html#frame=/t/overview?state=${state}&lang=en`);
+  // A change of the address after the hash does not load the page again: wait for the state itself.
+  await expect(
+    page.locator(
+      `[data-template-state="${state}"] [data-slot="page-header"] h1`,
+    ),
+  ).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  return page.evaluate(() => {
+    const block = (name: string) => {
+      const heading = [...document.querySelectorAll("h2")].find(
+        (h) => h.textContent === name,
+      )!;
+      const box = heading.getBoundingClientRect();
+      const last = heading.closest("section")!.lastElementChild!;
+      const end = last.getBoundingClientRect();
+      return { x: end.left, right: end.right, top: box.top, end: end.bottom };
+    };
+    return {
+      work: block("Waiting for you"),
+      figures: block("How things stand"),
+      payout: block("Next payout"),
+      latest: block("Latest claims"),
+    };
+  });
+}
+
+test("the overview leads with the work, and no block leaves a hole above another", async ({
+  page,
+}) => {
+  /** The distance between two blocks: near enough to belong together, far enough to tell apart. */
+  const follows = (above: { end: number }, below: { top: number }) => {
+    expect(below.top - above.end).toBeGreaterThan(20);
+    expect(below.top - above.end).toBeLessThan(64);
+  };
+
+  // A phone: one column in the order of the document, the first task and its button on the first screen.
+  const phone = await overviewBlocks(page, "default", 390);
+  follows(phone.work, phone.figures);
+  follows(phone.figures, phone.payout);
+  follows(phone.payout, phone.latest);
+  await expect(
+    page.getByRole("link", { name: "Start with the oldest" }),
+  ).toBeInViewport({ ratio: 1 });
+
+  // Two columns: the latest claims stand right under the work, also on a day when the work is one short card.
+  for (const state of ["default", "quiet"]) {
+    const wide = await overviewBlocks(page, state, 1440);
+    expect(Math.abs(wide.figures.top - wide.work.top)).toBeLessThan(2);
+    expect(wide.figures.x).toBeGreaterThan(wide.work.right);
+    expect(wide.payout.x).toBe(wide.figures.x);
+    expect(wide.latest.x).toBe(wide.work.x);
+    follows(wide.figures, wide.payout);
+    follows(wide.work, wide.latest);
+  }
+
+  // Three columns from 96rem of page width, in the order of the document.
+  const widest = await overviewBlocks(page, "default", 1920);
+  expect(Math.abs(widest.latest.top - widest.work.top)).toBeLessThan(2);
+  expect(widest.figures.x).toBeGreaterThan(widest.work.right);
+  expect(widest.latest.x).toBeGreaterThan(widest.figures.right);
+  follows(widest.figures, widest.payout);
+});
+
+test("on a tablet the overview keeps one large amount, and its button is as wide as its words", async ({
+  page,
+}) => {
+  await overviewBlocks(page, "default", 768);
+  const sizes = await page.evaluate(() => {
+    const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+    const cents = document.querySelector(".text-figure-cents")!;
+    return {
+      large: size(cents.parentElement!),
+      cents: size(cents),
+      figures: [
+        ...document.querySelectorAll('[data-slot="stat-card-value"]'),
+      ].map(size),
+    };
+  });
+  expect(sizes.cents).toBeLessThan(sizes.large * 0.7);
+  expect(sizes.figures).toHaveLength(2);
+  for (const figure of sizes.figures)
+    expect(figure).toBeLessThan(sizes.large * 0.7);
+  const button = (await page
+    .getByRole("link", { name: "Add the IBAN" })
+    .boundingBox())!;
+  expect(button.width).toBeLessThan(240);
 });
 
 /** The sectioned form as the frame's own document. */

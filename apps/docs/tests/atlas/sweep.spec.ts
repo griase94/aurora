@@ -55,9 +55,7 @@ const ROUTE_GROUPS = [...COMPONENT_GROUPS, "pages"];
  * whose index lost a group's links would otherwise skip that group and pass
  * with nothing checked. The first test holds this list to the index.
  */
-// `charts`: the kit holds no chart yet; the charts the Atlas showed were the
-// app's own and left with the app's code.
-const EMPTY_GROUPS: readonly string[] = ["charts", "public"];
+const EMPTY_GROUPS: readonly string[] = ["public"];
 
 /** The text controls the dead-control check fills. */
 const TEXT_CONTROLS =
