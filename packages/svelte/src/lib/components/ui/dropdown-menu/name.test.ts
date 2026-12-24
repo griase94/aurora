@@ -1,6 +1,13 @@
 import { afterEach, expect, it } from "vitest";
 import { nameOf } from "./name.js";
 
+// jsdom has no layout and no `checkVisibility`: this much of it is asked here.
+Element.prototype.checkVisibility ??= function (this: Element) {
+  for (let el: Element | null = this; el; el = el.parentElement)
+    if (getComputedStyle(el).display === "none") return false;
+  return true;
+};
+
 afterEach(() => document.body.replaceChildren());
 
 function trigger(html: string): HTMLElement {
@@ -17,6 +24,8 @@ it.each([
   ["the words of an image", '<button><img alt="Anna Huber" /></button>', "Anna Huber"],
   ["an icon that is labelled", '<button><svg aria-label="More"></svg></button>', "More"],
   ["its title, when nothing else speaks", '<button title="More"><span aria-hidden="true">⋮</span></button>', "More"],
+  ["without what does not show", '<button>Export<span style="display: none"> as a file</span></button>', "Export"],
+  ["a label that never shows", '<p id="a" style="display: none"><span>Actions</span></p><button aria-labelledby="a">⋮</button>', "Actions"],
   ["nothing", "<button></button>", ""],
 ])("reads %s", (_, html, name) => {
   expect(nameOf(undefined, undefined, trigger(html))).toBe(name);

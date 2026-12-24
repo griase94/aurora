@@ -60,12 +60,16 @@ async function tap(el: HTMLElement) {
   await fireEvent.pointerUp(el, { pointerType: "touch", button: 0, ...at });
   await fireEvent.click(el, { detail: 1 });
 }
+/** A mouse: it opens as it goes down, so its lift and its click are still to come. */
+const mouseDown = (el: HTMLElement) =>
+  fireEvent.pointerDown(el, { pointerType: "mouse", button: 0 });
 async function open(
   props: Record<string, unknown> = {},
-  how: "tap" | "key" = "tap",
+  how: "tap" | "mouse" | "key" = "tap",
 ) {
   const view = render(Host, { props: { presentation: "auto", ...props } });
   if (how === "tap") await tap(trigger());
+  else if (how === "mouse") await mouseDown(trigger());
   else {
     trigger().focus();
     await fireEvent.keyDown(trigger(), { key: "Enter" });
@@ -206,10 +210,10 @@ describe("the press that opened it", () => {
 
   it("picks no row that has come under it, by its lift or by its click", async () => {
     const onSelect = vi.fn();
-    await open({ onSelect });
+    // A mouse: a tap at once is the Sheet's own to refuse (opening-press.ts).
+    await open({ onSelect }, "mouse");
     // The mouse went down on the trigger and lifts over the sheet.
     await fireEvent.pointerUp(row("Edit"), { pointerType: "mouse", button: 0 });
-    // The browser looks for the target of a tap's click when the finger is up.
     await fireEvent.click(row("Edit"), { detail: 1 });
     expect(onSelect).not.toHaveBeenCalled();
     expect(menu()).toBeTruthy();
@@ -217,14 +221,14 @@ describe("the press that opened it", () => {
 
   it("is over with the next one: a press on a row picks it, at every opening", async () => {
     const onSelect = vi.fn();
-    await open({ onSelect });
+    await open({ onSelect }, "mouse");
     for (const times of [1, 2]) {
       await fireEvent.click(row("Edit"), { detail: 1 });
       expect(onSelect).toHaveBeenCalledTimes(times - 1);
       await tap(row("Edit"));
       expect(onSelect).toHaveBeenCalledTimes(times);
       await gone();
-      if (times === 1) await tap(trigger());
+      if (times === 1) await mouseDown(trigger());
       await waitFor(() => expect(!!menu()).toBe(times === 1));
     }
   });
