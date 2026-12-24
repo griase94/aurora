@@ -311,3 +311,42 @@ for (const theme of ["Light", "Dark"] as const)
       await page.mouse.up();
     }
   });
+
+test("in a low window the rows dissolve at the edge they go on under", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 240 });
+  await page.goto(storyUrl(`${ID}--playground`), { waitUntil: "load" });
+  await page.getByRole("button", { name: "Aktionen" }).focus();
+  await page.keyboard.press("Enter");
+  const menu = page.locator(MENU);
+  await expect(menu).toHaveAttribute("data-more", "");
+  /** The strips that are there, as "how high / how far from the edge they belong to". */
+  const strips = () =>
+    menu.evaluate((el) =>
+      (["::before", "::after"] as const).map((side) => {
+        const style = getComputedStyle(el, side);
+        return style.content === "none"
+          ? null
+          : { height: parseFloat(style.height), ground: style.backgroundColor };
+      }),
+    );
+  const ground = await menu.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  const [above, below] = await strips();
+  expect(above).toBeNull();
+  expect(below!.height).toBeGreaterThan(1);
+  expect(below!.height).toBeLessThanOrEqual(48);
+  expect(below!.ground).toBe(ground);
+  const tall = await menu.evaluate((el) => el.scrollHeight);
+
+  await page.keyboard.press("End");
+  await expect(menu).not.toHaveAttribute("data-more");
+  await expect(menu).toHaveAttribute("data-more-above", "");
+  const [top, foot] = await strips();
+  expect(top!.height).toBeGreaterThan(1);
+  expect(foot).toBeNull();
+  // The strips take no room, so nothing moves when one comes or goes.
+  expect(await menu.evaluate((el) => el.scrollHeight)).toBe(tall);
+});

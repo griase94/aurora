@@ -4,7 +4,7 @@
  * tests/kit/sheet-geometry.spec.ts.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { moreBelow } from "./more-below.js";
+import { moreAbove, moreBelow } from "./more-below.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -20,6 +20,22 @@ function region(content: number): HTMLElement {
 }
 
 const left = (el: HTMLElement) => el.style.getPropertyValue("--_more");
+
+describe("ui/overlay — moreAbove", () => {
+  it("marks a region that was scrolled, and clears it at its start", () => {
+    const el = region(500);
+    moreAbove(el);
+    expect(el.hasAttribute("data-more-above")).toBe(false);
+    el.scrollTop = 30;
+    moreAbove(el);
+    expect(el.hasAttribute("data-more-above")).toBe(true);
+    expect(el.style.getPropertyValue("--_above")).toBe("30px");
+    el.scrollTop = 0;
+    moreAbove(el);
+    expect(el.hasAttribute("data-more-above")).toBe(false);
+    expect(el.style.getPropertyValue("--_above")).toBe("");
+  });
+});
 
 describe("ui/overlay — moreBelow", () => {
   it("marks a region that goes on, and clears it at its end", () => {

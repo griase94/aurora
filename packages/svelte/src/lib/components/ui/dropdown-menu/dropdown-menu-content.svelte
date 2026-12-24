@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
+	import { moreAbove, moreBelow } from "../overlay/more-below.js";
+	import { watchContent } from "../overlay/watch-content.js";
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import type { ComponentProps } from "svelte";
@@ -18,6 +20,21 @@
 	} = $props();
 
 	const menu = getMenuContext();
+
+	/** Says which edges the rows go on under, in a window too low for all; dropdown-menu.css fades them there. */
+	const goesOn = (el: HTMLElement) => {
+		const update = () => {
+			moreAbove(el);
+			moreBelow(el);
+		};
+		update();
+		el.addEventListener("scroll", update, { passive: true });
+		const unwatch = watchContent(el, update);
+		return () => {
+			el.removeEventListener("scroll", update);
+			unwatch();
+		};
+	};
 </script>
 
 <DropdownMenuPortal {...portalProps}>
@@ -40,5 +57,6 @@
 			className
 		)}
 		{...restProps}
+		{@attach goesOn}
 	/>
 </DropdownMenuPortal>

@@ -10,6 +10,7 @@
   Popover, from 640px, and the reason at the start.
 - A `Sheet.Body` or `Dialog.Body` without a footer under it fades over its last 64px while more
   follows. The X of a surface that scrolls as a whole stands on a plate with an edge.
+- A `DropdownMenu` taller than its window fades at each edge its rows go on under.
 - A side sheet keeps its title, X, fields and buttons clear of the camera of a phone on its side.
 - Find: `grep -rnE "(Popover|DropdownMenu)\.Content[^>]*(border|p-)|--popover-pad" src`.
 - Decide: a Popover or menu with a padding of your own, `p-0` too, is 2px less high than before:
@@ -94,6 +95,17 @@
         "why": "The second rim came from the border that forced colours needed; an outline does that now."
       },
       "story": "components-overlays-popover--states",
+      "design": ["overlays"]
+    },
+    {
+      "components": ["dropdown-menu"],
+      "look": "changed",
+      "was": "A menu taller than its window ended at the edge as if it were complete.",
+      "now": "Its rows fade over 48px at most at each edge they go on under, and a row reached by key stops clear of the fade.",
+      "keep": {
+        "css": "[data-slot=\"dropdown-menu-content\"][data-slot]::before, [data-slot=\"dropdown-menu-content\"][data-slot]::after { content: none; }"
+      },
+      "story": "components-overlays-dropdownmenu--playground",
       "design": ["overlays"]
     },
     {
