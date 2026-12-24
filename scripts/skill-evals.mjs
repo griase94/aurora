@@ -344,7 +344,12 @@ export function deeds(rows) {
     // a stopped session has none: what it said last was on the way
     answer: end.subtype === "success" ? String(end.result ?? "") : "",
     turns: turns.size,
-    seconds: Math.round((end.duration_ms ?? 0) / 1000),
+    // one row per answer; the price in the last one covers them all, the time does not
+    seconds: Math.round(
+      rows
+        .filter((r) => r.type === "result")
+        .reduce((n, r) => n + (r.duration_ms ?? 0), 0) / 1000,
+    ),
     dollars: Number(end.total_cost_usd ?? 0),
     tokens: {
       input: u.input_tokens ?? 0,
