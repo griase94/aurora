@@ -277,10 +277,16 @@
 			type="button"
 			onclick={() => chooseQuick(pick.iso)}
 			aria-pressed={pick.iso === value}
+			data-slot="date-calendar-quick"
 			data-testid="date-calendar-quick-{quickTestKey(pick.key)}"
+			data-label={pick.label}
 			class={cn(
 				controlH,
-				'flex items-center rounded-full bg-secondary px-3.5 text-body font-medium text-ink-700 transition-colors hover:text-ink-900 duration-(--dur-fast) aria-pressed:bg-(--au-selected-tint) aria-pressed:text-(--au-selected-text) focus-visible:focus-ring press-scale forced-colors:border'
+				// The chosen one as in DateQuickPicks: deeper than its neighbours, its bolder
+				// word's room kept by a hidden twin.
+				'flex flex-col items-center justify-center rounded-full bg-secondary px-3.5 text-body font-medium text-ink-700 transition-colors hover:text-ink-900 duration-(--dur-fast) focus-visible:focus-ring press-scale forced-colors:border',
+				"after:pointer-events-none after:invisible after:h-0 after:overflow-hidden after:font-semibold after:select-none after:content-[attr(data-label)_/_'']",
+				'[--_on:color-mix(in_oklab,var(--au-selected-text)_80%,var(--ink-900))] aria-pressed:bg-[color-mix(in_oklab,var(--_on)_16%,transparent)] aria-pressed:font-semibold aria-pressed:text-(--_on)'
 			)}
 		>
 			{pick.label}

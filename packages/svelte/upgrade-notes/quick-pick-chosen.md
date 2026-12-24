@@ -1,0 +1,29 @@
+# The chosen quick pick of a date is a step deeper than its neighbours
+
+- Under a `DateField` and in its calendar the day that is set ("Today") was marked by the brand's tint. The picks beside
+  it have a grey ground of their own, so in a brand with a grey or a very quiet primary the chosen one was the paler of
+  the two. Now its ground is twice as deep as theirs, in the brand's ink, and its word is semibold. Every pick keeps the
+  room of its bolder word, so nothing moves.
+- `quickAt="label"` looks as it did: words with a line under them.
+- Check: a date field with `quick` and today's date, in Light and Dark.
+
+```json aurora-entry
+{
+  "changes": [
+    {
+      "components": ["date-field"],
+      "look": "changed",
+      "was": "The chosen quick pick had the brand's tint, in a grey brand paler than the picks beside it.",
+      "now": "Its ground is a step deeper than theirs, in the brand's ink, and its word is semibold.",
+      "why": "In a grey brand nobody could see which day was set.",
+      "keep": {
+        "css": [
+          "@media (forced-colors: none) { .date-quick:not([data-look=\"label\"]) .date-quick-pick[aria-pressed=\"true\"]:enabled .date-quick-cap { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; } }",
+          "@media (forced-colors: none) { [data-slot=\"date-calendar-quick\"][aria-pressed=\"true\"] { background: var(--au-selected-tint); color: var(--au-selected-text); font-weight: 500; } }"
+        ]
+      },
+      "design": ["fields", "colour"]
+    }
+  ]
+}
+```
