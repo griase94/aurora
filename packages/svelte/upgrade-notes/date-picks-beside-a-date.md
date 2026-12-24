@@ -4,7 +4,9 @@
   picked: they stood in the frame only while it was empty. They stay in the frame now, beside a stored, a picked or a
   typed date, with that day marked, and give way while the person types. In a frame without room for them they stand in
   the row under it, as beside an empty field. The room of a check or an alert counts from the start, so a pick moves
-  nothing: a frame between 19 and 20.75rem wide (a large one between 26 and 28rem) has its picks under it now, empty too.
+  nothing: a frame that held its picks with less than 2rem to spare has them under it now, empty too.
+- A pick in the frame opens no row with the day in words any more: the date and the marked pick say it. A typed day is
+  spelled out as before.
 - Find: `grep -rnE "quick(=|\b)" src --include="*.svelte" | grep DateField`. Do: nothing. A test that expected no
   picks beside a filled date finds them.
 
