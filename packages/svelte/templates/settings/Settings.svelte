@@ -187,7 +187,8 @@
 		const left = Object.entries(turned).filter(([rule]) => waits(rule as SwitchRule));
 		if (left.length < Object.keys(turned).length) turned = Object.fromEntries(left);
 		// Refused, or no answer at all: the dialog stays, with everything that was typed.
-		if (editing && posted !== null && !busy(editing) && !refusedAt(editing) && stored(editing) === posted) {
+		if (editing && refusedAt(editing)) posted = null;
+		if (editing && posted !== null && !busy(editing) && stored(editing) === posted) {
 			posted = null;
 			editOpen = false;
 		}

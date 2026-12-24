@@ -173,6 +173,14 @@ describe("settings: a value", () => {
     });
     await tick();
     expect(dialog()!.textContent).toContain("A payout runs.");
+    // The answer to another rule takes the refusal's place: that says nothing about this one.
+    await fireEvent.click(screen.getByRole("radio", { name: /^Every second/ }));
+    await rerender({ refusal: null });
+    await tick();
+    expect(
+      screen.getByRole<HTMLInputElement>("radio", { name: /^Every second/ })
+        .checked,
+    ).toBe(true);
   });
 
   it("is not taken for saved by the answer to another rule", async () => {
