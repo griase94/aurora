@@ -105,7 +105,9 @@ The look never changes by itself, on no page and at no width. The line under a
 <Canvas of={Stories.Insets} sourceState="none" withToolbar={false} />
 
 `inset="none"` is for a list or a table. Its rows run to the card's edge and
-their text stands under the title.
+their text stands under the title. The lines between the rows run from the text
+to the edge, in a table as in a list; the line under a `caps` heading runs from
+edge to edge.
 
 - A Table takes `variant="plain"`: the card is its surface.
 - An EntityList gives up its own surface by itself, also inside a plain wrapper.
@@ -119,8 +121,11 @@ A sticky table head sticks to the page as it does without a card.
 
 <Canvas of={Stories.Aside} sourceState="none" withToolbar={false} />
 
-It stands on the title's first line and never makes the head taller. Where the
-two do not fit side by side, it goes under the text; the title is never cut.
+It stands on the title's first line and never makes the head taller.
+
+- **Under the text** it goes where the title would keep less than 12rem beside it, a figure like a button. A title shorter than that keeps it beside. The description has no say: it wraps.
+- **A button without an edge**, `ghost` or `link`, is aligned by its words. They end where a figure ends, and start where the title starts when the button stands under it.
+- **Without a title** the aside stands on the content's first line, in a column of its own. With `inset="none"` it keeps a line above the content.
 
 <Canvas of={Stories.AsideControls} sourceState="none" withToolbar={false} />
 
@@ -130,7 +135,9 @@ two do not fit side by side, it goes under the text; the title is never cut.
 
 With `href` the title is the link and its press area covers the card. It lifts
 one level under the pointer and moves nothing. Buttons in `aside` and `actions`
-stay buttons.
+stay buttons. A quiet chevron after the title's last word says at rest that the
+card opens. It stands there in every link card, so a figure or a button at the
+end of the line keeps its place.
 
 - **Controls** inside the card, such as a link, a checkbox or a copy button, keep working. What stands beside them follows the card's link.
 - **Text** in a link card cannot be selected with a mouse, because the link lies over it. Where people copy a number or an address, leave `href` off and put a link into `actions`.
@@ -144,6 +151,12 @@ stay buttons.
 
 The buttons start at the content's edge and wrap. In a row of cards of one
 height the feet stand on one line.
+
+The main act stands first here and last in a dialog, and both follow one rule:
+it stands at the edge the row starts from. A card's foot starts at the start
+edge, under its text. A dialog's foot stands at the end edge. A `ghost` button
+in the foot is not pulled out: its ground under a pointer starts on the
+content's edge, like the frame of its neighbours.
 
 ## 05 States
 

@@ -308,11 +308,11 @@
 				{#snippet aside()}{@render edit()}{/snippet}
 				The head is as tall as its title.
 			</Card>
-			<Card title="A button">
+			<Card title="A button" data-testid="aside-button">
 				{#snippet aside()}<Button variant="ghost">Edit</Button>{/snippet}
 				The head is as tall as its title.
 			</Card>
-			<Card title="A figure">
+			<Card title="A figure" data-testid="aside-figure">
 				{#snippet aside()}<Money valueInCents={48000} currency="EUR" />{/snippet}
 				It shares the title's baseline.
 			</Card>
@@ -323,13 +323,18 @@
 			<Card title="A title that needs more than one line beside a figure" description="The aside stays on the first line.">
 				{#snippet aside()}<Money valueInCents={48000} currency="EUR" />{/snippet}
 			</Card>
-			<Card title="An aside that does not fit goes under the text" class="max-w-72">
+			<Card title="An aside that does not fit goes under the text" class="max-w-72" data-testid="aside-under">
 				{#snippet aside()}<Button variant="ghost">Compare with last year</Button>{/snippet}
 				The title is never cut.
 			</Card>
-			<Card>
+			<Card data-testid="untitled-button">
 				{#snippet aside()}{@render edit()}{/snippet}
-				Without a title the aside stands alone.
+				Without a title the aside stands on the first line of the content, which wraps beside it.
+			</Card>
+			<Card data-testid="untitled-figure">
+				{#snippet aside()}<Money valueInCents={48000} currency="EUR" />{/snippet}
+				{#snippet actions()}<Button variant="secondary">Renew the lease</Button>{/snippet}
+				A figure shares that line's baseline.
 			</Card>
 		</div>
 	{/snippet}
