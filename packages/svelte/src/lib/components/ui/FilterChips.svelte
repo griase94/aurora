@@ -644,7 +644,7 @@
 				data-testid={`${testIdPrefix}-${opt.value || 'alle'}`}
 				onclick={() => select(opt.value)}
 				onkeydown={(event) => onKeydown(event, i)}
-				class={[PILL_HULL, 'max-w-full']}
+				class={[PILL_HULL, 'max-w-full min-w-11 justify-center']}
 			>
 				<span
 					class={[
