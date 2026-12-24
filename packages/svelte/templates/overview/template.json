@@ -80,6 +80,7 @@
     "@aurora/svelte/drill-link",
     "@aurora/svelte/empty-state",
     "@aurora/svelte/entity-row",
+    "@aurora/svelte/meter",
     "@aurora/svelte/money-display",
     "@aurora/svelte/page-header",
     "@aurora/svelte/page-shell",
@@ -104,7 +105,7 @@
       "prop": "figures",
       "type": "Block<Figure[]>",
       "required": true,
-      "meaning": "Two or four amounts in cents, each with the period it covers or what it is part of (`of`). `before` adds the same amount at another time: one period for all figures, and just as long, since half a year against a whole one always falls. An empty array keeps the block away."
+      "meaning": "Two or four amounts in cents, each with the period it covers or what it is part of (`of`). `before` adds the same amount at another time: one period for all figures, and just as long, since half a year against a whole one always falls. `whole` is for an amount that is what is left of something, and draws how much is gone. An empty array keeps the block away."
     },
     {
       "prop": "payout",
@@ -212,10 +213,6 @@
     {
       "what": "Money draws an amount in one size. The one large figure of a page has quieter cents; only StatCard sets them so.",
       "standIn": "The screen splits the leading amount with moneyParts and sets its cents in the class text-figure-cents. Written as text, it takes euros where the app names no currency on AuroraRoot; Money prints a plain number there."
-    },
-    {
-      "what": "The library has no part for a share of a whole (a budget used up, a limit coming closer).",
-      "standIn": "What is left and what it is left of are said in words."
     },
     {
       "what": "Checklist shows every open point as a blocker, in red. Steps of a first day are open without being wrong.",

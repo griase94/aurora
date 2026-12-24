@@ -234,4 +234,15 @@ describe("overview: a figure beside the same amount at another time", () => {
     ).toHaveLength(1);
     expect(document.querySelectorAll('[data-slot="delta"]')).toHaveLength(1);
   });
+
+  it("draws how much of the budget is gone, and says it when it is overspent", () => {
+    render(Overview, { props: sample().default! });
+    const used = () => screen.getByRole("meter", { name: "Used" });
+    expect(used().getAttribute("aria-valuetext")).toContain("€31,946.20");
+    cleanup();
+    render(Overview, { props: sample().long! });
+    expect(used().closest("[data-state]")?.getAttribute("data-state")).toBe(
+      "over",
+    );
+  });
 });

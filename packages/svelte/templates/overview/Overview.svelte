@@ -39,6 +39,8 @@
 		of: string;
 		/** The same amount at another time, over a period just as long; one period for all figures. */
 		before?: { cents: number; /** Fits after "vs" and "than": "this time last year". */ period: string };
+		/** For an amount that is what is left: the whole it is left of, in cents. A bar shows how much of it is gone. */
+		whole?: number;
 		/** The records behind the amount. */
 		href?: string;
 	};
@@ -87,6 +89,7 @@
 	import { DrillLink } from "@aurora/svelte/drill-link";
 	import { EmptyState } from "@aurora/svelte/empty-state";
 	import { EntityList, EntityRow } from "@aurora/svelte/entity-row";
+	import { Meter } from "@aurora/svelte/meter";
 	import { formatMoney, joinMoneyParts, Money, moneyParts } from "@aurora/svelte/money-display";
 	import { PageHeader } from "@aurora/svelte/page-header";
 	import { PageShell } from "@aurora/svelte/page-shell";
@@ -340,9 +343,9 @@
 										{#each [1, 2] as i (i)}<StatCard label="the figures" value="" format="money" loading />{/each}
 									{:else}
 										{#each figures as figure (figure.id)}
-											{@const before = figure.before}
-											{#snippet moved()}{#if before}<Delta value={figure.cents} previous={before.cents} period={before.period} format={money} size="sm" />{/if}{/snippet}
-											<StatCard label={figure.label} value={money(figure.cents)} format="money" sub={figure.of} meta={before ? moved : undefined} href={figure.href} empty={figure.cents === 0} />
+											{@const { before, whole } = figure}
+											{#snippet more()}{#if before}<Delta value={figure.cents} previous={before.cents} period={before.period} format={money} size="sm" />{/if}{#if whole}<Meter layout="bare" size="sm" meaning="limit" aria-label="Used" value={whole - figure.cents} max={whole} format={money} class="w-full" />{/if}{/snippet}
+											<StatCard label={figure.label} value={money(figure.cents)} format="money" sub={figure.of} meta={before || whole ? more : undefined} href={figure.href} empty={figure.cents === 0} />
 										{/each}
 									{/if}
 								</StatCardStrip>

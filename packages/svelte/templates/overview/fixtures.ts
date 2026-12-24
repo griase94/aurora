@@ -60,6 +60,7 @@ const figures: Figure[] = [
     label: "Left in the budget",
     cents: 1_005_380,
     of: "Of €42,000 for 2026",
+    whole: 4_200_000,
     href: "#budget",
   },
 ];
@@ -235,6 +236,7 @@ export function states(demo: {
         {
           ...figures[1]!,
           cents: -4_120_015,
+          whole: 980_000_000,
           of: "More was spent than the €9,800,000 planned for 2026",
         },
       ],
