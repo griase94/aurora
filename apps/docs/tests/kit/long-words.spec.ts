@@ -5,7 +5,9 @@
  * button, and the page does not scroll sideways. Then what each part promises
  * beside that: the confirm field fills its row, the compact callout keeps its
  * sentence, the link arrow points along the text, a skeleton has a width in a
- * parent that shrinks, and a popover ends in the room beside its anchor.
+ * parent that shrinks, and a popover ends in the room beside its anchor. At the
+ * other end, 3440 px: a callout's words keep a readable line and its actions
+ * stay with them.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { measureClipped, measureOverflow } from "./fit/assert";
@@ -23,6 +25,8 @@ const CASES: [story: string, boxes: string][] = [
   [`${FEEDBACK}-emptystate--long-words`, '[data-slot="empty-state"]'],
   [`${FEEDBACK}-checklist--long-words`, '[data-slot="checklist"]'],
   [`${FEEDBACK}-errorsummary--long-words`, '[data-slot="error-summary"]'],
+  [`${FEEDBACK}-problemflag--long-words`, '[data-slot="status-pill"]'],
+  [`${FEEDBACK}-resultbalance--long-words`, '[data-testid="result-balance"]'],
   [CONFIRM, '[data-slot="dialog-content"]'],
   [POPOVER, "[data-popover-content]"],
 ];
@@ -215,4 +219,112 @@ test("the fix links of one checklist all stand under their texts, or all beside"
     expect(width, display).toBeGreaterThan(200);
     expect(width, display).toBeLessThan(700);
   }
+});
+
+for (const dir of ["ltr", "rtl"] as const)
+  test(`a linked ProblemFlag ends in a chevron, and two lines get a card's corner, ${dir}`, async ({
+    page,
+  }) => {
+    if (dir === "rtl") await setDirBeforeLoad(page, dir);
+    await open(page, `${FEEDBACK}-problemflag--long-words`);
+    const pill = (id: string) =>
+      page.getByTestId(id).evaluate((el) => {
+        const box = el.matches('[data-slot="status-pill"]')
+          ? el
+          : el.querySelector('[data-slot="status-pill"]')!;
+        const r = box.getBoundingClientRect();
+        const mark = box.querySelector(".lucide-chevron-right");
+        const m = mark?.getBoundingClientRect();
+        return {
+          height: r.height,
+          radius: parseFloat(getComputedStyle(box).borderTopLeftRadius),
+          mark: mark && {
+            width: m!.width,
+            toEnd: Math.min(m!.left - r.left, r.right - m!.right),
+            atRight: m!.left - r.left > r.right - m!.right,
+            flip: parseFloat(getComputedStyle(mark).scale) || 1,
+          },
+        };
+      });
+    for (const id of ["link-one", "text-one"])
+      expect((await pill(id)).height, id).toBeCloseTo(28, 0);
+    for (const id of ["link-two", "text-two"]) {
+      const { height, radius } = await pill(id);
+      expect(height, id).toBeGreaterThan(40);
+      expect(radius, id).toBeCloseTo(14, 0);
+    }
+    for (const id of ["text-one", "text-two"])
+      expect((await pill(id)).mark, id).toBeNull();
+    for (const id of ["link-one", "link-two"]) {
+      const mark = (await pill(id)).mark!;
+      expect(mark.width, id).toBeCloseTo(14, 0);
+      expect(mark.toEnd, id).toBeLessThan(12);
+      expect(mark.atRight, id).toBe(dir === "ltr");
+      expect(mark.flip, id).toBe(dir === "ltr" ? 1 : -1);
+    }
+  });
+
+for (const width of [390, 3440])
+  test(`a callout without a width keeps its words and actions together at ${width}`, async ({
+    page,
+  }) => {
+    await open(page, `${FEEDBACK}-callout--full-width`, width);
+    const at = (id: string) =>
+      page.getByTestId(id).evaluate((el) => {
+        const box = el.querySelector('[data-slot="callout"]')!;
+        const words =
+          box.querySelector('[data-slot="callout-head"] > :last-child') ??
+          box.querySelector("p")!;
+        const act = box.querySelector('[data-slot="button"]');
+        const range = document.createRange();
+        if (act) range.selectNodeContents(act);
+        const w = words.getBoundingClientRect();
+        return {
+          box: box.getBoundingClientRect().width,
+          room: el.getBoundingClientRect().width,
+          words: { left: w.left, right: w.right, width: w.width },
+          act: act?.getBoundingClientRect().left ?? 0,
+          label: act ? range.getBoundingClientRect().left : 0,
+        };
+      });
+    for (const id of [
+      "wide-default",
+      "wide-ghost",
+      "wide-slim",
+      "wide-compact",
+    ]) {
+      const m = await at(id);
+      expect(m.box, id).toBeCloseTo(m.room, 0);
+      expect(m.words.width, id).toBeLessThan(620);
+    }
+    const plain = await at("wide-default");
+    expect(plain.act).toBeCloseTo(plain.words.left, 0);
+    // The label, not its invisible well, stands on the text's edge.
+    const ghost = await at("wide-ghost");
+    expect(Math.abs(ghost.label - ghost.words.left)).toBeLessThanOrEqual(1);
+    if (width > 768) {
+      const compact = await at("wide-compact");
+      expect(compact.act).toBeGreaterThanOrEqual(compact.words.right);
+      expect(compact.act - compact.words.right).toBeLessThan(120);
+    }
+  });
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("ErrorSummary's rows are 44 px with a hairline between two of them", async ({
+    page,
+  }) => {
+    await open(page, `${FEEDBACK}-errorsummary--playground`, 390);
+    const rows = await page
+      .locator('[data-slot="error-summary"] li')
+      .evaluateAll((items) =>
+        items.map((li) => ({
+          line: parseFloat(getComputedStyle(li).borderTopWidth),
+          height: li.querySelector("a")!.getBoundingClientRect().height,
+        })),
+      );
+    expect(rows.map((r) => r.line)).toEqual([0, 1, 1]);
+    for (const row of rows) expect(row.height).toBeGreaterThanOrEqual(44);
+  });
 });
