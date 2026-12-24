@@ -52,7 +52,7 @@ const read = (page: Page, scope: string): Promise<Painted[]> =>
       });
     });
 
-const BORDERED = ["secondary", "critical-subtle"];
+const BORDERED = ["secondary", "critical-subtle", "warn-subtle"];
 const filled = (all: Painted[]) =>
   all.filter((b) => !BORDERED.includes(b.look));
 
@@ -86,13 +86,19 @@ test("tint is a ground without an edge, outline a dashed edge without a ground",
   const bordered = (all: Painted[]) =>
     all.filter((b) => BORDERED.includes(b.look));
   expect(bordered(outline)).toEqual(bordered(tint));
-  const [neutral, toned] = bordered(tint);
-  expect({ ...toned, look: "", label: "" }).toEqual({
-    ...neutral,
-    look: "",
-    label: "",
-  });
-  expect(toned!.label).toBe(filled(tint)[2]!.label);
+  const [neutral, critical, warn] = bordered(tint);
+  expect([neutral, critical, warn].map((b) => b?.look)).toEqual(BORDERED);
+  for (const toned of [critical!, warn!])
+    expect({ ...toned, look: "", label: "" }, toned.look).toEqual({
+      ...neutral,
+      look: "",
+      label: "",
+    });
+  expect(critical!.label).toBe(filled(tint)[2]!.label);
+  expect(
+    new Set([neutral, critical, warn].map((b) => b!.label)).size,
+    "each has a label of its own",
+  ).toBe(3);
 });
 
 test("a look on a part of the page beats the page's own", async ({ page }) => {

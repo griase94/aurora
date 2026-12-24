@@ -32,6 +32,7 @@
 			<Button style="--au-button-fill: var(--au-info-fill)" gated aria-describedby="{uid}-none">Transfer</Button>
 			<Button variant="secondary" gated aria-describedby="{uid}-none">Save</Button>
 			<Button variant="secondary" tone="critical" gated aria-describedby="{uid}-none">Remove access…</Button>
+			<Button variant="secondary" tone="warn" gated aria-describedby="{uid}-none">Reopen month…</Button>
 		</div>
 		<GateReason id="{uid}-none">Choose a member first.</GateReason>
 	</div>
