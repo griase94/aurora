@@ -52,8 +52,10 @@ export function findTerm(text, term) {
       isBoundary(hit.at(-1), text[index + hit.length])
     )
       found.push(index);
-    // the term may start inside what was no whole word
-    else pattern.lastIndex = index + 1;
+    // the term may start inside what was no whole word; a step into the
+    // middle of a letter would be taken back, and the search never end
+    else
+      pattern.lastIndex = index + ((hit.codePointAt(0) ?? 0) > 0xffff ? 2 : 1);
   }
   return found;
 }

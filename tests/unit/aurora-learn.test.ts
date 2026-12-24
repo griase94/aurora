@@ -975,10 +975,15 @@ describe("a leak check that reads every line", () => {
 
   it("does not join the words of a term over another word", async () => {
     world();
-    writeFileSync(join(root, "ledger/private-terms/one.txt"), "Sky Look\n");
+    writeFileSync(
+      join(root, "ledger/private-terms/one.txt"),
+      "Sky Look\n\u{20BB7}\u7530\n",
+    );
     for (const [text, code] of [
       ["the sky, a look\n", 0],
       ["the sky looks grey, whisky look\n", 0],
+      // a letter of two code units at the start, and no whole word
+      ["\u{20BB7}\u7530\u5C4B\n", 0],
     ] as const)
       expect(await leak(text)).toBe(code);
     writeFileSync(join(root, "ledger/private-terms/one.txt"), "#skylook\n");
