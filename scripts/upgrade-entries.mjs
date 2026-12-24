@@ -37,9 +37,13 @@ export const NO_KEEP = ["defect", "removed", "accessibility"];
 /**
  * @typedef {{
  *   css?: string | string[],
+ *   hooks?: string[],
  *   root?: Record<string, string>,
  *   prop?: { component: string, name: string, value: string, unless?: string[] },
  *   manual?: string,
+ *   find?: string,
+ *   settledBy?: string,
+ *   settledUnless?: string,
  *   none?: string,
  *   why?: string,
  * }} Keep
@@ -215,9 +219,13 @@ function keepProblems(keep) {
   const out = [];
   const odd = unknownKeys(keep, [
     "css",
+    "hooks",
     "root",
     "prop",
     "manual",
+    "find",
+    "settledBy",
+    "settledUnless",
     "none",
     "why",
   ]);
@@ -242,6 +250,18 @@ function keepProblems(keep) {
         ? cssProblem([css].flat().join("\n"))
         : "it is a text or a list of texts";
     if (why) out.push(`keep.css: ${why}`);
+  }
+  if ("hooks" in keep) {
+    const css = [keep["css"] ?? ""].flat().join("\n");
+    const sets = (/** @type {string} */ hook) =>
+      css.split(/[{;]/).some((d) => d.split(":")[0]?.trim() === hook);
+    if (
+      !isList(keep["hooks"]) ||
+      !(/** @type {string[]} */ (keep["hooks"]).every(sets))
+    )
+      out.push(
+        "keep.hooks lists properties keep.css sets: those that stay out where an app sets them itself",
+      );
   }
   if (
     "root" in keep &&
@@ -269,6 +289,29 @@ function keepProblems(keep) {
     out.push('keep.prop is { "component", "name", "value", "unless"? }');
   if ("manual" in keep && !isText(keep["manual"]))
     out.push("keep.manual is a sentence that says what to do");
+  for (const [name, beside] of [
+    ["find", "manual"],
+    ["settledUnless", "settledBy"],
+  ]) {
+    if (!name || !beside || !(name in keep)) continue;
+    let fits = isText(keep[name]) && beside in keep;
+    try {
+      new RegExp(String(keep[name]));
+    } catch {
+      fits = false;
+    }
+    if (!fits)
+      out.push(
+        `keep.${name} goes with keep.${beside}: a regular expression that finds the places in an app`,
+      );
+  }
+  if (
+    "settledBy" in keep &&
+    !("manual" in keep && /^[a-z\d-]+\.\d+$/.test(String(keep["settledBy"])))
+  )
+    out.push(
+      "keep.settledBy goes with keep.manual: the id of the look that, kept, leaves nothing to do here",
+    );
   return out;
 }
 
