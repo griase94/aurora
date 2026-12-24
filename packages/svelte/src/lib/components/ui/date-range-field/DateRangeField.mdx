@@ -64,9 +64,9 @@ There is one look. `width` caps the pair, not each field.
 
 `presets` puts a row of periods under the fields: a name (`last-month`,
 `this-quarter`, `next-30-days`) or one of your own with a label and two days.
-The period that the fields hold is marked. One that reaches over `min` or `max`
-is left out: with `max` set to today, use `last-month` or `last-30-days`, because
-`this-month` ends in the future.
+The period that the fields hold is marked. This month, quarter and year stop at
+`min` and `max`: with `max` set to today, `this-month` is the month so far. Any
+other that reaches over a bound is left out.
 
 <Canvas of={Stories.Presets} sourceState="none" withToolbar={false} />
 

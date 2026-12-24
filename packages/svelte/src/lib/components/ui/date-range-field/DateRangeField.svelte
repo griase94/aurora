@@ -38,7 +38,7 @@
 		hints?: { from?: string; to?: string };
 		/** Server or form errors under each field, `from` and `to`; one goes with the next edit of its field. */
 		errors?: { from?: string; to?: string };
-		/** Ready periods under the fields: a name (`last-month`) or one of the app's own. One that reaches over `min` or `max` is left out. */
+		/** Ready periods under the fields: a name (`last-month`) or one of the app's own. This month, quarter and year stop at `min` and `max`; any other that reaches over one is left out. */
 		presets?: DateRangePreset[];
 		/** Inclusive year range of the calendars' year list, as DateField's. */
 		years?: [from: number, to: number];

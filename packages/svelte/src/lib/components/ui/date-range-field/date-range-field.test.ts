@@ -387,10 +387,24 @@ describe("the ready periods", () => {
     expect(days("next-30-days")).toBe("2026-02-15 2026-03-16");
   });
 
+  it("a running period stops at a bound: this month is the month so far", () => {
+    const days = (...a: Parameters<typeof at>) =>
+      at(...a).map((p) => `${p.key} ${p.from} ${p.to}`);
+    expect(
+      days(["this-month", "this-year"], { min: "2026-01-10", max: "2026-02-15" }),
+    ).toEqual([
+      "this-month 2026-02-01 2026-02-15",
+      "this-year 2026-01-10 2026-02-15",
+    ]);
+    // None of its days is left.
+    expect(days(["this-month"], { max: "2026-01-31" })).toEqual([]);
+    expect(days(["this-month"], { min: "2026-03-01" })).toEqual([]);
+  });
+
   it("leave out what reaches over a bound, is no period or stands twice", () => {
     const keys = (...a: Parameters<typeof at>) => at(...a).map((p) => p.key);
     expect(
-      keys(["this-month", "last-month"], { max: "2026-02-15" }),
+      keys(["next-30-days", "last-month"], { max: "2026-02-15" }),
     ).toEqual(["last-month"]);
     expect(
       keys(["this-month", "last-month"], { min: "2026-02-01" }),

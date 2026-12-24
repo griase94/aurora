@@ -65,14 +65,23 @@ const NAMED: Record<DateRangePresetName, (today: string) => ClosedDateRange> = {
   "next-30-days": (today) => ({ start: today, end: addDays(today, 29) }),
 };
 
+/** The periods today lies in. They are still running, so a bound shortens them. */
+const RUNNING: ReadonlySet<DateRangePresetName> = new Set([
+  "this-month",
+  "this-quarter",
+  "this-year",
+]);
+
 /** An ISO day that exists. */
 export const isDay = (iso: string): boolean =>
   /^\d{4}-\d{2}-\d{2}$/.test(iso) && dayExists(...isoParts(iso));
 
 /**
- * The periods a pair can offer right now. One that reaches over `min`, `max`
- * or `years`, ends before it starts or names no day is left out: a button that
- * only leads to a refusal is no shortcut. A period named twice stands once.
+ * The periods a pair can offer right now. A running one (this month) stops at
+ * `min` and `max`: with no day after today, "this month" is the month so far.
+ * Any other that reaches over a bound or `years`, ends before it starts or names
+ * no day is left out: a button that only leads to a refusal is no shortcut, and
+ * half of "last year" is not last year. A period named twice stands once.
  */
 export function resolveRangePresets(
   presets: readonly DateRangePreset[] | undefined,
@@ -90,7 +99,11 @@ export function resolveRangePresets(
     let period: ResolvedDateRangePreset;
     if (typeof p === "string") {
       if (out.some((o) => o.key === p)) return;
-      const { start, end } = NAMED[p](at.today);
+      let { start, end } = NAMED[p](at.today);
+      if (RUNNING.has(p)) {
+        if (at.min && start < at.min) start = at.min;
+        if (at.max && end > at.max) end = at.max;
+      }
       period = { key: p, label: at.names[p], from: start, to: end };
     } else {
       const day = (d: DateRangePresetOption["from"]) =>
