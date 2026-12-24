@@ -21,6 +21,10 @@ import type { ComponentProps } from "svelte";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import Harness from "./StickyActionBar.test.svelte";
 
+/** The gutter and the free room of the page's column, on both sides. */
+const COLUMN =
+  "px-[calc(var(--au-page-room-start,0px)_+_var(--au-page-pad,1rem))_calc(var(--au-page-room-end,0px)_+_var(--au-page-pad,1rem))]";
+
 afterEach(() => cleanup());
 
 function barClasses(container: HTMLElement): string {
@@ -59,7 +63,7 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
       ["lg", "--sidebar-w"],
     ])
       expect(classes.split(" ")).toContain(
-        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-pad,1rem))]`,
+        `${at}:ps-[calc(var(--au-app-shell-inset-start,calc(var(${width})+1px))_-_var(--au-app-shell-inset-start,0px)_+_var(--au-page-room-start,0px)_+_var(--au-page-pad,1rem))]`,
       );
     expect(classes, "inset means visible on desktop").not.toContain(
       "md:hidden",
@@ -74,11 +78,16 @@ describe("ui/sticky-action-bar — shell tokens and desktop modes", () => {
       expect(classes, desktop).toContain(
         "start-[var(--au-app-shell-inset-start,0px)]",
       );
-      expect(classes, "the page column's gutter").toContain(
-        "px-[var(--au-page-pad,1rem)]",
-      );
+      expect(classes, "the page column's edges").toContain(COLUMN);
       cleanup();
     }
+  });
+
+  it("a caller's px-* wins over the column's edges", () => {
+    const { container } = render(Harness, { props: { class: "px-6" } });
+    const classes = barClasses(container).split(" ");
+    expect(classes).toContain("px-6");
+    expect(classes).not.toContain(COLUMN);
   });
 
   it("marks the slot and passes a testid through", () => {
@@ -124,7 +133,9 @@ describe("ui/sticky-action-bar: where `static` leaves the foot", () => {
   it("holds the plain `static`, class for class", () => {
     const was =
       "fixed end-0 start-[var(--au-app-shell-inset-start,0px)] print:start-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px))] z-40 " +
-      "chrome-pinned pinned-fade-above px-[var(--au-page-pad,1rem)] pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
+      "chrome-pinned pinned-fade-above " +
+      COLUMN +
+      " pt-3 [&_[data-button-size]]:[overflow-wrap:anywhere] " +
       "pb-[calc(0.75rem+var(--fab-overhang))] data-keyboard:bottom-(--kb-inset) data-keyboard:pb-3 " +
       "md:static md:z-auto md:px-0 md:py-0 md:[--au-pinned-fill:transparent]";
     for (const props of [{}, { staticFrom: "md" }] as Props[]) {

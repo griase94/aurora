@@ -54,6 +54,8 @@
 			"--fab-overhang",
 			"--au-app-shell-inset-start",
 			"--au-page-pad",
+			"--au-page-room-start",
+			"--au-page-room-end",
 			"--sidebar-w",
 			"--sidebar-w-collapsed",
 			"--kb-inset",
@@ -89,9 +91,14 @@
 		{ value: "page", note: "The bar takes the page column's gutter: its last action ends where the content ends." },
 		{ value: "fixed", note: "A gutter of 1rem at every width, as it was." },
 	] as const;
+	const ENDS = [
+		{ value: "column", note: "The actions end where the page's content ends, at every width." },
+		{ value: "window", note: "The actions end at the window's edge, as it was: far from the content on a wide screen." },
+	] as const;
 	/** With the rail and with the sidebar; drawn whole, because the question is where the bar starts and ends. */
 	const TABLET = { label: "Tablet, 820 px, beside the rail", width: 820, height: 620, whole: true };
 	const DESKTOP = { label: "Desktop, 1280 px, beside the sidebar", width: 1280, height: 720, whole: true };
+	const WIDE = { label: "Wide, 1920 px, a page of 75rem", width: 1920, height: 720, whole: true };
 
 	const { Story } = defineMeta({
 		title: "Components/Page frames/StickyActionBar",
@@ -207,15 +214,18 @@
 		navigation: { control: "inline-radio", options: ["auto", "sidebar", "top"] },
 		sidebarFrom: { control: "inline-radio", options: ["lg", "xl"] },
 		collapsed: { control: "boolean" },
+		page: { control: "inline-radio", options: ["form", "list", "wide", "full"] },
+		anchor: { control: "inline-radio", options: ["centred", "anchored"] },
 		gutter: { control: "inline-radio", options: ["page", "fixed"] },
+		ends: { control: "inline-radio", options: ["column", "window"] },
 	} as never}
-	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, gutter: "page" } as never}
+	args={{ desktop: "inset", staticFrom: "md", navigation: "auto", sidebarFrom: "xl", collapsed: false, page: "list", anchor: "centred", gutter: "page", ends: "column" } as never}
 >
 	{#snippet template(args)}
 		{@const a = args as Record<string, unknown>}
 		<AuroraRoot brand={FIELD_BRAND} locale="en" currency="EUR">
-			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean}>
-				<PageShell>
+			<AppShell items={a.navigation === "top" ? TOP_NAV : FIELD_NAV} bottomItems={["dashboard", "jobs", "schedule"]} url={fieldUrl("/jobs/open")} navigation={a.navigation as never} sidebarFrom={a.sidebarFrom as string} sidebarCollapsed={a.collapsed as boolean} pageAnchor={a.anchor as never}>
+				<PageShell width={a.page as never}>
 					<h1 class="text-xl font-semibold text-(--au-ink-1)">Boiler service, unit 4</h1>
 					<div data-testid="shell-content" class="mt-4 flex flex-col gap-3">
 						{#each Array.from({ length: 14 }, (_, i) => i + 1) as n (n)}
@@ -225,7 +235,7 @@
 						{/each}
 					</div>
 					<!-- A URL's args take no "@": the container widths are named without it here. -->
-					<StickyActionBar desktop={a.desktop as never} staticFrom={a.desktop !== "static" ? undefined : a.staticFrom === "md" ? "md" : (`@${a.staticFrom}` as never)} reserve class={a.gutter === "fixed" ? "[--au-page-pad:1rem]" : undefined}>
+					<StickyActionBar desktop={a.desktop as never} staticFrom={a.desktop !== "static" ? undefined : a.staticFrom === "md" ? "md" : (`@${a.staticFrom}` as never)} reserve class={[a.gutter === "fixed" && "[--au-page-pad:1rem]", a.ends === "window" && "[--au-page-room-start:0px] [--au-page-room-end:0px]"].filter(Boolean).join(" ")}>
 						<div class="flex flex-wrap justify-end gap-3">
 							<Button variant="outline" class="max-md:grow">Reschedule</Button>
 							<Button class="max-md:grow">Complete visit</Button>
@@ -239,14 +249,24 @@
 
 <Story name="App shell compared" exportName="InAppShellCompared" tags={["!dev"]} parameters={{ layout: "padded" }}>
 	{#snippet template(_args, ctx)}
-		<LookCompare
-			storyId={ctx.id.replace(/-compared$/, "")}
-			arg="gutter"
-			options={GUTTERS}
-			screens={[TABLET, DESKTOP]}
-			theme={ctx.globals.theme as KitTheme}
-			ask={ctx.viewMode === "docs"}
-		/>
+		<div class="flex flex-col gap-10">
+			<LookCompare
+				storyId={ctx.id.replace(/-compared$/, "")}
+				arg="gutter"
+				options={GUTTERS}
+				screens={[TABLET, DESKTOP]}
+				theme={ctx.globals.theme as KitTheme}
+				ask={ctx.viewMode === "docs"}
+			/>
+			<LookCompare
+				storyId={ctx.id.replace(/-compared$/, "")}
+				arg="ends"
+				options={ENDS}
+				screens={[WIDE]}
+				theme={ctx.globals.theme as KitTheme}
+				ask={ctx.viewMode === "docs"}
+			/>
+		</div>
 	{/snippet}
 </Story>
 

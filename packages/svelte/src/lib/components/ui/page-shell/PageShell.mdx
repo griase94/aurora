@@ -50,7 +50,9 @@ when there is room and stack with it when there is not.
 
 A root that is the size container, the column inside it with the gutter, then
 the local navigation, the content and the side pane. The column publishes its
-cap as `--au-page-max` and its gutter as `--au-page-pad` to everything in it.
+cap as `--au-page-max`, its gutter as `--au-page-pad` and the free room beside
+it as `--au-page-room-start` and `--au-page-room-end` to everything in it, so a
+part that spans the window can keep its content on the column.
 
 <Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
 

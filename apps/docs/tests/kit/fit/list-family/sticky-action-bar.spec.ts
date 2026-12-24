@@ -205,6 +205,30 @@ test.describe("in an app shell", () => {
       if (docked) expect(s.bar.bottom).toBeCloseTo(s.window.height, 0);
     });
 
+  // Free room beside the column: the bar still spans the window.
+  for (const [width, args, dir] of [
+    [1280, "page:form"],
+    [1440, "page:form"],
+    [1920, "page:list"],
+    [1920, "page:list;anchor:anchored"],
+    [3440, "page:list"],
+    [3440, "page:wide"],
+    [3440, "page:list", "rtl"],
+    [3440, "page:list;anchor:anchored", "rtl"],
+  ] as const)
+    test(`${width}, ${args}${dir ? `, ${dir}` : ""}: the actions end on the column of a page narrower than the window`, async ({
+      page,
+    }) => {
+      const s = await inShell(page, width, `desktop:inset;${args}`, dir);
+      expect(s.bar.start).toBeCloseTo(s.navEnd, 0);
+      expect(s.bar.end).toBeCloseTo(s.window.width, 0);
+      expect(
+        s.window.width - s.contentEnd,
+        "room beside the column",
+      ).toBeGreaterThan(100);
+      expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
+    });
+
   test("1440 and a page of 60rem: a row of the page, no longer pinned", async ({
     page,
   }) => {
@@ -215,7 +239,6 @@ test.describe("in an app shell", () => {
     expect(s.actionsEnd).toBeCloseTo(s.contentEnd, 0);
   });
 
-  // Narrower than the page's cap, so the column ends where the page ends.
   test("1100 with the links in the top bar: no room for a sidebar", async ({
     page,
   }) => {
