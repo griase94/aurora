@@ -51,6 +51,8 @@ describe("undoToast", () => {
     undoToast("Entry archived", { onUndo: () => {} });
     await settle();
     expect(undoButton()?.textContent).toBe("Undo");
+    // It presses like every other button.
+    expect(undoButton()?.classList.contains("press-scale")).toBe(true);
     expect(UNDO_DURATION).toBe(8000);
   });
 
@@ -123,6 +125,8 @@ describe("undoToast", () => {
     undoToast("Entry archived", { onUndo: () => {} });
     await settle();
     expect(undoButton()?.textContent).toBe("Undo");
+    // It presses like every other button.
+    expect(undoButton()?.classList.contains("press-scale")).toBe(true);
     await view.rerender({ messages: toastMessagesDe });
     await settle();
     expect(undoButton()?.textContent).toBe(toastMessagesDe.undo);

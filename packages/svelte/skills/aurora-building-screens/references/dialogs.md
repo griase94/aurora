@@ -14,9 +14,10 @@
 
 1. **Typed input is never lost to a drag.** On narrow screens every dialog docks at the
    bottom and, by default, closes when dragged down (`dragToDismiss`). A dialog that holds
-   typed input, or that asks for a confirmation, sets `dragToDismiss={false}` on
-   `Dialog.Content`. Define it once (`const NO_DRAG_DISMISS = { dragToDismiss: false }` spread
-   on those dialogs) so a later library default removes it in one place.
+   typed input sets `dragToDismiss={false}` on `Dialog.Content`. Define it once
+   (`const NO_DRAG_DISMISS = { dragToDismiss: false }` spread on those dialogs) so a later
+   library default removes it in one place. A confirmation needs nothing: `ConfirmDialog`
+   and every alert dialog (rule 3) are never dragged away.
 2. **`pending` while a request runs.** `Dialog.Content`'s `pending` refuses Esc, the scrim,
    drag, Back and the close button and shows why; it is not `dismissible={false}`.
    `dismissible={false}` is for a dialog that must be answered. `ConfirmDialog` does
@@ -28,6 +29,8 @@
 4. **Unsaved input asks before it is thrown away.** `onOpenChange(false)` on a dialog with
    changed fields first asks (a `ConfirmDialog` or the app's discard guard), for every way of
    closing: Esc, scrim, Back, drag, the close button.
-5. **Open state is `bind:open` / `onOpenChange`.** In SvelteKit a sheet that should close on
-   Back is tied to `page.state` (`BottomSheet`'s `isOpen`) and needs `AuroraRoot`'s `router`.
+5. **Open state is `bind:open` / `onOpenChange`.** A dialog or sheet that must close on Back
+   in every browser owns a history entry: `historyEntry="<key>"` on `Dialog.Content`,
+   `Sheet.Content` or `BottomSheet`, which needs `AuroraRoot`'s `router`. `BottomSheet`'s
+   `isOpen` is the older form of this and deprecated.
 6. **One primary action** in the footer, on the end side; cancel beside it.
