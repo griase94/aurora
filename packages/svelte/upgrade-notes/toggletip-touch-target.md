@@ -16,7 +16,7 @@
       "was": "On a touch screen the box of the info mark was 44px and made its row taller.",
       "now": "The mark keeps its size, and an invisible target of 44px lies around it.",
       "keep": {
-        "css": "@media (pointer: coarse) { [data-slot=\"toggletip-trigger\"] { --au-toggletip-touch-box: var(--au-hit-min, 44px); } }"
+        "css": "@media (pointer: coarse) { :root { --au-toggletip-touch-box: var(--au-hit-min, 44px); } }"
       },
       "design": ["overlays", "fields"]
     },
