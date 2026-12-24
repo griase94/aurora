@@ -13,9 +13,10 @@
  *   MOVED        the same block sits elsewhere. The site already renders the
  *                current place (kit-gen writes generated/kit-citations.json,
  *                the blocks and the MDX remark plugin read it). It FAILS the
- *                change that moved it: with KIT_CITATIONS_BASE set (a pull
- *                request sets the merge base), a moved citation into a file
- *                that change touched is that change's to fix, with `--fix`.
+ *                change that moved it: a moved citation into a file that
+ *                differs from the base (`citationsBase`: a pull request's
+ *                base in CI, origin/main in a checkout) is that change's to
+ *                fix, with `--fix`.
  *                A citation moved by an earlier merge only warns here: it is
  *                not this change's doing, and the Nightly sweeps those with
  *                `--fix` and reports them (app#734). KIT_CITATIONS_STRICT=1 fails
@@ -431,6 +432,8 @@ export type Finding = {
     | "changed";
   /** For `moved`: the start line the same block is found at now. */
   movedTo?: number;
+  /** For `moved`: the hash the lock holds for the block. */
+  pinned?: string;
   message: string;
 };
 
@@ -587,6 +590,7 @@ export function check(lock = readLock()): {
                 range: r,
                 kind: "moved",
                 movedTo,
+                pinned,
                 message: `${at}: the cited lines moved to ${movedTo}${span ? `-${movedTo + span}` : ""} — the site already shows the new place; \`pnpm kit:citations --fix\` writes it into the page`,
               }
             : {
@@ -791,28 +795,50 @@ export function fixMoved(): string[] {
 }
 
 /**
- * The files a change touched: `git diff --name-only <base>...HEAD`. On a pull
- * request's merge commit the base is its first parent (`HEAD^1`), and the
- * three-dot diff is then exactly the pull request's own diff; locally
- * `origin/main` gives the same answer for a branch. Null without a base, so a
- * plain local run keeps warning. A base git cannot resolve throws: a check
- * that silently attributed nothing would let every moved citation through.
+ * The commit a change is compared with, so the check says the same on a laptop
+ * as in CI: KIT_CITATIONS_BASE when it is set (empty: no base), the first
+ * parent of the merge commit CI checks out for a pull request, else
+ * origin/main where the checkout has it. Empty without one: only warn.
+ */
+export function citationsBase(
+  cwd = REPO,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const set = env["KIT_CITATIONS_BASE"];
+  if (set !== undefined) return set;
+  if (env["GITHUB_EVENT_NAME"] === "pull_request") return "HEAD^1";
+  try {
+    execFileSync("git", ["merge-base", "origin/main", "HEAD"], {
+      cwd,
+      stdio: "ignore",
+    });
+    return "origin/main";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The files a change touched, edits that are not committed included: the diff
+ * from its merge base with `base` to the checkout. Null without a base. A base
+ * git cannot resolve throws: a check that silently attributed nothing would let
+ * every moved citation through.
  */
 export function touchedFiles(
-  base = process.env["KIT_CITATIONS_BASE"] ?? "",
+  base = citationsBase(),
   cwd = REPO,
 ): Set<string> | null {
   if (!base) return null;
   let out: string;
   try {
-    out = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], {
+    out = execFileSync("git", ["diff", "--name-only", "--merge-base", base], {
       cwd,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
   } catch (err) {
     throw new Error(
-      `KIT_CITATIONS_BASE=${base}: git cannot diff ${base}...HEAD (${String(err).split("\n")[0]}); fetch the base, or unset the variable to only warn`,
+      `the citations' base ${base}: git cannot diff the checkout with it (${String(err).split("\n")[0]}); fetch it, or set KIT_CITATIONS_BASE= to only warn`,
       { cause: err },
     );
   }
@@ -820,8 +846,35 @@ export function touchedFiles(
 }
 
 /**
+ * Whether a moved block still stood where the page cites it at the base: only
+ * then did this change move it. A file the base does not have counts as moved
+ * by this change.
+ */
+export function stoodAtBase(
+  f: Finding,
+  base = citationsBase(),
+  cwd = REPO,
+): boolean {
+  if (!f.range || !f.pinned || !f.citation.file || !base) return true;
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  try {
+    const from = git("merge-base", base, "HEAD").trim();
+    const lines = git("show", `${from}:${f.citation.file}`).split("\n");
+    return blockHash(lines, f.range.start, f.range.end) === f.pinned;
+  } catch {
+    return true;
+  }
+}
+
+/**
  * What fails. A MOVED block fails only the change that moved it: its cited
- * file is in `touched`, the files this change touched. Moved by anybody else,
+ * file is in `touched`, the files this change touched, and the block stood in
+ * its cited place before (`stoodAtBase`). Moved by anybody else,
  * it is no failure: the content is intact, the site renders the current place
  * (`currentCitations`), and the Nightly sweeps the numbers with `--fix`.
  * `strict` (KIT_CITATIONS_STRICT=1) fails every moved block, for a local sweep.
@@ -831,13 +884,20 @@ export function failures(
   {
     strict = process.env["KIT_CITATIONS_STRICT"] === "1",
     touched = touchedFiles(),
-  }: { strict?: boolean; touched?: Set<string> | null } = {},
+    stood = (f) => stoodAtBase(f),
+  }: {
+    strict?: boolean;
+    touched?: Set<string> | null;
+    stood?: (f: Finding) => boolean;
+  } = {},
 ): Finding[] {
   return findings.filter(
     (f) =>
       f.kind !== "moved" ||
       strict ||
-      (f.citation.file !== null && touched?.has(f.citation.file) === true),
+      (f.citation.file !== null &&
+        touched?.has(f.citation.file) === true &&
+        stood(f)),
   );
 }
 
