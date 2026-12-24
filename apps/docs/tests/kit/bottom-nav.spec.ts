@@ -436,7 +436,7 @@ test("at 320 px a long word takes the room it needs, and the action stays in the
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(storyUrl(LONG), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
-  for (const frame of ["need-tint", "need-raised", "need-plain", "need-390"]) {
+  for (const frame of ["need-tint", "need-raised", "need-plain", "need-440"]) {
     const { drawn, bar, action } = await wordsOf(page, frame);
     for (const { word, cut } of drawn)
       expect(cut, `${frame}: ${word}`).toBeLessThan(0.05);
@@ -465,7 +465,7 @@ test("at 320 px a long word takes the room it needs, and the action stays in the
     }
   }
   // Every word fits an equal share there: the cells are equal.
-  const wide = (await wordsOf(page, "need-390")).drawn.map((d) => d.cell);
+  const wide = (await wordsOf(page, "need-440")).drawn.map((d) => d.cell);
   expect(Math.max(...wide) - Math.min(...wide)).toBeLessThan(0.5);
   const equal = await wordsOf(page, "need-equal");
   expect(equal.drawn.some((d) => d.cut > 1)).toBe(true);
@@ -478,7 +478,7 @@ test("the cells are shared again when a word changes at the same width", async (
   await page.goto(storyUrl(LONG), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   const row = page.locator(
-    '[data-bar-frame="need-390"] [data-slot="bottom-nav-row"]',
+    '[data-bar-frame="need-440"] [data-slot="bottom-nav-row"]',
   );
   await expect(row).not.toHaveAttribute("data-squeeze");
   const write = (word: string) =>

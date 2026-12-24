@@ -2512,7 +2512,7 @@ const barStart = (page: Page) =>
     const scope = words(at("scope")?.querySelector("button") ?? null);
     const title = at("title")!;
     return {
-      heading: words(document.querySelector("h1"))!.left,
+      heading: words(at("main")!.querySelector("h1"))!.left,
       scope: scope && {
         left: scope.left,
         middle: (scope.top + scope.bottom) / 2,
