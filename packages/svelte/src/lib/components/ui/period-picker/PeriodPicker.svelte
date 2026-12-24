@@ -42,7 +42,7 @@
 			getDisabled?: (period: string) => boolean | string;
 			/** Adds the choice of everything (`value` is `null`) under this name. */
 			allLabel?: string;
-			/** Makes the steps and the choices links; `null` asks for the address of everything. The page they load sets `value`. */
+			/** Makes the steps and the choices links; `null` asks for the address of everything. The page they load sets `value`; pass `pending` while it is on its way. */
 			getHref?: (period: string | null) => string;
 			/** `fit` (default) is as wide as the longest period of the unit; `fill` takes the row, with the steps at both ends. */
 			layout?: PeriodPickerLayout;
@@ -50,7 +50,7 @@
 			name?: string;
 			form?: string;
 			disabled?: boolean;
-			/** The page for the new period is on its way: the label stays, a spinner takes the chevron's place, the steps still work. */
+			/** The page for the new period is on its way: a spinner takes the chevron's place, the steps still work. With `getHref` the label waits for it too: when it ends without the asked period, the label goes back to `value`. */
 			pending?: boolean;
 			/** The period itself is not known yet: a placeholder at the size of the label. */
 			loading?: boolean;
@@ -73,10 +73,9 @@
 	 * control with a step back, the period and a step forward. It is as wide as
 	 * the longest period of its unit, so a step never moves under the pointer.
 	 * The label opens the jump: a year of months or quarters, or a list of years.
-	 * Not a form field.
 	 */
 	import { DEV } from "esm-env";
-	import { tick, untrack } from "svelte";
+	import { flushSync, tick, untrack } from "svelte";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
@@ -98,7 +97,7 @@
 	import { toneIcon, toneVar } from "../_shared/tone.js";
 	import { warnOnce } from "../dialog/context.js";
 	import * as Popover from "../popover/index.js";
-	import { Skeleton } from "../skeleton/index.js";
+	import { Toggletip } from "../toggletip/index.js";
 	import { periodPickerMessages } from "./messages.js";
 	import { PERIOD_PICKER_LOOK } from "./period-picker-look.js";
 
@@ -143,9 +142,18 @@
 	const last = $derived(inUnit(max, "end"));
 	const clamp = (period: string) =>
 		first && period < first ? first : last && period > last ? last : period;
-	const current = $derived(periodOf(aurora.today(), unit));
-	const all = $derived(allLabel !== undefined && (value ?? null) === null);
-	const shown = $derived(inUnit(value, "start") ?? clamp(current));
+	/** Counts the times today was read again: a page left open overnight has a new one. */
+	let clock = $state(0);
+	const current = $derived.by(() => {
+		void clock;
+		return periodOf(aurora.today(), unit);
+	});
+
+	/** With links: the period that was asked for and that `value` does not name yet. */
+	let requested = $state.raw<{ to: string | null; say: boolean } | null>(null);
+	const at = $derived(requested ? requested.to : (value ?? null));
+	const all = $derived(allLabel !== undefined && at === null);
+	const shown = $derived(inUnit(at, "start") ?? clamp(current));
 
 	if (DEV) {
 		$effect(() => {
@@ -160,6 +168,9 @@
 		const status = getStatus?.(period);
 		return status ? t.withStatus({ period: name(period), status: status.label }) : name(period);
 	};
+	/** A choice's name says which one today is in; the control's own name does not. */
+	const spokenChoice = (period: string) =>
+		period === current ? t.withToday({ period: spoken(period), unit }) : spoken(period);
 	const isOff = (period: string) => clamp(period) !== period || !!getDisabled?.(period);
 	const reasonOf = (period: string) => {
 		const off = getDisabled?.(period);
@@ -190,15 +201,20 @@
 		// From outside the ends a step leads back in, not on.
 		if (way === "previous" && last && to > last) to = last;
 		if (way === "next" && first && to < first) to = first;
-		return {
-			way,
-			to,
-			off: disabled || loading || all || to === shown || isOff(to),
-			reason: all ? "" : reasonOf(to),
-		};
+		const past = all || to === shown || clamp(to) !== to;
+		const off = disabled || loading || past || isOff(to);
+		const end = way === "previous" ? t.noEarlier : t.noLater;
+		return { way, to, off, reason: !off || disabled || loading ? "" : past ? end : reasonOf(to) };
 	}
 	const previous = $derived(stepOf("previous"));
 	const next = $derived(stepOf("next"));
+	/** The step whose reason is shown. */
+	let told = $state<Step["way"] | null>(null);
+	const telling = (step: Step) => told === step.way && step.reason !== "";
+	$effect.pre(() => {
+		void shown;
+		told = null;
+	});
 
 	/** Writes the value the user chose; false when the caller refused it. */
 	function pick(to: string | null): boolean {
@@ -222,7 +238,8 @@
 			owner,
 			() => value,
 			(before) => {
-				if (value === before) value = initial;
+				// With links the address holds the period, and a reset does not change it.
+				if (!getHref && value === before) value = initial;
 			},
 		);
 	});
@@ -231,31 +248,61 @@
 	const plain = (e: MouseEvent) =>
 		!e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
-	/** A step was pressed and its period has not been read out yet. */
-	let stepped = false;
-	function onStep(e: MouseEvent, step: Step) {
+	/** Time for a router that took a click to set `pending`. */
+	const SETTLE_MS = 100;
+	/** Shows the period a link leads to until `value` names it. `say`: read it out then. */
+	function request(e: MouseEvent, to: string | null, say: boolean) {
+		// After the click: the browser and the router still read the pressed
+		// link's address, and a step's address changes with the shown period.
+		setTimeout(() => {
+			const mine = (requested = { to, say });
+			if (!e.defaultPrevented) return;
+			// The page took the click: a router, which is then `pending`, or a
+			// guard that keeps the person here.
+			setTimeout(() => {
+				if (requested === mine && !pending) requested = null;
+			}, SETTLE_MS);
+		});
+	}
+	let answered = untrack(() => value ?? null);
+	let waited = untrack(() => pending);
+	$effect(() => {
+		const now = value ?? null;
+		const waiting = pending;
+		const asked = requested;
+		untrack(() => {
+			const moved = now !== answered;
+			const ended = waited && !waiting;
+			answered = now;
+			waited = waiting;
+			if (!asked) return;
+			if ((inUnit(now, "start") ?? now) === asked.to) {
+				requested = null;
+				if (asked.say) announce(spokenLabel, { from: ref });
+			} else if (ended || (moved && !waiting)) requested = null;
+		});
+	});
+
+	function onStep(e: MouseEvent, way: Step["way"], tell: unknown) {
+		if (at === null && !all) {
+			clock += 1;
+			// The browser follows the address the link has after this handler.
+			if (getHref) flushSync();
+		}
+		const step = way === "previous" ? previous : next;
 		if (step.off) {
 			e.preventDefault();
-			if (step.reason) announce(step.reason, { from: ref });
+			(tell as ((e: MouseEvent) => void) | undefined)?.(e);
 			return;
 		}
 		if (getHref) {
-			if (plain(e)) stepped = true;
+			if (plain(e)) request(e, step.to, true);
 			return;
 		}
-		stepped = pick(step.to);
+		// The focus stays on the step, so the new period is said. After a choice
+		// in the list the focused label says it.
+		if (pick(step.to) && value === step.to) announce(spokenLabel, { from: ref });
 	}
-	// The focus stays on the step, so the new period is said: once, and only
-	// after a step. After a choice in the list the focused label says it.
-	let saidFor = untrack(() => (all ? "" : shown));
-	$effect(() => {
-		const period = all ? "" : shown;
-		if (period === saidFor) return;
-		saidFor = period;
-		if (!stepped) return;
-		stepped = false;
-		untrack(() => announce(spokenLabel, { from: ref }));
-	});
 
 	// ── waiting ─────────────────────────────────────────────────────────────
 	let busy = $state(false);
@@ -283,6 +330,7 @@
 	$effect.pre(() => {
 		if (!open) return;
 		untrack(() => {
+			clock += 1;
 			active = clamp(shown);
 			offerCurrent = (all || current !== shown) && !isOff(current);
 			note = "";
@@ -304,7 +352,6 @@
 			list.slice(row * COLUMNS[unit], (row + 1) * COLUMNS[unit]),
 		),
 	);
-	const hasReasons = $derived(list.some((period) => reasonOf(period) !== ""));
 
 	const cellOf = (period: string) =>
 		grid?.querySelector<HTMLElement>(`[data-period="${period}"]`) ?? null;
@@ -324,10 +371,13 @@
 		if (to !== null && isOff(to)) {
 			e.preventDefault();
 			note = reasonOf(to);
+			if (note) announce(note, { from: grid });
 			return;
 		}
 		if (getHref) {
-			if (plain(e)) setOpen(false);
+			if (!plain(e)) return;
+			request(e, to, false);
+			setOpen(false);
 			return;
 		}
 		pick(to);
@@ -415,38 +465,48 @@
 
 {#snippet stepCell(step: Step)}
 	{@const Icon = step.way === "previous" ? ChevronLeft : ChevronRight}
-	{@const reasonId = step.off && step.reason ? `${uid}-${step.way}` : undefined}
+	{@const reasonId = step.reason ? `${uid}-${step.way}` : undefined}
 	{@const text = step.way === "previous" ? t.previous({ unit }) : t.next({ unit })}
-	{#if getHref}
-		<!-- Without an address it stays the same element, so focus stays on it at an end. -->
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
-		<a
-			data-slot={STEP_SLOT[step.way]}
-			class="cell step hit-area press-scale"
-			href={step.off ? undefined : getHref(step.to)}
-			role={step.off ? "link" : undefined}
-			tabindex={step.off && !disabled ? 0 : undefined}
-			aria-disabled={step.off ? "true" : undefined}
-			aria-label={text}
-			aria-describedby={reasonId}
-			title={step.reason || undefined}
-			onclick={(e) => onStep(e, step)}><Icon aria-hidden="true" class="rtl:-scale-x-100" /></a
-		>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
-	{:else}
-		<button
-			type="button"
-			data-slot={STEP_SLOT[step.way]}
-			class="cell step hit-area press-scale"
-			{disabled}
-			aria-disabled={step.off ? "true" : undefined}
-			aria-label={text}
-			aria-describedby={reasonId}
-			title={step.reason || undefined}
-			onclick={(e) => onStep(e, step)}><Icon aria-hidden="true" class="rtl:-scale-x-100" /></button
-		>
-	{/if}
-	{#if reasonId}<span id={reasonId} class="sr-only">{step.reason}</span>{/if}
+	<!-- The Toggletip shows the reason to a press; a step that leads on takes nothing from it but its place. -->
+	<Toggletip
+		class="contents"
+		align="center"
+		aria-label={text}
+		bind:open={() => telling(step), (to) => (told = to && step.reason ? step.way : null)}
+	>
+		{#snippet child({ props })}
+			{@const { onclick: tell, onkeydown, "aria-expanded": expanded, "aria-controls": controls, "data-state": _, ...anchor } = props}
+			{@const attrs = {
+				...anchor,
+				"data-slot": STEP_SLOT[step.way],
+				"aria-expanded": step.reason ? (expanded as boolean | undefined) : undefined,
+				"aria-controls": step.reason ? (controls as string | undefined) : undefined,
+				"aria-disabled": step.off ? ("true" as const) : undefined,
+				"aria-describedby": reasonId,
+				title: step.reason || undefined,
+				onclick: (e: MouseEvent) => onStep(e, step.way, tell),
+				onkeydown: step.reason ? (onkeydown as (e: KeyboardEvent) => void) : undefined,
+			}}
+			{#if getHref}
+				<!-- Without an address it stays the same element, so focus stays on it at an end. -->
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller's href, base path included -->
+				<a
+					{...attrs}
+					class="cell step hit-area press-scale"
+					href={step.off ? undefined : getHref(step.to)}
+					role={step.off ? "link" : undefined}
+					tabindex={step.off && !disabled ? 0 : undefined}><Icon aria-hidden="true" class="rtl:-scale-x-100" /></a
+				>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{:else}
+				<button {...attrs} type="button" class="cell step hit-area press-scale" {disabled}
+					><Icon aria-hidden="true" class="rtl:-scale-x-100" /></button
+				>
+			{/if}
+		{/snippet}
+		{step.reason}
+	</Toggletip>
+	{#if reasonId}<span id={reasonId} hidden>{step.reason}</span>{/if}
 {/snippet}
 
 {#snippet choiceBody(period: string)}
@@ -462,13 +522,16 @@
 
 {#snippet choice(period: string)}
 	{@const off = isOff(period)}
+	{@const reason = off ? reasonOf(period) : ""}
+	{@const selected = !all && period === shown}
 	{@const attrs = {
 		"data-slot": "period-picker-choice",
 		"data-period": period,
-		"data-selected": !all && period === shown ? "" : undefined,
+		"data-selected": selected ? "" : undefined,
 		"data-current": period === current ? "" : undefined,
-		"aria-label": spoken(period),
-		"aria-current": period === current ? ("date" as const) : undefined,
+		"aria-label": spokenChoice(period),
+		"aria-current": selected ? ("true" as const) : undefined,
+		"aria-describedby": reason ? `${uid}-${period}` : undefined,
 		"aria-disabled": off ? ("true" as const) : undefined,
 		onclick: (e: MouseEvent) => choose(e, period),
 		onfocus: () => {
@@ -489,6 +552,7 @@
 	{:else}
 		<button {...attrs} type="button" class="choice" tabindex={period === cursor ? 0 : -1}>{@render choiceBody(period)}</button>
 	{/if}
+	{#if reason}<span id="{uid}-{period}" hidden>{reason}</span>{/if}
 {/snippet}
 
 {#snippet yearStep(by: -1 | 1)}
@@ -550,9 +614,10 @@
 						<span data-slot="period-picker-label" class="label">
 							{#each sizers as text, i (i)}<span class="sizer" aria-hidden="true">{text}</span>{/each}
 							<span class="shown">{label}</span>
-							{#if loading}<Skeleton shape="block" label={null} class="absolute inset-x-0 inset-y-1 h-auto" />{/if}
+							{#if loading}<span class="wait" aria-hidden="true"></span>{/if}
 						</span>
-						{#if look === "caption" && status && !loading}<span class="caption">{status.label}</span>{/if}
+						<!-- Its line stays in a period without a status, so the row keeps its height. -->
+						{#if look === "caption" && getStatus}<span class="caption">{(!loading && status?.label) || "\u00a0"}</span>{/if}
 					</span>
 					<span class="open-mark">
 						{#if busy}
@@ -590,14 +655,14 @@
 					{#each rows as row (row[0])}
 						<div class="grid-row" role="row">
 							{#each row as period (period)}
-								<div class="grid-cell" role="gridcell" aria-selected={!all && period === shown}>{@render choice(period)}</div>
+								<div class="grid-cell" role="gridcell">{@render choice(period)}</div>
 							{/each}
 						</div>
 					{/each}
 				</div>
-				{#if hasReasons}
+				{#if getDisabled}
 					<!-- Its line is kept from the start: the reason moves nothing under the finger. -->
-					<p data-slot="period-picker-note" class="note" aria-live="polite">{note}</p>
+					<p data-slot="period-picker-note" class="note">{note}</p>
 				{/if}
 			</Popover.Body>
 			{#if offerCurrent || allLabel !== undefined}
@@ -610,6 +675,9 @@
 	</Popover.Root>
 {/snippet}
 
+<!-- A page the browser takes back from its cache was left for the asked period, and shows its own again. -->
+<svelte:window onpageshow={(e) => e.persisted && (requested = null)} />
+
 <div
 	bind:this={ref}
 	role="group"
@@ -618,6 +686,7 @@
 	data-layout={layout}
 	data-look={look}
 	data-pending={pending ? "" : undefined}
+	data-loading={loading ? "" : undefined}
 	data-disabled={disabled ? "" : undefined}
 	aria-busy={pending || loading ? "true" : undefined}
 	class={cn("period-picker", className)}
@@ -633,7 +702,7 @@
 		{@render stepCell(next)}
 	{/if}
 	{#if field}
-		<input bind:this={standIn} type="hidden" data-slot="period-picker-stand-in" name={field} {form} {disabled} value={value ?? ""} />
+		<input bind:this={standIn} type="hidden" data-slot="period-picker-stand-in" name={field} {form} disabled={disabled || loading} value={all ? "" : shown} />
 	{/if}
 </div>
 
@@ -645,8 +714,11 @@
 		   Edge, ground and depth are the secondary Button's own roles, so what an
 		   app picks for its buttons holds here. */
 		.period-picker {
-			--_ground: var(--au-button-ground, var(--au-surface-raised));
+			--_ground: var(--au-button-secondary-ground, var(--au-surface-raised));
+			--_hover: var(--au-button-secondary-ground-hover, color-mix(in oklch, var(--_ground), var(--au-ink-1) 6%));
+			--_press: var(--au-button-secondary-ground-press, color-mix(in oklch, var(--_ground), var(--au-ink-1) 10%));
 			--_row: var(--au-control-h-row);
+			position: relative;
 			display: inline-flex;
 			align-items: stretch;
 			box-sizing: border-box;
@@ -667,6 +739,7 @@
 		.period-picker[data-layout="fill"] {
 			display: flex;
 			inline-size: 100%;
+			container: period-picker / inline-size;
 		}
 		.period-picker[data-disabled] {
 			border-color: var(--au-disabled-edge);
@@ -724,14 +797,14 @@
 		}
 		@media (hover: hover) {
 			.cell:not(:disabled, [aria-disabled="true"]):hover {
-				background-color: color-mix(in oklch, var(--_ground), var(--au-ink-1) 6%);
+				background-color: var(--_hover);
 			}
 		}
 		.trigger[aria-expanded="true"] {
-			background-color: color-mix(in oklch, var(--_ground), var(--au-ink-1) 6%);
+			background-color: var(--_hover);
 		}
 		.cell:not(:disabled, [aria-disabled="true"]):active {
-			background-color: color-mix(in oklch, var(--_ground), var(--au-ink-1) 10%);
+			background-color: var(--_press);
 		}
 		.cell:is(:disabled, [aria-disabled="true"]) {
 			cursor: default;
@@ -771,8 +844,15 @@
 			visibility: hidden;
 			pointer-events: none;
 		}
-		.period-picker[aria-busy]:not([data-pending]) .shown {
+		.period-picker[data-loading] .shown {
 			visibility: hidden;
+		}
+		.wait {
+			position: absolute;
+			inset-block: 0.25rem;
+			inset-inline: 0;
+			border-radius: var(--au-radius-inner);
+			background-color: var(--au-skeleton);
 		}
 		.status,
 		.open-mark {
@@ -810,7 +890,6 @@
 			display: grid;
 			flex: 1 1 0;
 			grid-template-columns: minmax(1rem, 1fr) minmax(0, max-content) minmax(1rem, 1fr);
-			container: period-picker / inline-size;
 		}
 		/* The word stands whole or not at all: one that does not fit beside its
 		   glyph falls onto a second line, which is not shown. */
@@ -841,6 +920,8 @@
 			background: none;
 			box-shadow: none;
 			--_ground: var(--au-surface);
+			--_hover: color-mix(in oklch, var(--_ground), var(--au-ink-1) 6%);
+			--_press: color-mix(in oklch, var(--_ground), var(--au-ink-1) 10%);
 		}
 		.period-picker[data-look="split"] .trigger {
 			padding-inline-start: 0;

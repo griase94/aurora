@@ -2,9 +2,9 @@
 import type { PeriodPickerMessages } from "../../components/ui/period-picker/messages.js";
 
 const PREVIOUS = {
-  month: "Voriger Monat",
-  quarter: "Voriges Quartal",
-  year: "Voriges Jahr",
+  month: "Vorheriger Monat",
+  quarter: "Vorheriges Quartal",
+  year: "Vorheriges Jahr",
 };
 const NEXT = {
   month: "Nächster Monat",
@@ -22,6 +22,12 @@ const CURRENT = {
   year: "Dieses Jahr",
 };
 
+const TODAY = {
+  month: "dieser Monat",
+  quarter: "dieses Quartal",
+  year: "dieses Jahr",
+};
+
 export const periodPickerMessagesDe: PeriodPickerMessages = {
   previous: ({ unit }) => PREVIOUS[unit],
   next: ({ unit }) => NEXT[unit],
@@ -29,5 +35,8 @@ export const periodPickerMessagesDe: PeriodPickerMessages = {
   current: ({ unit }) => CURRENT[unit],
   quarter: ({ quarter, year }) => `Q${quarter} ${year}`,
   quarterShort: ({ quarter }) => `Q${quarter}`,
+  noEarlier: "Kein früherer Zeitraum",
+  noLater: "Kein späterer Zeitraum",
+  withToday: ({ period, unit }) => `${period}, ${TODAY[unit]}`,
   withStatus: ({ period, status }) => `${period}, ${status}`,
 };

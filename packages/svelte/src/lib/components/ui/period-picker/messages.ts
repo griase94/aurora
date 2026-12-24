@@ -17,6 +17,12 @@ export interface PeriodPickerMessages {
   quarter: (a: { quarter: string; year: string }) => string;
   /** A quarter in the list, under its year. */
   quarterShort: (a: { quarter: string }) => string;
+  /** Why the step back is off at the start. */
+  noEarlier: string;
+  /** Why the step forward is off at the end. */
+  noLater: string;
+  /** The period today is in, as the list reads it out: "March 2026, this month". */
+  withToday: (a: { period: string; unit: PeriodUnit }) => string;
   /** A period and how it stands, as it is read out: "March 2026, closed". */
   withStatus: (a: { period: string; status: string }) => string;
 }
@@ -28,6 +34,9 @@ export const periodPickerMessagesEn: PeriodPickerMessages = {
   current: ({ unit }) => `This ${unit}`,
   quarter: ({ quarter, year }) => `Q${quarter} ${year}`,
   quarterShort: ({ quarter }) => `Q${quarter}`,
+  noEarlier: "No earlier period",
+  noLater: "No later period",
+  withToday: ({ period, unit }) => `${period}, this ${unit}`,
   withStatus: ({ period, status }) => `${period}, ${status}`,
 };
 
