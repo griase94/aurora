@@ -46,6 +46,14 @@ A measurement is evidence when it can be repeated: the value, the story or the s
 snippet, the width, the theme and the version. It stands in `environment` for a `defect`, in
 `useCase` for the other kinds. An older value is measured again on the newest release first.
 
+A cause you name is tested by taking it away. "The table is the nearest of five" fell when the
+same question without one word printed no table: the word was the cause. Where you cannot test
+it, write what happens and leave the cause to the builder. The same for an example you quote:
+open it in the newest release, not in the copy the app has installed.
+
+A test of the library is named in words ("the unit tests of the catalogue"): a path under
+`tests/` or `src/` could be the app's own, so the privacy check refuses it.
+
 Two entries are thin; six read as padding. If one of them covers the case after all, you
 have no gap, and that is a good outcome.
 
