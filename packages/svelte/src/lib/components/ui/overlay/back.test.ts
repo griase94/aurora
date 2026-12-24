@@ -451,6 +451,63 @@ describe("a nested pair with mixed Back mechanisms", () => {
     child.destroy();
   });
 
+  it("a child on an entry its caller pushed (a calendar): Back is that entry's, then the parent's", () => {
+    stubWatcher();
+    const { router, goBack } = historyLikeRouter();
+    // The page had an entry before either opened.
+    router.pushState("", { details: true });
+    const parentReasons: OverlayDismissReason[] = [];
+    const parent = createOverlayBack({ router, onDismiss: (d) => void parentReasons.push(d.reason) });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    parent.start();
+    router.pushState("", { ...router.state, calendar: true });
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(0);
+    // The browser leaves the entry, and the caller closes the child.
+    goBack();
+    child.end();
+    expect(parentReasons).toEqual([]);
+    expect(router.state).toEqual({ details: true });
+    expect(FakeWatcher.live).toHaveLength(1);
+    FakeWatcher.back();
+    expect(parentReasons).toEqual(["back"]);
+    parent.destroy();
+    child.destroy();
+  });
+
+  it("a parent that opened while a Back was on its way counts from where that lands", () => {
+    stubWatcher();
+    const { router, goBack } = historyLikeRouter();
+    // A row of a sheet: the sheet's entry is popped, and the row opens a dialog before that has landed.
+    router.pushState("", { more: true });
+    const parent = createOverlayBack({ router, onDismiss: () => {} });
+    parent.start();
+    goBack();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    router.pushState("", { calendar: true });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(0);
+    child.end();
+    expect(FakeWatcher.live).toHaveLength(1);
+    parent.destroy();
+    child.destroy();
+  });
+
+  it("a child that takes no Back and has no entry leaves the parent its own", () => {
+    stubWatcher();
+    const { router } = historyLikeRouter();
+    router.pushState("", { details: true });
+    const parent = createOverlayBack({ router, onDismiss: () => {} });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    parent.start();
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(1);
+    expect(FakeWatcher.created).toBe(1);
+    parent.destroy();
+    child.destroy();
+  });
+
   it("re-arms below in stack order, so the top watcher still gets Back first", () => {
     stubWatcher();
     const { router } = historyLikeRouter();

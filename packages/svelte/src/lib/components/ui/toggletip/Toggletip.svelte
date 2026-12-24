@@ -75,6 +75,7 @@
 	import { cn } from "../../../utils.js";
 	import { useAurora, useMessages } from "../_shared/aurora-context.js";
 	import { resolveControlSize } from "../_shared/control-size.js";
+	import { tabGoesOn } from "../_shared/focus-exit.js";
 	import InfoMark from "../_shared/InfoMark.svelte";
 	import { OVERLAY_ANCHORED } from "../overlay-motion/index.js";
 	import { framedOverlays, useOverlayPortal } from "../overlay/index.js";
@@ -206,7 +207,9 @@
 		if (event.key !== "Tab") return;
 		if (event.shiftKey) event.preventDefault();
 		triggerEl?.focus();
-		if (!event.shiftKey) setOpen(false);
+		if (event.shiftKey) return;
+		setOpen(false);
+		if (triggerEl && tabGoesOn(triggerEl, contentEl)) event.preventDefault();
 	}
 
 	function triggerProps(props: Record<string, unknown>) {
