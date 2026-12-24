@@ -777,7 +777,7 @@
 						data-state={isActive ? 'active' : 'inactive'}
 						data-disabled={disabled ? '' : undefined}
 						onclick={(e: MouseEvent) => press(e, tab, own?.onclick)}
-						class={cn(tabClass(look, { active: isActive, disabled, first: i === 0, hug }), own?.class)}
+						class={cn(tabClass(look, { active: isActive, disabled, first: i === 0, hug, counted: tab.count !== undefined }), own?.class)}
 					>
 						{@render face(tab)}
 						{#if isActive && look !== 'segmented'}

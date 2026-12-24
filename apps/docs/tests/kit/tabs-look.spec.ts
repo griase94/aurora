@@ -213,6 +213,33 @@ test.describe("under a finger", () => {
   });
 });
 
+test("soft: a label keeps 12 px to both ends of its area, 10 px after a count", async ({
+  page,
+}) => {
+  await open(page, LTR, "soft");
+  const ends = await page.locator(PAGE).evaluate((scene) =>
+    [...scene.querySelectorAll('[role="tab"]')].map((tab) => {
+      const area = tab.getBoundingClientRect();
+      const parts = [...tab.children].filter(
+        (el) => el.getAttribute("aria-hidden") !== "true",
+      );
+      const seen = parts.filter((el) => !el.classList.contains("sr-only"));
+      return {
+        counted: seen.length > 1,
+        // The area stands 4 px inside its tab.
+        start: seen[0]!.getBoundingClientRect().left - area.left - 4,
+        end: area.right - 4 - seen.at(-1)!.getBoundingClientRect().right,
+      };
+    }),
+  );
+  expect(ends.some((e) => e.counted)).toBe(true);
+  expect(ends.some((e) => !e.counted)).toBe(true);
+  for (const { counted, start, end } of ends) {
+    expect(start).toBeCloseTo(12, 0);
+    expect(end).toBeCloseTo(counted ? 10 : 12, 0);
+  }
+});
+
 test("the hairline is the underline's, and not in a pinned head", async ({
   page,
 }) => {

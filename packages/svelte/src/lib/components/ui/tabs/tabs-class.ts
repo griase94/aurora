@@ -139,7 +139,8 @@ const UNDERLINE_OFF =
  * `soft`: every tab is a 4px margin around its shape, so the shapes keep
  * 4px of air to the strip and 8px between each other, and the tab's
  * focus ring (control corner) runs parallel to the shape (inner corner).
- * The label keeps 12px to both ends of the shape and stands in its middle.
+ * The label keeps 12px to both ends of the shape and stands in its middle;
+ * after a count, which is smaller and lighter, 10px look the same.
  * Hover and press lay a neutral fill where the shape would be.
  */
 const SOFT_OFF =
@@ -156,7 +157,13 @@ const DISABLED_FORCED = "forced-colors:text-[GrayText]";
 
 export function tabClass(
   look: TabsLook,
-  tab: { active: boolean; disabled: boolean; first: boolean; hug: boolean },
+  tab: {
+    active: boolean;
+    disabled: boolean;
+    first: boolean;
+    hug: boolean;
+    counted: boolean;
+  },
 ): string {
   const off = tab.disabled && [DISABLED, !tab.active && DISABLED_FORCED];
   if (look === "segmented")
@@ -178,6 +185,7 @@ export function tabClass(
     look === "soft"
       ? [
           "rounded-control px-4",
+          tab.counted && "pe-3.5",
           tab.active ? SOFT_ON : !tab.disabled && SOFT_OFF,
         ]
       : [
