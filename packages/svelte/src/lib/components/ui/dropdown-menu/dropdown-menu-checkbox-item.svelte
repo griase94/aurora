@@ -16,8 +16,6 @@
 		indeterminate?: boolean;
 		/** Off. With a `description` that says why, the arrow keys still reach the row. */
 		disabled?: boolean;
-		/** Called when the row is chosen, before it is switched; `preventDefault()` leaves it as it is and the menu open. */
-		onSelect?: (event: Event) => void;
 		/** Closes the menu once the row was switched; default `false`, so several can be switched in one go. */
 		closeOnSelect?: boolean;
 		/**
@@ -53,7 +51,7 @@ rows can be switched in one go. For one choice out of several use a RadioItem.
 	import { cn } from "../../../utils.js";
 	import { useAurora } from "../_shared/aurora-context.js";
 	import Row from "./dropdown-menu-row.svelte";
-	import { LOCKED, refuse, rowAria } from "./row.js";
+	import { LOCKED, REFUSE, rowAria } from "./row.js";
 	import "./dropdown-menu.css";
 
 	let {
@@ -63,7 +61,6 @@ rows can be switched in one go. For one choice out of several use a RadioItem.
 		onCheckedChange,
 		indeterminate = false,
 		disabled = false,
-		onSelect,
 		closeOnSelect = false,
 		icon,
 		description,
@@ -95,8 +92,8 @@ rows can be switched in one go. For one choice out of several use a RadioItem.
 	{...rest}
 	{...rowAria(uid, { description, shortcut }, rest, aurora.platform)}
 	data-menu-row=""
-	disabled={disabled && !locked}
-	onSelect={locked ? refuse : onSelect}
+	{disabled}
+	{...(locked ? REFUSE : undefined)}
 >
 	{#snippet child({ props })}
 		<div {...props} {...(locked ? LOCKED : undefined)}>

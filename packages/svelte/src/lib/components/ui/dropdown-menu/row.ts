@@ -42,8 +42,11 @@ export const rowIds = (uid: string) => ({
  * there, carries these attributes and does nothing when chosen.
  */
 export const LOCKED = { "aria-disabled": "true", "data-locked": "" } as const;
-/** `onSelect` of a locked row: nothing is chosen and the menu stays open. */
-export const refuse = (event: Event): void => event.preventDefault();
+/** What a locked row hands to bits-ui: nothing is chosen and the menu stays open. */
+export const REFUSE = {
+  disabled: false,
+  onSelect: (event: Event): void => event.preventDefault(),
+};
 
 /**
  * The row's name, description and keys. With a second line the name is the

@@ -5,7 +5,7 @@
 	import { useAurora } from "../_shared/aurora-context.js";
 	import { warnOnce } from "../dialog/context.js";
 	import Row from "./dropdown-menu-row.svelte";
-	import { LOCKED, refuse, rowAria, type DropdownMenuRowProps } from "./row.js";
+	import { LOCKED, REFUSE, rowAria, type DropdownMenuRowProps } from "./row.js";
 	import "./dropdown-menu.css";
 
 	let {
@@ -18,7 +18,6 @@
 		inset,
 		variant,
 		disabled = false,
-		onSelect,
 		child,
 		children,
 		...restProps
@@ -69,8 +68,8 @@
 	{...restProps}
 	{...rowAria(uid, { description: child ? undefined : description, shortcut }, restProps, aurora.platform)}
 	data-menu-row=""
-	disabled={disabled && !locked}
-	onSelect={locked ? refuse : onSelect}
+	{disabled}
+	{...(locked ? REFUSE : undefined)}
 	child={child ?? row}
 />
 
