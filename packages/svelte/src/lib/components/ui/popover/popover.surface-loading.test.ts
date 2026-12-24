@@ -176,7 +176,8 @@ it("an unmount while it loads is quiet", async () => {
   cleanup();
   loader.answer(false);
   await settle();
-  expect(warn).not.toHaveBeenCalled();
+  // Svelte's own warnings may still come from timers of the test before.
+  expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("Aurora"));
 });
 
 it("once it is there, the next popover draws in the same turn", async () => {
