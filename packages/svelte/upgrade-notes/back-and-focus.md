@@ -6,7 +6,8 @@
 - Find: `grep -rn "historyEntry" src`.
 - Do: drop a workaround for the extra Back. A router of the app's own needs a change only if its
   `pushState` adds the entry later: `state` and `historyIndex()` then answer for the coming entry
-  at once, and `hasShallowEntry()` is false until it is there.
+  at once, and `hasShallowEntry()` is false until it is there. If it counts its entries
+  (`historyIndex()` is a number), `hasShallowEntry()` has to be true once the entry is there.
 - The title of a Dialog or Sheet draws no focus ring when the surface puts focus on it.
 - Check: open and close such a surface twice, then press Back once: the page is left.
 

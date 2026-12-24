@@ -80,14 +80,14 @@
 	}
 
 	/**
-	 * A sheet row runs its action and then closes itself. `history.back()` is
-	 * the sheet's own dismiss, and it has to happen BEFORE a navigation or a
+	 * A sheet row runs its action and then closes itself. Back over its entry
+	 * is the sheet's own dismiss, and it has to happen BEFORE a navigation or a
 	 * dialog opens — sheet-out-of-sheet is sequential, otherwise
 	 * the new surface arrives under a history entry that still belongs to the
 	 * old one.
 	 */
 	function runFromSheet(action: ToolbarAction): void {
-		history.back();
+		closeOverRouterEntry(router);
 		setTimeout(() => action.onclick?.(), 0);
 	}
 

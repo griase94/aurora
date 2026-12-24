@@ -57,7 +57,9 @@ export interface AuroraRouter {
    * True when the current history entry is one this router pushed with
    * shallow state, so `history.back()` leaves that state and stays on the
    * page. False for a router that keeps no shallow state in browser history,
-   * and while a pushed entry has not been added yet.
+   * and while a pushed entry has not been added yet. A router whose
+   * `historyIndex()` is a number has to report its entry here once it is
+   * there: until then a surface neither goes Back nor takes a Back as its own.
    */
   hasShallowEntry(): boolean;
 }

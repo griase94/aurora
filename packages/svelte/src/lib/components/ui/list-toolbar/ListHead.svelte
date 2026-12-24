@@ -321,6 +321,7 @@
 	import { formatMoney } from '../money/index.js';
 	import { formatCount } from '../list-query/labels.js';
 	import { useListFormat } from '../list-query/use-list-format.js';
+	import { closeOverRouterEntry } from '../bottom-sheet/legacy.js';
 	import ToolbarActions from './ToolbarActions.svelte';
 	import ToolbarOverflow from './ToolbarOverflow.svelte';
 	import { HEADER_ACTION, TOOLBAR_CONTROL, type HeaderAction } from './toolbar-class.js';
@@ -552,9 +553,13 @@
 		open: () => router.pushState('', { ...router.state, listQuerySheet: true }),
 		// Back over the sheet's own entry, as SortButton and ToolbarOverflow
 		// close theirs: rewriting it left a dead „sheet closed“ entry, so the
-		// first Back after a dismiss did nothing.
+		// first Back after a dismiss did nothing. Until the router has added
+		// that entry, Back would leave the page.
 		close: () => {
-			if (router.state.listQuerySheet === true) history.back();
+			if (router.state.listQuerySheet !== true) return;
+			closeOverRouterEntry(router, () =>
+				router.replaceState('', { ...router.state, listQuerySheet: undefined })
+			);
 		}
 	};
 
