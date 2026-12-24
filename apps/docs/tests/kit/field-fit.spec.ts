@@ -204,6 +204,39 @@ test("HeroPair at a 17.5rem row (the 320 sheet) stacks and a 1.234.567,89 fits",
   expect(clip.overlay).toBeLessThanOrEqual(1);
 });
 
+test("a field beside a taller one keeps its control under its label", async ({
+  page,
+}) => {
+  await open(page, "components-fields-field--states", 1440);
+  const rows = await page
+    .locator('[data-slot="field"]:has(> [data-slot="field-label"])')
+    .evaluateAll((fields) =>
+      fields.map((field) => {
+        const [label, control] = [...field.children].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        const select = field.querySelector("select")?.getBoundingClientRect();
+        const chevron = field
+          .querySelector("select ~ svg")
+          ?.getBoundingClientRect();
+        const middle = (r: DOMRect) => r.top + r.height / 2;
+        return {
+          free:
+            field.getBoundingClientRect().bottom -
+            field.lastElementChild!.getBoundingClientRect().bottom,
+          gap: control!.top - label!.bottom,
+          chevron: select && chevron ? middle(chevron) - middle(select) : 0,
+        };
+      }),
+    );
+  // The story has such rows, or this test says nothing.
+  expect(Math.max(...rows.map((row) => row.free))).toBeGreaterThan(10);
+  for (const { gap, chevron } of rows) {
+    expect(gap).toBeCloseTo(6, 0);
+    expect(Math.abs(chevron)).toBeLessThan(1);
+  }
+});
+
 // A size container has no width of its content: each names the one it needs.
 for (const [story, part, least] of [
   [
