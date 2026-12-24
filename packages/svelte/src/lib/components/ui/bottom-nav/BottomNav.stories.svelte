@@ -294,7 +294,7 @@
 		<!-- A cell takes the room its word needs from the shorter ones; where that is not enough the action gives way. -->
 		<div class="flex flex-wrap items-start gap-6">
 			{#each ACTION_LOOKS as look (look)}
-				{@render figure(`320 px, actionLook="${look}"`, `need-${look}`, "/subcontractors", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, actionLook: look })}
+				{@render figure(`320 px, actionLook="${look}"${look === "seated" ? ": no curve to reach under, the long word is cut last" : ""}`, `need-${look}`, "/subcontractors", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, actionLook: look })}
 			{/each}
 			{@render figure("390 px: equal cells, every word fits", "need-390", "/subcontractors", 390, { items: LONG_WORD_NAV, bottom: LONG_WORDS })}
 			{@render figure("320 px without an action", "need-plain", "/", 320, { items: LONG_WORD_NAV, bottom: LONG_WORDS, withAction: false })}

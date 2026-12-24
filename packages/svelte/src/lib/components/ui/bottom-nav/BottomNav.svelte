@@ -381,9 +381,13 @@
 			grid-auto-columns: minmax(auto, 1fr);
 			min-inline-size: 0;
 		}
-		[data-cells="equal"] [data-slot="bottom-nav-cells"],
-		[data-squeeze="cut"] > [data-slot="bottom-nav-cells"] {
+		[data-cells="equal"] [data-slot="bottom-nav-cells"] {
 			grid-auto-columns: minmax(0, 1fr);
+		}
+		/* A short word keeps its room; what is missing is cut from the longest. */
+		[data-squeeze="cut"] > [data-slot="bottom-nav-cells"] {
+			grid-auto-columns: minmax(0, max-content);
+			justify-content: space-between;
 		}
 
 		/* ── A cell: icon over label ── */
@@ -628,6 +632,10 @@
 			--_action-size: var(--au-bottom-nav-action-size, var(--au-hit-min));
 			inline-size: calc(var(--_action-size) + 0.25rem);
 		}
+		/* As narrow as a finger the seated pill is a circle. */
+		[data-action-form="icon"][data-action-look="seated"] [data-squeeze] > [data-slot="bottom-nav-action"] {
+			--_action-block: var(--_action-size);
+		}
 		[data-action-form="icon"][data-action-look="tint"] > [data-squeeze] {
 			--_under: 0.375rem;
 		}
@@ -838,7 +846,7 @@
 		/* A phone at 200 %: the word leaves too, and stays the button's name. */
 		@container bottom-nav (inline-size < 15rem) {
 			[data-action-form="label"] [data-slot="bottom-nav-action"] > :global(:is(button, a)) {
-				gap: 0;
+				gap: 0 !important;
 				padding-inline: 0 !important;
 				font-size: 0 !important;
 			}

@@ -2570,7 +2570,9 @@ for (const width of [320, 390])
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(storyUrl(SCOPE), { waitUntil: "load" });
+    await page.goto(`${storyUrl(SCOPE)}&args=titleInBar:phone`, {
+      waitUntil: "load",
+    });
     await expect(slot(page, "app-shell-title")).toHaveAttribute(
       "data-shown",
       "",
@@ -2588,7 +2590,7 @@ for (const width of [320, 390])
       (await slot(page, "app-shell-topbar-row").boundingBox())!.height,
     ).toBeCloseTo(56, 0);
     // Without the title the scope stands at the page's edge.
-    await page.goto(`${storyUrl(SCOPE)}&args=titleInBar:scrolled`, {
+    await page.goto(storyUrl(SCOPE), {
       waitUntil: "load",
     });
     await expect(shell(page)).toHaveAttribute("data-measured", "");
@@ -2601,7 +2603,9 @@ test("at 320 px a long title is cut, its scope is whole and the bar one row", as
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto(`${storyUrl(SCOPE)}&args=page:long`, { waitUntil: "load" });
+  await page.goto(`${storyUrl(SCOPE)}&args=page:long;titleInBar:phone`, {
+    waitUntil: "load",
+  });
   await expect(slot(page, "app-shell-title")).toHaveAttribute("data-shown", "");
   const button = slot(page, "app-shell-scope").locator("button");
   expect(
