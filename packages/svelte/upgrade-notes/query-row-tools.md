@@ -23,7 +23,7 @@
         "none": "defect",
         "why": "The field was meant to be 40 px and a second rule overruled it; two outlines 4 px apart read as one shape."
       },
-      "story": "components-data-display-queryrow--playground",
+      "story": "components-data-display-list-query-queryrow--playground",
       "design": ["lists"]
     },
     {

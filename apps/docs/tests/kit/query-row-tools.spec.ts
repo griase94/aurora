@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
 
-const STORY = "components-data-display-queryrow--playground";
+const STORY = "components-data-display-list-query-queryrow--playground";
 
 async function open(page: Page, width: number) {
   await page.emulateMedia({ reducedMotion: "reduce" });

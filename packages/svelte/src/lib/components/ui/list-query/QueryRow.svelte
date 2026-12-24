@@ -438,7 +438,7 @@
 	 * The line break that makes two lines, from md up to the one-line width.
 	 * One width for every row, crowded or not: 60rem of row is a 1280
 	 * laptop with the sidebar open, where the switch, a 15rem field, two
-	 * triggers with `+ Filter`, the sort, Erinnern and the ⋯ fit one 44 px
+	 * triggers with `+ Filter`, the sort, Erinnern and the ⋯ fit one
 	 * line, and the measured fit folds whatever does not. A crowded row used
 	 * to wait for 72rem, so 1280 to 1500 got two lines (tf2 finish review).
 	 */
@@ -891,7 +891,7 @@
 
 		<!-- Outside line 1's wrapper on purpose: below md the SelectionBar is
 		     position: fixed, and a hidden ancestor would take it along. -->
-		<!-- From md the bar stands in the query row's 44px line, so the rows
+		<!-- From md the bar stands in the query row's line (40px, 44 on touch), so the rows
 		     under it do not move when the mode opens (Δy 0). -->
 		{#if selecting && selectionBar}<div class="md:flex md:min-h-11 md:items-center md:self-start md:pointer-fine:min-h-10 md:[grid-area:1/1] md:[&>*]:flex-1">{@render selectionBar()}</div>{/if}
 		</div>
