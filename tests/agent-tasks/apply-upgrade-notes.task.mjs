@@ -6,6 +6,7 @@ const PAGE = "src/routes/members/+page.svelte";
 export default {
   id: "apply-upgrade-notes",
   side: "app",
+  skills: ["aurora-upgrading"],
   title: "Finish an upgrade from the upgrade notes",
   prompt: `
 We just moved this app from Aurora 0.30.1 to the version package.json now pins; it is installed and

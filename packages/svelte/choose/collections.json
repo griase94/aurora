@@ -8,6 +8,8 @@
     "grid",
     "rows",
     "records",
+    "card",
+    "panel",
     "history",
     "progress",
     "quota",
@@ -29,6 +31,7 @@
       "id": "shows",
       "ask": "What is shown?",
       "answers": {
+        "thing": "one thing with a head, some content and perhaps its buttons",
         "records": "records of one kind: members, invoices, projects",
         "facts": "labelled values about one record",
         "share": "how much of one whole is reached, used up or left",
@@ -53,6 +56,12 @@
     { "id": "count", "ask": "How many figures?", "kind": "count" }
   ],
   "rows": [
+    {
+      "when": { "shows": "thing" },
+      "use": "Card",
+      "note": "With `href` the whole card is one link; inside a card a second surface is a well.",
+      "why": "A surface says that its parts belong to one thing; the sections of a page need no surface."
+    },
     {
       "when": { "shows": "records", "read": "compare" },
       "use": "Table",
