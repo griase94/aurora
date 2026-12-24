@@ -36,7 +36,7 @@
 //                     during the build; this reads the built text (both key
 //                     spellings Rolldown prints) and the import graph.
 //   Tailwind sources  the preview CSS holds sentinel utilities of the product
-//                     components Patterns renders (PageShell, DetailHero,
+//                     components Patterns renders (PageShell, RecordDetail,
 //                     SphereBadge): the narrowed scan once dropped 85 of them (HP-6).
 //   caching           check-site.ts holds the headers; not repeated here.
 //
@@ -287,12 +287,12 @@ if (dataChunks.length)
 
 // --- Tailwind sources (HP-6) ------------------------------------------------
 // Utilities of the product components the Patterns pages render from the
-// repository's src/lib (PageShell: md:pt-8, me-auto; DetailHero: @2xl:flex-row;
+// repository's sources (PageShell: md:pt-8, me-auto; RecordDetail: object-contain;
 // SphereBadge: bg-sphere-*-tint). Missing = preview.css no longer scans them.
 const SENTINELS = [
   [".md\\:pt-8", "PageShell"],
   [".me-auto", "PageShell"],
-  [".\\@2xl\\:flex-row", "DetailHero"],
+  [".object-contain", "RecordDetail"],
   [".bg-sphere-ideeller-tint", "SphereBadge"],
 ];
 if (previewCss.length) {

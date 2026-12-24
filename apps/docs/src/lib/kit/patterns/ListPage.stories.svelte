@@ -109,6 +109,8 @@
 	const { Story } = defineMeta({
 		title: "Patterns/List page",
 		tags: ["status:unverified"],
+		// German words throughout: the kit's own words follow them.
+		globals: { locale: "de" },
 		parameters: {
 			auroraRouter: {
 				page: pageAt("/app/mitglieder"),
@@ -334,13 +336,13 @@
 	<p class="mb-2 px-4 text-meta text-ink-500">{caption}</p>
 {/snippet}
 
-{#snippet stateHead(body: Snippet, opts: { meta?: Snippet; lens?: Snippet; state?: ListHeadState | null; selection?: BulkBarProps | null; testId: string })}
+{#snippet stateHead(body: Snippet, opts: { meta?: Snippet; lens?: Snippet; state?: ListHeadState | null; selection?: BulkBarProps | null; noPrimary?: boolean; testId: string })}
 	<article class="bg-wash">
 		<PageShell width="list">
 			<ListHead
 				title="Mitglieder"
 				meta={opts.meta ?? metaLine}
-				{primary}
+				primary={opts.noPrimary ? undefined : primary}
 				lens={opts.lens}
 				search={{
 					value: "",
@@ -440,8 +442,8 @@
 			{@render stateHead(loadingBody, { lens: lensAll, testId: "member-search-loading" })}
 		</div>
 		<div>
-			{@render frame("Legacy head, retires in the next major version · Empty: no counts in the head, the body says what to do")}
-			{@render stateHead(emptyBody, { meta: metaEmpty, testId: "member-search-empty" })}
+			{@render frame("Legacy head, retires in the next major version · Empty: no counts and no button in the head, the body says what to do and offers it once")}
+			{@render stateHead(emptyBody, { meta: metaEmpty, noPrimary: true, testId: "member-search-empty" })}
 		</div>
 		<div>
 			{@render frame("Legacy head, retires in the next major version · No results: the search found nobody; the band's one reset is a press away")}

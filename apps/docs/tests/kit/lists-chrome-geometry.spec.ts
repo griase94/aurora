@@ -74,7 +74,7 @@ for (const width of [320, 390]) {
         el.scrollWidth > el.clientWidth + 0.5 ||
         getComputedStyle(el).textOverflow === "ellipsis",
     }));
-    expect(r.text).toBe("2 selected");
+    expect(r.text).toBe("2 ausgewählt");
     expect(r.cut).toBe(false);
   });
 }
@@ -200,16 +200,16 @@ for (const rem of [16, 18, 22]) {
     await page.goto(storyUrl("patterns-detail-page--page"), {
       waitUntil: "load",
     });
-    const table = page
-      .locator('[data-slot="facts-table"]')
-      .filter({ hasText: "Leistungszeitraum" });
+    const table = page.locator('[data-slot="facts-table"]').first();
     await table.waitFor();
     await page.evaluate(() => document.fonts.ready);
     const measured = await table.evaluate((el, width) => {
       el.style.inlineSize = `${width}rem`;
+      // The page's own labels are short: one beside a short value takes a long word.
       const label = [...el.querySelectorAll("dt")].find(
-        (dt) => dt.textContent?.trim() === "Leistungszeitraum",
+        (dt) => dt.textContent?.trim() === "Category",
       )!;
+      label.textContent = "Leistungszeitraum";
       const text = document.createRange();
       text.selectNodeContents(label);
       const edge = el.getBoundingClientRect().right;

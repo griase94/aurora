@@ -19,15 +19,14 @@ import {
 
 ## 02 The parts
 
-| Part                   | Role                                                          |
-| ---------------------- | ------------------------------------------------------------- |
-| The head               | the type mark and the title; the close leads back to the list |
-| `FieldGroup` + `Input` | one column of fields in the form rhythm, the amount first     |
-| `FormGateLine`         | what is still missing, advisory                               |
-| The act                | the last button, filled with the booking type's own token     |
+| Part                   | Role                                                             |
+| ---------------------- | ---------------------------------------------------------------- |
+| The head               | the type mark and the title                                      |
+| `FieldGroup` + `Input` | one column of fields in the form rhythm, the amount first        |
+| `FormFooter`           | what is still missing, then the way out and the act, always last |
 
 In the reference app the frame is its entry-form shell: a full-screen task with a focus
-trap, a dirty guard and a sticky footer. This page draws the same anatomy
+trap, a dirty guard and a sticky footer. This page draws the task on a card
 from kit parts.
 
 ## 03 When to use
@@ -44,10 +43,14 @@ does that), or for finding something (the List page pattern).
 1. One task, one column, one card. The title says what is being created.
 2. Fields through `FieldGroup` + `Input`: 44 px at every width, 16 px type on
    phones so iOS never zooms.
-3. The footer: the gate line first, then Abbrechen (ghost, no icon), then the
-   act. The act is never disabled for a gap; a click jumps to the first gap.
-4. The act's fill is the type's token (`bg-money-expense-fill`,
-   `bg-positive`, `bg-cta-spende`) with `text-primary-foreground`.
+3. The footer is `FormFooter` with `layout="inline"`: Abbrechen as `secondary`,
+   then the act, in that order at every width. Give it the names of the empty
+   required fields in `missing`; it writes the line and gates the act.
+4. Mark each gap `data-missing="true"` on the control itself. The act is never
+   disabled for a gap: a press puts the focus on the first marked control.
+5. The act wears the type's fill (`--au-button-fill` with
+   `--money-expense-fill`, `--positive` or `--cta-spende`), the colour of the
+   head's mark and of the amount.
 
 ## 05 States
 
