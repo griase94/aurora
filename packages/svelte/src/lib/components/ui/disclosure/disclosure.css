@@ -210,7 +210,8 @@
 
   /* Title and trailing part stand on one line; without room for both the
      trailing part goes under the title, at the end. Description and reason
-     take the whole width below, so their length never moves the trailing part. */
+     take the whole width below, so their length never moves the trailing part.
+     In `plain` they are one block, as wide as its longest line: there it does. */
   [data-slot="disclosure-line"] {
     display: flex;
     flex: var(--_line-flex);
