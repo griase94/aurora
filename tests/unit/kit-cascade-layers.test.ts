@@ -84,6 +84,8 @@ const UTILITY_FILES: Record<string, string> = {
     "the application's own utility classes (safe-area insets, its sheet and row helpers, confetti); read only in the application tree",
   "packages/svelte/src/lib/components/ui/callout/Callout.svelte":
     "composition: the actions row restyles the Buttons it hosts",
+  "packages/svelte/src/lib/components/ui/card/Card.svelte":
+    "composition: a ledger list inside a card without an inset drops its own surface utilities, no frame in a frame; a borderless Button in the head is aligned by its words, over its padding utilities",
   "packages/svelte/src/lib/components/ui/smart-field/smart-field.css":
     "a size variant (pair, hero) over the shell's own base height and text utilities",
   "packages/svelte/src/lib/components/ui/money-field/MoneyField.svelte":

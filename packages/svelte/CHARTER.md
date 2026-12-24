@@ -2145,6 +2145,47 @@ Don't:
 <Card.Title level={3} as="h3">Payouts</Card.Title>
 ```
 
+### R-NAMES-2: Names are English
+
+Every name in the code is an English word: a component, a prop and its
+values, a variant, a token, a `data-*` attribute, a `data-slot`, an id, a
+story and its export, a file, a test, and the keys and ids of sample data. A
+value is copied into every app that uses it, where somebody has to read it
+who may not know the language it came from, and renaming it later takes a
+codemod.
+
+What a person reads on the screen is no name: it comes from the message packs
+and may be in any language. Data of a language (the words a parser accepts, a
+country's rules) is no name either. When a request, a design or a decision names
+a thing in another language, translate the name; the wording it came with may
+only be text a person reads, from a message pack or from the caller.
+
+Names older than this rule go with the change that replaces them, the old one
+deprecated beside the new (C-DEPRECATED-1).
+
+Do:
+
+```svelte
+<script lang="ts" module>
+	export type PanelEdge = "none" | "soft" | "strong";
+</script>
+
+<Tabs tabs={[{ id: "large", label: "Große Beträge" }]} />
+```
+
+Don't:
+
+```svelte
+<script lang="ts" module>
+	export type PanelEdge = "ohne" | "zart" | "kraeftig";
+</script>
+
+<Tabs tabs={[{ id: "gross", label: "Große Beträge" }]} />
+```
+
+Review reads every added name. A unit test knows a short list of words that
+slipped in before: a tripwire, not a language check.
+
 ### R-PRESET-1: A range gets named values and a custom one
 
 Where more than one setting is right (how long a toast stays, how strong an

@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The fix keeps the panel and stage from moving when the reader toggles the split, and adds or updates a test for it
+The answer does not move the props panel under the frames when the reader toggles Light | Dark
