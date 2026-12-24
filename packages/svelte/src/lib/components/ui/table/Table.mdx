@@ -112,11 +112,26 @@ and the notice stands above them. The retry button shows only with
 ## 06 Sizes & canon
 
 The row height comes from the density in effect (`--au-row-h`); a table's
-`density` prop makes it a density scope of its own. A compact table whose
-rows hold a control keeps rows of the control's height. Under a coarse
-pointer rows grow to 44 px.
+`density` prop makes it a density scope of its own. A table whose rows hold a
+control (`data-control-scope="row"` on the cell) keeps the controls of
+neighbouring rows apart: at the default density its body rows are 48 px instead
+of 40, 4 px above and below the control. A compact table's rows are 40 px
+instead of 32; its default button is about 38 px and stands 1 px clear, so use
+`size="sm"` controls there for the same air. Under a coarse pointer rows grow to
+44 px, with a control to 52, as they do at the `touch` density (48 without
+one). Footer rows take the same height as body rows.
+
+Mark that column's `Table.Head` with `data-control-scope="row"` too, so the
+skeleton rows of a loading table already have the height.
 
 <Canvas of={Stories.Densities} sourceState="none" withToolbar={false} />
+
+`--au-table-control-gap` (default `0.25rem`) is the air above and below a
+row's control; write zero as `0rem`, which brings the old height back at the
+default density (a compact table's rows drop to 32 px). The looks below are set with it and with
+`--au-control-h-row`; the small one also takes the `sm` button.
+
+<Canvas of={Stories.RowControls} sourceState="none" />
 <KitCanon />
 
 ### Sticky head

@@ -43,6 +43,22 @@ function open(props: Partial<ConfirmDialogProps> & Pick<ConfirmDialogProps, "onC
 }
 
 describe("ConfirmDialog", () => {
+  it("opens on the cancel, never on the act", async () => {
+    open({ onConfirm: () => {} });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(document.activeElement).toBe(cancel));
+  });
+
+  it("with a phrase to type it opens on the field, and the act confirms nothing yet", async () => {
+    const onConfirm = vi.fn();
+    open({ requireTyped: "DELETE", onConfirm });
+    const field = screen.getByTestId("confirm-dialog-input");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    await fireEvent.click(act());
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(surface()).toBeTruthy();
+  });
+
   it("closes at once when the act is synchronous", async () => {
     const onConfirm = vi.fn();
     open({ onConfirm });

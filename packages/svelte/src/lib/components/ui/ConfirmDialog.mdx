@@ -61,6 +61,19 @@ return and phone docking along.
 - An act that can be taken back → undoToast with “Undo”.
 - A small act inside one row → InlineConfirm.
 
+**Ask first**
+
+- Can the server refuse it? Then return the promise from `onConfirm`: the dialog waits, and
+  shows the reason if it fails.
+- Is it irreversible, and about many things at once? Then `severity="critical"`, and
+  `requireTyped` to have a word typed first.
+- Does the person need the figures to decide? Then put them into `content` as facts, not into
+  the sentence.
+
+**Also called**
+
+- are you sure, confirmation modal, delete prompt, alert dialog
+
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
 ## 04 Variants
@@ -140,9 +153,12 @@ outside: `pending` while it runs, `error` when it failed, and
 
 The surface is `role="alertdialog"` (bits-ui's alert-dialog root), labelled by
 its title and described by the consequence, so a screen reader reads what
-happens on open, not the title alone. Tab reaches the gated act too, which
-then says what unlocks it; Esc cancels and returns focus to the trigger. On a
-phone the act sits last, nearest the thumb.
+happens on open, not the title alone. It opens with the focus on cancel. With a
+field in it, the one of `requireTyped` or one of your own in `content`, the
+focus is on the field instead: filling it in is the next step. With
+`requireTyped` nothing can be confirmed before the word matches; Tab reaches the
+gated act too, which then says what unlocks it. Esc cancels and returns focus to
+the trigger. On a phone the act sits last, nearest the thumb.
 
 <KitKeymap />
 
