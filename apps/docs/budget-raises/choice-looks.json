@@ -1,6 +1,7 @@
 {
   "why": "Scroll rows fade by a length that follows the text size and leave a nearly whole neighbour unfaded: the shared scroll engine grows.",
   "entries": {
-    "tabs": 621
+    "filter-chips": 762,
+    "tabs": 636
   }
 }
