@@ -119,10 +119,10 @@ describe.skipIf(!SELECTOR)(
       ]);
       // One call deals the shard and checks that Playwright selects it.
       expect(r.shard).toEqual([
-        `pnpm exec tsx tests/_helpers/shard.ts 1/1 test-results/kit-shard-1-of-1.txt --label kit --select ${r.units} -- --config apps/docs/playwright.kit.config.ts --grep-invert @visual`,
+        `pnpm exec tsx tests/_helpers/shard.ts 1/1 test-results/kit-shard-1-of-1.txt --label kit --select ${r.units} -- --config apps/docs/playwright.kit.config.ts --grep-invert @visual|@geometry`,
       ]);
       expect(r.playwright).toEqual([
-        "pnpm exec playwright test --config apps/docs/playwright.kit.config.ts --grep-invert @visual --test-list test-results/kit-shard-1-of-1.txt",
+        "pnpm exec playwright test --config apps/docs/playwright.kit.config.ts --grep-invert @visual|@geometry --test-list test-results/kit-shard-1-of-1.txt",
       ]);
     });
 
@@ -200,7 +200,7 @@ describe(
       });
       expect(r.status, r.stderr).toBe(0);
       expect(r.shard).toEqual([
-        "pnpm exec tsx tests/_helpers/shard.ts 2/10 test-results/kit-shard-2-of-10.txt --label kit --timings ci-shards/kit.json -- --config apps/docs/playwright.kit.config.ts --grep-invert @visual",
+        "pnpm exec tsx tests/_helpers/shard.ts 2/10 test-results/kit-shard-2-of-10.txt --label kit --timings ci-shards/kit.json -- --config apps/docs/playwright.kit.config.ts --grep-invert @visual|@geometry",
       ]);
     });
 
@@ -210,7 +210,7 @@ describe(
       expect(r.selector).toEqual([]);
       expect(r.shard).toEqual([]);
       expect(r.playwright).toEqual([
-        "pnpm exec playwright test --config apps/docs/playwright.kit.config.ts --grep-invert @visual",
+        "pnpm exec playwright test --config apps/docs/playwright.kit.config.ts --grep-invert @visual|@geometry",
       ]);
     });
 
@@ -235,6 +235,13 @@ describe(
       expect(r.status, r.stderr).toBe(0);
       expect(r.selector).toEqual([]);
       expect(r.playwright[0]).toContain(args.join(" "));
+    });
+
+    it("runs the geometry lint only for a caller who names it", () => {
+      const named = run({ args: ["geometry-lint.spec.ts", "-g", "Toast"] });
+      expect(named.playwright[0]).toContain("--grep-invert @visual ");
+      const rules = run({ args: ["geometry-lint-rules.spec.ts"] });
+      expect(rules.playwright[0]).toContain("--grep-invert @visual|@geometry ");
     });
 
     it.each([
@@ -304,10 +311,10 @@ describe(
       expect(r.status, r.stderr).toBe(0);
       expect(r.selector, "CI never asks the selector itself").toEqual([]);
       expect(r.shard).toEqual([
-        `pnpm exec tsx tests/_helpers/shard.ts 2/3 test-results/kit-shard-2-of-3.txt --label kit --select ${file} --timings ci-shards/kit.json -- --config apps/docs/playwright.kit.config.ts --grep-invert @visual`,
+        `pnpm exec tsx tests/_helpers/shard.ts 2/3 test-results/kit-shard-2-of-3.txt --label kit --select ${file} --timings ci-shards/kit.json -- --config apps/docs/playwright.kit.config.ts --grep-invert @visual|@geometry`,
       ]);
       expect(r.playwright).toEqual([
-        "pnpm exec playwright test --config apps/docs/playwright.kit.config.ts --grep-invert @visual --test-list test-results/kit-shard-2-of-3.txt",
+        "pnpm exec playwright test --config apps/docs/playwright.kit.config.ts --grep-invert @visual|@geometry --test-list test-results/kit-shard-2-of-3.txt",
       ]);
     });
 
