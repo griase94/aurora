@@ -184,9 +184,13 @@ async function inShell(
 
 /** Pinned until its page is 60rem wide, then a row of that page. */
 const STATIC = "desktop:static;staticFrom:60rem";
-/** The sidebar already from 64rem, and the same folded to a rail. */
-const OPEN = "sidebarFrom:lg";
-const FOLDED = `${OPEN};collapsed:!true`;
+/**
+ * The sidebar already from 64rem, and the same folded to a rail. The shell is
+ * asked at 1040, not at 1024: a scrollbar takes up to 15 px of it. Beside a
+ * folded sidebar the page is then over 60rem wide, so the bar waits for 64rem.
+ */
+const OPEN = `${STATIC};sidebarFrom:lg`;
+const FOLDED = "desktop:static;staticFrom:64rem;sidebarFrom:lg;collapsed:!true";
 
 test.describe("in an app shell", () => {
   for (const [width, args, nav, dir] of [
@@ -199,12 +203,12 @@ test.describe("in an app shell", () => {
     [768, STATIC, "rail"],
     [820, STATIC, "rail"],
     [1024, STATIC, "rail"],
-    [1024, `${STATIC};${OPEN}`, "sidebar"],
-    [1024, `${STATIC};${FOLDED}`, "rail"],
+    [1040, OPEN, "sidebar"],
+    [1040, FOLDED, "rail"],
     [768, STATIC, "rail", "rtl"],
     [820, STATIC, "rail", "rtl"],
-    [1024, `${STATIC};${OPEN}`, "sidebar", "rtl"],
-    [1024, `${STATIC};${FOLDED}`, "rail", "rtl"],
+    [1040, OPEN, "sidebar", "rtl"],
+    [1040, FOLDED, "rail", "rtl"],
   ] as const)
     test(`${width}, ${args}${dir ? `, ${dir}` : ""}: beside the ${nav === "bottom" ? "window's edge" : nav}, its last action on the page's column`, async ({
       page,
