@@ -132,8 +132,8 @@ by the outline alone sets `strong` on its root.
 | `--au-gated-edge`   | the share of the dashed edge a filled button waits with |
 
 - It is the look of `<Button gated>` with a fill: primary, critical, success and a fill of
-  the app's own. A bordered button waits on the neutral ground, with its tone in the label
-  alone; the label of a ghost turns quiet.
+  the app's own. A bordered critical or warn waits on the neutral ground, with its tone in
+  the label alone; the label of a neutral one and of a ghost turns quiet.
 - A dashed edge is also the sign of a drop zone: in a form with an upload field keep `tint`.
 - Neither look replaces the reason. A waiting button always has a `GateReason` beside it.
 
