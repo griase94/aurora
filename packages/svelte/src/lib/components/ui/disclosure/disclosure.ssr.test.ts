@@ -17,6 +17,13 @@ describe("Disclosure on the server", () => {
     );
   });
 
+  it("leaves the chevron's turn to the native attribute", () => {
+    // A utility would keep it turned when the row is closed before the script.
+    const open = html(render(Single, { props: { open: true } }));
+    expect(open).toContain('data-slot="chevron-slide"');
+    expect(open).not.toContain("rotate-180");
+  });
+
   it("leaves lazy content out", () => {
     expect(html(render(Single, { props: { lazy: true } }))).not.toContain(
       'aria-label="field"',

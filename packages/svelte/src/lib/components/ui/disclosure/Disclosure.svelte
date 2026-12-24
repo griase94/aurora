@@ -13,6 +13,7 @@
 		Omit<HTMLAttributes<HTMLDivElement>, "children" | "title">
 	> & {
 		open?: boolean;
+		/** Called after the row opened or closed by a press, a jump into it or find-in-page; not when you set `open`. */
 		onOpenChange?: (open: boolean) => void;
 		/** Puts the title into a heading of this level, so the row is found among the page's headings. */
 		headingLevel?: HeadingLevel;
@@ -125,6 +126,10 @@
 		children,
 		...rest
 	}: DisclosureProps = $props();
+
+	/** No frame in a frame: a card inside a card or an overlay is a well. The hosts are those of the well's rule in disclosure.css. */
+	const WELL =
+		"in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:rounded-control in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:bg-(--au-surface-sunken) in-[.shadow-elev-1,.shadow-elev-2,.shadow-elev-3,.shadow-elev-4,[data-slot=dialog-content],[data-slot=sheet-content],[data-slot=popover-content]]:[box-shadow:none]";
 
 	const uid = $props.id();
 	const t = useMessages(disclosureMessages, () => messages);
@@ -263,7 +268,8 @@
 			<LoaderCircle aria-hidden="true" class="motion-safe:animate-spin motion-reduce:animate-pulse" />
 			<span class="sr-only">{t.pending}</span>
 		{:else}
-			<ChevronSlide dir={side === "start" ? "right" : "down"} open={shown} />
+			<!-- Until the script is there only the native `open` turns it: a person may have closed the server's open row. -->
+			<ChevronSlide dir={side === "start" ? "right" : "down"} open={hydrated && shown} />
 		{/if}
 	</span>
 {/snippet}
@@ -280,7 +286,7 @@
 	data-pending={pending ? "" : undefined}
 	data-print={forceOpenInPrint ? "open" : undefined}
 	aria-busy={pending ? "true" : undefined}
-	class={cn("disclosure", look === "card" && CARD_SURFACE, className)}
+	class={cn("disclosure", look === "card" && [CARD_SURFACE, WELL], className)}
 	{...rest}
 >
 	<details

@@ -115,15 +115,17 @@ test("before the script the chevron follows the native row", async ({
   page,
 }) => {
   await page.goto(storyUrl(`${STORY}--with-actions`), { waitUntil: "load" });
-  // Copies without the script stand in for the server's markup.
+  // Copies without the script stand in for the server's markup, which has no
+  // utility on the chevron (the server test holds that).
   const turned = await page
     .locator('[data-slot="disclosure"][data-state="open"]')
     .evaluate((root) =>
       [true, false].map((open) => {
         const copy = root.cloneNode(true) as HTMLElement;
         copy.querySelector("details")!.open = open;
-        root.after(copy);
         const mark = copy.querySelector('[data-slot="chevron-slide"]')!;
+        mark.classList.remove("rotate-180");
+        root.after(copy);
         const { rotate } = getComputedStyle(mark);
         copy.remove();
         return rotate;
@@ -175,6 +177,26 @@ test("Enter and Space open and close; Tab goes in only while it is open", async 
   await page.keyboard.press("Space");
   await expect(details).not.toHaveAttribute("open");
   await expect(row).toBeFocused();
+});
+
+test("a real press opens and closes, and toggles once each", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(`${STORY}--keyboard`), { waitUntil: "load" });
+  const row = page.locator("summary");
+  const details = page.locator("details");
+  await expect(details).not.toHaveAttribute("open");
+  await details.evaluate((el) => {
+    el.addEventListener("toggle", () => {
+      el.dataset.toggles = String(Number(el.dataset.toggles ?? 0) + 1);
+    });
+  });
+  await row.click();
+  await expect(details).toHaveAttribute("data-toggles", "1");
+  await expect(details).toHaveAttribute("open");
+  await row.click();
+  await expect(details).toHaveAttribute("data-toggles", "2");
+  await expect(details).not.toHaveAttribute("open");
 });
 
 test("a card inside a card has no frame of its own", async ({ page }) => {

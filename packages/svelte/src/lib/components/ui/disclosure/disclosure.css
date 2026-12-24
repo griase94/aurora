@@ -269,7 +269,7 @@
     inline-size: 100%;
     block-size: 100%;
   }
-  /* Before the script the native attribute turns the chevron. */
+  /* The native attribute turns the chevron, so it is right before the script too. */
   [data-slot="disclosure-details"][open]
     > [data-slot="disclosure-summary"]
     > [data-slot="disclosure-chevron"]
@@ -355,6 +355,24 @@
     --_after: 0rem;
   }
 
+  /* A card inside a card or an overlay is a well; its ground, corner and
+     missing frame are utilities in Disclosure.svelte (WELL), over the card's own. */
+  :is(
+      .shadow-elev-1,
+      .shadow-elev-2,
+      .shadow-elev-3,
+      .shadow-elev-4,
+      [data-slot="dialog-content"],
+      [data-slot="sheet-content"],
+      [data-slot="popover-content"]
+    )
+    .disclosure[data-variant="card"] {
+    --_ground: color-mix(in oklab, var(--au-ink-1) 5%, transparent);
+    --_pad: 1rem;
+    --_after: 1rem;
+    --au-field-hero-ground: initial;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     [data-slot="disclosure-summary"] > * {
       --press-y: 0px;
@@ -402,36 +420,5 @@
     [data-slot="disclosure-actions"] {
       display: none;
     }
-  }
-}
-
-/* After the utilities, because these take one back. */
-@layer aurora-states {
-  /* Closed before the script arrived: the server drew the chevron open, with a utility. */
-  [data-slot="disclosure-details"]:not([open])
-    > [data-slot="disclosure-summary"]
-    > [data-slot="disclosure-chevron"]
-    > [data-slot="chevron-slide"] {
-    rotate: none;
-  }
-
-  /* No frame in a frame: a card inside a card or an overlay is a well. */
-  :is(
-      .shadow-elev-1,
-      .shadow-elev-2,
-      .shadow-elev-3,
-      .shadow-elev-4,
-      [data-slot="dialog-content"],
-      [data-slot="sheet-content"],
-      [data-slot="popover-content"]
-    )
-    .disclosure[data-variant="card"] {
-    --_ground: color-mix(in oklab, var(--au-ink-1) 5%, transparent);
-    --_pad: 1rem;
-    --_after: 1rem;
-    --au-field-hero-ground: initial;
-    border-radius: var(--au-radius-control);
-    background: var(--au-surface-sunken);
-    box-shadow: none;
   }
 }
