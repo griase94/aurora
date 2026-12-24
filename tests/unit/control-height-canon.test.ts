@@ -246,10 +246,11 @@ describe("hulls — min-h-11, 40 from md under a fine pointer, no fixed height",
 
   it.each(HULLS)("%s is a 44 → 40 minimum, not a height", (name, cls) => {
     expect(cls, name).toContain("min-h-11");
-    // The step to 40 follows the pointer, not the window: a tablet's finger
-    // keeps its 44px target. A plain `md:min-h-10` would drop a touch iPad
-    // to 40.
-    expect(cls, name).toMatch(/(^|\s)pointer-fine:min-h-10(\s|$)/);
+    // The step to 40 asks for a fine pointer: a tablet's finger keeps its 44px
+    // target, and a plain `md:min-h-10` would drop a touch iPad to 40. It asks
+    // for `md` as well: below it the capsule is 34px, and wrapped lines stand
+    // on the hull's height.
+    expect(cls, name).toMatch(/(^|\s)md:pointer-fine:min-h-10(\s|$)/);
     expect(
       cls,
       `${name}: a hull sets no height of its own — the capsule inside it does`,

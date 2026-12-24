@@ -1,4 +1,8 @@
 /**
+ * Internal class helper: FilterChips wears it; no entry exports it.
+ */
+
+/**
  * The gap between chips: 8px beside each other. Under each other none: a chip's
  * hit area is taller than its capsule (44 over 34 below md, 40 over 30 from md
  * with a mouse, 44 over 30 there under a finger), so wrapped lines stand 10px
@@ -9,8 +13,6 @@
 export const CHIP_GAP = "gap-x-2 gap-y-(--au-filter-chips-row-gap,0px)";
 
 /**
- * Internal class helper: FilterChips wears it; no entry exports it.
- *
  * CHIP_ROW — the one anatomy for a row of filter chips.
  *
  * Below `sm` the row scrolls horizontally instead of wrapping; from `sm` it

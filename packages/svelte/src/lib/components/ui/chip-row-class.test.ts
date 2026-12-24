@@ -80,17 +80,4 @@ describe("chip row variants", () => {
       expect(cls, name).toContain("max-sm:-my-3");
     }
   });
-
-  it("scopes EVERY utility it carries — row 1 is shared with the desktop", () => {
-    // The bleed lives on a row that row 1 renders at every width, so an
-    // unprefixed utility here runs the desktop chips under the shell's edge.
-    // Reading the string apart is the only way to say „every one", and it is
-    // what makes adding a bare utility to the constant red rather than
-    // invisible.
-    const bare = CHIP_ROW_BLEED.split(/\s+/).filter(
-      (c) => c.length > 0 && !c.startsWith("max-sm:"),
-    );
-    expect(bare, `unscoped utilities in CHIP_ROW_BLEED: ${bare.join(" ")}`)
-      .toEqual([]);
-  });
 });

@@ -181,14 +181,6 @@ describe("FilterChips", () => {
     // A wrapped row starts on the line of what stands above it.
     expect(row(false)).not.toMatch(/max-sm:(-?m[lrsex]|p[lrsex])-/);
   });
-    const row = container.querySelector('[role="radiogroup"]')!;
-    expect(row.className).toContain("-mr-4");
-    // Trailing edge only: a leading bleed would pull the first chip under
-    // whatever precedes the row (on Mitgliedern, the view toggle).
-    expect(row.className).not.toContain("-ml-4");
-    expect(row.className).not.toContain("-mx-4");
-    expect(row.className).toContain("snap-x");
-  });
 
   it('countsFrom="md" hides the badge AND the padding it occupies', () => {
     // Hiding only the badge leaves a lopsided capsule: `pe-1.5` is the room
