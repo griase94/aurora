@@ -82,9 +82,9 @@ page — and where that stands in the source.
 | When | then | Source |
 | --- | --- | --- |
 | a page passes children | the list stands under hero, key figures and tools — the order belongs to the Kit, not the page | `ListHead.svelte:297` |
-| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:233`, `1434` |
+| `state` is `null` | row 2 does not exist; it is not rendered empty | `ListHead.svelte:233`, `1437` |
 | `state` is set | row 1 still measures the same — everything whose width depends on the filter lives in row 2 | `ListStateLine.svelte:49` |
-| `selection` is set | the bar replaces row 1 from md with Δy 0, and the state band steps aside below md | `ListHead.svelte:239`, `1430` |
+| `selection` is set | the bar replaces row 1 from md with Δy 0, and the state band steps aside below md | `ListHead.svelte:239`, `1433` |
 | `search.value` (or, with `query`, the draft) is not empty | the search mode is open, even without a click — a link to `?q=` shows the field that explains the short list | `ListHead.svelte:590-594` |
 | the search mode or a selection runs | meta and key figures fold away and are invisible, not just collapsed | `ListHead.svelte:761-767`, `1194-1199` |
 | `filter` or `sort` is passed | the head calls the snippet twice, with `'row'` and `'bar'`; the caller renders exactly one carrier per placement | `ListHead.svelte:222-230` |
