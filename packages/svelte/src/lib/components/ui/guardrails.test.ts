@@ -128,9 +128,8 @@ describe("ConfirmDialog", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  // The phrase field is as wide as the phrase: its width class and the
-  // `--phrase-ch` it reads must land on the same element, Input's frame.
-  it("the phrase field's frame carries the width and --phrase-ch together", () => {
+  // A control fills its row: the phrase never sets the field's width.
+  it("the phrase field is as wide as the dialog's column, whatever the phrase", () => {
     render(ConfirmDialog, {
       props: {
         open: true,
@@ -143,9 +142,9 @@ describe("ConfirmDialog", () => {
     });
     const input = screen.getByTestId("confirm-dialog-input");
     const frame = input.closest('[data-slot="input"]') as HTMLElement;
-    expect(frame.className).toContain("var(--phrase-ch)");
-    expect(frame.style.getPropertyValue("--phrase-ch").trim()).toBe("8");
-    expect(input.getAttribute("style") ?? "").not.toContain("--phrase-ch");
+    expect(frame.className).toContain("w-[min(100%,var(--au-field-width,100%))]");
+    expect(frame.className).not.toContain("12rem");
+    expect(frame.getAttribute("style")).toBeNull();
   });
 
   // Before this the confirm was hard-wired to variant="danger", so an
