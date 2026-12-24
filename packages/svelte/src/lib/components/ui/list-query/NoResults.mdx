@@ -18,9 +18,13 @@ import { KitHeader, KitKnownGaps, KitTokens, KitProps, KitControls, KitMaintaine
 
 ## 03 When to use
 
-**Yes** — zero hits on a collection that is not empty: the query echo, the active chips (each removable), up to two relax offers with real counts, „Ohne Suche: N Treffer“ when the words are the problem, the plain sentence „Die Suche findet auch ohne Filter nichts …“ when they find nothing anywhere, the year offer and one reset that names what it clears: „Alle Filter zurücksetzen“, „Alles zurücksetzen“ when a search is set as well, „Suche leeren“ when only a search is set (standalone too). The first offer is secondary, the rest ghost, all one height. Under a QueryRow (`underQueryRow`) the chips and the reset stay above, so the screen has one of each. Quiet: no illustration, no colour.
+**Yes** — zero hits on a collection that is not empty: the query echo, the active chips (each removable), up to two relax offers with real counts, “Without search: N results” when the words are the problem, the plain sentence “The search finds nothing even without filters …” when they find nothing anywhere, the year offer and one reset that names what it clears: “Reset all filters”, “Reset everything” when a search is set as well, “Clear search” when only a search is set (standalone too). The first offer is secondary, the rest ghost, all one height. Under a QueryRow (`underQueryRow`) the chips and the reset stay above, so the screen has one of each. Quiet: no illustration, no colour.
 
 **Instead** — the page's own `EmptyState variant="empty"` when the collection is empty (the `empty` snippet).
+
+**Also called**
+
+- zero hits, nothing matched, empty search, relax filters, did not find anything
 
 <Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
 
