@@ -244,13 +244,17 @@
 	parameters={{ controls: { include: ["ground"] } }}
 >
 	{#snippet template(args, ctx)}
-		{@const ground = GROUNDS[(args as unknown as { ground?: keyof typeof GROUNDS }).ground ?? "recessed"]}
+		{@const name = (args as unknown as { ground?: keyof typeof GROUNDS }).ground ?? "recessed"}
+		{@const ground = GROUNDS[name]}
+		{@const level = name === "level"}
 		<div
 			class="grid items-start gap-5 lg:grid-cols-3"
 			data-testid="field-grounds"
 			style:--au-field-ground={ground}
 			style:--au-field-readonly-ground={ground}
 			style:--au-field-hero-well={ground && "var(--au-surface-hero)"}
+			style:--au-field-ground-clip={level ? "border-box" : undefined}
+			style:--au-field-disabled-ground={level ? "light-dark(var(--au-surface-sunken), var(--au-surface))" : undefined}
 		>
 			{#each SURFACES as surface (surface.name)}
 				{@const id = `${ctx.id}-${surface.name.toLowerCase()}`}

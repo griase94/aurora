@@ -115,6 +115,6 @@
 {#snippet goodCents()}<div class="w-60 max-w-full">{@render labelled("sc-am-g", "Betrag", "ausgabe", "none", "1.234,56")}</div>{/snippet}
 {#snippet badFloat()}
   <label class="flex w-60 max-w-full flex-col gap-1.5 text-body font-medium text-ink-900"
-    >Betrag<input type="number" value="1234.5" class="h-11 rounded-control border border-field-edge bg-card px-3 text-ink-900" /></label
+    >Betrag<input type="number" value="1234.5" class="h-11 rounded-control border border-field-edge bg-(--au-field-ground) px-3 text-ink-900" /></label
   >
 {/snippet}
