@@ -12,47 +12,125 @@ import { storyUrl } from "./_helpers/story-url";
 
 const STORY = "components-data-display-disclosure";
 
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`the pressed row stands still (${reducedMotion})`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion });
-    await page.setViewportSize({ width: 1024, height: 800 });
-    await page.goto(storyUrl(`${STORY}--standing-still`), {
-      waitUntil: "load",
+// With the browser's scroll anchoring and without. Where it is off, nothing but
+// the component's own hold can keep the row: 320px of content close above it, so
+// without the hold it moves up by that much. The end of the page is no way out,
+// there is room to scroll on both sides. With anchoring on, the two must not add up.
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  for (const anchoring of ["none", "auto"] as const) {
+    test(`the pressed row stands still (motion ${reducedMotion}, anchoring ${anchoring})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await page.goto(storyUrl(`${STORY}--standing-still`), {
+        waitUntil: "load",
+      });
+      const row = page.getByTestId("still-travel").locator("summary");
+      await row.evaluate((el, anchor) => {
+        document.documentElement.style.setProperty("overflow-anchor", anchor);
+        window.scrollTo({
+          top: el.getBoundingClientRect().top + window.scrollY - 400,
+          behavior: "instant",
+        });
+      }, anchoring);
+      // Every frame from the first one after the press counts. The component
+      // asked for its frame during the click, before this does, so in each
+      // frame this looks after it, at what is about to be painted.
+      const { far, scrolled } = await row.evaluate(
+        (el) =>
+          new Promise<{ far: number; scrolled: number }>((done) => {
+            const start = el.getBoundingClientRect().top;
+            const from = window.scrollY;
+            const until = performance.now() + 800;
+            let most = 0;
+            const look = () => {
+              const off = el.getBoundingClientRect().top - start;
+              most = Math.max(most, Math.abs(off));
+              if (performance.now() < until) requestAnimationFrame(look);
+              else done({ far: most, scrolled: from - window.scrollY });
+            };
+            (el as HTMLElement).click();
+            requestAnimationFrame(look);
+          }),
+      );
+      expect(far).toBeLessThan(2);
+      // The page gave way by the closed content: the row was held, not lucky.
+      expect(scrolled).toBeGreaterThan(300);
+      await expect(page.getByTestId("still-rooms")).toHaveAttribute(
+        "data-state",
+        "closed",
+      );
     });
-    const row = page.getByTestId("still-travel").locator("summary");
-    await row.evaluate((el) =>
-      window.scrollTo({
-        top: el.getBoundingClientRect().top + window.scrollY - 400,
-        behavior: "instant",
-      }),
-    );
-    // Every frame from the press to the end counts, not only the last one.
-    const far = await row.evaluate(
-      (el) =>
-        new Promise<number>((done) => {
-          const start = el.getBoundingClientRect().top;
-          const until = performance.now() + 800;
-          let most = 0;
-          const look = () => {
-            most = Math.max(
-              most,
-              Math.abs(el.getBoundingClientRect().top - start),
-            );
-            if (performance.now() < until) requestAnimationFrame(look);
-            else done(most);
-          };
-          (el as HTMLElement).click();
-          // After the component's own frame callback.
-          requestAnimationFrame(() => requestAnimationFrame(look));
-        }),
-    );
-    expect(far).toBeLessThan(2);
-    await expect(page.getByTestId("still-rooms")).toHaveAttribute(
+  }
+
+for (const [way, button] of [
+  ["a link of the ErrorSummary", "link"],
+  ["the browser's own check", "button"],
+] as const)
+  test(`${way} lands on a field in a closed row, and stays there`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto(storyUrl(`${STORY}--jump-inside`), { waitUntil: "load" });
+    await page
+      .locator("form")
+      .getByRole(button, { name: button === "link" ? /Deposit/ : "Save" })
+      .click();
+    const field = page.getByTestId("jump-to").locator("input");
+    await expect(field).toBeFocused();
+    await expect(page.getByTestId("jump-from")).toHaveAttribute(
       "data-state",
       "closed",
     );
+    // Until the page has not scrolled for a while.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          let last = window.scrollY;
+          let still = 0;
+          const look = () => {
+            still = window.scrollY === last ? still + 1 : 0;
+            last = window.scrollY;
+            if (still < 30) requestAnimationFrame(look);
+            else done();
+          };
+          requestAnimationFrame(look);
+        }),
+    );
+    await expect(field).toBeInViewport({ ratio: 1 });
+    if (button === "link") {
+      // In the middle, although the row is the last thing on the page: it had
+      // its whole height when the scroll began.
+      const middle = await field.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return box.top + box.height / 2;
+      });
+      expect(Math.abs(middle - 400)).toBeLessThan(40);
+    }
+    await expect(page.locator("html")).not.toHaveAttribute("data-au-jump");
   });
-}
+
+test("before the script the chevron follows the native row", async ({
+  page,
+}) => {
+  await page.goto(storyUrl(`${STORY}--with-actions`), { waitUntil: "load" });
+  // Copies without the script stand in for the server's markup.
+  const turned = await page
+    .locator('[data-slot="disclosure"][data-state="open"]')
+    .evaluate((root) =>
+      [true, false].map((open) => {
+        const copy = root.cloneNode(true) as HTMLElement;
+        copy.querySelector("details")!.open = open;
+        root.after(copy);
+        const mark = copy.querySelector('[data-slot="chevron-slide"]')!;
+        const { rotate } = getComputedStyle(mark);
+        copy.remove();
+        return rotate;
+      }),
+    );
+  expect(turned).toEqual(["180deg", "none"]);
+});
 
 for (const width of [320, 1280]) {
   test(`figures inside end under the sum in the row at ${width}`, async ({

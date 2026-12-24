@@ -385,6 +385,32 @@
 	{/snippet}
 </Story>
 
+<!-- The field is in the middle of a tall closed row, the last thing on the page, with a tall open row above it. -->
+<Story name="Jump into a closed row" exportName="JumpInside" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<form class="max-w-xl" onsubmit={(e) => e.preventDefault()}>
+			<ErrorSummary
+				items={[{ key: "deposit", label: "Deposit", message: "Enter an amount.", target: `${ctx.id}-deposit` }]}
+			/>
+			<Button type="submit">Save</Button>
+			<div style="block-size: 20rem"></div>
+			<DisclosureGroup type="single">
+				<Disclosure title="Rooms" open data-testid="jump-from">
+					<div style="block-size: 40rem">Workshop hall, two days.</div>
+				</Disclosure>
+				<Disclosure title="Tool hire" data-testid="jump-to">
+					<div style="block-size: 35rem">Drills and saws, one day.</div>
+					<Field.Root for="{ctx.id}-deposit">
+						<Field.Label>Deposit</Field.Label>
+						<Input required />
+					</Field.Root>
+					<div style="block-size: 35rem"></div>
+				</Disclosure>
+			</DisclosureGroup>
+		</form>
+	{/snippet}
+</Story>
+
 <Story name="States" exportName="States" tags={["!dev"]}>
 	{#snippet template()}
 		<DisclosureGroup class="max-w-xl">
