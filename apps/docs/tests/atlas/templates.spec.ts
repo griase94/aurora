@@ -195,8 +195,8 @@ test("the server's word on a receipt goes with that file, and the next one start
  * edge is inside the viewport, and once the frame's toast region is up (it
  * loads when the frame is idle).
  */
-async function openList(page: Page, state: string) {
-  await page.setViewportSize({ width: 1280, height: 900 });
+async function openList(page: Page, state: string, width = 1280) {
+  await page.setViewportSize({ width, height: 900 });
   await page.goto(`/frame.html#frame=/t/index-list?state=${state}&lang=en`);
   await expect(page.locator('[data-template="index-list"]')).toBeVisible({
     timeout: 15_000,
@@ -244,28 +244,53 @@ test("while an approval is on its way nothing about the selection can change", a
   );
 });
 
-test("a refused approval keeps the selection and says so, until the next try", async ({
+test("a refused approval keeps the selection and says so beside the button, until the next try", async ({
   page,
 }) => {
   const list = await openList(page, "approve-failed");
   const commit = list.locator('[data-slot="selection-commit"]');
-  const toasts = list.locator("[data-sonner-toast]");
+  const refused = list.getByRole("alert").getByText("Not approved, try again");
   await commit.click();
-  await expect(toasts).toContainText(
-    "The claims were not approved. Your selection is still here.",
-  );
+  await expect(refused).toBeVisible();
   // The same three claims, ready for another try.
   await expect(commit).toHaveText("Approve 3 claims");
   await expect(commit).not.toHaveAttribute("aria-busy", "true");
   await expect(
     list.getByRole("checkbox", { name: /^Select /, checked: true }),
   ).toHaveCount(3);
-  // The next try goes through. The refusal is taken back with it: the two
-  // sentences never stand side by side.
+  // The next try goes through, and the sentence goes with the bar.
   await commit.click();
-  await expect(toasts.filter({ hasText: "3 claims approved" })).toHaveCount(1);
-  await expect(toasts.filter({ hasText: "not approved" })).toHaveCount(0);
+  await expect(
+    list
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "3 claims approved" }),
+  ).toHaveCount(1);
+  await expect(refused).toHaveCount(0);
   await expect(commit).toHaveCount(0);
+});
+
+test("on a phone the selection has one exit, one count and one foot", async ({
+  page,
+}) => {
+  const list = await openList(page, "approve-failed", 390);
+  const foot = list.locator('[data-slot="sticky-action-bar"]');
+  await expect(list.getByRole("button", { name: /selection/i })).toHaveCount(1);
+  await expect(list.getByText(/^3 selected/)).toHaveCount(1);
+  await expect(foot.getByText("1 without a receipt")).toBeVisible();
+  const approve = foot.getByRole("button", { name: "Approve 3 claims" });
+  await approve.click();
+  await expect(foot.getByText("Not approved, try again")).toBeVisible();
+  // The last claim scrolls clear of the foot.
+  const last = list.locator('[data-slot="entity-row"]').last();
+  await page.evaluate(() => {
+    document.scrollingElement?.scrollTo(0, 1e6);
+    document.querySelector('[data-slot="app-shell-main"]')?.scrollTo(0, 1e6);
+  });
+  const row = (await last.boundingBox())!;
+  const bar = (await foot.boundingBox())!;
+  expect(row.y + row.height).toBeLessThanOrEqual(bar.y + 1);
+  await approve.click();
+  await expect(foot).toHaveCount(0);
 });
 
 /** The record page as the frame's own document, on a phone unless a width is given. */
@@ -342,6 +367,30 @@ test("the decision is the page's foot until its column stands beside the record"
   expect(button.y + button.height).toBeLessThanOrEqual(history.y);
   expect(button.y).toBeLessThan(400);
   expect(button.x + button.width).toBeGreaterThan(history.x);
+});
+
+test("the receipt can be read on the page, beside the facts where there is room", async ({
+  page,
+}) => {
+  const place = async (width: number) => {
+    const record = await openRecord(page, "default", width);
+    const receipt = record.getByRole("img", { name: /^Receipt of/ });
+    const facts = record.locator('[data-slot="facts-table"]').first();
+    await expect(receipt).toBeVisible();
+    return {
+      receipt: (await receipt.boundingBox())!,
+      facts: (await facts.boundingBox())!,
+    };
+  };
+  const wide = await place(1440);
+  expect(wide.receipt.x).toBeGreaterThan(wide.facts.x + wide.facts.width);
+  // On the first screen, down to its last line.
+  expect(wide.receipt.y + wide.receipt.height).toBeLessThan(844);
+  const phone = await place(390);
+  expect(phone.receipt.y).toBeGreaterThan(phone.facts.y + phone.facts.height);
+  // Whole: neither cut nor squeezed out of its shape.
+  for (const { receipt } of [wide, phone])
+    expect(receipt.height / receipt.width).toBeCloseTo(372 / 360, 1);
 });
 
 test("a refused return says so inside its dialog and keeps the note", async ({

@@ -145,9 +145,14 @@
 	// The submit is ready from the start. A press with something missing is
 	// answered by the fields: the smart fields' submit guard stops it, every
 	// field that is empty or malformed says so in its own line, and focus moves
-	// to the first of them. The receipt and the confirmation take part through
-	// their inputs' own validity, which carries this form's words for them.
+	// to the first of them. What a field asks for is said in this form's words:
+	// the plain inputs, the receipt and the confirmation carry them as their
+	// inputs' own validity, the email field takes them as a message.
+	let whatInput = $state<HTMLInputElement | null>(null);
+	let nameInput = $state<HTMLInputElement | null>(null);
 	let consentBox = $state<HTMLInputElement | null>(null);
+	$effect(() => whatInput?.setCustomValidity(what.trim() ? "" : "Say what you paid for."));
+	$effect(() => nameInput?.setCustomValidity(name.trim() ? "" : "Enter your full name."));
 	$effect(() => consentBox?.setCustomValidity(consent ? "" : "Confirm that you paid this yourself."));
 	let heldOffline = $state(false);
 	$effect(() => {
@@ -197,17 +202,27 @@
 	);
 </script>
 
+<!-- Before sending the steps are numbered: empty rings beside a form read as radio buttons. Afterwards they show how far the claim is. -->
+{#snippet one()}{@render number(1)}{/snippet}
+{#snippet two()}{@render number(2)}{/snippet}
+{#snippet three()}{@render number(3)}{/snippet}
+{#snippet number(n: number)}
+	<span class="grid h-[1lh] shrink-0 place-items-center text-body">
+		<span class="grid size-5 place-items-center rounded-full bg-muted text-micro font-semibold text-ink-700 tabular-nums">{n}</span>
+	</span>
+{/snippet}
+
 {#snippet steps(done: boolean)}
 	<Timeline>
-		<TimelineItem tone={done ? "success" : "neutral"} size="sm">
+		<TimelineItem tone={done ? "success" : "neutral"} size="sm" dot={done ? undefined : one}>
 			<p class="text-body font-medium text-ink-900">{done ? "We have your claim" : "You send the claim"}</p>
 			<p class="text-meta text-ink-500">{done && received ? when(received.receivedAt) : "You get a confirmation by email straight away."}</p>
 		</TimelineItem>
-		<TimelineItem tone={done ? "open" : "neutral"} size="sm">
+		<TimelineItem tone={done ? "open" : "neutral"} size="sm" dot={done ? undefined : two}>
 			<p class="text-body font-medium text-ink-900">We check it</p>
 			<p class="text-meta text-ink-500">Usually within two working days. We write to you if anything is unclear.</p>
 		</TimelineItem>
-		<TimelineItem size="sm">
+		<TimelineItem size="sm" dot={done ? undefined : three}>
 			<p class="text-body font-medium text-ink-900">We pay you back</p>
 			<p class="text-meta text-ink-500">By bank transfer, within {payoutDays} working days of your claim.</p>
 		</TimelineItem>
@@ -220,11 +235,12 @@
 	</p>
 {/snippet}
 
+<!-- The form with its aside from 56rem; one column of 34rem, in the middle, where it stands alone. The confirmation keeps the same two columns. -->
 <div class="@container">
 	{#if received}
 		<CopyAnnouncer bind:this={announcer} />
-		<div class="flex max-w-[34rem] flex-col gap-section">
-			<header class="flex flex-col gap-stack">
+		<div class="mx-auto grid max-w-[34rem] gap-x-16 gap-y-section @4xl:mx-0 @4xl:max-w-none @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:grid-rows-[auto_auto_1fr] @4xl:justify-between">
+			<header class="flex min-w-0 flex-col gap-stack">
 				<CircleCheck class="size-10 text-severity-success" aria-hidden="true" />
 				<div class="flex flex-col gap-stack-tight">
 					<h1 bind:this={arrival} tabindex="-1" class="text-display font-semibold text-balance text-ink-900">We have your claim</h1>
@@ -241,16 +257,17 @@
 				</div>
 			</header>
 
-			<section class="flex flex-col gap-stack" aria-labelledby="claim-next">
+			<section class="flex min-w-0 flex-col gap-stack" aria-labelledby="claim-next">
 				<h2 id="claim-next" class="text-title-s font-semibold text-ink-900">What happens next</h2>
 				{@render steps(true)}
 			</section>
 
-			<section class="flex flex-col gap-stack" aria-labelledby="claim-sent">
+			<section class="flex min-w-0 flex-col gap-stack @4xl:col-start-2 @4xl:row-span-3 @4xl:row-start-1 @4xl:pt-2" aria-labelledby="claim-sent">
 				<h2 id="claim-sent" class="text-title-s font-semibold text-ink-900">What you sent</h2>
 				<FactsTable rows={facts} />
 			</section>
 
+			<div class="flex flex-col gap-stack-loose">
 			<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
 				<!-- A full page load, also under a client router: the next claim starts from an empty form and an empty file input. -->
 				<Button variant="secondary" href="?" data-sveltekit-reload>Claim another expense</Button>
@@ -259,10 +276,11 @@
 				{/if}
 			</div>
 			{@render questions()}
+			</div>
 		</div>
 	{:else if closed}
 		<!-- A shut door, said plainly: the reason is the heading, and it says when the door opens again. -->
-		<div class="flex max-w-[34rem] flex-col gap-stack-loose">
+		<div class="mx-auto flex max-w-[34rem] flex-col gap-stack-loose">
 			<header class="flex flex-col gap-stack-tight">
 				<h1 class="text-display font-semibold text-balance text-ink-900">{closed.title}</h1>
 				<p class="text-lead text-pretty text-ink-700">{closed.description}</p>
@@ -271,7 +289,7 @@
 		</div>
 	{:else}
 		<div class="grid gap-x-16 gap-y-section @4xl:grid-cols-[minmax(0,34rem)_minmax(0,20rem)] @4xl:justify-between">
-			<div class="flex max-w-[34rem] min-w-0 flex-col gap-stack-loose @4xl:gap-section">
+			<div class="mx-auto flex w-full max-w-[34rem] min-w-0 flex-col gap-stack-loose @4xl:mx-0 @4xl:gap-section">
 				<header class="flex flex-col gap-stack-tight">
 					<h1 class="text-display font-semibold text-balance text-ink-900">Claim an expense</h1>
 					<p class="text-lead text-pretty text-ink-700">
@@ -296,7 +314,7 @@
 							<!-- Plain fields stand in Field.Root: what the server said about one steps back as soon as it is edited. -->
 							<Field.Root for="claim-what" name="what" required error={errors.what} errorKey={form}>
 								<Field.Label>What did you pay for?</Field.Label>
-								<Input bind:value={what} placeholder="Paint for the open day" autocomplete="off" />
+								<Input bind:ref={whatInput} bind:value={what} placeholder="Paint for the open day" autocomplete="off" />
 							</Field.Root>
 							<HeroPair class="gap-y-4">
 								<FieldGroup label={label("amountCents")} for="claim-amount" required error={errors.amountCents} errorKey={form} hint="The total on the receipt.">
@@ -317,11 +335,11 @@
 							<Fieldset.Legend>Your details</Fieldset.Legend>
 							<Field.Root for="claim-name" name="name" required error={errors.name} errorKey={form}>
 								<Field.Label>{label("name")}</Field.Label>
-								<Input bind:value={name} autocomplete="name" />
+								<Input bind:ref={nameInput} bind:value={name} autocomplete="name" />
 							</Field.Root>
 							<FieldGroup label={label("email")} for="claim-email" required error={errors.email} errorKey={form}>
 								{#snippet children({ describedBy, invalid })}
-									<EmailField id="claim-email" name="email" required bind:value={email} {describedBy} {invalid} />
+									<EmailField id="claim-email" name="email" required bind:value={email} smartMessages={{ required: "Enter your email address." }} {describedBy} {invalid} />
 								{/snippet}
 							</FieldGroup>
 							<FieldGroup label={label("iban")} for="claim-iban" required error={errors.iban} errorKey={form}>
@@ -336,7 +354,7 @@
 						<div class="flex flex-col gap-stack">
 							<Field.Root for="claim-consent" error={errors.consent} errorKey={form}>
 								<!-- What a press says while it is not ticked stands in the script, on the input's validity. -->
-								<CheckboxRow bind:ref={consentBox} id="claim-consent" name="consent" bind:checked={consent} label="I paid this myself and the receipt is genuine." />
+								<CheckboxRow bind:ref={consentBox} id="claim-consent" name="consent" required bind:checked={consent} label="I paid this myself and the receipt is genuine." />
 							</Field.Root>
 							<p class="text-meta text-pretty text-ink-500">
 								We use these details only to handle this claim. <a class="font-medium text-ink-700 underline underline-offset-2" href={privacyHref}>Privacy notice</a>

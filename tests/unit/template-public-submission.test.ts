@@ -92,6 +92,25 @@ describe("public-submission: a press on the button", () => {
     expect(onsubmit).toHaveBeenCalledOnce();
   });
 
+  it("asks for each gap in the form's own words, and takes a blank for a gap", async () => {
+    render(PublicSubmission, {
+      props: { ...filled(), values: { what: "  ", name: "", email: "" } },
+    });
+    await send();
+    for (const [id, words] of [
+      ["claim-what", "Say what you paid for."],
+      ["claim-name", "Enter your full name."],
+      ["claim-email", "Enter your email address."],
+    ] as const)
+      expect(field(id).queryByText(words)).not.toBeNull();
+    expect(document.activeElement).toBe(control("claim-what"));
+  });
+
+  it("says that the confirmation is needed before anybody presses", () => {
+    render(PublicSubmission, { props: filled() });
+    expect(control("claim-consent")).toHaveProperty("required", true);
+  });
+
   it("speaks the sentence that stands under the receipt, not another one", async () => {
     render(PublicSubmission, { props: { ...filled(), proof: null } });
     expect(file().validationMessage).toBe("Add the receipt.");

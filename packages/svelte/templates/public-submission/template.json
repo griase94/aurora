@@ -24,7 +24,7 @@
   "adapt": [
     {
       "place": "FIELDS in PublicSubmission.svelte, and the two fieldsets in the markup",
-      "change": "The app's own fields, in its order, each with its label; a plain input stands in `Field.Root`, so a press with it empty says so in its line and what the server said about it goes with the first edit. Keep amount and date as the pair when the item has both."
+      "change": "The app's own fields, in its order, each with its label; a plain input stands in `Field.Root`, so a press with it empty says so in its line and what the server said about it goes with the first edit. What it asks for is a sentence of its own, set as the input's validity in the script. Keep amount and date as the pair when the item has both."
     },
     {
       "place": "ClaimValues and ClaimResult in the module script",
@@ -260,7 +260,7 @@
   ],
   "gaps": [
     {
-      "what": "File upload: the library has no part for choosing, previewing, replacing and removing a file, nor for a camera on a phone or upload progress.",
+      "what": "File upload: the library has no part for choosing, previewing, replacing and removing a file, nor for a camera on a phone, for a file dragged onto the page or for upload progress.",
       "standIn": "ProofField.svelte, a part of this template built from Button, IconButton and the field group around a native file input.",
       "issue": "https://github.com/griase94/aurora/issues/48"
     },
@@ -271,6 +271,10 @@
     {
       "what": "The form footer's list of missing fields cannot lead to a money, date, email or IBAN field: its jump finds only elements that carry `data-missing`, which these fields do not take.",
       "standIn": "The template leaves the footer list unused: a press is answered by the fields themselves, through their submit guard."
+    },
+    {
+      "what": "A money, a date and an IBAN field have no way to say in the form's own words what an empty press misses; an email field has (`smartMessages`).",
+      "standIn": "None: those three say the library's general sentence, the others the form's own."
     },
     {
       "what": "A mark for \"it arrived\": the confirmation has no success medallion of its own.",

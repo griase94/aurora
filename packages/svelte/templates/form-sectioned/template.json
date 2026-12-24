@@ -259,7 +259,7 @@
     {
       "id": "footer",
       "question": "Does the save stay in reach while the form scrolls?",
-      "default": "Yes: the footer is pinned to the bottom of the page, Cancel and the submit side by side at every width, and lies flat once the end of the form is reached.",
+      "default": "Yes: the footer is pinned to the bottom of the page, Cancel and the submit side by side while both labels fit and each on a line of its own where they do not, and lies flat once the end of the form is reached.",
       "options": ["Pinned footer", "Footer at the end of the form only"]
     },
     {
