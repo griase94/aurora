@@ -475,6 +475,25 @@ describe("a nested pair with mixed Back mechanisms", () => {
     child.destroy();
   });
 
+  it("a parent that opened while a Back was on its way counts from where that lands", () => {
+    stubWatcher();
+    const { router, goBack } = historyLikeRouter();
+    // A row of a sheet: the sheet's entry is popped, and the row opens a dialog before that has landed.
+    router.pushState("", { more: true });
+    const parent = createOverlayBack({ router, onDismiss: () => {} });
+    parent.start();
+    goBack();
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    router.pushState("", { calendar: true });
+    const child = createOverlayBack({ router, closeOnBack: false, onDismiss: () => {} });
+    child.start();
+    expect(FakeWatcher.live).toHaveLength(0);
+    child.end();
+    expect(FakeWatcher.live).toHaveLength(1);
+    parent.destroy();
+    child.destroy();
+  });
+
   it("a child that takes no Back and has no entry leaves the parent its own", () => {
     stubWatcher();
     const { router } = historyLikeRouter();

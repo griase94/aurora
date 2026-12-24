@@ -7,7 +7,7 @@
  * memory router stands in, and pushes a real entry on request.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/svelte";
+import { cleanup, render, screen, waitFor } from "@testing-library/svelte";
 import { flushSync, tick } from "svelte";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { memoryRouter, type MemoryRouter } from "../_shared/aurora-router.js";
@@ -18,7 +18,17 @@ import InDialog from "./DatePickerInDialog.test.svelte";
 let router: MemoryRouter;
 /** `true`: the router behaves like SvelteKit's and pushes a real entry. */
 let realEntry = false;
+/** The states of those entries, and the place in them. */
+let entries: Record<string, unknown>[] = [{}];
+let index = 0;
+/** The browser goes one entry back (the person's Back). */
+function goBack() {
+  router.replaceState("", entries[--index]!);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  flushSync();
+}
 
+const sheet = () => document.querySelector('[data-testid="date-field-sheet"]');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function openAndPick(
@@ -52,11 +62,15 @@ describe("DatePicker sheet and history", () => {
   beforeEach(() => {
     realEntry = false;
     router = memoryRouter("http://lab.test/form");
+    entries = [{}];
+    index = 0;
     const write = router.pushState;
     router.pushState = (href, state) => {
-      if (realEntry) history.pushState({ app: "router" }, "");
+      if (realEntry) entries.splice(++index, Infinity, state);
       write(href, state);
     };
+    router.historyIndex = () => (realEntry ? index : null);
+    router.hasShallowEntry = () => realEntry && index > 0;
     setAuroraFallback({ router });
     history.replaceState(null, "");
     vi.spyOn(window, "matchMedia").mockImplementation(
@@ -80,6 +94,7 @@ describe("DatePicker sheet and history", () => {
     cleanup();
     setAuroraFallback();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("picking a day closes the sheet without history.back() when no entry of its own is on top", async () => {
@@ -97,11 +112,48 @@ describe("DatePicker sheet and history", () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it("closed before the router has added its entry (SvelteKit 3): never Back", async () => {
+    realEntry = true;
+    router.hasShallowEntry = () => false;
+    await openAndPick(vi.fn());
+    expect(back).not.toHaveBeenCalled();
+    expect(router.state["datePicker"]).toBeUndefined();
+  });
+
+  it("in a dialog, with Android's Back: the calendar closes first, the dialog takes the next one", async () => {
+    const live: { onclose: (() => void) | null }[] = [];
+    vi.stubGlobal(
+      "CloseWatcher",
+      class {
+        onclose = null;
+        constructor() {
+          live.push(this);
+        }
+        destroy() {
+          if (live.includes(this)) live.splice(live.indexOf(this), 1);
+        }
+      },
+    );
+    realEntry = true;
+    const onDismiss = vi.fn();
+    render(InDialog, { props: { onselect: () => {}, onDismiss } });
+    (await screen.findByTestId("date-field-trigger")).click();
+    flushSync();
+    await waitFor(() => expect(sheet()).not.toBeNull());
+    expect(live, "nobody but the history hears Back").toHaveLength(0);
+    goBack();
+    await waitFor(() => expect(sheet()).toBeNull());
+    expect(onDismiss).not.toHaveBeenCalled();
+    await waitFor(() => expect(live).toHaveLength(1));
+    live[0]!.onclose!();
+    expect(onDismiss.mock.calls).toEqual([[{ reason: "back" }]]);
+  });
+
   it("in a dialog that owns an entry: the calendar opens over it, and the dialog stays", async () => {
     const onselect = vi.fn();
     const onDismiss = vi.fn();
     const iso = await openAndPick(onselect, () => {
-      render(InDialog, { props: { onselect, onDismiss } });
+      render(InDialog, { props: { onselect, onDismiss, own: true } });
       return screen.findByTestId("date-field-trigger");
     });
     await wait(20);

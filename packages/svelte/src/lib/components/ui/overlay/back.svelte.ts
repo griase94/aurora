@@ -87,8 +87,10 @@ function closeWatcher(): CloseWatcherCtor | undefined {
 
 /** One running open cycle, in the order the cycles started (bottom first). */
 interface Cycle {
-  /** The router's history index as the cycle started; null where Back reaches no entry. */
+  /** The router's history index the surface opened at; null where Back reaches no entry. */
   readonly index: number | null;
+  /** A traversal has landed: see `landed`. */
+  land(): void;
   /** Back is for an entry this surface opened with, on top of the open surface `below`. */
   overrides(below: Cycle): boolean;
   /**
@@ -108,6 +110,14 @@ function historyAbove(cycle: Cycle): boolean {
 function syncCycles(): void {
   let reorder = false;
   for (const c of [...cycles]) reorder = c.sync(reorder);
+}
+
+/**
+ * A surface may open while a Back from before is still on its way (a row of a
+ * sheet closes the sheet and opens a dialog): it counts from where that lands.
+ */
+function landed(): void {
+  for (const c of cycles) c.land();
 }
 
 /** Watchers are numbered in the order they were created. */
@@ -179,6 +189,10 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
   const cycle: Cycle = {
     get index() {
       return startedAt;
+    },
+    land() {
+      const here = router.historyIndex();
+      if (startedAt !== null && here !== null) startedAt = Math.min(startedAt, here);
     },
     overrides: (below) =>
       inHistory() ||
@@ -287,6 +301,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
     const i = cycles.indexOf(cycle);
     if (i < 0) return;
     cycles.splice(i, 1);
+    if (cycles.length === 0) window.removeEventListener("popstate", landed);
     syncCycles();
   }
 
@@ -328,6 +343,7 @@ export function createOverlayBack(options: OverlayBackOptions): OverlayBack {
       open = true;
       dismissed = false;
       startedAt = router.historyIndex();
+      if (cycles.length === 0) window.addEventListener("popstate", landed);
       cycles.push(cycle);
       if (key || !closeOnBack) syncCycles();
       if (key) {
