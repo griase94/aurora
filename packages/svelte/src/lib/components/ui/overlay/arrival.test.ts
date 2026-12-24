@@ -9,7 +9,10 @@ import { resetPresentationQueries } from "./presentation.svelte.js";
 vi.mock("../../../a11y/announce.js", () => ({ announce: () => {} }));
 
 beforeEach(() => resetPresentationQueries());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
+});
 
 const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
 const escape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
@@ -20,9 +23,9 @@ describe.each([
   ["Popover", PopoverHost, '[data-slot="popover-trigger"]', "[data-popover-content]"],
 ] as const)("%s", (_, host, opener, surface) => {
   const shown = () => document.querySelector(surface);
-  function mount() {
+  function mount(props: { open?: boolean } = {}) {
     const said: boolean[] = [];
-    render(host as typeof DialogHost, { props: { onOpenChangeComplete: (open: boolean) => said.push(open) } });
+    render(host as typeof DialogHost, { props: { ...props, onOpenChangeComplete: (open: boolean) => said.push(open) } });
     return said;
   }
   const open = async () => {
@@ -41,6 +44,41 @@ describe.each([
       await waitFor(() => expect(said).toHaveLength(times * 2));
     }
     expect(said).toEqual([true, false, true, false]);
+  });
+
+  it("stands when its motion is over, one that was redirected included; a pulse is no motion in", async () => {
+    const timing = (endTime: number) => ({ getComputedTiming: () => ({ endTime }) });
+    const pulse = { playState: "running", effect: timing(Infinity), finished: new Promise(() => {}) };
+    const running: { playState: string; effect: unknown; finished: Promise<void>; end: () => void }[] = [];
+    const move = () => {
+      let end = () => {};
+      const finished = new Promise<void>((resolve) => (end = resolve));
+      const motion = { playState: "running", effect: timing(250), finished, end };
+      running.push(motion);
+      return motion;
+    };
+    const first = move();
+    Object.defineProperty(HTMLElement.prototype, "getAnimations", {
+      configurable: true,
+      value: () => [pulse, ...running],
+    });
+    const said = mount();
+    await open();
+    await settle();
+    expect(said).toEqual([]);
+    const second = move();
+    first.playState = "finished";
+    first.end();
+    await settle();
+    expect(said).toEqual([]);
+    second.playState = "finished";
+    second.end();
+    await waitFor(() => expect(said).toEqual([true]));
+  });
+
+  it("stands also where it is open from the start", async () => {
+    const said = mount({ open: true });
+    await waitFor(() => expect(said).toEqual([true]));
   });
 
   it("closed on its way in it never stood", async () => {

@@ -94,16 +94,28 @@ function release(el: Element): void {
 }
 
 /**
+ * Refuse a press towards bits-ui, so that the surface stays. bits-ui hands
+ * over the browser's own event and reads `defaultPrevented`; after a finger
+ * that event is the click, and to cancel it would cancel what the click does:
+ * a button would not submit, a link would lead nowhere. So there only the
+ * answer is written on it.
+ */
+export function refusePress(event: Event): void {
+  if (event.type !== "click") return event.preventDefault();
+  Object.defineProperty(event, "defaultPrevented", { configurable: true, value: true });
+}
+
+/**
  * For an overlay's outside-interaction handler: a press inside the toaster
  * is never "outside", so a toast's Undo runs and the surface under it stays.
- * Calls `preventDefault()` on such an event (the overlay then does not
- * dismiss) and returns true; returns false for any other event.
+ * Refuses such an event (the overlay then does not dismiss) and returns true;
+ * returns false for any other event.
  */
 export function ignoreToasterPress(event: Event): boolean {
   const path = typeof event.composedPath === "function" ? event.composedPath() : [];
   const inToaster =
     path.some((n) => n instanceof Element && n.matches('[data-slot="toaster"]')) ||
     (event.target instanceof Element && !!event.target.closest('[data-slot="toaster"]'));
-  if (inToaster) event.preventDefault();
+  if (inToaster) refusePress(event);
   return inToaster;
 }

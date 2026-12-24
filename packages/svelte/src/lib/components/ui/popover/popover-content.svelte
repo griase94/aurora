@@ -17,9 +17,9 @@ closes it and moves on.
 	import { warnOnce } from "../dialog/context.js";
 	import { focusable, returnFocus as returnFocusTo } from "../overlay/focus.js";
 	import { watchArrival } from "../overlay/arrival.svelte.js";
-	import { createEarlyTap } from "../overlay/early-tap.js";
+	import { createEarlyTap, pressInside } from "../overlay/early-tap.js";
 	import { framedOverlays } from "../overlay/framed.js";
-	import { ignoreToasterPress } from "../overlay/hide-outside.js";
+	import { ignoreToasterPress, refusePress } from "../overlay/hide-outside.js";
 	import { useOverlayPortal } from "../overlay/portal.js";
 	import { overlayPresentation } from "../overlay/presentation.svelte.js";
 	import { getScopeBox } from "../overlay/scope.svelte.js";
@@ -354,7 +354,7 @@ closes it and moves on.
 		earlyTap.heard();
 		if (ignoreToasterPress(e)) return;
 		// The press gave another control focus, and that move got its answer.
-		if (press.asked) return e.preventDefault();
+		if (press.asked || pressInside(anchoredEl, e)) return refusePress(e);
 		onInteractOutside?.(e);
 		if (e.defaultPrevented || inOrigin(e.target)) return;
 		report("outside");

@@ -17,6 +17,12 @@ export function createCompletion(open: () => boolean, say: (open: boolean) => vo
   };
 }
 
+/** The motion of the surface itself that comes to an end: a pulse that never stops is not on its way in. */
+const motions = (node: HTMLElement) =>
+  (node.getAnimations?.() ?? []).filter(
+    ({ playState, effect }) => playState !== "finished" && effect?.getComputedTiming().endTime !== Infinity,
+  );
+
 /** For a Content: calls `arrived` when the surface's motion in is over. Call during component initialisation. */
 export function watchArrival(surface: () => HTMLElement | null | undefined, open: () => boolean, arrived: () => void): void {
   $effect(() => {
@@ -25,11 +31,11 @@ export function watchArrival(surface: () => HTMLElement | null | undefined, open
     let waiting = true;
     let frame = requestAnimationFrame(() => {
       // The motion is there with the second frame.
-      frame = requestAnimationFrame(() => {
-        const motion = (node.getAnimations?.() ?? []).map((animation) => animation.finished);
-        void Promise.allSettled(motion).then(() => {
-          if (waiting) arrived();
-        });
+      frame = requestAnimationFrame(async () => {
+        // Asked again: a motion that is redirected ends, and another one goes on.
+        for (let moving = motions(node); waiting && moving.length > 0; moving = motions(node))
+          await Promise.allSettled(moving.map(({ finished }) => finished));
+        if (waiting) arrived();
       });
     });
     return () => {

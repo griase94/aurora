@@ -8,7 +8,7 @@ import { storyUrl } from "./_helpers/story-url";
 
 test.use({ hasTouch: true, isMobile: true });
 
-for (const { name, id, surface, width, at } of [
+const SURFACES = [
   {
     name: "Dialog",
     id: "components-overlays-dialog--playground",
@@ -23,7 +23,9 @@ for (const { name, id, surface, width, at } of [
     width: 820,
     at: [600, 900],
   },
-] as const)
+] as const;
+
+for (const { name, id, surface, width, at } of SURFACES)
   test(`${name}: the shortest tap beside it closes it`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1180 });
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -37,4 +39,38 @@ for (const { name, id, surface, width, at } of [
       await page.touchscreen.tap(at[0], at[1]);
       await expect(opened).toHaveCount(0);
     }
+  });
+
+for (const { name, id, surface, width } of SURFACES)
+  test(`${name}: a control in it keeps its click after a scroll that began beside it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(storyUrl(id), { waitUntil: "load" });
+    await page.locator("#storybook-root button").first().tap();
+    await expect(page.locator(surface)).toHaveCount(1);
+    await page.waitForTimeout(1100);
+    const on = await page.locator(surface).evaluate(async (node) => {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      node.append(box);
+      const touch = (el: Element, clientX: number, clientY: number) =>
+        el.dispatchEvent(
+          new PointerEvent("pointerdown", {
+            bubbles: true,
+            pointerType: "touch",
+            clientX,
+            clientY,
+          }),
+        );
+      // No click follows a scroll, so bits-ui goes on waiting for one.
+      touch(document.body, innerWidth - 2, 2);
+      await new Promise((done) => setTimeout(done, 40));
+      const { x, y } = box.getBoundingClientRect();
+      touch(box, x + 2, y + 2);
+      box.click();
+      return box.checked;
+    });
+    expect(on).toBe(true);
+    await expect(page.locator(surface)).toHaveCount(1);
   });
