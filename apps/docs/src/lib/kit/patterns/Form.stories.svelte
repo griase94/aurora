@@ -34,7 +34,7 @@
 			{ size: "Submit", classes: 'Button size="cta": 44 px, level with the fields', guard: "tests/unit/control-height-canon.test.ts" },
 		],
 		tokens: ["--card", "--hairline", "--ink-900", "--ink-500", "--au-form-row-gap"],
-		related: ["Fieldset", "Field", "FieldGroup", "HeroPair", "MoneyField", "DateField", "ErrorSummary", "FormFooter", "PageShell"],
+		related: ["Fieldset", "Field", "FieldGroup", "MoneyField", "DateField", "ErrorSummary", "FormFooter", "PageShell"],
 		guards: ["packages/svelte/src/lib/components/ui/FormFooter.gaps.test.ts", "tests/unit/control-height-canon.test.ts"],
 		history: [
 			{
@@ -45,11 +45,6 @@
 			{
 				date: "2026-09-15",
 				ruling: "An amount is always positive; the sign is a glyph beside it, not a typed character, and it is stored in whole cents.",
-			},
-			{
-				date: "2026-12-24",
-				ruling:
-					"Both forms are built from the library's own parts and really work: the footer's gaps, the sentences under the fields and the list after a refused press come from them, and every control ends on one of two lines, half or whole.",
 			},
 		],
 		knownIssues: [],

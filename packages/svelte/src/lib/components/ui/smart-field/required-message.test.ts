@@ -21,8 +21,10 @@ const WORDS = [
   "Which account?",
   "Where do we write to?",
   "Who paid?",
-  // No words of its own: the shared sentence.
+  "Who sends it?",
+  // No words of its own: the shared sentence, and the group's.
   "We still need this.",
+  "Choose one option.",
 ];
 
 it("lists every gap in the form's own words", async () => {

@@ -235,53 +235,63 @@ function fixedAncestor(el: Element | null): HTMLElement | null {
   return null;
 }
 
+/** Where a stuck footer sits in its own scroller, and what of it is another's to clear. */
+interface RestPlace {
+  /** Its `bottom`: below 0 over padding no bar needs, above 0 over a bar the padding does not clear. */
+  offset: number;
+  /** It sits on a fixed bar, so the home indicator is that bar's to clear. */
+  bar: boolean;
+  /** How far something of that bar (a raised action) stands above its edge. */
+  lift: number;
+}
+
 /**
- * Where a sticky footer inside a padded scroller comes to rest. A sticky box
- * stops at the scroller's padding edge, so without help the page scrolls
- * through the padding strip below the footer. `offset` (never above 0) moves
- * the stuck footer down over that strip, at its own height:
+ * Where a sticky footer inside a scroller of its own comes to rest. A sticky
+ * box stops at the scroller's padding edge, so without help the page scrolls
+ * through the padding strip below the footer, or a bar taller than the padding
+ * lies over its buttons. `offset` puts the stuck footer, at its own height:
  *
- * - onto a fixed bottom bar (the tab bar) found at the scroller's bottom edge:
- *   the shell pads its <main> on phones by the bar PLUS some breathing room,
- *   and the footer moves down by the part the bar does not cover. `bar` is
- *   true, and the home indicator is that bar's to clear.
+ * - onto the top of a fixed bottom bar (the tab bar) that ends where the
+ *   scroller ends, whatever the shell pads its <main> by;
  * - with no such bar, onto the scroller's bottom edge: the padding is the
  *   consumer's own spacing.
  *
  * In both cases nothing scrolls below the footer and no empty band stands under
  * its buttons; at the end of the content it rests in the flow, above the
- * padding. `offset` is 0 for a footer after its scroller (a flex sibling) or
- * without padding. The bar is found by hit-testing the scroller's bottom edge:
- * a bar with `pointer-events: none`, or one taller than half the scroller, is
- * not seen, and the footer then drops to the edge, behind such a bar.
+ * padding. All 0 for a footer after its scroller (a flex sibling). The bar is
+ * found by hit-testing the scroller's bottom edge: a bar with
+ * `pointer-events: none`, or one taller than half the scroller, is not seen,
+ * and the footer then drops to the edge, behind such a bar.
  */
-export function restOffset(
-  node: HTMLElement,
-  scroller: HTMLElement | null,
-): { offset: number; bar: boolean } {
-  const none = { offset: 0, bar: false };
-  if (!scroller || !scroller.contains(node)) return none;
+export function restPlaceOf(node: HTMLElement, scroller: HTMLElement): RestPlace {
+  if (!scroller.contains(node)) return { offset: 0, bar: false, lift: 0 };
   const pad = parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
-  if (pad <= 0) return none;
   const s = scroller.getBoundingClientRect();
   const bottom = s.top + scroller.clientTop + scroller.clientHeight;
   const r = node.getBoundingClientRect();
-  let covered = 0;
-  let bar = false;
-  for (const x of [r.left + 8, (r.left + r.right) / 2, r.right - 8]) {
+  const bars = new Map<HTMLElement, number>();
+  const columns = [r.left + 8, (r.left + r.right) / 2, r.right - 8];
+  for (const x of columns)
     for (const hit of document.elementsFromPoint(x, bottom - 1)) {
       const chrome = fixedAncestor(hit);
       if (!chrome || chrome.contains(scroller) || node.contains(chrome)) continue;
       // Chrome is a bar along the bottom edge, not a full-screen layer (a
-      // toast host, a scrim) that happens to be fixed over the same point.
+      // toast host, a scrim) that happens to be fixed over the same point, and
+      // it ends with this scroller: a box in the page that scrolls past the
+      // window's own tab bar does not rest on it.
       const c = chrome.getBoundingClientRect();
-      if (c.height > scroller.clientHeight / 2 || c.bottom < bottom - 1) continue;
-      bar = true;
-      covered = Math.max(covered, bottom - c.top);
+      if (c.height > scroller.clientHeight / 2 || Math.abs(c.bottom - bottom) > 1.5) continue;
+      bars.set(chrome, c.top);
     }
-  }
-  // `|| 0`: no minus zero where the bar covers all of the padding.
-  return { offset: -Math.round(Math.max(0, pad - covered)) || 0, bar };
+  if (!bars.size) return { offset: -Math.round(pad) || 0, bar: false, lift: 0 };
+  const top = Math.min(...bars.values());
+  let lift = 0;
+  for (const x of columns)
+    for (const hit of document.elementsFromPoint(x, top - 2)) {
+      const chrome = fixedAncestor(hit);
+      if (chrome && bars.has(chrome)) lift = Math.max(lift, top - hit.getBoundingClientRect().top);
+    }
+  return { offset: Math.round(bottom - top - pad) || 0, bar: true, lift: Math.round(lift) };
 }
 
 /**
@@ -290,9 +300,11 @@ export function restOffset(
  * The classes pin it; this lifts it onto the iOS keyboard, sets
  * `data-scrolled` while the form continues under it (the classes let the form
  * fade into the footer then), gives the scroller its clearance and
- * sets `--sticky-bottom` and, over a bar, `--sticky-safe` (restOffset), which
- * the classes read to sit the footer on the tab bar, or flush on the scroller's
- * bottom edge where no bar is. A unit test fails a STICKY_FOOTER that comes
+ * sets `--sticky-bottom`, `--sticky-safe` and `--sticky-lift` (restPlaceOf),
+ * which the classes read to sit the footer on the tab bar, or flush on the
+ * scroller's bottom edge where no bar is. In a page that scrolls as a whole it
+ * sets none of them: there the classes read what AppShell publishes about its
+ * bar. A unit test fails a STICKY_FOOTER that comes
  * without it. Pass the scroller when it is a sibling the footer cannot find.
  */
 export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
@@ -305,16 +317,29 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   let watched: HTMLElement | null = null;
   let scrolled = false;
   const set = (name: string, value: string | null) => {
-    if (value) node.style.setProperty(name, value);
-    else node.style.removeProperty(name);
+    if (value === null) node.style.removeProperty(name);
+    else node.style.setProperty(name, value);
   };
   const rest = () => {
     if (typeof window === "undefined") return;
     const found = explicit ?? scrollParent(node);
     const el = found === "none" ? null : found;
-    const { offset, bar } = restOffset(node, el);
-    set("--sticky-bottom", offset ? `${offset}px` : null);
-    set("--sticky-safe", bar ? "0px" : null);
+    const at = el && restPlaceOf(node, el);
+    // AppShell's main as the scroller: its bar is a row under it, never over it,
+    // and only its tokens say that it is there and how far its action stands up.
+    const main = el?.matches('[data-slot="app-shell-main"]');
+    set("--sticky-bottom", found ? `${at?.offset ?? 0}px` : null);
+    set(
+      "--sticky-safe",
+      !found
+        ? null
+        : at?.bar
+          ? "0px"
+          : main
+            ? "calc(env(safe-area-inset-bottom, 0px) - var(--tabbar-h, 0px))"
+            : "env(safe-area-inset-bottom, 0px)",
+    );
+    set("--sticky-lift", !found ? null : main ? "var(--fab-overhang, 0px)" : `${at?.lift ?? 0}px`);
     watch(el);
   };
   // Chrome that mounts late (after the one re-read below) or a shell that
@@ -322,8 +347,8 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
   // first scroll, the moment the footer starts to stick.
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => rest()) : null;
   // A bar outside the window cannot be hit: a scroller further down the page is
-  // read again when its bottom edge comes in, which is when it leaves the strip
-  // along the window's lower edge.
+  // read again when its bottom edge has come in, which is when it leaves the
+  // strip along the window's lower edge.
   const io =
     typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver((seen) => seen.some((s) => !s.isIntersecting) && rest(), {
@@ -377,8 +402,8 @@ export function stickyFooter(node: HTMLElement, scroller?: HTMLElement | null) {
         cancelAnimationFrame(frame);
         window.removeEventListener("resize", rest);
       }
-      node.style.removeProperty("--sticky-bottom");
-      node.style.removeProperty("--sticky-safe");
+      for (const name of ["--sticky-bottom", "--sticky-safe", "--sticky-lift"])
+        node.style.removeProperty(name);
     },
   };
 }
