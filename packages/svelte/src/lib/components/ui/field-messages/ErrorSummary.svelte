@@ -171,9 +171,11 @@
 	}
 </script>
 
-<!-- With nothing to list it is out of the flow: always mounted, it took one
-     gap of a form that spaces its children with `gap`. -->
-<div data-slot="error-summary-live" class={[items.length === 0 && 'absolute', className]}>
+<!-- The wrapper stays mounted so the status line can speak. While it holds no
+     summary it leaves the flow: an empty block would still take a row gap of
+     a `gap` form. `display: none` or `visibility: hidden` would silence the
+     status line. The caller's `class` applies once the summary shows. -->
+<div data-slot="error-summary-live" class={items.length > 0 ? className : 'pointer-events-none absolute'}>
 	<p role="status" class="sr-only" data-slot="error-summary-status">{announcement}</p>
 	{#if items.length > 0}
 		<!-- A named group, not a <section>: a named section is a region
