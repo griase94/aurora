@@ -284,7 +284,7 @@ it("a press made before the surface was there counts for nothing, however late i
   render(PopoverHost, { props: { onOpenChange } });
   await fireEvent.click(find('[data-slot="popover-trigger"]')!);
   await waitFor(() => expect(find("[data-popover-content]")).toBeTruthy());
-  const at = { bubbles: true, clientX: 600, clientY: (y += 100), pointerType: "mouse" };
+  const at = { bubbles: true, cancelable: true, clientX: 600, clientY: (y += 100), pointerType: "mouse" };
   const down = new PointerEvent("pointerdown", at);
   // The browser's own event, waiting since the page was at work.
   Object.defineProperties(down, { isTrusted: { value: true }, timeStamp: { value: clicked } });
@@ -305,7 +305,7 @@ it("a press that takes its own target off the page is not one beside", async () 
   await settle();
   const option = document.body.appendChild(document.createElement("div"));
   option.addEventListener("pointerdown", () => option.remove());
-  const at = { bubbles: true, clientX: 600, clientY: (y += 100), pointerType: "mouse" };
+  const at = { bubbles: true, cancelable: true, clientX: 600, clientY: (y += 100), pointerType: "mouse" };
   option.dispatchEvent(new PointerEvent("pointerdown", at));
   document.body.dispatchEvent(clickOn(document.body, at));
   await settle();

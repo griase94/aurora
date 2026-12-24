@@ -592,3 +592,51 @@
 		</DoDont>
 	{/snippet}
 </Story>
+
+<!-- A label of forty characters in the footer, anchored and docked, and loose
+     content longer than the room beside its anchor. -->
+<Story name="Long words" exportName="LongWords">
+	{#snippet template()}
+		<div class="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
+			{#each ["anchored", "sheet"] as const as presentation (presentation)}
+				<div data-testid={presentation} lang="de">
+					<OverlayFrame height="22rem" label={presentation}>
+						<div class="p-4">
+							<Popover.Root open>
+								<Popover.Trigger>
+									{#snippet child({ props })}<Button {...props} variant="secondary">Formular</Button>{/snippet}
+								</Popover.Trigger>
+								<Popover.Content {presentation} size="sm">
+									<Popover.Header>
+										<Popover.Title>Zuwendungsbestätigungsformular</Popover.Title>
+									</Popover.Header>
+									{@render footer("Zuwendungsbestätigung erneut verschicken")}
+								</Popover.Content>
+							</Popover.Root>
+						</div>
+					</OverlayFrame>
+				</div>
+			{/each}
+			<div data-testid="loose">
+				<OverlayFrame height="16rem" label="loose content">
+					<div class="p-4">
+						<Popover.Root open>
+							<Popover.Trigger>
+								{#snippet child({ props })}<Button {...props} variant="secondary">Hourly rate</Button>{/snippet}
+							</Popover.Trigger>
+							<Popover.Content presentation="anchored" aria-label="All rates">
+								<ul class="m-0 flex list-none flex-col gap-2 p-0">
+									{#each RATES as rate (rate.name)}
+										<li class="flex justify-between gap-4 text-body text-ink-700">
+											<span>{rate.name}</span><span class="tabular-nums">{rate.value}</span>
+										</li>
+									{/each}
+								</ul>
+							</Popover.Content>
+						</Popover.Root>
+					</div>
+				</OverlayFrame>
+			</div>
+		</div>
+	{/snippet}
+</Story>

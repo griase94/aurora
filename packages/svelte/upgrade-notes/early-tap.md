@@ -4,7 +4,8 @@
   beside a Dialog, Sheet or Popover could do nothing, and the next tap, wherever it landed, closed it
   instead. Now the first one closes it, from the moment the surface opens, `onInteractOutside` hears
   each press once, and a tap in the surface after one that did not close it keeps its own effect
-  (before, it could close the surface).
+  (before, it could close the surface). A tap on the dimmed page closes a dialog or a sheet that
+  is still sliding in, too.
 - With a mouse, a press on the trigger of a menu or a Select closes a Popover that stands open beside
   it. Before, the press ended in an uncaught "Illegal invocation" and the Popover stayed.
 - `onOpenChangeComplete` of Dialog, Sheet and Popover now says `true` once the surface stands, as

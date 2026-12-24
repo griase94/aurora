@@ -205,7 +205,9 @@ dialog. A finger's tap counts once the dialog stands, or has 8 px to go: before
 that it aims at where a button was a moment ago and would press its neighbour.
 From then on it counts for the button it came down on and for no other, also
 where the dialog still moves that button's edge from under the finger. Only the
-grabber takes hold of a dialog on its way. A new mouse click or key press works
+grabber takes hold of a dialog on its way. A tap on the page behind, clear of
+where the dialog is and where it comes to rest, closes it on its way in too.
+A new mouse click or key press works
 at once. Sheet and BottomSheet do the same.
 
 `onDismiss` fires once per open cycle, before `onOpenChange(false)`, with the
