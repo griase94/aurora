@@ -115,7 +115,9 @@ components:
 
 ## Overview
 
-**Creative North Star: "Calm paper with one light on it"**
+**Creative North Star: "The Calm Instrument"**
+
+Precise, quiet, measurable: a tool a person trusts with numbers. Nothing on it moves, glows or shouts unless it is the one thing to do next.
 
 A screen at rest shows surfaces, type and space, and almost no drawn lines. The one thing that looks lit and pressable is the primary action. Depth is a budget, spent where it carries meaning: on what commits and on what floats. Everything else earns its quality through rhythm, alignment, concentric corners, exact states and the way it answers a press.
 
