@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from "@storybook/addon-svelte-csf";
 	import SegmentedControl from "./segmented-control.svelte";
-	import Tabs, { tabId, tabPanelId } from "../tabs/Tabs.svelte";
+	import { Tabs, tabId, tabPanelId } from "../tabs/index.js";
 	import ListIcon from "@lucide/svelte/icons/list";
 	import LayoutGridIcon from "@lucide/svelte/icons/layout-grid";
 	import LockIcon from "@lucide/svelte/icons/lock";
