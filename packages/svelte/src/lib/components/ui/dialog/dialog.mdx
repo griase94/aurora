@@ -156,7 +156,8 @@ it.
 landscape) the dialog stamps `data-short` and pins nothing but the X: the
 header compacts (12/16 px padding, the title at the lead size), the whole
 surface scrolls as one, the footer stands at the end of the content and takes
-one row when its buttons fit, and a docked dialog leaves 1rem of page above it
+one row when its buttons fit (else it stacks, the act last), and a docked
+dialog leaves 1rem of page above it
 instead of 3rem. Nothing is hidden; the description never.
 
 <Canvas of={Stories.ShortViewport} sourceState="none" withToolbar={false} />
@@ -284,7 +285,8 @@ A dialog opens at its top: once the initial focus has landed, the surface goes
 back to `scrollTop: 0`, so the title and the consequence are read first even at
 320 px or 200 % text. By default focus lands on the first field under a fine
 pointer and on the title under a coarse one (so the keyboard does not cover
-half the dialog); `initialFocus` names `title`, `none` or a function, and
+half the dialog), or where there is nothing to act on; the title draws no focus
+ring, since nobody can act on it. `initialFocus` names `title`, `none` or a function, and
 `returnFocus` names where focus goes when the trigger is gone (a deleted row).
 The close X rides in a sticky anchor, so it stays in the corner while a tall
 docked body scrolls, and the sticky footer gives the scroller
