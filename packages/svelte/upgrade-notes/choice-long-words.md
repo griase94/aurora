@@ -29,16 +29,22 @@
       "look": "changed",
       "was": "A word longer than its option ran out of the card.",
       "now": "It breaks inside the option.",
-      "keep": { "none": "defect", "why": "The word was painted over the next option." },
+      "keep": {
+        "none": "defect",
+        "why": "The word was painted over the next option."
+      },
       "story": "components-choice-optiongrid--long-words",
       "design": ["fields"]
     },
     {
-      "components": ["filter-chips", "toggle-pill", "multiselect-chip"],
+      "components": ["FilterChips", "toggle-pill", "multiselect-chip"],
       "look": "changed",
       "was": "A chip with a long label ran out of its row.",
       "now": "The label ends in an ellipsis inside the chip, and the title holds all of it.",
-      "keep": { "none": "defect", "why": "The end of the chip, its counter or its × could not be seen or reached." },
+      "keep": {
+        "none": "defect",
+        "why": "The end of the chip, its counter or its × could not be seen or reached."
+      },
       "story": "components-choice-filterchips--long-labels",
       "design": ["lists"]
     }
