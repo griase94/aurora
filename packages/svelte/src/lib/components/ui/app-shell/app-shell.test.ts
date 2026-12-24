@@ -87,21 +87,26 @@ describe("AppShell on the server", () => {
 
   it("hands the centre action's look to the bottom bar", () => {
     const bar = { bottomItems: ["home", "jobs", "schedule"], action: slot("new") };
-    expect(html(bar)).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="raised"/);
+    expect(html(bar)).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="tint"/);
     expect(html({ ...bar, actionLook: "seated" })).toMatch(/<nav[^>]*data-slot="bottom-nav"[^>]*data-action-look="seated"/);
   });
 
-  it("stamps how the bars meet the page, blend by default", () => {
-    expect(attr(html(), "data-frame")).toBe("blend");
+  it("stamps how the bars meet the page, a sheet by default", () => {
+    expect(attr(html(), "data-frame")).toBe("sheet");
+    expect(attr(html({ frame: "blend" }), "data-frame")).toBe("blend");
     expect(attr(html({ frame: "tone" }), "data-frame")).toBe("tone");
-    expect(attr(html({ frame: "sheet", scroll: "main" }), "data-frame")).toBe("sheet");
+    expect(attr(html({ scroll: "main" }), "data-frame")).toBe("sheet");
   });
 
-  it("shapes a sheet only where main scrolls, never in a scrolling document", () => {
-    const css = readFileSync(new URL("./app-shell.css", import.meta.url), "utf8");
-    const rules = css.match(/\[data-frame="sheet"\](\[data-scroll="main"\])?/g) ?? [];
-    expect(rules.length).toBeGreaterThan(0);
-    expect(rules.every((rule) => rule.endsWith('[data-scroll="main"]'))).toBe(true);
+  it("starts a wide page at the navigation with the bar's tools in the corner; top navigation centres both", () => {
+    const start = html();
+    expect([attr(start, "data-page-anchor"), attr(start, "data-topbar-align")]).toEqual(["rail", "split"]);
+    const top = html({ navigation: "top" });
+    expect([attr(top, "data-page-anchor"), attr(top, "data-topbar-align")]).toEqual(["centred", "column"]);
+    const asked = html({ navigation: "top", pageAnchor: "anchored", topbarAlign: "window" });
+    expect([attr(asked, "data-page-anchor"), attr(asked, "data-topbar-align")]).toEqual(["anchored", "window"]);
+    const former = html({ pageAnchor: "centred", topbarAlign: "column" });
+    expect([attr(former, "data-page-anchor"), attr(former, "data-topbar-align")]).toEqual(["centred", "column"]);
   });
 
   it("names the home link by the brand, so its visible word is in the name", () => {
