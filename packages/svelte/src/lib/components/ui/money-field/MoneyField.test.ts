@@ -21,6 +21,8 @@ import { HAIRLINE } from "../../../engines/money/format.js";
 import { setAuroraFallback } from "../_shared/aurora-context.js";
 import { deFallback } from "../../../locales/de/index.js";
 import { smartSubmitGuard } from "../smart-field/index.js";
+import { moneyConfig } from "./money-expr.js";
+import { parseMoneyText } from "./money-paste.js";
 
 // These tests pin the German copy of the reference configuration.
 beforeAll(() => setAuroraFallback(deFallback));
@@ -1379,7 +1381,8 @@ describe("groupCut: a deletion inside a group", () => {
     field().focus();
     field().setSelectionRange(4, 8);
     paste("250,00");
-    expect(out("text")).toBe("1.23+250,00");
+    // The question goes out with the text it is about.
+    expect(out("text")).toBe("1.23?+250,00");
     expect(out("value")).toBe("");
     await fireEvent.click(askChips(container)[0]!);
     await settle();
@@ -1412,6 +1415,70 @@ describe("groupCut: a deletion inside a group", () => {
       expect(out("value")).toBe("");
     },
   );
+
+  /** What the form posts without its submit guard; happy-dom fires no `formdata` of its own. */
+  const formEntry = () => {
+    const form = field().form!;
+    const formData = new FormData(form);
+    const ev = new Event("formdata");
+    Object.defineProperty(ev, "formData", { value: formData });
+    form.dispatchEvent(ev);
+    return String(formData.get("betragCents"));
+  };
+
+  it.each([{}, { readonly: true }])(
+    "ask: a post past the open question is no amount for the server (%o)",
+    async (state) => {
+      const { rerender } = render(Harness, { props: ask });
+      deleteRange(4, 8);
+      await rerender(state);
+      await settle();
+      expect(formEntry()).toBe("1.23?");
+      expect(parseMoneyText(formEntry(), moneyConfig())).toMatchObject({
+        minor: null,
+        eval: { verdict: "partial" },
+      });
+    },
+  );
+
+  it.each(["ask", "digits"] as const)(
+    "a field seeded with a text that is in question asks again (%s)",
+    async (groupCut) => {
+      const { container } = render(Harness, { props: { groupCut, initialText: "1.23?" } });
+      await settle();
+      expect(field().value).toBe("1.23");
+      expect(out("value")).toBe("");
+      expect(out("text")).toBe("1.23?");
+      expect(askChips(container)).toHaveLength(2);
+      await fireEvent.click(askChips(container)[0]!);
+      await settle();
+      expect(out("value")).toBe("12300");
+      expect(out("text")).toBe("123,00");
+    },
+  );
+
+  it("ask: the question stays when the field no longer asks about new cuts", async () => {
+    const { container, rerender } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    await rerender({ groupCut: "digits" });
+    await settle();
+    expect(field().value).toBe("1.23");
+    expect(out("value")).toBe("");
+    expect(askChips(container)).toHaveLength(2);
+  });
+
+  it("ask: undo behind an amount from outside brings the text back with its question", async () => {
+    const { container } = render(Harness, { props: ask });
+    deleteRange(4, 8);
+    await fireEvent.click(askChips(container)[0]!);
+    await settle();
+    await fireEvent.click(screen.getByTestId("seed"));
+    await settle();
+    undoKey();
+    expect(field().value).toBe("1.23");
+    expect(out("value")).toBe("");
+    await vi.waitFor(() => expect(askChips(container)).toHaveLength(2));
+  });
 
   it("ask: an amount from outside starts afresh", async () => {
     const { container } = render(Harness, { props: ask });

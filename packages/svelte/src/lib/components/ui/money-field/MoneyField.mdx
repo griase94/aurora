@@ -92,15 +92,20 @@ people add up sums in the field. The messages keep the column.
 **Where the field asks** is a choice of the form. `pasteBeside` is for a paste with other numbers
 beside its one amount (`Invoice 4711 €250.00`): `ask`, the default, takes nothing and offers the
 amount as a chip; `take` takes it and says in the line what it left out, for a form people fill from
-invoices all day. Where two readings are left (`48.90 of which 7.81`) the field asks either way. The
-server reads the same with `moneyConfig({ pasteBeside: "take" })`.
+invoices all day. Where two readings are left (`48.90 of which 7.81`) the field asks either way, and so
+it does where the one amount it found may not be the one: without its cents or the currency
+(`Pos. 1.2 fitting 800`), a tax or a net amount, a price beside a count (`3 x 12.50`), an amount in
+another line, or more numbers than the line has room to name. The server reads the same with
+`moneyConfig({ pasteBeside: "take" })`.
 
 <Canvas of={Stories.PasteBeside} />
 
 `groupCut` is for a grouped amount cut by a deletion (`1,234.00` without its last four characters):
 `digits`, the default, keeps the digits and sets the groups anew (`123`); `ask` leaves the text
 (`1,23`) and offers both readings, €123.00 and €1.23. Until one is taken there is no amount, and a
-submit waits. A draft kept from `text` holds the words, not the question.
+submit waits. The question leaves with the text: `text`, and what a form posts past the submit guard,
+is `1,23?`. A field seeded with that asks again, and `parseMoneyText` answers it on the server as it
+answers a German `1,234`: `minor: null`, the verdict `partial` and both readings in `eval.ambiguous`.
 
 <Canvas of={Stories.GroupCut} />
 

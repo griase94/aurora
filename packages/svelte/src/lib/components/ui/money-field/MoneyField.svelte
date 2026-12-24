@@ -86,6 +86,8 @@
 		cents?: number | null;
 		/**
 		 * `$bindable`. The text as typed (`12,50+3,20`), for drafts and display.
+		 * While `groupCut` asks, the amount in question ends in a `?` (`1,23?`), and a field seeded
+		 * with that asks again.
 		 * A seed is read like a paste, never as minor units: `"12"` is 12,00.
 		 * When both are given, `cents` wins.
 		 */
@@ -279,7 +281,7 @@
 	import { onFormReset } from '../_shared/form-reset.js';
 	import { warnNoCurrency } from '../money/no-currency.js';
 	import { DEV } from 'esm-env';
-	import { evaluateMoney, formatAmountRaw, isOp, moneyConfig, type MoneySettled } from './money-expr.js';
+	import { evaluateMoney, formatAmountRaw, isOp, markCuts, moneyConfig, readCuts, type MoneySettled } from './money-expr.js';
 	import { createMoneyMask, validateMoney } from './money-mask.js';
 	import {
 		MONEY_COMPOSING,
@@ -371,12 +373,15 @@
 	const coarse = $derived(touch ?? coarseMq);
 	// No sums where the keyboard has no +.
 	const calcOn = $derived(calculate && !(phoneSums === 'off' && coarse));
-	/** What a deletion has cut inside a group (`groupCut="ask"`); read together with the text it left. */
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- the text changes with it, and that is what is followed
+	/**
+	 * What a deletion has cut inside a group (`groupCut="ask"`), read together with the text it left.
+	 * Never cleared: the undo history may bring that text back, and then its question.
+	 */
 	const cuts = new Set<string>();
 	const cfg = $derived({
 		...moneyConfig({ locale, currency, allowNegative, calculate: calcOn, min, max, pasteBeside }),
-		...(groupCut === 'ask' ? { cuts } : {})
+		groupCut,
+		cuts
 	});
 	/** An amount as a sentence shows it: `24,60 €` with the formatter's gap. */
 	const fmt = (minor: number) =>
@@ -445,7 +450,6 @@
 	let shellValue = $state(cents != null ? String(cents) : textToShell(text ?? ''));
 	function reseed(t: string) {
 		settled = null;
-		cuts.clear();
 		shellValue = t;
 	}
 	let lastCentsOut: number | null = cents ?? null;
@@ -467,9 +471,12 @@
 		});
 	});
 
-	let raw = $state(untrack(() => (cents != null ? formatAmountRaw(BigInt(cents), cfg) : (text ?? ''))));
 	/** What the page handed in, for a form that is gone by the time its reset is done. */
-	const start = untrack(() => ({ cents: cents ?? null, text: raw }));
+	const start = untrack(() => ({
+		cents: cents ?? null,
+		text: cents != null ? formatAmountRaw(BigInt(cents), cfg) : (text ?? '')
+	}));
+	let raw = $state(untrack(() => readCuts(start.text, cfg) ?? start.text));
 	let lastNotified: number | null | undefined = undefined;
 
 	/**
@@ -558,9 +565,11 @@
 			lastCentsOut = c;
 			cents = c;
 		}
-		if (raw !== lastTextOut) {
-			lastTextOut = raw;
-			text = raw;
+		// A question about a cut group goes out with the text it is about.
+		const out = markCuts(raw, cfg);
+		if (out !== lastTextOut) {
+			lastTextOut = out;
+			text = out;
 		}
 		if (c !== lastNotified) {
 			if (lastNotified !== undefined) oncents?.(c);
@@ -939,7 +948,6 @@
 						// A question and a working belong to what stood there before.
 						ask = null;
 						settled = null;
-						cuts.clear();
 						// Both or neither: they are one amount, and the page may have written one of them.
 						if (!gone || cents !== before.cents || text !== before.text) return;
 						cents = start.cents;
@@ -2026,6 +2034,13 @@
 			   from the frame to the first one. */
 			column-gap: 0.25rem;
 			row-gap: 0.125rem;
+		}
+		/* Under a finger the rows part until each pill has its 44 px (hit-area)
+		   for itself: a row is 2 px and a chip of 24. One row stays where it is. */
+		@media (any-pointer: coarse) {
+			.money-ask {
+				row-gap: max(0.125rem, var(--hit-min, 44px) - 0.125rem - var(--smart-chip-h, 1.5rem));
+			}
 		}
 		.money-chip-unit {
 			display: inline-flex;

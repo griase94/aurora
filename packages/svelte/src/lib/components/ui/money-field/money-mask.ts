@@ -26,8 +26,10 @@ import {
   formatAmountRaw,
   evaluateMoney,
   isOp,
+  markCuts,
   moneyAtRest,
   prettyExpression,
+  readCuts,
   settleMoney,
   typeInto,
   type MoneyConfig,
@@ -145,6 +147,10 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
       // What the field writes back itself is no foreign text to be judged as a day or a time.
       if (kind === "replace" && raw === "" && h.own?.(chars))
         return { insert: "", refused: null, replace: { raw: chars, caret: chars.length } };
+      // A text that left a field with its question open asks it again.
+      const cut = kind === "replace" && raw === "" ? readCuts(chars, cfg) : null;
+      if (cut !== null)
+        return { insert: "", refused: null, replace: { raw: cut, caret: cut.length } };
       const p = pasteInto(raw, at, at, chars, cfg);
       const m = h.messages();
       // „Minus und „Summe“ weggelassen“: one sentence, not two (one line at 390).
@@ -222,8 +228,7 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
       const back = typed?.after === raw && typed.before === plain;
       typed = null;
       if (back) return { raw: plain, caret: from };
-      const cfg = h.config();
-      return (cfg.cuts ? deleteAsking : deleteFrom)(raw, from, to, cfg);
+      return deleteAsking(raw, from, to, h.config());
     },
     display: (raw) => displayMoney(raw, { glyphs: h.glyphs?.() ?? "typed" }),
     settle(raw) {
@@ -252,7 +257,8 @@ export function createMoneyMask(h: MoneyMaskHooks): Mask {
  * - progress is NaN: nothing honest can be counted;
  * - the live sum is the progress voice: shown while focused, never announced;
  *   an amount that will be rounded says so there too (the fourth moment);
- * - the `1,234` question is a chip suggestion, never confident (no soft stop).
+ * - the `1,234` question is a chip suggestion, never confident (no soft stop);
+ *   that of a cut group leaves the field as a mark in its text (`draft`).
  */
 export function validateMoney(
   raw: string,
@@ -266,6 +272,7 @@ export function validateMoney(
     verdict: ev.verdict,
     progress: NaN,
     canonical: valid ? String(ev.minor) : undefined,
+    draft: ev.ambiguous ? markCuts(raw, cfg) : undefined,
     parsed: valid
       ? {
           cents: ev.minor!,
