@@ -1,3 +1,5 @@
+import { scrollParent, stickyLine } from "../components/ui/_shared/sticky-line";
+
 /**
  * stuck — tells a `position: sticky` element when it is actually stuck.
  *
@@ -13,9 +15,10 @@
  *   <footer class="sticky bottom-0" use:stuck={{ edge: "bottom" }}>…</footer>
  *
  * - `edge`: which edge the node sticks to: "top" (default) or "bottom".
- * - `offset`: where that edge sits, as px (number or "64px"). Defaults to the
- *   node's own computed `top` / `bottom`, which is the same number the sticky
- *   rule already declares, so it rarely needs saying. Read again when the
+ * - `offset`: where that edge sits, as px (number or "64px") from the scroll
+ *   container's edge. Defaults to the line the node pins on: its own computed
+ *   `top` / `bottom` plus the container's padding on that side (a sticky `top`
+ *   counts from inside it), so it rarely needs saying. Read again when the
  *   window changes its size, because a frame's bars may come and go with it.
  * - `root`: the scroll container. Defaults to the nearest scrolling ancestor
  *   (an app shell's scroll pane), else the viewport.
@@ -38,23 +41,6 @@ export interface StuckOptions {
   offset?: number | string;
   root?: Element | null;
   onchange?: (stuck: boolean) => void;
-}
-
-const SCROLLING = /(auto|scroll|overlay)/;
-
-function scrollParent(node: Element): Element | null {
-  for (let el = node.parentElement; el; el = el.parentElement) {
-    if (el === document.body || el === document.documentElement) return null;
-    const s = getComputedStyle(el);
-    if (SCROLLING.test(s.overflowY) || SCROLLING.test(s.overflow)) return el;
-  }
-  return null;
-}
-
-function px(value: number | string | undefined, fallback: string): number {
-  if (typeof value === "number") return value;
-  const n = parseFloat(value ?? fallback);
-  return Number.isFinite(n) ? n : 0;
 }
 
 /**
@@ -90,7 +76,15 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
   let measured = 0;
 
   const edgeOf = () => (opts.edge === "bottom" ? "bottom" : "top");
-  const offsetNow = () => px(opts.offset, getComputedStyle(node)[edgeOf()]);
+  const rootNow = () =>
+    opts.root === undefined ? scrollParent(node) : opts.root;
+  function offsetNow(root = rootNow()) {
+    const own =
+      typeof opts.offset === "number"
+        ? opts.offset
+        : parseFloat(opts.offset ?? "");
+    return Number.isFinite(own) ? own : stickyLine(node, edgeOf(), root);
+  }
 
   function set(next: boolean) {
     if (next === current) return;
@@ -114,10 +108,10 @@ export function stuck(node: HTMLElement, options: StuckOptions = {}) {
     if (edge === "top") node.before(sentinel);
     else node.after(sentinel);
 
-    const offset = (measured = offsetNow());
+    const root = rootNow();
+    const offset = (measured = offsetNow(root));
     const rootMargin =
       edge === "top" ? `${-offset}px 0px 0px 0px` : `0px 0px ${-offset}px 0px`;
-    const root = opts.root === undefined ? scrollParent(node) : opts.root;
 
     observer = new IntersectionObserver(
       (entries) => {
