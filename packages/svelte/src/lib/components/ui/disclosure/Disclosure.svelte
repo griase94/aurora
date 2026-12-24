@@ -289,12 +289,15 @@
 	class={cn("disclosure", look === "card" && [CARD_SURFACE, WELL], className)}
 	{...rest}
 >
+	<!-- `open` is spread, because Svelte then writes it only when it has changed. As a
+	     plain attribute any other change of the row writes it again, and would close a
+	     row the browser has just opened, before its `toggle` tells us of it. -->
 	<details
 		bind:this={details}
 		id="{uid}-details"
 		data-slot="disclosure-details"
 		name={hydrated ? undefined : group?.name}
-		open={early ?? shown}
+		{...{ open: early ?? shown }}
 		ontoggle={adopt}
 		oninvalidcapture={revealInvalid}
 	>

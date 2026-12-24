@@ -47,12 +47,19 @@ async function press(row: Element) {
   await tick();
 }
 
-/** The browser opens a row by itself, as find-in-page does: open now, `toggle` as a task of its own. */
-async function browserOpens(box: HTMLDetailsElement) {
+/**
+ * The browser opens a row by itself, as find-in-page does: open now, `toggle`
+ * as a task of its own. `between` is what the page does before that task.
+ */
+async function browserOpens(
+  box: HTMLDetailsElement,
+  between?: () => Promise<void>,
+) {
   const early = (event: Event) => event.stopImmediatePropagation();
   window.addEventListener("toggle", early, { capture: true });
   box.open = true;
   window.removeEventListener("toggle", early, { capture: true });
+  await between?.();
   await new Promise((done) => setTimeout(done));
   box.dispatchEvent(new Event("toggle"));
   await tick();
@@ -97,6 +104,15 @@ describe("Disclosure", () => {
     const onOpenChange = vi.fn();
     render(Single, { props: { onOpenChange } });
     await browserOpens(details());
+    expect(state()).toBe("open");
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("keeps what the browser opened when the row changes before the toggle", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(Single, { props: { onOpenChange } });
+    await browserOpens(details(), () => rerender({ pending: true }));
+    expect(details().open).toBe(true);
     expect(state()).toBe("open");
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
   });
@@ -288,7 +304,8 @@ describe("DisclosureGroup", () => {
     await press(row("c"));
     expect(states()).toEqual(["closed", "closed", "open"]);
     expect(onOpenKeysChange).toHaveBeenCalledExactlyOnceWith(["c"]);
-    await rerender({ refuse: true });
+    // A rerender starts from the props of the render: it needs the keys as they are now.
+    await rerender({ refuse: true, openKeys: ["c"] });
     await press(row("a"));
     expect(states()).toEqual(["closed", "closed", "open"]);
     expect(onOpenKeysChange).toHaveBeenCalledTimes(1);
