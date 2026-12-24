@@ -49,7 +49,16 @@ it("every token DESIGN.md names is watched by its section", () => {
             `^${item.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*")}$`,
           ),
       );
-      const named = section.match(/(?<![\w-])--[a-z][\w-]*\*?/g) ?? [];
+      // `--au-button-{critical,success}-elev` names two.
+      const spelt = section.replace(
+        /(--[\w-]*)\{([\w,-]+)\}([\w-]*\*?)/g,
+        (_, head: string, names: string, tail: string) =>
+          names
+            .split(",")
+            .map((name) => head + name + tail)
+            .join(" "),
+      );
+      const named = spelt.match(/(?<![\w-])--[a-z][\w-]*\*?/g) ?? [];
       // `--au-*` means the names as such.
       return [...new Set(named)]
         .filter((name) => name !== "--au-*")

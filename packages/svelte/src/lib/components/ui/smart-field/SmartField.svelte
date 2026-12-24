@@ -18,7 +18,7 @@
 		problem?: string;
 		/** The problem's short form, for a line too narrow for it (short first, then grow). */
 		problemShort?: string;
-		/** Rank 5: a confirmation / async result („Sparkasse München", „Mo, 15. März"). */
+		/** Rank 5: a confirmation / async result (“Sparkasse München”, “Mon, Mar 15”). */
 		confirmation?: string;
 		/** The confirmation's short form, for a narrow line. */
 		confirmationShort?: string;
@@ -101,13 +101,13 @@
 		suggestion: Validation['suggestion'];
 		/**
 		 * The submit guard held this field's submit once for its confident
-		 * suggestion: relabel the action („Trotzdem senden"). Cleared by the next edit.
+		 * suggestion: relabel the action (“Send anyway”). Cleared by the next edit.
 		 */
 		softStopped: boolean;
 		/**
-		 * A refusal reason holds the line right now („Nur zwei Nachkommastellen –
-		 * Cent ist Cent."), for its hold time. A composing field that offers its
-		 * own line voice (MoneyField's „+ Betrag") steps aside while it does: the
+		 * A refusal reason holds the line right now (“Two decimals only: a
+		 * cent is a cent.”), for its hold time. A composing field that offers its
+		 * own line voice (MoneyField's “+ Amount”) steps aside while it does: the
 		 * reason is why the key did nothing.
 		 */
 		refusing: boolean;
@@ -167,6 +167,11 @@
 		reseed(text: string, options?: { keep?: boolean }): void;
 		/** Speak through the field's throttled polite channel. */
 		say(text: string, current?: () => boolean): void;
+		/**
+		 * The server's word and a held submit step back, as at an edit: for a host that
+		 * answers an act of the person's without changing the text (a paste that asks).
+		 */
+		dismissError(): void;
 	}
 
 	/** Where "loads up" lives inside the field (IN-foundation-charge: C = ring, D = edge). */
@@ -218,7 +223,7 @@
 		/**
 		 * `default`: the 44px field. `pair`: the same field grammar at the hero
 		 * shell's 56px, for a field that shares a row with a hero (the date beside
-		 * a Betrag). `hero`: the hero figure (a right-aligned amount).
+		 * an amount). `hero`: the hero figure (a right-aligned amount).
 		 */
 		size?: 'default' | 'pair' | 'hero';
 		/**
@@ -312,7 +317,7 @@
 		/**
 		 * What the field's description reads while the suggestion shows. Default:
 		 * `suggestionAnnounce`, else the line's text with each button as its words.
-		 * An action that is not news („+ Betrag") passes what is (the live sum, or
+		 * An action that is not news (“+ Amount”) passes what is (the live sum, or
 		 * nothing), so it never stands in for the hint it replaced.
 		 */
 		suggestionDescribe?: string;
@@ -382,7 +387,7 @@
 		 */
 		lineRows?: number;
 		/**
-		 * Rendered right after the line (quick chips: „Heute", „Gestern"), so it
+		 * Rendered right after the line (quick chips: “Today”, “Yesterday”), so it
 		 * follows the line in tab order. Inside a FieldGroup the group renders it.
 		 */
 		afterLine?: Snippet;
@@ -797,12 +802,10 @@
 			transient = null;
 			transientSticky = false;
 		}
-		endHold();
 		// A restored or prefilled value (bfcache, back/forward, autofill) settles
 		// like a left one: a restored "12,5" shows 12,50 and its charge.
 		if (meta.source === 'prefill' && !focused && mask.settle) queueMicrotask(settleNow);
-		errorCleared = error;
-		host?.dismissError();
+		dismissError();
 		emit(next, r.raw);
 	}
 
@@ -1183,7 +1186,7 @@
 			server: serverShown ? error : null,
 			problem: view.problem || (result.problemNow && problemText) ? problemText : null,
 			chip: chipVisible,
-			refusal: transient,
+			refusal: disabled ? null : transient,
 			typing: focused && transientRefusal,
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
@@ -1206,7 +1209,7 @@
 			server: serverShown ? error : null,
 			problem: view.problem || (result.problemNow && problemText) ? problemText : null,
 			chip: chipVisible,
-			refusal: transientRefusal ? null : transient,
+			refusal: disabled || transientRefusal ? null : transient,
 			// An unusual value's soft hint waits for rest or leave, like its chip.
 			// While an answer is out (the spinner), nothing is confirmed yet.
 			confirmation:
@@ -1739,7 +1742,7 @@
 					speak: (t) => announce(t, { from: el }),
 					softStop: () =>
 						softStop && !storedUnasked && suggestion && result.suggestion?.confident
-							? `${raw}`
+							? `${raw}|${result.suggestion.value}`
 							: null,
 					// The soft stop shows the chip and keeps the person IN the field
 					// (as in EmailField): a second Enter sends what they typed, Tab reaches
@@ -1870,6 +1873,12 @@
 				? { type: 'revalidate', snap, now: now() }
 				: { type: 'edit', snap, source: 'prefill', now: now() }
 		);
+	}
+	/** The server's word and a held submit step back (see SmartFieldApi.dismissError). */
+	export function dismissError() {
+		endHold();
+		errorCleared = error;
+		host?.dismissError();
 	}
 	/** Speak through the field's throttled polite channel (lowest priority: never over a refusal or a blocking problem). */
 	export function say(text: string, current?: () => boolean) {

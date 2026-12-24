@@ -44,7 +44,7 @@
 		onRemoveToken?: (key: string) => void;
 		/**
 		 * `/` focuses the field. Off by default: WCAG 2.1.4 wants a way to turn
-		 * a one-key shortcut off, and that switch (Einstellungen,
+		 * a one-key shortcut off, and that switch (a setting,
 		 * `setSlashShortcut`) ships with the first route that turns it on.
 		 */
 		shortcut?: boolean;
@@ -119,6 +119,7 @@
 	import { cn } from '../../../utils.js';
 	import CornerDownLeft from '@lucide/svelte/icons/corner-down-left';
 	import { fitPlaceholder, hintLabels, placeholderHint, scopeHint } from './tier.js';
+	import { isFigure } from './figure.js';
 	import { formatCount, hitsLabel } from './labels.js';
 	import { useListFormat } from './use-list-format.js';
 	import { lastWord, suggest, SUGGEST_MAX_DESKTOP } from './suggest.js';
@@ -414,7 +415,7 @@
 		{#if tokenMode && tokens}
 			{#each tokens as t (t.key)}
 				<span
-					class="inline-flex h-7 max-w-full min-w-0 items-center gap-1 rounded-full bg-brand-tint ps-2.5 pe-0.5 text-body text-brand-on-tint"
+					class="inline-flex min-h-7 max-w-full min-w-0 items-center gap-1 rounded-full bg-brand-tint ps-2.5 pe-0.5 text-body text-brand-on-tint"
 					data-testid="list-query-token-{t.key}"
 					title={t.full}
 				>
@@ -423,7 +424,7 @@
 						<span class="min-w-0 truncate font-semibold">{t.label}</span>
 					{:else}
 						<span class="shrink-0">{t.label}:</span>
-						<span class="min-w-0 truncate font-semibold">{t.value}</span>
+						<span class={['min-w-0 font-semibold', isFigure(t.value) ? 'leading-tight' : 'truncate']}>{t.value}</span>
 					{/if}
 					<button
 						type="button"
@@ -545,7 +546,7 @@
 				     the short fact leads („seit 2019“), a long e-mail trails. -->
 				<span class="flex min-w-0 flex-1 flex-col">
 					<span class="flex min-w-0 items-baseline gap-2">
-						<span class="min-w-0 flex-1 truncate font-medium tabular-nums">{s.label}</span>
+						<span class="line-clamp-2 min-w-0 flex-1 font-medium break-words tabular-nums">{s.label}</span>
 						<!-- On the forced Highlight fill the hint follows HighlightText (the
 						     row opts out of forcing, so a grey would stay grey). -->
 						<span class="shrink-0 text-meta text-ink-500 forced-colors:group-data-active:text-[HighlightText]">{s.hint}</span>

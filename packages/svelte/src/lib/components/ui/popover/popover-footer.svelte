@@ -13,6 +13,7 @@ tall, the act nearest the thumb.
 -->
 <script lang="ts">
 	import { cn } from "../../../utils.js";
+	import { BUTTON_FIT_ANY_SIZE } from "../button/fit-any-size.js";
 	import { countPart } from "./parts.svelte.js";
 	import { getPopoverSheetParts } from "./context.js";
 
@@ -28,11 +29,11 @@ tall, the act nearest the thumb.
 	<div
 		bind:this={ref}
 		data-slot="popover-footer"
-		class={cn("flex flex-wrap-reverse items-center justify-end gap-2", className)}
+		class={cn("flex flex-wrap-reverse items-center justify-end gap-2", BUTTON_FIT_ANY_SIZE, className)}
 		{...restProps}
 	>
 		{@render children?.()}
 	</div>
 {:else}
-	<Sheet.Footer bind:ref class={className} {...restProps}>{@render children?.()}</Sheet.Footer>
+	<Sheet.Footer bind:ref class={cn(BUTTON_FIT_ANY_SIZE, className)} {...restProps}>{@render children?.()}</Sheet.Footer>
 {/if}

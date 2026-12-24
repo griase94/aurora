@@ -19,26 +19,26 @@ the screens it touches, and the pull request says all of it.
    names one: `gh release list --repo <owner>/aurora --exclude-drafts --limit 5`. `<owner>`
    is the account in the pinned tarball URL (an app pinned from npm has none: take the owner
    from the package's `repository` field and pass `--repo <owner>/aurora` to `notes`).
-2. **Read every release in the range, not only the target.** Each release's notes quote the
-   pull requests' Changelogs; the breaking ones carry the migration note.
+2. **Read every release in the range, not only the target.** Can this machine not reach GitHub?
+   Then stop and say so if the new version is not installed yet. If it is, skip this step and step
+   3: `aurora-upgrade plan` (step 6) names the changes; where that does not run, read all of the
+   installed `references/known-changes.md`. Say so in the pull request. With GitHub:
    ```sh
    pnpm exec aurora-skills notes <from> <to> > aurora-notes.md
    ```
-   It prints every release after `<from>` up to `<to>`, oldest first, and ends with the
-   lines to act on: `Codemods:` that are not `none`, `Visible in apps: fix | improvement`,
-   breaking notes, and `not stated` (the notes did not say: read that pull request's
-   Changelog yourself). Read every entry, not only that list. The command comes with the
+   It prints the Changelogs of every release after `<from>` up to `<to>`, and ends with what to act
+   on: one line per pull request that shows in an app, brings a codemod, breaks something or
+   left one of these open (`not stated`: read that pull request's Changelog yourself), and one
+   per upgrade note. Read every entry, not only that list. The command comes with the
    installed package from 0.24.0 on; an app on an older version reads each release with
    `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
-   `notes` reads GitHub. Without access to it do not try again: skip this step and step 3,
-   pin unless the new version is installed already, and let `aurora-upgrade plan`
-   (step 6) name the changes; say so in the pull request.
 3. **Read the known changes before you pin.** The installed skills describe your current
    version; the list of traps for every version ships in the newest release's tarball
    (`<latest>` from step 1), so read it from there even when your target is older:
    `gh release download v<latest> --repo <owner>/aurora --pattern '*-aurora-svelte-<latest>.tgz' -O - | tar -xzOf - package/skills/aurora-upgrading/references/known-changes.md`.
 4. **Pin and re-install the skills.** First keep the old side for step 11: pictures of the
-   app's main screens now, or a second checkout of the commit you start from.
+   app's main screens now, or a second checkout of the commit you start from. Pinned already?
+   The old side is a checkout of the parent of the commit that pinned it (`git log -- package.json`).
    `node scripts/aurora-pin.mjs <to>` checks the
    checksums, rewrites the pins and installs (no `scripts/aurora-pin.mjs` in the app yet:
    copy it from the release notes' Install section first). Then `pnpm exec aurora-skills`
@@ -49,11 +49,13 @@ the screens it touches, and the pull request says all of it.
    ```sh
    pnpm exec aurora-codemods --list
    pnpm exec aurora-codemods --rule <id> src            # dry run: names the files and the manual notes
-   pnpm exec aurora-codemods --rule <id> --write src    # then read the rewrite: git diff
+   pnpm exec aurora-codemods --rule <id> --write src    # on a clean tree; then git diff
    pnpm exec aurora-codemods --rule <id> --check src     # CI form: exit 0 now
    ```
    Every `manual` note (`path:line: note`) is a place only you can finish: work through each
-   and say in the pull request what you did. Read the diff of the rewrite, do not trust it.
+   and say in the pull request what you did. A site that is right as it stands keeps its note:
+   every later run prints it again, it never fails `--check`, and the pull request is where
+   it is answered. Read the diff of the rewrite, do not trust it.
    Then dry-run every rule that `--list` prints and the notes of the range did not name: a
    release whose notes say `Codemods: not stated` can still ship its rule, and a rule with
    nothing to do in the app says so in a second.
@@ -77,13 +79,13 @@ the screens it touches, and the pull request says all of it.
      call sites (`grep`), decide per site, and fix. Type checks find renamed props; they do not
      find a toast that now stays forever or a dialog that now closes on a drag.
    - Look for what the app built itself that the range now ships: for each new entry in the
-     notes (`@aurora/svelte/<entry>`), search the app for its own version (a folder of
-     stand-ins, a component of the same name, a wrapper over the native element). Swap it
-     where the look stays the same; a swap people would see goes into the pull request as a
-     decision for whoever owns the app's look, with the file and the entry named.
-   - This step is done when the pull request has a line for each note that touches the app
-     ("`<file:line>`, did …"), one line that names the notes without a hit and what you searched
-     for, one that names those you left unread as about other parts, and one for what the app built itself.
+     notes (`@aurora/svelte/<entry>`), search the app for a stand-in or a component of that
+     name (`check-screen src` lists native ones as `hand-made-control`). Swap it where the look
+     stays the same; a swap people would see goes into the pull request as a decision for
+     whoever owns the app's look, with the file and the entry named.
+   - Done when the pull request has a line for each note that touches the app ("`<file:line>`,
+     did …"), one for the notes without a hit and what you searched for, one for those left
+     unread as about other parts, and one for what the app built itself.
 8. **Fix tests that pinned the library's internals.** A test that matches Aurora's generated
    CSS, a source string or a DOM detail the app does not own breaks on every bump. Rewrite it
    to test what a person sees or can do. A test that caught a real behaviour change stays and
@@ -138,9 +140,8 @@ pnpm exec aurora-context check                       # only with a design-contex
 pnpm exec aurora-skills check-screen <files>          # the files this upgrade changed
 ```
 
-Run `check-screen` on `src` once as well: a finding in a file the upgrade did not touch is
-older than the upgrade; list it in the pull request instead of fixing it here. Green is every
-command exiting 0, plus the app's own type check, lint, unit and build.
+Run `check-screen` on `src` once as well; in files the upgrade did not touch, list what it finds
+in the pull request, unfixed. Green: every command in the block exits 0, and the app's type check, lint, unit and build pass.
 
 ## If this skill misled you
 

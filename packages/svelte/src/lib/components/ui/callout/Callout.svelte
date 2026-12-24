@@ -211,6 +211,7 @@
 
 <script lang="ts">
 	import { ALERT_TONES, toneIcon, toneStyle } from '../_shared/tone.js';
+	import { BUTTON_FIT_ANY_SIZE } from '../button/fit-any-size.js';
 
 	let {
 		tone = 'info',
@@ -293,7 +294,7 @@
 			<div
 				data-slot="callout-actions"
 				data-action-style={actionStyle}
-				class={cn('mt-1.5 flex flex-wrap gap-2', hasIcon && 'col-start-2')}
+				class={cn('mt-1.5 flex flex-wrap gap-2', BUTTON_FIT_ANY_SIZE, hasIcon && 'col-start-2')}
 			>
 				{@render actions()}
 			</div>
@@ -302,7 +303,7 @@
 {:else if compact}
 	<div
 		class={cn(
-			'flex items-center gap-2.5 rounded-surface border py-2 ps-3 pe-2',
+			'flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-surface border py-2 ps-3 pe-2',
 			shell(container, resolved),
 			className
 		)}
@@ -316,13 +317,20 @@
 		{...restProps}
 	>
 		{#if hasIcon}{@render glyph(tiled ? 'size-7 [&_svg]:size-4' : '[&_svg]:size-4')}{/if}
-		<p class="min-w-0 flex-1 text-body text-ink-700">
+		<!-- The sentence keeps 8rem, else the actions wrap under it. In a box too
+		     narrow for that it takes what the glyph (1.75rem) and the gap leave,
+		     so the glyph never stands on a line of its own. -->
+		<p class="min-w-[min(calc(100%-2.375rem),8rem)] flex-1 text-body text-ink-700">
 			{#if title}<b class="font-semibold text-ink-900">{title}</b>{/if}
 			{#if subtitle}<span>{subtitle}</span>{/if}
 			{#if children}<span>{@render children()}</span>{/if}
 		</p>
 		{#if actions}
-			<div data-slot="callout-actions" data-action-style={actionStyle} class="flex flex-none items-center gap-1">
+			<div
+				data-slot="callout-actions"
+				data-action-style={actionStyle}
+				class={cn('ms-auto flex max-w-full flex-none flex-wrap items-center justify-end gap-1', BUTTON_FIT_ANY_SIZE)}
+			>
 				{@render actions()}
 			</div>
 		{/if}
@@ -383,7 +391,7 @@
 			     row wraps at exactly the width the head does, and once the
 			     text has gone under the glyph the actions follow it to the
 			     padding. -->
-			<div data-slot="callout-actions" data-action-style={actionStyle} class="flex flex-wrap gap-x-3">
+			<div data-slot="callout-actions" data-action-style={actionStyle} class={cn('flex flex-wrap gap-x-3', BUTTON_FIT_ANY_SIZE)}>
 				{#if hasIcon}
 					<span data-slot="callout-actions-indent" aria-hidden="true" class={cn('h-0 flex-none', tiled ? 'w-8' : 'w-5')}></span>
 				{/if}
@@ -512,6 +520,7 @@
 			background-color: currentColor;
 			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E")
 				center / contain no-repeat;
+			scale: var(--_callout-dir, 1) 1;
 			transition: translate var(--dur-fast) var(--ease-out);
 		}
 		:global(
@@ -524,7 +533,11 @@
 					[data-charge-pop]
 				):hover::before
 		) {
-			translate: 0.125rem 0;
+			translate: calc(var(--_callout-dir, 1) * 0.125rem) 0;
+		}
+		/* Right to left the arrow and its travel point the other way. */
+		:global([dir='rtl'] [data-slot='callout-actions']) {
+			--_callout-dir: -1;
 		}
 	}
 

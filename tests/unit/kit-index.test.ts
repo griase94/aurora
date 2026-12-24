@@ -37,6 +37,11 @@ import {
   stripRefs,
   whenToUse,
 } from "../../apps/docs/scripts/kit-index";
+import {
+  LOOK_AXES,
+  TOKENS,
+  type LookAxis,
+} from "../../packages/tokens/src/lib/tokens/index";
 import { packagedIndex } from "../../scripts/aurora-pack.mjs";
 import { waitForKitGen } from "./helpers/ensure-kit-gen";
 import { itApp } from "./helpers/scan-roots";
@@ -174,6 +179,33 @@ describe("kit index", () => {
     );
   });
 
+  it("carries every look axis with all its knobs, in kit.json and llms.txt", () => {
+    const axes = Object.entries(LOOK_AXES) as [string, LookAxis][];
+    const { lookAxes } = kitIndex(components);
+    const text = llmsTxt(components);
+    expect(Object.keys(lookAxes)).toEqual(axes.map(([name]) => name));
+    for (const [name, axis] of axes) {
+      const { knobs, ...facts } = lookAxes[name]!;
+      expect(facts, name).toEqual(axis);
+      const own = TOKENS.filter((t) => t.look?.axis === name);
+      expect(own.length, name).toBeGreaterThan(0);
+      expect(knobs, name).toEqual(
+        own.map((t) => ({
+          name: `--${t.name}`,
+          type: t.type,
+          description: t.description,
+          values: t.look!.presets,
+        })),
+      );
+      const line = text
+        .split("\n")
+        .find((l) => l.startsWith(`- [${axis.attribute}](`));
+      for (const value of [...axis.presets, "custom"])
+        expect(line, name).toContain(`\`${value}\``);
+      expect(line, name).toContain(`\`${axis.default}\` (default)`);
+    }
+  });
+
   it("llms.txt names every component's readable page first, and a docs link only where the Handbuch serves one", () => {
     const text = llmsTxt(components);
     const lines = text.split("\n");
@@ -195,6 +227,27 @@ describe("kit index", () => {
     expect(composed).toContain("[Aurora Atlas](/)");
     expect(composed).toContain("[Aurora Handbook](/handbook/)");
     expect(composed).toContain("(/handbook/c/");
+  });
+
+  it("llms.txt leads to the screens an app can copy and to the catalogue, on the site and in the package", () => {
+    const root = join(REPO, "packages/svelte/templates");
+    const ids = readdirSync(root).filter((id) =>
+      existsSync(join(root, id, "template.json")),
+    );
+    expect(ids.length).toBeGreaterThan(0);
+    const site = llmsTxt(components, "/handbook", { publicBuild: true });
+    expect(site).toContain("(/handbook/catalog.json)");
+    for (const text of [site, packagedIndex(llmsTxt(components))]) {
+      const screens = /^## Screens\n([\s\S]*?)(?=^## )/m.exec(text)?.[1] ?? "";
+      expect(screens).toContain("aurora-templates add <id>");
+      for (const id of ids)
+        expect(screens, id).toMatch(
+          new RegExp(
+            `^- \\[[^\\]]+\\]\\(https://\\S+/templates/${id}\\) \\(\`${id}\`\\): \\S`,
+            "m",
+          ),
+        );
+    }
   });
 
   it("the package's llms.txt keeps every component and no link to a page of the site", () => {
@@ -660,7 +713,7 @@ describe("props read true to the type", () => {
     // "WHAT HAPPENS", "ACTUALLY". A legal citation keeps its § („§ 64 AO“);
     // an acronym keeps its capitals.
     const ACRONYMS = new Set(
-      "IBAN BIC URL CSS DOM RTL LTR ISO API ADR WCAG MIME HTTP DSGVO CTA ARIA KPI SVG PDF PNG JPEG HEIC JSON HTML CSV XML SEPA EPC EÜR GOBD UTF FAB OS UI QR AA AAA ASCII IDN BBAN OCR BCP PLZ".split(
+      "IBAN BIC URL CSS DOM RTL LTR ISO API ADR WCAG MIME HTTP DSGVO GDPR CTA ARIA KPI SVG PDF PNG JPEG HEIC JSON HTML CSV XML SEPA EPC EÜR GOBD UTF FAB OS UI QR AA AAA ASCII IDN BBAN OCR BCP PLZ".split(
         " ",
       ),
     );

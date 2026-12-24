@@ -74,6 +74,9 @@
     "Elevation & Depth": [
       "--au-elev-*",
       "--au-button-primary-*",
+      "--au-button-*-elev",
+      "--au-button-*-press",
+      "--au-depth-*",
       "--au-pinned-*"
     ],
     "Shapes": [
@@ -157,11 +160,17 @@
       "hash": {
         "--au-elev-*": "efd1e759",
         "--au-button-primary-*": "77f412a6",
+        "--au-button-*-elev": "84a80f81",
+        "--au-button-*-press": "cfb89687",
+        "--au-depth-*": "0fe9bd94",
         "--au-pinned-*": "09b5e893"
       },
       "parts": {
         "--au-elev-*": "0c332a1e",
         "--au-button-primary-*": "289b2c29",
+        "--au-button-*-elev": "6ecf30b7",
+        "--au-button-*-press": "e11fa723",
+        "--au-depth-*": "c464195c",
         "--au-pinned-*": "a41a31bd"
       }
     },
