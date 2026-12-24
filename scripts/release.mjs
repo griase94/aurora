@@ -231,15 +231,16 @@ export function section(
 
 /** The "Visible in apps: fix | improvement | none" answer, or null. */
 export function visibleInApps(/** @type {string} */ body) {
-  const m = /^[\s>*_-]*Visible in apps:?[\s*_]*(fix|improvement|none)\b/im.exec(
-    (body ?? "").replace(/<!--[\s\S]*?-->/g, ""),
-  );
+  const m =
+    /^[\s>*_-]*Visible in apps[ \t*_]*:?[ \t*_`]*(fix|improvement|none)\b/im.exec(
+      (body ?? "").replace(/<!--[\s\S]*?-->/g, ""),
+    );
   return m ? /** @type {string} */ (m[1]).toLowerCase() : null;
 }
 
 /** The "Codemods: <answer>" text (template comment stripped), or null when absent or empty. */
 export function codemodsLine(/** @type {string} */ body) {
-  const m = /^[\s>*_-]*Codemods:?[ \t*_]*([^\n]*)$/im.exec(
+  const m = /^[\s>*_-]*Codemods[ \t*_]*:?[ \t*_]*([^\n]*)$/im.exec(
     (body ?? "").replace(/<!--[\s\S]*?-->/g, ""),
   );
   const answer = m ? /** @type {string} */ (m[1]).trim() : "";
