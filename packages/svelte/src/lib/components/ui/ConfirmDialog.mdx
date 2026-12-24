@@ -22,7 +22,7 @@ return and phone docking along.
 | You want to …                             | Use                                            |
 | ----------------------------------------- | ---------------------------------------------- |
 | confirm an act that cannot be undone      | `<ConfirmDialog confirmLabel="…">`             |
-| confirm an irreversible bulk act or DSGVO | `requireTyped="<phrase>"`                      |
+| confirm an irreversible bulk act or erasure | `requireTyped="<phrase>"`                      |
 | confirm a good, final act („bezahlt“)     | `confirmVariant="success"`                     |
 | offer the safe way on, risk as a link     | `confirmVariant="primary"`                     |
 | show the facts the act touches            | `content` with a FactsTable, `wide` if a table |
@@ -35,7 +35,7 @@ return and phone docking along.
 
 - Name the act and its object in `confirmLabel`: „Mitglied löschen“, never „OK“ or „Bestätigen“.
 - Write `consequence` as what is different afterwards, in present tense.
-- Use `requireTyped` only for irreversible bulk acts and DSGVO.
+- Use `requireTyped` only for irreversible bulk acts and for erasing a person's data.
 - Prefer undo over confirm whenever the act can be reversed (Patterns/Confirm).
 
 ```svelte

@@ -85,7 +85,7 @@ const components = componentFacts(kitTargets(), []);
 const APP_WORDS: [string, RegExp][] = [
   [
     "a German business word",
-    /\b(?:Abfluss|Auslage|Ausgabe|Beitrag|Beleg|Betrag|Buchung|Einnahme|Einstellung|Eintritt|Festschreibung|Geburtsdatum|Jahres|Kennung|Kunde|Mitglied|Rechnung|Spende|Sphäre|Verein|Verwendungszweck|Zuwendung)[a-zäöüß]*|\b(?:Ort|PLZ)\b/g,
+    /\b(?:Abfluss|Auslage|Ausgabe|Beitrag|Beleg|Betrag|Buchung|DSGVO|Einnahme|Einstellung|Eintritt|Festschreibung|Geburtsdatum|Jahres|Kennung|Kunde|Mitglied|Rechnung|Spende|Sphäre|Verein|Verwendungszweck|Zuwendung)[a-zäöüß]*|\b(?:Ort|PLZ)\b/g,
   ],
   ["points at one app", /\breference app\b|\bboard users?\b/g],
   ["a German quotation mark", /„/g],

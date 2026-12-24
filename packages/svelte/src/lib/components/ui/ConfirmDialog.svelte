@@ -81,7 +81,7 @@
 		 */
 		wide?: boolean;
 		/**
-		 * Type-to-confirm, for irreversible bulk actions and DSGVO only: the exact
+		 * Type-to-confirm, only for irreversible bulk actions and erasures: the exact
 		 * phrase the person must type. The confirm stays `gated` (focusable,
 		 * announced, refusing) until the text matches. An empty phrase locks:
 		 * only leaving the prop out opts out.

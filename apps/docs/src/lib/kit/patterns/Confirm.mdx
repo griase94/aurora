@@ -25,7 +25,7 @@ import {
 | `undoToast`                    | no confirm at all: act at once, offer „Rückgängig“ for 8 s  |
 | `InlineConfirm`                | the confirmation in the row, for a small act on one item    |
 | `ConfirmDialog`                | the dialog, for what you cannot undo                        |
-| `requireTyped`                 | the typed phrase, for irreversible bulk acts and DSGVO only |
+| `requireTyped`                 | the typed phrase, only for irreversible bulk acts and erasures |
 | `FactsTable`                   | the facts in the dialog: exactly what the act touches       |
 | `Button variant="critical"`    | the act, as verb plus object                                |
 | `Button variant="warn-subtle"` | the act of a recoverable confirm (`severity="warn"`)        |
@@ -71,7 +71,7 @@ The anatomy overlay pins the dialog, its subtitle and the confirm button by the
    for what can be recovered but still deserves a beat („Alle Geräte
    abmelden“), or `success` (`confirmVariant`) when it completes something good
    and final; every footer button is size `md` (the default).
-5. `requireTyped` only for irreversible bulk acts and DSGVO. The act stays
+5. `requireTyped` only for irreversible bulk acts and erasures. The act stays
    `gated` (focusable, announced, refusing) until the phrase matches; the field
    is labelled „Zur Bestätigung eingeben“ and the hint says „Gib „X“ genau so
    ein.“ An empty phrase locks instead of making the interlock disappear.
