@@ -21,11 +21,18 @@ const FIELDS = [
 const NARROW =
   /(?:^|[\s"'`{(])(?:w-(?:\d+(?:\.\d+)?|fit|auto|min|\d+\/\d+|\[[^\]]+\])|max-w-(?:\d+|\[[^\]]+\]|3?xs|2xs|sm)|size-fit|self-start|justify-self-start)(?=[\s"'`})]|$)/;
 /** A width to start from, that then grows, fills the row all the same. */
-const GROWS = /(?:^|[\s"'`{(])(?:grow(?:-\d+)?|flex-1|flex-auto)(?=[\s"'`})]|$)/;
+const GROWS =
+  /(?:^|[\s"'`{(])(?:grow(?:-\d+)?|flex-1|flex-auto)(?=[\s"'`})]|$)/;
 const narrow = (/** @type {string} */ value) =>
   NARROW.test(value) && !GROWS.test(value);
 /** Where a stack of fields stands: a form, or an overlay that holds one. */
-const HOLDERS = ["form", "Dialog.Content", "DialogContent", "Sheet.Content", "SheetContent"];
+const HOLDERS = [
+  "form",
+  "Dialog.Content",
+  "DialogContent",
+  "Sheet.Content",
+  "SheetContent",
+];
 /** The tag right around a field, when it holds nothing before it. */
 const WRAPPER = /<(?:div|span|p)\b[^<]*>\s*$/;
 const classOf = (/** @type {string} */ tag) =>
@@ -77,7 +84,9 @@ export default {
     const around = (/** @type {number} */ index) =>
       WRAPPER.exec(markup.slice(Math.max(0, index - 400), index))?.[0] ?? "";
     const inFooter = (/** @type {number} */ index) => {
-      const open = [...markup.slice(0, index).matchAll(/<(\/?)[\w.]*Footer\b/g)];
+      const open = [
+        ...markup.slice(0, index).matchAll(/<(\/?)[\w.]*Footer\b/g),
+      ];
       return open.length > 0 && open[open.length - 1]?.[1] === "";
     };
     const submits = file

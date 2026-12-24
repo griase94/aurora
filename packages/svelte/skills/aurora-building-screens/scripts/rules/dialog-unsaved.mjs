@@ -25,8 +25,8 @@ export default {
   level: "review",
   files: "svelte",
   finds:
-    "a dialog with a form closes on Esc, a press outside or Back without asking, and what was typed is gone",
-  todo: "ask before typed input is thrown away, for every way of closing (references/dialogs.md, rule 4)",
+    "a dialog with a form closes on Esc, a press outside or Back without asking",
+  todo: "make sure what was typed survives every way of closing: it is there again on the next opening, or the dialog asks first (references/dialogs.md, rule 4)",
   from: "People lost a half-filled form to one press of Esc; the drag was guarded, the other ways of closing were not.",
   examples: {
     bad: [
