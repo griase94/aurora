@@ -54,6 +54,9 @@
  *   from the facts of a list that shows none.
  * - `--row-c`: the centre of a band row's first line, so a row whose meta
  *   wraps keeps its name, status, amount and kebab on that first line.
+ * - `data-row-act`: a row of the list has an action, so every row keeps its
+ *   column free. Only on a host that months share: a list, a
+ *   `data-row-fit-host` and a ledger say it in CSS (rows-selection.css).
  *
  * The mode is a design knob, one custom property on the list or any
  * ancestor (`--row-fit-mode`, default `wrap`):
@@ -862,6 +865,9 @@ function lineCentre(grid: HTMLElement): number {
     );
     if (el && shown(el)) h = Math.max(h, el.getBoundingClientRect().height);
   }
+  // The action's column kept free in a row without one (rows-selection.css).
+  const free = getComputedStyle(grid, "::after");
+  if (free.display === "block") h = Math.max(h, px(free.height));
   return h / 2;
 }
 
@@ -870,11 +876,16 @@ function readMode(el: HTMLElement): RowFitMode {
   return v === "stack" || v === "narrow" ? v : "wrap";
 }
 
+/** The hosts whose stylesheet sees by itself that a row has an action. */
+const LISTS = '[data-slot="entity-list"], [data-row-fit-host], [data-ledger]';
+const ACT = ':scope > [data-slot="entity-row-act"]';
+
 const ATTRS = [
   "data-row-fit",
   "data-row-band",
   "data-sphere-names",
   "data-title-extra",
+  "data-row-act",
 ] as const;
 const BAND_PROPS = ["--row-title-fit", "--row-meta-track", "--row-c"] as const;
 
@@ -931,6 +942,12 @@ function run(host: Host): void {
     invalidate(host);
     host.root = root;
     host.widthClass = wc;
+  }
+
+  // Months share this host, and no selector names it: say for them that a
+  // row has an action, so that every row keeps its column free.
+  if (!el.matches(LISTS)) {
+    setAttr(el, "data-row-act", all.some((g) => g.querySelector(ACT)) ? "" : null);
   }
 
   fitColumns(host, laid, skipped.length > 0, root);

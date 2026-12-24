@@ -251,7 +251,8 @@
    *
    * The act track is ONE fixed 44px column: the kebab when the row has
    * actions, else the chevron (from 30rem). Never both: two trailing targets
-   * read as two different things to do. */
+   * read as two different things to do. A list keeps it free in the rows
+   * that have neither (below, "The action's column"). */
   [data-slot="entity-row-grid"] {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -600,34 +601,51 @@
     [data-slot="entity-row-title"]::before {
     display: none;
   }
-  /* An EntityList's rows are links or carry a kebab, so each has the 44px
-   * action cell from 30rem (a chevron or the kebab, 40px tall on a desk).
-   * The skeleton row reserves the same cell, so the money column and the
-   * row height do not move when the rows arrive (56px on a desk, not 52). */
-  [data-slot="entity-list"][data-loading]
-    [data-slot="skeleton-row"]
-    [data-slot="entity-row-grid"]::after {
-    content: "";
-    grid-area: act;
-    display: none;
-    min-width: 2.75rem;
-    height: 2.75rem;
-    margin-inline-start: 0.25rem;
-    margin-inline-end: -0.5rem;
+  /* The action's column, from 30rem. Once one row of a list has an action
+   * cell (a chevron or the kebab), a row without one keeps the column free:
+   * its amount ends where its neighbours' do and it is as tall as they are
+   * (56px on a desk, not 52). A list where no row has one keeps nothing
+   * free. A loading list reserves it too, so nothing moves when the rows
+   * arrive. row-phone.css does the same for a compact phone row, where a
+   * chevron is not shown and so does not count.
+   *
+   * The LIST is the subject and the rows inherit, for the reason given
+   * there. Months that share one host without a list around each have no
+   * element to ask here: row-fit.ts writes `data-row-act` on that host. */
+  :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
+    [data-slot="entity-row-grid"]:not([data-row-head])
+      > [data-slot="entity-row-act"]
+  ),
+  [data-slot="entity-list"][data-loading],
+  [data-row-act] {
+    --_row-act-cell: block;
+    --_row-act-col: 2.5rem;
   }
+  /* Selection mode: the rows are no links then, so the chevrons go and a box
+   * leads each row. The rows keep their height, the column is not kept. */
+  :is([data-slot="entity-list"], [data-row-fit-host], [data-ledger]):has(
+    [data-slot="entity-row-lead"] input[type="checkbox"]
+  ) {
+    --_row-act-cell: block;
+  }
+  /* In a row that has its action it lies under it and changes nothing: the
+   * width is the action's 2.75rem less the margins it stands with. */
   @container (width >= 30rem) {
-    [data-slot="entity-list"][data-loading]
-      [data-slot="skeleton-row"]
-      [data-slot="entity-row-grid"]::after {
-      display: block;
+    [data-slot="entity-row-grid"]::after {
+      content: "";
+      grid-area: act;
+      display: var(--_row-act-cell, none);
+      width: var(--_row-act-col, 0px);
+      height: 2.75rem;
     }
   }
   @media (width >= 48rem) {
-    [data-slot="entity-list"][data-loading]
-      [data-slot="skeleton-row"]
-      [data-slot="entity-row-grid"]::after {
+    [data-slot="entity-row-grid"]::after {
       height: 2.5rem;
     }
+  }
+  [data-slot="entity-row-grid"][data-row-head]::after {
+    height: 0;
   }
 
   /* The ledger row's one hover cue besides the title colour and the chevron
