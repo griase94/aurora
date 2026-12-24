@@ -50,7 +50,7 @@
       role: "list of listitems; aria-current on the current step, and every state is a word",
       focus: { en: "Not focusable; with `interactive`, every step that can be opened is a button or a link." },
     },
-    tokens: ["--au-stepper-step-max", "--au-current-indicator", "--au-current-fill", "--au-current-ink", "--au-success-tint", "--au-success-text"],
+    tokens: ["--au-stepper-max", "--au-current-indicator", "--au-current-fill", "--au-current-ink", "--au-success-tint", "--au-success-text"],
   };
 </script>
 

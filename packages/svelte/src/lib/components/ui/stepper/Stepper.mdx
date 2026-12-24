@@ -113,6 +113,9 @@ back and not ahead, `reach="all"` everywhere. After going back, a later step tha
 was already filled in stays open when `getState` says `done` for it. A step out of
 reach is text, not a dead button.
 
+The name of a step that can be opened is strong and underlined at rest, because a
+finger has no hover; the name of one that cannot is quiet.
+
 ## 05 States
 
 <Canvas of={Stories.States} sourceState="none" withToolbar={false} />
@@ -124,11 +127,12 @@ reach is text, not a dead button.
 | `upcoming`   | still to come                   | a quiet ring                                   |
 | `blocked`    | cannot go on until someone acts | an exclamation mark, and the word              |
 | `failed`     | ended in an error               | a cross on a full ground, and the word         |
-| `stopped`    | ended early                     | a square, and the word                         |
+| `stopped`    | ended early                     | a square on a grey ground, and the word        |
 | `skipped`    | left out                        | a dashed ring, and the word                    |
 
-A step can be the current one and `blocked`: `data-current` marks it, its label is
-strong, and the mark says that it needs someone.
+A step can be the current one and `blocked`: `data-current` marks it and its label is
+strong, in plain ink, so the mark and the word are the one signal that it needs
+someone.
 
 <Canvas of={Stories.Complete} sourceState="none" withToolbar={false} />
 
@@ -147,7 +151,9 @@ Nothing moves when the page opens, and with reduced motion the change is plain.
 <KitCanon />
 
 `marks="dot"` draws small marks without numbers, for a line that only reports.
-A dot is too small for a glyph; the states that ask for something keep their word.
+A dot has no room for a check: what is behind is grey, the current one alone is in
+the brand's ink and a little larger, and the states that ask for something keep
+their word.
 
 ### Layout
 
@@ -156,8 +162,8 @@ A dot is too small for a glyph; the states that ask for something keep their wor
 <Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
 
 It fills its container, down to a minimum width of 14 rem. Give it a width where
-the container takes its own from the content. On a very wide page a step ends at
-24 rem; `--au-stepper-step-max` sets another limit.
+the container takes its own from the content. On a very wide page the rail and the
+bar end at 56 rem; `--au-stepper-max` sets another limit.
 
 ## 07 Accessibility
 
@@ -198,8 +204,8 @@ forced colours a line behind is solid and a line ahead is dashed.
 
 ## 11 Tokens
 
-`--au-stepper-step-max` is the component's own knob: the most width a step of a
-rail takes, `24rem` by default.
+`--au-stepper-max` is the component's own knob: the most width the whole stepper
+takes, `56rem` by default; `none` lets it fill any container.
 
 <KitTokens />
 

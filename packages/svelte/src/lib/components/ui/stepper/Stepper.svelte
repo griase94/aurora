@@ -328,7 +328,7 @@
 								<span
 									class="stepper-headline"
 									data-slot="stepper-headline"
-									data-current={each.current ? "" : undefined}
+									data-current={each.state === "current" ? "" : undefined}
 									data-shown={each.index === named ? "" : undefined}
 								>
 									<span class="stepper-position"
@@ -373,14 +373,16 @@
 			--_stepper-mark: 1.5rem;
 			--_stepper-glyph: 0.875rem;
 			--_stepper-stroke: 3.4;
+			--_stepper-air: 4px;
 			--_stepper-label: var(--text-lead);
 			--_stepper-leading: var(--text-lead--line-height);
 			container: stepper / inline-size;
 			display: grid;
-			/* A column has a most, so four steps on a very wide page stay one course. */
-			grid-template-columns: repeat(var(--_stepper-count), minmax(0, var(--au-stepper-step-max, 24rem)));
+			grid-template-columns: repeat(var(--_stepper-count), minmax(0, 1fr));
 			box-sizing: border-box;
 			inline-size: 100%;
+			/* On a very wide page the steps still read as one course. */
+			max-inline-size: var(--au-stepper-max, 56rem);
 			min-inline-size: 0;
 			margin: 0;
 			padding: 0;
@@ -408,12 +410,14 @@
 		.stepper[data-marks="dot"][data-size="lg"] {
 			--_stepper-mark: 0.75rem;
 		}
+		.stepper[data-current-mark="halo"] {
+			--_stepper-air: 6px;
+		}
 		.stepper[data-orientation="vertical"],
 		.stepper[data-layout="rail"][data-fit="never"] {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.stepper[data-layout="bar"] {
-			grid-template-columns: repeat(var(--_stepper-count), minmax(0, 1fr));
 			column-gap: 0.25rem;
 		}
 
@@ -580,15 +584,23 @@
 		}
 		.stepper-item[data-state="stopped"] .stepper-mark {
 			border-color: transparent;
-			background-color: var(--au-ink-3);
-			color: var(--au-surface-raised);
+			background-color: var(--au-neutral-tint);
+			color: var(--au-ink-2);
 		}
 		.stepper-item[data-state="skipped"] .stepper-mark {
 			border-style: dashed;
 		}
-		/* A dot has no check: it is the full mark colour, or a finished step would vanish. */
+		/* A dot has no room for a sign, so what is behind is grey. The current one is
+		   full, 2px larger and the only one in the brand's ink. */
 		[data-marks="dot"] .stepper-item[data-state="done"] .stepper-mark {
-			background-color: var(--au-success-mark);
+			background-color: var(--au-ink-3);
+		}
+		[data-marks="dot"] .stepper-item[data-state="stopped"] .stepper-mark {
+			border-color: var(--au-ink-4);
+		}
+		[data-marks="dot"] .stepper-item[data-state="current"] .stepper-mark {
+			outline: 1px solid var(--au-current-indicator);
+			background-color: var(--au-current-indicator);
 		}
 		.stepper-item[data-loading] .stepper-mark {
 			border-color: transparent;
@@ -614,8 +626,24 @@
 			color: var(--au-ink-3);
 		}
 		.stepper-item[data-current] .stepper-label {
-			color: var(--au-current-ink);
+			color: var(--au-ink-1);
 			font-weight: 600;
+		}
+		/* A current step that is blocked has its colour from the mark and the word: one signal, not two. */
+		.stepper-item[data-state="current"] .stepper-label {
+			color: var(--au-current-ink);
+		}
+		/* Where steps can be opened, the ones that can are strong and underlined at
+		   rest, since a finger has no hover; the others step back. */
+		.stepper-item:not([data-current]) > .stepper-opens .stepper-label {
+			color: var(--au-ink-1);
+			text-decoration: underline;
+			text-decoration-color: var(--au-ink-4);
+			text-decoration-thickness: 1px;
+			text-underline-offset: 0.2em;
+		}
+		.stepper[data-interactive] > .stepper-item:not([data-current]) > .stepper-step:not(.stepper-opens) .stepper-label {
+			color: var(--au-ink-3);
 		}
 		.stepper-lines {
 			display: contents;
@@ -645,23 +673,22 @@
 			color: var(--au-ink-2);
 		}
 		@media (hover: hover) {
-			.stepper-item:not([data-current]) .stepper-opens:hover .stepper-label {
-				text-decoration: underline;
-				text-underline-offset: 0.2em;
+			.stepper-item:not([data-current]) > .stepper-opens:hover .stepper-label {
+				text-decoration-color: currentColor;
 			}
 		}
 
-		/* The line to the next mark, 6px clear of both. The track is a hairline;
-		   after a done step a 2px line lies over it, and grows when that happens. */
+		/* One 2px line to the next mark, a little air clear of both, that changes its
+		   tone after a done step: the firmer tone grows over the quiet one. */
 		.stepper-line {
 			position: absolute;
-			inset-inline-start: calc(var(--_stepper-h) * (var(--_stepper-mark) + 6px) + (1 - var(--_stepper-h)) * (var(--_stepper-mark) / 2 - 1px));
+			inset-inline-start: calc(var(--_stepper-h) * (var(--_stepper-mark) + var(--_stepper-air)) + (1 - var(--_stepper-h)) * (var(--_stepper-mark) / 2 - 1px));
 			inset-block-start: calc(
 				var(--_stepper-h) * (var(--_stepper-mark) / 2 - 1px) + (1 - var(--_stepper-h)) *
-					(var(--_stepper-mark) + max(0px, (var(--_stepper-row) - var(--_stepper-mark)) / 2) + 6px)
+					(var(--_stepper-mark) + max(0px, (var(--_stepper-row) - var(--_stepper-mark)) / 2) + var(--_stepper-air))
 			);
-			inline-size: calc(var(--_stepper-h) * (100% - var(--_stepper-mark) - 12px) + (1 - var(--_stepper-h)) * 2px);
-			block-size: calc(var(--_stepper-h) * 2px + (1 - var(--_stepper-h)) * (100% - var(--_stepper-mark) - 12px));
+			inline-size: calc(var(--_stepper-h) * (100% - var(--_stepper-mark) - 2 * var(--_stepper-air)) + (1 - var(--_stepper-h)) * 2px);
+			block-size: calc(var(--_stepper-h) * 2px + (1 - var(--_stepper-h)) * (100% - var(--_stepper-mark) - 2 * var(--_stepper-air)));
 			pointer-events: none;
 			print-color-adjust: exact;
 		}
@@ -671,18 +698,16 @@
 			position: absolute;
 			inset-block-start: 0;
 			inset-inline-start: 0;
-		}
-		.stepper-line::before {
-			inline-size: calc(var(--_stepper-h) * 100% + (1 - var(--_stepper-h)) * 1px);
-			block-size: calc(var(--_stepper-h) * 1px + (1 - var(--_stepper-h)) * 100%);
-			background-color: var(--au-edge-hairline);
-		}
-		/* Scaled from the start on both axes, so it grows along the line whichever way the course lies. */
-		.stepper-line::after {
 			inline-size: 100%;
 			block-size: 100%;
 			border-radius: 9999px;
-			background-color: var(--au-ink-3);
+		}
+		.stepper-line::before {
+			background-color: var(--au-edge-rule);
+		}
+		/* Scaled from the start on both axes, so it grows along the line whichever way the course lies. */
+		.stepper-line::after {
+			background-color: var(--au-control-edge);
 			scale: 0;
 			transform-origin: 0 0;
 		}
@@ -691,6 +716,10 @@
 		}
 		.stepper-item[data-state="done"] > .stepper-line::after {
 			scale: 1;
+		}
+		/* Both tones let the ground through: once the firmer one lies there, the quiet one goes. */
+		.stepper-item[data-state="done"] > .stepper-line::before {
+			opacity: 0;
 		}
 
 		.stepper-body {
@@ -727,7 +756,7 @@
 			print-color-adjust: exact;
 		}
 		.stepper-item[data-state="done"] .stepper-segment {
-			background-color: var(--au-ink-3);
+			background-color: var(--au-control-edge);
 		}
 		.stepper-item[data-state="current"] .stepper-segment {
 			background-color: var(--au-primary-text);
@@ -739,7 +768,7 @@
 			background-color: var(--au-critical-fill);
 		}
 		.stepper-item[data-state="stopped"] .stepper-segment {
-			background-color: var(--au-ink-2);
+			background-color: var(--au-ink-3);
 		}
 		/* Left out: dashes, the same in both directions. */
 		.stepper-item[data-state="skipped"] .stepper-segment {
@@ -842,6 +871,9 @@
 			.stepper-line::after {
 				transition: scale var(--dur-base) var(--ease-out);
 			}
+			.stepper-item[data-state="done"] > .stepper-line::before {
+				transition: opacity 0s var(--dur-base);
+			}
 			.stepper-mark,
 			.stepper-segment {
 				transition-property: background-color, border-color, color;
@@ -866,18 +898,17 @@
 			}
 			.stepper-item[data-state="current"] .stepper-mark {
 				border-color: Highlight;
+				outline-color: Highlight;
 				background-color: Highlight;
 				color: HighlightText;
 			}
-			.stepper-item:is([data-state="failed"], [data-state="stopped"]) .stepper-mark,
+			.stepper-item[data-state="failed"] .stepper-mark,
 			[data-marks="dot"] .stepper-item[data-state="done"] .stepper-mark {
 				background-color: CanvasText;
 				color: Canvas;
 			}
 			/* Dashes to come, a solid line behind: a slanted pattern dashes a 2px line in both directions. */
 			.stepper-line::before {
-				inline-size: 100%;
-				block-size: 100%;
 				background: repeating-linear-gradient(45deg, CanvasText 0 3px, Canvas 3px 6px);
 			}
 			.stepper-line::after {
