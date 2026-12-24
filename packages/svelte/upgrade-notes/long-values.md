@@ -10,7 +10,7 @@
 {
   "changes": [
     {
-      "components": ["input", "smart-field", "email-field"],
+      "components": ["field-class", "input", "smart-field", "email-field"],
       "look": "changed",
       "was": "A text longer than its field was cut in the middle of a letter.",
       "now": "It ends in an ellipsis until the field has the focus.",
