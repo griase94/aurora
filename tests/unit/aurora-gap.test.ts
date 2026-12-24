@@ -348,6 +348,27 @@ describe("gap new and gap check", () => {
         "seed.json",
       ]);
     };
+    // It is held against the fields of its own kind.
+    write(
+      root,
+      "change.json",
+      JSON.stringify({ public: { anatomy: [{ n: 1, name: "Title" }] } }),
+    );
+    for (const [kind, code] of [
+      ["defect", 2],
+      ["change", 0],
+    ] as const)
+      expect(
+        await run(root, [
+          "new",
+          `a-${kind}`,
+          "--kind",
+          kind,
+          "--from",
+          "change.json",
+        ]),
+        kind,
+      ).toBe(code);
     // A file never brings what the commands keep themselves: a state, a hash,
     // an approval, the place the issue goes to.
     for (const own of [
@@ -367,9 +388,12 @@ describe("gap new and gap check", () => {
       { private: { learnings: [1] } },
     ])
       expect(await from(wrong)).toBe(2);
-    expect(
-      await run(root, ["new", SLUG, "--kind", "defect", "--from", "gone.json"]),
-    ).toBe(2);
+    write(root, "torn.json", '{ "summary": ');
+    for (const file of ["gone.json", "torn.json", ""])
+      expect(
+        await run(root, ["new", SLUG, "--kind", "defect", "--from", file]),
+        file,
+      ).toBe(2);
     expect(existsSync(folder(root))).toBe(false);
 
     output = [];
@@ -380,7 +404,8 @@ describe("gap new and gap check", () => {
         public: { title: "Tabs: a second click is lost", component: "Tabs" },
       }),
     ).toBe(0);
-    // The limits stand there before the text is written, only this kind's.
+    // What it asks for stands there before the text is written, only this kind's.
+    expect(said()).toContain("Not to be left empty: public.title, public.");
     expect(said()).toContain("summary.title 80, summary.oneLine 220");
     expect(said()).not.toContain("public.states");
     expect(read(root)).toMatchObject({
@@ -483,6 +508,29 @@ describe("gap new and gap check", () => {
     expect(said()).not.toContain("triage will ask for");
   });
 
+  it("the example of the reference is a whole request", async () => {
+    const root = app();
+    const text = readFileSync(
+      "packages/svelte/skills/aurora-reporting-gaps/references/record.md",
+      "utf8",
+    );
+    const example = /```json\n([\s\S]*?)\n```/.exec(text)?.[1] ?? "";
+    write(root, "example.json", example);
+    expect(
+      await run(root, [
+        "new",
+        SLUG,
+        "--kind",
+        "request",
+        "--from",
+        "example.json",
+      ]),
+      said(),
+    ).toBe(0);
+    // a problem starts with the slug
+    expect(output.filter((l) => l.startsWith(`${SLUG}: `))).toEqual([]);
+  });
+
   it("accepts a layer nobody is sure of", async () => {
     const root = app();
     await draft(root);
@@ -501,15 +549,31 @@ describe("gap new and gap check", () => {
 
   it("proposes private terms from the app and adds them once", async () => {
     const root = app();
+    // called like the library itself: no word of the app's, catalogue or not
+    mkdirSync(join(root, "src/routes/aurora"), { recursive: true });
+    // "invoices" is a word of the catalogue, "clients" only a part of one.
+    const says = { components: [{ job: "A list of Invoices, subclients." }] };
+    write(
+      root,
+      "node_modules/@aurora/svelte/catalog.json",
+      JSON.stringify(says),
+    );
     await run(root, ["terms", "--seed", "--write"]);
+    // what it leaves out is said: only a person knows whether it names them
+    expect(output.filter((l) => l.startsWith("# left out"))).toEqual([
+      expect.stringContaining(": invoices. Add one to"),
+    ]);
     await run(root, ["terms", "--seed", "--write"]);
     const lines = readFileSync(
       join(root, ".aurora/private-terms.txt"),
       "utf8",
     ).split("\n");
-    for (const t of ["acme-ledger", "Acme Ledger", "clients", "invoices"])
+    for (const t of ["acme-ledger", "Acme Ledger", "clients"])
       expect(lines.filter((l) => l === t)).toHaveLength(1);
+    expect(lines).not.toContain("invoices");
     expect(lines).not.toContain("faq");
+    // The library's name stands in every draft.
+    expect(lines).not.toContain(REPO.split("/")[1]);
   });
 });
 

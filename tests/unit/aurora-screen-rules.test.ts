@@ -89,6 +89,19 @@ describe("the shipped screen rules", () => {
 });
 
 describe("the file a rule reads", () => {
+  it("a style block has its own declarations, before and after a nested rule", () => {
+    const css =
+      "@layer a {\n  .bar { color: red; &:hover { top: 0 } left: 0 }\n}";
+    const { styles } = readScreen(css, "a.css");
+    expect(styles.map(({ body }) => body.split(/\s+/).filter(Boolean))).toEqual(
+      [[], ["color:", "red;", "left:", "0"], ["top:", "0"]],
+    );
+    for (const { index, body } of styles) {
+      expect(css[index]).toBe("{");
+      expect(css[index + 1 + body.length]).toBe("}");
+    }
+  });
+
   const read = (text: string) =>
     readScreen(text, "Page.svelte")
       .tags()
@@ -113,10 +126,72 @@ describe("the file a rule reads", () => {
     'url={"https://example.org/a"}',
     "text={`it's // here`}",
     "test={/\\/\\//.test(path)}",
+    'title={a.replace(/[/*]/g, "")}',
     "half={total / 2}",
     "word={'it\\'s'}",
   ])("%s is no comment", (prop) => {
     expect(read(`<A ${prop} last><B />`)[0]!.tag).toBe(`<A ${prop} last>`);
+  });
+});
+
+describe("what a rule sees of comments and bodies", () => {
+  const toast = 'toast.error("Not saved");';
+
+  it.each([
+    ["a string", 'const accept = "image/*";'],
+    ["a template literal", "const glob = `src/**/*.ts`;"],
+    ["a regular expression", "const quote = /[\"'`]/; const all = 'a/*';"],
+    ["a regular expression after =>", "const has = (s) => /[/*]/.test(s);"],
+    ["the end of a line", "run();// don't read src/* here"],
+    ["a template in a template", "const p = `a ${b ? `src/*` : ''} c`;"],
+  ])("%s with a comment's mark in it opens none", (_, line) => {
+    const code = `${line}\n${toast}\n/** Saves. */\nsave();\n`;
+    for (const [path, text] of [
+      ["save.ts", code],
+      ["Page.svelte", `<script>\n${code}</script>`],
+    ] as const)
+      expect(readScreen(text, path).code, path).toContain(toast);
+  });
+
+  it("leaves out every kind of comment, and keeps positions", () => {
+    const text =
+      "// toast.error(1)\ngo(); // it's toast.error(2)\n/* toast.error(3) */ stay();";
+    const { code } = readScreen(text, "a.ts");
+    expect(code).toHaveLength(text.length);
+    expect(code).not.toContain("toast");
+    expect(code.indexOf("stay()")).toBe(text.indexOf("stay()"));
+  });
+
+  it("reads no tag in a stylesheet's comment", () => {
+    const css =
+      '/* before: <div class="sticky bg-card/80"> */\n.a { color: red }';
+    expect(screen.checkText(css, "a.css")).toEqual([]);
+    expect(screen.checkText(`<style>${css}</style>`, "A.svelte")).toEqual([]);
+  });
+
+  it("a body ends at its own closing tag, not at one inside it", () => {
+    const [outer] = readScreen(
+      "<div><div>a</div><div />b</div><p>c</p>",
+      "A.svelte",
+    ).tags("div");
+    expect(outer!.body).toBe("<div>a</div><div />b");
+  });
+
+  it("dialog-unsaved names the dialog that holds the form, so its waiver covers no other", () => {
+    const filter = "<Sheet.Content><Input bind:value={q} /></Sheet.Content>";
+    const form =
+      '<Dialog.Content dragToDismiss={false}><form method="post"><Input name="note" /></form></Dialog.Content>';
+    const lines = (text: string) =>
+      screen
+        .checkText(text, "A.svelte")
+        .filter((f) => f.id === "dialog-unsaved")
+        .map((f) => f.line);
+    expect(lines(`${filter}\n${form}\n\n${form}`)).toEqual([2, 4]);
+    expect(
+      lines(
+        `<!-- aurora-check-ignore dialog-unsaved: a filter -->\n${filter}\n${form}`,
+      ),
+    ).toEqual([3]);
   });
 });
 
@@ -153,6 +228,11 @@ describe("an app's own screen rules", () => {
     expect(said.join("\n")).toContain("plain-table (error)");
     expect(said.join("\n")).toContain("pin-translucent (error)");
     expect(await screen.main(["--prove"], root)).toBe(0);
+    // A rule that does not load is no proven rule.
+    writeFileSync(join(root, ".aurora/screen-rules/torn.mjs"), "export {");
+    for (const command of ["--prove", "--rules"])
+      expect(await screen.main([command], root), command).toBe(2);
+    rmSync(join(root, ".aurora/screen-rules/torn.mjs"));
 
     writeFileSync(
       join(root, ".aurora/screen-rules/half-true.mjs"),
@@ -201,6 +281,55 @@ describe("an app's own screen rules", () => {
       rule("throws", {}, "file.nothing.here"),
       "throws at src/Page.svelte",
     ],
+    [
+      "one that throws a text",
+      "throws-text.mjs",
+      rule("throws-text", {}, '{ throw "no table"; }'),
+      "throws-text at src/Page.svelte: no table",
+    ],
+    [
+      "one that returns nothing",
+      "silent.mjs",
+      rule("silent", {}, "{}"),
+      "check returns no list of { index }",
+    ],
+    [
+      "one that answers later",
+      "later.mjs",
+      rule("later", {}, "Promise.resolve([])"),
+      "check returns no list of { index }",
+    ],
+    [
+      "one that finds a line instead of a position",
+      "line.mjs",
+      rule("line", {}, "[{ line: 1 }]"),
+      "check returns no list of { index }",
+    ],
+    [
+      "one that fails later",
+      "fails-later.mjs",
+      rule("fails-later", {}, 'Promise.reject(new Error("no"))'),
+      "check returns no list of { index }",
+    ],
+    [
+      "one that finds a place past the end",
+      "past.mjs",
+      rule("past", {}, "[{ index: file.text.length + 1 }]"),
+      "check returns no list of { index }",
+    ],
+    [
+      "one with a sign in its name",
+      "c++.mjs",
+      rule("c++"),
+      "lower-case words joined by hyphens",
+    ],
+    [
+      "one whose example has no text",
+      "no-text.mjs",
+      rule("no-text", { examples: { bad: [{ path: "a.css" }], good: ["x"] } }),
+      "an example is a text",
+    ],
+    ["one that is no .mjs file", "plain-table.js", rule("plain-table"), ".mjs"],
   ])(
     "%s is named and ends the run with 2, while the others go on",
     async (_, name, text, why) => {
@@ -212,8 +341,44 @@ describe("an app's own screen rules", () => {
     },
   );
 
+  it("a rule that fails on every file is named once", async () => {
+    const root = app("<p>a</p>", {
+      "throws.mjs": rule("throws", {}, "file.no.way"),
+    });
+    writeFileSync(join(root, "src/Other.svelte"), "<p>b</p>");
+    expect(await screen.main(["src"], root)).toBe(2);
+    expect(said.filter((l) => l.includes("left out"))).toEqual([
+      expect.stringMatching(
+        /throws at src\/Other\.svelte and 1 more file\(s\): /,
+      ),
+    ]);
+  });
+
+  it("come from the folder above each file, no further than the repository", async () => {
+    const root = app("<table></table>", {
+      "plain-table.mjs": rule("plain-table"),
+    });
+    // From a folder above the app, as in a monorepo.
+    expect(await screen.main([root], dirname(root))).toBe(1);
+    // A repository inside the folder does not run what lies around it.
+    mkdirSync(join(root, "src/.git"));
+    expect(await screen.main(["src"], root)).toBe(0);
+    // The rules' own bad examples are no screens.
+    said = [];
+    expect(await screen.main(["."], root)).toBe(0);
+    expect(said.at(-2)).toContain("1 file(s) scanned");
+  });
+
+  it("a file in the place of the rules' folder is named", async () => {
+    const root = app("<p>a</p>", {});
+    mkdirSync(join(root, ".aurora"));
+    writeFileSync(join(root, ".aurora/screen-rules"), "");
+    expect(await screen.main(["src"], root)).toBe(2);
+    expect(said.at(-1)).toContain("is not a folder");
+  });
+
   it("--json says the same to a script, and nothing else on the way", async () => {
-    const root = app("<h1></h1>\n<table></table>\n", {
+    const root = app("<NoResults {query} />\n<table></table>\n", {
       "plain-table.mjs": rule("plain-table"),
       "torn.mjs": "export default {",
     });

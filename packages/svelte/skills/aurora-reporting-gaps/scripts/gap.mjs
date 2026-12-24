@@ -1798,8 +1798,15 @@ const GIVEN = ["summary", "private", "public"];
 
 /** What `gap new --from` puts into the record of that kind. */
 function readGiven(/** @type {string} */ file, /** @type {string} */ kind) {
-  if (!existsSync(file)) throw new Stop(`no file ${file}`);
-  const given = readJson(file);
+  if (!existsSync(file) || !statSync(file).isFile())
+    throw new Stop(`no file ${file}`);
+  /** @type {any} */
+  let given;
+  try {
+    given = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Stop(`${file}: ${/** @type {Error} */ (e).message}`);
+  }
   if (!given || typeof given !== "object" || Array.isArray(given))
     throw new Stop(`${file} is not a JSON object`);
   const own = Object.keys(given).filter((k) => !GIVEN.includes(k));
@@ -1827,6 +1834,7 @@ function newGap(/** @type {Call} */ { cwd, io, args, options }) {
   if (!REPO.test(repo)) throw new Stop(`${repo} is not <owner>/<name>`);
   const dir = folderOf(cwd, slug);
   if (existsSync(dir)) throw new Stop(`${slug} exists already`);
+  if (options.from === "") throw new Stop("--from names no file");
   const given = options.from ? readGiven(resolve(cwd, options.from), kind) : {};
   ensureHome(cwd);
   mkdirSync(dir, { recursive: true });
@@ -1836,11 +1844,16 @@ function newGap(/** @type {Call} */ { cwd, io, args, options }) {
     ...given,
   };
   writeRecord(dir, complete(record, recordShape(kind)));
-  if (options.from)
-    for (const p of evaluate(cwd, slug, io).problems)
+  if (options.from) {
+    const { problems, scrub: found } = evaluate(cwd, slug, io);
+    for (const p of [...problems, ...failures(found?.results ?? [])])
       console.log(`${slug}: ${p}`);
+  }
   console.log(
     `Fill ${relative(cwd, join(dir, "gap.json"))}, then run gap check ${slug}`,
+  );
+  console.log(
+    `Not to be left empty: ${KINDS[kind].required.map((f) => `public.${f}`).join(", ")}`,
   );
   console.log(`At most this many characters: ${limitsOf(kind)}`);
   return 0;
@@ -1849,17 +1862,33 @@ function newGap(/** @type {Call} */ { cwd, io, args, options }) {
 const SEED_NOTE =
   "# proposed by gap terms --seed: remove the ones that are ordinary words";
 
-/** Words that name this app: its package, repository, routes and title. */
+/** The words Aurora's own catalogue uses: ordinary ones, public already. */
+function catalogueWords(/** @type {string} */ cwd) {
+  const file = join(cwd, PACKAGE, "catalog.json");
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  return new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u));
+}
+
+/**
+ * Words that name this app: its package, repository, routes and title. A route
+ * called like a word of the catalogue (`settings`) names nobody as a rule: it
+ * is left out, and said, since only a person knows.
+ */
 function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
   const { name, bare, origin } = appNames(cwd, io);
+  // The library's own name stands in every draft.
+  const pkg = readJson(join(cwd, PACKAGE, "package.json"));
+  const library = repoOf(pkg?.repository?.url ?? pkg?.repository).toLowerCase();
   const html = join(cwd, "src", "app.html");
   const title = /<title>([^<]*)<\/title>/i.exec(
     existsSync(html) ? readFileSync(html, "utf8") : "",
   )?.[1];
-  const segments = appRoutes(cwd)
+  const ordinary = catalogueWords(cwd);
+  const routes = appRoutes(cwd)
     .flat()
     .filter((s) => !s.includes("[") && s.length >= 4)
     .sort();
+  const isOrdinary = (/** @type {string} */ s) => ordinary.has(s.toLowerCase());
   /** @type {Map<string, string>} */
   const out = new Map();
   for (const t of [
@@ -1868,10 +1897,20 @@ function proposedTerms(/** @type {string} */ cwd, /** @type {Io} */ io) {
     origin.split("/")[1] ?? "",
     origin,
     title && !title.includes("%") ? title.replace(/\s+/g, " ").trim() : "",
-    ...segments,
+    ...routes.filter((s) => !isOrdinary(s)),
   ])
     if (t && !out.has(t.toLowerCase())) out.set(t.toLowerCase(), t);
-  return [...out.values()];
+  const own = [library, library.split("/")[1] ?? ""];
+  for (const t of own) out.delete(t);
+  return {
+    terms: [...out.values()],
+    leftOut: [...new Set(routes)].filter(
+      (s) =>
+        isOrdinary(s) &&
+        !out.has(s.toLowerCase()) &&
+        !own.includes(s.toLowerCase()),
+    ),
+  };
 }
 
 function terms(/** @type {Call} */ { cwd, io, options }) {
@@ -1885,12 +1924,18 @@ function terms(/** @type {Call} */ { cwd, io, options }) {
     return 0;
   }
   const known = new Set(have.map((t) => t.toLowerCase()));
-  const fresh = proposedTerms(cwd, io).filter((t) => {
+  const proposed = proposedTerms(cwd, io);
+  const fresh = proposed.terms.filter((t) => {
     if ([...t].length >= 3) return !known.has(t.toLowerCase());
     console.log(`warning: "${t}" is shorter than 3 characters and is skipped`);
     return false;
   });
   for (const t of fresh) console.log(t);
+  const leftOut = proposed.leftOut.filter((t) => !known.has(t.toLowerCase()));
+  if (leftOut.length)
+    console.log(
+      `# left out, since Aurora's own catalogue uses the word: ${leftOut.join(", ")}. Add one to ${TERMS} if it names you`,
+    );
   if (!options.write) return 0;
   ensureHome(cwd);
   const file = join(cwd, TERMS);
@@ -2773,4 +2818,6 @@ export async function main(argv, cwd = process.cwd(), io = {}) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  main(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });

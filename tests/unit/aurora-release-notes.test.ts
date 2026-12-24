@@ -3,11 +3,66 @@
  * `aurora-skills notes`: what an upgrade reads of a release, and the lines it
  * has to act on.
  */
-import { describe, expect, it } from "vitest";
-import { summarise } from "../../packages/svelte/skills/aurora-upgrading/scripts/release-notes.mjs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  main,
+  repoFromPackage,
+  summarise,
+} from "../../packages/svelte/skills/aurora-upgrading/scripts/release-notes.mjs";
 
 const body = (changes: string) =>
   `## Changes\n\n${changes}\n\n## Install\n\nWith aurora-pin …\n`;
+
+describe("the repository", () => {
+  let root = "";
+  /** An app with this pin, and an installed package that names this repository. */
+  const app = (pin: string, repository?: unknown) => {
+    root = mkdtempSync(join(tmpdir(), "aurora-notes-"));
+    writeFileSync(
+      join(root, "package.json"),
+      JSON.stringify({ dependencies: { "@aurora/svelte": pin } }),
+    );
+    const installed = join(root, "node_modules", "@aurora", "svelte");
+    mkdirSync(installed, { recursive: true });
+    writeFileSync(
+      join(installed, "package.json"),
+      JSON.stringify({ name: "@acme/aurora-svelte", repository }, null, 2),
+    );
+    return root;
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("is the one the pin names", () => {
+    const pin =
+      "https://github.com/acme/aurora/releases/download/v0.1.0/acme-aurora-svelte-0.1.0.tgz";
+    expect(repoFromPackage(app(pin, "https://github.com/other/aurora"))).toBe(
+      "acme/aurora",
+    );
+  });
+
+  it.each([
+    { type: "git", url: "git+https://github.com/acme/aurora.git" },
+    { type: "git", url: "https://github.com/acme/aurora", directory: "x" },
+  ])("is the installed package's for a pin without one: %o", (repository) => {
+    expect(repoFromPackage(app("file:vendor/a.tgz", repository))).toBe(
+      "acme/aurora",
+    );
+  });
+
+  it("is asked for when nobody names it, with the list that needs no network", () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(main(["0.1.0", "0.2.0"], app("^0.1.0"))).toBe(2);
+    expect(said.mock.calls.join("\n")).toMatch(
+      /pass --repo <owner>\/aurora.*known-changes\.md/,
+    );
+  });
+});
 
 describe("the lines to act on", () => {
   it("names the pull request behind a line that is not stated", () => {
@@ -124,14 +179,54 @@ describe("the lines to act on", () => {
       "The label wraps instead of breaking at 200 % text.",
       "A line breaks after the unit. Nothing breaks.",
       "```md\nBreaking: an example\n```",
+      "No breaking changes.",
+      "This is not a breaking change.",
+      "Nothing here is breaking.",
+      "Use `break-words` on the cell; a non-breaking space stays.",
     ])
       expect(list(sentence), sentence).toEqual([]);
+    for (const [sentence, says] of [
+      ["This is a breaking change for wrappers."],
+      ["A breaking change: `size` is gone."],
+      ["### Breaking changes", "Breaking changes"],
+      ["- `size` renamed (breaking).", "`size` renamed (breaking)"],
+      ["This breaks an app that sets `size`."],
+      ["Old links break."],
+      ["It is no longer supported and breaks a build."],
+      ["This is not only breaking for a wrapper, it removes `x`."],
+      ["This does not just break a wrapper."],
+      ["Nothing changes for Button but wrappers break."],
+      ["Labels break into the old prop."],
+      ["_Breaking:_ `size` is gone."],
+    ] as [string, string?][])
+      expect(list(sentence), sentence).toEqual([
+        `#60 Rows (${says ?? sentence.replace(/\.$/, "")})`,
+      ]);
     expect(list("- **Breaking:** `size` is gone.")).toEqual([
       "#60 Rows (**Breaking:** `size` is gone)",
     ]);
     expect(
       list("The pack grows. Breaking for a typed pack: add the letters."),
     ).toEqual(["#60 Rows (Breaking for a typed pack: add the letters)"]);
+  });
+
+  it.each([
+    ["in a list", "- ```svelte\n  <A />\n  ```"],
+    ["on one line", "```<A/>```"],
+    ["that is never closed", "```svelte\n<A />"],
+    ["that shows a heading", "~~~md\n### B (#9)\n~~~"],
+    ["that shows the run's lines", "```md\nVisible in apps: none\n```"],
+  ])("a code block %s hides nothing after it", (_, block) => {
+    const { act } = summarise(
+      body(
+        `### Rows (#60)\n\n${block}\n\nVisible in apps: improvement\n\nCodemods: none\n\n### Next (#61)\n\nx\n\nVisible in apps: none\n\nCodemods: next-rule\n\n## Upgrade notes\n\n### A note\n\ntext`,
+      ),
+    );
+    expect(act).toEqual([
+      "#60 Rows (visible: improvement)",
+      "#61 Next (codemods: next-rule)",
+      "upgrade note: A note",
+    ]);
   });
 
   it("lists a named codemod, a visible change and a breaking note, and no line that says none", () => {

@@ -9,9 +9,9 @@
  *
  * Paths are files or folders (node_modules, build output, .git, .svelte-kit and
  * test files are skipped). Output: `path:line: <error|review> <id>: <message>`,
- * then a summary; `--json` gives the same to a script. Exit 0 with no `error` finding, 1 with one, 2 on a usage
- * error, a missing path or a rule that does not work. A finding is waived by a
- * comment on the line before it: `aurora-check-ignore <id>: <reason>`.
+ * then a summary; `--json` gives the same to a script. Exit 0 with no `error`
+ * finding, 1 with one, 2 on a usage error, a missing path or a rule that does
+ * not work. A finding is waived by a comment on the line before it: `aurora-check-ignore <id>: <reason>`.
  *
  * The rules are files: Aurora's in `rules/` beside this one, an app's own in
  * its `.aurora/screen-rules/` (references/checks.md says how to write one).
@@ -46,6 +46,10 @@ const SKIP = new Set([
   ".svelte-kit",
   ".vercel",
   "coverage",
+  // rules and their bad examples, not screens
+  ".aurora",
+  ".claude",
+  ".agents",
 ]);
 const EXT = /\.(svelte|ts|js|mjs|css)$/;
 const TEST = /\.(test|spec)\.[cm]?[jt]s$|\.test\.svelte$/;
@@ -159,6 +163,8 @@ export async function main(argv, cwd = process.cwd()) {
 
   /** @type {Set<string>} */
   const broken = new Set();
+  /** @type {Map<string, { at: string, why: string, files: number }>} */
+  const failing = new Map();
   /** @type {Map<string, ScreenRule[]>} */
   const loaded = new Map();
   const rulesFor = async (/** @type {string} */ path) => {
@@ -173,9 +179,17 @@ export async function main(argv, cwd = process.cwd()) {
     return loaded.get(folder) ?? SHIPPED;
   };
   /** A rule that does not work must not pass for one that found nothing. */
+  const leftOut = () => [
+    ...broken,
+    ...[...failing].map(
+      ([id, { at, why, files }]) =>
+        `${id} at ${at}${files > 1 ? ` and ${files - 1} more file(s)` : ""}: ${why}`,
+    ),
+  ];
   const end = (/** @type {number} */ code) => {
-    for (const b of broken) console.error(`check-screen: left out ${b}`);
-    return broken.size ? 2 : code;
+    const out = leftOut();
+    for (const b of out) console.error(`check-screen: left out ${b}`);
+    return out.length ? 2 : code;
   };
 
   if (command) {
@@ -198,14 +212,16 @@ export async function main(argv, cwd = process.cwd()) {
     // From the file's own place: in a monorepo the app has the package, not the root.
     const oldNames = oldTokenNames(p);
     unread ||= !oldNames;
-    const rules = await rulesFor(p);
     for (const path of walk(p)) {
       scanned++;
+      const rules = await rulesFor(path);
       const file = readScreen(readFileSync(path, "utf8"), path, oldNames);
       const shown = relative(cwd, path);
-      const found = findings(file, rules, (rule, e) =>
-        broken.add(`${rule.id} at ${shown}: ${e.message}`),
-      );
+      const found = findings(file, rules, ({ id }, why) => {
+        const seen = failing.get(id);
+        if (seen) seen.files++;
+        else failing.set(id, { at: shown, why, files: 1 });
+      });
       for (const f of found) {
         all.push({ path: shown, ...f });
         if (!json)
@@ -218,7 +234,7 @@ export async function main(argv, cwd = process.cwd()) {
     const said = {
       findings: all,
       scanned,
-      leftOut: [...broken],
+      leftOut: leftOut(),
       oldTokens: unread ? "not checked" : "checked",
     };
     console.log(JSON.stringify(said, null, 2));
@@ -236,4 +252,5 @@ export async function main(argv, cwd = process.cwd()) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  process.exit(await main(process.argv.slice(2)));
+  // not process.exit(): it cuts off what a slow reader of a pipe has not taken
+  process.exitCode = await main(process.argv.slice(2));

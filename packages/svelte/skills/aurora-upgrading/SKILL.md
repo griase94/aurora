@@ -30,6 +30,9 @@ the screens it touches, and the pull request says all of it.
    per upgrade note. Read every entry, not only that list. The command comes with the
    installed package from 0.24.0 on; an app on an older version reads each release with
    `gh release view v<x> --repo <owner>/aurora` instead, or runs `notes` after step 4.
+   No network, and the new version is installed already: the entries of its upgrade notes
+   stand in [known-changes.md](references/known-changes.md), a section per version. Read
+   every section after `<from>` and make the list yourself.
 3. **Read the known changes before you pin.** The installed skills describe your current
    version; the list of traps for every version ships in the newest release's tarball
    (`<latest>` from step 1), so read it from there even when your target is older:

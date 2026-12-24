@@ -65,8 +65,8 @@ line that sends readers over. Copied, the two drift apart and every shared story
   manifest. Never the `autodocs` tag on a file with an MDX page: Storybook stops the whole
   build at index time. Never `!autodocs`: `autodocs` is not a global tag, so it does nothing.
 - A `Keyboard` story's `play` proves the keymap rows that cite it (`provenBy: "Keyboard"`).
-  A new play uses `expect` and `step` from `storybook/test`: the panel shows each step. An older
-  play that throws fails as well (`apps/docs/tests/kit/keyboard-plays.spec.ts`): leave it.
+  A new play uses `expect` and `step` from `storybook/test`: the panel shows each step. Old
+  plays that throw stay; a play's Tab can mislead: [references/plays.md](references/plays.md).
 - Element ids derive from the story (`context.id`): specimens of one page share a document.
 - Data comes from the docs app's invented fixtures (`apps/docs/src/lib/kit/fixtures`), never
   from an app's server code or real records: the site is public.

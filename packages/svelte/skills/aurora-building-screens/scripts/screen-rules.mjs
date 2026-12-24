@@ -4,7 +4,7 @@
  * file and proves each one on the examples it brings along. How to write a
  * rule: references/checks.md.
  */
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readScreen } from "./screen-file.mjs";
@@ -39,6 +39,9 @@ const PATHS = {
 };
 const text = (/** @type {unknown} */ v) =>
   typeof v === "string" && v.trim() !== "";
+/** What was thrown, in words: a rule may throw anything. */
+const said = (/** @type {unknown} */ e) =>
+  e instanceof Error ? e.message : String(e);
 
 /** What is missing or wrong in the shape of a rule, one line each. */
 function shapeProblems(
@@ -47,6 +50,8 @@ function shapeProblems(
 ) {
   if (!rule || typeof rule !== "object") return ["has no default export"];
   const wrong = [];
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id))
+    wrong.push("the file's name is lower-case words joined by hyphens");
   if (rule.id !== id) wrong.push(`its id is not the file's name, ${id}`);
   if (rule.level !== "error" && rule.level !== "review")
     wrong.push("level is error or review");
@@ -56,6 +61,12 @@ function shapeProblems(
     if (!text(rule[key])) wrong.push(`${key} is empty`);
   if (!rule.examples?.bad?.length || !rule.examples.good?.length)
     wrong.push("examples needs a bad and a good one");
+  else if (
+    ![...rule.examples.bad, ...rule.examples.good].every((e) =>
+      text(typeof e === "string" ? e : e?.text),
+    )
+  )
+    wrong.push("an example is a text, or an object with one in `text`");
   if (typeof rule.check !== "function") wrong.push("check is not a function");
   return wrong;
 }
@@ -70,13 +81,14 @@ export async function loadRules(dir, taken = []) {
   const rules = [];
   /** @type {{ file: string, why: string }[]} */
   const problems = [];
-  const names = existsSync(dir)
-    ? readdirSync(dir)
-        .filter((n) => n.endsWith(".mjs"))
-        .sort()
-    : [];
+  if (existsSync(dir) && !statSync(dir).isDirectory())
+    return { rules, problems: [{ file: dir, why: "is not a folder" }] };
+  const names = existsSync(dir) ? readdirSync(dir).sort() : [];
   for (const name of names) {
     const file = join(dir, name);
+    if (/(?<!\.d)\.[cm]?[jt]s$/.test(name) && !name.endsWith(".mjs"))
+      problems.push({ file, why: "a rule is an .mjs file" });
+    if (!name.endsWith(".mjs")) continue;
     const id = basename(name, ".mjs");
     let wrong;
     /** @type {ScreenRule | undefined} */
@@ -87,7 +99,7 @@ export async function loadRules(dir, taken = []) {
       if (taken.some((t) => t.id === id))
         wrong.push(`Aurora has a rule ${id}: take another name`);
     } catch (e) {
-      wrong = [`does not load: ${/** @type {Error} */ (e).message}`];
+      wrong = [`does not load: ${said(e)}`];
     }
     if (rule && !wrong.length) rules.push(rule);
     else problems.push({ file, why: wrong.join("; ") });
@@ -103,12 +115,15 @@ for (const { file, why } of own.problems) throw new Error(`${file}: ${why}`);
 /** The rules that ship with Aurora. */
 export const SHIPPED = own.rules;
 
-/** The nearest `.aurora/screen-rules` at or above a path, if there is one. */
+/**
+ * The nearest `.aurora/screen-rules` at or above a path and inside its
+ * repository, if there is one. Its files are run, so nothing above counts.
+ */
 export function appRulesFolder(/** @type {string} */ from) {
   for (let dir = resolve(from); ; dir = dirname(dir)) {
     const folder = join(dir, APP_RULES);
     if (existsSync(folder)) return folder;
-    if (dirname(dir) === dir) return null;
+    if (existsSync(join(dir, ".git")) || dirname(dir) === dir) return null;
   }
 }
 
@@ -116,7 +131,7 @@ export function appRulesFolder(/** @type {string} */ from) {
  * Every finding of the rules in one file, in the order of its lines.
  * @param {ScreenFile} file
  * @param {readonly ScreenRule[]} rules
- * @param {(rule: ScreenRule, error: Error) => void} [onError] a rule that throws goes here
+ * @param {(rule: ScreenRule, why: string) => void} [onError] a rule that throws or returns no list goes here
  * @returns {Finding[]}
  */
 export function findings(file, rules, onError) {
@@ -133,10 +148,21 @@ export function findings(file, rules, onError) {
     /** @type {Hit[]} */
     let hits = [];
     try {
-      hits = rule.check(file, { waived, lineOf });
+      const given = rule.check(file, { waived, lineOf });
+      const isPlace = (/** @type {unknown} */ i) =>
+        typeof i === "number" &&
+        Number.isInteger(i) &&
+        i >= 0 &&
+        i <= file.text.length;
+      if (!Array.isArray(given) || !given.every((hit) => isPlace(hit?.index))) {
+        // one that answers later may also fail later, after this run said so
+        Promise.resolve(given).catch(() => {});
+        throw new Error("check returns no list of { index }");
+      }
+      hits = given;
     } catch (e) {
       if (!onError) throw e;
-      onError(rule, /** @type {Error} */ (e));
+      onError(rule, said(e));
     }
     for (const hit of hits) {
       const line = lineOf(hit.index);
@@ -169,7 +195,7 @@ export function prove(rule) {
     try {
       return findings(readScreen(source, path, oldNames), [rule]).length > 0;
     } catch (e) {
-      failed.push(`fails with "${/** @type {Error} */ (e).message}"`);
+      failed.push(`fails with "${said(e)}"`);
       return null;
     }
   };

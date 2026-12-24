@@ -16,8 +16,8 @@
 // fails the deploy. A composed job on PRs is an open decision for the owner.
 //
 // What it holds:
-//   - the files a visitor and an agent are told about exist: /llms.txt,
-//     /llms-full.txt, /kit.json, /favicon.svg, /robots.txt, /handbook/index.html;
+//   - the files a visitor and an agent are told about exist: those of
+//     agent-files.mjs, /favicon.svg, /robots.txt, /handbook/index.html;
 //   - the tab titles: the Atlas names itself, the Handbook says "Aurora Handbook"
 //     (not Storybook's "storybook - Storybook");
 //   - every link in /llms.txt resolves to a file of the build, and a `?path=` link

@@ -198,6 +198,8 @@ describe("the compose step", () => {
 
   it("writes a sitemap only with an address", () => {
     expect(robotsTxt(null)).not.toContain("Sitemap");
+    for (const f of ["llms.txt", "llms-full.txt", "kit.json", "catalog.json"])
+      expect(robotsTxt(null), f).toContain(`/${f}`);
     expect(robotsTxt("https://a.test")).toContain(
       "Sitemap: https://a.test/sitemap.xml",
     );

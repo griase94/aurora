@@ -10,7 +10,10 @@
      control.
    - `FieldGroup` (`@aurora/svelte/field-group`) for every other control, the specialised
      fields below included: `label`, `for` (the control's `id`) and `error` go on the group,
-     and its `children` snippet hands `describedBy` and `invalid` to the control.
+     and its `children` snippet hands `describedBy` and `invalid` to the control. The names
+     differ, and the control's card has them: `MoneyField`, `IbanField` and `EmailField` take
+     `{describedBy} {invalid}`, a `DateField` and a native control take them as
+     `aria-describedby` and `aria-invalid`.
      The first list is complete for this version for the controls that join by themselves
      (a test in the library holds it against the code). `NumberField` joins too, through the
      `Input` inside it, so its own examples stand in a `Field.Root`; it still reads best in
@@ -79,7 +82,8 @@
    instead of submitting, so mark each field that is still a gap.
 7. **Secondary actions** go into `FormFooter`'s `secondary` snippet, before the submit. On a
    phone the footer stacks with the submit on top (the default `layout="stack"`), and every
-   control in it is as wide as the buttons.
+   control in it is as wide as the buttons. A `sticky` footer lays the two side by side
+   instead (its default `layout="inline"`).
 8. **Dates have a plausible window, and the common day is one tap.** `DateField`'s
    `plausible` is `"recent"` by default (about a year around today); a birth date takes
    `"past"`, a due date `"future"`, a fixed range `{ from, to }`. A date that is nearly always
@@ -92,6 +96,11 @@
    saves). A Switch inside a submitted form still posts like a checkbox (its `name`, plus
    `uncheckedValue` while off when set); use it there only where the app decided so.
 10. **Checkbox lists on touch** use the 44 px row form where the library offers it.
+11. **Every row of a form is filled.** A control alone in its row takes the whole of it, a
+    date and the submit included: a narrow one between full-width neighbours reads as a
+    mistake, most of all on a phone. Values that belong together share a row, and there the
+    widths follow the values: a short one (`Input`'s `width`, or a narrow cell) beside a
+    neighbour that takes the rest, as the house number stands beside the street.
 
 ## Worked example
 

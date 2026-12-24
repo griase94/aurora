@@ -289,7 +289,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
       console.log(USAGE);
       return 0;
     } else if (a === "--check") check = true;
-    else if (a === "--list") list = true;
+    else if (a === "--list" || a === "list") list = true;
     else if (a === "--dir" || a.startsWith("--dir=")) {
       const v = a === "--dir" ? argv[++i] : a.slice("--dir=".length);
       if (!v) {
@@ -298,7 +298,8 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
       }
       dir = v;
     } else {
-      console.error(`aurora-skills: unknown option ${a}\n\n${USAGE}`);
+      const what = a.startsWith("-") ? "option" : "command";
+      console.error(`aurora-skills: unknown ${what} ${a}\n\n${USAGE}`);
       return 2;
     }
   }
@@ -340,4 +341,7 @@ export async function main(argv, cwd = process.cwd(), source = HERE) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  main(process.argv.slice(2)).then((code) => {
+    // not process.exit(): it cuts off what a slow reader of a pipe has not taken
+    process.exitCode = code;
+  });

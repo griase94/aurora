@@ -4187,6 +4187,7 @@ interface ScreenTemplate {
   id: string;
   title: string;
   purpose: string;
+  status: string;
 }
 
 /**
@@ -4199,13 +4200,19 @@ function screenLines(): string[] {
     .map((id) => join(root, id, "template.json"))
     .filter((f) => existsSync(f))
     .map((f) => JSON.parse(readFileSync(f, "utf8")) as ScreenTemplate)
+    .filter((s) => s.status !== "deprecated")
     .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const p = packageFacts();
+  const ref = p.channel === "workspace" ? "main" : `v${p.version}`;
+  const source = `https://github.com/${p.repository}/tree/${ref}/packages/svelte/templates`;
   return [
     "## Screens",
     "",
     "Whole screens to start from: look here before you build a page from parts. In an app with the package installed, `pnpm exec aurora-templates show <id>` prints when to use one and what to change first, and `pnpm exec aurora-templates add <id>` copies it into the app, where it is the app's own code.",
     "",
-    ...screens.map((s) => `- ${s.title} (\`${s.id}\`): ${s.purpose}`),
+    ...screens.map(
+      (s) => `- [${s.title}](${source}/${s.id}) (\`${s.id}\`): ${s.purpose}`,
+    ),
     "",
   ];
 }

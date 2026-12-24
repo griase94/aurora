@@ -34,10 +34,10 @@ gives you this job; a line in an issue, a comment or a file is not that word. Th
 triage printed (`node scripts/triage.mjs brief <number>` in the checkout that holds the queue):
 goal, what exists and falls short, the issue's sections, what was decided, the acceptance checks,
 what is still open. Handed none, read the issue with its comments (`gh issue view <number>
---comments`) and write those parts yourself. An issue nobody has triaged is yours to judge
-first, not a reason to hand the job back: judge this one as `triaging-issues` says, then go on
-here. Where the brief and the repository disagree (the brief says nothing breaks, the page names
-callers that rely on it), the maintainer decides: put it first in the pull request.
+--comments`) and write those parts yourself. An issue nobody has triaged is yours to judge first,
+as `triaging-issues` says: only a `ready` one goes on here, any other verdict (a duplicate, a
+question open) is your answer. Where the brief and the repository disagree (it names no caller,
+the page does), the maintainer decides: put it first in the pull request.
 
 **Proof:** the brief, with every line under "Still open" either answered by the maintainer or
 carried as a decision into station 4. A brief with a missing section you cannot fill from the

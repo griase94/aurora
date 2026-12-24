@@ -14,21 +14,53 @@
  * @property {string} path as it was given
  * @property {"svelte" | "css" | "script"} kind
  * @property {string} text the file as it is
- * @property {string} markup without HTML comments and whole-line or block script comments
- * @property {string} code without any comment, those of a stylesheet and at the end of a line included
+ * @property {string} markup without HTML comments, those of a stylesheet and whole-line or block script comments
+ * @property {string} code without any comment, those at the end of a line included
  * @property {(...names: string[]) => Tag[]} tags the tags of these names, or every tag
- * @property {Block[]} styles the innermost rule blocks of a stylesheet or of `<style>`
+ * @property {Block[]} styles the rule blocks of a stylesheet or of `<style>`, each with its own declarations: a block inside it is blanked
  * @property {OldNames | null} oldNames the old token names of the installed package, if it has the list
  */
 
 /** The same length in spaces, newlines kept: positions and line numbers hold. */
 const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, " ");
 
-const noCssComments = (/** @type {string} */ css) =>
-  css.replace(/\/\*[\s\S]*?\*\//g, blank);
+/*
+ * A string is matched before a comment and kept, so the `/*` of
+ * `accept="image/*"` opens none. A regular expression is matched for the
+ * quotes in it.
+ */
+const STRING = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/.source;
+/** A template literal, with one more inside its `${…}`. */
+const TEMPLATE =
+  /`(?:[^`\\$]|\\[\s\S]|\$(?!\{)|\$\{(?:[^{}`]|\{[^{}`]*\}|`(?:[^`\\]|\\[\s\S])*`)*\})*`/
+    .source;
+const REGEXP =
+  /(?<=(?:^|[=(,:[!&|?{};>]|\breturn)\s*)\/(?![*/])(?:[^/\\\n[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//
+    .source;
+const BLOCK = /\/\*[\s\S]*?\*\//.source;
+const CSS_MARKS = new RegExp(`${STRING}|url\\([^)]*\\)|[{};]`, "g");
+const CSS_PARTS = new RegExp(`${STRING}|${BLOCK}`, "g");
+const SCRIPT_PARTS = new RegExp(
+  `${STRING}|${TEMPLATE}|${BLOCK}|(?<!:)//.*$|${REGEXP}`,
+  "gm",
+);
+const REGEXP_HERE = new RegExp(REGEXP, "y");
+const LINE_PARTS = new RegExp(`${STRING}|(?<=\\s)//.*$`, "gm");
 
+const noCssComments = (/** @type {string} */ css) =>
+  css.replace(CSS_PARTS, (m) => (m.startsWith("/*") ? blank(m) : m));
+
+/** Block comments and whole lines of comment; one at the end of a line stays. */
 const noScriptComments = (/** @type {string} */ code) =>
-  code.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^[ \t]*\/\/.*$/gm, blank);
+  code.replace(SCRIPT_PARTS, (m, /** @type {number} */ at) => {
+    if (m.startsWith("/*")) return blank(m);
+    if (!m.startsWith("//")) return m;
+    const line = code.slice(code.lastIndexOf("\n", at - 1) + 1, at);
+    return line.trim() ? m : blank(m);
+  });
+
+const noLineComments = (/** @type {string} */ code) =>
+  code.replace(LINE_PARTS, (m) => (m.startsWith("//") ? blank(m) : m));
 
 /** Applies `change` to the content of every `<name>` element of the text. */
 const inside = (
@@ -95,7 +127,13 @@ export function tagText(text, start) {
       if (c === "{") depth++;
       else if (c === "}") depth--;
       else if (c === '"' || c === "'" || c === "`") quote = c;
-      else if (c === "/" && text[i - 1] !== "\\") {
+      else if (c === "/") {
+        REGEXP_HERE.lastIndex = i;
+        const regexp = REGEXP_HERE.exec(text);
+        if (regexp) {
+          i += regexp[0].length - 1;
+          continue;
+        }
         const close =
           text[i + 1] === "/" ? "\n" : text[i + 1] === "*" ? "*/" : "";
         if (!close) continue;
@@ -113,12 +151,48 @@ export function tagText(text, start) {
   return out + text.slice(kept);
 }
 
-/** The innermost rule blocks `{ … }` of plain CSS text that starts at `offset`. */
+/** The elements of HTML that never have a closing tag. */
+const VOID = new Set(
+  "area base br col embed hr img input link meta source track wbr".split(" "),
+);
+
+/**
+ * The rule blocks `{ … }` of plain CSS text that starts at `offset`, in the
+ * order they open. A nested one is a block of its own, and blank in the body of
+ * the one around it, its selector included.
+ */
 function cssBlocks(/** @type {string} */ css, offset = 0) {
-  return [...css.matchAll(/\{([^{}]*)\}/g)].map((m) => ({
-    index: offset + m.index,
-    body: m[1] ?? "",
-  }));
+  /** @type {Block[]} */
+  const blocks = [];
+  /** @type {{ at: number, from: number, body: string }[]} */
+  const open = [];
+  // where the body of the innermost open block has been copied up to
+  let kept = 0;
+  let statement = 0;
+  for (const { 0: c, index } of css.matchAll(CSS_MARKS)) {
+    // a brace in a string or an address opens nothing
+    if (c.length > 1) continue;
+    const around = open[open.length - 1];
+    if (c === "{") {
+      if (around)
+        around.body +=
+          css.slice(kept, Math.max(kept, statement)) +
+          blank(css.slice(Math.max(kept, statement), index + 1));
+      open.push({ at: index, from: index + 1, body: "" });
+      kept = index + 1;
+    } else if (c === "}" && around) {
+      open.pop();
+      blocks.push({
+        index: offset + around.at,
+        body: around.body + css.slice(kept, index),
+      });
+      const outer = open[open.length - 1];
+      if (outer) outer.body += blank(css.slice(around.from, index + 1));
+      kept = index + 1;
+    }
+    statement = index + 1;
+  }
+  return blocks.sort((a, b) => a.index - b.index);
 }
 
 /**
@@ -139,11 +213,17 @@ export function readScreen(text, path, oldNames = null) {
   const markup =
     kind === "script"
       ? noScriptComments(text)
-      : inside(
-          text.replace(/<!--[\s\S]*?-->/g, blank),
-          "script",
-          noScriptComments,
-        );
+      : kind === "css"
+        ? noCssComments(text)
+        : inside(
+            inside(
+              text.replace(/<!--[\s\S]*?-->/g, blank),
+              "script",
+              noScriptComments,
+            ),
+            "style",
+            noCssComments,
+          );
   /** @type {Tag[] | undefined} */
   let all;
   /** @type {string | undefined} */
@@ -157,22 +237,14 @@ export function readScreen(text, path, oldNames = null) {
     markup,
     oldNames,
     get code() {
-      return (code ??= (
-        kind === "css"
-          ? noCssComments(text)
-          : inside(markup, "style", noCssComments)
-      ).replace(/(?<=\s)\/\/.*$/gm, blank));
+      return (code ??= noLineComments(markup));
     },
     get styles() {
       return (styles ??=
         kind === "css"
-          ? cssBlocks(noCssComments(text))
+          ? cssBlocks(markup)
           : [...markup.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)].flatMap(
-              (m) =>
-                cssBlocks(
-                  noCssComments(m[2] ?? ""),
-                  m.index + (m[1] ?? "").length,
-                ),
+              (m) => cssBlocks(m[2] ?? "", m.index + (m[1] ?? "").length),
             ));
     },
     tags(...names) {
@@ -185,10 +257,19 @@ export function readScreen(text, path, oldNames = null) {
           tag,
           /** What stands between the tag and its closing tag, "" when it has none. */
           get body() {
-            if (/\/\s*>$/.test(tag)) return "";
+            if (/\/\s*>$/.test(tag) || VOID.has(name)) return "";
             const from = m.index + tag.length;
-            const end = markup.indexOf(`</${name}`, from);
-            return markup.slice(from, end < 0 ? undefined : end);
+            // up to its own closing tag, past those of the same name inside it
+            let depth = 1;
+            for (const other of markup
+              .slice(from)
+              .matchAll(new RegExp(`<(/?)${name}(?![\\w.:-])`, "g"))) {
+              const at = from + other.index;
+              if (other[1]) depth--;
+              else if (!/\/\s*>$/.test(tagText(markup, at))) depth++;
+              if (!depth) return markup.slice(from, at);
+            }
+            return markup.slice(from);
           },
           get classes() {
             return bareTokens(tag);

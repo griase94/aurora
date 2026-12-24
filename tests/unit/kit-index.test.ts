@@ -208,7 +208,13 @@ describe("kit index", () => {
     for (const text of [site, packagedIndex(llmsTxt(components))]) {
       const screens = /^## Screens\n([\s\S]*?)(?=^## )/m.exec(text)?.[1] ?? "";
       expect(screens).toContain("aurora-templates add <id>");
-      for (const id of ids) expect(screens, id).toContain(`(\`${id}\`): `);
+      for (const id of ids)
+        expect(screens, id).toMatch(
+          new RegExp(
+            `^- \\[[^\\]]+\\]\\(https://\\S+/templates/${id}\\) \\(\`${id}\`\\): \\S`,
+            "m",
+          ),
+        );
     }
   });
 

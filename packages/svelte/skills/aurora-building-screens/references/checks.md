@@ -6,7 +6,8 @@ prints one line per finding: `path:line: <level> <id>: <what it found>. Do: <wha
 
 - `error` is always wrong. One of them makes the run exit 1.
 - `review` never fails the run, but each one needs an answer in the code: a change, or a waiver.
-- Exit 2: a wrong call, a missing path, or a rule that does not work (it is named in the last line).
+- Exit 2: a wrong call, a missing path, or a rule that does not work (the last lines name it; the
+  other rules have reported).
 
 `check-screen --json <paths…>` gives a script the same: one object with `findings` (`path`, `line`, `level`,
 `id`, `message`), `scanned`, `leftOut` (rules that do not work) and `oldTokens`. The exit codes stay.
@@ -23,7 +24,9 @@ the reviewer.
 
 When a review finds the same mistake a second time and a script can see it, write the script instead
 of a third comment. One file per rule in `.aurora/screen-rules/` at the app's root, committed with
-the app; `check-screen` runs it beside Aurora's rules from then on. The file's name is the id:
+the app; `check-screen` runs it beside Aurora's rules from then on. It takes the nearest such folder
+above each file it reads, no further up than the repository, and it runs what is in there: review a
+rule file as you review code. The file's name is the id:
 
 ```js
 // .aurora/screen-rules/plain-table.mjs
@@ -48,11 +51,14 @@ own words. It reads:
 | `file.…`         | What it is                                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tags("A", "B")` | the tags of these names, or every tag: `index`, `name`, `tag` (its whole text), `classes` (without variants such as `hover:`), `body` (up to its closing tag) |
-| `styles`         | the rule blocks of a stylesheet or of `<style>`: `index`, `body`                                                                                              |
-| `code`           | the text without any comment, for a search of your own                                                                                                        |
-| `text`, `path`   | the file as it is                                                                                                                                             |
+| `styles`         | the rule blocks of a stylesheet or of `<style>`: `index`, `body` (its own declarations; a nested rule is a block of its own)                                  |
+| `code`           | the text without any comment, for a search of your own; `markup` still has those at the end of a line                                                         |
+| `text`, `path`   | the file as it is; `kind` says which of the three it is                                                                                                       |
 
-Positions are the same in all of them. Lines, waivers and the order of findings are the runner's work.
+Positions are the same in all of them. Lines, waivers and the order of findings are the runner's work;
+a rule that needs them itself gets `waived(index)` and `lineOf(index)` in the second argument of
+`check`. `files: "css"` reads stylesheets only: for a `<style>` in a component take `"any"` and
+`file.styles`.
 Aurora's own rules are in `scripts/rules/` of this skill and import nothing: copy the nearest one as
 a start.
 

@@ -51,8 +51,69 @@ export function inRange(tags, from, to) {
     .map((x) => x.t);
 }
 
-/** A sentence that says a change is breaking, not one about words that break. */
-const BREAKING = /(?:^|[.;:]\s+|\b(?:is|are)\s+)(?:[-*>\s]*)breaking\b/i;
+/** What says "break" and breaks no app: a denial, and how text wraps. */
+const HARMLESS = [
+  /\bnothing(?:\s+(?!(?:but|and|except)\b)[\w-]+){0,5}\s+break(?:s|ing)?\b/gi,
+  /\b(?:no|non|not|never|without|instead of)(?:\s+(?!(?:longer|only|just|merely)\b)[\w-]+)?[\s-]+break(?:s|ing)?\b/gi,
+  /\b(?:line|page|word|column)[\s-]break(?:s|ing)?\b/gi,
+  /\b(?:lines?|words?|names?|labels?|texts?|titles?|headings?|numbers?|amounts?|address(?:es)?)\s+break(?:s|ing)?\s+(?:between|after|before|at|inside|onto|only|anywhere)\b/gi,
+];
+
+/**
+ * From the first sentence of a line that says something breaks, or "". Any
+ * wording counts but the harmless ones: a line too many costs a glance, a
+ * missing one an upgrade.
+ */
+function breaking(/** @type {string} */ line) {
+  const sentences = line.split(/(?<=[.!?])\s+/);
+  const at = sentences.findIndex((s) =>
+    /\bbreak(?:s|ing)?\b/i.test(
+      HARMLESS.reduce(
+        (t, h) => t.replace(h, " "),
+        s.replace(/`[^`]*`|_/g, " "),
+      ),
+    ),
+  );
+  return at < 0
+    ? ""
+    : sentences
+        .slice(at)
+        .join(" ")
+        .replace(/^[-*+>#\s]*\s/, "")
+        .replace(/\.$/, "");
+}
+
+/** The heading of a pull request's entry, which ends with its number. */
+const ENTRY = /^###\s.*\(#\d+\)$/;
+
+/**
+ * The lines of closed code blocks. A block that is still open where the next
+ * entry starts is a slip in one Changelog and hides nothing.
+ */
+function inCode(/** @type {string[]} */ lines) {
+  /** @type {Set<number>} */
+  const code = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^(?:(?:[-*+>]|\d+[.)])\s+)*(`{3,}(?!.*`)|~{3,})/.exec(
+      lines[i] ?? "",
+    )?.[1];
+    if (!open) continue;
+    const next = lines.findIndex(
+      (l, j) =>
+        j > i && (ENTRY.test(l) || l === "## Upgrade notes" || closes(l, open)),
+    );
+    if (next < 0 || !closes(lines[next] ?? "", open)) continue;
+    for (; i < next; i++) code.add(i);
+    code.add(next);
+  }
+  return code;
+}
+
+/** Whether a line is nothing but the end of the block that `open` started. */
+const closes = (/** @type {string} */ line, /** @type {string} */ open) =>
+  /^(?:`{3,}|~{3,})$/.test(line) &&
+  line[0] === open[0] &&
+  line.length >= open.length;
 
 /**
  * The part of a release body an upgrade reads, and what it has to act on: one
@@ -75,16 +136,14 @@ export function summarise(body) {
   let entry = { number: "", title: "", says: [] };
   let inEntry = false;
   let inNotes = false;
-  let fence = "";
   const open = () => {
     if (!list.includes(entry)) list.push(entry);
     return entry.says;
   };
-  for (const line of changes.split("\n")) {
-    const l = line.trim();
-    const mark = /^(`{3,}|~{3,})/.exec(l)?.[1] ?? "";
-    if (mark && (!fence || l === mark)) fence = fence ? "" : mark;
-    if (fence) continue;
+  const lines = changes.split("\n").map((l) => l.trim());
+  const code = inCode(lines);
+  for (const [i, l] of lines.entries()) {
+    if (code.has(i)) continue;
     if (/^##\s/.test(l)) {
       inNotes = /^##\s+Upgrade notes$/.test(l);
       inEntry = false;
@@ -111,15 +170,8 @@ export function summarise(body) {
         open().push(`${name}: ${value.replace(/\.$/, "")}`);
       continue;
     }
-    const at = BREAKING.exec(l)?.index;
-    // from the start of that sentence
-    if (at !== undefined)
-      open().push(
-        l
-          .slice(l.lastIndexOf(". ", at) + 1)
-          .replace(/^[-*>\s]*\s/, "")
-          .replace(/\.$/, ""),
-      );
+    const said = breaking(l);
+    if (said) open().push(said);
   }
   const act = list.map((e) =>
     typeof e === "string"
@@ -129,15 +181,26 @@ export function summarise(body) {
   return { changes, act };
 }
 
-/** The repository from the app's package.json, if aurora-pin wrote it. */
-function repoFromPackage(cwd = process.cwd()) {
-  const p = join(cwd, "package.json");
-  if (!existsSync(p)) return null;
-  const m = /github\.com\/([^/"]+)\/([^/"]+)\/releases\/download\//.exec(
-    readFileSync(p, "utf8"),
-  );
+/**
+ * The repository: from the release URL aurora-pin wrote into the app's
+ * package.json, else from the `repository` of the installed package.
+ */
+export function repoFromPackage(cwd = process.cwd()) {
+  const read = (/** @type {string[]} */ ...path) => {
+    const p = join(cwd, ...path, "package.json");
+    return existsSync(p) ? readFileSync(p, "utf8") : "";
+  };
+  const m =
+    /github\.com\/([^/"]+)\/([^/"]+)\/releases\/download\//.exec(read()) ??
+    /"repository":[^}]*?github\.com[/:]([^/"]+)\/([^/"]+?)(?:\.git)?"/.exec(
+      read("node_modules", "@aurora", "svelte"),
+    );
   return m ? `${m[1]}/${m[2]}` : null;
 }
+
+/** Where the changes stand when the releases cannot be read. */
+const WITHOUT =
+  "Without it: references/known-changes.md of the skill aurora-upgrading has the changes that need a look, for every version up to the installed one.";
 
 /** @param {string[]} args */
 const gh = (args) =>
@@ -162,8 +225,8 @@ export function main(argv, cwd = process.cwd()) {
   }
   if (!repo) {
     console.error(
-      "release-notes: no GitHub release URL in package.json to read the repository from " +
-        "(an npm pin has none); pass --repo <owner>/aurora",
+      "release-notes: neither package.json nor the installed package names the repository; " +
+        `pass --repo <owner>/aurora. ${WITHOUT}`,
     );
     return 2;
   }
@@ -186,7 +249,7 @@ export function main(argv, cwd = process.cwd()) {
       .filter(Boolean);
   } catch (e) {
     console.error(
-      `release-notes: gh release list failed: ${/** @type {Error} */ (e).message}`,
+      `release-notes: gh release list failed: ${/** @type {Error} */ (e).message}\n${WITHOUT}`,
     );
     return 2;
   }
@@ -247,4 +310,4 @@ export function main(argv, cwd = process.cwd()) {
 
 const invoked = process.argv[1];
 if (invoked && import.meta.url === pathToFileURL(realpathSync(invoked)).href)
-  process.exit(main(process.argv.slice(2)));
+  process.exitCode = main(process.argv.slice(2));

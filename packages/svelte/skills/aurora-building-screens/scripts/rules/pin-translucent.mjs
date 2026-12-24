@@ -4,8 +4,21 @@ const TRANSLUCENT =
 /** A full-cover layer (a scrim, an overlay) or an inert one is not a pinned region. */
 const NOT_A_REGION = /^(inset-0|pointer-events-none)$/;
 const PINNED = /position\s*:\s*(sticky|fixed)/;
+/** Whether one of these properties is 0 in a style block. */
+const isZero = (/** @type {string} */ body, /** @type {string[]} */ ...names) =>
+  new RegExp(
+    `(?:^|[\\s;])(?:${names.join("|")})\\s*:(?:\\s*0(?:px|rem)?(?![\\w.%]))+\\s*(?:!important\\s*)?(?:;|$)`,
+  ).test(body);
+/** The same in CSS: it covers everything, or takes no press. */
+const covers = (/** @type {string} */ body) =>
+  /(?:^|[\s;])pointer-events\s*:\s*none/.test(body) ||
+  isZero(body, "inset") ||
+  (isZero(body, "top", "inset-block", "inset-block-start") &&
+    isZero(body, "bottom", "inset-block", "inset-block-end") &&
+    isZero(body, "left", "inset-inline", "inset-inline-start") &&
+    isZero(body, "right", "inset-inline", "inset-inline-end"));
 const SEE_THROUGH =
-  /backdrop-filter\s*:\s*(?!none)|background(?:-color)?\s*:[^;]*(?:rgba\([^)]*,\s*0?\.\d+\)|\/\s*(?:0?\.\d+|\d{1,2}%)\s*\)|\btransparent\b)/;
+  /backdrop-filter\s*:(?!\s*(?:none|initial|unset)\b)|background(?:-color)?\s*:[^;]*(?:rgba\([^)]*,\s*0?\.\d+\)|\/\s*(?:0?\.\d+|\d{1,2}%)\s*\)|\btransparent\b)/;
 
 /** @type {import("../screen-rules.mjs").ScreenRule} */
 export default {
@@ -25,6 +38,16 @@ export default {
         path: "a.css",
         text: ".bar { position: fixed; background: rgba(0, 0, 0, 0.5); }",
       },
+      // three sides are a bar, not a cover
+      {
+        path: "a.css",
+        text: ".bar { position: fixed; right: 0; bottom: 0; left: 0; background: transparent; }",
+      },
+      // its own declarations count beside a nested rule
+      {
+        path: "a.css",
+        text: ".bar { position: sticky; background: transparent; &:hover { color: inherit; } }",
+      },
     ],
     good: [
       '<div class="sticky top-0 bg-card">x</div>',
@@ -33,6 +56,23 @@ export default {
       {
         path: "a.css",
         text: ".bar { position: sticky; background: var(--au-surface); }",
+      },
+      {
+        path: "a.css",
+        text: ".bar { position: sticky; .scrim { background: transparent; } top: 0; }",
+      },
+      {
+        path: "a.css",
+        text: ".scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); }",
+      },
+      {
+        path: "a.css",
+        text: ".scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgb(0 0 0 / 0.5); }",
+      },
+      // the blur taken off is the repair, not the fault
+      {
+        path: "a.css",
+        text: ".bar { position: sticky; background: var(--au-surface); backdrop-filter: none; }",
       },
     ],
   },
@@ -46,7 +86,8 @@ export default {
           classes.some((c) => TRANSLUCENT.test(c)),
       );
     const blocks = file.styles.filter(
-      ({ body }) => PINNED.test(body) && SEE_THROUGH.test(body),
+      ({ body }) =>
+        PINNED.test(body) && SEE_THROUGH.test(body) && !covers(body),
     );
     return [...tags, ...blocks].map(({ index }) => ({ index }));
   },

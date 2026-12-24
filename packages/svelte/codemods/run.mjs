@@ -305,7 +305,7 @@ async function main() {
     console.log(
       "dry run: nothing was written; add --write to apply the changes",
     );
-  if (o.check && res.changed.length) process.exit(1);
+  if (o.check && res.changed.length) process.exitCode = 1;
 }
 
 // Compared by real path: an app reaches this file through a symlink (pnpm).
