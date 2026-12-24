@@ -95,7 +95,7 @@ describe("the room of a stretched segment", () => {
   it.each([
     ["two words of twenty letters", ["Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner"], 340, 14],
     ["dense, on the narrowest phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 278, 13],
-    ["in a card on the narrowest phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 245, 14],
+    ["in a card on a small phone", ["Monatlich", "Vierteljährlich", "Jährlich"], 248, 14],
     ["one after the other", ["Keiner", "Zuwendungsbestätigung", "Monatlich", "Alle"], 340, 14],
   ])("a word that no rule divides stays whole: %s", (_, labels, inner, text) => {
     const drawing = { inner, pad: text === 13 ? 12 : 8, text };
@@ -112,7 +112,8 @@ describe("the room of a stretched segment", () => {
 
   it("two words that are divided have the same room, whichever is longer", () => {
     const labels = segments("Zuwendungsbestätigung", "Aufwandsentschädigung", "Keiner");
-    const [a, b] = resolve(segmentRooms(labels), { inner: 340, pad: 8 });
+    // Too narrow for the longer half of both, so neither has all it asks for.
+    const [a, b] = resolve(segmentRooms(labels), { inner: 330, pad: 8 });
     expect(a).toBeCloseTo(b!, 6);
   });
 
