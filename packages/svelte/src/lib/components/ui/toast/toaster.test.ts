@@ -855,6 +855,7 @@ describe("over an open modal", () => {
     ["above its footer where nothing fits beside it", surface(side("end"), 512, 900, 80), atEnd, { width: 800, height: 900 }, { bottom: 80, end: 0 }],
     ["where it is, beside a sheet at the other side", surface(side("start"), 384, 900, 80), atEnd, desktop, null],
     ["where it is, clear of a bottom sheet in the middle", surface(side("bottom"), 640, 300, 80), atEnd, desktop, null],
+    ["where it is, past the far side of a bottom sheet", surface(side("bottom"), 640, 300, 80), { ...atEnd, inset: 2100 }, { width: 3440, height: 1440 }, null],
     ["on a bottom sheet it would touch", surface(side("bottom"), 640, 300, 80), { ...atEnd, end: false }, desktop, { bottom: 300, end: 0 }],
     ["where it is, over a centred dialog", surface({ slot: "dialog-content", presentation: "centered" }, 520, 400, 80), atEnd, desktop, null],
   ] as const)("the stack stands %s", (_, el, place, frame, room) => {
