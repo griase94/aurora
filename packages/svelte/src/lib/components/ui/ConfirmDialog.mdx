@@ -19,13 +19,13 @@ import {
 It names the act on its button and brings the Dialog's focus trap, Esc, focus
 return and phone docking along.
 
-| You want to …                             | Use                                            |
-| ----------------------------------------- | ---------------------------------------------- |
-| confirm an act that cannot be undone      | `<ConfirmDialog confirmLabel="…">`             |
-| confirm an irreversible bulk act or DSGVO | `requireTyped="<phrase>"`                      |
-| confirm a good, final act („bezahlt“)     | `confirmVariant="success"`                     |
-| offer the safe way on, risk as a link     | `confirmVariant="primary"`                     |
-| show the facts the act touches            | `content` with a FactsTable, `wide` if a table |
+| You want to …                               | Use                                            |
+| ------------------------------------------- | ---------------------------------------------- |
+| confirm an act that cannot be undone        | `<ConfirmDialog confirmLabel="…">`             |
+| confirm an irreversible bulk act or erasure | `requireTyped="<phrase>"`                      |
+| confirm a good, final act („bezahlt“)       | `confirmVariant="success"`                     |
+| offer the safe way on, risk as a link       | `confirmVariant="primary"`                     |
+| show the facts the act touches              | `content` with a FactsTable, `wide` if a table |
 
 <Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
 
@@ -35,7 +35,7 @@ return and phone docking along.
 
 - Name the act and its object in `confirmLabel`: „Mitglied löschen“, never „OK“ or „Bestätigen“.
 - Write `consequence` as what is different afterwards, in present tense.
-- Use `requireTyped` only for irreversible bulk acts and DSGVO.
+- Use `requireTyped` only for irreversible bulk acts and for erasing a person's data.
 - Prefer undo over confirm whenever the act can be reversed (Patterns/Confirm).
 
 ```svelte
@@ -50,7 +50,7 @@ return and phone docking along.
 
 **Yes**
 
-- Before an irreversible act, one that cannot be undone: stornieren, endgültig löschen, pseudonymisieren, festschreiben.
+- Before an irreversible act, one that cannot be undone: cancel an invoice, delete for good, anonymise a person, close a year.
 
 **No**
 
@@ -58,7 +58,7 @@ return and phone docking along.
 
 **Instead**
 
-- An act that can be taken back → undoToast with „Rückgängig“.
+- An act that can be taken back → undoToast with “Undo”.
 - A small act inside one row → InlineConfirm.
 
 **Ask first**
@@ -158,7 +158,9 @@ field in it, the one of `requireTyped` or one of your own in `content`, the
 focus is on the field instead: filling it in is the next step. With
 `requireTyped` nothing can be confirmed before the word matches; Tab reaches the
 gated act too, which then says what unlocks it. Esc cancels and returns focus to
-the trigger. On a phone the act sits last, nearest the thumb.
+the trigger. On a phone the act sits last, nearest the thumb; a double tap on the
+button that opened the dialog does not answer it, even where the act lands under
+the finger.
 
 The dialog opens with focus on the way back, so a second Enter never confirms;
 with `requireTyped` it opens in the field. Leave it there: neither needs a focus
