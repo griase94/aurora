@@ -5,6 +5,7 @@
 - A `Popover` shown as a sheet has the button labels of a Dialog's footer. The description of a
   `BottomSheet` is the one of a Sheet. The groups in a `Sheet.Body` stand 16px apart, as in a
   Dialog.
+- A `Popover` with a title stands 4px off its button, as one without and as a menu.
 - A `FormFooter` without `secondary` puts its submit at the end edge inside a Dialog, Sheet or
   Popover, from 640px, and the reason at the start.
 - A `Sheet.Body` or `Dialog.Body` without a footer under it fades over its last 64px while more
@@ -93,6 +94,17 @@
         "why": "The second rim came from the border that forced colours needed; an outline does that now."
       },
       "story": "components-overlays-popover--states",
+      "design": ["overlays"]
+    },
+    {
+      "components": ["popover"],
+      "look": "changed",
+      "was": "A popover with a title stood 8px off its button, and one without a title 4px.",
+      "now": "Both stand 4px off, as a DropdownMenu does.",
+      "keep": {
+        "manual": "Set sideOffset={8} on a Popover.Content that has a Popover.Title."
+      },
+      "story": "components-overlays-popover--playground",
       "design": ["overlays"]
     },
     {

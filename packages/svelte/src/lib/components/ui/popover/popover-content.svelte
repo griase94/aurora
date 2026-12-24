@@ -44,7 +44,7 @@ closes it and moves on.
 		presentation = "auto",
 		side = "bottom",
 		align = "start",
-		sideOffset,
+		sideOffset = 4,
 		size = "md",
 		matchTriggerWidth = false,
 		anchor = null,
@@ -477,7 +477,7 @@ closes it and moves on.
 			{role}
 			side={physicalSide}
 			{align}
-			sideOffset={sideOffset ?? (parts.title > 0 ? 8 : 4)}
+			{sideOffset}
 			{alignOffset}
 			{arrowPadding}
 			{avoidCollisions}

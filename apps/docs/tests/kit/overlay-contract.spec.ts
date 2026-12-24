@@ -219,6 +219,25 @@ for (const theme of ["Light", "Dark"] as const)
     expect(behind).toBeLessThan(rest);
   });
 
+test("a popover with a title stands 4px off its button, as one without", async ({
+  page,
+}) => {
+  await open(page, "components-overlays-popover--playground", 1440);
+  const trigger = page.getByRole("button", { name: "Hourly rate" });
+  await trigger.click();
+  const panel = page.locator('[data-slot="popover-content"]');
+  await expect(panel).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [t, p] = [
+        (await trigger.boundingBox())!,
+        (await panel.boundingBox())!,
+      ];
+      return Math.round(p.y - (t.y + t.height));
+    })
+    .toBe(4);
+});
+
 const TOAST_OVER_MODAL = "components-feedback-toast--over-modal";
 const TOAST_ACTION = "components-feedback-toast--with-action";
 const TOAST_INSET = "components-feedback-toast--inset";
