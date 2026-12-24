@@ -80,7 +80,7 @@ describe("a target that names nothing behind a :has()", () => {
   });
 });
 
-describe("a target behind a :has() with a name that most elements share", () => {
+describe("a target behind a :has() without a name of its own", () => {
   const shared = (selector: string) => sharedHasTargets(`${selector}{top:0}`);
 
   it.each([
@@ -91,6 +91,16 @@ describe("a target behind a :has() with a name that most elements share", () => 
     ":is(.page>.column,.shell:has(.x)>:where([data-slot=bar],[data-slot=main]))",
     ".row:has(.x)>[data-slot=body]::before",
     ".row:has(.x) :is(.title,span)",
+    // Chromium goes by the first attribute, and by the compound before its lists.
+    ".row:has(.x) [data-slot=title][data-own]",
+    ".row:has(.x) b[data-slot=title][data-own]",
+    ".row:has(.x) [data-slot=title]:where(.own,.name)",
+    // Behind a sibling: in a list the siblings are the list.
+    ".row:has(.x)+*",
+    ".row:has(.x)~*",
+    ".row:has(.x)+:first-child",
+    ".row:has(.x)+[data-slot=title]",
+    ".row:has(.x)+.row [data-slot=title]",
     ".row:has(.x)>.title+span",
   ])("is reported: %s", (selector) => {
     expect(shared(selector)).toEqual([selector]);
@@ -103,7 +113,14 @@ describe("a target behind a :has() with a name that most elements share", () => 
     ".row:has(.x) :is(.title,.body)",
     ".row:has(.x) [data-slot=title].title",
     ".row:has(.x)",
-    ".row:has(.x)+[data-slot=title]",
+    ".row:has(.x) [data-own][data-slot=title]",
+    ".row:has(.x) b[data-own]",
+    ".row:has(.x) :is([data-slot=title]).own",
+    ".row:has(.x) #title",
+    ".row:has(.x)+.row",
+    ".row:has(.x)+.row .title",
+    "[data-slot=row]:has(.x)",
+    "[data-slot=row]:not(:has(.x))",
     ".row [data-slot=title]",
     // That one fails already, in the list above.
     ".row:has(.x)>*",

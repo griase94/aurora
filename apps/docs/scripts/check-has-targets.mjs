@@ -11,19 +11,25 @@
 // page of every app that loads the CSS.
 //
 // The way out: name the target by a class or an attribute only it has
-// (`> :where([data-bar], [data-main])` adds no weight), or ask without `:has()`: by a part that is on the path anyway
-// (row-phone.css) or by an attribute the component writes. Tailwind's `group-has-*`
-// is always such a rule. A `:has()` on the target itself is none, and neither is one
-// with a `+` or a `~` right behind it: that restyles siblings only.
+// (`> :where([data-bar], [data-main])` adds no weight), or ask without `:has()`: by a
+// part that is on the path anyway (row-phone.css) or by an attribute the component
+// writes. Tailwind's `group-has-*` is always such a rule. A `:has()` on the target
+// itself is none, and neither is one with a `+` or a `~` right behind it: that
+// restyles siblings only.
 //
-// A second list is a report and fails nothing yet: targets behind a `:has()` that
-// have only a tag or a `[data-slot=…]` for a name. Most elements share those, so in a
-// long list such a rule can restyle every row when a few change (on a list of 200
-// rows where five change: 6,311 elements a time, 370 without these rules). A name
-// that every row's parts share costs the same, and this check cannot see that.
+// A second list is a report and fails nothing yet: rules that can restyle a whole
+// long list when a few of its rows change (on a list of 200 rows where five change:
+// 6,311 elements a time, 370 without these rules). Two kinds:
+// - Behind a `:has()` the target has only a tag or a `[data-slot=…]` for a name, and
+//   most elements have those. A class or an id helps, wherever it stands in the
+//   target; another attribute only in front of the `[data-slot]`, because Chromium
+//   goes by the first one; an `:is(.name)` beside the `[data-slot]` does not.
+// - The same, or no name at all, behind a `+` or a `~`: in a list the siblings are
+//   the list.
+// A class that every row's parts share costs the same; this check cannot see that.
 //
-// The shapes of the first list in tests/unit/kit-has-targets.test.ts were measured in Chromium, each
-// on a page of 2,000 elements.
+// The shapes in tests/unit/kit-has-targets.test.ts were measured in Chromium, those of
+// the first list on a page of 2,000 elements, most of the second on one of 6,200.
 //
 // Reads every .css file of the build and exits 1 with one line per selector. Not
 // judged: the prelude of an `@scope`.
@@ -86,29 +92,32 @@ function functions(compound) {
 
 const HAS = ":has(";
 
-/** What names a target: a class, an id, an attribute or a tag; pseudo-classes and `*` do not. */
-const anyName = (rest) =>
+/** Whether a compound has any name: a class, an id, an attribute, a tag. */
+const hasName = (rest) =>
   rest.replace(/::?[a-z-]+/g, "").replace(/[*&]/g, "") !== "";
-/** The same without what most elements share: a tag, `data-slot`. */
-const ownName = (rest) =>
-  /[.#]|\[/.test(
-    rest
-      .replace(/::?[a-z-]+/g, "")
-      .replace(/\[data-slot(?![\w-])[^\]]*\]/g, ""),
-  );
+/**
+ * Whether Chromium finds the target by a name of its own: a class or an id, else
+ * the first attribute. A `[data-slot]` in front hides every attribute after it.
+ */
+const hasOwnName = (rest) =>
+  /[.#]/.test(rest.replace(/\[[^\]]*\]/g, "")) ||
+  (/\[([\w-]+)/.exec(rest)?.[1] ?? "data-slot") !== "data-slot";
 
 /**
- * Whether `selector` makes the set wide: its target has no name by `named`.
- * `asked` when a `:has()` stands before it.
+ * Whether `selector` makes the set wide. `strict`, for the report: a shared name is
+ * none, and a `+` or a `~` behind the question is no way out. `asked` when a
+ * `:has()` stands before `selector`.
  */
-function isWide(selector, named, asked = false) {
+function isWide(selector, strict, asked = false) {
   const parts = split(selector, " >+~");
   const target = parts.pop()?.[0] ?? "";
   const { found, rest } = functions(target);
   // Right after the question a `+` or a `~` keeps the restyle to the siblings.
   const behind =
     asked ||
-    parts.some(([part, next]) => part.includes(HAS) && !"+~".includes(next));
+    parts.some(
+      ([part, next]) => part.includes(HAS) && (strict || !"+~".includes(next)),
+    );
   const branches = (...names) =>
     found
       .filter(([name]) => names.includes(name))
@@ -119,13 +128,14 @@ function isWide(selector, named, asked = false) {
   if (
     [...lists, ...branches("not")]
       .flat()
-      .some((branch) => branch.includes(HAS) && isWide(branch, named))
+      .some((branch) => branch.includes(HAS) && isWide(branch, strict))
   )
     return true;
-  if (!behind || named(rest)) return false;
+  if (!behind) return false;
+  if (hasName(rest)) return strict && !hasOwnName(rest);
   // `:is(a, b)` names its target when every branch does.
   return !lists.some((list) =>
-    list.every((branch) => !isWide(branch, named, true)),
+    list.every((branch) => !isWide(branch, strict, true)),
   );
 }
 
@@ -168,13 +178,13 @@ function askingSelectors(css) {
 
 /** The selectors of `css` that make a `:has()` restyle every descendant. */
 export function wideHasTargets(css) {
-  return askingSelectors(css).filter((selector) => isWide(selector, anyName));
+  return askingSelectors(css).filter((selector) => isWide(selector, false));
 }
 
-/** Those whose target has only a name that most elements share. */
+/** The selectors that restyle a whole list: no name of their own for the target. */
 export function sharedHasTargets(css) {
   return askingSelectors(css).filter(
-    (selector) => isWide(selector, ownName) && !isWide(selector, anyName),
+    (selector) => isWide(selector, true) && !isWide(selector, false),
   );
 }
 
@@ -211,7 +221,7 @@ function main() {
     .filter(([, selectors]) => selectors.length);
   if (shared.length)
     console.log(
-      "\n! :has(): a report, no failure. Only a tag or a [data-slot] names the target of the selectors below, and most elements have those: in a long list such a rule can restyle every row when a few change. In a new rule, name the target by a class or an attribute only it has:",
+      "\n! :has(): a report, no failure. In a long list each selector below can restyle every row when a few change: its target has no name of its own, only a tag, a [data-slot] or a place behind a sibling. In a new rule, name the target by a class, or by an attribute of its own in front of the [data-slot]:",
     );
   for (const [file, selectors] of shared) {
     console.log(`  ${relative(root, file)}: ${selectors.length}`);
