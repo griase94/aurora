@@ -65,11 +65,11 @@ values plus a custom one, settable per app and per use; every name is English (R
 
 ## 4. Decisions the maintainer has not taken
 
-The issue's **Decisions for the maintainer** list options; the brief says which were picked.
-For each one still open, build the candidates so they can be seen side by side: as values of a
-real prop when every option is a legitimate setting, otherwise as a `@studio` knob whose names
-come from the unstable `studio-looks` entry (R-LOOKS-1). An option's key is its value in the code,
-so it is English; its label is in the maintainer's language. Ship the recommended option as the default.
+The issue's **Decisions for the maintainer** list options; the brief says which were picked. For
+each one still open, build the candidates side by side: as values of a real prop when every option
+is a legitimate setting, otherwise as a `@studio` knob whose names come from the unstable
+`studio-looks` entry (R-LOOKS-1). Names and labels are English here; the report says which is which
+of the maintainer's words. Ship the recommended one as the default, and only what one sentence defends.
 
 **Proof:** one story that shows the candidates next to each other, named in the pull request
 under **Not checked by CI** with the recommended one and the sentence for each.

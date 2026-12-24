@@ -6,25 +6,29 @@
  * list passes, so a green run proves nothing about a new name, and a reviewer
  * still reads it. A word that got through goes on the list with its fix.
  *
- * It reads what ships (components, engines, styles, the token sources) and the
- * stories' names and ids, and looks into a name: `amountGross`, `--edge-zart`.
- * Whole German strings in the components are the work of
+ * It reads what ships (components, engines, styles, the token and brand
+ * sources), the paths of those files and each story's title, name and export
+ * name, and looks into a name: `amountGross`, `--edge-zart`. Whole German strings
+ * in the components are the work of
  * packages/svelte/src/lib/locales/no-german-in-core.test.ts. Comments, message
- * packs, tests and the copy inside a specimen are left out: another language may
- * stand there.
+ * packs, tests, and a story's sample data and copy are not read. Blind spot: a
+ * comment sign inside a string hides the rest of it.
  *
  * Public values that were German before the rule are not on the list: the kinds
- * of money and the first two day picks (issue 257), the pictures' poses (90),
- * two list parameters (161). The change that removes one adds its word here.
+ * of money and the first two day picks (issue 257), the other poses of the empty
+ * state's picture (90), two list parameters (161). The change that removes one
+ * adds its word here.
  */
 import { globSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
+import { parse } from "svelte/compiler";
 import { describe, expect, it } from "vitest";
 
 const REPO = resolve(__dirname, "..", "..");
 
 const WORDS = new Set([
   "abbrechen", // cancel
+  "alle", // all
   "anzeigen", // show
   "auslage", // expense
   "beides", // both
@@ -45,10 +49,11 @@ const WORDS = new Set([
   "zart", // soft
 ]);
 
-/** Everything that ships, and the token sources the stylesheets are written from. */
+/** Everything that ships, and the sources the token stylesheets are written from. */
 const SOURCES = [
   "packages/svelte/src/lib/**/*.{svelte,ts,css}",
-  "packages/tokens/src/lib/tokens/*.ts",
+  "packages/tokens/src/lib/{tokens,brand}/*.ts",
+  "packages/tokens/src/lib/brands/*.css",
 ];
 /** Tests, stories and demos hold copy; a message pack is the place for another language. */
 const NOT_A_SOURCE =
@@ -71,23 +76,27 @@ const ALLOWED: Record<string, string> = {
 };
 
 /**
- * Names from before the rule. Each entry leaves with the change that renames
- * it; the list only shrinks. A story's `exportName` is its address in links and
- * specs: change it together with them.
+ * Names from before the rule, and how often each stands in its file. The change
+ * that renames one lowers the number or takes the line out; nothing is added. A
+ * story's `exportName` is its address in links and specs: change them together.
  */
-const PENDING = new Set(
-  [
-    "_shared/illustration.ts: beleg", // a pose, issue 90
-    "date-field/SmartDateField.stories.svelte: beleg",
-    "drill-link/DrillLink.stories.svelte: nacht",
-    "email-field/EmailField.stories.svelte: auslage",
-    "hero-field/AmountField.svelte: betrag",
-    "hero-field/HeroPair.svelte: betrag",
-    "list-query/ListContinuation.stories.svelte: anzeigen",
-    "list-query/ListContinuation.stories.svelte: seiten",
-    "quiet-action/QuietAction.stories.svelte: nacht",
-    "selection-bar/SelectionBar.stories.svelte: nacht",
-  ].map((entry) => `packages/svelte/src/lib/components/ui/${entry}`),
+const PENDING: Record<string, number> = Object.fromEntries(
+  Object.entries({
+    "FilterChips.svelte: alle": 2, // the end of a test id
+    "_shared/illustration.ts: beleg": 1, // a pose, issue 90
+    "date-field/SmartDateField.stories.svelte: beleg": 2,
+    "drill-link/DrillLink.stories.svelte: nacht": 1,
+    "email-field/EmailField.stories.svelte: auslage": 1,
+    "hero-field/AmountField.svelte: betrag": 1,
+    "hero-field/HeroPair.svelte: betrag": 5,
+    "list-query/ListContinuation.stories.svelte: anzeigen": 2,
+    "list-query/ListContinuation.stories.svelte: seiten": 2,
+    "quiet-action/QuietAction.stories.svelte: nacht": 1,
+    "selection-bar/SelectionBar.stories.svelte: nacht": 1,
+  }).map(([entry, times]) => [
+    `packages/svelte/src/lib/components/ui/${entry}`,
+    times,
+  ]),
 );
 
 /** `AmountGross`, `amount-gross`, `AMOUNT_GROSS`: the words a name is made of. */
@@ -108,33 +117,56 @@ function withoutComments(text: string): string {
     .replace(/(^|[\s;{},()])\/\/.*$/gm, "$1");
 }
 
-/** Every listed word in a source: `path:line` and `path: word`. */
-function inSource(file: string, text: string) {
-  return withoutComments(text)
+interface Found {
+  at: string;
+  /** `path: word` */
+  key: string;
+}
+
+const listed = (text: string) => [
+  ...new Set(wordsOf(text).filter((word) => WORDS.has(word))),
+];
+
+/** Every line of a source that holds a listed word, and its path when that does. */
+function inSource(file: string, text: string): Found[] {
+  const lines = withoutComments(text)
     .split("\n")
-    .flatMap((line, i) =>
-      [...new Set(wordsOf(line))]
-        .filter((word) => WORDS.has(word))
-        .map((word) => ({ at: `${file}:${i + 1}`, key: `${file}: ${word}` })),
-    );
+    .map((line, i) => ({ at: `${file}:${i + 1}`, line }));
+  return [{ at: `${file} (the path)`, line: file }, ...lines].flatMap(
+    ({ at, line }) =>
+      listed(line).map((word) => ({ at, key: `${file}: ${word}` })),
+  );
+}
+
+/** The text of an attribute: `name="A"`, `name='A'` or `name={"A"}`. */
+function attributeText(value: unknown): string {
+  const parts = Array.isArray(value) ? value : [value];
+  return parts
+    .map((part: { data?: string; expression?: { value?: unknown } }) =>
+      String(part?.data ?? part?.expression?.value ?? ""),
+    )
+    .join("");
 }
 
 /** Every listed word in a story's title, name or export name; copy is not read. */
-function inStoryNames(file: string, text: string) {
-  const code = withoutComments(text);
+function inStoryNames(file: string, text: string): Found[] {
+  // Parsing is the slow part, and most files hold none of the words.
+  if (!listed(text).length) return [];
   const title = /defineMeta\(\s*\{[\s\S]*?\btitle:\s*(["'`])((?:(?!\1).)+)\1/;
-  const names = [
-    title.exec(code)?.[2] ?? "",
-    ...[...code.matchAll(/<Story\b((?:[^>"]|"[^"]*")*)>/g)].flatMap((story) =>
-      [...story[1]!.matchAll(/\b(?:name|exportName)="([^"]*)"/g)].map(
-        (m) => m[1]!,
-      ),
-    ),
-  ];
+  const names = [title.exec(withoutComments(text))?.[2] ?? ""];
+  for (const node of parse(text, { modern: true }).fragment.nodes)
+    if (node.type === "Component" && node.name === "Story")
+      for (const attribute of node.attributes)
+        if (
+          attribute.type === "Attribute" &&
+          /^(name|exportName)$/.test(attribute.name)
+        )
+          names.push(attributeText(attribute.value));
   return names.flatMap((name) =>
-    wordsOf(name)
-      .filter((word) => WORDS.has(word))
-      .map((word) => ({ at: `${file}, "${name}"`, key: `${file}: ${word}` })),
+    listed(name).map((word) => ({
+      at: `${file}, "${name}"`,
+      key: `${file}: ${word}`,
+    })),
   );
 }
 
@@ -165,19 +197,27 @@ describe("names in English", () => {
       { at: "a.svelte:4", key: "a.svelte: ruhig" },
       { at: "a.svelte:5", key: "a.svelte: betrag" },
     ]);
+    expect(inSource("ui/edge-zart/index.ts", "").map((f) => f.at)).toEqual([
+      "ui/edge-zart/index.ts (the path)",
+    ]);
   });
 
   it("reads a story's title, name and export name, not its copy", () => {
     const text = [
-      'const { Story } = defineMeta({ title: "Components/Dunkel" });',
-      '<Story name="Pages" exportName="Seiten" play={() => check()}>',
+      '<script>const { Story } = defineMeta({ title: "Components/Dunkel" });</script>',
+      '<Story play={() => 2 > 1} name="Pages" exportName="Seiten">',
       "<Button>Abbrechen</Button>",
       '<Input name="betrag" />',
       "</Story>",
-    ].join("\n");
-    expect(inStoryNames("a.stories.svelte", text).map((f) => f.key)).toEqual([
-      "a.stories.svelte: dunkel",
-      "a.stories.svelte: seiten",
+      "<Story name='Nacht' exportName={\"Ruhig\"} />",
+    ];
+    expect(
+      inStoryNames("a.stories.svelte", text.join("\n")).map((f) => f.at),
+    ).toEqual([
+      'a.stories.svelte, "Components/Dunkel"',
+      'a.stories.svelte, "Seiten"',
+      'a.stories.svelte, "Nacht"',
+      'a.stories.svelte, "Ruhig"',
     ]);
   });
 
@@ -188,7 +228,12 @@ describe("names in English", () => {
   });
 
   it("no name holds a word of the list", () => {
-    const bad = found.filter((f) => !(f.key in ALLOWED) && !PENDING.has(f.key));
+    const seen = new Map<string, number>();
+    const bad = found.filter(({ key }) => {
+      const times = (seen.get(key) ?? 0) + 1;
+      seen.set(key, times);
+      return !(key in ALLOWED) && times > (PENDING[key] ?? 0);
+    });
     expect(
       bad.map((f) => `${f.at}: ${f.key.split(": ").pop()}`),
       CONVENTION,
@@ -196,9 +241,14 @@ describe("names in English", () => {
   });
 
   it("every exception is still needed", () => {
-    const keys = new Set(found.map((f) => f.key));
+    const times = (key: string) => found.filter((f) => f.key === key).length;
     expect(
-      [...PENDING, ...Object.keys(ALLOWED)].filter((key) => !keys.has(key)),
+      Object.keys(ALLOWED).filter((key) => !times(key)),
+      "gone: take the line out of ALLOWED",
     ).toEqual([]);
+    expect(
+      Object.fromEntries(Object.keys(PENDING).map((key) => [key, times(key)])),
+      "renamed: lower the number in PENDING, or take the line out at 0",
+    ).toEqual(PENDING);
   });
 });

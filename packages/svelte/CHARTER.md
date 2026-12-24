@@ -2125,8 +2125,8 @@ codemod.
 What a person reads on the screen is no name: it comes from the message packs
 and may be in any language. Data of a language (the words a parser accepts, a
 country's rules) is no name either. When a request, a design or a decision names
-a thing in another language, translate the name and keep that wording for the
-label.
+a thing in another language, translate the name; the wording it came with may
+only be text a person reads, from a message pack or from the caller.
 
 Names older than this rule go with the change that replaces them, the old one
 deprecated beside the new (C-DEPRECATED-1).
@@ -2134,15 +2134,21 @@ deprecated beside the new (C-DEPRECATED-1).
 Do:
 
 ```svelte
-<Panel edge="soft" />
-<Tabs items={[{ value: "large", label: "Große Beträge" }]} />
+<script lang="ts" module>
+	export type PanelEdge = "none" | "soft" | "strong";
+</script>
+
+<Tabs tabs={[{ id: "large", label: "Große Beträge" }]} />
 ```
 
 Don't:
 
 ```svelte
-<Panel edge="zart" />
-<Tabs items={[{ value: "gross", label: "Große Beträge" }]} />
+<script lang="ts" module>
+	export type PanelEdge = "ohne" | "zart" | "kraeftig";
+</script>
+
+<Tabs tabs={[{ id: "gross", label: "Große Beträge" }]} />
 ```
 
 Review reads every added name. `tests/unit/names-in-english.test.ts` knows a
