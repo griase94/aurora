@@ -237,7 +237,7 @@ One light from above. Each level is the same five parts: a top lip, a 1px ring i
 
 **The No Frame In A Frame Rule.** A surface inside a framed surface is a well: a step down in tone, never a second ring, border or card.
 
-**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, in the ground of the page or card it stands on (an app whose page is a gradient names it in `--au-pinned-fill`), with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.
+**The Opaque Chrome Rule.** Nothing is readable under, above or beside something pinned. A pinned bar or a sticky head is opaque, in the ground of the page or card it stands on (an app whose page is a gradient names it in `--au-pinned-fill`), with no hairline, shadow or blur on the edge; content dissolves into it over `--au-pinned-fade` (24px), and only while there is content beneath. Where the app shell shows the page as a sheet, the fade under the top bar is 10px, so that the sheet keeps its edge and corners, and an action bar at the sheet's foot carries on the sheet's own line. Modals, toasts and side rails are not pinned chrome, and a floating card on an opaque ground keeps its ring and shadow.
 
 ## Shapes
 
