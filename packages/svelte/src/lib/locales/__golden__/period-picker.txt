@@ -1,1 +1,26 @@
-placeholder
+Januar 2026Februar 2026März 2026April 2026Mai 2026Juni 2026Juli 2026August 2026September 2026Oktober 2026November 2026Dezember 2026 Februar 2026 Januar 2026Februar 2026März 2026April 2026Mai 2026Juni 2026Juli 2026August 2026September 2026Oktober 2026November 2026Dezember 2026 März 2026 Januar 2026Februar 2026März 2026April 2026Mai 2026Juni 2026Juli 2026August 2026September 2026Oktober 2026November 2026Dezember 2026 März 2026 Januar 2026Februar 2026März 2026April 2026Mai 2026Juni 2026Juli 2026August 2026September 2026Oktober 2026November 2026Dezember 2026 Februar 2026 Januar 2026Februar 2026März 2026April 2026Mai 2026Juni 2026Juli 2026August 2026September 2026Oktober 2026November 2026Dezember 2026 Februar 2026 Q1 2026Q2 2026Q3 2026Q4 2026 Q1 2026
+--
+aria-label=Period
+aria-label=Vorheriger Monat
+aria-label=Februar 2026, closed
+aria-label=Nächster Monat
+aria-label=Period
+aria-label=Vorheriger Monat
+aria-label=März 2026
+aria-label=Nächster Monat
+aria-label=Period of the income
+aria-label=Vorheriger Monat
+aria-label=März 2026
+aria-label=Nächster Monat
+aria-label=Period of the costs
+aria-label=Vorheriger Monat
+aria-label=Februar 2026
+aria-label=Nächster Monat
+aria-label=Period
+aria-label=Vorheriger Monat
+aria-label=Februar 2026, closed
+aria-label=Nächster Monat
+aria-label=Quarter
+aria-label=Vorheriges Quartal
+aria-label=Q1 2026
+aria-label=Nächstes Quartal
