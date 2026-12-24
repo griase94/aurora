@@ -1288,6 +1288,25 @@ test("the pending line lies on the straight part of the sheet's upper edge", asy
   expect(line.x + line.width).toBeCloseTo(main.x + main.width - corner, 0);
 });
 
+test("beside a list without a gutter the selection card keeps 24 px to the page's edges", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.goto(storyUrl("components-page-frames-appshell--selection-dock"), {
+    waitUntil: "load",
+  });
+  await expect(shell(page)).toHaveAttribute("data-measured", "");
+  const gaps = () =>
+    page.locator('[data-slot="selection-dock"]').evaluate((dock) => {
+      const at = dock.getBoundingClientRect();
+      const card = dock
+        .querySelector('[data-slot="selection-bar"]')!
+        .getBoundingClientRect();
+      return [card.left - at.left, at.right - card.right].map(Math.round);
+    });
+  await expect.poll(gaps).toEqual([24, 24]);
+});
+
 test("forced colours: the pending line and the open drawer's edge are drawn", async ({
   page,
 }) => {
