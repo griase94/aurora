@@ -25,12 +25,19 @@
       "design": ["fields"]
     },
     {
-      "components": ["form-footer"],
+      "components": ["FormFooter"],
       "look": "changed",
       "was": "A submit alone in its footer was as wide as its words from 28rem on, with the reason beside it.",
       "now": "It fills the form up to 40rem, with the reason under it.",
       "why": "Every control of a stacked form ends on the same line.",
-      "keep": { "prop": "layout=\"inline\"" },
+      "keep": {
+        "prop": {
+          "component": "FormFooter",
+          "name": "layout",
+          "value": "inline",
+          "unless": ["secondary", "layout"]
+        }
+      },
       "design": ["forms"]
     },
     {
@@ -38,16 +45,22 @@
       "look": "changed",
       "was": "In a card of one line the text stood nearer to the top.",
       "now": "It stands in the middle.",
-      "keep": { "none": "defect", "why": "The text of a card without a description was off its centre." },
-      "design": ["choice"]
+      "keep": {
+        "none": "defect",
+        "why": "The text of a card without a description was off its centre."
+      },
+      "design": ["fields"]
     },
     {
       "components": ["checkbox", "radio-group", "switch"],
       "look": "changed",
       "was": "A long label could end with one word on a line of its own.",
       "now": "The last line holds at least two.",
-      "keep": { "none": "defect", "why": "A single word on the last line reads as a mistake." },
-      "design": ["choice"]
+      "keep": {
+        "none": "defect",
+        "why": "A single word on the last line reads as a mistake."
+      },
+      "design": ["fields"]
     }
   ]
 }
