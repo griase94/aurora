@@ -14,6 +14,9 @@
 		set trigger(el) {
 			trigger = el;
 		},
+		get dir() {
+			return direction;
+		},
 	});
 
 	// The menu hangs outside the page's markup, so it takes the direction with

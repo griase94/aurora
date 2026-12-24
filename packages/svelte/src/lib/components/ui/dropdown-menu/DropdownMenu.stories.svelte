@@ -53,7 +53,7 @@
 				"provenBy": "Keyboard"
 			},
 			{
-				"keys": "Space / Enter on a CheckboxItem",
+				"keys": "Enter / Space on a CheckboxItem",
 				"effect": "Switches it; the menu stays open.",
 				"provenBy": "Keyboard"
 			},

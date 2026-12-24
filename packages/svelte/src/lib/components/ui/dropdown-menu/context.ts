@@ -7,6 +7,8 @@ import { getContext, setContext } from "svelte";
 export interface DropdownMenuContext {
   /** The Trigger's element, when one is rendered. */
   trigger: HTMLElement | null;
+  /** The writing direction the menu takes with it. */
+  readonly dir: "ltr" | "rtl";
 }
 
 const MENU = Symbol.for("aurora.dropdown-menu");

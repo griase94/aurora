@@ -4,6 +4,7 @@
 	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import type { ComponentProps } from "svelte";
+	import { getMenuContext } from "./context.js";
 
 	let {
 		ref = $bindable(null),
@@ -15,6 +16,8 @@
 	}: DropdownMenuPrimitive.ContentProps & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DropdownMenuPortal>>;
 	} = $props();
+
+	const menu = getMenuContext();
 </script>
 
 <DropdownMenuPortal {...portalProps}>
@@ -23,6 +26,7 @@
 		data-slot="dropdown-menu-content"
 		{sideOffset}
 		{align}
+		dir={menu?.dir}
 		class={cn(
 			// Fades and scales out of its trigger on --elev-3. Items take the
 			// nested radius: the surface corner minus this 4px inset.

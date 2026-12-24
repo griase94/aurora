@@ -154,22 +154,25 @@ describe("a Label", () => {
 });
 
 describe("the writing direction", () => {
+  /** The box the menu hangs in: outside the page's markup, it carries the direction. */
+  const directed = () => screen.getByRole("menu").closest<HTMLElement>("[data-bits-floating-content-wrapper]")!;
+
   it.each([
     [{}, "ltr"],
     [{ dir: "rtl" }, "rtl"],
     [{ dir: "ltr", around: "rtl" }, "rtl"],
   ])("with %j the menu is %s", async (props, dir) => {
     await open(props);
-    expect(screen.getByRole("menu").getAttribute("dir")).toBe(dir);
+    expect(directed().getAttribute("dir")).toBe(dir);
   });
 
   it("stays while the menu closes", async () => {
     await open({ dir: "ltr", around: "rtl" });
-    const menu = screen.getByRole("menu");
+    const box = directed();
     const seen: (string | null)[] = [];
-    const watch = new MutationObserver(() => seen.push(menu.getAttribute("dir")));
-    watch.observe(menu, { attributes: true, attributeFilter: ["dir"] });
-    await fireEvent.keyDown(menu, { key: "Escape" });
+    const watch = new MutationObserver(() => seen.push(box.getAttribute("dir")));
+    watch.observe(box, { attributes: true, attributeFilter: ["dir"] });
+    await fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     await waitFor(() => expect(screen.getByText("Open").getAttribute("aria-expanded")).toBe("false"));
     watch.disconnect();
     expect(seen).toEqual([]);
