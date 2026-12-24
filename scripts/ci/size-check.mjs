@@ -12,8 +12,10 @@
  *   REPO, PR   where the text is read as it is now, so that "re-run failed
  *              jobs" sees a corrected one
  *   PR_BODY    the text at the time of the event, where that fails
- *   HEAD_REF   the branch: a conductor's combined draft (`train/<n>`) is
- *              reported and never red, since each member has its own check
+ *   HEAD_REF, HEAD_REPO, DRAFT
+ *              a combined draft of several pull requests (`train/<n>`, a branch
+ *              of this repository) is reported and never red, since each
+ *              member has its own check; marked ready, it is judged like any
  * --base: the commit to measure against; in CI the merge commit's first
  * parent, the main this pull request was merged into.
  */
@@ -40,9 +42,12 @@ export const OLD_BUDGETS = [
   "apps/docs/kit-entry-budgets",
 ];
 
+/** What stands in the printed line where the reason belongs. */
+const PLACEHOLDER = "<why>";
+
 /**
  * The reasons a pull request's text gives, by entry name. A line that still
- * holds the printed placeholder (`<why>`) gives none.
+ * holds the printed placeholder gives none.
  * @param {string} text
  * @returns {Map<string, string>}
  */
@@ -50,9 +55,9 @@ export function sizeReasons(text) {
   /** @type {Map<string, string>} */
   const out = new Map();
   const plain = text.replace(/<!--[\s\S]*?-->/g, "").replace(/[*`]/g, "");
-  for (const m of plain.matchAll(/^[\s>-]*Size:([^:\n]+):[ \t]*(\S.*)$/gim)) {
+  for (const m of plain.matchAll(/^[ \t>-]*Size:([^:\n]+):[ \t]*(\S.*)$/gim)) {
     const why = String(m[2]).trim();
-    if (why.startsWith("<")) continue;
+    if (why === PLACEHOLDER) continue;
     for (const name of String(m[1]).split(","))
       if (name.trim()) out.set(name.trim(), why);
   }
@@ -74,6 +79,70 @@ export function judge(rows, reasons) {
     missing: over.filter((r) => !reasons.has(r.name)),
   };
 }
+
+/**
+ * Text of a pull request in the log and the summary: no workflow command of
+ * either form starts in it, and it opens no HTML.
+ */
+export const harmless = (/** @type {string} */ text) =>
+  text
+    .replace(/::/g, ": :")
+    .replace(/##\[/g, "## [")
+    .replace(/</g, "&lt;")
+    .slice(0, 300);
+
+/**
+ * What the job says, and whether it is red.
+ * @param {Row[]} rows
+ * @param {string} text the pull request's
+ * @param {{ combined?: boolean }} [opts] a combined draft: report only
+ * @returns {{ report: string[], annotations: string[], help: string[], red: boolean }}
+ */
+export function verdict(rows, text, { combined = false } = {}) {
+  const { explained, missing } = judge(rows, sizeReasons(text));
+  const report = [
+    ...rows.filter(changed).map(rowText),
+    ...explained.map(
+      ({ row, why }) => `reason given for ${row.name}: ${harmless(why)}`,
+    ),
+  ];
+  const note = (/** @type {string} */ level, /** @type {string} */ message) =>
+    `::${level} title=Size::${message.replace(/%/g, "%25")}`;
+  const fresh = rows.filter((r) => r.head && !r.base);
+  const annotations = [
+    ...(fresh.length
+      ? [
+          note(
+            "notice",
+            `new, so without a limit; its size is for the review: ${fresh.map(rowText).join("; ")}`,
+          ),
+        ]
+      : []),
+    ...missing.map((r) =>
+      note(combined ? "warning" : "error", `${rowText(r)}: ${overText(r)}`),
+    ),
+  ];
+  const red = missing.length > 0 && !combined;
+  const help = red
+    ? [
+        "Is the growth meant? Then say why in the pull request's text, one line, and re-run the failed jobs:",
+        "",
+        `Size: ${missing.map((r) => r.name).join(", ")}: ${PLACEHOLDER}`,
+        "",
+        `Where it comes from: node scripts/kit-entry-size.mjs --only "${missing[0]?.name}"`,
+      ]
+    : [];
+  return { report, annotations, help, red };
+}
+
+/** Whether this is a combined draft of several pull requests. */
+export const isCombinedDraft = (
+  /** @type {Record<string, string | undefined>} */ env,
+) =>
+  env["DRAFT"] === "true" &&
+  !!env["REPO"] &&
+  env["HEAD_REPO"] === env["REPO"] &&
+  /^train\/\d+$/.test(env["HEAD_REF"] ?? "");
 
 /** The pull request's text as it is now. */
 function currentBody() {
@@ -99,11 +168,9 @@ async function main() {
     await measureCommit(values.base),
     await measureTree(),
   );
-  const { explained, missing } = judge(rows, sizeReasons(currentBody()));
-  const report = [
-    ...rows.filter(changed).map(rowText),
-    ...explained.map(({ row, why }) => `reason given for ${row.name}: ${why}`),
-  ];
+  const { report, annotations, help, red } = verdict(rows, currentBody(), {
+    combined: isCombinedDraft(process.env),
+  });
   console.log(report.join("\n") || "size-check: no entry's size changed");
   const summary = process.env["GITHUB_STEP_SUMMARY"];
   if (summary)
@@ -111,31 +178,16 @@ async function main() {
       summary,
       `### Entry sizes against main\n\n${report.map((l) => `- ${l}`).join("\n") || "No entry's size changed."}\n`,
     );
-
   const old = OLD_BUDGETS.filter((d) => existsSync(join(ROOT, d)));
   if (old.length)
     console.log(
       `::notice title=Size::${old.join(" and ")}: nothing reads these files any more; delete the ones this pull request adds with its next push`,
     );
-  if (!missing.length) return;
-  const combined = (process.env["HEAD_REF"] ?? "").startsWith("train/");
-  const level = combined ? "warning" : "error";
-  for (const r of missing)
-    console.log(
-      `::${level} title=Size::${`${rowText(r)}: ${overText(r)}`.replace(/%/g, "%25")}`,
-    );
-  if (combined) return;
-  console.log(
-    [
-      "",
-      "Is the growth meant? Then say why in the pull request's text, one line, and re-run the failed jobs:",
-      "",
-      `Size: ${missing.map((r) => r.name).join(", ")}: <why>`,
-      "",
-      `Where it comes from: node scripts/kit-entry-size.mjs --only ${missing[0]?.name}`,
-    ].join("\n"),
-  );
-  process.exitCode = 1;
+  if (annotations.length) console.log(annotations.join("\n"));
+  if (red) {
+    console.log(["", ...help].join("\n"));
+    process.exitCode = 1;
+  }
 }
 
 if (

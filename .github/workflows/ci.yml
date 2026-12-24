@@ -242,6 +242,8 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           PR_BODY: ${{ github.event.pull_request.body }}
           HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: node scripts/ci/size-check.mjs --base HEAD^1
 
   pack:

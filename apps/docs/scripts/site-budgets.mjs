@@ -6,8 +6,8 @@
  * protect only the docs site (what an app loads is measured against main,
  * scripts/kit-entry-size.mjs). So each of them is its baseline in
  * apps/docs/site-budgets.json plus HEADROOM: a pull request that adds pages or
- * specimens passes as it is, and only growth past the room fails. Both checks print the room left on every line, and say when it is
- * nearly used up.
+ * specimens passes as it is, and only growth past the room fails. Both checks
+ * print the room left on every line, and say when it is nearly used up.
  *
  * When a change uses the room up, that change records a new baseline: the
  * failing line prints the value to write (CI's measure), and the

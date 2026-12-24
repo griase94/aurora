@@ -5,9 +5,8 @@
  * sources measured beside the checkout weigh the same as in it.
  */
 import { spawnSync } from "node:child_process";
-import { symlinkSync } from "node:fs";
-import { mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fileTempRoot } from "../tests/_helpers/temp-root";
 import { publicEntries } from "./aurora-entries.mjs";
@@ -99,6 +98,19 @@ describe("the room", () => {
     );
   });
 
+  it("asks about what loads on opening also where the whole stays within its room", () => {
+    const [grown] = compare(
+      { dialog: size(40_000, 500) },
+      { dialog: size(40_000, 4_500) },
+    );
+    expect(grown?.over).toEqual(["later"]);
+    const [first] = compare(
+      { [FRAME_NAME]: size(45_000) },
+      { [FRAME_NAME]: size(45_000, 900) },
+    );
+    expect(first?.over).toEqual(["later"]);
+  });
+
   it("does not take code that moves to 'on opening' for growth, only the way back", () => {
     const early = { "date-field": size(30_000, 0) };
     const late = { "date-field": size(12_000, 18_500) };
@@ -158,6 +170,43 @@ describe("the package's entries", () => {
     },
     120_000,
   );
+
+  // A named entry stands in a table, not in a folder: the checkout's table
+  // names files that a base from before them does not have.
+  it("are the base's own where the checkout has a named entry more, or one less", async () => {
+    const root = mkdtempSync(join(TMP, "repo-"));
+    const git = (...args: string[]) => {
+      const r = spawnSync(
+        "git",
+        ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args],
+        { cwd: root, encoding: "utf8" },
+      );
+      expect(r.status, r.stderr).toBe(0);
+    };
+    const put = (file: string, text: string) => {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    };
+    const table = (...names: string[]) =>
+      put(
+        "scripts/aurora-entries.mjs",
+        `export const publicEntries = () => ${JSON.stringify(
+          names.map((n) => ({
+            specifier: `@aurora/svelte/${n}`,
+            file: `packages/${n}.js`,
+          })),
+        )};\n`,
+      );
+    put("packages/old.js", "export const old = 1;\n");
+    table("old");
+    git("init", "--quiet");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "base");
+    put("packages/fresh.js", "export const fresh = 1;\n");
+    table("fresh");
+    const base = await measureCommit("HEAD", undefined, root);
+    expect([...base.keys()]).toEqual(["old", FRAME_NAME]);
+  }, 60_000);
 
   it("are refused by a name that is none", () => {
     const r = spawnSync(

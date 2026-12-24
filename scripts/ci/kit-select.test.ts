@@ -672,6 +672,12 @@ describe("ci.yml uses the selection fail-closed", () => {
       },
     );
 
+    it.skipIf(!jq)("asks for the size job when a package changed", () => {
+      expect(ok({}, ["size"]).status).toBe(1);
+      expect(ok({ SIZE: "" }, []).status).toBe(1);
+      expect(ok({ SIZE: "false" }, ["size"]).status).toBe(0);
+    });
+
     it.skipIf(!jq)("says why the browser jobs did not start", () => {
       const r = ok({}, ["unit", "kit", "atlas"]);
       expect(r.status).toBe(1);

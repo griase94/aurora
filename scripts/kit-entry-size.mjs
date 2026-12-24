@@ -24,7 +24,7 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { REPO, SVELTE_PKG, publicEntries } from "./aurora-entries.mjs";
@@ -97,7 +97,9 @@ async function bundleSize(root, file) {
       plugins: [
         svelte({
           configFile: false,
-          compilerOptions: { runes: true, dev: false },
+          // A component's class is a hash of its path from here: from the
+          // working directory, a base outside it got other classes.
+          compilerOptions: { runes: true, dev: false, rootDir: root },
           emitCss: false,
         }),
       ],
@@ -121,11 +123,16 @@ async function bundleSize(root, file) {
  * Every entry of a tree with its size, and the frame.
  * @param {string} [root] a checkout, or a base's extracted sources
  * @param {string[]} [only] the short names to measure; the frame is `FRAME_NAME`
+ * @param {{ specifier: string, file: string }[]} [table] the tree's own entries
  * @returns {Promise<Map<string, Size>>}
  */
-export async function measureTree(root = REPO, only) {
+export async function measureTree(
+  root = REPO,
+  only,
+  table = publicEntries(root),
+) {
   const wanted = (/** @type {string} */ name) => !only || only.includes(name);
-  const entries = publicEntries(root).map((e) => ({
+  const entries = table.map((e) => ({
     name: entryName(e.specifier),
     file: join(root, e.file),
   }));
@@ -160,6 +167,9 @@ export async function measureTree(root = REPO, only) {
   return sizes;
 }
 
+/** The entry table, repo-relative. */
+const TABLE = "scripts/aurora-entries.mjs";
+
 const tempDir = () =>
   realpathSync(mkdtempSync(join(tmpdir(), "aurora-entry-size-")));
 
@@ -167,21 +177,25 @@ const tempDir = () =>
  * The sizes at a commit, from its sources beside the checkout. Bare imports
  * are external, so the extracted tree needs no install; both sides are
  * compiled by the checkout's Svelte and Vite, so a newer compiler never counts
- * as growth of an entry.
+ * as growth of an entry. Which entries there are is read from the commit's own
+ * table: the checkout's names files that a base from before them does not have.
  * @param {string} commit
  * @param {string[]} [only]
+ * @param {string} [repo] the repository that has the commit
  */
-export async function measureCommit(commit, only) {
+export async function measureCommit(commit, only, repo = REPO) {
   const dir = tempDir();
   try {
     const tar = join(dir, "tree.tar");
     execFileSync(
       "git",
-      ["archive", "--format=tar", "-o", tar, commit, "packages"],
-      { cwd: REPO },
+      ["archive", "--format=tar", "-o", tar, commit, "packages", TABLE],
+      { cwd: repo },
     );
     execFileSync("tar", ["-xf", tar, "-C", dir]);
-    return await measureTree(dir, only);
+    /** @type {typeof import("./aurora-entries.mjs")} */
+    const own = await import(pathToFileURL(join(dir, TABLE)).href);
+    return await measureTree(dir, only, own.publicEntries(dir));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -191,13 +205,11 @@ export async function measureCommit(commit, only) {
 export const limit = (/** @type {number} */ base, /** @type {number} */ room) =>
   base + Math.max(Math.floor(base * room), FLOOR);
 
-const total = (/** @type {Size} */ s) => s.now + s.later;
-
 /**
  * One row per entry of either side, in the head's order. A new entry has no
  * limit, and a removed one no size. Code that moves from "at once" to "on
- * opening" is no growth: the second size counts only when the sum grew past
- * its room as well.
+ * opening" is no growth: what the first size lost, the second may gain on top
+ * of its room.
  * @param {Map<string, Size>} base
  * @param {Map<string, Size>} head
  * @returns {Row[]}
@@ -211,7 +223,7 @@ export function compareSizes(base, head) {
     const over = [];
     if (b && h) {
       if (h.now > limit(b.now, room)) over.push("now");
-      if (h.later > limit(b.later, room) && total(h) > limit(total(b), room))
+      if (h.later > limit(b.later, room) + Math.max(0, b.now - h.now))
         over.push("later");
     }
     return { name, base: b, head: h, room, over };
