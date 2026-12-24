@@ -146,6 +146,13 @@ async function expectWallRestylesLocally(
     await page.mouse.wheel(0, 700);
     await page.waitForTimeout(150);
   }
+  // The toasts' tile is always among the mounted ones, however long the wall
+  // is: its toasts reach the page's own Toaster too, and a rule that asked
+  // `body:has(...)` about that one made the whole page restyle.
+  await page.locator('[data-tile="toaster"]').scrollIntoViewIfNeeded();
+  await expect(
+    page.locator("[data-toast-specimen] [data-sonner-toast]").first(),
+  ).toBeAttached({ timeout: 15_000 });
   await page.waitForTimeout(2500);
   const total = await page.evaluate(
     () => document.getElementsByTagName("*").length,
