@@ -154,7 +154,7 @@
 >
 	{#snippet template(args)}
 		{@const hooks = { before: "--au-row-menu-glyph: var(--icon-md); --au-row-menu-stroke: 1.75", medium: "--au-row-menu-glyph: 1.25rem; --au-row-menu-stroke: 2" }[(args as unknown as { dots?: string }).dots ?? ""]}
-		<div class="max-w-[22.375rem] [&_.row-menu-trigger]:size-11! [&_.row-menu-trigger>svg]:size-[var(--au-row-menu-glyph,1.375rem)]! [&_.row-menu-trigger>svg]:[stroke-width:var(--au-row-menu-stroke,2.25)]!" style={hooks}>
+		<div class="phone-dots max-w-[22.375rem]" style={hooks}>
 			<EntityList label="Members">
 				{#each MEMBERS.slice(0, 3) as member (member.id)}
 					{#snippet rowActions()}
@@ -219,3 +219,16 @@
 {#snippet dodontBad()}
 	<RowActionsMenu label="Aktionen" {items} />
 {/snippet}
+
+<style>
+	/* "Phone dots" in a wide window: the button and the dots of a phone. */
+	:global(.phone-dots .row-menu-trigger) {
+		width: 2.75rem !important;
+		height: 2.75rem !important;
+	}
+	:global(.phone-dots .row-menu-trigger > svg) {
+		width: var(--au-row-menu-glyph, 1.375rem) !important;
+		height: var(--au-row-menu-glyph, 1.375rem) !important;
+		stroke-width: var(--au-row-menu-stroke, 2.25) !important;
+	}
+</style>

@@ -169,8 +169,8 @@
      * two facts and never beside the status in a narrow column. Each brings its
      * dot at its start (rows-selection.css): the body starts one dot further
      * out and clips that strip, as the meta does, so no line opens with a dot.
-     * No `:has()`. */
-    [data-slot="entity-row-grid"][data-phone-layout="status-first"]:not(
+     * No `:has()`: the attribute counts twice instead, to win over the rules above. */
+    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
         [data-row-head]
       )
       > [data-slot="entity-row-body"] {
@@ -216,7 +216,7 @@
       }
     }
     /* The amount: at the end edge, on the name's line or on one of its own. */
-    [data-slot="entity-row-grid"][data-phone-layout="status-first"]:not(
+    [data-slot="entity-row-grid"][data-phone-layout][data-phone-layout="status-first"]:not(
         [data-row-head],
         [data-trailing-kind="standing"]
       )
