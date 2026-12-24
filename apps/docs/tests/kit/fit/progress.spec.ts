@@ -1,7 +1,7 @@
 /**
  * The robustness sweep for Progress, and what only a layout can show: every
- * stage is equally high, nothing moves under reduced motion, and right to left
- * the bar fills from the right.
+ * stage is equally high, nothing moves under reduced motion, right to left the
+ * bar fills from the right, and a retry by keyboard keeps a focus that is seen.
  */
 import { expect, test } from "@playwright/test";
 import { openStory } from "../_helpers/open-story";
@@ -106,4 +106,29 @@ test("nearly full leaves a gap, and finishing does not", async ({ page }) => {
   expect(gaps[3]).toBeGreaterThanOrEqual(2);
   expect(gaps[4]).toBeLessThan(0.5);
   expect(gaps[5]).toBeLessThan(0.5);
+});
+
+test("a retry by keyboard moves the focus to the bar, where it is seen", async ({
+  page,
+}) => {
+  await openStory(page, `${PROGRESS}--live`);
+  await page.getByRole("button", { name: "Upload, stops once" }).press("Enter");
+  const retry = page.locator('[data-slot="progress"] button');
+  await expect(retry).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.press("Tab");
+  await expect(retry).toBeFocused();
+  await page.keyboard.press("Enter");
+  const bar = page.getByRole("progressbar", {
+    name: "Uploading statement.csv",
+  });
+  await expect(bar).toBeFocused();
+  await expect(retry).toHaveCount(0);
+  const seen = await bar.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return (
+      (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+      style.boxShadow !== "none"
+    );
+  });
+  expect(seen).toBe(true);
 });

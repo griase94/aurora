@@ -283,8 +283,8 @@
 
 <Story name="Large text" exportName="LargeText" tags={["!dev"]}>
 	{#snippet template()}
-		<!-- Text at 200 % in a 320 px column (WCAG 1.4.4). -->
-		<div class="flex w-[320px] max-w-full flex-col gap-8" style="--text-body: 1.625rem; --text-lead: 1.875rem">
+		<!-- A phone of 320 px at 200 % text, in the proportions of the usual text size. -->
+		<div class="flex w-40 max-w-full flex-col gap-8">
 			<Progress label="Uploading receipt.pdf" value={40} delay="none" />
 			<Progress label="Uploading receipt.pdf" value={40} state="failed" onRetry={again} />
 		</div>

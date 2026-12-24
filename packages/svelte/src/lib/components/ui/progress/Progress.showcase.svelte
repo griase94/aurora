@@ -15,6 +15,7 @@
     importName: "Progress",
     line: { en: "How far a running job is, in words and as a bar" },
     keywords: ["progress", "progress bar", "loading bar", "upload", "job", "running", "percent"],
+    tileShape: "tall",
     stage: { mode: "inline", width: "narrow" },
     controls: {
       value: { type: "number", default: 40, min: 0, max: 100 },
