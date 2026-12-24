@@ -37,7 +37,7 @@ goal, what exists and falls short, the issue's sections, what was decided, the a
 what is still open. Triage printed one (`node scripts/triage.mjs brief <number>` in the checkout
 that holds the queue): use it. Handed none, write it now, in your answer, from the issue and its
 comments (`gh issue view <number> --comments`), and go on in the same run. Where it and the
-repository disagree (it names no caller, the page does), put that first in the pull request.
+repository disagree, the maintainer decides: put that first in the pull request.
 
 **Proof:** the brief, with every line under "Still open" either answered by the maintainer or
 carried as a decision into station 4. A brief with a missing section you cannot fill from the
