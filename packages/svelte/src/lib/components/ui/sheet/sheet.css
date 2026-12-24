@@ -205,10 +205,11 @@
   }
   /* A small side sheet is as narrow as a phone: its buttons fill the row, and
      where two do not fit they stack like the docked ones, the act last. */
-  [data-slot="sheet-content"]:is([data-side="start"], [data-side="end"])[data-size="sm"] [data-slot="sheet-footer"] {
+  [data-slot="sheet-content"][data-presentation="sheet"]:is([data-side="start"], [data-side="end"])[data-size="sm"]
+    [data-slot="sheet-footer"] {
     flex-wrap: wrap;
   }
-  [data-slot="sheet-content"]:is([data-side="start"], [data-side="end"])[data-size="sm"]
+  [data-slot="sheet-content"][data-presentation="sheet"]:is([data-side="start"], [data-side="end"])[data-size="sm"]
     [data-slot="sheet-footer"]
     > [data-button-size] {
     flex: 1 1 auto;
