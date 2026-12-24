@@ -807,6 +807,49 @@
 	{/snippet}
 </Story>
 
+<Story name="Every state" exportName="EveryState" tags={["!dev"]}>
+	{#snippet template(_args, ctx)}
+		<div class="flex flex-col gap-8">
+			{#each ["mask", "smart"] as const as engine (engine)}
+				<div class="flex flex-col gap-3">
+					<span class="text-meta text-ink-500">engine="{engine}"</span>
+					<div class="flex flex-wrap items-start gap-8">
+						<div class="form-rows flex w-44 max-w-full flex-col">
+							<FieldGroup label="Belegdatum" for="{ctx.id}-{engine}-invalid" error="Spätestens heute.">
+								{#snippet children({ describedBy, invalid })}
+									<DateField id="{ctx.id}-{engine}-invalid" {engine} name="invalid" value={FUTURE} aria-describedby={describedBy} aria-invalid={invalid} />
+								{/snippet}
+							</FieldGroup>
+							<FieldGroup label="Buchungsdatum" for="{ctx.id}-{engine}-readonly">
+								{#snippet children({ describedBy })}
+									<DateField id="{ctx.id}-{engine}-readonly" {engine} name="readonly" value={BELEG} readonly aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<FieldGroup label="Zahlungsdatum" for="{ctx.id}-{engine}-disabled">
+								{#snippet children({ describedBy })}
+									<DateField id="{ctx.id}-{engine}-disabled" {engine} name="disabled" value={BELEG} disabled aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+							<FieldGroup label="Kaufdatum" for="{ctx.id}-{engine}-required" required>
+								{#snippet children({ describedBy })}
+									<DateField id="{ctx.id}-{engine}-required" {engine} name="required" required aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+						</div>
+						<div class="form-rows flex w-80 max-w-full flex-col">
+							<FieldGroup label="Kaufdatum" for="{ctx.id}-{engine}-required-full" required>
+								{#snippet children({ describedBy })}
+									<DateField id="{ctx.id}-{engine}-required-full" {engine} name="required-full" required aria-describedby={describedBy} />
+								{/snippet}
+							</FieldGroup>
+						</div>
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="Do / Don't" exportName="DoDont" tags={["!dev"]}>
 	{#snippet template()}
 		<DoDont
