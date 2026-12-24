@@ -146,9 +146,13 @@ shrink in `soft` and `segmented`.
 
 ## 06 Sizes & canon
 
-Every look is as tall as a control (`min-h-control-md`): 44 px, and in a row
-scope (`CONTROL_ROW_SCOPE`, a toolbar) 40 px under a mouse and 44 px under a
-finger. A short label is at least 44 px wide under a finger. The segmented track
+`underline` and `soft` are as tall as a control (`min-h-control-md`): 44 px, and
+in a row scope (`CONTROL_ROW_SCOPE`, a toolbar) 40 px under a mouse and 44 px
+under a finger. A `segmented` tab is 40 px under a mouse and 44 px under a finger,
+and the track grows round it to 50 and 54 px, as a SegmentedControl at `md` does;
+in a row scope the track is the 40 or 44 px. The size and look hooks of
+the SegmentedControl page apply to it. A short label is at least 44 px wide
+under a finger. The segmented track
 is a frame of that height around a scrolling strip of `hit-area` chips.
 
 Leave 8 px between a title and its strip, and 24 px between the strip and its

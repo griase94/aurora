@@ -47,7 +47,6 @@
     <Sheet.Title class="sc-sr">{t("nav.label")}</Sheet.Title>
     <div class="flex flex-col gap-3 border-b border-(--sc-chrome-edge) px-4 pt-14 pb-4">
       <SegmentedControl
-        class="[@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
         aria-label={t("theme.label")}
         value={ui.theme}
         onValueChange={(v) => setTheme(v as "day" | "night")}
@@ -58,7 +57,6 @@
       />
       {#if HAS_BRANDS}
         <SegmentedControl
-          class="[@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
           aria-label={t("brand.label")}
           value={ui.brand}
           onValueChange={(v) => setBrand(v as Brand)}
@@ -66,7 +64,6 @@
         />
       {/if}
       <SegmentedControl
-        class="[@media(pointer:coarse)]:h-[3.25rem] [@media(pointer:coarse)]:min-h-[3.25rem]"
         aria-label={t("lang.label")}
         value={ui.lang}
         onValueChange={(v) => setLang(v as "en" | "de")}
