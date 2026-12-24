@@ -7,7 +7,8 @@
   6:1 or more in the default brand, at least 4.5:1 in every brand of `createBrand`.
 - A bordered button with a tone (`variant="secondary"` with `tone="critical"` or `"warn"`) waited in its tint behind
   its edge with a grey label, which read as an error notice. It waits on the neutral ground with the neutral edge
-  now, with its colour in the label. A neutral bordered button and a ghost wait as before.
+  now, with a hint of its colour in the quiet label. A ghost waits as before, and so does a
+  neutral bordered button, in Dark a step lower than one that can be pressed.
 - `data-aurora-gated="outline"` on the root (`<html>` or `<body>`, so that dialogs get it too) or on
   a part of a page draws a dashed edge instead of the ground. `tint` is the default.
 - Keep the previous look: the block below, in the app's own CSS. It is no named value and gets no
@@ -25,7 +26,7 @@
       "components": ["button", "icon-button"],
       "look": "changed",
       "was": "A waiting button kept its own fill, faded, behind a white label; success turned grey, and a bordered critical or warn kept its tint.",
-      "now": "It waits on a hint of its colour, with its label in that colour; a bordered one keeps its colour in the label alone.",
+      "now": "It waits on a hint of its colour, with its label in that colour; a bordered one waits on the neutral ground with a hint of its colour in a quiet label.",
       "keep": {
         "css": "[data-button-size][data-button-size][data-look=\"primary\"] { --gate-ground: color-mix(in oklab, var(--au-button-fill, var(--primary-strong)) 70%, transparent); --gate-ink: var(--primary-foreground); --gate-edge: transparent; } [data-button-size][data-button-size][data-look=\"critical\"] { --gate-ground: color-mix(in oklab, var(--sev-critical) 50%, transparent); --gate-ink: var(--sev-critical-foreground); --gate-edge: transparent; } [data-button-size][data-button-size][data-look=\"success\"] { --gate-ground: var(--secondary); --gate-ink: var(--ink-500); --gate-edge: var(--border); --gate-line: solid; } [data-button-size][data-button-size][data-look=\"critical-subtle\"] { --gate-ground: var(--sev-critical-tint); --gate-ink: var(--ink-500); --gate-edge: var(--sev-critical-edge); } [data-button-size][data-button-size][data-look=\"warn-subtle\"] { --gate-ground: var(--sev-warn-tint); --gate-ink: var(--ink-500); --gate-edge: var(--sev-warn-edge); }"
       },
