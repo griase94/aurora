@@ -2004,7 +2004,7 @@
 			margin-right: 0.5rem;
 			font-size: var(--text-meta);
 			font-weight: 500;
-			color: var(--ink-500);
+			color: var(--au-field-placeholder);
 			font-variant-numeric: tabular-nums;
 		}
 		.money-field[data-size='hero'] .money-was {

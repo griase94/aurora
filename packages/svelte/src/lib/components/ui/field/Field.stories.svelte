@@ -49,12 +49,15 @@
 
 	const READ_ONLY_LOOKS = ["boxed", "plain"] as const;
 
-	/** `--au-field-ground` as shipped, one step up instead of down, and the card's own colour (how it was). */
+	/** `data-aurora-fields`: a step up, a step down, and by its knobs the card's own colour (how it was). */
 	const GROUNDS = {
-		recessed: undefined,
-		raised: "rgb(255 255 255 / 0.07)",
-		level: "var(--au-surface-raised)",
+		raised: {},
+		recessed: {},
+		level: { "--au-field-ground": "var(--au-surface-raised)", "--au-field-readonly-ground": "var(--au-surface-raised)", "--au-field-hero-well": "var(--au-surface-hero)", "--au-field-disabled-ground": "light-dark(var(--au-surface-sunken), var(--au-surface))" },
 	} as const;
+	type Ground = keyof typeof GROUNDS;
+	const cssOf = (values: Record<string, string>) =>
+		Object.entries(values).map(([name, value]) => `${name}: ${value}`).join("; ");
 	const SURFACES = [
 		{ name: "Page", class: "bg-background" },
 		{ name: "Card", class: CARD_SURFACE },
@@ -226,35 +229,30 @@
 </Story>
 
 <!--
-	The same fields on the three surfaces of a page. `ground` puts another colour in the token from
-	the story only: "recessed" is the shipped one, "level" the card's own colour on every surface.
-	The roles that read the token are set with it, because they are worked out on the brand's scope.
+	The same fields on the three surfaces of a page. `fields` is the value of `data-aurora-fields`:
+	"raised" is the default. "level" is no value of it: the story sets the roles by hand to show the
+	card's own colour on every surface.
 -->
 <Story
 	name="Grounds"
 	exportName="Grounds"
 	argTypes={{
-		ground: {
+		fields: {
 			control: "inline-radio",
 			options: Object.keys(GROUNDS),
-			description: "What --au-field-ground holds. In Light all three are white.",
+			description: "The value of data-aurora-fields. In Light all of them are white.",
 		},
 	} as never}
-	args={{ ground: "recessed" } as never}
-	parameters={{ controls: { include: ["ground"] } }}
+	args={{ fields: "raised" } as never}
+	parameters={{ controls: { include: ["fields"] } }}
 >
 	{#snippet template(args, ctx)}
-		{@const name = (args as unknown as { ground?: keyof typeof GROUNDS }).ground ?? "recessed"}
-		{@const ground = GROUNDS[name]}
-		{@const level = name === "level"}
+		{@const name = (args as unknown as { fields?: Ground }).fields ?? "raised"}
 		<div
 			class="grid items-start gap-5 lg:grid-cols-3"
 			data-testid="field-grounds"
-			style:--au-field-ground={ground}
-			style:--au-field-readonly-ground={ground}
-			style:--au-field-hero-well={ground && "var(--au-surface-hero)"}
-			style:--au-field-ground-clip={level ? "border-box" : undefined}
-			style:--au-field-disabled-ground={level ? "light-dark(var(--au-surface-sunken), var(--au-surface))" : undefined}
+			data-aurora-fields={name === "level" ? undefined : name}
+			style={cssOf(GROUNDS[name])}
 		>
 			{#each SURFACES as surface (surface.name)}
 				{@const id = `${ctx.id}-${surface.name.toLowerCase()}`}

@@ -119,23 +119,24 @@ form at a pitch under 2rem, and as a form's last field. A description of one lin
 ### On a page, a card, a dialog
 
 In Light every one of them is white and so is the field; its edge carries it. In Dark they are
-three steps, and a field lies **one step below** whichever it stands on, so it is told from its
-ground at a glance. That is `--au-field-ground`: a dark layer over the surface, not a colour of
-its own, so it holds on a surface nobody told it about. A disabled field is flat there: it has
-the quiet edge and ink, and no ground of its own.
+three steps, and a field is **one step lighter** than whichever it stands on, so it is told from
+its ground at a glance; a neutral button beside it is lighter still. That is `--au-field-ground`: a
+layer over the surface, not a colour of its own, so it holds on a surface nobody told it about. A
+disabled field is flat there: it has the quiet edge and ink, and no ground of its own.
 
 <Canvas of={Stories.Grounds} sourceState="none" withToolbar={false} />
 <Controls of={Stories.Grounds} />
 
-The ground ends at the edge there, so the edge keeps its contrast against the surface around
-the field. An app sets a ground of its own on the brand's scope, where the read-only one follows
-it, and in Dark a hero field's on a card:
+`data-aurora-fields` turns the step around, on the root for an app or on any part of a page:
 
-```css
-[data-aurora-brand],
-[data-theme] {
-  --au-field-ground: light-dark(var(--au-surface-raised), rgb(0 0 0 / 0.6)); /* deeper in Dark */
-}
+- `raised`, the default: up. Page, card, field and button each get lighter.
+- `recessed`: down. A field is a well in its surface and the buttons lie over it. On the bare page
+  that step is small, so there the edge carries the field.
+- `custom` sets the layer itself: `--au-fields-white` (white at 100 %, black at 0 %) and
+  `--au-fields-layer` (how much of it).
+
+```html
+<html data-aurora-fields="recessed">
 ```
 
 ### Read-only
