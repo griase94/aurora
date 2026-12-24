@@ -43,7 +43,7 @@
 		keyFigures?: boolean;
 		/**
 		 * What the list page does with the room of a very wide window (from 140rem): key figures beside the rows,
-		 * the opened record in their place, or a table with every column. Narrower, the three are the same page.
+		 * the opened record in their place, or a table with every column. Narrower, the three are the same page; the record stands beside the rows from 160rem.
 		 */
 		room?: "figures" | "record" | "columns";
 		/** The props of the frame that the story is about. */
@@ -67,8 +67,10 @@
 	const title = $derived((beside ? undefined : job?.title) ?? (beside || url.pathname === "/jobs/open" ? "Open jobs" : (matchNav(items, url).current?.label ?? "Jobs")));
 	const wide = $derived(width >= 640);
 	const veryWide = $derived(width >= 2240);
+	/** The rows, the gap and a record take 123.75rem: under 160rem the list would have to move aside to make room. */
+	const besideFits = $derived(width >= 2560);
 	/** The job that is open beside the list: the page stays the list, and the address is the job's. */
-	const beside = $derived(room === "record" && veryWide ? job : undefined);
+	const beside = $derived(room === "record" && besideFits ? job : undefined);
 
 	/** The scroller of the page: main, or the document. */
 	const scroller = () => (look.scroll === "main" ? frame?.querySelector("main") : document.scrollingElement);
@@ -77,7 +79,7 @@
 		const href = (e.target as Element).closest("a[href]")?.getAttribute("href");
 		if (!href || e.defaultPrevented || /^https?:/.test(href) || href.startsWith("#")) return;
 		e.preventDefault();
-		const stays = room === "record" && veryWide && href.startsWith("/jobs/open");
+		const stays = room === "record" && besideFits && href.startsWith("/jobs/open");
 		followed = new URL(href, ORIGIN);
 		if (!stays) scroller()?.scrollTo({ top: 0 });
 	}
@@ -327,9 +329,9 @@
 <div use:wear class={[brand === "green" && theme === "Dark" && "dark"]} style={corners}>
 	<AuroraRoot brand={brand === "green" ? GREEN_NAME : logo} locale="en" currency="EUR">
 		<AppShell {items} bottomItems={BOTTOM} {url} onclick={follow} action={newJob} command={search} actions={bell} account={me} {...look}>
-			<!-- The rows keep their width when a job opens beside them: a list with docked figures has 83.5rem of page without them. -->
+			<!-- The rows keep their width when a job opens beside them: a list with docked figures has 83.75rem of page without them. -->
 			<PageShell
-				width={beside ? "83.5rem" : room === "columns" && veryWide ? "full" : "list"}
+				width={beside ? "83.75rem" : room === "columns" && veryWide ? "full" : "list"}
 				aside={beside ? pane : undefined}
 				style={beside ? "--au-page-aside-width: 42rem" : undefined}
 			>
