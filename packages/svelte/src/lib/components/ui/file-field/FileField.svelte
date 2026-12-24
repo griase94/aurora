@@ -32,8 +32,13 @@
 		onValueChange?: (value: File | null) => void;
 		/** A file the server already has, shown while no new one is chosen. Bindable: removing it sets `null`. */
 		stored?: FileFieldFile | null;
-		/** Fires after a person removed the stored file: save that it is gone. */
+		/** Fires with `null` after a person removed the stored file, and with the file when a form reset brought it back. */
 		onStoredChange?: (stored: FileFieldFile | null) => void;
+		/**
+		 * The name under which the form posts `true` while the stored file is removed and no new one is
+		 * chosen. Without it a removed file and a kept one post the same.
+		 */
+		removedName?: string;
 		/** The types the field takes, as the native attribute (`image/*,application/pdf`). A dropped file is held to it too. */
 		accept?: string;
 		/** The largest file the field takes, in bytes. With `prepare` it holds for the prepared file. */
@@ -53,7 +58,7 @@
 		layout?: FileFieldLayout;
 		/** Marks the field wrong: `aria-invalid`, the critical edge and mark. */
 		invalid?: boolean;
-		/** Replaces the picture or the type's glyph. Its square follows the layout: 44 px in a row, 72 in `split`, up to 174 in `stage`. */
+		/** Replaces the picture or the type's glyph. Its square follows the layout: 44 px in a row and in a narrow `split`, 72 in a wider one, up to 174 in `stage`. */
 		preview?: Snippet<[FileFieldFile]>;
 		/** A line of its own above the row, inside the frame. A file dropped on it counts too. */
 		head?: Snippet;
@@ -70,7 +75,7 @@ attributes) posts the file, lies over the empty field and is what its label, a s
 browser's validation reach. Joins the nearest Field.
 -->
 <script lang="ts">
-	import { onDestroy, tick, untrack } from "svelte";
+	import { flushSync, onDestroy, tick, untrack } from "svelte";
 	import { on } from "svelte/events";
 	import CameraIcon from "@lucide/svelte/icons/camera";
 	import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
@@ -88,6 +93,7 @@ browser's validation reach. Joins the nearest Field.
 	import { Button, buttonVariants } from "../button/index.js";
 	import { joinField } from "../field/join.js";
 	import { IconButton } from "../icon-button/index.js";
+	import { accessibleLabelText } from "../smart-field/label-text.js";
 	import { closeGap } from "./close-gap.js";
 	import { acceptedTypes, accepts, shortName, sizeText, splitName, typeName } from "./file.js";
 	import { fileFieldMessages } from "./messages.js";
@@ -99,6 +105,7 @@ browser's validation reach. Joins the nearest Field.
 		onValueChange,
 		stored = $bindable(null),
 		onStoredChange,
+		removedName,
 		accept,
 		maxBytes,
 		capture = false,
@@ -138,8 +145,10 @@ browser's validation reach. Joins the nearest Field.
 	let share = $state<number>();
 	let refusal = $state("");
 	let over = $state(false);
-	/** The stored file a person removed: a reset brings it back. */
-	let gone: FileFieldFile | null = null;
+	/** The stored file a person removed: a reset brings it back, until the page writes `stored`. */
+	let gone = $state.raw<FileFieldFile | null>(null);
+	/** The page is awake: with a file, the tab stops are the buttons, not the input. */
+	let awake = $state(false);
 
 	const flag = (v: unknown) => v === true || v === "true" || v === "";
 	/** Beside the word a glyph's square is as high as the word's button. */
@@ -183,6 +192,18 @@ browser's validation reach. Joins the nearest Field.
 	/** What the row shows: `empty` invites, `none` is an empty field nobody can fill. */
 	const view = $derived(job ? "busy" : held ? "file" : locked ? "none" : "empty");
 	const status = $derived(over ? "over" : job ? "busy" : refusal ? "refused" : held ? "filled" : "empty");
+	// Around a file the frame is a group with the field's name: the label names only the input.
+	const groupIds = $derived(
+		restProps["aria-labelledby"] ?? (restProps["aria-label"] ? undefined : field?.labelId),
+	);
+	const groupName = $derived.by(() => {
+		if (groupIds || view === "empty") return undefined;
+		const label = ref?.labels?.[0];
+		return restProps["aria-label"] ?? ((label && accessibleLabelText(label)) || undefined);
+	});
+	const describedBy = $derived(field?.attrs?.["aria-describedby"] ?? ownDescribedBy);
+	/** The error alone: the group's own words already say what it holds. */
+	const errorIds = $derived(bad ? describedBy.split(" ").filter((id) => id !== about).join(" ") : "");
 	/** The buttons of a file somebody can still change. */
 	const acts = $derived(!!shown && !off && !locked);
 	const facts = $derived(
@@ -217,19 +238,31 @@ browser's validation reach. Joins the nearest Field.
 
 	/** An event of our own, for the form's listeners: nothing to read from it. */
 	let own = false;
-	function tell() {
+	function tell(...types: ("input" | "change")[]) {
+		// The input's validity and the hidden input are right before a listener reads them.
+		flushSync();
 		own = true;
-		for (const type of ["input", "change"]) ref?.dispatchEvent(new Event(type, { bubbles: true }));
+		for (const type of types) ref?.dispatchEvent(new Event(type, { bubbles: true }));
 		own = false;
 	}
 
-	let woken = false;
+	/** What the field holds by its own doing. Anything else was written by the page, whose word is newer. */
+	const known: { file: File | null; stored: string } = { file: null, stored: "" };
 	$effect(() => {
 		const file = value ?? null;
+		// By content: a page that builds the object anew has not changed it.
+		const kept = JSON.stringify(stored ?? null);
 		untrack(() => {
 			// A file chosen before the page woke up, or kept by the browser over a way back.
-			const early = woken ? [] : [...(ref?.files ?? [])];
-			woken = true;
+			const early = awake ? [] : [...(ref?.files ?? [])];
+			if (awake && (file !== known.file || kept !== known.stored)) {
+				halt();
+				settle();
+				if (kept !== known.stored) gone = null;
+			}
+			awake = true;
+			known.file = file;
+			known.stored = kept;
 			if (early.length && !file) void take(early);
 			else put(file);
 		});
@@ -246,7 +279,10 @@ browser's validation reach. Joins the nearest Field.
 				halt();
 				settle();
 				if (value === before) value = initial;
-				if (gone && !stored) stored = gone;
+				if (gone && !stored) {
+					stored = gone;
+					onStoredChange?.(stored);
+				}
 				gone = null;
 				put(value);
 			},
@@ -256,7 +292,7 @@ browser's validation reach. Joins the nearest Field.
 	// ── Taking a file ───────────────────────────────────────────────────────
 	/** The sentence in the line of the field around, which clears it on the next change. */
 	function say(message: string | null) {
-		ref?.dispatchEvent(new CustomEvent("fieldproblem", { bubbles: true, cancelable: true, detail: { message } }));
+		ref?.dispatchEvent(new CustomEvent("fieldproblem", { bubbles: true, cancelable: true, detail: { message, answers: true } }));
 	}
 
 	/** The refusal is answered: its sentence goes. */
@@ -271,7 +307,7 @@ browser's validation reach. Joins the nearest Field.
 		job = null;
 		share = undefined;
 	}
-	onDestroy(() => job?.stop.abort());
+	onDestroy(halt);
 
 	/** A button that goes with its state takes the focus along: the input, which every state has, gets it. */
 	async function keepFocus() {
@@ -293,6 +329,7 @@ browser's validation reach. Joins the nearest Field.
 		const before = value;
 		settle();
 		value = next; // a function binding may refuse: read it back
+		known.file = value ?? null;
 		put(value);
 		if (value === before) return false;
 		onValueChange?.(value);
@@ -303,7 +340,7 @@ browser's validation reach. Joins the nearest Field.
 	function misfit(file: File, sized: boolean): string {
 		const name = shortName(file.name);
 		if (!file.size) return t.unreadable({ name });
-		if (!accepts(file, accept)) return t.wrongType({ name, types: types || (accept ?? "") });
+		if (!accepts(file, accept)) return t.wrongType({ name, types });
 		if (sized && maxBytes !== undefined && file.size > maxBytes) return t.tooLarge({ name, limit: limit ?? "" });
 		return "";
 	}
@@ -328,7 +365,8 @@ browser's validation reach. Joins the nearest Field.
 		let ready = file;
 		if (prepare) {
 			const mine = { file, stop: new AbortController() };
-			settle();
+			refusal = "";
+			say(null); // also the guard's sentence: the file it asked for is on its way
 			job = mine;
 			put(value);
 			announce(t.preparing({}), { from: ref });
@@ -344,7 +382,7 @@ browser's validation reach. Joins the nearest Field.
 			} catch (error) {
 				failure = t.failed({ name, error });
 			}
-			if (job !== mine) return false; // cancelled, or another file came
+			if (job !== mine) return false; // cancelled, gone, or another file came
 			void keepFocus();
 			halt();
 			if (failure) {
@@ -364,17 +402,24 @@ browser's validation reach. Joins the nearest Field.
 		const files = [...(e.currentTarget.files ?? [])];
 		const before = value;
 		const taken = take(files);
-		if (value !== before) return;
+		if (value !== before) {
+			tell("input"); // the browser's own was held back; its `change` goes on to the form
+			return;
+		}
 		// Nothing has changed yet, so the form hears of no change: the file was refused, or it is being
 		// prepared, or the picker was cancelled in a browser that then empties the input.
 		e.stopPropagation();
 		if (!files.length) put(value);
-		void taken.then((done) => done && tell());
+		void taken.then((done) => done && tell("input", "change"));
 	}
 
 	// On the input itself: Svelte hears `onchange` at the root, after the form has.
 	$effect(() => {
 		if (ref) return on(ref, "change", (e) => handleChange(e as Change));
+	});
+	// The browser's `input` comes before anybody has looked at the file: `tell` sends one once it is taken.
+	$effect(() => {
+		if (ref) return on(ref, "input", (e) => void (own || e.stopPropagation()));
 	});
 
 	function cancel() {
@@ -383,19 +428,19 @@ browser's validation reach. Joins the nearest Field.
 		say(null); // a form that was asked to wait
 	}
 
-	async function remove() {
+	function remove() {
 		if (value) {
 			if (!commit(null)) return;
 		} else {
-			const before = stored;
+			const before = stored ?? null;
 			settle();
 			stored = null;
-			if (stored === before) return;
-			gone = before ?? null;
+			if (stored) return; // the binding refused
+			known.stored = "null";
+			gone = before;
 			onStoredChange?.(null);
 		}
-		tell();
-		await tick();
+		tell("input", "change");
 		ref?.focus({ preventScroll: true });
 	}
 
@@ -423,26 +468,42 @@ browser's validation reach. Joins the nearest Field.
 		if (e.dataTransfer) e.dataTransfer.dropEffect = open ? "copy" : "none";
 		return open;
 	}
+	let leaving: ReturnType<typeof setTimeout> | undefined;
 	function handleDrag(e: DragEvent) {
+		clearTimeout(leaving);
 		over = wants(e);
 	}
-	function handleLeave(e: DragEvent) {
-		if (!root?.contains(e.relatedTarget as Node | null)) over = false;
+	function handleLeave(e: DragEvent & { currentTarget: HTMLElement }) {
+		const to = e.relatedTarget as Node | null;
+		if (to && e.currentTarget.contains(to)) return;
+		const box = e.currentTarget.getBoundingClientRect();
+		const inside = e.clientX > box.left && e.clientX < box.right && e.clientY > box.top && e.clientY < box.bottom;
+		if (to || !inside) {
+			over = false;
+			return;
+		}
+		// Older WebKit names no target between two parts of the frame, and Escape ends a drag the same
+		// way. Only a drag that goes on sends another `dragover`, within half a second.
+		clearTimeout(leaving);
+		leaving = setTimeout(() => (over = false), 600);
 	}
 	async function handleDrop(e: DragEvent) {
 		over = false;
 		if (!wants(e) || !e.dataTransfer) return;
 		const folder = [...(e.dataTransfer.items ?? [])].some((i) => i.webkitGetAsEntry?.()?.isDirectory);
-		if (await take([...e.dataTransfer.files], folder)) tell();
+		if (await take([...e.dataTransfer.files], folder)) tell("input", "change");
 	}
 </script>
 
 {#snippet fileName(name: string)}
 	{#key name}
 		{@const [start, end] = splitName(name)}
-		<!-- Cut in the middle: the start gives way, the ending always shows. -->
-		<span data-slot="file-field-name" title={name} {@attach closeGap}
-			><span data-slot="file-field-name-start">{start}</span>{#if end}<span>{end}</span>{/if}</span
+		<!-- Cut in the middle: the start gives way, the ending always shows. The two halves stand in the
+		     name's own direction, the whole name in the page's. -->
+		<span data-slot="file-field-name" {@attach closeGap}
+			><span data-slot="file-field-name-line" dir="auto" title={name}
+				><span data-slot="file-field-name-start">{start}</span>{#if end}<span>{end}</span>{/if}</span
+			></span
 		>
 	{/key}
 {/snippet}
@@ -468,6 +529,10 @@ browser's validation reach. Joins the nearest Field.
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		data-slot="file-field-frame"
+		role={view === "empty" ? undefined : "group"}
+		aria-label={groupName}
+		aria-labelledby={view === "empty" ? undefined : groupIds}
+		aria-describedby={view === "empty" ? undefined : errorIds || undefined}
 		ondragenter={handleDrag}
 		ondragover={handleDrag}
 		ondragleave={handleLeave}
@@ -550,12 +615,12 @@ browser's validation reach. Joins the nearest Field.
 				type="file"
 				data-slot="file-field-input"
 				title={restProps.title ?? ""}
-				tabindex={view === "empty" ? restProps.tabindex : -1}
+				tabindex={view === "empty" || locked || !awake ? restProps.tabindex : -1}
 				{accept}
 				required={asked}
 				readonly={undefined}
 				aria-invalid={bad ? "true" : undefined}
-				aria-describedby={field?.attrs?.["aria-describedby"] ?? ownDescribedBy}
+				aria-describedby={describedBy}
 				onclick={(e) => {
 					onclick?.(e);
 					if (locked) e.preventDefault();
@@ -600,6 +665,9 @@ browser's validation reach. Joins the nearest Field.
 		{/if}
 		<span id={about} hidden>{description}</span>
 	</div>
+	{#if removedName && gone && !stored && !value}
+		<input type="hidden" name={removedName} value="true" form={restProps.form} disabled={off} />
+	{/if}
 	<!-- No live region: the guard, or the refusal, has already spoken this sentence. -->
 	{#if guard.message !== null}<p id={problemId} data-slot="file-field-problem">{guard.message}</p>{/if}
 </div>

@@ -6,7 +6,9 @@
  *  - an empty, a busy and a filled field are equally high, per layout;
  *  - the layout follows the field's width and the pointer picks the camera;
  *  - every target under a finger has 44 px;
- *  - a file from the picker and a dropped one are what the form posts.
+ *  - a file from the picker and a dropped one are what the form posts;
+ *  - a name keeps its direction, large text its words, and without JavaScript
+ *    the native control shows.
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -32,6 +34,10 @@ async function open(page: Page, story: string, theme?: KitThemeGlobal) {
   await page.locator('[data-slot="file-field"]').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 }
+
+/** The input itself: around a file its frame is a group of the same name. */
+const inputOf = (page: Page, id: string) =>
+  page.locator(`input[type="file"][id$="-${id}"]`);
 
 /** The empty width between a cut name's ellipsis and its ending, at most: one would read as a space. */
 const gaps = (page: Page) =>
@@ -70,7 +76,7 @@ const broken = (page: Page) =>
           ?.textContent ?? "";
       const seen = [
         ...frame.querySelectorAll<HTMLElement>(
-          "[data-say], [data-slot=file-field-or], [data-slot=file-field-name] > span, [data-slot=file-field-facts], button, button > span, [data-slot=file-field-choose-button] > span",
+          "[data-say], [data-slot=file-field-or], [data-slot=file-field-name-line] > span, [data-slot=file-field-facts], button, button > span, [data-slot=file-field-choose-button] > span",
         ),
       ].filter((el) => el.getClientRects().length);
       for (const el of seen) {
@@ -92,7 +98,7 @@ const broken = (page: Page) =>
           out.push(`${name} is cut`);
         // The start of a name may be cut, its ending never.
         if (
-          el.matches("[data-slot=file-field-name] > span:last-child") &&
+          el.matches("[data-slot=file-field-name-line] > span:last-child") &&
           el.previousElementSibling &&
           el.scrollWidth > el.clientWidth + 1
         )
@@ -254,9 +260,9 @@ test.describe("the look answers to the field's width and the pointer", () => {
   });
 });
 
-for (const [width, stage] of [
-  [390, 174],
-  [320, 128],
+for (const [width, split, stage] of [
+  [390, 72, 174],
+  [320, 44, 128],
 ] as const)
   test.describe(`the place at ${width}`, () => {
     test.use({ viewport: { width, height: 900 }, ...FINGER });
@@ -264,7 +270,7 @@ for (const [width, stage] of [
       await open(page, "layouts");
       for (const [layout, side] of [
         ["row", 44],
-        ["split", 72],
+        ["split", split],
         ["stage", stage],
       ] as const) {
         const places = page.locator(
@@ -355,7 +361,7 @@ test("the mark of a wide line stands before its button", async ({ page }) => {
     gap: 12,
     off: 0,
   });
-  await page.getByLabel("Ticket", { exact: true }).setInputFiles(PDF);
+  await inputOf(page, "ticket").setInputFiles(PDF);
   await expect(page.locator(ticket)).toHaveAttribute("data-state", "filled");
   expect(await markAt(page, ticket)).toEqual({
     before: "button",
@@ -437,7 +443,7 @@ test("a chosen file and a dropped one are what the form posts", async ({
       const data = new FormData(form);
       return ["receipt", "ticket"].map((k) => (data.get(k) as File).name);
     });
-  const receipt = page.getByLabel("Receipt", { exact: true });
+  const receipt = inputOf(page, "receipt");
   await receipt.setInputFiles(PDF);
   await expect(
     page.getByRole("button", { name: "Remove receipt-march.pdf" }),
@@ -480,11 +486,163 @@ test("the browser's own validation focuses the field", async ({ page }) => {
     .locator("form")
     .evaluate((form: HTMLFormElement) => form.reportValidity());
   expect(valid).toBe(false);
-  await expect(page.getByLabel("Receipt", { exact: true })).toBeFocused();
+  await expect(inputOf(page, "receipt")).toBeFocused();
+});
+
+test("a file name keeps its own direction, in either page", async ({
+  page,
+}) => {
+  await open(page, "direction");
+  for (const dir of ["ltr", "rtl"])
+    for (const name of ["latin", "hebrew"]) {
+      const at = await page
+        .locator(
+          `[data-direction="${dir}"] [data-slot="file-field"]:has([id$="-${dir}-${name}"][type="file"]) [data-slot="file-field-name"]`,
+        )
+        .evaluate((el) => {
+          const box = (e: Element) => e.getBoundingClientRect();
+          const line = el.firstElementChild!;
+          const [start, end] = [...line.children].map(box);
+          return {
+            reads:
+              start!.right <= end!.left + 1
+                ? "from the left"
+                : start!.left >= end!.right - 1
+                  ? "from the right"
+                  : "on itself",
+            left: Math.abs(box(line).left - box(el).left) < 1,
+            right: Math.abs(box(line).right - box(el).right) < 1,
+          };
+        });
+      const which = `${name} in ${dir}`;
+      expect(at.reads, which).toBe(
+        name === "latin" ? "from the left" : "from the right",
+      );
+      expect(dir === "ltr" ? at.left : at.right, which).toBe(true);
+    }
+});
+
+test("the ground is every field's, in Dark too, and a disabled tile stands out", async ({
+  page,
+}) => {
+  const ground = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const { backgroundColor, backgroundClip } = getComputedStyle(el);
+        return { backgroundColor, backgroundClip };
+      });
+  await open(page, "in-a-form", "Dark");
+  expect(await ground('[data-slot="file-field-frame"]')).toEqual(
+    await ground('[data-slot="input"]'),
+  );
+  await open(page, "states", "Dark");
+  const tile = (id: string) =>
+    ground(`${fieldOf(id)} [data-slot="file-field-place"]`);
+  expect((await tile("-disabled-filled")).backgroundColor).not.toBe(
+    (await tile("-filled")).backgroundColor,
+  );
+});
+
+test("a read-only field takes the focus and shows it", async ({ page }) => {
+  await open(page, "states");
+  await inputOf(page, "readonly-empty").focus();
+  await expect(
+    page.locator(
+      `${fieldOf("-readonly-empty")} [data-slot="file-field-frame"]`,
+    ),
+  ).toHaveCSS("outline-style", "solid");
+});
+
+test("a native disabled fieldset closes it for a drop too", async ({
+  page,
+}) => {
+  await open(page, "playground");
+  const field = page.locator('[data-slot="file-field"]');
+  await field.evaluate((el) => {
+    const set = document.createElement("fieldset");
+    set.disabled = true;
+    const group = el.closest('[data-slot="field-group"]')!;
+    group.replaceWith(set);
+    set.append(group);
+  });
+  const dataTransfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(
+      new File(["%PDF"], "receipt.pdf", { type: "application/pdf" }),
+    );
+    return data;
+  });
+  const frame = field.locator('[data-slot="file-field-frame"]');
+  for (const type of ["dragenter", "drop"]) {
+    await frame.dispatchEvent(type, { dataTransfer });
+    await expect(field).toHaveAttribute("data-state", "empty");
+  }
+});
+
+for (const width of [320, 390])
+  test.describe(`text at 200 % at ${width}`, () => {
+    test.use({ viewport: { width, height: 900 }, ...FINGER });
+    test("no word of a split or a stage is cut", async ({ page }) => {
+      for (const story of ["widths", "layouts"]) {
+        await open(page, story);
+        await page.addStyleTag({
+          content: "html { font-size: 200% !important; }",
+        });
+        const cut = await page
+          .locator(
+            '[data-slot="file-field"][data-view="empty"]:not([data-layout="row"]) :is([data-slot="file-field-prompt"], [data-slot="file-field-photo"])',
+          )
+          .evaluateAll((els) =>
+            els.flatMap((el) =>
+              el.clientWidth &&
+              (el.scrollWidth > el.clientWidth + 1 ||
+                el.scrollHeight > el.clientHeight + 1)
+                ? [`${el.textContent?.trim()} at ${el.clientWidth}`]
+                : [],
+            ),
+          );
+        expect(cut, story).toEqual([]);
+      }
+    });
+  });
+
+test("without JavaScript the native control shows, and no dead button", async ({
+  page,
+  browser,
+}) => {
+  await open(page, "in-a-form");
+  // The story needs script to render: take its page along as plain HTML.
+  const html = await page.evaluate(() => {
+    const css = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+      .join("\n");
+    const copy = document.documentElement.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("script, link, style").forEach((el) => el.remove());
+    const style = document.createElement("style");
+    style.textContent = css;
+    copy.querySelector("head")!.append(style);
+    return `<!doctype html>${copy.outerHTML}`;
+  });
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.setContent(html);
+  for (const id of ["receipt", "agreement"]) {
+    const input = inputOf(plain, id);
+    await expect(input).toHaveCSS("opacity", "1");
+    expect((await input.boundingBox())!.height).toBeGreaterThan(16);
+  }
+  for (const part of ["actions", "choose-button", "photo", "photo-button"])
+    for (const el of await plain
+      .locator(`[data-slot="file-field-${part}"]`)
+      .all())
+      await expect(el).toBeHidden();
+  await context.close();
 });
 
 for (const theme of ["Light", "Dark"] as const)
-  for (const story of ["states", "layouts", "in-a-form"])
+  for (const story of ["states", "layouts", "direction", "in-a-form"])
     test(`${story} passes axe in ${theme}`, async ({ page }) => {
       await open(page, story, theme);
       // A field's error fades in: half-way there its colour is not its own.

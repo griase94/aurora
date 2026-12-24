@@ -23,7 +23,9 @@ export const fileFieldMessagesDe: FileFieldMessages = {
   tooLarge: ({ name, limit }) =>
     `${name} ist zu groß. Wähle eine Datei bis ${limit}.`,
   wrongType: ({ name, types }) =>
-    `${name} hat einen anderen Typ. Hier passt: ${types}.`,
+    types
+      ? `${name} hat einen anderen Typ. Hier passt: ${types}.`
+      : `${name} hat einen Typ, der hier nicht passt.`,
   unreadable: ({ name }) => `${name} ist leer oder lässt sich nicht lesen.`,
   failed: ({ name }) =>
     `${name} ließ sich nicht vorbereiten. Versuch es noch einmal.`,

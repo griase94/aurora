@@ -24,7 +24,7 @@
   }
   [data-slot="file-field-frame"] {
     /* The row. */
-    --_ground: var(--au-field-ground, var(--card));
+    --_ground: var(--au-field-ground);
     --_box: 1;
     --_h: 4rem;
     --_flow: row;
@@ -36,7 +36,9 @@
     --_pad-block: 0.5625rem;
     --_place: 2.75rem;
     --_glyph: 1.25rem;
-    --_place-ground: var(--au-surface-sunken);
+    --_tile: var(--au-surface-sunken);
+    --_place-ground: var(--_tile);
+    --_wrap: nowrap;
     --_or: none;
     --_allowed: block;
     --_photo-part: none;
@@ -48,7 +50,9 @@
     overflow: clip;
     border: calc(1px * var(--_box)) solid var(--au-field-edge);
     border-radius: var(--au-radius-control);
-    background: var(--_ground);
+    background-color: var(--_ground);
+    /* In Dark the ground ends at the edge, as in every field. */
+    background-clip: var(--au-field-ground-clip);
     color: var(--au-ink-1);
     transition:
       border-color var(--dur-fast) var(--ease-out),
@@ -145,6 +149,12 @@
     font-weight: 500;
     white-space: nowrap;
   }
+  /* A whole part to press has room for a second line, which large text needs. */
+  [data-slot="file-field-prompt"],
+  [data-slot="file-field-photo"] {
+    overflow-wrap: anywhere;
+    white-space: var(--_wrap);
+  }
   [data-slot="file-field-prompt"] {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -166,21 +176,23 @@
   [data-slot="file-field-allowed"] {
     display: var(--_allowed);
   }
-  [data-say="drop"],
-  [data-say="none"] {
+  [data-slot="file-field-prompt"] > :is([data-say="drop"], [data-say="none"]) {
     display: none;
   }
-  [data-slot="file-field-name"] {
+  /* The name starts where the page's lines start; inside it, the halves follow
+     the name's own direction (`dir="auto"`). */
+  [data-slot="file-field-name"],
+  [data-slot="file-field-name-line"] {
     display: flex;
     min-inline-size: 0;
   }
   /* The ending gives way only once the start is gone. */
-  [data-slot="file-field-name"] > span {
+  [data-slot="file-field-name-line"] > span {
     flex: 0 1 auto;
     overflow: hidden;
     white-space: pre;
   }
-  [data-slot="file-field-name"] > [data-slot="file-field-name-start"] {
+  [data-slot="file-field-name-line"] > [data-slot="file-field-name-start"] {
     flex-shrink: 100000;
     text-overflow: ellipsis;
   }
@@ -253,14 +265,14 @@
     opacity: 0;
     pointer-events: none;
   }
-  [data-view="empty"] [data-slot="file-field-input"] {
+  [data-slot="file-field"][data-view="empty"] [data-slot="file-field-input"] {
     inline-size: 100%;
     block-size: 100%;
     font-size: 0;
     cursor: pointer;
     pointer-events: auto;
   }
-  [data-view="empty"] [data-slot="file-field-input"]::file-selector-button {
+  [data-slot="file-field"][data-view="empty"] [data-slot="file-field-input"]::file-selector-button {
     cursor: pointer;
   }
   [data-slot="file-field-photo"],
@@ -291,7 +303,6 @@
     font-size: var(--text-lead, 0.9375rem);
     line-height: 1.25rem;
     font-weight: 500;
-    white-space: nowrap;
     color: inherit;
     touch-action: manipulation;
   }
@@ -318,6 +329,7 @@
     --_place: 1.5rem;
     --_glyph: 1.5rem;
     --_place-ground: transparent;
+    --_wrap: normal;
     --_or: block;
     --_allowed: none;
     --_photo-part: flex;
@@ -333,6 +345,7 @@
       --_place: 1.5rem;
       --_glyph: 1.5rem;
       --_place-ground: transparent;
+      --_wrap: normal;
       --_or: block;
       --_allowed: none;
       --_photo-part: flex;
@@ -399,7 +412,8 @@
     --_pad: 0.625rem;
     --_place: 2.75rem;
     --_glyph: 1.25rem;
-    --_place-ground: var(--au-surface-sunken);
+    --_place-ground: var(--_tile);
+    --_wrap: nowrap;
   }
   [data-slot="file-field"]:not([data-view="empty"]) [data-slot="file-field-words"] {
     flex: 1 1 0;
@@ -432,8 +446,8 @@
       padding-inline-end: 0;
     }
   }
-  /* Under the column of a 320 px screen: the ending of the name comes before a large tile. */
-  @container file-field (width < 18rem) {
+  /* Narrow: the name comes before a large tile. */
+  @container file-field (width < 20.5rem) {
     [data-slot="file-field"]:is([data-layout="auto"], [data-layout="split"]):not([data-view="empty"], [data-readonly]) > [data-slot="file-field-frame"] {
       --_place: 2.75rem;
       --_glyph: 1.25rem;
@@ -516,7 +530,7 @@
     [data-slot="file-field"]:not([data-invalid], [data-readonly], [data-disabled]) > [data-slot="file-field-frame"]:hover {
       border-color: var(--au-field-edge-hover);
     }
-    [data-view="empty"]:not([data-disabled], [data-state="over"]) > [data-slot="file-field-frame"]:hover {
+    [data-slot="file-field"][data-view="empty"]:not([data-disabled], [data-state="over"]) > [data-slot="file-field-frame"]:hover {
       background-color: color-mix(
         in oklch,
         var(--au-ink-1) 3%,
@@ -526,7 +540,7 @@
   }
   /* The part under the finger, not the frame. */
   [data-slot="file-field-photo"]:active,
-  [data-view="empty"]:not([data-disabled])
+  [data-slot="file-field"][data-view="empty"]:not([data-disabled])
     [data-slot="file-field-main"]:has(~ [data-slot="file-field-input"]:active) {
     background-color: color-mix(in oklch, var(--au-ink-1) 7%, transparent);
   }
@@ -542,11 +556,13 @@
     --_pad-end: var(--_pad);
     --_pad-block: calc(0.5625rem * var(--_box));
     border-color: var(--au-field-edge-readonly);
-    background: var(--au-field-readonly-ground);
+    background-color: var(--au-field-readonly-ground);
   }
   [data-slot="file-field"][data-disabled] > [data-slot="file-field-frame"] {
+    /* The disabled ground is the tile's own colour, or close to it: a step against it. */
+    --_tile: color-mix(in oklch, var(--au-ink-1) 8%, transparent);
     border-color: var(--au-edge-hairline);
-    background: var(--au-field-disabled-ground);
+    background-color: var(--au-field-disabled-ground);
     color: var(--au-ink-3);
   }
   [data-slot="file-field"][data-disabled] [data-slot="file-field-input"] {
@@ -558,10 +574,10 @@
   [data-slot="file-field"][data-state="over"] > [data-slot="file-field-frame"] {
     --_place-ground: transparent;
     border-color: var(--au-focus-ring);
-    background: var(--au-primary-tint);
+    background-color: var(--au-primary-tint);
     box-shadow: inset 0 0 0 1px var(--au-focus-ring);
   }
-  [data-state="over"] [data-slot="file-field-place"] {
+  [data-slot="file-field"][data-state="over"] [data-slot="file-field-place"] {
     color: var(--au-primary-text);
   }
 
@@ -609,6 +625,40 @@
     > [data-slot="field-line"]
     [data-slot="field-error-icon"] {
     display: none;
+  }
+
+  /* ── Without JavaScript ──
+     The browser's own control is the only one that works, so it shows, under
+     what the server knows. A read-only field keeps it away. */
+  @media (scripting: none) {
+    [data-slot="file-field-body"] {
+      flex-wrap: wrap;
+    }
+    [data-slot="file-field"][data-view] [data-slot="file-field-input"] {
+      position: static;
+      flex: 1 0 100%;
+      box-sizing: border-box;
+      inline-size: 100%;
+      block-size: auto;
+      padding: 0 0.625rem 0.625rem;
+      font-size: var(--text-lead, 0.9375rem);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    [data-slot="file-field"][data-readonly] [data-slot="file-field-input"] {
+      display: none;
+    }
+    [data-slot="file-field"][data-view]
+      :is(
+        [data-slot="file-field-actions"],
+        [data-slot="file-field-photo"],
+        [data-slot="file-field-photo-button"],
+        [data-slot="file-field-choose-button"]
+      ),
+    [data-slot="file-field"][data-view="empty"]
+      :is([data-slot="file-field-prompt"], [data-slot="file-field-or"]) {
+      display: none;
+    }
   }
 
   @media (forced-colors: active) {

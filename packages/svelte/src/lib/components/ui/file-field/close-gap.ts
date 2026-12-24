@@ -8,6 +8,8 @@
  * script, or before it, the plain ellipsis stands.
  */
 
+import { graphemes } from "../smart-field/normalize-text.js";
+
 /** The width of the longest start of a name that fits beside its ellipsis; `ends[i]` is where glyph i ends. */
 export function cutWidth(ends: readonly number[], ellipsis: number, room: number): number {
   let width = ellipsis;
@@ -15,9 +17,11 @@ export function cutWidth(ends: readonly number[], ellipsis: number, room: number
   return width;
 }
 
-/** An attachment for the name: its first element is the part that gives way. */
+/** An attachment for the name: its start is the part that gives way. */
 export function closeGap(name: HTMLElement): (() => void) | undefined {
-  const start = name.firstElementChild as HTMLElement | null;
+  const start = name.querySelector<HTMLElement>(
+    '[data-slot="file-field-name-start"]',
+  );
   const text = start?.firstChild;
   if (!start || !text || typeof ResizeObserver === "undefined") return;
   const pen = document.createElement("canvas").getContext("2d");
@@ -32,7 +36,7 @@ export function closeGap(name: HTMLElement): (() => void) | undefined {
     range.setStart(text!, 0);
     const ends: number[] = [];
     let at = 0;
-    for (const glyph of text!.textContent ?? "") {
+    for (const glyph of graphemes(text!.textContent ?? "")) {
       at += glyph.length;
       range.setEnd(text!, at);
       ends.push(range.getBoundingClientRect().width);

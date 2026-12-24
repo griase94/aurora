@@ -41,7 +41,7 @@ export interface FileFieldMessages {
   open: (o: { name: string }) => string;
   /** A file over `maxBytes`. */
   tooLarge: (o: { name: string; limit: string }) => string;
-  /** A file `accept` does not name. */
+  /** A file `accept` does not name; `types` is empty where one of them has no short name. */
   wrongType: (o: { name: string; types: string }) => string;
   /** An empty file or a folder. */
   unreadable: (o: { name: string }) => string;
@@ -78,7 +78,9 @@ export const fileFieldMessagesEn: FileFieldMessages = {
   tooLarge: ({ name, limit }) =>
     `${name} is too large. Choose a file up to ${limit}.`,
   wrongType: ({ name, types }) =>
-    `${name} is of another type. This field takes: ${types}.`,
+    types
+      ? `${name} is of another type. This field takes: ${types}.`
+      : `${name} is of a type this field does not take.`,
   unreadable: ({ name }) => `${name} is empty or cannot be read.`,
   failed: ({ name }) => `${name} could not be prepared. Try it again.`,
   several: ({ count }) => `You dropped ${count} files. This field takes one.`,

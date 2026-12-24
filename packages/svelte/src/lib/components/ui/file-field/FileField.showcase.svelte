@@ -32,7 +32,7 @@
       `import * as Field from "@aurora/svelte/field";\n\nlet receipt = $state<File | null>(null);${a["stored"] ? '\nlet stored = $state<FileFieldFile | null>({ name: "ferry-ticket.pdf", size: 184_320 });' : ""}`,
     a11y: {
       role: "a native file input",
-      focus: { en: "One stop at the input, then the camera, or the buttons that replace and remove the file." },
+      focus: { en: "Empty: the camera, where a finger gets one, then the input. With a file: its link, if it has one, then replace and remove. Read-only: its link, then the input." },
       hit: { en: "The whole empty field, or each half of it, is the target; 44 px for each button." },
       provedBy: ["packages/svelte/src/lib/components/ui/file-field/FileField.test.ts"],
     },

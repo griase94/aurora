@@ -50,7 +50,10 @@ beforeAll(() => {
   URL.revokeObjectURL ??= () => {};
 });
 beforeEach(() => announce.mockClear());
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("FileField: one native input", () => {
   it("takes the native attributes, the label and what fits as its description", () => {
@@ -111,7 +114,46 @@ describe("FileField: one native input", () => {
   });
 });
 
+describe("FileField: a group around a file", () => {
+  it.each(["group", "field", "none"] as const)("in %s: the buttons stand in a group with the field's name", (around) => {
+    const { frame } = setup({ around, stored: STORED });
+    expect(screen.getByRole("group", { name: "Receipt" })).toBe(frame);
+    expect(frame.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it.each(["group", "field"] as const)("in %s: the error describes it, and only the error", async (around) => {
+    const { frame } = setup({ around, stored: STORED, error: "Not readable." });
+    await waitFor(() => expect(described(frame)).toBe("Not readable."));
+  });
+
+  it("an empty field is its input alone", () => {
+    const { frame } = setup();
+    expect(frame.hasAttribute("role")).toBe(false);
+    expect(frame.hasAttribute("aria-label")).toBe(false);
+  });
+});
+
 describe("FileField: a file that does not fit", () => {
+  it("a type without a short name is not written out", async () => {
+    const { input } = setup({ accept: "application/pdf,application/vnd.example.drawing" });
+    await pick(input, text());
+    expect(described(input)).toContain("notes.txt is of a type this field does not take.");
+    expect(described(input)).not.toContain("vnd.example");
+  });
+
+  it.each(["group", "field"] as const)("in %s: the refusal goes before an older error, a newer one before it", async (around) => {
+    const { input, frame, form, rerender } = setup({ around, error: "Not readable." });
+    expect(described(input)).toContain("Not readable.");
+    await drop(frame, text());
+    expect(described(input)).toContain("notes.txt is of another type.");
+    expect(described(input)).not.toContain("Not readable.");
+    expect(form.textContent).not.toContain("Not readable.");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    await rerender({ error: "The server is busy." });
+    expect(described(input)).toContain("The server is busy.");
+    expect(described(input)).not.toContain("another type");
+  });
+
   it("wrong type, too large and empty have a sentence each, in the field's error place", async () => {
     const { input, onValueChange, state } = setup({ maxBytes: 1024 });
     await pick(input, text());
@@ -131,6 +173,7 @@ describe("FileField: a file that does not fit", () => {
     const { input, form, state } = setup();
     await pick(input, pdf());
     const heard = vi.fn();
+    form.addEventListener("input", heard);
     form.addEventListener("change", heard);
     await pick(input, text());
     expect(state()).toBe("refused");
@@ -141,6 +184,18 @@ describe("FileField: a file that does not fit", () => {
     expect(state()).toBe("filled");
     expect(described(input)).not.toContain("stays");
     expect(input.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("a file it takes is told once as `input` and once as `change`, with the field in order by then", async () => {
+    const { input, form } = setup({ required: true });
+    await tick();
+    const heard: string[] = [];
+    for (const type of ["input", "change"])
+      form.addEventListener(type, () => heard.push(`${type}: ${input.validationMessage}`));
+    await pick(input, pdf());
+    expect(heard).toEqual(["input: ", "change: "]);
+    await fireEvent.click(screen.getByRole("button", { name: "Remove receipt-march.pdf" }));
+    expect(heard.slice(2)).toEqual(["input: Choose a file.", "change: Choose a file."]);
   });
 
   it("keeps the file when a browser empties the input on a cancelled picker", async () => {
@@ -184,6 +239,52 @@ describe("FileField: a drop", () => {
     expect(state()).toBe("refused");
     expect(held(input)).toEqual([]);
     expect(described(input)).toContain("You dropped 2 files. This field takes one.");
+  });
+
+  it("turns a folder away", async () => {
+    const { frame, input, state } = setup();
+    const dataTransfer = {
+      types: ["Files"],
+      files: [pdf("holiday")],
+      items: [{ webkitGetAsEntry: () => ({ isDirectory: true }) }],
+      dropEffect: "none",
+    };
+    await fireEvent.drop(frame, { dataTransfer });
+    expect(state()).toBe("refused");
+    expect(described(input)).toContain("holiday is empty or cannot be read.");
+  });
+
+  it("goes dark on its own sentence, not between its parts, and after a drag that just ends", async () => {
+    const { frame, input, root, state } = setup({ around: "none" });
+    await pick(input, text());
+    frame.getBoundingClientRect = () => new DOMRect(0, 0, 300, 64);
+    const enter = () => fireEvent.dragEnter(frame, { dataTransfer: { types: ["Files"] } });
+    const leave = async (init: MouseEventInit) => {
+      frame.dispatchEvent(new MouseEvent("dragleave", { bubbles: true, ...init }));
+      await tick();
+    };
+    await enter();
+    await leave({ relatedTarget: root.querySelector('[data-slot="file-field-problem"]') });
+    expect(state()).toBe("refused");
+
+    vi.useFakeTimers();
+    await enter();
+    await leave({ relatedTarget: input });
+    expect(state()).toBe("over");
+    // A browser that names no target: inside, the drag goes on or it does not.
+    await leave({ clientX: 100, clientY: 30 });
+    await fireEvent.dragOver(frame, { dataTransfer: { types: ["Files"] } });
+    vi.runAllTimers();
+    await tick();
+    expect(state()).toBe("over");
+    await leave({ clientX: 100, clientY: 30 });
+    expect(state()).toBe("over");
+    vi.runAllTimers();
+    await tick();
+    expect(state()).toBe("refused");
+    await enter();
+    await leave({ clientX: 400, clientY: 30 });
+    expect(state()).toBe("refused");
   });
 
   it("lights up only for files, and not while disabled or read-only", async () => {
@@ -230,7 +331,7 @@ describe("FileField: prepare", () => {
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith(small);
     expect(input.files![0]!.size).toBe(10);
     expect(input.validationMessage).toBe("");
-    expect(heard).toHaveBeenCalledOnce();
+    await waitFor(() => expect(heard).toHaveBeenCalledOnce());
   });
 
   it("cancel aborts it, keeps the earlier file, and a late answer changes nothing", async () => {
@@ -258,6 +359,40 @@ describe("FileField: prepare", () => {
     expect(calls[1]!.o.signal.aborted).toBe(false);
     unmount();
     expect(calls[1]!.o.signal.aborted).toBe(true);
+  });
+
+  it.each(["done", "fail"] as const)("an answer after the field is gone changes nothing: %s", async (end) => {
+    const { calls, prepare } = gate();
+    const onStoredChange = vi.fn();
+    const { input, unmount, onValueChange } = setup({ prepare, onStoredChange });
+    await pick(input, pdf());
+    announce.mockClear();
+    unmount();
+    if (end === "done") calls[0]!.done(pdf());
+    else calls[0]!.fail(new DOMException("Aborted", "AbortError"));
+    await new Promise((r) => setTimeout(r));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("what the page writes meanwhile stays: a value, a stored file", async () => {
+    const { calls, prepare } = gate();
+    const { input, state, rerender, onValueChange } = setup({ prepare, stored: STORED });
+    await pick(input, pdf());
+    await rerender({ stored: { ...STORED } }); // the same file, built anew
+    expect(state()).toBe("busy");
+    await rerender({ value: pdf("page.pdf") });
+    expect(calls[0]!.o.signal.aborted).toBe(true);
+    calls[0]!.done(pdf());
+    await new Promise((r) => setTimeout(r));
+    expect(held(input)).toEqual(["page.pdf"]);
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    await pick(input, pdf("two.pdf"));
+    expect(state()).toBe("busy");
+    await rerender({ stored: { name: "new.pdf" } });
+    expect(calls[1]!.o.signal.aborted).toBe(true);
+    expect(state()).toBe("filled");
   });
 
   it("a failure is a refusal: the caller words it by what was thrown", async () => {
@@ -296,6 +431,63 @@ describe("FileField: a stored file", () => {
     expect(onStoredChange).toHaveBeenCalledExactlyOnceWith(null);
     expect(state()).toBe("empty");
     expect(document.activeElement).toBe(input);
+  });
+});
+
+describe("FileField: what the page writes after a refusal", () => {
+  it.each([
+    ["value", { value: pdf("page.pdf") }],
+    ["stored", { stored: STORED }],
+  ])("%s: the old sentence goes", async (_name, props) => {
+    const { input, state, rerender } = setup();
+    await pick(input, text());
+    expect(state()).toBe("refused");
+    await rerender(props);
+    await waitFor(() => expect(state()).toBe("filled"));
+    expect(described(input)).not.toContain("another type");
+    expect(input.getAttribute("aria-invalid")).toBeNull();
+  });
+});
+
+describe("FileField: a removed stored file", () => {
+  it("posts `removedName` until a new file is chosen or a reset brings it back", async () => {
+    const onStoredChange = vi.fn();
+    const { form, input } = setup({ stored: STORED, removedName: "receiptRemoved", onStoredChange });
+    const mark = () => form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')?.value;
+    const seen: (string | undefined)[] = [];
+    form.addEventListener("change", () => seen.push(mark()));
+    expect(mark()).toBeUndefined();
+    await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    expect(mark()).toBe("true");
+    await pick(input, pdf());
+    expect(mark()).toBeUndefined();
+    await fireEvent.click(screen.getByRole("button", { name: "Remove receipt-march.pdf" }));
+    expect(seen).toEqual(["true", undefined, "true"]);
+    form.reset();
+    await waitFor(() => screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    expect(mark()).toBeUndefined();
+    expect(onStoredChange).toHaveBeenLastCalledWith(STORED);
+    expect(onStoredChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("is off with a disabled field, and absent without the prop", async () => {
+    const { form, container, rerender } = setup({ stored: STORED });
+    await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    expect(container.querySelector('input[type="hidden"]')).toBeNull();
+    await rerender({ removedName: "receiptRemoved", disabled: true });
+    expect(form.querySelector<HTMLInputElement>('input[name="receiptRemoved"]')!.disabled).toBe(true);
+  });
+
+  it("does not come back once the page has written `stored`", async () => {
+    const { form, state, rerender } = setup({ stored: STORED });
+    await fireEvent.click(screen.getByRole("button", { name: "Remove ferry-ticket.pdf" }));
+    await rerender({ stored: { name: "new.pdf" } });
+    await rerender({ stored: null });
+    expect(state()).toBe("empty");
+    form.reset();
+    await new Promise((r) => setTimeout(r, 5));
+    await tick();
+    expect(state()).toBe("empty");
   });
 });
 
@@ -350,6 +542,7 @@ describe("FileField: closed", () => {
     expect(container.querySelector('[data-slot="file-field-actions"]')).toBeNull();
     expect(container.querySelector('[data-slot="file-field-name"]')!.textContent).toBe("ferry-ticket.pdf");
     expect(described(input)).toContain("Read only");
+    expect(input.tabIndex).toBe(0); // no button and no link: the input is the way in
     expect(input.hasAttribute("readonly")).toBe(false);
     expect(input.required).toBe(false);
     const press = new MouseEvent("click", { bubbles: true, cancelable: true });
@@ -378,6 +571,5 @@ describe("FileField: the camera", () => {
     vi.runAllTimers();
     expect(input.hasAttribute("capture")).toBe(false);
     expect(input.accept).toBe("image/*,application/pdf");
-    vi.useRealTimers();
   });
 });

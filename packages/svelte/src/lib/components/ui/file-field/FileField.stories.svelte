@@ -26,8 +26,8 @@
 			{ n: 4, label: "Actions: replace and remove, or cancel", selector: '[data-slot="file-field-actions"]' },
 		],
 		keymap: [
-			{ keys: "Tab", effect: "Reaches the empty field; once it holds a file, its two buttons.", provenBy: "Keyboard" },
-			{ keys: "Enter / Space", effect: "Opens the file picker, or presses the focused button.", provenBy: "Keyboard" },
+			{ keys: "Tab", effect: "Reaches the empty or the read-only field; once it holds a file, its two buttons.", provenBy: "Keyboard" },
+			{ keys: "Enter / Space", effect: "Opens the file picker, or presses the focused button; nothing in a read-only field.", provenBy: "Keyboard" },
 		],
 		canon: [
 			{ size: "row", classes: "min-height 64", guard: "file-field.spec.ts" },
@@ -49,10 +49,13 @@
 		guards: [
 			"packages/svelte/src/lib/components/ui/file-field/FileField.test.ts",
 			"packages/svelte/src/lib/components/ui/file-field/file.test.ts",
+			"packages/svelte/src/lib/components/ui/file-field/file-field.hydrate.test.ts",
 			"apps/docs/tests/kit/file-field.spec.ts",
 		],
 	};
 
+	/** "Ferry ticket, March 2026", made up. */
+	const HEBREW = { name: "כרטיס-מעבורת-מרץ-2026.pdf", size: 96_000 };
 	const LAYOUTS = ["row", "split", "stage"] as const;
 	const NOTES = {
 		row: "row: one line, 64 px high",
@@ -179,6 +182,20 @@
 	{/snippet}
 </Story>
 
+<Story name="Writing direction" exportName="Direction">
+	{#snippet template(_args, ctx)}
+		<div class="flex w-full max-w-sm flex-col gap-6">
+			{#each ["ltr", "rtl"] as const as dir (dir)}
+				<figure class="m-0 flex flex-col gap-3" {dir} data-direction={dir}>
+					{@render caption(dir === "ltr" ? "A page that reads from the left" : "A page that reads from the right")}
+					<Demo id="{ctx.id}-{dir}-latin" label="Receipt" stored={RECEIPT} />
+					<Demo id="{ctx.id}-{dir}-hebrew" label="Ticket" stored={HEBREW} />
+				</figure>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
 <Story name="In a form" exportName="InAForm">
 	{#snippet template(_args, ctx)}
 		<form class="form-rows flex w-full max-w-xl flex-col" onsubmit={(e) => e.preventDefault()}>
@@ -264,9 +281,19 @@
 	await userEvent.keyboard(" ");
 	await waitFor(() => expect(input).toHaveFocus());
 	await expect(input.files).toHaveLength(0);
+	const locked = canvasElement.querySelectorAll<HTMLInputElement>('input[type="file"]')[1]!;
+	let kept = 0;
+	locked.addEventListener("click", (e) => setTimeout(() => (kept += Number(e.defaultPrevented))));
+	await userEvent.tab();
+	await expect(locked).toHaveFocus();
+	await userEvent.keyboard("{Enter}");
+	await waitFor(() => expect(kept).toBe(1));
 }}>
 	{#snippet template(_args, ctx)}
-		<div class="w-96 max-w-full"><Demo id="{ctx.id}-file" /></div>
+		<div class="flex w-96 max-w-full flex-col gap-6">
+			<Demo id="{ctx.id}-file" />
+			<Demo id="{ctx.id}-readonly" label="Ticket, read-only" readonly stored={RECEIPT} />
+		</div>
 	{/snippet}
 </Story>
 
