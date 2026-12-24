@@ -759,7 +759,7 @@
 <Story name="Long form" exportName="LongForm">
 	{#snippet template()}
 		<!-- Never taller than the window, so a short window shows short mode. -->
-		<OverlayFrame page height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
+		<OverlayFrame page short height="min(32rem, calc(100dvh - 4rem))" label="Dialog.Body scrolls; header, X and footer stay in place">
 			{#snippet children(to)}
 				<Dialog.Root bind:open={longOpen}>
 					<Dialog.Content portal={to} size="lg" class="max-h-[calc(100%-2rem)] data-short:max-h-[calc(100%-1rem)]">
