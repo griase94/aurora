@@ -1,13 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { nameOf } from "./name.js";
 
-// This DOM has no layout and no `checkVisibility`: this much of it is asked here.
-const display = (el: Element) => getComputedStyle(el).display;
-const gone = (el: Element | null): boolean => !!el && (display(el) === "none" || gone(el.parentElement));
-Element.prototype.checkVisibility ??= function (this: Element) {
-  return display(this) !== "contents" && !gone(this);
-};
-
 afterEach(() => document.body.replaceChildren());
 
 function trigger(html: string): HTMLElement {
