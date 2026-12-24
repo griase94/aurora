@@ -32,7 +32,7 @@
 	} from '../smart-field/index.js';
 	import type { DateQuick, DateQuickAt } from './quick-picks.js';
 	import type { DateMessages, DateReading, PlausibleOption } from './smart-date.js';
-	import type { DateStatusAt } from './date-trail.js';
+	import type { DateStatusAt, HeroCalendarAt } from './date-trail.js';
 
 	export interface SmartDateFieldProps {
 		/** Form name; the form receives the ISO date under it. */
@@ -96,6 +96,11 @@
 		 * `heroAnatomy="figure"`).
 		 */
 		variant?: 'compact' | 'hero';
+		/**
+		 * `variant="hero"` only: the calendar stands at the `start` (default), as the
+		 * amount's sign does, or at the `end`, as in every other date field.
+		 */
+		calendarAt?: HeroCalendarAt;
 		/** Which side of today a year-less date falls on. Default: derived from min/max. */
 		direction?: DateDirection;
 		/** Words and the phrase ghost. Default true. */
@@ -208,7 +213,7 @@
 	import { capitalizeMonths } from '../../../engines/date/phrases.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import DatePicker from './DatePicker.svelte';
-	import { DATE_SEEDED_CHECK, DATE_STATUS_AT, PAIR_BADGE_BELOW_PX } from './date-trail.js';
+	import { DATE_SEEDED_CHECK, DATE_STATUS_AT, HERO_CALENDAR_AT, PAIR_BADGE_BELOW_PX } from './date-trail.js';
 	import { createDateMask } from './date-mask.js';
 	import { datePlaceholder } from './date-chrome.js';
 	import { dateOrderOf } from '../../../engines/date/order.js';
@@ -243,6 +248,7 @@
 		size = 'field',
 		width,
 		variant = 'compact',
+		calendarAt = HERO_CALENDAR_AT,
 		direction,
 		phrases = true,
 		yearRequired = false,
@@ -276,6 +282,8 @@
 	}: SmartDateFieldProps = $props();
 
 	const uid = $props.id();
+	/** The calendar leads: only a figure's, and only at its `start`. */
+	const leads = $derived(variant === 'hero' && calendarAt === 'start');
 	const fieldId = $derived(id ?? `${uid}-date`);
 	const formatHintId = `${uid}-date-format`;
 	const host = getFieldLineHost();
@@ -482,7 +490,7 @@
 		// The calendar alone: a status in its place must not change the room the
 		// rule measures, or the rule depends on its own last answer. So the
 		// trigger is measured with its margins, never the slot it sits in.
-		const leadGlyph = variant === 'hero' ? shell.querySelector<HTMLElement>('.smart-lead > *') : null;
+		const leadGlyph = leads ? shell.querySelector<HTMLElement>('.smart-lead > *') : null;
 		if (leadGlyph) {
 			const g = getComputedStyle(leadGlyph);
 			const lead =
@@ -496,7 +504,10 @@
 			shell
 				.querySelector<HTMLElement>('.smart-trail > :not(.smart-status, .date-quick)')
 				?.getBoundingClientRect().width ?? 36;
-		const room = width - pad - trail - STATUS_PX - 2 * gap;
+		// A figure whose calendar trails has its start inset on the text, not on the shell.
+		const slot = shell.querySelector<HTMLElement>('.smart-slot');
+		const start = slot ? parseFloat(getComputedStyle(slot).marginInlineStart) || 0 : 0;
+		const room = width - pad - start - trail - STATUS_PX - 2 * gap;
 		return value + FIT_SLACK > room;
 	}
 	// The mask never needs the line's width: a resize must not rebuild it.
@@ -1215,12 +1226,13 @@
 		triggerLabel={m.openCalendar}
 		triggerDescribedBy={triggerFor ? triggerForId : undefined}
 		glyph={variant === 'hero' ? 'figure' : 'field'}
+		at={leads ? 'start' : 'end'}
 		messages={m}
 		{today}
 		class={cn(
 			// hit-area: 44 px under a finger (C13), the glyph's box unchanged.
 			'hit-area grid place-items-center rounded-inner',
-			variant === 'hero'
+			leads
 				? // A 44 px box at HERO_PREFIX's margins, as the mask's trigger (the 44 px target is the box's own, so it takes no taps from the
 					// value beside it). The glyph stands at its LEADING edge, 2 px in,
 					// so its centre is the Betrag sign's, 12 px past the margin.
@@ -1239,7 +1251,10 @@
 	<!-- Refused or disabled, a read-only figure keeps the calendar glyph as a
 	     static mark; otherwise the lock stands in its place (the status slot). -->
 	<span
-		class="ml-1.5 mr-0.5 grid size-6 place-items-center text-ink-500 sm:ml-3.5 sm:mr-2"
+		class={cn(
+			'grid place-items-center text-ink-500',
+			leads ? 'ml-1.5 mr-0.5 size-6 sm:ml-3.5 sm:mr-2' : 'h-full w-(--smart-glyph-zone)'
+		)}
 		aria-hidden="true"
 		data-slot="date-field-glyph"><CalendarIcon class="size-5" /></span
 	>
@@ -1305,6 +1320,7 @@
 	class="flex flex-col gap-[var(--space-label,0.375rem)]"
 	data-slot="date-field"
 	data-variant={variant}
+	data-calendar-at={variant === 'hero' && !leads ? 'end' : undefined}
 	data-pair={size === 'pair' && variant === 'compact' ? '' : undefined}
 	data-testid={wrapperTestId}
 	data-date-step={stepPlay ? stepDir : undefined}
@@ -1347,9 +1363,9 @@
 				: undefined}
 		messages={takenMessages}
 		softStop={reading?.verdict === 'unusual' && !!choices}
-		lead={variant !== 'hero' || locked ? undefined : readonly ? staticGlyph : frameLead}
-		leadInteractive={variant === 'hero' && !readonly}
-		trail={variant !== 'hero' && !readonly ? frameTrail : undefined}
+		lead={!leads || locked ? undefined : readonly ? staticGlyph : frameLead}
+		leadInteractive={leads && !readonly}
+		trail={leads || locked ? undefined : !readonly ? frameTrail : variant === 'hero' ? staticGlyph : undefined}
 		atRest={quickOn && quickAt === 'line' ? quickLine : undefined}
 		onkeydown={onKeydown}
 		onfocus={onFocus}
@@ -1399,6 +1415,48 @@
 		@media (min-width: 40rem) {
 			[data-variant='hero'] :global(.date-shell:has(> .smart-status[data-s='lock']) .smart-slot) {
 				margin-inline-end: calc(1rem * var(--field-box, 1));
+			}
+		}
+		/* `calendarAt="end"`: the figure with the trail of every other date field:
+		   the value, 8 px, the status, the calendar's 44 px box flush with the
+		   edge. The shell has no padding (see `utilities`), so the inset at the
+		   start is the text's own; the lock stands where the calendar did. */
+		[data-calendar-at='end'] :global(.date-shell) {
+			--smart-gap: min(0.5rem, 8px);
+			--smart-pad-x: 0px;
+		}
+		[data-variant='hero'][data-calendar-at='end'] :global(.date-shell > .smart-trail:last-child) {
+			margin-inline-end: -1px;
+		}
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-slot) {
+			margin-inline: calc(min(0.625rem, 10px) * var(--field-box, 1)) 0;
+		}
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-input) {
+			text-align: end;
+		}
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] .smart-overlay > :first-child) {
+			margin-inline: auto 0;
+		}
+		/* An alert at the edge moves out to it; before the button it stays in its slot. */
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='alert']) {
+			translate: none;
+		}
+		[data-calendar-at='end'] :global(.smart-shell.date-shell[data-size='hero'] > .smart-status[data-s='lock']) {
+			order: 0;
+			margin-inline: calc(max(-0.5rem, -8px) * (1 - var(--au-readonly-lock, 1)))
+				calc(min(0.75rem, 12px) * var(--field-box, 1));
+		}
+		/* In half a column the zone narrows as the paired date's does, so a whole
+		   date keeps its year. On the trail: the shell is the container, and
+		   cannot answer its own question. */
+		@container (max-width: 11rem) {
+			[data-calendar-at='end'] :global(.date-shell .smart-trail) {
+				--smart-glyph-zone: min(2.25rem, 36px);
+			}
+		}
+		@container (max-width: 9rem) {
+			[data-calendar-at='end'] :global(.date-shell .smart-trail) {
+				--smart-glyph-zone: min(2rem, 32px);
 			}
 		}
 		/* The calendar zone is the mask's (DatePicker compact): a 44 px box, as

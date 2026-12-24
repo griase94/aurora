@@ -620,7 +620,7 @@
   .smart-shell .smart-status[data-s="lock"] {
     justify-items: end;
     width: calc(1.125rem * var(--au-readonly-lock, 1));
-    margin-left: calc(
+    margin-inline-start: calc(
       min(0.5rem, 8px) * var(--au-readonly-lock, 1) - var(--smart-gap, 0.5rem) *
         (1 - var(--au-readonly-lock, 1))
     );
@@ -640,6 +640,13 @@
       .smart-status[data-s="lock"] {
       --_lock-in: 1.0625rem;
     }
+  }
+  /* The figure is aligned right in both writing directions: read from the right
+     it ends beside the lock, and takes the gap of every other mark. */
+  [dir="rtl"]
+    .smart-shell:is(.money-shell, .date-shell)[data-size="hero"]
+    .smart-status[data-s="lock"] {
+    margin-inline-end: calc(min(0.5rem, 8px) * var(--au-readonly-lock, 1));
   }
   /* Without the box the figure is a line of text: it starts where the label
      does. The slot then takes its text's width instead of the row's. */

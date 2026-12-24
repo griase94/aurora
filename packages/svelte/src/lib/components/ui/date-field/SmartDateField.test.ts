@@ -905,6 +905,41 @@ describe("SmartDateField: the trailing edge", () => {
   });
 });
 
+describe("SmartDateField: the side of a large date's calendar", () => {
+  const show = (field: Record<string, unknown>) =>
+    render(Harness, { field: { value: "2026-09-12", variant: "hero", ...field } }).container;
+  const button = (c: HTMLElement) => c.querySelector("button[aria-label]");
+  const inEnd = (el: Element | null) => el?.closest(".smart-trail") != null;
+
+  it("leads unless told otherwise, and stands after the value at the end", () => {
+    const start = show({});
+    expect(button(start)?.closest(".smart-lead")).not.toBeNull();
+    cleanup();
+    const end = show({ calendarAt: "end" });
+    expect(inEnd(button(end))).toBe(true);
+    expect(end.querySelector(".smart-lead")).toBeNull();
+    // Tab goes from the date to its calendar, as in a plain field.
+    expect(
+      end.querySelector(".smart-input")!.compareDocumentPosition(button(end)!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("read-only it has the lock alone; refused or off, its glyph as a mark at the same side", () => {
+    const locked = show({ calendarAt: "end", readonly: true });
+    expect(button(locked)).toBeNull();
+    expect(locked.querySelector("[data-slot=date-field-glyph]")).toBeNull();
+    expect(locked.querySelectorAll("[data-slot=field-lock]")).toHaveLength(1);
+    cleanup();
+    const refused = show({ calendarAt: "end", readonly: true, error: "Already booked." });
+    expect(inEnd(refused.querySelector("[data-slot=date-field-glyph]"))).toBe(true);
+  });
+
+  it("does nothing in a field of the plain size, whose calendar is at the end already", () => {
+    const c = render(Harness, { field: { value: "2026-09-12", calendarAt: "start" } }).container;
+    expect(inEnd(button(c))).toBe(true);
+  });
+});
+
 describe("SmartDateField: where the quick picks stand", () => {
   const row = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot=date-field-quick]");
   // In the line unless a test names a place: the window of these tests is 1024 px wide.
