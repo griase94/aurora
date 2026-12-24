@@ -14,14 +14,33 @@ import {
 } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
+import { createListQuery } from "../../packages/svelte/src/lib/components/ui/list-query/index";
 import { toast } from "../../packages/svelte/src/lib/components/ui/toast/index";
 import IndexList from "../../packages/svelte/templates/index-list/IndexList.svelte";
+import {
+  CLAIMS_LIST,
+  claimsContext,
+  type Claim,
+} from "../../packages/svelte/templates/index-list/claims-list";
 import { states } from "../../packages/svelte/templates/index-list/fixtures";
 
 type Props = ComponentProps<typeof IndexList>;
+const PAGE = new URL("https://claims.invalid/claims");
 
-/** The list with its first three waiting claims picked. */
-const picking = (): Props => states({ go: () => {} }).selecting!;
+/**
+ * The list with its first three waiting claims picked. A server answers it, so
+ * that a reload can bring other rows; the fixtures' own query computes them.
+ */
+function picking(): Props {
+  const props = states({ go: () => {} }).selecting!;
+  const query = createListQuery<Claim>(
+    CLAIMS_LIST,
+    PAGE,
+    props.query.get().result,
+    { ctx: claimsContext(props.today), navigate: () => {} },
+  );
+  return { ...props, query };
+}
 
 /** An approval that is answered when the test says so. */
 function answers() {
@@ -44,7 +63,7 @@ function answers() {
 /** What a reload does when somebody else settled the first claim meanwhile. */
 async function lose(props: Props) {
   const { result } = props.query.get();
-  props.query.update(new URL("https://claims.invalid/claims"), {
+  props.query.update(PAGE, {
     ...result,
     rows: result.rows.slice(1),
   });
@@ -57,7 +76,7 @@ const foot = () =>
   within(
     document.querySelector<HTMLElement>('[data-slot="sticky-action-bar"]')!,
   );
-const SAID = "Not approved, try again";
+const SAID = "Not approved";
 const TOAST = "3 claims not approved. Try again from the list.";
 
 let critical: ReturnType<typeof vi.spyOn>;

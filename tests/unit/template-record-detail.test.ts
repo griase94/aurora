@@ -243,7 +243,10 @@ describe("record-detail: the evidence", () => {
     });
     await fireEvent.click(button("Ask for the receipt"));
     await fireEvent.click(button("Cancel"));
-    await fireEvent.click(button("Return claim"));
+    // The dialog has a button of the same name; the page's stands first.
+    await fireEvent.click(
+      screen.getAllByRole("button", { name: "Return claim" })[0]!,
+    );
     expect(
       screen.getByRole<HTMLTextAreaElement>("textbox", {
         name: /What needs to change/,
