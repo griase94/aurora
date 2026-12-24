@@ -37,8 +37,9 @@
 	the caller passes to the pair lands on the outer element and can never
 	write over it.
 
-	The vertical gap of a stacked pair follows the form's rhythm: pass
-	`class="gap-y-4"` where the surrounding fields sit 16px apart.
+	The vertical gap of a stacked pair is the form's own (`form-rows`, a
+	Fieldset), so its halves stand at the pitch of every other field; outside a
+	form it is 12px. `class="gap-y-…"` names another one.
 -->
 <script lang="ts" module>
 	export type HeroPairLayout = 'fit' | 'below-md' | 'always';
@@ -119,7 +120,7 @@
 	{...rest}
 >
 	<div
-		class={cn('hero-pair-grid grid items-start gap-x-2 gap-y-3 sm:gap-x-3', HERO_PAIR_COLUMNS[layout], className)}
+		class={cn('hero-pair-grid grid items-start gap-x-2 sm:gap-x-3', HERO_PAIR_COLUMNS[layout], className)}
 		{@attach shareBetragFigureSize}
 	>
 		{@render children?.()}
@@ -128,6 +129,12 @@
 
 <style>
 	@layer properties, theme, base, aurora.tokens, aurora.base, aurora.components, components, utilities, aurora-states;
+
+	@layer aurora.components {
+		.hero-pair-grid {
+			row-gap: var(--_form-gap, 0.75rem);
+		}
+	}
 
 	@layer utilities {
 		/* The date figure and both placeholders take the Betrag's size (both

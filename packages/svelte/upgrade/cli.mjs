@@ -1,0 +1,1079 @@
+#!/usr/bin/env node
+/**
+ * Moves an app to this version of Aurora without changing how it looks, then
+ * offers every improvement one by one. Plain Node; it reads the markup with the
+ * app's own Svelte compiler. The
+ * package's bin is `aurora-upgrade`; run it in the app, after the new version
+ * is pinned and installed:
+ *
+ *   pnpm exec aurora-upgrade plan  [--from <v>]    what the versions in between change
+ *   pnpm exec aurora-upgrade apply [--from <v>]    keep every old look; lists what it could not
+ *   pnpm exec aurora-upgrade offers                the improvements the app holds back
+ *   pnpm exec aurora-upgrade show <id>…            one change and what it asks of the app
+ *   pnpm exec aurora-upgrade take <id>…            use the new look (`<note>` or `<note>.<n>`)
+ *   pnpm exec aurora-upgrade keep <id>…            go back to the old one
+ *   pnpm exec aurora-upgrade done <id>…            a person has seen to what was left of it
+ *   pnpm exec aurora-upgrade check                 for CI: exit 1 when the record is behind
+ *
+ *   --from <v>   the version the app comes from (default: the recorded one)
+ *   --css <f>    the stylesheet that imports `@aurora/svelte/css` (default: src/app.css)
+ *   --html <f>   the page shell (default: src/app.html)
+ *   --src <d>    where the app's components are (default: src)
+ *   --json       print data instead of text (plan, offers)
+ *
+ * What it writes: `aurora-keep.css` beside the stylesheet, one import line in
+ * it, attributes on `<html>`, props on Aurora's components, and the record
+ * `.aurora/looks.json`. Commit all of them. A run writes all of it or nothing.
+ * Every run compares the files with the record, so `apply` also repairs a kept
+ * look that got lost, and `check` finds one. Exit codes: 0 done, 1 `check`
+ * failed or something is left for a person, 2 a usage error.
+ */
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import {
+  KEEP_HEAD,
+  addImport,
+  bareCss,
+  between,
+  compareVersions,
+  keepCss,
+  looksOf,
+  matching,
+  parseVersion,
+  removeImport,
+  wanted,
+  wayToKeep,
+} from "./looks.mjs";
+import { ASIDE, bare, codeOf, isForeign, reach, textOf } from "./reach.mjs";
+import {
+  applyEdits,
+  attribute,
+  createSites,
+  plainValue,
+  rootTag,
+  without,
+} from "./sites.mjs";
+
+/** @typedef {import("./looks.mjs").Entry} Entry */
+/** @typedef {import("./looks.mjs").Look} Look */
+/** @typedef {import("./looks.mjs").Record_} Record_ */
+/** @typedef {import("./looks.mjs").Written} Written */
+/** @typedef {{ id: string, text: string }} Todo */
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const KEEP = "aurora-keep.css";
+const RECORD = ".aurora/looks.json";
+const SKIP = new Set(["node_modules", "dist", "build", ".git", ".svelte-kit"]);
+/** @type {Record<string, string>} what each word asks for */
+const REGENERATE = {
+  "brand-css": ": the brand's stylesheet, where a command writes it",
+  "message-pack": ": only a message pack of the app's own; Aurora's are done",
+};
+const PATHS = { css: "src/app.css", html: "src/app.html", src: "src" };
+
+const USAGE = `Usage: aurora-upgrade plan|apply [--from <version>] [--json]
+       aurora-upgrade offers [--json]
+       aurora-upgrade show|take|keep|done <id>…
+       aurora-upgrade check
+Options: --css <file> --html <file> --src <folder> (the record remembers them)`;
+
+/** @param {string} dir @returns {string[]} */
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    SKIP.has(e.name)
+      ? []
+      : e.isDirectory()
+        ? walk(join(dir, e.name))
+        : [join(dir, e.name)],
+  );
+}
+
+/**
+ * What each call of a function is given, under the name the text imports it.
+ * @param {string} code without comments
+ * @param {string} name
+ */
+function callsOf(code, name) {
+  const as = [
+    ...code.matchAll(new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`, "g")),
+  ];
+  const names = [name, ...as.map(([, own = ""]) => own.replace(/\$/g, "\\$&"))];
+  const call = new RegExp(
+    `(?<![\\w$.])(?:${names.join("|")})\\s*(?:<[^()]*>\\s*)?\\(`,
+    "g",
+  );
+  // A bracket in a string opens nothing; the strings keep their length.
+  const plain = code.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, (s) =>
+    s.replace(/[()]/g, "_"),
+  );
+  return [...code.matchAll(call)].map((m) => {
+    const from = m.index + m[0].length;
+    let open = 1;
+    let to = from;
+    for (; to < code.length && open; to++)
+      if (plain[to] === "(") open++;
+      else if (plain[to] === ")") open--;
+    return code.slice(from, to);
+  });
+}
+
+/**
+ * Whether a SvelteKit layout stands around another file: it lies above it, and
+ * no layout between them starts afresh (`+layout@.svelte`).
+ * @param {string} layout
+ * @param {string} file
+ * @param {Iterable<string>} files
+ */
+function isAbove(layout, file, files) {
+  if (!/(^|\/)\+layout\.svelte$/.test(layout)) return false;
+  const under = (/** @type {string} */ dir, /** @type {string} */ f) =>
+    f.startsWith(`${dir}/`);
+  const dir = dirname(layout);
+  if (!under(dir, file) || !/(^|\/)\+(layout|page)\.svelte$/.test(file))
+    return false;
+  return ![...files].some(
+    (f) =>
+      /\/\+layout@[^/]*$/.test(f) && under(dir, f) && under(dirname(f), file),
+  );
+}
+
+/** The entries that packing the library writes. @returns {Entry[]} */
+const packed = () => {
+  const { entries } = JSON.parse(
+    readFileSync(join(HERE, "entries.json"), "utf8"),
+  );
+  // Without this, the library's own sources would say that nothing changed.
+  if (!entries.length)
+    throw new Error(
+      "this copy holds no upgrade entries: run the command of the installed package",
+    );
+  return entries;
+};
+
+/** The Svelte compiler of the app. @param {string} cwd */
+const compilerOf = (cwd) => {
+  try {
+    return createRequire(join(cwd, "package.json"))("svelte/compiler").parse;
+  } catch {
+    throw new Error(
+      "cannot load svelte/compiler from this app: install its dependencies and run this in the app's folder",
+    );
+  }
+};
+
+/**
+ * @param {string[]} argv
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log?: (line: string) => void, parse?: import("./sites.mjs").Parse }} [opts]
+ *   pkg: the folder of the installed package
+ * @returns {number} the exit code
+ */
+export function main(argv, opts = {}) {
+  const { log = console.log } = opts;
+  try {
+    return run(argv, { ...opts, log });
+  } catch (e) {
+    log(/** @type {Error} */ (e).message);
+    return 2;
+  }
+}
+
+/**
+ * @param {string[]} argv
+ * @param {{ cwd?: string, pkg?: string, entries?: Entry[], version?: string, log: (line: string) => void, parse?: import("./sites.mjs").Parse }} opts
+ */
+function run(
+  argv,
+  {
+    cwd = process.cwd(),
+    pkg = join(HERE, ".."),
+    entries = packed(),
+    version = JSON.parse(readFileSync(join(HERE, "../package.json"), "utf8"))
+      .version,
+    log,
+    parse,
+  },
+) {
+  /** @type {{ values: Record<string, string | boolean | undefined>, positionals: string[] }} */
+  let args;
+  try {
+    args = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        from: { type: "string" },
+        css: { type: "string" },
+        html: { type: "string" },
+        src: { type: "string" },
+        json: { type: "boolean" },
+        help: { type: "boolean", short: "h" },
+      },
+    });
+  } catch (e) {
+    throw new Error(`${/** @type {Error} */ (e).message}\n${USAGE}`, {
+      cause: e,
+    });
+  }
+  const { values, positionals } = args;
+  const [command = "", ...ids] = positionals;
+  if (values["help"]) {
+    log(USAGE);
+    return 0;
+  }
+  const at = (/** @type {string} */ p) => resolve(cwd, p);
+  const recordFile = at(RECORD);
+  /** @type {Record_ | null} */
+  let record = null;
+  if (existsSync(recordFile))
+    try {
+      record = JSON.parse(readFileSync(recordFile, "utf8"));
+      if (!record?.looks) throw new Error("it has no looks");
+    } catch (e) {
+      throw new Error(
+        `${RECORD} is damaged (${/** @type {Error} */ (e).message}): take it back from git, or solve its merge conflict`,
+        { cause: e },
+      );
+    }
+  /** @type {Record<string, string>} */
+  const paths = {};
+  for (const [k, usual] of Object.entries(PATHS))
+    paths[k] = String(values[k] ?? record?.paths?.[k] ?? usual);
+  const { css: cssPath = "", html: htmlPath = "", src = "" } = paths;
+  const keepPath = join(dirname(cssPath), KEEP);
+  const all = looksOf(entries);
+  const known = new Set(all.map((l) => l.id));
+
+  /** All of the app's code, found once. @type {ReturnType<typeof codeOf> | null} */
+  let found = null;
+  const codeRead = () => (found ??= codeOf(pkg, cwd));
+
+  /**
+   * The hooks of the recipes that the app's own files set further out: its
+   * value stays, because nothing changed there for this app.
+   * @param {Look[]} kept
+   * @param {Todo[]} todo
+   */
+  const ownHooks = (kept, todo) => {
+    /** @type {Set<string>} */
+    const own = new Set();
+    const asked = kept.flatMap((l) =>
+      (l.keep?.hooks ?? []).map((name) => ({ name, id: l.id })),
+    );
+    if (!asked.length) return own;
+    // A brand may lie in a package of its own, beside the app. Another app of
+    // the repository has values of its own, and kept looks of its own.
+    const code = codeRead();
+    const foreign = isForeign(code, cwd);
+    const files = [
+      ...new Set([
+        ...[...code.styles, ...code.files],
+        ...[htmlPath, cssPath].filter((f) => existsSync(at(f))).map(at),
+      ]),
+    ]
+      .filter(
+        (f) =>
+          !/\.mdx?$|\.d\.ts$/.test(f) &&
+          !ASIDE.test(f) &&
+          basename(f) !== KEEP &&
+          !foreign(f),
+      )
+      .map((f) => ({
+        file: relative(cwd, f).split(sep).join("/"),
+        text: textOf(f)
+          .replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, "")
+          .replace(/(^|[\s;{}])\/\/.*$/gm, "$1"),
+      }));
+    for (const { name, id } of asked) {
+      // As a declaration, a directive, a key, or in `setProperty(name, value)`.
+      const sets = new RegExp(
+        `(?<![\\w-])${name}(?:["'\`]?\\]?\\s*[:=]|["'\`]\\s*,)`,
+      );
+      const where = files.filter((f) => sets.test(f.text)).map((f) => f.file);
+      if (!where.length) continue;
+      own.add(name);
+      todo.push({
+        id,
+        text: `${where.slice(0, 3).join(", ")} sets ${name} itself: that value stays, and nothing was written for it. Is it meant for every place the note names?`,
+      });
+    }
+    return own;
+  };
+
+  /**
+   * What the files of the app must be for some states, and what no command
+   * can do. It writes nothing.
+   * @param {Record_} next
+   */
+  const reconcile = (next) => {
+    const kept = all.filter((l) => next.looks[l.id]?.state === "kept");
+    const want = wanted(kept);
+    /** @type {Map<string, string | null>} the new text of a file, null to delete it */
+    const edits = new Map();
+    /** @type {string[]} */
+    const gaps = [];
+    /** @type {Todo[]} */
+    const todo = [];
+    const read = (/** @type {string} */ p, /** @type {string} */ option) => {
+      if (!existsSync(at(p)))
+        throw new Error(`there is no ${p}: name the file with ${option}`);
+      return readFileSync(at(p), "utf8");
+    };
+
+    // The stylesheet of kept looks, and its import.
+    const css = keepCss(kept, ownHooks(kept, todo));
+    const there = existsSync(at(keepPath))
+      ? readFileSync(at(keepPath), "utf8")
+      : "";
+    const ours = there.startsWith(KEEP_HEAD.slice(0, 32));
+    if (css) {
+      if (there && !ours)
+        throw new Error(
+          `${keepPath} is a file of the app's own: rename it, this command writes a file of that name`,
+        );
+      const app = read(cssPath, "--css");
+      const linked = addImport(app, `./${KEEP}`);
+      if (linked === null)
+        throw new Error(
+          `${cssPath} does not import "@aurora/svelte/css": name the stylesheet that does with --css`,
+        );
+      if (bareCss(css) !== bareCss(there)) {
+        edits.set(keepPath, css);
+        gaps.push(`${keepPath} is not what the record says`);
+      }
+      if (linked !== app) {
+        edits.set(cssPath, linked);
+        gaps.push(
+          `${cssPath} does not import ./${KEEP} right after Aurora's stylesheet`,
+        );
+      }
+    } else if (ours || !there) {
+      if (ours) {
+        edits.set(keepPath, null);
+        gaps.push(`${keepPath} is left over`);
+      }
+      const app = existsSync(at(cssPath))
+        ? readFileSync(at(cssPath), "utf8")
+        : "";
+      const bare = removeImport(app, `./${KEEP}`);
+      if (bare !== app) {
+        edits.set(cssPath, bare);
+        gaps.push(`${cssPath} imports ./${KEEP}, which nothing needs`);
+      }
+    }
+
+    // The attributes on <html>.
+    const wrote = { ...next.root };
+    if (want.root.size || Object.keys(wrote).length) {
+      let html = read(htmlPath, "--html");
+      const before = html;
+      for (const name of new Set([
+        ...want.root.keys(),
+        ...Object.keys(wrote),
+      ])) {
+        const tag = rootTag(html);
+        if (!tag) throw new Error(`${htmlPath} has no <html> tag`);
+        const has = tag.props.get(name);
+        const own = has && has.value !== wrote[name];
+        const w = want.root.get(name);
+        if (w && own && has.value !== w.value)
+          todo.push({
+            id: w.id,
+            text: `${htmlPath} sets ${name}="${has.value}" itself: that value stays`,
+          });
+        if (own || (w && has?.value === w.value)) {
+          if (own) delete wrote[name];
+          continue;
+        }
+        const insert = w ? ` ${attribute(name, w.value)}` : "";
+        if (has) {
+          const [from, to] = without(html, has);
+          html = applyEdits(html, [[from, to, insert]]);
+        } else if (w) html = applyEdits(html, [[tag.after, tag.after, insert]]);
+        if (w) {
+          wrote[name] = w.value;
+          gaps.push(`${htmlPath} lacks ${attribute(name, w.value)}`);
+        } else delete wrote[name];
+      }
+      if (html !== before) edits.set(htmlPath, html);
+    }
+
+    // The props at the places that use a component.
+    /** @type {Written[]} */
+    const props = [];
+    /** @type {NonNullable<Record_["doubts"]>} */
+    const doubts = [...(next.doubts ?? [])];
+    const before = new Map(
+      (next.props ?? []).map((p) => [`${p.component} ${p.name}`, p]),
+    );
+    const keys = new Set([...want.props.keys(), ...before.keys()]);
+    if (keys.size || doubts.length) {
+      if (!existsSync(at(src)))
+        throw new Error(`there is no folder ${src}: name it with --src`);
+      const files = new Map(
+        walk(at(src))
+          .filter((f) => /\.(svelte|ts|js)$/.test(f) && !f.endsWith(".d.ts"))
+          .map((f) => [
+            relative(cwd, f).split(sep).join("/"),
+            readFileSync(f, "utf8"),
+          ]),
+      );
+      const own = existsSync(at("package.json"))
+        ? JSON.parse(readFileSync(at("package.json"), "utf8"))
+        : {};
+      const sitesOf = createSites(
+        files,
+        parse ?? compilerOf(cwd),
+        new Set(Object.keys({ ...own.dependencies, ...own.devDependencies })),
+      );
+      for (const key of keys) {
+        const w = want.props.get(key);
+        const old = before.get(key);
+        const { component, name } =
+          /** @type {{ component: string, name: string }} */ (w ?? old);
+        const value =
+          w && plainValue(attribute(name, w.value).slice(name.length + 1));
+        const oldValue =
+          old && plainValue(attribute(name, old.value).slice(name.length + 1));
+        // The look the person hears about when the command stops here.
+        const id =
+          w?.id ??
+          all.find(
+            (l) =>
+              l.keep?.prop?.component === component &&
+              l.keep.prop.name === name &&
+              l.keep.prop.value === old?.value,
+          )?.id ??
+          key;
+        /** @type {Record<string, number>} */
+        const count = {};
+        // Places the command set that are not where they were.
+        let lost =
+          (old?.lost ?? 0) +
+          Object.entries(old?.files ?? {})
+            .filter(([f]) => !files.has(f))
+            .reduce((n, [, k]) => n + k, 0);
+        /** @type {string[]} files with the value that the record does not know */
+        const strangers = [];
+        for (const file of files.keys()) {
+          const { sites, unclear } = sitesOf(file, component);
+          if (w)
+            todo.push(
+              ...unclear.map((text) => ({
+                id,
+                text: `${text}. It needs ${attribute(name, w.value)}`,
+              })),
+            );
+          const text = /** @type {string} */ (files.get(file));
+          /** @type {import("./sites.mjs").Edit[]} */
+          const change = [];
+          const mine = old?.files[file] ?? 0;
+          const same = sites.filter(
+            (s) => old && s.props.get(name)?.value === oldValue,
+          );
+          let n = Math.min(mine, same.length);
+          lost += mine - n;
+          if (!mine && same.length) strangers.push(file);
+          const replace = mine > 0 && value !== oldValue;
+          if (replace && unclear.some((u) => u.includes("cannot be read")))
+            strangers.push(file);
+          if (replace && same.length > mine) {
+            doubts.push({
+              id,
+              file,
+              component,
+              name,
+              value: String(old?.value),
+            });
+            n = 0;
+          } else if (replace)
+            for (const s of same) {
+              const prop = /** @type {import("./sites.mjs").Prop} */ (
+                s.props.get(name)
+              );
+              const [from, to] = without(text, prop);
+              change.push(
+                w
+                  ? [prop.start, prop.end, attribute(name, w.value)]
+                  : [from, to, ""],
+              );
+            }
+          /** @type {number[]} */
+          const spread = [];
+          if (w)
+            for (const s of sites) {
+              if ([name, ...(w.unless ?? [])].some((p) => s.props.has(p)))
+                continue;
+              if (s.spread) spread.push(s.line);
+              else {
+                // Where every prop has a line of its own, so has this one.
+                const gap = /^\r?\n[ \t]*(?=[^\s/>])/.exec(text.slice(s.after));
+                change.push([
+                  s.after,
+                  s.after,
+                  `${gap?.[0] ?? " "}${attribute(name, w.value)}`,
+                ]);
+                n++;
+                gaps.push(
+                  `${file}:${s.line} <${component}> lacks ${attribute(name, w.value)}`,
+                );
+              }
+            }
+          if (w && spread.length)
+            todo.push({
+              id,
+              text: `${file}: ${spread.length} <${component}> (line ${spread.join(", ")}) with {...props}: set ${attribute(name, w.value)} there unless they hold it`,
+            });
+          if (w && n) count[file] = n;
+          if (change.length) {
+            const out = applyEdits(text, change);
+            files.set(file, out);
+            edits.set(file, out);
+          }
+        }
+        if (old && value !== oldValue && lost) {
+          for (const file of strangers)
+            doubts.push({ id, file, component, name, value: old.value });
+          lost = 0;
+        }
+        if (w && component === "AuroraRoot")
+          todo.push(...provided(files, name, w, sitesOf));
+        if (w && (Object.keys(count).length || lost))
+          props.push({
+            component,
+            name,
+            value: w.value,
+            files: count,
+            ...(lost ? { lost } : {}),
+          });
+      }
+      // The app had the same value of its own there: which one goes?
+      for (const d of doubts.splice(0)) {
+        const value = plainValue(
+          attribute(d.name, d.value).slice(d.name.length + 1),
+        );
+        const text = `${d.file} may have ${attribute(d.name, d.value)} on a <${d.component}> from an upgrade or from the app itself: take it off where the new look belongs`;
+        if (
+          !next.looks[d.id]?.seen?.includes(text) &&
+          files.has(d.file) &&
+          (sitesOf(d.file, d.component).sites.some(
+            (s) => s.props.get(d.name)?.value === value,
+          ) ||
+            sitesOf(d.file, d.component).unclear.some((u) =>
+              u.includes("cannot be read"),
+            ))
+        ) {
+          doubts.push(d);
+          todo.push({ id: d.id, text });
+        }
+      }
+    }
+
+    // What a person has seen to is no work any more; the line may have moved.
+    const place = (/** @type {string} */ t) =>
+      t.replace(/ \(line [\d, ]+\)/, "");
+    const own = Object.entries(paths).filter(
+      ([k, v]) => v !== PATHS[/** @type {keyof typeof PATHS} */ (k)],
+    );
+    return {
+      edits,
+      gaps,
+      place,
+      todo: todo.filter(
+        (t) => !next.looks[t.id]?.seen?.includes(place(t.text)),
+      ),
+      next: /** @type {Record_} */ ({
+        version: next.version,
+        looks: next.looks,
+        ...(own.length ? { paths: Object.fromEntries(own) } : {}),
+        ...(props.length ? { props } : {}),
+        ...(doubts.length ? { doubts } : {}),
+        ...(Object.keys(wrote).length ? { root: wrote } : {}),
+      }),
+    };
+  };
+
+  /**
+   * A setting of AuroraRoot in an app that calls `provideAurora` itself, or
+   * that has neither: a person writes it there. An AuroraRoot beside such a
+   * call reaches its own content only, so the call is named all the same.
+   * @param {ReadonlyMap<string, string>} files
+   * @param {string} name
+   * @param {{ id: string, value: string }} want
+   * @param {ReturnType<typeof createSites>} sitesOf
+   * @returns {Todo[]}
+   */
+  const provided = (files, name, { id, value }, sitesOf) => {
+    const l = all.find((x) => x.id === id);
+    if (l && !mayShow(l)) return [];
+    const shown = [...files].filter(([file]) => !ASIDE.test(file));
+    const calls = shown.flatMap(([file, text]) => {
+      const args = callsOf(bare(text), "provideAurora");
+      return args.length ? [{ file, args }] : [];
+    });
+    if (calls.length) {
+      const js = value.startsWith("{")
+        ? value.slice(1, -1).trim()
+        : JSON.stringify(value);
+      // As a key of what the call is given, `name: …`, `name` or a getter.
+      const key = new RegExp(
+        `(?<![\\w$.-])${name}["']?\\s*:|[{,]\\s*(${name}\\s*[,}]|get\\s+${name}\\s*\\()`,
+      );
+      const open = calls.filter(
+        (c) =>
+          !c.args.every((a) => key.test(a)) &&
+          // A layout above it hands its settings down.
+          !calls.some((o) => o !== c && isAbove(o.file, c.file, files.keys())),
+      );
+      return open.length
+        ? [
+            {
+              id,
+              text: `${open.map((c) => c.file).join(", ")} calls provideAurora: set \`${name}: ${js}\` there`,
+            },
+          ]
+        : [];
+    }
+    for (const [file] of shown) {
+      const { sites, unclear } = sitesOf(file, "AuroraRoot");
+      if (sites.length || unclear.length) return [];
+    }
+    return [
+      {
+        id,
+        text: `the app has no AuroraRoot and no provideAurora call: put \`<AuroraRoot ${attribute(name, value)}>\` around it`,
+      },
+    ];
+  };
+
+  /** Writes what `reconcile` found. @param {ReturnType<typeof reconcile>} r */
+  const write = ({ edits, next }) => {
+    for (const [file, text] of edits)
+      if (text === null) rmSync(at(file));
+      else writeFileSync(at(file), text);
+    mkdirSync(dirname(recordFile), { recursive: true });
+    writeFileSync(recordFile, JSON.stringify(next, null, 2) + "\n");
+  };
+
+  /** The app's own modules, read once. @type {{ file: string, text: string }[] | null} */
+  let modules = null;
+  const sources = () =>
+    (modules ??= existsSync(at(src))
+      ? walk(at(src))
+          .filter((f) => /\.(svelte|ts|js|svx)$/.test(f))
+          .map((f) => ({
+            file: relative(cwd, f).split(sep).join("/"),
+            text: readFileSync(f, "utf8"),
+          }))
+      : []);
+  /** @type {ReturnType<typeof reach> | null} */
+  let reached = null;
+  const reaching = () =>
+    (reached ??= reach(pkg, { cwd, src, code: codeRead() }));
+  /** All of the app's code, read once. @type {{ file: string, text: string }[] | null} */
+  let whole = null;
+  /** The files that hold what a person has to change. @param {string} find */
+  const holding = (find) => {
+    const { files: code, styles, markdown } = codeRead();
+    // The app's own styles too: they may reach into a part's markup.
+    whole ??= [...code, ...styles.filter((f) => basename(f) !== KEEP)]
+      .filter(
+        (f) =>
+          !ASIDE.test(f) &&
+          !/\.([cm]js|config\.\w+)$/.test(f) &&
+          (markdown || !/\.mdx?$/.test(f)),
+      )
+      .map((f) => ({
+        file: relative(cwd, f).split(sep).join("/"),
+        text: bare(textOf(f)),
+      }));
+    const some = new RegExp(find);
+    const files = whole.filter((s) => some.test(s.text)).map((s) => s.file);
+    const page = (/** @type {string} */ f) => f.startsWith(`${src}/`);
+    return [...files.filter(page), ...files.filter((f) => !page(f))];
+  };
+  /**
+   * Whether the app may show a look, by itself or inside another part, and
+   * has a place where a person could keep it. Where some code was not read, a
+   * search that finds nothing proves nothing.
+   * @param {Look} l
+   */
+  const mayShow = (l) =>
+    shows(l.components) &&
+    (!l.keep?.find ||
+      reaching().unread === true ||
+      holding(l.keep.find).length > 0);
+  const shows = (/** @type {string[]} */ parts) => parts.some(reaching());
+  /**
+   * Whether another look, kept, leaves nothing to do for this one. A place of
+   * the app that goes its own way (`settledUnless`) still has to be looked at.
+   * @param {Look} l
+   * @param {Record_["looks"]} looks
+   */
+  const settled = ({ keep }, looks) =>
+    !!keep?.settledBy &&
+    looks[keep.settledBy]?.state === "kept" &&
+    (!keep.settledUnless ||
+      (!reaching().unread && !holding(keep.settledUnless).length));
+
+  /** The notes a person reads, those of parts the app may show first. @param {Entry[]} prose */
+  const reading = (prose) => {
+    const [near, far] = [true, false].map((is) =>
+      prose.filter(
+        (n) => (n.changes?.some((c) => shows(c.components)) ?? true) === is,
+      ),
+    );
+    return [
+      ...(near ?? []).map((n) => `  ${n.slug}: ${n.title}`),
+      ...(far?.length
+        ? [
+            `  About parts this app does not show: ${far.map((n) => n.slug).join(", ")}`,
+          ]
+        : []),
+    ];
+  };
+
+  /** The files that import a part of Aurora. @param {string[]} parts */
+  const importers = (parts) => {
+    const names = parts.flatMap((p) => [
+      `@aurora/svelte/${p.replace(/(?<=[a-z])(?=[A-Z])/g, "-").toLowerCase()}["']`,
+      `\\b${p.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase())}\\b[^;]*["']@aurora/svelte["']`,
+    ]);
+    const some = new RegExp(names.join("|"));
+    return sources()
+      .filter((s) => some.test(s.text))
+      .map((s) => s.file);
+  };
+  /** Where a look that a person keeps may show. @param {Look} l */
+  const where = (l) => {
+    const { find } = l.keep ?? {};
+    const files = find
+      ? holding(find)
+      : importers(l.components).filter((f) => !ASIDE.test(f));
+    const some = files.slice(0, 5).join(", ");
+    return files.length
+      ? `\n    ${find ? "Look at" : `${l.components.join(", ")} in`}: ${some}${files.length > 5 ? " and more" : ""}`
+      : `\n    No file here ${find ? "names it" : `imports ${l.components.join(" or ")} itself`}; another component may show it.`;
+  };
+
+  /** What waits for a person, one line each. @param {Record_} next @param {Todo[]} todo */
+  const waiting = (next, todo) => [
+    // First what names a file and a value; then what a person has to look for.
+    ...todo.map((t) => `${t.id}: ${t.text}`),
+    ...all
+      .filter((l) => next.looks[l.id]?.state === "open")
+      .map((l) => `${l.id}: ${l.keep?.manual}${where(l)}`),
+  ];
+  const DONE =
+    "Do each one, or decide against it. Then: pnpm exec aurora-upgrade done <id>";
+
+  /** @param {Look} l */
+  const show = (l) =>
+    [
+      `  ${l.id}  (${l.version}, ${l.components.join(", ")})`,
+      `    was: ${l.was}`,
+      `    now: ${l.now}`,
+      ...(l.story ? [`    see: story ${l.story}`] : []),
+    ].join("\n");
+  /** A note as people read it. @param {string} slug */
+  const note = (slug) => {
+    const e = entries.find((n) => n.slug === slug);
+    return `\n# ${e?.title}\n\n${e?.body ?? ""}\n`;
+  };
+  const slugOf = (/** @type {string} */ id) => id.replace(/\.\d+$/, "");
+
+  const range = () => {
+    const from =
+      String(values["from"] ?? "").replace(/^[\^~>=\s]+/, "") ||
+      record?.version;
+    if (!from)
+      throw new Error(
+        `which version does the app come from? Pass --from <version> once; later runs read it from ${RECORD}`,
+      );
+    if (!parseVersion(from))
+      throw new Error(`"${from}" is not a version: pass --from as in 0.30.0`);
+    if (compareVersions(from, version) > 0)
+      throw new Error(`${from} is newer than the installed ${version}`);
+    const notes = between(entries, from, version);
+    return {
+      from,
+      notes,
+      looks: looksOf(notes),
+      prose: notes.filter((n) => !n.silent && n.body),
+    };
+  };
+
+  /** @param {string[]} words */
+  const named = (words) => {
+    if (!record)
+      throw new Error(`no ${RECORD}: run aurora-upgrade apply first`);
+    const { looks } = record;
+    if (!words.length)
+      throw new Error(
+        "name at least one id (aurora-upgrade offers lists them)",
+      );
+    return words.map((word) => {
+      const hits = matching(all, word).filter((l) => looks[l.id]);
+      if (!hits.length) throw new Error(`the app has no look "${word}"`);
+      return { word, hits, one: hits[0]?.id === word };
+    });
+  };
+
+  switch (command) {
+    case "plan": {
+      const { from, notes, looks, prose } = range();
+      if (values["json"]) {
+        log(JSON.stringify({ from, to: version, notes, looks }, null, 2));
+        return 0;
+      }
+      const of = (/** @type {string} */ way) =>
+        looks.filter((l) => wayToKeep(l) === way && mayShow(l));
+      log(`Aurora ${from} to ${version}`);
+      const section = (
+        /** @type {string} */ title,
+        /** @type {string[]} */ lines,
+      ) => lines.length && log(`\n${title}\n${lines.join("\n")}`);
+      section(
+        "Will look different, and cannot be kept:",
+        of("none").map(
+          (l) => `${show(l)}\n    why: ${l.keep?.none}. ${l.keep?.why}`,
+        ),
+      );
+      section(
+        "Only a person can keep:",
+        of("manual").map(
+          (l) =>
+            `${show(l)}\n    do:  ${l.keep?.manual}${l.keep?.settledBy ? ` Nothing where the app keeps ${l.keep.settledBy}.` : ""}`,
+        ),
+      );
+      section("`apply` keeps as it is:", of("recipe").map(show));
+      section(
+        "Nothing in this app to change for:",
+        looks.some((l) => !mayShow(l))
+          ? [
+              `  ${looks
+                .filter((l) => !mayShow(l))
+                .map((l) => l.id)
+                .join(", ")}`,
+            ]
+          : [],
+      );
+      section(
+        "Codemods to run first, in this order:",
+        [...new Set(notes.flatMap((n) => n.codemods ?? []))].map(
+          (id) => `  pnpm exec aurora-codemods --rule ${id} --write ${src}`,
+        ),
+      );
+      section(
+        "Generate again:",
+        [...new Set(notes.flatMap((n) => n.regenerate ?? []))].map(
+          (id) => `  ${id}${REGENERATE[id] ?? ""}`,
+        ),
+      );
+      section(
+        "What else changed, behaviour first of all. Read each with `aurora-upgrade show <note>`:",
+        reading(prose),
+      );
+      return 0;
+    }
+    case "apply": {
+      const { from, looks, prose } = range();
+      /** @type {Record_} */
+      const next = { ...record, version, looks: { ...record?.looks } };
+      /** @type {Look[]} */
+      const lost = [];
+      /** @type {Look[]} of parts the app does not show: one that comes later is new */
+      const unused = [];
+      const fresh = looks.filter((l) => !next.looks[l.id]);
+      for (const l of fresh) {
+        const way = wayToKeep(l);
+        const idle = !mayShow(l);
+        if (idle) unused.push(l);
+        else if (way === "none") lost.push(l);
+        next.looks[l.id] = {
+          state: idle
+            ? "taken"
+            : { recipe: "kept", manual: "open", none: "taken" }[way],
+        };
+      }
+      const answered = fresh.filter(
+        (l) => next.looks[l.id]?.state === "open" && settled(l, next.looks),
+      );
+      for (const l of answered) next.looks[l.id] = { state: "settled" };
+      const r = reconcile(next);
+      write(r);
+      const left = waiting(next, r.todo);
+      log(
+        `Aurora ${from} to ${version}: ${left.length ? "every old look a command can keep is" : "the old look is"} in place.`,
+      );
+      if (lost.length)
+        log(
+          `\nLooks different and cannot be kept:\n${lost.map((l) => `  ${l.id} (${l.keep?.none}): ${l.now}`).join("\n")}`,
+        );
+      if (unused.length)
+        log(
+          `\nNothing in this app to change for: ${unused.map((l) => l.id).join(", ")}`,
+        );
+      if (answered.length)
+        log(
+          `\nNothing to do, a look the app keeps answers it: ${answered.map((l) => `${l.id} (${l.keep?.settledBy})`).join(", ")}`,
+        );
+      if (record?.version === version && r.gaps.length)
+        log(`\nPut right:\n${r.gaps.map((g) => `  ${g}`).join("\n")}`);
+      if (prose.length)
+        log(
+          `\nWhat else changed, behaviour first of all. Read each with \`aurora-upgrade show <note>\`:\n${reading(prose).join("\n")}`,
+        );
+      if (!left.length) return 0;
+      log(`\nLeft for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
+      return 1;
+    }
+    case "offers": {
+      const held = all.filter((l) => record?.looks[l.id]?.state === "kept");
+      if (values["json"]) log(JSON.stringify(held, null, 2));
+      else if (!record)
+        throw new Error(`no ${RECORD}: run aurora-upgrade apply first`);
+      else if (!held.length) log("The app uses every new look.");
+      else
+        log(
+          `Held back. A new look can ask something of the code around it: read \`aurora-upgrade show <id>\`, then \`take <id>\`:\n${held.map(show).join("\n")}`,
+        );
+      return 0;
+    }
+    case "show": {
+      if (!ids.length) throw new Error("name at least one id or note");
+      for (const word of ids) {
+        const looks = matching(all, word);
+        const slug = looks.length ? slugOf(word) : word;
+        if (!entries.some((e) => e.slug === slug))
+          throw new Error(`this version has no look or note "${word}"`);
+        for (const l of looks) log(show(l));
+        log(note(slug));
+      }
+      return 0;
+    }
+    case "take":
+    case "keep":
+    case "done": {
+      const next = structuredClone(
+        /** @type {Record_} */ (record ?? { looks: {} }),
+      );
+      // A look this version no longer knows: the person has seen to it.
+      const gone =
+        command === "done"
+          ? ids.filter((i) => next.looks[i] && !known.has(i))
+          : [];
+      for (const id of gone) delete next.looks[id];
+      const words =
+        gone.length === ids.length && gone.length
+          ? []
+          : named(ids.filter((i) => !gone.includes(i)));
+      const now = reconcile(structuredClone(next));
+      /** @type {Set<string>} the notes of the looks taken */
+      const asked = new Set();
+      for (const { word, hits, one } of words) {
+        let done = 0;
+        for (const l of hits) {
+          const is = /** @type {Record_["looks"][string]} */ (next.looks[l.id]);
+          if (command === "take") {
+            next.looks[l.id] = { state: "taken" };
+            asked.add(slugOf(l.id));
+            done++;
+          } else if (command === "keep") {
+            const way = wayToKeep(l);
+            if (way === "none") {
+              if (one)
+                throw new Error(
+                  `${l.id} cannot be kept (${l.keep?.none}): ${l.keep?.why}`,
+                );
+              log(`${l.id} cannot be kept (${l.keep?.none}): ${l.keep?.why}`);
+              continue;
+            }
+            done++;
+            if (is.state === "taken")
+              next.looks[l.id] = { state: way === "recipe" ? "kept" : "open" };
+          } else {
+            const seen = now.todo
+              .filter((t) => t.id === l.id)
+              .map((t) => now.place(t.text));
+            if (is.state === "open") next.looks[l.id] = { state: "settled" };
+            else if (seen.length)
+              next.looks[l.id] = { ...is, seen: [...(is.seen ?? []), ...seen] };
+            else continue;
+            done++;
+          }
+        }
+        if (!done) throw new Error(`nothing of "${word}" waits for a person`);
+      }
+      const r = reconcile(next);
+      write(r);
+      for (const slug of asked) log(note(slug));
+      // Only what this call is about: `check` lists the rest.
+      const about = new Set(words.flatMap((w) => w.hits.map((l) => l.id)));
+      const left = [
+        ...waiting(
+          {
+            ...next,
+            looks: Object.fromEntries(
+              Object.entries(next.looks).filter(([id]) => about.has(id)),
+            ),
+          },
+          r.todo.filter((t) => about.has(t.id)),
+        ),
+      ];
+      if (!left.length) return 0;
+      log(`Left for you:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`);
+      return 1;
+    }
+    case "check": {
+      if (!record) {
+        log(`no ${RECORD}: run aurora-upgrade apply --from <version>`);
+        return 1;
+      }
+      const r = reconcile(record);
+      const APPLY = "run: pnpm exec aurora-upgrade apply";
+      const behind = [
+        ...(record.version === version
+          ? []
+          : [`the record is at ${record.version}, Aurora at ${version}`]),
+        ...r.gaps,
+      ];
+      const left = waiting(record, r.todo);
+      const strange = Object.keys(record.looks).filter((id) => !known.has(id));
+      if (behind.length) log(`${behind.join("\n")}\n${APPLY}`);
+      if (left.length)
+        log(
+          `Waits for a person:\n${left.map((x) => `  ${x}`).join("\n")}\n${DONE}`,
+        );
+      for (const id of strange)
+        log(
+          `${id}: Aurora ${version} knows no such look. Look at what it kept, then: pnpm exec aurora-upgrade done ${id}`,
+        );
+      if (behind.length || left.length || strange.length) return 1;
+      log(`aurora-upgrade: the app is at ${version}, every kept look in place`);
+      return 0;
+    }
+    default:
+      log(USAGE);
+      return 2;
+  }
+}
+
+const invoked = process.argv[1];
+if (
+  invoked &&
+  statSync(invoked, { throwIfNoEntry: false }) &&
+  realpathSync(invoked) === realpathSync(fileURLToPath(import.meta.url))
+)
+  // Not process.exit(): it would cut off what a pipe has not read yet.
+  process.exitCode = main(process.argv.slice(2));

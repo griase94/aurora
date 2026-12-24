@@ -206,6 +206,56 @@ describe("a block that is not one", () => {
   });
 });
 
+describe("keep.hooks", () => {
+  const problems = (hooks: unknown) =>
+    parseEntry(
+      note({
+        changes: [
+          { ...changed, keep: { css: ".x { --au-a: 1; color: red; }", hooks } },
+        ],
+      }),
+    ).problems;
+
+  it("names properties the recipe sets", () => {
+    expect(problems(["--au-a"])).toEqual([]);
+    for (const bad of [["--au-b"], "--au-a", []])
+      expect(problems(bad)).toHaveLength(1);
+  });
+});
+
+describe("keep.find", () => {
+  const problems = (keep: object) =>
+    parseEntry(note({ changes: [{ ...changed, keep }] })).problems;
+
+  it("goes with a sentence for a person, and is a regular expression", () => {
+    const manual = "Write it.";
+    expect(problems({ manual, find: "\\bTabs\\b" })).toEqual([]);
+    for (const bad of [
+      { manual, find: "(" },
+      { manual, find: "" },
+      { css: ".x { --au-a: 1; }", find: "x" },
+    ])
+      expect(problems(bad)).toHaveLength(1);
+  });
+});
+
+describe("keep.settledBy", () => {
+  it("names one look, beside a sentence for a person", () => {
+    const problems = (keep: object) =>
+      parseEntry(note({ changes: [{ ...changed, keep }] })).problems;
+    expect(problems({ manual: "Write it.", settledBy: "rows.1" })).toEqual([]);
+    const but = { manual: "Write it.", settledUnless: "phone" };
+    expect(problems({ ...but, settledBy: "rows.1" })).toEqual([]);
+    for (const bad of [
+      but,
+      { ...but, settledBy: "rows.1", settledUnless: "(" },
+      { manual: "Write it.", settledBy: "rows" },
+      { css: ".x { --au-a: 1; }", settledBy: "rows.1" },
+    ])
+      expect(problems(bad)).toHaveLength(1);
+  });
+});
+
 describe("the look rule", () => {
   const change = {
     component: "button",

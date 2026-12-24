@@ -163,10 +163,10 @@
     );
 
     /* ── Current ── */
-    /* ground of the current nav item or step: a soft brand tint */
-    --au-current-fill: var(--au-primary-tint);
+    /* ground of the current table row, nav item or step: the quiet ground of a chosen thing */
+    --au-current-fill: var(--au-selected-tint);
     /* text of the current item on its ground (>= 4.5:1) */
-    --au-current-ink: var(--au-primary-on-tint);
+    --au-current-ink: var(--au-selected-text);
     /* the current tab's underline, the current item's pill or bar: the brand fill, in Dark the brand's text step (>= 3:1 on card and on the current fill) */
     --au-current-indicator: light-dark(
       var(--au-primary-fill),
@@ -986,7 +986,7 @@
     );
     /* the colour the brand edge and the text highlight mix from: the identity, or a step of its ramp where the identity would not show on the card */
     --au-primary-mix-source: var(--au-identity);
-    /* the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it */
+    /* the colour the tint of a chosen thing mixes from: the chosen fill, or the brand tint's source, which a generated brand solves for the ink on it (a stronger one where that tint is as pale as a row under a pointer) */
     --au-selected-tint-source: light-dark(
       var(--au-selected),
       var(--au-primary-tint-source)

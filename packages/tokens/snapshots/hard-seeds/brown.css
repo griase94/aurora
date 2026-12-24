@@ -95,6 +95,7 @@
   --au-primary-text: #e48c44;
   --au-primary-partner: #9b5d2b;
   --au-primary-tint-source: #bb7236;
+  --au-selected-tint-source: #c37739;
   --au-selection: #b7b34a;
   --au-gradient-brand-soft: linear-gradient(92deg, rgb(124 74 33 / 0.18), rgb(112 82 16 / 0.18), rgb(93 91 34 / 0.18));
   --au-glow-brand: 0 3px 14px rgb(124 74 33 / 0.42);
@@ -149,6 +150,7 @@
     --au-primary-text: #e48c44;
     --au-primary-partner: #9b5d2b;
     --au-primary-tint-source: #bb7236;
+    --au-selected-tint-source: #c37739;
     --au-selection: #b7b34a;
     --au-gradient-brand-soft: linear-gradient(92deg, rgb(124 74 33 / 0.18), rgb(112 82 16 / 0.18), rgb(93 91 34 / 0.18));
     --au-glow-brand: 0 3px 14px rgb(124 74 33 / 0.42);

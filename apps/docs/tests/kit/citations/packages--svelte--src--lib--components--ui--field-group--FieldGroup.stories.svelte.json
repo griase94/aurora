@@ -1,0 +1,7 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/field-group/FieldGroup.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:124-125": "5336dac22b33d895",
+    "packages/svelte/src/lib/components/ui/field-group/FieldGroup.svelte:408": "732184db56ce4bba"
+  }
+}

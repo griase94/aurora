@@ -1,0 +1,8 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/facts-table/FactsTable.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:109": "497677c631dd43df",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:4": "d4f05e1fc1a304ff",
+    "packages/svelte/src/lib/components/ui/facts-table/FactsTable.svelte:8-10": "9b9712866b930ade"
+  }
+}

@@ -22,7 +22,7 @@ import {
   LOOK_AXES,
   RENAMED_SLOTS,
 } from "../tokens/index.js";
-import { contrast, deltaE, parseColor } from "./color.js";
+import { contrast, deltaE, hueDistance, parseColor } from "./color.js";
 import {
   brandTokenMaps,
   checkContrast,
@@ -578,26 +578,52 @@ describe("the chosen tint", () => {
     },
   );
 
-  // Mixed like the brand tint it was the hover's grey to the digit: a row under
-  // the pointer looked as chosen as the chosen one.
-  it.each(["#737373", "#111111", "#ffffff", "#64748b", "#78716c", "#a3b18a"])(
-    "%s, hardly a hue: the chosen ground is a step beyond a row under a pointer",
-    (primary) => {
+  // Mixed like the brand tint it was the hover's grey, to the digit for a grey
+  // and nearly so for a muted colour: a row under the pointer looked as chosen
+  // as the chosen one.
+  it.each([
+    ...["#737373", "#111111", "#ffffff", "#64748b", "#78716c", "#a3b18a"],
+    ...["#e0ffff", "#5b6ea8", "oklch(0.7 0.06 195)"],
+    ...["#0f7a4d", "#3b82f6", "#14b8a6", "#facc15"],
+  ])("%s: the chosen ground is a step off a row under a pointer", (primary) => {
+    const { values } = createBrand({ id: "chosen", primary });
+    const maps = brandTokenMaps(values);
+    for (const mode of ["light", "dark"] as const) {
+      const role = (name: string) =>
+        resolveColor(`var(--${name})`, maps[mode], mode);
+      const on = (name: string) =>
+        parseColor(flatten(role(name), role("au-surface-raised")));
+      // The current row of a table wears the same ground.
+      for (const ground of ["au-selected-tint", "au-current-fill"])
+        expect(
+          deltaE(on(ground), on("au-state-hover")),
+          `${mode} ${ground}`,
+        ).toBeGreaterThan(0.0155);
+    }
+  });
+
+  it("a brand with a hue keeps it in the ground that is a step further on", () => {
+    // A vivid blue in Light, a teal in Dark, a dusty blue in both.
+    for (const [primary, mode] of [
+      ["#3b82f6", "light"],
+      ["#14b8a6", "dark"],
+      ["#5b6ea8", "light"],
+      ["#5b6ea8", "dark"],
+    ] as const) {
       const { values } = createBrand({ id: "chosen", primary });
-      const maps = brandTokenMaps(values);
-      for (const mode of ["light", "dark"] as const) {
-        const role = (name: string) =>
-          resolveColor(`var(--${name})`, maps[mode], mode);
-        const card = role("au-surface-raised");
-        const off = parseColor(flatten(card, card));
-        const hover = parseColor(flatten(role("au-state-hover"), card));
-        const chosen = parseColor(flatten(role("au-selected-tint"), card));
-        expect(deltaE(chosen, off), mode).toBeGreaterThan(
-          deltaE(hover, off) + 0.015,
-        );
-      }
-    },
-  );
+      const source = values["au-selected-tint-source"]!;
+      const colour = source[mode] ?? source.light;
+      expect(colour, `${primary} ${mode}`).toMatch(/^#/);
+      const from = parseColor(primary);
+      expect(hueDistance(parseColor(colour).h, from.h)).toBeLessThan(12);
+      expect(parseColor(colour).c).toBeGreaterThan(0.06);
+    }
+    expect(
+      createBrand({ id: "chosen", primary: "#0f7a4d" }).values[
+        "au-selected-tint-source"
+      ],
+    ).toEqual({ light: "var(--au-primary-tint-source)" });
+  });
 
   it("an ink with a hue stays on the chosen label, in the mode that has it", () => {
     const chosen = (primary: string) =>

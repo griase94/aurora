@@ -81,9 +81,10 @@ export const unreadByDocs = (/** @type {string} */ f) =>
   UNREAD_BY_DOCS.some((dir) => f.startsWith(`${dir}/`));
 
 /**
- * Changed files no page and no kit spec reads. Another job holds each of them:
- * `unit` the budgets, the guards and every page's citation pins, `atlas` the
- * Atlas specs and the screen templates.
+ * Changed files no page and no kit spec of a pull request reads. Another job
+ * holds each of them: `unit` the budgets, the guards and every page's citation
+ * pins, `atlas` the Atlas specs and the screen templates. `geometry-lint.known/`
+ * is the list of a lint that will run in the nightly only.
  */
 const NOT_IN_HANDBOOK = [
   TEST,
@@ -92,7 +93,8 @@ const NOT_IN_HANDBOOK = [
   /^packages\/[^/]+\/(README|AGENTS|CHANGELOG)\.md$/,
   /^apps\/docs\/(tests\/atlas\/|playwright\.atlas\.config\.ts$)/,
   /^apps\/docs\/(budget-raises|kit-entry-budgets)\//,
-  /^apps\/docs\/tests\/kit\/citations\.lock\.json$/,
+  /^apps\/docs\/tests\/kit\/citations(\.lock\.json$|\/)/,
+  /^apps\/docs\/tests\/kit\/geometry-lint\.known\//,
 ];
 /**
  * What `kit:gen` turns into the pages about the whole library (the charter is

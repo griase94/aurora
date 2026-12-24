@@ -28,17 +28,19 @@
         "css": [
           ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] { --date-quick-target: 2.75rem; --date-quick-room: 0px; flex-wrap: wrap; overflow: visible; margin-block: 0; }",
           ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button { min-width: 0; }",
-          ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button > span { height: 2rem; padding-inline: 0.75rem; border: 1px solid var(--au-edge-hairline); background: var(--au-surface); color: var(--au-ink-2); font-size: 0.8125rem; font-weight: 600; }",
+          ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button > span { height: 2rem; padding-inline: 0.75rem; border: 1px solid var(--au-edge-hairline); background: var(--au-surface); color: var(--au-ink-2); font-size: 0.8125rem; line-height: 1.45; font-weight: 600; }",
           "@media (hover: hover) { .date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"][aria-label] > button[type=\"button\"]:enabled:hover > .date-quick-cap { background: var(--au-surface-sunken); color: var(--au-ink-1); } }",
           ".date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button:disabled > span { background: var(--au-surface-sunken); color: var(--au-ink-3); }",
           "[data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] { margin-block: 2.625rem 0.5rem; }",
           "[data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] .date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] { margin-block: -0.5rem; }",
           "[data-slot=\"field-group\"] .smart-line[data-smart-line][data-roomy]:not([data-rest], [data-room-below]) { margin-block-end: 3.125rem; }",
+          "[data-slot=\"date-field\"]:not([data-slot=\"field-group\"] *) > .smart-line[data-smart-line][data-rest] { margin-block-start: 2.125rem; }",
+          "[data-slot=\"date-field\"]:not([data-slot=\"field-group\"] *) > .smart-line[data-smart-line][data-roomy]:not([data-rest], [data-room-below]) { margin-block-end: 2.125rem; }",
           ".smart-line[data-smart-line][data-slot][data-reserve][data-room-below] { --smart-line-min: 1.75rem; }",
           "[data-rest-row][data-rest-row] { margin-block-start: 0; }",
           "@media (min-width: 40rem) { .date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] > button > span { height: 1.75rem; } }",
           "@media (min-width: 40rem) and (pointer: fine) { .date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] { --date-quick-target: 2.25rem; } [data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] { margin-block: 2.375rem 0.25rem; } [data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] .date-quick[data-slot=\"date-field-quick\"][data-look=\"line\"][role=\"group\"] { margin-block: -0.25rem; } [data-slot=\"field-group\"] .smart-line[data-smart-line][data-roomy]:not([data-rest], [data-room-below]) { margin-block-end: 2.625rem; } }",
-          "@media (max-width: 359.98px) { [data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] { margin-block: 3.675rem -0.55rem; } .smart-line[data-smart-line][data-slot][data-reserve][data-room-below] { min-height: calc(1.75rem + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem); } }"
+          "@media (max-width: 359.98px) { [data-slot=\"field-group\"] .smart-line[data-smart-line][data-rest] { margin-block: 3.675rem -0.55rem; } .smart-line[data-smart-line][data-slot][data-reserve][data-room-below] { min-height: calc(1.75rem + (max(var(--smart-line-rows, 1), 2) - 1) * 1.05rem); } [data-slot=\"date-field\"]:not([data-slot=\"field-group\"] *) > .smart-line[data-smart-line][data-rest] { margin-block: 3.175rem -0.05rem; } [data-slot=\"date-field\"]:not([data-slot=\"field-group\"] *) > .smart-line[data-smart-line][data-roomy]:not([data-rest], [data-room-below]) { margin-block-end: 3.125rem; } }"
         ]
       },
       "design": ["fields", "forms"]

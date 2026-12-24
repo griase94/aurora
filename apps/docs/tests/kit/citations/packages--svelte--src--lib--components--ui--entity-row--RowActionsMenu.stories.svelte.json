@@ -1,0 +1,8 @@
+{
+  "page": "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.stories.svelte",
+  "pins": {
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:11": "f0654812e1cefac6",
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:54": "bb85acb4f7ac07d6",
+    "packages/svelte/src/lib/components/ui/entity-row/RowActionsMenu.svelte:61": "77574035c9084da7"
+  }
+}

@@ -15,9 +15,6 @@ export const listQuery: FamilyStories = {
     "matrix:fine:components-data-display-list-query-queryrow--playground": [
       'entity-list "Anna Ångström  anna.a.ngstroem" clips Npx sideways',
     ],
-    "matrix:fine:components-data-display-list-query-listcontinuation--forms": [
-      "story root overflows: N > N",
-    ],
     "matrix:fine:components-data-display-list-query-resultline--states": [
       "page scrolls sideways: N > N",
       "story root overflows: N > N",
@@ -32,11 +29,7 @@ export const listQuery: FamilyStories = {
       'search-input "" is NxNpx, under N',
     ],
     "matrix:coarse:components-data-display-list-query-listcontinuation--forms":
-      [
-        'button "N" is NxNpx, under N',
-        "page scrolls sideways: N > N",
-        "story root overflows: N > N",
-      ],
+      ['button "N" is NxNpx, under N', "story root overflows: N > N"],
     "matrix:coarse:components-data-display-list-query-searchfield--states": [
       'search-input "" is NxNpx, under N',
     ],
@@ -48,9 +41,6 @@ export const listQuery: FamilyStories = {
     "matrix:coarse:components-data-display-list-query-resultline--states": [
       'button "Reset" is NxNpx, under N',
       "page scrolls sideways: N > N",
-      "story root overflows: N > N",
-    ],
-    "rtl:fine:components-data-display-list-query-listcontinuation--forms": [
       "story root overflows: N > N",
     ],
     "rtl:coarse:components-data-display-list-query-queryrow--playground": [
