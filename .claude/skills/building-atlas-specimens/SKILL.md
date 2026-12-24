@@ -49,6 +49,10 @@ or provenance.
   with `fromTv`), never a retyped list, never deprecated aliases.
 - `code(args)` returns the markup a reader copies; the import line is built for it from the
   public entry.
+- An app's setting that is no prop (a look axis of `LOOK_AXES` in
+  `packages/tokens/src/lib/tokens/types.ts`) is a control in the specimens of the components
+  that answer to it: its values are the axis's `presets`, and the demo sets the attribute on its own
+  wrapper. The stage's Display menu holds only what every specimen answers to (density, ground).
 - Labels are `Loc` objects: `{ en }` is required and is the site's voice. Product copy inside
   the specimen is the only other language.
 - Element ids are unique per rendered specimen: specimens of one page share a document.
@@ -73,6 +77,10 @@ or provenance.
 - Messages go through the typed unions in `apps/docs/src/lib/kit/showcase/frame/channel.ts`. The runtime allow-lists are
   records `satisfies Record<…Type, 1>`, so a new message that is not allowed fails
   `pnpm check` instead of being dropped silently.
+- A new stage control passes five places, or it is lost in a frame or a shared link:
+  `Toolbar.svelte` (labels are keys of `i18n/strings.ts`), `Stage.svelte` (reads the address),
+  `StageCanvas.svelte` (writes the frame's address), `pages/FrameView.svelte` (reads it there) and
+  `VIEW_KEYS` in `args.ts`. The names are in the stage folder or beside it.
 - Show the skeleton until the frame reports `sc:shown`; never a blank device.
 
 ## Runtime and performance
@@ -85,7 +93,8 @@ or provenance.
 - Keep broad `:has()` selectors (`html:has(…)`, `.a .b:has(…) > *`) out of component and site
   CSS: the browser re-checks a `:has()` on DOM changes inside its anchor, so a broad one
   turns each insertion into a restyle of the whole document. Use a data attribute the
-  component sets. Measure before relying on `content-visibility: auto`.
+  component sets. `kit:handbook:check` fails on the second form and on Tailwind's
+  `group-has-*`. Measure before relying on `content-visibility: auto`.
 - Read layout once and write in `requestAnimationFrame`; never read layout in a pointer or
   scroll handler.
 - React to the event that means "ready" (`ResizeObserver`, `document.fonts.ready`,
