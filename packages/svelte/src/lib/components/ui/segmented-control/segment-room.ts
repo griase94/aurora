@@ -13,20 +13,30 @@
 
 /**
  * The width of a letter in em, semibold at a control's text size, in classes:
- * the first match counts. A hair wide on purpose, for a font of the brand's.
+ * the first match counts. Each is what a letter of its class takes on a screen
+ * that sets letters on whole pixels, at 13 and 14px ("Monatlich" is 70px wide
+ * there and 67.6 elsewhere), so it is a hair wide on every other.
  */
 const LETTERS: readonly (readonly [RegExp, number])[] = [
   // An accent of its own and a soft hyphen take no room.
   [/[\p{M}\u00ad]/u, 0],
-  [/[iljI,:;'’!|]/u, 0.27],
-  [/[ftr1./()\u00a0\u202f]/u, 0.4],
+  [/[ijl]/u, 0.287],
+  [/[I.,:;'’!|]/u, 0.32],
+  [/[ft/()\u00a0\u202f]/u, 0.385],
+  [/r/u, 0.43],
+  [/1/u, 0.462],
+  [/[Lksxz]/u, 0.572],
+  [/[EFJcevy7]/u, 0.616],
+  [/[04]/u, 0.693],
+  [/[BKPRSTXYZ]/u, 0.72],
   [
-    /[mwMW%\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u,
+    /[mwM\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u,
     0.95,
   ],
-  [/\p{Lu}/u, 0.75],
+  [/[W%]/u, 1.08],
+  [/\p{Lu}/u, 0.787],
 ];
-const ANY_LETTER = 0.62;
+const ANY_LETTER = 0.645;
 
 /** Where a line may end: any space but the two that hold a figure and its unit together. */
 const SPACE = /[^\S\u00a0\u202f]+/u;

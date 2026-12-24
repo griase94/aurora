@@ -124,6 +124,16 @@ describe("the room of a stretched segment", () => {
     expect(transfer).toBeCloseTo(debit!, 6);
   });
 
+  it("a word fits where the screen sets letters on whole pixels", () => {
+    // Semibold at 14px, every letter rounded to a whole pixel, as Linux and many Windows screens draw it.
+    const whole = { Monatlich: 70, Wöchentlich: 88, Halbjährlich: 85, Jährlich: 57, Offene: 46, Ausgaben: 71, Einnahmen: 78, Mitglieder: 70 };
+    for (const [word, drawn] of Object.entries(whole)) expect(wordRoom(word) * 14, word).toBeGreaterThanOrEqual(drawn);
+    // The three words in a card on a 320px phone: the short ones stay whole.
+    const [month, , year] = resolve(segmentRooms(turnus), { inner: 246, pad: 8 });
+    expect(month! - 16).toBeGreaterThanOrEqual(whole.Monatlich);
+    expect(year! - 16).toBeGreaterThanOrEqual(whole.Jährlich);
+  });
+
   it("a short word beside a long one in the same label stays whole", () => {
     const labels = segments("Vierteljährliche Lastschrift", "Monatliche Überweisung");
     const [quarter] = resolve(segmentRooms(labels), { inner: 200, pad: 8 });
