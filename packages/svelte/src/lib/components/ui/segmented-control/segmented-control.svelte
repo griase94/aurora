@@ -141,8 +141,14 @@
 	const isTabs = $derived(variant === "lens");
 
 	const options = $derived(disabled ? optionsProp.map((o) => ({ ...o, disabled: true })) : optionsProp);
-	/** Nothing to choose: the look of the track says it, and no lock repeats it on every segment. */
-	const allOff = $derived(options.every((o) => o.disabled));
+	const allOff = $derived(options.length > 0 && options.every((o) => o.disabled));
+
+	/**
+	 * The lock says that a segment is off by itself, the track that all of it is. So it does not
+	 * come and go with `disabled` or a fieldset, and a control keeps its width while a form is sent.
+	 */
+	const locked = (opt: SegmentedOption, i: number) => !iconOnly && !opt.icon && Boolean(optionsProp[i]?.disabled);
+	const longestWord = (label: string) => Math.max(...label.split(/\s+/).map((word) => word.length));
 
 	function emit(next: string) {
 		value = next;
@@ -257,6 +263,7 @@
 	data-variant={variant}
 	data-stretch={stretch ? "" : undefined}
 	aria-disabled={allOff ? "true" : undefined}
+	data-disabled={allOff ? "" : undefined}
 	role={isTabs ? "tablist" : "radiogroup"}
 	aria-label={ariaLabel}
 	onkeydown={handleKeydown}
@@ -307,9 +314,9 @@
 				selected ? SEGMENT_ON : SEGMENT_OFF
 			)}
 		>
-			{#if opt.icon}{@render opt.icon(opt.value)}{:else if opt.disabled && !iconOnly && !allOff}<LockIcon
+			{#if opt.icon}{@render opt.icon(opt.value)}{:else if locked(opt, i)}<LockIcon
 					data-slot="segment-lock"
-					class="size-3.5"
+					style="--segment-word: {longestWord(opt.label)}"
 					aria-hidden="true"
 				/>{/if}
 			<!-- `iconOnly` shows the glyph alone; the label is the button's

@@ -219,7 +219,7 @@
  * selector of the app sets any of the four back.
  */
   [data-slot="segmented-control"]:where(
-    :not(:has(button:enabled:not([aria-disabled="true"])))
+    :has(button):not(:has(button:enabled:not([aria-disabled="true"])))
   ) {
     --segment-track: transparent;
     --segment-track-edge: var(--au-edge-hairline);
@@ -228,16 +228,24 @@
   }
 }
 
-/* The lock of a stretched segment gives way to the word: with less than 7rem
-   for both, a word of twelve letters would be divided to make room for it. */
+/* The lock before the label of a segment that is off. In a stretched segment
+   it gives way to the word: beside the longest word of its label
+   (`--segment-word` letters, 0.6em is a wide one) and the gap there has to be
+   room for it, or that word would be divided for a sign. A width in percent
+   and no container query: that one takes the label out of the control's own
+   width, and a control sized by its words would shrink. */
 @layer aurora.components {
-  [data-slot="segmented-control"][data-stretch]
-    > button:has(> [data-slot="segment-lock"]) {
-    container: segment / inline-size;
+  [data-slot="segment-lock"] {
+    flex: none;
+    inline-size: 0.875rem;
+    max-inline-size: 0.875rem;
+    block-size: 0.875rem;
   }
-  @container segment (width < 7rem) {
-    [data-slot="segment-lock"] {
-      display: none;
-    }
+  [data-slot="segmented-control"][data-stretch] [data-slot="segment-lock"] {
+    --_spare: calc(
+      (100% - var(--segment-word) * 0.6em - 0.875rem - 0.375rem) * 999
+    );
+    inline-size: clamp(0px, var(--_spare), 0.875rem);
+    margin-inline-end: clamp(-0.375rem, var(--_spare), 0px);
   }
 }

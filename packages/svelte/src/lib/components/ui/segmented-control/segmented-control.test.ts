@@ -537,7 +537,7 @@ describe("the look of off", () => {
     expect(lock("Option B")).toBeNull();
   });
 
-  it("`disabled` takes every segment out of reach, keeps the value and repeats no lock", async () => {
+  it("`disabled` takes every segment out of reach, keeps the value and leaves the locks as they are", async () => {
     const onValueChange = vi.fn();
     render(SegmentedControl, {
       props: {
@@ -551,15 +551,33 @@ describe("the look of off", () => {
         onValueChange,
       },
     });
-    expect(screen.getByRole("radiogroup").getAttribute("aria-disabled")).toBe("true");
-    for (const name of ["Option A", "Option B"]) {
+    const group = screen.getByRole("radiogroup");
+    expect(group.getAttribute("aria-disabled")).toBe("true");
+    expect(group.hasAttribute("data-disabled")).toBe(true);
+    for (const name of ["Option A", "Option B"])
       expect(screen.getByRole("radio", { name }).hasAttribute("disabled")).toBe(true);
-      expect(lock(name)).toBeNull();
-    }
+    expect(lock("Option A")).toBeNull();
+    expect(lock("Option B")).not.toBeNull();
     expect(screen.getByRole("radio", { name: "Option A" }).getAttribute("aria-checked")).toBe("true");
     await fireEvent.click(screen.getByRole("radio", { name: "Option B" }));
-    await fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowRight" });
+    await fireEvent.keyDown(group, { key: "ArrowRight" });
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("the lock knows the longest word it has to leave room for", () => {
+    render(SegmentedControl, {
+      props: {
+        "aria-label": "Auswahl",
+        options: [{ value: "a", label: "Option A" }, { value: "b", label: "Privat verauslagt", disabled: true }],
+        value: "a",
+      },
+    });
+    expect((lock("Privat verauslagt") as SVGElement).style.getPropertyValue("--segment-word").trim()).toBe("10");
+  });
+
+  it("a control without options yet does not say that it is off", () => {
+    render(SegmentedControl, { props: { "aria-label": "Auswahl", options: [], value: "" } });
+    expect(screen.getByRole("radiogroup").hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("a control with one segment left to choose does not say that it is off", () => {

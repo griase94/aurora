@@ -96,6 +96,7 @@ or on anything round it. Nothing declares them.
 | `--segment-on-ink` | ink of the chosen label | `var(--primary-text)` | every size |
 | `--segment-on-weight` | weight of the chosen label | `600` | every size |
 | `--segment-chip-edge` | 1 px edge of the chosen chip | `transparent` | every size |
+| `--segment-on-off-ink` | ink of the chosen label while it is off | `var(--ink-500)` | every size |
 | `--segment-chip` | ground of the chosen chip | `var(--card)` | every size |
 | `--segment-chip-shadow` | its shadow | `var(--shadow-elev-1)` | every size |
 
@@ -116,13 +117,15 @@ matches no option at all. Without that the group would have zero tab stops and
 be unreachable by keyboard — a `tabindex="0"` on a disabled button is not a tab
 stop. A disabled segment is `ink-300` text behind a lock, never an opacity step.
 The lock is the component's own; an option with an `icon` keeps that one, a glyph
-alone gets none, and in a stretched control narrower than its words the words go
-first. The chosen segment keeps its place when it is off, in `ink-500`.
+alone gets none, and in a stretched segment it stands only where the longest word
+of the label has room beside it. The chosen segment keeps its place when it is
+off, in `ink-500`.
 
 `disabled` on the control takes all of it out of reach: the well gives its ground
-back and keeps a hairline, the chosen chip lies flat in it, and no lock repeats
-on every segment what the track says once. All options off, or a
-`<fieldset disabled>` around the control, look the same.
+back and keeps a hairline, and the chosen chip lies flat in it. All options off,
+or a `<fieldset disabled>` around the control, look the same. The lock says that
+a segment is off by itself, so it does not come and go with the whole: a control
+keeps its width while its form is being sent.
 
 <Canvas of={Stories.Off} sourceState="none" withToolbar={false} />
 

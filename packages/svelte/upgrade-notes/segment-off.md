@@ -19,7 +19,7 @@
       "components": ["segmented-control"],
       "look": "changed",
       "was": "A segment that is off was one step of grey lighter than a free one.",
-      "now": "It also has a lock before its label, where the word leaves the room.",
+      "now": "It also has a lock before its label, where the longest word leaves the room.",
       "keep": { "css": "[data-slot=\"segment-lock\"] { display: none; }" },
       "story": "components-choice-segmentedcontrol--off",
       "design": ["forms", "status"]
@@ -27,11 +27,20 @@
     {
       "components": ["segmented-control"],
       "look": "changed",
-      "was": "A control with nothing to choose kept its filled track and raised chip, and its chosen label was as pale as the others.",
-      "now": "The track has a hairline and no ground, the chip lies flat, and the chosen label is one step darker than the rest.",
+      "was": "A control with nothing to choose kept its filled track and raised chip.",
+      "now": "The track has a hairline and no ground, and the chip lies flat.",
       "keep": {
         "css": "[data-slot=\"segmented-control\"] { --segment-track: inherit; --segment-track-edge: inherit; --segment-chip: inherit; --segment-chip-shadow: inherit; }"
       },
+      "story": "components-choice-segmentedcontrol--off",
+      "design": ["forms", "status"]
+    },
+    {
+      "components": ["segmented-control"],
+      "look": "changed",
+      "was": "The label of a chosen segment that is off was as pale as the others.",
+      "now": "It is one step darker (ink-500), so the value can be read.",
+      "keep": { "css": ":root { --segment-on-off-ink: var(--ink-300); }" },
       "story": "components-choice-segmentedcontrol--off",
       "design": ["forms", "status"]
     },

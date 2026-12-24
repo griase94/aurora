@@ -23,7 +23,7 @@
  * and `--segment-chip-shadow`.
  *
  * OFF: a segment that is off draws a lock before its label; the chosen one keeps
- * its place and loses the brand's ink. When nothing in the control can be
+ * its place and loses the brand's ink (`--segment-on-off-ink`). When nothing in the control can be
  * chosen, the well loses its ground and the chip lies flat (form-fields.css).
  *
  * HEIGHT: standing alone, the segment is the control; in a row, the track is.
@@ -157,11 +157,12 @@ export const SEGMENT_TRACK_LAYOUT = {
  * one: from 14 letters by the language's rules, a shorter one takes a line of
  * its own first. That also takes the word's width out of the track's smallest
  * one, so a stretched track needs a parent with a width of its own, not a table
- * cell or an `auto` column. `py-1.5` keeps two lines and the focus ring apart; a
- * single line fits its height with it. A hugging segment keeps its label on one line.
+ * cell or an `auto` column. Two lines keep 6px to the edge, clear of the
+ * focus ring, and less where a single line would grow a compact row by it (its
+ * height without the well's 10px). A hugging segment keeps its label on one line.
  */
 export const SEGMENT_STRETCH =
-  "min-w-0 flex-1 basis-0 py-1.5 text-center leading-tight whitespace-normal [text-wrap:balance] " +
+  "min-w-0 flex-1 basis-0 py-[clamp(0px,(var(--au-control-h-row)_-_0.625rem_-_1lh)/2,0.375rem)] text-center leading-tight whitespace-normal [text-wrap:balance] " +
   "hyphens-auto [hyphenate-limit-chars:14_5_5] [overflow-wrap:anywhere]";
 
 /** The chip's ground and shadow, each a role with today's value as its fallback. */
@@ -213,7 +214,7 @@ export const SEGMENT_ICON: Record<SegmentSize, string> = {
 
 /** Selected: the chip is the segment's own until the indicator takes over. */
 export const SEGMENT_ON =
-  "text-(--segment-on-ink,var(--primary-text)) disabled:text-ink-500 aria-disabled:text-ink-500 " +
+  "text-(--segment-on-ink,var(--primary-text)) disabled:text-(--segment-on-off-ink,var(--ink-500)) aria-disabled:text-(--segment-on-off-ink,var(--ink-500)) " +
   SEGMENT_CHIP +
   " " +
   SEGMENT_ON_WEIGHT +
