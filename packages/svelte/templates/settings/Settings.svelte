@@ -173,7 +173,7 @@
 		const now = rules ? stored("latestAfterDays") : "none";
 		return TIME_TO_CLAIM.some((o) => o.value === now) ? TIME_TO_CLAIM : [{ value: now, label: days(Number(now)) }, ...TIME_TO_CLAIM];
 	});
-	function change(rule: ValueRule, refused?: RuleRefusal) {
+	function change(rule: ValueRule, refused: RuleRefusal | undefined = undefined) {
 		if (!rules || locked) return;
 		const now = refused?.value ?? stored(rule);
 		const amount = rule === "secondApprovalFromCents" && now !== "none";
@@ -307,7 +307,7 @@
 
 <!-- A rule with a value: how it stands, and the way to change it, which says the value as well. The value stands under
      its rule on a phone and beside it where there is room. -->
-{#snippet value(name: string, description: string, reads: string, rule?: ValueRule)}
+{#snippet value(name: string, description: string, reads: string, rule: ValueRule | undefined = undefined)}
 	{@const id = rule && `${uid}-${rule}`}
 	{@const changes = rule !== undefined && !locked}
 	<div
