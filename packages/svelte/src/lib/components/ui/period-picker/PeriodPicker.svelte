@@ -784,8 +784,9 @@
 			/* Over the label's edge, so the 44px reach under a finger is whole. */
 			z-index: 1;
 			flex: none;
-			/* Large text on a small screen: the steps give way first, down to 44px with the frame. */
-			inline-size: clamp(41px, (100cqi - 10rem) / 2, var(--_row) - 3px);
+			/* Large text on a small screen: the steps give way first, down to 44px with the frame.
+			   A row lower than that, under a mouse or in a compact density, keeps its own square. */
+			inline-size: clamp(min(41px, var(--_row) - 3px), (100cqi - 10rem) / 2, var(--_row) - 3px);
 			color: var(--au-ink-2);
 		}
 		.trigger {
@@ -910,7 +911,8 @@
 		.period-picker[data-layout="fill"] .trigger {
 			flex-basis: 0;
 		}
-		/* Too little room for a month between two steps: the label takes the line, the steps stand under it. */
+		/* Too little room for a month between two steps: the label takes the line, the steps stand under it.
+		   Tab still goes back, label, on, as in the one line. */
 		@container period-picker (width < 11rem) {
 			/* Each line is a target of its own height: nothing beside it lends any. */
 			.cell {
@@ -966,7 +968,7 @@
 			justify-content: flex-start;
 		}
 		.period-picker[data-look="split"] .step {
-			inline-size: clamp(44px, (100cqi - 10rem) / 2, var(--_row));
+			inline-size: clamp(min(44px, var(--_row)), (100cqi - 10rem) / 2, var(--_row));
 		}
 
 		/* ── the jump ──────────────────────────────────────────────────────── */
