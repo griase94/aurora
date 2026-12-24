@@ -1588,14 +1588,16 @@
     /* An open selection stands on the sheet, not across the ground around it. The sheet's line is half
        transparent and lies over the page, which would show through beside the dock: it draws the line itself,
        over its own fill. */
-    [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="selection-dock"] {
-      --au-pinned-fill: var(--_sheet);
-      inset-inline: calc(var(--au-selection-bar-dock-inset-start, 0px) + var(--_sheet-lead)) var(--_sheet-gap);
-      inset-block-end: var(--_sheet-gap);
-      border: 0 solid var(--au-edge-hairline);
-      border-width: 0 1px 1px;
-      border-end-start-radius: var(--au-radius-stage);
-      border-end-end-radius: var(--au-radius-stage);
+    @media screen {
+      [data-slot="app-shell"][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="selection-dock"] {
+        --au-pinned-fill: var(--_sheet);
+        inset-inline: calc(var(--au-selection-bar-dock-inset-start, 0px) + var(--_sheet-lead)) var(--_sheet-gap);
+        inset-block-end: var(--_sheet-gap);
+        border: 0 solid var(--au-edge-hairline);
+        border-width: 0 1px 1px;
+        border-end-start-radius: var(--au-radius-stage);
+        border-end-end-radius: var(--au-radius-stage);
+      }
     }
 
     /* frame="tone": the page's upper start corner, between the bar and a docked panel, is round. */
@@ -1728,16 +1730,21 @@
 /* What a utility class places itself (the bar's pinned-fade-below, an action bar's insets): hence the `!important`. */
 @layer aurora.components {
   @container app-shell (min-width: 40rem) {
-    /* A pinned action bar as well: on the sheet, clear of the ground, with the sheet's line drawn by the bar
-       (--_pinned-edge). Until the shell has measured itself nobody knows where the panel ends. */
-    [data-slot="app-shell"][data-measured][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="sticky-action-bar"]:not([data-keyboard]) {
-      --_pinned-edge: 1px;
-      /* The sheet's own colour: in Dark the raised surface it wears elsewhere would be a band on the page. */
-      --au-pinned-fill: var(--_sheet);
-      inset-inline: calc(var(--au-app-shell-inset-start, 0px) + var(--_sheet-lead)) var(--_sheet-gap) !important;
-      inset-block-end: var(--_sheet-gap) !important;
-      border-end-start-radius: var(--au-radius-stage);
-      border-end-end-radius: var(--au-radius-stage);
+    /* A pinned action bar as well: on the sheet, clear of the ground, with the sheet's line drawn over its own fill.
+       In the flow it has none: its own classes set --_pinned-edge to 0 there, and `inFlow` pins nothing at all. Until
+       the shell has measured itself nobody knows where the panel ends. */
+    @media screen {
+      [data-slot="app-shell"][data-measured][data-frame="sheet"] [data-slot="app-shell-main"] [data-slot="sticky-action-bar"].chrome-pinned:not([data-keyboard]) {
+        --_pinned-edge: 1px;
+        /* The sheet's own colour: in Dark the raised surface it wears elsewhere would be a band on the page. */
+        --au-pinned-fill: var(--_sheet);
+        inset-inline: calc(var(--au-app-shell-inset-start, 0px) + var(--_sheet-lead)) var(--_sheet-gap) !important;
+        inset-block-end: var(--_sheet-gap) !important;
+        border: 0 solid var(--au-edge-hairline);
+        border-width: 0 var(--_pinned-edge) var(--_pinned-edge);
+        border-end-start-radius: var(--au-radius-stage);
+        border-end-end-radius: var(--au-radius-stage);
+      }
     }
 
     /* Where the page has an edge of its own under the bar, content dissolves short of it and into the page's

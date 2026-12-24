@@ -2012,6 +2012,15 @@ test("what the page pins at the lower edge stands on the sheet, not on the groun
   expect(dock.x).toBeCloseTo(main.x, 0);
   expect(dock.x + dock.width).toBeCloseTo(main.x + main.width, 0);
   expect(dock.y + dock.height).toBeCloseTo(788, 0);
+  // It draws the piece of the sheet's line it covers.
+  const line = () =>
+    slot(page, "selection-dock").evaluate(
+      (el) => getComputedStyle(el).borderBottomWidth,
+    );
+  expect(await line()).toBe("1px");
+  await page.emulateMedia({ media: "print" });
+  expect(await line()).toBe("0px");
+  await page.emulateMedia({ media: "screen" });
   // Nothing docked at the start: there the sheet has its gap too.
   await shell(page).evaluate((el) => {
     el.setAttribute("data-model", "top");
@@ -2041,9 +2050,9 @@ for (const width of [390, 1440])
     const shows = await beneath(page);
     const top = Math.ceil((await dock.boundingBox())!.y);
     expect((await shows(top - 80, top - 40)).flat).toBeGreaterThan(200);
-    const { flat, corners } = await shows(top);
+    const { flat, arcs } = await shows(top);
     expect(flat).toBeLessThanOrEqual(1);
-    expect(corners).toBeLessThanOrEqual(64);
+    expect(arcs).toBeLessThanOrEqual(64);
   });
 
 // ── A line of the page in the bar's place (data-takes-bar) ──

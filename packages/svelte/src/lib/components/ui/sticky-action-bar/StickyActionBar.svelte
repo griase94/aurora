@@ -74,19 +74,19 @@
 	// data-*. It answers to the container alone, never to `md` as well.
 	const STATIC_FROM: Record<StickyActionBarStaticFrom, { bar: string; reserve: string }> = {
 		md: {
-			bar: 'md:static md:z-auto md:border-0 md:p-0 md:[--au-pinned-fill:transparent]',
+			bar: 'md:static md:z-auto md:p-0 md:[--_pinned-edge:0px] md:[--au-pinned-fill:transparent]',
 			reserve: 'md:hidden'
 		},
 		'@45rem': {
-			bar: '@[45rem]:static @[45rem]:z-auto @[45rem]:border-0 @[45rem]:p-0 @[45rem]:[--au-pinned-fill:transparent]',
+			bar: '@[45rem]:static @[45rem]:z-auto @[45rem]:p-0 @[45rem]:[--_pinned-edge:0px] @[45rem]:[--au-pinned-fill:transparent]',
 			reserve: '@[45rem]:hidden'
 		},
 		'@60rem': {
-			bar: '@[60rem]:static @[60rem]:z-auto @[60rem]:border-0 @[60rem]:p-0 @[60rem]:[--au-pinned-fill:transparent]',
+			bar: '@[60rem]:static @[60rem]:z-auto @[60rem]:p-0 @[60rem]:[--_pinned-edge:0px] @[60rem]:[--au-pinned-fill:transparent]',
 			reserve: '@[60rem]:hidden'
 		},
 		'@64rem': {
-			bar: '@[64rem]:static @[64rem]:z-auto @[64rem]:border-0 @[64rem]:p-0 @[64rem]:[--au-pinned-fill:transparent]',
+			bar: '@[64rem]:static @[64rem]:z-auto @[64rem]:p-0 @[64rem]:[--_pinned-edge:0px] @[64rem]:[--au-pinned-fill:transparent]',
 			reserve: '@[64rem]:hidden'
 		}
 	};
@@ -120,7 +120,8 @@
 	 * action ends where the page's content ends while the column fills the page.
 	 *
 	 * It is pinned chrome (`chrome-pinned`): opaque `--card`, no blur, no line,
-	 * no shadow; while content continues under it, the content fades into the
+	 * no shadow. On an AppShell's sheet it wears the sheet's colour and draws the
+	 * piece of the sheet's line it covers. While content continues under it, the content fades into the
 	 * bar over `--au-pinned-fade` (`pinned-fade-above`), and with the
 	 * software keyboard open it sits on the keyboard instead of behind it (the
 	 * tab bar is covered then, so its offset drops away).
@@ -160,7 +161,7 @@
 </script>
 
 <div
-	bind:clientHeight={barHeight}
+	bind:offsetHeight={barHeight}
 	data-slot="sticky-action-bar"
 	data-desktop={desktop}
 	data-testid={testId}
@@ -171,9 +172,7 @@
 		// Pinned chrome: opaque, no blur, no line, no shadow; the content
 		// fades into the bar over its last stretch while it runs beneath.
 		'chrome-pinned pinned-fade-above',
-		// On a page with an edge (a sheet) the bar covers that edge and draws it again, over its own fill, so
-		// nothing beneath shows through the line. The gutter gives the line's width back.
-		'[border-width:0_var(--_pinned-edge,0px)_var(--_pinned-edge,0px)] border-solid border-(--au-edge-hairline)',
+		// On a sheet the shell gives the bar the sheet's line (`--_pinned-edge`); the gutter gives its width back.
 		'px-[calc(var(--au-page-pad,1rem)_-_var(--_pinned-edge,0px))] pt-3',
 		// The bar's buttons keep their basis and wrap onto their own line;
 		// only a word longer than that line breaks inside the button.
