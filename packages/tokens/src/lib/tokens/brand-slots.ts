@@ -544,6 +544,27 @@ export const RENAMED_SLOTS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * A primary button without lift: spread these over a brand's values
+ * (`{ ...brand.values, ...FLAT_PRIMARY }`). Set `data-aurora-depth="flat"` with
+ * it, then no button is raised: under the default a secondary button would have
+ * a shadow and the primary none. The fill keeps its two colours; a brand that wants one
+ * sets its partner to its fill. The glow of a selected pill
+ * (`--au-glow-brand`) is a slot of its own and stays. The primary's completion
+ * moment keeps its check and loses its glow, which is the hover shadow; set
+ * `--bloom-shadow` on the brand scope to have one. An empty shadow, not
+ * `none`, so a ring on the button still composes.
+ */
+export const FLAT_PRIMARY: BrandValues = {
+  "au-button-primary-lip": {
+    light: "inset 0 0 0 0 transparent",
+    dark: "inset 0 0 0 0 transparent",
+  },
+  "au-button-primary-elev": { light: "0 0 #0000", dark: "0 0 #0000" },
+  "au-button-primary-elev-hover": { light: "0 0 #0000", dark: "0 0 #0000" },
+  "au-button-primary-press": { light: "0 0 #0000", dark: "0 0 #0000" },
+};
+
+/**
  * A brand's values, with the new slot filled from an earlier name where the
  * brand gives only that one. The stylesheet, the preview and the contrast
  * contract read a brand through this, so all three agree on its edge.

@@ -98,6 +98,22 @@ tone and red stays for what cannot be undone. `success` is a confirm whose
 outcome is good and final („bezahlt“, „erstattet“), on `--cta-success`, never
 the Einnahme green.
 
+`secondary` rests on a faint contact shadow; `critical` and `success` are flat
+fills. `data-aurora-depth` changes that for an app or a part of it: `raised`
+lifts `critical` and `success` like the primary, in their own colour, and
+`plastic` also makes `secondary` a key ([Theming and
+brands](?path=/docs/foundations-theming-and-brands--docs)). The neutral primary
+keeps its full depth in every value; the tints, `ghost` and `link` have none.
+
+On `secondary`, `critical` and `success` a `shadow-…` or a gradient of your own
+replaces the look's at rest, under a pointer, pressed and focused. A disabled,
+gated or charging button drops it with the look's own; a disabled link keeps it.
+With `buttonVariants` on an element of your own, write the gradient as a `bg-…`
+utility, not as `[background-image:…]`. The primary is not made for either: a
+`shadow-…` of yours holds only at rest there, and a gradient (`bg-linear-…`,
+`bg-[…]`) is either ignored or takes the brand's fill away from under the label.
+A fill of your own goes through `--au-button-fill`.
+
 `fill` is the slot for an app's identity act: a solid fill the caller names
 through `--button-fill`, behind the primary foreground. Core ships no identity
 hue; the caller owns the label's 4.5:1 on its fill. Without `--button-fill` the
@@ -195,8 +211,8 @@ it cannot.
 Focus is the `focus-ring` outline for every variant: 2 px full-alpha `--ring`
 with a transparent 2 px gap, so it stands clear of the pink fill on any ground
 and survives forced colours (pinned by `apps/docs/tests/kit/forced-colors.spec.ts`). The
-primary's glow steps aside while focused, so two lights never compete for one
-edge. Under a coarse pointer every size is at least 44 px to the touch.
+glow or shadow of a button steps aside while focused, so two lights never
+compete for one edge; a press still shows its own. Under a coarse pointer every size is at least 44 px to the touch.
 
 <KitKeymap />
 
