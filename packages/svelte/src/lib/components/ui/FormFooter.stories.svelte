@@ -87,6 +87,7 @@
 		parameters: { kit },
 		argTypes: {
 			layout: { control: "inline-radio", options: ["inline", "stack", "stack-reverse"] },
+			submitWidth: { control: "inline-radio", options: ["fill", "label"] },
 			missing: { control: "object" },
 			submitting: { control: "boolean" },
 			sticky: { control: "boolean" },
@@ -233,18 +234,18 @@
 </Story>
 
 <!-- One button and no way out beside it: in a column of fields it ends on their
-     line, as it does on a phone. On a wider page it is as wide as its words. -->
+     line, as on a phone. In a wider footer it stands at the end. -->
 <Story name="One button" exportName="OneButton" tags={["!dev"]}>
 	{#snippet template()}
 		<div class="flex max-w-full flex-col gap-8 overflow-x-auto p-1">
-			{#each [{ w: 448 }, { w: 640 }, { w: 640, layout: "inline" }, { w: 860 }] as { w, layout } (`${w} ${layout}`)}
-				<figure class="m-0 flex flex-col gap-2" style="width: {w}px" data-testid="one-button-{w}{layout ? `-${layout}` : ''}">
-					<figcaption class="text-meta text-ink-500">{w}px{layout ? ` · layout ${layout}` : ""}</figcaption>
+			{#each [{ w: 320 }, { w: 640 }, { w: 640, submitWidth: "label" as const }, { w: 860 }] as { w, submitWidth } (`${w} ${submitWidth}`)}
+				<figure class="m-0 flex flex-col gap-2" style="width: {w}px" data-testid="one-button-{w}{submitWidth ? `-${submitWidth}` : ''}">
+					<figcaption class="text-meta text-ink-500">{w}px{submitWidth ? ` · submitWidth ${submitWidth}` : ""}</figcaption>
 					<form class="form-rows flex flex-col" onsubmit={(e) => e.preventDefault()}>
-						<FieldGroup label="Bezeichnung" for="one-{w}{layout}">
-							{#snippet children({ describedBy })}<Input id="one-{w}{layout}" value="Saatgut" aria-describedby={describedBy} />{/snippet}
+						<FieldGroup label="Bezeichnung" for="one-{w}{submitWidth}">
+							{#snippet children({ describedBy })}<Input id="one-{w}{submitWidth}" value="Saatgut" aria-describedby={describedBy} />{/snippet}
 						</FieldGroup>
-						<FormFooter missing={["Betrag"]} submitLabel="Ausgabe speichern" layout={layout as Layout | undefined} />
+						<FormFooter missing={["Betrag"]} submitLabel="Ausgabe speichern" {submitWidth} />
 					</form>
 				</figure>
 			{/each}
