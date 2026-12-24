@@ -24,13 +24,13 @@
 {
   "changes": [
     {
-      "components": ["combobox", "input", "textarea"],
+      "components": ["combobox", "input", "number-field", "textarea"],
       "look": "changed",
-      "was": "A read-only Input, Textarea or Combobox showed its value without an edge or a ground, with a lock at the end.",
+      "was": "A read-only Input, NumberField, Textarea or Combobox showed its value without an edge or a ground, with a lock at the end.",
       "now": "It keeps the box of the editable field with a quieter edge, as every read-only field does.",
       "why": "Read-only fields of one form had two looks.",
       "keep": {
-        "css": ":is([data-slot=\"input\"], [data-slot=\"textarea\"], [data-slot=\"combobox-trigger\"])[data-readonly]:not([data-invalid], [data-disabled], [aria-invalid=\"true\"], :disabled) { --au-field-edge-readonly: transparent; --au-field-readonly-ground: transparent; }"
+        "css": ":is([data-slot=\"textarea\"], [data-slot=\"combobox-trigger\"], :has(> [data-slot=\"input-input\"]))[data-readonly]:not([data-invalid], [data-disabled], [aria-invalid=\"true\"], :disabled):where(:not([data-aurora-readonly], [data-aurora-readonly] *)) { --au-field-edge-readonly: transparent; --au-field-readonly-ground: transparent; }"
       },
       "story": "components-fields-field--read-only",
       "design": ["fields"]
@@ -42,7 +42,6 @@
         "field-class",
         "hero-field",
         "money-field",
-        "number-field",
         "smart-field",
         "styles",
         "tokens"
@@ -53,8 +52,8 @@
       "why": "The edge alone did not say why nothing can be typed.",
       "keep": {
         "css": [
-          "[data-aurora-brand], [data-theme] { --au-readonly-lock: 0; }",
-          ":is([data-slot=\"input\"], [data-slot=\"textarea\"], [data-slot=\"combobox-trigger\"])[data-readonly] { --au-readonly-lock: 1; }"
+          ":where([data-aurora-brand], [data-theme]):where(:not([data-aurora-readonly], [data-aurora-readonly] *)) { --au-readonly-lock: 0; }",
+          ":is(:is([data-slot=\"textarea\"], [data-slot=\"combobox-trigger\"], :has(> [data-slot=\"input-input\"]))[data-readonly], [data-slot=\"date-field-glyph\"], .date-shell[data-size=\"hero\"]):where(:not([data-aurora-readonly], [data-aurora-readonly] *)) { --au-readonly-lock: 1; }"
         ]
       },
       "story": "components-fields-field--read-only",
