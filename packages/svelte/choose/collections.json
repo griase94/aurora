@@ -11,6 +11,10 @@
     "history",
     "details",
     "key value",
+    "kennzahl",
+    "trend",
+    "change",
+    "growth",
     "figures",
     "kpi",
     "feed",
@@ -28,6 +32,8 @@
         "history": "what happened, in order of time",
         "course": "where one thing stands in steps that are known from the start",
         "needed": "what is still needed before an act, each with a place to fix it",
+        "change": "how far one figure moved since another time: up 12 % on last year",
+        "trend": "the course of one figure over time, small, beside the figure",
         "figures": "a few figures that together describe a situation"
       }
     },
@@ -73,6 +79,18 @@
       "when": { "shows": "needed" },
       "use": "Checklist",
       "why": "Read-only rows that name each gap and link to where it is closed."
+    },
+    {
+      "when": { "shows": "change" },
+      "use": "Delta",
+      "note": "In the `meta` slot of a StatCard. `better` says which direction is good; without it there is no colour.",
+      "why": "Direction, size and what it is compared with in one glance; up is not taken for good."
+    },
+    {
+      "when": { "shows": "trend" },
+      "use": "Sparkline",
+      "note": "`size=\"sm\"` in the `meta` slot of a StatCard; `null` for a missing value leaves a gap.",
+      "why": "One line without axes shows the course; the figure beside it stays the first thing read."
     },
     {
       "when": { "shows": "figures", "count": { "max": 1 } },

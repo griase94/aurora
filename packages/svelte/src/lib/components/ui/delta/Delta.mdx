@@ -1,0 +1,167 @@
+import { Meta, Canvas } from "@storybook/addon-docs/blocks";
+import {
+  KitHeader,
+  KitCanon,
+  KitKeymap,
+  KitKnownGaps,
+  KitTokens,
+  KitProps,
+  KitControls,
+  KitExample,
+  KitMaintainer,
+} from "$kit-blocks";
+import * as Stories from "./Delta.stories.svelte";
+
+<Meta of={Stories} />
+
+<KitHeader />
+
+## 01 Overview
+
+A figure says how much; this says where it is heading. Direction, size and what it
+is compared with are read in one glance, and a rise is not taken for good news.
+
+<Canvas of={Stories.Overview} sourceState="none" withToolbar={false} />
+
+<KitExample />
+
+### Rules
+
+- Give it the two figures, `value` and `previous`, and let it work out the change.
+- Always name the `period`. "12 %" without "last year" is half a sentence.
+- Pass `format` whenever `previous` can be 0, also for a percentage: the amount shows then, and it needs its unit.
+- Set `better` only where everyone agrees which direction is good. Spending that rises may be a good year.
+- Keep `variant="tint"` for one that stands alone on a surface. In a strip of cards three tints are three more boxes.
+
+## 02 Anatomy
+
+<Canvas of={Stories.Anatomy} sourceState="none" withToolbar={false} />
+
+## 03 When to use
+
+**Yes**
+
+- Under a key figure, to say how it compares with another time.
+- In a line of text or a row, where the change is the news.
+
+**No**
+
+- For how a thing stands. Paid, open and overdue are states.
+- For a figure that has nothing to be compared with yet: leave it out.
+- For a signed amount in a ledger. A booking is not a change.
+
+**Instead**
+
+- How one thing stands → `ui/status-pill`.
+- The course of the figure over many periods → `ui/sparkline`.
+- An amount with its sign → `ui/money`.
+
+**Ask first**
+
+- Does everyone agree that more is better here? Only then set `better`.
+- Is the period complete? Half a month against a whole one always falls: compare like with like.
+
+**Also called**
+
+- change, trend, growth, KPI change, variance, delta chip, Kennzahl
+
+<Canvas of={Stories.DoDont} sourceState="none" withToolbar={false} />
+
+## 04 Variants
+
+### Percent, amount or both
+
+<Canvas of={Stories.Measures} sourceState="none" withToolbar={false} />
+
+`format` prints the amount and gets it without its sign; the sign is the
+component's. The percentage is rounded to whole numbers.
+
+### Which direction is better
+
+<Canvas of={Stories.Better} sourceState="none" withToolbar={false} />
+
+Without `better` the ink is neutral. With it, the good direction is green and the
+other one wears the figures' own red, which is not the red of an error. The words
+say it as well: "+13 %, better". The verdict belongs to the number and stays with it.
+
+### On a ground of its own
+
+<Canvas of={Stories.Variants} sourceState="none" withToolbar={false} />
+
+`tint` is for one that stands alone on a surface, never for a strip of cards.
+
+### Under a figure
+
+<Canvas of={Stories.InAStrip} sourceState="none" withToolbar={false} />
+
+It goes into the `meta` slot of a [StatCard](?path=/docs/components-data-display-statcard--docs)
+at `size="sm"`. In cards beside each other every figure starts on the same line; a
+card with fewer words has its free room at the foot.
+
+## 05 States
+
+<Canvas of={Stories.States} sourceState="none" withToolbar={false} />
+
+| When                                                      | It shows                                     |
+| --------------------------------------------------------- | -------------------------------------------- |
+| the figures are equal                                     | a dash and "the same"                        |
+| the percentage would round to zero                        | a dash and "about the same"                  |
+| the amount prints as zero does ("€0")                     | a dash and "about the same"                  |
+| `previous` is zero or below                               | the amount: there is no base for a percentage |
+| the figure fell below zero                                | the amount: "150 % less" is no use to anyone |
+| only `change` is given                                    | the amount                                   |
+| `value`, `previous` or `change` is `NaN` or infinite      | nothing at all                               |
+
+`measure="amount"` and `"both"` name every change the format can print. With
+`"both"`, a percentage that rounds to zero is left out beside the amount.
+
+## 06 Sizes & canon
+
+<KitCanon />
+
+<Canvas of={Stories.Widths} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.LongContent} sourceState="none" withToolbar={false} />
+<Canvas of={Stories.Rtl} sourceState="none" withToolbar={false} />
+
+A narrow container puts the period on the next line; a number never breaks. It
+needs the width of its longest number, about 7 rem. The arrow starts on the edge of
+the text above it. It is not mirrored right to left: like a chart, it reads time from
+left to right in every language.
+
+## 07 Accessibility
+
+**Sets**: one sentence for a screen reader, "12 % more than last year", in place of
+the arrow and the sign. With `better`, the sentence ends with the verdict.
+
+**Expects**: a `period` that fits every sentence (chapter 08). In a list or a strip the name of the
+figure stands before it.
+
+Colour is never alone: the arrow and the sign give the direction, the words
+"better" and "worse" the verdict.
+
+<KitKeymap />
+
+<KitKnownGaps />
+
+## 08 Content & voice
+
+- The period stands after "than", "as" and "vs". Use a phrase that fits all three: "last year", "last month", "the first quarter", not "in May".
+- Where a language needs another form beside the figure, `against` gives it in full and `period` stays what the sentences take. In German, `period="im Vorjahr" against="zum Vorjahr"` shows "+13 %, besser" and "zum Vorjahr", and says "13 % mehr als im Vorjahr, das ist besser".
+- Without `against`, a German period stands after "gegen" as well: "letztes Jahr", "letzten Monat".
+- One strip compares with one period. Two different ones are read as one.
+
+## 09 Playground
+
+<Canvas of={Stories.Playground} />
+
+<KitControls of={Stories.Playground} />
+
+## 10 API
+
+<KitProps of={Stories.Playground} />
+
+## 11 Tokens
+
+<KitTokens />
+
+<KitMaintainer />

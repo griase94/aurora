@@ -107,6 +107,16 @@ describe("the dialogs reference", () => {
     for (const surface of surfaces) expect(surface).toMatch(/\bhistoryEntry,/);
   });
 
+  it("shows the dialog that keeps input as tests/sveltekit drives it", () => {
+    const example = /```svelte\n([\s\S]*?)```/.exec(dialogs)?.[1];
+    const source = read(
+      resolve("examples/sveltekit/src/routes/keeps-input/EntryDialog.svelte"),
+    );
+    expect(example, "copy EntryDialog.svelte into dialogs.md again").toBe(
+      source.replaceAll("\t", "  "),
+    );
+  });
+
   it("names the older open getter only while the sheet still takes it", () => {
     const sheet = surfaces[2] ?? "";
     expect(dialogs.includes("`isOpen`")).toBe(/\bisOpen\?:/.test(sheet));

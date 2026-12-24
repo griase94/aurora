@@ -88,9 +88,9 @@
 	 * hue rides the dot, never the number — a green amount would read as a
 	 * status.
 	 *
-	 * Use this for a static figure. A metric that carries a trend, a mini-viz or
-	 * its own jump-off belongs in the dataviz `StatTile` instead (that family is
-	 * locked). There is no third option: a local KPI tile is a drift finding.
+	 * Use this for one figure; a Delta and a small Sparkline go into `meta`. A chart
+	 * people read values from, or a figure with its own jump-off, belongs in the
+	 * dataviz `StatTile` (that family is locked); a local KPI tile is a drift finding.
 	 *
 	 * DENSITY comes from the STRIP and only BELOW md: a card reads
 	 * `data-density` off its container and every override is `max-md:`. Four
