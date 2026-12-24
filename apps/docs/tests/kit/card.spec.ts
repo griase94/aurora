@@ -211,6 +211,142 @@ for (const width of [390, 1280])
     ).toHaveCSS("box-shadow", "none");
   });
 
+/** The edges of the words in an element, not of its box. */
+const words = (el: Locator) =>
+  el.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const { left, right, top, bottom } = range.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+const titleOf = (card: Locator) => card.locator('[data-slot="card-title"]');
+
+for (const width of [390, 1280])
+  test(`a borderless button is aligned by its words at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "aside");
+    const button = await words(
+      page.getByTestId("aside-button").getByRole("button"),
+    );
+    const figure = await words(
+      page.getByTestId("aside-figure").locator('[data-slot="money"]'),
+    );
+    expect(Math.abs(button.right - figure.right)).toBeLessThan(1);
+
+    const card = page.getByTestId("aside-under");
+    const under = await words(card.getByRole("button"));
+    const title = await words(titleOf(card));
+    expect(under.top).toBeGreaterThan(title.bottom);
+    expect(Math.abs(under.left - title.left)).toBeLessThan(1);
+  });
+
+test("only the title decides whether the aside stays beside it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const read = async (card: Locator) => {
+    const line = (slot: string) => card.locator(`[data-slot="card-${slot}"]`);
+    return {
+      title: await words(line("title")),
+      description: await words(line("description")),
+      figure: await words(card.locator('[data-slot="money"]').first()),
+    };
+  };
+  // A short title in 288px, with a description longer than the room beside.
+  await open(page, "widths");
+  const short = await read(
+    page.locator('[data-fit-part="width-288"] [data-slot="card"]'),
+  );
+  expect(short.figure.top).toBeLessThan(short.title.bottom);
+  expect(short.description.top).toBeGreaterThanOrEqual(short.title.bottom - 1);
+  // A long one beside a long figure would keep less than 12rem.
+  await open(page, "long-german");
+  const long = await read(page.getByTestId("german-title"));
+  expect(long.figure.top).toBeGreaterThan(long.description.bottom - 1);
+  expect(Math.abs(long.figure.left - long.title.left)).toBeLessThan(1);
+});
+
+test("an aside without a title stands on the content's first line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await open(page, "aside");
+  const read = (id: string, selector: string) =>
+    page.getByTestId(id).evaluate((card, part) => {
+      const content = card.querySelector('[data-slot="card-content"]')!;
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      const line = range.getClientRects()[0]!;
+      const aside = card.querySelector(part)!.getBoundingClientRect();
+      return {
+        off: aside.top + aside.height / 2 - (line.top + line.height / 2),
+        gap: aside.left - content.getBoundingClientRect().right,
+        above:
+          content.getBoundingClientRect().top -
+          card.getBoundingClientRect().top,
+        pad: parseFloat(getComputedStyle(card).paddingTop),
+      };
+    }, selector);
+  for (const [id, part] of [
+    ["untitled-button", "button svg"],
+    ["untitled-figure", '[data-slot="money"]'],
+  ] as const) {
+    const at = await read(id, part);
+    expect(Math.abs(at.off)).toBeLessThan(1.5);
+    expect(at.gap).toBeGreaterThan(8);
+    expect(Math.abs(at.above - at.pad)).toBeLessThan(1);
+  }
+});
+
+test("a link card's chevron stands after the last word, on its line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "link-cards");
+  const at = await page.locator('[data-slot="card-link"]').evaluateAll((els) =>
+    els.map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(
+        [...el.childNodes].find((node) => node.textContent?.trim())!,
+      );
+      const lines = range.getClientRects();
+      const word = lines[lines.length - 1]!;
+      const chevron = el
+        .querySelector('[data-slot="chevron-slide"]')!
+        .getBoundingClientRect();
+      return {
+        after: chevron.left - word.right,
+        size: chevron.width,
+        off: chevron.top + chevron.height / 2 - (word.top + word.height / 2),
+      };
+    }),
+  );
+  expect(at).toHaveLength(3);
+  for (const { after, size, off } of at) {
+    expect(Math.abs(after - 4)).toBeLessThan(1);
+    expect(size).toBeCloseTo(16, 0);
+    expect(Math.abs(off)).toBeLessThan(1.5);
+  }
+});
+
+test("the lines between rows run from the text to the card's edge", async ({
+  page,
+}) => {
+  await open(page, "insets");
+  const cell = (n: "first" | "last") =>
+    page
+      .getByTestId("inset-table")
+      .locator(`tbody tr:first-child > :${n}-child`)
+      .evaluate((el) => {
+        const line = getComputedStyle(el, "::after");
+        return { start: line.left, end: line.right };
+      });
+  expect((await cell("last")).end).toBe("0px");
+  expect((await cell("first")).start).not.toBe("0px");
+});
+
 test("a control is centred on the title's first line", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, "aside-controls");
