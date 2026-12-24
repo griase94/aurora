@@ -25,7 +25,8 @@
     to the field's natural width, and in a wrapping flex row the field takes the whole row before
     it lets a button stand beside it.
 - A `NumberField` without a `width` was as wide as its digits on every screen. It now fills the
-  column when it stands directly in a `Field.Root` or a `FieldGroup`, as every other field does.
+  column, or takes the width the field or the form names, when it stands directly in a `Field.Root`
+  or a `FieldGroup`, as every other field does.
   Alone, in a wrapper beside a button, or with a width class of the app, it keeps that width.
   - Find: `grep -rn "<NumberField" src`.
   - Keep a short one: a width class on it, `class="w-24"`, or `width="sm"` for one that is short
