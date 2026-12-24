@@ -14,8 +14,8 @@ import {
 } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
-import { createListQuery } from "../../packages/svelte/src/lib/components/ui/list-query/index";
-import { toast } from "../../packages/svelte/src/lib/components/ui/toast/index";
+import { createListQuery } from "@aurora/svelte/list-query";
+import { toast } from "@aurora/svelte/toast";
 import IndexList from "../../packages/svelte/templates/index-list/IndexList.svelte";
 import {
   CLAIMS_LIST,
