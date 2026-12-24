@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { Component, Snippet } from 'svelte';
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
-	import type { Accessors, Option, OptionKey } from '../../../engines/collection/index.js';
+	import type { Option, OptionKey } from '../../../engines/collection/index.js';
 	import type { WithElementRef } from '../../../utils.js';
 	import type { TabItem } from './tab-items.js';
 
@@ -127,14 +127,22 @@
 		onSelect?: (id: K) => void;
 	}
 
+	/**
+	 * `getKey` and `getLabel` are needed unless an item already reads
+	 * `{ value, label }`. Only that they are needed, not their types: those stand
+	 * once, in `TabsBaseProps`. Stated a second time (`Accessors` would), they
+	 * leave the parameter of a caller's `(item) => …` without a type.
+	 */
+	type NeededAccessors<T> = [T] extends [Option<string>] ? unknown : { getKey: unknown; getLabel: unknown };
+
 	/** `items`, or the deprecated `tabs`; never both. */
-	export type TabsItems<T, K extends string> =
+	export type TabsItems<T> =
 		| ({
 				/** The tabs, in order. Anything but `{ value, label }` names `getKey` and `getLabel`. */
 				items: readonly T[];
 				/** Not beside `items`. */
 				tabs?: undefined;
-		  } & Accessors<T, K>)
+		  } & NeededAccessors<T>)
 		| {
 				/** Not beside `tabs`. */
 				items?: undefined;
@@ -151,7 +159,7 @@
 	> &
 		TabsBaseProps<T, K> &
 		TabsName &
-		TabsItems<T, K>;
+		TabsItems<T>;
 </script>
 
 <script lang="ts" generics="T = TabItem, K extends string = OptionKey<T>">
