@@ -22,7 +22,8 @@
   const word = (v: string | undefined) => (v && /^[a-z]+$/.test(v) ? v : undefined);
 
   /** What a screen asks of the sample app when it is not a page among the claims in a document that scrolls: where it stands, and what scrolls. */
-  const SHELL: Record<string, { at: string; scroll: "main" }> = {
+  const SHELL: Record<string, { at: string; scroll?: "main" }> = {
+    overview: { at: "/" },
     // A pinned form footer rests on the phone's tab bar only where main scrolls.
     "form-sectioned": { at: "/people/p-0031/edit", scroll: "main" },
   };

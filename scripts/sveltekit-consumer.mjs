@@ -35,7 +35,7 @@ import {
 } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseName } from "./lib/packages.mjs";
+import { packageManager, parseName } from "./lib/packages.mjs";
 
 const REPO = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const FIXTURE = "examples/sveltekit";
@@ -100,7 +100,7 @@ export const MIGRATED = {
  * @param {T} fixture
  * @param {{ major: string, tarballs: Record<string, string>, installed: (dep: string) => string }} opts
  *   `tarballs`: package name (`@<scope>/aurora-<name>`) to its file name
- * @returns {T & { pnpm: { overrides: Record<string, string> } }}
+ * @returns {T & { packageManager: string, pnpm: { overrides: Record<string, string> } }}
  */
 export function consumerPackage(fixture, { major, tarballs, installed }) {
   const kit = MAJORS[major];
@@ -135,6 +135,7 @@ export function consumerPackage(fixture, { major, tarballs, installed }) {
   }
   return {
     ...pkg,
+    packageManager: packageManager(),
     pnpm: {
       overrides: Object.fromEntries(
         Object.entries(tarballs).map(([full, file]) => [
