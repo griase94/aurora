@@ -5,7 +5,7 @@
  * stack-reverse: secondary above submit, inline: side by side); from @md all
  * three are one row, secondary first. With nothing missing the (still
  * mounted) reason must leave no gap above the buttons. Without a secondary the
- * submit is as wide as a form (up to 40rem), whatever the window.
+ * submit fills the footer up to a form's width (40rem), whatever the window.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { storyUrl } from "./_helpers/story-url";
@@ -43,7 +43,7 @@ async function measure(page: Page, width: number, empty: boolean) {
   );
 }
 
-test("the only button ends on the fields' line up to a form's width, and is as wide as its words on a wider page", async ({
+test("the only button fills the footer up to a form's width in a wide window, and is as wide as its label in a wider one", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -70,29 +70,44 @@ test("the only button ends on the fields' line up to a form's width, and is as w
   expect(await share("48rem")).toBeLessThan(0.6);
 });
 
-test("layout inline keeps the only button as wide as its words in a form", async ({
+test("the only button ends on the fields' line, and what is missing stands above it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.goto(storyUrl("components-page-frames-formfooter--one-button"), {
     waitUntil: "load",
   });
-  const share = (id: string) =>
+  const measured = (id: string) =>
     page.getByTestId(id).evaluate((el) => {
-      const button = el.querySelector("button")!.getBoundingClientRect();
-      const field = el
-        .querySelector('[data-slot="input"], input')!
-        .getBoundingClientRect();
+      const box = (s: string) => el.querySelector(s)!.getBoundingClientRect();
+      const button = box("button");
+      const field = box('[data-slot="input"]');
+      const reason = box('[data-testid="form-footer-missing"]');
       return {
-        width: button.width / field.width,
+        width: button.width,
+        share: button.width / field.width,
         end: button.right - field.right,
+        start: button.left - field.left,
+        reasonAbove: reason.bottom <= button.top,
+        reasonBeside: reason.left >= button.right,
       };
     });
-  const alone = await share("one-button-640");
-  expect(alone.width).toBeCloseTo(1, 2);
-  expect(Math.abs(alone.end)).toBeLessThan(1);
-  expect((await share("one-button-640-inline")).width).toBeLessThan(0.6);
-  expect((await share("one-button-860")).width).toBeLessThan(0.6);
+  for (const id of ["one-button-320", "one-button-640"]) {
+    const m = await measured(id);
+    expect(m.share, id).toBeCloseTo(1, 2);
+    expect(Math.abs(m.end), id).toBeLessThan(1);
+    expect(m.reasonAbove, id).toBe(true);
+  }
+  const wide = await measured("one-button-860");
+  expect(wide.width).toBeGreaterThanOrEqual(192);
+  expect(wide.share).toBeLessThan(0.6);
+  expect(Math.abs(wide.end)).toBeLessThan(1);
+  expect(wide.reasonAbove).toBe(true);
+  // The value that keeps the look from before.
+  const label = await measured("one-button-640-label");
+  expect(label.share).toBeLessThan(0.6);
+  expect(Math.abs(label.start)).toBeLessThan(1);
+  expect(label.reasonBeside).toBe(true);
 });
 
 test("a sticky FormFooter with a secondary is one row on a phone, the submit larger", async ({

@@ -33,17 +33,6 @@ describe("FormFooter secondary", () => {
     ).toBeTruthy();
   });
 
-  it.each([
-    [undefined, false],
-    ["stack", false],
-    ["inline", true],
-  ] as const)("a submit alone, layout=%s: beside its reason from @md is %s", (layout, early) => {
-    render(Harness, { props: { withSecondary: false, layout } });
-    const html = screen.getByTestId("form-footer").innerHTML;
-    expect(html.includes("@md:flex-row")).toBe(early);
-    expect(html.includes("@min-[40.0625rem]:flex-row")).toBe(!early);
-  });
-
   it("without secondary renders no layout row, whatever `layout` says", () => {
     render(Harness, { props: { withSecondary: false, layout: "inline" } });
     expect(screen.queryByTestId("form-footer-actions")).toBeNull();
@@ -52,8 +41,40 @@ describe("FormFooter secondary", () => {
     expect(footer.querySelectorAll("button")).toHaveLength(1);
     // The one button follows the form's own width too, never the window's.
     expect(footer.querySelector(".\\@container")).not.toBeNull();
-    expect(footer.innerHTML).toContain("@md:flex-row");
     expect(footer.innerHTML).not.toContain("sm:flex-row");
+  });
+
+  it.each([
+    [undefined, false, "fill"],
+    [undefined, true, "fill"],
+    ["fill", false, "fill"],
+    ["label", false, "label"],
+    ["label", true, "label"],
+  ] as const)("a submit alone, submitWidth=%s, sticky=%s: %s", (submitWidth, sticky, expected) => {
+    render(Harness, {
+      props: { withSecondary: false, sticky, submitWidth, missing: ["Betrag"] },
+    });
+    const row = screen.getByTestId("form-footer").querySelector("[data-submit-width]")!;
+    expect(row.getAttribute("data-submit-width")).toBe(expected);
+    const submit = screen.getByRole("button", { name: "Speichern" });
+    const reason = screen.getByTestId("form-footer-missing");
+    expect(submit.getAttribute("aria-describedby")).toBe(reason.id);
+    // Filled, what is missing is a line above the button; as wide as its label, beside it.
+    const reasonFirst = !!(
+      reason.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(reasonFirst).toBe(expected === "fill");
+    expect(row.className.includes("@md:flex-row")).toBe(expected === "label");
+    expect(submit.classList.contains("@min-[40.0625rem]:min-w-48")).toBe(expected === "fill");
+  });
+
+  it("with a secondary `submitWidth` changes nothing", () => {
+    render(Harness, { props: { missing: ["Betrag"] } });
+    const before = screen.getByTestId("form-footer").innerHTML;
+    cleanup();
+    render(Harness, { props: { missing: ["Betrag"], submitWidth: "label" } });
+    const strip = (html: string) => html.replace(/(id|aria-describedby)="[^"]*"/g, "");
+    expect(strip(screen.getByTestId("form-footer").innerHTML)).toBe(strip(before));
   });
 
   it.each([

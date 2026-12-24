@@ -1,20 +1,16 @@
-# An empty date is quieter, and a lone submit ends on the fields' line
+# An empty date is quieter, and cards of one line stand in their middle
 
 - The mask of an empty `DateField size="hero"` ("TT.MM.JJJJ") is in the plain weight at the size it had. It was
   bold, and the loudest thing of an empty form. A date that is entered looks as before.
   - Keep it bold: `--au-date-mask-weight: 600` on the app or on a part of it. New beside it: `--au-date-mask-scale`
     (`0.75` for a smaller mask).
   - A hero date of your own (`HERO_INPUT`): add `HERO_MASK` (`@aurora/svelte/hero-field`).
-- A `FormFooter` without `secondary` fills the form up to 40rem, so the submit ends on the fields' line, with the
-  reason under it; it was as wide as its words from 28rem on. On a wider page nothing changes.
-  - Keep the narrow button: `layout="inline"`, also in place of a `layout="stack"` that did nothing there.
-    Find: `grep -rn "<FormFooter" src`.
 - `RadioGroup layout="cards"`: the text of a card without a description stands in the middle of its card, not nearer
   to the top. A group that has such a card takes the inset that needs for every card (17 px instead of 12 at `md`), so
   first lines side by side stay on one height. A group in which every card has a description looks as before.
 - `RadioGroup size="xl"`: the first line stands level with the middle of its circle; it stood 4 px higher.
 - The label of a `CheckboxRow`, a `Checkbox`, a `Switch` or a radio option no longer leaves one word alone on its last line.
-- Check: an empty entry form, a form with one button at 768 and 1440 px, a group of cards without descriptions.
+- Check: an empty entry form, a group of cards without descriptions.
 
 ```json aurora-entry
 {
@@ -29,22 +25,6 @@
         "css": ":root { --au-date-mask-weight: 600; }"
       },
       "design": ["fields"]
-    },
-    {
-      "components": ["FormFooter"],
-      "look": "changed",
-      "was": "A submit alone in its footer was as wide as its words from 28rem on, with the reason beside it.",
-      "now": "It fills the form up to 40rem, with the reason under it.",
-      "why": "Every control of a stacked form ends on the same line.",
-      "keep": {
-        "prop": {
-          "component": "FormFooter",
-          "name": "layout",
-          "value": "inline",
-          "unless": ["secondary", "layout"]
-        }
-      },
-      "design": ["forms"]
     },
     {
       "components": ["radio-group"],
